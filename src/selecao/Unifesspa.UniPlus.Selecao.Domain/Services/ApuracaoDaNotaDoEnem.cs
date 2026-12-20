@@ -79,12 +79,30 @@ public static class ApuracaoDaNotaDoEnem
         ArgumentNullException.ThrowIfNull(grupoPorOferta);
         ArgumentNullException.ThrowIfNull(quadro);
 
-        Dictionary<Guid, IReadOnlyList<Guid>> ofertasPorInscricao = IndexarOfertas(inscritosDaEdicao);
+        return ApurarAvaliacoes(cruzamento, IndexarOfertas(inscritosDaEdicao), grupoPorOferta, quadro);
+    }
 
+    /// <summary>Apura as avaliações e as linhas em conflito com as mesmas ofertas.</summary>
+    public static ApuracaoDoLote ApurarLoteCompleto(
+        ResultadoDoCruzamento cruzamento, IReadOnlyList<InscritoDaEdicao> inscritosDaEdicao,
+        IReadOnlyDictionary<Guid, string> grupoPorOferta, IReadOnlyDictionary<string, IReadOnlyList<PesoDaArea>> quadro)
+    {
+        ArgumentNullException.ThrowIfNull(cruzamento);
+        ArgumentNullException.ThrowIfNull(inscritosDaEdicao);
+        ArgumentNullException.ThrowIfNull(grupoPorOferta);
+        ArgumentNullException.ThrowIfNull(quadro);
+        Dictionary<Guid, IReadOnlyList<Guid>> ofertas = IndexarOfertas(inscritosDaEdicao);
+        return new(ApurarAvaliacoes(cruzamento, ofertas, grupoPorOferta, quadro),
+            ApurarAsLinhasEmConflito(cruzamento, ofertas, grupoPorOferta, quadro));
+    }
+
+    private static List<AvaliacaoApurada> ApurarAvaliacoes(
+        ResultadoDoCruzamento cruzamento, Dictionary<Guid, IReadOnlyList<Guid>> ofertas,
+        IReadOnlyDictionary<Guid, string> grupoPorOferta, IReadOnlyDictionary<string, IReadOnlyList<PesoDaArea>> quadro)
+    {
         List<AvaliacaoApurada> avaliacoes = [];
-
-        AdicionarComNota(avaliacoes, cruzamento.ComNota, ofertasPorInscricao, grupoPorOferta, quadro);
-        AdicionarEmConflito(avaliacoes, [.. cruzamento.Conflitos.Select(static c => c.InscricaoId)], ofertasPorInscricao, grupoPorOferta);
+        AdicionarComNota(avaliacoes, cruzamento.ComNota, ofertas, grupoPorOferta, quadro);
+        AdicionarEmConflito(avaliacoes, [.. cruzamento.Conflitos.Select(static c => c.InscricaoId)], ofertas, grupoPorOferta);
         return avaliacoes;
     }
 
@@ -97,7 +115,13 @@ public static class ApuracaoDaNotaDoEnem
         ArgumentNullException.ThrowIfNull(inscritosDaEdicao);
         ArgumentNullException.ThrowIfNull(grupoPorOferta);
         ArgumentNullException.ThrowIfNull(quadro);
-        Dictionary<Guid, IReadOnlyList<Guid>> ofertas = IndexarOfertas(inscritosDaEdicao);
+        return ApurarAsLinhasEmConflito(cruzamento, IndexarOfertas(inscritosDaEdicao), grupoPorOferta, quadro);
+    }
+
+    private static List<AvaliacaoDaLinhaEmConflito> ApurarAsLinhasEmConflito(
+        ResultadoDoCruzamento cruzamento, Dictionary<Guid, IReadOnlyList<Guid>> ofertas,
+        IReadOnlyDictionary<Guid, string> grupoPorOferta, IReadOnlyDictionary<string, IReadOnlyList<PesoDaArea>> quadro)
+    {
         List<AvaliacaoDaLinhaEmConflito> avaliacoes = [];
         foreach (ConflitoDeLinhas conflito in cruzamento.Conflitos)
             foreach (LinhaEmConflito linha in conflito.Linhas)

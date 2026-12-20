@@ -44,9 +44,7 @@ public sealed class ImportacaoDasNotasDoEnem(ILoteDeNotasDoEnemRepository lotes,
         DateTimeOffset agora, IReadOnlyList<InscritoDaEdicao> daEdicao, EditalParaApuracaoDaNota edital)
     {
         ResultadoDoCruzamento cruzamento = CruzamentoDasNotasComInscritos.Cruzar(preparada.Linhas, preparada.IndicePorCpf, daEdicao);
-        ApuracaoDoLote apuracao = new(
-            ApuracaoDaNotaDoEnem.ApurarDoLote(cruzamento, daEdicao, edital.GrupoPorOferta, edital.Quadro),
-            ApuracaoDaNotaDoEnem.ApurarAsLinhasEmConflito(cruzamento, daEdicao, edital.GrupoPorOferta, edital.Quadro));
+        ApuracaoDoLote apuracao = ApuracaoDaNotaDoEnem.ApurarLoteCompleto(cruzamento, daEdicao, edital.GrupoPorOferta, edital.Quadro);
         return LoteDeNotasDoEnem.Registrar(new(escopo.ProcessoSeletivoId, escopo.EtapaProcessoId, escopo.EdicaoCodigo),
             new(preparada.LeiauteCodigo, preparada.LeiauteVersao, preparada.LeiauteHash, preparada.ArquivoHash),
             new(usuario.UserId ?? string.Empty, usuario.NomeCompleto, agora), preparada.Linhas.Length,
