@@ -123,6 +123,14 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_EdicaoNaoAdmitidaEForaDoPeriodo_RecusaEdicaoEContinuaConferenciaDoConflito()
+    {
+        Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Texto", edicao: "2024",
+            agora: CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31));
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.EdicaoNaoAdmitida, NotasDoEnemErrorCodes.ConflitoNaoEncontrado);
+    }
+
+    [Fact]
     public async Task Handle_EtapaSemNotaDoEnem_ContinuaConferenciaDoConflito()
     {
         Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Texto", etapa: _cenario.EtapaSemEnem.Id);
