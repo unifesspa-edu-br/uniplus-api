@@ -5,8 +5,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// <summary>Consulta e registra decisões de conflitos do retorno do Inep.</summary>
 public interface IDecisoesDoConflitoDoInepRepository
 {
-    /// <summary>Obtém a decisão vigente e a avaliação que a fundamenta.</summary>
-    Task<(DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao)?> ObterVigenteAsync(
+    /// <summary>Obtém a decisão vigente.</summary>
+    Task<DecisaoDoConflitoDoInep?> ObterVigenteAsync(
         Guid ocorrenciaId, Guid ofertaCursoId, CancellationToken cancellationToken = default);
 
     /// <summary>Adiciona a avaliação à transação atual.</summary>

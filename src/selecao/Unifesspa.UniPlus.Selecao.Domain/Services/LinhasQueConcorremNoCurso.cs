@@ -18,6 +18,7 @@ public sealed class LinhasQueConcorremNoCurso
     private readonly Guid _etapaId;
     private readonly int _ano;
     private readonly ConfiguracaoPublicada _configuracao;
+    private EditalParaApuracaoDaNota? _edital;
 
     private LinhasQueConcorremNoCurso(ConfiguracaoPublicada configuracao, Guid etapaId, int ano)
     {
@@ -38,7 +39,7 @@ public sealed class LinhasQueConcorremNoCurso
     {
         ArgumentNullException.ThrowIfNull(conflito);
         if (!conflito.Linhas.Any(l => conflito.CursosAtuais.Any(c => !l.Avaliacoes.Any(a => a.OfertaCursoId == c)))) return conflito;
-        EditalParaApuracaoDaNota edital = EditalParaApuracaoDaNota.De(_configuracao);
+        EditalParaApuracaoDaNota edital = _edital ??= EditalParaApuracaoDaNota.De(_configuracao);
         return conflito with { Linhas = [.. conflito.Linhas.Select(l => CompletarLinha(l, conflito.CursosAtuais, edital))] };
     }
 

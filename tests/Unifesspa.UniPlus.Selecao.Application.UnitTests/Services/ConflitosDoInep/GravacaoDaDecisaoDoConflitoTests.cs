@@ -27,7 +27,7 @@ public sealed class GravacaoDaDecisaoDoConflitoTests
         AvaliacaoDoConflito avaliacao = Avaliacao();
         _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(_cifrado);
         _usuario.UserId.Returns("autora");
-        DecisaoDoConflitoDoInep criada = await Servico().GravarAsync(avaliacao, Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, null, default);
+        DecisaoDoConflitoDoInep criada = await Servico().GravarAsync((avaliacao, false), Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, null, default);
         _decisoes.Received(1).Adicionar(criada);
         criada.SubstituiId.Should().BeNull();
     }
@@ -39,7 +39,7 @@ public sealed class GravacaoDaDecisaoDoConflitoTests
         DecisaoDoConflitoDoInep anterior = Decisao(avaliacao);
         _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(_cifrado);
         _usuario.UserId.Returns("autora");
-        await Servico().GravarAsync(avaliacao, Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, anterior.Id, default);
+        await Servico().GravarAsync((avaliacao, false), Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, anterior.Id, default);
         _decisoes.Received(1).Adicionar(Arg.Is<DecisaoDoConflitoDoInep>(decisao => decisao.SubstituiId == anterior.Id));
     }
 
@@ -48,7 +48,7 @@ public sealed class GravacaoDaDecisaoDoConflitoTests
     {
         _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(_cifrado);
         _usuario.UserId.Returns("autora");
-        await Servico().GravarAsync(Avaliacao(), Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, null, default);
+        await Servico().GravarAsync((Avaliacao(), false), Guid.NewGuid(), Guid.NewGuid(), TextoSensivel.Criar("Texto fictício"), DateTimeOffset.UtcNow, null, default);
         _decisoes.Received(1).Adicionar(Arg.Is<DecisaoDoConflitoDoInep>(decisao => decisao.Justificativa == _cifrado));
         _cifrado.ParaBytes().Should().NotEqual(System.Text.Encoding.UTF8.GetBytes("Texto fictício"));
     }
@@ -59,14 +59,14 @@ public sealed class GravacaoDaDecisaoDoConflitoTests
     public async Task EhRepeticaoDaVigenteAsync_MesmaLinha_ComparaTexto(string texto, bool esperado)
     {
         _cifrador.DecifrarAsync(_cifrado, default).Returns(TextoSensivel.Criar("Texto fictício"));
-        bool resultado = await Servico().EhRepeticaoDaVigenteAsync(TextoSensivel.Criar(texto), 1, (Decisao(Avaliacao()), 1), default);
+        bool resultado = await Servico().EhRepeticaoDaVigenteAsync(TextoSensivel.Criar(texto), Decisao(Avaliacao()), default);
         resultado.Should().Be(esperado);
     }
 
     [Fact]
     public async Task EhRepeticaoDaVigenteAsync_SemVigente_NaoRepete()
     {
-        bool resultado = await Servico().EhRepeticaoDaVigenteAsync(TextoSensivel.Criar("Texto fictício"), 1, vigente: null, default);
+        bool resultado = await Servico().EhRepeticaoDaVigenteAsync(TextoSensivel.Criar("Texto fictício"), vigente: null, default);
         resultado.Should().BeFalse();
     }
 }

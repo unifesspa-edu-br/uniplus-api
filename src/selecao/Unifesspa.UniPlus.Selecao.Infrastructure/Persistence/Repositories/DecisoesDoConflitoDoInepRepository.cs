@@ -9,20 +9,10 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 
 internal sealed class DecisoesDoConflitoDoInepRepository(UniPlusDbContext context) : IDecisoesDoConflitoDoInepRepository
 {
-    public async Task<(DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao)?> ObterVigenteAsync(
-        Guid ocorrenciaId, Guid ofertaCursoId, CancellationToken cancellationToken = default)
-    {
-        DecisaoEAvaliacao? resultado = await (from decisao in DecisoesVigentesDoConflitoDoInep.Consultar(context)
-                                              join avaliacao in context.AvaliacoesDoConflito.AsNoTracking()
-                                                  on new { decisao.LinhaDoConflitoId, decisao.OfertaCursoId }
-                                                  equals new { avaliacao.LinhaDoConflitoId, avaliacao.OfertaCursoId }
-                                              where decisao.OcorrenciaId == ocorrenciaId && decisao.OfertaCursoId == ofertaCursoId
-                                              select new DecisaoEAvaliacao(decisao, avaliacao))
-            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
-        return resultado is null ? null : (resultado.Decisao, resultado.Avaliacao);
-    }
-
-    private sealed record DecisaoEAvaliacao(DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao);
+    public Task<DecisaoDoConflitoDoInep?> ObterVigenteAsync(
+        Guid ocorrenciaId, Guid ofertaCursoId, CancellationToken cancellationToken = default) =>
+        DecisoesVigentesDoConflitoDoInep.Consultar(context)
+            .SingleOrDefaultAsync(d => d.OcorrenciaId == ocorrenciaId && d.OfertaCursoId == ofertaCursoId, cancellationToken);
 
     public void AdicionarAvaliacao(AvaliacaoDoConflito avaliacao)
     {
