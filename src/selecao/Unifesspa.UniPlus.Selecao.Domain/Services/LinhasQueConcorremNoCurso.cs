@@ -84,7 +84,7 @@ public sealed class LinhasQueConcorremNoCurso
     public bool ConflitoPendente(ConflitoDoRetornoDoInep conflito)
     {
         ArgumentNullException.ThrowIfNull(conflito);
-        return conflito.CursosAtuais.Any(cursoId => Pendente(conflito, cursoId));
+        return conflito.Linhas.Count == 0 || conflito.CursosAtuais.Any(cursoId => Pendente(conflito, cursoId));
     }
 
     private bool Eliminada(LinhaDoConflito linha, LinhaComValorNoCurso valor)
