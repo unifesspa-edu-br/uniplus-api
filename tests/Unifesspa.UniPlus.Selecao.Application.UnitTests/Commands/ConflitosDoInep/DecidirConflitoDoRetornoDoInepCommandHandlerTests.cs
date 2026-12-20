@@ -191,7 +191,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         TextoSensivelCifrado cifrado = TextoSensivelCifrado.Reidratar([1, 2, 3]);
         DecisaoDoConflitoDoInep anterior = DecisaoDoConflitoDoInep.Registrar(avaliacao, Guid.NewGuid(), Guid.NewGuid(), cifrado,
             new("conta-ficticia", registradoPorNome: null, CenarioDoEnemDeTeste.DepoisDoEncerramento), substituiId: null).Value!;
-        _decisoes.ObterVigenteAsync(ocorrencia, _cenario.OfertaTecnologica, default).Returns((anterior, avaliacao));
+        _decisoes.ObterVigenteAsync(ocorrencia, _cenario.OfertaTecnologica, default).Returns(anterior);
         _cifrador.DecifrarAsync(cifrado, default).Returns(TextoSensivel.Criar("Texto"));
         Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Texto" + new string(' ', 500), ocorrencia: ocorrencia,
             agora: CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31));
@@ -207,7 +207,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         var cifrado = TextoSensivelCifrado.Reidratar([1, 2, 3]);
         DecisaoDoConflitoDoInep anterior = DecisaoDoConflitoDoInep.Registrar(avaliacao, Guid.NewGuid(), Guid.NewGuid(), cifrado,
             new("conta-ficticia", registradoPorNome: null, CenarioDoEnemDeTeste.DepoisDoEncerramento), substituiId: null).Value!;
-        _decisoes.ObterVigenteAsync(ocorrencia, _cenario.OfertaTecnologica, default).Returns((anterior, avaliacao));
+        _decisoes.ObterVigenteAsync(ocorrencia, _cenario.OfertaTecnologica, default).Returns(anterior);
         _cifrador.DecifrarAsync(cifrado, default).Returns(TextoSensivel.Criar("Anterior"));
         _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(cifrado);
         _usuario.UserId.Returns("conta-ficticia");

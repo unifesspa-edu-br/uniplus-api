@@ -43,26 +43,30 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
             return Result<DecisaoVigenteDoConflitoDto>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
         ConflitoDoRetornoDoInep? conflito = await leitor.ObterParaDecisaoAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
             command.Edicao, command.OcorrenciaId, cancellationToken).ConfigureAwait(false);
-        conflito = Completar(conflito, escopo);
+        LinhasQueConcorremNoCurso? apuracao = CriarApuracao(escopo);
+        conflito = conflito is null ? null : apuracao?.Completar(conflito) ?? conflito;
         LinhaDoConflito? linha = conflito?.Linhas.FirstOrDefault(item => item.NumeroDaLinha == command.NumeroDaLinha && item.Avaliacoes.Any(avaliacao => avaliacao.OfertaCursoId == command.OfertaCursoId));
-        (DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao)? vigente = await ObterVigenteAsync(command, conflito, linha, textoParaComparacao, cancellationToken).ConfigureAwait(false);
-        // O texto aparado pode permitir a comparação mesmo quando o tamanho bruto é recusado.
-        bool repetida = vigente is not null && vigente.Value.Avaliacao.LinhaDoConflitoId == linha!.Id &&
-            await gravacao.EhRepeticaoDaVigenteAsync(justificativa.IsSuccess ? justificativa.Value! : textoParaComparacao!, command.NumeroDaLinha, (vigente.Value.Decisao, linha.NumeroDaLinha), cancellationToken).ConfigureAwait(false);
-        recusas.AddRange(ConferenciaDaDecisaoDoConflito.Conferir(conflito, command.OfertaCursoId, command.NumeroDaLinha, repetida, LinhasEliminadas(escopo, conflito, command.OfertaCursoId), linha));
+        DecisaoDoConflitoDoInep? vigente = await ObterVigenteAsync(command, conflito, linha, textoParaComparacao, cancellationToken).ConfigureAwait(false);
+        bool repetida = await RepetidaAsync(vigente, linha, justificativa.IsSuccess ? justificativa.Value : textoParaComparacao, cancellationToken).ConfigureAwait(false);
+        recusas.AddRange(ConferenciaDaDecisaoDoConflito.Conferir(conflito, command.OfertaCursoId, command.NumeroDaLinha, repetida, LinhasEliminadas(apuracao, conflito, command.OfertaCursoId), linha));
         if (recusas.Count > 0) return Result<DecisaoVigenteDoConflitoDto>.ValidationFailure(recusas);
-        return await GravarESalvarAsync(command, conflito!, linha!, justificativa.Value!, instante, vigente?.Decisao.Id, cancellationToken).ConfigureAwait(false);
+        return await GravarESalvarAsync(command, conflito!, linha!, justificativa.Value!, instante, vigente?.Id, cancellationToken).ConfigureAwait(false);
     }
 
-    private static ConflitoDoRetornoDoInep? Completar(ConflitoDoRetornoDoInep? conflito, Result<EscopoDeNotasDoEnem> escopo)
+    private async Task<bool> RepetidaAsync(DecisaoDoConflitoDoInep? vigente, LinhaDoConflito? linha,
+        TextoSensivel? texto, CancellationToken cancellationToken) =>
+        vigente is not null && linha is not null && texto is not null && vigente.LinhaDoConflitoId == linha.Id &&
+        await gravacao.EhRepeticaoDaVigenteAsync(texto, vigente, cancellationToken).ConfigureAwait(false);
+
+    private static LinhasQueConcorremNoCurso? CriarApuracao(Result<EscopoDeNotasDoEnem> escopo)
     {
-        if (conflito is null || escopo.IsFailure) return conflito;
+        if (escopo.IsFailure) return null;
         EscopoDeNotasDoEnem valor = escopo.Value!;
         return LinhasQueConcorremNoCurso.De(valor.Configuracao, valor.EtapaProcessoId,
-            EdicaoDoEnemDaNota.De(valor.EdicaoCodigo).Ano).Completar(conflito);
+            EdicaoDoEnemDaNota.De(valor.EdicaoCodigo).Ano);
     }
 
-    private async Task<(DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao)?> ObterVigenteAsync(
+    private async Task<DecisaoDoConflitoDoInep?> ObterVigenteAsync(
         DecidirConflitoDoRetornoDoInepCommand command, ConflitoDoRetornoDoInep? conflito, LinhaDoConflito? linha,
         TextoSensivel? textoParaComparacao, CancellationToken cancellationToken)
     {
@@ -83,12 +87,11 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
         return Result<DecisaoVigenteDoConflitoDto>.Success(new(decisao.Id, numeroDaLinha, decisao.DecididoPorNome, decisao.DecididoEm));
     }
 
-    private static HashSet<int> LinhasEliminadas(Result<EscopoDeNotasDoEnem> escopo, ConflitoDoRetornoDoInep? conflito, Guid curso)
+    private static HashSet<int> LinhasEliminadas(LinhasQueConcorremNoCurso? apuracao, ConflitoDoRetornoDoInep? conflito, Guid curso)
     {
-        if (escopo.IsFailure || conflito is null) return new HashSet<int>();
-        EscopoDeNotasDoEnem valor = escopo.Value!;
-        return LinhasQueConcorremNoCurso.De(valor.Configuracao, valor.EtapaProcessoId, EdicaoDoEnemDaNota.De(valor.EdicaoCodigo).Ano)
-            .Apurar(conflito, curso).Where(static linha => linha.Eliminada).Select(static linha => linha.Valor.NumeroDaLinha).ToHashSet();
+        if (apuracao is null || conflito is null) return [];
+        return apuracao.Apurar(conflito, curso).Where(static linha => linha.Eliminada)
+            .Select(static linha => linha.Valor.NumeroDaLinha).ToHashSet();
     }
 
     private static DomainError Conflito() => new("uniplus.concorrencia.conflito",
@@ -113,8 +116,7 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
         AvaliacaoDoConflito avaliacao = AvaliacaoDoConflito.Criar(linha.Id, conflito.OcorrenciaId,
             new AvaliacaoDaLinhaEmConflito(conflito.InscricaoId, linha.NumeroDaLinha, dados.OfertaCursoId,
                 dados.GrupoAreaEnemCodigo, new MediaPonderada(dados.SomaPonderada, dados.SomaDosPesos)));
-        if (dados.Completada) gravacao.AdicionarAvaliacao(avaliacao);
-        DecisaoDoConflitoDoInep decisao = await gravacao.GravarAsync(avaliacao, command.AtoAutorizado.VersaoConfiguracaoId,
+        DecisaoDoConflitoDoInep decisao = await gravacao.GravarAsync((avaliacao, dados.Completada), command.AtoAutorizado.VersaoConfiguracaoId,
             command.AtoAutorizado.Vinculos.BancaId, justificativa, instante, vigenteId, cancellationToken).ConfigureAwait(false);
         return (decisao, linha.NumeroDaLinha);
     }

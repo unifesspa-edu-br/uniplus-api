@@ -9,23 +9,20 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class GravacaoDaDecisaoDoConflito(ICifradorDeTextoSensivel cifrador, ComparacaoDoParecer comparacao,
     IDecisoesDoConflitoDoInepRepository decisoes, IUserContext usuario)
 {
-    internal void AdicionarAvaliacao(AvaliacaoDoConflito avaliacao) => decisoes.AdicionarAvaliacao(avaliacao);
-
-    internal async Task<DecisaoDoConflitoDoInep> GravarAsync(AvaliacaoDoConflito avaliacao, Guid versaoConfiguracaoId, Guid bancaId,
+    internal async Task<DecisaoDoConflitoDoInep> GravarAsync((AvaliacaoDoConflito Avaliacao, bool Completada) dados, Guid versaoConfiguracaoId, Guid bancaId,
         TextoSensivel justificativa, DateTimeOffset instante, Guid? vigenteId, CancellationToken cancellationToken)
     {
+        AvaliacaoDoConflito avaliacao = dados.Avaliacao;
         TextoSensivelCifrado cifrada = await cifrador.CifrarAsync(justificativa, cancellationToken).ConfigureAwait(false);
         AutoriaDoRegistro autoria = new(usuario.UserId!, usuario.NomeCompleto, instante);
         DecisaoDoConflitoDoInep decisao = DecisaoDoConflitoDoInep.Criar(avaliacao, versaoConfiguracaoId,
             bancaId, cifrada, autoria, vigenteId);
+        if (dados.Completada) decisoes.AdicionarAvaliacao(avaliacao);
         decisoes.Adicionar(decisao);
         return decisao;
     }
 
-    internal async Task<bool> EhRepeticaoDaVigenteAsync(TextoSensivel justificativa, int numeroDaLinha,
-        (DecisaoDoConflitoDoInep Decisao, int NumeroDaLinha)? vigente, CancellationToken cancellationToken)
-    {
-        if (vigente is null || numeroDaLinha != vigente.Value.NumeroDaLinha) return false;
-        return await comparacao.MesmoTextoAsync(justificativa, vigente.Value.Decisao.Justificativa, cancellationToken).ConfigureAwait(false);
-    }
+    internal Task<bool> EhRepeticaoDaVigenteAsync(TextoSensivel justificativa,
+        DecisaoDoConflitoDoInep? vigente, CancellationToken cancellationToken) =>
+        vigente is null ? Task.FromResult(false) : comparacao.MesmoTextoAsync(justificativa, vigente.Justificativa, cancellationToken);
 }
