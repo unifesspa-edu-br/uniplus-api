@@ -21029,12 +21029,44 @@
           }
         }
       },
+      "CandidatoDoConflitoDto": {
+        "required": [
+          "inscricaoId",
+          "numeroDeInscricao"
+        ],
+        "type": "object",
+        "properties": {
+          "inscricaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroDeInscricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cpfMascarado": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CapacidadesNaBancaDto": {
         "required": [
           "gerarEnvioAoInep",
           "importarRetornoDoInep",
           "consultarRetornoDoInep",
           "consultarEnviosDoInep",
+          "resolverConflitoDoInep",
           "decidirHomologacao",
           "bancasDeHomologacao"
         ],
@@ -21050,6 +21082,9 @@
             "type": "boolean"
           },
           "consultarEnviosDoInep": {
+            "type": "boolean"
+          },
+          "resolverConflitoDoInep": {
             "type": "boolean"
           },
           "decidirHomologacao": {
@@ -22353,10 +22388,9 @@
       "ConflitoDoRetornoDoInepDto": {
         "required": [
           "ocorrenciaId",
-          "inscricaoId",
-          "numeroDeInscricao",
-          "vigente",
-          "pendente",
+          "loteId",
+          "candidato",
+          "situacao",
           "linhas",
           "cursos"
         ],
@@ -22366,21 +22400,15 @@
             "type": "string",
             "format": "uuid"
           },
-          "inscricaoId": {
+          "loteId": {
             "type": "string",
             "format": "uuid"
           },
-          "numeroDeInscricao": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "candidato": {
+            "$ref": "#/components/schemas/CandidatoDoConflitoDto"
           },
-          "vigente": {
-            "type": "boolean"
-          },
-          "pendente": {
-            "type": "boolean"
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoConflitoDto"
           },
           "linhas": {
             "type": "array",
@@ -22927,7 +22955,7 @@
       },
       "CursoDoConflitoDto": {
         "required": [
-          "ofertaCursoId",
+          "oferta",
           "valoresDasLinhas",
           "linhaIndicada",
           "motivo",
@@ -22936,9 +22964,8 @@
         ],
         "type": "object",
         "properties": {
-          "ofertaCursoId": {
-            "type": "string",
-            "format": "uuid"
+          "oferta": {
+            "$ref": "#/components/schemas/OfertaEscolhidaDto"
           },
           "valoresDasLinhas": {
             "type": "array",
@@ -39715,6 +39742,25 @@
         "type": "string",
         "description": "- \u0060EM_BREVE\u0060: Em breve \u2014 As inscri\u00E7\u00F5es ainda n\u00E3o come\u00E7aram.\n- \u0060INSCRICOES_ABERTAS\u0060: Inscri\u00E7\u00F5es abertas \u2014 As inscri\u00E7\u00F5es est\u00E3o abertas.\n- \u0060ULTIMOS_DIAS\u0060: \u00DAltimos dias \u2014 As inscri\u00E7\u00F5es est\u00E3o nos \u00FAltimos dias.\n- \u0060ENCERRADAS\u0060: Encerradas \u2014 As inscri\u00E7\u00F5es est\u00E3o encerradas."
       },
+      "SituacaoDoConflitoDto": {
+        "required": [
+          "vigente",
+          "pendente",
+          "editavel"
+        ],
+        "type": "object",
+        "properties": {
+          "vigente": {
+            "type": "boolean"
+          },
+          "pendente": {
+            "type": "boolean"
+          },
+          "editavel": {
+            "type": "boolean"
+          }
+        }
+      },
       "SituacaoDoDocumento": {
         "required": [
           "codigo",
@@ -41162,7 +41208,8 @@
       "ValorDaLinhaDoConflitoDto": {
         "required": [
           "numeroDaLinha",
-          "valorNaPrecisao"
+          "valorNaPrecisao",
+          "eliminada"
         ],
         "type": "object",
         "properties": {
@@ -41173,6 +41220,9 @@
           "valorNaPrecisao": {
             "type": "number",
             "format": "double"
+          },
+          "eliminada": {
+            "type": "boolean"
           }
         }
       },
