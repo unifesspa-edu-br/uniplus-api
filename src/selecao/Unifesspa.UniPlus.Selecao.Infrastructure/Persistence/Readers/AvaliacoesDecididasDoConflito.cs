@@ -24,6 +24,7 @@ internal static class AvaliacoesDecididasDoConflito
 
 internal sealed class AvaliacaoDecididaDoConflito
 {
+    public string Codigo { get; init; } = string.Empty;
     public required Guid LoteId { get; init; }
     public required Guid InscricaoId { get; init; }
     public required AvaliacaoDoConflito Avaliacao { get; init; }
