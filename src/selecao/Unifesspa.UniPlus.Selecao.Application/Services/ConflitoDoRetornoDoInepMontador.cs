@@ -25,7 +25,7 @@ public static class ConflitoDoRetornoDoInepMontador
         LinhasQueConcorremNoCurso apuracao, bool podeConsultarIdentificadores)
     {
         CursoDoConflitoDto[] cursos = [.. conflito.CursosAtuais.Select(c => MontarCurso(conflito, c, apuracao))];
-        return new(conflito.OcorrenciaId, conflito.InscricaoId, conflito.NumeroDeInscricao, conflito.Vigente,
+        return new(conflito.OcorrenciaId, conflito.Inscricao.Id, conflito.Inscricao.NumeroDeInscricao, conflito.Vigente,
             apuracao.ConflitoPendente(conflito),
             [.. conflito.Linhas.Select(l => MontarLinha(l, conflito.Linhas, podeConsultarIdentificadores))], cursos);
     }

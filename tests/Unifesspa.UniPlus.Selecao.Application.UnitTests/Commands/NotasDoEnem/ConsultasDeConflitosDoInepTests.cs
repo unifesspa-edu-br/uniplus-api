@@ -65,7 +65,7 @@ public sealed class ConsultasDeConflitosDoInepTests
     public async Task Listar_PermissaoDeIdentificadores_ProjetaMascara(ResultadoDoAcesso acesso, bool mascara)
     {
         LinhaDoConflito linha = new(Guid.NewGuid(), 1, "111111111111", [], []);
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [], [linha], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [], [linha], []);
         _leitor.ListarAsync(default, default, default!, default).ReturnsForAnyArgs(new[] { conflito });
         _verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(acesso == ResultadoDoAcesso.Permitido
             ? new DecisaoPermitida(null!, null!, null!) : new DecisaoNegada(null!, null!, null!));
@@ -76,7 +76,7 @@ public sealed class ConsultasDeConflitosDoInepTests
         resultado.Value![0].Linhas[0].NumeroDeInscricaoNoEnemMascarado.Should().Be(mascara ? "•••••••" : null);
         json.Should().NotContain("111111111111");
         if (!mascara) json.Should().NotContain("NumeroDeInscricaoNoEnemMascarado");
-        await ConferirRegistroAsync(mascara, conflito.InscricaoId);
+        await ConferirRegistroAsync(mascara, conflito.Inscricao.Id);
     }
     private async Task ConferirRegistroAsync(bool mascara, Guid inscricaoId)
     {

@@ -37,7 +37,7 @@ public sealed class DecisoesDoLeitorDosConflitosDoRetornoDoInepTests(InscricaoDb
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         IReadOnlyList<ConflitoDoRetornoDoInep> resultado = await new LeitorDosConflitosDoRetornoDoInep(contexto)
             .ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao);
-        resultado.Select(c => c.InscricaoId).Should().Equal(decidido, pendente);
+        resultado.Select(c => c.Inscricao.Id).Should().Equal(decidido, pendente);
         ConferirDecisoes(resultado, decisoes.Anterior, decisoes.Atual);
     }
 

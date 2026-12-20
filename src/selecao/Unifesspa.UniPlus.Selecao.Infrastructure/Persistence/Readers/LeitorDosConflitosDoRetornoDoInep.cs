@@ -45,7 +45,9 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
                select new Cabecalho
                {
                    OcorrenciaId = ocorrencia.Id,
+                   LoteId = lote.Id,
                    InscricaoId = inscricao.Id,
+                   VersaoFormularioId = inscricao.VersaoFormularioId,
                    NumeroDeInscricao = inscricao.NumeroInscricao,
                    OfertaCursoId = inscricao.OfertaCursoId,
                    OfertaCursoSegundaOpcaoId = inscricao.OfertaCursoSegundaOpcaoId,
@@ -85,13 +87,14 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
         ILookup<Guid, DecisaoVigenteDoConflito> decisoesPorOcorrencia = decisoes.ToLookup(d => d.OcorrenciaId, d => d.Decisao);
         return [.. cabecalhos.Select(c => MontarConflito(c, linhasPorOcorrencia[c.OcorrenciaId],
             notasPorLinha, avaliacoesPorLinha, decisoesPorOcorrencia[c.OcorrenciaId]))
-            .OrderBy(c => c.NumeroDeInscricao, StringComparer.Ordinal)];
+            .OrderBy(c => c.Inscricao.NumeroDeInscricao, StringComparer.Ordinal)];
     }
 
     private static ConflitoDoRetornoDoInep MontarConflito(Cabecalho cabecalho, IEnumerable<LinhaDoConflitoDoRetorno> linhas,
         ILookup<Guid, NotaDaLinhaDoConflito> notas, ILookup<Guid, AvaliacaoDoConflito> avaliacoes,
         IEnumerable<DecisaoVigenteDoConflito> decisoes) =>
-        new(cabecalho.OcorrenciaId, cabecalho.InscricaoId, cabecalho.NumeroDeInscricao, cabecalho.Vigente, cabecalho.CursosAtuais(),
+        new(cabecalho.OcorrenciaId, cabecalho.LoteId, new(cabecalho.InscricaoId, cabecalho.NumeroDeInscricao,
+            cabecalho.VersaoFormularioId, cabecalho.OfertaCursoId, cabecalho.OfertaCursoSegundaOpcaoId), cabecalho.Vigente, cabecalho.CursosAtuais(),
             [.. linhas.OrderBy(l => l.NumeroDaLinha).Select(l => new LinhaDoConflito(l.Id, l.NumeroDaLinha, l.NumeroDeInscricaoNoEnem,
                 [.. notas[l.Id].Select(n => new NotaDoConflito(n.AreaCodigo, n.Nota, n.Situacao))],
                 [.. avaliacoes[l.Id].Where(a => cabecalho.IncluiCurso(a.OfertaCursoId))
@@ -101,7 +104,9 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
     private sealed class Cabecalho
     {
         public required Guid OcorrenciaId { get; init; }
+        public required Guid LoteId { get; init; }
         public required Guid InscricaoId { get; init; }
+        public required Guid VersaoFormularioId { get; init; }
         public required string? NumeroDeInscricao { get; init; }
         public required Guid? OfertaCursoId { get; init; }
         public required Guid? OfertaCursoSegundaOpcaoId { get; init; }

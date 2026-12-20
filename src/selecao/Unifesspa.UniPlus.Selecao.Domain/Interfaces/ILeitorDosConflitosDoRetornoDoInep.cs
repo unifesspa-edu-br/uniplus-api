@@ -12,7 +12,9 @@ public sealed record LinhaDoConflito(Guid Id, int NumeroDaLinha, string NumeroDe
 public sealed record DecisaoVigenteDoConflito(Guid Id, Guid OfertaCursoId, Guid LinhaDoConflitoId,
     int NumeroDaLinha, string? DecididoPorNome, DateTimeOffset DecididoEm);
 
-public sealed record ConflitoDoRetornoDoInep(Guid OcorrenciaId, Guid InscricaoId, string? NumeroDeInscricao,
+public sealed record InscricaoDoConflito(Guid Id, string? NumeroDeInscricao, Guid VersaoFormularioId, Guid? PrimeiraOpcao, Guid? SegundaOpcao);
+
+public sealed record ConflitoDoRetornoDoInep(Guid OcorrenciaId, Guid LoteId, InscricaoDoConflito Inscricao,
     bool Vigente, IReadOnlyList<Guid> CursosAtuais, IReadOnlyList<LinhaDoConflito> Linhas, IReadOnlyList<DecisaoVigenteDoConflito> Decisoes);
 
 public interface ILeitorDosConflitosDoRetornoDoInep

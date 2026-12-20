@@ -152,5 +152,5 @@ public sealed class LinhasQueConcorremNoCursoTests
         [new("REDACAO", 100, SituacaoDaProvaNoEnem.Presente)], [new(primeiro, "A", 4, 1), new(segundo, "B", 8, 1)]);
 
     private static ConflitoDoRetornoDoInep Conflito(LinhaDoConflito linha, Guid primeiro, Guid segundo) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), null, true, [primeiro, segundo], [linha], []);
+        new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [primeiro, segundo], [linha], []);
 }

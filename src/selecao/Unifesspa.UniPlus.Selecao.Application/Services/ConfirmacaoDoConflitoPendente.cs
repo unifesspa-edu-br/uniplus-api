@@ -28,7 +28,7 @@ public sealed class ConfirmacaoDoConflitoPendente(ILeitorDosConflitosDoRetornoDo
         string codigo = edicao.ToString(CultureInfo.InvariantCulture);
         IReadOnlyList<ConflitoDoRetornoDoInep> conflitos = await leitor.ListarAsync(processoId, etapaId, codigo, cancellationToken).ConfigureAwait(false);
         LinhasQueConcorremNoCurso apuracao = LinhasQueConcorremNoCurso.De(configuracao, etapaId, EdicaoDoEnemDaNota.De(codigo).Ano);
-        return conflitos.Where(c => c.Vigente && apuracao.ConflitoPendente(apuracao.Completar(c))).Select(static c => c.InscricaoId).ToHashSet();
+        return conflitos.Where(c => c.Vigente && apuracao.ConflitoPendente(apuracao.Completar(c))).Select(static c => c.Inscricao.Id).ToHashSet();
     }
 
     private static EvidenciaDoRetornoDoInep Confirmar(EvidenciaDoRetornoDoInep evidencia, Guid inscricaoId,
