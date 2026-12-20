@@ -93,6 +93,14 @@ public sealed class LinhasQueConcorremNoCursoTests
     }
 
     [Fact]
+    public void ConflitoPendente_VigenteSemLinhas_True()
+    {
+        Guid curso = Guid.NewGuid();
+        ConflitoDoRetornoDoInep conflito = Conflito(Linha(curso, Guid.NewGuid()), curso, Guid.NewGuid()) with { Linhas = [] };
+        Criar(null, Guid.Empty).ConflitoPendente(conflito).Should().BeTrue();
+    }
+
+    [Fact]
     public void ConflitoPendente_UmCursoPendente_True()
     {
         Guid curso = Guid.NewGuid(), outro = Guid.NewGuid();
