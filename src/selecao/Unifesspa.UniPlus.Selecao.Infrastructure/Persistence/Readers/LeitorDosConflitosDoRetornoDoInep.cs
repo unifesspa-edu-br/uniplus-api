@@ -18,22 +18,21 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
         return await MontarAsync(cabecalhos, true, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<ConflitoDoRetornoDoInep?> ObterAsync(Guid processoSeletivoId, Guid etapaProcessoId,
-        string edicaoCodigo, Guid ocorrenciaId, CancellationToken cancellationToken = default)
-    {
-        Cabecalho? cabecalho = await Consultar(processoSeletivoId, etapaProcessoId, edicaoCodigo)
-            .SingleOrDefaultAsync(c => c.OcorrenciaId == ocorrenciaId, cancellationToken).ConfigureAwait(false);
-        if (cabecalho is null) return null;
-        return (await MontarAsync([cabecalho], true, cancellationToken).ConfigureAwait(false))[0];
-    }
+    public Task<ConflitoDoRetornoDoInep?> ObterAsync(Guid processoSeletivoId, Guid etapaProcessoId,
+        string edicaoCodigo, Guid ocorrenciaId, CancellationToken cancellationToken = default) =>
+        ObterAsync(processoSeletivoId, etapaProcessoId, edicaoCodigo, ocorrenciaId, true, cancellationToken);
 
-    public async Task<ConflitoDoRetornoDoInep?> ObterParaDecisaoAsync(Guid processoSeletivoId, Guid etapaProcessoId,
-        string edicaoCodigo, Guid ocorrenciaId, CancellationToken cancellationToken = default)
+    public Task<ConflitoDoRetornoDoInep?> ObterParaDecisaoAsync(Guid processoSeletivoId, Guid etapaProcessoId,
+        string edicaoCodigo, Guid ocorrenciaId, CancellationToken cancellationToken = default) =>
+        ObterAsync(processoSeletivoId, etapaProcessoId, edicaoCodigo, ocorrenciaId, false, cancellationToken);
+
+    private async Task<ConflitoDoRetornoDoInep?> ObterAsync(Guid processoSeletivoId, Guid etapaProcessoId,
+        string edicaoCodigo, Guid ocorrenciaId, bool incluirDecisoes, CancellationToken cancellationToken)
     {
         Cabecalho? cabecalho = await Consultar(processoSeletivoId, etapaProcessoId, edicaoCodigo)
             .SingleOrDefaultAsync(c => c.OcorrenciaId == ocorrenciaId, cancellationToken).ConfigureAwait(false);
         if (cabecalho is null) return null;
-        return (await MontarAsync([cabecalho], false, cancellationToken).ConfigureAwait(false))[0];
+        return (await MontarAsync([cabecalho], incluirDecisoes, cancellationToken).ConfigureAwait(false))[0];
     }
 
     private IQueryable<Cabecalho> Consultar(Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo)
