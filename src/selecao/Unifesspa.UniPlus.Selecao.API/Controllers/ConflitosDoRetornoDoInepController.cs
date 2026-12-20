@@ -67,6 +67,7 @@ public sealed class ConflitosDoRetornoDoInepController(IQueryBus queryBus, IComm
         Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>> resultado = await queryBus.Send(
             new ListarConflitosDoRetornoDoInepQuery(processoSeletivoId, etapaId, edicao,
                 AtoDaBancaNaRequisicao.VersaoConfiguracaoAutorizada(HttpContext)), cancellationToken).ConfigureAwait(false);
+        if (resultado.IsSuccess) Response.Headers.CacheControl = "no-store";
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
     }
 
@@ -85,6 +86,7 @@ public sealed class ConflitosDoRetornoDoInepController(IQueryBus queryBus, IComm
         Result<ConflitoDoRetornoDoInepDto> resultado = await queryBus.Send(
             new ObterConflitoDoRetornoDoInepQuery(processoSeletivoId, etapaId, edicao,
                 AtoDaBancaNaRequisicao.VersaoConfiguracaoAutorizada(HttpContext), ocorrenciaId), cancellationToken).ConfigureAwait(false);
+        if (resultado.IsSuccess) Response.Headers.CacheControl = "no-store";
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
     }
 }

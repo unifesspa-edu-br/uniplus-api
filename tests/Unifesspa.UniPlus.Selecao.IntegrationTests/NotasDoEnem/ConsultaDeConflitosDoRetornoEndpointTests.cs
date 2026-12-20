@@ -174,6 +174,8 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
     {
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        resposta.Headers.CacheControl.Should().NotBeNull();
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
         return JsonDocument.Parse(corpo);
     }
 }
