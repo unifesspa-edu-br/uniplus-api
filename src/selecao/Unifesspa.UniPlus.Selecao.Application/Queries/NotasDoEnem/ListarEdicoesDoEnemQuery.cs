@@ -65,8 +65,8 @@ public static class ListarEdicoesDoEnemQueryHandler
         foreach (string codigo in codigos)
         {
             IReadOnlyList<ConflitoDoRetornoDoInep> encontrados = await conflitos.ListarAsync(query.ProcessoSeletivoId, query.EtapaProcessoId, codigo, cancellationToken).ConfigureAwait(false);
-            int total = ConflitoDoRetornoDoInepMontador.Montar(encontrados, escopo.Configuracao, false, query.EtapaProcessoId, EdicaoDoEnemDaNota.De(codigo).Ano)
-                .Where(c => c.Pendente).Select(c => c.InscricaoId).Distinct().Count();
+            int total = ConflitoDoRetornoDoInepMontador.Montar(encontrados, escopo.Configuracao, false, query.EtapaProcessoId, EdicaoDoEnemDaNota.De(codigo).Ano, DadosDosCandidatosDoConflito.Vazio)
+                .Where(c => c.Pendente).Select(c => c.Candidato.InscricaoId).Distinct().Count();
             itens.Add(MontarDto(resumos[codigo], escopo.Inscricao, total));
         }
         return itens;
