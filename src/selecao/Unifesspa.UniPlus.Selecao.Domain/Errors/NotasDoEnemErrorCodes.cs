@@ -27,5 +27,6 @@ public static class NotasDoEnemErrorCodes
     public const string ConflitoDeImportacaoQueNaoVale = "NotasDoEnem.ConflitoDeImportacaoQueNaoVale";
     public const string EscolhaRepetida = "NotasDoEnem.EscolhaRepetida";
     public const string JustificativaDaEscolhaInvalida = "NotasDoEnem.JustificativaDaEscolhaInvalida";
+    public const string LinhaEliminadaNoCurso = "NotasDoEnem.LinhaEliminadaNoCurso";
     public const string LinhaForaDoConflito = "NotasDoEnem.LinhaForaDoConflito";
 }

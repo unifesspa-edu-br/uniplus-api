@@ -78,6 +78,7 @@ public sealed class MapeamentoDeDomainErrorTests
     [InlineData("NotasDoEnem.ConflitoDeImportacaoQueNaoVale", "conflito_de_importacao_que_nao_vale", "O conflito pertence a uma importação que já não vale para esta inscrição; consulte o conflito da importação vigente.")]
     [InlineData("NotasDoEnem.EscolhaRepetida", "escolha_repetida", "Esta mesma linha, com esta mesma justificativa, já é a decisão vigente deste curso.")]
     [InlineData("NotasDoEnem.JustificativaDaEscolhaInvalida", "justificativa_da_escolha_invalida", "A justificativa da escolha é obrigatória e deve ter no máximo 500 caracteres.")]
+    [InlineData("NotasDoEnem.LinhaEliminadaNoCurso", "linha_eliminada_no_curso", "A linha informada está eliminada neste curso e não concorre nele.")]
     [InlineData("NotasDoEnem.LinhaForaDoConflito", "linha_fora_do_conflito", "A linha informada não é uma das linhas deste conflito avaliadas neste curso.")]
     public void Mapeamento_RecusaDaEscolhaDaLinha_PublicaCodigoStatusETitulo(string codigo, string sufixo, string titulo)
     {

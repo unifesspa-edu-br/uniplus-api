@@ -25299,6 +25299,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.linha_eliminada_no_curso",
+      "requisitos": [
+        "UNI-REQ-0234"
+      ],
+      "oQueAconteceu": [
+        "A linha informada foi eliminada neste curso pelas regras de eliminação do processo, por exemplo nota mínima ou área com nota zero, e por isso não concorre nele. Uma linha eliminada não pode ser escolhida, nem quando é a única que traz notas. A eliminação vale por curso: a mesma linha pode concorrer em outro curso da pessoa."
+      ],
+      "comoResolver": [
+        "Escolha outra linha do conflito que concorra neste curso. Se nenhuma linha concorre no curso, não há o que escolher: o curso fica sem nota válida e não conta como pendente."
+      ],
+      "ondeAparece": [
+        "Escolha da linha do retorno do INEP de um curso"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.linha_fora_do_conflito",
       "requisitos": [
         "UNI-REQ-0174"
