@@ -79,8 +79,7 @@ public static class ApuracaoDaNotaDoEnem
         ArgumentNullException.ThrowIfNull(grupoPorOferta);
         ArgumentNullException.ThrowIfNull(quadro);
 
-        Dictionary<Guid, IReadOnlyList<Guid>> ofertasPorInscricao =
-            inscritosDaEdicao.ToDictionary(static i => i.InscricaoId, static i => i.OfertasConcorridas);
+        Dictionary<Guid, IReadOnlyList<Guid>> ofertasPorInscricao = IndexarOfertas(inscritosDaEdicao);
 
         List<AvaliacaoApurada> avaliacoes = [];
 
@@ -98,7 +97,7 @@ public static class ApuracaoDaNotaDoEnem
         ArgumentNullException.ThrowIfNull(inscritosDaEdicao);
         ArgumentNullException.ThrowIfNull(grupoPorOferta);
         ArgumentNullException.ThrowIfNull(quadro);
-        Dictionary<Guid, IReadOnlyList<Guid>> ofertas = inscritosDaEdicao.ToDictionary(static i => i.InscricaoId, static i => i.OfertasConcorridas);
+        Dictionary<Guid, IReadOnlyList<Guid>> ofertas = IndexarOfertas(inscritosDaEdicao);
         List<AvaliacaoDaLinhaEmConflito> avaliacoes = [];
         foreach (ConflitoDeLinhas conflito in cruzamento.Conflitos)
             foreach (LinhaEmConflito linha in conflito.Linhas)
@@ -109,6 +108,9 @@ public static class ApuracaoDaNotaDoEnem
                 }
         return avaliacoes;
     }
+
+    private static Dictionary<Guid, IReadOnlyList<Guid>> IndexarOfertas(IReadOnlyList<InscritoDaEdicao> inscritosDaEdicao) =>
+        inscritosDaEdicao.ToDictionary(static i => i.InscricaoId, static i => i.OfertasConcorridas);
 
     private static void AdicionarComNota(
         List<AvaliacaoApurada> avaliacoes, IReadOnlyList<InscritoComNota> inscritos,
