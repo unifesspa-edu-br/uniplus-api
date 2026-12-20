@@ -22,4 +22,7 @@ public interface ILeitorDosConflitosDoRetornoDoInep
 
     Task<ConflitoDoRetornoDoInep?> ObterAsync(Guid processoSeletivoId, Guid etapaProcessoId,
         string edicaoCodigo, Guid ocorrenciaId, CancellationToken cancellationToken = default);
+    Task<ConflitoDoRetornoDoInep?> ObterParaDecisaoAsync(Guid processoSeletivoId, Guid etapaProcessoId,
+        string edicaoCodigo, Guid ocorrenciaId, CancellationToken cancellationToken = default);
+
 }

@@ -15,7 +15,7 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
     {
         List<Cabecalho> cabecalhos = await Consultar(processoSeletivoId, etapaProcessoId, edicaoCodigo)
             .Where(c => c.Vigente).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return await MontarAsync(cabecalhos, cancellationToken).ConfigureAwait(false);
+        return await MontarAsync(cabecalhos, true, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<ConflitoDoRetornoDoInep?> ObterAsync(Guid processoSeletivoId, Guid etapaProcessoId,
@@ -24,7 +24,16 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
         Cabecalho? cabecalho = await Consultar(processoSeletivoId, etapaProcessoId, edicaoCodigo)
             .SingleOrDefaultAsync(c => c.OcorrenciaId == ocorrenciaId, cancellationToken).ConfigureAwait(false);
         if (cabecalho is null) return null;
-        return (await MontarAsync([cabecalho], cancellationToken).ConfigureAwait(false))[0];
+        return (await MontarAsync([cabecalho], true, cancellationToken).ConfigureAwait(false))[0];
+    }
+
+    public async Task<ConflitoDoRetornoDoInep?> ObterParaDecisaoAsync(Guid processoSeletivoId, Guid etapaProcessoId,
+        string edicaoCodigo, Guid ocorrenciaId, CancellationToken cancellationToken = default)
+    {
+        Cabecalho? cabecalho = await Consultar(processoSeletivoId, etapaProcessoId, edicaoCodigo)
+            .SingleOrDefaultAsync(c => c.OcorrenciaId == ocorrenciaId, cancellationToken).ConfigureAwait(false);
+        if (cabecalho is null) return null;
+        return (await MontarAsync([cabecalho], false, cancellationToken).ConfigureAwait(false))[0];
     }
 
     private IQueryable<Cabecalho> Consultar(Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo)
@@ -45,7 +54,7 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
                };
     }
 
-    private async Task<IReadOnlyList<ConflitoDoRetornoDoInep>> MontarAsync(List<Cabecalho> cabecalhos, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<ConflitoDoRetornoDoInep>> MontarAsync(List<Cabecalho> cabecalhos, bool incluirDecisoes, CancellationToken cancellationToken)
     {
         Guid[] ids = [.. cabecalhos.Select(c => c.OcorrenciaId)];
         List<LinhaDoConflitoDoRetorno> linhas = await context.Set<LinhaDoConflitoDoRetorno>().AsNoTracking()
@@ -55,7 +64,8 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
             .Where(n => linhasIds.Contains(n.LinhaDoConflitoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<AvaliacaoDoConflito> avaliacoes = await context.Set<AvaliacaoDoConflito>().AsNoTracking()
             .Where(a => ids.Contains(a.OcorrenciaId)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        List<DecisaoDaOcorrencia> decisoes = await ConsultarDecisoes(ids).ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<DecisaoDaOcorrencia> decisoes = incluirDecisoes
+            ? await ConsultarDecisoes(ids).ToListAsync(cancellationToken).ConfigureAwait(false) : [];
         return Montar(cabecalhos, linhas, notas, avaliacoes, decisoes);
     }
 
