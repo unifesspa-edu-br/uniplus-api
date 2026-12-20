@@ -19,6 +19,9 @@ informed: []
 > passaram a residir naquele repositório — não existem mais aqui. A política
 > `NotAllowed`, o root fix de tipos concretos e os opt-ins do monólito (UoW dos
 > módulos internos) e do Portal permanecem válidos como descrito.
+>
+> **Nota (Emenda 1):** a unidade de trabalho única do monólito (ADR-0170)
+> substitui as unidades por módulo descritas aqui. Veja a [Emenda 1](#emenda-1-2026-12-20--unidade-de-trabalho-única-do-monólito).
 
 ## Contexto e enunciado do problema
 
@@ -197,3 +200,23 @@ o `FakeInMemoryCacheService` das demais suítes) — exercita a forma de DI de p
   location e codegen" documenta o padrão de registro de UoW e o opt-in por módulo.
 - [Wolverine — codegen / service location](https://wolverinefx.net/guide/codegen.html)
 - [Wolverine — migration guide 6.0](https://wolverinefx.net/guide/migration)
+
+## Emenda 1 (2026-12-20) — unidade de trabalho única do monólito
+
+A opção A continua vigente: `NotAllowed` com autorização explícita por tipo. A [ADR-0170, seção Composição](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md#composição) decidiu um `IUnitOfWork` único no lugar das unidades por módulo, com uma só opção de codegen. Os módulos internos, inclusive o Ingresso, compartilham essa unidade de trabalho. Em `MonolitoPersistenciaServiceCollectionExtensions`, o registro `AddScoped<IUnitOfWork>(static sp => sp.GetRequiredService<MonolitoDbContext>())` entrega aos repositórios e à unidade de trabalho a mesma instância de `MonolitoDbContext` no escopo, preservando a transação que grava a alteração e o envelope do outbox ([ADR-0004](0004-outbox-transacional-via-wolverine.md)). `MonolitoCodegenRegistration` autoriza `IUnitOfWork` uma única vez; o host também chama os registros de Seleção, Configuração, Autorização e Discentes para outros tipos.
+
+### Trechos substituídos
+
+As linhas abaixo são as do texto anterior a esta emenda.
+
+- **20–21:** a política continua válida; no monólito, a unidade de trabalho é única, em vez de uma por módulo.
+- **96–99:** uma autorização de `IUnitOfWork` substitui as três autorizações de unidades por módulo. A necessidade de compartilhar a instância do contexto permanece.
+- **105–111:** `MonolitoCodegenRegistration` declara a autorização de `IUnitOfWork`; os registros dos módulos declaram outros tipos. O host compõe esses registros, e o componente compartilhado continua sem depender dos tipos dos módulos.
+- **113–115:** quanto ao Ingresso, deixa de valer a referência a uma unidade de trabalho própria; ele compartilha a unidade do monólito. O restante do trecho não muda por esta emenda.
+- **136–137 e 175:** acrescentar um módulo interno não exige outra autorização de `IUnitOfWork`.
+- **141–142:** a política continua no componente compartilhado; a autorização da unidade de trabalho fica no registro do monólito, enquanto registros de módulos autorizam outros tipos.
+- **196–197:** o guia descreve a unidade de trabalho única e sua autorização no registro do monólito.
+
+As linhas 43–47 registram o contexto histórico do achado da época. As linhas 73–76 e 193 continuam corretas: a opção A e a razão da autorização permanecem.
+
+**Consequências.** Acrescentar um módulo interno dispensa nova autorização para `IUnitOfWork`. A razão da autorização não muda: compartilhar a mesma instância do contexto preserva a atomicidade da alteração com o outbox.
