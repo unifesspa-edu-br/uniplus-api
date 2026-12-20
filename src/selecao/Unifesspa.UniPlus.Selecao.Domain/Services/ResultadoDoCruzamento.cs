@@ -70,10 +70,10 @@ public sealed record ResultadoDoCruzamento(
         {
             HashSet<Guid> cursos = avaliacoesDaInscricao.Where(a => a.InscricaoId == conflito.InscricaoId && a.Situacao == SituacaoDaAvaliacao.EmConflito)
                 .Select(a => a.OfertaCursoId).ToHashSet();
-            foreach (LinhaEmConflito linha in conflito.Linhas)
+            foreach (IEnumerable<Guid> cursosDaLinha in conflito.Linhas.Select(linha =>
+                avaliacoes.Where(a => a.InscricaoId == conflito.InscricaoId && a.NumeroDaLinha == linha.NumeroDaLinha)
+                    .Select(a => a.OfertaCursoId)))
             {
-                IEnumerable<Guid> cursosDaLinha = avaliacoes.Where(a => a.InscricaoId == conflito.InscricaoId && a.NumeroDaLinha == linha.NumeroDaLinha)
-                    .Select(a => a.OfertaCursoId);
                 if (!cursos.SetEquals(cursosDaLinha))
                 {
                     throw new ArgumentException("As avaliações das linhas do conflito devem cobrir os mesmos cursos da inscrição.", nameof(avaliacoes));
