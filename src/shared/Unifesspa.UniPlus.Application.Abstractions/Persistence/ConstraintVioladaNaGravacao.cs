@@ -20,7 +20,12 @@ public static class ConstraintVioladaNaGravacao
     /// O nome da constraint violada quando a exceção é uma <c>DbUpdateException</c> sobre uma violação de unicidade
     /// (23505), CHECK (23514) ou exclusão (23P01); <see langword="null"/> caso contrário, e então quem chama deve propagá-la.
     /// </summary>
-    public static string? NomeDaConstraintViolada(Exception excecao)
+    public static string? NomeDaConstraintViolada(Exception excecao) => NomeDaConstraintViolada(excecao, false);
+
+    /// <summary>Obtém somente o nome da constraint de uma violação de unicidade.</summary>
+    public static string? NomeDaConstraintDeUnicidadeViolada(Exception excecao) => NomeDaConstraintViolada(excecao, true);
+
+    private static string? NomeDaConstraintViolada(Exception excecao, bool somenteUnicidade)
     {
         ArgumentNullException.ThrowIfNull(excecao);
 
@@ -33,7 +38,7 @@ public static class ConstraintVioladaNaGravacao
         Type tipoInterno = interna.GetType();
         string? estado = tipoInterno.GetProperty("SqlState")?.GetValue(interna) as string;
 
-        return estado is ViolacaoDeUnicidade or ViolacaoDeCheck or ViolacaoDeExclusao
+        return estado == ViolacaoDeUnicidade || (!somenteUnicidade && estado is ViolacaoDeCheck or ViolacaoDeExclusao)
             ? tipoInterno.GetProperty("ConstraintName")?.GetValue(interna) as string
             : null;
     }
