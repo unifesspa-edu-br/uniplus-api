@@ -3,25 +3,35 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ConflitosDoInep;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using Wolverine;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
@@ -70,6 +80,52 @@ public sealed class AutorizacaoDaDecisaoDoConflitoTests(CascadingFixture fixture
         string rota = await RotaInexistenteAsync(cenario, ocorrencia, ausente);
         using HttpResponseMessage resposta = await EnviarAsync(conta, rota, CorpoInvalido(malformado));
         await ConferirRecusaAsync(resposta, ocorrencia);
+    }
+
+    [Fact]
+    public async Task Decidir_DesignacaoRevogadaDepoisDaAutorizacao_RecusaSemGravar()
+    {
+        (Cenario cenario, Guid ocorrencia) = await PrepararConflitoAsync();
+        string conta = await PrepararPessoaAsync(cenario, true, true);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        DefinirIdentidade(escopo.ServiceProvider, conta);
+        AtoAutorizadoDaBanca ato = await AtoDaBancaAsync(escopo.ServiceProvider, cenario.Processo.ProcessoId);
+        await ConferirAcessoAsync(escopo.ServiceProvider, ato, cenario.Processo.ProcessoId);
+        await RevogarAsync(escopo.ServiceProvider, ato.Vinculos.BancaId, conta);
+        Result<DecisaoVigenteDoConflitoDto> resultado = await InvocarAsync(escopo.ServiceProvider, cenario, ocorrencia, ato);
+        resultado.Error!.Code.Should().Be("uniplus.selecao.ato_da_banca.designacao_mudou");
+        (await DecisoesAsync(ocorrencia)).Should().BeEmpty();
+    }
+
+    private static void DefinirIdentidade(IServiceProvider servicos, string conta)
+    {
+        DefaultHttpContext http = new() { RequestServices = servicos };
+        http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", conta),
+            new Claim("iss", TestAuthHandler.DefaultIssuer), new Claim("jti", Guid.NewGuid().ToString())], "Test"));
+        servicos.GetRequiredService<IHttpContextAccessor>().HttpContext = http;
+    }
+
+    private static async Task ConferirAcessoAsync(IServiceProvider servicos, AtoAutorizadoDaBanca ato, Guid processoId)
+    {
+        PermissionRequirement permissao = PermissaoSelecao.NotasEnemResolverConflito.Requisito;
+        ResourceContext recurso = ato.Recurso(processoId, permissao.Sensibilidade).Value!;
+        DecisaoDeAcesso decisao = await servicos.GetRequiredService<IVerificadorDeAcesso>().AvaliarAsync(permissao, recurso);
+        decisao.Should().BeOfType<DecisaoPermitida>();
+    }
+
+    private static async Task RevogarAsync(IServiceProvider servicos, Guid bancaId, string conta)
+    {
+        UniPlusDbContext banco = servicos.GetRequiredService<UniPlusDbContext>();
+        DesignacaoNaBanca designacao = await banco.Set<DesignacaoNaBanca>().SingleAsync(d => d.BancaId == bancaId && d.Pessoa.ContaId == conta);
+        designacao.Revogar(new PessoaDaBanca(TestAuthHandler.DefaultIssuer, conta), DateTimeOffset.UtcNow).IsSuccess.Should().BeTrue();
+        await banco.SaveChangesAsync();
+    }
+
+    private static async Task<Result<DecisaoVigenteDoConflitoDto>> InvocarAsync(IServiceProvider servicos, Cenario cenario, Guid ocorrencia, AtoAutorizadoDaBanca ato)
+    {
+        DecidirConflitoDoRetornoDoInepCommand comando = new(cenario.Processo.ProcessoId, cenario.Processo.EtapaDoEnemId,
+            Edicao, ato, ocorrencia, cenario.Processo.OfertaTecnologicaId, 1, "Escolha justificada.");
+        return await servicos.GetRequiredService<IMessageBus>().InvokeAsync<Result<DecisaoVigenteDoConflitoDto>>(comando);
     }
 
     private async Task<(Cenario, Guid)> PrepararConflitoAsync()
