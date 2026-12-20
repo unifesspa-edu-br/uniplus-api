@@ -7,6 +7,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public static class RegrasDoPreenchimentoDasVagas
 {
+    internal static DomainError PreenchimentoNaoDeclarado() => new(
+        PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado,
+        "Declare o preenchimento das vagas: a ordem de ocupação e o quadro de remanejamento.");
+
     public static Result<PreenchimentoDasVagas> Planejar(
         IReadOnlyCollection<ConfiguracaoDistribuicaoVagas> ofertas, PreenchimentoDeclarado declarado)
     {

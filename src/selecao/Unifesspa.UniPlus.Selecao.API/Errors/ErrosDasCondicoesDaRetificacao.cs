@@ -29,6 +29,7 @@ internal static class ErrosDasCondicoesDaRetificacao
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDasAlteracoes() =>
     [
         new(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, Recusa("alteracao_ainda_nao_aceita", $"A retificação aceita {AlteracoesAceitasNaRetificacao.ListaDasAlteracoesAceitas}")),
+        new(RetificacaoErrorCodes.PreenchimentoDasVagasComResultadoDaClassificacaoNaoMuda, Recusa("preenchimento_das_vagas_com_resultado_da_classificacao_nao_muda", "O preenchimento das vagas não muda depois que o resultado da classificação foi publicado")),
         new(RetificacaoErrorCodes.PrazoVencidoAindaEmEncerramento, Recusa("prazo_vencido_ainda_em_encerramento", "O prazo vencido de um formulário só muda depois de encerrado em todas as inscrições")),
         new(RetificacaoErrorCodes.RemanejamentoPublicadoAlterado, Recusa("remanejamento_publicado_alterado", "Remanejamento publicado alterado")),
     ];

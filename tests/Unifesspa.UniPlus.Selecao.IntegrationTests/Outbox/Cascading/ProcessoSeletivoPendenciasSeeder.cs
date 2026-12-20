@@ -130,10 +130,10 @@ internal static class ProcessoSeletivoPendenciasSeeder
             : await PersistirComDocumentoPendenteAsync(db, processo);
     }
 
-    private static ConfiguracaoDistribuicaoVagas DistribuicaoAdicional(UniPlusDbContext db)
+    internal static ConfiguracaoDistribuicaoVagas DistribuicaoAdicional(UniPlusDbContext db)
     {
-        ModalidadeSelecionada ampla = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas), 8).Value!;
-        ModalidadeSelecionada adicional = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC_PCD", NaturezaLegalModalidade.AcaoAfirmativa, ComposicaoVagasModalidade.RetiradaDeOutraModalidade) with { ComposicaoOrigemCodigo = "AC", RegraRemanejamento = RegraRemanejamentoModalidade.DestinoUnico, RemanejamentoDestino = "AC" }, 2).Value!;
+        ModalidadeSelecionada ampla = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla, ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { RegraDeAplicabilidade = ModalidadeSeed.Itens.Single(item => item.Codigo == "AC").RegraDeAplicabilidade }, 8).Value!;
+        ModalidadeSelecionada adicional = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC_PCD", NaturezaLegalModalidade.AcaoAfirmativa, ComposicaoVagasModalidade.RetiradaDeOutraModalidade) with { ComposicaoOrigemCodigo = "AC", RegraRemanejamento = RegraRemanejamentoModalidade.DestinoUnico, RemanejamentoDestino = "AC", RegraDeAplicabilidade = ModalidadeSeed.Itens.Single(item => item.Codigo == "AC_PCD").RegraDeAplicabilidade }, 2).Value!;
         Result<ConfiguracaoDistribuicaoVagas> resultado = ConfiguracaoDistribuicaoVagas.Criar(Guid.CreateVersion7(),
             new DistribuicaoDeVagasDeclarada { VagasOfertadasBase = 10, PercentualDaReservaLegal = 1m, RegraDeDistribuicao = RegraDoCatalogo(db, RegraDeDistribuicaoDeVagas.Institucional.Codigo()), Modalidades = [ampla, adicional] },
             new DadosDaOfertaNoCadastro { OfertaCurso = OfertaCursoDeTeste.Pedagogia });

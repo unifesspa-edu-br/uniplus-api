@@ -71,6 +71,7 @@ internal static class RetificacaoAposAtualizacao
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         resposta.Headers.ETag.Should().NotBeNull();
         await TrocaDoRemanejamentoNoRetrato.ConferirVersaoAsync(servicos, processo);
+        await MudancaDoPreenchimentoPublicado.ConferirAsync(cliente, servicos, processo);
     }
 
     private static async Task PrepararMotivoFavoravelAsync(IServiceProvider servicos, JsonObject corpo)
@@ -156,7 +157,7 @@ internal static class RetificacaoAposAtualizacao
         (await ContarRegistrosAsync(servicos, processo)).Should().Be(contagens);
     }
 
-    private static async Task<(int Versoes, int Atos, int Motivos)> ContarRegistrosAsync(IServiceProvider servicos, Guid processo)
+    internal static async Task<(int Versoes, int Atos, int Motivos)> ContarRegistrosAsync(IServiceProvider servicos, Guid processo)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -178,7 +179,7 @@ internal static class RetificacaoAposAtualizacao
         });
     }
 
-    private static async Task<Guid> CriarDocumentoAsync(IServiceProvider servicos, Guid processo)
+    internal static async Task<Guid> CriarDocumentoAsync(IServiceProvider servicos, Guid processo)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();

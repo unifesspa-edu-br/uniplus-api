@@ -30578,6 +30578,7 @@
       ],
       "oQueAconteceu": [
         "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, inclusão e retirada de exigência de documento em fase não concluída, inclusão de fases e etapas novas ao fim com seus motivos de decisão, inclusão e retirada de motivos de decisão em fase ou etapa cuja avaliação ainda não começou, inclusão de bancas novas em fases não concluídas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, mudança da composição, do modo de decisão, dos itens de conferência e da declaração de impedimento de quem avaliou em banca mantida de fase não iniciada, indicação, troca ou retirada da banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, inclusão, troca, reordenação ou retirada da lista de assinantes de fase enquanto nenhum item atingido tiver sido publicado nem tiver emissão registrada do documento (hoje só a publicação é conferida), inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário mantido de fase não concluída e a declaração da manifestação de interesse quando o processo ainda não a previa.",
+        "Também são aceitas a troca da ordem de remanejamento pela declaração do preenchimento das vagas e a mudança do preenchimento já publicado enquanto nenhum resultado da classificação tiver sido publicado.",
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
@@ -30839,6 +30840,20 @@
       ],
       "comoResolver": [
         "Envie a retificação novamente depois que o sistema terminar o encerramento."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.preenchimento_das_vagas_com_resultado_da_classificacao_nao_muda",
+      "requisitos": [
+        "UNI-REQ-0056",
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "A retificação muda o preenchimento das vagas já publicado, mas o resultado da classificação, preliminar ou definitivo, já foi publicado na fase ou na etapa que declara esse tipo de decisão, ainda que a divulgação ou a confirmação esteja pendente. A recusa é 422 e aponta, no campo, cada lugar do preenchimento que mudou. As demais causas da retificação vêm juntas."
+      ],
+      "comoResolver": [
+        "Devolva ao documento o preenchimento das vagas da versão publicada. Enquanto nenhum resultado da classificação estiver publicado, a mudança é aceita."
       ]
     },
     {
