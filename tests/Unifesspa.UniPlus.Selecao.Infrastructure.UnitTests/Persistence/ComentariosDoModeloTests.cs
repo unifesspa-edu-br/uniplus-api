@@ -30,11 +30,12 @@ public sealed class ComentariosDoModeloTests
             .Single(c => c.Nome == "tipo_documento_codigo").Comentario.Should().NotBeNullOrWhiteSpace();
     }
 
-    private static void ConferirTabelaEColunas(Type tipo, string nome)
+    internal static IReadOnlyList<ColunaDoModelo> ConferirTabelaEColunas(Type tipo, string nome)
     {
         ModeloDaSelecao.ComentarioDaTabela(tipo).Should().NotBeNullOrWhiteSpace(nome);
         IReadOnlyList<ColunaDoModelo> colunas = ModeloDaSelecao.Colunas(nome);
         colunas.Should().NotBeEmpty(nome);
         colunas.Should().OnlyContain(c => !string.IsNullOrWhiteSpace(c.Comentario), nome);
+        return colunas;
     }
 }

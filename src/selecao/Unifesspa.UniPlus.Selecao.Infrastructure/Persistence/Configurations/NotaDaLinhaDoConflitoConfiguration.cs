@@ -37,7 +37,7 @@ public sealed class NotaDaLinhaDoConflitoConfiguration : IEntityTypeConfiguratio
     {
         builder.Property(nota => nota.Id).ValueGeneratedNever();
         builder.Property(nota => nota.AreaCodigo).HasMaxLength(40).IsRequired();
-        builder.Property(nota => nota.Nota).HasPrecision(7, 3).IsRequired();
+        builder.Property(nota => nota.Nota).HasPrecision(LancamentoDeNotaConfiguration.PrecisaoDaNota, LancamentoDeNotaConfiguration.EscalaDaNota).IsRequired();
         builder.Property(nota => nota.Situacao).HasMaxLength(8).IsRequired();
     }
 

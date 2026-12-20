@@ -30,8 +30,7 @@ public sealed class InscritoDoLoteDeNotas : IForensicEntity
         ArgumentOutOfRangeException.ThrowIfEqual(inscricaoId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(numeroDeInscricaoNoEnem);
 
-        if (numeroDeInscricaoNoEnem.Length != DigitosDoNumeroDeInscricao
-            || numeroDeInscricaoNoEnem.Any(static c => c is < '0' or > '9'))
+        if (!NumeroValido(numeroDeInscricaoNoEnem))
         {
             throw new ArgumentException("O número de inscrição no ENEM deve ter doze dígitos.", nameof(numeroDeInscricaoNoEnem));
         }
@@ -43,4 +42,7 @@ public sealed class InscritoDoLoteDeNotas : IForensicEntity
             NumeroDeInscricaoNoEnem = numeroDeInscricaoNoEnem,
         };
     }
+    internal static bool NumeroValido(string numero) =>
+        numero.Length == DigitosDoNumeroDeInscricao && !numero.Any(static c => c is < '0' or > '9');
+
 }

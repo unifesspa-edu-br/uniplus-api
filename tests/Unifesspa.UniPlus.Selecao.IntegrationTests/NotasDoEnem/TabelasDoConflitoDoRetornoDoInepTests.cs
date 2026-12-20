@@ -70,11 +70,7 @@ public sealed class TabelasDoConflitoDoRetornoDoInepTests(InscricaoDbFixture fix
 
     private async Task<Cenario> CriarCenarioAsync()
     {
-        Escopo escopo = await NovoEscopoAsync(fixture);
-        Guid inscricao = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[0]);
-        LoteDeNotasDoEnem lote = NovoLote(escopo, new([], [], [new(inscricao, LinhasEmConflito(2, 3))]), Hash, DateTimeOffset.UtcNow);
-        await SalvarAsync(fixture, lote);
-        LinhaDoConflitoDoRetorno linha = lote.Ocorrencias.Single().LinhasDoConflito.First();
+        (Escopo escopo, Guid inscricao, LinhaDoConflitoDoRetorno linha) = await ApoioDasTabelasDoConflito.CriarLinhaAsync(fixture);
         AvaliacaoDoConflito avaliacao = Avaliar(linha, inscricao, Guid.CreateVersion7());
         AvaliacaoDoConflito outra = Avaliar(linha, inscricao, Guid.CreateVersion7());
         await SalvarEntidadeAsync(avaliacao);

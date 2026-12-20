@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Persistence;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
 
 public sealed class ComentariosDasTabelasDoConflitoNoModeloTests
 {
@@ -14,10 +13,6 @@ public sealed class ComentariosDasTabelasDoConflitoNoModeloTests
     [InlineData(typeof(DecisaoDoConflitoDoInep), "decisoes_do_conflito_do_inep", 11)]
     public void Modelo_TabelaDoConflito_TemDescricaoNaTabelaEEmTodasAsColunas(Type tipo, string nome, int quantidade)
     {
-        ModeloDaSelecao.ComentarioDaTabela(tipo).Should().NotBeNullOrWhiteSpace(nome);
-        IReadOnlyList<ColunaDoModelo> colunas = ModeloDaSelecao.Colunas(nome);
-        colunas.Should().NotBeEmpty(nome);
-        colunas.Should().HaveCount(quantidade, nome);
-        colunas.Should().OnlyContain(c => !string.IsNullOrWhiteSpace(c.Comentario), nome);
+        ComentariosDoModeloTests.ConferirTabelaEColunas(tipo, nome).Should().HaveCount(quantidade, nome);
     }
 }

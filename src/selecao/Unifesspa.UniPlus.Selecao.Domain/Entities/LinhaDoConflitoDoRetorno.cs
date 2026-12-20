@@ -46,7 +46,7 @@ public sealed class LinhaDoConflitoDoRetorno : IForensicEntity
     private static void ConferirNumero(string numero)
     {
         ArgumentNullException.ThrowIfNull(numero);
-        if (numero.Length != InscritoDoLoteDeNotas.DigitosDoNumeroDeInscricao || numero.Any(static c => c is < '0' or > '9'))
+        if (!InscritoDoLoteDeNotas.NumeroValido(numero))
         {
             throw new ArgumentException("O número de inscrição no ENEM deve ter doze dígitos.", nameof(numero));
         }

@@ -26,7 +26,7 @@ internal sealed class InscritoDoLoteDeNotasConfiguration : IEntityTypeConfigurat
         builder.ToTable("inscritos_da_importacao", t =>
         {
             t.HasComment("A inscrição com linha válida em um lote de notas e o número de inscrição atribuído pelo INEP. Os registros não são alterados ou excluídos.");
-            t.HasCheckConstraint("ck_inscritos_da_importacao_numero_enem", "numero_de_inscricao_no_enem ~ '^[0-9]{12}$'");
+            t.HasCheckConstraint("ck_inscritos_da_importacao_numero_enem", $"numero_de_inscricao_no_enem ~ '^[0-9]{{{InscritoDoLoteDeNotas.DigitosDoNumeroDeInscricao}}}$'");
         });
 
         builder.HasKey(i => i.Id);
