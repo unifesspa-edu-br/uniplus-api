@@ -46,19 +46,26 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(ConfiguracaoVigenteDoProcess
         Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, Guid versaoConfiguracaoAutorizadaId,
         bool exigeNotaDoEnem, CancellationToken cancellationToken)
     {
+        (Result<EscopoDeNotasDoEnem> resultado, _) = await ResolverComEtapaAsync(processoSeletivoId, etapaProcessoId,
+            edicaoCodigo, versaoConfiguracaoAutorizadaId, exigeNotaDoEnem, cancellationToken).ConfigureAwait(false);
+        return resultado;
+    }
+
+    public async Task<(Result<EscopoDeNotasDoEnem> Resultado, EscopoDaEtapaDoEnem? Etapa)> ResolverComEtapaAsync(
+        Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, Guid versaoConfiguracaoAutorizadaId,
+        bool exigeNotaDoEnem, CancellationToken cancellationToken)
+    {
         Result<EscopoDaEtapaDoEnem> etapa = await ResolverDaEtapaNaVersaoAsync(
             processoSeletivoId, etapaProcessoId, exigeNotaDoEnem, versaoConfiguracaoAutorizadaId, cancellationToken).ConfigureAwait(false);
-        if (etapa.IsFailure) return Result<EscopoDeNotasDoEnem>.Failure(etapa.Error!);
+        if (etapa.IsFailure) return (Result<EscopoDeNotasDoEnem>.Failure(etapa.Error!), null);
         EscopoDaEtapaDoEnem escopo = etapa.Value!;
         DomainError? recusa = ConferirEdicao(escopo.Configuracao, edicaoCodigo);
-        if (recusa is not null) return Result<EscopoDeNotasDoEnem>.Failure(recusa);
+        if (recusa is not null) return (Result<EscopoDeNotasDoEnem>.Failure(recusa), escopo);
         if (exigeNotaDoEnem && escopo.Inscricao is null)
-        {
-            return Result<EscopoDeNotasDoEnem>.Failure(new DomainError(
-                InscricaoErrorCodes.ProcessoSemInscricao, "Este processo seletivo não recebe inscrição pelo sistema."));
-        }
-        return Result<EscopoDeNotasDoEnem>.Success(new(processoSeletivoId, etapaProcessoId, edicaoCodigo,
-            escopo.VersaoConfiguracaoId, escopo.Configuracao, exigeNotaDoEnem ? escopo.Inscricao : null));
+            return (Result<EscopoDeNotasDoEnem>.Failure(new DomainError(
+                InscricaoErrorCodes.ProcessoSemInscricao, "Este processo seletivo não recebe inscrição pelo sistema.")), escopo);
+        return (Result<EscopoDeNotasDoEnem>.Success(new(processoSeletivoId, etapaProcessoId, edicaoCodigo,
+            escopo.VersaoConfiguracaoId, escopo.Configuracao, exigeNotaDoEnem ? escopo.Inscricao : null)), escopo);
     }
 
     public Task<Result<EscopoDaEtapaDoEnem>> ResolverDaEtapaAsync(
@@ -102,7 +109,13 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(ConfiguracaoVigenteDoProcess
     public static DomainError? ConferirPeriodoDaFase(EscopoDeNotasDoEnem escopo, Guid faseId, DateTimeOffset agora)
     {
         ArgumentNullException.ThrowIfNull(escopo);
-        FaseCronograma? fase = escopo.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == faseId);
+        return ConferirPeriodoDaFase(escopo.Configuracao, faseId, agora);
+    }
+
+    public static DomainError? ConferirPeriodoDaFase(ConfiguracaoPublicada configuracao, Guid faseId, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        FaseCronograma? fase = configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == faseId);
         JanelaDeTempo periodo = new(fase?.Inicio, fase?.Fim);
         return periodo.Completa && periodo.PosicaoDe(agora) == PosicaoNaJanela.Dentro
             ? null : new(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase,

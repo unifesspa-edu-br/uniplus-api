@@ -25,13 +25,13 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(justificativa);
-        Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
+        (Result<EscopoDeNotasDoEnem> escopo, EscopoDaEtapaDoEnem? etapa) = await escopos.ResolverComEtapaAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
             command.Edicao, command.AtoAutorizado.VersaoConfiguracaoId, exigeNotaDoEnem: true, cancellationToken).ConfigureAwait(false);
         if (escopo.IsFailure && InterrompePorEscopo(escopo.Error!))
             return Result<DecisaoVigenteDoConflitoDto>.ValidationFailure(escopo.Errors);
         List<FieldError> recusas = [.. justificativa.Errors, .. escopo.Errors];
         DateTimeOffset instante = relogio.GetUtcNow().TruncadoEmMicrossegundos();
-        AdicionarRecusaDoPeriodo(command, escopo, instante, recusas);
+        AdicionarRecusaDoPeriodo(command, etapa, instante, recusas);
         return await ConferirEGravarAsync(command, justificativa, escopo, recusas, instante, textoParaComparacao, cancellationToken).ConfigureAwait(false);
     }
 
@@ -97,11 +97,11 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
     private static bool InterrompePorEscopo(DomainError erro) => erro.Code is not
         (NotasDoEnemErrorCodes.EdicaoNaoAdmitida or NotasDoEnemErrorCodes.EtapaNaoEncontrada or NotasDoEnemErrorCodes.EtapaSemNotaDoEnem);
 
-    private static void AdicionarRecusaDoPeriodo(DecidirConflitoDoRetornoDoInepCommand command, Result<EscopoDeNotasDoEnem> escopo,
+    private static void AdicionarRecusaDoPeriodo(DecidirConflitoDoRetornoDoInepCommand command, EscopoDaEtapaDoEnem? etapa,
         DateTimeOffset instante, List<FieldError> recusas)
     {
-        if (escopo.IsFailure) return;
-        DomainError? periodo = ResolvedorDoEscopoDeNotasDoEnem.ConferirPeriodoDaFase(escopo.Value!, command.AtoAutorizado.Fase.FaseId, instante);
+        if (etapa is null) return;
+        DomainError? periodo = ResolvedorDoEscopoDeNotasDoEnem.ConferirPeriodoDaFase(etapa.Configuracao, command.AtoAutorizado.Fase.FaseId, instante);
         if (periodo is not null) recusas.Add(new(Field: null, periodo));
     }
 
