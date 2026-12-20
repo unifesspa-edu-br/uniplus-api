@@ -108,6 +108,7 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
         using HttpResponseMessage resposta = await ConsultarAsync(cliente, $"{outraEdicao}/{ocorrencia}", pessoa: null);
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await CodigoAsync(resposta)).Should().Be("uniplus.selecao.notas_do_enem.conflito_nao_encontrado");
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
     }
 
     private static async Task<Guid> ImportarConflitoAsync(HttpClient cliente, Cenario cenario)
