@@ -9,11 +9,11 @@ public static class EscolhaDaNotaMaisVantajosa
         if (notas.Count == 0)
             throw new ArgumentException("Informe ao menos uma nota.", nameof(notas));
         if (notas.Count == 1)
-            return new([0], DecisaoDaEscolhaDaNota.SoUmaNota, null);
+            return new([0], MotivoDaIndicacaoDaNota.SoUmaNota, null);
         decimal maior = notas.Max(static nota => nota.NotaNaPrecisao);
         List<int> restantes = [.. Enumerable.Range(0, notas.Count).Where(indice => notas[indice].NotaNaPrecisao == maior)];
         if (restantes.Count == 1)
-            return new(restantes, DecisaoDaEscolhaDaNota.MaiorNota, null);
+            return new(restantes, MotivoDaIndicacaoDaNota.MaiorNota, null);
         return Desempatar(notas, areasDeDesempateEmOrdem, restantes);
     }
 
@@ -25,9 +25,9 @@ public static class EscolhaDaNotaMaisVantajosa
             decimal? maior = restantes.Max(indice => NotaDaArea(notas[indice], area));
             restantes = [.. restantes.Where(indice => NotaDaArea(notas[indice], area) == maior)];
             if (restantes.Count == 1)
-                return new(restantes, DecisaoDaEscolhaDaNota.DesempatePorArea, area);
+                return new(restantes, MotivoDaIndicacaoDaNota.DesempatePorArea, area);
         }
-        return new(restantes, DecisaoDaEscolhaDaNota.Empate, null);
+        return new(restantes, MotivoDaIndicacaoDaNota.Empate, null);
     }
 
     private static decimal? NotaDaArea(NotaEmComparacao nota, string area) =>
