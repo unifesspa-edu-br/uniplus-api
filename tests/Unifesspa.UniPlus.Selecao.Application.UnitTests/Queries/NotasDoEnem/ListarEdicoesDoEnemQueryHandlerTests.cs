@@ -40,6 +40,17 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
         ListarEdicoesDoEnemQueryHandler.Handle(new(cenario.ProcessoId, etapa),
             cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(dias)), _leitor, _conflitos, _verificador, CancellationToken.None);
 
+    [Fact]
+    public async Task Handle_ConflitoVigenteSemLinhas_ContaConflitoPendente()
+    {
+        CenarioDoEnemDeTeste cenario = new("2025");
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [], [], []);
+        _conflitos.ListarAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), "2025", Arg.Any<CancellationToken>()).Returns([conflito]);
+        _leitor.ResumirAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns([new ResumoDaEdicaoDoEnem("2025", 1, null, 0, 0)]);
+        (await Consultar(cenario, cenario.EtapaDoEnem.Id)).Value!.Single().ConflitosPendentes.Should().Be(1);
+    }
+
     [Theory]
     [InlineData(false, false, 0)]
     [InlineData(true, false, 1)]
