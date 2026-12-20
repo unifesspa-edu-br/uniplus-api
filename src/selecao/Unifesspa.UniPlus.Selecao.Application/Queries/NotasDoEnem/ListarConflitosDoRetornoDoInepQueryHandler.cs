@@ -43,7 +43,7 @@ public static class ListarConflitosDoRetornoDoInepQueryHandler
         if (conflitos is null) return Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>.Failure(new DomainError(NotasDoEnemErrorCodes.ConflitoNaoEncontrado, "O conflito informado não pertence a esta edição do processo."));
         if (decisao is not null)
             await verificador.RegistrarParaCadaAsync(decisao, ResourceTiposSelecao.Inscricao,
-                [.. conflitos.Select(static conflito => conflito.InscricaoId).Distinct()], resourceEhInscricao: true, cancellationToken).ConfigureAwait(false);
+                [.. conflitos.Select(static conflito => conflito.Inscricao.Id).Distinct()], resourceEhInscricao: true, cancellationToken).ConfigureAwait(false);
         return Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>.Success(ConflitoDoRetornoDoInepMontador.Montar(conflitos, escopo.Value!.Configuracao, decisao is not null, escopo.Value.EtapaProcessoId, EdicaoDoEnemDaNota.De(escopo.Value.EdicaoCodigo).Ano));
     }
 

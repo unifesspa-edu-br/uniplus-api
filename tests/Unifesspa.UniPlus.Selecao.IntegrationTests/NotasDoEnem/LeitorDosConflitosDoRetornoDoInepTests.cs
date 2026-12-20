@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
@@ -29,7 +30,7 @@ public sealed class LeitorDosConflitosDoRetornoDoInepTests(InscricaoDbFixture fi
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         IReadOnlyList<ConflitoDoRetornoDoInep> resultado = await new LeitorDosConflitosDoRetornoDoInep(contexto)
             .ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao);
-        resultado.Should().ContainSingle().Which.InscricaoId.Should().Be(vigente);
+        resultado.Should().ContainSingle().Which.Inscricao.Id.Should().Be(vigente);
         resultado[0].Vigente.Should().BeTrue();
         ConferirAusenciaDeDadosPessoais(resultado, PersonasDeTeste.Candidatas[1]);
     }
@@ -49,6 +50,49 @@ public sealed class LeitorDosConflitosDoRetornoDoInepTests(InscricaoDbFixture fi
         Guid semConflito = lote.Ocorrencias.Single(o => o.InscricaoId is null).Id;
         (await leitor.ObterAsync(escopo.ProcessoId, escopo.EtapaId, "2024", ocorrencia)).Should().BeNull();
         (await leitor.ObterAsync(escopo.ProcessoId, escopo.EtapaId, Edicao, semConflito)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ListarAsync_ConflitoLido_InformaLoteDaOcorrencia()
+    {
+        (ConflitoDoRetornoDoInep Conflito, Guid Lote, Guid Versao, Guid Primeira, Guid Segunda) cenario = await LerConflitoComOpcoesAsync();
+        cenario.Conflito.LoteId.Should().Be(cenario.Lote);
+    }
+
+    [Fact]
+    public async Task ListarAsync_ConflitoLido_InformaVersaoDoFormularioDaInscricao()
+    {
+        (ConflitoDoRetornoDoInep Conflito, Guid Lote, Guid Versao, Guid Primeira, Guid Segunda) cenario = await LerConflitoComOpcoesAsync();
+        cenario.Conflito.Inscricao.VersaoFormularioId.Should().Be(cenario.Versao);
+    }
+
+    [Fact]
+    public async Task ListarAsync_ConflitoLido_InformaPrimeiraOpcaoDaInscricao()
+    {
+        (ConflitoDoRetornoDoInep Conflito, Guid Lote, Guid Versao, Guid Primeira, Guid Segunda) cenario = await LerConflitoComOpcoesAsync();
+        cenario.Conflito.Inscricao.PrimeiraOpcao.Should().Be(cenario.Primeira);
+    }
+
+    [Fact]
+    public async Task ListarAsync_ConflitoLido_InformaSegundaOpcaoDaInscricao()
+    {
+        (ConflitoDoRetornoDoInep Conflito, Guid Lote, Guid Versao, Guid Primeira, Guid Segunda) cenario = await LerConflitoComOpcoesAsync();
+        cenario.Conflito.Inscricao.SegundaOpcao.Should().Be(cenario.Segunda);
+    }
+
+    private async Task<(ConflitoDoRetornoDoInep Conflito, Guid Lote, Guid Versao, Guid Primeira, Guid Segunda)> LerConflitoComOpcoesAsync()
+    {
+        Escopo escopo = await NovoEscopoAsync(fixture);
+        Guid versao = Guid.NewGuid(), primeira = Guid.NewGuid(), segunda = Guid.NewGuid();
+        DadosDaInscricaoDoEnem dados = new(escopo.ProcessoId, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao)
+        { VersaoFormularioId = versao, OfertaCursoId = primeira, OfertaCursoSegundaOpcaoId = segunda };
+        Guid inscricao = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(fixture, dados);
+        LoteDeNotasDoEnem lote = LoteComConflitos(escopo, inscricao);
+        await SalvarAsync(fixture, lote);
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        IReadOnlyList<ConflitoDoRetornoDoInep> conflitos = await new LeitorDosConflitosDoRetornoDoInep(contexto)
+            .ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao);
+        return (conflitos.Single(), lote.Id, versao, primeira, segunda);
     }
 
     private static readonly DateTimeOffset Instante = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);

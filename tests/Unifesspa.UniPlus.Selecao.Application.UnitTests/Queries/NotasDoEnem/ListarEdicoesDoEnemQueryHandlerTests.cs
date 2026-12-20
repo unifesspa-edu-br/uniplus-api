@@ -44,7 +44,7 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
     public async Task Handle_ConflitoVigenteSemLinhas_ContaConflitoPendente()
     {
         CenarioDoEnemDeTeste cenario = new("2025");
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [], [], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [], [], []);
         _conflitos.ListarAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), "2025", Arg.Any<CancellationToken>()).Returns([conflito]);
         _leitor.ResumirAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
             .Returns([new ResumoDaEdicaoDoEnem("2025", 1, null, 0, 0)]);
@@ -62,7 +62,7 @@ public sealed class ListarEdicoesDoEnemQueryHandlerTests
         cenario.ConfigurarEliminacao(ConflitoDoRetornoDoInepMontadorTests.ConfiguracaoComEliminacao(
             new ParametrosEliminacaoPorNotaMinimaNaEtapa(etapa, 5)).Avaliacao.Classificacao!);
         LinhaDoConflito linha = new(Guid.NewGuid(), 1, "1", [], [new(semNota, "A", 4, 1), new(curso, "B", 8, 1)]);
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, outroCurso ? [semNota, curso] : [semNota], [linha], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, outroCurso ? [semNota, curso] : [semNota], [linha], []);
         _conflitos.ListarAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), "2025", Arg.Any<CancellationToken>())
             .Returns(repetido ? [conflito, conflito with { OcorrenciaId = Guid.NewGuid() }] : [conflito]);
         _leitor.ResumirAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())

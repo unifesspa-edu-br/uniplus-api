@@ -105,7 +105,7 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
     {
         AvaliacaoDaLinhaDoConflito dados = linha.Avaliacoes.Single(item => item.OfertaCursoId == command.OfertaCursoId);
         AvaliacaoDoConflito avaliacao = AvaliacaoDoConflito.Criar(linha.Id, conflito.OcorrenciaId,
-            new AvaliacaoDaLinhaEmConflito(conflito.InscricaoId, linha.NumeroDaLinha, dados.OfertaCursoId,
+            new AvaliacaoDaLinhaEmConflito(conflito.Inscricao.Id, linha.NumeroDaLinha, dados.OfertaCursoId,
                 dados.GrupoAreaEnemCodigo, new MediaPonderada(dados.SomaPonderada, dados.SomaDosPesos)));
         DecisaoDoConflitoDoInep decisao = await gravacao.GravarAsync((avaliacao, dados.Completada), command.AtoAutorizado.VersaoConfiguracaoId,
             command.AtoAutorizado.Vinculos.BancaId, justificativa, instante, vigenteId, cancellationToken).ConfigureAwait(false);

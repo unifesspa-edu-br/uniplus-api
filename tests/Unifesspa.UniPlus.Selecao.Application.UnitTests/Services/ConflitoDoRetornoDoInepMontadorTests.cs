@@ -24,7 +24,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     {
         (_, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(Guid.NewGuid());
         LinhaDoConflito[] linhas = [Linha(1, "111111111111"), Linha(2, "111111111111"), Linha(3, "222222222222")];
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [], linhas, []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [], linhas, []);
         ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], configuracao, permitido, Guid.Empty, 2024)[0];
         string json = JsonSerializer.Serialize(resultado);
         json.Should().NotContain("111111111111").And.NotContain("222222222222");
@@ -37,7 +37,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     [Fact]
     public void Montar_ConflitoVigenteSemLinhas_RetornaPendenteSemCursos()
     {
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [], [], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [], [], []);
         ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(null), false, Guid.Empty, 2024)[0];
         resultado.Pendente.Should().BeTrue();
         resultado.Cursos.Should().BeEmpty();
@@ -47,7 +47,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     public void Montar_SemLinhasComDecisao_ContinuaPendente()
     {
         Guid curso = Guid.NewGuid();
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [curso], [], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [], []);
         ConflitoDoRetornoDoInepDto pendente = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(null), false, Guid.Empty, 2024)[0];
         DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), curso, Guid.NewGuid(), 3, "Pessoa fictícia", DateTimeOffset.UnixEpoch);
         ConflitoDoRetornoDoInepDto decidido = ConflitoDoRetornoDoInepMontador.Montar([conflito with { Decisoes = [decisao] }], Configuracao(null), false, Guid.Empty, 2024)[0];
@@ -64,7 +64,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         Guid curso = Guid.NewGuid();
         LinhaDoConflito primeira = Linha(1, "111111111111") with { Avaliacoes = [new(curso, "A", 10.12344m, 1m)] };
         LinhaDoConflito segunda = Linha(2, "222222222222") with { Avaliacoes = [new(curso, "A", 10.12346m, 1m)] };
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [curso], [primeira, segunda], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [primeira, segunda], []);
         CursoDoConflitoDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(null), false, Guid.Empty, 2024)[0].Cursos[0];
         resultado.ValoresDasLinhas.Select(static valor => valor.ValorNaPrecisao).Should().Equal(10.1234m, 10.1235m);
         resultado.LinhaIndicada.Should().Be(2);
@@ -76,7 +76,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         Guid curso = Guid.NewGuid();
         LinhaDoConflito primeira = Linha(1, "111111111111") with { Avaliacoes = [new(curso, "A", 8m, 1m)] };
         LinhaDoConflito segunda = Linha(2, "222222222222") with { Avaliacoes = [new(curso, "A", 9m, 1m)] };
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [curso], [primeira, segunda], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [primeira, segunda], []);
         CursoDoConflitoDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(EtapaDaNotaDoEnemDeTeste.ClassificacaoPelosPesosDoEnem()), false, Guid.Empty, 2024)[0].Cursos[0];
         resultado.LinhaIndicada.Should().Be(2);
         resultado.ValoresDasLinhas.Select(static v => v.ValorNaPrecisao).Should().Equal(8m, 9m);
@@ -92,7 +92,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         Guid curso = Guid.NewGuid();
         LinhaDoConflito primeira = LinhaComNota(1, curso, 5);
         LinhaDoConflito segunda = LinhaComNota(2, curso, segundaNota);
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [curso], [primeira, segunda], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [primeira, segunda], []);
         CursoDoConflitoDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], ConfiguracaoComDesempate(), false, Guid.Empty, 2024)[0].Cursos[0];
         resultado.LinhaIndicada.Should().Be(indicada);
         resultado.AreaQueDecidiu.Should().Be(indicada is null ? null : "REDACAO");
@@ -104,7 +104,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         Guid cursoA = Guid.NewGuid(), cursoB = Guid.NewGuid();
         LinhaDoConflito primeira = Linha(1, "111111111111") with { Avaliacoes = [new(cursoA, "A", 9m, 1m), new(cursoB, "B", 5m, 1m)] };
         LinhaDoConflito segunda = Linha(2, "222222222222") with { Avaliacoes = [new(cursoA, "A", 6m, 1m), new(cursoB, "B", 8m, 1m)] };
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [cursoA, cursoB], [primeira, segunda], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [cursoA, cursoB], [primeira, segunda], []);
         ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar(
             [conflito], Configuracao(EtapaDaNotaDoEnemDeTeste.ClassificacaoPelosPesosDoEnem()), false, Guid.Empty, 2024)[0];
         resultado.Cursos.Single(c => c.OfertaCursoId == cursoA).LinhaIndicada.Should().Be(1);
@@ -115,7 +115,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     public void Montar_ConflitosComEPendente_OrdenaPendentesPrimeiro()
     {
         Guid curso = Guid.NewGuid();
-        ConflitoDoRetornoDoInep pendente = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [curso], [LinhaComNota(1, curso, 500)], []);
+        ConflitoDoRetornoDoInep pendente = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [LinhaComNota(1, curso, 500)], []);
         DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), curso, Guid.NewGuid(), 1, "Pessoa fictícia", DateTimeOffset.UnixEpoch);
         ConflitoDoRetornoDoInep decidido = pendente with { OcorrenciaId = Guid.NewGuid(), Decisoes = [decisao] };
         IReadOnlyList<ConflitoDoRetornoDoInepDto> resultado = ConflitoDoRetornoDoInepMontador.Montar([decidido, pendente], Configuracao(null), false, Guid.Empty, 2024);
@@ -131,7 +131,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         Guid curso = Guid.NewGuid();
         LinhaDoConflito primeira = LinhaComNota(1, curso, notaPrimeira);
         LinhaDoConflito segunda = LinhaComNota(2, curso, notaSegunda);
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [curso], [primeira, segunda], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [primeira, segunda], []);
         ParametrosRegraEliminacao parametros = zero ? new ParametrosEliminacaoPorZeroEmAreaDoEnem() : new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400);
         ConflitoDoRetornoDoInepDto montado = ConflitoDoRetornoDoInepMontador.Montar([conflito], ConfiguracaoComEliminacao(parametros), false, Guid.Empty, 2024)[0];
         CursoDoConflitoDto resultado = montado.Cursos[0];
@@ -147,7 +147,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     public void Montar_NenhumaLinhaConcorre_CursoNaoFicaPendente()
     {
         Guid curso = Guid.NewGuid();
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [curso], [LinhaComNota(1, curso, 100), LinhaComNota(2, curso, 200)], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [LinhaComNota(1, curso, 100), LinhaComNota(2, curso, 200)], []);
         ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], ConfiguracaoComEliminacao(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400)), false, Guid.Empty, 2024)[0];
         resultado.Cursos[0].Motivo.Codigo.Should().Be("NENHUMA_LINHA_CONCORRE");
         resultado.Cursos[0].DecisaoVigente.Should().BeNull();
@@ -162,7 +162,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         Guid etapa = Guid.NewGuid(), semNota = Guid.NewGuid(), outro = Guid.NewGuid();
         LinhaDoConflito linha = Linha(1, "1") with { Avaliacoes = [new(semNota, "A", 4, 1), new(outro, "B", 8, 1)] };
         DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), outro, Guid.NewGuid(), 1, "Pessoa fictícia", DateTimeOffset.UnixEpoch);
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [semNota, outro], [linha], decidido ? [decisao] : []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [semNota, outro], [linha], decidido ? [decisao] : []);
         ConfiguracaoPublicada configuracao = ConfiguracaoComEliminacao(new ParametrosEliminacaoPorNotaMinimaNaEtapa(etapa, 5));
         ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], configuracao, false, etapa, 2024)[0];
         resultado.Cursos.Single(c => c.OfertaCursoId == semNota).Motivo.Codigo.Should().Be("NENHUMA_LINHA_CONCORRE");
@@ -176,7 +176,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         Guid etapa = Guid.NewGuid(), primeiroCurso = Guid.NewGuid(), segundoCurso = Guid.NewGuid();
         LinhaDoConflito primeira = Linha(1, "1") with { Avaliacoes = [new(primeiroCurso, "A", 4, 1), new(segundoCurso, "B", 9, 1)] };
         LinhaDoConflito segunda = Linha(2, "2") with { Avaliacoes = [new(primeiroCurso, "A", 8, 1), new(segundoCurso, "B", 7, 1)] };
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [primeiroCurso, segundoCurso], [primeira, segunda], []);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [primeiroCurso, segundoCurso], [primeira, segunda], []);
         ConfiguracaoPublicada configuracao = ConfiguracaoComEliminacao(new ParametrosEliminacaoPorNotaMinimaNaEtapa(etapa, 5));
         ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], configuracao, false, etapa, 2024)[0];
         resultado.Cursos.Single(c => c.OfertaCursoId == primeiroCurso).LinhaIndicada.Should().Be(2);
@@ -219,7 +219,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         string[] areas = ["REDACAO", "CIENCIAS_DA_NATUREZA", "CIENCIAS_HUMANAS", "LINGUAGENS", "MATEMATICA"];
         LinhaDoConflito linha = new(linhaId, 1, "1", [.. areas.Select(a => new NotaDoConflito(a, eliminada ? 100m : 500m, SituacaoDaProvaNoEnem.Presente))], [new(primeiro, "TECNOLOGICA", 500m, 1m)]);
         DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), primeiro, linhaId, 1, null, DateTimeOffset.UnixEpoch);
-        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), null, true, [primeiro, novo], [linha], [decisao]);
+        ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [primeiro, novo], [linha], [decisao]);
         return (conflito, EditalComCursos(primeiro, novo, eliminada), novo);
     }
 

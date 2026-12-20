@@ -72,6 +72,6 @@ public sealed class ConferenciaDaDecisaoDoConflitoTests
     {
         AvaliacaoDaLinhaDoConflito avaliacao = new AvaliacaoDaLinhaDoConflito(Curso, "grupo", 1, 1);
         LinhaDoConflito linha = new LinhaDoConflito(Guid.NewGuid(), 1, "fictício", [], [avaliacao]);
-        return new(Guid.NewGuid(), Guid.NewGuid(), NumeroDeInscricao: null, Vigente: true, [Curso], [linha], []);
+        return new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), Vigente: true, [Curso], [linha], []);
     }
 }

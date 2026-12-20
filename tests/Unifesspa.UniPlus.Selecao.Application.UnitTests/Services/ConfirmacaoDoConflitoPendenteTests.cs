@@ -59,7 +59,7 @@ public sealed class ConfirmacaoDoConflitoPendenteTests
     {
         (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, _) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
         _leitor.ListarAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), "2024", Arg.Any<CancellationToken>()).Returns([conflito]);
-        IReadOnlyList<EvidenciasDaInscricaoDoInep> resultado = await new ConfirmacaoDoConflitoPendente(_leitor).ConfirmarAsync([Evidencia(conflito.InscricaoId, true)], edital, Guid.NewGuid(), Guid.NewGuid());
+        IReadOnlyList<EvidenciasDaInscricaoDoInep> resultado = await new ConfirmacaoDoConflitoPendente(_leitor).ConfirmarAsync([Evidencia(conflito.Inscricao.Id, true)], edital, Guid.NewGuid(), Guid.NewGuid());
         resultado[0].Evidencias[0].Forma.Should().Be(FormaDaEvidenciaDoInep.ConflitoPendente);
     }
 
@@ -77,6 +77,6 @@ public sealed class ConfirmacaoDoConflitoPendenteTests
         Guid curso = Guid.NewGuid(), linhaId = Guid.NewGuid();
         LinhaDoConflito linha = new(linhaId, 1, "1", [], [new(curso, "A", 5, 1)]);
         DecisaoVigenteDoConflito[] decisoes = decidido ? [new(Guid.NewGuid(), curso, linhaId, 1, null, DateTimeOffset.UnixEpoch)] : [];
-        return new(Guid.NewGuid(), inscricao, null, true, [curso], [linha], decisoes);
+        return new(Guid.NewGuid(), Guid.NewGuid(), new(inscricao, null, Guid.NewGuid(), null, null), true, [curso], [linha], decisoes);
     }
 }
