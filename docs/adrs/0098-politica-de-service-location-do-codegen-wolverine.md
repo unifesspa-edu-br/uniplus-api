@@ -120,8 +120,10 @@ a guarda identifica uma dependência que exija opt-in sem a declaração corresp
 
 - Boot/teste limpo sob a política que vira default no Wolverine 6.0 — migração para o
   6.0 não reabre este gap.
-- A política `NotAllowed` + a suíte de integração viram **guarda automática**: qualquer
-  nova dependência opaca em chain de handler quebra o teste, nomeando o tipo ofensor.
+- A política `NotAllowed` + a conferência do código gerado viram **guarda automática**: qualquer
+  nova dependência opaca em chain de handler é recusada, nomeando o tipo ofensor, na verificação
+  Build do PR e na montagem das imagens. O teste da suíte de integração continua disponível, mas o
+  passo dele na CI está desativado.
 - Service location eliminado de quase toda chain → codegen inlina as dependências
   (menos indireção em runtime).
 - Opt-ins explícitos e documentados tornam **auditável** qual tipo usa service location
@@ -143,7 +145,8 @@ a guarda identifica uma dependência que exija opt-in sem a declaração corresp
 
 A mecânica compartilhada `ConferenciaDaPoliticaDeServiceLocation`, em Infrastructure.Core,
 gera o código sem compilá-lo e aplica a verificação da biblioteca. O comando
-`conferir-service-location` a usa na montagem das imagens do Host e do Portal;
+`conferir-service-location` a usa na montagem das imagens do Host e do Portal e na
+verificação Build do PR ([ADR-0180, Emenda 3](0180-codigo-dos-handlers-gerado-na-montagem-da-imagem.md));
 a guarda `ServiceLocationGuardTests` usa a mesma mecânica e confere também que a
 política está em `NotAllowed`. A falha identifica a mensagem que exige service location
 sem opt-in, incluindo chains de eventos.
