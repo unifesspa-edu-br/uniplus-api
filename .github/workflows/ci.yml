@@ -226,6 +226,19 @@ jobs:
       - name: Build e geração dos handlers do Portal
         run: dotnet build src/portal/Unifesspa.UniPlus.Portal.API --configuration ${{ env.BUILD_CONFIG }} --no-restore
 
+      # A mesma chamada dos Dockerfiles aplica a política de service location (ADR-0098).
+      # codegen write só grava o texto; só este comando aplica a política, e o Trivy não é obrigatório.
+      - name: Conferir service location do Host
+        run: |
+          set -a; . ./.config/codegen.env; set +a
+          dotnet run --project src/host/Unifesspa.UniPlus.Host/Unifesspa.UniPlus.Host.csproj -c ${{ env.BUILD_CONFIG }} --no-build --no-launch-profile -- conferir-service-location
+
+      - name: Conferir service location do Portal
+        if: ${{ !cancelled() }}
+        run: |
+          set -a; . ./.config/codegen.env; set +a
+          dotnet run --project src/portal/Unifesspa.UniPlus.Portal.API/Unifesspa.UniPlus.Portal.API.csproj -c ${{ env.BUILD_CONFIG }} --no-build --no-launch-profile -- conferir-service-location
+
       # A migration inicial do contexto único é gerada de novo a cada mudança de modelo. Este passo falha
       # quando o modelo mudou e a migration não foi regenerada (ADR-0170). Não conecta ao banco.
       - name: Modelo sem mudança pendente

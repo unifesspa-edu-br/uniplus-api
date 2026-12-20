@@ -81,3 +81,14 @@ o limite de memória vale novamente para todas as suítes.
 A montagem passa a fazer uma geração adicional: `conferir-service-location` leva 5,31 s e 371 MB, contra 5,35 s e 371 MB do `codegen write`,
 na mesma máquina e configuração. A falha aparece no job de montagem do PR
 (Trivy). Chains de eventos também passam a ser conferidas, além das de comando e consulta.
+
+## Emenda 3 (2026-12-20) — o Build confere a política de service location
+
+A conferência só rodava na montagem das imagens, feita pelo Trivy, que não é obrigatório.
+O job de integração está desligado.
+
+O job `build` roda `conferir-service-location` para o Host e o Portal sobre a
+compilação Release que já faz, com `.config/codegen.env`.
+
+A recusa aparece no job obrigatório Build. O custo estimado é de 20 a 30 segundos,
+a medir. A conferência continua na montagem das imagens.
