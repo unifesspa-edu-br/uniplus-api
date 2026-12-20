@@ -93,17 +93,49 @@ public sealed class AvaliacoesDecididasDoConflitoTests(InscricaoDbFixture fixtur
     }
 
     [Fact]
-    public async Task ListarVigentes_InscricaoAusenteDaImportacao_NaoRetornaDecisao()
+    public async Task ListarVigentes_CursoAcrescentadoComLoteMaisRecenteSemConflito_NaoRetornaDecisaoAntiga()
     {
         Escopo escopo = await NovoEscopoAsync(fixture);
         Guid curso = Guid.CreateVersion7();
+        Guid cursoAcrescentado = Guid.CreateVersion7();
         Guid inscricao = await InscreverAsync(escopo, curso);
-        Guid outra = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(fixture,
-            new(escopo.ProcessoId, PersonasDeTeste.Candidatas[1], SituacaoInscricao.Enviada, Edicao) { OfertaCursoId = curso });
-        LoteDeNotasDoEnem lote = CriarLote(escopo, inscricao, curso);
-        await SalvarAsync(fixture, lote);
-        await RegistrarDecisoesAsync(escopo, lote, inscricao, curso);
-        (await ListarAsync(escopo, outra)).Should().BeEmpty();
+        LoteDeNotasDoEnem antigo = CriarLote(escopo, inscricao, curso);
+        await SalvarAsync(fixture, antigo);
+        await AcrescentarCursoEDecidirLinhaAsync(escopo, antigo, inscricao, cursoAcrescentado);
+        AvaliacaoVigente anterior = (await ListarAsync(escopo, inscricao)).Single(a => a.OfertaCursoId == cursoAcrescentado);
+        anterior.Media!.SomaPonderada.Should().Be(1400m);
+        await SalvarAsync(fixture, CriarLoteSemConflitoParaDoisCursos(escopo, inscricao, curso, cursoAcrescentado));
+        ConferirAvaliacaoAtual(await ListarAsync(escopo, inscricao), cursoAcrescentado);
+    }
+
+    private async Task AcrescentarCursoEDecidirLinhaAsync(Escopo escopo, LoteDeNotasDoEnem antigo, Guid inscricao, Guid curso)
+    {
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        await contexto.Set<InscricaoRecord>().Where(i => i.Id == inscricao)
+            .ExecuteUpdateAsync(i => i.SetProperty(r => r.OfertaCursoSegundaOpcaoId, curso));
+        Guid ocorrencia = antigo.Ocorrencias.Single().Id;
+        LinhaDoConflitoDoRetorno linha = await contexto.Set<LinhaDoConflitoDoRetorno>()
+            .SingleAsync(l => l.OcorrenciaId == ocorrencia && l.NumeroDaLinha == 2);
+        AvaliacaoDoConflito escolhida = AvaliacaoDoConflito.Criar(linha.Id, ocorrencia,
+            new(inscricao, linha.NumeroDaLinha, curso, "GERAL", new(1400m, 2m)));
+        contexto.Add(escolhida);
+        contexto.Add(Decidir(escolhida, escopo, null));
+        await contexto.SaveChangesAsync();
+    }
+
+    private static LoteDeNotasDoEnem CriarLoteSemConflitoParaDoisCursos(Escopo escopo, Guid inscricao, Guid curso, Guid cursoAcrescentado) =>
+        NovoLote(escopo, ComNota((inscricao, "240000000001", 600m)), new string('b', 64),
+            new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero), avaliacoes:
+            [new(inscricao, curso, "GERAL", SituacaoDaAvaliacao.Apurada, new MediaPonderada(600m, 1m)),
+             new(inscricao, cursoAcrescentado, "GERAL", SituacaoDaAvaliacao.Apurada, new MediaPonderada(600m, 1m))]);
+
+    private static void ConferirAvaliacaoAtual(IReadOnlyList<AvaliacaoVigente> resultado, Guid curso)
+    {
+        resultado.Should().HaveCount(2);
+        AvaliacaoVigente atual = resultado.Single(a => a.OfertaCursoId == curso);
+        atual.Situacao.Should().Be(SituacaoDaAvaliacao.Apurada);
+        atual.Media!.SomaPonderada.Should().Be(600m);
+        atual.Media.SomaDosPesos.Should().Be(1m);
     }
 
     private Task<Guid> InscreverAsync(Escopo escopo, Guid curso, Guid? segundoCurso = null) =>
