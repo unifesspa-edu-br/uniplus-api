@@ -217,6 +217,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
         services.AddScoped<ConfirmacaoDoConflitoPendente>();
+        services.AddScoped<ConsultaDosConflitosDoInep>();
         AddApuracaoDaHomologacao(services);
     }
 
