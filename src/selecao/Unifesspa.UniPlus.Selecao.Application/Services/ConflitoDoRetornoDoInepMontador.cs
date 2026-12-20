@@ -17,7 +17,7 @@ public static class ConflitoDoRetornoDoInepMontador
         ArgumentNullException.ThrowIfNull(conflitos);
         ArgumentNullException.ThrowIfNull(configuracao);
         LinhasQueConcorremNoCurso apuracao = LinhasQueConcorremNoCurso.De(configuracao, etapaId, edicao);
-        return [.. conflitos.Select(c => MontarConflito(c, apuracao, podeConsultarIdentificadores))
+        return [.. conflitos.Select(c => MontarConflito(apuracao.Completar(c), apuracao, podeConsultarIdentificadores))
             .OrderByDescending(static c => c.Pendente)];
     }
 

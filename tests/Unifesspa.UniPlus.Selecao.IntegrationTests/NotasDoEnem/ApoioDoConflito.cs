@@ -12,9 +12,9 @@ using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
 
 internal static class ApoioDoConflito
 {
-    internal static async Task<(Cenario, Guid)> PrepararConflitoAsync(CascadingFixture fixture, bool comEliminacao = false)
+    internal static async Task<(Cenario, Guid)> PrepararConflitoAsync(CascadingFixture fixture, bool comEliminacao = false, bool semSegundaOpcao = false)
     {
-        Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync([0], [], comEliminacao: comEliminacao);
+        Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync([0], semSegundaOpcao ? [0] : [], comEliminacao: comEliminacao);
         using HttpClient cliente = fixture.Factory.CreateClient();
         byte[] arquivo = Bytes([comEliminacao ? Linha(Pessoas[0], 1, ["100", "100", "100", "100", "100"]) : Linha(Pessoas[0], 1), Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]);
         using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, arquivo);

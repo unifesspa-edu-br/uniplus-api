@@ -6,6 +6,8 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Eliminacao;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -107,6 +109,18 @@ public sealed class ApuracaoDaNotaDoEnemTests
         decimal nota = ApuracaoDaNotaDoEnem.Apurar(areas, PesosTecnologica).Valor;
 
         nota.Should().Be(((800m * 2m) + (650m * 2.5m) + (580m * 1.5m) + (600m * 1.5m)) / 10m);
+    }
+
+    [Fact]
+    public void Apurar_LinhaComTodasAsProvasAusentes_ConcorreComZero_AguardaDecisaoDoPoApi4001()
+    {
+        // Comportamento atual; a regra aguarda decisão do PO (api#4001)
+        ResultadoDaAreaNoRetorno[] areas = [.. Areas(0, 0, 0, 0, 0).Select(a => a with { Situacao = SituacaoDaProvaNoEnem.Ausente })];
+        MediaPonderada media = ApuracaoDaNotaDoEnem.Apurar(areas, PesosTecnologica);
+        AreaDaAvaliacao[] notas = [.. areas.Select(a => new AreaDaAvaliacao(a.Area, a.Nota, a.Situacao))];
+        AvaliacaoParaEliminacao avaliacao = new(notas, EvidenciaDoRetornoDoInep.ComResultado(2024), []);
+        media.Valor.Should().Be(0m);
+        ApuracaoDasEliminacoes.Apurar([], avaliacao).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "pesos que somam zero ou sem alguma das cinco áreas são violação do quadro, não nota")]

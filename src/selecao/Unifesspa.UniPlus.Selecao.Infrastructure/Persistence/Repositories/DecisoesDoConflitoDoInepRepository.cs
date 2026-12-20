@@ -24,6 +24,12 @@ internal sealed class DecisoesDoConflitoDoInepRepository(UniPlusDbContext contex
 
     private sealed record DecisaoEAvaliacao(DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao);
 
+    public void AdicionarAvaliacao(AvaliacaoDoConflito avaliacao)
+    {
+        ArgumentNullException.ThrowIfNull(avaliacao);
+        context.AvaliacoesDoConflito.Add(avaliacao);
+    }
+
     public void Adicionar(DecisaoDoConflitoDoInep decisao)
     {
         ArgumentNullException.ThrowIfNull(decisao);

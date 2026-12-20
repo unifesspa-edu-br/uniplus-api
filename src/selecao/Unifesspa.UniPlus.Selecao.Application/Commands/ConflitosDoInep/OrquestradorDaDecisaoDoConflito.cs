@@ -43,6 +43,7 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
             return Result<DecisaoVigenteDoConflitoDto>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
         ConflitoDoRetornoDoInep? conflito = await leitor.ObterAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
             command.Edicao, command.OcorrenciaId, cancellationToken).ConfigureAwait(false);
+        conflito = Completar(conflito, escopo);
         LinhaDoConflito? linha = conflito?.Linhas.FirstOrDefault(item => item.NumeroDaLinha == command.NumeroDaLinha && item.Avaliacoes.Any(avaliacao => avaliacao.OfertaCursoId == command.OfertaCursoId));
         (DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao)? vigente = await ObterVigenteAsync(command, conflito, linha, textoParaComparacao, cancellationToken).ConfigureAwait(false);
         // O texto aparado pode permitir a comparação mesmo quando o tamanho bruto é recusado.
@@ -51,6 +52,14 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
         recusas.AddRange(ConferenciaDaDecisaoDoConflito.Conferir(conflito, command.OfertaCursoId, command.NumeroDaLinha, repetida, LinhasEliminadas(escopo, conflito, command.OfertaCursoId), linha));
         if (recusas.Count > 0) return Result<DecisaoVigenteDoConflitoDto>.ValidationFailure(recusas);
         return await GravarESalvarAsync(command, conflito!, linha!, justificativa.Value!, instante, vigente?.Decisao.Id, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static ConflitoDoRetornoDoInep? Completar(ConflitoDoRetornoDoInep? conflito, Result<EscopoDeNotasDoEnem> escopo)
+    {
+        if (conflito is null || escopo.IsFailure) return conflito;
+        EscopoDeNotasDoEnem valor = escopo.Value!;
+        return LinhasQueConcorremNoCurso.De(valor.Configuracao, valor.EtapaProcessoId,
+            EdicaoDoEnemDaNota.De(valor.EdicaoCodigo).Ano).Completar(conflito);
     }
 
     private async Task<(DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao)?> ObterVigenteAsync(
@@ -104,6 +113,7 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
         AvaliacaoDoConflito avaliacao = AvaliacaoDoConflito.Criar(linha.Id, conflito.OcorrenciaId,
             new AvaliacaoDaLinhaEmConflito(conflito.InscricaoId, linha.NumeroDaLinha, dados.OfertaCursoId,
                 dados.GrupoAreaEnemCodigo, new MediaPonderada(dados.SomaPonderada, dados.SomaDosPesos)));
+        if (dados.Completada) gravacao.AdicionarAvaliacao(avaliacao);
         DecisaoDoConflitoDoInep decisao = await gravacao.GravarAsync(avaliacao, command.AtoAutorizado.VersaoConfiguracaoId,
             command.AtoAutorizado.Vinculos.BancaId, justificativa, instante, vigenteId, cancellationToken).ConfigureAwait(false);
         return (decisao, linha.NumeroDaLinha);

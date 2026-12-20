@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 public sealed record NotaDoConflito(string AreaCodigo, decimal Nota, SituacaoDaProvaNoEnem Situacao);
 
-public sealed record AvaliacaoDaLinhaDoConflito(Guid OfertaCursoId, string GrupoAreaEnemCodigo, decimal SomaPonderada, decimal SomaDosPesos);
+public sealed record AvaliacaoDaLinhaDoConflito(Guid OfertaCursoId, string GrupoAreaEnemCodigo, decimal SomaPonderada, decimal SomaDosPesos, bool Completada = false);
 
 public sealed record LinhaDoConflito(Guid Id, int NumeroDaLinha, string NumeroDeInscricaoNoEnem,
     IReadOnlyList<NotaDoConflito> Notas, IReadOnlyList<AvaliacaoDaLinhaDoConflito> Avaliacoes);
