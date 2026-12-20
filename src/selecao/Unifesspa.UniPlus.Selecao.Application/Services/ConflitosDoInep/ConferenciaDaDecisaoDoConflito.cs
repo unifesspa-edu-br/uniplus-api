@@ -1,19 +1,20 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.ConflitosDoInep;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 internal static class ConferenciaDaDecisaoDoConflito
 {
-    internal static IReadOnlyList<FieldError> Conferir(ConflitoDoRetornoDoInep? conflito, Guid curso, int numeroDaLinha, bool escolhaRepetida, IReadOnlySet<int> linhasEliminadas)
+    internal static IReadOnlyList<FieldError> Conferir(ConflitoDoRetornoDoInep? conflito, Guid curso, int numeroDaLinha, bool escolhaRepetida, IReadOnlySet<int> linhasEliminadas, LinhaDoConflito? linhaEscolhida)
     {
         List<FieldError> recusas = [];
         if (conflito?.CursosAtuais.Contains(curso) != true || !conflito.Linhas.Any(linha => linha.Avaliacoes.Any(avaliacao => avaliacao.OfertaCursoId == curso)))
             return [Recusa(NotasDoEnemErrorCodes.ConflitoNaoEncontrado, "O conflito não foi encontrado.")];
         if (!conflito.Vigente)
             recusas.Add(Recusa(NotasDoEnemErrorCodes.ConflitoDeImportacaoQueNaoVale, "O conflito pertence a uma importação que já não vale para esta inscrição."));
-        if (!conflito.Linhas.Any(linha => linha.NumeroDaLinha == numeroDaLinha && linha.Avaliacoes.Any(avaliacao => avaliacao.OfertaCursoId == curso)))
+        if (linhaEscolhida is null)
             recusas.Add(new("numeroDaLinha", new DomainError(NotasDoEnemErrorCodes.LinhaForaDoConflito, "A linha informada não foi avaliada neste curso para este conflito.")));
         else
             ConferirEscolha(recusas, numeroDaLinha, escolhaRepetida, linhasEliminadas);

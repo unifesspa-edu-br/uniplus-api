@@ -9,13 +9,16 @@ internal sealed record PedidoDaDecisaoDoConflito(int NumeroDaLinha, string? Just
     // A justificativa é dado protegido: a impressão padrão do registro a levaria aos logs.
     public override string ToString() => nameof(PedidoDaDecisaoDoConflito);
 
-    internal Result<TextoSensivel> ConferirJustificativa()
+    internal Result<TextoSensivel> ConferirJustificativa() => ConferirJustificativa(out _);
+
+    internal Result<TextoSensivel> ConferirJustificativa(out TextoSensivel? textoParaComparacao)
     {
-        if (Justificativa is null || Justificativa.Length > TextoSensivel.TamanhoMaximoEmCaracteres || !TextoSensivel.EhValido(Justificativa))
+        textoParaComparacao = TextoSensivel.EhValido(Justificativa) ? TextoSensivel.Criar(Justificativa) : null;
+        if (textoParaComparacao is null || Justificativa!.Length > TextoSensivel.TamanhoMaximoEmCaracteres)
         {
             return Result<TextoSensivel>.Failure(new DomainError(NotasDoEnemErrorCodes.JustificativaDaEscolhaInvalida,
                 "A justificativa da escolha é obrigatória e deve ter no máximo 500 caracteres."));
         }
-        return Result<TextoSensivel>.Success(TextoSensivel.Criar(Justificativa));
+        return Result<TextoSensivel>.Success(textoParaComparacao);
     }
 }

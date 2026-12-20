@@ -15,9 +15,9 @@ public static class DecidirConflitoDoRetornoDoInepCommandHandler
         ArgumentNullException.ThrowIfNull(orquestrador);
         ArgumentNullException.ThrowIfNull(processos);
         ArgumentNullException.ThrowIfNull(composicoes);
-        Result<TextoSensivel> justificativa = new PedidoDaDecisaoDoConflito(command.NumeroDaLinha, command.Justificativa).ConferirJustificativa();
+        Result<TextoSensivel> justificativa = new PedidoDaDecisaoDoConflito(command.NumeroDaLinha, command.Justificativa).ConferirJustificativa(out TextoSensivel? textoParaComparacao);
         await processos.TravarAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         await composicoes.TravarParaDecidirAsync(command.ProcessoSeletivoId, command.AtoAutorizado.Vinculos.BancaId, cancellationToken).ConfigureAwait(false);
-        return await orquestrador.DecidirAsync(command, justificativa, cancellationToken).ConfigureAwait(false);
+        return await orquestrador.DecidirAsync(command, justificativa, textoParaComparacao, cancellationToken).ConfigureAwait(false);
     }
 }

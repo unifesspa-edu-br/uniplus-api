@@ -21,7 +21,7 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
     GravacaoDaDecisaoDoConflito gravacao, IUnitOfWork unitOfWork, TimeProvider relogio, IVerificadorDeAcesso verificador)
 {
     public async Task<Result<DecisaoVigenteDoConflitoDto>> DecidirAsync(DecidirConflitoDoRetornoDoInepCommand command,
-        Result<TextoSensivel> justificativa, CancellationToken cancellationToken)
+        Result<TextoSensivel> justificativa, TextoSensivel? textoParaComparacao, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(justificativa);
@@ -32,27 +32,39 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
         List<FieldError> recusas = [.. justificativa.Errors, .. escopo.Errors];
         DateTimeOffset instante = relogio.GetUtcNow().TruncadoEmMicrossegundos();
         AdicionarRecusaDoPeriodo(command, escopo, instante, recusas);
-        return await ConferirEGravarAsync(command, justificativa, escopo, recusas, instante, cancellationToken).ConfigureAwait(false);
+        return await ConferirEGravarAsync(command, justificativa, escopo, recusas, instante, textoParaComparacao, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<DecisaoVigenteDoConflitoDto>> ConferirEGravarAsync(DecidirConflitoDoRetornoDoInepCommand command,
-        Result<TextoSensivel> justificativa, Result<EscopoDeNotasDoEnem> escopo, List<FieldError> recusas, DateTimeOffset instante, CancellationToken cancellationToken)
+        Result<TextoSensivel> justificativa, Result<EscopoDeNotasDoEnem> escopo, List<FieldError> recusas, DateTimeOffset instante, TextoSensivel? textoParaComparacao, CancellationToken cancellationToken)
     {
         if (!await DesignacaoSobTrava.ConferirAsync(verificador, command.AtoAutorizado, command.ProcessoSeletivoId,
             PermissaoSelecao.NotasEnemResolverConflito.Requisito, cancellationToken).ConfigureAwait(false))
             return Result<DecisaoVigenteDoConflitoDto>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
         ConflitoDoRetornoDoInep? conflito = await leitor.ObterAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
             command.Edicao, command.OcorrenciaId, cancellationToken).ConfigureAwait(false);
-        bool repetida = await EhRepetidaAsync(command, conflito, cancellationToken).ConfigureAwait(false);
-        recusas.AddRange(ConferenciaDaDecisaoDoConflito.Conferir(conflito, command.OfertaCursoId, command.NumeroDaLinha, repetida, LinhasEliminadas(escopo, conflito, command.OfertaCursoId)));
+        LinhaDoConflito? linha = conflito?.Linhas.FirstOrDefault(item => item.NumeroDaLinha == command.NumeroDaLinha && item.Avaliacoes.Any(avaliacao => avaliacao.OfertaCursoId == command.OfertaCursoId));
+        (DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao)? vigente = await ObterVigenteAsync(command, conflito, linha, textoParaComparacao, cancellationToken).ConfigureAwait(false);
+        // O texto aparado pode permitir a comparação mesmo quando o tamanho bruto é recusado.
+        bool repetida = vigente is not null && vigente.Value.Avaliacao.LinhaDoConflitoId == linha!.Id &&
+            await gravacao.EhRepeticaoDaVigenteAsync(justificativa.IsSuccess ? justificativa.Value! : textoParaComparacao!, command.NumeroDaLinha, (vigente.Value.Decisao, linha.NumeroDaLinha), cancellationToken).ConfigureAwait(false);
+        recusas.AddRange(ConferenciaDaDecisaoDoConflito.Conferir(conflito, command.OfertaCursoId, command.NumeroDaLinha, repetida, LinhasEliminadas(escopo, conflito, command.OfertaCursoId), linha));
         if (recusas.Count > 0) return Result<DecisaoVigenteDoConflitoDto>.ValidationFailure(recusas);
-        return await GravarESalvarAsync(command, conflito!, justificativa.Value!, instante, cancellationToken).ConfigureAwait(false);
+        return await GravarESalvarAsync(command, conflito!, linha!, justificativa.Value!, instante, vigente?.Decisao.Id, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<(DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao)?> ObterVigenteAsync(
+        DecidirConflitoDoRetornoDoInepCommand command, ConflitoDoRetornoDoInep? conflito, LinhaDoConflito? linha,
+        TextoSensivel? textoParaComparacao, CancellationToken cancellationToken)
+    {
+        if (conflito?.CursosAtuais.Contains(command.OfertaCursoId) != true || linha is null || textoParaComparacao is null) return null;
+        return await decisoes.ObterVigenteAsync(command.OcorrenciaId, command.OfertaCursoId, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<DecisaoVigenteDoConflitoDto>> GravarESalvarAsync(DecidirConflitoDoRetornoDoInepCommand command,
-        ConflitoDoRetornoDoInep conflito, TextoSensivel justificativa, DateTimeOffset instante, CancellationToken cancellationToken)
+        ConflitoDoRetornoDoInep conflito, LinhaDoConflito linha, TextoSensivel justificativa, DateTimeOffset instante, Guid? vigenteId, CancellationToken cancellationToken)
     {
-        (DecisaoDoConflitoDoInep decisao, int numeroDaLinha) = await GravarAsync(command, conflito, justificativa, instante, cancellationToken).ConfigureAwait(false);
+        (DecisaoDoConflitoDoInep decisao, int numeroDaLinha) = await GravarAsync(command, conflito, linha, justificativa, instante, vigenteId, cancellationToken).ConfigureAwait(false);
         try { await unitOfWork.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false); }
         catch (Exception excecao) when (OptimisticConcurrencyViolation.Is(excecao) || DecisaoDoConflitoDoInepConstraintViolation.EhConflito(excecao))
         {
@@ -84,29 +96,16 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
         if (periodo is not null) recusas.Add(new(Field: null, periodo));
     }
 
-    private async Task<bool> EhRepetidaAsync(DecidirConflitoDoRetornoDoInepCommand command,
-        ConflitoDoRetornoDoInep? conflito, CancellationToken cancellationToken)
-    {
-        if (conflito?.CursosAtuais.Contains(command.OfertaCursoId) != true || !TextoSensivel.EhValido(command.Justificativa)) return false;
-        LinhaDoConflito? linha = conflito.Linhas.FirstOrDefault(item => item.NumeroDaLinha == command.NumeroDaLinha && item.Avaliacoes.Any(avaliacao => avaliacao.OfertaCursoId == command.OfertaCursoId));
-        if (linha is null) return false;
-        (DecisaoDoConflitoDoInep Decisao, AvaliacaoDoConflito Avaliacao)? vigente = await decisoes.ObterVigenteAsync(command.OcorrenciaId, command.OfertaCursoId, cancellationToken).ConfigureAwait(false);
-        if (vigente is null || vigente.Value.Avaliacao.LinhaDoConflitoId != linha.Id) return false;
-        return await gravacao.EhRepeticaoDaVigenteAsync(TextoSensivel.Criar(command.Justificativa), command.NumeroDaLinha,
-            (vigente.Value.Decisao, linha.NumeroDaLinha), cancellationToken).ConfigureAwait(false);
-    }
-
     private async Task<(DecisaoDoConflitoDoInep Decisao, int NumeroDaLinha)> GravarAsync(DecidirConflitoDoRetornoDoInepCommand command,
-        ConflitoDoRetornoDoInep conflito, TextoSensivel justificativa,
-        DateTimeOffset instante, CancellationToken cancellationToken)
+        ConflitoDoRetornoDoInep conflito, LinhaDoConflito linha, TextoSensivel justificativa,
+        DateTimeOffset instante, Guid? vigenteId, CancellationToken cancellationToken)
     {
-        LinhaDoConflito linha = conflito.Linhas.Single(item => item.NumeroDaLinha == command.NumeroDaLinha);
         AvaliacaoDaLinhaDoConflito dados = linha.Avaliacoes.Single(item => item.OfertaCursoId == command.OfertaCursoId);
         AvaliacaoDoConflito avaliacao = AvaliacaoDoConflito.Criar(linha.Id, conflito.OcorrenciaId,
             new AvaliacaoDaLinhaEmConflito(conflito.InscricaoId, linha.NumeroDaLinha, dados.OfertaCursoId,
                 dados.GrupoAreaEnemCodigo, new MediaPonderada(dados.SomaPonderada, dados.SomaDosPesos)));
         DecisaoDoConflitoDoInep decisao = await gravacao.GravarAsync(avaliacao, command.AtoAutorizado.VersaoConfiguracaoId,
-            command.AtoAutorizado.Vinculos.BancaId, justificativa, instante, cancellationToken).ConfigureAwait(false);
+            command.AtoAutorizado.Vinculos.BancaId, justificativa, instante, vigenteId, cancellationToken).ConfigureAwait(false);
         return (decisao, linha.NumeroDaLinha);
     }
 }
