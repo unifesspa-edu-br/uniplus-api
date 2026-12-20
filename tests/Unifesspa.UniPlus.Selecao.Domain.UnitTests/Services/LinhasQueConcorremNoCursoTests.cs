@@ -54,6 +54,47 @@ public sealed class LinhasQueConcorremNoCursoTests
         Criar(null, Guid.Empty).Apurar(conflito, primeiro).Single().Eliminada.Should().BeFalse();
     }
 
+    [Fact]
+    public void Pendente_SemDecisaoComLinha_True()
+    {
+        Guid curso = Guid.NewGuid();
+        Criar(null, Guid.Empty).Pendente(Conflito(Linha(curso, Guid.NewGuid()), curso, Guid.NewGuid()), curso).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Pendente_ComDecisao_False()
+    {
+        Guid curso = Guid.NewGuid();
+        ConflitoDoRetornoDoInep conflito = Conflito(Linha(curso, Guid.NewGuid()), curso, Guid.NewGuid()) with
+        { Decisoes = [new(Guid.NewGuid(), curso, Guid.NewGuid(), 1, null, DateTimeOffset.UnixEpoch)] };
+        Criar(null, Guid.Empty).Pendente(conflito, curso).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Pendente_TodasEliminadas_False()
+    {
+        Guid curso = Guid.NewGuid();
+        ConflitoDoRetornoDoInep conflito = Conflito(Linha(curso, Guid.NewGuid()), curso, Guid.NewGuid());
+        Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty).Pendente(conflito, curso).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ConflitoPendente_UmCursoPendente_True()
+    {
+        Guid curso = Guid.NewGuid(), outro = Guid.NewGuid();
+        ConflitoDoRetornoDoInep conflito = Conflito(Linha(curso, outro), curso, outro) with
+        { Decisoes = [new(Guid.NewGuid(), curso, Guid.NewGuid(), 1, null, DateTimeOffset.UnixEpoch)] };
+        Criar(null, Guid.Empty).ConflitoPendente(conflito).Should().BeTrue();
+    }
+
+    [Fact]
+    public void ConflitoPendente_NenhumCursoPendente_False()
+    {
+        Guid curso = Guid.NewGuid();
+        ConflitoDoRetornoDoInep conflito = Conflito(Linha(curso, Guid.NewGuid()), curso, Guid.NewGuid());
+        Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty).ConflitoPendente(conflito).Should().BeFalse();
+    }
+
     private static LinhasQueConcorremNoCurso Criar(ParametrosRegraEliminacao? parametros, Guid etapa)
     {
         ConfiguracaoPublicada original = VersoesPublicadasDeTeste.Versao([], []);

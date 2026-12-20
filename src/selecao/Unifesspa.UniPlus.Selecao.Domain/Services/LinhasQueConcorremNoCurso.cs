@@ -37,6 +37,18 @@ public sealed class LinhasQueConcorremNoCurso
             new LinhaNoCurso(valor, Eliminada(linha, valor))))];
     }
 
+    public bool Pendente(ConflitoDoRetornoDoInep conflito, Guid cursoId)
+    {
+        ArgumentNullException.ThrowIfNull(conflito);
+        return !conflito.Decisoes.Any(d => d.OfertaCursoId == cursoId) && Apurar(conflito, cursoId).Any(static linha => !linha.Eliminada);
+    }
+
+    public bool ConflitoPendente(ConflitoDoRetornoDoInep conflito)
+    {
+        ArgumentNullException.ThrowIfNull(conflito);
+        return conflito.CursosAtuais.Any(cursoId => Pendente(conflito, cursoId));
+    }
+
     private bool Eliminada(LinhaDoConflito linha, LinhaComValorNoCurso valor)
     {
         AreaDaAvaliacao[] areas = [.. linha.Notas.Select(static nota => new AreaDaAvaliacao(nota.AreaCodigo, nota.Nota, nota.Situacao))];

@@ -67,6 +67,7 @@ public sealed class LeitorDaEvidenciaDoRetornoDoInep(UniPlusDbContext context, I
             if (Situacao.Situacao != SituacaoDaConsultaAoInep.Concluida)
                 return EvidenciaDoRetornoDoInep.ConsultaIncompleta(Edicao, Resumo.PartesRecebidas, Resumo.UltimoEnvio!.TotalDePartes);
             if (!Presencas.TryGetValue(id, out bool conflito)) return EvidenciaDoRetornoDoInep.SemResultado(Edicao);
+            // A aplicação confirma se ainda há curso pendente.
             return conflito ? EvidenciaDoRetornoDoInep.ConflitoPendente(Edicao) : EvidenciaDoRetornoDoInep.ComResultado(Edicao);
         }
     }

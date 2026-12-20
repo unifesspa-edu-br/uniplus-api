@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ApuracaoDaHomologacao(
     ResolvedorDaOcorrenciaDaHomologacao resolvedor, InscricoesDaApuracao inscricoes,
-    ILeitorDaEvidenciaDoRetornoDoInep leitor, ApuracaoDoEnquadramento enquadramentos) : IApuracaoDaHomologacao
+    ILeitorDaEvidenciaDoRetornoDoInep leitor, ApuracaoDoEnquadramento enquadramentos, ConfirmacaoDoConflitoPendente confirmacao) : IApuracaoDaHomologacao
 {
     public async Task<Result<PropostasDaHomologacao>> ApurarAsync(OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao,
         IReadOnlyCollection<Guid>? inscricaoIds, DateTimeOffset instante, CancellationToken cancellationToken = default)
@@ -84,7 +84,9 @@ public sealed class ApuracaoDaHomologacao(
         if (evidencia.Etapa is null) return [];
         IReadOnlyList<EvidenciasDaInscricaoDoInep> lidas = await leitor.LerAsync(new(homologacao.Ocorrencia.ProcessoSeletivoId,
             evidencia.Etapa.Value, evidencia.Periodo!, evidencia.Instante, EdicoesDaRegra(homologacao.Regra), ids), ct).ConfigureAwait(false);
-        return lidas.ToDictionary(static item => item.InscricaoId);
+        IReadOnlyList<EvidenciasDaInscricaoDoInep> confirmadas = await confirmacao.ConfirmarAsync(lidas, homologacao.Configuracao.Configuracao,
+            homologacao.Ocorrencia.ProcessoSeletivoId, evidencia.Etapa.Value, ct).ConfigureAwait(false);
+        return confirmadas.ToDictionary(static item => item.InscricaoId);
     }
 
     // A posição de cada inscrição selecionada no pedido, para a recusa apontar o campo que o chamador enviou.
