@@ -103,7 +103,6 @@ builder.Host.UseWolverineOutboxCascading(
         opts.Discovery.IncludeAssembly(typeof(PortalApplicationAssemblyMarker).Assembly);
 
         // Trocados em teste; o código gerado deve buscá-los no contêiner (ADR-0180).
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IContratoPublicoDoCertame>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroDeAtosDoCertame>();
     });
 builder.Services.AddWolverineMessaging();
