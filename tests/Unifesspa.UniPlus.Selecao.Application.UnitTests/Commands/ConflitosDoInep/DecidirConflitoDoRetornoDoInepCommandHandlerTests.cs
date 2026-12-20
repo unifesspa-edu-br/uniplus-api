@@ -127,7 +127,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
     {
         Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Texto", edicao: "2024",
             agora: CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31));
-        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.EdicaoNaoAdmitida, NotasDoEnemErrorCodes.ConflitoNaoEncontrado);
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.EdicaoNaoAdmitida, NotasDoEnemErrorCodes.ForaDoPeriodoDaFase, NotasDoEnemErrorCodes.ConflitoNaoEncontrado);
     }
 
     [Fact]
