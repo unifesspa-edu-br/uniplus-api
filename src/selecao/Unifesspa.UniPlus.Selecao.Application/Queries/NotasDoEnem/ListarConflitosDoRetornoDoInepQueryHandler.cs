@@ -38,10 +38,13 @@ public static class ListarConflitosDoRetornoDoInepQueryHandler
         Result<EscopoDeNotasDoEnem> escopo = await escopos.ResolverAsync(query.ProcessoSeletivoId, query.EtapaProcessoId,
             query.Edicao, query.VersaoConfiguracaoAutorizadaId, false, cancellationToken).ConfigureAwait(false);
         if (escopo.IsFailure) return Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>.Failure(escopo.Error!);
-        bool pode = await PodeConsultarAsync(escopo.Value!, verificador, cancellationToken).ConfigureAwait(false);
+        DecisaoPermitida? decisao = await DecidirIdentificadorAsync(escopo.Value!, verificador, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<ConflitoDoRetornoDoInep>? conflitos = await LerAsync(query, ocorrencia, leitor, cancellationToken).ConfigureAwait(false);
         if (conflitos is null) return Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>.Failure(new DomainError(NotasDoEnemErrorCodes.ConflitoNaoEncontrado, "O conflito informado não pertence a esta edição do processo."));
-        return Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>.Success(ConflitoDoRetornoDoInepMontador.Montar(conflitos, escopo.Value!.Configuracao, pode, escopo.Value.EtapaProcessoId, EdicaoDoEnemDaNota.De(escopo.Value.EdicaoCodigo).Ano));
+        if (decisao is not null)
+            await verificador.RegistrarParaCadaAsync(decisao, ResourceTiposSelecao.Inscricao,
+                [.. conflitos.Select(static conflito => conflito.InscricaoId).Distinct()], resourceEhInscricao: true, cancellationToken).ConfigureAwait(false);
+        return Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>.Success(ConflitoDoRetornoDoInepMontador.Montar(conflitos, escopo.Value!.Configuracao, decisao is not null, escopo.Value.EtapaProcessoId, EdicaoDoEnemDaNota.De(escopo.Value.EdicaoCodigo).Ano));
     }
 
     private static async Task<IReadOnlyList<ConflitoDoRetornoDoInep>?> LerAsync(ListarConflitosDoRetornoDoInepQuery query,
@@ -52,10 +55,13 @@ public static class ListarConflitosDoRetornoDoInepQueryHandler
         return conflito is null ? null : [conflito];
     }
 
-    internal static async Task<bool> PodeConsultarAsync(EscopoDeNotasDoEnem escopo, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
+    internal static async Task<DecisaoPermitida?> DecidirIdentificadorAsync(EscopoDeNotasDoEnem escopo, IVerificadorDeAcesso verificador, CancellationToken cancellationToken)
     {
         AtoAutorizadoDaBanca? ato = AtoAutorizadoDaBanca.DaConsultaAoInep(escopo.VersaoConfiguracaoId, escopo.Configuracao, escopo.EtapaProcessoId);
-        return ato is not null && await CapacidadesNosAtosDoInep.PodeNoContextoAsync(verificador, escopo.ProcessoSeletivoId,
-            ato, PermissaoSelecao.DadosIdentificadoresConsultar, cancellationToken).ConfigureAwait(false) == ResultadoDoAcesso.Permitido;
+        if (ato is null) return null;
+        Result<ResourceContext> recurso = ato.Recurso(escopo.ProcessoSeletivoId, PermissaoSelecao.DadosIdentificadoresConsultar.Requisito.Sensibilidade);
+        if (recurso.IsFailure) return null;
+        return await verificador.AvaliarAsync(PermissaoSelecao.DadosIdentificadoresConsultar.Requisito,
+            recurso.Value!, cancellationToken).ConfigureAwait(false) as DecisaoPermitida;
     }
 }

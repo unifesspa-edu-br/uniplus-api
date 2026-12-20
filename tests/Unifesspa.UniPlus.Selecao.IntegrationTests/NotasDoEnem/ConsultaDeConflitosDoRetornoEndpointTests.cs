@@ -44,6 +44,7 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
         using HttpResponseMessage detalhe = await ConsultarAsync(cliente, $"{Rota(cenario)}/{conflito.GetProperty("ocorrenciaId").GetGuid()}", pessoa);
         using JsonDocument documentoDoDetalhe = await LerComSucessoAsync(detalhe);
         ConferirConflito(documentoDoDetalhe.RootElement, cenario, identificador);
+        ConferirRegistros(pessoa, conflito.GetProperty("inscricaoId").GetGuid(), identificador);
     }
 
     [Fact]
@@ -58,6 +59,14 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
         Guid ocorrencia = documento.RootElement.EnumerateArray().Single().GetProperty("ocorrenciaId").GetGuid();
         using HttpResponseMessage detalhe = await ConsultarAsync(cliente, $"{Rota(cenario)}/{ocorrencia}", pessoa: null);
         detalhe.StatusCode.Should().Be(HttpStatusCode.OK, await detalhe.Content.ReadAsStringAsync());
+    }
+
+    private void ConferirRegistros(string pessoa, Guid inscricaoId, bool identificador)
+    {
+        int quantidade = fixture.Factory.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados.Count(r =>
+            r.AtorContaId == pessoa && r.InscricaoId == inscricaoId &&
+            r.Permissao == PermissaoSelecao.DadosIdentificadoresConsultar.Codigo && r.Permitido);
+        quantidade.Should().Be(identificador ? 2 : 0);
     }
 
     private async Task EncerrarFaseAsync(Cenario cenario)
