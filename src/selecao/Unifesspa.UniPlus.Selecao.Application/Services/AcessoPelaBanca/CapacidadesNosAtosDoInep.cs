@@ -19,6 +19,7 @@ internal static class CapacidadesNosAtosDoInep
         PermissaoSelecao.NotasEnemImportar,
         PermissaoSelecao.LotesDoRetornoDoInepConsultar,
         PermissaoSelecao.EnviosDoInepConsultar,
+        PermissaoSelecao.NotasEnemResolverConflito,
     ];
 
     /// <summary>
@@ -57,6 +58,7 @@ internal static class CapacidadesNosAtosDoInep
         ImportarRetornoDoInep: Permitida(desfechos, PermissaoSelecao.NotasEnemImportar),
         ConsultarRetornoDoInep: Permitida(desfechos, PermissaoSelecao.LotesDoRetornoDoInepConsultar),
         ConsultarEnviosDoInep: Permitida(desfechos, PermissaoSelecao.EnviosDoInepConsultar),
+        ResolverConflitoDoInep: Permitida(desfechos, PermissaoSelecao.NotasEnemResolverConflito),
         DecidirHomologacao: false,
         BancasDeHomologacao: []);
 

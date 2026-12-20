@@ -9,6 +9,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// <param name="ImportarRetornoDoInep">Importar o arquivo de retorno do INEP: presidência da banca em exercício.</param>
 /// <param name="ConsultarRetornoDoInep">Consultar os lotes importados do retorno do INEP: designação à banca.</param>
 /// <param name="ConsultarEnviosDoInep">Consultar os envios ao INEP já gerados: designação à banca.</param>
+/// <param name="ResolverConflitoDoInep">Resolver as divergências do retorno do INEP: permissão de resolver conflito e designação à banca.</param>
 /// <param name="BancasDeHomologacao">Bancas em que a pessoa pode emitir parecer de homologação.</param>
 /// <param name="DecidirHomologacao">Emitir o parecer sobre as inscrições na homologação em alguma banca de homologação.</param>
 public sealed record CapacidadesNaBancaDto(
@@ -16,6 +17,7 @@ public sealed record CapacidadesNaBancaDto(
     bool ImportarRetornoDoInep,
     bool ConsultarRetornoDoInep,
     bool ConsultarEnviosDoInep,
+    bool ResolverConflitoDoInep,
     bool DecidirHomologacao,
     IReadOnlyList<BancaDeHomologacaoDto> BancasDeHomologacao);
 

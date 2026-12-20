@@ -81,7 +81,7 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
         return await client.SendAsync(Requisicao(conta, Rota(processoId)));
     }
 
-    private static async Task<(bool Gerar, bool Importar, bool ConsultarRetorno, bool ConsultarEnvios, bool Decidir)> LerAsync(HttpResponseMessage resposta)
+    private static async Task<(bool Gerar, bool Importar, bool ConsultarRetorno, bool ConsultarEnvios, bool ResolverConflito, bool Decidir)> LerAsync(HttpResponseMessage resposta)
     {
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
@@ -89,7 +89,7 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
         JsonElement raiz = json.RootElement;
         return (raiz.GetProperty("gerarEnvioAoInep").GetBoolean(), raiz.GetProperty("importarRetornoDoInep").GetBoolean(),
             raiz.GetProperty("consultarRetornoDoInep").GetBoolean(), raiz.GetProperty("consultarEnviosDoInep").GetBoolean(),
-            raiz.GetProperty("decidirHomologacao").GetBoolean());
+            raiz.GetProperty("resolverConflitoDoInep").GetBoolean(), raiz.GetProperty("decidirHomologacao").GetBoolean());
     }
 
     private Task<DesignacaoNaBanca> DesignarAsync(string conta, Publicado p, FuncaoNaBanca funcao) =>
@@ -139,7 +139,7 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
 
         using HttpResponseMessage resposta = await ConsultarAsync(conta, p.ProcessoId);
 
-        (await LerAsync(resposta)).Should().Be((true, true, true, true, false));
+        (await LerAsync(resposta)).Should().Be((true, true, true, true, false, false));
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
     }
 
@@ -154,7 +154,7 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
 
         using HttpResponseMessage resposta = await ConsultarAsync(conta, p.ProcessoId);
 
-        (await LerAsync(resposta)).Should().Be((false, false, true, true, false));
+        (await LerAsync(resposta)).Should().Be((false, false, true, true, false, false));
     }
 
     [Fact(DisplayName = "a concessão sem designação, e a designação sem concessão, deixam tudo falso sem erro")]
@@ -169,10 +169,10 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
         using HttpResponseMessage primeira = await ConsultarAsync(semDesignacao, p.ProcessoId);
         using HttpResponseMessage segunda = await ConsultarAsync(semConcessao, p.ProcessoId);
 
-        (await LerAsync(primeira)).Should().Be((false, false, false, false, false));
+        (await LerAsync(primeira)).Should().Be((false, false, false, false, false, false));
         using JsonDocument corpo = JsonDocument.Parse(await primeira.Content.ReadAsStringAsync());
         corpo.RootElement.GetProperty("bancasDeHomologacao").GetArrayLength().Should().Be(0);
-        (await LerAsync(segunda)).Should().Be((false, false, false, false, false));
+        (await LerAsync(segunda)).Should().Be((false, false, false, false, false, false));
     }
 
     [Fact(DisplayName = "o processo que não existe responde 404 e a requisição sem login responde 401")]
