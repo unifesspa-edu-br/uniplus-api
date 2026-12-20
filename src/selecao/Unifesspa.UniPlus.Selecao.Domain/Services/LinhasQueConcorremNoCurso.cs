@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 
 using Entities;
 
+using Enums;
+
 using Interfaces;
 
 using ProcessosSeletivos.Desempate;
@@ -95,7 +97,8 @@ public sealed class LinhasQueConcorremNoCurso
     private IEnumerable<LinhaComValorNoCurso> ValoresDaLinha(LinhaDoConflito linha, Guid cursoId) =>
         linha.Avaliacoes.Where(a => a.OfertaCursoId == cursoId).Select(a =>
             new LinhaComValorNoCurso(linha.NumeroDaLinha, _precisao.Cortar(new MediaPonderada(a.SomaPonderada, a.SomaDosPesos)),
-                linha.Notas.ToDictionary(static n => n.AreaCodigo, static n => n.Nota, StringComparer.Ordinal)));
+                linha.Notas.ToDictionary(static n => n.AreaCodigo, static n => n.Nota, StringComparer.Ordinal),
+                linha.Notas.Any(static n => n.Situacao != SituacaoDaProvaNoEnem.Ausente)));
 }
 
 public sealed record LinhaNoCurso(LinhaComValorNoCurso Valor, bool Eliminada);

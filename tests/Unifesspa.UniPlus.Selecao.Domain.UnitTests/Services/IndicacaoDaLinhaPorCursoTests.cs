@@ -11,6 +11,24 @@ public sealed class IndicacaoDaLinhaPorCursoTests
         new(numero, nota, new Dictionary<string, decimal> { ["A"] = area });
 
     [Fact]
+    public void Indicar_ZeroObtidoEOutraLinhaAusente_IndicaNotaObtida()
+    {
+        LinhaComValorNoCurso ausente = Linha(3, 0) with { TemNotas = false };
+        IndicacaoNoCurso resultado = IndicacaoDaLinhaPorCurso.Indicar([ausente, Linha(8, 0)], []);
+        resultado.NumeroDaLinhaIndicada.Should().Be(8);
+        resultado.Motivo.Should().Be(MotivoDaIndicacaoDaNota.SoUmaNota);
+    }
+
+    [Fact]
+    public void Indicar_DuasLinhasAusentes_MantemEmpate()
+    {
+        IndicacaoNoCurso resultado = IndicacaoDaLinhaPorCurso.Indicar(
+            [Linha(3, 0) with { TemNotas = false }, Linha(8, 0) with { TemNotas = false }], []);
+        resultado.Motivo.Should().Be(MotivoDaIndicacaoDaNota.Empate);
+        resultado.NumeroDaLinhaIndicada.Should().BeNull();
+    }
+
+    [Fact]
     public void Indicar_UmaLinha_IndicaSuaNota()
     {
         IndicacaoNoCurso resultado = IndicacaoDaLinhaPorCurso.Indicar([Linha(7, 10)], []);
