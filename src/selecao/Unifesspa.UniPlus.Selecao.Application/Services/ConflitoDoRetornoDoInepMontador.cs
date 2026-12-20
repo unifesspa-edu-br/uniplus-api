@@ -42,7 +42,7 @@ public static class ConflitoDoRetornoDoInepMontador
         IReadOnlyList<LinhaNoCurso> linhas = apuracao.Apurar(conflito, cursoId);
         IndicacaoNoCurso indicacao = IndicacaoDaLinhaPorCurso.Indicar([.. linhas.Where(l => !l.Eliminada).Select(l => l.Valor)], apuracao.AreasDoDesempate);
         DecisaoVigenteDoConflito? decisao = conflito.Decisoes.FirstOrDefault(d => d.OfertaCursoId == cursoId);
-        return new(cursoId, [.. linhas.Select(static l => new ValorDaLinhaDoConflitoDto(l.Valor.NumeroDaLinha, l.Valor.ValorNaPrecisao))],
+        return new(cursoId, [.. linhas.Select(static l => new ValorDaLinhaDoConflitoDto(l.Valor.NumeroDaLinha, l.Valor.ValorNaPrecisao, l.Eliminada))],
             indicacao.NumeroDaLinhaIndicada, CodigoComRotulo<MotivoDaIndicacaoDaNota>.De(indicacao.Motivo), indicacao.AreaQueDecidiu,
             decisao is null ? null : new(decisao.Id, decisao.NumeroDaLinha, decisao.DecididoPorNome, decisao.DecididoEm));
     }

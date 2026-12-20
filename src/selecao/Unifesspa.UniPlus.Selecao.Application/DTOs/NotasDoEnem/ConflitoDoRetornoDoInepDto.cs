@@ -19,6 +19,6 @@ public sealed record CursoDoConflitoDto(Guid OfertaCursoId, IReadOnlyList<ValorD
     int? LinhaIndicada, CodigoComRotulo<MotivoDaIndicacaoDaNota> Motivo, string? AreaQueDecidiu,
     DecisaoVigenteDoConflitoDto? DecisaoVigente);
 
-public sealed record ValorDaLinhaDoConflitoDto(int NumeroDaLinha, decimal ValorNaPrecisao);
+public sealed record ValorDaLinhaDoConflitoDto(int NumeroDaLinha, decimal ValorNaPrecisao, bool Eliminada);
 
 public sealed record DecisaoVigenteDoConflitoDto(Guid Id, int NumeroDaLinha, string? DecididoPorNome, DateTimeOffset DecididoEm);
