@@ -24,10 +24,11 @@ public sealed class AcessoAIdentificadoresDoConflitoTests
         FaseCronograma fase = FaseSemHomologacao("NOTA", BancaDeImportacao("importacao"));
         EscopoDeNotasDoEnem escopo = new(Guid.NewGuid(), etapa.Id, "2025", Guid.NewGuid(), Configuracao([fase], etapa), null);
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
-        verificador.PodeAsync(default!, default, default).ReturnsForAnyArgs(acesso);
-        bool resultado = await ListarConflitosDoRetornoDoInepQueryHandler.PodeConsultarAsync(escopo, verificador, CancellationToken.None);
-        resultado.Should().Be(esperado);
-        await verificador.Received(1).PodeAsync(PermissaoSelecao.DadosIdentificadoresConsultar.Requisito,
+        verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(acesso == ResultadoDoAcesso.Permitido
+            ? new DecisaoPermitida(null!, null!, null!) : new DecisaoNegada(null!, null!, null!));
+        DecisaoPermitida? resultado = await ListarConflitosDoRetornoDoInepQueryHandler.DecidirIdentificadorAsync(escopo, verificador, CancellationToken.None);
+        (resultado is not null).Should().Be(esperado);
+        await verificador.Received(1).AvaliarAsync(PermissaoSelecao.DadosIdentificadoresConsultar.Requisito,
             Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
     }
 }
