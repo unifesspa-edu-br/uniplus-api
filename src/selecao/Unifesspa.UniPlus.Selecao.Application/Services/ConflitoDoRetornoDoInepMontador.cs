@@ -13,24 +13,24 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 public static class ConflitoDoRetornoDoInepMontador
 {
     public static IReadOnlyList<ConflitoDoRetornoDoInepDto> Montar(IReadOnlyList<ConflitoDoRetornoDoInep> conflitos,
-        ConfiguracaoPublicada configuracao, bool podeConsultarIdentificadores, Guid etapaId, int edicao, DadosDosCandidatosDoConflito dados)
+        ConfiguracaoPublicada configuracao, bool podeConsultarIdentificadores, Guid etapaId, int edicao, DadosDosCandidatosDoConflito dados, bool periodoDaFaseAberto)
     {
         ArgumentNullException.ThrowIfNull(conflitos);
         ArgumentNullException.ThrowIfNull(configuracao);
         LinhasQueConcorremNoCurso apuracao = LinhasQueConcorremNoCurso.De(configuracao, etapaId, edicao);
-        return [.. conflitos.Select(c => MontarConflito(apuracao.Completar(c), apuracao, podeConsultarIdentificadores, dados))
-            .OrderByDescending(static c => c.Pendente)];
+        return [.. conflitos.Select(c => MontarConflito(apuracao.Completar(c), apuracao, podeConsultarIdentificadores, dados, periodoDaFaseAberto))
+            .OrderByDescending(static c => c.Situacao.Pendente)];
     }
 
     private static ConflitoDoRetornoDoInepDto MontarConflito(ConflitoDoRetornoDoInep conflito,
-        LinhasQueConcorremNoCurso apuracao, bool podeConsultarIdentificadores, DadosDosCandidatosDoConflito dados)
+        LinhasQueConcorremNoCurso apuracao, bool podeConsultarIdentificadores, DadosDosCandidatosDoConflito dados, bool periodoDaFaseAberto)
     {
         IReadOnlyList<OfertaEscolhidaDto> ofertas = dados.Ofertas.GetValueOrDefault(conflito.Inscricao.Id) ?? [];
         CursoDoConflitoDto[] cursos = [.. conflito.CursosAtuais.Select(c => MontarCurso(conflito, c, apuracao, ofertas))];
         InscritoDoLote? inscrito = podeConsultarIdentificadores ? dados.Inscritos.GetValueOrDefault(conflito.Inscricao.Id) : null;
         return new(conflito.OcorrenciaId, conflito.LoteId, new(conflito.Inscricao.Id, conflito.Inscricao.NumeroDeInscricao,
-            inscrito?.Nome, inscrito?.CpfMascarado), conflito.Vigente,
-            apuracao.ConflitoPendente(conflito),
+            inscrito?.Nome, inscrito?.CpfMascarado), new(conflito.Vigente,
+            apuracao.ConflitoPendente(conflito), periodoDaFaseAberto && conflito.Vigente),
             [.. conflito.Linhas.Select(l => MontarLinha(l, conflito.Linhas, podeConsultarIdentificadores))], cursos);
     }
 

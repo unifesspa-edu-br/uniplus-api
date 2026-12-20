@@ -26,7 +26,7 @@ public sealed class ConsultasDeConflitosDoInepTests
     {
         ListarConflitosDoRetornoDoInepQuery query = new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", _cenario.VersaoId);
         Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>> resultado = await ListarConflitosDoRetornoDoInepQueryHandler.Handle(query,
-            new ConsultaDosConflitosDoInep(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, Substitute.For<ILoteDeNotasDoEnemRepository>(), new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), null!)), CancellationToken.None);
+            new ConsultaDosConflitosDoInep(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, Substitute.For<ILoteDeNotasDoEnemRepository>(), new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), null!), TimeProvider.System), CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value.Should().BeEmpty();
     }
@@ -36,7 +36,7 @@ public sealed class ConsultasDeConflitosDoInepTests
     {
         ListarConflitosDoRetornoDoInepQuery query = new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2024", _cenario.VersaoId);
         Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>> resultado = await ListarConflitosDoRetornoDoInepQueryHandler.Handle(query,
-            new ConsultaDosConflitosDoInep(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, Substitute.For<ILoteDeNotasDoEnemRepository>(), new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), null!)), CancellationToken.None);
+            new ConsultaDosConflitosDoInep(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, Substitute.For<ILoteDeNotasDoEnemRepository>(), new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), null!), TimeProvider.System), CancellationToken.None);
         resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.EdicaoNaoAdmitida);
         await _leitor.DidNotReceiveWithAnyArgs().ListarAsync(default, default, default!, default);
     }
@@ -46,7 +46,7 @@ public sealed class ConsultasDeConflitosDoInepTests
     {
         ObterConflitoDoRetornoDoInepQuery query = new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2024", _cenario.VersaoId, Guid.NewGuid());
         Result<ConflitoDoRetornoDoInepDto> resultado = await ObterConflitoDoRetornoDoInepQueryHandler.Handle(query,
-            new ConsultaDosConflitosDoInep(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, Substitute.For<ILoteDeNotasDoEnemRepository>(), new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), null!)), CancellationToken.None);
+            new ConsultaDosConflitosDoInep(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, Substitute.For<ILoteDeNotasDoEnemRepository>(), new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), null!), TimeProvider.System), CancellationToken.None);
         resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.EdicaoNaoAdmitida);
         await _leitor.DidNotReceiveWithAnyArgs().ObterAsync(default, default, default!, default, default);
     }
@@ -56,7 +56,7 @@ public sealed class ConsultasDeConflitosDoInepTests
     {
         ObterConflitoDoRetornoDoInepQuery query = new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", _cenario.VersaoId, Guid.NewGuid());
         Result<ConflitoDoRetornoDoInepDto> resultado = await ObterConflitoDoRetornoDoInepQueryHandler.Handle(query,
-            new ConsultaDosConflitosDoInep(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, Substitute.For<ILoteDeNotasDoEnemRepository>(), new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), null!)), CancellationToken.None);
+            new ConsultaDosConflitosDoInep(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, Substitute.For<ILoteDeNotasDoEnemRepository>(), new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), null!), TimeProvider.System), CancellationToken.None);
         resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.ConflitoNaoEncontrado);
         await _leitor.Received(1).ObterAsync(query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, query.OcorrenciaId, Arg.Any<CancellationToken>());
     }
@@ -72,7 +72,7 @@ public sealed class ConsultasDeConflitosDoInepTests
             ? new DecisaoPermitida(null!, null!, null!) : new DecisaoNegada(null!, null!, null!));
         ListarConflitosDoRetornoDoInepQuery query = new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", _cenario.VersaoId);
         Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>> resultado = await ListarConflitosDoRetornoDoInepQueryHandler.Handle(query,
-            new ConsultaDosConflitosDoInep(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, Substitute.For<ILoteDeNotasDoEnemRepository>(), new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), null!)), CancellationToken.None);
+            new ConsultaDosConflitosDoInep(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _leitor, _verificador, Substitute.For<ILoteDeNotasDoEnemRepository>(), new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), null!), TimeProvider.System), CancellationToken.None);
         string json = JsonSerializer.Serialize(resultado.Value);
         resultado.Value![0].Linhas[0].NumeroDeInscricaoNoEnemMascarado.Should().Be(mascara ? "•••••••" : null);
         json.Should().NotContain("111111111111");

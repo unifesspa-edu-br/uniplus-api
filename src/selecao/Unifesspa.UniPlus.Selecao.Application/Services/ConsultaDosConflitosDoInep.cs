@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 
 public sealed class ConsultaDosConflitosDoInep(
     ResolvedorDoEscopoDeNotasDoEnem escopos, ILeitorDosConflitosDoRetornoDoInep leitor, IVerificadorDeAcesso verificador,
-    ILoteDeNotasDoEnemRepository lotes, ContextoDaVersaoFixadaResolver contexto)
+    ILoteDeNotasDoEnemRepository lotes, ContextoDaVersaoFixadaResolver contexto, TimeProvider relogio)
 {
     public async Task<Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>> ConsultarAsync(
         ListarConflitosDoRetornoDoInepQuery query, Guid? ocorrencia, CancellationToken cancellationToken)
@@ -39,12 +39,15 @@ public sealed class ConsultaDosConflitosDoInep(
     private async Task<Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>> ConsultarNoEscopoAsync(
         ListarConflitosDoRetornoDoInepQuery query, Guid? ocorrencia, EscopoDeNotasDoEnem escopo, CancellationToken cancellationToken)
     {
-        DecisaoPermitida? decisao = await DecidirIdentificadorAsync(escopo, cancellationToken).ConfigureAwait(false);
+        AtoAutorizadoDaBanca? ato = AtoAutorizadoDaBanca.DaConsultaAoInep(escopo.VersaoConfiguracaoId, escopo.Configuracao, escopo.EtapaProcessoId);
+        DateTimeOffset agora = relogio.GetUtcNow();
+        bool periodoAberto = ato is not null && ResolvedorDoEscopoDeNotasDoEnem.ConferirPeriodoDaFase(escopo.Configuracao, ato.Fase.FaseId, agora) is null;
+        DecisaoPermitida? decisao = await DecidirIdentificadorAsync(escopo, ato, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<ConflitoDoRetornoDoInep>? conflitos = await LerAsync(query, ocorrencia, cancellationToken).ConfigureAwait(false);
         if (conflitos is null) return Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>.Failure(new DomainError(NotasDoEnemErrorCodes.ConflitoNaoEncontrado, "O conflito informado não pertence a esta edição do processo."));
         if (decisao is not null) await RegistrarAcessosAsync(decisao, conflitos, cancellationToken).ConfigureAwait(false);
         DadosDosCandidatosDoConflito dados = await ObterDadosAsync(conflitos, query.ProcessoSeletivoId, decisao is not null, cancellationToken).ConfigureAwait(false);
-        return Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>.Success(ConflitoDoRetornoDoInepMontador.Montar(conflitos, escopo.Configuracao, decisao is not null, escopo.EtapaProcessoId, EdicaoDoEnemDaNota.De(escopo.EdicaoCodigo).Ano, dados));
+        return Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>.Success(ConflitoDoRetornoDoInepMontador.Montar(conflitos, escopo.Configuracao, decisao is not null, escopo.EtapaProcessoId, EdicaoDoEnemDaNota.De(escopo.EdicaoCodigo).Ano, dados, periodoAberto));
     }
 
     private async Task<DadosDosCandidatosDoConflito> ObterDadosAsync(IReadOnlyList<ConflitoDoRetornoDoInep> conflitos,
@@ -76,8 +79,10 @@ public sealed class ConsultaDosConflitosDoInep(
     }
 
     internal async Task<DecisaoPermitida?> DecidirIdentificadorAsync(EscopoDeNotasDoEnem escopo, CancellationToken cancellationToken)
+        => await DecidirIdentificadorAsync(escopo, AtoAutorizadoDaBanca.DaConsultaAoInep(escopo.VersaoConfiguracaoId, escopo.Configuracao, escopo.EtapaProcessoId), cancellationToken).ConfigureAwait(false);
+
+    private async Task<DecisaoPermitida?> DecidirIdentificadorAsync(EscopoDeNotasDoEnem escopo, AtoAutorizadoDaBanca? ato, CancellationToken cancellationToken)
     {
-        AtoAutorizadoDaBanca? ato = AtoAutorizadoDaBanca.DaConsultaAoInep(escopo.VersaoConfiguracaoId, escopo.Configuracao, escopo.EtapaProcessoId);
         if (ato is null) return null;
         Result<ResourceContext> recurso = ato.Recurso(escopo.ProcessoSeletivoId, PermissaoSelecao.DadosIdentificadoresConsultar.Requisito.Sensibilidade);
         if (recurso.IsFailure) return null;
