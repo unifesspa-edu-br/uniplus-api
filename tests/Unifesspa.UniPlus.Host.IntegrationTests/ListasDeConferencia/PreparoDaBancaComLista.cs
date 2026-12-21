@@ -111,7 +111,7 @@ internal static class PreparoDaBancaComLista
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         ProcessoSeletivo lido = await banco.ProcessosSeletivos.AsNoTracking().Include(p => p.IdentidadesDasBancas)
             .ThenInclude(b => b.ItensDeConferencia).ThenInclude(i => i.Condicoes).AsSplitQuery().SingleAsync(p => p.Id == processo);
-        return [.. lido.IdentidadesDasBancas.Single().ItensDeConferencia.OrderBy(i => i.Posicao)];
+        return [.. lido.IdentidadesDasBancas.Single().ItensDeConferencia];
     }
 
 }

@@ -176,7 +176,7 @@ public sealed class CopiaDaListaNaBancaIncluidaPelaRetificacaoTests(CascadingFix
 
     private static void ConferirItens(IdentidadeDaBanca identidade)
     {
-        ItemDeConferencia[] itens = [.. identidade.ItensDeConferencia.OrderBy(i => i.Posicao)];
+        ItemDeConferencia[] itens = [.. identidade.ItensDeConferencia];
         itens.Select(i => (i.Posicao, i.Chave.Valor, i.Texto, i.CondicoesDeclaradas)).Should().Equal(
             (1, "documento", "Conferir documento", false), (2, "declaracao", "Conferir declaração", true));
         itens[0].Condicoes.Should().BeEmpty();

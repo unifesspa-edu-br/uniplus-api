@@ -73,6 +73,7 @@ internal sealed class CenarioIdentidadeDasBancas(ProcessoSeletivoDbFixture fixtu
 
     internal static async Task<ProcessoSeletivo> CarregarAsync(UniPlusDbContext db, Guid id) =>
         await db.ProcessosSeletivos.Include(p => p.IdentidadesDasBancas)
+            .ThenInclude(b => b.ItensDeConferencia).ThenInclude(i => i.Condicoes)
             .Include(p => p.CronogramaFases).ThenInclude(f => f.BancasRequeridas).ThenInclude(b => b.CandidatosAtendidos)
             .Include(p => p.CronogramaFases).ThenInclude(f => f.Produtos)
             .Include(p => p.Etapas).ThenInclude(e => e.Bancas).AsSplitQuery().SingleAsync(p => p.Id == id);

@@ -168,7 +168,7 @@ public sealed class CopiaDaListaDeConferenciaNaPublicacaoTests(CascadingFixture 
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         ProcessoSeletivo lido = await banco.ProcessosSeletivos.AsNoTracking().Include(p => p.IdentidadesDasBancas)
             .ThenInclude(b => b.ItensDeConferencia).ThenInclude(i => i.Condicoes).AsSplitQuery().SingleAsync(p => p.Id == processo);
-        ItemDeConferencia[] itens = [.. lido.IdentidadesDasBancas.Single(b => b.ItensDeConferencia.Any(i => i.Chave.Valor == "declaracao")).ItensDeConferencia.OrderBy(i => i.Posicao)];
+        ItemDeConferencia[] itens = [.. lido.IdentidadesDasBancas.Single(b => b.ItensDeConferencia.Any(i => i.Chave.Valor == "declaracao")).ItensDeConferencia];
         itens.Select(i => i.Chave.Valor).Should().Equal("documento", "declaracao");
         string banca = JsonSerializer.Serialize(itens.Select(i => new { i.Id, i.Posicao, Chave = i.Chave.Valor, i.Texto, i.CondicoesDeclaradas, i.Condicoes }));
         string congelada = await banco.VersoesConfiguracao.AsNoTracking().Where(v => v.ProcessoSeletivoId == processo && v.NumeroVersao == 1).Select(v => v.ConfiguracaoCongelada).SingleAsync();
