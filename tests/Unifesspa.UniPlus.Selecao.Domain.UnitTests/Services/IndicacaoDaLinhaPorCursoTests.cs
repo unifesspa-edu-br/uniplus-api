@@ -7,6 +7,16 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 public sealed class IndicacaoDaLinhaPorCursoTests
 {
+    [Fact]
+    public void Indicar_SomenteNoEmpate_InformaLinhasEmpatadas()
+    {
+        IndicacaoDaLinhaPorCurso.Indicar([Linha(8, 9), Linha(3, 9)], []).NumerosDasLinhasEmpatadas.Should().Equal(8, 3);
+        IndicacaoDaLinhaPorCurso.Indicar([Linha(8, 9), Linha(3, 8)], []).NumerosDasLinhasEmpatadas.Should().BeEmpty();
+        IndicacaoDaLinhaPorCurso.Indicar([], []).NumerosDasLinhasEmpatadas.Should().BeEmpty();
+        IndicacaoDaLinhaPorCurso.Indicar([Linha(8, 9, 2), Linha(3, 9, 3)], ["A"]).NumerosDasLinhasEmpatadas.Should().BeEmpty();
+        IndicacaoDaLinhaPorCurso.Indicar([Linha(8, 9), Linha(3, 9) with { TemNotas = false }], []).NumerosDasLinhasEmpatadas.Should().BeEmpty();
+    }
+
     private static LinhaComValorNoCurso Linha(int numero, decimal nota, decimal area = 0) =>
         new(numero, nota, new Dictionary<string, decimal> { ["A"] = area });
 

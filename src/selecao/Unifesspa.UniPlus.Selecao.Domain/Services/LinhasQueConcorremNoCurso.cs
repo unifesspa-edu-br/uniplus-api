@@ -66,6 +66,29 @@ public sealed class LinhasQueConcorremNoCurso
             new LinhaNoCurso(valor, Eliminada(linha, valor))))];
     }
 
+    public LinhaQueValeNoCurso LinhaQueVale(ConflitoDoRetornoDoInep conflito, Guid cursoId)
+    {
+        ArgumentNullException.ThrowIfNull(conflito);
+        IReadOnlyList<LinhaNoCurso> linhas = Apurar(conflito, cursoId);
+        if (linhas.Count == 0) return new(null, DestinoDaLinhaNoCurso.SemLinha);
+        int? decidida = NumeroDaLinhaDecididaNoCurso(conflito, cursoId, linhas);
+        if (DecisaoConcorre(conflito, cursoId, linhas)) return new(decidida, DestinoDaLinhaNoCurso.Vale);
+        if (Pendente(conflito, cursoId, linhas)) return new(null, DestinoDaLinhaNoCurso.AguardaDecisao);
+        return new(decidida ?? EscolherQuandoNenhumaConcorre(conflito, linhas), DestinoDaLinhaNoCurso.Vale);
+    }
+
+    private int EscolherQuandoNenhumaConcorre(ConflitoDoRetornoDoInep conflito, IReadOnlyList<LinhaNoCurso> linhas)
+    {
+        IndicacaoNoCurso indicacao = IndicacaoDaLinhaPorCurso.Indicar([.. linhas.Select(l => l.Valor)], AreasDoDesempate);
+        if (indicacao.NumeroDaLinhaIndicada is int numero) return numero;
+        return LinhaRepresentanteDaPessoa.Escolher([.. conflito.Linhas.Where(l =>
+            indicacao.NumerosDasLinhasEmpatadas.Contains(l.NumeroDaLinha))]).NumeroDaLinha;
+    }
+
+    private static int? NumeroDaLinhaDecididaNoCurso(ConflitoDoRetornoDoInep conflito, Guid cursoId, IReadOnlyList<LinhaNoCurso> linhas) =>
+        conflito.Decisoes.Where(d => d.OfertaCursoId == cursoId && linhas.Any(l => l.Valor.NumeroDaLinha == d.NumeroDaLinha))
+            .Select(d => (int?)d.NumeroDaLinha).FirstOrDefault();
+
     public bool Pendente(ConflitoDoRetornoDoInep conflito, Guid cursoId)
     {
         ArgumentNullException.ThrowIfNull(conflito);
@@ -76,10 +99,25 @@ public sealed class LinhasQueConcorremNoCurso
     {
         ArgumentNullException.ThrowIfNull(conflito);
         ArgumentNullException.ThrowIfNull(linhas);
-        List<LinhaNoCurso> concorrentes = [.. linhas.Where(static linha => !linha.Eliminada)];
-        return concorrentes.Count > 0 && !conflito.Decisoes.Any(d => d.OfertaCursoId == cursoId &&
-            concorrentes.Any(linha => linha.Valor.NumeroDaLinha == d.NumeroDaLinha));
+        return linhas.Any(static linha => !linha.Eliminada) && !ExisteDecisaoSobreLinhaConcorrente(conflito, cursoId, linhas);
     }
+
+    public bool DecisaoConcorre(ConflitoDoRetornoDoInep conflito, Guid cursoId)
+    {
+        ArgumentNullException.ThrowIfNull(conflito);
+        return DecisaoConcorre(conflito, cursoId, Apurar(conflito, cursoId));
+    }
+
+    public static bool DecisaoConcorre(ConflitoDoRetornoDoInep conflito, Guid cursoId, IReadOnlyList<LinhaNoCurso> linhas)
+    {
+        ArgumentNullException.ThrowIfNull(conflito);
+        ArgumentNullException.ThrowIfNull(linhas);
+        return ExisteDecisaoSobreLinhaConcorrente(conflito, cursoId, linhas);
+    }
+
+    private static bool ExisteDecisaoSobreLinhaConcorrente(ConflitoDoRetornoDoInep conflito, Guid cursoId, IReadOnlyList<LinhaNoCurso> linhas) =>
+        conflito.Decisoes.Any(decisao => decisao.OfertaCursoId == cursoId &&
+            linhas.Any(linha => !linha.Eliminada && linha.Valor.NumeroDaLinha == decisao.NumeroDaLinha));
 
     public bool ConflitoPendente(ConflitoDoRetornoDoInep conflito)
     {

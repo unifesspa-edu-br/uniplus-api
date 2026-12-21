@@ -132,6 +132,77 @@ public sealed class LinhasQueConcorremNoCursoTests
     }
 
 
+    [Fact]
+    public void DecisaoConcorre_LinhaNaoEliminada_Concorre()
+    {
+        Guid curso = Guid.NewGuid(), outro = Guid.NewGuid();
+        LinhaDoConflito linha = Linha(curso, outro);
+        ConflitoDoRetornoDoInep conflito = ComDecisao(Conflito(linha, curso, outro), linha, curso);
+        Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 50), Guid.Empty).DecisaoConcorre(conflito, curso).Should().BeTrue();
+    }
+
+    [Fact]
+    public void DecisaoConcorre_LinhaEliminada_NaoConcorre()
+    {
+        Guid curso = Guid.NewGuid(), outro = Guid.NewGuid();
+        LinhaDoConflito linha = Linha(curso, outro);
+        ConflitoDoRetornoDoInep conflito = ComDecisao(Conflito(linha, curso, outro), linha, curso);
+        Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty).DecisaoConcorre(conflito, curso).Should().BeFalse();
+    }
+
+    [Fact]
+    public void DecisaoConcorre_SemRegraDeEliminacao_Concorre()
+    {
+        Guid curso = Guid.NewGuid(), outro = Guid.NewGuid();
+        LinhaDoConflito linha = Linha(curso, outro);
+        Criar(null, Guid.Empty).DecisaoConcorre(ComDecisao(Conflito(linha, curso, outro), linha, curso), curso).Should().BeTrue();
+    }
+
+    [Fact]
+    public void DecisaoConcorre_SemDecisaoNoCurso_NaoConcorre()
+    {
+        Guid curso = Guid.NewGuid(), outro = Guid.NewGuid();
+        LinhaDoConflito linha = Linha(curso, outro);
+        Criar(null, Guid.Empty).DecisaoConcorre(ComDecisao(Conflito(linha, curso, outro), linha, outro), curso).Should().BeFalse();
+    }
+
+    [Fact]
+    public void DecisaoConcorre_NotaMinimaNaEtapa_ConsideraCadaCurso()
+    {
+        Guid etapa = Guid.NewGuid(), primeiro = Guid.NewGuid(), segundo = Guid.NewGuid();
+        LinhaDoConflito linha = Linha(primeiro, segundo);
+        ConflitoDoRetornoDoInep conflito = ComDecisao(ComDecisao(Conflito(linha, primeiro, segundo), linha, primeiro), linha, segundo);
+        LinhasQueConcorremNoCurso apuracao = Criar(new ParametrosEliminacaoPorNotaMinimaNaEtapa(etapa, 5), etapa);
+        apuracao.DecisaoConcorre(conflito, primeiro).Should().BeFalse();
+        apuracao.DecisaoConcorre(conflito, segundo).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(500, true)]
+    [InlineData(200, false)]
+    public void DecisaoConcorre_LinhaDecididaEliminada_ConsideraPendenciaDasDemais(int nota, bool pendente)
+    {
+        Guid curso = Guid.NewGuid(), outro = Guid.NewGuid();
+        LinhaDoConflito primeira = Linha(curso, outro);
+        LinhaDoConflito segunda = primeira with { NumeroDaLinha = 2, Notas = [new("REDACAO", nota, SituacaoDaProvaNoEnem.Presente)] };
+        ConflitoDoRetornoDoInep conflito = ComDecisao(Conflito(primeira, curso, outro) with { Linhas = [primeira, segunda] }, primeira, curso);
+        LinhasQueConcorremNoCurso apuracao = Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty);
+        apuracao.Pendente(conflito, curso).Should().Be(pendente);
+        apuracao.DecisaoConcorre(conflito, curso).Should().BeFalse();
+    }
+
+    [Fact]
+    public void DecisaoConcorre_LinhaDecididaAusente_NaoConcorre()
+    {
+        Guid curso = Guid.NewGuid(), outro = Guid.NewGuid();
+        LinhaDoConflito linha = Linha(curso, outro);
+        ConflitoDoRetornoDoInep conflito = ComDecisao(Conflito(linha, curso, outro), linha, curso);
+        LinhasQueConcorremNoCurso.DecisaoConcorre(conflito, curso, []).Should().BeFalse();
+    }
+
+    private static ConflitoDoRetornoDoInep ComDecisao(ConflitoDoRetornoDoInep conflito, LinhaDoConflito linha, Guid curso) =>
+        conflito with { Decisoes = [.. conflito.Decisoes, new(Guid.NewGuid(), curso, linha.Id, linha.NumeroDaLinha, null, DateTimeOffset.UnixEpoch)] };
+
     private static LinhasQueConcorremNoCurso Criar(ParametrosRegraEliminacao? parametros, Guid etapa)
     {
         ConfiguracaoPublicada original = VersoesPublicadasDeTeste.Versao([], []);
