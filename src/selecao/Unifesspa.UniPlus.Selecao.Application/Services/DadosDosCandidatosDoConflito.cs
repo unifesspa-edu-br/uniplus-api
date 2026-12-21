@@ -8,10 +8,10 @@ using DTOs;
 
 /// <summary>Reúne os dados conhecidos dos candidatos e das ofertas de cada inscrição para montar o conflito.</summary>
 public sealed record DadosDosCandidatosDoConflito(
-    IReadOnlyDictionary<Guid, InscritoDoLote> Inscritos,
+    IReadOnlyDictionary<Guid, IdentificacaoDoInscrito> Identificacoes,
     IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> Ofertas)
 {
     public static readonly DadosDosCandidatosDoConflito Vazio = new(
-        ReadOnlyDictionary<Guid, InscritoDoLote>.Empty,
+        ReadOnlyDictionary<Guid, IdentificacaoDoInscrito>.Empty,
         ReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>.Empty);
 }

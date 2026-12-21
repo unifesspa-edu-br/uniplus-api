@@ -114,20 +114,30 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
         return contagens.ToDictionary(static c => c.LoteId, static c => c.Total);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, IdentificacaoDoInscrito>> ObterIdentificacoesAsync(
+        IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(inscricaoIds);
+        Guid[] ids = [.. inscricaoIds.Distinct()];
+        if (ids.Length == 0)
+        {
+            return new Dictionary<Guid, IdentificacaoDoInscrito>();
+        }
+
+        List<InscricaoDoLote> inscricoes = await ListarInscricoesAsync(ids, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, string> nomes = await new NomeDeExibicaoDaInscricao(_valores)
+            .LerAsync(_context.RespostasDaInscricao, ids, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, string> cpfs = await CpfDaInscricao
+            .LerAsync(_context.RespostasDaInscricao.Where(r => ids.Contains(r.InscricaoId)), _encryption, cancellationToken).ConfigureAwait(false);
+        return inscricoes.ToDictionary(static i => i.Id,
+            i => new IdentificacaoDoInscrito(nomes.GetValueOrDefault(i.Id), Cpf.Mascarar(CpfDaInscricao.Exigir(cpfs, i.Id))));
+    }
+
     private async Task<IReadOnlyDictionary<Guid, InscritoDoLote>> MontarInscritosAsync(
         Guid[] inscricaoIds, CancellationToken cancellationToken)
     {
         List<InscricaoDoLote> inscricoes = await ListarInscricoesAsync(inscricaoIds, cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, string> nomesDeExibicao = await new NomeDeExibicaoDaInscricao(_valores)
-            .LerAsync(_context.RespostasDaInscricao, inscricaoIds, cancellationToken)
-            .ConfigureAwait(false);
-        Dictionary<Guid, string> cpfs = await CpfDaInscricao
-            .LerAsync(_context.RespostasDaInscricao.Where(r => inscricaoIds.Contains(r.InscricaoId)), _encryption, cancellationToken)
-            .ConfigureAwait(false);
-
-        return inscricoes.ToDictionary(
-            static i => i.Id,
-            i => i.ComoInscrito(nomesDeExibicao.GetValueOrDefault(i.Id), CpfDaInscricao.Exigir(cpfs, i.Id)));
+        return inscricoes.ToDictionary(static i => i.Id, static i => i.ComoInscrito());
     }
 
     private Task<List<InscricaoDoLote>> ListarInscricoesAsync(Guid[] inscricaoIds, CancellationToken cancellationToken) =>
@@ -155,7 +165,7 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
     private sealed record InscricaoDoLote(
         Guid Id, string? NumeroInscricao, Guid VersaoFormularioId, Guid? OfertaCursoId, Guid? OfertaCursoSegundaOpcaoId)
     {
-        public InscritoDoLote ComoInscrito(string? nome, string cpf) =>
-            new(NumeroInscricao, nome, Cpf.Mascarar(cpf), VersaoFormularioId, OfertaCursoId, OfertaCursoSegundaOpcaoId);
+        public InscritoDoLote ComoInscrito() =>
+            new(NumeroInscricao, VersaoFormularioId, OfertaCursoId, OfertaCursoSegundaOpcaoId);
     }
 }

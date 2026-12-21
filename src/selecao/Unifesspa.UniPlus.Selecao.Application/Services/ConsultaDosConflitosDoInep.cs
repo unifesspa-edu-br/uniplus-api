@@ -50,14 +50,14 @@ public sealed class ConsultaDosConflitosDoInep(
     private async Task<DadosDosCandidatosDoConflito> ObterDadosAsync(IReadOnlyList<ConflitoDoRetornoDoInep> conflitos,
         Guid processoId, bool permitido, CancellationToken cancellationToken)
     {
-        IReadOnlyDictionary<Guid, InscritoDoLote> inscritos = permitido
-            ? await lotes.ObterInscritosAsync([.. conflitos.Select(c => c.Inscricao.Id).Distinct()], cancellationToken).ConfigureAwait(false)
-            : new Dictionary<Guid, InscritoDoLote>();
+        IReadOnlyDictionary<Guid, IdentificacaoDoInscrito> identificacoes = permitido
+            ? await lotes.ObterIdentificacoesAsync([.. conflitos.Select(c => c.Inscricao.Id).Distinct()], cancellationToken).ConfigureAwait(false)
+            : new Dictionary<Guid, IdentificacaoDoInscrito>();
         Dictionary<(Guid ProcessoSeletivoId, Guid VersaoFormularioId), IReadOnlyList<OfertaDeCursoCertameDto>> versoes = await contexto.OfertasDasVersoesAsync(conflitos.Select(c => (processoId, c.Inscricao.VersaoFormularioId)), cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> ofertas = OfertasEscolhidas.DosInscritos(
             conflitos.Select(static c => (c.Inscricao.Id, c.Inscricao.VersaoFormularioId, c.Inscricao.PrimeiraOpcao, c.Inscricao.SegundaOpcao)),
             versoes.ToDictionary(static v => v.Key.VersaoFormularioId, static v => v.Value));
-        return new(inscritos, ofertas);
+        return new(identificacoes, ofertas);
     }
 
     private async Task<IReadOnlyList<ConflitoDoRetornoDoInep>?> LerAsync(ListarConflitosDoRetornoDoInepQuery query,
@@ -67,5 +67,4 @@ public sealed class ConsultaDosConflitosDoInep(
         ConflitoDoRetornoDoInep? conflito = await leitor.ObterAsync(query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, ocorrencia.Value, cancellationToken).ConfigureAwait(false);
         return conflito is null ? null : [conflito];
     }
-
 }

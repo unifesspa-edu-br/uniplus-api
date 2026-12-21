@@ -24,15 +24,16 @@ public sealed class LoteDeNotasDoEnemDtoTests
     private static DetalheDoLoteDeNotas DetalheDosAusentes(Guid parcial, Guid total) => new(
         new Dictionary<Guid, InscritoDoLote>
         {
-            [parcial] = new("UNI-0002", "Pessoa Parcial", "***.111.222-**", Guid.CreateVersion7(), null, null),
-            [total] = new("UNI-0001", "Pessoa Total", "***.333.444-**", Guid.CreateVersion7(), null, null),
+            [parcial] = new("UNI-0002", Guid.CreateVersion7(), null, null),
+            [total] = new("UNI-0001", Guid.CreateVersion7(), null, null),
         },
         new Dictionary<Guid, IReadOnlyList<string>>
         {
             [parcial] = [AreaDoEnem.Matematica],
             [total] = AreaDoEnem.Todas,
         },
-        new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>());
+        new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>(),
+        new Dictionary<Guid, IdentificacaoDoInscrito> { [parcial] = new("Pessoa Parcial", "***.111.222-**"), [total] = new("Pessoa Total", "***.333.444-**") });
 
     [Fact(DisplayName = "ausente parcial traz só a área em que faltou e ausente total traz as cinco, em ordem de inscrição")]
     public void De_Ausentes_TrazAsAreasDeCadaUm()
@@ -58,9 +59,9 @@ public sealed class LoteDeNotasDoEnemDtoTests
         Guid semNumero = Guid.CreateVersion7();
         Guid comNumero = Guid.CreateVersion7();
         DetalheDoLoteDeNotas detalhe = new(
-            new Dictionary<Guid, InscritoDoLote> { [comNumero] = new("UNI-0001", "Pessoa", "***.333.444-**", Guid.CreateVersion7(), null, null) },
+            new Dictionary<Guid, InscritoDoLote> { [comNumero] = new("UNI-0001", Guid.CreateVersion7(), null, null) },
             new Dictionary<Guid, IReadOnlyList<string>> { [semNumero] = [AreaDoEnem.Redacao], [comNumero] = [AreaDoEnem.Redacao] },
-            new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>());
+            new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>(), new Dictionary<Guid, IdentificacaoDoInscrito>());
 
         LoteDeNotasDoEnemDto dto = LoteDeNotasDoEnemDto.De(LoteVazio(), detalhe, totalDeInscritosAusentes: 2);
 

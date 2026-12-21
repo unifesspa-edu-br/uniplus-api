@@ -238,7 +238,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
     private async Task ConferirOrdemDosLotesAsync(UniPlusDbContext leitura, Escopo escopo,
         LoteDeNotasDoEnem primeiro, LoteDeNotasDoEnem segundo)
     {
-        LoteDeNotasDoEnemRepository repositorio = new(leitura, _fixture.Encryption);
+        LoteDeNotasDoEnemRepository repositorio = new(leitura, _fixture.Encryption, new());
         (await repositorio.ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao))[0].Id.Should().Be(segundo.Id);
         (await repositorio.ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao)).Select(l => l.Id).Should().Equal(segundo.Id, primeiro.Id);
     }

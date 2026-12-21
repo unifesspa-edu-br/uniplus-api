@@ -75,7 +75,7 @@ public sealed class OfertasEscolhidasTests
     public void DosInscritos_VersaoNaoLida_MantemEscolhaSemNome()
     {
         Guid inscricaoId = Guid.CreateVersion7();
-        Dictionary<Guid, InscritoDoLote> inscritos = new() { [inscricaoId] = new(null, null, "", Guid.CreateVersion7(), Primeira, null) };
+        Dictionary<Guid, InscritoDoLote> inscritos = new() { [inscricaoId] = new(null, Guid.CreateVersion7(), Primeira, null) };
 
         IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> ofertas = OfertasEscolhidas.DosInscritos(inscritos, new Dictionary<Guid, IReadOnlyList<OfertaDeCursoCertameDto>>());
 

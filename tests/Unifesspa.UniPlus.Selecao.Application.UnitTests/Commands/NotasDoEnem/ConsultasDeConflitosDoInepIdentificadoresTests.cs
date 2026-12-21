@@ -22,12 +22,13 @@ public sealed class ConsultasDeConflitosDoInepIdentificadoresTests
     {
         Guid inscricao = Guid.NewGuid();
         PrepararConflitos(inscricao);
-        _cenario.Lotes.ObterInscritosAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, InscritoDoLote>
-        { [inscricao] = new("123", "Pessoa Inventada", "***.123.456-**", Guid.NewGuid(), null, null) });
+        _cenario.Lotes.ObterIdentificacoesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, IdentificacaoDoInscrito>
+        { [inscricao] = new("Pessoa Inventada", "***.123.456-**") });
         _cenario.Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(new DecisaoPermitida(null!, null!, null!));
         IReadOnlyList<ConflitoDoRetornoDoInepDto> resultado = await ConsultarAsync();
         resultado.Should().OnlyContain(c => c.Candidato.Nome == "Pessoa Inventada" && c.Candidato.CpfMascarado == "***.123.456-**");
-        await _cenario.Lotes.Received(1).ObterInscritosAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(inscricao)), Arg.Any<CancellationToken>());
+        await _cenario.Lotes.DidNotReceiveWithAnyArgs().ObterInscritosAsync(default!, default);
+        await _cenario.Lotes.Received(1).ObterIdentificacoesAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(inscricao)), Arg.Any<CancellationToken>());
         await _cenario.Verificador.Received(1).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), Arg.Any<string>(),
             Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids.Contains(inscricao)), true, Arg.Any<CancellationToken>());
     }
@@ -41,8 +42,21 @@ public sealed class ConsultasDeConflitosDoInepIdentificadoresTests
         string json = JsonSerializer.Serialize(resultado, JsonSerializerOptions.Web);
         json.Should().NotContain("\"nome\"").And.NotContain("\"cpfMascarado\"");
         json.Should().Contain("\"inscricaoId\"").And.Contain("\"numeroDeInscricao\"");
-        await _cenario.Lotes.DidNotReceiveWithAnyArgs().ObterInscritosAsync(default!, default);
+        await _cenario.Lotes.DidNotReceiveWithAnyArgs().ObterIdentificacoesAsync(default!, default);
         await _cenario.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
+    }
+
+    [Fact]
+    public async Task Listar_ComPermissaoESemNome_MantemCpfMascarado()
+    {
+        Guid inscricao = Guid.NewGuid();
+        PrepararConflitos(inscricao);
+        _cenario.Lotes.ObterIdentificacoesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, IdentificacaoDoInscrito>
+        { [inscricao] = new(null, "***.123.456-**") });
+        _cenario.Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(new DecisaoPermitida(null!, null!, null!));
+        string json = JsonSerializer.Serialize(await ConsultarAsync(), JsonSerializerOptions.Web);
+        json.Should().NotContain("\"nome\"").And.Contain("\"cpfMascarado\"");
+        await _cenario.Lotes.Received(1).ObterIdentificacoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
     }
 
     private void PrepararConflitos(Guid inscricao)
