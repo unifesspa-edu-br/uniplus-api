@@ -55,7 +55,7 @@ public sealed class BancaDaConsultaDoInepTests
     {
         DomainError erro = Conferir(Cronograma(Banca("a")), Etapa(BancaNaEtapa("b"))).Causas.Should().ContainSingle().Which.Error;
         erro.Code.Should().Be("ProcessoSeletivo.BancaDaConsultaDoInepAmbigua");
-        erro.Message.Should().Be("Duas ou mais bancas de importação das notas do INEP servem à mesma etapa. Deixe uma.");
+        erro.Message.Should().Be("Duas ou mais bancas de importação das notas do ENEM servem à mesma etapa. Deixe uma.");
     }
 
     [Fact]

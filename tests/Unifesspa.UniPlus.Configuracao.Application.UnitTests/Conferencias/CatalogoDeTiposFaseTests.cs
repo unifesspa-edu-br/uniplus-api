@@ -22,7 +22,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </remarks>
 public sealed class CatalogoDeTiposFaseTests
 {
-    [Fact(DisplayName = "A importação das notas do INEP é o único código fora do seed")]
+    [Fact(DisplayName = "A importação das notas do ENEM é o único código fora do seed")]
     public void Vocabulario_ForaDoSeed_ContemApenasImportacaoDasNotas() =>
         TipoFaseCatalogo.Codigos.Except(TipoFaseSeed.Itens.Select(static item => item.Codigo))
             .Should().Equal("IMPORTACAO_NOTAS_INEP");

@@ -84,7 +84,7 @@
   },
   {
     "nome": "Intercâmbio de dados com o INEP",
-    "descricao": "Gera o envio de CPFs ao INEP, importa o retorno com as notas do ENEM, escolhe a linha do retorno quando a mesma pessoa tem duas, consulta os envios e os lotes importados e revela o CPF da inscrição quando necessário. Cada ato do INEP exige também a designação à banca de importação das notas do INEP.",
+    "descricao": "Gera o envio de CPFs ao INEP, importa o retorno com as notas do ENEM, escolhe a linha do retorno quando a mesma pessoa tem duas, consulta os envios e os lotes importados e revela o CPF da inscrição quando necessário. Cada ato do INEP exige também a designação à banca de importação das notas do ENEM.",
     "alcance": "UNIDADE",
     "permissoes": [
       "selecao:dados-identificadores:consultar",

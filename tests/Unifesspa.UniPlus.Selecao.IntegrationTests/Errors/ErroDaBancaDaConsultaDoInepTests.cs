@@ -29,6 +29,6 @@ public sealed class ErroDaBancaDaConsultaDoInepTests
         mapeada.Should().BeTrue();
         erro!.Status.Should().Be(StatusCodes.Status422UnprocessableEntity);
         erro.Code.Should().Be("uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao");
-        erro.Title.Should().Be("A etapa da nota do ENEM não tem banca de importação das notas do INEP");
+        erro.Title.Should().Be("A etapa da nota do ENEM não tem banca de importação das notas do ENEM");
     }
 }

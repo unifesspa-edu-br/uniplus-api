@@ -320,7 +320,7 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
     public int EdicaoDoExameDaRegraDeHomologacao { get; init; } = 2026;
     public bool ColetaSolicitacaoIsencao { get; init; }
 
-    /// <summary>Acrescenta à fase de resultado a banca separada de importação das notas do INEP, que o processo com nota do ENEM aceita, mas não exige.</summary>
+    /// <summary>Acrescenta à fase de resultado a banca separada de importação das notas do ENEM, que o processo com nota do ENEM aceita, mas não exige.</summary>
     public bool ComBancaDeImportacaoDasNotas { get; init; }
 
     /// <summary>Acrescenta à fase de resultado a banca de importação dos candidatos, que o processo de resultado importado exige.</summary>

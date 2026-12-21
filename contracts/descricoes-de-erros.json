@@ -8465,7 +8465,7 @@
       ],
       "oQueAconteceu": [
         "O código informado não é o de nenhum tipo de banca do vocabulário, que é fechado:\no cadastro aceita só os códigos dos tipos que o vocabulário traz. O código é lido\nexatamente como foi enviado, sem tirar espaços: um código com espaço no começo ou no\nfim também cai aqui.",
-        "A mensagem da resposta diz: \"O tipo de banca informado não é um dos aceitos. Tipos de\nbanca aceitos: Banca de análise documental; Banca de entrevista; Banca de correção de\nredações; Banca de análise de recursos; Banca de análise de recursos de 2ª instância; Banca de heteroidentificação; Banca de avaliação\nbiopsicossocial; Banca de homologação das inscrições; Banca de importação das notas do\nINEP; Banca de importação de candidatos.\" Ela lista os tipos pelo nome, sem repetir o\nvalor enviado.",
+        "A mensagem da resposta diz: \"O tipo de banca informado não é um dos aceitos. Tipos de\nbanca aceitos: Banca de análise documental; Banca de entrevista; Banca de correção de\nredações; Banca de análise de recursos; Banca de análise de recursos de 2ª instância; Banca de heteroidentificação; Banca de avaliação\nbiopsicossocial; Banca de homologação das inscrições; Banca de importação das notas do\nENEM; Banca de importação de candidatos.\" Ela lista os tipos pelo nome, sem repetir o\nvalor enviado.",
         "Este cadastro entrega o **tipo** da banca. A composição da banca (membros,\natas, deliberações) não é modelada aqui."
       ],
       "comoResolver": [
@@ -19525,7 +19525,7 @@
         "O cronograma admite recurso em uma fase ou em uma etapa, e nenhuma banca prevista o\njulga em 1ª instância. Todo recurso previsto no edital precisa de quem o julgue\n(UNI-REQ-0274 e UNI-REQ-0473), porque quem integra a banca é quem tem acesso aos dados\ndos candidatos. Sem essa banca, o recurso ficaria sem quem o analise, e o edital não\né publicado.",
         "A banca que julga o recurso em 1ª instância é escolhida nesta ordem, e só uma vale\npara cada recurso:",
         "1. a banca **dedicada** de recursos da etapa (papel \"Julga o recurso em 1ª instância\"),\n   quando a etapa do item recorrido tem uma;\n2. a banca **dedicada** de recursos da fase, quando a etapa não tem;\n3. sem banca dedicada, a banca que **avaliou** o item recorrido, na etapa ou na fase em\n   que a avaliação foi feita.",
-        "A banca de importação (de notas do INEP ou de candidatos) e a banca de 2ª instância\nnunca julgam o recurso em 1ª instância.",
+        "A banca de importação (das notas do ENEM ou de candidatos) e a banca de 2ª instância\nnunca julgam o recurso em 1ª instância.",
         "A recusa tem três formas, conforme o caso. A mensagem da resposta diz:",
         "- **fase com tipo de decisão:** \"A fase '*nome da fase*' admite recurso de *tipo de\n  decisão*, e nenhuma banca prevista o julga em 1ª instância: a fase não tem banca com\n  o papel 'Julga o recurso em 1ª instância', e nem a fase nem as etapas dela têm banca\n  que tenha avaliado esse item. Acrescente uma dessas bancas.\";\n- **etapa com tipo de decisão:** \"A etapa na posição *n* admite recurso de *tipo de\n  decisão*, e nenhuma banca prevista o julga em 1ª instância: nem a etapa nem a fase\n  '*nome da fase*', em que ela acontece, têm banca com o papel 'Julga o recurso em 1ª\n  instância', e a etapa não tem banca que tenha avaliado esse item. Acrescente uma dessas\n  bancas.\";\n- **recurso sem procedimento declarado:** \"A fase '*nome da fase*' (ou a etapa na\n  posição *n*) admite recurso sem procedimento declarado, e só uma banca com o papel\n  'Julga o recurso em 1ª instância' pode julgá-lo. Acrescente essa banca.\"",
         "Na forma da etapa com tipo de decisão, quando a etapa não declara fase, ou a fase não é achada no cronograma, a mensagem diz só \"a fase, em que ela acontece\", sem o nome. A fase da forma da fase vem sempre com o nome.",
@@ -25240,7 +25240,7 @@
         "UNI-REQ-0649"
       ],
       "oQueAconteceu": [
-        "A geração do envio, o download do arquivo, a importação do retorno e a escolha da linha por curso só são permitidos dentro do período publicado da fase da banca de importação das notas do INEP. Uma fase sem início ou sem fim não admite esses atos. A consulta não depende desse período."
+        "A geração do envio, o download do arquivo, a importação do retorno e a escolha da linha por curso só são permitidos dentro do período publicado da fase da banca de importação das notas do ENEM. Uma fase sem início ou sem fim não admite esses atos. A consulta não depende desse período."
       ],
       "comoResolver": [
         "Confira as datas publicadas da fase. Gere, baixe, importe ou resolva as divergências dentro do período da fase."
@@ -26846,10 +26846,10 @@
         "UNI-REQ-0340"
       ],
       "oQueAconteceu": [
-        "Mais de uma banca de importação das notas do INEP atende à mesma etapa da nota do ENEM. A banca é identificada na etapa ou na fase que a contém, sem depender da homologação das inscrições."
+        "Mais de uma banca de importação das notas do ENEM atende à mesma etapa da nota do ENEM. A banca é identificada na etapa ou na fase que a contém, sem depender da homologação das inscrições."
       ],
       "comoResolver": [
-        "Deixe somente uma banca de importação das notas do INEP para a etapa e envie novamente a operação."
+        "Deixe somente uma banca de importação das notas do ENEM para a etapa e envie novamente a operação."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",
@@ -27861,7 +27861,7 @@
       "oQueAconteceu": [
         "O processo, qualquer que seja a origem das inscrições (inscrição pelo sistema,\nnota do ENEM por inscrição própria ou importação de fora, como no SISU), tem a\nfase que homologa as inscrições, e ela, com as etapas dela, não prevê nenhuma banca cujo tipo julgue a homologação das inscrições\n(UNI-REQ-0340). Quem julga a homologação das inscrições é essa banca, por ato\nindividual (UNI-REQ-0338).",
         "A mensagem cita a fase pelo nome, entre aspas simples. Mais de uma banca desse tipo é aceita. A banca é reconhecida pelo que o tipo\ndela julga, registrado na banca quando ela é criada, e não pelo nome do tipo.",
-        "Quando a homologação das inscrições depende do retorno do INEP, ela consulta a evidência importada pela banca de importação das notas do INEP, identificada pela etapa da nota ou pela fase que a contém.",
+        "Quando a homologação das inscrições depende do retorno do INEP, ela consulta a evidência importada pela banca de importação das notas do ENEM, identificada pela etapa da nota ou pela fase que a contém.",
         "Esta página trata da **banca**. Na inscrição própria, a homologação das inscrições é opcional. Para importação externa, a falta da fase tem [recusa própria](/erros/uniplus.selecao.processo_seletivo.importacao_externa_sem_homologacao_das_inscricoes).",
         "A conferência é de completude e roda na publicação e na retificação em ato\núnico. A recusa vem como o código desta página no corpo da resposta, e não na\nlista `errors[]`, e aponta o lugar `fases[i].bancasRequeridas`."
       ],
@@ -28357,10 +28357,10 @@
         "UNI-REQ-0340"
       ],
       "oQueAconteceu": [
-        "A etapa da nota do ENEM não tem banca de importação das notas do INEP. Essa banca é identificada pela etapa ou pela fase que a contém, sem depender da homologação das inscrições."
+        "A etapa da nota do ENEM não tem banca de importação das notas do ENEM. Essa banca é identificada pela etapa ou pela fase que a contém, sem depender da homologação das inscrições."
       ],
       "comoResolver": [
-        "Acrescente a banca de importação das notas do INEP à etapa ou à fase que contém a etapa e envie novamente a operação."
+        "Acrescente a banca de importação das notas do ENEM à etapa ou à fase que contém a etapa e envie novamente a operação."
       ],
       "ondeAparece": [
         "Publicação inicial do processo seletivo",

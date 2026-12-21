@@ -61,7 +61,7 @@ internal static class ErrosDoCronograma
     [
         new(ProcessoSeletivoErrorCodes.HomologacaoDasInscricoesSemBanca, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.homologacao_das_inscricoes_sem_banca", "A fase que homologa as inscrições não prevê banca de homologação das inscrições")),
         new(ProcessoSeletivoErrorCodes.BancaDaConsultaDoInepAmbigua, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.banca_da_consulta_do_inep_ambigua", "A banca da consulta ao INEP é ambígua")),
-        new(ProcessoSeletivoErrorCodes.NotaDoEnemSemBancaDeImportacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao", "A etapa da nota do ENEM não tem banca de importação das notas do INEP")),
+        new(ProcessoSeletivoErrorCodes.NotaDoEnemSemBancaDeImportacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao", "A etapa da nota do ENEM não tem banca de importação das notas do ENEM")),
         new(ProcessoSeletivoErrorCodes.ImportacaoExternaSemBancaDeImportacaoDeCandidatos, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.importacao_externa_sem_banca_de_importacao_de_candidatos", "O processo que importa candidatos de fora não prevê a banca de importação de candidatos")),
     ];
 

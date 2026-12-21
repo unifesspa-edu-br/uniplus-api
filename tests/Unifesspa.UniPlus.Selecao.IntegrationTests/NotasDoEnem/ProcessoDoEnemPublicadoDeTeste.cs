@@ -150,7 +150,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         Guid etapaId = await db.Set<EtapaProcesso>().AsNoTracking().Where(e => e.ProcessoSeletivoId == processoId).Select(e => e.Id).SingleAsync();
         AtoAutorizadoDaBanca? ato = await servicos.GetRequiredService<ResolvedorDoAtoDaBancaDoInep>()
             .ResolverAsync(processoId, etapaId, CancellationToken.None);
-        ato.Should().NotBeNull("o processo publicado declara a banca de importação das notas do INEP na etapa do ENEM");
+        ato.Should().NotBeNull("o processo publicado declara a banca de importação das notas do ENEM na etapa do ENEM");
         return ato!;
     }
 
