@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Host;
@@ -15,6 +14,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using Wolverine;
 
@@ -28,8 +28,6 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.Retific
 internal sealed class CenarioDaPublicacaoConcorrenteComARetificacao : IAsyncDisposable
 {
     private const int DiasDeProrrogacao = 10;
-
-    private static readonly TimeSpan EsperaPelaTrava = TimeSpan.FromSeconds(30);
 
     private readonly WebApplicationFactory<HostAssemblyMarker> _host;
 
@@ -106,10 +104,7 @@ internal sealed class CenarioDaPublicacaoConcorrenteComARetificacao : IAsyncDisp
 
     private void ConfigurarOHost(IWebHostBuilder construtor)
     {
-        construtor.ConfigureAppConfiguration((_, configuracao) => configuracao.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["TravaDoProcesso:EsperaMaxima"] = EsperaPelaTrava.ToString("c", CultureInfo.InvariantCulture),
-        }));
+        EsperaPelaTravaNoHost.DefinirAEspera(construtor, EsperaPelaTravaNoHost.EsperaLonga);
         construtor.ConfigureTestServices(servicos => servicos.ConfigureDbContext<MonolitoDbContext>(
             opcoes => opcoes.AddInterceptors(RetencaoDaRetificacao, RetencaoDaPublicacao, Conexoes)));
     }

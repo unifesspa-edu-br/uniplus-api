@@ -30,7 +30,7 @@ public sealed class PublicacaoSimultaneaDoProcessoSeletivoEndpointTests(Cascadin
     {
         CascadingApiFactory api = fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
-        await using WebApplicationFactory<HostAssemblyMarker> host = HostComEsperaLongaPelaTrava.Derivar(api);
+        await using WebApplicationFactory<HostAssemblyMarker> host = EsperaPelaTravaNoHost.Derivar(api);
         using HttpClient client = host.CreateClient();
         (Guid processoId, Guid documentoId) = await SemearAsync(api, nameof(Publicar_DuasSimultaneas_UmaPublicacaoSemEfeitosDuplicados));
         InicioSimultaneoDeTeste inicio = new(2);

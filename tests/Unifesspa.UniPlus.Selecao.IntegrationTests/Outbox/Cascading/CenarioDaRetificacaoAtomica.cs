@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
-using System.Globalization;
 using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
@@ -9,7 +8,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
@@ -24,6 +22,7 @@ using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Wolverine;
@@ -39,8 +38,6 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.Registr
 /// </summary>
 internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
 {
-    private static readonly TimeSpan EsperaPelaTrava = TimeSpan.FromSeconds(30);
-
     private readonly CascadingApiFactory _preparo;
     private readonly WebApplicationFactory<HostAssemblyMarker> _host;
     private readonly bool _comInscricao;
@@ -151,10 +148,7 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
 
     private void ConfigurarOHost(IWebHostBuilder builder)
     {
-        builder.ConfigureAppConfiguration((_, configuracao) => configuracao.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["TravaDoProcesso:EsperaMaxima"] = EsperaPelaTrava.ToString("c", CultureInfo.InvariantCulture),
-        }));
+        EsperaPelaTravaNoHost.DefinirAEspera(builder, EsperaPelaTravaNoHost.EsperaLonga);
         builder.ConfigureTestServices(servicos =>
         {
             servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(Controle, Conexoes, RetencaoDaInscricao));
