@@ -32,7 +32,7 @@ public sealed class FormaDeAberturaDoRecursoDaEtapaTests
     private const string Campo = "etapas[0].recursos[0].formaDeAberturaDoRecurso";
 
     private static EtapaProcessoInput Etapa(string? forma, decimal prazo = 2m, Guid? id = null) => new(
-        "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null, id,
+        "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, PublicoAmplaConcorrencia(), 1m, null, id,
         Produtos: [new ProdutoDaEtapaInput(AtoDaClassificacao, "PRELIMINAR"), new ProdutoDaEtapaInput(AtoDaClassificacao, "DEFINITIVO")],
         Bancas: [],
         Recursos:
@@ -40,7 +40,7 @@ public sealed class FormaDeAberturaDoRecursoDaEtapaTests
             new RecursoDaEtapaInput(
                 RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto.Codigo(), "v1", prazo, "DIAS_UTEIS",
                 false, "SEM_EFEITO_SUSPENSIVO", AtoDaClassificacao, "TODOS_OS_PARTICIPANTES_DO_ATO", FormaDeAberturaDoRecurso: forma),
-        ], CondicaoDoPublico: PublicoAmplaConcorrencia());
+        ]);
 
     private static IProcessoSeletivoRepository RepositorioDe(ProcessoSeletivo processo)
     {

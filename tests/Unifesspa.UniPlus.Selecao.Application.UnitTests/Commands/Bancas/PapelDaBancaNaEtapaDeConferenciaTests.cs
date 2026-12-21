@@ -56,6 +56,6 @@ public sealed class PapelDaBancaNaEtapaDeConferenciaTests
             new(null, null, null, null, null, null, null)).Value!;
     }
 
-    private static EtapaProcessoInput Entrada(int quantidade) => new("Etapa", "CONFERENCIA", EtapaId, 1, null, null,
+    private static EtapaProcessoInput Entrada(int quantidade) => new("Etapa", "CONFERENCIA", EtapaId, 1, CondicaoDoPublico: null, null, null,
         Produtos: [], Bancas: [.. Enumerable.Range(0, quantidade).Select(_ => new BancaDaEtapaInput(TipoId) { ModalidadesDaConvocacao = ["AC"] })], Recursos: []);
 }

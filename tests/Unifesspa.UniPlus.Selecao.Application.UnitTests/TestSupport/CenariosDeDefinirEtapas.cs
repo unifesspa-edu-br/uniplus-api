@@ -124,8 +124,7 @@ internal static class CenariosDeDefinirEtapas
     /// <summary>A etapa que o operador envia no corpo da requisição, sem produtos, bancas nem recursos.</summary>
     internal static EtapaProcessoInput EtapaInput(
         string nome, CaraterEtapa carater, Guid tipoEtapaOrigemId, decimal? peso, decimal? notaMinima, int ordem, Guid? id = null) =>
-        new(nome, carater.Codigo(), tipoEtapaOrigemId, ordem, peso, notaMinima, id, Produtos: [], Bancas: [], Recursos: [],
-            CondicaoDoPublico: PublicoAmplaConcorrencia());
+        new(nome, carater.Codigo(), tipoEtapaOrigemId, ordem, PublicoAmplaConcorrencia(), peso, notaMinima, id, Produtos: [], Bancas: [], Recursos: []);
 
     internal static IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>> PublicoAmplaConcorrencia() =>
         [[new("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"))]];

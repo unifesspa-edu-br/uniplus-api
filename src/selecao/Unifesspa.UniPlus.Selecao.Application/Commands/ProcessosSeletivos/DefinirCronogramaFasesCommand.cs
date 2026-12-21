@@ -115,10 +115,9 @@ public sealed record BancaRequeridaInput(
     SessaoDaBancaInput? FormaDaSessao = null, DeclaracaoDeParticipacaoInput? DeclaracaoDeParticipacao = null)
 {
     /// <summary>
-    /// Códigos das modalidades da convocação que a banca atende. A lista deve ser declarada e não pode ser vazia
-    /// na publicação e na retificação; na substituição integral, omitir a lista retira a declaração.
+    /// Códigos das modalidades da convocação que a banca atende. Obrigatória; ausente, nula ou vazia é recusada (422).
     /// </summary>
-    [Description("Códigos das modalidades da convocação que a banca atende. A declaração é obrigatória na publicação e na retificação; a lista vazia é recusada.")]
+    [ObrigatorioNoContrato, Description("Códigos das modalidades da convocação que a banca atende. Obrigatória; ausente, nula ou lista vazia é recusada (422).")]
     public IReadOnlyList<string>? ModalidadesDaConvocacao { get; init; }
 
     /// <summary>Declara se quem avaliou fica impedido de julgar o recurso; a omissão retira a declaração.</summary>

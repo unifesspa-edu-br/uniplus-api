@@ -121,15 +121,14 @@ public sealed class RecusasDosParametrosDoRecursoDaEtapaTests
         cadastros: new(Regras: CatalogoComARegraDeRecurso(), Atos: CatalogoComOAtoDeResultado()));
 
     private static EtapaProcessoInput EtapaComRecursos(RecursoDaEtapaInput[] recursos) => new(
-        "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null,
+        "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, [[new("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"))]], 1m, null,
         Produtos:
         [
             new ProdutoDaEtapaInput("RESULTADO_CLASSIFICACAO", "PRELIMINAR"),
             new ProdutoDaEtapaInput("RESULTADO_CLASSIFICACAO", "DEFINITIVO"),
         ],
         Bancas: [],
-        Recursos: recursos,
-        CondicaoDoPublico: [[new("MODALIDADE", "IGUAL", JsonSerializer.SerializeToElement("AC"))]]);
+        Recursos: recursos);
 
     private static IRegraCatalogoReader CatalogoComARegraDeRecurso()
     {

@@ -39,9 +39,9 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
         processo.Id,
         [
             new EtapaProcessoInput(
-                "Redação", CaraterEtapa.Classificatoria.Codigo(), TipoRedacaoOrigemId, 1, 1m, null,
+                "Redação", CaraterEtapa.Classificatoria.Codigo(), TipoRedacaoOrigemId, 1, PublicoAmplaConcorrencia(), 1m, null,
                 Produtos: [], Bancas: [], Recursos: [], NotaMaxima: 10m, PassoDoLancamento: 0.5m,
-                FormaDeAvaliacao: forma, RegraConsolidacaoCodigo: regraCodigo, RegraConsolidacaoVersao: regraVersao, CondicaoDoPublico: PublicoAmplaConcorrencia()),
+                FormaDeAvaliacao: forma, RegraConsolidacaoCodigo: regraCodigo, RegraConsolidacaoVersao: regraVersao),
         ]);
 
     [Fact(DisplayName = "A etapa de avaliação humana congela a regra de consolidação com o hash do catálogo, nunca o do payload")]
@@ -82,10 +82,10 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
     }
 
     private static EtapaProcessoInput ObjetivaComPasso(string nome, int ordem) => new(
-        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, ordem, 1m, null,
+        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, ordem, PublicoAmplaConcorrencia(), 1m, null,
         Produtos: [], Bancas: [], Recursos: [], NotaMaxima: 10m, PassoDoLancamento: 0.5m,
         FormaDeAvaliacao: "OBJETIVA",
-        RegraConsolidacaoCodigo: RegraDeApuracaoDaAvaliacao.AvaliacaoUnica.Codigo(), RegraConsolidacaoVersao: "v1", CondicaoDoPublico: PublicoAmplaConcorrencia());
+        RegraConsolidacaoCodigo: RegraDeApuracaoDaAvaliacao.AvaliacaoUnica.Codigo(), RegraConsolidacaoVersao: "v1");
 
     private static (string Campo, string Codigo)[] RecusasDaObjetivaComPasso(int indice) =>
     [
@@ -159,9 +159,9 @@ public sealed class DefinirEtapasAvaliacaoHumanaTests
 
     private static EtapaProcessoInput EntrevistaComItens(
         Guid? id, IReadOnlyList<ItemDeAvaliacaoInput> itens, IReadOnlyList<NivelDeAtendimentoInput>? escala = null) => new(
-        "Entrevista", CaraterEtapa.Classificatoria.Codigo(), TipoRedacaoOrigemId, 1, 1m, null,
+        "Entrevista", CaraterEtapa.Classificatoria.Codigo(), TipoRedacaoOrigemId, 1, PublicoAmplaConcorrencia(), 1m, null,
         Id: id, Produtos: [], Bancas: [], Recursos: [], NotaMaxima: 10m,
-        FormaDeAvaliacao: "HUMANA", ItensDeAvaliacao: itens, EscalaDeAtendimento: escala, CondicaoDoPublico: PublicoAmplaConcorrencia());
+        FormaDeAvaliacao: "HUMANA", ItensDeAvaliacao: itens, EscalaDeAtendimento: escala);
 
     private static async Task<Result> GravarEntrevistaAsync(
         ProcessoSeletivo processo, IProcessoSeletivoRepository repository, Guid? etapaId, IReadOnlyList<ItemDeAvaliacaoInput> itens) =>
