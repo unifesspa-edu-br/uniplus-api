@@ -90,4 +90,32 @@ public sealed class TipoDeBancaCopiadoTests
         Copia(origem, "Nome", PapelDaBanca.AvaliaOMerito, TipoMotivoDeDecisao.Classificacao).Should().NotBe(referencia);
         Copia(origem, "Nome", PapelDaBanca.AvaliaOMerito).Should().NotBe(referencia);
     }
+    [Fact]
+    public void ComONomeDoCadastro_NomeIgual_DevolveMesmaInstancia()
+    {
+        TipoDeBancaCopiado copia = Copia();
+        copia.ComONomeDoCadastro(new Dictionary<Guid, string> { [copia.OrigemId] = copia.Nome }).Should().BeSameAs(copia);
+    }
+
+    [Fact]
+    public void ComONomeDoCadastro_IdAusente_MantemInstancia()
+    {
+        TipoDeBancaCopiado copia = Copia();
+        copia.ComONomeDoCadastro(new Dictionary<Guid, string>()).Should().BeSameAs(copia);
+    }
+
+    [Fact]
+    public void ComONomeDoCadastro_NomeDiferente_PreservaDemaisDados()
+    {
+        TipoDeBancaCopiado copia = Copia(julgados: TipoMotivoDeDecisao.AnaliseDocumental);
+        TipoDeBancaCopiado atualizada = copia.ComONomeDoCadastro(new Dictionary<Guid, string> { [copia.OrigemId] = "Nome atualizado" });
+        atualizada.Nome.Should().Be("Nome atualizado");
+        atualizada.OrigemId.Should().Be(copia.OrigemId);
+        atualizada.Codigo.Should().Be(copia.Codigo);
+        atualizada.Papel.Should().Be(copia.Papel);
+        atualizada.ExigeDuasOuMaisBancas.Should().Be(copia.ExigeDuasOuMaisBancas);
+        atualizada.EncerraRecursoNaPrimeiraInstancia.Should().Be(copia.EncerraRecursoNaPrimeiraInstancia);
+        atualizada.TiposDeDecisaoJulgados.Should().Equal(copia.TiposDeDecisaoJulgados);
+    }
+
 }

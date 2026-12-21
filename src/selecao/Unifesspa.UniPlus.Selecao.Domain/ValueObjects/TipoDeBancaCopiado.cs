@@ -46,6 +46,10 @@ public sealed record TipoDeBancaCopiado
         _tiposDeDecisaoJulgados.AddRange(tiposDeDecisaoJulgados.Distinct().OrderBy(static tipo => tipo.Codigo(), StringComparer.Ordinal));
     }
 
+    internal TipoDeBancaCopiado ComONomeDoCadastro(IReadOnlyDictionary<Guid, string> nomes) =>
+        !nomes.TryGetValue(OrigemId, out string? nome) || nome == Nome || string.IsNullOrWhiteSpace(nome) || nome.Trim().Length > NomeMaxLength
+            ? this : new(OrigemId, Codigo, nome, Papel, ExigeDuasOuMaisBancas, EncerraRecursoNaPrimeiraInstancia, _tiposDeDecisaoJulgados);
+
     internal TipoDeBancaCopiado NovaCopia() => new(
         OrigemId, Codigo, Nome, Papel, ExigeDuasOuMaisBancas, EncerraRecursoNaPrimeiraInstancia, _tiposDeDecisaoJulgados);
 

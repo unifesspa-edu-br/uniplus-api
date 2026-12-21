@@ -50,6 +50,8 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
     /// </summary>
     public TipoDeBancaCopiado Tipo { get; private set; } = null!;
 
+    internal void RecopiarONomeDoTipo(IReadOnlyDictionary<Guid, string> nomes) => Tipo = Tipo.ComONomeDoCadastro(nomes);
+
     /// <summary>Como a banca é composta e delibera; ausente enquanto o rascunho não a declara.</summary>
     public RegraDeDeliberacao? RegraDeDeliberacao { get; private set; }
 

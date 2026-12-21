@@ -22,6 +22,11 @@ public sealed record CopiasDoCongelamento(
     IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> PadroesDeArquivo,
     ConjuntoBasicoRecopiado? ConjuntoBasico = null)
 {
+    public NomesDosTiposVivos NomesDosTiposVivos { get; init; } = new(new Dictionary<Guid, string>(), new Dictionary<Guid, string>());
+
     /// <summary>A cópia viva de cada modalidade da convocação que as bancas atendem, pelo código; vazia quando nenhuma banca declara modalidades.</summary>
     public IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> ModalidadesVivas { get; init; } = new Dictionary<string, ModalidadeDaConvocacaoCopiada>();
 }
+
+/// <summary>Nomes atuais dos tipos, por id de origem.</summary>
+public sealed record NomesDosTiposVivos(IReadOnlyDictionary<Guid, string> Fases, IReadOnlyDictionary<Guid, string> Bancas);

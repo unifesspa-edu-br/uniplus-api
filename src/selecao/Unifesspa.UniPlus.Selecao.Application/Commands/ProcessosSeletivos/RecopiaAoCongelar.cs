@@ -68,7 +68,7 @@ public sealed class RecopiaAoCongelar(
         if (copias.IsFailure || vivas.Recusado || condicoes.Length > 0 || publico.Length > 0)
             return Result<RecopiadoAoCongelar>.ValidationFailure([.. copias.Errors, .. vivas.Recusas, .. condicoes, .. publico, .. formatos]);
         ProtecaoVigenteDoProcesso protecao = ProtecaoVigenteDasExigenciasDoProcesso.Montar(processo, catalogo.TiposVivos, catalogo.Dados, origem.CongeladoNaVersaoVigente);
-        Result recopia = Recopiar(processo, copias.Value!, vivas, protecao, municipios, padroes);
+        Result recopia = Recopiar(processo, copias.Value!, vivas, protecao, municipios, padroes, catalogo);
         return recopia.IsFailure ? Result<RecopiadoAoCongelar>.ValidationFailure([.. recopia.Errors, .. formatos])
             : Result<RecopiadoAoCongelar>.Success(new(protecao, publicadas, formatos));
     }
@@ -91,10 +91,10 @@ public sealed class RecopiaAoCongelar(
 
     private static Result Recopiar(
         ProcessoSeletivo processo, CopiasConferidas copias, CopiasVivas vivas, ProtecaoVigenteDoProcesso protecao, MunicipiosConferidosNoGeo municipios,
-        IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes) =>
+        IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes, CatalogoVivo catalogo) =>
         processo.RecopiarAoCongelar(new CopiasDoCongelamento(
             copias.Copias, copias.DadosJaColetados, vivas.Unidades.Value!, protecao.Exigencias, municipios, padroes, copias.ConjuntoBasico)
-        { ModalidadesVivas = vivas.Modalidades.Value! });
+        { ModalidadesVivas = vivas.Modalidades.Value!, NomesDosTiposVivos = new(catalogo.NomesDasFases, catalogo.NomesDosTiposDeBanca) });
 
     /// <summary>As cópias vivas das unidades das fases e das modalidades das bancas, lidas do cadastro, ou as recusas de cada uma.</summary>
     private sealed record CopiasVivas(

@@ -62,6 +62,27 @@ public sealed class RecopiarAoCongelarTests
         exigencia.Chave.Should().Be(chave);
     }
 
+    [Fact]
+    public void RecopiarONomeDoTipo_IdCorrespondente_PreservaCodigoESinalizadores()
+    {
+        FaseCronograma fase = FaseDeInscricao();
+        string codigo = fase.Codigo;
+        bool coleta = fase.ColetaInscricao;
+        fase.RecopiarONomeDoTipo(new Dictionary<Guid, string> { [fase.TipoFaseOrigemId] = "Nome atualizado" }, new Dictionary<Guid, string>());
+        fase.TipoFaseNome.Should().Be("Nome atualizado");
+        fase.Codigo.Should().Be(codigo);
+        fase.ColetaInscricao.Should().Be(coleta);
+    }
+
+    [Fact]
+    public void RecopiarONomeDoTipo_IdAusente_MantemNome()
+    {
+        FaseCronograma fase = FaseDeInscricao();
+        string nome = fase.TipoFaseNome;
+        fase.RecopiarONomeDoTipo(new Dictionary<Guid, string>(), new Dictionary<Guid, string>());
+        fase.TipoFaseNome.Should().Be(nome);
+    }
+
     private static CopiasDoCongelamento CopiasComCatalogoIncoerente(DadoColetado item, UnidadeResponsavelSnapshot renomeada, DocumentoExigido exigencia) => new(
         new Dictionary<string, CopiaDoItemNoCatalogo>
         {

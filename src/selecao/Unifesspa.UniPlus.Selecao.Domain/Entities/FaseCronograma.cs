@@ -343,6 +343,18 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
     }
 
     /// <summary>Acrescenta bancas depois das já declaradas em cada tipo.</summary>
+    internal void RecopiarONomeDoTipo(IReadOnlyDictionary<Guid, string> fases, IReadOnlyDictionary<Guid, string> bancas)
+    {
+        if (fases.TryGetValue(TipoFaseOrigemId, out string? nome) && !string.IsNullOrWhiteSpace(nome) && nome.Trim().Length <= TipoFaseNomeMaxLength)
+        {
+            TipoFaseNome = nome.Trim();
+        }
+        foreach (BancaRequerida banca in _bancasRequeridas)
+        {
+            banca.RecopiarONomeDoTipo(bancas);
+        }
+    }
+
     internal void IncluirBancas(IReadOnlyList<BancaRequerida> bancas) =>
         AdotarBancasRequeridas([.. BancasRequeridas, .. bancas]);
 

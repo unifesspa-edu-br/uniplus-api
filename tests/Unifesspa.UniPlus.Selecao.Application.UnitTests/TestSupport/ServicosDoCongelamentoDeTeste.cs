@@ -293,7 +293,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
 
     public IModeloDeDocumentoAtivoReader ModelosAtivos { get; } = CadastrosVivos.ModelosAtivos();
 
-    public ConferenciaDoCatalogoEDaProtecao Catalogos() => new(CatalogoDeDados, TiposDocumento, Substitute.For<ITipoFaseReader>(), CadastrosVivos.Modalidades(), ModelosAtivos);
+    public ConferenciaDoCatalogoEDaProtecao Catalogos() => new(CatalogoDeDados, TiposDocumento, Substitute.For<ITipoFaseReader>(), CadastrosVivos.Modalidades(), ModelosAtivos, Substitute.For<ITipoBancaReader>());
 
     public RecopiaAoCongelar Recopia() => new(Unidades, VersoesPublicadas(), Modalidades);
 
