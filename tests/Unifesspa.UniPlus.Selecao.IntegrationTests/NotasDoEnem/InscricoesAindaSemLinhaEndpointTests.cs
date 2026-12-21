@@ -196,7 +196,7 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpRequestMessage pedido = RequisicaoDaPessoa(cenario.RotaDasInscricoesAindaSemLinha, pessoa);
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
-        await ConferirProjecaoAsync(resposta, cenario, pessoal, identificador);
+        await ConferirProjecaoAsync(resposta, cenario, identificador);
     }
 
     private async Task ConcederPermissoesAsync(Cenario cenario, string pessoa, bool pessoal, bool identificador)
@@ -225,13 +225,13 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         return pedido;
     }
 
-    private static async Task ConferirProjecaoAsync(HttpResponseMessage resposta, Cenario cenario, bool pessoal, bool identificador)
+    private static async Task ConferirProjecaoAsync(HttpResponseMessage resposta, Cenario cenario, bool identificador)
     {
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
         using JsonDocument documento = JsonDocument.Parse(corpo);
         JsonElement inscrito = documento.RootElement.EnumerateArray().Single();
-        ConferirDadosPessoais(inscrito, pessoal, identificador);
+        ConferirIdentificadores(inscrito, identificador);
         inscrito.GetProperty("id").GetGuid().Should().Be(cenario.Inscricoes[0]);
         inscrito.TryGetProperty("numeroInscricao", out _).Should().BeTrue();
         inscrito.TryGetProperty("situacao", out _).Should().BeTrue();
@@ -240,11 +240,11 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         corpo.Should().NotContain(Pessoas[0].Cpf);
     }
 
-    private static void ConferirDadosPessoais(JsonElement inscrito, bool pessoal, bool identificador)
+    private static void ConferirIdentificadores(JsonElement inscrito, bool identificador)
     {
-        inscrito.TryGetProperty("nome", out JsonElement nome).Should().Be(pessoal);
+        inscrito.TryGetProperty("nome", out JsonElement nome).Should().Be(identificador);
         inscrito.TryGetProperty("cpf", out JsonElement cpf).Should().Be(identificador);
-        if (pessoal) nome.GetProperty("valor").GetString().Should().Be(Pessoas[0].Nome);
+        if (identificador) nome.GetProperty("valor").GetString().Should().Be(Pessoas[0].Nome);
         if (identificador) cpf.GetProperty("valor").GetString().Should().Be(PessoaDaBancaDeTeste.CpfMascarado(Pessoas[0]));
     }
 
