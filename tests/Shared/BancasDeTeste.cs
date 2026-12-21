@@ -24,8 +24,8 @@ internal static class BancasDeTeste
             EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), SemUnanimidade: null))).Value!;
 
     /// <summary>A banca de análise de recursos da fase, com a regra de deliberação declarada.</summary>
-    public static BancaRequerida DeRecursosDaFase() =>
-        BancaRequerida.Criar(Chave(TipoDeBanca.AnaliseDeRecursos), TiposDeBancaCopiadosDeTeste.DeRecursos(OrigemDoTipoDeRecursos), [], Regra());
+    public static BancaRequerida DeRecursosDaFase(Guid? origemId = null) =>
+        BancaRequerida.Criar(Chave(TipoDeBanca.AnaliseDeRecursos), TiposDeBancaCopiadosDeTeste.DeRecursos(origemId ?? OrigemDoTipoDeRecursos), [], Regra());
 
     /// <summary>A banca de análise de recursos de 2ª instância da fase, com a regra de deliberação declarada.</summary>
     public static BancaRequerida DeSegundaInstanciaDaFase() =>

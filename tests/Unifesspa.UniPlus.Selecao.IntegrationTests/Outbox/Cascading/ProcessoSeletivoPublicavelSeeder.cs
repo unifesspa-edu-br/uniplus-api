@@ -135,7 +135,7 @@ internal static partial class ProcessoSeletivoPublicavelSeeder
         BancasDeTeste.DaHomologacaoDasInscricoesDaFase(),
         .. opcoes.ComBancaDeImportacaoDasNotas && !opcoes.ConfirmaORetornoDoInep ? [BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDasNotasDoInep)] : Array.Empty<BancaRequerida>(),
         .. opcoes.ComBancaDeImportacaoDeCandidatos ? [BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos)] : Array.Empty<BancaRequerida>(),
-        .. opcoes.ComCicloDeRecurso ? [BancasDeTeste.DeRecursosDaFase()] : Array.Empty<BancaRequerida>(),
+        .. opcoes.ComCicloDeRecurso ? [BancasDeTeste.DeRecursosDaFase(opcoes.OrigemDaBancaDeRecursos)] : Array.Empty<BancaRequerida>(),
     ];
 
     public static async Task<(ProcessoSeletivo Processo, DocumentoAPublicar Documento)> SemearAsync(
@@ -328,6 +328,7 @@ internal sealed record OpcoesDoProcessoSeletivoPublicavel
 
     /// <summary>Faz a fase de resultado publicar o resultado preliminar e o definitivo, com o período de recurso e a banca de recursos, como o processo de resultado importado exige.</summary>
     public bool ComCicloDeRecurso { get; init; } = true;
+    public Guid? OrigemDaBancaDeRecursos { get; init; }
 
     /// <summary>No processo de resultado importado a fase de resultado não coleta inscrição; com isto ela coleta, para o teste que a recusa.</summary>
     public bool ComInscricaoNaFaseDeResultado { get; init; }
