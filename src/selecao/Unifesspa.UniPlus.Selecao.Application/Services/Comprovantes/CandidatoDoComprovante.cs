@@ -2,8 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 
 using System.Text.Json;
 
-using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 /// <summary>
 /// O titular do comprovante: o nome civil e o nome social vêm das respostas do envio, e o nome social só aparece quando o
@@ -11,26 +11,20 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 /// </summary>
 internal static class CandidatoDoComprovante
 {
-    private static readonly string[] DadosDoNome =
-        [ConjuntoBasicoDaInscricao.Nome, ConjuntoBasicoDaInscricao.DesejaNomeSocial, ConjuntoBasicoDaInscricao.NomeSocial];
-
     public static CandidatoDoComprovanteDto De(InsumosDoComprovante insumos)
     {
         IReadOnlyDictionary<string, JsonElement> respostas = insumos.Respostas;
-        bool usaNomeSocial = respostas.TryGetValue(ConjuntoBasicoDaInscricao.DesejaNomeSocial, out JsonElement deseja)
-            && deseja.ValueKind == JsonValueKind.True;
+        bool usaNomeSocial = PreferenciaDoNome.DesejaNomeSocial(respostas);
 
         return new CandidatoDoComprovanteDto(
-            Texto(respostas, ConjuntoBasicoDaInscricao.Nome) ?? string.Empty,
-            usaNomeSocial ? Texto(respostas, ConjuntoBasicoDaInscricao.NomeSocial) : null,
+            PreferenciaDoNome.NomeCivil(respostas) ?? string.Empty,
+            usaNomeSocial ? PreferenciaDoNome.NomeSocial(respostas) : null,
             usaNomeSocial,
             insumos.Inscricao.Titular.Cpf.Mascarado);
     }
 
     /// <summary>As respostas sem os dados do nome, que o cartão do titular já mostra.</summary>
     public static Dictionary<string, JsonElement> SemOsDadosDoNome(IReadOnlyDictionary<string, JsonElement> respostas) =>
-        respostas.Where(static r => !DadosDoNome.Contains(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
+        respostas.Where(static r => !PreferenciaDoNome.DadosDoNome.Contains(r.Key)).ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
 
-    private static string? Texto(IReadOnlyDictionary<string, JsonElement> respostas, string codigo) =>
-        respostas.TryGetValue(codigo, out JsonElement valor) && valor.ValueKind == JsonValueKind.String ? valor.GetString() : null;
 }

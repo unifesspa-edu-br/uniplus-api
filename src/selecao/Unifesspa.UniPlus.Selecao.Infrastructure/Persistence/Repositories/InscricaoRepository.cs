@@ -347,7 +347,7 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
 
     private async Task<Dictionary<Guid, string>> NomesAsync(Guid[] ids, DadosPessoaisLidosNaListagem dadosPessoais, CancellationToken cancellationToken) =>
         dadosPessoais.Nome
-            ? await NomeDeExibicaoDaInscricao.LerAsync(_dbContext.RespostasDaInscricao, ids, cancellationToken).ConfigureAwait(false)
+            ? await new NomeDeExibicaoDaInscricao(_valores).LerAsync(_dbContext.RespostasDaInscricao, ids, cancellationToken).ConfigureAwait(false)
             : [];
 
     private async Task<Dictionary<Guid, string>> CpfsAsync(Guid[] ids, DadosPessoaisLidosNaListagem dadosPessoais, CancellationToken cancellationToken) =>

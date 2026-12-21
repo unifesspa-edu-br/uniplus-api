@@ -65,8 +65,7 @@ public static class ConferenciaDosNomesDoTitular
 
     private static bool DeveConferirNomeSocial(IReadOnlyDictionary<string, JsonElement> respostas, RespostasAdmitidas admitidas) =>
         admitidas.Definicoes.ContainsKey(ConjuntoBasicoDaInscricao.NomeSocial)
-        && respostas.TryGetValue(ConjuntoBasicoDaInscricao.DesejaNomeSocial, out JsonElement deseja)
-        && deseja.ValueKind == JsonValueKind.True;
+        && PreferenciaDoNome.DesejaNomeSocial(respostas);
 
     private static bool TemNomeSocial(IReadOnlyDictionary<string, JsonElement> respostas, out JsonElement valor) =>
         respostas.TryGetValue(ConjuntoBasicoDaInscricao.NomeSocial, out valor)

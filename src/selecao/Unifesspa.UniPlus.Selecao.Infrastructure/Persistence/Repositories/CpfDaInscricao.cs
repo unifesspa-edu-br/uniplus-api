@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
+using System.Text;
 using System.Text.Json;
 
 using Microsoft.EntityFrameworkCore;
@@ -59,8 +60,9 @@ internal static class CpfDaInscricao
     private static async Task<Dictionary<Guid, string>> DecifrarRespostasDoCpfAsync(
         List<RespostaDoCpf> linhas, IUniPlusEncryptionService encryption, CancellationToken cancellationToken)
     {
-        string[] decifradas = await DecifradorDeCpfsEmParalelo
-            .DecifrarAsync(encryption, [.. linhas.Select(static linha => linha.ValorCifrado!)], cancellationToken)
+        string[] decifradas = await DecifradorEmParalelo
+            .DecifrarAsync<byte[], string>([.. linhas.Select(static linha => linha.ValorCifrado!)],
+                async (cifrado, ct) => Encoding.UTF8.GetString(await encryption.DecryptAsync(SelecaoEncryptionKeys.IdentificadoresAesGcm, cifrado, ct).ConfigureAwait(false)), cancellationToken)
             .ConfigureAwait(false);
 
         Dictionary<Guid, string> cpfs = [];

@@ -43,15 +43,19 @@ internal sealed class ValorGravadoDaResposta
 
     public async Task<JsonElement> LerAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken, (string Grupo, string Membro)? ocorrencia = null)
     {
+        JsonElement valor = await LerValorAsync(linha, cancellationToken).ConfigureAwait(false);
         if (linha.ValorCifrado is { } cifrado)
         {
-            JsonElement valor = await DecifrarAsync(ChaveDeCifraDoDado(linha.DadoCodigo), cifrado, cancellationToken).ConfigureAwait(false);
             _cifrasLidas.Guardar(linha, ocorrencia, valor, cifrado);
-            return valor;
         }
 
-        return LerDaColuna(linha);
+        return valor;
     }
+
+    public async Task<JsonElement> LerValorAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken) =>
+        linha.ValorCifrado is { } cifrado
+            ? await DecifrarAsync(ChaveDeCifraDoDado(linha.DadoCodigo), cifrado, cancellationToken).ConfigureAwait(false)
+            : LerDaColuna(linha);
 
     public async Task GravarAsync(
         RespostaDaInscricaoRecord linha,

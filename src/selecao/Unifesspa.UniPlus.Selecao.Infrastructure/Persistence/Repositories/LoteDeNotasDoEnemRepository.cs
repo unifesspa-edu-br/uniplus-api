@@ -18,13 +18,15 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
 
     private readonly UniPlusDbContext _context;
     private readonly IUniPlusEncryptionService _encryption;
+    private readonly ValorGravadoDaResposta _valores;
 
-    public LoteDeNotasDoEnemRepository(UniPlusDbContext context, IUniPlusEncryptionService encryption)
+    public LoteDeNotasDoEnemRepository(UniPlusDbContext context, IUniPlusEncryptionService encryption, RespostasCifradasLidas cifrasLidas)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(encryption);
         _context = context;
         _encryption = encryption;
+        _valores = new ValorGravadoDaResposta(encryption, cifrasLidas);
     }
 
     public async Task AdicionarAsync(LoteDeNotasDoEnem lote, CancellationToken cancellationToken = default)
@@ -116,7 +118,7 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
         Guid[] inscricaoIds, CancellationToken cancellationToken)
     {
         List<InscricaoDoLote> inscricoes = await ListarInscricoesAsync(inscricaoIds, cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, string> nomesDeExibicao = await NomeDeExibicaoDaInscricao
+        Dictionary<Guid, string> nomesDeExibicao = await new NomeDeExibicaoDaInscricao(_valores)
             .LerAsync(_context.RespostasDaInscricao, inscricaoIds, cancellationToken)
             .ConfigureAwait(false);
         Dictionary<Guid, string> cpfs = await CpfDaInscricao
