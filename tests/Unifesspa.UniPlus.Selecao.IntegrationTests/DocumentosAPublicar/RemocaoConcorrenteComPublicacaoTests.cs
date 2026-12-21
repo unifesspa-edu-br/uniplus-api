@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 [Collection(CascadingCollection.Name)]
 public sealed class RemocaoConcorrenteComPublicacaoTests(CascadingFixture fixture)
@@ -32,7 +33,7 @@ public sealed class RemocaoConcorrenteComPublicacaoTests(CascadingFixture fixtur
     private async Task ConferirConcorrenciaAsync(bool avulso, bool remocaoPrimeiro)
     {
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
-        await using WebApplicationFactory<HostAssemblyMarker> host = ApoioDaRemocaoDeDocumento.ComEsperaLonga(fixture.Factory);
+        await using WebApplicationFactory<HostAssemblyMarker> host = HostComEsperaLongaPelaTrava.Derivar(fixture.Factory);
         using HttpClient cliente = host.CreateClient();
         (Guid processo, Guid documento) = await PrepararAsync(cliente, avulso);
         (HttpResponseMessage remocao, HttpResponseMessage publicacao) = await DisputarAsync(cliente, processo, documento, avulso, remocaoPrimeiro);

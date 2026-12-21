@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos.Publicacao;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 [Collection(CascadingCollection.Name)]
@@ -67,6 +68,6 @@ public sealed class RemocaoConcorrenteComPublicacaoDoRascunhoTests(CascadingFixt
     }
 
     private WebApplicationFactory<HostAssemblyMarker> CriarHost() =>
-        ApoioDaRemocaoDeDocumento.ComEsperaLonga(
+        HostComEsperaLongaPelaTrava.Derivar(
             ClienteDoRascunhoDeTeste.HostComGeo(fixture, new FakeConferenciaEnderecoGeo().ComMunicipio("1504208", "PA", "Marabá")));
 }
