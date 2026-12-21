@@ -1,8 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 internal static class IdentidadesDasBancasDeTeste
 {
