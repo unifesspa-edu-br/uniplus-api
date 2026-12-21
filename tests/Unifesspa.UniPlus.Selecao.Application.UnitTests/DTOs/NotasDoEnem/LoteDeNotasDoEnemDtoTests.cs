@@ -33,7 +33,7 @@ public sealed class LoteDeNotasDoEnemDtoTests
             [total] = AreaDoEnem.Todas,
         },
         new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>(),
-        new Dictionary<Guid, IdentificacaoDoInscrito> { [parcial] = new("Pessoa Parcial", "***.111.222-**"), [total] = new("Pessoa Total", "***.333.444-**") });
+        new Dictionary<Guid, IdentificacaoDoInscrito> { [parcial] = new("Pessoa Parcial", "***.111.222-**"), [total] = new("Pessoa Total", "***.333.444-**") }, true);
 
     [Fact(DisplayName = "ausente parcial traz só a área em que faltou e ausente total traz as cinco, em ordem de inscrição")]
     public void De_Ausentes_TrazAsAreasDeCadaUm()
@@ -61,7 +61,7 @@ public sealed class LoteDeNotasDoEnemDtoTests
         DetalheDoLoteDeNotas detalhe = new(
             new Dictionary<Guid, InscritoDoLote> { [comNumero] = new("UNI-0001", Guid.CreateVersion7(), null, null) },
             new Dictionary<Guid, IReadOnlyList<string>> { [semNumero] = [AreaDoEnem.Redacao], [comNumero] = [AreaDoEnem.Redacao] },
-            new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>(), new Dictionary<Guid, IdentificacaoDoInscrito>());
+            new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>(), new Dictionary<Guid, IdentificacaoDoInscrito>(), true);
 
         LoteDeNotasDoEnemDto dto = LoteDeNotasDoEnemDto.De(LoteVazio(), detalhe, totalDeInscritosAusentes: 2);
 

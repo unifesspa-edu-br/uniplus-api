@@ -62,9 +62,9 @@ public sealed record LoteDeNotasDoEnemDto(
 
 /// <summary>
 /// O que, no arquivo ou nas inscrições, não virou nota. O inscrito é identificado pelo número de
-/// inscrição, pelo nome e pelo CPF mascarado; a linha de quem não é inscrito, pelo número da linha e
-/// pelo CPF mascarado, pelo nome e pelo sexo (<c>F</c> ou <c>M</c>) que o arquivo trouxe, gravados
-/// na importação, sem inscrição.
+/// inscrição; a linha de quem não é inscrito, pelo número da linha e pelo sexo (<c>F</c> ou <c>M</c>).
+/// O nome e o CPF mascarado, inclusive os da linha sem inscrito, só são exibidos a quem tem
+/// permissão para consultar dados identificadores.
 /// </summary>
 public sealed record OcorrenciaDoLoteDto(
     CodigoComRotulo<TipoDeOcorrenciaDoLote> Tipo,
@@ -89,7 +89,7 @@ public sealed record OcorrenciaDoLoteDto(
         return new OcorrenciaDoLoteDto(
             CodigoComRotulo<TipoDeOcorrenciaDoLote>.De(ocorrencia.Tipo),
             inscricaoId, inscrito?.NumeroDeInscricao, ocorrencia.NumerosDasLinhas,
-            identificacao?.Nome ?? ocorrencia.Nome, identificacao?.CpfMascarado ?? ocorrencia.CpfMascarado, ocorrencia.Sexo,
+            detalhe.NomeDaOcorrencia(ocorrencia, identificacao), detalhe.CpfDaOcorrencia(ocorrencia, identificacao), ocorrencia.Sexo,
             inscricaoId is { } o ? detalhe.OfertasDe(o) : null);
     }
 }
@@ -109,7 +109,7 @@ public sealed record AusenteDoLoteDto(
         ArgumentNullException.ThrowIfNull(detalhe);
 
         InscritoDoLote? inscrito = detalhe.Inscrito(inscricaoId);
-        IdentificacaoDoInscrito? identificacao = detalhe.Identificacoes.GetValueOrDefault(inscricaoId);
+        IdentificacaoDoInscrito? identificacao = detalhe.IdentificacaoPermitida ? detalhe.Identificacoes.GetValueOrDefault(inscricaoId) : null;
         return new AusenteDoLoteDto(
             inscricaoId, inscrito?.NumeroDeInscricao, identificacao?.Nome, identificacao?.CpfMascarado, areas, detalhe.OfertasDe(inscricaoId));
     }
@@ -120,11 +120,18 @@ public sealed record DetalheDoLoteDeNotas(
     IReadOnlyDictionary<Guid, InscritoDoLote> Inscritos,
     IReadOnlyDictionary<Guid, IReadOnlyList<string>> AusentesPorInscricao,
     IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> OfertasPorInscricao,
-    IReadOnlyDictionary<Guid, IdentificacaoDoInscrito> Identificacoes)
+    IReadOnlyDictionary<Guid, IdentificacaoDoInscrito> Identificacoes,
+    bool IdentificacaoPermitida)
 {
     public IReadOnlyList<OfertaEscolhidaDto>? OfertasDe(Guid inscricaoId) => OfertasPorInscricao.GetValueOrDefault(inscricaoId);
 
     public InscritoDoLote? Inscrito(Guid inscricaoId) => Inscritos.GetValueOrDefault(inscricaoId);
+
+    internal string? NomeDaOcorrencia(OcorrenciaDoLoteDeNotas ocorrencia, IdentificacaoDoInscrito? identificacao) =>
+        IdentificacaoPermitida ? ocorrencia.InscricaoId is null ? ocorrencia.Nome : identificacao?.Nome : null;
+
+    internal string? CpfDaOcorrencia(OcorrenciaDoLoteDeNotas ocorrencia, IdentificacaoDoInscrito? identificacao) =>
+        IdentificacaoPermitida ? ocorrencia.InscricaoId is null ? ocorrencia.CpfMascarado : identificacao?.CpfMascarado : null;
 }
 
 /// <summary>O identificador e o total da importação, com indicação interna de criação.</summary>
