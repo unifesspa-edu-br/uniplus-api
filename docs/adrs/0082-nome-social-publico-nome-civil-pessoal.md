@@ -210,8 +210,28 @@ para nome social nos pontos de identificação) não muda.
 
 ## Emenda: classificação do nome social na consulta administrativa
 
-O que esta decisão chama de "público" é a **forma de identificação nos pontos de publicação**, e não a classificação do dado para o acesso administrativo. Na consulta administrativa, o nome social é dado `Pessoal`, como o nome civil e todo texto do candidato (ADR-0153): o fato de sistema `NOME_SOCIAL` é `Pessoal`, e a avaliação cega, que só tem permissão sobre dados públicos, não recebe nenhum dos dois nomes.
+O que esta decisão chama de "público" é a **forma de identificação nos pontos de publicação**, e não a classificação do dado para o acesso administrativo. Na consulta administrativa, o nome social é dado `Pessoal`, como o nome civil e todo texto do candidato (ADR-0153): o fato de sistema `NOME_SOCIAL` é `Pessoal`, e a avaliação cega, que só tem permissão sobre dados públicos, não recebe nenhum dos dois nomes. *(a classificação `Pessoal` do nome civil e do nome social foi superada pela Emenda 2, de 21/12/2026)*
 
 - **Listas de classificação e de resultado:** número de inscrição com o nome abreviado.
 - **Convocação nominal e atendimento:** o nome social, quando preferido.
 - Nenhum ponto de publicação decide a exibição do nome pela classificação do fato: decide pela regra de exibição desta ADR. O nome civil continua nunca aparecendo contra a preferência do titular.
+
+## Emenda 2 (2026-12-21) — nome civil e nome social são identificador na consulta administrativa
+
+**Decisão do líder técnico (21/12/2026).** Para o acesso administrativo, o nome civil (`NOME`) e o nome social (`NOME_SOCIAL`) são `IDENTIFICADOR`, com cifra em repouso, como o número de documento. A preferência pelo nome social (`DESEJA_NOME_SOCIAL`) continua `PESSOAL`.
+
+**Origem.** A proteção do catálogo aprovou essa classificação por ato de 10/12/2026, após solicitação em 08/12/2026. A produção e a homologação já gravam o nome cifrado: na produção, havia 4.634 inscrições com o nome cifrado e 15 com o nome social cifrado, conforme leitura de 21/12/2026. O cadastro inicial do código ainda usava `PESSOAL`, e uma instalação nova gravava o nome em texto. Esse cadastro passa a usar `IDENTIFICADOR`, e uma nova migração somada ([ADR-0170, Emenda 4](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md#emenda-4-2026-12-02--ajuste-de-dado-semeado-por-migration-somada)) muda a classificação, localizando o dado pelo código, somente onde não existe ato da proteção do catálogo para ele. Onde há ato, como na produção e na homologação, nada muda.
+
+**Classe e cifra da resposta.** A resposta do nome gravada em inscrição nova segue a classificação congelada na versão do processo e fica cifrada ([ADR-0121](0121-criptografia-de-dados-sensiveis-em-repouso.md)). Esta emenda não cifra nem decifra respostas já gravadas, e a classificação já congelada em um processo publicado não muda ([ADR-0171](0171-formularios-do-processo-ligados-as-fases.md), [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md)): a retificação mantém a proteção anteriormente congelada.
+
+**O que não muda.** A regra de exibição desta ADR continua: a lista pública apresenta o nome abreviado, usa o nome social quando preferido e nunca mostra o nome civil contra a preferência do titular. No comprovante, o titular continua vendo o próprio nome completo. A classificação administrativa não decide a divulgação pública.
+
+**Quem lê o nome.** Quem tem a permissão de dados identificadores recebe o nome nas consultas autorizadas; quem não tem recebe a resposta sem o nome. A leitura do nome completo pela banca, na lista e no detalhe, é decidida na emenda da [ADR-0153](0153-projecao-por-protecao.md) (uniplus-api#4034); esta emenda não concede essa leitura.
+
+**Ligações:** uniplus-api#4035 (esta emenda e a migração), uniplus-api#4034 (leitura do nome na consulta administrativa), uniplus-api#4017 (leitura da produção).
+
+### Trechos substituídos
+
+- **Emenda: classificação do nome social na consulta administrativa:** a afirmação de que o dado `NOME_SOCIAL` e o nome civil são `Pessoal` fica substituída pela decisão desta emenda.
+
+**Consequências.** Instalações novas e testes passam a exercitar o mesmo caminho da produção, com o nome cifrado. Quem não tem a permissão de identificadores deixa de ver o nome nas consultas administrativas.
