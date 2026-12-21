@@ -4,6 +4,7 @@ using Domain.Enums;
 using Domain.Interfaces;
 using Domain.Services;
 using Domain.ValueObjects;
+
 using Unifesspa.UniPlus.Regras.Services;
 
 public sealed class AvaliacoesVigentesDaEtapa(

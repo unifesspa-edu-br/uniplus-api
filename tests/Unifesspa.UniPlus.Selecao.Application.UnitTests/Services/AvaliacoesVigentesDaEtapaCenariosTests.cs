@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services;
 
 using AwesomeAssertions;
+
 using NSubstitute;
+
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -143,9 +145,13 @@ public sealed class AvaliacoesVigentesDaEtapaTestsCenarios
         ConflitoDoRetornoDoInep conflito = CriarConflito(100, 500, 0);
         LinhaDoConflito primeira = conflito.Linhas[0] with { Avaliacoes = [new(cursoA, "A", 4, 1), new(cursoB, "B", 8, 1)] };
         LinhaDoConflito segunda = conflito.Linhas[1] with { Avaliacoes = [new(cursoA, "A", 8, 1), new(cursoB, "B", 8, 1)] };
-        conflito = conflito with { CursosAtuais = [cursoA, cursoB], Linhas = [primeira, segunda],
+        conflito = conflito with
+        {
+            CursosAtuais = [cursoA, cursoB],
+            Linhas = [primeira, segunda],
             Decisoes = [new(Guid.NewGuid(), cursoA, primeira.Id, 1, null, DateTimeOffset.UnixEpoch),
-                new(Guid.NewGuid(), cursoB, segunda.Id, 2, null, DateTimeOffset.UnixEpoch)] };
+                new(Guid.NewGuid(), cursoB, segunda.Id, 2, null, DateTimeOffset.UnixEpoch)]
+        };
         ConfiguracaoPublicada edital = ConflitoDoRetornoDoInepMontadorTests.ConfiguracaoComEliminacao(new ParametrosEliminacaoPorNotaMinimaNaEtapa(_etapa, 5));
         IReadOnlyList<AvaliacaoVigente> resultado = await ListarAsync(conflito, edital);
         resultado.Single(a => a.OfertaCursoId == cursoA).Situacao.Should().Be(SituacaoDaAvaliacao.EmConflito);

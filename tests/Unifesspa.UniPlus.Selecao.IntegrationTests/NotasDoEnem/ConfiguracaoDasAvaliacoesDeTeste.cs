@@ -40,7 +40,8 @@ internal static class ConfiguracaoDasAvaliacoesDeTeste
     private static ConfiguracaoDistribuicaoVagas Distribuicao(Guid curso)
     {
         ModalidadeSelecionada modalidade = ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da("AC", NaturezaLegalModalidade.Ampla,
-            ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with { Descricao = "Ampla concorrência", RegraRemanejamento = null, BaseLegal = "Res. Unifesspa 532/2021" }, 40).Value!;
+            ComposicaoVagasModalidade.RestanteDasVagasOfertadas) with
+        { Descricao = "Ampla concorrência", RegraRemanejamento = null, BaseLegal = "Res. Unifesspa 532/2021" }, 40).Value!;
         return ConfiguracaoDistribuicaoVagas.Criar(curso, new DistribuicaoDeVagasDeclarada
         {
             VagasOfertadasBase = 40,

@@ -57,13 +57,13 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
         Guid etapaProcessoId, Guid[] inscricaoIds, IQueryable<RespostaDaInscricaoRecord> edicoes, CancellationToken cancellationToken)
     {
         var consulta = from ocorrencia in _context.Set<OcorrenciaDoLoteDeNotas>().AsNoTracking()
-            join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
-                on new { ocorrencia.LoteId, InscricaoId = ocorrencia.InscricaoId!.Value } equals new { presenca.LoteId, presenca.InscricaoId }
-            join lote in _context.LotesDeNotasDoEnem on ocorrencia.LoteId equals lote.Id
-            where ocorrencia.Tipo == TipoDeOcorrenciaDoLote.Conflito && ocorrencia.InscricaoId != null
-                && lote.EtapaProcessoId == etapaProcessoId && inscricaoIds.Contains(ocorrencia.InscricaoId.Value)
-                && edicoes.Any(r => r.InscricaoId == ocorrencia.InscricaoId && r.ValorCodigo == lote.EdicaoCodigo)
-            select new { InscricaoId = ocorrencia.InscricaoId!.Value, Codigo = lote.EdicaoCodigo };
+                       join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
+                           on new { ocorrencia.LoteId, InscricaoId = ocorrencia.InscricaoId!.Value } equals new { presenca.LoteId, presenca.InscricaoId }
+                       join lote in _context.LotesDeNotasDoEnem on ocorrencia.LoteId equals lote.Id
+                       where ocorrencia.Tipo == TipoDeOcorrenciaDoLote.Conflito && ocorrencia.InscricaoId != null
+                           && lote.EtapaProcessoId == etapaProcessoId && inscricaoIds.Contains(ocorrencia.InscricaoId.Value)
+                           && edicoes.Any(r => r.InscricaoId == ocorrencia.InscricaoId && r.ValorCodigo == lote.EdicaoCodigo)
+                       select new { InscricaoId = ocorrencia.InscricaoId!.Value, Codigo = lote.EdicaoCodigo };
         var chaves = await consulta.Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
         return [.. chaves.Select(c => new ConflitoDaInscricao(c.InscricaoId, EdicaoDoEnemDaNota.De(c.Codigo)))
             .OrderBy(c => c.InscricaoId).ThenBy(c => c.Edicao.Ano).ThenBy(c => c.Edicao.Codigo, StringComparer.Ordinal)];
