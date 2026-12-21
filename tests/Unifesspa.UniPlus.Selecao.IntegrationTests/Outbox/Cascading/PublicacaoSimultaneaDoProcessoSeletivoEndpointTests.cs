@@ -14,6 +14,7 @@ using Domain.Events;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDaPublicacaoDoProcessoSeletivo;
