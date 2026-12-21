@@ -91,6 +91,34 @@ public sealed class TipoDeBancaCopiadoTests
         Copia(origem, "Nome", PapelDaBanca.AvaliaOMerito).Should().NotBe(referencia);
     }
     [Fact]
+    public void ComONomeDoCadastro_NomeNoLimite_RecopiaNome()
+    {
+        TipoDeBancaCopiado copia = Copia();
+        string nome = new('N', TipoDeBancaCopiado.NomeMaxLength);
+
+        copia.ComONomeDoCadastro(new Dictionary<Guid, string> { [copia.OrigemId] = nome }).Nome.Should().Be(nome);
+    }
+
+    [Fact]
+    public void ComONomeDoCadastro_NomeAcimaDoLimite_MantemNomeGravado()
+    {
+        TipoDeBancaCopiado copia = Copia();
+        string nome = new('N', TipoDeBancaCopiado.NomeMaxLength + 1);
+
+        copia.ComONomeDoCadastro(new Dictionary<Guid, string> { [copia.OrigemId] = nome }).Nome.Should().Be(copia.Nome);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void ComONomeDoCadastro_NomeVazioOuEmBranco_MantemNomeGravado(string nome)
+    {
+        TipoDeBancaCopiado copia = Copia();
+
+        copia.ComONomeDoCadastro(new Dictionary<Guid, string> { [copia.OrigemId] = nome }).Nome.Should().Be(copia.Nome);
+    }
+
+    [Fact]
     public void ComONomeDoCadastro_NomeIgual_DevolveMesmaInstancia()
     {
         TipoDeBancaCopiado copia = Copia();

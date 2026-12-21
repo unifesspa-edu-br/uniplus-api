@@ -42,6 +42,42 @@ public sealed class RecopiaDosNomesDasBancasTests
         processo.Etapas.Single().Bancas.Single().Tipo.Should().Be(bancaDaEtapa);
     }
 
+    [Fact]
+    public void RecopiarONomeDoTipo_NomeNoLimite_RecopiaNome()
+    {
+        FaseCronograma fase = Processo().CronogramaFases.Single();
+        string nome = new('N', FaseCronograma.TipoFaseNomeMaxLength);
+
+        fase.RecopiarONomeDoTipo(new Dictionary<Guid, string> { [fase.TipoFaseOrigemId] = nome }, new Dictionary<Guid, string>());
+
+        fase.TipoFaseNome.Should().Be(nome);
+    }
+
+    [Fact]
+    public void RecopiarONomeDoTipo_NomeAcimaDoLimite_MantemNomeGravado()
+    {
+        FaseCronograma fase = Processo().CronogramaFases.Single();
+        string nomeGravado = fase.TipoFaseNome;
+        string nome = new('N', FaseCronograma.TipoFaseNomeMaxLength + 1);
+
+        fase.RecopiarONomeDoTipo(new Dictionary<Guid, string> { [fase.TipoFaseOrigemId] = nome }, new Dictionary<Guid, string>());
+
+        fase.TipoFaseNome.Should().Be(nomeGravado);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void RecopiarONomeDoTipo_NomeVazioOuEmBranco_MantemNomeGravado(string nome)
+    {
+        FaseCronograma fase = Processo().CronogramaFases.Single();
+        string nomeGravado = fase.TipoFaseNome;
+
+        fase.RecopiarONomeDoTipo(new Dictionary<Guid, string> { [fase.TipoFaseOrigemId] = nome }, new Dictionary<Guid, string>());
+
+        fase.TipoFaseNome.Should().Be(nomeGravado);
+    }
+
     private static ProcessoSeletivo Processo()
     {
         EtapaProcesso etapa = ApoioDasBancasDoProcesso.NovaEtapa("Prova", 1);
