@@ -13,7 +13,7 @@ public sealed class TipoFaseCatalogoTests
         TipoFaseCatalogo.EhDoVocabulario(TipoFaseCatalogo.CodigoSolicitacaoIsencao).Should().BeTrue();
     }
 
-    [Fact(DisplayName = "A importação das notas do INEP pertence ao vocabulário")]
+    [Fact(DisplayName = "A importação das notas do ENEM pertence ao vocabulário")]
     public void Catalogo_ImportacaoNotasInep_PertenceAoVocabulario() =>
         TipoFaseCatalogo.EhDoVocabulario("IMPORTACAO_NOTAS_INEP").Should().BeTrue();
 

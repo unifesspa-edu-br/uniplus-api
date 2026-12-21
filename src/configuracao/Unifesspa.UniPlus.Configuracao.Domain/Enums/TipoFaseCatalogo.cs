@@ -44,7 +44,7 @@ public static class TipoFaseCatalogo
         new("HOMOLOGACAO_INSCRICOES", "Homologação das inscrições"),
         new("ENSALAMENTO", "Ensalamento"),
         new(CodigoAvaliacao, "Avaliação"),
-        new("IMPORTACAO_NOTAS_INEP", "Importação das notas do INEP"),
+        new("IMPORTACAO_NOTAS_INEP", "Importação das notas do ENEM"),
         new("CLASSIFICACAO", "Classificação"),
         new("RESULTADO_FINAL", "Resultado final"),
         new("HABILITACAO", "Habilitação"),

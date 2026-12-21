@@ -31,7 +31,7 @@ public enum TipoDeBanca
     [CodigoDeContrato("BANCA_HOMOLOGACAO_INSCRICOES", "Banca de homologação das inscrições")]
     HomologacaoDasInscricoes = 7,
 
-    [CodigoDeContrato("BANCA_IMPORTACAO_NOTAS_INEP", "Banca de importação das notas do INEP")]
+    [CodigoDeContrato("BANCA_IMPORTACAO_NOTAS_INEP", "Banca de importação das notas do ENEM")]
     ImportacaoDasNotasDoInep = 8,
 
     [CodigoDeContrato("BANCA_IMPORTACAO_CANDIDATOS", "Banca de importação de candidatos")]

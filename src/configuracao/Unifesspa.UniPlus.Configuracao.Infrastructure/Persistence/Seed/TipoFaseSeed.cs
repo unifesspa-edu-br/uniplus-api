@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Configuracao.Domain.Enums;
 /// </summary>
 /// <remarks>
 /// <para>
-/// O seed tem quatorze fases estruturais; o vocabulário tem quinze. A importação das notas do INEP
+/// O seed tem quatorze fases estruturais; o vocabulário tem quinze. A importação das notas do ENEM
 /// é cadastrada pelo endpoint administrativo, sem semente (ADR-0062, Emenda 2), primeiro em HML
 /// e depois em PRD apenas por ordem do LT. As quatorze existem porque o ciclo do
 /// certame as tem, não porque alguém as escolheu. Não há autor a registrar, e por

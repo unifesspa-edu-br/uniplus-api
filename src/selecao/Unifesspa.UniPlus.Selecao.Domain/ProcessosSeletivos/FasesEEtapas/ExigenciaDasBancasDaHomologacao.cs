@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscrico
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// As bancas exigidas para homologar inscrições e importar candidatos de fora. A banca de importação das notas do INEP
+/// As bancas exigidas para homologar inscrições e importar candidatos de fora. A banca de importação das notas do ENEM
 /// é conferida em <see cref="BancaDaConsultaDoInep"/>. A banca de homologação
 /// avalia o mérito e julga a homologação das inscrições (<see cref="TipoDeBancaCopiado.AvaliaODecisao"/>); a de importação
 /// é reconhecida pelo papel. A parte recusada na leitura pode deixar a exigência sem julgar e o item pendente.

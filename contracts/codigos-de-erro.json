@@ -7544,7 +7544,7 @@
     {
       "codigo": "uniplus.selecao.notas_do_enem.fora_do_periodo_da_fase",
       "status": 422,
-      "titulo": "A fase da banca de importação das notas do INEP está fora do período publicado"
+      "titulo": "A fase da banca de importação das notas do ENEM está fora do período publicado"
     },
     {
       "codigo": "uniplus.selecao.notas_do_enem.inscricoes_em_andamento",
@@ -8494,7 +8494,7 @@
     {
       "codigo": "uniplus.selecao.processo_seletivo.nota_do_enem_sem_banca_de_importacao",
       "status": 422,
-      "titulo": "A etapa da nota do ENEM não tem banca de importação das notas do INEP"
+      "titulo": "A etapa da nota do ENEM não tem banca de importação das notas do ENEM"
     },
     {
       "codigo": "uniplus.selecao.processo_seletivo.ocorrencia_simulada_invalida",

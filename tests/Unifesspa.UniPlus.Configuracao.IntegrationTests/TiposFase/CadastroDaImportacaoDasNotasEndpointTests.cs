@@ -17,7 +17,7 @@ public sealed class CadastroDaImportacaoDasNotasEndpointTests(ConfiguracaoEndpoi
         Guid faseId = await ApoioDosEndpointsDeTipoFase.CriarAsync(client, new CorpoDoTipoDeFase
         {
             Codigo = "IMPORTACAO_NOTAS_INEP",
-            Nome = "Importação das notas do INEP",
+            Nome = "Importação das notas do ENEM",
             Descricao = "Período em que a banca responsável gera o envio ao INEP, importa as respostas e resolve divergências das edições do ENEM previstas no edital.",
         });
         JsonElement fase = await ApoioDosEndpointsDeTipoFase.ObterAsync(client, faseId);

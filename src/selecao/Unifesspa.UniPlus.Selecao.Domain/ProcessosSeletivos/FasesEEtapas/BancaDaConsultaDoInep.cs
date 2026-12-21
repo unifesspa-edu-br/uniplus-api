@@ -82,8 +82,8 @@ internal static class BancaDaConsultaDoInep
         ResultadoDaBanca resultado = Resolver(etapa, fase);
         DomainError? erro = resultado.Situacao switch
         {
-            SituacaoDaBanca.SemBanca => new(ProcessoSeletivoErrorCodes.NotaDoEnemSemBancaDeImportacao, "A etapa da nota do ENEM não tem a banca de importação das notas do INEP na etapa nem na fase dela. Acrescente essa banca."),
-            SituacaoDaBanca.Ambigua => new(ProcessoSeletivoErrorCodes.BancaDaConsultaDoInepAmbigua, "Duas ou mais bancas de importação das notas do INEP servem à mesma etapa. Deixe uma."),
+            SituacaoDaBanca.SemBanca => new(ProcessoSeletivoErrorCodes.NotaDoEnemSemBancaDeImportacao, "A etapa da nota do ENEM não tem a banca de importação das notas do ENEM na etapa nem na fase dela. Acrescente essa banca."),
+            SituacaoDaBanca.Ambigua => new(ProcessoSeletivoErrorCodes.BancaDaConsultaDoInepAmbigua, "Duas ou mais bancas de importação das notas do ENEM servem à mesma etapa. Deixe uma."),
             _ => null,
         };
         return erro is null ? [] : [EtapasDoProcesso.NaEtapa(posicao, EtapaDeclarada.ListaDasBancas, erro)];

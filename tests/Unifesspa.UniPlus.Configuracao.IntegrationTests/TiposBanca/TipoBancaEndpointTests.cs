@@ -105,7 +105,7 @@ public sealed class TipoBancaEndpointTests
         "BANCA_HOMOLOGACAO_INSCRICOES", "Banca de homologação das inscrições", "Homologação das inscrições",
         "Banca que analisa e homologa as inscrições dos candidatos.")]
     [InlineData(
-        "BANCA_IMPORTACAO_NOTAS_INEP", "Banca de importação das notas do INEP", "Avaliação",
+        "BANCA_IMPORTACAO_NOTAS_INEP", "Banca de importação das notas do ENEM", "Avaliação",
         "Banca que importa as notas do INEP quando o processo usa a nota do ENEM com inscrição própria.")]
     [InlineData(
         "BANCA_IMPORTACAO_CANDIDATOS", "Banca de importação de candidatos", "Inscrição",
