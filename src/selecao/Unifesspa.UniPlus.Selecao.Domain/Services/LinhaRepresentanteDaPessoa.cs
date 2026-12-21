@@ -9,10 +9,10 @@ public static class LinhaRepresentanteDaPessoa
     public static LinhaDoConflito Escolher(IReadOnlyList<LinhaDoConflito> linhasEmpatadas)
     {
         ArgumentNullException.ThrowIfNull(linhasEmpatadas);
-        LinhaDoConflito escolhida = linhasEmpatadas[0];
-        foreach (LinhaDoConflito linha in linhasEmpatadas)
-            if (Comparar(linha, escolhida) > 0) escolhida = linha;
-        return escolhida;
+        if (linhasEmpatadas.Count == 0)
+            throw new ArgumentException("A lista de linhas empatadas não pode estar vazia.", nameof(linhasEmpatadas));
+
+        return linhasEmpatadas.Aggregate((melhor, linha) => Comparar(linha, melhor) > 0 ? linha : melhor);
     }
 
     private static int Comparar(LinhaDoConflito primeira, LinhaDoConflito segunda)

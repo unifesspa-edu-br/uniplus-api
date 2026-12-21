@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
 
 using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -9,6 +10,22 @@ public sealed class LinhaRepresentanteDaPessoaTests
 {
     private static LinhaDoConflito Linha(int numero, params NotaDoConflito[] notas) =>
         new(Guid.NewGuid(), numero, "", notas, []);
+
+    [Fact]
+    public void Escolher_ListaVazia_LancaArgumentException()
+    {
+        Action escolher = () => LinhaRepresentanteDaPessoa.Escolher([]);
+
+        escolher.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("linhasEmpatadas");
+    }
+
+    [Fact]
+    public void Escolher_ListaNula_LancaArgumentNullException()
+    {
+        Action escolher = () => LinhaRepresentanteDaPessoa.Escolher(null!);
+
+        escolher.Should().Throw<ArgumentNullException>();
+    }
 
     [Fact]
     public void Escolher_NotaMaiorNaPrimeiraArea_VenceOutraAreaMaior()
