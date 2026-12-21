@@ -1,13 +1,11 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
-using System.Globalization;
 using System.Net;
 using System.Text.Json;
 
 using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Host;
@@ -15,6 +13,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Assertions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
 /// O host dos testes da espera pela trava do processo, com o limite da espera curto para a recusa vir logo, e o que todos
@@ -31,11 +30,7 @@ internal sealed class CenarioDeEsperaPelaTrava : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(fixture);
         _fixture = fixture;
-        Host = fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuracao) =>
-            configuracao.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["TravaDoProcesso:EsperaMaxima"] = LimiteDaEspera.ToString("c", CultureInfo.InvariantCulture),
-            })));
+        Host = fixture.Factory.WithWebHostBuilder(builder => EsperaPelaTravaNoHost.DefinirAEspera(builder, LimiteDaEspera));
     }
 
     internal static CenarioDeEsperaPelaTrava Criar(CascadingFixture fixture) => new(fixture);

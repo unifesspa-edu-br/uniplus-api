@@ -7,6 +7,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -17,6 +18,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Apoio
 public sealed class SubstituicaoNaBancaConcorrenciaTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
     private const int RepeticoesPadrao = 20;
+    private static readonly TimeSpan PrazoDaLargada = TimeSpan.FromSeconds(20);
 
     [Theory]
     [InlineData(5, 7)]
@@ -50,12 +52,10 @@ public sealed class SubstituicaoNaBancaConcorrenciaTests(ProcessoSeletivoDbFixtu
     private static IVerificadorDeAcesso CriarAcessoSincronizado()
     {
         IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
-        TaskCompletionSource prontas = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        int quantidade = 0;
+        InicioSimultaneoDeTeste inicio = new(2);
         acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(async _ =>
         {
-            if (Interlocked.Increment(ref quantidade) == 2) { prontas.SetResult(); }
-            await prontas.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            await inicio.AguardarOsOutrosAsync().WaitAsync(PrazoDaLargada);
             return ResultadoDoAcesso.Permitido;
         });
         return acesso;

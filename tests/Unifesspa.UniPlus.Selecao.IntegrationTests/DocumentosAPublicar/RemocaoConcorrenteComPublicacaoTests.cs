@@ -33,7 +33,7 @@ public sealed class RemocaoConcorrenteComPublicacaoTests(CascadingFixture fixtur
     private async Task ConferirConcorrenciaAsync(bool avulso, bool remocaoPrimeiro)
     {
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
-        await using WebApplicationFactory<HostAssemblyMarker> host = HostComEsperaLongaPelaTrava.Derivar(fixture.Factory);
+        await using WebApplicationFactory<HostAssemblyMarker> host = EsperaPelaTravaNoHost.Derivar(fixture.Factory);
         using HttpClient cliente = host.CreateClient();
         (Guid processo, Guid documento) = await PrepararAsync(cliente, avulso);
         (HttpResponseMessage remocao, HttpResponseMessage publicacao) = await DisputarAsync(cliente, processo, documento, avulso, remocaoPrimeiro);

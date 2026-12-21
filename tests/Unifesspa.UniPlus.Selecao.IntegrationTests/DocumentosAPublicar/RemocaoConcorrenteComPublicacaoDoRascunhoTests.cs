@@ -68,6 +68,6 @@ public sealed class RemocaoConcorrenteComPublicacaoDoRascunhoTests(CascadingFixt
     }
 
     private WebApplicationFactory<HostAssemblyMarker> CriarHost() =>
-        HostComEsperaLongaPelaTrava.Derivar(
+        EsperaPelaTravaNoHost.Derivar(
             ClienteDoRascunhoDeTeste.HostComGeo(fixture, new FakeConferenciaEnderecoGeo().ComMunicipio("1504208", "PA", "Marabá")));
 }
