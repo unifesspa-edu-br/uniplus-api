@@ -60,9 +60,9 @@ internal static class CatalogoDoConjuntoBasico
     /// <summary>Os dados do conjunto básico.</summary>
     public static IReadOnlyList<DadoCandidatoView> Dados { get; } =
     [
-        Texto("NOME", "LIVRE"),
+        Texto("NOME", "LIVRE", classificacao: "IDENTIFICADOR"),
         Declarado("DESEJA_NOME_SOCIAL", TipoDoDado.SimOuNao),
-        Texto("NOME_SOCIAL", "NOME_PESSOA", classificacao: "PUBLICO"),
+        Texto("NOME_SOCIAL", "NOME_PESSOA", classificacao: "IDENTIFICADOR"),
         Categorico("NACIONALIDADE", "NATO", "NATURALIZADO", "ESTRANGEIRO"),
         Texto("CPF", "CPF", classificacao: "IDENTIFICADOR"),
         Categorico("DOCUMENTO_IDENTIFICACAO", "RG", "CIN", "CNH", "CARTEIRA_DE_TRABALHO", "CARTEIRA_CONSELHO_PROFISSIONAL", "PASSAPORTE", "IDENTIDADE_FUNCIONAL", "IDENTIDADE_MILITAR"),

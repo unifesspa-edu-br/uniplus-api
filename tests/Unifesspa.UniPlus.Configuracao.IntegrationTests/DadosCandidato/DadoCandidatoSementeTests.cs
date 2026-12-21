@@ -253,22 +253,22 @@ public sealed class DadoCandidatoSementeTests
             "MODALIDADE", "MODALIDADE_CONVOCACAO", "MODALIDADE_SEGUNDA_OPCAO");
     }
 
-    [Fact(DisplayName = "CPF do candidato e do membro, RG e documento do estrangeiro são identificador")]
+    [Fact(DisplayName = "Nomes e números de documentos são identificadores")]
     public async Task Seed_ClassificacaoIdentificador()
     {
         List<DadoCandidato> dados = await DadosDeSistemaAsync();
 
         CodigosComClassificacao(dados, ClassificacaoDeProtecao.Identificador).Should().Equal(
-            "CIN_NUMERO", "CPF", "CPF_MEMBRO_FAMILIA", "DOCUMENTO_IDENTIFICACAO_NUMERO", "PASSAPORTE_NUMERO", "RG_NUMERO", "RNM_NUMERO");
+            "CIN_NUMERO", "CPF", "CPF_MEMBRO_FAMILIA", "DOCUMENTO_IDENTIFICACAO_NUMERO", "NOME", "NOME_SOCIAL", "PASSAPORTE_NUMERO", "RG_NUMERO", "RNM_NUMERO");
     }
 
-    [Fact(DisplayName = "Nenhum dado de sistema é público; o nome social e os demais são pessoais")]
-    public async Task Seed_ClassificacaoPessoal()
+    [Fact(DisplayName = "Nenhum dado de sistema é público e a preferência pelo nome social é pessoal")]
+    public async Task Seed_ClassificacaoPessoalEItemNaoPublico()
     {
         List<DadoCandidato> dados = await DadosDeSistemaAsync();
 
         dados.Should().NotContain(f => f.ClassificacaoProtecao == ClassificacaoDeProtecao.Publico);
-        dados.Single(f => f.Codigo == "NOME_SOCIAL").ClassificacaoProtecao.Should().Be(ClassificacaoDeProtecao.Pessoal);
+        dados.Single(f => f.Codigo == "DESEJA_NOME_SOCIAL").ClassificacaoProtecao.Should().Be(ClassificacaoDeProtecao.Pessoal);
         dados.Where(f => f.ClassificacaoProtecao is not (
                 ClassificacaoDeProtecao.Sensivel or ClassificacaoDeProtecao.Interno or ClassificacaoDeProtecao.Publico or ClassificacaoDeProtecao.Identificador))
             .Should().OnlyContain(f => f.ClassificacaoProtecao == ClassificacaoDeProtecao.Pessoal);
