@@ -52,6 +52,12 @@ public sealed class TextoSensivelTests
     }
 
     [Fact]
+    public void ParaTexto_ComEspacosNasPontas_DevolveTextoAparado()
+    {
+        TextoSensivel.Criar("  texto fictício  ").ParaTexto().Should().Be("texto fictício");
+    }
+
+    [Fact]
     public void ToString_ComTexto_NaoRevelaConteudo()
     {
         TextoSensivel.Criar("conteudo reservado").ToString().Should().Be(nameof(TextoSensivel));

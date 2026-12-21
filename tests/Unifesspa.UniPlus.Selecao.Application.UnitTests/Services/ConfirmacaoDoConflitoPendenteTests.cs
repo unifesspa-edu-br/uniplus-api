@@ -76,7 +76,7 @@ public sealed class ConfirmacaoDoConflitoPendenteTests
     {
         Guid curso = Guid.NewGuid(), linhaId = Guid.NewGuid();
         LinhaDoConflito linha = new(linhaId, 1, "1", [], [new(curso, "A", 5, 1)]);
-        DecisaoVigenteDoConflito[] decisoes = decidido ? [new(Guid.NewGuid(), curso, linhaId, 1, null, DateTimeOffset.UnixEpoch)] : [];
+        DecisaoVigenteDoConflito[] decisoes = decidido ? [new(Guid.NewGuid(), curso, linhaId, 1, null, DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]))] : [];
         return new(Guid.NewGuid(), Guid.NewGuid(), new(inscricao, null, Guid.NewGuid(), null, null), true, [curso], [linha], decisoes);
     }
 }

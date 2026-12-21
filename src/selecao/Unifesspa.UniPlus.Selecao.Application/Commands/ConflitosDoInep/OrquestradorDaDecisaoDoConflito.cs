@@ -75,7 +75,7 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
             unitOfWork.DescartarAlteracoesNaoSalvas();
             return Result<DecisaoVigenteDoConflitoDto>.Failure(Conflito());
         }
-        return Result<DecisaoVigenteDoConflitoDto>.Success(new(decisao.Id, numeroDaLinha, decisao.DecididoPorNome, decisao.DecididoEm));
+        return Result<DecisaoVigenteDoConflitoDto>.Success(new(decisao.Id, numeroDaLinha, decisao.DecididoPorNome, decisao.DecididoEm, null));
     }
 
     private static HashSet<int> LinhasEliminadas(LinhasQueConcorremNoCurso? apuracao, ConflitoDoRetornoDoInep? conflito, Guid curso)

@@ -171,6 +171,18 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_ComJustificativa_RetornaJustificativaNula()
+    {
+        var ocorrencia = Guid.NewGuid();
+        ConfigurarConflito(ocorrencia, vigente: true);
+        _usuario.UserId.Returns("conta-ficticia");
+        _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(TextoSensivelCifrado.Reidratar([1, 2, 3]));
+        Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Justificativa fictícia", ocorrencia: ocorrencia);
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Justificativa.Should().BeNull();
+    }
+
+    [Fact]
     public async Task Handle_JustificativaInvalidaForaDoPeriodoEConflitoAntigo_AcumulaNaOrdem()
     {
         var ocorrencia = Guid.NewGuid();

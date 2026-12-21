@@ -35,5 +35,7 @@ public sealed class TextoSensivel
 
     public byte[] ParaBytes() => Encoding.UTF8.GetBytes(_texto);
 
+    public string ParaTexto() => _texto;
+
     public override string ToString() => nameof(TextoSensivel);
 }
