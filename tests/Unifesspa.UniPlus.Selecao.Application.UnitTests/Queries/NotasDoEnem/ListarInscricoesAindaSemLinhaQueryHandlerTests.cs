@@ -148,7 +148,7 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
         item.Nome.Should().BeNull();
         item.Cpf.Should().BeNull();
         await _inscricoes.Received(1).ObterResumosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(),
-            Arg.Is<DadosPessoaisLidosNaListagem>(d => d.Nome == false && d.Cpf == false
+            Arg.Is<DadosPessoaisLidosNaListagem>(d => !d.Nome && !d.Cpf
                 && d.VersoesDoNome != null && d.VersoesDoNome.SequenceEqual(false ? new[] { _versaoAvaliada } : Array.Empty<Guid>())), Arg.Any<CancellationToken>());
     }
 
