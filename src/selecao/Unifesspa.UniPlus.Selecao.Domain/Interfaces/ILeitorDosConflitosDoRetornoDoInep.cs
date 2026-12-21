@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed record NotaDoConflito(string AreaCodigo, decimal Nota, SituacaoDaProvaNoEnem Situacao);
 
@@ -10,7 +11,7 @@ public sealed record LinhaDoConflito(Guid Id, int NumeroDaLinha, string NumeroDe
     IReadOnlyList<NotaDoConflito> Notas, IReadOnlyList<AvaliacaoDaLinhaDoConflito> Avaliacoes);
 
 public sealed record DecisaoVigenteDoConflito(Guid Id, Guid OfertaCursoId, Guid LinhaDoConflitoId,
-    int NumeroDaLinha, string? DecididoPorNome, DateTimeOffset DecididoEm);
+    int NumeroDaLinha, string? DecididoPorNome, DateTimeOffset DecididoEm, TextoSensivelCifrado Justificativa);
 
 public sealed record InscricaoDoConflito(Guid Id, string? NumeroDeInscricao, Guid VersaoFormularioId, Guid? PrimeiraOpcao, Guid? SegundaOpcao);
 

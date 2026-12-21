@@ -21,6 +21,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.LotesDoEnemD
 [Trait("Category", "Integration")]
 public sealed class DecisoesDoLeitorDosConflitosDoRetornoDoInepTests(InscricaoDbFixture fixture) : IClassFixture<InscricaoDbFixture>
 {
+    private static readonly byte[] JustificativaCifrada = [1, 2, 3];
     private static readonly DateTimeOffset Instante = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
@@ -47,7 +48,10 @@ public sealed class DecisoesDoLeitorDosConflitosDoRetornoDoInepTests(InscricaoDb
     {
         resultado[1].Decisoes.Should().BeEmpty();
         resultado[0].Decisoes.Should().ContainSingle().Which.Id.Should().Be(atual);
-        JsonSerializer.Serialize(resultado).Should().NotContain(anterior.ToString()).And.NotContain("Justificativa");
+        resultado[0].Decisoes.Single().Justificativa.ParaBytes().Should().Equal(JustificativaCifrada);
+        JsonSerializer.Serialize(resultado).Should().NotContain(anterior.ToString())
+            .And.NotContain(string.Join(",", JustificativaCifrada))
+            .And.NotContain(Convert.ToBase64String(JustificativaCifrada));
     }
 
     private Task<Guid> InscreverNoCursoAsync(Escopo escopo, Guid curso, int pessoa, string numero) =>
@@ -88,5 +92,5 @@ public sealed class DecisoesDoLeitorDosConflitosDoRetornoDoInepTests(InscricaoDb
 
     private static DecisaoDoConflitoDoInep Decidir(AvaliacaoDoConflito avaliacao, Escopo escopo, Guid? anterior) =>
         DecisaoDoConflitoDoInep.Registrar(avaliacao, escopo.VersaoId, Guid.CreateVersion7(),
-            TextoSensivelCifrado.Reidratar([1, 2, 3]), new("conta-ficticia", registradoPorNome: null, Instante), anterior).Value!;
+            TextoSensivelCifrado.Reidratar(JustificativaCifrada), new("conta-ficticia", registradoPorNome: null, Instante), anterior).Value!;
 }

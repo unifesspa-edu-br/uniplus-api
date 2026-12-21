@@ -1,11 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
+using System.Collections.Concurrent;
+
 using AcessoPelaBanca;
 
 using Commands.NotasDoEnem;
 
 using Domain.Errors;
 using Domain.Interfaces;
+using Domain.ValueObjects;
 
 using DTOs;
 using DTOs.NotasDoEnem;
@@ -18,7 +21,7 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 
 public sealed class ConsultaDosConflitosDoInep(
     ResolvedorDoEscopoDeNotasDoEnem escopos, ILeitorDosConflitosDoRetornoDoInep leitor, AcessoAosIdentificadoresDoInscritoPeloInep acesso,
-    ILoteDeNotasDoEnemRepository lotes, ContextoDaVersaoFixadaResolver contexto, TimeProvider relogio)
+    ILoteDeNotasDoEnemRepository lotes, ContextoDaVersaoFixadaResolver contexto, TimeProvider relogio, ICifradorDeTextoSensivel cifrador)
 {
     public async Task<Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>>> ConsultarAsync(
         ListarConflitosDoRetornoDoInepQuery query, Guid? ocorrencia, CancellationToken cancellationToken)
@@ -57,7 +60,24 @@ public sealed class ConsultaDosConflitosDoInep(
         IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> ofertas = OfertasEscolhidas.DosInscritos(
             conflitos.Select(static c => (c.Inscricao.Id, c.Inscricao.VersaoFormularioId, c.Inscricao.PrimeiraOpcao, c.Inscricao.SegundaOpcao)),
             versoes.ToDictionary(static v => v.Key.VersaoFormularioId, static v => v.Value));
-        return new(identificacoes, ofertas);
+        IReadOnlyDictionary<Guid, string> justificativas = permitido
+            ? await DecifrarJustificativasAsync(conflitos, cancellationToken).ConfigureAwait(false)
+            : new Dictionary<Guid, string>();
+        return new(identificacoes, ofertas, justificativas);
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, string>> DecifrarJustificativasAsync(
+        IReadOnlyList<ConflitoDoRetornoDoInep> conflitos, CancellationToken cancellationToken)
+    {
+        ConcurrentDictionary<Guid, string> justificativas = new();
+        await Parallel.ForEachAsync(conflitos.SelectMany(static conflito => conflito.Decisoes),
+            new ParallelOptions { MaxDegreeOfParallelism = 16, CancellationToken = cancellationToken },
+            async (decisao, token) =>
+            {
+                TextoSensivel texto = await cifrador.DecifrarAsync(decisao.Justificativa, token).ConfigureAwait(false);
+                justificativas[decisao.Id] = texto.ParaTexto();
+            }).ConfigureAwait(false);
+        return justificativas;
     }
 
     private async Task<IReadOnlyList<ConflitoDoRetornoDoInep>?> LerAsync(ListarConflitosDoRetornoDoInepQuery query,

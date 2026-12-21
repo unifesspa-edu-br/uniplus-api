@@ -80,7 +80,7 @@ public sealed class LinhasQueConcorremNoCursoTests
         Guid outro = Guid.NewGuid();
         LinhaDoConflito linha = Linha(curso, outro);
         ConflitoDoRetornoDoInep conflito = Conflito(linha, curso, outro) with
-        { Decisoes = [new(Guid.NewGuid(), curso, linha.Id, 1, null, DateTimeOffset.UnixEpoch)] };
+        { Decisoes = [new(Guid.NewGuid(), curso, linha.Id, 1, null, DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]))] };
         Criar(null, Guid.Empty).Pendente(conflito, curso).Should().BeFalse();
     }
 
@@ -105,7 +105,7 @@ public sealed class LinhasQueConcorremNoCursoTests
     {
         Guid curso = Guid.NewGuid(), outro = Guid.NewGuid();
         ConflitoDoRetornoDoInep conflito = Conflito(Linha(curso, outro), curso, outro) with
-        { Decisoes = [new(Guid.NewGuid(), curso, Guid.NewGuid(), 1, null, DateTimeOffset.UnixEpoch)] };
+        { Decisoes = [new(Guid.NewGuid(), curso, Guid.NewGuid(), 1, null, DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]))] };
         Criar(null, Guid.Empty).ConflitoPendente(conflito).Should().BeTrue();
     }
 
@@ -126,7 +126,7 @@ public sealed class LinhasQueConcorremNoCursoTests
         LinhaDoConflito primeira = Linha(curso, Guid.NewGuid());
         LinhaDoConflito segunda = primeira with { Id = Guid.NewGuid(), NumeroDaLinha = 2, Notas = [new("REDACAO", nota, SituacaoDaProvaNoEnem.Presente)] };
         ConflitoDoRetornoDoInep conflito = Conflito(primeira, curso, curso) with
-        { CursosAtuais = [curso], Linhas = [primeira, segunda], Decisoes = [new(Guid.NewGuid(), curso, primeira.Id, 1, null, DateTimeOffset.UnixEpoch)] };
+        { CursosAtuais = [curso], Linhas = [primeira, segunda], Decisoes = [new(Guid.NewGuid(), curso, primeira.Id, 1, null, DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]))] };
         LinhasQueConcorremNoCurso apuracao = Criar(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400), Guid.Empty);
         apuracao.Pendente(conflito, curso).Should().Be(esperado);
     }

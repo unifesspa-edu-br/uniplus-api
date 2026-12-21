@@ -23326,6 +23326,12 @@
           "decididoEm": {
             "type": "string",
             "format": "date-time"
+          },
+          "justificativa": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

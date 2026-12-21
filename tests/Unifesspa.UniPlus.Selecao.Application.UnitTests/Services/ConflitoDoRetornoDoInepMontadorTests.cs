@@ -25,7 +25,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         (_, ConfiguracaoPublicada configuracao) = DivulgacaoDeTeste.VersaoConforme(Guid.NewGuid());
         LinhaDoConflito[] linhas = [Linha(1, "111111111111"), Linha(2, "111111111111"), Linha(3, "222222222222")];
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [], linhas, []);
-        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], configuracao, permitido, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], configuracao, permitido, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
         string json = JsonSerializer.Serialize(resultado);
         json.Should().NotContain("111111111111").And.NotContain("222222222222");
         resultado.Linhas[0].MesmoNumeroDoEnemQue.Should().Equal(2);
@@ -38,7 +38,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     public void Montar_ConflitoVigenteSemLinhas_RetornaPendenteSemCursos()
     {
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [], [], []);
-        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(null), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(null), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
         resultado.Situacao.Pendente.Should().BeTrue();
         resultado.Cursos.Should().BeEmpty();
     }
@@ -48,9 +48,9 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     {
         Guid curso = Guid.NewGuid();
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [], []);
-        ConflitoDoRetornoDoInepDto pendente = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(null), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
-        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), curso, Guid.NewGuid(), 3, "Pessoa fictícia", DateTimeOffset.UnixEpoch);
-        ConflitoDoRetornoDoInepDto decidido = ConflitoDoRetornoDoInepMontador.Montar([conflito with { Decisoes = [decisao] }], Configuracao(null), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
+        ConflitoDoRetornoDoInepDto pendente = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(null), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
+        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), curso, Guid.NewGuid(), 3, "Pessoa fictícia", DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]));
+        ConflitoDoRetornoDoInepDto decidido = ConflitoDoRetornoDoInepMontador.Montar([conflito with { Decisoes = [decisao] }], Configuracao(null), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
         pendente.Situacao.Pendente.Should().BeTrue();
         pendente.Cursos[0].Motivo.Codigo.Should().Be("NENHUMA_LINHA_CONCORRE");
         pendente.Cursos[0].ValoresDasLinhas.Should().BeEmpty();
@@ -65,7 +65,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         LinhaDoConflito primeira = Linha(1, "111111111111") with { Avaliacoes = [new(curso, "A", 10.12344m, 1m)] };
         LinhaDoConflito segunda = Linha(2, "222222222222") with { Avaliacoes = [new(curso, "A", 10.12346m, 1m)] };
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [primeira, segunda], []);
-        CursoDoConflitoDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(null), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0].Cursos[0];
+        CursoDoConflitoDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(null), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0].Cursos[0];
         resultado.ValoresDasLinhas.Select(static valor => valor.ValorNaPrecisao).Should().Equal(10.1234m, 10.1235m);
         resultado.LinhaIndicada.Should().Be(2);
     }
@@ -77,7 +77,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         LinhaDoConflito primeira = Linha(1, "111111111111") with { Avaliacoes = [new(curso, "A", 8m, 1m)] };
         LinhaDoConflito segunda = Linha(2, "222222222222") with { Avaliacoes = [new(curso, "A", 9m, 1m)] };
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [primeira, segunda], []);
-        CursoDoConflitoDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(EtapaDaNotaDoEnemDeTeste.ClassificacaoPelosPesosDoEnem()), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0].Cursos[0];
+        CursoDoConflitoDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], Configuracao(EtapaDaNotaDoEnemDeTeste.ClassificacaoPelosPesosDoEnem()), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0].Cursos[0];
         resultado.LinhaIndicada.Should().Be(2);
         resultado.ValoresDasLinhas.Select(static v => v.ValorNaPrecisao).Should().Equal(8m, 9m);
         resultado.ValoresDasLinhas.Select(static valor => valor.Eliminada).Should().Equal(false, false);
@@ -93,7 +93,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         LinhaDoConflito primeira = LinhaComNota(1, curso, 5);
         LinhaDoConflito segunda = LinhaComNota(2, curso, segundaNota);
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [primeira, segunda], []);
-        CursoDoConflitoDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], ConfiguracaoComDesempate(), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0].Cursos[0];
+        CursoDoConflitoDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], ConfiguracaoComDesempate(), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0].Cursos[0];
         resultado.LinhaIndicada.Should().Be(indicada);
         resultado.AreaQueDecidiu.Should().Be(indicada is null ? null : "REDACAO");
     }
@@ -106,7 +106,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         LinhaDoConflito segunda = Linha(2, "222222222222") with { Avaliacoes = [new(cursoA, "A", 6m, 1m), new(cursoB, "B", 8m, 1m)] };
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [cursoA, cursoB], [primeira, segunda], []);
         ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar(
-            [conflito], Configuracao(EtapaDaNotaDoEnemDeTeste.ClassificacaoPelosPesosDoEnem()), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
+            [conflito], Configuracao(EtapaDaNotaDoEnemDeTeste.ClassificacaoPelosPesosDoEnem()), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
         resultado.Cursos.Single(c => c.Oferta.Id == cursoA).LinhaIndicada.Should().Be(1);
         resultado.Cursos.Single(c => c.Oferta.Id == cursoB).LinhaIndicada.Should().Be(2);
     }
@@ -116,9 +116,9 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     {
         Guid curso = Guid.NewGuid();
         ConflitoDoRetornoDoInep pendente = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [LinhaComNota(1, curso, 500)], []);
-        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), curso, Guid.NewGuid(), 1, "Pessoa fictícia", DateTimeOffset.UnixEpoch);
+        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), curso, Guid.NewGuid(), 1, "Pessoa fictícia", DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]));
         ConflitoDoRetornoDoInep decidido = pendente with { OcorrenciaId = Guid.NewGuid(), Decisoes = [decisao] };
-        IReadOnlyList<ConflitoDoRetornoDoInepDto> resultado = ConflitoDoRetornoDoInepMontador.Montar([decidido, pendente], Configuracao(null), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false);
+        IReadOnlyList<ConflitoDoRetornoDoInepDto> resultado = ConflitoDoRetornoDoInepMontador.Montar([decidido, pendente], Configuracao(null), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false);
         resultado.Select(static c => c.OcorrenciaId).Should().Equal(pendente.OcorrenciaId, decidido.OcorrenciaId);
     }
 
@@ -133,7 +133,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         LinhaDoConflito segunda = LinhaComNota(2, curso, notaSegunda);
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [primeira, segunda], []);
         ParametrosRegraEliminacao parametros = zero ? new ParametrosEliminacaoPorZeroEmAreaDoEnem() : new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400);
-        ConflitoDoRetornoDoInepDto montado = ConflitoDoRetornoDoInepMontador.Montar([conflito], ConfiguracaoComEliminacao(parametros), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
+        ConflitoDoRetornoDoInepDto montado = ConflitoDoRetornoDoInepMontador.Montar([conflito], ConfiguracaoComEliminacao(parametros), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
         CursoDoConflitoDto resultado = montado.Cursos[0];
         if (indicada is not null) montado.Situacao.Pendente.Should().BeTrue();
         resultado.LinhaIndicada.Should().Be(indicada);
@@ -148,7 +148,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     {
         Guid curso = Guid.NewGuid();
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], [LinhaComNota(1, curso, 100), LinhaComNota(2, curso, 200)], []);
-        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], ConfiguracaoComEliminacao(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400)), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], ConfiguracaoComEliminacao(new ParametrosEliminacaoPorCorteEmAreaDoEnem("REDACAO", 400)), false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
         resultado.Cursos[0].Motivo.Codigo.Should().Be("NENHUMA_LINHA_CONCORRE");
         resultado.Cursos[0].DecisaoVigente.Should().BeNull();
         resultado.Situacao.Pendente.Should().BeFalse();
@@ -161,10 +161,10 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     {
         Guid etapa = Guid.NewGuid(), semNota = Guid.NewGuid(), outro = Guid.NewGuid();
         LinhaDoConflito linha = Linha(1, "1") with { Avaliacoes = [new(semNota, "A", 4, 1), new(outro, "B", 8, 1)] };
-        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), outro, Guid.NewGuid(), 1, "Pessoa fictícia", DateTimeOffset.UnixEpoch);
+        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), outro, Guid.NewGuid(), 1, "Pessoa fictícia", DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]));
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [semNota, outro], [linha], decidido ? [decisao] : []);
         ConfiguracaoPublicada configuracao = ConfiguracaoComEliminacao(new ParametrosEliminacaoPorNotaMinimaNaEtapa(etapa, 5));
-        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], configuracao, false, etapa, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], configuracao, false, etapa, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
         resultado.Cursos.Single(c => c.Oferta.Id == semNota).Motivo.Codigo.Should().Be("NENHUMA_LINHA_CONCORRE");
         resultado.Cursos.Single(c => c.Oferta.Id == semNota).DecisaoVigente.Should().BeNull();
         resultado.Situacao.Pendente.Should().Be(!decidido);
@@ -178,7 +178,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         LinhaDoConflito segunda = Linha(2, "2") with { Avaliacoes = [new(primeiroCurso, "A", 8, 1), new(segundoCurso, "B", 7, 1)] };
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [primeiroCurso, segundoCurso], [primeira, segunda], []);
         ConfiguracaoPublicada configuracao = ConfiguracaoComEliminacao(new ParametrosEliminacaoPorNotaMinimaNaEtapa(etapa, 5));
-        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], configuracao, false, etapa, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], configuracao, false, etapa, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
         resultado.Cursos.Single(c => c.Oferta.Id == primeiroCurso).LinhaIndicada.Should().Be(2);
         resultado.Cursos.Single(c => c.Oferta.Id == segundoCurso).LinhaIndicada.Should().Be(1);
         resultado.Cursos.Single(c => c.Oferta.Id == primeiroCurso).ValoresDasLinhas.Select(static valor => valor.Eliminada).Should().Equal(true, false);
@@ -190,7 +190,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     public void Montar_CursoNovoComLinhaConcorrente_PreencheValoresEFicaPendente()
     {
         (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid curso) = CenarioDeCursoNovo();
-        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], edital, false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], edital, false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
         resultado.Situacao.Pendente.Should().BeTrue();
         resultado.Cursos.Single(c => c.Oferta.Id == curso).ValoresDasLinhas.Should().ContainSingle().Which.ValorNaPrecisao.Should().Be(500m);
     }
@@ -199,7 +199,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     public void Montar_CursoNovoComLinhaEliminada_NaoFicaPendente()
     {
         (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid curso) = CenarioDeCursoNovo(true);
-        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], edital, false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito], edital, false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
         resultado.Situacao.Pendente.Should().BeFalse();
         resultado.Cursos.Single(c => c.Oferta.Id == curso).Motivo.Codigo.Should().Be("NENHUMA_LINHA_CONCORRE");
     }
@@ -208,8 +208,8 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
     public void Montar_CursoNovoComDecisao_NaoFicaPendente()
     {
         (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, Guid curso) = CenarioDeCursoNovo();
-        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), curso, conflito.Linhas[0].Id, 1, null, DateTimeOffset.UnixEpoch);
-        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito with { Decisoes = [.. conflito.Decisoes, decisao] }], edital, false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>()), false)[0];
+        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), curso, conflito.Linhas[0].Id, 1, null, DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]));
+        ConflitoDoRetornoDoInepDto resultado = ConflitoDoRetornoDoInepMontador.Montar([conflito with { Decisoes = [.. conflito.Decisoes, decisao] }], edital, false, Guid.Empty, 2024, new(new Dictionary<Guid, IdentificacaoDoInscrito>(), new Dictionary<Guid, IReadOnlyList<Unifesspa.UniPlus.Selecao.Application.DTOs.OfertaEscolhidaDto>>(), new Dictionary<Guid, string>()), false)[0];
         resultado.Situacao.Pendente.Should().BeFalse();
     }
 
@@ -218,7 +218,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorTests
         Guid primeiro = Guid.NewGuid(), novo = Guid.NewGuid(), linhaId = Guid.NewGuid();
         string[] areas = ["REDACAO", "CIENCIAS_DA_NATUREZA", "CIENCIAS_HUMANAS", "LINGUAGENS", "MATEMATICA"];
         LinhaDoConflito linha = new(linhaId, 1, "1", [.. areas.Select(a => new NotaDoConflito(a, eliminada ? 100m : 500m, SituacaoDaProvaNoEnem.Presente))], [new(primeiro, "TECNOLOGICA", 500m, 1m)]);
-        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), primeiro, linhaId, 1, null, DateTimeOffset.UnixEpoch);
+        DecisaoVigenteDoConflito decisao = new(Guid.NewGuid(), primeiro, linhaId, 1, null, DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]));
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [primeiro, novo], [linha], [decisao]);
         return (conflito, EditalComCursos(primeiro, novo, eliminada), novo);
     }

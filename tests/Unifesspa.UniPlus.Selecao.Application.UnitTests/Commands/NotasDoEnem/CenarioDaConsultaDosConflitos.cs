@@ -17,11 +17,12 @@ internal sealed class CenarioDaConsultaDosConflitos
     public ILoteDeNotasDoEnemRepository Lotes { get; } = Substitute.For<ILoteDeNotasDoEnemRepository>();
     public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
     public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
+    public ICifradorDeTextoSensivel Cifrador { get; } = Substitute.For<ICifradorDeTextoSensivel>();
     public TimeProvider Relogio { get; set; } = TimeProvider.System;
 
     public ConsultaDosConflitosDoInep Consulta() => new(
         Enem.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), Leitor, new AcessoAosIdentificadoresDoInscritoPeloInep(Verificador), Lotes,
-        new ContextoDaVersaoFixadaResolver(Processos, Codecs), Relogio);
+        new ContextoDaVersaoFixadaResolver(Processos, Codecs), Relogio, Cifrador);
 
     public ListarConflitosDoRetornoDoInepQuery Query(string edicao) =>
         new(Enem.ProcessoId, Enem.EtapaDoEnem.Id, edicao, Enem.VersaoId);

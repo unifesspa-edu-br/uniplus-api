@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 
+using System.Globalization;
+using System.Text;
 using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
@@ -46,4 +48,17 @@ public sealed record CursoDoConflitoDto(OfertaEscolhidaDto Oferta, IReadOnlyList
 
 public sealed record ValorDaLinhaDoConflitoDto(int NumeroDaLinha, decimal ValorNaPrecisao, bool Eliminada);
 
-public sealed record DecisaoVigenteDoConflitoDto(Guid Id, int NumeroDaLinha, string? DecididoPorNome, DateTimeOffset DecididoEm);
+/// <param name="Id">Identificador da decisão.</param>
+/// <param name="NumeroDaLinha">Número da linha escolhida.</param>
+/// <param name="DecididoPorNome">Nome de quem decidiu, quando disponível.</param>
+/// <param name="DecididoEm">Data e hora da decisão.</param>
+/// <param name="Justificativa">Justificativa da escolha, de 1 a 500 caracteres; só vem a quem pode consultar dados identificadores.</param>
+public sealed record DecisaoVigenteDoConflitoDto(Guid Id, int NumeroDaLinha, string? DecididoPorNome, DateTimeOffset DecididoEm,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Justificativa)
+{
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append(CultureInfo.InvariantCulture, $"Id = {Id}, NumeroDaLinha = {NumeroDaLinha}, DecididoPorNome = {DecididoPorNome}, DecididoEm = {DecididoEm}");
+        return true;
+    }
+}

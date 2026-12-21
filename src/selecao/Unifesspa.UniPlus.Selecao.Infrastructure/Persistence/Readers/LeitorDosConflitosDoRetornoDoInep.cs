@@ -38,22 +38,27 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
     private IQueryable<Cabecalho> Consultar(Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo)
     {
         IQueryable<PresencaNoLote> vigentes = VigenciaDasNotasDoEnem.InscricoesVigentes(context);
-        return from ocorrencia in context.Set<OcorrenciaDoLoteDeNotas>().AsNoTracking()
-               join lote in context.LotesDeNotasDoEnem.AsNoTracking() on ocorrencia.LoteId equals lote.Id
+        return from ocorrencia in OcorrenciasDeConflitoDoEscopo(processoSeletivoId, etapaProcessoId, edicaoCodigo)
                join inscricao in context.Set<InscricaoRecord>().AsNoTracking() on ocorrencia.InscricaoId equals inscricao.Id
-               where lote.ProcessoSeletivoId == processoSeletivoId && lote.EtapaProcessoId == etapaProcessoId && lote.EdicaoCodigo == edicaoCodigo && ocorrencia.Tipo == TipoDeOcorrenciaDoLote.Conflito
                select new Cabecalho
                {
                    OcorrenciaId = ocorrencia.Id,
-                   LoteId = lote.Id,
+                   LoteId = ocorrencia.LoteId,
                    InscricaoId = inscricao.Id,
                    VersaoFormularioId = inscricao.VersaoFormularioId,
                    NumeroDeInscricao = inscricao.NumeroInscricao,
                    OfertaCursoId = inscricao.OfertaCursoId,
                    OfertaCursoSegundaOpcaoId = inscricao.OfertaCursoSegundaOpcaoId,
-                   Vigente = vigentes.Any(p => p.LoteId == lote.Id && p.InscricaoId == inscricao.Id),
+                   Vigente = vigentes.Any(p => p.LoteId == ocorrencia.LoteId && p.InscricaoId == inscricao.Id),
                };
     }
+
+    private IQueryable<OcorrenciaDoLoteDeNotas> OcorrenciasDeConflitoDoEscopo(Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo) =>
+        from ocorrencia in context.Set<OcorrenciaDoLoteDeNotas>().AsNoTracking()
+        join lote in context.LotesDeNotasDoEnem.AsNoTracking() on ocorrencia.LoteId equals lote.Id
+        where lote.ProcessoSeletivoId == processoSeletivoId && lote.EtapaProcessoId == etapaProcessoId
+            && lote.EdicaoCodigo == edicaoCodigo && ocorrencia.Tipo == TipoDeOcorrenciaDoLote.Conflito
+        select ocorrencia;
 
     private async Task<IReadOnlyList<ConflitoDoRetornoDoInep>> MontarAsync(List<Cabecalho> cabecalhos, bool incluirDecisoes, CancellationToken cancellationToken)
     {
@@ -75,7 +80,7 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
         join linha in context.Set<LinhaDoConflitoDoRetorno>().AsNoTracking() on decisao.LinhaDoConflitoId equals linha.Id
         where ids.Contains(decisao.OcorrenciaId)
         select new DecisaoDaOcorrencia(decisao.OcorrenciaId, new DecisaoVigenteDoConflito(decisao.Id,
-            decisao.OfertaCursoId, linha.Id, linha.NumeroDaLinha, decisao.DecididoPorNome, decisao.DecididoEm));
+            decisao.OfertaCursoId, linha.Id, linha.NumeroDaLinha, decisao.DecididoPorNome, decisao.DecididoEm, decisao.Justificativa));
 
     private static IReadOnlyList<ConflitoDoRetornoDoInep> Montar(List<Cabecalho> cabecalhos,
         List<LinhaDoConflitoDoRetorno> linhas, List<NotaDaLinhaDoConflito> notas,
