@@ -178,3 +178,24 @@ A decisão permanece: a nota é apurada por inscrição a partir dos lançamento
 **Consequências.** Há tabelas novas para as linhas, as avaliações por linha e curso e as decisões por curso, com migration própria. A leitura da classificação recebe, por curso, a linha decidida. O código de erro novo `uniplus.selecao.notas_do_enem.linha_eliminada_no_curso` recusa a escolha de linha eliminada no curso, além dos listados na issue.
 
 **Referências.** [api#2614](https://github.com/unifesspa-edu-br/uniplus-api/issues/2614), [api#2256](https://github.com/unifesspa-edu-br/uniplus-api/issues/2256), [api#2615](https://github.com/unifesspa-edu-br/uniplus-api/issues/2615).
+
+## Emenda 8 (2026-12-20) — a leitura entrega uma linha que representa a pessoa quando nenhuma linha concorre no curso
+
+**Situação.** Proposta, pendente de aprovação do líder técnico. Os pontos que dependem dele estão marcados abaixo.
+
+**Contexto.** A Emenda 7 diz que a linha atingida por regra de eliminação não concorre no curso e que, sem linha restante, a pessoa fica sem nota válida nesse curso. A classificação inclui as pessoas eliminadas no resultado preliminar e registra a causa de cada eliminação ([ADR-0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md), itens 7 e 10). Para aplicar as regras de eliminação e registrar a causa, o cálculo precisa das notas de uma linha. A leitura que entregava a linha decidida sempre como apurada, sem conferir se ela ainda concorre no curso, escondia o problema: a linha decidida que deixou de concorrer saía como apurada.
+
+**Decisão.** A leitura das avaliações da etapa resolve, para cada curso de uma inscrição com conflito do retorno do INEP, com a configuração publicada e a mesma regra de eliminação da Emenda 7:
+
+- **A decisão concorre.** A avaliação sai apurada, com a média e as notas da linha decidida pela banca.
+- **Há linha que concorre e falta decisão sobre ela.** A avaliação sai em conflito, sem média e sem notas: a pessoa aguarda a decisão da banca.
+- **Nenhuma linha concorre no curso.** A pessoa não concorre nesse curso, e esse curso continua sem pendência (Emenda 7). A leitura entrega a avaliação como apurada, com a média e as notas de uma linha que representa a pessoa. Essa nota nunca concorre: serve só para o cálculo da classificação aplicar as regras de eliminação e registrar a causa. A linha que representa é a decidida pela banca, se houver. Sem decisão, é a linha indicada pela função única da Emenda 7, aplicada a todas as linhas, inclusive as eliminadas; essa indicação não decide quem concorre.
+- **A indicação não fecha (empate sem desempate).** *Pendente do líder técnico:* a linha que representa a pessoa sai de uma regra fixa do sistema, que compara as notas de cada área na ordem oficial das áreas do ENEM, depois a situação da prova em cada área na mesma ordem. O número da linha nunca desempata. Linhas iguais em todas as notas e situações dão a mesma avaliação, e vale a primeira. A escolha só muda a causa registrada, porque a pessoa sai eliminada de qualquer modo. Se o líder técnico preferir que a banca escolha entre as linhas empatadas, a Emenda 7 muda para aceitar a escolha de linha eliminada nesse único caso, e isso vira outra mudança, com o contrato REST e o portal.
+- **Curso que a pessoa passou a escolher depois da importação.** A avaliação desse curso é calculada na leitura, com os pesos do curso, pela mesma regra que a tela da banca usa; se falta decisão sobre linha que concorre, a pessoa fica pendente nesse curso (Emenda 7), e a avaliação sai em conflito.
+- **Curso fora dos cursos atuais da inscrição, ou conflito sem linhas.** A leitura não entrega avaliação.
+
+A ausência de avaliação na leitura continua sem significar nota zero: quer dizer que a inscrição aguarda importação ou que não concorre mais ao curso.
+
+**Consequências.** Não há migration, evento, código de erro nem mudança no contrato REST. O contrato de leitura devolve as avaliações apuradas da importação e a lista de inscrições com conflito; o serviço da Seleção que resolve cada conflito é o único ponto que monta a avaliação a partir de uma linha do conflito. A classificação ([api#3930](https://github.com/unifesspa-edu-br/uniplus-api/issues/3930)) aplica a regra de eliminação a toda avaliação apurada, venha ela de arquivo ou de conflito.
+
+**Referências.** [api#4000](https://github.com/unifesspa-edu-br/uniplus-api/issues/4000), [api#3930](https://github.com/unifesspa-edu-br/uniplus-api/issues/3930), [api#2614](https://github.com/unifesspa-edu-br/uniplus-api/issues/2614).
