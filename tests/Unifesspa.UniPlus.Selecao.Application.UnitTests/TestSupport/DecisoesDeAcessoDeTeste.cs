@@ -19,6 +19,7 @@ internal sealed class DecisoesDeAcessoDeTeste
 
     private readonly HashSet<string> _concedidas;
     private readonly HashSet<Guid> _bancasDesignadas = [];
+    private readonly Dictionary<string, Guid> _unidadesPorPermissao = [];
 
     public DecisoesDeAcessoDeTeste(string persona, params PermissaoSelecao[] concedidas)
     {
@@ -47,6 +48,12 @@ internal sealed class DecisoesDeAcessoDeTeste
         return this;
     }
 
+    public DecisoesDeAcessoDeTeste NaUnidade(PermissaoSelecao permissao, Guid unidade)
+    {
+        _unidadesPorPermissao[permissao.Codigo] = unidade;
+        return this;
+    }
+
     private ResultadoDoAcesso Pode(PermissionRequirement requisito, ResourceContext? resource) =>
         resource is null
             ? (_concedidas.Contains(requisito.Permissao) ? ResultadoDoAcesso.Permitido : ResultadoDoAcesso.Negado)
@@ -58,7 +65,8 @@ internal sealed class DecisoesDeAcessoDeTeste
 
     public DecisaoDeAcesso Decidir(PermissionRequirement requisito, ResourceContext resource)
     {
-        bool permitida = _concedidas.Contains(requisito.Permissao) && !ForaDaDesignacao(requisito, resource);
+        bool permitida = _concedidas.Contains(requisito.Permissao) && !ForaDaDesignacao(requisito, resource)
+            && (!_unidadesPorPermissao.TryGetValue(requisito.Permissao, out Guid unidade) || resource.UnidadeProprietariaId == unidade);
         EffectiveGrant concessao = EffectiveGrant.DaConcessaoDePerfil(requisito.Permissao, EscopoDaPermissaoEfetiva.DaUnidade(Unidade).Value!).Value!;
         AuthorizationSubject sujeito = AuthorizationSubject.From(
             UsuarioRef.From("https://idp.exemplo/realms/unifesspa", Persona).Value!, "jti", concessoesEfetivas: [concessao]).Value!;

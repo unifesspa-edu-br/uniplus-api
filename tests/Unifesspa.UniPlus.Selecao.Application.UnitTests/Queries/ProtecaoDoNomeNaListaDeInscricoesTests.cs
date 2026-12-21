@@ -110,8 +110,8 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
             ResourceTiposSelecao.Inscricao, Arg.Any<IReadOnlyCollection<Guid>>(), true, Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "Nome congelado como identificador não sai na listagem, não é lido e não registra revelação, ainda que a pessoa possa revelar")]
-    public async Task NomeIdentificador_NaoSaiNemRegistraRevelacao()
+    [Fact(DisplayName = "Quem só pode revelar não lê o nome identificador nem registra revelação")]
+    public async Task NomeIdentificador_SoRevelar_NaoSaiNemRegistraRevelacao()
     {
         (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("IDENTIFICADOR");
         DecisoesDeAcessoDeTeste persona = new(
@@ -126,6 +126,45 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
         await persona.Verificador.DidNotReceive().RegistrarParaCadaAsync(
             Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoRevelar),
             Arg.Any<string>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Consultar identificadores devolve nome completo e CPF mascarado com um registro")]
+    public async Task NomeIdentificador_Consultar_DevolveNomeECpfMascaradoComUmRegistro()
+    {
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("IDENTIFICADOR");
+        DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
+        _cenario.Paginar([Resumo(1)]);
+        ListarInscricoesDoProcessoResult resultado = await _cenario.Listar(persona, processos, codecs);
+        resultado.Items.Single().Nome?.Valor.Should().Be(PersonasDeTeste.NomeFernandaDrumond);
+        resultado.Items.Single().Cpf?.Valor.Should().Be(PersonasDeTeste.FernandaDrumond.Mascarado);
+        await _cenario.LeuAPaginaAsync(true, true);
+        await persona.RegistrouCadaInscricaoComAsync(CodigoIdentificadores);
+    }
+
+    [Fact(DisplayName = "Sem permissão de dados o nome identificador não é lido")]
+    public async Task NomeIdentificador_SemPermissao_OmiteENaoLe()
+    {
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("IDENTIFICADOR");
+        DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.InscricoesConsultar);
+        _cenario.Paginar([Resumo(1)]);
+        (await _cenario.Listar(persona, processos, codecs)).Items.Single().Nome.Should().BeNull();
+        await _cenario.LeuAPaginaAsync(false, false);
+    }
+
+    [Theory(DisplayName = "Versões pessoal e identificador exigem consulta de identificadores para o nome")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task VersoesMistas_IdentificadorEPessoal_ExigemIdentificadores(bool identificador)
+    {
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = VersoesDoNomeDeTeste.Processo(ProcessoId,
+            VersoesDoNomeDeTeste.VersaoComNome("PESSOAL", VersoesDoNomeDeTeste.Hipotese),
+            VersoesDoNomeDeTeste.VersaoComNome("IDENTIFICADOR", VersoesDoNomeDeTeste.Hipotese));
+        DecisoesDeAcessoDeTeste persona = identificador
+            ? new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresConsultar)
+            : new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
+        _cenario.Paginar([Resumo(1)]);
+        (await _cenario.Listar(persona, processos, codecs)).Items.Single().Nome?.Valor.Should().Be(identificador ? PersonasDeTeste.NomeFernandaDrumond : null);
+        await _cenario.LeuAPaginaAsync(identificador, identificador);
     }
 
     [Fact(DisplayName = "Processo sem versão que se resolva trata o nome como sensível")]
@@ -151,12 +190,13 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
             VersoesDoNomeDeTeste.VersaoComNome("PESSOAL", VersoesDoNomeDeTeste.Hipotese),
             VersoesDoNomeDeTeste.VersaoComNome("SENSIVEL", VersoesDoNomeDeTeste.Hipotese));
         DecisoesDeAcessoDeTeste persona = new(
-            "diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosSensiveisConsultar, PermissaoSelecao.DadosPessoaisConsultar);
+            "diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosSensiveisConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
         _cenario.Paginar([Resumo(1)]);
 
         ListarInscricoesDoProcessoResult resultado = await _cenario.Listar(persona, processos, codecs);
 
         resultado.Items.Single().Nome!.Valor.Should().Be(PersonasDeTeste.NomeFernandaDrumond);
+        resultado.Items.Single().Cpf!.Valor.Should().Be(PersonasDeTeste.FernandaDrumond.Mascarado);
         await persona.AvaliouAsync(CodigoSensiveis);
         await persona.RegistrouCadaInscricaoComAsync(CodigoSensiveis);
     }

@@ -85,12 +85,11 @@ internal sealed record LeituraDasVersoes(
     IReadOnlyDictionary<Guid, IReadOnlyDictionary<Guid, string>> NomesDasOfertasPorVersao)
 {
     /// <summary>
-    /// Se a classe do nome entra nos pares que a listagem pede ao projetor: o identificador nunca sai pelo nome, e o
-    /// sensível só entra com a base legal congelada em todas as versões, para que a trilha não registre uma classe que o
-    /// nome não vai usar.
+    /// O nome identificador entra nos pares e sai somente para quem tem a permissão da classe. O sensível só entra com
+    /// a base legal congelada em todas as versões, para que a trilha não registre uma classe que o nome não vai usar.
     /// </summary>
-    public bool NomeEntraNosPares => ClassificacaoDoNome != ClassificacaoDeProtecao.Identificador
-        && (ClassificacaoDoNome != ClassificacaoDeProtecao.Sensivel || !string.IsNullOrWhiteSpace(BaseLegalDoNome));
+    public bool NomeEntraNosPares =>
+        ClassificacaoDoNome != ClassificacaoDeProtecao.Sensivel || !string.IsNullOrWhiteSpace(BaseLegalDoNome);
 
     public IReadOnlyDictionary<Guid, string> NomesDasOfertasDa(Guid versaoId) =>
         NomesDasOfertasPorVersao.GetValueOrDefault(versaoId) ?? new Dictionary<Guid, string>();
