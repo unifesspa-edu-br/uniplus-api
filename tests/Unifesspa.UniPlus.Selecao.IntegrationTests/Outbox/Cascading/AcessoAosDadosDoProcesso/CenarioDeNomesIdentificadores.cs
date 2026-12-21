@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.AcessoAosDadosDoProcesso;
 
+using System.Data.Common;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -64,7 +66,11 @@ internal sealed class CenarioDeNomesIdentificadores(CascadingFixture fixture)
                 .ExecuteUpdateAsync(s => s.SetProperty(d => d.ClassificacaoProtecao, original.ClassificacaoProtecao));
             return null;
         }
-        catch (Exception excecao)
+        catch (DbException excecao)
+        {
+            return excecao;
+        }
+        catch (InvalidOperationException excecao)
         {
             return excecao;
         }
