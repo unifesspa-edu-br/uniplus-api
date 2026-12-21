@@ -216,6 +216,7 @@ internal static class RetificacaoAposAtualizacao
     private static async Task ConferirEnvioComMotivoFavoravelAsync(HttpClient cliente, IServiceProvider servicos, Guid processo, JsonObject corpo)
     {
         (JsonObject anterior, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
+        int numeroAnterior = await NumeroDaVersaoAtualAsync(servicos, processo);
         JsonObject semMotivo = corpo.DeepClone().AsObject();
         semMotivo["configuracao"]!["motivosDeDecisao"]!.AsArray().RemoveAt(semMotivo["configuracao"]!["motivosDeDecisao"]!.AsArray().Count - 1);
         await ConferirRecusaSemMotivoFavoravelAsync(cliente, servicos, processo, semMotivo);
@@ -223,8 +224,17 @@ internal static class RetificacaoAposAtualizacao
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
         resposta.Headers.ETag.Should().NotBeNull();
         await TrocaDoRemanejamentoNoRetrato.ConferirVersaoAsync(servicos, processo);
+        await PreenchimentoDaRetificacao.ConferirExportacoesAsync(cliente, processo, numeroAnterior, anterior, corpo["configuracao"]!.AsObject());
         await ConferirHomologacaoGravadaAsync(cliente, processo, anterior, corpo["configuracao"]!.AsObject());
         await MudancaDoPreenchimentoPublicado.ConferirAsync(cliente, servicos, processo);
+    }
+
+    private static async Task<int> NumeroDaVersaoAtualAsync(IServiceProvider servicos, Guid processo)
+    {
+        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        return await banco.VersoesConfiguracao.Where(item => item.ProcessoSeletivoId == processo)
+            .MaxAsync(item => item.NumeroVersao);
     }
 
     private static async Task ConferirHomologacaoGravadaAsync(HttpClient cliente, Guid processo, JsonObject anterior, JsonObject enviada)
@@ -238,18 +248,10 @@ internal static class RetificacaoAposAtualizacao
         JsonNode fase = fases.Single(f => f!["chave"]!.GetValue<string>() == chaveNova)!;
         fase["regraDeHomologacao"].Should().NotBeNull();
         fase["regraRecurso"].Should().NotBeNull();
-        JsonNode.DeepEquals(SemRotulos(fase["regraDeHomologacao"]), SemRotulos(nova["regraDeHomologacao"])).Should().BeTrue($"gravada: {fase["regraDeHomologacao"]} | enviada: {nova["regraDeHomologacao"]}");
-        JsonNode.DeepEquals(SemRotulos(fase["regraRecurso"]), SemRotulos(nova["regraRecurso"])).Should().BeTrue($"gravada: {fase["regraRecurso"]} | enviada: {nova["regraRecurso"]}");
+        JsonNode.DeepEquals(ComparacaoDeDocumentos.SemRotulos(fase["regraDeHomologacao"]), ComparacaoDeDocumentos.SemRotulos(nova["regraDeHomologacao"])).Should().BeTrue($"gravada: {fase["regraDeHomologacao"]} | enviada: {nova["regraDeHomologacao"]}");
+        JsonNode.DeepEquals(ComparacaoDeDocumentos.SemRotulos(fase["regraRecurso"]), ComparacaoDeDocumentos.SemRotulos(nova["regraRecurso"])).Should().BeTrue($"gravada: {fase["regraRecurso"]} | enviada: {nova["regraRecurso"]}");
         ConferirPublicacoesDaHomologacao(fase);
     }
-
-    private static JsonNode? SemRotulos(JsonNode? node) => node switch
-    {
-        JsonObject objeto => new JsonObject(objeto.Where(p => !p.Key.EndsWith("Rotulo", StringComparison.Ordinal))
-            .Select(p => KeyValuePair.Create(p.Key, SemRotulos(p.Value)))),
-        JsonArray array => new JsonArray([.. array.Select(SemRotulos)]),
-        _ => node?.DeepClone(),
-    };
 
     private static JsonNode FaseDeHomologacao(JsonObject configuracao) => configuracao["cronograma"]!["fases"]!.AsArray()
         .Single(f => f!["regraDeHomologacao"] is not null)!;
