@@ -19,7 +19,7 @@ internal static class LeituraDoPreenchimentoPublicado
         leitor.ExigirChaves(bloco, Caminho, "regraDeOcupacao", "regraDoQuadroDeRemanejamento", "regraDoMomentoDoRemanejamento", "ordemDeOcupacao", "quadroDeRemanejamento");
         ReferenciaRegra ocupacao = leitor.Regra<RegraDeOcupacaoDasVagas>(bloco, "regraDeOcupacao", Caminho);
         ReferenciaRegra quadro = leitor.Regra<RegraDoQuadroDeRemanejamento>(bloco, "regraDoQuadroDeRemanejamento", Caminho);
-        ReferenciaRegra? momento = leitor.RegraOpcional(bloco, "regraDoMomentoDoRemanejamento", Caminho);
+        ReferenciaRegra? momento = leitor.RegraOpcional<RegraDoMomentoDoRemanejamento>(bloco, "regraDoMomentoDoRemanejamento", Caminho);
         IReadOnlyList<string> ordem = leitor.Textos(bloco, "ordemDeOcupacao", Caminho);
         JsonArray linhas = leitor.Array(bloco, "quadroDeRemanejamento", Caminho);
         return leitor.Falhou ? null : Construir(leitor, ocupacao, quadro, momento, ordem, linhas);

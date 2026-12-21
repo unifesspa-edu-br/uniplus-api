@@ -67,6 +67,48 @@ public sealed class CoerenciaEntreBlocosRecusadaNoEnvelopeTests
         lido.Value.Configuracao.Vagas.Cascata.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("v2", "REMANEJAMENTO_NA_HORA")]
+    [InlineData("v1", null)]
+    public void Reidratar_PreenchimentoPublicado_PreservaRegras(string versao, string? codigo)
+    {
+        JsonObject bloco = PreenchimentoPublicadoTests.Bloco();
+        bloco["regraDeOcupacao"]!["versao"] = versao;
+        bloco["regraDoMomentoDoRemanejamento"] = codigo is null ? null : RegraDoMomento(codigo);
+        Result<EnvelopeReidratado> lido = LerPreenchimentoPublicado(bloco);
+        lido.IsSuccess.Should().BeTrue(lido.Error?.Message);
+        JsonNode.DeepEquals(SerializacaoDoPreenchimentoDasVagas.Serializar(lido.Value!.Configuracao.Vagas.Preenchimento), bloco).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Reidratar_RegraDoMomentoDesconhecida_Recusa()
+    {
+        JsonObject bloco = PreenchimentoPublicadoTests.Bloco();
+        bloco["regraDeOcupacao"]!["versao"] = "v2";
+        bloco["regraDoMomentoDoRemanejamento"] = RegraDoMomento("DESCONHECIDA");
+        Result<EnvelopeReidratado> lido = LerPreenchimentoPublicado(bloco);
+        lido.IsSuccess.Should().BeFalse();
+        lido.Error!.Code.Should().Be("EnvelopeCodec.RegraDesconhecida");
+    }
+
+    private static JsonObject RegraDoMomento(string codigo) => new()
+    {
+        ["codigo"] = codigo,
+        ["versao"] = "v1",
+        ["hash"] = new string('a', 64)
+    };
+
+    private static Result<EnvelopeReidratado> LerPreenchimentoPublicado(JsonObject bloco)
+    {
+        EntradaCanonicalizacao entrada = EntradaParaVersao0065();
+        SnapshotCanonico versaoPublicada = new SnapshotPublicacaoCanonicalizer().Canonicalizar(entrada);
+        JsonObject documento = JsonNode.Parse(versaoPublicada.Bytes)!.AsObject();
+        IncluirTermoEDadoCalculado(documento, entrada.Processo);
+        documento.Remove("ordemDeRemanejamento");
+        documento["preenchimentoDasVagas"] = bloco.DeepClone();
+        return new EnvelopeCodec().Reidratar(VersaoComTermo(documento, entrada, versaoPublicada, false, "0.0.65"));
+    }
+
     private static EntradaCanonicalizacao EntradaParaVersao0065()
     {
         EntradaCanonicalizacao entrada = ExemploDeConfiguracao.Entrada();
