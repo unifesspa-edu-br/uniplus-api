@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -31,9 +32,7 @@ public sealed class AvaliacoesDecididasDoConflitoTests(InscricaoDbFixture fixtur
         LoteDeNotasDoEnem lote = CriarLote(escopo, inscricao, curso);
         await SalvarAsync(fixture, lote);
         await RegistrarDecisoesAsync(escopo, lote, inscricao, curso);
-        await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        IReadOnlyList<AvaliacaoVigente> resultado = await new AvaliacoesDaEtapaReader(contexto).ListarVigentesAsync(escopo.EtapaId, [inscricao]);
-        ConferirAvaliacao(resultado);
+        ConferirAvaliacao(await ListarAsync(escopo, inscricao));
     }
 
     [Fact]
@@ -88,8 +87,11 @@ public sealed class AvaliacoesDecididasDoConflitoTests(InscricaoDbFixture fixtur
         LoteDeNotasDoEnem lote = CriarLote(escopo, inscricao, curso);
         await SalvarAsync(fixture, lote);
         await RegistrarDecisoesAsync(escopo, lote, inscricao, curso);
-        await AlterarCursoAsync(inscricao);
-        (await ListarAsync(escopo, inscricao)).Should().BeEmpty();
+        Guid novoCurso = Guid.CreateVersion7();
+        await AlterarCursoAsync(inscricao, novoCurso);
+        AvaliacaoVigente avaliacao = (await ListarAsync(escopo, inscricao)).Should().ContainSingle().Which;
+        avaliacao.OfertaCursoId.Should().Be(novoCurso);
+        ConferirConflito(avaliacao);
     }
 
     [Fact]
@@ -146,7 +148,11 @@ public sealed class AvaliacoesDecididasDoConflitoTests(InscricaoDbFixture fixtur
     private async Task<IReadOnlyList<AvaliacaoVigente>> ListarAsync(Escopo escopo, Guid inscricao)
     {
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        return await new AvaliacoesDaEtapaReader(contexto).ListarVigentesAsync(escopo.EtapaId, [inscricao]);
+        InscricaoRecord registro = await contexto.Set<InscricaoRecord>().SingleAsync(i => i.Id == inscricao);
+        Guid[] cursos = [.. new Guid?[] { registro.OfertaCursoId, registro.OfertaCursoSegundaOpcaoId }.OfType<Guid>()];
+        ConfiguracaoPublicada configuracao = ConfiguracaoDasAvaliacoesDeTeste.ParaCursos(cursos);
+        var servico = new AvaliacoesVigentesDaEtapa(new AvaliacoesDaEtapaReader(contexto), new LeitorDosConflitosDoRetornoDoInep(contexto));
+        return await servico.ListarAsync(configuracao, escopo.ProcessoId, escopo.EtapaId, [inscricao]);
     }
 
     private static void ConferirConflito(AvaliacaoVigente avaliacao)
@@ -196,11 +202,11 @@ public sealed class AvaliacoesDecididasDoConflitoTests(InscricaoDbFixture fixtur
             new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero), avaliacoes:
             [new(inscricao, curso, "GERAL", SituacaoDaAvaliacao.Apurada, new MediaPonderada(600m, 1m))]);
 
-    private async Task AlterarCursoAsync(Guid inscricao)
+    private async Task AlterarCursoAsync(Guid inscricao, Guid novoCurso)
     {
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         await contexto.Set<InscricaoRecord>().Where(i => i.Id == inscricao)
-            .ExecuteUpdateAsync(i => i.SetProperty(r => r.OfertaCursoId, Guid.CreateVersion7()));
+            .ExecuteUpdateAsync(i => i.SetProperty(r => r.OfertaCursoId, novoCurso));
     }
 
     private static void ConferirAvaliacao(IReadOnlyList<AvaliacaoVigente> resultado)

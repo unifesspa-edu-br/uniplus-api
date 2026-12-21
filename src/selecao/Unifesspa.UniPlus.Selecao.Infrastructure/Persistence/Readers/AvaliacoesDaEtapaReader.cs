@@ -27,85 +27,56 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
         _context = context;
     }
 
-    public async Task<IReadOnlyList<AvaliacaoVigente>> ListarVigentesAsync(
+    public async Task<AvaliacoesDaEtapaLidas> ListarAsync(
         Guid etapaProcessoId, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inscricaoIds);
-
-        Guid[] ids = [.. inscricaoIds];
+        Guid[] inscricoes = [.. inscricaoIds];
         IQueryable<RespostaDaInscricaoRecord> edicoes = InscritosDaEdicaoDoEnem.EdicoesEscolhidas(_context.RespostasDaInscricao);
-        IQueryable<AvaliacaoComEdicao> consulta = ConsultarVigentes(etapaProcessoId, ids, edicoes);
-        List<AvaliacaoComEdicao> vigentes = await consulta.ToListAsync(cancellationToken).ConfigureAwait(false);
-        List<AvaliacaoDecididaDoConflito> decisoes = await ConsultarDecisoesAsync(etapaProcessoId, ids, edicoes, cancellationToken).ConfigureAwait(false);
-        List<AvaliacaoComEdicao> avaliacoes = [.. vigentes.Where(a => !decisoes.Exists(d => Corresponde(a, d)))];
-        List<AvaliacaoVigente> decididas = await MontarDecididasAsync(decisoes, cancellationToken).ConfigureAwait(false);
-        return await MontarResultadoAsync(avaliacoes, decididas, cancellationToken).ConfigureAwait(false);
+        List<AvaliacaoComEdicao> vigentes = await ConsultarVigentes(etapaProcessoId, inscricoes, edicoes)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<ConflitoDaInscricao> conflitos = await ConsultarConflitosAsync(etapaProcessoId, inscricoes, edicoes, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<AvaliacaoVigente> apuradas = await MontarApuradasAsync(vigentes, cancellationToken).ConfigureAwait(false);
+        return new AvaliacoesDaEtapaLidas(apuradas, conflitos);
     }
 
-    private async Task<IReadOnlyList<AvaliacaoVigente>> MontarResultadoAsync(List<AvaliacaoComEdicao> avaliacoes,
-        List<AvaliacaoVigente> decididas, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<AvaliacaoVigente>> MontarApuradasAsync(
+        List<AvaliacaoComEdicao> vigentes, CancellationToken cancellationToken)
     {
-        Guid[] lotes = [.. avaliacoes.Select(a => a.Avaliacao.LoteId).Distinct()];
-        Guid[] inscricoes = [.. avaliacoes.Select(a => a.Avaliacao.InscricaoId).Distinct()];
+        Guid[] lotes = [.. vigentes.Select(a => a.Avaliacao.LoteId).Distinct()];
+        Guid[] inscricoes = [.. vigentes.Select(a => a.Avaliacao.InscricaoId).Distinct()];
         List<LancamentoDeNota> lancamentos = await _context.LancamentosDeNota.AsNoTracking()
             .Where(l => lotes.Contains(l.LoteId) && inscricoes.Contains(l.InscricaoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
         ILookup<(Guid LoteId, Guid InscricaoId), LancamentoDeNota> porInscricao = lancamentos.ToLookup(l => (l.LoteId, l.InscricaoId));
-        return Ordenar(avaliacoes, decididas, porInscricao);
-    }
-
-    private static IReadOnlyList<AvaliacaoVigente> Ordenar(List<AvaliacaoComEdicao> avaliacoes,
-        List<AvaliacaoVigente> decididas, ILookup<(Guid LoteId, Guid InscricaoId), LancamentoDeNota> porInscricao) =>
-        [.. avaliacoes.Select(a => Montar(a, porInscricao[(a.Avaliacao.LoteId, a.Avaliacao.InscricaoId)]))
-            .Concat(decididas).OrderBy(a => a.InscricaoId).ThenBy(a => a.OfertaCursoId).ThenBy(a => a.Edicao.Ano)
+        return [.. vigentes.Select(a => Montar(a, porInscricao[(a.Avaliacao.LoteId, a.Avaliacao.InscricaoId)]))
+            .OrderBy(a => a.InscricaoId).ThenBy(a => a.OfertaCursoId).ThenBy(a => a.Edicao.Ano)
             .ThenBy(a => a.Edicao.Codigo, StringComparer.Ordinal)];
+    }
 
-    private async Task<List<AvaliacaoDecididaDoConflito>> ConsultarDecisoesAsync(
-        Guid etapa, Guid[] ids, IQueryable<RespostaDaInscricaoRecord> edicoes, CancellationToken cancellationToken)
+    private async Task<List<ConflitoDaInscricao>> ConsultarConflitosAsync(
+        Guid etapaProcessoId, Guid[] inscricaoIds, IQueryable<RespostaDaInscricaoRecord> edicoes, CancellationToken cancellationToken)
     {
-        IQueryable<AvaliacaoDecididaDoConflito> consulta =
-            from decisao in AvaliacoesDecididasDoConflito.Consultar(_context)
+        var consulta = from ocorrencia in _context.Set<OcorrenciaDoLoteDeNotas>().AsNoTracking()
             join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
-                on new { decisao.LoteId, decisao.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
-            join lote in _context.LotesDeNotasDoEnem on decisao.LoteId equals lote.Id
-            where lote.EtapaProcessoId == etapa && ids.Contains(decisao.InscricaoId)
-                && edicoes.Any(r => r.InscricaoId == decisao.InscricaoId && r.ValorCodigo == lote.EdicaoCodigo)
-                && _context.Set<InscricaoRecord>().Any(i => i.Id == decisao.InscricaoId
-                    && (i.OfertaCursoId == decisao.Avaliacao.OfertaCursoId || i.OfertaCursoSegundaOpcaoId == decisao.Avaliacao.OfertaCursoId))
-            select new AvaliacaoDecididaDoConflito { LoteId = decisao.LoteId, InscricaoId = decisao.InscricaoId, Avaliacao = decisao.Avaliacao, Codigo = lote.EdicaoCodigo };
-        return await consulta.ToListAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<List<AvaliacaoVigente>> MontarDecididasAsync(
-        List<AvaliacaoDecididaDoConflito> decisoes, CancellationToken cancellationToken)
-    {
-        Guid[] linhas = [.. decisoes.Select(d => d.Avaliacao.LinhaDoConflitoId).Distinct()];
-        List<NotaDaLinhaDoConflito> notas = await _context.Set<NotaDaLinhaDoConflito>().AsNoTracking()
-            .Where(n => linhas.Contains(n.LinhaDoConflitoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return [.. decisoes.Select(d => MontarDecidida(d, d.Codigo, notas))];
-    }
-
-    private static bool Corresponde(AvaliacaoComEdicao item, AvaliacaoDecididaDoConflito decidida) =>
-        item.Avaliacao.LoteId == decidida.LoteId && item.Avaliacao.InscricaoId == decidida.InscricaoId
-        && item.Avaliacao.OfertaCursoId == decidida.Avaliacao.OfertaCursoId;
-
-    private static AvaliacaoVigente MontarDecidida(AvaliacaoDecididaDoConflito decidida, string codigo, List<NotaDaLinhaDoConflito> notas)
-    {
-        AvaliacaoDoConflito avaliacao = decidida.Avaliacao;
-        AreaDaAvaliacao[] areas = [.. notas.Where(n => n.LinhaDoConflitoId == avaliacao.LinhaDoConflitoId)
-            .OrderBy(n => Array.IndexOf(OrdemDasAreas, n.AreaCodigo))
-            .Select(n => new AreaDaAvaliacao(n.AreaCodigo, n.Nota, n.Situacao))];
-        return new AvaliacaoVigente(decidida.InscricaoId, avaliacao.OfertaCursoId, avaliacao.GrupoAreaEnemCodigo,
-            EdicaoDoEnemDaNota.De(codigo), SituacaoDaAvaliacao.Apurada, new MediaPonderada(avaliacao.SomaPonderada, avaliacao.SomaDosPesos), areas);
+                on new { ocorrencia.LoteId, InscricaoId = ocorrencia.InscricaoId!.Value } equals new { presenca.LoteId, presenca.InscricaoId }
+            join lote in _context.LotesDeNotasDoEnem on ocorrencia.LoteId equals lote.Id
+            where ocorrencia.Tipo == TipoDeOcorrenciaDoLote.Conflito && ocorrencia.InscricaoId != null
+                && lote.EtapaProcessoId == etapaProcessoId && inscricaoIds.Contains(ocorrencia.InscricaoId.Value)
+                && edicoes.Any(r => r.InscricaoId == ocorrencia.InscricaoId && r.ValorCodigo == lote.EdicaoCodigo)
+            select new { InscricaoId = ocorrencia.InscricaoId!.Value, Codigo = lote.EdicaoCodigo };
+        var chaves = await consulta.Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. chaves.Select(c => new ConflitoDaInscricao(c.InscricaoId, EdicaoDoEnemDaNota.De(c.Codigo)))
+            .OrderBy(c => c.InscricaoId).ThenBy(c => c.Edicao.Ano).ThenBy(c => c.Edicao.Codigo, StringComparer.Ordinal)];
     }
 
     private IQueryable<AvaliacaoComEdicao> ConsultarVigentes(
-        Guid etapaProcessoId, Guid[] ids, IQueryable<RespostaDaInscricaoRecord> edicoes) =>
+        Guid etapaProcessoId, Guid[] inscricaoIds, IQueryable<RespostaDaInscricaoRecord> edicoes) =>
         from avaliacao in _context.AvaliacoesDaEtapa.AsNoTracking()
         join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
             on new { avaliacao.LoteId, avaliacao.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
         join lote in _context.LotesDeNotasDoEnem on avaliacao.LoteId equals lote.Id
-        where avaliacao.EtapaProcessoId == etapaProcessoId
-            && ids.Contains(avaliacao.InscricaoId)
+        where avaliacao.Situacao == SituacaoDaAvaliacao.Apurada && avaliacao.EtapaProcessoId == etapaProcessoId
+            && inscricaoIds.Contains(avaliacao.InscricaoId)
             && edicoes.Any(r => r.InscricaoId == avaliacao.InscricaoId
                 && r.ValorCodigo == lote.EdicaoCodigo)
             && _context.Set<InscricaoRecord>().Any(i => i.Id == avaliacao.InscricaoId
@@ -117,9 +88,8 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
         AvaliacaoDaEtapa avaliacao = item.Avaliacao;
         MediaPonderada? media = avaliacao.SomaPonderada is decimal soma && avaliacao.SomaDosPesos is decimal pesos
             ? new MediaPonderada(soma, pesos) : null;
-        IReadOnlyList<AreaDaAvaliacao> areas = avaliacao.Situacao == SituacaoDaAvaliacao.EmConflito ? [] :
-            [.. lancamentos.OrderBy(l => Array.IndexOf(OrdemDasAreas, l.ItemCodigo))
-                .Select(l => new AreaDaAvaliacao(l.ItemCodigo, l.Nota, l.Situacao))];
+        IReadOnlyList<AreaDaAvaliacao> areas = [.. lancamentos.OrderBy(l => Array.IndexOf(OrdemDasAreas, l.ItemCodigo))
+            .Select(l => new AreaDaAvaliacao(l.ItemCodigo, l.Nota, l.Situacao))];
         return new AvaliacaoVigente(avaliacao.InscricaoId, avaliacao.OfertaCursoId, avaliacao.GrupoAreaEnemCodigo,
             EdicaoDoEnemDaNota.De(item.Codigo), avaliacao.Situacao, media, areas);
     }

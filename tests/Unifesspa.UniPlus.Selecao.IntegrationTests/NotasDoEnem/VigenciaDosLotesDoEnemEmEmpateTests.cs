@@ -50,7 +50,7 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
 
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
         IReadOnlyList<LancamentoVigente> lancamentos = await new LancamentosDeNotaReader(leitura).ListarVigentesAsync(cenario.Escopo.EtapaId, [cenario.InscricaoId]);
-        IReadOnlyList<AvaliacaoVigente> avaliacoes = await new AvaliacoesDaEtapaReader(leitura).ListarVigentesAsync(cenario.Escopo.EtapaId, [cenario.InscricaoId]);
+        IReadOnlyList<AvaliacaoVigente> avaliacoes = (await new AvaliacoesDaEtapaReader(leitura).ListarAsync(cenario.Escopo.EtapaId, [cenario.InscricaoId])).Apuradas;
 
         lancamentos.Should().NotBeEmpty().And.OnlyContain(l => l.LoteId == cenario.RegistradoDepois.Id);
         avaliacoes.Should().ContainSingle().Which.Media!.Valor.Should().Be(cenario.RegistradoDepois.Avaliacoes.Single().Nota);
@@ -71,7 +71,7 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
             .Should().Equal(cenario.RegistradoDepois.Id, cenario.RegistradoAntes.Id);
         (await new LancamentosDeNotaReader(leitura).ListarVigentesAsync(cenario.Escopo.EtapaId, [cenario.InscricaoId]))
             .Should().NotBeEmpty().And.OnlyContain(l => l.LoteId == cenario.RegistradoDepois.Id);
-        (await new AvaliacoesDaEtapaReader(leitura).ListarVigentesAsync(cenario.Escopo.EtapaId, [cenario.InscricaoId]))
+        ((await new AvaliacoesDaEtapaReader(leitura).ListarAsync(cenario.Escopo.EtapaId, [cenario.InscricaoId])).Apuradas)
             .Should().ContainSingle().Which.Media!.Valor.Should().Be(cenario.RegistradoDepois.Avaliacoes.Single().Nota);
     }
 

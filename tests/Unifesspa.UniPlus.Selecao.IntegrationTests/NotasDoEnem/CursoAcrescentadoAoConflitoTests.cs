@@ -12,12 +12,15 @@ using Microsoft.Extensions.DependencyInjection;
 using Outbox.Cascading;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
@@ -60,7 +63,7 @@ public sealed class CursoAcrescentadoAoConflitoTests(CascadingFixture fixture)
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         AvaliacaoDoConflito escolhida = await contexto.Set<AvaliacaoDoConflito>().SingleAsync(a => a.OcorrenciaId == ocorrencia && a.OfertaCursoId == cenario.Processo.OfertaHumanisticaId);
         Guid etapa = await contexto.LotesDeNotasDoEnem.Where(l => l.Ocorrencias.Any(o => o.Id == ocorrencia)).Select(l => l.EtapaProcessoId).SingleAsync();
-        IReadOnlyList<AvaliacaoVigente> resultado = await new AvaliacoesDaEtapaReader(contexto).ListarVigentesAsync(etapa, [cenario.Inscricoes[0]]);
+        IReadOnlyList<AvaliacaoVigente> resultado = await ListarAsync(escopo.ServiceProvider, contexto, cenario, etapa, [cenario.Inscricoes[0]]);
         resultado.Should().HaveCount(2);
         resultado.Should().Contain(a => a.OfertaCursoId == cenario.Processo.OfertaTecnologicaId);
         await ConferirNotaEscolhidaAsync(contexto, resultado.Single(a => a.OfertaCursoId == cenario.Processo.OfertaHumanisticaId), escolhida);
@@ -86,7 +89,7 @@ public sealed class CursoAcrescentadoAoConflitoTests(CascadingFixture fixture)
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Guid etapa = await contexto.LotesDeNotasDoEnem.Where(l => l.Ocorrencias.Any(o => o.Id == ocorrencia)).Select(l => l.EtapaProcessoId).SingleAsync();
         await contexto.Set<InscricaoRecord>().Where(i => i.Id == cenario.Inscricoes[0]).ExecuteUpdateAsync(i => i.SetProperty(r => r.OfertaCursoSegundaOpcaoId, (Guid?)null));
-        IReadOnlyList<AvaliacaoVigente> resultado = await new AvaliacoesDaEtapaReader(contexto).ListarVigentesAsync(etapa, [cenario.Inscricoes[0]]);
+        IReadOnlyList<AvaliacaoVigente> resultado = await ListarAsync(escopo.ServiceProvider, contexto, cenario, etapa, [cenario.Inscricoes[0]]);
         resultado.Should().NotContain(a => a.OfertaCursoId == cenario.Processo.OfertaHumanisticaId);
     }
 
@@ -99,9 +102,21 @@ public sealed class CursoAcrescentadoAoConflitoTests(CascadingFixture fixture)
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Guid etapa = await contexto.LotesDeNotasDoEnem.Where(l => l.Ocorrencias.Any(o => o.Id == ocorrencia)).Select(l => l.EtapaProcessoId).SingleAsync();
-        AvaliacoesDaEtapaReader reader = new(contexto);
-        (await reader.ListarVigentesAsync(Guid.NewGuid(), [cenario.Inscricoes[0]])).Should().BeEmpty();
-        (await reader.ListarVigentesAsync(etapa, [Guid.NewGuid()])).Should().BeEmpty();
+        (await ListarAsync(escopo.ServiceProvider, contexto, cenario, Guid.NewGuid(), [cenario.Inscricoes[0]])).Should().BeEmpty();
+        (await ListarAsync(escopo.ServiceProvider, contexto, cenario, etapa, [Guid.NewGuid()])).Should().BeEmpty();
+    }
+
+    private static async Task<IReadOnlyList<AvaliacaoVigente>> ListarAsync(
+        IServiceProvider servicos, UniPlusDbContext contexto, Cenario cenario, Guid etapa, Guid[] inscricoes)
+    {
+        int numero = await contexto.CertamesDivulgados.Where(c => c.Id == cenario.Processo.ProcessoId)
+            .Select(c => c.NumeroVersao).SingleAsync();
+        VersaoConfiguracao versao = await contexto.VersoesConfiguracao.SingleAsync(v =>
+            v.ProcessoSeletivoId == cenario.Processo.ProcessoId && v.NumeroVersao == numero);
+        Result<EnvelopeReidratado> configuracao = servicos.GetRequiredService<IRegistroCodecsEnvelope>().Reidratar(versao);
+        configuracao.IsSuccess.Should().BeTrue(configuracao.Error?.Message);
+        return await servicos.GetRequiredService<AvaliacoesVigentesDaEtapa>().ListarAsync(
+            configuracao.Value!.Configuracao, cenario.Processo.ProcessoId, etapa, inscricoes);
     }
 
     private async Task<(Cenario, Guid)> PrepararAsync()

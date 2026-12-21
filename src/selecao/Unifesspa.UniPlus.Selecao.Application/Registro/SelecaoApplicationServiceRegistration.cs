@@ -218,9 +218,15 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<LeituraDosCiclosDosItens>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
-        services.AddScoped<ConfirmacaoDoConflitoPendente>();
-        services.AddScoped<ConsultaDosConflitosDoInep>();
+        AddConflitosDoRetornoDoInep(services);
         AddApuracaoDaHomologacao(services);
+    }
+
+    private static void AddConflitosDoRetornoDoInep(IServiceCollection services)
+    {
+        services.AddScoped<ConfirmacaoDoConflitoPendente>();
+        services.AddScoped<AvaliacoesVigentesDaEtapa>();
+        services.AddScoped<ConsultaDosConflitosDoInep>();
     }
 
     private static void AddApuracaoDaHomologacao(IServiceCollection services)
