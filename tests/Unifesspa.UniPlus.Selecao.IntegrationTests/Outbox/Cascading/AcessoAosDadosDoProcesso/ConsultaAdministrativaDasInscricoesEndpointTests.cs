@@ -57,18 +57,18 @@ public sealed class ConsultaAdministrativaDasInscricoesEndpointTests : IAsyncLif
         documento.StatusCode.Should().Be(HttpStatusCode.NotFound, "consultar as inscrições não abre documento");
     }
 
-    [Fact(DisplayName = "A listagem grava um registro por inscrição enviada exibida, com a decisão de dados pessoais, e quem só tem o acesso vê a linha vazia")]
-    public async Task Lista_GravaUmRegistroPorInscricaoExibida()
+    [Fact(DisplayName = "A listagem grava um registro por inscrição enviada exibida, com a decisão de dados identificadores, e quem só tem acesso aos dados públicos vê a linha vazia")]
+    public async Task Lista_GravaDecisaoDeIdentificadoresPorInscricaoExibida()
     {
-        CenarioDeAcessoAosDados cenario = await _cenarios.SemearAsync(nameof(Lista_GravaUmRegistroPorInscricaoExibida));
-        await _concessoes.ConcederAsync(PersonasDoAcesso.Diogo, cenario.Processo.UnidadeId, PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
+        CenarioDeAcessoAosDados cenario = await _cenarios.SemearAsync(nameof(Lista_GravaDecisaoDeIdentificadoresPorInscricaoExibida));
+        await _concessoes.ConcederAsync(PersonasDoAcesso.Diogo, cenario.Processo.UnidadeId, PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
         await _concessoes.ConcederAsync(PersonasDoAcesso.Leandro, cenario.Processo.UnidadeId, PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar);
 
-        using HttpResponseMessage comDadosPessoais = await _http.GetAsync(PersonasDoAcesso.Diogo, cenario.RotaDaLista());
-        IReadOnlyList<RegistroDecisaoAcesso> doDiogo = _decisoes.DosDados(cenario.Processo.Id, PermissaoSelecao.DadosPessoaisConsultar);
+        using HttpResponseMessage comDadosIdentificadores = await _http.GetAsync(PersonasDoAcesso.Diogo, cenario.RotaDaLista());
+        IReadOnlyList<RegistroDecisaoAcesso> doDiogo = _decisoes.DosDados(cenario.Processo.Id, PermissaoSelecao.DadosIdentificadoresConsultar);
         using HttpResponseMessage semDados = await _http.GetAsync(PersonasDoAcesso.Leandro, cenario.RotaDaLista());
 
-        await ConferirListaComDadosPessoaisAsync(comDadosPessoais, doDiogo, cenario);
+        await ConferirListaComDadosIdentificadoresAsync(comDadosIdentificadores, doDiogo, cenario);
         await ConferirListaSemDadosAsync(semDados);
     }
 
@@ -215,10 +215,14 @@ public sealed class ConsultaAdministrativaDasInscricoesEndpointTests : IAsyncLif
         json.RootElement.EnumerateArray().Select(i => i.GetProperty("id").GetGuid()).Should().NotContain(cenario.Rascunho.Id, "o rascunho não é inscrição enviada");
     }
 
-    private static async Task ConferirListaComDadosPessoaisAsync(
+    private static async Task ConferirListaComDadosIdentificadoresAsync(
         HttpResponseMessage resposta, IReadOnlyList<RegistroDecisaoAcesso> registros, CenarioDeAcessoAosDados cenario)
     {
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        using JsonDocument json = JsonDocument.Parse(corpo);
+        JsonElement item = json.RootElement.EnumerateArray().Single(i => i.GetProperty("id").GetGuid() == cenario.InscricaoId);
+        item.GetProperty("nome").GetProperty("valor").GetString().Should().Be(PersonasDeTeste.NomeSocialFernandaDrumond);
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue("a lista traz nome e CPF mascarado");
         registros.Select(static r => r.ResourceId).Should().BeEquivalentTo(
             [cenario.InscricaoId, cenario.InscricaoDeErick, cenario.InscricaoDaServidora, cenario.InscricaoComGrupo], "um registro por inscrição enviada exibida");
