@@ -42,8 +42,8 @@ public sealed class DefinirEtapasTiposDeDecisaoTests
     private static readonly Guid TipoBancaId = Guid.CreateVersion7();
 
     private static EtapaProcessoInput Etapa(int ordem, string nome = "Prova Objetiva", Guid? id = null, params string?[] tipos) => new(
-        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, ordem, 1m, null, id,
-        Produtos: [], Bancas: [], Recursos: [], TiposDeDecisao: tipos, CondicaoDoPublico: PublicoAmplaConcorrencia());
+        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, ordem, PublicoAmplaConcorrencia(), 1m, null, id,
+        Produtos: [], Bancas: [], Recursos: [], TiposDeDecisao: tipos);
 
     private static DefinirEtapasCommand Comando(ProcessoSeletivo processo, params EtapaProcessoInput[] etapas) =>
         new(processo.Id, etapas);

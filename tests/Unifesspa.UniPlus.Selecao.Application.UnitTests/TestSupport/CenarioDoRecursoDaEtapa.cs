@@ -77,11 +77,10 @@ internal sealed class CenarioDoRecursoDaEtapa
         bool comRecurso = true,
         bool admiteInstanciaSuperior = false,
         IReadOnlyList<ProdutoDaEtapaInput>? produtos = null) => new(
-        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null, id,
+        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, [[new("MODALIDADE", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement("AC"))]], 1m, null, id,
         Produtos: produtos ?? [Preliminar, Definitivo],
         Bancas: [],
-        Recursos: comRecurso ? [Recurso(admiteInstanciaSuperior)] : [],
-        CondicaoDoPublico: [[new("MODALIDADE", "IGUAL", System.Text.Json.JsonSerializer.SerializeToElement("AC"))]]);
+        Recursos: comRecurso ? [Recurso(admiteInstanciaSuperior)] : []);
 
     internal static IReadOnlyList<ProdutoDaEtapaInput> ProdutosComODefinitivoPrimeiro() => [Definitivo, Preliminar];
 

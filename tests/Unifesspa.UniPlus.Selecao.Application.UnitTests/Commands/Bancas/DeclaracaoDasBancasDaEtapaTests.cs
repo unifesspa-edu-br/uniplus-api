@@ -372,7 +372,7 @@ public sealed class DeclaracaoDasBancasDaEtapaTests
         Banca(TipoDeEntrevista, RegrasDeDeliberacaoDeTeste.ComTresViolacoes()));
 
     private static EtapaProcessoInput Entrada(params BancaDaEtapaInput[] bancas) => new(
-        "Prova oral", CaraterEtapa.Classificatoria.Codigo(), TipoDaProva, 1, 1m, null, Produtos: [], Bancas: [.. bancas.Select(static banca => banca with { ModalidadesDaConvocacao = ["AC"] })], Recursos: []);
+        "Prova oral", CaraterEtapa.Classificatoria.Codigo(), TipoDaProva, 1, CondicaoDoPublico: null, 1m, null, Produtos: [], Bancas: [.. bancas.Select(static banca => banca with { ModalidadesDaConvocacao = ["AC"] })], Recursos: []);
 
     private static EtapaProcesso NovaEtapa() => EtapaProcesso.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(Nome: "Prova oral", Carater: CaraterEtapa.Classificatoria, TipoEtapa: TipoEtapaSnapshot.Criar(TipoDaProva, "PROVA_ORAL", "Prova oral", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, Ordem: 1, FaseCodigo: null),

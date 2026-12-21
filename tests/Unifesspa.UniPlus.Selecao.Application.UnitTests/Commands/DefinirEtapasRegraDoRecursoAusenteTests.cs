@@ -95,12 +95,12 @@ public sealed class DefinirEtapasRegraDoRecursoAusenteTests
     {
         ProcessoSeletivo processo = ProcessoSemEtapas();
         EtapaProcessoInput etapa = new(
-            "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, 1m, null,
+            "Prova Objetiva", CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, 1, PublicoAmplaConcorrencia(), 1m, null,
             Produtos: [new ProdutoDaEtapaInput("RESULTADO_CLASSIFICACAO", "PRELIMINAR")],
             Inicio: inicio,
             Fim: fim,
             Bancas: [],
-            Recursos: [recurso], CondicaoDoPublico: PublicoAmplaConcorrencia());
+            Recursos: [recurso]);
         return Executar(
             new DefinirEtapasCommand(processo.Id, [etapa]),
             RepositorioCom(processo),

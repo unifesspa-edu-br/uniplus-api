@@ -131,8 +131,8 @@ public sealed class PedidoSemCampoTests
             comando, Substitute.For<IMotivoDeDecisaoRepository>(), Substitute.For<IUnitOfWork>(), CancellationToken.None);
 
     private static EtapaProcessoInput EtapaValida() => new(
-        "Prova Objetiva", CaraterEtapa.Ambas.Codigo(), TipoDeEtapaOrigem, 1, 1m, 5m,
-        Produtos: [], Bancas: [], Recursos: [], CondicaoDoPublico: TestSupport.CenariosDeDefinirEtapas.PublicoAmplaConcorrencia());
+        "Prova Objetiva", CaraterEtapa.Ambas.Codigo(), TipoDeEtapaOrigem, 1, TestSupport.CenariosDeDefinirEtapas.PublicoAmplaConcorrencia(), 1m, 5m,
+        Produtos: [], Bancas: [], Recursos: []);
 
     private static RecursoDaEtapaInput RecursoValido() => new(
         "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO", "v1", 2m, "DIAS_UTEIS", false,

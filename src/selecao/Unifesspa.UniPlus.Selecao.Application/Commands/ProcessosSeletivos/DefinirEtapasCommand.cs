@@ -87,6 +87,7 @@ public sealed record EtapaProcessoInput(
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")][property: AceitaCodigosDe<CaraterEtapa>] string? Carater,
     Guid TipoEtapaOrigemId,
     [property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] int? Ordem,
+    [property: ObrigatorioNoContrato, Description("Obrigatória; ausente, nula ou lista vazia é recusada (422).")] IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? CondicaoDoPublico,
     decimal? Peso = null,
     decimal? NotaMinima = null,
     Guid? Id = null,
@@ -107,8 +108,7 @@ public sealed record EtapaProcessoInput(
     [property: AceitaCodigosDe<RegraDeDivisaoDeVotos>] string? RegraDeDivisaoDeVotos = null,
     [property: Description("Chave local da fase que produz os dados conferidos; só na etapa de conferência e exclusiva com etapaProdutoraChave. Na substituição integral, omitir retira a declaração.")] string? FaseProdutoraChave = null,
     [property: Description("Chave local da etapa que produz os dados conferidos; só na etapa de conferência e exclusiva com faseProdutoraChave. Na substituição integral, omitir retira a declaração.")] string? EtapaProdutoraChave = null,
-    [property: Description("Chave local da etapa de conferência que antecede esta etapa de análise documental. Na substituição integral, omitir retira a declaração.")] string? EtapaDePreAnaliseChave = null,
-    IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? CondicaoDoPublico = null);
+    [property: Description("Chave local da etapa de conferência que antecede esta etapa de análise documental. Na substituição integral, omitir retira a declaração.")] string? EtapaDePreAnaliseChave = null);
 
 /// <summary>Um item de avaliação (critério ou bloco) da etapa e a pontuação máxima que ele vale.</summary>
 public sealed record ItemDeAvaliacaoInput([property: ObrigatorioNoContrato, Description("Obrigatório; ausente ou nulo é recusado (422).")] string? Rotulo, decimal PontuacaoMaxima, Guid? Id = null);
@@ -132,10 +132,9 @@ public sealed record BancaDaEtapaInput(Guid TipoBancaId, RegraDeDeliberacaoInput
     SessaoDaBancaInput? FormaDaSessao = null, DeclaracaoDeParticipacaoInput? DeclaracaoDeParticipacao = null)
 {
     /// <summary>
-    /// Códigos das modalidades da convocação que a banca atende. A lista deve ser declarada e não pode ser vazia
-    /// na publicação e na retificação; na substituição integral, omitir a lista retira a declaração.
+    /// Códigos das modalidades da convocação que a banca atende. Obrigatória; ausente, nula ou vazia é recusada (422).
     /// </summary>
-    [Description("Códigos das modalidades da convocação que a banca atende. A declaração é obrigatória na publicação e na retificação; a lista vazia é recusada.")]
+    [ObrigatorioNoContrato, Description("Códigos das modalidades da convocação que a banca atende. Obrigatória; ausente, nula ou lista vazia é recusada (422).")]
     public IReadOnlyList<string>? ModalidadesDaConvocacao { get; init; }
 
     /// <summary>Declara se quem avaliou fica impedido de julgar o recurso; a omissão retira a declaração.</summary>

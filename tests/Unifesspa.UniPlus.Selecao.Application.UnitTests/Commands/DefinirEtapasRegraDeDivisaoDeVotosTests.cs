@@ -30,8 +30,8 @@ public sealed class DefinirEtapasRegraDeDivisaoDeVotosTests
     private static readonly DateTimeOffset FimAntesDoInicio = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private static EtapaProcessoInput Etapa(int ordem, string? regra = null, Guid? id = null, string nome = "Heteroidentificação") => new(
-        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, ordem, 1m, null, id,
-        Produtos: [], Bancas: [], Recursos: [], RegraDeDivisaoDeVotos: regra, CondicaoDoPublico: PublicoAmplaConcorrencia());
+        nome, CaraterEtapa.Classificatoria.Codigo(), TipoProvaObjetivaOrigemId, ordem, PublicoAmplaConcorrencia(), 1m, null, id,
+        Produtos: [], Bancas: [], Recursos: [], RegraDeDivisaoDeVotos: regra);
 
     private static IProcessoSeletivoRepository RepositorioDe(ProcessoSeletivo processo)
     {
