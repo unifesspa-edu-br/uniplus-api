@@ -35,7 +35,8 @@ internal static class ItemBasicoDeTeste
     /// <summary>A classificação de proteção de dados que o catálogo dá a cada dado do conjunto básico.</summary>
     private static readonly Dictionary<string, string> ClassificacaoDosDados = new(StringComparer.Ordinal)
     {
-        ["NOME_SOCIAL"] = "PUBLICO",
+        ["NOME"] = "IDENTIFICADOR",
+        ["NOME_SOCIAL"] = "IDENTIFICADOR",
         ["CPF"] = "IDENTIFICADOR",
         ["CIN_NUMERO"] = "IDENTIFICADOR",
         ["RG_NUMERO"] = "IDENTIFICADOR",
