@@ -80,10 +80,6 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
         (await LerAsync(id, cancellationToken).ConfigureAwait(false))?.Inscricao;
 
     public async Task<(Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)?> ObterComEnviosAsync(
-        Guid inscricaoId, CancellationToken cancellationToken = default)
-        => await ObterComEnviosAsync(inscricaoId, [], cancellationToken).ConfigureAwait(false);
-
-    public async Task<(Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)?> ObterComEnviosAsync(
         Guid inscricaoId, IReadOnlyCollection<string> codigosDeRespostaOmitidos, CancellationToken cancellationToken)
     {
         (Inscricao Inscricao, IReadOnlyList<PreenchimentoDoFormularioRecord> Preenchimentos)? leitura = await LerAsync(inscricaoId, cancellationToken, codigosDeRespostaOmitidos).ConfigureAwait(false);

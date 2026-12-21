@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 /// <summary>Um grupo repetível do formulário congelado, com os dados dos campos dele e se o próprio candidato é um dos membros.</summary>
 internal sealed record GrupoDoProcesso(
@@ -131,7 +132,7 @@ internal sealed record DadosDaVersao(
     {
         ClassificacaoDeProtecao[] congeladas =
         [
-            .. new[] { ConjuntoBasicoDaInscricao.Nome, ConjuntoBasicoDaInscricao.NomeSocial }
+            .. PreferenciaDoNome.CodigosDosNomes
                 .Where(Coletados.ContainsKey)
                 .Select(codigo => Coletados[codigo].Classificacao)
                 .Select(static classificacao => ClassificacoesDeProtecao.Resolvida(classificacao)),
@@ -149,7 +150,7 @@ internal sealed record DadosDaVersao(
     {
         DadoDoProcesso[] nomes =
         [
-            .. new[] { ConjuntoBasicoDaInscricao.Nome, ConjuntoBasicoDaInscricao.NomeSocial }
+            .. PreferenciaDoNome.CodigosDosNomes
                 .Where(Coletados.ContainsKey)
                 .Select(codigo => Coletados[codigo]),
         ];

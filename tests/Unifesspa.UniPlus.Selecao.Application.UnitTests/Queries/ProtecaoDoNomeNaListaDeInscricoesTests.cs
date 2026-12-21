@@ -54,7 +54,7 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
     [Fact(DisplayName = "Se o processo congelou o nome como sensível, dados pessoais não bastam para ver o nome")]
     public async Task NomeCongeladoComoSensivel_NaoSaiComDadosPessoais()
     {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("SENSIVEL");
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComDadosDoNome(("NOME", "SENSIVEL"));
         DecisoesDeAcessoDeTeste diogo = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
         _cenario.Paginar([Resumo(1)]);
 
@@ -85,7 +85,7 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
     [Fact(DisplayName = "Se o processo congelou o nome como interno, a linha que exibe o CPF registra a decisão do identificador")]
     public async Task NomeCongeladoComoInterno_RegistraDadosPessoais()
     {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("INTERNO");
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComDadosDoNome(("NOME", "INTERNO"));
         DecisoesDeAcessoDeTeste diogo = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosInternosConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
         _cenario.Paginar([Resumo(1)]);
 
@@ -132,7 +132,7 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
     [Fact(DisplayName = "Quem só pode revelar não lê o nome identificador nem registra revelação")]
     public async Task NomeIdentificador_SoRevelar_NaoSaiNemRegistraRevelacao()
     {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("IDENTIFICADOR");
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComDadosDoNome(("NOME", "IDENTIFICADOR"));
         DecisoesDeAcessoDeTeste persona = new(
             "diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresRevelar, PermissaoSelecao.DadosPessoaisConsultar);
         _cenario.Paginar([Resumo(1)]);
@@ -150,7 +150,7 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
     [Fact(DisplayName = "Consultar identificadores devolve nome completo e CPF mascarado com um registro")]
     public async Task NomeIdentificador_Consultar_DevolveNomeECpfMascaradoComUmRegistro()
     {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("IDENTIFICADOR");
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComDadosDoNome(("NOME", "IDENTIFICADOR"));
         DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
         _cenario.Paginar([Resumo(1)]);
         ListarInscricoesDoProcessoResult resultado = await _cenario.Listar(persona, processos, codecs);
@@ -163,7 +163,7 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
     [Fact(DisplayName = "Sem permissão de dados o nome identificador não é lido")]
     public async Task NomeIdentificador_SemPermissao_OmiteENaoLe()
     {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("IDENTIFICADOR");
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComDadosDoNome(("NOME", "IDENTIFICADOR"));
         DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.InscricoesConsultar);
         _cenario.Paginar([Resumo(1)]);
         (await _cenario.Listar(persona, processos, codecs)).Items.Single().Nome.Should().BeNull();

@@ -27,7 +27,7 @@ public sealed class LeituraDaInscricaoComEnviosTests(InscricaoDbFixture fixture)
         await using MonolitoDbContext contextoComum = cenario.CriarDbContext(comum);
         await using MonolitoDbContext contextoComEnvios = cenario.CriarDbContext(comEnvios);
         Inscricao? lida = await cenario.Repositorio(contextoComum).ObterPorIdAsync(inscricao.Id);
-        (Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)? enriquecida = await cenario.Repositorio(contextoComEnvios).ObterComEnviosAsync(inscricao.Id);
+        (Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)? enriquecida = await cenario.Repositorio(contextoComEnvios).ObterComEnviosAsync(inscricao.Id, [], CancellationToken.None);
         lida!.Id.Should().Be(enriquecida!.Value.Inscricao.Id);
         comEnvios.Comandos.Should().Equal(comum.Comandos);
     }

@@ -179,7 +179,7 @@ public sealed class EscolhasDasEdicoesTests
             [(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Pessoal)] = permitida,
         });
         ConteudoDaInscricao conteudo = new(inscricao, envelope, [], null, 1);
-        return MontadorDaInscricaoAdministrativa.Montar(new ProcessoDaInscricaoDto(processoId, "Processo"), conteudo, new ProjecaoDaInscricao(decisoes, false), false);
+        return MontadorDaInscricaoAdministrativa.Montar(new ProcessoDaInscricaoDto(processoId, "Processo"), conteudo, new ProjecaoDaInscricao(decisoes, false), false, DadosDaVersao.De(conteudo.Envelope));
     }
 
     [Fact]

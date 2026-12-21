@@ -16,14 +16,14 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// </summary>
 public static class MontadorDaInscricaoAdministrativa
 {
-    public static InscricaoAdministrativaDto Montar(
-        ProcessoDaInscricaoDto processo, ConteudoDaInscricao conteudo, ProjecaoDaInscricao projecao, bool podeEmitirComprovante)
+    internal static InscricaoAdministrativaDto Montar(
+        ProcessoDaInscricaoDto processo, ConteudoDaInscricao conteudo, ProjecaoDaInscricao projecao, bool podeEmitirComprovante, DadosDaVersao dados)
     {
         ArgumentNullException.ThrowIfNull(conteudo);
         ArgumentNullException.ThrowIfNull(projecao);
 
         CamposFixosVisiveis campos = CamposFixosVisiveis.De(conteudo, projecao);
-        ItensVisiveis itens = ItensVisiveis.De(conteudo, projecao);
+        ItensVisiveis itens = ItensVisiveis.De(conteudo, projecao, dados);
 
         return new InscricaoAdministrativaDto(
             conteudo.Inscricao.Id, processo, campos.Situacao is { } situacao ? CodigoComRotulo<SituacaoInscricao>.De(situacao) : null, campos.Ofertas, campos.NumeroInscricao, campos.EnviadaEm, campos.CanceladaEm, campos.MotivoDoCancelamento,
@@ -66,10 +66,9 @@ public static class MontadorDaInscricaoAdministrativa
         IReadOnlyList<ItemDeRespostaDto> Derivados,
         IReadOnlyList<ArquivoAdministrativoDto> Arquivos)
     {
-        public static ItensVisiveis De(ConteudoDaInscricao conteudo, ProjecaoDaInscricao projecao)
+        public static ItensVisiveis De(ConteudoDaInscricao conteudo, ProjecaoDaInscricao projecao, DadosDaVersao dados)
         {
             Inscricao inscricao = conteudo.Inscricao;
-            DadosDaVersao dados = DadosDaVersao.De(conteudo.Envelope);
 
             return new ItensVisiveis(
                 ItensDaInscricao.Permitidas(ItensDaInscricao.Secoes(inscricao.Formulario.Preenchimento.Respostas, inscricao.Formulario.Preenchimento.Grupos, dados, projecao.PodeRevelar, FormaDoIdentificador.DetalheAdministrativo, projecao.Decisoes), projecao.Decisoes),

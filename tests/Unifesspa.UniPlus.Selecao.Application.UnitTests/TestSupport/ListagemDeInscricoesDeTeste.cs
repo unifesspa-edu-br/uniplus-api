@@ -45,16 +45,7 @@ internal sealed class ListagemDeInscricoesDeTeste
     public readonly IInscricaoRepository Inscricoes = Substitute.For<IInscricaoRepository>();
     private readonly IDecisoesDaRequisicao _requisicao = Substitute.For<IDecisoesDaRequisicao>();
 
-    public ListagemDeInscricoesDeTeste() => (_processos, _codecs) = ProcessoComNome("PESSOAL");
-
-    public static (IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Codecs) ProcessoComNome(string classificacaoDoNome)
-    {
-        InscricaoAdministrativaDeTeste.Mundo mundo = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond, processoId: ProcessoId)
-            .Dado("NOME", classificacaoDoNome, TipoDeCampo.Texto, null)
-            .Montar();
-
-        return (mundo.Processos, mundo.Codecs);
-    }
+    public ListagemDeInscricoesDeTeste() => (_processos, _codecs) = ProcessoComDadosDoNome(("NOME", "PESSOAL"));
 
     public static (IProcessoSeletivoRepository, IRegistroCodecsEnvelope) ProcessoComDadosDoNome(params (string Codigo, string Classificacao)[] dados)
     {

@@ -72,12 +72,13 @@ public static class ObterInscricaoAdministrativaQueryHandler
         }
 
         ProjecaoDaInscricao projecao = await projetor.ProjetarAsync(alcancada.Resource, cancellationToken).ConfigureAwait(false);
-        IReadOnlyCollection<string> omitidos = NomesOmitidosNaLeitura.De(DadosDaVersao.De(envelope.Value!), projecao.Decisoes);
+        DadosDaVersao dados = DadosDaVersao.De(envelope.Value!);
+        IReadOnlyCollection<string> omitidos = NomesOmitidosNaLeitura.De(dados, projecao.Decisoes);
         ConteudoDaInscricao? conteudo = await leitura.LerAsync(inscricaoId, envelope.Value!, omitidos, cancellationToken).ConfigureAwait(false);
 
         return conteudo is null
             ? Result<InscricaoAdministrativaDto>.Failure(AcessoAInscricao.NaoEncontradaNoProcesso)
-            : await MontarAsync(alcancada, conteudo, projecao, projetor, cancellationToken).ConfigureAwait(false);
+            : await MontarAsync(alcancada, conteudo, projecao, projetor, dados, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<Result<InscricaoAdministrativaDto>> MontarAsync(
@@ -85,11 +86,12 @@ public static class ObterInscricaoAdministrativaQueryHandler
         ConteudoDaInscricao conteudo,
         ProjecaoDaInscricao projecao,
         ProjetorDaInscricaoAdministrativa projetor,
+        DadosDaVersao dados,
         CancellationToken cancellationToken)
     {
         bool podeEmitirComprovante = await projetor.PodeEmitirComprovanteAsync(alcancada.Resource, cancellationToken).ConfigureAwait(false);
 
         return Result<InscricaoAdministrativaDto>.Success(
-            MontadorDaInscricaoAdministrativa.Montar(alcancada.Processo, conteudo, projecao, podeEmitirComprovante));
+            MontadorDaInscricaoAdministrativa.Montar(alcancada.Processo, conteudo, projecao, podeEmitirComprovante, dados));
     }
 }

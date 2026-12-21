@@ -36,7 +36,7 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         Cenario cenario = await _apoio.NovoCenarioAsync(0, 1, 2);
         await MarcarComoRascunhoAsync(cenario.Inscricoes[2]);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        using HttpResponseMessage resposta = await ConsultarAsync(cliente, Rota(cenario));
+        using HttpResponseMessage resposta = await ConsultarAsync(cliente, cenario.RotaDasInscricoesAindaSemLinha);
 
         (await InscricoesAsync(resposta)).Should().BeEquivalentTo([cenario.Inscricoes[0], cenario.Inscricoes[1]]);
     }
@@ -48,8 +48,8 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, Arquivo(0));
         importacao.StatusCode.Should().Be(HttpStatusCode.Created);
-        using HttpResponseMessage comTotal = await ConsultarAsync(cliente, Rota(cenario) + "?include_total=true");
-        using HttpResponseMessage semTotal = await ConsultarAsync(cliente, Rota(cenario));
+        using HttpResponseMessage comTotal = await ConsultarAsync(cliente, cenario.RotaDasInscricoesAindaSemLinha + "?include_total=true");
+        using HttpResponseMessage semTotal = await ConsultarAsync(cliente, cenario.RotaDasInscricoesAindaSemLinha);
 
         (await InscricoesAsync(comTotal)).Should().BeEquivalentTo([cenario.Inscricoes[1], cenario.Inscricoes[2]]);
         comTotal.Headers.GetValues("X-Total-Count").Should().Equal("2");
@@ -64,7 +64,7 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario,
             Bytes([Linha(Pessoas[0], 1), Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]));
         importacao.StatusCode.Should().Be(HttpStatusCode.Created);
-        using HttpResponseMessage resposta = await ConsultarAsync(cliente, Rota(cenario));
+        using HttpResponseMessage resposta = await ConsultarAsync(cliente, cenario.RotaDasInscricoesAindaSemLinha);
 
         (await InscricoesAsync(resposta)).Should().Equal(cenario.Inscricoes[1]);
     }
@@ -76,7 +76,7 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, Arquivo(0));
         importacao.StatusCode.Should().Be(HttpStatusCode.Created);
-        using HttpResponseMessage resposta = await ConsultarAsync(cliente, Rota(cenario) + "?include_total=true");
+        using HttpResponseMessage resposta = await ConsultarAsync(cliente, cenario.RotaDasInscricoesAindaSemLinha + "?include_total=true");
 
         (await InscricoesAsync(resposta)).Should().BeEmpty();
         resposta.Headers.GetValues("X-Total-Count").Should().Equal("0");
@@ -87,7 +87,7 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
     {
         Cenario cenario = await _apoio.NovoCenarioAsync(0, 1, 2, 3);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        (List<Guid> ida, string? anterior) = await PercorrerAsync(cliente, Rota(cenario) + "?limit=1", true, cenario.Inscricoes.Count);
+        (List<Guid> ida, string? anterior) = await PercorrerAsync(cliente, cenario.RotaDasInscricoesAindaSemLinha + "?limit=1", true, cenario.Inscricoes.Count);
         ida.Should().OnlyHaveUniqueItems().And.BeEquivalentTo(cenario.Inscricoes.Values);
         (List<Guid> volta, _) = await PercorrerAsync(cliente, anterior, false, cenario.Inscricoes.Count);
         volta.Should().Equal(ida.AsEnumerable().Reverse().Skip(1));
@@ -98,7 +98,7 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
     {
         Cenario cenario = await _apoio.NovoCenarioAsync(0, 1);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        using HttpResponseMessage primeira = await ConsultarAsync(cliente, Rota(cenario) + "?limit=1");
+        using HttpResponseMessage primeira = await ConsultarAsync(cliente, cenario.RotaDasInscricoesAindaSemLinha + "?limit=1");
         Guid primeiroId = (await InscricoesAsync(primeira)).Should().ContainSingle().Which;
         string cursor = LinkDePaginacao.Proximo(primeira)!;
         cursor.Should().NotBeNullOrEmpty();
@@ -146,7 +146,7 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
     {
         Cenario cenario = await _apoio.NovoCenarioAsync(0);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, Rota(cenario));
+        using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, cenario.RotaDasInscricoesAindaSemLinha);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, "diogo.souza");
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
 
@@ -159,7 +159,7 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         Cenario primeiro = await _apoio.NovoCenarioAsync(0);
         Cenario outro = await _apoio.NovoCenarioAsync(1);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        string rota = Rota(primeiro).Replace(primeiro.Processo.EtapaDoEnemId.ToString(), outro.Processo.EtapaDoEnemId.ToString(), StringComparison.Ordinal);
+        string rota = primeiro.RotaDasInscricoesAindaSemLinha.Replace(primeiro.Processo.EtapaDoEnemId.ToString(), outro.Processo.EtapaDoEnemId.ToString(), StringComparison.Ordinal);
         using HttpResponseMessage resposta = await ConsultarAsync(cliente, rota);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -173,13 +173,13 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         using HttpClient cliente = fixture.Factory.CreateClient();
         string pessoa = $"consulta.enem.{Guid.NewGuid():N}";
         await ConcederPermissoesAsync(cenario, pessoa, true, true);
-        using HttpRequestMessage pedido = RequisicaoDaPessoa(Rota(cenario), pessoa);
+        using HttpRequestMessage pedido = RequisicaoDaPessoa(cenario.RotaDasInscricoesAindaSemLinha, pessoa);
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         string corpo = await CorpoComSucessoAsync(resposta);
         using JsonDocument documento = JsonDocument.Parse(corpo);
         JsonElement inscrito = documento.RootElement.EnumerateArray().Single();
 
-        inscrito.GetProperty("cpf").GetProperty("valor").GetString().Should().Be($"***.{Pessoas[0].Cpf[3..6]}.{Pessoas[0].Cpf[6..9]}-**");
+        inscrito.GetProperty("cpf").GetProperty("valor").GetString().Should().Be(PessoaDaBancaDeTeste.CpfMascarado(Pessoas[0]));
         corpo.Should().NotContain(Pessoas[0].Cpf);
         inscrito.TryGetProperty("nota", out _).Should().BeFalse();
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
@@ -194,7 +194,7 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         string pessoa = $"consulta.enem.{Guid.NewGuid():N}";
         await ConcederPermissoesAsync(cenario, pessoa, pessoal, identificador);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        using HttpRequestMessage pedido = RequisicaoDaPessoa(Rota(cenario), pessoa);
+        using HttpRequestMessage pedido = RequisicaoDaPessoa(cenario.RotaDasInscricoesAindaSemLinha, pessoa);
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         await ConferirProjecaoAsync(resposta, cenario, pessoal, identificador);
     }
@@ -245,7 +245,7 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         inscrito.TryGetProperty("nome", out JsonElement nome).Should().Be(pessoal);
         inscrito.TryGetProperty("cpf", out JsonElement cpf).Should().Be(identificador);
         if (pessoal) nome.GetProperty("valor").GetString().Should().Be(Pessoas[0].Nome);
-        if (identificador) cpf.GetProperty("valor").GetString().Should().Be($"***.{Pessoas[0].Cpf[3..6]}.{Pessoas[0].Cpf[6..9]}-**");
+        if (identificador) cpf.GetProperty("valor").GetString().Should().Be(PessoaDaBancaDeTeste.CpfMascarado(Pessoas[0]));
     }
 
     private async Task MarcarComoRascunhoAsync(Guid inscricao)
@@ -255,8 +255,6 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         await banco.Inscricoes.Where(i => i.Id == inscricao)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.Situacao, SituacaoInscricao.Rascunho));
     }
-
-    private static string Rota(Cenario cenario) => cenario.Base.Replace("/lotes-de-notas", "/inscricoes-ainda-sem-linha", StringComparison.Ordinal);
 
     private static async Task<HttpResponseMessage> ConsultarAsync(HttpClient cliente, string endereco)
     {
