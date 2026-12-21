@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests;
 
 /// <summary>
 /// O início simultâneo de operações concorrentes: cada participante avisa que está pronto e espera, e só quando o último chega todos
