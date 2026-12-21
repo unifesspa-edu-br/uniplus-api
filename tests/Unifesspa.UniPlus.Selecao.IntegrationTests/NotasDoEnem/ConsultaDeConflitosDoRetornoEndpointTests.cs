@@ -157,7 +157,7 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
 
     private static string Rota(Cenario cenario) => cenario.Base.Replace("/lotes-de-notas", "/conflitos", StringComparison.Ordinal);
 
-    private static async Task<JsonDocument> LerComSucessoAsync(HttpResponseMessage resposta)
+    internal static async Task<JsonDocument> LerComSucessoAsync(HttpResponseMessage resposta)
     {
         string corpo = await resposta.Content.ReadAsStringAsync();
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);

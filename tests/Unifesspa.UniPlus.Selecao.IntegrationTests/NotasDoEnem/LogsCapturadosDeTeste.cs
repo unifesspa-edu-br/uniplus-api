@@ -30,14 +30,33 @@ internal sealed class LogsCapturados : ILoggerProvider
 
     private sealed class Registrador(System.Collections.Concurrent.ConcurrentQueue<string> destino) : ILogger
     {
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
+        public IDisposable BeginScope<TState>(TState state)
+            where TState : notnull
+        {
+            CapturarDadosDoEscopo(state);
+            return new Escopo();
+        }
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
             destino.Enqueue(formatter(state, exception));
+            if (exception is not null)
+            {
+                destino.Enqueue(exception.ToString());
+            }
+            CapturarPares(state);
+        }
+
+        private void CapturarDadosDoEscopo<TState>(TState state)
+        {
+            destino.Enqueue(state?.ToString() ?? string.Empty);
+            CapturarPares(state);
+        }
+
+        private void CapturarPares<TState>(TState state)
+        {
             if (state is IEnumerable<KeyValuePair<string, object?>> pares)
             {
                 foreach (KeyValuePair<string, object?> par in pares)
@@ -47,4 +66,11 @@ internal sealed class LogsCapturados : ILoggerProvider
             }
         }
     }
+    private sealed class Escopo : IDisposable
+    {
+        public void Dispose()
+        {
+        }
+    }
+
 }
