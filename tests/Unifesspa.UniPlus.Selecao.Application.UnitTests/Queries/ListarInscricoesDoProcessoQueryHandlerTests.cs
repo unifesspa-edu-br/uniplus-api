@@ -27,46 +27,20 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>
-/// A listagem projeta cada campo pela permissão da sua classe de dado e grava um registro por inscrição exibida, numa só
-/// mensagem, com a decisão de classe mais alta exercida (ADR-0153).
-/// </summary>
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport.ListagemDeInscricoesDeTeste;
+
 public sealed class ListarInscricoesDoProcessoQueryHandlerTests
 {
-    private static readonly Guid ProcessoId = Guid.CreateVersion7();
-    private static readonly Guid Curso = Guid.CreateVersion7();
-    private static readonly Guid VersaoDoProcesso = Guid.CreateVersion7();
-    private static readonly string CodigoPessoais = PermissaoSelecao.DadosPessoaisConsultar.Codigo;
-    private static readonly string CodigoAcesso = PermissaoSelecao.InscricoesConsultar.Codigo;
-    private static readonly string CodigoRevelar = PermissaoSelecao.DadosIdentificadoresRevelar.Codigo;
-    private static readonly string CodigoSensiveis = PermissaoSelecao.DadosSensiveisConsultar.Codigo;
-    private static readonly string CodigoPublicos = PermissaoSelecao.DadosPublicosConsultar.Codigo;
-    private static readonly string CodigoIdentificadores = PermissaoSelecao.DadosIdentificadoresConsultar.Codigo;
-
-    private readonly IProcessoSeletivoRepository _processos;
-    private readonly IRegistroCodecsEnvelope _codecs;
-    private readonly IInscricaoRepository _inscricoes = Substitute.For<IInscricaoRepository>();
-    private readonly IDecisoesDaRequisicao _requisicao = Substitute.For<IDecisoesDaRequisicao>();
-
-    public ListarInscricoesDoProcessoQueryHandlerTests() => (_processos, _codecs) = ProcessoComNome("PESSOAL");
-
-    private static (IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Codecs) ProcessoComNome(string classificacaoDoNome)
-    {
-        InscricaoAdministrativaDeTeste.Mundo mundo = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond, processoId: ProcessoId)
-            .Dado("NOME", classificacaoDoNome, TipoDeCampo.Texto, null)
-            .Montar();
-
-        return (mundo.Processos, mundo.Codecs);
-    }
+    private readonly ListagemDeInscricoesDeTeste _cenario = new();
 
     [Fact(DisplayName = "Diogo com dados pessoais lista 20 inscrições com nome, sem CPF, e grava 20 registros com a decisão de dados pessoais")]
     public async Task ComDadosPessoais_ListaEGravaUmRegistroPorInscricao()
     {
         DecisoesDeAcessoDeTeste diogo = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
         ResumoDaInscricaoDoProcesso[] vinte = [.. Enumerable.Range(1, 20).Select(Resumo)];
-        Paginar(vinte);
+        _cenario.Paginar(vinte);
 
-        ListarInscricoesDoProcessoResult resultado = await Listar(diogo);
+        ListarInscricoesDoProcessoResult resultado = await _cenario.Listar(diogo);
 
         InscricaoDoProcessoDto primeira = resultado.Items[0];
         primeira.Nome!.Valor.Should().Be(PersonasDeTeste.NomeFernandaDrumond);
@@ -79,9 +53,9 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     public async Task ComDadosInternos_TrazIdNumeroEData()
     {
         DecisoesDeAcessoDeTeste erick = new("erick.araujo", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosInternosConsultar);
-        Paginar([Resumo(1)]);
+        _cenario.Paginar([Resumo(1)]);
 
-        InscricaoDoProcessoDto linha = (await Listar(erick)).Items.Single();
+        InscricaoDoProcessoDto linha = (await _cenario.Listar(erick)).Items.Single();
 
         linha.Id.Should().NotBeEmpty();
         linha.NumeroInscricao.Should().Be("000001");
@@ -93,12 +67,12 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     public async Task ComIdentificador_ListaOCpfMascarado()
     {
         DecisoesDeAcessoDeTeste isabella = new("isabella.nunes", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
-        Paginar([Resumo(1)]);
+        _cenario.Paginar([Resumo(1)]);
 
-        ListarInscricoesDoProcessoResult resultado = await Listar(isabella);
+        ListarInscricoesDoProcessoResult resultado = await _cenario.Listar(isabella);
 
         resultado.Items.Single().Cpf.Should().Be(new CpfMascaradoDto(PersonasDeTeste.FernandaDrumond.Mascarado, PodeRevelar: false));
-        await _inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
+        await _cenario.Inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
             ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(false, true), Arg.Any<CancellationToken>());
         await isabella.Verificador.Received(1).RegistrarParaCadaAsync(
             Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoIdentificadores),
@@ -111,9 +85,9 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
         (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("SENSIVEL");
         DecisoesDeAcessoDeTeste persona = new(
             "diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresConsultar, PermissaoSelecao.DadosSensiveisConsultar);
-        Paginar([Resumo(1)]);
+        _cenario.Paginar([Resumo(1)]);
 
-        await Listar(persona, processos, codecs);
+        await _cenario.Listar(persona, processos, codecs);
 
         await persona.Verificador.Received(1).RegistrarParaCadaAsync(
             Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoSensiveis),
@@ -125,9 +99,9 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     {
         (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("SENSIVEL");
         DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
-        Paginar([Resumo(1)]);
+        _cenario.Paginar([Resumo(1)]);
 
-        await Listar(persona, processos, codecs);
+        await _cenario.Listar(persona, processos, codecs);
 
         await persona.Verificador.Received(1).RegistrarParaCadaAsync(
             Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoIdentificadores),
@@ -138,9 +112,9 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     public async Task SemDadosPessoais_NaoTrazNomeNemCpf()
     {
         DecisoesDeAcessoDeTeste leandro = new("leandro.viana", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar);
-        Paginar([Resumo(1)]);
+        _cenario.Paginar([Resumo(1)]);
 
-        ListarInscricoesDoProcessoResult resultado = await Listar(leandro);
+        ListarInscricoesDoProcessoResult resultado = await _cenario.Listar(leandro);
 
         InscricaoDoProcessoDto linha = resultado.Items.Single();
         linha.Situacao.Should().Be(CodigoComRotulo<SituacaoInscricao>.De(SituacaoInscricao.Enviada));
@@ -152,9 +126,9 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     public async Task SoComAcessoAoResource_LinhaVaziaERegistroDoAcesso()
     {
         DecisoesDeAcessoDeTeste kevin = new("kevin.carvalho", PermissaoSelecao.InscricoesConsultar);
-        Paginar([Resumo(1)]);
+        _cenario.Paginar([Resumo(1)]);
 
-        ListarInscricoesDoProcessoResult resultado = await Listar(kevin);
+        ListarInscricoesDoProcessoResult resultado = await _cenario.Listar(kevin);
 
         InscricaoDoProcessoDto linha = resultado.Items.Single();
         linha.Id.Should().NotBeEmpty();
@@ -169,12 +143,12 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     public async Task FalhaAoRegistrar_RecusaAConsulta()
     {
         DecisoesDeAcessoDeTeste diogo = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
-        Paginar([Resumo(1)]);
+        _cenario.Paginar([Resumo(1)]);
         diogo.Verificador
             .RegistrarParaCadaAsync(default!, default!, default!, default, default)
             .ReturnsForAnyArgs(Task.FromException(new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("broker"))));
 
-        Func<Task> listar = () => Listar(diogo);
+        Func<Task> listar = () => _cenario.Listar(diogo);
 
         await listar.Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
     }
@@ -183,9 +157,9 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     public async Task SoComDadosPublicos_RegistraDadosPublicos()
     {
         DecisoesDeAcessoDeTeste leandro = new("leandro.viana", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar);
-        Paginar([Resumo(1)]);
+        _cenario.Paginar([Resumo(1)]);
 
-        await Listar(leandro);
+        await _cenario.Listar(leandro);
 
         await leandro.Verificador.Received(1).RegistrarParaCadaAsync(
             Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoPublicos),
@@ -196,185 +170,21 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     public async Task SemDadosPessoais_NaoLeNomeNemCpf()
     {
         DecisoesDeAcessoDeTeste leandro = new("leandro.viana", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar);
-        Paginar([Resumo(1)]);
+        _cenario.Paginar([Resumo(1)]);
 
-        await Listar(leandro);
+        await _cenario.Listar(leandro);
 
-        await _inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
+        await _cenario.Inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
             ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(false, false), Arg.Any<CancellationToken>());
-    }
-
-    [Fact(DisplayName = "Se o processo congelou o nome como sensível, dados pessoais não bastam para ver o nome")]
-    public async Task NomeCongeladoComoSensivel_NaoSaiComDadosPessoais()
-    {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("SENSIVEL");
-        DecisoesDeAcessoDeTeste diogo = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
-        Paginar([Resumo(1)]);
-
-        ListarInscricoesDoProcessoResult resultado = await Listar(diogo, processos, codecs);
-
-        resultado.Items.Single().Nome.Should().BeNull();
-    }
-
-    [Theory(DisplayName = "Fernanda, que usa o nome social Ariel Drumond, pessoal mesmo com o civil público: a avaliação cega não recebe nome algum, e dados pessoais recebem o nome social escolhido pela leitura")]
-    [InlineData(false, null)]
-    [InlineData(true, "Ariel Drumond")]
-    public async Task NomeSocialPessoal_SaiSoComDadosPessoais(bool comDadosPessoais, string? esperado)
-    {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComDadosDoNome(
-            ("NOME", "PUBLICO"), ("NOME_SOCIAL", "PESSOAL"));
-        DecisoesDeAcessoDeTeste persona = comDadosPessoais
-            ? new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar, PermissaoSelecao.DadosPessoaisConsultar)
-            : new("leandro.viana", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar);
-        PaginarComNomeLido("Ariel Drumond");
-
-        ListarInscricoesDoProcessoResult resultado = await Listar(persona, processos, codecs);
-
-        resultado.Items.Single().Nome?.Valor.Should().Be(esperado);
-        JsonSerializer.Serialize(resultado.Items).Should().NotContain(PersonasDeTeste.NomeFernandaDrumond);
-        await LeuAPaginaAsync(comDadosPessoais, false);
-    }
-
-    [Fact(DisplayName = "Se o processo congelou o nome como interno, a linha que exibe o CPF registra a decisão do identificador")]
-    public async Task NomeCongeladoComoInterno_RegistraDadosPessoais()
-    {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("INTERNO");
-        DecisoesDeAcessoDeTeste diogo = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosInternosConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
-        Paginar([Resumo(1)]);
-
-        await Listar(diogo, processos, codecs);
-
-        await diogo.Verificador.Received(1).RegistrarParaCadaAsync(
-            Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoIdentificadores),
-            ResourceTiposSelecao.Inscricao, Arg.Any<IReadOnlyCollection<Guid>>(), true, Arg.Any<CancellationToken>());
-    }
-
-    [Fact(DisplayName = "Nome congelado como sensível com a base legal congelada sai para quem tem dados sensíveis, e o repositório é chamado para lê-lo")]
-    public async Task NomeSensivelComBaseLegal_SaiComDadosSensiveis()
-    {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("SENSIVEL");
-        DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosSensiveisConsultar);
-        Paginar([Resumo(1)]);
-
-        ListarInscricoesDoProcessoResult resultado = await Listar(persona, processos, codecs);
-
-        resultado.Items.Single().Nome!.Valor.Should().Be(PersonasDeTeste.NomeFernandaDrumond);
-        await _inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
-            ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(true, false), Arg.Any<CancellationToken>());
-    }
-
-    [Fact(DisplayName = "Nome sensível sem versão resolvida não tem base legal: não sai, não é lido nem registra dados sensíveis, ainda que a pessoa os tenha")]
-    public async Task NomeSensivelSemBaseLegal_NaoSaiNemELido()
-    {
-        IProcessoSeletivoRepository semVersoes = ProcessoSemVersoes();
-        DecisoesDeAcessoDeTeste persona = new(
-            "diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosSensiveisConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
-        Paginar([Resumo(1)]);
-
-        ListarInscricoesDoProcessoResult resultado = await Listar(persona, semVersoes, _codecs);
-
-        resultado.Items.Single().Nome.Should().BeNull();
-        await _inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
-            ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(false, true), Arg.Any<CancellationToken>());
-        await persona.Verificador.Received(1).RegistrarParaCadaAsync(
-            Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoIdentificadores),
-            ResourceTiposSelecao.Inscricao, Arg.Any<IReadOnlyCollection<Guid>>(), true, Arg.Any<CancellationToken>());
-    }
-
-    [Fact(DisplayName = "Nome congelado como identificador não sai na listagem, não é lido e não registra revelação, ainda que a pessoa possa revelar")]
-    public async Task NomeIdentificador_NaoSaiNemRegistraRevelacao()
-    {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("IDENTIFICADOR");
-        DecisoesDeAcessoDeTeste persona = new(
-            "diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresRevelar, PermissaoSelecao.DadosPessoaisConsultar);
-        Paginar([Resumo(1)]);
-
-        ListarInscricoesDoProcessoResult resultado = await Listar(persona, processos, codecs);
-
-        resultado.Items.Single().Nome.Should().BeNull();
-        await _inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
-            ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(false, false), Arg.Any<CancellationToken>());
-        await persona.Verificador.DidNotReceive().RegistrarParaCadaAsync(
-            Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoRevelar),
-            Arg.Any<string>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact(DisplayName = "Processo sem versão que se resolva trata o nome como sensível")]
-    public async Task SemVersao_NomeVaiComoSensivel()
-    {
-        IProcessoSeletivoRepository semVersoes = Substitute.For<IProcessoSeletivoRepository>();
-        semVersoes.ObterUnidadeENomeAsync(ProcessoId, Arg.Any<CancellationToken>())
-            .Returns(new UnidadeENomeDoProcesso(DecisoesDeAcessoDeTeste.UnidadeDona, "PSR 2027"));
-        semVersoes.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([]);
-        DecisoesDeAcessoDeTeste diogo = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
-        Paginar([Resumo(1)]);
-
-        ListarInscricoesDoProcessoResult resultado = await Listar(diogo, semVersoes, _codecs);
-
-        resultado.Items.Single().Nome.Should().BeNull();
-    }
-
-    [Fact(DisplayName = "Versões mistas (pessoal e sensível com base legal): pede o par sensível, o nome sai e o registro por inscrição é o da classe mais alta")]
-    public async Task VersoesMistas_PedemOParSensivelERegistramAClasseMaisAlta()
-    {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = VersoesDoNomeDeTeste.Processo(
-            ProcessoId,
-            VersoesDoNomeDeTeste.VersaoComNome("PESSOAL", VersoesDoNomeDeTeste.Hipotese),
-            VersoesDoNomeDeTeste.VersaoComNome("SENSIVEL", VersoesDoNomeDeTeste.Hipotese));
-        DecisoesDeAcessoDeTeste persona = new(
-            "diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosSensiveisConsultar, PermissaoSelecao.DadosPessoaisConsultar);
-        Paginar([Resumo(1)]);
-
-        ListarInscricoesDoProcessoResult resultado = await Listar(persona, processos, codecs);
-
-        resultado.Items.Single().Nome!.Valor.Should().Be(PersonasDeTeste.NomeFernandaDrumond);
-        await persona.AvaliouAsync(CodigoSensiveis);
-        await persona.RegistrouCadaInscricaoComAsync(CodigoSensiveis);
-    }
-
-    [Fact(DisplayName = "Versão ilegível ao lado de uma legível: o par sensível não é pedido, o nome não sai e o registro por inscrição é o do identificador")]
-    public async Task VersaoIlegivel_NaoPedeOParSensivelNemSaiONome()
-    {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = VersoesDoNomeDeTeste.Processo(
-            ProcessoId, VersoesDoNomeDeTeste.VersaoComNome("PESSOAL", VersoesDoNomeDeTeste.Hipotese), VersoesDoNomeDeTeste.VersaoIlegivel());
-        DecisoesDeAcessoDeTeste persona = new(
-            "diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosSensiveisConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
-        Paginar([Resumo(1)]);
-
-        ListarInscricoesDoProcessoResult resultado = await Listar(persona, processos, codecs);
-
-        resultado.Items.Single().Nome.Should().BeNull();
-        await persona.Verificador.DidNotReceive().AvaliarAsync(
-            Arg.Is<PermissionRequirement>(r => r.Permissao == CodigoSensiveis), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
-        await persona.Verificador.Received(1).RegistrarParaCadaAsync(
-            Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoIdentificadores),
-            ResourceTiposSelecao.Inscricao, Arg.Any<IReadOnlyCollection<Guid>>(), true, Arg.Any<CancellationToken>());
-    }
-
-    [Fact(DisplayName = "Nome pessoal: pede só os pares do DTO, o nome sai com dados pessoais e o registro por inscrição é o de dados pessoais")]
-    public async Task NomePessoal_PedeSoOsParesDoDto()
-    {
-        DecisoesDeAcessoDeTeste persona = new(
-            "diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosSensiveisConsultar, PermissaoSelecao.DadosPessoaisConsultar);
-        Paginar([Resumo(1)]);
-
-        ListarInscricoesDoProcessoResult resultado = await Listar(persona);
-
-        resultado.Items.Single().Nome!.Valor.Should().Be(PersonasDeTeste.NomeFernandaDrumond);
-        await persona.Verificador.DidNotReceive().AvaliarAsync(
-            Arg.Is<PermissionRequirement>(r => r.Permissao == CodigoSensiveis), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
-        await persona.Verificador.Received(1).RegistrarParaCadaAsync(
-            Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoPessoais),
-            ResourceTiposSelecao.Inscricao, Arg.Any<IReadOnlyCollection<Guid>>(), true, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Página com inscrições de duas versões: cada linha nomeia as ofertas pela sua versão, com uma leitura de versões e nenhuma por inscrição")]
     public async Task DuasVersoes_CadaLinhaUsaOsNomesDaSuaVersao()
     {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = DuasVersoesComOfertas();
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = _cenario.DuasVersoesComOfertas();
         DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar);
 
-        IReadOnlyList<InscricaoDoProcessoDto> linhas = (await Listar(persona, processos, codecs)).Items;
+        IReadOnlyList<InscricaoDoProcessoDto> linhas = (await _cenario.Listar(persona, processos, codecs)).Items;
 
         linhas[0].Ofertas!.Select(static o => (o.Nome is not null, o.Ordem)).Should().Equal((true, 1), (false, 2));
         linhas[1].Ofertas!.Select(static o => (o.Nome is not null, o.Ordem)).Should().Equal((true, 1));
@@ -385,73 +195,12 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     public async Task SemDadosPublicos_OmiteAsOfertas()
     {
         DecisoesDeAcessoDeTeste erick = new("erick.araujo", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosInternosConsultar);
-        Paginar([Resumo(1)]);
+        _cenario.Paginar([Resumo(1)]);
 
-        InscricaoDoProcessoDto linha = (await Listar(erick)).Items.Single();
+        InscricaoDoProcessoDto linha = (await _cenario.Listar(erick)).Items.Single();
 
         linha.Ofertas.Should().BeNull();
         linha.Processo.Should().Be(new ProcessoDaInscricaoDto(ProcessoId, "PSR 2027"));
     }
 
-    private static (IProcessoSeletivoRepository, IRegistroCodecsEnvelope) ProcessoComDadosDoNome(params (string Codigo, string Classificacao)[] dados)
-    {
-        InscricaoAdministrativaDeTeste cenario = new(PersonasDeTeste.FernandaDrumond, processoId: ProcessoId);
-        foreach ((string codigo, string classificacao) in dados)
-        {
-            cenario.Dado(codigo, classificacao, TipoDeCampo.Texto, null);
-        }
-
-        InscricaoAdministrativaDeTeste.Mundo mundo = cenario.Montar();
-        return (mundo.Processos, mundo.Codecs);
-    }
-
-    private static IProcessoSeletivoRepository ProcessoSemVersoes()
-    {
-        IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
-        processos.ObterUnidadeENomeAsync(ProcessoId, Arg.Any<CancellationToken>())
-            .Returns(new UnidadeENomeDoProcesso(DecisoesDeAcessoDeTeste.UnidadeDona, "PSR 2027"));
-        processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([]);
-        return processos;
-    }
-
-    private void PaginarComNomeLido(string nome) => _inscricoes.ListarEnviadasDoProcessoAsync(
-        ProcessoId, null, null, 100, PaginationDirection.Next, Arg.Any<DadosPessoaisLidosNaListagem>(), Arg.Any<CancellationToken>())
-        .Returns(chamada => ((IReadOnlyList<ResumoDaInscricaoDoProcesso>)[Resumo(1) with { Nome = chamada.ArgAt<DadosPessoaisLidosNaListagem>(5).Nome ? nome : null }],
-            ((string SortKey, Guid Id)?)null, ((string SortKey, Guid Id)?)null));
-
-    private async Task LeuAPaginaAsync(bool lerNome, bool lerCpf) => await _inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
-        ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(lerNome, lerCpf), Arg.Any<CancellationToken>());
-
-    private (IProcessoSeletivoRepository, IRegistroCodecsEnvelope) DuasVersoesComOfertas()
-    {
-        (VersaoConfiguracao Versao, Result<EnvelopeReidratado> Envelope) primeira = VersoesDoNomeDeTeste.VersaoComNome("PESSOAL", VersoesDoNomeDeTeste.Hipotese);
-        (VersaoConfiguracao Versao, Result<EnvelopeReidratado> Envelope) segunda = VersoesDoNomeDeTeste.VersaoComNome("PESSOAL", VersoesDoNomeDeTeste.Hipotese);
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = VersoesDoNomeDeTeste.Processo(ProcessoId, primeira, segunda);
-        Guid ofertaDaPrimeira = VersoesDoNomeDeTeste.OfertaDa(primeira.Envelope);
-        Guid ofertaDaSegunda = VersoesDoNomeDeTeste.OfertaDa(segunda.Envelope);
-        Paginar([
-            Resumo(1) with { VersaoFormularioId = primeira.Versao.Id, OfertaCursoId = ofertaDaPrimeira, OfertaCursoSegundaOpcaoId = ofertaDaSegunda },
-            Resumo(2) with { VersaoFormularioId = segunda.Versao.Id, OfertaCursoId = ofertaDaSegunda },
-        ]);
-
-        return (processos, codecs);
-    }
-
-    private Task<ListarInscricoesDoProcessoResult> Listar(DecisoesDeAcessoDeTeste persona) => Listar(persona, _processos, _codecs);
-
-    private Task<ListarInscricoesDoProcessoResult> Listar(
-        DecisoesDeAcessoDeTeste persona, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) =>
-        ListarInscricoesDoProcessoQueryHandler.Handle(
-            new ListarInscricoesDoProcessoQuery(ProcessoId, null, null, 100, PaginationDirection.Next),
-            new ProjetorDaListagemDeInscricoes(persona.Verificador, new ProjetorDeItens(persona.Verificador, _requisicao),
-                new PortaDePermissaoPorPar<PermissaoSelecao>(), processos, codecs), processos, _inscricoes, CancellationToken.None);
-
-    private void Paginar(IReadOnlyList<ResumoDaInscricaoDoProcesso> pagina) =>
-        _inscricoes.ListarEnviadasDoProcessoAsync(
-                ProcessoId, null, null, 100, PaginationDirection.Next, Arg.Any<DadosPessoaisLidosNaListagem>(), Arg.Any<CancellationToken>())
-            .Returns((pagina, ((string SortKey, Guid Id)?)null, ((string SortKey, Guid Id)?)null));
-
-    private static ResumoDaInscricaoDoProcesso Resumo(int numero) => new(
-        Guid.CreateVersion7(), $"{numero:000000}", SituacaoInscricao.Enviada, VersaoDoProcesso, Curso, null,
-        PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.FernandaDrumond, DateTimeOffset.UtcNow);
 }
