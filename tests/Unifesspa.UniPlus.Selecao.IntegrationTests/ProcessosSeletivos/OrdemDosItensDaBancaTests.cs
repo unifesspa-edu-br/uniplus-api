@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
+using System.Collections.ObjectModel;
+
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +17,19 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class OrdemDosItensDaBancaTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
+    private const string TextoDoItemAAtualizado = "Documento legível atualizado";
+    private static readonly ReadOnlyDictionary<string, string> TextosDosItens = new(new Dictionary<string, string>
+    {
+        ["a"] = "Documento legível",
+        ["b"] = "Dados conferem",
+        ["c"] = "Assinatura presente",
+        ["d"] = "Cópia completa",
+        ["e"] = "Prazo válido",
+        ["f"] = "Formulário preenchido",
+    });
+    private static readonly string[] ChavesNaOrdemInicial = ["a", "b", "c", "d", "e", "f"];
+    private static readonly string[] ChavesNaNovaOrdem = ["d", "f", "b", "e", "a", "c"];
+
     [Fact]
     public async Task ItensDaBanca_AposEditarOTextoDeUmItem_ContinuamNaOrdemGravada()
     {
@@ -23,7 +38,7 @@ public sealed class OrdemDosItensDaBancaTests(ProcessoSeletivoDbFixture fixture)
         await AbrirParaLeituraAsync(db);
         ProcessoSeletivo processo = await CenarioIdentidadeDasBancas.CarregarAsync(db, id);
         IdentidadeDaBanca banca = Banca(processo);
-        (await PosicoesFisicasAsync(db, banca.Id)).Should().NotEqual([1, 2, 3],
+        (await PosicoesFisicasAsync(db, banca.Id)).Should().NotEqual([1, 2, 3, 4, 5, 6],
             "a leitura precisa encontrar os itens fora da ordem das posições");
         ConferirOrdem(banca);
     }
@@ -37,7 +52,8 @@ public sealed class OrdemDosItensDaBancaTests(ProcessoSeletivoDbFixture fixture)
         await using UniPlusDbContext db = fixture.CreateDbContext();
         await AbrirParaLeituraAsync(db);
         ProcessoSeletivo processo = await CenarioIdentidadeDasBancas.CarregarAsync(db, id);
-        (await PosicoesFisicasAsync(db, Banca(processo).Id)).Should().NotEqual([1, 2, 3]);
+        (await PosicoesFisicasAsync(db, Banca(processo).Id)).Should().NotEqual([1, 2, 3, 4, 5, 6],
+            "a leitura precisa encontrar os itens fora da ordem das posições");
         AlterarOutraParte(processo, cronograma);
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
@@ -47,7 +63,7 @@ public sealed class OrdemDosItensDaBancaTests(ProcessoSeletivoDbFixture fixture)
     private async Task<Guid> GravarItensReordenadosAsync()
     {
         ProcessoSeletivo processo = CenarioIdentidadeDasBancas.Novo();
-        DeclararItens(processo, [Item("a", "Documento legível"), Item("b", "Dados conferem"), Item("c", "Assinatura presente")]);
+        DeclararItens(processo, ChavesNaOrdemInicial.Select(chave => Item(chave, TextosDosItens[chave])).ToArray());
         await using UniPlusDbContext db = fixture.CreateDbContext();
         db.ProcessosSeletivos.Add(processo);
         await db.SaveChangesAsync();
@@ -55,9 +71,19 @@ public sealed class OrdemDosItensDaBancaTests(ProcessoSeletivoDbFixture fixture)
         await using UniPlusDbContext edicao = fixture.CreateDbContext();
         await AbrirParaLeituraAsync(edicao);
         ProcessoSeletivo carregado = await CenarioIdentidadeDasBancas.CarregarAsync(edicao, processo.Id);
-        DeclararItens(carregado, [Item("c", "Assinatura presente"), Item("a", "Documento legível atualizado"), Item("b", "Dados conferem")]);
+        DeclararItens(carregado, ChavesNaNovaOrdem.Select(chave => Item(chave, TextoNaNovaOrdem(chave))).ToArray());
         await edicao.SaveChangesAsync();
+        await ReorganizarItensFisicamenteAsync();
         return processo.Id;
+    }
+
+    // O PostgreSQL não garante a ordem física das linhas após uma atualização.
+    // O CLUSTER reescreve a tabela na ordem do índice por chave, sempre diferente da ordem das posições.
+    private async Task ReorganizarItensFisicamenteAsync()
+    {
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        await contexto.Database.ExecuteSqlRawAsync("CREATE INDEX IF NOT EXISTS ix_teste_itens_banca_chave ON selecao.itens_de_conferencia_da_banca (chave_local)");
+        await contexto.Database.ExecuteSqlRawAsync("CLUSTER selecao.itens_de_conferencia_da_banca USING ix_teste_itens_banca_chave");
     }
 
     private static void DeclararItens(ProcessoSeletivo processo, ItemDeConferencia[] itens)
@@ -69,6 +95,9 @@ public sealed class OrdemDosItensDaBancaTests(ProcessoSeletivoDbFixture fixture)
 
     private static ItemDeConferencia Item(string chave, string texto) =>
         ItemDeConferencia.Criar(ChaveLocal.Criar(chave).Value!, texto, 1);
+
+    private static string TextoNaNovaOrdem(string chave) =>
+        chave == "a" ? TextoDoItemAAtualizado : TextosDosItens[chave];
 
     private static IdentidadeDaBanca Banca(ProcessoSeletivo processo) =>
         processo.IdentidadesDasBancas.Single(b => b.Id == processo.Etapas.Single().Bancas.Single().Id);
@@ -83,9 +112,9 @@ public sealed class OrdemDosItensDaBancaTests(ProcessoSeletivoDbFixture fixture)
 
     private static void ConferirOrdem(IdentidadeDaBanca banca)
     {
-        banca.ItensDeConferencia.Select(i => i.Chave.Valor).Should().Equal("c", "a", "b");
-        banca.ItensDeConferencia.Select(i => i.Posicao).Should().Equal(1, 2, 3);
-        banca.ItensDeConferencia.Single(i => i.Chave.Valor == "a").Texto.Should().Be("Documento legível atualizado");
+        banca.ItensDeConferencia.Select(i => i.Chave.Valor).Should().Equal(ChavesNaNovaOrdem);
+        banca.ItensDeConferencia.Select(i => i.Posicao).Should().Equal(1, 2, 3, 4, 5, 6);
+        banca.ItensDeConferencia.Single(i => i.Chave.Valor == "a").Texto.Should().Be(TextoDoItemAAtualizado);
     }
 
     private static async Task AbrirParaLeituraAsync(UniPlusDbContext db)
