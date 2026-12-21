@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Autorizacao.Application.Commands.Concessoes;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
@@ -49,7 +50,8 @@ public static class ConcessoesDeTeste
 
     /// <summary>
     /// Concede o perfil à pessoa no escopo informado, sem passar pelo pedido. Sem escopo, vale a
-    /// instituição. Concessão igual já ativa é reaproveitada.
+    /// instituição. Concessão igual não revogada, inclusive vencida ou gravada simultaneamente,
+    /// é devolvida como está, sem comparar validade nem e-mail.
     /// </summary>
     /// <param name="services">Provedor de serviços do host de teste.</param>
     /// <param name="contaId">Valor do <c>contaId</c> que a persona envia no token.</param>
@@ -71,11 +73,34 @@ public static class ConcessoesDeTeste
         EscopoDaConcessao alcance = escopo ?? EscopoDaConcessao.DaInstituicao();
         Identidade beneficiario = new(TestAuthHandler.DefaultIssuer, contaId);
 
+        try
+        {
+            return await ObterOuGravarAsync(services, beneficiario, perfilId, alcance, (validaAte, email ?? EmailDeTeste));
+        }
+        catch (DbUpdateException ex) when (ConcessaoViolacoes.EhConcessaoDuplicada(ex))
+        {
+            return await ObterVencedoraAsync(services, beneficiario, perfilId, alcance, ex);
+        }
+    }
+
+    private static async Task<Guid> ObterOuGravarAsync(
+        IServiceProvider services, Identidade beneficiario, Guid perfilId, EscopoDaConcessao alcance, (DateTimeOffset? ValidaAte, string Email) dados)
+    {
         await using AsyncServiceScope scope = services.CreateAsyncScope();
         IConcessaoRepository concessoes = scope.ServiceProvider.GetRequiredService<IConcessaoRepository>();
         return await concessoes.ObterNaoRevogadaIgualAsync(beneficiario, perfilId, alcance) is { } existente
             ? existente.Id
-            : await GravarNovaAsync(scope.ServiceProvider, beneficiario, perfilId, alcance, (validaAte, email ?? EmailDeTeste));
+            : await GravarNovaAsync(scope.ServiceProvider, beneficiario, perfilId, alcance, dados);
+    }
+
+    private static async Task<Guid> ObterVencedoraAsync(
+        IServiceProvider services, Identidade beneficiario, Guid perfilId, EscopoDaConcessao alcance, DbUpdateException excecao)
+    {
+        await using AsyncServiceScope scope = services.CreateAsyncScope();
+        IConcessaoRepository concessoes = scope.ServiceProvider.GetRequiredService<IConcessaoRepository>();
+        Concessao vencedora = await concessoes.ObterNaoRevogadaIgualAsync(beneficiario, perfilId, alcance)
+            ?? throw new InvalidOperationException("A gravação violou um índice de concessão, mas não foi encontrada uma concessão igual não revogada.", excecao);
+        return vencedora.Id;
     }
 
     private static async Task<Guid> GravarNovaAsync(
