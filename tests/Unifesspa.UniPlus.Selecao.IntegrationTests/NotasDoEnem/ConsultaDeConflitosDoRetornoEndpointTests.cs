@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -11,18 +10,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
 
-using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
-using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.PessoaDaBancaDeTeste;
 using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
 
 [Collection(CascadingCollection.Name)]
@@ -36,7 +31,7 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
         Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
         using HttpClient cliente = fixture.Factory.CreateClient();
         Guid lote = await ImportarConflitoAsync(cliente, cenario);
-        string pessoa = await PrepararPessoaAsync(cenario, lotes: true, identificador);
+        string pessoa = await PrepararPessoaAsync(fixture, cenario, lotes: true, identificador);
         using HttpResponseMessage lista = await ConsultarAsync(cliente, Rota(cenario), pessoa);
         using JsonDocument documento = await LerComSucessoAsync(lista);
         JsonElement conflito = documento.RootElement.EnumerateArray().Single();
@@ -88,7 +83,7 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
         Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
         using HttpClient cliente = fixture.Factory.CreateClient();
         await ImportarConflitoAsync(cliente, cenario);
-        string pessoa = await PrepararPessoaAsync(cenario, lotes: false, identificador: true);
+        string pessoa = await PrepararPessoaAsync(fixture, cenario, lotes: false, identificador: true);
         using HttpResponseMessage lista = await ConsultarAsync(cliente, Rota(cenario), pessoa);
         using HttpResponseMessage detalhe = await ConsultarAsync(cliente, $"{Rota(cenario)}/{Guid.CreateVersion7()}", pessoa);
         lista.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -117,18 +112,6 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
         using HttpResponseMessage resposta = await ImportarAsync(cliente, cenario, arquivo);
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         return await IdDoLoteAsync(resposta);
-    }
-
-    private async Task<string> PrepararPessoaAsync(Cenario cenario, bool lotes, bool identificador)
-    {
-        string pessoa = $"consulta.conflitos.{Guid.NewGuid():N}";
-        List<string> permissoes = [PermissaoSelecao.DadosPublicosConsultar.Codigo, PermissaoSelecao.DadosInternosConsultar.Codigo];
-        if (lotes) permissoes.Add(PermissaoSelecao.LotesDoRetornoDoInepConsultar.Codigo);
-        if (identificador) permissoes.Add(PermissaoSelecao.DadosIdentificadoresConsultar.Codigo);
-        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, [.. permissoes]);
-        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, pessoa, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Ceps.OrigemId));
-        await DesignarAsync(fixture, cenario.Processo.ProcessoId, new PessoaDaBanca(TestAuthHandler.DefaultIssuer, pessoa), FuncaoNaBanca.Integrante);
-        return pessoa;
     }
 
     private static void ConferirConflito(JsonElement conflito, Cenario cenario, bool identificador)
@@ -173,17 +156,6 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
     }
 
     private static string Rota(Cenario cenario) => cenario.Base.Replace("/lotes-de-notas", "/conflitos", StringComparison.Ordinal);
-
-    private static async Task<HttpResponseMessage> ConsultarAsync(HttpClient cliente, string rota, string? pessoa)
-    {
-        using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, rota, papel: pessoa is null ? "plataforma-admin" : null);
-        if (pessoa is not null)
-        {
-            pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
-            pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, pessoa);
-        }
-        return await cliente.SendAsync(pedido);
-    }
 
     private static async Task<JsonDocument> LerComSucessoAsync(HttpResponseMessage resposta)
     {

@@ -4,10 +4,12 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -28,8 +30,8 @@ public sealed class DetalheDoLoteDeNotasMontadorTests
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         ConfigurarVersoes(processos, codecs, versaoA, versaoB, ofertaId);
         ILoteDeNotasDoEnemRepository lotes = Lotes(inscricaoA, inscricaoB, versaoA.Id, versaoB.Id, ofertaId);
-        LoteDeNotasDoEnemDto resultado = await new DetalheDoLoteDeNotasMontador(lotes, new ContextoDaVersaoFixadaResolver(processos, codecs))
-            .MontarAsync(Lote(processoId, versaoA.Id), CancellationToken.None);
+        LoteDeNotasDoEnemDto resultado = await new DetalheDoLoteDeNotasMontador(lotes, new ContextoDaVersaoFixadaResolver(processos, codecs), new AcessoAosIdentificadoresDoInscritoPeloInep(Substitute.For<IVerificadorDeAcesso>()))
+            .MontarAsync(Lote(processoId, versaoA.Id), null, CancellationToken.None);
         ConferirOfertas(resultado, inscricaoA, inscricaoB, ofertaId);
         codecs.Received(1).Reidratar(versaoA);
         codecs.Received(1).Reidratar(versaoB);
