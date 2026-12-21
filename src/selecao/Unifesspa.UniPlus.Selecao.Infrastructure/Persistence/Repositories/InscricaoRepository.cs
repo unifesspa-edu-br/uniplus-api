@@ -349,10 +349,17 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
         return [.. itens.Select(r => ResumoDe(r, nomes, cpfs, primeirosEnvios, dadosPessoais))];
     }
 
-    private async Task<Dictionary<Guid, string>> NomesAsync(Guid[] ids, DadosPessoaisLidosNaListagem dadosPessoais, CancellationToken cancellationToken) =>
-        dadosPessoais.Nome
-            ? await new NomeDeExibicaoDaInscricao(_valores).LerAsync(_dbContext.RespostasDaInscricao, ids, cancellationToken).ConfigureAwait(false)
-            : [];
+    private async Task<Dictionary<Guid, string>> NomesAsync(Guid[] ids, DadosPessoaisLidosNaListagem dadosPessoais, CancellationToken cancellationToken)
+    {
+        if (!dadosPessoais.Nome) return [];
+        IQueryable<RespostaDaInscricaoRecord> respostas = _dbContext.RespostasDaInscricao;
+        if (dadosPessoais.VersoesDoNome is { } versoes)
+        {
+            IQueryable<Guid> permitidas = _dbContext.Inscricoes.Where(i => versoes.Contains(i.VersaoFormularioId)).Select(i => i.Id);
+            respostas = respostas.Where(r => permitidas.Contains(r.InscricaoId));
+        }
+        return await new NomeDeExibicaoDaInscricao(_valores).LerAsync(respostas, ids, cancellationToken).ConfigureAwait(false);
+    }
 
     private async Task<Dictionary<Guid, string>> CpfsAsync(Guid[] ids, DadosPessoaisLidosNaListagem dadosPessoais, CancellationToken cancellationToken) =>
         dadosPessoais.Cpf

@@ -83,7 +83,7 @@ internal sealed class ListagemDeInscricoesDeTeste
             ((string SortKey, Guid Id)?)null, ((string SortKey, Guid Id)?)null));
 
     public async Task LeuAPaginaAsync(bool lerNome, bool lerCpf) => await Inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
-        ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(lerNome, lerCpf), Arg.Any<CancellationToken>());
+        ProcessoId, null, null, 100, PaginationDirection.Next, Arg.Is<DadosPessoaisLidosNaListagem>(d => d.Nome == lerNome && d.Cpf == lerCpf && d.VersoesDoNome != null && (lerNome || !d.VersoesDoNome.Any())), Arg.Any<CancellationToken>());
 
     public (IProcessoSeletivoRepository, IRegistroCodecsEnvelope) DuasVersoesComOfertas()
     {

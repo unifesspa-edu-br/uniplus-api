@@ -38,9 +38,9 @@ public sealed record ResumoDaInscricaoDoProcesso(
     DateTimeOffset? EnviadaEm);
 
 /// <summary>
-/// Quais dados pessoais a listagem das inscrições do processo lê: o nome e o CPF, que só se decifra para ser mascarado.
+/// Dados pessoais lidos pela listagem e versões autorizadas para a leitura do nome; null não restringe versões.
 /// </summary>
-public sealed record DadosPessoaisLidosNaListagem(bool Nome, bool Cpf);
+public sealed record DadosPessoaisLidosNaListagem(bool Nome, bool Cpf, IReadOnlyCollection<Guid>? VersoesDoNome = null);
 
 /// <summary>
 /// A resposta cifrada de um campo identificador, localizada sem decifrar: a identidade da linha.

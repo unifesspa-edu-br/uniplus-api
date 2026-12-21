@@ -19,9 +19,9 @@ internal sealed class NomesGravadosDeTeste(InscricaoDbFixture fixture)
     private readonly CenarioDaInscricaoGravada _cenario = new(fixture);
 
     public async Task<Guid> GravarAsync(Guid processo, PersonasDeTeste.PessoaFicticia pessoa, bool cifrado,
-        bool? desejaSocial = null, bool incluirSocial = false, bool incluirNome = true)
+        bool? desejaSocial = null, bool incluirSocial = false, bool incluirNome = true, Guid? versaoFormulario = null)
     {
-        Inscricao inscricao = NovaInscricao(Cpf.Criar(pessoa.Cpf).Value!, processo, pessoa.Cpf);
+        Inscricao inscricao = NovaInscricao(Cpf.Criar(pessoa.Cpf).Value!, processo, pessoa.Cpf, versaoFormulario: versaoFormulario);
         Dictionary<string, JsonElement> respostas = Respostas();
         if (incluirNome) respostas.Add("NOME", System.Text.Json.JsonSerializer.SerializeToElement(pessoa.Nome));
         if (incluirSocial) respostas.Add("NOME_SOCIAL", System.Text.Json.JsonSerializer.SerializeToElement("Ariel Drumond"));

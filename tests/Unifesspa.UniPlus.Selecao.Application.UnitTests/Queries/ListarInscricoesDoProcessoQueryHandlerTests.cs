@@ -73,7 +73,7 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
 
         resultado.Items.Single().Cpf.Should().Be(new CpfMascaradoDto(PersonasDeTeste.FernandaDrumond.Mascarado, PodeRevelar: false));
         await _cenario.Inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
-            ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(false, true), Arg.Any<CancellationToken>());
+            ProcessoId, null, null, 100, PaginationDirection.Next, Arg.Is<DadosPessoaisLidosNaListagem>(d => d.Nome == false && d.Cpf == true && d.VersoesDoNome != null && (false || !d.VersoesDoNome.Any())), Arg.Any<CancellationToken>());
         await isabella.Verificador.Received(1).RegistrarParaCadaAsync(
             Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoIdentificadores),
             ResourceTiposSelecao.Inscricao, Arg.Any<IReadOnlyCollection<Guid>>(), true, Arg.Any<CancellationToken>());
@@ -175,7 +175,7 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
         await _cenario.Listar(leandro);
 
         await _cenario.Inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
-            ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(false, false), Arg.Any<CancellationToken>());
+            ProcessoId, null, null, 100, PaginationDirection.Next, Arg.Is<DadosPessoaisLidosNaListagem>(d => d.Nome == false && d.Cpf == false && d.VersoesDoNome != null && (false || !d.VersoesDoNome.Any())), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Página com inscrições de duas versões: cada linha nomeia as ofertas pela sua versão, com uma leitura de versões e nenhuma por inscrição")]
