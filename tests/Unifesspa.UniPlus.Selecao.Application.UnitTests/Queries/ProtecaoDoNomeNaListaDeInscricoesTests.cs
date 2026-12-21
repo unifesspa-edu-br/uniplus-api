@@ -33,6 +33,24 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
 {
     private readonly ListagemDeInscricoesDeTeste _cenario = new();
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task VersaoForaDaDecisao_OmiteNomeAntesDaLeitura(bool permiteNome)
+    {
+        (VersaoConfiguracao Versao, Result<EnvelopeReidratado> Envelope) primeira = VersoesDoNomeDeTeste.VersaoComNome("IDENTIFICADOR", VersoesDoNomeDeTeste.Hipotese);
+        (VersaoConfiguracao Versao, Result<EnvelopeReidratado> Envelope) segunda = VersoesDoNomeDeTeste.VersaoComNome("PESSOAL", VersoesDoNomeDeTeste.Hipotese);
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = VersoesDoNomeDeTeste.Processo(ProcessoId, primeira, segunda);
+        DecisoesDeAcessoDeTeste persona = permiteNome
+            ? new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresConsultar)
+            : new("diogo.souza", PermissaoSelecao.InscricoesConsultar);
+        _cenario.Paginar([Resumo(1)]);
+        await _cenario.Listar(persona, processos, codecs);
+        NSubstitute.Core.ICall chamada = _cenario.Inscricoes.ReceivedCalls().Single(c => c.GetMethodInfo().Name == "ListarEnviadasDoProcessoAsync");
+        DadosPessoaisLidosNaListagem leitura = (DadosPessoaisLidosNaListagem)chamada.GetArguments()[5]!;
+        leitura.VersoesDoNome.Should().BeEquivalentTo(permiteNome ? new[] { primeira.Versao.Id, segunda.Versao.Id } : []);
+    }
+
     [Fact(DisplayName = "Se o processo congelou o nome como sensível, dados pessoais não bastam para ver o nome")]
     public async Task NomeCongeladoComoSensivel_NaoSaiComDadosPessoais()
     {
@@ -81,7 +99,8 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
     [Fact(DisplayName = "Nome congelado como sensível com a base legal congelada sai para quem tem dados sensíveis, e o repositório é chamado para lê-lo")]
     public async Task NomeSensivelComBaseLegal_SaiComDadosSensiveis()
     {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("SENSIVEL");
+        (VersaoConfiguracao Versao, Result<EnvelopeReidratado> Envelope) versao = VersoesDoNomeDeTeste.VersaoComNome("SENSIVEL", VersoesDoNomeDeTeste.Hipotese);
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = VersoesDoNomeDeTeste.Processo(ProcessoId, versao);
         DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosSensiveisConsultar);
         _cenario.Paginar([Resumo(1)]);
 
@@ -89,7 +108,7 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
 
         resultado.Items.Single().Nome!.Valor.Should().Be(PersonasDeTeste.NomeFernandaDrumond);
         await _cenario.Inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
-            ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(true, false), Arg.Any<CancellationToken>());
+            ProcessoId, null, null, 100, PaginationDirection.Next, Arg.Is<DadosPessoaisLidosNaListagem>(d => d.Nome == true && d.Cpf == false && d.VersoesDoNome != null && d.VersoesDoNome.Count == 1 && d.VersoesDoNome.Contains(versao.Versao.Id)), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Nome sensível sem versão resolvida não tem base legal: não sai, não é lido nem registra dados sensíveis, ainda que a pessoa os tenha")]
@@ -104,7 +123,7 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
 
         resultado.Items.Single().Nome.Should().BeNull();
         await _cenario.Inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
-            ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(false, true), Arg.Any<CancellationToken>());
+            ProcessoId, null, null, 100, PaginationDirection.Next, Arg.Is<DadosPessoaisLidosNaListagem>(d => d.Nome == false && d.Cpf == true && d.VersoesDoNome != null && (false || !d.VersoesDoNome.Any())), Arg.Any<CancellationToken>());
         await persona.Verificador.Received(1).RegistrarParaCadaAsync(
             Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoIdentificadores),
             ResourceTiposSelecao.Inscricao, Arg.Any<IReadOnlyCollection<Guid>>(), true, Arg.Any<CancellationToken>());
@@ -122,7 +141,7 @@ public sealed class ProtecaoDoNomeNaListaDeInscricoesTests
 
         resultado.Items.Single().Nome.Should().BeNull();
         await _cenario.Inscricoes.Received(1).ListarEnviadasDoProcessoAsync(
-            ProcessoId, null, null, 100, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(false, false), Arg.Any<CancellationToken>());
+            ProcessoId, null, null, 100, PaginationDirection.Next, Arg.Is<DadosPessoaisLidosNaListagem>(d => d.Nome == false && d.Cpf == false && d.VersoesDoNome != null && (false || !d.VersoesDoNome.Any())), Arg.Any<CancellationToken>());
         await persona.Verificador.DidNotReceive().RegistrarParaCadaAsync(
             Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == CodigoRevelar),
             Arg.Any<string>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());

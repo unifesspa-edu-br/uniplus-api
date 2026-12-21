@@ -31,6 +31,7 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
     private static readonly Guid BancaDoAto = Guid.CreateVersion7();
     private static readonly Guid UnidadeDaBanca = Guid.CreateVersion7();
     private string _classeNome = "PESSOAL";
+    private Guid _versaoAvaliada;
 
     private readonly CenarioDoEnemDeTeste _cenario = new("2025");
     private readonly IInscricoesAindaSemLinhaDoEnemReader _leitor = Substitute.For<IInscricoesAindaSemLinhaDoEnemReader>();
@@ -116,7 +117,8 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
         item.Ofertas.Should().NotBeNull();
         JsonSerializer.Serialize(item).Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor);
         await _inscricoes.Received(1).ObterResumosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(),
-            new DadosPessoaisLidosNaListagem(lerNome, identificador), Arg.Any<CancellationToken>());
+            Arg.Is<DadosPessoaisLidosNaListagem>(d => d.Nome == lerNome && d.Cpf == identificador
+                && d.VersoesDoNome != null && d.VersoesDoNome.SequenceEqual(lerNome ? new[] { _versaoAvaliada } : Array.Empty<Guid>())), Arg.Any<CancellationToken>());
     }
 
     [Theory(DisplayName = "Identificadores só são consultados na unidade da fase")]
@@ -132,7 +134,8 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
         item.Nome?.Valor.Should().Be(naFase ? PersonasDeTeste.NomeFernandaDrumond : null);
         item.Cpf?.Valor.Should().Be(naFase ? PersonasDeTeste.FernandaDrumond.Mascarado : null);
         await _inscricoes.Received(1).ObterResumosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(),
-            new DadosPessoaisLidosNaListagem(naFase, naFase), Arg.Any<CancellationToken>());
+            Arg.Is<DadosPessoaisLidosNaListagem>(d => d.Nome == naFase && d.Cpf == naFase
+                && d.VersoesDoNome != null && d.VersoesDoNome.SequenceEqual(naFase ? new[] { _versaoAvaliada } : Array.Empty<Guid>())), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Só revelar não permite ler nome nem CPF")]
@@ -145,7 +148,20 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
         item.Nome.Should().BeNull();
         item.Cpf.Should().BeNull();
         await _inscricoes.Received(1).ObterResumosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(),
-            new DadosPessoaisLidosNaListagem(false, false), Arg.Any<CancellationToken>());
+            Arg.Is<DadosPessoaisLidosNaListagem>(d => d.Nome == false && d.Cpf == false
+                && d.VersoesDoNome != null && d.VersoesDoNome.SequenceEqual(false ? new[] { _versaoAvaliada } : Array.Empty<Guid>())), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task VersaoForaDaDecisao_OmiteNomeAntesDaLeitura(bool permiteNome)
+    {
+        PrepararPagina([Guid.NewGuid()], null);
+        await ListarAsync(Persona(pessoal: permiteNome));
+        NSubstitute.Core.ICall chamada = _inscricoes.ReceivedCalls().Single(c => c.GetMethodInfo().Name == "ObterResumosAsync");
+        DadosPessoaisLidosNaListagem leitura = (DadosPessoaisLidosNaListagem)chamada.GetArguments()[2]!;
+        leitura.VersoesDoNome.Should().BeEquivalentTo(permiteNome ? new[] { _versaoAvaliada } : []);
     }
 
     [Fact]
@@ -217,6 +233,7 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
     {
         InscricaoAdministrativaDeTeste.Mundo mundo = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond, processoId: _cenario.ProcessoId)
             .Dado("NOME", _classeNome, TipoDeCampo.Texto, null).Montar();
+        _versaoAvaliada = mundo.Processos.ObterVersoesAsync(_cenario.ProcessoId, default).Result[0].Id;
         IDecisoesDaRequisicao requisicao = Substitute.For<IDecisoesDaRequisicao>();
         ProjetorDaListagemDeInscricoes projetor = new(persona.Verificador, new ProjetorDeItens(persona.Verificador, requisicao),
             new PortaDePermissaoPorPar<PermissaoSelecao>(), mundo.Processos, mundo.Codecs);

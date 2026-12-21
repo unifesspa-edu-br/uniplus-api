@@ -51,6 +51,23 @@ public sealed class ListagemDosNomesGravadosTests(InscricaoDbFixture fixture)
         (await ListarAsync(processo)).Single().Nome.Should().BeNull();
     }
 
+    [Fact]
+    public async Task ListarEnviadas_VersaoForaDaDecisao_OmiteNome()
+    {
+        Guid processo = Guid.CreateVersion7();
+        Guid permitida = Guid.CreateVersion7();
+        Guid fora = Guid.CreateVersion7();
+        NomesGravadosDeTeste nomes = new(fixture);
+        Guid dentroId = await nomes.GravarAsync(processo, PersonasDeTeste.Candidatas[0], true, versaoFormulario: permitida);
+        Guid foraId = await nomes.GravarAsync(processo, PersonasDeTeste.Candidatas[1], true, versaoFormulario: fora);
+        CenarioDaInscricaoGravada cenario = new(fixture);
+        await using UniPlusDbContext contexto = cenario.CriarDbContext();
+        (IReadOnlyList<ResumoDaInscricaoDoProcesso> itens, _, _) = await cenario.Repositorio(contexto).ListarEnviadasDoProcessoAsync(
+            processo, null, null, 10, PaginationDirection.Next, new DadosPessoaisLidosNaListagem(true, false, [permitida]));
+        itens.Single(i => i.Id == dentroId).Nome.Should().Be(PersonasDeTeste.Candidatas[0].Nome);
+        itens.Single(i => i.Id == foraId).Nome.Should().BeNull();
+    }
+
     private async Task<IReadOnlyList<ResumoDaInscricaoDoProcesso>> ListarAsync(Guid processo)
     {
         CenarioDaInscricaoGravada cenario = new(fixture);
