@@ -8,12 +8,13 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using LinhaDoPredicado = (int Clausula, string Dado, Unifesspa.UniPlus.Regras.Enums.Operador Operador, System.Text.Json.JsonElement Valor);
 
 /// <summary>
-/// Os itens de conferência da banca, na ordem da lista: cada um com a chave e o texto. A banca
+/// Os itens de conferência da banca, pela posição declarada: cada um com a chave e o texto. A banca
 /// sem itens leva a lista vazia.
 /// </summary>
 internal static class ItensDeConferenciaNoEnvelope
@@ -23,7 +24,7 @@ internal static class ItensDeConferenciaNoEnvelope
     private static readonly string[] ChavesDoItem = ["chave", "texto", "condicoes"];
 
     internal static void Escrever(JsonObject banca, IEnumerable<ItemDeConferencia> itens) =>
-        banca[Chave] = new JsonArray([.. itens.OrderBy(static item => item.Posicao).Select(static item => (JsonNode)EscreverItem(item))]);
+        banca[Chave] = new JsonArray([.. OrdemDaConfiguracao.ItensDeConferencia(itens).Select(static item => (JsonNode)EscreverItem(item))]);
 
     internal static IReadOnlyList<ItemDeConferencia> Ler(LeitorEnvelope leitor, JsonObject banca, string path)
     {

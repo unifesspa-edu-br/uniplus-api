@@ -2,9 +2,23 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 internal static class IdentidadesDasBancasDeTeste
 {
+    internal static void PrepararItensForaDeOrdem(IdentidadeDaBanca identidade)
+    {
+        identidade.ConciliarDeclaracao(new(identidade.Chave, null, [Item("b", 1), Item("c", 2), Item("a", 3)]));
+        foreach (ItemDeConferencia item in identidade.ItensDeConferencia)
+        {
+            int posicao = item.Chave.Valor switch { "a" => 1, "b" => 2, _ => 3 };
+            item.Assumir(Item(item.Chave.Valor, posicao));
+        }
+    }
+
+    private static ItemDeConferencia Item(string chave, int posicao) =>
+        ItemDeConferencia.Criar(ChaveLocal.Criar(chave).Value, "Texto", posicao);
+
     internal static IdentidadeDaBanca Da(BancaRequerida banca)
     {
         IdentidadeDaBanca identidade = IdentidadeDaBanca.Criar(banca.Id, banca.Chave, LugarDaBanca.Fase);

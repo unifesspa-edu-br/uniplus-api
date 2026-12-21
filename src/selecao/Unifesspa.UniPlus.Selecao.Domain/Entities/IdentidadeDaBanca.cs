@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class IdentidadeDaBanca : IParteDoProcesso
@@ -21,9 +22,9 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
     private readonly ListaDeItensDeConferenciaDaBanca _itensDeConferencia = [];
     private readonly ListaDeModalidadesDaBanca _modalidadesDaConvocacao = [];
 
-    public IReadOnlyCollection<ItemDeConferencia> ItensDeConferencia => new System.Collections.ObjectModel.ReadOnlyCollection<ItemDeConferencia>(_itensDeConferencia);
+    public IReadOnlyCollection<ItemDeConferencia> ItensDeConferencia => [.. OrdemDaConfiguracao.ItensDeConferencia(_itensDeConferencia)];
 
-    public IReadOnlyCollection<ModalidadeDaConvocacaoCopiada> ModalidadesDaConvocacao => Array.AsReadOnly(_modalidadesDaConvocacao.OrderBy(static modalidade => modalidade.Posicao).ToArray());
+    public IReadOnlyCollection<ModalidadeDaConvocacaoCopiada> ModalidadesDaConvocacao => [.. OrdemDaConfiguracao.ModalidadesDaConvocacao(_modalidadesDaConvocacao)];
 
     public bool FiltroDeModalidadesDeclarado { get; private set; }
 
@@ -57,7 +58,7 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
     }
 
     public ConferenciaDaBancaDeclarada ComoDeclarada() => new(
-        Chave, FiltroDeModalidadesDeclarado ? [.. ModalidadesDaConvocacao] : null, [.. _itensDeConferencia]);
+        Chave, FiltroDeModalidadesDeclarado ? [.. ModalidadesDaConvocacao] : null, [.. ItensDeConferencia]);
 
     internal void RecopiarModalidades(IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada> vivas) =>
         _modalidadesDaConvocacao.RecopiarOrigens(vivas);

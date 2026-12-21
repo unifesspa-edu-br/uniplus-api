@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Conferencia;
 
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -16,7 +17,7 @@ public sealed class ItemDeConferencia
 
     public bool CondicoesDeclaradas { get; private set; }
 
-    public IReadOnlyCollection<ComparacaoDoItemDeConferencia> Condicoes => _condicoes.AsReadOnly();
+    public IReadOnlyCollection<ComparacaoDoItemDeConferencia> Condicoes => [.. OrdemDaConfiguracao.CondicoesDoItemDeConferencia(_condicoes)];
 
     public PredicadoDnf? Predicado => CondicoesDeclaradas ? CondicoesDoItemDeConferencia.Reconstruir(_condicoes) : null;
 

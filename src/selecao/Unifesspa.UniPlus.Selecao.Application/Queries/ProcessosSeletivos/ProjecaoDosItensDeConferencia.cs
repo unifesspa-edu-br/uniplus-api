@@ -11,6 +11,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 internal static class ProjecaoDosItensDeConferencia
 {
     internal static IReadOnlyList<ItemDeConferenciaDto>? De(IEnumerable<ItemDeConferencia> itens) =>
-        itens.Any() ? [.. itens.OrderBy(static item => item.Posicao).Select(static item => new ItemDeConferenciaDto(
+        itens.Any() ? [.. itens.Select(static item => new ItemDeConferenciaDto(
             item.Chave.Valor, item.Texto, EntradaDeRegras.ParaEntrada(item.Predicado)))] : null;
 }

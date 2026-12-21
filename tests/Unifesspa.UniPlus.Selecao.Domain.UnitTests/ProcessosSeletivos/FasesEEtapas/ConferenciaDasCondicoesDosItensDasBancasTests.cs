@@ -81,6 +81,19 @@ public sealed class ConferenciaDasCondicoesDosItensDasBancasTests
     }
 
     [Fact]
+    public void CondicaoDoSegundoItem_EntidadeForaDeOrdem_RecusaNaPosicaoDeclarada()
+    {
+        BancaRequerida banca = BancaRequerida.Criar(Chave, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental), []);
+        IdentidadeDaBanca identidade = IdentidadesDasBancasDeTeste.Da(banca);
+        IdentidadesDasBancasDeTeste.PrepararItensForaDeOrdem(identidade);
+        ItemDeConferencia condicional = Item("b", "dado");
+        identidade.ItensDeConferencia.Single(item => item.Chave.Valor == "b").Assumir(
+            ItemDeConferencia.Criar(ChaveLocal.Criar("b").Value, "Verificar", 2, condicional.Predicado));
+        IReadOnlyList<FieldError> recusas = Conferir(Configuracao(false, [.. identidade.ComoDeclarada().Itens]), "dado");
+        recusas.Should().ContainSingle().Which.Field.Should().Be("fases[0].bancasRequeridas[0].itensDeConferencia[1].condicoes[0][0].codigoDoDado");
+    }
+
+    [Fact]
     public void DesconhecidoEOmissaoDeCondicoes_NaoRecusam()
     {
         ItemDeConferencia semCondicoes = ItemDeConferencia.Criar(ChaveLocal.Criar("geral").Value, "Verificar", 1);

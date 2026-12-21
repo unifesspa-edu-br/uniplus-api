@@ -2,6 +2,11 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Bancas;
 
 using AwesomeAssertions;
 
+using System.Text.Json;
+
+using Unifesspa.UniPlus.Regras.Conferencia;
+using Unifesspa.UniPlus.Regras.ValueObjects;
+
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -16,6 +21,38 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 public sealed class OrdemDasBancasTests
 {
+    [Fact]
+    public void ItensDeConferencia_PosicoesForaDeOrdem_SaemPelaPosicao()
+    {
+        ItemDeConferencia primeiro = ItemDeConferencia.Criar(ChaveLocal.Criar("primeiro").Value, "Primeiro", 1);
+        ItemDeConferencia segundo = ItemDeConferencia.Criar(ChaveLocal.Criar("segundo").Value, "Segundo", 2);
+
+        OrdemDaConfiguracao.ItensDeConferencia([segundo, primeiro]).Should().Equal(primeiro, segundo);
+    }
+
+    [Fact]
+    public void ModalidadesDaConvocacao_PosicoesForaDeOrdem_SaemPelaPosicao()
+    {
+        ModalidadeDaConvocacaoCopiada primeira = ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.NewGuid());
+        ModalidadeDaConvocacaoCopiada segunda = ModalidadeDaConvocacaoCopiada.Criar("PCD", Guid.NewGuid());
+        primeira.Posicionar(1);
+        segunda.Posicionar(2);
+
+        OrdemDaConfiguracao.ModalidadesDaConvocacao([segunda, primeira]).Should().Equal(primeira, segunda);
+    }
+
+    [Fact]
+    public void CondicoesDoItemDeConferencia_AlternativasEPosicoesForaDeOrdem_SaemOrdenadas()
+    {
+        CondicaoDnf condicao = CondicaoDnf.Criar("dado", Operador.Igual, JsonSerializer.SerializeToElement(true)).Value!;
+        PredicadoDnf predicado = PredicadoDnf.CriarDeCondicoesAgrupadas([(1, condicao), (1, condicao), (2, condicao)]).Value!;
+        IReadOnlyList<ComparacaoDoItemDeConferencia> comparacoes = CondicoesDoItemDeConferencia.Criar(predicado);
+
+        OrdemDaConfiguracao.CondicoesDoItemDeConferencia(comparacoes.Reverse())
+            .Select(static comparacao => (comparacao.Alternativa, comparacao.Posicao))
+            .Should().Equal((1, 1), (1, 2), (2, 1));
+    }
+
     private static readonly Guid IdMenor = new("00000000-0000-4000-8000-000000000001");
     private static readonly Guid IdMaior = new("00000000-0000-4000-8000-000000000002");
 

@@ -38,6 +38,22 @@ public sealed class ItensDeBancaMantidaAplicadosNaRetificacaoTests
         Regra(processo, naEtapa).Should().BeSameAs(regra);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AplicarDocumentoDaRetificacao_SomenteModalidades_PreservaOrdemDosItens(bool naEtapa)
+    {
+        ProcessoSeletivo processo = ProcessoComBancas();
+        IdentidadeDaBanca banca = processo.IdentidadesDasBancas.Single(b => b.Lugar == (naEtapa ? LugarDaBanca.Etapa : LugarDaBanca.Fase));
+        IdentidadesDasBancasDeTeste.PrepararItensForaDeOrdem(banca);
+        string lugar = naEtapa ? processo.Etapas[0].Chave.Valor : processo.CronogramaFases[0].Chave.Valor;
+        BancasMantidasLidas bancas = Bancas(processo, banca, naEtapa) with
+        { Itens = [], Modalidades = [new(banca.Lugar, lugar, banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.NewGuid())])] };
+        Aplicar(processo, bancas);
+        banca.ItensDeConferencia.Select(static item => (item.Chave.Valor, item.Posicao))
+            .Should().Equal(("a", 1), ("b", 2), ("c", 3));
+    }
+
     private static void ConferirBancaMantidaIntacta(IdentidadeDaBanca mantida, ItemDeConferencia itemMantido)
     {
         mantida.ItensDeConferencia.Single(i => i.Chave == Chave("primeiro")).Should().BeSameAs(itemMantido);
@@ -47,7 +63,7 @@ public sealed class ItensDeBancaMantidaAplicadosNaRetificacaoTests
     private static void ConferirItensAlterados(IdentidadeDaBanca banca, ItemDeConferencia primeiro, ItemDeConferencia segundo,
         (Guid Primeiro, Guid Segundo) identidadesAntes)
     {
-        banca.ItensDeConferencia.OrderBy(i => i.Posicao).Should().Equal(segundo, primeiro);
+        banca.ItensDeConferencia.Should().Equal(segundo, primeiro);
         banca.ItensDeConferencia.Single(i => i.Chave == Chave("primeiro")).Id.Should().Be(identidadesAntes.Primeiro);
         banca.ItensDeConferencia.Single(i => i.Chave == Chave("segundo")).Id.Should().Be(identidadesAntes.Segundo);
         primeiro.Texto.Should().Be("Texto atualizado");
@@ -69,8 +85,13 @@ public sealed class ItensDeBancaMantidaAplicadosNaRetificacaoTests
         return processo;
     }
 
-    private static void PrepararItens(IdentidadeDaBanca banca) => banca.ConciliarDeclaracao(new(banca.Chave,
-        [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.NewGuid())], [Item("primeiro", "Primeiro", 1), Item("segundo", "Segundo", 2)]));
+    private static void PrepararItens(IdentidadeDaBanca banca)
+    {
+        banca.ConciliarDeclaracao(new(banca.Chave,
+            [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.NewGuid())], [Item("segundo", "Segundo", 1), Item("primeiro", "Primeiro", 2)]));
+        banca.ItensDeConferencia.Single(i => i.Chave == Chave("primeiro")).Assumir(Item("primeiro", "Primeiro", 1));
+        banca.ItensDeConferencia.Single(i => i.Chave == Chave("segundo")).Assumir(Item("segundo", "Segundo", 2));
+    }
 
     private static BancasMantidasLidas Bancas(ProcessoSeletivo processo, IdentidadeDaBanca banca, bool naEtapa) => new(
         new Dictionary<string, IReadOnlyList<RegraLidaDaBanca>>(), new Dictionary<string, IReadOnlyList<RegraLidaDaBanca>>(), OrigemNoDocumento.Identidade)
