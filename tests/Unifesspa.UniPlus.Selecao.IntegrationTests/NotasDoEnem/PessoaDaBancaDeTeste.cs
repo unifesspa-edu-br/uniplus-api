@@ -20,6 +20,9 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEn
 /// </summary>
 internal static class PessoaDaBancaDeTeste
 {
+    internal static string CpfMascarado(PersonasDeTeste.PessoaFicticia pessoa) =>
+        $"***.{pessoa.Cpf[3..6]}.{pessoa.Cpf[6..9]}-**";
+
     internal static async Task<string> PrepararPessoaAsync(CascadingFixture fixture, Cenario cenario, bool lotes, bool identificador)
     {
         string pessoa = $"pessoa.da.banca.{Guid.NewGuid():N}";

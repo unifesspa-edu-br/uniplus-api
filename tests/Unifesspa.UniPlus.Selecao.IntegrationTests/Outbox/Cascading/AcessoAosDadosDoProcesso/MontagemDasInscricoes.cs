@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
@@ -34,13 +35,13 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
     private static readonly Cpf CpfDoResponsavel = Cpf.Criar(PersonasDeTeste.Candidatas
         .First(static c => new[] { "Fernanda", "Erick", "Helena", "Kevin" }.All(n => !c.Nome.StartsWith(n, StringComparison.Ordinal))).Cpf).Value!;
 
-    public async Task<CenarioDeAcessoAosDados> SemearAsync(ProcessoPublicado processo, bool comCin = false)
+    public async Task<CenarioDeAcessoAosDados> SemearAsync(ProcessoPublicado processo, bool comCin = false, bool nomesIdentificadores = false)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         IServiceProvider sp = escopo.ServiceProvider;
         IInscricaoRepository inscricoes = sp.GetRequiredService<IInscricaoRepository>();
         IDocumentoDaInscricaoRepository documentos = sp.GetRequiredService<IDocumentoDaInscricaoRepository>();
-        (Guid fernanda, ArquivosDaInscricao arquivos) = await AdicionarFernandaAsync(inscricoes, sp.GetRequiredService<IComprovanteDaInscricaoRepository>(), documentos, processo, sp.GetRequiredService<UniPlusDbContext>());
+        (Guid fernanda, ArquivosDaInscricao arquivos) = await AdicionarFernandaAsync(inscricoes, sp.GetRequiredService<IComprovanteDaInscricaoRepository>(), documentos, processo, sp.GetRequiredService<UniPlusDbContext>(), nomesIdentificadores);
         RascunhoDeInscricao rascunho = await AdicionarRascunhoAsync(inscricoes, documentos, processo, sp.GetRequiredService<UniPlusDbContext>());
         Guid erick = await AdicionarEnviadaAsync(inscricoes, processo, CpfDeErick, "conta-erick", comCin ? null : DadosDoCenario.PassaporteDeErick, comCin);
         Guid servidora = await AdicionarEnviadaAsync(inscricoes, processo, CpfDeHelena, PersonasDoAcesso.Caroline, null);
@@ -54,10 +55,10 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
         Cpf.Criar(PersonasDeTeste.Candidatas.Single(c => c.Nome.StartsWith(primeiroNome, StringComparison.Ordinal)).Cpf).Value!;
 
     private static async Task<(Guid Id, ArquivosDaInscricao Arquivos)> AdicionarFernandaAsync(
-        IInscricaoRepository inscricoes, IComprovanteDaInscricaoRepository comprovantes, IDocumentoDaInscricaoRepository documentos, ProcessoPublicado processo, UniPlusDbContext db)
+        IInscricaoRepository inscricoes, IComprovanteDaInscricaoRepository comprovantes, IDocumentoDaInscricaoRepository documentos, ProcessoPublicado processo, UniPlusDbContext db, bool nomesIdentificadores)
     {
         Inscricao inscricao = Inscricao.Iniciar(processo.Id, PersonasDeTeste.FernandaDrumond, "conta-fernanda", "https://idp.test", processo.VersaoId, RespostasAdmitidasDeTeste.ComFormularioDoCpf()).Value!;
-        Result<ComprovanteInscricao> submissao = Submeter(inscricao);
+        Result<ComprovanteInscricao> submissao = Submeter(inscricao, nomesIdentificadores);
         submissao.IsSuccess.Should().BeTrue(string.Join("; ", submissao.Errors.Select(e => e.Error.Message)));
         await inscricoes.AdicionarAsync(inscricao);
         await comprovantes.AdicionarComprovanteAsync(submissao.Value!);
@@ -65,8 +66,8 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
         return (inscricao.Id, await AdicionarArquivosAsync(documentos, inscricao.Id, preenchimentoId, processo));
     }
 
-    private static Result<ComprovanteInscricao> Submeter(Inscricao inscricao) => inscricao.Submeter("000001",
-            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), RespostasDeFernanda(), SemGrupos(), []), AdmitidasDoNome(),
+    private static Result<ComprovanteInscricao> Submeter(Inscricao inscricao, bool nomesIdentificadores) => inscricao.Submeter("000001",
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), RespostasDeFernanda(), SemGrupos(), []), AdmitidasDoNome(nomesIdentificadores),
             new ApuracaoDoEnvio(FormularioDeTeste.AvaliacaoSemOcultos, new Dictionary<string, JsonElement>(StringComparer.Ordinal), new Dictionary<string, DefinicaoDaResposta>(StringComparer.Ordinal), [], null), PrecondicaoIfMatch.DeTags([inscricao.ETag]), DateTimeOffset.UtcNow);
 
     private static async Task<ArquivosDaInscricao> AdicionarArquivosAsync(
@@ -164,12 +165,11 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
         [ConjuntoBasicoDaInscricao.Cpf] = IdentificadorEmTexto(),
     };
 
-    private static Dictionary<string, DefinicaoDaResposta> DefinicoesDoNome()
+    private static Dictionary<string, DefinicaoDaResposta> DefinicoesDoNome(bool nomesIdentificadores)
     {
+        Dictionary<string, DefinicaoDaResposta> nomes = NomesGravadosDeTeste.DefinicoesDosNomes(nomesIdentificadores);
         Dictionary<string, DefinicaoDaResposta> definicoes = DefinicoesDoCpf();
-        definicoes[ConjuntoBasicoDaInscricao.Nome] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: false);
-        definicoes[ConjuntoBasicoDaInscricao.DesejaNomeSocial] = new(TipoDoValorDeResposta.SimOuNao, Multivalorado: false, Identificador: false);
-        definicoes[ConjuntoBasicoDaInscricao.NomeSocial] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: false);
+        foreach (string codigo in PreferenciaDoNome.DadosDoNome) definicoes[codigo] = nomes[codigo];
         return definicoes;
     }
 
@@ -191,20 +191,18 @@ internal sealed class MontagemDasInscricoes(CascadingFixture fixture)
     private static OcorrenciaDeGrupoInscricao OcorrenciaDoResponsavel(string identificador, string dadoDoGrupo, string rg) =>
         new(identificador, new Dictionary<string, JsonElement>(StringComparer.Ordinal) { [dadoDoGrupo] = JsonSerializer.SerializeToElement(rg) });
 
-    private static RespostasAdmitidas AdmitidasDoNome() => new(
-        DefinicoesDoNome(),
-        new HashSet<string>(StringComparer.Ordinal)
-        {
-            ConjuntoBasicoDaInscricao.Cpf, ConjuntoBasicoDaInscricao.Nome, ConjuntoBasicoDaInscricao.DesejaNomeSocial, ConjuntoBasicoDaInscricao.NomeSocial,
-        },
-        new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
-        new HashSet<Guid>(),
-        new Dictionary<TermoNoFormulario, TermoAdmitido>(),
-        FormulariosDoProcessoDeTeste.Produtores(DefinicoesDoNome().Keys, []))
+    private static RespostasAdmitidas AdmitidasDoNome(bool nomesIdentificadores)
     {
-        NomeCivilDoLogin = PersonasDeTeste.NomeFernandaDrumond,
-        NomeSocialDoLogin = PersonasDeTeste.NomeSocialFernandaDrumond,
-    };
+        Dictionary<string, DefinicaoDaResposta> definicoes = DefinicoesDoNome(nomesIdentificadores);
+        return new(definicoes,
+            new HashSet<string>(StringComparer.Ordinal) { ConjuntoBasicoDaInscricao.Cpf, ConjuntoBasicoDaInscricao.Nome, ConjuntoBasicoDaInscricao.DesejaNomeSocial, ConjuntoBasicoDaInscricao.NomeSocial },
+            new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal), new HashSet<Guid>(),
+            new Dictionary<TermoNoFormulario, TermoAdmitido>(), FormulariosDoProcessoDeTeste.Produtores(definicoes.Keys, []))
+        {
+            NomeCivilDoLogin = PersonasDeTeste.NomeFernandaDrumond,
+            NomeSocialDoLogin = PersonasDeTeste.NomeSocialFernandaDrumond,
+        };
+    }
 
     private static DocumentoExigido ExigenciaForaDaVersao(Guid faseId) => DocumentoExigido.Criar(
         Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("exigencia_comprovante_fora_da_versao").Value!,
