@@ -26,10 +26,13 @@ internal sealed record LinhasDaInscricao(
         [.. Preenchimentos.Where(p => p.InscricaoId == inscricaoId)]);
 
     public static async Task<LinhasDaInscricao> LerInscricoesAsync(
-        UniPlusDbContext dbContext, IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken)
+        UniPlusDbContext dbContext, IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken, IReadOnlyCollection<string>? codigosDeRespostaOmitidos = null)
     {
+        IReadOnlyCollection<string> omitidos = codigosDeRespostaOmitidos ?? [];
         IQueryable<Guid> ids = PreenchimentosParaLer(dbContext.PreenchimentosDoFormulario, inscricoes);
-        List<RespostaDaInscricaoRecord> respostas = await RespostasParaLer(dbContext.RespostasDaInscricao.AsNoTracking(), inscricoes, ids).ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<RespostaDaInscricaoRecord> respostas = await RespostasParaLer(dbContext.RespostasDaInscricao.AsNoTracking(), inscricoes, ids)
+            .Where(r => !(omitidos.Contains(r.DadoCodigo) && r.OcorrenciaId == null))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         List<EnderecoDaInscricaoRecord> enderecos = await EnderecosParaLer(dbContext.EnderecosDaInscricao.AsNoTracking(), inscricoes, ids).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<OcorrenciaDeGrupoDaInscricaoRecord> ocorrencias = await PessoasParaLer(dbContext.OcorrenciasDeGrupoDaInscricao.AsNoTracking(), inscricoes, ids).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<AceiteDaInscricaoRecord> aceites = await AceitesParaLer(dbContext.AceitesDaInscricao.AsNoTracking(), inscricoes, ids).ToListAsync(cancellationToken).ConfigureAwait(false);

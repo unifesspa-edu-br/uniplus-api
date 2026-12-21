@@ -185,6 +185,8 @@ internal sealed class InscricaoAdministrativaDeTeste
         Mundo mundo = new(ProcessosCom(versao), InscricoesCom(versao), DocumentosDoCenario(), CodecsQueLem(versao, envelope));
         mundo.Leitura.ObterComEnviosAsync(InscricaoId, Arg.Any<CancellationToken>())
             .Returns((InscricaoReidratada(versao), (IReadOnlyList<EnvioDeFormulario>)[]));
+        mundo.Leitura.ObterComEnviosAsync(InscricaoId, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(info => mundo.Leitura.ObterComEnviosAsync(InscricaoId, info.Arg<CancellationToken>()));
         mundo.Comprovantes.ObterEmissoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(_envios.Order().Select(instante => new EmissaoDoComprovante(InscricaoId, instante)).ToArray());
         return mundo;
