@@ -1,19 +1,15 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.MotivosDeDecisao;
 
-using System.Globalization;
 using System.Net;
 using System.Text.Json;
 
 using AwesomeAssertions;
 
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
 
-using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.MotivosDeDecisaoDoProcesso;
@@ -22,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
 /// A inclusão de motivo numa fase do processo e a publicação do mesmo processo disputando a linha dele (UNI-REQ-0285,
@@ -41,7 +38,6 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 [Trait("Category", "OutboxCapability")]
 public sealed class InclusaoDeMotivoConcorrenteComPublicacaoTests : IAsyncLifetime
 {
-    private static readonly TimeSpan EsperaDoBloqueio = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan EsperaDoTeste = TimeSpan.FromSeconds(60);
 
     private readonly CascadingFixture _fixture;
@@ -115,7 +111,7 @@ public sealed class InclusaoDeMotivoConcorrenteComPublicacaoTests : IAsyncLifeti
     private async Task<Desfecho> DisputarAsync(Cenario cenario, OrdemDeChegada ordem)
     {
         await using SessaoQueRetemProcessoOuRascunho retida = await SessaoQueRetemProcessoOuRascunho.AbrirAsync(_fixture.ConnectionString, cenario.ProcessoId);
-        await using OperacoesNaFilaDoBloqueio fila = new(HostComEsperaLongaPeloBloqueio(), retida, EsperaDoTeste, _fixture.MarcarComoInutilizavel);
+        await using OperacoesNaFilaDoBloqueio fila = new(HostComEsperaLongaPelaTrava.Derivar(_fixture.Factory), retida, EsperaDoTeste, _fixture.MarcarComoInutilizavel);
 
         await fila.EnfileirarAsync(ComandosNaOrdemDeChegada(cenario, ordem));
         IReadOnlyList<Result> resultados = await fila.LiberarEAguardarAsync();
@@ -124,13 +120,6 @@ public sealed class InclusaoDeMotivoConcorrenteComPublicacaoTests : IAsyncLifeti
             ? new Desfecho(Inclusao: resultados[0], Publicacao: resultados[1])
             : new Desfecho(Inclusao: resultados[1], Publicacao: resultados[0]);
     }
-
-    private WebApplicationFactory<HostAssemblyMarker> HostComEsperaLongaPeloBloqueio() =>
-        _fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuracao) =>
-            configuracao.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["TravaDoProcesso:EsperaMaxima"] = EsperaDoBloqueio.ToString("c", CultureInfo.InvariantCulture),
-            })));
 
     private static object[] ComandosNaOrdemDeChegada(Cenario cenario, OrdemDeChegada ordem)
     {

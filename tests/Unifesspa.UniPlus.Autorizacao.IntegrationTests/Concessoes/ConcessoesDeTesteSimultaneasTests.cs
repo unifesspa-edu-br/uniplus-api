@@ -30,18 +30,19 @@ public sealed class ConcessoesDeTesteSimultaneasTests(AutorizacaoEndpointFixture
 
     private static async Task<Guid[]> ConcederSimultaneamenteAsync(IServiceProvider servicos, string conta, Guid perfil, Guid unidade)
     {
-        EscopoDaConcessao escopo = EscopoDaConcessao.DaUnidade(unidade);
-        TaskCompletionSource inicio = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        async Task<Guid> ConcederAsync()
-        {
-            await inicio.Task;
-            return await ConcessoesDeTeste.ConcederAsync(servicos, conta, perfil, escopo);
-        }
-        Task<Guid> primeira = ConcederAsync();
-        Task<Guid> segunda = ConcederAsync();
-        inicio.SetResult();
+        InicioSimultaneoDeTeste inicio = new(2);
+        (Guid perfil, EscopoDaConcessao escopo) concessao = (perfil, EscopoDaConcessao.DaUnidade(unidade));
+        Task<Guid> primeira = ConcederAoMesmoTempoAsync(inicio, servicos, conta, concessao);
+        Task<Guid> segunda = ConcederAoMesmoTempoAsync(inicio, servicos, conta, concessao);
         // A barreira alinha a largada, sem forçar a violação do índice; o teste prova o desfecho.
         return await Task.WhenAll(primeira, segunda);
+    }
+
+    private static async Task<Guid> ConcederAoMesmoTempoAsync(
+        InicioSimultaneoDeTeste inicio, IServiceProvider servicos, string conta, (Guid perfil, EscopoDaConcessao escopo) concessao)
+    {
+        await inicio.AguardarOsOutrosAsync();
+        return await ConcessoesDeTeste.ConcederAsync(servicos, conta, concessao.perfil, concessao.escopo);
     }
 
     private static async Task<Guid> ObterConcessaoAsync(IServiceProvider servicos, string conta, Guid perfil, Guid unidade)
