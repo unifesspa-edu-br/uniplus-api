@@ -51,7 +51,7 @@ public sealed class EnviosDeFormularioRepositoryTests(InscricaoDbFixture fixture
         await db.SaveChangesAsync();
         EnviosDeFormulario repositorio = new(db);
         IReadOnlyList<EnvioDeFormulario> envios = await repositorio.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id);
-        (Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)? leitura = await _cenario.Repositorio(db).ObterComEnviosAsync(inscricao.Id);
+        (Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)? leitura = await _cenario.Repositorio(db).ObterComEnviosAsync(inscricao.Id, [], CancellationToken.None);
         leitura.Should().NotBeNull();
         (Inscricao lida, IReadOnlyList<EnvioDeFormulario> enviadosDaLeitura) = leitura
             ?? throw new InvalidOperationException("A leitura da inscrição com envios devolveu nulo.");

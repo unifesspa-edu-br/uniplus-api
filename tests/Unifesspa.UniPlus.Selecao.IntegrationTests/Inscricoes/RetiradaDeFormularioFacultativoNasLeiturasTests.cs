@@ -126,7 +126,7 @@ public sealed class RetiradaDeFormularioFacultativoNasLeiturasTests(InscricaoDbF
         {
             [(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Pessoal)] = new(requisito, null!, null!),
         });
-        return MontadorDaInscricaoAdministrativa.Montar(new ProcessoDaInscricaoDto(processoId, "Processo"), conteudo, new ProjecaoDaInscricao(decisoes, false), false);
+        return MontadorDaInscricaoAdministrativa.Montar(new ProcessoDaInscricaoDto(processoId, "Processo"), conteudo, new ProjecaoDaInscricao(decisoes, false), false, DadosDaVersao.De(conteudo.Envelope));
     }
 
     private static async Task<ComprovanteDaInscricaoDto> LerComprovanteAsync(UniPlusDbContext db, CenarioDeInscricaoPublicada cenario, Inscricao inscricao)

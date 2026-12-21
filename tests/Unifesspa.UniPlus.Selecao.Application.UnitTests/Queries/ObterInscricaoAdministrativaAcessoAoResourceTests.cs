@@ -36,7 +36,7 @@ public sealed class ObterInscricaoAdministrativaAcessoAoResourceTests
         recusas.Should().AllSatisfy(static r => r.Error!.Code.Should().Be(NaoEncontrada));
         await diogo.NaoExigiuNadaAsync();
         await diogo.NaoRegistrouNadaAsync();
-        await mundo.Leitura.DidNotReceiveWithAnyArgs().ObterComEnviosAsync(default, default);
+        await mundo.Leitura.DidNotReceiveWithAnyArgs().ObterComEnviosAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Inscrição que não existe, pedida sem a permissão da rota, responde 404 e registra a negativa sem o id do resource")]
@@ -77,7 +77,7 @@ public sealed class ObterInscricaoAdministrativaAcessoAoResourceTests
         Result<InscricaoAdministrativaDto> resultado = await Executar(mundo, kevin, cenario.ProcessoId, cenario.InscricaoId);
 
         resultado.Error!.Code.Should().Be(NaoEncontrada);
-        await mundo.Leitura.DidNotReceiveWithAnyArgs().ObterComEnviosAsync(default, default);
+        await mundo.Leitura.DidNotReceiveWithAnyArgs().ObterComEnviosAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>());
         await kevin.NaoAvaliouNadaAsync();
     }
 
@@ -87,7 +87,7 @@ public sealed class ObterInscricaoAdministrativaAcessoAoResourceTests
         InscricaoAdministrativaDeTeste cenario = DeFernanda();
         DecisoesDeAcessoDeTeste diogo = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.InscricoesEmitirComprovante);
         InscricaoAdministrativaDeTeste.Mundo mundo = cenario.Montar();
-        mundo.Leitura.ObterComEnviosAsync(cenario.InscricaoId, Arg.Any<CancellationToken>()).Returns(Task.FromResult<(Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)?>(null));
+        mundo.Leitura.ObterComEnviosAsync(cenario.InscricaoId, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<(Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)?>(null));
 
         Result<InscricaoAdministrativaDto> resultado = await Executar(mundo, diogo, cenario.ProcessoId, cenario.InscricaoId);
 

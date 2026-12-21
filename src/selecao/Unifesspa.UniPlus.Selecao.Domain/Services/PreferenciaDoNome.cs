@@ -6,8 +6,11 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 public static class PreferenciaDoNome
 {
+    public static IReadOnlyList<string> CodigosDosNomes { get; } = Array.AsReadOnly<string>(
+        [ConjuntoBasicoDaInscricao.Nome, ConjuntoBasicoDaInscricao.NomeSocial]);
+
     public static IReadOnlyList<string> DadosDoNome { get; } = Array.AsReadOnly<string>(
-        [ConjuntoBasicoDaInscricao.Nome, ConjuntoBasicoDaInscricao.DesejaNomeSocial, ConjuntoBasicoDaInscricao.NomeSocial]);
+        [CodigosDosNomes[0], ConjuntoBasicoDaInscricao.DesejaNomeSocial, CodigosDosNomes[1]]);
 
     public static string? NomeCivil(IReadOnlyDictionary<string, JsonElement> respostas) => Texto(respostas, ConjuntoBasicoDaInscricao.Nome);
 

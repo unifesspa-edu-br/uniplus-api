@@ -36,12 +36,14 @@ internal sealed class NomesGravadosDeTeste(InscricaoDbFixture fixture)
         return inscricao.Id;
     }
 
+    internal static Dictionary<string, DefinicaoDaResposta> DefinicoesDosNomes(bool cifrado) => new(DefinicoesDasRespostas, StringComparer.Ordinal)
+    {
+        ["NOME"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: cifrado),
+        ["NOME_SOCIAL"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: cifrado),
+    };
+
     private static RespostasAdmitidas Admitidas(string nome, bool cifrado) => new(
-        new Dictionary<string, DefinicaoDaResposta>(DefinicoesDasRespostas, StringComparer.Ordinal)
-        {
-            ["NOME"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: cifrado),
-            ["NOME_SOCIAL"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: cifrado),
-        },
+        DefinicoesDosNomes(cifrado),
         new HashSet<string>(StringComparer.Ordinal) { "NOME", "NOME_SOCIAL", "DESEJA_NOME_SOCIAL" },
         new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal), new HashSet<Guid> { OfertaDoProcesso },
         new Dictionary<TermoNoFormulario, TermoAdmitido>(),

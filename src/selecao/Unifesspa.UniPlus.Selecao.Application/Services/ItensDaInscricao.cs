@@ -83,7 +83,7 @@ internal static class ItensDaInscricao
     private static ItemDeRespostaDto? ItemDeFora(DadoDoProcesso dado, JsonElement valor, bool podeRevelar, FormaDoIdentificador forma)
     {
         bool nomeCompleto = forma == FormaDoIdentificador.DetalheAdministrativo
-            && dado.Codigo is ConjuntoBasicoDaInscricao.Nome or ConjuntoBasicoDaInscricao.NomeSocial;
+            && PreferenciaDoNome.CodigosDosNomes.Contains(dado.Codigo);
         return Item(dado, valor, podeRevelar && !nomeCompleto, nomeCompleto ? FormaDoIdentificador.Completo : forma);
     }
 

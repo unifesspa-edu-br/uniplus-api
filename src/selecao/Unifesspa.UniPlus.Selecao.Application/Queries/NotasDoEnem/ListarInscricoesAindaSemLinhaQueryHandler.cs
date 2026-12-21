@@ -63,22 +63,10 @@ public static class ListarInscricoesAindaSemLinhaQueryHandler
             query.ProcessoSeletivoId, pagina.InscricaoIds, projecao.DadosPessoaisLidos, cancellationToken).ConfigureAwait(false);
         if (resumos.Count > 0)
         {
-            await RegistrarLeituraAsync(query, projetor, projecao, resumos, cancellationToken).ConfigureAwait(false);
+            await projetor.RegistrarCadaInscricaoAsync(
+                projecao, resource, resumos, PermissaoSelecao.LotesDoRetornoDoInepConsultar.Requisito, cancellationToken).ConfigureAwait(false);
         }
         return MontarResultado(query, processo, pagina, resumos, projecao);
-    }
-
-    /// <summary>
-    /// Registra a leitura de cada inscrição exibida. A permissão da leitura vale para a banca da fase, e não para o processo
-    /// todo: a decisão que serve de borda é tomada sobre o contexto da banca em que o acesso foi autorizado.
-    /// </summary>
-    private static Task RegistrarLeituraAsync(
-        ListarInscricoesAindaSemLinhaQuery query, ProjetorDaListagemDeInscricoes projetor, ProjecaoDaListagemDeInscricoes projecao,
-        IReadOnlyList<ResumoDaInscricaoDoProcesso> resumos, CancellationToken cancellationToken)
-    {
-        PermissionRequirement requisito = PermissaoSelecao.LotesDoRetornoDoInepConsultar.Requisito;
-        ResourceContext banca = query.AtoAutorizado.Recurso(query.ProcessoSeletivoId, requisito.Sensibilidade).Value!;
-        return projetor.RegistrarCadaInscricaoAsync(projecao, banca, resumos, requisito, cancellationToken);
     }
 
     private static Result<ListarInscricoesAindaSemLinhaResult> MontarResultado(

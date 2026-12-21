@@ -82,7 +82,7 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     [Fact(DisplayName = "Com o identificador e os dados sensíveis permitidos e o nome sensível, o registro de cada linha leva a classe sensível")]
     public async Task ComIdentificadorESensivel_RegistraASensivel()
     {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("SENSIVEL");
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComDadosDoNome(("NOME", "SENSIVEL"));
         DecisoesDeAcessoDeTeste persona = new(
             "diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresConsultar, PermissaoSelecao.DadosSensiveisConsultar);
         _cenario.Paginar([Resumo(1)]);
@@ -97,7 +97,7 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
     [Fact(DisplayName = "Com o identificador permitido e o nome sensível sem permissão, o registro de cada linha leva o identificador")]
     public async Task ComIdentificadorSemSensivel_RegistraOIdentificador()
     {
-        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComNome("SENSIVEL");
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = ProcessoComDadosDoNome(("NOME", "SENSIVEL"));
         DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
         _cenario.Paginar([Resumo(1)]);
 

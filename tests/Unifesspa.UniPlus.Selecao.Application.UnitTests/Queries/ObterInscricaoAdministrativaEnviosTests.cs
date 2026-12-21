@@ -23,8 +23,8 @@ public sealed class ObterInscricaoAdministrativaEnviosTests
         InscricaoAdministrativaDeTeste cenario = DeFernanda();
         InscricaoAdministrativaDeTeste.Mundo mundo = cenario.Montar();
         EnvioDeFormulario envio = new("DADOS", "INSCRICAO", Guid.CreateVersion7(), DateTimeOffset.UnixEpoch);
-        (Unifesspa.UniPlus.Selecao.Domain.Entities.Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados) leitura = (await mundo.Leitura.ObterComEnviosAsync(cenario.InscricaoId))!.Value;
-        mundo.Leitura.ObterComEnviosAsync(cenario.InscricaoId, Arg.Any<CancellationToken>()).Returns((leitura.Inscricao, (IReadOnlyList<EnvioDeFormulario>)[envio]));
+        (Unifesspa.UniPlus.Selecao.Domain.Entities.Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados) leitura = (await mundo.Leitura.ObterComEnviosAsync(cenario.InscricaoId, [], CancellationToken.None))!.Value;
+        mundo.Leitura.ObterComEnviosAsync(cenario.InscricaoId, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns((leitura.Inscricao, (IReadOnlyList<EnvioDeFormulario>)[envio]));
         PermissaoSelecao[] permissoes = permite ? [PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar] : [PermissaoSelecao.InscricoesConsultar];
         InscricaoAdministrativaDto dto = (await Executar(mundo, new("operador", permissoes), cenario.ProcessoId, cenario.InscricaoId)).Value!;
         if (permite) dto.FormulariosEnviados.Should().Equal(envio);

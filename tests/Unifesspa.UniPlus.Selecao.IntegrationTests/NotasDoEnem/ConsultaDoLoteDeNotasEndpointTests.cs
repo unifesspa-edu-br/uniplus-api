@@ -37,9 +37,6 @@ public sealed class ConsultaDoLoteDeNotasEndpointTests
         _apoio = new ApoioDaImportacaoDeNotasDeTeste(fixture);
     }
 
-    private static string Mascara(PersonasDeTeste.PessoaFicticia pessoa) =>
-        $"***.{pessoa.Cpf[3..6]}.{pessoa.Cpf[6..9]}-**";
-
     [Fact]
     public Task Obter_SemPermissao_OcultaIdentificadores() => ConferirConsultaAsync(false);
 
@@ -132,7 +129,7 @@ public sealed class ConsultaDoLoteDeNotasEndpointTests
         if (permitido)
         {
             conflito.GetProperty("nomeDoCandidato").GetString().Should().Be(Pessoas[4].Nome);
-            conflito.GetProperty("cpfMascarado").GetString().Should().Be(Mascara(Pessoas[4]));
+            conflito.GetProperty("cpfMascarado").GetString().Should().Be(PessoaDaBancaDeTeste.CpfMascarado(Pessoas[4]));
         }
         OpcoesDe(conflito).Should().Equal("1:Medicina (Bacharelado) — Campus Universitário de Marabá — Marabá — Integral (Matutino e Vespertino)");
     }
@@ -142,7 +139,7 @@ public sealed class ConsultaDoLoteDeNotasEndpointTests
         JsonElement semInscrito = Ocorrencia(ocorrencias, "LINHA_SEM_INSCRITO");
         if (permitido)
         {
-            semInscrito.GetProperty("cpfMascarado").GetString().Should().Be(Mascara(Pessoas[5]));
+            semInscrito.GetProperty("cpfMascarado").GetString().Should().Be(PessoaDaBancaDeTeste.CpfMascarado(Pessoas[5]));
             semInscrito.GetProperty("nomeDoCandidato").GetString().Should().Be(Pessoas[5].Nome);
         }
         semInscrito.GetProperty("sexo").GetString().Should().Be(Pessoas[5].Sexo[..1]);
@@ -157,7 +154,7 @@ public sealed class ConsultaDoLoteDeNotasEndpointTests
         if (permitido)
         {
             parcial.GetProperty("nomeDoCandidato").GetString().Should().Be(Pessoas[0].Nome);
-            parcial.GetProperty("cpfMascarado").GetString().Should().Be(Mascara(Pessoas[0]));
+            parcial.GetProperty("cpfMascarado").GetString().Should().Be(PessoaDaBancaDeTeste.CpfMascarado(Pessoas[0]));
         }
         parcial.GetProperty("areas").EnumerateArray().Select(a => a.GetString()).Should().Equal("MATEMATICA");
         OpcoesDe(parcial).Should().HaveCount(2);
