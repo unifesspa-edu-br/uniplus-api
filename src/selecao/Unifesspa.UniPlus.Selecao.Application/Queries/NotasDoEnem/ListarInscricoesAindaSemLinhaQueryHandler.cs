@@ -53,7 +53,8 @@ public static class ListarInscricoesAindaSemLinhaQueryHandler
         ListarInscricoesAindaSemLinhaQuery query, UnidadeENomeDoProcesso processo, IInscricoesAindaSemLinhaDoEnemReader reader,
         IInscricaoRepository inscricoes, ProjetorDaListagemDeInscricoes projetor, CancellationToken cancellationToken)
     {
-        ResourceContext resource = AcessoAoProcesso.ResourceDaInscricao(processo.UnidadeId, query.ProcessoSeletivoId, inscricaoId: null);
+        ResourceContext resource = query.AtoAutorizado.Recurso(
+            query.ProcessoSeletivoId, PermissaoSelecao.LotesDoRetornoDoInepConsultar.Requisito.Sensibilidade).Value!;
         ProjecaoDaListagemDeInscricoes projecao = await projetor.DecidirAsync(query.ProcessoSeletivoId, resource, cancellationToken).ConfigureAwait(false);
         PaginaDeInscricoesAindaSemLinha pagina = await reader.ListarAsync(new PedidoDeInscricoesAindaSemLinha(
             query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, query.AfterSortKey, query.AfterId,

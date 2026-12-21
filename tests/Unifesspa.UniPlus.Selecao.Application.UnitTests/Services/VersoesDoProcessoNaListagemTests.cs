@@ -36,6 +36,20 @@ public sealed class VersoesDoProcessoNaListagemTests
         baseLegal.Should().Be(BasePessoal);
     }
 
+    [Theory(DisplayName = "Versões com identificador respeitam a classe mais alta e a base legal de todas")]
+    [InlineData("IDENTIFICADOR", "PESSOAL", true, ClassificacaoDeProtecao.Identificador)]
+    [InlineData("PESSOAL", "IDENTIFICADOR", true, ClassificacaoDeProtecao.Identificador)]
+    [InlineData("IDENTIFICADOR", "SENSIVEL", true, ClassificacaoDeProtecao.Sensivel)]
+    [InlineData("SENSIVEL", "IDENTIFICADOR", true, ClassificacaoDeProtecao.Sensivel)]
+    public async Task VersoesComIdentificador_ValeAMaisAlta(string primeira, string segunda, bool comBase, ClassificacaoDeProtecao esperada)
+    {
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = VersoesDoNomeDeTeste.Processo(ProcessoId,
+            VersoesDoNomeDeTeste.VersaoComNome(primeira, BasePessoal), VersoesDoNomeDeTeste.VersaoComNome(segunda, comBase ? BasePessoal : string.Empty));
+        LeituraDasVersoes leitura = await VersoesDoProcessoNaListagem.LerAsync(ProcessoId, processos, codecs, default);
+        leitura.ClassificacaoDoNome.Should().Be(esperada);
+        leitura.BaseLegalDoNome.Should().Be(comBase ? BasePessoal : null);
+    }
+
     [Fact(DisplayName = "Versão ilegível ao lado de uma legível vale como sensível sem base legal")]
     public async Task VersaoIlegivel_ValeComoSensivelSemBaseLegal()
     {
@@ -59,13 +73,13 @@ public sealed class VersoesDoProcessoNaListagemTests
         (classificacao, baseLegal).Should().Be((ClassificacaoDeProtecao.Sensivel, (string?)null));
     }
 
-    [Theory(DisplayName = "A classe do nome entra nos pares, salvo o identificador e o sensível sem base legal")]
+    [Theory(DisplayName = "A classe do nome entra nos pares, salvo o sensível sem base legal")]
     [InlineData(ClassificacaoDeProtecao.Pessoal, null, true)]
     [InlineData(ClassificacaoDeProtecao.Interno, null, true)]
     [InlineData(ClassificacaoDeProtecao.Sensivel, "CONSENTIMENTO", true)]
     [InlineData(ClassificacaoDeProtecao.Sensivel, null, false)]
     [InlineData(ClassificacaoDeProtecao.Sensivel, " ", false)]
-    [InlineData(ClassificacaoDeProtecao.Identificador, "CONSENTIMENTO", false)]
+    [InlineData(ClassificacaoDeProtecao.Identificador, "CONSENTIMENTO", true)]
     public void EntraNosPares(ClassificacaoDeProtecao classificacao, string? baseLegal, bool entra) =>
         new LeituraDasVersoes(classificacao, baseLegal, new Dictionary<Guid, IReadOnlyDictionary<Guid, string>>()).NomeEntraNosPares.Should().Be(entra);
 }

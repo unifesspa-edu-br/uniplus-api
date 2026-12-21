@@ -29,6 +29,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
 {
     private static readonly Guid BancaDoAto = Guid.CreateVersion7();
+    private static readonly Guid UnidadeDaBanca = Guid.CreateVersion7();
+    private string _classeNome = "PESSOAL";
 
     private readonly CenarioDoEnemDeTeste _cenario = new("2025");
     private readonly IInscricoesAindaSemLinhaDoEnemReader _leitor = Substitute.For<IInscricoesAindaSemLinhaDoEnemReader>();
@@ -92,23 +94,58 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
     }
 
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(false, false)]
-    public async Task Listar_PermissoesDeDados_ProjetaSomenteCamposPermitidos(bool pessoal, bool identificador)
+    [InlineData("PESSOAL", true, true)]
+    [InlineData("PESSOAL", false, true)]
+    [InlineData("PESSOAL", true, false)]
+    [InlineData("PESSOAL", false, false)]
+    [InlineData("IDENTIFICADOR", true, true)]
+    [InlineData("IDENTIFICADOR", false, true)]
+    [InlineData("IDENTIFICADOR", true, false)]
+    [InlineData("IDENTIFICADOR", false, false)]
+    public async Task Listar_PermissoesDeDados_ProjetaSomenteCamposPermitidos(string classe, bool pessoal, bool identificador)
     {
+        _classeNome = classe;
+        bool lerNome = classe == "PESSOAL" ? pessoal : identificador;
         PrepararPagina([Guid.NewGuid()], null);
         DecisoesDeAcessoDeTeste persona = Persona(pessoal, identificador);
         InscricaoDoProcessoDto item = (await ListarAsync(persona)).Value!.Items.Single();
-        item.Nome?.Valor.Should().Be(pessoal ? PersonasDeTeste.NomeFernandaDrumond : null);
+        item.Nome?.Valor.Should().Be(lerNome ? PersonasDeTeste.NomeFernandaDrumond : null);
         item.Cpf?.Valor.Should().Be(identificador ? PersonasDeTeste.FernandaDrumond.Mascarado : null);
         item.NumeroInscricao.Should().Be("000001");
         item.Situacao.Should().NotBeNull();
         item.Ofertas.Should().NotBeNull();
         JsonSerializer.Serialize(item).Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor);
         await _inscricoes.Received(1).ObterResumosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(),
-            new DadosPessoaisLidosNaListagem(pessoal, identificador), Arg.Any<CancellationToken>());
+            new DadosPessoaisLidosNaListagem(lerNome, identificador), Arg.Any<CancellationToken>());
+    }
+
+    [Theory(DisplayName = "Identificadores só são consultados na unidade da fase")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Listar_IdentificadoresNaUnidadeConcedida_RespeitaUnidadeDaFase(bool naFase)
+    {
+        _classeNome = "IDENTIFICADOR";
+        PrepararPagina([Guid.NewGuid()], null);
+        DecisoesDeAcessoDeTeste persona = Persona(identificador: true).NaUnidade(
+            PermissaoSelecao.DadosIdentificadoresConsultar, naFase ? UnidadeDaBanca : DecisoesDeAcessoDeTeste.UnidadeDona);
+        InscricaoDoProcessoDto item = (await ListarAsync(persona)).Value!.Items.Single();
+        item.Nome?.Valor.Should().Be(naFase ? PersonasDeTeste.NomeFernandaDrumond : null);
+        item.Cpf?.Valor.Should().Be(naFase ? PersonasDeTeste.FernandaDrumond.Mascarado : null);
+        await _inscricoes.Received(1).ObterResumosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(),
+            new DadosPessoaisLidosNaListagem(naFase, naFase), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Só revelar não permite ler nome nem CPF")]
+    public async Task Listar_SoRevelar_OmiteNomeECpfSemPedirLeitura()
+    {
+        _classeNome = "IDENTIFICADOR";
+        PrepararPagina([Guid.NewGuid()], null);
+        DecisoesDeAcessoDeTeste persona = new DecisoesDeAcessoDeTeste("diogo.souza", PermissaoSelecao.LotesDoRetornoDoInepConsultar, PermissaoSelecao.DadosIdentificadoresRevelar).DesignadaA(BancaDoAto);
+        InscricaoDoProcessoDto item = (await ListarAsync(persona)).Value!.Items.Single();
+        item.Nome.Should().BeNull();
+        item.Cpf.Should().BeNull();
+        await _inscricoes.Received(1).ObterResumosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(),
+            new DadosPessoaisLidosNaListagem(false, false), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -135,7 +172,9 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
         persona.Verificador.RegistrarParaCadaAsync(default!, default!, default!, default, default).ReturnsForAnyArgs(_ => conclusao.Task);
         Task<Result<ListarInscricoesAindaSemLinhaResult>> pendente = ListarAsync(persona);
         pendente.IsCompleted.Should().BeFalse();
-        await persona.Verificador.Received(1).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), ResourceTiposSelecao.Inscricao,
+        string codigo = PermissaoSelecao.DadosIdentificadoresConsultar.Codigo;
+        await persona.Verificador.Received(1).RegistrarParaCadaAsync(Arg.Is<DecisaoPermitida>(d => d.Registro.Permissao == codigo
+            && d.Resource.UnidadeProprietariaId == UnidadeDaBanca && d.Resource.Banca != null), ResourceTiposSelecao.Inscricao,
             Arg.Is<IReadOnlyCollection<Guid>>(itens => itens.SequenceEqual(ids)), true, Arg.Any<CancellationToken>());
         conclusao.SetResult();
         (await pendente).Value!.Items.Should().HaveCount(2);
@@ -170,14 +209,14 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
     }
 
     private static AtoAutorizadoDaBanca AtoDaBanca(Guid versao) =>
-        new(versao, new UnidadeDaFase(Guid.CreateVersion7(), DecisoesDeAcessoDeTeste.UnidadeDona), Guid.CreateVersion7(), VinculosDaBanca.From(Guid.CreateVersion7(), BancaDoAto).Value!);
+        new(versao, new UnidadeDaFase(Guid.CreateVersion7(), UnidadeDaBanca), Guid.CreateVersion7(), VinculosDaBanca.From(Guid.CreateVersion7(), BancaDoAto).Value!);
 
     private ResolvedorDoEscopoDeNotasDoEnem Escopos() => _cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
     private Task<Result<ListarInscricoesAindaSemLinhaResult>> ListarAsync(DecisoesDeAcessoDeTeste persona, bool incluirTotal = false, Guid? etapa = null, string? chave = null, Guid? cursorId = null, Guid? versao = null)
     {
         InscricaoAdministrativaDeTeste.Mundo mundo = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond, processoId: _cenario.ProcessoId)
-            .Dado("NOME", "PESSOAL", TipoDeCampo.Texto, null).Montar();
+            .Dado("NOME", _classeNome, TipoDeCampo.Texto, null).Montar();
         IDecisoesDaRequisicao requisicao = Substitute.For<IDecisoesDaRequisicao>();
         ProjetorDaListagemDeInscricoes projetor = new(persona.Verificador, new ProjetorDeItens(persona.Verificador, requisicao),
             new PortaDePermissaoPorPar<PermissaoSelecao>(), mundo.Processos, mundo.Codecs);
