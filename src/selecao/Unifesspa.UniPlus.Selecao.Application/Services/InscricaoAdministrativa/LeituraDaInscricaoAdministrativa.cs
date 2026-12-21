@@ -52,11 +52,11 @@ public sealed class LeituraDaInscricaoAdministrativa
     /// O conteúdo da inscrição; nulo quando ela deixou de existir entre a conferência do vínculo e a leitura.
     /// </summary>
     public async Task<ConteudoDaInscricao?> LerAsync(
-        Guid inscricaoId, EnvelopeReidratado envelope, CancellationToken cancellationToken)
+        Guid inscricaoId, EnvelopeReidratado envelope, IReadOnlyCollection<string> codigosDeRespostaOmitidos, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(envelope);
 
-        (Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)? leitura = await _leitura.ObterComEnviosAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        (Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)? leitura = await _leitura.ObterComEnviosAsync(inscricaoId, codigosDeRespostaOmitidos, cancellationToken).ConfigureAwait(false);
 
         return leitura is null
             ? null

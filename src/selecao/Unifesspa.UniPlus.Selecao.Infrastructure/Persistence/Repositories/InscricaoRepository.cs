@@ -81,17 +81,21 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
 
     public async Task<(Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)?> ObterComEnviosAsync(
         Guid inscricaoId, CancellationToken cancellationToken = default)
+        => await ObterComEnviosAsync(inscricaoId, [], cancellationToken).ConfigureAwait(false);
+
+    public async Task<(Inscricao Inscricao, IReadOnlyList<EnvioDeFormulario> FormulariosEnviados)?> ObterComEnviosAsync(
+        Guid inscricaoId, IReadOnlyCollection<string> codigosDeRespostaOmitidos, CancellationToken cancellationToken)
     {
-        (Inscricao Inscricao, IReadOnlyList<PreenchimentoDoFormularioRecord> Preenchimentos)? leitura = await LerAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        (Inscricao Inscricao, IReadOnlyList<PreenchimentoDoFormularioRecord> Preenchimentos)? leitura = await LerAsync(inscricaoId, cancellationToken, codigosDeRespostaOmitidos).ConfigureAwait(false);
         return leitura is null ? null : (leitura.Value.Inscricao,
             EnviosDeFormulario.ProjetarEnvios(leitura.Value.Preenchimentos.AsQueryable()).ToList());
     }
 
     private async Task<(Inscricao Inscricao, IReadOnlyList<PreenchimentoDoFormularioRecord> Preenchimentos)?> LerAsync(
-        Guid id, CancellationToken cancellationToken)
+        Guid id, CancellationToken cancellationToken, IReadOnlyCollection<string>? codigosDeRespostaOmitidos = null)
     {
         InscricaoRecord? record = await _dbContext.Inscricoes.FirstOrDefaultAsync(r => r.Id == id, cancellationToken).ConfigureAwait(false);
-        return record is null ? null : await _montagem.MontarAsync(record, cancellationToken).ConfigureAwait(false);
+        return record is null ? null : await _montagem.MontarAsync(record, cancellationToken, codigosDeRespostaOmitidos).ConfigureAwait(false);
     }
 
     public Task<VinculoDaInscricao?> ObterVinculoAsync(Guid id, CancellationToken cancellationToken = default) =>

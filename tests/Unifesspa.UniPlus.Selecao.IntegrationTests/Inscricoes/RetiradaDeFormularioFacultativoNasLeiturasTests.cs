@@ -114,7 +114,7 @@ public sealed class RetiradaDeFormularioFacultativoNasLeiturasTests(InscricaoDbF
         VersaoConfiguracao fixada = (await processos.ObterVersoesAsync(processoId, CancellationToken.None))
             .Single(v => v.Id == inscricao.Formulario.VersaoFormularioId);
         EnvelopeReidratado envelope = ContextoDaVersaoFixadaResolver.Reidratar(fixada, RegistroCodecs).Value!;
-        ConteudoDaInscricao? conteudo = await leitura.LerAsync(inscricaoId, envelope, CancellationToken.None);
+        ConteudoDaInscricao? conteudo = await leitura.LerAsync(inscricaoId, envelope, [], CancellationToken.None);
         conteudo.Should().NotBeNull();
         return MontarAdministrativa(processoId, conteudo!);
     }
