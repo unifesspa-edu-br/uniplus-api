@@ -52,6 +52,20 @@ public sealed class ReconferenciaDasCondicoesDosItensDasBancasTests
         recusa.Error.Code.Should().Be("PredicadoDnf.DadoDesconhecido");
     }
 
+    [Fact]
+    public void CondicaoDoSegundoItem_EntidadeForaDeOrdem_RecusaNaPosicaoDeclarada()
+    {
+        ProcessoSeletivo processo = Processo(null);
+        IdentidadeDaBanca identidade = processo.IdentidadesDasBancas.Single(banca => banca.Chave.Valor == "analise");
+        IdentidadesDasBancasDeTeste.PrepararItensForaDeOrdem(identidade);
+        ItemDeConferencia condicional = ItemDeConferencia.Criar(ChaveLocal.Criar("b").Value, "Texto", 2, Predicado("AUSENTE", Operador.Igual, true));
+        identidade.ItensDeConferencia.Single(item => item.Chave.Valor == "b").Assumir(condicional);
+        CatalogoVivo catalogo = Catalogo([]);
+        FieldError recusa = ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo,
+            ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo, ListasVaziasJaGravadas.Todas)).Should().ContainSingle().Which;
+        recusa.Field.Should().Be("fases[0].bancasRequeridas[0].itensDeConferencia[1].condicoes[0][0].dado");
+    }
+
     [Theory]
     [InlineData(Operador.Igual, "OUTRA", "PredicadoDnf.ValorForaDoDominio")]
     [InlineData(Operador.MaiorIgual, "1", "PredicadoDnf.OperadorIncompativelComDominio")]

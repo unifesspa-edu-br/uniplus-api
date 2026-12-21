@@ -20,6 +20,30 @@ public sealed class ListasDaIdentidadeDaBancaTests
 
     private static BancaDaEtapa BancaDaEtapa() => BancasDeTeste.DaEtapa(TipoDeBanca.AnaliseDocumental, ChaveLocal.Criar("banca").Value);
 
+    private static IdentidadeDaBanca ComItensForaDeOrdem()
+    {
+        IdentidadeDaBanca identidade = IdentidadesDasBancasDeTeste.Da(BancaDaFase());
+        IdentidadesDasBancasDeTeste.PrepararItensForaDeOrdem(identidade);
+        return identidade;
+    }
+
+    [Fact]
+    public void ItensEDeclaracao_ListaInternaForaDeOrdem_SaemPelaPosicao()
+    {
+        IdentidadeDaBanca identidade = ComItensForaDeOrdem();
+        identidade.ItensDeConferencia.Select(static item => item.Chave.Valor).Should().Equal("a", "b", "c");
+        identidade.ComoDeclarada().Itens.Select(static item => item.Chave.Valor).Should().Equal("a", "b", "c");
+    }
+
+    [Fact]
+    public void ConciliarDeclaracao_ListaInternaForaDeOrdem_PreservaPosicoesEIdentificadores()
+    {
+        IdentidadeDaBanca identidade = ComItensForaDeOrdem();
+        (ChaveLocal Chave, int Posicao, Guid Id)[] anteriores = identidade.ItensDeConferencia.Select(static item => (item.Chave, item.Posicao, item.Id)).ToArray();
+        identidade.ConciliarDeclaracao(identidade.ComoDeclarada());
+        identidade.ItensDeConferencia.Select(static item => (item.Chave, item.Posicao, item.Id)).Should().Equal(anteriores);
+    }
+
     [Fact]
     public void ConciliarItens_PreservaIdentificadoresAoEditarEReordenar()
     {

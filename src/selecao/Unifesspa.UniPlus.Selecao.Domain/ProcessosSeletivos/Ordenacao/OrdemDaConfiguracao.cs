@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Conferencia;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -98,6 +99,30 @@ public static class OrdemDaConfiguracao
 
         return bancas.OrderBy(static banca => banca.Tipo.Codigo.Codigo(), StringComparer.Ordinal)
             .ThenBy(static banca => banca.PosicaoNoTipo);
+    }
+
+    /// <summary>Os itens de conferência, pela posição declarada.</summary>
+    public static IOrderedEnumerable<ItemDeConferencia> ItensDeConferencia(IEnumerable<ItemDeConferencia> itens)
+    {
+        ArgumentNullException.ThrowIfNull(itens);
+
+        return itens.OrderBy(static item => item.Posicao);
+    }
+
+    /// <summary>As modalidades da convocação, pela posição declarada.</summary>
+    public static IOrderedEnumerable<ModalidadeDaConvocacaoCopiada> ModalidadesDaConvocacao(IEnumerable<ModalidadeDaConvocacaoCopiada> modalidades)
+    {
+        ArgumentNullException.ThrowIfNull(modalidades);
+
+        return modalidades.OrderBy(static modalidade => modalidade.Posicao);
+    }
+
+    /// <summary>As condições do item, pela alternativa e posição.</summary>
+    public static IOrderedEnumerable<ComparacaoDoItemDeConferencia> CondicoesDoItemDeConferencia(IEnumerable<ComparacaoDoItemDeConferencia> condicoes)
+    {
+        ArgumentNullException.ThrowIfNull(condicoes);
+
+        return condicoes.OrderBy(static condicao => condicao.Alternativa).ThenBy(static condicao => condicao.Posicao);
     }
 
     /// <summary>As categorias que a banca julga, pelo código.</summary>

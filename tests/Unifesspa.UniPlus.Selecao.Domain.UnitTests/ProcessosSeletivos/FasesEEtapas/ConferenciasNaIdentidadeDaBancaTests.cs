@@ -21,6 +21,29 @@ public sealed class ConferenciasNaIdentidadeDaBancaTests
     private static ModalidadeDaConvocacaoCopiada Modalidade() => ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.NewGuid());
 
     [Fact]
+    public void DefinirEtapas_BancaDaFaseForaDoPedido_PreservaOrdemEPosicoes()
+    {
+        Cenario cenario = new();
+        cenario.Definir([], null);
+        IdentidadesDasBancasDeTeste.PrepararItensForaDeOrdem(cenario.Identidade);
+        cenario.DefinirEtapa();
+        cenario.Identidade.ItensDeConferencia.Select(static item => (item.Chave.Valor, item.Posicao))
+            .Should().Equal(("a", 1), ("b", 2), ("c", 3));
+    }
+
+    [Fact]
+    public void DefinirCronogramaFases_BancaDaEtapaForaDoPedido_PreservaOrdemEPosicoes()
+    {
+        Cenario cenario = new();
+        cenario.Definir([], null);
+        cenario.DefinirEtapa();
+        IdentidadesDasBancasDeTeste.PrepararItensForaDeOrdem(cenario.IdentidadeDaEtapa);
+        cenario.Definir([], null);
+        cenario.IdentidadeDaEtapa.ItensDeConferencia.Select(static item => (item.Chave.Valor, item.Posicao))
+            .Should().Equal(("a", 1), ("b", 2), ("c", 3));
+    }
+
+    [Fact]
     public void DefinirCronogramaFases_ReordenaItensDaBancaMantida_PreservaIdentificadoresELinhas()
     {
         Cenario cenario = new();

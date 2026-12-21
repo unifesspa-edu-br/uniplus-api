@@ -24,13 +24,13 @@ public sealed class ProjecaoDosItensEDasModalidadesDaBancaTests
         ProjecaoDasModalidadesDaBanca.Codigos(true, [Copia("AC_PCD"), Copia("AC")]).Should().Equal("AC", "AC_PCD");
     }
 
-    [Fact(DisplayName = "Os itens saem na ordem da posição")]
-    public void Itens_NaOrdemDaPosicao()
+    [Fact(DisplayName = "Os itens mantêm a ordem recebida")]
+    public void Itens_MantemAOrdemRecebida()
     {
         IReadOnlyList<ItemDeConferenciaDto> itens = ProjecaoDosItensDeConferencia.De([Item("c", 3), Item("a", 1), Item("b", 2)])!;
 
-        itens.Select(static item => item.Chave).Should().Equal("a", "b", "c");
-        itens.Select(static item => item.Texto).Should().Equal("Texto a.", "Texto b.", "Texto c.");
+        itens.Select(static item => item.Chave).Should().Equal("c", "a", "b");
+        itens.Select(static item => item.Texto).Should().Equal("Texto c.", "Texto a.", "Texto b.");
     }
 
     [Fact(DisplayName = "A banca sem itens não traz a lista")]

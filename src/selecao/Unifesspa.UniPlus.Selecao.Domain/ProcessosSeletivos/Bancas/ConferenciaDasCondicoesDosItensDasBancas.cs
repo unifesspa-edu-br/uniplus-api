@@ -58,7 +58,7 @@ public static class ConferenciaDasCondicoesDosItensDasBancas
     }
 
     private static IEnumerable<FieldError> DaBanca(ConferenciaDaBancaDeclarada? banca, PontoDeUso ponto, string campo, ConhecimentoDosDados conhecimento, IReadOnlySet<string> catalogo, ConfiguracaoDeclarada configuracao, EtapaProcesso? etapa) =>
-        banca?.Itens.SelectMany((item, indice) => item.Condicoes.OrderBy(static c => c.Alternativa).ThenBy(static c => c.Posicao)
+        banca?.Itens.SelectMany((item, indice) => item.Condicoes
             .Select(condicao => DaCondicao(condicao, ponto, $"{campo}.itensDeConferencia[{indice}].condicoes[{condicao.Alternativa - 1}][{condicao.Posicao - 1}].codigoDoDado", conhecimento, catalogo, configuracao, etapa))
             .OfType<FieldError>()) ?? [];
 
