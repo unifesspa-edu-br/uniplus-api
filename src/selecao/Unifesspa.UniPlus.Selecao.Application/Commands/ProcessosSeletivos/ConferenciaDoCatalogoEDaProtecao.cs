@@ -62,5 +62,4 @@ public sealed class ConferenciaDoCatalogoEDaProtecao(IDadoCandidatoReader dados,
         IReadOnlyList<TipoBancaView> bancas = codigos.Length == 0 ? [] : await tiposDeBanca.ListarVivosPorCodigosAsync(codigos, cancellationToken).ConfigureAwait(false);
         return bancas.ToDictionary(static banca => banca.Id, static banca => banca.Nome);
     }
-
 }
