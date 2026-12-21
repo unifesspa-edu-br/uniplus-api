@@ -36,7 +36,7 @@ internal static class PrecedenciaDaImportacaoDoInep
         bool declarada = EdicoesDoExameDaHomologacao.EdicoesDeclaradas(opcoes).Contains(edicao.ToString(CultureInfo.InvariantCulture));
         string? mensagem = !declarada || importadoras is null ? null
             : importadoras.All(importadora => importadora.Janela.Fim is { } fim && fase.Janela.Inicio is { } inicio && fim < inicio) ? null
-            : $"A fase que importa as notas do INEP precisa terminar antes do início da fase {fase.Citacao}. Ajuste o período de uma das duas fases.";
+            : $"A fase que importa as notas do ENEM precisa terminar antes do início da fase {fase.Citacao}. Ajuste o período de uma das duas fases.";
         return mensagem is null ? null : CronogramaDoProcesso.NaFase(posicao.Fase,
             $"regraDeHomologacao.alternativas[{posicao.Alternativa}].condicoes[{posicao.Condicao}]",
             new DomainError(HomologacaoDasInscricoesErrorCodes.FaseDeImportacaoDoInepNaoAnterior, mensagem));
