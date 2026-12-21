@@ -71,7 +71,7 @@ internal static class LotesDoEnemDeTeste
         foreach (LoteDeNotasDoEnem lote in lotes)
         {
             await using UniPlusDbContext context = fixture.CreateDbContext();
-            await new LoteDeNotasDoEnemRepository(context, fixture.Encryption).AdicionarAsync(lote);
+            await new LoteDeNotasDoEnemRepository(context, fixture.Encryption, new RespostasCifradasLidas()).AdicionarAsync(lote);
             await context.SaveChangesAsync();
         }
     }

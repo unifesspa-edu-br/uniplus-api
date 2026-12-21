@@ -32,9 +32,10 @@ public sealed class RespostasDaInscricaoSemRecursoTests
     {
         Guid inscricao = Guid.NewGuid();
         List<RespostaDaInscricaoRecord> respostas = Respostas(inscricao, ConjuntoBasicoDaInscricao.Nome);
+        respostas[0].Tipo = TipoDoValorDeResposta.Texto;
         respostas[0].ValorTexto = "Fernanda";
         respostas[1].ValorTexto = "Outro nome";
-        Dictionary<Guid, string> resultado = await NomeDeExibicaoDaInscricao.LerAsync(new ConsultaAssincronaDeTeste<RespostaDaInscricaoRecord>(respostas), [inscricao], CancellationToken.None);
+        Dictionary<Guid, string> resultado = await new NomeDeExibicaoDaInscricao(new ValorGravadoDaResposta(new CifraDeTeste(""), new RespostasCifradasLidas())).LerAsync(new ConsultaAssincronaDeTeste<RespostaDaInscricaoRecord>(respostas), [inscricao], CancellationToken.None);
         resultado.Should().ContainSingle().Which.Value.Should().Be("Fernanda");
     }
 
