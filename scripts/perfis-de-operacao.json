@@ -53,11 +53,13 @@
   },
   {
     "nome": "Coordenação de processo seletivo",
-    "descricao": "Configura, publica e acompanha os processos seletivos da unidade proprietária, sem acesso aos dados dos candidatos.",
+    "descricao": "Configura, publica e acompanha os processos seletivos da unidade proprietária e designa e consulta as bancas da unidade responsável pela fase, sem acesso aos dados dos candidatos.",
     "alcance": "UNIDADE",
     "permissoes": [
       "configuracao:listas-de-conferencia:consultar-na-unidade",
       "configuracao:modelos-formulario:consultar-na-unidade",
+      "selecao:bancas:consultar",
+      "selecao:bancas:designar",
       "selecao:processos:acompanhar",
       "selecao:processos:configurar",
       "selecao:processos:publicar"
