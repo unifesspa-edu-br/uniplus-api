@@ -29,6 +29,8 @@ public enum ClassificacaoDeProtecao
     /// passaporte). Isola um indivíduo entre os demais sem revelar nenhum atributo seu —
     /// por isso cifrado em repouso, diferente de <see cref="Pessoal"/> e <see cref="Sensivel"/>
     /// (ADR-0121, ADR-0136).
+    /// Esta classe também protege a justificativa da escolha da linha do retorno do INEP.
+    /// Ela não é número de documento, mas é lida com o nome e o CPF mascarado e exige a mesma permissão.
     /// </summary>
     [CodigoDeContrato("IDENTIFICADOR", "Identificador", Descricao = "Dado pessoal que identifica diretamente uma pessoa.")]
     Identificador = 4,

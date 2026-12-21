@@ -39,7 +39,7 @@ public sealed class DecisaoDoConflitoDoInepConfiguration : IEntityTypeConfigurat
         builder.Property(decisao => decisao.Id).ValueGeneratedNever();
         builder.Property(decisao => decisao.Justificativa).HasColumnName("justificativa_cifrada")
             .HasConversion(valor => valor.ParaBytes(), valor => TextoSensivelCifrado.Reidratar(valor))
-            .HasColumnType("bytea").ClassificaComo(ClassificacaoDeProtecao.Sensivel).IsRequired();
+            .HasColumnType("bytea").ClassificaComo(ClassificacaoDeProtecao.Identificador).IsRequired();
         builder.Property(decisao => decisao.DecididoPor).HasMaxLength(255).IsRequired();
         builder.Property(decisao => decisao.DecididoPorNome).HasMaxLength(255);
         builder.Property(decisao => decisao.DecididoEm).HasColumnType("timestamp with time zone");
