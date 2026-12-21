@@ -89,6 +89,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         MigrationDasSomasDaAvaliacao,
         "AdicionaOPreenchimentoDasVagas",
         "AdicionaAsLinhasEAsDecisoesDosConflitosDoInep",
+        "ClassificaNomesDoCandidatoComoIdentificador",
     ];
 
     private static void ConferirMigracoesPendentes(string[] pendentes) =>
