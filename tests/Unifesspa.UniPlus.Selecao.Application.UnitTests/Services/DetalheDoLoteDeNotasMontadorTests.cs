@@ -59,7 +59,7 @@ public sealed class DetalheDoLoteDeNotasMontadorTests
         lotes.ObterAusentesDoLoteAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, IReadOnlyList<string>> { [a] = ["LC"], [b] = ["LC"] });
         lotes.ObterInscritosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, InscritoDoLote> { [a] = new("1", "Pessoa A", "", versaoA, oferta, null), [b] = new("2", "Pessoa B", "", versaoB, oferta, null) });
+            .Returns(new Dictionary<Guid, InscritoDoLote> { [a] = new("1", versaoA, oferta, null), [b] = new("2", versaoB, oferta, null) });
         return lotes;
     }
 

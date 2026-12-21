@@ -27,12 +27,12 @@ public interface ILoteDeNotasDoEnemRepository
     Task<IReadOnlyList<LoteDeNotasDoEnem>> ListarAsync(
         Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Quem são as inscrições pedidas, lidas de uma vez: número de inscrição, nome de exibição (nome
-    /// social quando houver), CPF mascarado, versão do formulário e cursos escolhidos. Inscrição sem
-    /// nome respondido fica com nome nulo.
-    /// </summary>
+    /// <summary>Dados das inscrições necessários para identificar suas opções.</summary>
     Task<IReadOnlyDictionary<Guid, InscritoDoLote>> ObterInscritosAsync(
+        IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default);
+
+    /// <summary>Identificações das inscrições, para leitura autorizada.</summary>
+    Task<IReadOnlyDictionary<Guid, IdentificacaoDoInscrito>> ObterIdentificacoesAsync(
         IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -48,13 +48,13 @@ public interface ILoteDeNotasDoEnemRepository
 }
 
 /// <summary>
-/// O inscrito como o operador o reconhece, com a versão do formulário em que os nomes dos cursos
-/// escolhidos (1ª e 2ª opção) estão congelados.
+/// A inscrição e a versão do formulário em que os nomes dos cursos escolhidos estão fixados.
 /// </summary>
 public sealed record InscritoDoLote(
     string? NumeroDeInscricao,
-    string? Nome,
-    string CpfMascarado,
     Guid VersaoFormularioId,
     Guid? PrimeiraOpcao,
     Guid? SegundaOpcao);
+
+/// <summary>Nome de exibição, nulo quando a inscrição não tem nome, e CPF mascarado.</summary>
+public sealed record IdentificacaoDoInscrito(string? Nome, string CpfMascarado);

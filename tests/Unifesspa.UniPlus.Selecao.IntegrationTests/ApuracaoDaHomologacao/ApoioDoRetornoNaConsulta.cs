@@ -37,7 +37,7 @@ internal sealed class ApoioDoRetornoNaConsulta(CenarioDaConsultaComPostgres cena
         LotesDoEnemDeTeste.Escopo escopo = new(cenario.Processo.ProcessoId, cenario.Ato.VersaoConfiguracaoId,
             cenario.Processo.EtapaDoEnemId, cenario.Ato.Origem);
         LoteDeNotasDoEnem lote = LotesDoEnemDeTeste.NovoLote(escopo, cruzamento, LotesDoEnemDeTeste.Hash, EnvioEm.AddHours(1));
-        LoteDeNotasDoEnemRepository repositorio = new(cenario.Banco, cenario.Servicos.GetRequiredService<IUniPlusEncryptionService>());
+        LoteDeNotasDoEnemRepository repositorio = new(cenario.Banco, cenario.Servicos.GetRequiredService<IUniPlusEncryptionService>(), new());
         await repositorio.AdicionarAsync(lote);
         cenario.Banco.RecebimentosDePartesDoEnvio.Add(RecebimentoDeParteDoEnvio.Registrar(
             envio.Id, 1, lote.Id, new("conta-ficticia", null, EnvioEm.AddHours(2))));

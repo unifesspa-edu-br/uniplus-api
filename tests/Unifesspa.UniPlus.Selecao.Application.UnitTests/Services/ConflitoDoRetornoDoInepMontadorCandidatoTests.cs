@@ -50,10 +50,10 @@ public sealed class ConflitoDoRetornoDoInepMontadorCandidatoTests
     public void Montar_InscricoesDiferentes_AssociaCadaCandidatoASeusDados()
     {
         ConflitoDoRetornoDoInep primeiro = Conflito(), segundo = Conflito();
-        Dictionary<Guid, InscritoDoLote> inscritos = new()
+        Dictionary<Guid, IdentificacaoDoInscrito> inscritos = new()
         {
-            [primeiro.Inscricao.Id] = new("1", "Pessoa Inventada", "***.123.456-**", Guid.NewGuid(), null, null),
-            [segundo.Inscricao.Id] = new("2", "Outra Pessoa Inventada", "***.987.654-**", Guid.NewGuid(), null, null),
+            [primeiro.Inscricao.Id] = new("Pessoa Inventada", "***.123.456-**"),
+            [segundo.Inscricao.Id] = new("Outra Pessoa Inventada", "***.987.654-**"),
         };
         IReadOnlyList<ConflitoDoRetornoDoInepDto> resultados = Montar([primeiro, segundo], new(inscritos, new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>()), true);
         resultados.Single(c => c.Candidato.InscricaoId == primeiro.Inscricao.Id).Candidato.CpfMascarado.Should().Be("***.123.456-**");
@@ -71,7 +71,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorCandidatoTests
         {
             [conflito.Inscricao.Id] = [new(primeira, "Curso Inventado", 1), new(segunda, "Outro Curso Inventado", 2)],
         };
-        ConflitoDoRetornoDoInepDto resultado = Montar([conflito], new(new Dictionary<Guid, InscritoDoLote>(), ofertas), false)[0];
+        ConflitoDoRetornoDoInepDto resultado = Montar([conflito], new(new Dictionary<Guid, IdentificacaoDoInscrito>(), ofertas), false)[0];
         resultado.Cursos.Single(c => c.Oferta.Id == primeira).Oferta.Should().Be(new OfertaEscolhidaDto(primeira, "Curso Inventado", 1));
         resultado.Cursos.Single(c => c.Oferta.Id == segunda).Oferta.Should().Be(new OfertaEscolhidaDto(segunda, "Outro Curso Inventado", 2));
     }
@@ -82,7 +82,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorCandidatoTests
         Guid oferta = Guid.NewGuid();
         ConflitoDoRetornoDoInep conflito = Conflito() with { CursosAtuais = [oferta] };
         Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> ofertas = new() { [conflito.Inscricao.Id] = [new(oferta, null, 1)] };
-        ConflitoDoRetornoDoInepDto resultado = Montar([conflito], new(new Dictionary<Guid, InscritoDoLote>(), ofertas), false)[0];
+        ConflitoDoRetornoDoInepDto resultado = Montar([conflito], new(new Dictionary<Guid, IdentificacaoDoInscrito>(), ofertas), false)[0];
         resultado.Cursos.Single().Oferta.Should().Be(new OfertaEscolhidaDto(oferta, null, 1));
     }
 
@@ -90,7 +90,7 @@ public sealed class ConflitoDoRetornoDoInepMontadorCandidatoTests
         new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), "123", Guid.NewGuid(), null, null), true, [], [], []);
 
     private static DadosDosCandidatosDoConflito Dados(ConflitoDoRetornoDoInep conflito, string? nome) =>
-        new(new Dictionary<Guid, InscritoDoLote> { [conflito.Inscricao.Id] = new("123", nome, "***.123.456-**", Guid.NewGuid(), null, null) },
+        new(new Dictionary<Guid, IdentificacaoDoInscrito> { [conflito.Inscricao.Id] = new(nome, "***.123.456-**") },
             new Dictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>>());
 
     private static IReadOnlyList<ConflitoDoRetornoDoInepDto> Montar(

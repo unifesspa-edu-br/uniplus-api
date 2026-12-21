@@ -84,10 +84,12 @@ public sealed record OcorrenciaDoLoteDto(
         Guid? inscricaoId = ocorrencia.InscricaoId;
         InscritoDoLote? inscrito = inscricaoId is { } id ? detalhe.Inscrito(id) : null;
 
+        IdentificacaoDoInscrito? identificacao = inscricaoId is { } identificador ? detalhe.Identificacoes.GetValueOrDefault(identificador) : null;
+
         return new OcorrenciaDoLoteDto(
             CodigoComRotulo<TipoDeOcorrenciaDoLote>.De(ocorrencia.Tipo),
             inscricaoId, inscrito?.NumeroDeInscricao, ocorrencia.NumerosDasLinhas,
-            inscrito?.Nome ?? ocorrencia.Nome, inscrito?.CpfMascarado ?? ocorrencia.CpfMascarado, ocorrencia.Sexo,
+            identificacao?.Nome ?? ocorrencia.Nome, identificacao?.CpfMascarado ?? ocorrencia.CpfMascarado, ocorrencia.Sexo,
             inscricaoId is { } o ? detalhe.OfertasDe(o) : null);
     }
 }
@@ -107,8 +109,9 @@ public sealed record AusenteDoLoteDto(
         ArgumentNullException.ThrowIfNull(detalhe);
 
         InscritoDoLote? inscrito = detalhe.Inscrito(inscricaoId);
+        IdentificacaoDoInscrito? identificacao = detalhe.Identificacoes.GetValueOrDefault(inscricaoId);
         return new AusenteDoLoteDto(
-            inscricaoId, inscrito?.NumeroDeInscricao, inscrito?.Nome, inscrito?.CpfMascarado, areas, detalhe.OfertasDe(inscricaoId));
+            inscricaoId, inscrito?.NumeroDeInscricao, identificacao?.Nome, identificacao?.CpfMascarado, areas, detalhe.OfertasDe(inscricaoId));
     }
 }
 
@@ -116,7 +119,8 @@ public sealed record AusenteDoLoteDto(
 public sealed record DetalheDoLoteDeNotas(
     IReadOnlyDictionary<Guid, InscritoDoLote> Inscritos,
     IReadOnlyDictionary<Guid, IReadOnlyList<string>> AusentesPorInscricao,
-    IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> OfertasPorInscricao)
+    IReadOnlyDictionary<Guid, IReadOnlyList<OfertaEscolhidaDto>> OfertasPorInscricao,
+    IReadOnlyDictionary<Guid, IdentificacaoDoInscrito> Identificacoes)
 {
     public IReadOnlyList<OfertaEscolhidaDto>? OfertasDe(Guid inscricaoId) => OfertasPorInscricao.GetValueOrDefault(inscricaoId);
 

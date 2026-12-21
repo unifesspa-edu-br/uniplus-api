@@ -27,7 +27,7 @@ public static class ConflitoDoRetornoDoInepMontador
     {
         IReadOnlyList<OfertaEscolhidaDto> ofertas = dados.Ofertas.GetValueOrDefault(conflito.Inscricao.Id) ?? [];
         CursoDoConflitoDto[] cursos = [.. conflito.CursosAtuais.Select(c => MontarCurso(conflito, c, apuracao, ofertas))];
-        InscritoDoLote? inscrito = podeConsultarIdentificadores ? dados.Inscritos.GetValueOrDefault(conflito.Inscricao.Id) : null;
+        IdentificacaoDoInscrito? inscrito = podeConsultarIdentificadores ? dados.Identificacoes.GetValueOrDefault(conflito.Inscricao.Id) : null;
         return new(conflito.OcorrenciaId, conflito.LoteId, new(conflito.Inscricao.Id, conflito.Inscricao.NumeroDeInscricao,
             inscrito?.Nome, inscrito?.CpfMascarado), new(conflito.Vigente,
             apuracao.ConflitoPendente(conflito), periodoDaFaseAberto && conflito.Vigente),
