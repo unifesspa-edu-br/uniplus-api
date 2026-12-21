@@ -110,6 +110,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ImportacaoDasNotasDoEnem>();
         services.AddScoped<RecebimentoDoRetornoDoInep>();
         services.AddScoped<DetalheDoLoteDeNotasMontador>();
+        services.AddScoped<AcessoAosIdentificadoresDoInscritoPeloInep>();
         services.AddScoped<GeracaoDoEnvioAoInep>();
         services.AddScoped<ArquivoDaParteDoEnvioAoInep>();
     }

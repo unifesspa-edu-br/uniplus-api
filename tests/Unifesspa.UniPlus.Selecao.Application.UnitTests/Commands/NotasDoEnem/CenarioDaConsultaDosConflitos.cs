@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 internal sealed class CenarioDaConsultaDosConflitos
@@ -19,7 +20,7 @@ internal sealed class CenarioDaConsultaDosConflitos
     public TimeProvider Relogio { get; set; } = TimeProvider.System;
 
     public ConsultaDosConflitosDoInep Consulta() => new(
-        Enem.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), Leitor, Verificador, Lotes,
+        Enem.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), Leitor, new AcessoAosIdentificadoresDoInscritoPeloInep(Verificador), Lotes,
         new ContextoDaVersaoFixadaResolver(Processos, Codecs), Relogio);
 
     public ListarConflitosDoRetornoDoInepQuery Query(string edicao) =>
