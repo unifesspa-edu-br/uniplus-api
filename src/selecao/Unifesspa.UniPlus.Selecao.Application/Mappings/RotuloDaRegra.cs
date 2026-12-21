@@ -34,6 +34,7 @@ internal static class RotuloDaRegra
     {
         TipoRegra.RegraOcupacaoVagas => Obter<RegraDeOcupacaoDasVagas>(regra.Codigo),
         TipoRegra.RegraQuadroRemanejamento => Obter<RegraDoQuadroDeRemanejamento>(regra.Codigo),
+        TipoRegra.RegraMomentoRemanejamento => Obter<RegraDoMomentoDoRemanejamento>(regra.Codigo),
         _ => null,
     };
 

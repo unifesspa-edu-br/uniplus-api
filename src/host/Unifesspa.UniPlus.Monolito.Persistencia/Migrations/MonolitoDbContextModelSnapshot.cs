@@ -19454,6 +19454,30 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Invariantes = "[\"cada modalidade aparece em exatamente uma linha\",\"os destinos não se repetem e são diferentes da própria modalidade\",\"todo destino pertence ao conjunto de modalidades\",\"cada linha corresponde à regra de remanejamento do cadastro da modalidade ofertada\"]",
                             Tipo = "REGRA_QUADRO_REMANEJAMENTO",
                             Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000052"),
+                            BaseLegal = "Portaria Normativa MEC nº 18/2012, art. 14, § 3º, na redação da Portaria MEC nº 1.127/2024, para a ordem das cotas federais. Resolução CONSEPE nº 967/2026, art. 1º, para a reserva institucional AC_PCD. Decisão do CEPS de 21/12/2026, para a ocupação da AC_PCD após as cotas federais.",
+                            Codigo = "OCUPACAO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{\"ordem_de_ocupacao\":[\"AC\",\"LI_EP\",\"LI_PCD\",\"LI_Q\",\"LI_PPI\",\"LB_EP\",\"LB_PCD\",\"LB_Q\",\"LB_PPI\",\"AC_PCD\"]}",
+                            Hash = "5daca3ecb2004f93f212fca171436b5506afa73a039b8cc76b5cb430c886bad4",
+                            Invariantes = "[\"cada modalidade aparece uma única vez\",\"a ordem cobre exatamente as modalidades da distribuição\",\"o Quadro 3 do edital não é ordem de ocupação\"]",
+                            Tipo = "REGRA_OCUPACAO_VAGAS",
+                            Versao = "v2"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000053"),
+                            BaseLegal = "Decisão do CEPS de 21/12/2026: a vaga sem candidato é remanejada pelo quadro antes de passar à modalidade seguinte.",
+                            Codigo = "REMANEJAMENTO_NA_HORA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{}",
+                            Hash = "e7b580a87657f78722fe9772d2e314a760f2bd585502baf86fa9cc939b9ca8dc",
+                            Invariantes = "[\"a vaga sem candidato é remanejada antes de passar à modalidade seguinte\",\"os destinos são tentados na ordem do quadro de remanejamento do processo\"]",
+                            Tipo = "REGRA_MOMENTO_REMANEJAMENTO",
+                            Versao = "v1"
                         });
                 });
 

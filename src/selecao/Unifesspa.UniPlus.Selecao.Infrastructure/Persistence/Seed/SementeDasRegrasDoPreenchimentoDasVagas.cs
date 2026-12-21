@@ -46,5 +46,12 @@ internal static class SementeDasRegrasDoPreenchimentoDasVagas
         new(Guid.Parse("d0a00000-0000-7000-8000-000000000051"), RegraDoQuadroDeRemanejamento.DoCadastroDasModalidades.Codigo(), RegraCatalogoSeed.VersaoV1, TipoRegra.RegraQuadroRemanejamento,
             """{"quadro_de_remanejamento":null}""",
             """["cada modalidade aparece em exatamente uma linha","os destinos não se repetem e são diferentes da própria modalidade","todo destino pertence ao conjunto de modalidades","cada linha corresponde à regra de remanejamento do cadastro da modalidade ofertada"]""", "Regra de remanejamento do cadastro da modalidade ofertada"),
+        new(Guid.Parse("d0a00000-0000-7000-8000-000000000052"), RegraDeOcupacaoDasVagas.Lei12711ComAmplaConcorrenciaEPessoaComDeficiencia.Codigo(), RegraCatalogoSeed.VersaoV2, TipoRegra.RegraOcupacaoVagas,
+            """{"ordem_de_ocupacao":["AC","LI_EP","LI_PCD","LI_Q","LI_PPI","LB_EP","LB_PCD","LB_Q","LB_PPI","AC_PCD"]}""",
+            """["cada modalidade aparece uma única vez","a ordem cobre exatamente as modalidades da distribuição","o Quadro 3 do edital não é ordem de ocupação"]""", "Portaria Normativa MEC nº 18/2012, art. 14, § 3º, na redação da Portaria MEC nº 1.127/2024, para a ordem das cotas federais. Resolução CONSEPE nº 967/2026, art. 1º, para a reserva institucional AC_PCD. Decisão do CEPS de 21/12/2026, para a ocupação da AC_PCD após as cotas federais."),
+
+        new(Guid.Parse("d0a00000-0000-7000-8000-000000000053"), RegraDoMomentoDoRemanejamento.NaHora.Codigo(), RegraCatalogoSeed.VersaoV1, TipoRegra.RegraMomentoRemanejamento,
+            """{}""",
+            """["a vaga sem candidato é remanejada antes de passar à modalidade seguinte","os destinos são tentados na ordem do quadro de remanejamento do processo"]""", "Decisão do CEPS de 21/12/2026: a vaga sem candidato é remanejada pelo quadro antes de passar à modalidade seguinte."),
     ];
 }

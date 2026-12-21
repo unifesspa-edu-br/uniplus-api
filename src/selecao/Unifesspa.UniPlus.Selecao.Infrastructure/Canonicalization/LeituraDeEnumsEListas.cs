@@ -170,7 +170,7 @@ internal static class LeituraDeEnumsEListas
         where TRegra : struct, Enum =>
         leitor.RegraDoObjeto(objeto, path, [.. CatalogoDe<TRegra>.Valores().Select(static valor => valor.Codigo())], chavesAlemDaTripla);
 
-    public static ReferenciaRegra Regra(this LeitorEnvelope leitor, JsonObject pai, string chave, string path, params string[] rol)
+    private static ReferenciaRegra Regra(this LeitorEnvelope leitor, JsonObject pai, string chave, string path, params string[] rol)
     {
         if (leitor.Falhou)
         {
@@ -186,7 +186,7 @@ internal static class LeituraDeEnumsEListas
         return leitor.RegraDoObjeto(objeto, $"{path}.{chave}", rol);
     }
 
-    public static ReferenciaRegra? RegraOpcional(this LeitorEnvelope leitor, JsonObject pai, string chave, string path, params string[] rol)
+    private static ReferenciaRegra? RegraOpcional(this LeitorEnvelope leitor, JsonObject pai, string chave, string path, params string[] rol)
     {
         if (leitor.Falhou)
         {
@@ -215,7 +215,7 @@ internal static class LeituraDeEnumsEListas
     /// fechada opcional, e um chamador que esquecesse de fechá-la deixaria passar chave
     /// desconhecida em silêncio, que é como se perde configuração sem ninguém ver.
     /// </remarks>
-    public static ReferenciaRegra RegraDoObjeto(
+    private static ReferenciaRegra RegraDoObjeto(
         this LeitorEnvelope leitor,
         JsonObject objeto,
         string path,

@@ -5,9 +5,12 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Configuracao.Infrastructure.Persistence.Seed;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class PreenchimentoDasVagasNoCatalogoTests
 {
@@ -39,11 +42,31 @@ public sealed class PreenchimentoDasVagasNoCatalogoTests
         }
     }
 
-    [Fact]
-    public void Declaracoes_LeiComAmplaEPessoaComDeficiencia_ColocaPessoaComDeficienciaAposAmpla()
+    [Theory]
+    [InlineData("v1", new[] { "AC", "AC_PCD", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI" })]
+    [InlineData("v2", new[] { "AC", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI", "AC_PCD" })]
+    public void Declaracoes_LeiComAmplaEPessoaComDeficiencia_ConservaOrdemDaVersao(string versao, string[] esperada)
     {
-        IReadOnlyList<string>? ordem = DeclaracaoDoPreenchimentoNaRegra.OrdemDeOcupacao(Declaracao("OCUPACAO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA"));
-        ordem!.Take(2).Should().Equal("AC", "AC_PCD");
+        IReadOnlyList<string>? ordem = DeclaracaoDoPreenchimentoNaRegra.OrdemDeOcupacao(Declaracao("OCUPACAO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA", versao));
+        ordem.Should().Equal(esperada);
+    }
+
+    [Fact]
+    public void Declaracoes_RegraDoMomento_ContemApenasNaHora()
+    {
+        RegraCatalogoSeedItem regra = RegraCatalogoSeed.Itens.Where(item => item.Tipo == TipoRegra.RegraMomentoRemanejamento).Should().ContainSingle().Subject;
+        regra.Codigo.Should().Be("REMANEJAMENTO_NA_HORA");
+        regra.Versao.Should().Be("v1");
+        regra.DeclaracaoDaRegraJson.Should().Be("{}");
+    }
+
+    [Fact]
+    public void Declaracoes_AmplaEPessoaComDeficiencia_ConservaRegraOriginal()
+    {
+        RegraCatalogoSeedItem regra = RegraCatalogoSeed.Itens.Single(item => item.Id == Guid.Parse("d0a00000-0000-7000-8000-000000000044"));
+        regra.Versao.Should().Be("v1");
+        regra.BaseLegal.Should().Contain("17/12/2026");
+        DeclaracaoDoPreenchimentoNaRegra.OrdemDeOcupacao(Declaracao(regra.Codigo, regra.Versao)).Should().Equal("AC", "AC_PCD");
     }
 
     [Fact]
@@ -57,10 +80,10 @@ public sealed class PreenchimentoDasVagasNoCatalogoTests
     public void Declaracoes_RegrasSemeadas_SaoLidas()
     {
         RegraCatalogoSeedItem[] regras = RegraCatalogoSeed.Itens.Where(item => item.Tipo is TipoRegra.RegraOcupacaoVagas or TipoRegra.RegraQuadroRemanejamento).ToArray();
-        regras.Should().HaveCount(10);
+        regras.Should().HaveCount(11);
         regras.Where(item => !item.DeclaracaoDaRegraJson.Contains(":null")).Should().OnlyContain(item =>
-            DeclaracaoDoPreenchimentoNaRegra.OrdemDeOcupacao(Declaracao(item.Codigo)) != null ||
-            DeclaracaoDoPreenchimentoNaRegra.QuadroDeRemanejamento(Declaracao(item.Codigo)) != null);
+            DeclaracaoDoPreenchimentoNaRegra.OrdemDeOcupacao(Declaracao(item.Codigo, item.Versao)) != null ||
+            DeclaracaoDoPreenchimentoNaRegra.QuadroDeRemanejamento(Declaracao(item.Codigo, item.Versao)) != null);
     }
 
     [Fact]
@@ -84,9 +107,30 @@ public sealed class PreenchimentoDasVagasNoCatalogoTests
         linha.Destinos.Should().Equal(destino is null ? [] : new[] { destino });
     }
 
-    private static JsonElement Declaracao(string codigo)
+    [Fact]
+    public void Conferir_RegrasSemeadas_RespeitaVersaoDaOrdemDeOcupacao()
     {
-        RegraCatalogoSeedItem item = RegraCatalogoSeed.Itens.Single(regra => regra.Codigo == codigo && regra.Versao == RegraCatalogoSeed.VersaoV1);
+        RegraDoCatalogoCitada ocupacao = RegraSemeada("OCUPACAO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA", "v2");
+        RegraDoCatalogoCitada quadro = RegraSemeada("QUADRO_REMANEJAMENTO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA", "v1");
+        RegraDoCatalogoCitada momento = RegraSemeada("REMANEJAMENTO_NA_HORA", "v1");
+        (string?[] ordem, LinhaDeclarada[] linhas) = RegrasDoPreenchimentoDeTeste.Itens(ocupacao.DeclaracaoDaRegra, quadro.DeclaracaoDaRegra);
+        PreenchimentoDeclarado declarado = new(new(ocupacao), new(quadro), new(momento), ordem, linhas);
+        FormaDoPreenchimento forma = PreenchimentoDasVagas.ConferirForma(declarado);
+        forma.Recusas.Should().BeEmpty();
+        ConferenciaDoPreenchimentoComAsRegras.Conferir(declarado, forma.Itens, false).Should().BeEmpty();
+        PreenchimentoDeclarado versaoAnterior = declarado with { Ocupacao = new(RegraSemeada(ocupacao.Referencia.Codigo, "v1")) };
+        FormaDoPreenchimento formaAnterior = PreenchimentoDasVagas.ConferirForma(versaoAnterior);
+        formaAnterior.Recusas.Should().BeEmpty();
+        ConferenciaDoPreenchimentoComAsRegras.Conferir(versaoAnterior, formaAnterior.Itens, false)
+            .Select(recusa => recusa.Error.Code).Should().Equal(PreenchimentoDasVagasErrorCodes.OrdemDivergeDaRegra);
+    }
+
+    private static RegraDoCatalogoCitada RegraSemeada(string codigo, string versao) =>
+        RegraDoCatalogoCitada.De(RegraCatalogoSeed.Itens.Single(regra => regra.Codigo == codigo && regra.Versao == versao).ParaRegraDoCatalogo());
+
+    private static JsonElement Declaracao(string codigo, string versao = RegraCatalogoSeed.VersaoV1)
+    {
+        RegraCatalogoSeedItem item = RegraCatalogoSeed.Itens.Single(regra => regra.Codigo == codigo && regra.Versao == versao);
         using JsonDocument documento = JsonDocument.Parse(item.DeclaracaoDaRegraJson);
         return documento.RootElement.Clone();
     }

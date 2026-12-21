@@ -188,6 +188,20 @@ public sealed class RegrasCatalogoEndpointTests : IAsyncLifetime
                 .Should().Be(CodigoDeContratoExtensions.Codigo(TipoRegra.CriterioDesempate)));
     }
 
+    [Fact]
+    public async Task Listar_PreenchimentoDasVagas_ExpoeVersoesERotuloDoMomento()
+    {
+        using HttpClient client = _fixture.Factory.CreateClient();
+        using JsonDocument ocupacao = await ListarAsync(client, "?tipo=REGRA_OCUPACAO_VAGAS&limit=100");
+        using JsonDocument momento = await ListarAsync(client, "?tipo=REGRA_MOMENTO_REMANEJAMENTO&limit=100");
+        ocupacao.RootElement.EnumerateArray()
+            .Where(regra => regra.GetProperty("codigo").GetString() == "OCUPACAO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA")
+            .Select(regra => regra.GetProperty("versao").GetString()).Should().BeEquivalentTo("v1", "v2");
+        JsonElement unica = momento.RootElement.EnumerateArray().Should().ContainSingle().Subject;
+        unica.GetProperty("codigo").GetString().Should().Be("REMANEJAMENTO_NA_HORA");
+        unica.GetProperty("rotulo").GetString().Should().Be("Na hora");
+    }
+
     [Fact(DisplayName = "Tipo desconhecido recusa com 400, em vez de devolver lista vazia como se não houvesse regra daquele tipo")]
     public async Task Listar_TipoDesconhecido_Recusa()
     {
