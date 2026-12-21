@@ -40,6 +40,8 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
         private readonly Lazy<Task<Guid>> _envio = new(() => CriarEnvioAsync(processo, inscricoes, fixture, inscricoesAbertas, criarCliente));
         public Publicado Processo { get; } = processo;
         public IReadOnlyDictionary<int, Guid> Inscricoes { get; } = inscricoes;
+        public string RotaDasInscricoesAindaSemLinha => Base.Replace("/lotes-de-notas", "/inscricoes-ainda-sem-linha", StringComparison.Ordinal);
+
         public string Base => $"/api/selecao/processos-seletivos/{Processo.ProcessoId}/etapas/{Processo.EtapaDoEnemId}/edicoes-do-enem/{Edicao}/lotes-de-notas";
         public Task<Guid> EnvioAsync() => _envio.Value;
         public Task<Guid> GerarOutroEnvioAsync() => CriarEnvioAsync(Processo, Inscricoes, fixture, inscricoesAbertas, criarCliente);
@@ -76,9 +78,9 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
 
     public Task<Cenario> NovoCenarioAsync(params int[] inscritas) => NovoCenarioAsync(inscritas, semSegundaOpcao: []);
 
-    public async Task<Cenario> NovoCenarioAsync(int[] inscritas, int[] semSegundaOpcao, DateTimeOffset? fimDasInscricoes = null, bool comEliminacao = false, bool eliminacaoPorNota = false)
+    public async Task<Cenario> NovoCenarioAsync(int[] inscritas, int[] semSegundaOpcao, DateTimeOffset? fimDasInscricoes = null, bool comEliminacao = false, bool eliminacaoPorNota = false, Guid? unidadeDona = null)
     {
-        Publicado publicado = await SemearEPublicarAsync(_fixture, fimDasInscricoes, comEliminacao: comEliminacao, eliminacaoPorNota: eliminacaoPorNota);
+        Publicado publicado = await SemearEPublicarAsync(_fixture, fimDasInscricoes, comEliminacao: comEliminacao, eliminacaoPorNota: eliminacaoPorNota, unidadeDona: unidadeDona);
         Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(_fixture, publicado, inscritas, semSegundaOpcao);
 
         return new Cenario(publicado, inscricoes, _fixture, fimDasInscricoes > DateTimeOffset.UtcNow);

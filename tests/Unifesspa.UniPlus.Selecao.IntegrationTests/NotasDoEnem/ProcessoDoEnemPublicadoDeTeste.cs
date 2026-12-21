@@ -55,9 +55,9 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     /// sem conta própria autenticam.
     /// </summary>
     /// <param name="fimDasInscricoes">O fim das inscrições; sem ele, o período já terminou.</param>
-    public static async Task<Publicado> SemearEPublicarAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null, bool importacaoDoInepJaEncerrada = false, bool comEliminacao = false, bool eliminacaoPorNota = false)
+    public static async Task<Publicado> SemearEPublicarAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null, bool importacaoDoInepJaEncerrada = false, bool comEliminacao = false, bool eliminacaoPorNota = false, Guid? unidadeDona = null)
     {
-        Publicado publicado = await SemearEPublicarSemDesignacaoAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada, comEliminacao, eliminacaoPorNota);
+        Publicado publicado = await SemearEPublicarSemDesignacaoAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada, comEliminacao, eliminacaoPorNota, unidadeDona);
         await DesignarAsync(fixture, publicado.ProcessoId, PresidenteDeTeste, FuncaoNaBanca.Presidencia);
         return publicado;
     }
@@ -81,13 +81,13 @@ internal static class ProcessoDoEnemPublicadoDeTeste
     /// ao mesmo tempo, então o teste que escolhe quem preside parte de um processo em que a presidência está livre.
     /// </summary>
     /// <param name="fimDasInscricoes">O fim das inscrições; sem ele, o período já terminou.</param>
-    public static async Task<Publicado> SemearEPublicarSemDesignacaoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null, bool importacaoDoInepJaEncerrada = false, bool comEliminacao = false, bool eliminacaoPorNota = false)
+    public static async Task<Publicado> SemearEPublicarSemDesignacaoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes = null, bool importacaoDoInepJaEncerrada = false, bool comEliminacao = false, bool eliminacaoPorNota = false, Guid? unidadeDona = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
 
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
 
-        (Publicado publicado, Guid documentoId) = await SemearProcessoAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada, comEliminacao, eliminacaoPorNota);
+        (Publicado publicado, Guid documentoId) = await SemearProcessoAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada, comEliminacao, eliminacaoPorNota, unidadeDona);
 
         using HttpClient client = fixture.Factory.CreateClient();
         await PublicarEConferirAsync(client, publicado.ProcessoId, documentoId);
@@ -163,7 +163,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
 
     }
 
-    private static async Task<(Publicado Publicado, Guid DocumentoId)> SemearProcessoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes, bool importacaoDoInepJaEncerrada, bool comEliminacao, bool eliminacaoPorNota)
+    private static async Task<(Publicado Publicado, Guid DocumentoId)> SemearProcessoAsync(CascadingFixture fixture, DateTimeOffset? fimDasInscricoes, bool importacaoDoInepJaEncerrada, bool comEliminacao, bool eliminacaoPorNota, Guid? unidadeDona)
     {
         Guid etapaDoEnem = Guid.Empty;
         Guid ofertaTecnologica = Guid.CreateVersion7();
@@ -171,7 +171,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Dictionary<string, ReferenciaRegra> regras = await RegrasAsync(db);
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}", Complementar = p => etapaDoEnem = ConfigurarEnem(p, DistribuicaoDasDuasOfertas(ofertaTecnologica, ofertaHumanistica, regras), regras, comEliminacao, eliminacaoPorNota), FimDasInscricoes = fimDasInscricoes, ComBancaDeImportacaoDasNotas = true, ComConfirmacaoDoInep = true, ImportacaoDoInepJaEncerrada = importacaoDoInepJaEncerrada, EdicaoDoExameDaRegraDeHomologacao = int.Parse(Edicao, CultureInfo.InvariantCulture), UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId });
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}", Complementar = p => etapaDoEnem = ConfigurarEnem(p, DistribuicaoDasDuasOfertas(ofertaTecnologica, ofertaHumanistica, regras), regras, comEliminacao, eliminacaoPorNota), FimDasInscricoes = fimDasInscricoes, ComBancaDeImportacaoDasNotas = true, ComConfirmacaoDoInep = true, ImportacaoDoInepJaEncerrada = importacaoDoInepJaEncerrada, EdicaoDoExameDaRegraDeHomologacao = int.Parse(Edicao, CultureInfo.InvariantCulture), UnidadeAdministradoraOrigemId = unidadeDona ?? UnidadesDeTeste.Ceps.OrigemId });
         return (new Publicado(processo.Id, etapaDoEnem, ofertaTecnologica, ofertaHumanistica), documento.Id);
     }
 
