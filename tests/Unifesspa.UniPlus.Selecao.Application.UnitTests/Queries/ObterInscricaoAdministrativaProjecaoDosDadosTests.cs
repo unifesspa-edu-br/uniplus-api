@@ -7,6 +7,9 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -81,6 +84,10 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
     }
 
     [Theory(DisplayName = "O item do identificador depende de consultar o mascarado e de poder revelar: valor e podeRevelar de cada combinação")]
+    [InlineData("RG_NUMERO", true, true, true, true)]
+    [InlineData("RG_NUMERO", true, false, true, false)]
+    [InlineData("CIN_NUMERO", true, true, true, true)]
+    [InlineData("CIN_NUMERO", true, false, true, false)]
     [InlineData("PASSAPORTE_NUMERO", true, true, true, true)]
     [InlineData("PASSAPORTE_NUMERO", true, false, true, false)]
     [InlineData("DOCUMENTO_IDENTIFICACAO_NUMERO", true, true, true, true)]
@@ -134,7 +141,8 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
     public async Task NomeSocialPessoal_SaiSoComDadosPessoais(bool comDadosPessoais)
     {
         InscricaoAdministrativaDeTeste cenario = DeFernanda()
-            .Dado("NOME_SOCIAL", "PESSOAL", TipoDeCampo.Texto, Texto("Ariel Drumond"), ordem: 3);
+            .Dado("NOME_SOCIAL", "PESSOAL", TipoDeCampo.Texto, Texto("Ariel Drumond"), ordem: 3)
+            .Dado("DESEJA_NOME_SOCIAL", "PESSOAL", TipoDeCampo.SimOuNao, JsonSerializer.SerializeToElement(true), ordem: 4);
         DecisoesDeAcessoDeTeste persona = comDadosPessoais
             ? new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar, PermissaoSelecao.DadosPessoaisConsultar)
             : new("leandro.viana", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPublicosConsultar);
@@ -144,6 +152,67 @@ public sealed class ObterInscricaoAdministrativaProjecaoDosDadosTests
         ItensDe(dto).Where(static i => i.DadoCodigo == "NOME_SOCIAL").Select(static i => i.Valor!.Value.GetString()!)
             .Should().Equal(comDadosPessoais ? ["Ariel Drumond"] : []);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NomesIdentificadores_Consultar_DevolveCompletosSemRevelacao(bool revelar)
+    {
+        InscricaoAdministrativaDeTeste cenario = CenarioComNomesIdentificadores();
+        DecisoesDeAcessoDeTeste persona = new("diogo.souza", Permissoes(consultar: true, revelar: revelar));
+
+        InscricaoAdministrativaDto dto = await ConsultarDto(cenario, persona);
+
+        ItemDe(dto, "NOME").Valor!.Value.GetString().Should().Be(PersonasDeTeste.NomeFernandaDrumond);
+        ItemDe(dto, "NOME_SOCIAL").Valor!.Value.GetString().Should().Be("Ariel Drumond");
+        ItemDe(dto, "NOME").PodeRevelar.Should().BeFalse();
+        ItemDe(dto, "NOME_SOCIAL").PodeRevelar.Should().BeFalse();
+        ItemDe(dto, "CPF").Valor!.Value.GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Mascarado);
+        ItemDe(dto, "CPF").PodeRevelar.Should().Be(revelar);
+        persona.DecisoesRegistradas().OfType<DecisaoPermitida>()
+            .Count(decisao => decisao.Registro.Permissao == CodigoIdentificadores).Should().Be(1);
+    }
+
+    private static InscricaoAdministrativaDeTeste CenarioComNomesIdentificadores() =>
+        new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
+            .Dado("CPF", "IDENTIFICADOR", TipoDeCampo.Texto, Texto(PersonasDeTeste.FernandaDrumond.Valor), formato: "CPF")
+            .Dado("NOME", "IDENTIFICADOR", TipoDeCampo.Texto, Texto(PersonasDeTeste.NomeFernandaDrumond))
+            .Dado("NOME_SOCIAL", "IDENTIFICADOR", TipoDeCampo.Texto, Texto("Ariel Drumond"))
+            .Dado("DESEJA_NOME_SOCIAL", "IDENTIFICADOR", TipoDeCampo.SimOuNao, JsonSerializer.SerializeToElement(true));
+
+    [Fact]
+    public async Task NomeSocial_SemPreferencia_OmiteOItem()
+    {
+        InscricaoAdministrativaDeTeste cenario = DeFernanda()
+            .Dado("NOME_SOCIAL", "PESSOAL", TipoDeCampo.Texto, Texto("Ariel Drumond"));
+        DecisoesDeAcessoDeTeste persona = new("diogo.souza", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DadosPessoaisConsultar);
+
+        InscricaoAdministrativaDto dto = await ConsultarDto(cenario, persona);
+
+        ItensDe(dto).Should().NotContain(static item => item.DadoCodigo == "NOME_SOCIAL");
+    }
+
+    [Fact]
+    public async Task NomeDoMembroDaFamilia_SegueAProtecaoDoCampo()
+    {
+        InscricaoAdministrativaDeTeste cenario = new InscricaoAdministrativaDeTeste(CpfDeErick)
+            .Grupo(GrupoDaFamilia(), new OcorrenciaDeGrupoInscricao("membro-1", new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+            { ["NOME_MEMBRO_FAMILIA"] = Texto(PersonasDeTeste.NomeFernandaDrumond) }));
+        DecisoesDeAcessoDeTeste persona = new("diogo.souza", Permissoes(consultar: true, revelar: true));
+
+        InscricaoAdministrativaDto dto = await ConsultarDto(cenario, persona);
+
+        ItemDeRespostaDto item = dto.Secoes.Single().Grupos.Single().Ocorrencias.Single().Itens.Single();
+        item.Valor!.Value.GetString().Should().Be(ItensDaInscricao.MascaraTotal);
+        item.PodeRevelar.Should().BeTrue();
+    }
+
+    private static GrupoColetado GrupoDaFamilia() =>
+        GrupoColetadoDeTeste.Agrupando("FAMILIA", 1).NaSecao("DADOS").ComRotulo("Família").ComOcorrencias(0, null)
+            .ComCampos(DadoColetadoDeTeste.Coletando("NOME_MEMBRO_FAMILIA", 0).ComRotulo("Nome")
+                .DoTipo(TipoDeCampo.Texto).ComCopia(ProtecaoDoDadoDeTeste.Copia() with
+                { Formato = "LIVRE", ClassificacaoProtecao = "IDENTIFICADOR", HipoteseLegal = InscricaoAdministrativaDeTeste.Hipotese })
+                .Construir()).Construir();
 
     [Fact(DisplayName = "Sem consultar nem revelar o item do identificador é omitido")]
     public async Task Identificador_SemConsultarNemRevelar_Omitido()

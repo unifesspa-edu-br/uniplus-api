@@ -11,12 +11,14 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal enum FormaDoIdentificador
 {
     Mascarado,
     Completo,
+    DetalheAdministrativo,
 }
 
 /// <summary>
@@ -60,13 +62,29 @@ internal static class ItensDaInscricao
         List<ItemNaSecao> itens = [];
         foreach ((string codigo, JsonElement valor) in respostas)
         {
-            if (dados.Coletados.TryGetValue(codigo, out DadoDoProcesso? dado) && Item(dado, valor, podeRevelar, formaDoIdentificador) is { } item)
+            if (OmitirNomeSocial(codigo, respostas, formaDoIdentificador))
+            {
+                continue;
+            }
+
+            if (dados.Coletados.TryGetValue(codigo, out DadoDoProcesso? dado) && ItemDeFora(dado, valor, podeRevelar, formaDoIdentificador) is { } item)
             {
                 itens.Add(new ItemNaSecao(dado.Ordem, dado.Secao ?? string.Empty, item));
             }
         }
 
         return itens;
+    }
+
+    private static bool OmitirNomeSocial(string codigo, IReadOnlyDictionary<string, JsonElement> respostas, FormaDoIdentificador forma) =>
+        forma == FormaDoIdentificador.DetalheAdministrativo && codigo == ConjuntoBasicoDaInscricao.NomeSocial
+        && !PreferenciaDoNome.DesejaNomeSocial(respostas);
+
+    private static ItemDeRespostaDto? ItemDeFora(DadoDoProcesso dado, JsonElement valor, bool podeRevelar, FormaDoIdentificador forma)
+    {
+        bool nomeCompleto = forma == FormaDoIdentificador.DetalheAdministrativo
+            && dado.Codigo is ConjuntoBasicoDaInscricao.Nome or ConjuntoBasicoDaInscricao.NomeSocial;
+        return Item(dado, valor, podeRevelar && !nomeCompleto, nomeCompleto ? FormaDoIdentificador.Completo : forma);
     }
 
     private static List<GrupoNaSecao> GruposRespondidos(
@@ -91,7 +109,7 @@ internal static class ItensDaInscricao
             [.. ocorrencia.Respostas
                 .Where(r => grupo.Subitens.ContainsKey(r.Key))
                 .OrderBy(r => grupo.Subitens[r.Key].Ordem)
-                .Select(r => Item(grupo.Subitens[r.Key], r.Value, podeRevelar, formaDoIdentificador))
+                .Select(r => Item(grupo.Subitens[r.Key], r.Value, podeRevelar, formaDoIdentificador == FormaDoIdentificador.DetalheAdministrativo ? FormaDoIdentificador.Mascarado : formaDoIdentificador))
                 .OfType<ItemDeRespostaDto>(),
              .. Derivados(ocorrencia.Calculadas
                 .Where(p => decisoes is null || ProtecaoDaIdadeNaFamilia.Permite(p.Key, grupo, ocorrencia, candidataUnica, dados, decisoes))
@@ -191,7 +209,7 @@ internal static class ItensDaInscricao
     /// reclassificar o CPF não abre o valor a quem consulta os dados da classe.
     /// </remarks>
     private static JsonElement ValorQueSai(DadoDoProcesso dado, JsonElement bruto, FormaDoIdentificador formaDoIdentificador) =>
-        (dado.EhIdentificador && formaDoIdentificador == FormaDoIdentificador.Mascarado) || (dado.EhCpf && Respondido(bruto)) ? Mascarado(bruto, dado.EhCpf) : ValorNaFormaDoTipo(dado, bruto);
+        (dado.EhIdentificador && formaDoIdentificador != FormaDoIdentificador.Completo) || (dado.EhCpf && Respondido(bruto)) ? Mascarado(bruto, dado.EhCpf) : ValorNaFormaDoTipo(dado, bruto);
 
     private static bool Respondido(JsonElement bruto) => bruto.ValueKind switch
     {
