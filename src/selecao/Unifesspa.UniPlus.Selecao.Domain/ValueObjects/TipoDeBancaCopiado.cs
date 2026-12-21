@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 /// <summary>
 /// O que a banca guarda do tipo de banca de que foi criada: o tipo, o nome do cadastro, o papel, as duas marcas e os tipos de
 /// decisão que o tipo julga. É copiado do cadastro quando a banca nasce ou troca de tipo e se mantém enquanto o tipo dela não
-/// muda; cada banca é julgada pela própria cópia, e nada é lido do cadastro depois.
+/// muda; cada banca é julgada pela própria cópia, e só o nome é recopiado do cadastro ao congelar.
 /// </summary>
 public sealed record TipoDeBancaCopiado
 {
