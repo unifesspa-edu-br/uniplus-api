@@ -1724,7 +1724,7 @@ selecao.decisoes_do_conflito_do_inep.decidido_em: Pessoal
 selecao.decisoes_do_conflito_do_inep.decidido_por: Pessoal
 selecao.decisoes_do_conflito_do_inep.decidido_por_nome: Pessoal
 selecao.decisoes_do_conflito_do_inep.id: Pessoal
-selecao.decisoes_do_conflito_do_inep.justificativa_cifrada: Sensivel
+selecao.decisoes_do_conflito_do_inep.justificativa_cifrada: Identificador
 selecao.decisoes_do_conflito_do_inep.linha_do_conflito_id: Pessoal
 selecao.decisoes_do_conflito_do_inep.ocorrencia_id: Pessoal
 selecao.decisoes_do_conflito_do_inep.oferta_curso_id: Pessoal

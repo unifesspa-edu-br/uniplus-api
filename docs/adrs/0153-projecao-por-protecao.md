@@ -334,6 +334,14 @@ O registro restrito de acesso guarda também o desfecho da consulta (conta encon
 
 **Consequências.** A finalidade e a base legal dessa projeção passam pela aprovação do Representante do controlador, conforme a governança vigente (ADR-0162). Os testes cobrem: quem tem só `selecao:dados-internos:consultar` não vê o número nessa consulta; quem tem só a permissão do parecer não vê o número em nenhuma outra consulta; a inscrição fora da competência da banca não aparece nem na busca nem na contagem; a revogação vale na requisição seguinte; e o registro de acesso não contém o número.
 
+## Emenda (2026-12-20) — justificativa da escolha da linha do retorno do INEP
+
+**Contexto.** A [ADR-0149, Emenda 7](0149-nota-da-etapa-por-inscricao.md#emenda-7-2026-12-19--escolha-da-linha-do-retorno-do-inep-por-curso) determina que a justificativa seja guardada cifrada, sem declarar sua classe. Por precedente, ela foi declarada `Sensivel`. A banca de importação do ENEM com o perfil Intercâmbio de dados com o INEP, sem `selecao:dados-sensiveis:consultar`, não conseguia reler o que havia escrito. A justificativa é um texto livre escrito pela banca para explicar a escolha da linha do retorno do INEP. Ela não pede nem deve conter dado pessoal sensível. Por isso, o líder técnico a reclassificou.
+
+**Decisão.** O líder técnico decidiu em 20/12 mudar a classificação para `Identificador`. Na lista e na consulta de um conflito, o texto decifrado é lido no mesmo acesso e registro por inscrição que o nome e o CPF mascarado, somente com `selecao:dados-identificadores:consultar`. Sem essa permissão, o campo é omitido sem indicador. A cifra e a chave não mudam. O POST não devolve o texto, pois sua resposta vai ao cache de idempotência sem conferência da permissão de identificador.
+
+**Consequências.** A mudança rebaixa a classe de uma coluna fixa. A aprovação do arquivo de referência exigido pelo teste desta ADR depende do Representante do controlador no PR e estava pendente na data da decisão. Os testes devem verificar que o cifrador não é chamado sem permissão, que o texto aparece apenas com permissão, que há um registro por inscrição e que o texto não aparece em registro técnico nem em `ToString` da resposta.
+
 ## Emenda (2026-12-21) — nome completo nas consultas administrativas da inscrição
 
 **Contexto.** O nome civil (`NOME`) e o nome social (`NOME_SOCIAL`) do candidato podem estar classificados como `Identificador` na versão publicada do processo. Quem opera a consulta precisa identificar a pessoa pelo nome completo. Decisão do líder técnico de 21/12/2026, registrada na [api#4034](https://github.com/unifesspa-edu-br/uniplus-api/issues/4034).
