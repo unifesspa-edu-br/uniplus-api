@@ -142,7 +142,7 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
 
    A «Publicação de documentos da fase» permite publicar os itens que a fase prevê, na unidade responsável por ela. A «Coordenação de processo seletivo» sozinha não permite: ela publica o edital, a retificação e os documentos avulsos.
 
-   «Publicação de chamadas», «Conferência da lista de convocados» e «Banca de avaliação» também são criados, mas a base local não tem concessão deles. A «Banca de avaliação» tem permissão para emitir o parecer sobre as inscrições na homologação das inscrições.
+   «Publicação de chamadas», «Conferência da lista de convocados», «Banca de avaliação» e «Classificação das inscrições» também são criados, mas a base local não tem concessão deles. A «Banca de avaliação» tem permissão para emitir o parecer sobre as inscrições na homologação das inscrições.
 
 3. **Criar os dois processos de exemplo,** com a persona administradora. No multicurso, informe o período de inscrição com data, hora e fuso de Belém:
    ```bash

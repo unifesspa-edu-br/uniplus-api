@@ -211,11 +211,13 @@ internal static class ProjecaoDosProdutosPrevistos
     /// <summary>A fase do item na versão lida: a que o declara ou, no item de etapa, a que contém a etapa.</summary>
     internal static FaseCronograma? FaseDoItem(Declarado produto, ConfiguracaoPublicada configuracaoPublicada)
     {
-        IReadOnlyList<FaseCronograma> fases = configuracaoPublicada.Cronograma.CronogramaFases;
+        IReadOnlyList<EtapaProcesso> etapas = configuracaoPublicada.Avaliacao.Etapas;
+        FaseCronograma? fase = configuracaoPublicada.Cronograma.CronogramaFases.FaseDoItem(etapas, produto.Id);
 
-        return produto.EtapaChave is null
-            ? fases.Single(f => f.Produtos.Any(p => p.Id == produto.Id))
-            : fases.FaseDaEtapa(configuracaoPublicada.Avaliacao.Etapas.Single(e => e.Produtos.Any(p => p.Id == produto.Id)));
+        // Só o item de uma etapa pode ficar sem fase; o item que a versão não declara é leitura inconsistente.
+        return fase is not null || etapas.Any(e => e.Produtos.Any(p => p.Id == produto.Id))
+            ? fase
+            : throw new InvalidOperationException("O item não está declarado em nenhuma fase nem etapa da versão publicada.");
     }
 
     // A lista mostra um impedimento só: o do item, o do tipo e, por último, o primeiro dos recursos.
