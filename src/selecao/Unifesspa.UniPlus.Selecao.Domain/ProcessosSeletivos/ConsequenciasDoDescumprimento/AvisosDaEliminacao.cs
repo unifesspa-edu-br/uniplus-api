@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -47,9 +48,7 @@ internal static class AvisosDaEliminacao
     }
 
     private static IEnumerable<EliminacaoDeclarada> DasExigencias(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados) =>
-        configuracao.Origem.NaOrdemDeOrigem("documentosExigidos.exigencias", configuracao.Exigencias.DocumentosExigidos.Count)
-            .Where(indice => !Recusada(configuracao, $"documentosExigidos.exigencias[{indice}]"))
-            .Select(indice => configuracao.Exigencias.DocumentosExigidos[indice])
+        CitacaoDaExigencia.Lidas(configuracao)
             .Where(static exigencia => exigencia.ConsequenciaDoDescumprimento == ConsequenciaDoDescumprimento.EliminaDoProcesso)
             .Select(exigencia => new EliminacaoDeclarada(
                 $"A exigência {CitacaoDaExigencia.No(configuracao, exigencia)} elimina do processo",
