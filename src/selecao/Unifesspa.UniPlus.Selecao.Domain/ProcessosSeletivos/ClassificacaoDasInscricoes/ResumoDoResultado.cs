@@ -1,0 +1,91 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+
+using System.Text.Json.Nodes;
+
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Eliminacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>
+/// O código SHA-256 que identifica um resultado: dois cálculos com o mesmo resultado têm o mesmo resumo, e qualquer diferença o muda.
+/// </summary>
+/// <remarks>
+/// O conteúdo segue a ordem fixa de <see cref="ClassificacaoCalculada"/>. Os nomes dos campos e das situações fazem parte dele: trocá-los
+/// muda o resumo de resultados já calculados.
+/// </remarks>
+public static class ResumoDoResultado
+{
+    public static string De(ClassificacaoCalculada resultado)
+    {
+        ArgumentNullException.ThrowIfNull(resultado);
+        return HashCanonicalComputer.ComputeSha256Hex(HashCanonicalComputer.ComputeSnapshotBytes(new JsonObject
+        {
+            ["situacao"] = resultado.Situacao.ToString(),
+            ["ofertas"] = Lista(resultado.Ofertas, Oferta),
+        }));
+    }
+
+    private static JsonObject Oferta(ClassificacaoDaOferta oferta) => new()
+    {
+        ["oferta"] = oferta.OfertaCursoOrigemId,
+        ["participacoes"] = Lista(oferta.Participacoes, Participacao),
+        ["vagas"] = Lista(oferta.Vagas, Vagas),
+        ["preenchidas"] = Lista(oferta.Preenchidas, Preenchida),
+    };
+
+    private static JsonObject Participacao(ParticipacaoNaClassificacao participacao) => new()
+    {
+        ["inscricao"] = participacao.InscricaoId,
+        ["opcao"] = participacao.NumeroDaOpcao,
+        ["nota"] = Nota(participacao.Nota?.Valor),
+        ["notaSemAcrescimo"] = Nota(participacao.Nota?.SemAcrescimo),
+        ["acrescimoAplicado"] = participacao.Nota?.AcrescimoAplicado,
+        ["posicao"] = participacao.Posicao?.Posicao,
+        ["empateSemCriterio"] = participacao.Posicao?.EmpateSemCriterio,
+        ["emDisputaPelaUltimaVaga"] = participacao.EmDisputaPelaUltimaVaga,
+        ["edicoes"] = Lista(participacao.Edicoes.Comparadas, Edicao),
+        ["edicaoUsada"] = participacao.Edicoes.Usada?.Comparada.Edicao.Edicao.Codigo,
+        ["motivoDaEscolha"] = participacao.Edicoes.Usada?.Motivo.ToString(),
+        ["areaDoDesempate"] = participacao.Edicoes.Usada?.AreaQueDecidiu,
+    };
+
+    private static JsonObject Edicao(EdicaoDoEnemComparada comparada) => new()
+    {
+        ["edicao"] = comparada.Edicao.Edicao.Codigo,
+        ["valorComparado"] = Nota(comparada.ValorComparado),
+        ["eliminacoes"] = Lista(comparada.Eliminacoes, Eliminacao),
+    };
+
+    private static JsonObject Eliminacao(EliminacaoAtingida eliminacao) => new()
+    {
+        ["posicao"] = eliminacao.Posicao,
+        ["regra"] = eliminacao.Regra.Codigo,
+        ["versao"] = eliminacao.Regra.Versao,
+    };
+
+    private static JsonObject Vagas(VagasDaModalidadeNoCalculo vagas) => new()
+    {
+        ["modalidade"] = vagas.Modalidade,
+        ["ofertadas"] = vagas.Ofertadas,
+        ["preenchidas"] = vagas.Preenchidas,
+        ["semCandidato"] = vagas.SemCandidato,
+        ["emDisputa"] = vagas.EmDisputa,
+        ["naoCalculadas"] = vagas.NaoCalculadas,
+        ["modalidadeUtilizadaNaDisputa"] = vagas.ModalidadeUtilizadaNaDisputa,
+    };
+
+    private static JsonObject Preenchida(VagaPreenchida vaga) => new()
+    {
+        ["ordem"] = vaga.OrdemDePreenchimento,
+        ["inscricao"] = vaga.InscricaoId,
+        ["modalidadeDaVaga"] = vaga.ModalidadeDaVaga,
+        ["modalidadeUtilizada"] = vaga.ModalidadeUtilizada,
+    };
+
+    private static JsonArray Lista<T>(IReadOnlyList<T> itens, Func<T, JsonObject> conteudo) => [.. itens.Select(conteudo)];
+
+    // Sempre com as mesmas casas: 800 e 800,00 são a mesma nota.
+    private static string? Nota(decimal? nota) => nota is { } valor ? HashCanonicalComputer.SerializeDecimalCanonical(valor, NotaFinal.Escala) : null;
+}
