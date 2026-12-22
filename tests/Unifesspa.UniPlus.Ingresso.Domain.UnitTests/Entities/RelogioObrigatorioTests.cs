@@ -20,32 +20,13 @@ public sealed class RelogioObrigatorioTests
 
     private static ProtocoloConvocacao Protocolo() => ProtocoloConvocacao.Gerar(1, 1, Relogio);
 
-    private static Convocacao NovaConvocacao() => Chamada.Criar(Guid.NewGuid(), 1, Relogio.GetUtcNow(), Relogio.GetUtcNow()).Convocar(
-        Guid.NewGuid(),
-        Guid.NewGuid(),
-        Protocolo(),
-        posicao: 1,
-        grupoDeVagasDeOrigem: new GrupoDeVagasDeOrigem(new CopiaDaOfertaDeCursoDeTeste().Construir(), new ModalidadeDaConvocacao("GERAL", "Ampla concorrência")),
-        clock: Relogio);
+    private static Convocacao NovaConvocacao() => new ChamadaDeTeste().Construir()
+        .Convocar(Guid.NewGuid(), Protocolo(), posicao: 1, new GrupoDeVagasDeOrigemDeTeste().Construir()).Value!;
 
     [Fact(DisplayName = "ProtocoloConvocacao.Gerar exige TimeProvider não-nulo")]
     public void ProtocoloGerar_ClockNulo_Lanca()
     {
         Action act = () => ProtocoloConvocacao.Gerar(1, 1, null!);
-
-        act.Should().Throw<ArgumentNullException>();
-    }
-
-    [Fact(DisplayName = "Chamada.Convocar exige TimeProvider não-nulo")]
-    public void ChamadaConvocar_ClockNulo_Lanca()
-    {
-        Action act = () => Chamada.Criar(Guid.NewGuid(), 1, Relogio.GetUtcNow(), Relogio.GetUtcNow()).Convocar(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            Protocolo(),
-            posicao: 1,
-            grupoDeVagasDeOrigem: new GrupoDeVagasDeOrigem(new CopiaDaOfertaDeCursoDeTeste().Construir(), new ModalidadeDaConvocacao("GERAL", "Ampla concorrência")),
-            clock: null!);
 
         act.Should().Throw<ArgumentNullException>();
     }

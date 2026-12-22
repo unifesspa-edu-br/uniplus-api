@@ -57,16 +57,4 @@ public sealed class ChamadaRepository : IChamadaRepository
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken)
             .ConfigureAwait(false);
     }
-
-    public async Task<int> ObterProximoNumeroChamadaAsync(Guid editalId, CancellationToken cancellationToken = default)
-    {
-        int ultimoNumero = await _context.Chamadas
-            .Where(c => c.EditalId == editalId)
-            .Select(c => c.Numero)
-            .DefaultIfEmpty(0)
-            .MaxAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        return ultimoNumero + 1;
-    }
 }

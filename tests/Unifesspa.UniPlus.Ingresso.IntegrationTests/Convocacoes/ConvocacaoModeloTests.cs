@@ -27,7 +27,7 @@ public sealed class ConvocacaoModeloTests
         IEntityType protocolo = modelo.GetEntityTypes().Single(tipo => tipo.ClrType == typeof(ProtocoloConvocacao));
 
         chamada.GetIndexes().Single(indice => indice.IsUnique).GetDatabaseName()
-            .Should().Be("ux_chamadas_edital_id_numero");
+            .Should().Be("ux_chamadas_processo_fase_numero");
         protocolo.GetIndexes().Single(indice => indice.IsUnique).GetDatabaseName()
             .Should().Be("ux_convocacoes_protocolo");
     }
@@ -58,7 +58,7 @@ public sealed class ConvocacaoModeloTests
         propriedade.GetComment().Should().NotBeNullOrWhiteSpace();
     }
 
-    [Fact(DisplayName = "O modelo materializa a convocação pelo construtor sem parâmetros, que não registra evento")]
+    [Fact(DisplayName = "O modelo materializa a convocação pelo construtor sem parâmetros")]
     public void Modelo_MaterializaAConvocacaoPeloConstrutorSemParametros()
     {
         using MonolitoDbContext contexto = new(UniPlusDbContextOptionsExtensions.BuildDesignTimeOptions<MonolitoDbContext>());
