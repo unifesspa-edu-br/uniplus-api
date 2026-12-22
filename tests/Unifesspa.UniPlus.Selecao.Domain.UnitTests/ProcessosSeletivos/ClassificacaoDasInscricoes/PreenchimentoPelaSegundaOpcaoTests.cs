@@ -140,6 +140,28 @@ public sealed class PreenchimentoPelaSegundaOpcaoTests
         Vagas(resultado, CursoC).Should().Equal((Leandro, "AC", "AC"));
     }
 
+    [Fact(DisplayName = "Quem tem o curso como 1ª opção recebe a última vaga sem disputa, mesmo empatado com quem o tem como 2ª")]
+    public void Calcular_EmpateEntrePrimeiraESegunda_AVagaEDaPrimeira()
+    {
+        ClassificacaoConcluida resultado = Concluida(UmaVaga,
+            Pessoa(Fernanda, ComNota(900m)).Escolhendo(CursoA), Empatada(Helena, CursoA, CursoB), Empatada(Marlene, CursoB, null));
+
+        Vagas(resultado, CursoB).Should().Equal((Marlene, "AC", "AC"));
+        Espera(resultado).Should().Equal(("AC", $"{Helena}"), ("AC", ""), ("AC", ""));
+    }
+
+    [Fact(DisplayName = "A sobra disputada na 2ª opção não envolve quem empatou nas notas mas já tem vaga pela 1ª")]
+    public void Calcular_EmpateNaSegunda_NaoEnvolveAPrimeira()
+    {
+        ClassificacaoInterrompidaPorEmpate resultado = Interrompida(DuasVagas,
+            Pessoa(Fernanda, ComNota(900m)).Escolhendo(CursoA), Pessoa(Leandro, ComNota(850m)).Escolhendo(CursoA),
+            Empatada(Helena, CursoA, CursoB), Empatada(Quinta, CursoA, CursoB), Empatada(Marlene, CursoB, null));
+
+        Vagas(resultado, CursoB).Should().Equal((Marlene, "AC", "AC"));
+        resultado.Ofertas[1].Disputa!.Inscricoes.Select(Numero).Should().BeEquivalentTo([Helena, Quinta]);
+        resultado.Ofertas[1].Participacoes.Where(static p => p.EmDisputaPelaUltimaVaga).Select(static p => Numero(p.InscricaoId)).Should().BeEquivalentTo([Helena, Quinta]);
+    }
+
     [Fact(DisplayName = "Quem fica sem vaga, com duas opções e sem o curso da lista de espera, recusa o cálculo, que relaciona cada inscrição uma vez")]
     public void Calcular_SemCursoDaListaDeEspera_Recusa()
     {
