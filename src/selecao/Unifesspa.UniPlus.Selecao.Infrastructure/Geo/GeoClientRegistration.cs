@@ -10,9 +10,10 @@ using Polly;
 using Refit;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Infrastructure.TokensDeServico;
 
 /// <summary>
-/// Registra o cliente do Geo (issue #1865): a consulta de conferência e o guardião do token M2M,
+/// Registra o cliente do Geo: a consulta de conferência e o provedor do token de acesso,
 /// com as políticas que tornam a chamada resistente a instabilidade do Geo.
 /// </summary>
 /// <remarks>
@@ -66,7 +67,6 @@ public static class GeoClientRegistration
     /// </summary>
     private static void RegistrarClienteDeConsulta(IServiceCollection services)
     {
-        services.AddTransient<GeoAuthenticationHandler>();
         services.AddScoped<IConferenciaEnderecoGeo, ConferenciaEnderecoGeo>();
 
         IHttpClientBuilder cliente = services.AddRefitGeneratedClient<IGeoApi>()
@@ -75,7 +75,8 @@ public static class GeoClientRegistration
             .RedactLoggedHeaders(["Authorization"]);
 
         cliente.AddResilienceHandler(PoliticaDeConsulta, ConfigurarResilienciaDaConsulta);
-        cliente.AddHttpMessageHandler<GeoAuthenticationHandler>();
+        cliente.AddHttpMessageHandler(static provedor =>
+            new AutenticacaoDeServicoHandler(provedor.GetRequiredService<GeoTokenProvider>()));
     }
 
     // O endereço mal formado precisa barrar o startup: aceito aqui, ele só estouraria na criação do

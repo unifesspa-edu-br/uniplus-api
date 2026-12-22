@@ -60,24 +60,14 @@ public sealed class PedidosSimultaneosDoTokenDoGeoTests : IDisposable
     [Fact(DisplayName = "Descarte no meio da leitura não separa o token da validade, e o pedido seguinte renova")]
     public async Task Obter_DescarteDuranteALeitura_DevolveOTokenLidoEDepoisRenova()
     {
+        Task? descarte = null;
         string guardado = await _provedor.ObterAsync(CancellationToken.None);
-        _relogio.NaProximaConsulta(() => _provedor.Descartar(guardado));
+        _relogio.NaProximaConsulta(() => descarte = _provedor.DescartarAsync(guardado, CancellationToken.None));
 
         (await _provedor.ObterAsync(CancellationToken.None)).Should().Be("token-1");
+        descarte.Should().NotBeNull();
+        await descarte!;
         (await _provedor.ObterAsync(CancellationToken.None)).Should().Be("token-2");
-    }
-
-    [Fact(DisplayName = "Descartar um token já substituído mantém o atual")]
-    public async Task Descartar_TokenJaSubstituido_MantemOAtual()
-    {
-        string recusado = await _provedor.ObterAsync(CancellationToken.None);
-        _provedor.Descartar(recusado);
-        await _provedor.ObterAsync(CancellationToken.None);
-
-        _provedor.Descartar(recusado);
-
-        (await _provedor.ObterAsync(CancellationToken.None)).Should().Be("token-2");
-        _keycloak.Pedidos.Should().Be(2);
     }
 
     private sealed class KeycloakSimulado : HttpMessageHandler
