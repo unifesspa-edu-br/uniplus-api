@@ -70,6 +70,8 @@ public static class SelecaoDbSets
 
         public DbSet<AtoDoProcesso> AtosDoProcesso => contexto.Set<AtoDoProcesso>();
 
+        public DbSet<PrazoDeRecurso> PrazosDeRecurso => contexto.Set<PrazoDeRecurso>();
+
         public DbSet<ApresentacaoDeDocumento> ApresentacoesDeDocumento => contexto.Set<ApresentacaoDeDocumento>();
 
         public DbSet<ArquivoAApagar> ArquivosAApagar => contexto.Set<ArquivoAApagar>();
