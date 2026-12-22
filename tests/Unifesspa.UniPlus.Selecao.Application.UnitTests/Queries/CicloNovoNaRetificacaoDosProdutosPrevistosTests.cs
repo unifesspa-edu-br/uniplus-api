@@ -96,7 +96,8 @@ public sealed class CicloNovoNaRetificacaoDosProdutosPrevistosTests
         IdentidadeDoItemDoEdital item = _cenario.ItensDoCronograma[preliminar.Id];
         ConfiguracaoVigente vigente = await _cenario.VigenteAsync();
         CiclosDosItensDoEdital ciclos = new(CadeiasDosProdutosPrevistos.De(_cenario.AtosDoProcesso), [new(item, 1)]);
-        ProdutoPrevistoDto resultado = ProjecaoDosProdutosPrevistos.Projetar(vigente, ciclos, new HashSet<string>([Materia]), _ => null!)
+        ProdutoPrevistoDto resultado = ProjecaoDosProdutosPrevistos.Projetar(
+            new(vigente, ciclos, new HashSet<string>([Materia]), static _ => null!, new Dictionary<Guid, PrazoDeRecurso>()))
             .Fases.Single().Produtos.Single();
         resultado.Ciclo.Should().Be(2);
         resultado.CicloNovoNaRetificacao.Should().Be(new CicloNovoNaRetificacaoDto("fase", null, Materia, "PRELIMINAR"));

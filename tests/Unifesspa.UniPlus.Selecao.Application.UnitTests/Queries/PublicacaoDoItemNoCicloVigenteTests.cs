@@ -232,8 +232,8 @@ public sealed class PublicacaoDoItemNoCicloVigenteTests
     private async Task<ProdutoPrevistoDto> Consultar(ProdutoDaFase produto, CiclosDosItensDoEdital ciclos)
     {
         ConfiguracaoVigente vigente = await Vigente();
-        ProdutosPrevistosDoProcessoDto projetado = ProjecaoDosProdutosPrevistos.Projetar(
-            vigente, ciclos, new HashSet<string>([Materia], StringComparer.Ordinal), AtoDoProcessoDto);
+        ProdutosPrevistosDoProcessoDto projetado = ProjecaoDosProdutosPrevistos.Projetar(new(
+            vigente, ciclos, new HashSet<string>([Materia], StringComparer.Ordinal), AtoDoProcessoDto, new Dictionary<Guid, PrazoDeRecurso>()));
 
         return projetado.Fases.SelectMany(f => f.Produtos).Single(p => p.Id == produto.Id);
     }

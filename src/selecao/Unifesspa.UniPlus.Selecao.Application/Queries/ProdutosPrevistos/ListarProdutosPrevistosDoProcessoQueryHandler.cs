@@ -25,27 +25,27 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
     IDocumentoAPublicarRepository documentos,
     ICertameDivulgadoRepository certames,
     ITipoAtoPublicadoReader tiposDeAto,
-    IResolvedorFusoInstitucional fusos,
-    TimeProvider relogio)
+    IPrazoDeRecursoRepository prazos,
+    LeituraDoInstanteDoComando instantes)
 {
     public async Task<Result<ProdutosPrevistosDoProcessoDto>> Handle(
         ListarProdutosPrevistosDoProcessoQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        DateTimeOffset agora = relogio.GetUtcNow();
-        Result<ConfiguracaoVigente> vigente = await grafos.LerAsync(query.ProcessoSeletivoId, agora, cancellationToken).ConfigureAwait(false);
-        if (vigente.IsFailure)
+        Result<InstanteDoComando> instante = instantes.Ler();
+        if (instante.IsFailure)
         {
-            return Result<ProdutosPrevistosDoProcessoDto>.Failure(vigente.Error!);
+            return Result<ProdutosPrevistosDoProcessoDto>.Failure(instante.Error!);
         }
-        Result<TimeZoneInfo> fuso = fusos.Resolver();
-        return fuso.IsFailure
-            ? Result<ProdutosPrevistosDoProcessoDto>.Failure(fuso.Error!)
-            : await ProjetarAsync(query.ProcessoSeletivoId, vigente.Value!, fuso.Value!, cancellationToken).ConfigureAwait(false);
+
+        Result<ConfiguracaoVigente> vigente = await grafos.LerAsync(query.ProcessoSeletivoId, instante.Value.Instante, cancellationToken).ConfigureAwait(false);
+        return vigente.IsFailure
+            ? Result<ProdutosPrevistosDoProcessoDto>.Failure(vigente.Error!)
+            : await ProjetarAsync(query.ProcessoSeletivoId, vigente.Value!, instante.Value.Dia, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ProdutosPrevistosDoProcessoDto>> ProjetarAsync(
-        Guid processoId, ConfiguracaoVigente vigente, TimeZoneInfo fuso, CancellationToken cancellationToken)
+        Guid processoId, ConfiguracaoVigente vigente, DateOnly hoje, CancellationToken cancellationToken)
     {
         Result<CiclosDosItensDoEdital> ciclos = await leituraDosCiclos.LerAsync(processoId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
         if (ciclos.IsFailure)
@@ -54,20 +54,21 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
         }
 
         Dictionary<Guid, DocumentoAPublicar> documentosPorId = await LerDocumentosAsync(processoId, vigente.Configuracao, ciclos.Value!.Cadeias, cancellationToken).ConfigureAwait(false);
-        IReadOnlySet<string> tipos = await LerTiposVigentesAsync(vigente, fuso, cancellationToken).ConfigureAwait(false);
+        IReadOnlySet<string> tipos = await LerTiposVigentesAsync(vigente, hoje, cancellationToken).ConfigureAwait(false);
         CertameDivulgado? divulgado = await certames.ObterParaLeituraAsync(processoId, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, AtoDivulgado> divulgados = ProjecaoDosAtosDoProcesso.IndexarDivulgados(divulgado);
-        return Result<ProdutosPrevistosDoProcessoDto>.Success(ProjecaoDosProdutosPrevistos.Projetar(
-            vigente, ciclos.Value!,
-            tipos,
-            ato => ProjecaoDosAtosDoProcesso.Projetar(ato, documentosPorId, divulgados)));
+        IReadOnlyList<PrazoDeRecurso> abertos = await prazos.ListarDoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
+        return Result<ProdutosPrevistosDoProcessoDto>.Success(ProjecaoDosProdutosPrevistos.Projetar(new(
+            vigente, ciclos.Value!, tipos,
+            ato => ProjecaoDosAtosDoProcesso.Projetar(ato, documentosPorId, divulgados),
+            abertos.ToDictionary(static prazo => prazo.AtoId))));
     }
 
-    private async Task<IReadOnlySet<string>> LerTiposVigentesAsync(ConfiguracaoVigente vigente, TimeZoneInfo fuso, CancellationToken cancellationToken)
+    private async Task<IReadOnlySet<string>> LerTiposVigentesAsync(ConfiguracaoVigente vigente, DateOnly hoje, CancellationToken cancellationToken)
     {
         IReadOnlyList<TipoAtoPublicadoView> tipos = await tiposDeAto.ListarVigentesAsync(
             ProjecaoDosProdutosPrevistos.TiposDeAtoDeclarados(vigente.Configuracao),
-            ResolucaoDosTiposDeAtoUnicos.Hoje(relogio, fuso), cancellationToken).ConfigureAwait(false);
+            hoje, cancellationToken).ConfigureAwait(false);
         return tipos.Select(static t => t.Codigo).ToHashSet(StringComparer.Ordinal);
     }
 
