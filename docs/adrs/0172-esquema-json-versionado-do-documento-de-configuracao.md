@@ -511,3 +511,11 @@ A conferência das modalidades alcançadas pela condição e das bancas segue a 
 **Decisão.** O formato vigente usa `tipoFaseCodigo`, `faseChave`, `bancasRequeridas` e `motivosDeDecisao` para declarar o tipo novo, a fase que contém a etapa, as bancas exigidas e os motivos. A retificação altera os valores e os vínculos autorizados (ADR-0175, Emenda 15) e preserva a identidade da etapa. O bloco novo `preenchimentoDasVagas` declara a ordem de ocupação, o quadro de remanejamento e o momento do remanejamento, cada um citando uma regra do catálogo, e a lista de modalidades quando o conjunto é fechado. A precisão da nota admite no máximo 4 casas.
 
 **Consequências.** Os documentos de configuração dos editais ganham revisão nova com essas declarações; esta ADR não fixa o número da revisão. O esquema do formato só muda quando houver mudança de contrato, como a prevista para `preenchimentoDasVagas`, e a chave nova entra na próxima forma da versão publicada (ADR-0109, Emenda 20).
+
+## Emenda (2026-12-22) — a exigência de envio no documento de configuração
+
+**Contexto.** A [ADR-0072](0072-correlacao-exigencia-por-id-congelado.md), emenda de 2026-12-22, permite que uma exigência use o arquivo enviado em outra.
+
+**Decisão.** `exigenciaDeEnvioChave` é propriedade opcional da exigência no esquema `v1`; ausente, a exigência recebe o próprio envio. No `PUT` que substitui os documentos exigidos, omitir a propriedade retira o vínculo. Ao formar a chave de uma exigência nova, o servidor não usa chave que o pedido cita como exigência de envio.
+
+**Consequências.** Documentos `v1` sem a propriedade continuam válidos. Quem grava os documentos exigidos pela tela devolve a propriedade que leu, para não retirar o vínculo. A forma publicada que guarda o vínculo está na [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md), Emenda 22.
