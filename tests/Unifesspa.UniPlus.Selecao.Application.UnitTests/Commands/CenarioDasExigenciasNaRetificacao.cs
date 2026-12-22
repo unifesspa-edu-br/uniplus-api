@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
@@ -9,11 +10,14 @@ using Microsoft.Extensions.Logging;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -28,6 +32,7 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.Publicacao
 
 internal sealed class CenarioDasExigenciasNaRetificacao
 {
+    public const string ChaveDaPublicada = "publicada";
     private readonly CenarioDeRetificacaoPublicada _cenario;
     private readonly IEsquemaDoDocumentoDaConfiguracao _esquema;
     public JsonObject Documento { get; }
@@ -44,13 +49,14 @@ internal sealed class CenarioDasExigenciasNaRetificacao
             .Returns([tipo]);
     }
 
-    public static CenarioDasExigenciasNaRetificacao Criar(int quantidade = 1, Action<ProcessoSeletivo>? preparar = null, ProcessoSeletivo? processoPreparado = null, string[]? chaves = null)
+    public static CenarioDasExigenciasNaRetificacao Criar(int quantidade = 1, Action<ProcessoSeletivo>? preparar = null, ProcessoSeletivo? processoPreparado = null, string[]? chaves = null,
+        Func<DocumentoExigidoDeTeste, DocumentoExigidoDeTeste>? ajustar = null)
     {
         ProcessoSeletivo processo = processoPreparado ?? NovoProcessoConforme();
         preparar?.Invoke(processo);
         ContagemDePrazosDeTeste.DeclararConvencao(processo);
         processo.DefinirAlgoritmoContagemPrazo(RegrasDoCatalogoDeTeste.AvancaDataUtil.Referencia()).IsSuccess.Should().BeTrue();
-        RegraDeComprovacao[] regras = [.. Enumerable.Range(0, quantidade).Select(i => RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(processo, chaves?[i]), i).Value!)];
+        RegraDeComprovacao[] regras = [.. Enumerable.Range(0, quantidade).Select(i => RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(processo, chaves?[i], ajustar), i).Value!)];
         processo.DefinirDocumentosExigidos(regras).IsSuccess.Should().BeTrue();
         SnapshotCanonico snapshot = new SnapshotPublicacaoCanonicalizer().Canonicalizar(new(processo, DadosDoEdital(), ProcessoSeletivoConformeBuilder.HashFixo,
             "America/Belem", null, null, DadosDoCatalogo(processo)));
@@ -62,11 +68,12 @@ internal sealed class CenarioDasExigenciasNaRetificacao
         return new(cenario, esquema, Projetar(processo, versao, esquema));
     }
 
-    private static DocumentoExigido Exigencia(ProcessoSeletivo processo, string? chave)
+    private static DocumentoExigido Exigencia(ProcessoSeletivo processo, string? chave, Func<DocumentoExigidoDeTeste, DocumentoExigidoDeTeste>? ajustar)
     {
         DocumentoExigidoDeTeste construtor = DocumentoExigidoDeTeste.Novo().NaFase(processo.CronogramaFases.OrderBy(static f => f.Ordem).First().Id)
         .ComTipoDeOrigem(CadastrosVivos.IdentidadeDe("LAUDO_MEDICO")).ComTipo("LAUDO_MEDICO", "Documento", "OUTROS")
         .ComBasesLegais([DocumentoExigidoBaseLegal.Criar("Norma institucional", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!]);
+        construtor = ajustar?.Invoke(construtor) ?? construtor;
         return (chave is null ? construtor.Criar() : construtor.Criar(chave)).Value!;
     }
 
@@ -109,9 +116,58 @@ internal sealed class CenarioDasExigenciasNaRetificacao
 
     public async Task<Result> RetificarAsync(JsonObject enviado, EditalDeclarado? edital = null)
     {
-        RetificarProcessoSeletivoCommand comando = new(Processo.Id, PrecondicaoIfMatch.Curinga, enviado.ToJsonString(), "Ajuste das exigências",
-            edital ?? new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto());
-        (Result resposta, _) = await Servicos.RetificarAsync(comando, _esquema, Documento);
+        (Result resposta, _) = await Servicos.RetificarAsync(Comando(enviado, edital), _esquema, Documento);
         return resposta;
     }
+
+    public async Task<AnaliseDaRetificacaoDto> AnalisarAsync(JsonObject enviado)
+    {
+        IProjecaoDaVersaoPublicada projecao = Substitute.For<IProjecaoDaVersaoPublicada>();
+        projecao.Projetar(Arg.Any<VersaoPublicada>()).Returns(Result<JsonObject>.Success((JsonObject)Documento.DeepClone()));
+        Servicos.Comparacao = new(projecao, _esquema);
+        Servicos.Repositorio.ObterComConfiguracaoAsync(Processo.Id, Arg.Any<CancellationToken>()).Returns(Processo);
+        IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
+        acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
+        Result<AnaliseDaRetificacaoDto> analise = await Analise(acesso).AnalisarAsync(Consulta(Comando(enviado, null)), CancellationToken.None);
+        analise.IsSuccess.Should().BeTrue(analise.Error?.Message);
+        return analise.Value!;
+    }
+
+    /// <summary>O cadastro de tipos de documento de agora, tanto o da leitura do documento quanto o do congelamento.</summary>
+    public void ComTiposDeDocumentoNoCadastro(params TipoDocumentoView[] tipos)
+    {
+        Servicos.CadastrosDaRetificacao.TiposDeDocumento.ListarVivosPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(tipos);
+        ITipoDocumentoReader leitor = Substitute.For<ITipoDocumentoReader>();
+        leitor.ListarVivosAsync(Arg.Any<CancellationToken>()).Returns(tipos);
+        Servicos.ComTiposDocumento(leitor);
+    }
+
+    /// <summary>Inclui no documento, na posição dada, uma exigência que não declara formatos nem tamanho máximo.</summary>
+    public static void IncluirSemArquivoDeclarado(JsonObject documento, int posicao, string chave, string tipoDocumentoCodigo)
+    {
+        JsonArray exigencias = documento["documentosExigidos"]!["exigencias"]!.AsArray();
+        JsonArray regras = documento["documentosExigidos"]!["regrasDeComprovacao"]!.AsArray();
+        JsonObject exigencia = (JsonObject)exigencias.Single(static e => e!["chave"]!.GetValue<string>() == ChaveDaPublicada)!.DeepClone();
+        JsonObject regra = (JsonObject)regras.Single(static r => r!["exigenciaChave"]!.GetValue<string>() == ChaveDaPublicada)!.DeepClone();
+        (exigencia["chave"], exigencia["tipoDocumentoCodigo"], regra["exigenciaChave"]) = (chave, tipoDocumentoCodigo, chave);
+        exigencia.Remove("formatosPermitidos");
+        exigencia.Remove("tamanhoMaximoBytes");
+        exigencias.Insert(posicao, exigencia);
+        regras.Add(regra);
+    }
+
+    private RetificarProcessoSeletivoCommand Comando(JsonObject enviado, EditalDeclarado? edital) =>
+        new(Processo.Id, PrecondicaoIfMatch.Curinga, enviado.ToJsonString(), "Ajuste das exigências",
+            edital ?? new EditalDeclarado("001/2026-R1", null, null, Guid.CreateVersion7(), null), NovoAto());
+
+    private AnaliseDaRetificacao Analise(IVerificadorDeAcesso acesso)
+    {
+        ConferenciaDaAnaliseDaRetificacao conferencia = new(Servicos.Comparacao, Servicos.LeituraDoInstante(), Servicos.AtoEDocumento(), Servicos.Repositorio, Servicos.Aplicacao(), Servicos.Conferencia());
+        return new(Servicos.Repositorio, acesso, Servicos.UnitOfWork, Servicos.LeituraDoPedido(_esquema), Servicos.LeituraDaBase(), conferencia);
+    }
+
+    private static AnalisarRetificacaoQuery Consulta(RetificarProcessoSeletivoCommand comando) =>
+        new(comando.ProcessoSeletivoId, comando.Precondicao, JsonSerializer.Deserialize<JsonElement>(comando.Configuracao!),
+            comando.CiclosNovos, comando.Edital.PeriodoInscricaoInicio, comando.Edital.PeriodoInscricaoFim, comando.Ato!.TipoAtoCodigo);
 }

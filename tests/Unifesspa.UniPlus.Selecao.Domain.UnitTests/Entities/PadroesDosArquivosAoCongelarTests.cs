@@ -19,7 +19,7 @@ public sealed class PadroesDosArquivosAoCongelarTests
         DocumentoExigido exigencia = Exigencia(formatosHerdados, tamanhoHerdado);
         Dictionary<Guid, PadraoDeArquivoDoTipo> padrao = new()
         {
-            [exigencia.TipoDocumentoOrigemId] = new(["JPEG"], 5_242_880),
+            [exigencia.Id] = new(["JPEG"], 5_242_880),
         };
 
         PadroesDosArquivosAoCongelar plano = PadroesDosArquivosAoCongelar.Planejar([exigencia], padrao);
@@ -35,7 +35,7 @@ public sealed class PadroesDosArquivosAoCongelarTests
         DocumentoExigido exigencia = Exigencia(false, true);
         Dictionary<Guid, PadraoDeArquivoDoTipo> padroes = new()
         {
-            [exigencia.TipoDocumentoOrigemId] = new(["PDF"], (long)int.MaxValue + 1),
+            [exigencia.Id] = new(["PDF"], (long)int.MaxValue + 1),
         };
 
         PadroesDosArquivosAoCongelar plano = PadroesDosArquivosAoCongelar.Planejar([exigencia], padroes);

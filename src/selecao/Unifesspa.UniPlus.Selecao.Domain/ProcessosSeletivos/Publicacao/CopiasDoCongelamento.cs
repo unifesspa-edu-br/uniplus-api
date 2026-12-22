@@ -13,6 +13,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="CopiasDoCatalogo">A cópia que o catálogo de hoje tem de cada dado, por código.</param>
 /// <param name="DadosJaColetados">Os dados que alguma versão publicada coletou, por código ordinal.</param>
 /// <param name="UnidadesVivas">A unidade responsável viva de cada unidade citada pelas fases.</param>
+/// <param name="PadroesDeArquivo">
+/// O padrão de arquivo do tipo vivo, por id da exigência que o lê do cadastro. A exigência que a versão vigente já tem fica de
+/// fora e conserva os formatos e o tamanho publicados.
+/// </param>
 public sealed record CopiasDoCongelamento(
     IReadOnlyDictionary<string, CopiaDoItemNoCatalogo> CopiasDoCatalogo,
     IReadOnlySet<string> DadosJaColetados,
