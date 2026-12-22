@@ -1,8 +1,8 @@
-namespace Unifesspa.UniPlus.Autorizacao.Domain.UnitTests;
+namespace Unifesspa.UniPlus.Kernel.UnitTests;
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 public sealed class MotivoInformadoTests
 {

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>A retirada de permissões da versão em vigor do perfil, que vale na hora.</summary>
 /// <param name="Codigos">As permissões a retirar.</param>

@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+namespace Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>
 /// O motivo que acompanha uma decisão, recusa, revogação, cancelamento ou remoção: texto aparado, sem o caractere nulo e
