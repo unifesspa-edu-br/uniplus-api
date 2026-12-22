@@ -1,0 +1,39 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Services;
+
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>
+/// Lê, para as inscrições que participam da classificação, as notas vigentes do ENEM e o que o retorno do INEP diz de cada uma, e devolve
+/// as pessoas prontas para o cálculo ou as pendências (ADR-0149, ADR-0196). Não grava.
+/// </summary>
+/// <remarks>
+/// Não autoriza e não trava: quem chama já decidiu a permissão, conferiu que as inscrições encerraram e lê sob a trava do processo, que a
+/// importação das notas também toma. Cada leitura é uma só para o processo inteiro.
+/// </remarks>
+public sealed class LeituraDasNotasDaClassificacao(
+    ILeitorDaEvidenciaDoRetornoDoInep retornos, ConfirmacaoDoConflitoPendente confirmacao, AvaliacoesVigentesDaEtapa avaliacoes)
+{
+    /// <param name="inscricoes">Todas as que participam: o resultado só traz estas.</param>
+    /// <exception cref="InvalidOperationException">
+    /// A versão vigente não declara etapa do ENEM, ou a resposta do INEP não permite a conferência, como com as inscrições ainda abertas.
+    /// </exception>
+    internal async Task<ResultadoDaConferenciaDasNotas> LerAsync(
+        Guid processoSeletivoId, ConfiguracaoPublicada configuracao, JanelaDaInscricao periodo, DateTimeOffset instante,
+        IReadOnlyList<DadosDaInscricaoNoCalculo> inscricoes, CancellationToken cancellationToken)
+    {
+        Guid etapa = RegrasDoCalculoDaClassificacao.EtapaDoEnem(configuracao.Avaliacao)?.Id
+            ?? throw new InvalidOperationException("A versão vigente não declara a etapa que usa a nota do ENEM.");
+        string[] edicoes = [.. inscricoes.SelectMany(static inscricao => inscricao.Edicoes).Select(static edicao => edicao.Codigo).Distinct(StringComparer.Ordinal)];
+        // Sem a lista de inscrições: o leitor devolve todas as enviadas do processo, sem receber milhares de identificadores.
+        IReadOnlyList<EvidenciasDaInscricaoDoInep> lidas = await retornos.LerAsync(
+            new(processoSeletivoId, etapa, periodo, instante, edicoes), cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<EvidenciasDaInscricaoDoInep> confirmadas = await confirmacao.ConfirmarAsync(
+            lidas, configuracao, processoSeletivoId, etapa, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<AvaliacaoVigente> notas = await avaliacoes.ListarAsync(
+            configuracao, processoSeletivoId, etapa, [.. inscricoes.Select(static inscricao => inscricao.InscricaoId)], cancellationToken).ConfigureAwait(false);
+        return ConferenciaDasNotasDoEnem.Conferir(inscricoes, new(notas, confirmadas), EditalParaApuracaoDaNota.De(configuracao));
+    }
+}
