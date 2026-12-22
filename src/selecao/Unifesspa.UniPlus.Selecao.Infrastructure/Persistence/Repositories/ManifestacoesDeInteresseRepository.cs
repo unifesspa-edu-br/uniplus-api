@@ -1,0 +1,40 @@
+namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Pagination;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
+
+internal sealed class ManifestacoesDeInteresseRepository(UniPlusDbContext context) : IManifestacoesDeInteresseRepository
+{
+    public Task<ManifestacaoDeInteresseRecebida?> ObterAsync(
+        Guid inscricaoId, NumeroDaChamada numeroDaChamada, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(numeroDaChamada);
+        return context.ManifestacoesDeInteresse.AsNoTracking()
+            .SingleOrDefaultAsync(m => m.InscricaoId == inscricaoId && m.NumeroDaChamada == numeroDaChamada, cancellationToken);
+    }
+
+    public async Task<(IReadOnlyList<ManifestacaoDeInteresseRecebida> Itens, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo)> ListarDaChamadaAsync(
+        Guid processoSeletivoId, NumeroDaChamada numeroDaChamada, string? afterSortKey, Guid? afterId, int limit, PaginationDirection direction,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(numeroDaChamada);
+        IQueryable<ManifestacaoDeInteresseRecebida> daChamada = context.ManifestacoesDeInteresse.AsNoTracking()
+            .Where(m => m.ProcessoSeletivoId == processoSeletivoId && m.NumeroDaChamada == numeroDaChamada);
+        OrderedKeysetPage<ManifestacaoDeInteresseRecebida> pagina = await CursorKeyset
+            .ApplyAsync(daChamada, CondicoesDoFiltro.Nenhuma, afterSortKey, afterId, limit, direction, cancellationToken)
+            .ConfigureAwait(false);
+        return (pagina.Items, pagina.Previous, pagina.Next);
+    }
+
+    public void Adicionar(ManifestacaoDeInteresseRecebida manifestacao)
+    {
+        ArgumentNullException.ThrowIfNull(manifestacao);
+        context.ManifestacoesDeInteresse.Add(manifestacao);
+    }
+}
