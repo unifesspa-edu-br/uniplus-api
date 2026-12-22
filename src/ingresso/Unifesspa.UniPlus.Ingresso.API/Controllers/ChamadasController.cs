@@ -48,4 +48,32 @@ public sealed class ChamadasController(ICommandBus commandBus, IDomainErrorMappe
             ? resultado.ToActionResult(mapper)
             : StatusCode(StatusCodes.Status201Created, resultado.Value);
     }
+
+    /// <summary>Adia o fim do envio de uma chamada publicada, enquanto o envio não terminou.</summary>
+    [HttpPost("{chamadaId:guid}/prorrogacoes")]
+    [EndpointName("ProrrogarChamada")]
+    [ExigePermissaoNaFase(PermissaoIngresso.ChamadasPublicar)]
+    [RequiresIdempotencyKey]
+    [VendorMediaType(Resource = "prorrogacao-da-chamada", Versions = [1])]
+    [ProducesResponseType(typeof(ChamadaProrrogadaDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Prorrogar(
+        Guid processoSeletivoId, Guid faseId, Guid chamadaId, [FromBody] ProrrogarChamadaRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Result<ChamadaProrrogadaDto> resultado = await commandBus
+            .Send(request.ParaComando(processoSeletivoId, faseId, chamadaId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return resultado.IsFailure
+            ? resultado.ToActionResult(mapper)
+            : StatusCode(StatusCodes.Status201Created, resultado.Value);
+    }
 }
