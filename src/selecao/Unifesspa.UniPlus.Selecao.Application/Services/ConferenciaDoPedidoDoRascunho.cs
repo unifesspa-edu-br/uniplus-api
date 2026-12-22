@@ -1,11 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
-using System.Text.Json;
-
 using Abstractions;
 
 using Domain.Entities;
-using Domain.Errors;
 using Domain.Interfaces;
 using Domain.Services;
 using Domain.ValueObjects;
@@ -52,13 +49,10 @@ public sealed class ConferenciaDoPedidoDoRascunho(ConferenciaDoEnderecoDaInscric
     {
         Result<ResultadoDaAvaliacaoDaInscricao> avaliacao = AvaliarFormulario(pedido);
         if (avaliacao.IsFailure) return avaliacao.Errors;
-        AvaliacaoFormulario formulario = avaliacao.Value!.Formulario;
         PreenchimentoDoCandidato anterior = pedido.Inscricao.Formulario.Preenchimento;
-        IReadOnlyDictionary<string, JsonElement> respostas = anterior.RespostasAposMesclar(pedido.Corpo.Respostas);
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = anterior.GruposAposMesclar(pedido.Corpo.Grupos);
-        return [.. PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(
-            PreenchimentoDoCandidato.RecusasDeForma(respostas, grupos, pedido.Contexto.Admitidas).Where(PreenchimentoDoCandidato.EhRecusaDeValor), formulario),
-            .. RecusasEstruturais(AvaliacaoDaInscricao.DosFormulariosAvaliados(pedido.Contexto.Configuracao, formulario), pedido.Envio.Dia)];
+        return RecusasDasRespostasDoRascunho.Conferir(
+            anterior.RespostasAposMesclar(pedido.Corpo.Respostas), anterior.GruposAposMesclar(pedido.Corpo.Grupos),
+            pedido.Contexto, avaliacao.Value!.Formulario, pedido.Envio.Dia);
     }
 
     internal static Result<ResultadoDaAvaliacaoDaInscricao> AvaliarFormulario(PedidoDoRascunho pedido)
@@ -97,20 +91,4 @@ public sealed class ConferenciaDoPedidoDoRascunho(ConferenciaDoEnderecoDaInscric
     private static bool CitaSegundaOpcaoNaComprovacao(RegraDeComprovacao regra) =>
         (regra.DocumentoExigido?.Condicoes.Any(static c => c.Dado == AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao) ?? false)
         || regra.Itens.Any(CitaSegundaOpcaoNaComprovacao);
-
-    /// <summary>
-    /// Só a resposta que viola uma restrição do formulário é recusada — a ausência de resposta a um item obrigatório não é,
-    /// porque o rascunho não exige obrigatórios. Cobre os itens de nível superior e os de cada ocorrência de grupo repetível: o
-    /// membro do grupo responde um item como qualquer outro, e uma restrição violada ali é tão inválida quanto no nível superior.
-    /// </summary>
-    private static IReadOnlyList<FieldError> RecusasEstruturais(AvaliacaoFormulario avaliacao, DateOnly diaDoEnvio) =>
-    [
-        .. avaliacao.Itens
-            .Where(static item => item.RestricoesVioladas.Count > 0)
-            .Select(item => RecusaDaResposta.De(item.DadoCodigo, item, diaDoEnvio)),
-        .. avaliacao.Grupos
-            .SelectMany(grupo => grupo.Ocorrencias.SelectMany(ocorrencia => ocorrencia.Itens
-                .Where(static item => item.RestricoesVioladas.Count > 0)
-                .Select(item => RecusaDaResposta.De($"{grupo.Codigo}.{ocorrencia.Id}.{item.DadoCodigo}", item, diaDoEnvio)))),
-    ];
 }
