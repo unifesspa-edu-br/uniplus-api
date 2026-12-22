@@ -52,8 +52,11 @@ public static class ConferenciaDasBancas
             "Cronograma: o processo que importa candidatos de fora tem a banca de importação de candidatos, em alguma fase ou etapa",
             static (origem, cronograma, etapas, _, _, _) => ExigenciaDasBancasDaHomologacao.BancaDeImportacaoDeCandidatos(origem, cronograma, etapas)),
         new("cronograma_banca_com_regra_de_deliberacao",
-            "Cronograma: toda banca declara a regra de deliberação e, se julga recurso por ato individual, a votação do recurso",
+            "Cronograma: toda banca declara a regra de deliberação e, se julga recurso por ato individual, a votação do recurso, salvo quando uma só pessoa pode decidi-lo",
             static (_, cronograma, etapas, _, _, _) => Veredicto.Com(ConferirRegrasDeDeliberacao(cronograma, etapas), DeliberacaoIndeterminada(cronograma, etapas))),
+        new("cronograma_banca_de_recursos_com_distribuicao_coerente",
+            "Cronograma: a banca de recurso em que uma só pessoa decide informa como os recursos chegam aos avaliadores, e o critério de atribuição só aparece nela, sem contrariar o impedimento de quem avaliou",
+            static (_, cronograma, etapas, _, _, _) => ConferenciaDaDistribuicaoDosRecursos.NoPainel(cronograma, etapas)),
         new("cronograma_banca_com_o_minimo_de_integrantes",
             "Cronograma: toda banca tem ao menos o mínimo de integrantes que o quórum e os corretores das etapas julgadas exigem",
             static (_, cronograma, etapas, corretores, _, _) => Veredicto.Com(ConferirMinimoDeIntegrantes(cronograma, etapas, corretores), EtapaJulgadaIndeterminada(cronograma, etapas))),
@@ -78,9 +81,10 @@ public static class ConferenciaDasBancas
         ArgumentNullException.ThrowIfNull(cronograma);
         ArgumentNullException.ThrowIfNull(etapas);
 
-        IReadOnlySet<BancaDeclarada> avaliadorasQueJulgam = QuemJulgaORecurso.AvaliadorasQueJulgam(QuemJulgaORecurso.Itens(cronograma, etapas));
+        IReadOnlyList<QuemJulgaORecurso.ItemJulgado> itens = QuemJulgaORecurso.Itens(cronograma, etapas);
+        QuemPrecisaDeVotacao quem = new(itens, QuemJulgaORecurso.AvaliadorasQueJulgam(itens));
 
-        return [.. DeliberacaoDasBancasDasFases(cronograma, avaliadorasQueJulgam), .. DeliberacaoDasBancasDasEtapas(etapas, avaliadorasQueJulgam)];
+        return [.. DeliberacaoDasBancasDasFases(cronograma, quem), .. DeliberacaoDasBancasDasEtapas(etapas, quem)];
     }
 
     /// <summary>
@@ -140,10 +144,10 @@ public static class ConferenciaDasBancas
         .. etapas.EtapasComParteRecusadaEm(EtapaDeclarada.ListaDasBancas),
     ];
 
-    private static IReadOnlyList<FaseOuEtapaCitada> DeliberacaoIndeterminada(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+    internal static IReadOnlyList<FaseOuEtapaCitada> DeliberacaoIndeterminada(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
     [
         .. FasesEEtapasComBancasRecusadas(cronograma, etapas),
-        .. QuemJulgaORecurso.Itens(cronograma, etapas).Where(static item => item.Indeterminado && item.Avaliadoras.Count > 0)
+        .. QuemJulgaORecurso.Itens(cronograma, etapas).Where(static item => item.Indeterminado && (item.Avaliadoras.Count > 0 || item.Decisao.DedicadasQueJulgam.Any(static banca => banca.SemVotacaoDoRecurso)))
             .SelectMany(item => PartesDoItem(item, cronograma, etapas)),
     ];
 
@@ -175,36 +179,30 @@ public static class ConferenciaDasBancas
     private static IReadOnlyList<FaseOuEtapaCitada> EtapaJulgadaIndeterminada(CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         [.. etapas.Etapas.SelectMany(etapa => JulgadorasIndeterminadas.DoRecursoDaEtapa(cronograma, etapa))];
 
-    private static IEnumerable<FieldError> DeliberacaoDasBancasDasFases(CronogramaDoProcesso cronograma, IReadOnlySet<BancaDeclarada> avaliadorasQueJulgam) =>
+    private static IEnumerable<FieldError> DeliberacaoDasBancasDasFases(CronogramaDoProcesso cronograma, QuemPrecisaDeVotacao quem) =>
         cronograma.Fases.SelectMany((fase, posicao) => fase.Bancas.Declaradas
-            .Select(banca => (Banca: banca, Causa: CausaDaDeliberacao(banca, $"fase {fase.Citacao}", avaliadorasQueJulgam)))
+            .Select(banca => (Banca: banca, Causa: CausaDaDeliberacao(banca, $"fase {fase.Citacao}", quem)))
             .Where(static par => par.Causa is not null)
             .Select(par => CronogramaDoProcesso.NaFase(posicao, $"{FaseDeclarada.ListaDasBancasRequeridas}[{par.Banca.Posicao}]", par.Causa!)));
 
-    private static IEnumerable<FieldError> DeliberacaoDasBancasDasEtapas(EtapasDoProcesso etapas, IReadOnlySet<BancaDeclarada> avaliadorasQueJulgam) =>
+    private static IEnumerable<FieldError> DeliberacaoDasBancasDasEtapas(EtapasDoProcesso etapas, QuemPrecisaDeVotacao quem) =>
         etapas.Etapas.SelectMany((etapa, posicao) => etapa.Bancas.Declaradas
-            .Select(banca => (Banca: banca, Causa: CausaDaDeliberacao(banca, EtapaNaPosicao(posicao), avaliadorasQueJulgam)))
+            .Select(banca => (Banca: banca, Causa: CausaDaDeliberacao(banca, EtapaNaPosicao(posicao), quem)))
             .Where(static par => par.Causa is not null)
             .Select(par => EtapasDoProcesso.NaEtapa(posicao, $"{EtapaDeclarada.ListaDasBancas}[{par.Banca.Posicao}]", par.Causa!)));
 
     // A regra ausente vem antes: sem regra não há modo de deliberação a conferir. A votação do recurso é exigida da banca com papel
-    // que julga recurso e da que o julga por ter avaliado o item, sem banca dedicada no lugar.
-    private static DomainError? CausaDaDeliberacao(BancaDeclarada banca, string onde, IReadOnlySet<BancaDeclarada> avaliadorasQueJulgam)
+    // que julga recurso e da que o julga por ter avaliado o item, sem banca dedicada no lugar. A dedicada à 1ª instância é
+    // dispensada quando toda decisão que julga foi tomada por ato individual.
+    private static DomainError? CausaDaDeliberacao(BancaDeclarada banca, string onde, QuemPrecisaDeVotacao quem) => banca switch
     {
-        if (banca.Regra is null)
-        {
-            return RegraDeDeliberacaoAusente(banca.Citacao, onde);
-        }
-
-        if (!banca.SemVotacaoDoRecurso)
-        {
-            return null;
-        }
-
-        return banca.Tipo.JulgaRecurso ? VotacaoDoRecursoAusente(banca, onde, PeloPapel(banca))
-            : avaliadorasQueJulgam.Contains(banca) ? VotacaoDoRecursoAusente(banca, onde, PorTerAvaliado)
-            : null;
-    }
+        { Regra: null } => RegraDeDeliberacaoAusente(banca.Citacao, onde),
+        { SemVotacaoDoRecurso: false } => null,
+        { Tipo.JulgaRecurso: true } => VotacaoDaBancaDeRecursos.Da(banca, quem.Itens) == VotacaoDaBancaDeRecursos.Situacao.Exigida
+            ? VotacaoDoRecursoAusente(banca, onde, PeloPapel(banca))
+            : null,
+        _ => quem.AvaliadorasQueJulgam.Contains(banca) ? VotacaoDoRecursoAusente(banca, onde, PorTerAvaliado) : null,
+    };
 
     private static string EtapaNaPosicao(int posicao) => $"etapa na posição {posicao + 1}";
 
@@ -251,6 +249,9 @@ public static class ConferenciaDasBancas
             ? null
             : banca.Localiza(MinimoDeIntegrantes.AbaixoDoMinimo(banca.Citacao, banca.Onde, integrantes, minimo));
     }
+
+    /// <summary>Os itens recorridos e as bancas que os julgam por tê-los avaliado: o que decide de quem se exige a votação do recurso.</summary>
+    private sealed record QuemPrecisaDeVotacao(IReadOnlyList<QuemJulgaORecurso.ItemJulgado> Itens, IReadOnlySet<BancaDeclarada> AvaliadorasQueJulgam);
 
     /// <summary>Um item do painel das bancas e as causas que ele projeta: não conforme quando houver causa ou parte recusada, mesmo sem causa.</summary>
     private sealed record ItemDaBanca(

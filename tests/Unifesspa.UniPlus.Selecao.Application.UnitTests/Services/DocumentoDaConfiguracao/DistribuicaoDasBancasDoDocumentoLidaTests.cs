@@ -10,13 +10,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 public sealed class DistribuicaoDasBancasDoDocumentoLidaTests
 {
     [Fact]
-    public void De_BancaDaFaseComDistribuicao_CopiaOsDoisValores()
+    public void De_BancaDaFaseComDistribuicao_CopiaOsTresValores()
     {
-        JsonObject documento = JsonNode.Parse("""{"cronograma":{"fases":[{"chave":"fase","tipoFaseCodigo":"FASE","bancasRequeridas":[{"chave":"banca","tipoBancaCodigo":"BANCA","limiteDeCadastrosPorAvaliador":12,"formaDeAtribuicaoAosAvaliadores":"MANUAL"}]}]}}""")!.AsObject();
+        JsonObject documento = JsonNode.Parse("""{"cronograma":{"fases":[{"chave":"fase","tipoFaseCodigo":"FASE","bancasRequeridas":[{"chave":"banca","tipoBancaCodigo":"BANCA","limiteDeCadastrosPorAvaliador":12,"formaDeAtribuicaoAosAvaliadores":"MANUAL","criterioDeAtribuicaoDoRecurso":"SEM_PREFERENCIA"}]}]}}""")!.AsObject();
 
         BancaNoDocumento banca = DeclaracoesDoDocumentoLidas.De(documento).Fases.Single().Bancas.Single();
 
         (banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores).Should().Be((12m, "MANUAL"));
+        banca.CriterioDeAtribuicaoDoRecurso.Should().Be("SEM_PREFERENCIA");
     }
 
     [Fact]
@@ -27,6 +28,7 @@ public sealed class DistribuicaoDasBancasDoDocumentoLidaTests
         BancaNoDocumento banca = DeclaracoesDoDocumentoLidas.De(documento).Fases.Single().Bancas.Single();
 
         (banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores).Should().Be((null, null));
+        banca.CriterioDeAtribuicaoDoRecurso.Should().BeNull();
     }
 
     [Fact]

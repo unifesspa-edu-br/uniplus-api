@@ -88,7 +88,7 @@ public sealed class RetificacaoDaRegraDeDeliberacaoDaBancaTests
     private static BancaRequerida BancaDaFaseComDemaisDadosDeclarados()
     {
         BancaRequerida banca = BancaDaFase();
-        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "Banca");
+        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "PREFERIR_QUEM_AVALIOU", "Banca");
         banca.DeclararSessaoELiberacao(Sessao(), Liberacao());
         banca.VincularFase(Guid.CreateVersion7());
         ((IBancaDoLugar<BancaRequerida>)banca).PosicionarNoTipo(2);
@@ -98,7 +98,7 @@ public sealed class RetificacaoDaRegraDeDeliberacaoDaBancaTests
     private static BancaDaEtapa BancaDaEtapaComDemaisDadosDeclarados()
     {
         BancaDaEtapa banca = CriarBancaDaEtapa();
-        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "Banca");
+        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "PREFERIR_QUEM_AVALIOU", "Banca");
         banca.DeclararSessaoELiberacao(Sessao(), Liberacao());
         banca.VincularEtapa(Guid.CreateVersion7());
         ((IBancaDoLugar<BancaDaEtapa>)banca).PosicionarNoTipo(2);

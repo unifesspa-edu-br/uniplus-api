@@ -6,6 +6,10 @@ public static class BancaErrorCodes
     public const string PapelIncompativelComEtapaDeConferencia = "Banca.PapelIncompativelComEtapaDeConferencia";
     public const string LimiteDeCadastrosInvalido = "Banca.LimiteDeCadastrosInvalido";
     public const string FormaDeAtribuicaoInvalida = "Banca.FormaDeAtribuicaoInvalida";
+    public const string CriterioDeAtribuicaoDoRecursoInvalido = "Banca.CriterioDeAtribuicaoDoRecursoInvalido";
+    public const string FormaDeAtribuicaoObrigatoria = "Banca.FormaDeAtribuicaoObrigatoria";
+    public const string CriterioDeAtribuicaoDoRecursoNaoSeAplica = "Banca.CriterioDeAtribuicaoDoRecursoNaoSeAplica";
+    public const string CriterioDeAtribuicaoIncompativelComImpedimento = "Banca.CriterioDeAtribuicaoIncompativelComImpedimento";
     public const string FormaDaSessaoIncoerente = "Banca.FormaDaSessaoIncoerente";
     public const string LiberacaoDaDeclaracaoIncoerente = "Banca.LiberacaoDaDeclaracaoIncoerente";
     public const string ConsequenciaDaAusenciaInvalida = "Banca.ConsequenciaDaAusenciaInvalida";

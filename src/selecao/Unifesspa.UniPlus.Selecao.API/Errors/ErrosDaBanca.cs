@@ -45,6 +45,10 @@ internal static class ErrosDaBanca
     [
         new(BancaErrorCodes.LimiteDeCadastrosInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.limite_de_cadastros_invalido", "Limite de cadastros inválido")),
         new(BancaErrorCodes.FormaDeAtribuicaoInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_de_atribuicao_invalida", "A forma de distribuir os cadastros não é reconhecida")),
+        new(BancaErrorCodes.CriterioDeAtribuicaoDoRecursoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_invalido", "O critério de atribuição do recurso não é reconhecido")),
+        new(BancaErrorCodes.FormaDeAtribuicaoObrigatoria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_de_atribuicao_obrigatoria", "A banca não informa como os recursos chegam aos avaliadores")),
+        new(BancaErrorCodes.CriterioDeAtribuicaoDoRecursoNaoSeAplica, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica", "O critério de atribuição do recurso não se aplica à banca")),
+        new(BancaErrorCodes.CriterioDeAtribuicaoIncompativelComImpedimento, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.criterio_de_atribuicao_incompativel_com_impedimento", "A banca prefere quem avaliou e também o impede de julgar")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDeclaracaoDaRegra() =>

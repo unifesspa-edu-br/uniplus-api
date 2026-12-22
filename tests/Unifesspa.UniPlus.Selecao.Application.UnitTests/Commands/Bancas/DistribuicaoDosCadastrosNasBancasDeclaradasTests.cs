@@ -33,6 +33,32 @@ public sealed class DistribuicaoDosCadastrosNasBancasDeclaradasTests
         (banca.Distribuicao.LimiteDeCadastrosPorAvaliador, banca.Distribuicao.FormaDeAtribuicaoAosAvaliadores).Should().Be((4, FormaDeAtribuicaoAosAvaliadores.Automatica));
     }
 
+    [Theory(DisplayName = "O critério de atribuição do recurso é gravado na banca da fase e na da etapa; omitido, sai do rascunho")]
+    [InlineData("PREFERIR_QUEM_AVALIOU", CriterioDeAtribuicaoDoRecurso.PreferirQuemAvaliou)]
+    [InlineData(null, null)]
+    public async Task Criterio_DeclaradoOuOmitido_GravaNaBanca(string? codigo, CriterioDeAtribuicaoDoRecurso? esperado)
+    {
+        EtapaProcesso etapa = NovaEtapa();
+        Result<List<BancaMontada<BancaRequerida>>> daFase = await (await MontagemDaFase())
+            .MontarAsync(Fase(DaFase(null, "MANUAL") with { CriterioDeAtribuicaoDoRecurso = codigo }), 0, [], CancellationToken.None);
+        Result<List<BancaMontada<BancaDaEtapa>>> daEtapa = await (await Declaracao())
+            .DeclararAsync(etapa, Entrada(DaEtapa(null, "MANUAL") with { CriterioDeAtribuicaoDoRecurso = codigo }), CancellationToken.None);
+
+        daEtapa.IsSuccess.Should().BeTrue();
+        daFase.Value!.Single().Banca.Distribuicao.CriterioDeAtribuicaoDoRecurso.Should().Be(esperado);
+        etapa.Bancas.Single().Distribuicao.CriterioDeAtribuicaoDoRecurso.Should().Be(esperado);
+    }
+
+    [Fact(DisplayName = "O critério desconhecido é recusado já na gravação, no campo dele")]
+    public async Task Criterio_Desconhecido_RecusaNaGravacao()
+    {
+        Result<List<BancaMontada<BancaRequerida>>> resultado = await (await MontagemDaFase())
+            .MontarAsync(Fase(DaFase(null, null) with { CriterioDeAtribuicaoDoRecurso = "EXIGIR_MESMA_COMPOSICAO" }), 0, [], CancellationToken.None);
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should()
+            .Equal(("fases[0].bancasRequeridas[0].criterioDeAtribuicaoDoRecurso", BancaErrorCodes.CriterioDeAtribuicaoDoRecursoInvalido));
+    }
+
     [Fact]
     public async Task Fase_Ausente_GravaSemDistribuicao()
     {

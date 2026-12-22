@@ -139,6 +139,7 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
     private static DocumentoCongelado DocumentoDaVersaoAntiga(SnapshotCanonico versaoPublicada, string hashDocumento)
     {
         JsonObject documentoPublicado = JsonNode.Parse(versaoPublicada.Bytes)!.AsObject();
+        CriterioDoRecursoNasBancasDoEnvelope.Retirar(documentoPublicado);
         documentoPublicado.Remove("preenchimentoDasVagas");
         documentoPublicado["ordemDeRemanejamento"] = new JsonObject { ["presente"] = false };
         documentoPublicado["etapas"]![0]!.AsObject().Remove("condicaoDoPublico");
@@ -148,6 +149,7 @@ public sealed class ConferenciasPublicadasNoEnvelopeTests
     private static SnapshotCanonico ConverterParaVersaoAntiga(SnapshotCanonico versaoPublicada, string versao)
     {
         JsonObject documentoPublicado = JsonNode.Parse(versaoPublicada.Bytes)!.AsObject();
+        CriterioDoRecursoNasBancasDoEnvelope.Retirar(documentoPublicado);
         documentoPublicado.Remove("preenchimentoDasVagas");
         documentoPublicado["ordemDeRemanejamento"] = new JsonObject { ["presente"] = false };
         return versaoPublicada with { Bytes = PerfilCanonicoV1.Instancia.Serializar(documentoPublicado), SchemaVersion = versao };

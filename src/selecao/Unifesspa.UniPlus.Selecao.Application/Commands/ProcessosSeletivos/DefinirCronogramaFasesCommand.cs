@@ -120,6 +120,11 @@ public sealed record BancaRequeridaInput(
     [ObrigatorioNoContrato, Description("Códigos das modalidades da convocação que a banca atende. Obrigatória; ausente, nula ou lista vazia é recusada (422).")]
     public IReadOnlyList<string>? ModalidadesDaConvocacao { get; init; }
 
+    /// <summary>A quem o recurso é encaminhado na banca de recurso de 1ª instância em que uma só pessoa decide; a omissão retira a declaração.</summary>
+    [Description("A quem o recurso é encaminhado na banca de recurso de 1ª instância em que uma só pessoa decide, sem votação. Opcional; ausente equivale a sem preferência, e a omissão retira a declaração.")]
+    [AceitaCodigosDe<CriterioDeAtribuicaoDoRecurso>]
+    public string? CriterioDeAtribuicaoDoRecurso { get; init; }
+
     /// <summary>Declara se quem avaliou fica impedido de julgar o recurso; a omissão retira a declaração.</summary>
     [Description("Declara se quem avaliou fica impedido de julgar o recurso. true e false são declarações do autor; omitir retira a declaração. Só true impede.")]
     public bool? ImpedeQuemAvaliouDeJulgarORecurso { get; init; }

@@ -20,4 +20,5 @@ public sealed record BancaNoDocumento(
     IReadOnlyList<ItemDeConferenciaDeclarado>? ItensDeConferencia = null,
     SessaoDeclarada? FormaDaSessao = null,
     LiberacaoDeclarada? LiberacaoDaDeclaracao = null,
-    bool? ImpedeQuemAvaliouDeJulgarORecurso = null);
+    bool? ImpedeQuemAvaliouDeJulgarORecurso = null,
+    string? CriterioDeAtribuicaoDoRecurso = null);

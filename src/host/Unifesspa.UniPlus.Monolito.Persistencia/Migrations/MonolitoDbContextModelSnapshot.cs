@@ -13745,6 +13745,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_bancas_da_etapa_consequencia_da_ausencia", "consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ('ELIMINA_DO_PROCESSO', 'RETIRA_A_MODALIDADE', 'RETIRA_O_ACRESCIMO', 'SEM_EFEITO_NO_RESULTADO')");
 
+                            t.HasCheckConstraint("ck_bancas_da_etapa_criterio_atribuicao_do_recurso", "criterio_atribuicao_do_recurso IS NULL OR criterio_atribuicao_do_recurso IN ('PREFERIR_QUEM_AVALIOU', 'SOMENTE_OUTRO_AVALIADOR', 'SEM_PREFERENCIA')");
+
                             t.HasCheckConstraint("ck_bancas_da_etapa_faixa_sem_votacao", "regra_deliberacao_modo IS NULL OR minimo_de_integrantes IS NULL OR (regra_deliberacao_modo = 'ATO_INDIVIDUAL' AND regra_deliberacao_quorum IS NULL AND regra_deliberacao_criterio IS NULL AND regra_deliberacao_desempate IS NULL AND regra_deliberacao_encerramento IS NULL AND regra_deliberacao_sem_unanimidade IS NULL)");
 
                             t.HasCheckConstraint("ck_bancas_da_etapa_forma_da_sessao", "((forma_da_sessao IS NULL AND local_da_sessao IS NULL AND endereco_institucional_da_sessao IS NULL) OR (forma_da_sessao = 'PRESENCIAL' AND local_da_sessao IS NOT NULL AND length(btrim(local_da_sessao)) > 0 AND endereco_institucional_da_sessao IS NULL) OR (forma_da_sessao = 'VIDEOCONFERENCIA' AND local_da_sessao IS NULL AND lower(btrim(endereco_institucional_da_sessao)) LIKE 'https://_%')) IS TRUE");
@@ -13927,6 +13929,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_bancas_requeridas_composicao_de_integrantes", "regra_deliberacao_modo IS NULL OR ((regra_deliberacao_integrantes IS NOT NULL AND minimo_de_integrantes IS NULL AND maximo_de_integrantes IS NULL) OR (regra_deliberacao_integrantes IS NULL AND minimo_de_integrantes IS NOT NULL AND maximo_de_integrantes IS NOT NULL))");
 
                             t.HasCheckConstraint("ck_bancas_requeridas_consequencia_da_ausencia", "consequencia_da_ausencia IS NULL OR consequencia_da_ausencia IN ('ELIMINA_DO_PROCESSO', 'RETIRA_A_MODALIDADE', 'RETIRA_O_ACRESCIMO', 'SEM_EFEITO_NO_RESULTADO')");
+
+                            t.HasCheckConstraint("ck_bancas_requeridas_criterio_atribuicao_do_recurso", "criterio_atribuicao_do_recurso IS NULL OR criterio_atribuicao_do_recurso IN ('PREFERIR_QUEM_AVALIOU', 'SOMENTE_OUTRO_AVALIADOR', 'SEM_PREFERENCIA')");
 
                             t.HasCheckConstraint("ck_bancas_requeridas_faixa_sem_votacao", "regra_deliberacao_modo IS NULL OR minimo_de_integrantes IS NULL OR (regra_deliberacao_modo = 'ATO_INDIVIDUAL' AND regra_deliberacao_quorum IS NULL AND regra_deliberacao_criterio IS NULL AND regra_deliberacao_desempate IS NULL AND regra_deliberacao_encerramento IS NULL AND regra_deliberacao_sem_unanimidade IS NULL)");
 
@@ -25266,6 +25270,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
 
+                            b1.Property<string>("CriterioDeAtribuicaoDoRecurso")
+                                .HasColumnType("text")
+                                .HasColumnName("criterio_atribuicao_do_recurso")
+                                .HasComment("A quem o recurso é encaminhado na banca em que uma só pessoa decide; ausente equivale a sem preferência. Códigos: PREFERIR_QUEM_AVALIOU, SOMENTE_OUTRO_AVALIADOR, SEM_PREFERENCIA.");
+
                             b1.Property<string>("FormaDeAtribuicaoAosAvaliadores")
                                 .HasColumnType("text")
                                 .HasColumnName("forma_de_atribuicao")
@@ -25546,6 +25555,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             b1.Property<Guid>("BancaRequeridaId")
                                 .HasColumnType("uuid")
                                 .HasColumnName("id");
+
+                            b1.Property<string>("CriterioDeAtribuicaoDoRecurso")
+                                .HasColumnType("text")
+                                .HasColumnName("criterio_atribuicao_do_recurso")
+                                .HasComment("A quem o recurso é encaminhado na banca em que uma só pessoa decide; ausente equivale a sem preferência. Códigos: PREFERIR_QUEM_AVALIOU, SOMENTE_OUTRO_AVALIADOR, SEM_PREFERENCIA.");
 
                             b1.Property<string>("FormaDeAtribuicaoAosAvaliadores")
                                 .HasColumnType("text")

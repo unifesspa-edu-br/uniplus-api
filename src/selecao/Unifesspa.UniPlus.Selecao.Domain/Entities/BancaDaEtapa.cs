@@ -113,9 +113,9 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         };
     }
 
-    public Result DeclararDistribuicaoDosCadastros(decimal? limite, string? forma, string banca)
+    public Result DeclararDistribuicaoDosCadastros(decimal? limite, string? forma, string? criterio, string banca)
     {
-        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma, banca);
+        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma, criterio, banca);
         if (resultado.IsFailure) return Result.ValidationFailure(resultado.Errors);
 
         DeclararDistribuicaoDosCadastros(resultado.Value!);

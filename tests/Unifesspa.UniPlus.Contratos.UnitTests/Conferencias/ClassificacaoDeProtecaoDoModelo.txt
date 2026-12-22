@@ -1399,6 +1399,7 @@ selecao.bancas_da_etapa.chave_local: Interno
 selecao.bancas_da_etapa.codigo: Interno
 selecao.bancas_da_etapa.consequencia_da_ausencia: Publico
 selecao.bancas_da_etapa.created_at: Interno
+selecao.bancas_da_etapa.criterio_atribuicao_do_recurso: Interno
 selecao.bancas_da_etapa.data_de_liberacao_da_declaracao: Interno
 selecao.bancas_da_etapa.encerra_recurso_na_primeira_instancia: Interno
 selecao.bancas_da_etapa.endereco_institucional_da_sessao: Interno
@@ -1443,6 +1444,7 @@ selecao.bancas_requeridas.chave_local: Interno
 selecao.bancas_requeridas.codigo: Interno
 selecao.bancas_requeridas.consequencia_da_ausencia: Publico
 selecao.bancas_requeridas.created_at: Interno
+selecao.bancas_requeridas.criterio_atribuicao_do_recurso: Interno
 selecao.bancas_requeridas.data_de_liberacao_da_declaracao: Interno
 selecao.bancas_requeridas.encerra_recurso_na_primeira_instancia: Interno
 selecao.bancas_requeridas.endereco_institucional_da_sessao: Interno

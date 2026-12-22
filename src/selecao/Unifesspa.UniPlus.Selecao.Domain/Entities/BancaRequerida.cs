@@ -161,9 +161,9 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
 
     void IBancaDoLugar<BancaRequerida>.PosicionarNoTipo(int posicaoNoTipo) => PosicaoNoTipo = posicaoNoTipo;
 
-    public Result DeclararDistribuicaoDosCadastros(decimal? limite, string? forma, string banca)
+    public Result DeclararDistribuicaoDosCadastros(decimal? limite, string? forma, string? criterio, string banca)
     {
-        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma, banca);
+        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma, criterio, banca);
         if (resultado.IsFailure) return Result.ValidationFailure(resultado.Errors);
 
         DeclararDistribuicaoDosCadastros(resultado.Value!);

@@ -45,6 +45,9 @@ public sealed record BancaRequeridaDto(
     IReadOnlyList<ItemDeConferenciaDto>? ItensDeConferencia = null,
     SessaoDaBancaDto? FormaDaSessao = null, DeclaracaoDeParticipacaoDto? DeclaracaoDeParticipacao = null)
 {
+    /// <summary>A quem o recurso é encaminhado na banca em que uma só pessoa decide; ausente equivale a sem preferência.</summary>
+    public CodigoComRotulo<CriterioDeAtribuicaoDoRecurso>? CriterioDeAtribuicaoDoRecurso { get; init; }
+
     /// <summary>Indica se quem avaliou fica impedido de julgar o recurso; ausente significa que o autor não declarou.</summary>
     public bool? ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
 }

@@ -103,6 +103,17 @@
         "$ref": "#/$defs/itemDeConferencia"
       }
     },
+    "criterioDeAtribuicaoDoRecurso": {
+      "title": "Critério de atribuição do recurso",
+      "description": "Opcional. A quem o recurso é encaminhado na banca de recurso de primeira instância em que uma só pessoa decide, sem votação. Ausente equivale a sem preferência. No PUT integral, omitir retira a declaração.",
+      "enum": ["PREFERIR_QUEM_AVALIOU", "SOMENTE_OUTRO_AVALIADOR", "SEM_PREFERENCIA"]
+    },
+    "criterioDeAtribuicaoDoRecursoRotulo": {
+      "title": "Rótulo do critério de atribuição do recurso",
+      "description": "Rótulo registrado na publicação. Campo só de leitura: ignorado na importação; a referência é o código.",
+      "type": "string",
+      "readOnly": true
+    },
     "impedeQuemAvaliouDeJulgarORecurso": {
       "title": "Impedir quem avaliou de julgar o recurso",
       "description": "Opcional. Ausente, o autor não declarou. True e false são declarações do autor e a exportação as devolve. Só true ativa o impedimento. A declaração só tem efeito na banca que julga recurso de primeira instância. No PUT integral, omitir retira a declaração.",

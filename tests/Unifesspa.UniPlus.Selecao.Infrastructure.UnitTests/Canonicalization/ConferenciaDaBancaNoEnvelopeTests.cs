@@ -185,7 +185,7 @@ public sealed class ConferenciaDaBancaNoEnvelopeTests
 
     private static void SemAsChavesDaVersaoAtual(JsonObject banca, string? manter)
     {
-        foreach (string chave in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves).Concat(ConferenciaDaBancaNoEnvelope.Chaves).Append(ImpedimentoDeQuemAvaliouNoEnvelope.Chave).Where(outra => outra != manter))
+        foreach (string chave in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves).Concat(ConferenciaDaBancaNoEnvelope.Chaves).Append(ImpedimentoDeQuemAvaliouNoEnvelope.Chave).Append(DistribuicaoDaBancaNoEnvelope.ChaveDoCriterio).Where(outra => outra != manter))
         {
             banca.Remove(chave);
         }

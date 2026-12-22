@@ -56,7 +56,7 @@ internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, Chave
         (RegraDeDeliberacao? Regra, ConsequenciaDoDescumprimento? Consequencia, SessaoELiberacaoDaBanca Declaracoes) conferidas, IReadOnlyCollection<BancaRequerida> gravadas, string citacao)
     {
         BancaRequerida banca = BancaRequerida.Criar(ChaveDa(declarada, tipo, gravadas), tipo, atendidos, conferidas.Regra, declarada.Id, conferidas.Consequencia);
-        banca.DeclararDistribuicaoDosCadastros(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        banca.DeclararDistribuicaoDosCadastros(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, declarada.CriterioDeAtribuicaoDoRecurso, citacao);
         banca.DeclararSessaoELiberacao(conferidas.Declaracoes.Sessao, conferidas.Declaracoes.Liberacao);
         banca.DeclararImpedimentoDeQuemAvaliou(declarada.ImpedeQuemAvaliouDeJulgarORecurso);
 
@@ -91,7 +91,7 @@ internal sealed class MontagemDasBancasDaFase(CadastrosDasFases cadastros, Chave
         Result<RegraDeDeliberacao?> regra = MontagemDaRegraDeDeliberacao.Montar(declarada.RegraDeDeliberacao, campo);
         string campoDaConsequencia = $"{campo}.consequenciaDaAusencia";
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(declarada.ConsequenciaDaAusencia, campoDaConsequencia);
-        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, citacao);
+        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(declarada.LimiteDeCadastrosPorAvaliador, declarada.FormaDeAtribuicaoAosAvaliadores, declarada.CriterioDeAtribuicaoDoRecurso, citacao);
         Result<SessaoELiberacaoDaBanca> declaracoes = ConferenciaDasDeclaracoesDaBanca.Conferir(declarada.FormaDaSessao, declarada.DeclaracaoDeParticipacao, citacao);
         return (regra, consequencia.Value, declaracoes, [.. regra.Errors, .. consequencia.Errors, .. (tipo is null ? [] : ConsequenciaDaAusenciaNaBanca.Violacao(tipo, consequencia.Value, campoDaConsequencia)),
             .. distribuicao.Errors.Concat(declaracoes.Errors).Select(erro => new FieldError($"{campo}.{erro.Field}", erro.Error))]);

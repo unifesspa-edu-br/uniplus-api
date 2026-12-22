@@ -168,7 +168,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
              ("AtoIndividualSemVotacao", "Derivada do modo e da votação declarados; congelá-la duplicaria a fonte de verdade.")]),
 
         [typeof(FaixaDeIntegrantes)] = (["Minimo", "Maximo"], []),
-        [typeof(DistribuicaoDosCadastrosDaBanca)] = (["LimiteDeCadastrosPorAvaliador", "FormaDeAtribuicaoAosAvaliadores"], []),
+        [typeof(DistribuicaoDosCadastrosDaBanca)] = (["LimiteDeCadastrosPorAvaliador", "FormaDeAtribuicaoAosAvaliadores", "CriterioDeAtribuicaoDoRecurso"], []),
         [typeof(SessaoDaBanca)] = (["Forma", "Local", "EnderecoInstitucional"], []),
         [typeof(LiberacaoDaDeclaracaoDeParticipacao)] = (["Data"], []),
 

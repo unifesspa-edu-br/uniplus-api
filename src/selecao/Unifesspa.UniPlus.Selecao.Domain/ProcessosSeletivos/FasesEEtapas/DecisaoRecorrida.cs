@@ -12,6 +12,10 @@ internal sealed record DecisaoRecorrida(
     IReadOnlyList<QuemJulgaORecurso.BancasDoNivel> DedicadasDaPrimeiraInstancia,
     IReadOnlyList<BancaDeclarada> Avaliadoras)
 {
+    /// <summary>As bancas dedicadas à 1ª instância do nível que julga; vazia quando nenhuma dedicada julga.</summary>
+    internal IReadOnlyList<BancaDeclarada> DedicadasQueJulgam =>
+        DedicadasDaPrimeiraInstancia.FirstOrDefault(static nivel => nivel.Bancas.Count > 0)?.Bancas ?? [];
+
     /// <summary>O primeiro nível que tem banca; os seguintes não entram.</summary>
     internal QuemJulgaORecurso.Nivel Nivel =>
         DedicadasDaPrimeiraInstancia.FirstOrDefault(static nivel => nivel.Bancas.Count > 0)?.Nivel

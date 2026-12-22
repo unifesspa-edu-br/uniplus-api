@@ -29,7 +29,8 @@ internal static class PartesComunsDoDocumentoLidas
         banca["itensDeConferencia"] is JsonArray ? [.. Itens(banca, "itensDeConferencia").Select(static item => ItemDeConferencia(item.Item))] : null,
         DeclaracoesDaBancaLidas.Sessao(banca),
         DeclaracoesDaBancaLidas.Liberacao(banca),
-        Valor<bool>(banca, "impedeQuemAvaliouDeJulgarORecurso"));
+        Valor<bool>(banca, "impedeQuemAvaliouDeJulgarORecurso"),
+        Texto(banca, "criterioDeAtribuicaoDoRecurso"));
 
     private static ItemDeConferenciaDeclarado ItemDeConferencia(JsonObject item) => new(
         Texto(item, "chave"), Texto(item, "texto"), ExigenciasDoDocumentoLidas.CondicoesOuNulas(item["condicoes"]));

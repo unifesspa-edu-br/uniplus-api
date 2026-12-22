@@ -15296,6 +15296,56 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_invalido",
+      "requisitos": [
+        "UNI-REQ-0384"
+      ],
+      "oQueAconteceu": [
+        "O critério de atribuição do recurso informado na banca não é uma das opções disponíveis."
+      ],
+      "comoResolver": [
+        "Use `PREFERIR_QUEM_AVALIOU`, `SOMENTE_OUTRO_AVALIADOR` ou `SEM_PREFERENCIA`, ou retire o campo. Sem ele, vale só a forma de atribuição."
+      ],
+      "ondeAparece": [
+        "Definição do cronograma de fases do processo seletivo",
+        "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica",
+      "requisitos": [
+        "UNI-REQ-0384"
+      ],
+      "oQueAconteceu": [
+        "A banca informa o critério de atribuição do recurso, mas não é uma banca de recurso de 1ª instância em que uma só pessoa decide, sem votação. O critério escolhe a pessoa que recebe o recurso; na banca com votação, quem decide é o colegiado, e a banca que não julga recurso de 1ª instância não tem recurso a encaminhar."
+      ],
+      "comoResolver": [
+        "Retire o critério dessa banca. Se é ela que deve julgar o recurso por uma só pessoa, use o tipo de banca de análise de recursos e o modo `ATO_INDIVIDUAL`, sem os campos da votação.",
+        "O painel de conformidade aponta a pendência antes da publicação, no item `cronograma_banca_de_recursos_com_distribuicao_coerente`."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_incompativel_com_impedimento",
+      "requisitos": [
+        "UNI-REQ-0384"
+      ],
+      "oQueAconteceu": [
+        "A banca prefere encaminhar o recurso a quem avaliou e, ao mesmo tempo, impede quem avaliou de julgar o recurso. As duas declarações se contradizem."
+      ],
+      "comoResolver": [
+        "Escolha uma das duas: mude o critério para `SOMENTE_OUTRO_AVALIADOR` ou `SEM_PREFERENCIA`, ou retire o impedimento de quem avaliou.",
+        "O painel de conformidade aponta a pendência antes da publicação, no item `cronograma_banca_de_recursos_com_distribuicao_coerente`."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.criterio_obrigatorio",
       "requisitos": [
         "UNI-REQ-0275"
@@ -15608,6 +15658,24 @@
       "ondeAparece": [
         "Definição do cronograma de fases do processo seletivo",
         "Definição de etapas do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.forma_de_atribuicao_obrigatoria",
+      "requisitos": [
+        "UNI-REQ-0275",
+        "UNI-REQ-0384"
+      ],
+      "oQueAconteceu": [
+        "Uma só pessoa decide o recurso nessa banca, sem votação, e o edital não informa como os recursos chegam aos avaliadores."
+      ],
+      "comoResolver": [
+        "Informe a forma de atribuição da banca: automática, manual ou escolha pelo avaliador.",
+        "O painel de conformidade aponta a pendência antes da publicação, no item `cronograma_banca_de_recursos_com_distribuicao_coerente`."
+      ],
+      "ondeAparece": [
+        "Publicação inicial do processo seletivo",
+        "Retificação em ato único"
       ]
     },
     {
@@ -16083,11 +16151,12 @@
       "oQueAconteceu": [
         "Há duas formas desta recusa. Na primeira, a banca foi declarada na fase ou na etapa sem\na regra de deliberação, e o edital não pode ser publicado assim. No rascunho a regra é opcional, para que a banca\npossa ser declarada aos poucos; a publicação a exige, porque o sistema não impõe\nnenhuma regra de decisão à banca: quem a define é o edital (UNI-REQ-0275). Sem\nela, no julgamento não haveria como saber quantos votos decidem, como se\ndesempata nem quando a votação termina.",
         "Na segunda forma, a banca decide por ato individual e julga recurso por ter avaliado o\nitem recorrido, sem banca dedicada de recursos no lugar, mas não declara a votação do\nrecurso. A mensagem da resposta diz: \"A banca '*tipo e posição da banca*' da *fase ou\netapa* decide por ato individual e julga recurso por ter avaliado o item recorrido, sem\nbanca dedicada no lugar, mas não declara a votação do recurso. Declare o quórum, o\ncritério e o encerramento usados no julgamento do recurso.\" Quando a banca julga o recurso pelo papel que tem, a mensagem diz: \"A banca '*tipo e posição da banca*' da *fase ou etapa* decide por ato individual e julga recurso com o papel 'Julga o recurso em 1ª instância', mas não declara a votação do recurso. Declare o quórum, o critério e o encerramento usados no julgamento do recurso.\"",
+        "A votação só é dispensada na banca de recurso de 1ª instância quando toda decisão que ela julga também foi tomada por uma só pessoa. O recurso contra decisão tomada por votação, ou contra decisão que nenhuma banca avaliou, continua exigindo a votação, assim como a banca de 2ª instância.",
         "A mesma conferência roda na publicação e na retificação em ato único. A recusa\nvem como o código desta página no corpo da resposta, e não na lista `errors[]`: a publicação aponta uma pendência por vez, a primeira que\nencontra."
       ],
       "comoResolver": [
         "Informe a regra de deliberação da banca, do modo que o edital declara:",
-        "- **`COLEGIADA_COM_VOTACAO`:** número de integrantes e de suplentes, quórum,\n  critério de decisão e forma de encerramento, além do desempate e do valor para\n  a unanimidade não alcançada, nos casos em que se aplicam.\n- **`ATO_INDIVIDUAL`:** sem votação para o ato, como na banca de homologação das\n  inscrições (UNI-REQ-0338). Se a banca julga recurso, declare também a votação do\n  recurso: quórum, critério e encerramento (ver\n  [votação do recurso incompleta](/erros/uniplus.selecao.banca.votacao_do_recurso_incompleta)).",
+        "- **`COLEGIADA_COM_VOTACAO`:** número de integrantes e de suplentes, quórum,\n  critério de decisão e forma de encerramento, além do desempate e do valor para\n  a unanimidade não alcançada, nos casos em que se aplicam.\n- **`ATO_INDIVIDUAL`:** sem votação para o ato, como na banca de homologação das\n  inscrições (UNI-REQ-0338). Se a banca julga recurso, declare também a votação do\n  recurso, salvo na dispensa descrita acima: quórum, critério e encerramento (ver\n  [votação do recurso incompleta](/erros/uniplus.selecao.banca.votacao_do_recurso_incompleta)).",
         "Os campos da regra são conferidos já na gravação do cronograma e das etapas,\ncada um com a sua recusa, antes da publicação. O painel de conformidade aponta a\nbanca sem regra, no item `cronograma_banca_com_regra_de_deliberacao`."
       ],
       "ondeAparece": [

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -74,6 +75,21 @@ public sealed class ProjecaoDasIdentidadesDasBancasTests
 
         ProjecaoDaEtapaDoProcesso.ProjetarEtapa(etapa, new([IdentidadesDasBancasDeTeste.Da(bancaDaEtapa)])).Bancas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().Be(impedimento);
         ProjecaoDaFaseDoCronograma.ProjetarFase(CriarFase(bancaDaFase), QuantidadesDeTeste.Nenhuma, new([IdentidadesDasBancasDeTeste.Da(bancaDaFase)])).BancasRequeridas.Single().ImpedeQuemAvaliouDeJulgarORecurso.Should().Be(impedimento);
+    }
+
+    [Fact(DisplayName = "A consulta devolve o critério de atribuição do recurso com o código e o rótulo, na fase e na etapa")]
+    public void ProjetarBancas_CriterioDeclarado_DevolveCodigoERotulo()
+    {
+        BancaDaEtapa bancaDaEtapa = BancaDaEtapa.Criar(ChaveLocal.Criar("etapa_banca").Value, TiposDeBancaCopiadosDeTeste.DeRecursos(Guid.NewGuid()));
+        BancaRequerida bancaDaFase = BancaRequerida.Criar(ChaveLocal.Criar("fase_banca").Value, TiposDeBancaCopiadosDeTeste.DeRecursos(Guid.NewGuid()), []);
+        bancaDaEtapa.DeclararDistribuicaoDosCadastros(null, null, "PREFERIR_QUEM_AVALIOU", "banca");
+        bancaDaFase.DeclararDistribuicaoDosCadastros(null, null, "PREFERIR_QUEM_AVALIOU", "banca");
+        EtapaProcesso etapa = CriarEtapa();
+        etapa.DefinirBancas([bancaDaEtapa]);
+        CodigoComRotulo<CriterioDeAtribuicaoDoRecurso> esperado = CodigoComRotulo<CriterioDeAtribuicaoDoRecurso>.De(CriterioDeAtribuicaoDoRecurso.PreferirQuemAvaliou);
+
+        ProjecaoDaEtapaDoProcesso.ProjetarEtapa(etapa, new([IdentidadesDasBancasDeTeste.Da(bancaDaEtapa)])).Bancas.Single().CriterioDeAtribuicaoDoRecurso.Should().Be(esperado);
+        ProjecaoDaFaseDoCronograma.ProjetarFase(CriarFase(bancaDaFase), QuantidadesDeTeste.Nenhuma, new([IdentidadesDasBancasDeTeste.Da(bancaDaFase)])).BancasRequeridas.Single().CriterioDeAtribuicaoDoRecurso.Should().Be(esperado);
     }
 
     private static ItemDeConferencia Item() => ItemDeConferencia.Criar(ChaveLocal.Criar("identidade").Value, "Texto da identidade", 1);

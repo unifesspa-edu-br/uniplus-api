@@ -90,7 +90,7 @@ public sealed class SessaoELiberacaoDaBancaNoEnvelopeTests
     {
         JsonObject fase = Fase(null, null);
         JsonObject banca = fase["bancasRequeridas"]![0]!.AsObject();
-        foreach (string outra in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves).Concat(ConferenciaDaBancaNoEnvelope.Chaves).Append(ImpedimentoDeQuemAvaliouNoEnvelope.Chave).Where(outra => outra != chave))
+        foreach (string outra in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves).Concat(ConferenciaDaBancaNoEnvelope.Chaves).Append(ImpedimentoDeQuemAvaliouNoEnvelope.Chave).Append(DistribuicaoDaBancaNoEnvelope.ChaveDoCriterio).Where(outra => outra != chave))
         {
             banca.Remove(outra);
         }
@@ -118,7 +118,7 @@ public sealed class SessaoELiberacaoDaBancaNoEnvelopeTests
     {
         JsonObject fase = Fase(null, null);
         JsonObject banca = fase["bancasRequeridas"]![0]!.AsObject();
-        foreach (string chave in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves).Concat(ConferenciaDaBancaNoEnvelope.Chaves).Append(ImpedimentoDeQuemAvaliouNoEnvelope.Chave))
+        foreach (string chave in ChavesDaBancaNoEnvelope.ChavesDaDistribuicao.Concat(SessaoELiberacaoDaBancaNoEnvelope.Chaves).Concat(ConferenciaDaBancaNoEnvelope.Chaves).Append(ImpedimentoDeQuemAvaliouNoEnvelope.Chave).Append(DistribuicaoDaBancaNoEnvelope.ChaveDoCriterio))
         {
             banca.Remove(chave);
         }

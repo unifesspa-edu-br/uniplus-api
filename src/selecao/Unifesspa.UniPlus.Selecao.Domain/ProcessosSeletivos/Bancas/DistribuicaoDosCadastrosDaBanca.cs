@@ -11,27 +11,33 @@ public sealed record DistribuicaoDosCadastrosDaBanca
 {
     private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-BR");
 
-    private DistribuicaoDosCadastrosDaBanca(int? limiteDeCadastrosPorAvaliador, FormaDeAtribuicaoAosAvaliadores? formaDeAtribuicaoAosAvaliadores) =>
-        (LimiteDeCadastrosPorAvaliador, FormaDeAtribuicaoAosAvaliadores) = (limiteDeCadastrosPorAvaliador, formaDeAtribuicaoAosAvaliadores);
+    private DistribuicaoDosCadastrosDaBanca(
+        int? limiteDeCadastrosPorAvaliador, FormaDeAtribuicaoAosAvaliadores? formaDeAtribuicaoAosAvaliadores, CriterioDeAtribuicaoDoRecurso? criterioDeAtribuicaoDoRecurso) =>
+        (LimiteDeCadastrosPorAvaliador, FormaDeAtribuicaoAosAvaliadores, CriterioDeAtribuicaoDoRecurso) =
+            (limiteDeCadastrosPorAvaliador, formaDeAtribuicaoAosAvaliadores, criterioDeAtribuicaoDoRecurso);
 
-    public static DistribuicaoDosCadastrosDaBanca NaoDeclarada => new(null, null);
+    public static DistribuicaoDosCadastrosDaBanca NaoDeclarada => new(null, null, null);
 
     public int? LimiteDeCadastrosPorAvaliador { get; }
 
     public FormaDeAtribuicaoAosAvaliadores? FormaDeAtribuicaoAosAvaliadores { get; }
 
+    /// <summary>A quem o recurso é encaminhado; ausente equivale a sem preferência.</summary>
+    public CriterioDeAtribuicaoDoRecurso? CriterioDeAtribuicaoDoRecurso { get; }
+
     /// <summary>
     /// Confere as declarações independentes e reúne as recusas na ordem dos campos. <paramref name="banca"/> é como as
     /// mensagens citam a banca.
     /// </summary>
-    public static Result<DistribuicaoDosCadastrosDaBanca> Criar(decimal? limite, string? forma, string banca)
+    public static Result<DistribuicaoDosCadastrosDaBanca> Criar(decimal? limite, string? forma, string? criterio, string banca)
     {
         List<FieldError> erros = [];
         ConferirLimite(limite, banca, erros);
         FormaDeAtribuicaoAosAvaliadores? conhecida = ConferirForma(forma, banca, erros);
+        CriterioDeAtribuicaoDoRecurso? criterioConhecido = ConferirCriterio(criterio, banca, erros);
         return erros.Count > 0
             ? Result<DistribuicaoDosCadastrosDaBanca>.ValidationFailure(erros)
-            : Result<DistribuicaoDosCadastrosDaBanca>.Success(new(limite.HasValue ? (int)limite.Value : null, conhecida));
+            : Result<DistribuicaoDosCadastrosDaBanca>.Success(new(limite.HasValue ? (int)limite.Value : null, conhecida, criterioConhecido));
     }
 
     private static void ConferirLimite(decimal? limite, string banca, List<FieldError> erros)
@@ -57,6 +63,22 @@ public sealed record DistribuicaoDosCadastrosDaBanca
         }
 
         erros.Add(new("formaDeAtribuicaoAosAvaliadores", new DomainError(BancaErrorCodes.FormaDeAtribuicaoInvalida, $"A forma de atribuição \"{Resumida(forma)}\" informada na banca \"{banca}\" não é aceita. Use automática, manual ou escolha pelo avaliador.")));
+        return null;
+    }
+
+    private static CriterioDeAtribuicaoDoRecurso? ConferirCriterio(string? criterio, string banca, List<FieldError> erros)
+    {
+        if (criterio is null)
+        {
+            return null;
+        }
+
+        if (CatalogoDe<CriterioDeAtribuicaoDoRecurso>.TentarObter(criterio, out CriterioDeAtribuicaoDoRecurso valor))
+        {
+            return valor;
+        }
+
+        erros.Add(new("criterioDeAtribuicaoDoRecurso", new DomainError(BancaErrorCodes.CriterioDeAtribuicaoDoRecursoInvalido, $"O critério de atribuição do recurso informado na banca \"{banca}\" não é aceito. Use preferir quem avaliou, somente outro avaliador ou sem preferência.")));
         return null;
     }
 

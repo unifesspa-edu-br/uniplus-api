@@ -131,14 +131,14 @@ public sealed class BancasMantidasAplicadasNaRetificacaoTests
     private static void Preparar(BancaRequerida banca, bool? impedimento)
     {
         banca.DeclararImpedimentoDeQuemAvaliou(impedimento);
-        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "Banca").IsSuccess.Should().BeTrue();
+        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "PREFERIR_QUEM_AVALIOU", "Banca").IsSuccess.Should().BeTrue();
         banca.DeclararSessaoELiberacao(Sessao(), Liberacao());
     }
 
     private static void Preparar(BancaDaEtapa banca, bool? impedimento)
     {
         banca.DeclararImpedimentoDeQuemAvaliou(impedimento);
-        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "Banca").IsSuccess.Should().BeTrue();
+        banca.DeclararDistribuicaoDosCadastros(2, "MANUAL", "PREFERIR_QUEM_AVALIOU", "Banca").IsSuccess.Should().BeTrue();
         banca.DeclararSessaoELiberacao(Sessao(), Liberacao());
     }
 

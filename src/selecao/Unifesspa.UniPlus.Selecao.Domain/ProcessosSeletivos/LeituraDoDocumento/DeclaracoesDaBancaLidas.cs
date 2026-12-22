@@ -19,7 +19,7 @@ internal sealed record DeclaracoesDaBancaLidas(
         string campo = $"{lista}[{banca.PosicaoNoDocumento}]";
         (RegraDeDeliberacao? regra, RecusaDaParte[] recusasDaRegra) = LerRegra(banca, lista);
         Result<ConsequenciaDoDescumprimento?> consequencia = ConsequenciaDaAusenciaNaBanca.Ler(banca.ConsequenciaDaAusencia, $"{campo}.consequenciaDaAusencia");
-        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores, citacao);
+        Result<DistribuicaoDosCadastrosDaBanca> distribuicao = DistribuicaoDosCadastrosDaBanca.Criar(banca.LimiteDeCadastrosPorAvaliador, banca.FormaDeAtribuicaoAosAvaliadores, banca.CriterioDeAtribuicaoDoRecurso, citacao);
         Result<SessaoELiberacaoDaBanca> sessao = SessaoELiberacaoDaBanca.Criar(banca.FormaDaSessao, banca.LiberacaoDaDeclaracao, citacao);
         ValorLido<ConferenciaDaBancaDeclarada> competencia = LerCompetencia(banca, cadastros, lista, citacao);
         RecusaDaParte Recusa(string caminho, DomainError erro) => new(lista, caminho, banca.PosicaoNoDocumento, banca.Chave, erro);

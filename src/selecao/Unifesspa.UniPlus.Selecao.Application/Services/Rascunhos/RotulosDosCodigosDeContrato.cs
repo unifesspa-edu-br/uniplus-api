@@ -54,6 +54,7 @@ public static class RotulosDosCodigosDeContrato
         CodigoDeContratoNoEsquema.De<ConsequenciaDoDescumprimento>(RegrasDeComprovacao + "consequenciaDoDescumprimento"),
         CodigoDeContratoNoEsquema.De<ConsequenciaDoDescumprimento>("bancas.schema.json#/properties/consequenciaDaAusencia"),
         CodigoDeContratoNoEsquema.De<FormaDeAtribuicaoAosAvaliadores>("bancas.schema.json#/properties/formaDeAtribuicaoAosAvaliadores"),
+        CodigoDeContratoNoEsquema.De<CriterioDeAtribuicaoDoRecurso>("bancas.schema.json#/properties/criterioDeAtribuicaoDoRecurso"),
         CodigoDeContratoNoEsquema.De<FormaDaSessao>("bancas.schema.json#/properties/formaDaSessao/properties/forma"),
         CodigoDeContratoNoEsquema.De<ConsequenciaDoDescumprimento>(Formulario + "properties/consequenciaDaFaltaDeEnvio"),
         CodigoDeContratoNoEsquema.De<FormatoPermitido>(Exigencias + "formatosPermitidos/properties/lista/items/properties/formato"),

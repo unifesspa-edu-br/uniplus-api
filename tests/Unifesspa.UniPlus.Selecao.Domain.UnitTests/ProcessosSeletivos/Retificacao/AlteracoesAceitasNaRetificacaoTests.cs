@@ -112,6 +112,7 @@ public sealed class AlteracoesAceitasNaRetificacaoTests
     [InlineData("tipoBancaCodigo")]
     [InlineData("categoriasDocumentoCodigos/0")]
     [InlineData("formaDeAtribuicaoAosAvaliadores")]
+    [InlineData("criterioDeAtribuicaoDoRecurso")]
     [InlineData("formaDaSessao/tipo")]
     [InlineData("declaracaoDeParticipacao/texto")]
     public void Conferir_OutroCampoDaBancaMantida_Recusa(string campo)

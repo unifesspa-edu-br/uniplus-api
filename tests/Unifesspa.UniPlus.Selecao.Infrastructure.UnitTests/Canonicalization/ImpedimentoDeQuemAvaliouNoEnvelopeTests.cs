@@ -69,6 +69,7 @@ public sealed class ImpedimentoDeQuemAvaliouNoEnvelopeTests
         if (!fase) EnvelopeDaVersao0060ComDeclaracoesNulas.RetirarAsChavesNovasDaEtapa(documento["etapas"]![0]!.AsObject());
         JsonObject banca = ObterBanca(documento, fase);
         foreach (string chave in ChavesDaBancaNoEnvelope.DaEtapa("0.0.60").Except(ChavesDaBancaNoEnvelope.DaEtapa("0.0.59"))) banca.Remove(chave);
+        CriterioDoRecursoNasBancasDoEnvelope.Retirar(banca);
         banca[ChaveDoImpedimento] = null;
         LeitorEnvelope leitor = new("0.0.59");
         Ler(documento, fase, leitor);

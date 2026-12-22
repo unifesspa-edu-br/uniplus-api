@@ -79,6 +79,7 @@ internal static class ProjecaoDaFaseDoCronograma
     {
         LimiteDeCadastrosPorAvaliador = banca.Distribuicao.LimiteDeCadastrosPorAvaliador,
         FormaDeAtribuicaoAosAvaliadores = ProjecaoDasDeclaracoesDaBanca.FormaDeAtribuicao(banca.Distribuicao),
+        CriterioDeAtribuicaoDoRecurso = ProjecaoDasDeclaracoesDaBanca.CriterioDeAtribuicaoDoRecurso(banca.Distribuicao),
         ModalidadesDaConvocacao = ProjecaoDasModalidadesDaBanca.Codigos(identidade.FiltroDeModalidadesDeclarado, identidade.ModalidadesDaConvocacao),
         ItensDeConferencia = ProjecaoDosItensDeConferencia.De(identidade.ItensDeConferencia),
         FormaDaSessao = ProjecaoDasDeclaracoesDaBanca.Sessao(banca.Sessao),

@@ -42,8 +42,11 @@ internal sealed record BancaLida(ChaveLocal Chave, Guid Id, int PosicaoNoTipo, T
     {
         int? limite = leitor.InteiroOpcional(item, "limiteDeCadastrosPorAvaliador", path);
         FormaDeAtribuicaoAosAvaliadores? forma = leitor.CodigoDeContratoOpcional<FormaDeAtribuicaoAosAvaliadores>(item, "formaDeAtribuicaoAosAvaliadores", path);
+        CriterioDeAtribuicaoDoRecurso? criterio = VersoesDoEnvelope.DeclaraOCriterioDeAtribuicaoDoRecurso(leitor.SchemaVersion)
+            ? leitor.CodigoDeContratoOpcional<CriterioDeAtribuicaoDoRecurso>(item, DistribuicaoDaBancaNoEnvelope.ChaveDoCriterio, path)
+            : null;
         if (leitor.Falhou) return DistribuicaoDosCadastrosDaBanca.NaoDeclarada;
-        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma?.Codigo(), path);
+        Result<DistribuicaoDosCadastrosDaBanca> resultado = DistribuicaoDosCadastrosDaBanca.Criar(limite, forma?.Codigo(), criterio?.Codigo(), path);
         if (resultado.Value is { } distribuicao) return distribuicao;
         FieldError erro = resultado.Errors[0];
         return leitor.Malformado<DistribuicaoDosCadastrosDaBanca>($"{path}.{erro.Field}", erro.Error.Message);

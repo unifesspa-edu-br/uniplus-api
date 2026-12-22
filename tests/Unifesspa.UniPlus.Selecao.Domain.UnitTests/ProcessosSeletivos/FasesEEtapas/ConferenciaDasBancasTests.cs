@@ -210,6 +210,7 @@ public sealed class ConferenciaDasBancasTests
         "cronograma_banca_da_consulta_ao_inep_definida",
         "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
         "cronograma_banca_com_regra_de_deliberacao",
+        "cronograma_banca_de_recursos_com_distribuicao_coerente",
         "cronograma_banca_com_o_minimo_de_integrantes",
     ];
 

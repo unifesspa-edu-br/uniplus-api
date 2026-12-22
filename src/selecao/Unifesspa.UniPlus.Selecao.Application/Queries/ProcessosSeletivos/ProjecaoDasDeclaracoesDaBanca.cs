@@ -24,4 +24,7 @@ internal static class ProjecaoDasDeclaracoesDaBanca
 
     internal static CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>? FormaDeAtribuicao(DistribuicaoDosCadastrosDaBanca distribuicao) =>
         distribuicao.FormaDeAtribuicaoAosAvaliadores is { } forma ? CodigoComRotulo<FormaDeAtribuicaoAosAvaliadores>.De(forma) : null;
+
+    internal static CodigoComRotulo<CriterioDeAtribuicaoDoRecurso>? CriterioDeAtribuicaoDoRecurso(DistribuicaoDosCadastrosDaBanca distribuicao) =>
+        distribuicao.CriterioDeAtribuicaoDoRecurso is { } criterio ? CodigoComRotulo<CriterioDeAtribuicaoDoRecurso>.De(criterio) : null;
 }

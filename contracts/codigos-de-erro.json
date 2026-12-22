@@ -4727,6 +4727,21 @@
       "titulo": "Conta não encontrada"
     },
     {
+      "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_invalido",
+      "status": 422,
+      "titulo": "O critério de atribuição do recurso não é reconhecido"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica",
+      "status": 422,
+      "titulo": "O critério de atribuição do recurso não se aplica à banca"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_incompativel_com_impedimento",
+      "status": 422,
+      "titulo": "A banca prefere quem avaliou e também o impede de julgar"
+    },
+    {
       "codigo": "uniplus.selecao.banca.criterio_obrigatorio",
       "status": 422,
       "titulo": "A deliberação colegiada declara o critério de votação"
@@ -4820,6 +4835,11 @@
       "codigo": "uniplus.selecao.banca.forma_de_atribuicao_invalida",
       "status": 422,
       "titulo": "A forma de distribuir os cadastros não é reconhecida"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.forma_de_atribuicao_obrigatoria",
+      "status": 422,
+      "titulo": "A banca não informa como os recursos chegam aos avaliadores"
     },
     {
       "codigo": "uniplus.selecao.banca.funcao_desconhecida",
