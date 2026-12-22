@@ -1,0 +1,135 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
+
+using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>
+/// Um cálculo da classificação do processo inteiro, registrado para um item do edital (ADR-0196): quem calculou, sobre que entradas e o
+/// resultado de cada oferta de curso. Calcular de novo cria outro registro; este nunca é alterado.
+/// </summary>
+public sealed class CalculoDaClassificacao : IForensicEntity
+{
+    private readonly List<OfertaDoCalculo> _ofertas = [];
+
+    public Guid Id { get; private init; } = Guid.CreateVersion7();
+    public Guid ProcessoSeletivoId { get; private init; }
+    public Guid VersaoConfiguracaoId { get; private init; }
+    public string ItemDoEdital { get; private init; } = null!;
+    public int CicloDoItem { get; private init; }
+
+    /// <summary>A partir de 1, em sequência no mesmo item e ciclo: o de maior número é o mais recente.</summary>
+    public int NumeroDoCalculo { get; private init; }
+
+    /// <summary>A versão da forma de calcular, de <see cref="VersaoDoCalculoDaClassificacao"/>.</summary>
+    public int VersaoDoCalculo { get; private init; }
+
+    public SituacaoDoCalculo Situacao { get; private init; }
+    public string ResumoDasEntradas { get; private init; } = null!;
+
+    /// <summary>Igual em dois cálculos com o mesmo resultado: não inclui nada que identifique o próprio cálculo.</summary>
+    public string ResumoDoResultado { get; private init; } = null!;
+
+    public DateTimeOffset CalculadoEm { get; private init; }
+    public string CalculadoPorConta { get; private init; } = null!;
+    public string? CalculadoPorNome { get; private init; }
+
+    /// <summary>Todas as ofertas de curso da versão publicada, inclusive as que ninguém escolheu.</summary>
+    public IReadOnlyCollection<OfertaDoCalculo> Ofertas => _ofertas.AsReadOnly();
+
+    // Construtor de materialização do EF Core.
+    private CalculoDaClassificacao()
+    {
+    }
+
+    /// <exception cref="ArgumentException">
+    /// O resultado não pode ser registrado: não está concluído nem interrompido por empate, tem oferta sem conclusão ou sem lista de
+    /// espera num cálculo concluído, dá mais de uma vaga à mesma inscrição ou tem nota com mais casas do que as gravadas.
+    /// </exception>
+    public static CalculoDaClassificacao Registrar(
+        OcorrenciaDoItemDoEdital item, int numeroDoCalculo, IdentificacaoDasEntradas entradas, ClassificacaoCalculada resultado, AutoriaDoRegistro autoria)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentOutOfRangeException.ThrowIfLessThan(numeroDoCalculo, 1);
+        ArgumentNullException.ThrowIfNull(entradas);
+        ArgumentNullException.ThrowIfNull(resultado);
+        ArgumentNullException.ThrowIfNull(autoria);
+        ArgumentOutOfRangeException.ThrowIfEqual(autoria.RegistradoEm, default, nameof(autoria));
+        ExigirUmaVagaPorInscricao(resultado);
+        ExigirNotasNaEscala(resultado);
+        CalculoDaClassificacao calculo = new(item, numeroDoCalculo, entradas, resultado, autoria);
+        calculo.RegistrarOfertas(resultado, entradas.EtapaId);
+        return calculo;
+    }
+
+    private CalculoDaClassificacao(
+        OcorrenciaDoItemDoEdital item, int numeroDoCalculo, IdentificacaoDasEntradas entradas, ClassificacaoCalculada resultado, AutoriaDoRegistro autoria)
+    {
+        ProcessoSeletivoId = item.ProcessoSeletivoId;
+        VersaoConfiguracaoId = entradas.VersaoConfiguracaoId;
+        ItemDoEdital = item.ItemDoEdital;
+        CicloDoItem = item.CicloDoItem;
+        NumeroDoCalculo = numeroDoCalculo;
+        VersaoDoCalculo = VersaoDoCalculoDaClassificacao.Atual;
+        Situacao = SituacaoDe(resultado);
+        ResumoDasEntradas = entradas.Resumo;
+        ResumoDoResultado = ProcessosSeletivos.ClassificacaoDasInscricoes.ResumoDoResultado.De(resultado);
+        CalculadoEm = autoria.RegistradoEm;
+        CalculadoPorConta = autoria.RegistradoPor;
+        CalculadoPorNome = autoria.RegistradoPorNome;
+    }
+
+    private void RegistrarOfertas(ClassificacaoCalculada resultado, Guid etapaId)
+    {
+        Dictionary<Guid, ListaDeEsperaMontada> listas = ListasPorOferta(resultado);
+        _ofertas.AddRange(resultado.Ofertas.Select(oferta => OfertaDoCalculo.Registrar(
+            this, oferta, listas.GetValueOrDefault(oferta.OfertaCursoOrigemId), etapaId)));
+    }
+
+    private static SituacaoDoCalculo SituacaoDe(ClassificacaoCalculada resultado) => resultado switch
+    {
+        ClassificacaoConcluida when resultado.Ofertas.Any(static oferta => oferta.Situacao != SituacaoDaOfertaNoCalculo.Concluida) =>
+            throw new ArgumentException("O cálculo concluído tem oferta de curso não concluída.", nameof(resultado)),
+        ClassificacaoConcluida => SituacaoDoCalculo.Concluido,
+        ClassificacaoInterrompidaPorEmpate => SituacaoDoCalculo.InterrompidoPorEmpate,
+        _ => throw new ArgumentException("Só se registra o cálculo concluído ou interrompido por empate.", nameof(resultado)),
+    };
+
+    // Uma lista a menos seria lida como oferta em que ninguém espera vaga, e uma a mais se perderia.
+    private static Dictionary<Guid, ListaDeEsperaMontada> ListasPorOferta(ClassificacaoCalculada resultado)
+    {
+        if (resultado is not ClassificacaoConcluida concluida)
+            return [];
+        return concluida.ListasDeEspera.Select(static lista => lista.OfertaCursoOrigemId).Order()
+            .SequenceEqual(concluida.Ofertas.Select(static oferta => oferta.OfertaCursoOrigemId).Order())
+            ? concluida.ListasDeEspera.ToDictionary(static lista => lista.OfertaCursoOrigemId)
+            : throw new ArgumentException("O cálculo concluído precisa de uma lista de espera para cada oferta de curso.", nameof(resultado));
+    }
+
+    private static void ExigirUmaVagaPorInscricao(ClassificacaoCalculada resultado)
+    {
+        HashSet<Guid> comVaga = [];
+        foreach (Guid inscricao in resultado.Ofertas.SelectMany(static oferta => oferta.Preenchidas).Select(static vaga => vaga.InscricaoId))
+        {
+            if (!comVaga.Add(inscricao))
+                throw new ArgumentException($"A inscrição {inscricao} tem mais de uma vaga.", nameof(resultado));
+        }
+    }
+
+    // A coluna arredondaria em silêncio a nota com casas a mais, e o registro deixaria de ser o resultado calculado.
+    private static void ExigirNotasNaEscala(ClassificacaoCalculada resultado)
+    {
+        ParticipacaoNaClassificacao? alemDaEscala = resultado.Ofertas.SelectMany(static oferta => oferta.Participacoes)
+            .FirstOrDefault(static participacao => Notas(participacao).Any(NotaFinal.TemCasasAlemDaEscala));
+        if (alemDaEscala is not null)
+            throw new ArgumentException($"A inscrição {alemDaEscala.InscricaoId} tem nota com mais de {NotaFinal.Escala} casas decimais.", nameof(resultado));
+    }
+
+    private static IEnumerable<decimal> Notas(ParticipacaoNaClassificacao participacao) =>
+        new[] { participacao.Nota?.Valor, participacao.Nota?.SemAcrescimo }
+            .Concat(participacao.Edicoes.Comparadas.Select(static edicao => edicao.ValorComparado))
+            .OfType<decimal>();
+}
