@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 public sealed class ChamadaConfiguration : IEntityTypeConfiguration<Chamada>
 {
     private const int CodigoDeContratoMaxLength = 30;
+    private const int IdentificadorDaContaMaxLength = 255;
     private const string IndiceDoNumero = "ux_chamadas_processo_fase_numero";
 
     public void Configure(EntityTypeBuilder<Chamada> builder)
@@ -29,7 +30,14 @@ public sealed class ChamadaConfiguration : IEntityTypeConfiguration<Chamada>
         ConfigurarOrigem(builder);
         ConfigurarSituacao(builder);
         ConfigurarPeriodoDeEnvio(builder);
+        ConfigurarAutoria(builder);
         builder.HasMany(c => c.Convocacoes).WithOne().HasForeignKey(cv => cv.ChamadaId);
+    }
+
+    private static void ConfigurarAutoria(EntityTypeBuilder<Chamada> builder)
+    {
+        builder.Property(c => c.CreatedBy).HasMaxLength(IdentificadorDaContaMaxLength);
+        builder.Property(c => c.UpdatedBy).HasMaxLength(IdentificadorDaContaMaxLength);
     }
 
     private static void ConfigurarTabela(EntityTypeBuilder<Chamada> builder) =>
