@@ -1,0 +1,16 @@
+namespace Unifesspa.UniPlus.Selecao.API.Errors;
+
+using Microsoft.AspNetCore.Http;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+
+/// <summary>Recusas do que a pessoa convocada preenche.</summary>
+internal static class ErrosDoPreenchimentoDaConvocacao
+{
+    internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
+    [
+        new(PreenchimentoDaConvocacaoErrorCodes.ConvocacaoNaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.preenchimento_da_convocacao.convocacao_nao_encontrada", "Convocação não encontrada")),
+        new(PreenchimentoDaConvocacaoErrorCodes.FormularioNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.preenchimento_da_convocacao.formulario_nao_encontrado", "A convocação não pede este formulário")),
+    ];
+}

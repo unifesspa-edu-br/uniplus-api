@@ -28,6 +28,8 @@
          CriarProcessoSeletivoCommandHandler para snapshot-copy (ADR-0061) da
          Unidade administradora (issue #849, CA-04 da Feature #40). -->
     <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.Governance.Contracts\Unifesspa.UniPlus.Governance.Contracts.csproj" />
+    <!-- Leitura cross-módulo (ADR-0056) das convocações, para a habilitação de quem foi chamado. -->
+    <ProjectReference Include="..\..\ingresso\Unifesspa.UniPlus.Ingresso.Contracts\Unifesspa.UniPlus.Ingresso.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

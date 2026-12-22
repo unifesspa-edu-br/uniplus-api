@@ -23,6 +23,9 @@ using ValueObjects;
 /// <remarks>Função pura: não lê nem grava nada, e a mesma entrada dá sempre o mesmo resultado.</remarks>
 public static class AvaliacaoDaInscricao
 {
+    /// <summary>A modalidade pela qual a pessoa foi convocada, que só existe na habilitação de uma convocação.</summary>
+    public const string DadoDaModalidadeDaConvocacao = "MODALIDADE_CONVOCACAO";
+
     /// <summary>O dado que diz em quais modalidades o candidato concorre.</summary>
     public const string DadoDaModalidade = ModalidadeDoCandidato.Dado;
 

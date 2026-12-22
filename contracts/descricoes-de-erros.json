@@ -23977,7 +23977,8 @@
       "ondeAparece": [
         "Gravação do rascunho da inscrição",
         "Envio da inscrição do candidato",
-        "Avaliação prévia das respostas da inscrição, sem gravar"
+        "Avaliação prévia das respostas da inscrição, sem gravar",
+        "Prévia dos documentos do formulário de uma convocação, sem gravar"
       ]
     },
     {
@@ -26866,6 +26867,38 @@
         "Exclusão do rascunho (`DELETE /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
         "Publicação do rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos/{id}/publicacao`)",
         "Retificação do processo publicado (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.convocacao_nao_encontrada",
+      "requisitos": [
+        "UNI-REQ-0552"
+      ],
+      "oQueAconteceu": [
+        "A convocação informada não é uma convocação da sua inscrição neste processo. A\nmesma resposta vale para a convocação que não existe e para a de outra pessoa."
+      ],
+      "comoResolver": [
+        "Consulte a lista das convocações da sua inscrição e use o identificador que ela\ndevolve."
+      ],
+      "ondeAparece": [
+        "Abertura do formulário de uma convocação",
+        "Prévia dos documentos do formulário de uma convocação, sem gravar"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.formulario_nao_encontrado",
+      "requisitos": [
+        "UNI-REQ-0552"
+      ],
+      "oQueAconteceu": [
+        "A chamada em que você foi convocado não pede o formulário informado: ele não\nexiste nesta versão do edital, é de outra fase ou não é obrigatório para a\nchamada."
+      ],
+      "comoResolver": [
+        "Consulte a lista das convocações da sua inscrição e use um dos formulários que\nela traz para a convocação."
+      ],
+      "ondeAparece": [
+        "Abertura do formulário de uma convocação",
+        "Prévia dos documentos do formulário de uma convocação, sem gravar"
       ]
     },
     {
