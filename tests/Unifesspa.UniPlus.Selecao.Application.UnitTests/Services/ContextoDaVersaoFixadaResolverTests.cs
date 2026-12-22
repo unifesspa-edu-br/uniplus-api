@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -200,6 +201,21 @@ public sealed class ContextoDaVersaoFixadaResolverTests
 
         admitidas.Definicoes.Keys.Should().BeEquivalentTo("NOME", "ESCOLA");
         admitidas.DoNivelSuperior.Should().BeEquivalentTo("NOME", "ESCOLA");
+    }
+
+    [Fact(DisplayName = "Com a lista de formulários informada, só os dados e os termos dela são admitidos")]
+    public void Admitidas_FormulariosInformados_AdmiteSoOsDeles()
+    {
+        ConfiguracaoPublicada configuracao = FormularioDaInscricaoDeTeste.ConfiguracaoCom(
+            new("INSCRICAO", Obrigatorio: true, ["NOME"], ["VERACIDADE"]),
+            new("HABILITACAO", Obrigatorio: false, ["RENDA"], ["TERMO_DA_HABILITACAO"]));
+        FormularioProcesso habilitacao = configuracao.Coleta.Formularios.Single(static f => f.Codigo.Valor == "HABILITACAO");
+
+        RespostasAdmitidas admitidas = ContextoDaVersaoFixadaResolver.Admitidas(configuracao, [habilitacao]);
+
+        admitidas.DoNivelSuperior.Should().Equal("RENDA");
+        admitidas.Definicoes.Keys.Should().Equal("RENDA");
+        admitidas.Termos.Keys.Should().Equal(new TermoNoFormulario("HABILITACAO", "TERMO_DA_HABILITACAO"));
     }
 
     private static string[] CodigosDasModalidades(ResultadoDaAvaliacaoDaInscricao avaliacao) =>

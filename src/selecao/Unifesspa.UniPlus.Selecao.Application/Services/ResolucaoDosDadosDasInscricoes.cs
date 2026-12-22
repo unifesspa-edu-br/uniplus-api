@@ -65,7 +65,8 @@ public sealed class ResolucaoDosDadosDasInscricoes(
     private static async Task<Result<CitadosComDatas>> CitadosAsync(
         ResolucaoEmCurso emCurso, EnvelopeReidratado versao, InscricaoNaVersaoFixada inscricao, CancellationToken cancellationToken)
     {
-        Result<ContextoDaVersaoFixada> contexto = ContextoDaVersaoFixadaResolver.ParaAsOpcoes(versao, inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId);
+        Result<ContextoDaVersaoFixada> contexto = ContextoDaVersaoFixadaResolver.ParaAsOpcoes(
+            versao, inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId, FormulariosDaInscricaoNaVersao.De(versao.Configuracao));
         if (contexto.IsFailure) return Result<CitadosComDatas>.Failure(contexto.Error!);
         DadosCitadosNaVersaoFixada citados = new(contexto.Value!, emCurso.Pedido.DadosCitados);
         if (!citados.CalculaDadoDeData) return Result<CitadosComDatas>.Success(new(citados, []));
