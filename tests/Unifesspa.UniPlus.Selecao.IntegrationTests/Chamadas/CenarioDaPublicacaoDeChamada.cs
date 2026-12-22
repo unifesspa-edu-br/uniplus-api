@@ -67,11 +67,17 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         CenarioDaRetificacaoAtomica publicado = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, Opcoes(nome), Agora);
         CenarioDaPublicacaoDeChamada cenario = new(fixture, publicado);
         await cenario.LerConfiguracaoAsync();
-        await cenario.SemearInscricaoAsync(PrimeiroNumero, PersonasDeTeste.FernandaDrumond, "conta-fernanda-drumond");
-        await cenario.SemearInscricaoAsync(SegundoNumero, PersonasDeTeste.KevinCarvalho, "conta-kevin-carvalho");
+        await cenario.SemearInscricaoAsync(PersonasDeTeste.FernandaDrumond, "conta-fernanda-drumond", Enviada(PrimeiroNumero));
+        await cenario.SemearInscricaoAsync(PersonasDeTeste.KevinCarvalho, "conta-kevin-carvalho", Enviada(SegundoNumero));
         await cenario.ConcederAsync();
         return cenario;
     }
+
+    /// <summary>Grava a inscrição que foi enviada, recebeu número e depois foi cancelada pela própria pessoa.</summary>
+    public Task SemearCanceladaAsync(string numero) => SemearInscricaoAsync(
+        PersonasDeTeste.ErickIsaacRamos, "conta-erick-ramos",
+        EstadoDaInscricao.Reidratar(
+            SituacaoInscricao.Cancelada, numero, CancelamentoDaInscricao.Reidratar(Agora.AddDays(-1), "conta-erick-ramos", "Desistência")));
 
     public object Convocado(string numeroInscricao, int posicao) =>
         new { numeroInscricao, ofertaCursoId = _ofertaCursoId, modalidadeCodigo = _modalidadeCodigo, posicao };
@@ -151,18 +157,21 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         _modalidadeCodigo = processo.DistribuicaoVagas.First().Modalidades.First().Codigo;
     }
 
-    private async Task SemearInscricaoAsync(string numero, Cpf cpf, string conta)
+    private static EstadoDaInscricao Enviada(string numero) =>
+        EstadoDaInscricao.Reidratar(SituacaoInscricao.Enviada, numero, CancelamentoDaInscricao.Reidratar(null, null, null));
+
+    private async Task SemearInscricaoAsync(Cpf cpf, string conta, EstadoDaInscricao estado)
     {
         Guid versaoId = await VersaoVigenteAsync();
         await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
-        await escopo.ServiceProvider.GetRequiredService<IInscricaoRepository>().AdicionarAsync(Enviada(versaoId, numero, cpf, conta));
+        await escopo.ServiceProvider.GetRequiredService<IInscricaoRepository>().AdicionarAsync(Inscricao(versaoId, cpf, conta, estado));
         await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().SalvarAlteracoesAsync();
     }
 
-    private Inscricao Enviada(Guid versaoId, string numero, Cpf cpf, string conta) => Inscricao.Reidratar(
+    private Inscricao Inscricao(Guid versaoId, Cpf cpf, string conta, EstadoDaInscricao estado) => Domain.Entities.Inscricao.Reidratar(
         Guid.CreateVersion7(), Publicado.ProcessoId,
         TitularDaInscricao.Reidratar(cpf, conta, TestAuthHandler.DefaultIssuer),
-        EstadoDaInscricao.Reidratar(SituacaoInscricao.Enviada, numero, CancelamentoDaInscricao.Reidratar(null, null, null)),
+        estado,
         FormularioDaInscricao.Reidratar(versaoId, Preenchimento(cpf),
             new Dictionary<string, JsonElement>(StringComparer.Ordinal),
             new Dictionary<string, DefinicaoDaResposta>(StringComparer.Ordinal)

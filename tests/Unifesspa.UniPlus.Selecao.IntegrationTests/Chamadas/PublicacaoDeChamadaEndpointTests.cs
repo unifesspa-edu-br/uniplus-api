@@ -53,6 +53,21 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         (await cenario.ChamadasAsync()).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "POST com inscrição cancelada na lista recusa, aponta a posição dela e não grava nada")]
+    public async Task Post_InscricaoCancelada_ApontaENaoGrava()
+    {
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "cancelada");
+        await cenario.SemearCanceladaAsync("000903");
+        object pedido = Pedido(1, cenario.Convocado(PrimeiroNumero, 1), cenario.Convocado("000903", 2));
+
+        using HttpResponseMessage resposta = await cenario.PublicarAsync(pedido);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await RecusaLida.DeAsync(resposta)).Causas.Should().ContainSingle(c =>
+            c.Codigo == "uniplus.ingresso.convocacao.inscricao_nao_encontrada" && c.Campo == "convocados[1].numeroInscricao");
+        (await cenario.ChamadasAsync()).Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "POST sem login é 401, e sem permissão responde o mesmo 404 de fase inexistente")]
     public async Task Post_SemAcesso_401Ou404()
     {
