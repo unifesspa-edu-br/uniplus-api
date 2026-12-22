@@ -57,7 +57,9 @@ public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
         await _banco.ExecutarSqlAsync(InserirPeso("99.99", "NULL"));
         await _banco.ExecutarSqlAsync(InserirRecurso("repeat('a', 200)"));
         await _banco.ExecutarSqlAsync(InserirConvocacao("repeat('a', 150)"));
-        await Contexto.PrepararOBancoAsync();
+        // Para na migration em prova: as seguintes podem exigir as tabelas de chamada vazias.
+        await ExecutarScriptsAsync();
+        await Contexto.GetService<IMigrator>().MigrateAsync(_banco.Atual);
         (await Contexto.Database.GetAppliedMigrationsAsync()).Should().Contain(_banco.Atual);
     }
 
@@ -73,7 +75,6 @@ public sealed class RecusaReducaoDeColunasTests : IAsyncLifetime, IDisposable
     {
         await _banco.MigrarParaAnteriorAsync();
         await Contexto.GetService<IMigrator>().MigrateAsync(_banco.Atual);
-        await Contexto.PrepararOBancoAsync();
         await _banco.ExecutarSqlAsync(InserirPeso("1", "NULL"));
         await _banco.ExecutarSqlAsync(InserirRecurso("'Recurso'"));
         await _banco.ExecutarSqlAsync(InserirConvocacao("'Cidade'"));
