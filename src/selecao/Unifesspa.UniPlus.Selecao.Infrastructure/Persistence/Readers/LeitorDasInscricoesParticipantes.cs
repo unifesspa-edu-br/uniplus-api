@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 /// <summary>Lê as inscrições enviadas do processo numa consulta só, por projeção, sem carregar o índice do CPF nem a conta.</summary>
-internal sealed class LeitorDasInscricoesParticipantes(UniPlusDbContext dbContext) : ILeitorDasInscricoesParticipantes
+public sealed class LeitorDasInscricoesParticipantes(UniPlusDbContext dbContext) : ILeitorDasInscricoesParticipantes
 {
     public async Task<IReadOnlyList<InscricaoParticipante>> LerAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default)
     {

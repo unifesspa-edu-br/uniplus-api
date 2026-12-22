@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 /// <remarks>
 /// Não autoriza e não trava: quem chama já decidiu a permissão, conferiu que as inscrições encerraram e lê sob a trava do processo, que a
-/// importação das notas também toma. Cada leitura é uma só para o processo inteiro.
+/// importação das notas também toma, ou no mesmo instante do banco. Cada leitura é uma só para o processo inteiro.
 /// </remarks>
 public sealed class LeituraDasNotasDaClassificacao(
     ILeitorDaEvidenciaDoRetornoDoInep retornos, ConfirmacaoDoConflitoPendente confirmacao, AvaliacoesVigentesDaEtapa avaliacoes)
