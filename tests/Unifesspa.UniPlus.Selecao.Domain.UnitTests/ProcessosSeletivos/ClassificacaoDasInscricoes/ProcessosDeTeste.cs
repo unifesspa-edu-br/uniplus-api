@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.NotaDaOferta;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OrdemDosCandidatos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -25,6 +26,10 @@ internal static class ProcessosDeTeste
 
     internal static AvaliacaoDeclarada Avaliacao(DeclaracaoDaClassificacao declaracao, EtapaProcesso[] etapas, params CriterioDesempate[] criterios) =>
         new(etapas, criterios, ConfiguracaoClassificacao.Criar(declaracao).Value!);
+
+    /// <summary>As mesmas vagas, em processo que aplica o Fator de 1,15 ou o dado.</summary>
+    internal static VagasDeclaradas ComFator(VagasDeclaradas vagas, ConfiguracaoDoFada? fator = null) => new(
+        vagas.DistribuicaoVagas, vagas.OpcoesDeCurso, true, fator ?? AcrescimoDeTeste.Com(1.15m), null, null, vagas.Preenchimento);
 
     internal static EtapaProcesso Etapa(string tipo, bool doEnem) => EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(Nome: "Etapa de teste", Carater: CaraterEtapa.Classificatoria,
