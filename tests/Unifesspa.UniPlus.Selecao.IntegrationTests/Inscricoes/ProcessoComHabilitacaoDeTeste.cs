@@ -43,6 +43,8 @@ internal static class ProcessoComHabilitacaoDeTeste
 
     private const string PreHabilitacao = "PRE_HABILITACAO";
     private const string DadoDoTrabalhadorRural = "TRABALHADOR_RURAL";
+    private const string PerguntaFacultativa = "PESCADOR_ARTESANAL";
+    internal const string DocumentoDaPerguntaFacultativa = "DECLARACAO_DE_PESCADOR";
 
     private const string DadoDaModalidadeDaConvocacao = "MODALIDADE_CONVOCACAO";
 
@@ -200,8 +202,13 @@ internal static class ProcessoComHabilitacaoDeTeste
             .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .NaSecao(FormularioDeTeste.Secao)
             .Construir();
+        DadoColetado pesca = DadoColetadoDeTeste.Coletando(PerguntaFacultativa, 1)
+            .ComRotulo("Você é pescador artesanal?")
+            .ComObrigatoriedade(Obrigatoriedade.Nunca)
+            .NaSecao(FormularioDeTeste.Secao)
+            .Construir();
         processo.DefinirDadosColetados(
-            FormulariosDoProcessoDeTeste.Codigo(PreHabilitacao), [trabalhoRural], CatalogoComAModalidadeDaConvocacao)
+            FormulariosDoProcessoDeTeste.Codigo(PreHabilitacao), [trabalhoRural, pesca], CatalogoComAModalidadeDaConvocacao)
             .IsSuccess.Should().BeTrue();
     }
 
@@ -233,6 +240,7 @@ internal static class ProcessoComHabilitacaoDeTeste
         if (documentoDoTrabalhadorRural is not null)
         {
             exigencias.Add(Exigencia(fase, documentoDoTrabalhadorRural, [Condicao(DadoDoTrabalhadorRural, Operador.Igual, true)]));
+            exigencias.Add(Exigencia(fase, DocumentoDaPerguntaFacultativa, [Condicao(PerguntaFacultativa, Operador.Igual, true)]));
         }
 
         processo.DefinirDocumentosExigidos(
