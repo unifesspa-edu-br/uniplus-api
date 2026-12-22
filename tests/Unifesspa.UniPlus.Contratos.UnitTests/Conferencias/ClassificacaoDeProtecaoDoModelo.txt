@@ -2109,6 +2109,11 @@ selecao.inscricoes.versao_formulario_id: Interno
 selecao.inscricoes_na_parte_do_envio.geracao_de_envio_id: Interno
 selecao.inscricoes_na_parte_do_envio.inscricao_id: Interno
 selecao.inscricoes_na_parte_do_envio.numero_da_parte: Interno
+selecao.inscricoes_no_calculo.calculo_id: Pessoal
+selecao.inscricoes_no_calculo.inscricao_id: Pessoal
+selecao.inscricoes_no_calculo.resumo_da_situacao: Pessoal
+selecao.inscricoes_no_calculo.sentido: Pessoal
+selecao.inscricoes_no_calculo.tem_vaga: Pessoal
 selecao.inscritos_da_importacao.id: Pessoal
 selecao.inscritos_da_importacao.importacao_id: Pessoal
 selecao.inscritos_da_importacao.inscricao_id: Pessoal

@@ -17315,6 +17315,55 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.InscricaoNoCalculo", b =>
+                {
+                    b.Property<Guid>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição que participa de alguma oferta de curso.");
+
+                    b.Property<string>("ResumoDaSituacao")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("resumo_da_situacao")
+                        .HasComment("SHA-256, em hexadecimal, da situação da inscrição; igual em dois cálculos em que ela não mudou.");
+
+                    b.Property<string>("Sentido")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("sentido")
+                        .HasComment("Desfavorável só para quem foi eliminado em todas as ofertas de curso em que participa. Códigos: FAVORAVEL, DESFAVORAVEL.");
+
+                    b.Property<bool>("TemVaga")
+                        .HasColumnType("boolean")
+                        .HasColumnName("tem_vaga")
+                        .HasComment("Se a inscrição ocupou vaga em alguma oferta de curso.");
+
+                    b.HasKey("CalculoId", "InscricaoId")
+                        .HasName("pk_inscricoes_no_calculo");
+
+                    b.HasIndex("InscricaoId")
+                        .HasDatabaseName("ix_inscricoes_no_calculo_inscricao");
+
+                    b.ToTable("inscricoes_no_calculo", "selecao", t =>
+                        {
+                            t.HasComment("O que um cálculo da classificação concluiu sobre cada inscrição, juntando as ofertas de curso que ela escolheu. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_inscricoes_no_calculo_resumo", "resumo_da_situacao ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_inscricoes_no_calculo_sentido", "sentido IN ('FAVORAVEL', 'DESFAVORAVEL')");
+
+                            t.HasCheckConstraint("ck_inscricoes_no_calculo_vaga", "NOT tem_vaga OR sentido = 'FAVORAVEL'");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.InscritoDoLoteDeNotas", b =>
                 {
                     b.Property<Guid>("Id")
@@ -28288,6 +28337,23 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_inscricoes_na_parte_do_envio_inscricao");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.InscricaoNoCalculo", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", null)
+                        .WithMany("Inscricoes")
+                        .HasForeignKey("CalculoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inscricoes_no_calculo_calculo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_inscricoes_no_calculo_inscricao");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.InscritoDoLoteDeNotas", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
@@ -30086,6 +30152,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", b =>
                 {
+                    b.Navigation("Inscricoes");
+
                     b.Navigation("Ofertas");
                 });
 

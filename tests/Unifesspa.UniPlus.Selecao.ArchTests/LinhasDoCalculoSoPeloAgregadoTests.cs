@@ -28,7 +28,7 @@ public sealed class LinhasDoCalculoSoPeloAgregadoTests
     private static readonly System.Type[] Partes =
     [
         typeof(OfertaDoCalculo), typeof(VagasDaOfertaNoCalculo), typeof(ParticipacaoNoCalculo), typeof(EdicaoComparadaNaNota),
-        typeof(EliminacaoNaEdicaoComparada), typeof(ClassificadoNaVaga), typeof(ColocacaoNaListaDoCalculo),
+        typeof(EliminacaoNaEdicaoComparada), typeof(ClassificadoNaVaga), typeof(ColocacaoNaListaDoCalculo), typeof(InscricaoNoCalculo),
     ];
 
     [Fact(DisplayName = "Só o registro do cálculo cria as linhas dele")]
@@ -45,7 +45,7 @@ public sealed class LinhasDoCalculoSoPeloAgregadoTests
         RegraDaCriacao(Types().That().HaveFullNameMatching($@"{Entidades}{tipo}(\+|$)"))
             .Evaluate(Arquitetura).Should().Contain(static resultado => !resultado.Passed);
 
-    [Fact(DisplayName = "A regra encontra a criação de cada uma das sete partes, para não passar vazia")]
+    [Fact(DisplayName = "A regra encontra a criação de cada uma das oito partes, para não passar vazia")]
     public void CriacaoDasPartes_EncontradaPelaRegra() =>
         CriacaoDasPartes().GetObjects(Arquitetura).Select(static metodo => metodo.DeclaringType.FullName)
             .Should().BeEquivalentTo(Partes.Select(static parte => parte.FullName));
