@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
 public sealed class RelogioObrigatorioTests
 {
     private static Convocacao NovaConvocacao() => new ChamadaDeTeste().Construir()
-        .Convocar(Guid.NewGuid(), posicao: 1, new GrupoDeVagasDeOrigemDeTeste().Construir()).Value!;
+        .Convocar(Guid.NewGuid(), posicao: 1, new GrupoDeVagasDeOrigemDeTeste().Construir());
 
     [Fact(DisplayName = "Convocacao.Aceitar exige TimeProvider não-nulo")]
     public void ConvocacaoAceitar_ClockNulo_Lanca()

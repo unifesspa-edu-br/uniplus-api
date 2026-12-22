@@ -19,7 +19,7 @@ public sealed class MatriculaTests
     {
         Guid candidatoId = Guid.NewGuid();
         Convocacao convocacao = new ChamadaDeTeste().Construir().Convocar(Guid.NewGuid(),
-            1, new GrupoDeVagasDeOrigemDeTeste().Construir()).Value!;
+            1, new GrupoDeVagasDeOrigemDeTeste().Construir());
         Matricula matricula = Matricula.Criar(convocacao.Id, candidatoId, convocacao.GrupoDeVagasDeOrigem.Oferta);
         Matricula outra = Matricula.Criar(convocacao.Id, candidatoId, convocacao.GrupoDeVagasDeOrigem.Oferta);
         matricula.OfertaCurso.Should().NotBeSameAs(convocacao.GrupoDeVagasDeOrigem.Oferta).And.NotBeSameAs(outra.OfertaCurso);

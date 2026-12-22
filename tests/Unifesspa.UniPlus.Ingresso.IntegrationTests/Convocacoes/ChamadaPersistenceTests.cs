@@ -11,10 +11,8 @@ using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
-using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
 using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 [Collection(IngressoComPostgres.Name)]
 public sealed class ChamadaPersistenceTests(MonolitoPostgresFixture fixture)
@@ -36,12 +34,11 @@ public sealed class ChamadaPersistenceTests(MonolitoPostgresFixture fixture)
         lida.CreatedBy.Should().NotBeNullOrWhiteSpace();
     }
 
-    [Fact(DisplayName = "Duas chamadas criadas com o mesmo período são gravadas, cada uma com o seu")]
+    [Fact(DisplayName = "Duas chamadas com o mesmo período são gravadas, cada uma com o seu")]
     public async Task Gravar_DuasChamadasComOMesmoPeriodo_CadaUmaLeOSeu()
     {
-        PeriodoDeEnvio periodo = PeriodoDeEnvio.Criar(ChamadaDeTeste.Publicacao.AddDays(1), ChamadaDeTeste.Publicacao.AddDays(5)).Value!;
-        Chamada primeira = ChamadaCom(periodo);
-        Chamada segunda = ChamadaCom(periodo);
+        Chamada primeira = new ChamadaDeTeste().Construir();
+        Chamada segunda = new ChamadaDeTeste().Construir();
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         contexto.AddRange(primeira, segunda);
@@ -51,7 +48,7 @@ public sealed class ChamadaPersistenceTests(MonolitoPostgresFixture fixture)
             .Where(c => c.Id == primeira.Id || c.Id == segunda.Id)
             .ToListAsync();
 
-        lidas.Should().HaveCount(2).And.OnlyContain(c => c.PeriodoDeEnvio == periodo);
+        lidas.Should().HaveCount(2).And.OnlyContain(c => c.PeriodoDeEnvio == primeira.PeriodoDeEnvio);
     }
 
     [Fact]
@@ -94,9 +91,6 @@ public sealed class ChamadaPersistenceTests(MonolitoPostgresFixture fixture)
 
         (await alterar.Should().ThrowAsync<PostgresException>()).Which.ConstraintName.Should().Be("ck_chamadas_periodo_de_envio");
     }
-
-    private static Chamada ChamadaCom(PeriodoDeEnvio periodo) => Chamada.Criar(
-        Guid.NewGuid(), ChaveLocal.Criar("habilitacao").Value, Guid.NewGuid(), 1, periodo, ChamadaDeTeste.Publicacao).Value!;
 
     private async Task GravarAsync(Chamada chamada)
     {
