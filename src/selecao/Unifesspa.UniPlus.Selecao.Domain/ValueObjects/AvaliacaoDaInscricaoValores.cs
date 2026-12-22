@@ -31,6 +31,17 @@ public sealed record ConfiguracaoAvaliavel(
     IReadOnlyCollection<FormularioProcesso> Formularios)
 {
     /// <summary>
+    /// Os códigos dos formulários de recurso do processo. Obrigatória: sem ela, o documento do recurso seria pedido a quem não recorre.
+    /// </summary>
+    public required IReadOnlySet<CodigoDoFormulario> FormulariosDeRecurso { get; init; }
+
+    /// <summary>
+    /// As regras de comprovação que a avaliação do candidato considera: saem as dos formulários de recurso.
+    /// O grupo sai ou fica com todos os itens.
+    /// </summary>
+    public RegrasDeComprovacaoDaVersao RegrasAvaliadas => RegrasDeComprovacao.Somente(EhAvaliada);
+
+    /// <summary>
     /// Os formulários que o candidato responde para se inscrever, na ordem dos códigos: os obrigatórios ligados a uma fase que
     /// coleta inscrição, pelas fases que a versão congelou.
     /// </summary>
@@ -43,6 +54,12 @@ public sealed record ConfiguracaoAvaliavel(
             return [.. Formularios.Where(f => codigos.Contains(f.Codigo)).OrderBy(static f => f.Codigo, CodigoDoFormulario.OrdemOrdinal)];
         }
     }
+
+    // O grupo se decide pelo formulário comum dos itens, que a declaração dele exige; sem formulário comum, continua na avaliação.
+    private bool EhAvaliada(RegraDeComprovacao regra) =>
+        !regra.TentarFormularioComum(out CodigoDoFormulario? formulario)
+        || formulario is null
+        || !FormulariosDeRecurso.Contains(formulario);
 }
 
 /// <summary>

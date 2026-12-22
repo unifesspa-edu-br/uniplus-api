@@ -91,7 +91,7 @@ public sealed class ConferenciaDoPedidoDoRascunho(ConferenciaDoEnderecoDaInscric
             (t.Exibicao?.DadosCitados ?? []).Concat(t.Obrigatoriedade.DadosCitados)))
             .Concat(definicao.Derivacoes.SelectMany(static d => d.DependenciasDeclaradas));
         return citados.Contains(AvaliacaoDaInscricao.DadoDaModalidadeDaSegundaOpcao, StringComparer.Ordinal)
-            || configuracao.RegrasDeComprovacao.RegrasSemGrupo.Any(CitaSegundaOpcaoNaComprovacao);
+            || configuracao.RegrasAvaliadas.RegrasSemGrupo.Any(CitaSegundaOpcaoNaComprovacao);
     }
 
     private static bool CitaSegundaOpcaoNaComprovacao(RegraDeComprovacao regra) =>
