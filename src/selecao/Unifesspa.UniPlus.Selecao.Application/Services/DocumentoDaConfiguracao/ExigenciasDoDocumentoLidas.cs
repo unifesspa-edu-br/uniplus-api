@@ -31,6 +31,7 @@ internal static class ExigenciasDoDocumentoLidas
         Texto(exigencia, "etapaChave"),
         Texto(exigencia, "formularioCodigo"))
     {
+        ExigenciaDeEnvioChave = Texto(exigencia, "exigenciaDeEnvioChave"),
         Aplicabilidade = CodigoDoCatalogo<Aplicabilidade>(Texto(exigencia, "aplicabilidade")),
         Obrigatorio = Valor<bool>(exigencia, "obrigatorio"),
         ConsequenciaDoDescumprimento = CodigoDoCatalogo<ConsequenciaDoDescumprimento>(Texto(exigencia, "consequenciaDoDescumprimento")),

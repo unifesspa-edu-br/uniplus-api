@@ -15787,6 +15787,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("dados_comprovados")
                         .HasComment("Códigos dos dados do candidato que o documento comprova; vazio quando a exigência não comprova dados.");
 
+                    b.Property<string>("ExigenciaDeEnvioChave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("exigencia_de_envio_chave")
+                        .HasComment("Chave da exigência em que a pessoa envia o arquivo que esta usa; vazio quando esta recebe o próprio envio.");
+
                     b.Property<Guid?>("ExigidoNaEtapaId")
                         .HasColumnType("uuid")
                         .HasColumnName("exigido_na_etapa_id")

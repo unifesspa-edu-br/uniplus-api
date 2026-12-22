@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -27,4 +28,5 @@ public sealed record IndeferimentoDoDocumento(bool? Obrigatorio, string? Consequ
 
 public sealed record DocumentoExigidoDeclarado(
     CopiaDoTipoDeDocumento Tipo, MomentoDaExigencia Momento, AplicabilidadeDaExigencia Aplicabilidade,
-    IndeferimentoDoDocumento Indeferimento, RequisitosDoDocumento Requisitos, IReadOnlyList<string>? DadosComprovados);
+    IndeferimentoDoDocumento Indeferimento, RequisitosDoDocumento Requisitos, IReadOnlyList<string>? DadosComprovados,
+    ChaveLocal? ExigenciaDeEnvioChave = null);

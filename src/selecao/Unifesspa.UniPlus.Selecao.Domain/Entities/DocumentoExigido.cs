@@ -43,6 +43,12 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
     public ChaveLocal Chave { get; private set; }
 
     public Guid ProcessoSeletivoId { get; private set; }
+
+    /// <summary>
+    /// Chave da exigência em que a pessoa envia o arquivo que esta usa (ADR-0072); nula quando esta recebe o próprio envio.
+    /// </summary>
+    public ChaveLocal? ExigenciaDeEnvioChave { get; private set; }
+
     /// <summary>Fase do cronograma do mesmo processo em que o documento é exigido — NOT NULL.</summary>
     public Guid ExigidoNaFaseId { get; private set; }
 
@@ -233,6 +239,7 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
             ?? throw new ArgumentException("A exigência deve declarar se o documento é obrigatório.", nameof(declarado));
         ConsequenciaDoDescumprimento = ObterConsequencia(declarado.Indeferimento.ConsequenciaDoDescumprimento);
         Requisitos = declarado.Requisitos;
+        ExigenciaDeEnvioChave = declarado.ExigenciaDeEnvioChave;
     }
 
     private void CopiarTipo(CopiaDoTipoDeDocumento tipo)

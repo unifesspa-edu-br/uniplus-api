@@ -30,6 +30,9 @@ public sealed record DocumentoExigidoDto(
 {
     /// <summary>Chave local que identifica a exigência no processo.</summary>
     public required string Chave { get; init; }
+
+    /// <summary>Chave da exigência cujo arquivo esta usa; nula quando ela recebe o próprio envio.</summary>
+    public required string? ExigenciaDeEnvioChave { get; init; }
 }
 
 /// <summary>O tipo de documento do catálogo, copiado por valor na exigência; só <see cref="Id"/> volta no PUT.</summary>

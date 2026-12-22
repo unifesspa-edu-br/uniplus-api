@@ -6137,6 +6137,11 @@
       "titulo": "A aplicabilidade da exigência documental é obrigatória"
     },
     {
+      "codigo": "uniplus.selecao.documento_exigido.apresentacoes_incompativeis_com_a_exigencia_de_envio",
+      "status": 422,
+      "titulo": "A exigência pede mais do que a indicada recebe"
+    },
+    {
       "codigo": "uniplus.selecao.documento_exigido.condicional_sem_condicao",
       "status": 422,
       "titulo": "A exigência condicional precisa de ao menos uma condição de aplicação"
@@ -6185,6 +6190,41 @@
       "codigo": "uniplus.selecao.documento_exigido.etapa_nao_pertence_ao_processo",
       "status": 422,
       "titulo": "A etapa que coleta o documento não é uma etapa deste processo"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_de_outro_formulario",
+      "status": 422,
+      "titulo": "O arquivo de outro formulário ainda não pode ser reaproveitado"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_de_outro_tipo",
+      "status": 422,
+      "titulo": "As duas exigências pedem tipos de documento diferentes"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_em_cadeia",
+      "status": 422,
+      "titulo": "A exigência indicada também usa o arquivo de outra"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_inexistente",
+      "status": 422,
+      "titulo": "A exigência indicada para receber o arquivo não existe"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_na_inscricao",
+      "status": 422,
+      "titulo": "Na inscrição, cada exigência ainda pede o próprio arquivo"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_nao_alcanca_o_publico",
+      "status": 422,
+      "titulo": "A exigência indicada não é cobrada de todo o público"
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_propria",
+      "status": 422,
+      "titulo": "A exigência não pode indicar a si mesma"
     },
     {
       "codigo": "uniplus.selecao.documento_exigido.fase_nao_pertence_ao_processo",

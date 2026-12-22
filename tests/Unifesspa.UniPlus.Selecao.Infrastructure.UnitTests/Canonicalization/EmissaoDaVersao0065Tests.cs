@@ -27,7 +27,7 @@ public sealed class EmissaoDaVersao0065Tests
         resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors.Select(erro => erro.Error.Message)));
         JsonObject bloco = SerializacaoDoPreenchimentoDasVagas.Serializar(entrada.Processo.Preenchimento)!.AsObject();
         SnapshotCanonico versaoPublicada = Emitir(entrada);
-        versaoPublicada.SchemaVersion.Should().Be("0.0.65");
+        versaoPublicada.SchemaVersion.Should().Be("0.0.66");
         JsonNode.DeepEquals(JsonNode.Parse(versaoPublicada.Bytes)!["preenchimentoDasVagas"], bloco).Should().BeTrue();
         Result<EnvelopeReidratado> lido = Ler(versaoPublicada.Bytes, versaoPublicada.SchemaVersion);
         lido.IsSuccess.Should().BeTrue(lido.Error?.Message);

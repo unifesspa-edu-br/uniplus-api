@@ -17,7 +17,7 @@ public sealed class ChavesDasExigenciasNoEnvelopeTests
          "exigidoNaFaseId":"33333333-3333-4333-8333-333333333333","exigidoNaEtapaId":null,
          "formularioCodigo":"INSCRICAO","aplicabilidade":"GERAL","obrigatorio":true,"consequenciaDoDescumprimento":null,
          "condicoes":null,"basesLegais":[],"prazoDeEmissao":null,"validade":null,
-         "formatosPermitidos":{"qualquer":true,"lista":null},"tamanhoMaximoBytes":null,"modelo":null}
+         "formatosPermitidos":{"qualquer":true,"lista":null},"tamanhoMaximoBytes":null,"modelo":null,"exigenciaDeEnvioChave":null}
         """)!.AsObject();
 
     internal static IReadOnlyList<DocumentoExigido> Ler(LeitorEnvelope leitor, params JsonObject[] exigencias) =>
@@ -53,6 +53,58 @@ public sealed class ChavesDasExigenciasNoEnvelopeTests
         Ler(leitor, exigencia);
         leitor.Falhou.Should().BeTrue();
         leitor.Erro.Message.Should().Contain("chave");
+    }
+
+    [Theory]
+    [InlineData("0.0.59")]
+    [InlineData("0.0.65")]
+    public void Ler_VersaoAnteriorAoVinculoDeEnvio_LeSemOCampo(string versao)
+    {
+        JsonObject exigencia = Exigencia();
+        exigencia.Remove("exigenciaDeEnvioChave");
+        LeitorEnvelope leitor = new(versao);
+
+        IReadOnlyList<DocumentoExigido> lidas = Ler(leitor, exigencia);
+
+        leitor.Falhou.Should().BeFalse();
+        lidas.Should().ContainSingle().Which.ExigenciaDeEnvioChave.Should().BeNull();
+    }
+
+    [Fact]
+    public void Ler_VersaoAnteriorComOCampoDoVinculo_Recusa()
+    {
+        LeitorEnvelope leitor = new("0.0.65");
+
+        Ler(leitor, Exigencia());
+
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Message.Should().Contain("exigenciaDeEnvioChave");
+    }
+
+    [Fact]
+    public void Ler_VinculoDeEnvio_PreservaAChaveIndicada()
+    {
+        JsonObject exigencia = Exigencia();
+        exigencia["exigenciaDeEnvioChave"] = "historico_geral";
+        LeitorEnvelope leitor = new();
+
+        IReadOnlyList<DocumentoExigido> lidas = Ler(leitor, exigencia);
+
+        leitor.Falhou.Should().BeFalse();
+        lidas.Should().ContainSingle().Which.ExigenciaDeEnvioChave!.Value.Valor.Should().Be("historico_geral");
+    }
+
+    [Fact]
+    public void Ler_VinculoDeEnvioComChaveMalformada_Recusa()
+    {
+        JsonObject exigencia = Exigencia();
+        exigencia["exigenciaDeEnvioChave"] = "Historico";
+        LeitorEnvelope leitor = new();
+
+        Ler(leitor, exigencia);
+
+        leitor.Falhou.Should().BeTrue();
+        leitor.Erro.Message.Should().Contain("exigenciaDeEnvioChave");
     }
 
     [Fact]

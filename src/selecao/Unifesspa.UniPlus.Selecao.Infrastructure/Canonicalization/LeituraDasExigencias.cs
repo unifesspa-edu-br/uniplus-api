@@ -22,6 +22,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDasExigencias
 {
+    private const string CampoDaExigenciaDeEnvio = "exigenciaDeEnvioChave";
+
     private static readonly string[] ChavesDaExigencia =
     [
         "exigenciaId", "chave", "tipoDocumentoOrigemId", "tipoDocumentoCodigo", "tipoDocumentoNome", "tipoDocumentoCategoria",
@@ -50,7 +52,7 @@ internal static class LeituraDasExigencias
 
     private static DocumentoExigido? LerExigencia(LeitorEnvelope leitor, JsonObject item, string path)
     {
-        leitor.ExigirChaves(item, path, ChavesDaExigencia);
+        leitor.ExigirChaves(item, path, ChavesDaVersao(leitor.SchemaVersion));
 
         CamposDaExigenciaNoEnvelope campos = LerCamposDaExigencia(leitor, item, path);
         if (leitor.Falhou)
@@ -60,6 +62,9 @@ internal static class LeituraDasExigencias
 
         return LerExigenciaComClassificacao(leitor, item, path, campos);
     }
+
+    private static string[] ChavesDaVersao(string versao) =>
+        VersoesDoEnvelope.DeclaraExigenciaDeEnvio(versao) ? [.. ChavesDaExigencia, CampoDaExigenciaDeEnvio] : ChavesDaExigencia;
 
     private static DocumentoExigido? LerExigenciaComClassificacao(
         LeitorEnvelope leitor, JsonObject item, string path, CamposDaExigenciaNoEnvelope campos)
@@ -124,7 +129,8 @@ internal static class LeituraDasExigencias
             new AplicabilidadeDaExigencia(d.Aplicabilidade, c.Condicoes),
             new IndeferimentoDoDocumento(d.Obrigatorio, d.ConsequenciaDoDescumprimento, c.BasesLegais),
             new RequisitosDoDocumento(c.FormatosPermitidos, d.TamanhoMaximoBytes, c.PrazoDeEmissao, c.Validade),
-            c.DadosComprovados));
+            c.DadosComprovados,
+            d.ExigenciaDeEnvioChave));
 
     private sealed record ComplementosDaExigencia(
         IReadOnlyList<string> DadosComprovados,
@@ -153,6 +159,8 @@ internal static class LeituraDasExigencias
     {
         ExigenciaId = leitor.Identificador(item, "exigenciaId", path),
         Chave = ChavesNoEnvelope.Ler(leitor, item, path),
+        ExigenciaDeEnvioChave = VersoesDoEnvelope.DeclaraExigenciaDeEnvio(leitor.SchemaVersion)
+            ? ChavesNoEnvelope.LerOpcional(leitor, item, CampoDaExigenciaDeEnvio, path) : null,
         TipoDocumentoOrigemId = leitor.Identificador(item, "tipoDocumentoOrigemId", path),
         TipoDocumentoCodigo = leitor.TextoNaoVazio(item, "tipoDocumentoCodigo", path, LimitesDoEnvelope.TipoDocumentoCodigo),
         TipoDocumentoNome = leitor.TextoNaoVazio(item, "tipoDocumentoNome", path, LimitesDoEnvelope.TipoDocumentoNome),
@@ -167,6 +175,8 @@ internal static class LeituraDasExigencias
         public Guid ExigenciaId { get; init; }
 
         public ChaveLocal? Chave { get; init; }
+
+        public ChaveLocal? ExigenciaDeEnvioChave { get; init; }
 
         public Guid TipoDocumentoOrigemId { get; init; }
 

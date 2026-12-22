@@ -14,12 +14,13 @@ public sealed class PontosPorVersaoDoEnvelopeTests
     [InlineData("0.0.63", true)]
     [InlineData("0.0.64", true)]
     [InlineData("0.0.65", true)]
+    [InlineData("0.0.66", true)]
     public void GuardaAsDeclaracoesDaVersao0060_VersaoReconhecida_DevolveDecisao(string versao, bool esperada) =>
         VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao).Should().Be(esperada);
 
     [Theory]
     [InlineData("0.0.58")]
-    [InlineData("0.0.66")]
+    [InlineData("0.0.67")]
     public void GuardaAsDeclaracoesDaVersao0060_VersaoDesconhecida_LancaExcecao(string versao)
     {
         Action consultar = () => VersoesDoEnvelope.GuardaAsDeclaracoesDaVersao0060(versao);
@@ -34,12 +35,13 @@ public sealed class PontosPorVersaoDoEnvelopeTests
     [InlineData("0.0.63", true)]
     [InlineData("0.0.64", true)]
     [InlineData("0.0.65", true)]
+    [InlineData("0.0.66", true)]
     public void AceitaOrdemDeclaradaDosFormularios_VersaoReconhecida_DevolveDecisao(string versao, bool esperada) =>
         VersoesDoEnvelope.AceitaOrdemDeclaradaDosFormularios(versao).Should().Be(esperada);
 
     [Theory]
     [InlineData("0.0.58")]
-    [InlineData("0.0.66")]
+    [InlineData("0.0.67")]
     public void AceitaOrdemDeclaradaDosFormularios_VersaoDesconhecida_LancaExcecao(string versao)
     {
         Action consultar = () => VersoesDoEnvelope.AceitaOrdemDeclaradaDosFormularios(versao);
@@ -54,15 +56,37 @@ public sealed class PontosPorVersaoDoEnvelopeTests
     [InlineData("0.0.63", false)]
     [InlineData("0.0.64", false)]
     [InlineData("0.0.65", true)]
+    [InlineData("0.0.66", true)]
     public void GuardaOPreenchimentoDasVagas_VersaoReconhecida_DevolveDecisao(string versao, bool esperada) =>
         VersoesDoEnvelope.GuardaOPreenchimentoDasVagas(versao).Should().Be(esperada);
 
     [Theory]
     [InlineData("0.0.58")]
-    [InlineData("0.0.66")]
+    [InlineData("0.0.67")]
     public void GuardaOPreenchimentoDasVagas_VersaoDesconhecida_LancaExcecao(string versao)
     {
         Action consultar = () => VersoesDoEnvelope.GuardaOPreenchimentoDasVagas(versao);
+        consultar.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Theory]
+    [InlineData("0.0.59", false)]
+    [InlineData("0.0.60", false)]
+    [InlineData("0.0.61", false)]
+    [InlineData("0.0.62", false)]
+    [InlineData("0.0.63", false)]
+    [InlineData("0.0.64", false)]
+    [InlineData("0.0.65", false)]
+    [InlineData("0.0.66", true)]
+    public void DeclaraExigenciaDeEnvio_VersaoReconhecida_DevolveDecisao(string versao, bool esperada) =>
+        VersoesDoEnvelope.DeclaraExigenciaDeEnvio(versao).Should().Be(esperada);
+
+    [Theory]
+    [InlineData("0.0.58")]
+    [InlineData("0.0.67")]
+    public void DeclaraExigenciaDeEnvio_VersaoDesconhecida_LancaExcecao(string versao)
+    {
+        Action consultar = () => VersoesDoEnvelope.DeclaraExigenciaDeEnvio(versao);
         consultar.Should().Throw<ArgumentOutOfRangeException>();
     }
 

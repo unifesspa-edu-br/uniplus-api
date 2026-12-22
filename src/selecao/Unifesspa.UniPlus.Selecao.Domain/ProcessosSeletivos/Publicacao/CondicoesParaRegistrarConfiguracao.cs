@@ -33,6 +33,9 @@ internal static class CondicoesParaRegistrarConfiguracao
         new(static (configuracao, cadastros) => ConferenciaDasRegrasDosFormularios.Conferir(ConhecimentoDosDados.Da(configuracao, cadastros))),
         Conferencia.Varias("formularios", static (configuracao, _) => PendenciasDosDados.PendenciasDeCampoOpcionalQueAlimentaRegra(configuracao)),
         new(static (configuracao, cadastros) => ConferenciaDaRepeticaoPorGrupo.Conferir(ConhecimentoDosDados.Da(configuracao, cadastros), RepeticaoDaExigencia.DaConfiguracao(configuracao))),
+        // Uma conferência por família: a ordenação pela posição no documento vale dentro de cada uma.
+        .. ConferenciaDaExigenciaDeEnvio.Recusas.Select(static recusa =>
+            new Conferencia((configuracao, _) => ConferenciaDaExigenciaDeEnvio.DaFamilia(recusa, VinculoDeEnvio.DaConfiguracao(configuracao)))),
         Conferencia.Unica("formularios", static (configuracao, _) => PendenciasDosFormularios.EdicaoDoEnemSemClassificacaoEnem(configuracao.Coleta.Campos, configuracao.Identidade.OrigemCandidatos ?? default, configuracao.Avaliacao.Classificacao)),
         Conferencia.Varias("formularios", static (configuracao, _) => PendenciasDosDados.PendenciasDeDadoColetadoSemValoresOfertados(configuracao)),
         new(static (configuracao, _) => PendenciasDosDados.RecusasDeMunicipioDoFadaForaDaArea(configuracao)),

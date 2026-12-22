@@ -43,6 +43,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     private const string MigrationDasTurmasDeIngresso = "AdicionaTurmasDeIngressoDaOfertaDeCurso";
     private const string MigrationDasCondicoesVazias = "RetiraAListaVaziaDeCondicoesDasExigenciasDosRascunhos";
     private const string MigrationDasDecisoesDaHomologacao = "AdicionaDecisoesDaHomologacao";
+    private const string MigrationDaExigenciaDeEnvio = "AdicionaExigenciaDeEnvio";
     private const string MigrationDaCoberturaDoCalendario = "DeclaraACoberturaDoCalendario";
     private const string MigrationDosTiposDeImportacaoDoInep = "AdmiteTiposDeImportacaoDoInepEDeBancaDaClassificacao";
     private const string MigrationDasSomasDaAvaliacao = "GravaASomaPonderadaEASomaDosPesosDaAvaliacao";
@@ -91,6 +92,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         "AdicionaAsLinhasEAsDecisoesDosConflitosDoInep",
         "ClassificaNomesDoCandidatoComoIdentificador",
         "AcrescentaRegrasDoPreenchimentoDasVagas",
+        MigrationDaExigenciaDeEnvio,
     ];
 
     private static void ConferirMigracoesPendentes(string[] pendentes) =>

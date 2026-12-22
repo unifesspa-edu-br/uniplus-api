@@ -181,7 +181,7 @@ internal static class ProjecaoDaColeta
             documento.Obrigatorio, ProjetarConsequencia(documento.ConsequenciaDoDescumprimento), [.. documento.BasesLegais.OrderBy(b => b.Id).Select(ProjetarBaseLegal)]),
         ProjetarRequisitos(documento),
         [.. documento.DadosComprovados])
-    { Chave = documento.Chave.Valor };
+    { Chave = documento.Chave.Valor, ExigenciaDeEnvioChave = documento.ExigenciaDeEnvioChave?.Valor };
 
     private static MomentoDaExigenciaDto ProjetarMomento(DocumentoExigido documento) => new(
         documento.ExigidoNaFaseId,

@@ -105,7 +105,7 @@ public sealed class EnvelopeCanonicoGoldenTests
     public void RegistroPublicado_SemAssinantes_OmiteAChave()
     {
         SnapshotCanonico documento = CanonicalizarReferencia();
-        documento.SchemaVersion.Should().Be("0.0.65");
+        documento.SchemaVersion.Should().Be("0.0.66");
         JsonArray fases = JsonNode.Parse(documento.Bytes)!["cronogramaFases"]!["fases"]!.AsArray();
         fases.Should().NotBeEmpty();
         fases.Should().OnlyContain(fase => !fase!.AsObject().ContainsKey("assinantes"));
@@ -116,7 +116,7 @@ public sealed class EnvelopeCanonicoGoldenTests
     public void RegistroPublicado_ComAssinantes_BateFixture()
     {
         SnapshotCanonico documento = ColocarReferenciaComAssinantesNaFormaPadrao(["conta-ficticia-a", "conta-ficticia-b"]);
-        documento.SchemaVersion.Should().Be("0.0.65");
+        documento.SchemaVersion.Should().Be("0.0.66");
         string caminho = Path.Join(AppContext.BaseDirectory, "ProcessosSeletivos", "Fixtures", "registro-com-assinantes.json");
         string? esperado = File.Exists(caminho) ? File.ReadAllText(caminho).Trim() : null;
         ConferirFixture(NormalizarIds(documento.Bytes), "registro-com-assinantes.json", esperado);

@@ -165,8 +165,15 @@ public sealed record ItemDocumentoExigidoInput(
     IReadOnlyList<string>? DadosComprovados = null,
     string? Chave = null)
 {
+    /// <summary>A chave da exigência em que o arquivo é enviado.</summary>
+    [Description("Chave da exigência cujo arquivo esta usa; a indicada é uma exigência já gravada e presente no pedido. Na substituição integral, omitir retira a declaração, e a exigência passa a receber o próprio envio.")]
+    public string? ExigenciaDeEnvioChave { get; init; }
+
     /// <summary>O caminho da lista de dados do candidato que o documento comprova no pedido.</summary>
     public const string CaminhoDosDadosComprovados = "dadosComprovados";
+
+    /// <summary>O caminho da chave da exigência de envio no pedido.</summary>
+    public const string CaminhoDaExigenciaDeEnvio = "exigenciaDeEnvioChave";
 }
 
 /// <summary>

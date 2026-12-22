@@ -16,12 +16,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class LeituraDeUmDocumentoExigido
 {
     private const string CampoDoFormulario = "formularioCodigo";
+    private const string CampoDaExigenciaDeEnvio = "exigenciaDeEnvioChave";
 
     internal static ExigenciaLida Ler(ExigenciaNoDocumento exigencia, CadastrosCitadosNoDocumento cadastros, FasesLidas fases, EtapasLidas etapas, Guid? idPublicado)
     {
         Result<ChaveLocal> chave = ChaveLocal.Criar(exigencia.Chave);
         CitacoesDaExigencia citacoes = LeituraDasCitacoesDaExigencia.Ler(exigencia, cadastros, fases, etapas);
-        PartesDaExigencia partes = LerPartes(exigencia, citacoes.Tipo?.PadraoDeArquivo, fases);
+        PartesDaExigencia partes = ComExigenciaDeEnvio(LerPartes(exigencia, citacoes.Tipo?.PadraoDeArquivo, fases), exigencia.ExigenciaDeEnvioChave);
         FieldError[] recusas = [.. chave.Errors.Select(static recusa => recusa.NoCaminhoDoItem("chave")), .. citacoes.Recusas, .. partes.Recusas];
 
         return recusas.Length == 0 && citacoes.Completas && partes.Completas
@@ -47,6 +48,21 @@ internal static class LeituraDeUmDocumentoExigido
         return new(formulario.Value, condicoes.Valor, bases.Valor, requisitos.Valor, !requisitos.Cortada, recusas);
     }
 
+    private static PartesDaExigencia ComExigenciaDeEnvio(PartesDaExigencia partes, string? indicada)
+    {
+        if (indicada is null)
+        {
+            return partes;
+        }
+
+        Result<ChaveLocal> chave = ChaveLocal.Criar(indicada);
+        return partes with
+        {
+            ExigenciaDeEnvioChave = chave.IsSuccess ? chave.Value : null,
+            Recusas = [.. partes.Recusas, .. chave.Errors.Select(static recusa => recusa.NoCaminhoDoItem(CampoDaExigenciaDeEnvio))],
+        };
+    }
+
     private static ExigenciaLida Criar(ExigenciaNoDocumento exigencia, ChaveLocal chave, CitacoesDaExigencia citacoes, PartesDaExigencia partes, Guid? idPublicado)
     {
         DocumentoExigidoDeclarado declarado = new(
@@ -55,7 +71,8 @@ internal static class LeituraDeUmDocumentoExigido
             new AplicabilidadeDaExigencia(exigencia.Aplicabilidade, partes.Condicoes!),
             new IndeferimentoDoDocumento(exigencia.Obrigatorio, CodigoDoValorLido.De(exigencia.ConsequenciaDoDescumprimento), partes.BasesLegais!),
             partes.Requisitos!,
-            exigencia.DadosComprovados);
+            exigencia.DadosComprovados,
+            partes.ExigenciaDeEnvioChave);
         Result<DocumentoExigido> criado = DocumentoExigido.Criar(chave, declarado);
 
         return new(criado.IsSuccess && idPublicado is { } id ? DocumentoExigido.Reidratar(chave, id, declarado) : criado.Value,
@@ -84,5 +101,7 @@ internal sealed record PartesDaExigencia(
     bool SemCorte,
     IReadOnlyList<FieldError> Recusas)
 {
+    internal ChaveLocal? ExigenciaDeEnvioChave { get; init; }
+
     internal bool Completas => SemCorte && Formulario is not null && Condicoes is not null && BasesLegais is not null && Requisitos is not null;
 }

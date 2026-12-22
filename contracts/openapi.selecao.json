@@ -27208,6 +27208,11 @@
             "description": "C\u00F3digo do formul\u00E1rio do processo em que o candidato apresenta o documento. Para valer, a exig\u00EAncia o informa: o formul\u00E1rio precisa existir no processo e ser o da fase da exig\u00EAncia. A falta n\u00E3o impede salvar o rascunho: o documento \u00E9 v\u00E1lido na forma, e a regra de neg\u00F3cio vale quando a configura\u00E7\u00E3o \u00E9 conferida.",
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoItemDoFormularioCodigoLocal"
           },
+          "exigenciaDeEnvioChave": {
+            "title": "Exig\u00EAncia em que o arquivo \u00E9 enviado",
+            "description": "Chave da exig\u00EAncia cujo arquivo esta usa: a pessoa envia uma vez, e cada exig\u00EAncia mant\u00E9m a pr\u00F3pria decis\u00E3o. A indicada \u00E9 geral, do mesmo formul\u00E1rio e do mesmo tipo de documento, est\u00E1 fora de grupo de quantidade m\u00EDnima e n\u00E3o se repete. Ausente, a exig\u00EAncia recebe o pr\u00F3prio envio.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsChave"
+          },
           "aplicabilidade": {
             "title": "Aplicabilidade",
             "description": "GERAL vale para todos os candidatos; CONDICIONAL vale s\u00F3 quando a condi\u00E7\u00E3o de gatilho \u00E9 verdadeira.",
@@ -29196,7 +29201,8 @@
           "indeferimento",
           "requisitos",
           "dadosComprovados",
-          "chave"
+          "chave",
+          "exigenciaDeEnvioChave"
         ],
         "type": "object",
         "properties": {
@@ -29227,6 +29233,12 @@
           },
           "chave": {
             "type": "string"
+          },
+          "exigenciaDeEnvioChave": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -32854,6 +32866,13 @@
               "null",
               "string"
             ]
+          },
+          "exigenciaDeEnvioChave": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Chave da exig\u00EAncia cujo arquivo esta usa; a indicada \u00E9 uma exig\u00EAncia j\u00E1 gravada e presente no pedido. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o, e a exig\u00EAncia passa a receber o pr\u00F3prio envio."
           }
         }
       },

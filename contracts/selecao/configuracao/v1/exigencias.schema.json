@@ -122,6 +122,11 @@
           "description": "Código do formulário do processo em que o candidato apresenta o documento. Para valer, a exigência o informa: o formulário precisa existir no processo e ser o da fase da exigência. A falta não impede salvar o rascunho: o documento é válido na forma, e a regra de negócio vale quando a configuração é conferida.",
           "$ref": "item-do-formulario.schema.json#/$defs/codigoLocal"
         },
+        "exigenciaDeEnvioChave": {
+          "title": "Exigência em que o arquivo é enviado",
+          "description": "Chave da exigência cujo arquivo esta usa: a pessoa envia uma vez, e cada exigência mantém a própria decisão. A indicada é geral, do mesmo formulário e do mesmo tipo de documento, está fora de grupo de quantidade mínima e não se repete. Ausente, a exigência recebe o próprio envio.",
+          "$ref": "comuns.schema.json#/$defs/chave"
+        },
         "aplicabilidade": {
           "title": "Aplicabilidade",
           "description": "GERAL vale para todos os candidatos; CONDICIONAL vale só quando a condição de gatilho é verdadeira.",

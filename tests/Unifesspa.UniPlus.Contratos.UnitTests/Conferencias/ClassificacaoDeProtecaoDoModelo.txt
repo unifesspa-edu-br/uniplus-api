@@ -1794,6 +1794,7 @@ selecao.documentos_exigidos.classificacao_protecao: Interno
 selecao.documentos_exigidos.consequencia_do_descumprimento: Interno
 selecao.documentos_exigidos.created_at: Interno
 selecao.documentos_exigidos.dados_comprovados: Interno
+selecao.documentos_exigidos.exigencia_de_envio_chave: Interno
 selecao.documentos_exigidos.exigido_na_etapa_id: Interno
 selecao.documentos_exigidos.exigido_na_fase_id: Interno
 selecao.documentos_exigidos.finalidade_tratamento: Interno
