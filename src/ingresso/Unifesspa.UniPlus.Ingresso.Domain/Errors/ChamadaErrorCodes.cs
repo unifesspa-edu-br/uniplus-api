@@ -6,4 +6,7 @@ public static class ChamadaErrorCodes
     public const string PeriodoInvalido = "Chamada.PeriodoInvalido";
     public const string NumeroInvalido = "Chamada.NumeroInvalido";
     public const string ListaVazia = "Chamada.ListaVazia";
+    public const string FaseSemChamadas = "Chamada.FaseSemChamadas";
+    public const string NumeroJaUsado = "Chamada.NumeroJaUsado";
+    public const string FormularioSemPrazo = "Chamada.FormularioSemPrazo";
 }

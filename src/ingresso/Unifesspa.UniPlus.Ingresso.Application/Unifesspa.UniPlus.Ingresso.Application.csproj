@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.Kernel\Unifesspa.UniPlus.Kernel.csproj" />
+    <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.Application.Abstractions\Unifesspa.UniPlus.Application.Abstractions.csproj" />
+    <!-- O catálogo de permissões do módulo (ADR-0078, ADR-0151). -->
+    <ProjectReference Include="..\..\shared\Unifesspa.UniPlus.Authorization\Unifesspa.UniPlus.Authorization.csproj" />
+    <ProjectReference Include="..\Unifesspa.UniPlus.Ingresso.Domain\Unifesspa.UniPlus.Ingresso.Domain.csproj" />
+    <!-- Leitura de outro módulo só pelos contratos (ADR-0056): a fase, as inscrições e o acesso são da Seleção. -->
+    <ProjectReference Include="..\..\selecao\Unifesspa.UniPlus.Selecao.Contracts\Unifesspa.UniPlus.Selecao.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
