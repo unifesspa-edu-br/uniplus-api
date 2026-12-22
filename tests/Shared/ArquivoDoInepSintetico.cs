@@ -40,6 +40,22 @@ internal static class ArquivoDoInepSintetico
     private static string[] ColunasCadastrais(PersonasDeTeste.PessoaFicticia pessoa) =>
         [pessoa.DataDeNascimento, pessoa.Sexo[..1], pessoa.Uf, pessoa.Cidade, "N", "Inglês", string.Empty];
 
+    /// <summary>
+    /// O retorno de 16 campos: os 13 primeiros iguais aos do de 20, seguidos do indicador, da língua
+    /// estrangeira e de um campo vazio.
+    /// </summary>
+    public static string LinhaDe16Campos(
+        PersonasDeTeste.PessoaFicticia pessoa,
+        int ordem,
+        string[]? notas = null,
+        string[]? situacoes = null,
+        string indicador = "N",
+        string linguaEstrangeira = "Inglês",
+        string ultimoCampo = "") =>
+        string.Join(
+            ';',
+            [.. Linha(pessoa, ordem, notas, situacoes).Split(';')[..13], indicador, linguaEstrangeira, ultimoCampo]);
+
     /// <summary>O leiaute anterior, com três campos a mais: não pode ser lido com o de 20.</summary>
     public static string LinhaDe23Campos(PersonasDeTeste.PessoaFicticia pessoa, int ordem) =>
         Linha(pessoa, ordem) + ";x;y;z";
