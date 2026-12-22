@@ -1,0 +1,84 @@
+namespace Unifesspa.UniPlus.Ingresso.IntegrationTests.Convocacoes;
+
+using AwesomeAssertions;
+
+using Infrastructure;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+using Npgsql;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Ingresso.Domain.Entities;
+using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+
+[Collection(IngressoComPostgres.Name)]
+public sealed class ChamadaPersistenceTests(MonolitoPostgresFixture fixture)
+{
+    [Fact]
+    public async Task Gravar_Chamada_LeProcessoFaseVersaoEPeriodo()
+    {
+        Chamada gravada = new ChamadaDeTeste().Construir();
+        await GravarAsync(gravada);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+
+        Chamada lida = await contexto.Set<Chamada>().AsNoTracking().SingleAsync(c => c.Id == gravada.Id);
+
+        lida.ProcessoSeletivoId.Should().Be(gravada.ProcessoSeletivoId);
+        lida.FaseChave.Should().Be(gravada.FaseChave);
+        lida.VersaoConfiguracaoId.Should().Be(gravada.VersaoConfiguracaoId);
+        lida.PeriodoDeEnvio.Should().Be(gravada.PeriodoDeEnvio);
+    }
+
+    [Fact]
+    public async Task Gravar_MesmoNumeroNoProcessoEFaseDeChamadaExcluida_BancoRecusa()
+    {
+        Chamada anterior = new ChamadaDeTeste().Construir();
+        anterior.MarkAsDeleted("teste", ChamadaDeTeste.Publicacao);
+        await GravarAsync(anterior);
+
+        Func<Task> gravar = () => GravarAsync(new ChamadaDeTeste { ProcessoSeletivoId = anterior.ProcessoSeletivoId }.Construir());
+
+        DbUpdateException erro = (await gravar.Should().ThrowAsync<DbUpdateException>()).Which;
+        erro.InnerException.Should().BeOfType<PostgresException>().Which.ConstraintName.Should().Be("ux_chamadas_processo_fase_numero");
+    }
+
+    [Theory]
+    [InlineData("habilitacao", 2)]
+    [InlineData("outra_fase", 1)]
+    public async Task Gravar_OutroNumeroOuOutraFaseDoMesmoProcesso_BancoAceita(string faseChave, int numero)
+    {
+        Chamada primeira = new ChamadaDeTeste().Construir();
+        Chamada segunda = new ChamadaDeTeste { ProcessoSeletivoId = primeira.ProcessoSeletivoId, FaseChave = faseChave, Numero = numero }.Construir();
+        await GravarAsync(primeira);
+
+        Func<Task> gravar = () => GravarAsync(segunda);
+
+        await gravar.Should().NotThrowAsync();
+    }
+
+    [Fact]
+    public async Task Alterar_FimDoEnvioIgualAoInicioPorSql_BancoRecusa()
+    {
+        Chamada chamada = new ChamadaDeTeste().Construir();
+        await GravarAsync(chamada);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+
+        Func<Task> alterar = () => contexto.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE ingresso.chamadas SET fim_do_envio = inicio_do_envio WHERE id = {chamada.Id}");
+
+        (await alterar.Should().ThrowAsync<PostgresException>()).Which.ConstraintName.Should().Be("ck_chamadas_periodo_de_envio");
+    }
+
+    private async Task GravarAsync(Chamada chamada)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        contexto.Add(chamada);
+        await contexto.SaveChangesAsync();
+    }
+}
