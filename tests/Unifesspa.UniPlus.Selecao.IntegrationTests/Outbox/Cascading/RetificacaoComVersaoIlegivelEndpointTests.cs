@@ -60,9 +60,9 @@ public sealed class RetificacaoComVersaoIlegivelEndpointTests(CascadingFixture f
         return configuracao;
     }
 
-    private static async Task TornarVersaoIlegivelAsync(ProcessoPublicavelComAMarca processo)
+    private async Task TornarVersaoIlegivelAsync(ProcessoPublicavelComAMarca processo)
     {
-        await processo.SucederComORegistroForaDaFormaAsync(registro => registro["hashesEdital"]!["anexos"] = "sim");
+        await VersaoForaDaForma.TornarIlegivelAsync(fixture, processo.ProcessoId);
         (await processo.VersoesPublicadasAsync()).Should().Be(2);
     }
 

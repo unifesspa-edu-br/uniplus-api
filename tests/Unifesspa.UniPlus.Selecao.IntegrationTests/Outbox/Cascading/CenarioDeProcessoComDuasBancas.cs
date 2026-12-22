@@ -41,12 +41,12 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
         ProdutosDaFase = PublicarProdutoDoEditalEndpointTests.ProdutosDaHomologacao(),
     };
 
-    internal async Task<(HttpClient Cliente, Guid ProcessoId, Guid FaseId, Guid BancaMantidaId, Guid BancaRetiradaId, JsonObject Vigente, string Hash)> PublicarComDuasBancasAsync(string nome, HttpClient? cliente = null)
+    internal async Task<(HttpClient Cliente, Guid ProcessoId, Guid FaseId, Guid BancaMantidaId, Guid BancaRetiradaId, JsonObject Vigente, string Hash)> PublicarComDuasBancasAsync(string nome, HttpClient? cliente = null, string tipoBancaRetirada = TipoBanca)
     {
         (HttpClient clienteDaPublicacao, Guid processo, Guid documento) = await PublicarAsync(nome, cliente);
         await SemearCatalogosAsync();
         (JsonObject configuracao, _) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(clienteDaPublicacao, processo);
-        await AcrescentarFaseComDuasBancasAsync(configuracao);
+        await AcrescentarFaseComDuasBancasAsync(configuracao, tipoBancaRetirada);
         await RetificarAsync(clienteDaPublicacao, processo, documento, configuracao, "001/2026-R1");
         (JsonObject vigente, string hash) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(clienteDaPublicacao, processo);
         vigente["versao"]!.GetValue<int>().Should().Be(2);
@@ -83,6 +83,15 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
         });
     }
 
+    internal async Task RegistrarDecisaoAsync(Guid processo, Guid banca)
+    {
+        await EstadoDaRetificacaoNoBanco.ConsultarAsync(fixture.Factory.Services, async contexto =>
+        {
+            Guid versao = (await VersoesEmOrdemAsync(fixture, processo))[^1].Id;
+            await ApoioDaDecisaoDaHomologacao.RegistrarAsync(contexto, processo, versao, banca, DateTimeOffset.UtcNow);
+        });
+    }
+
     internal static JsonObject SemBancaRetirada(JsonObject vigente)
     {
         JsonObject alterada = vigente.DeepClone().AsObject();
@@ -105,9 +114,9 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
         });
     }
 
-    internal async Task AcrescentarFaseComDuasBancasAsync(JsonObject configuracao)
+    internal async Task AcrescentarFaseComDuasBancasAsync(JsonObject configuracao, string tipoBancaRetirada = TipoBanca)
     {
-        JsonObject fase = NovaFaseComDuasBancas();
+        JsonObject fase = NovaFaseComDuasBancas(tipoBancaRetirada);
         configuracao["cronograma"]!["fases"]!.AsArray().Add(fase);
         MotivoDoCadastroDeTeste.IncluirNaFaseDeProcessoPublicado(configuracao, fase, await MotivoDoCadastroDeTeste.SemearAsync(fixture.Factory.Services));
     }
@@ -131,7 +140,7 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
     }
 
-    private static JsonObject NovaFaseComDuasBancas()
+    private static JsonObject NovaFaseComDuasBancas(string tipoBancaRetirada)
     {
         DateTimeOffset inicio = DateTimeOffset.UtcNow.AddDays(30);
         return new JsonObject
@@ -141,14 +150,14 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
             ["unidadeResponsavelCodigo"] = "CEPS",
             ["inicio"] = Formatar(inicio),
             ["fim"] = Formatar(inicio.AddDays(5)),
-            ["bancasRequeridas"] = new JsonArray(NovaBanca(BancaMantida), NovaBanca(BancaRetirada)),
+            ["bancasRequeridas"] = new JsonArray(NovaBanca(BancaMantida), NovaBanca(BancaRetirada, tipoBancaRetirada)),
         };
     }
 
-    internal static JsonObject NovaBanca(string chave) => new()
+    internal static JsonObject NovaBanca(string chave, string tipoBanca = TipoBanca) => new()
     {
         ["chave"] = chave,
-        ["tipoBancaCodigo"] = TipoBanca,
+        ["tipoBancaCodigo"] = tipoBanca,
         ["modalidadesDaConvocacao"] = new JsonArray("AC"),
         ["regraDeDeliberacao"] = JsonSerializer.SerializeToNode(PayloadsDoEnvelopeFechado.RegraDeDeliberacaoDaBanca()),
     };

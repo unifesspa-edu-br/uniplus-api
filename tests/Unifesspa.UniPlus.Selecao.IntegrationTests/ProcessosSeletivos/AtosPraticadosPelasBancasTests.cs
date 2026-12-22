@@ -10,11 +10,9 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -94,7 +92,7 @@ public sealed class AtosPraticadosPelasBancasTests(ProcessoSeletivoDbFixture fix
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         await using CenarioDeDesignacaoParaAutorizacao outro = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
-        await RegistrarDecisaoAsync(cenario);
+        await ApoioDaDecisaoDaHomologacao.RegistrarAsync(cenario.Contexto, cenario.ProcessoId, cenario.VersaoId, cenario.Banca.BancaId, CenarioDeDesignacaoParaAutorizacao.Inicio);
         AtosPraticadosPelasBancas leitor = new(cenario.Contexto);
         (await leitor.LerAsync(cenario.ProcessoId, [cenario.Banca.BancaId], default)).ComDecisaoDaHomologacao.Should().ContainSingle().Which.Should().Be(cenario.Banca.BancaId);
         (await leitor.LerAsync(cenario.ProcessoId, [outro.Banca.BancaId], default)).ComDecisaoDaHomologacao.Should().BeEmpty();
@@ -128,18 +126,5 @@ public sealed class AtosPraticadosPelasBancasTests(ProcessoSeletivoDbFixture fix
         resultado.ComDecisaoDaHomologacao.Should().BeEmpty();
         resultado.ComPublicacao.Should().BeEmpty();
         resultado.ComEnvioAoInepGravado.Should().BeEmpty();
-    }
-
-    private static async Task RegistrarDecisaoAsync(CenarioDeDesignacaoParaAutorizacao cenario)
-    {
-        InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(cenario.ProcessoId, CenarioDeDesignacaoParaAutorizacao.Inicio);
-        MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.HomologacaoDasInscricoes.Codigo(),
-            $"M{Guid.NewGuid():N}".ToUpperInvariant(), "Motivo fictício", null, SentidoDoMotivo.Desfavoravel)).Value!;
-        cenario.Contexto.AddRange(inscricao, motivo);
-        DecisaoDaHomologacaoDaInscricao decisao = DecisaoDaHomologacaoDaInscricao.Registrar(
-            OcorrenciaDaHomologacao.Criar(cenario.ProcessoId, "item", 1), inscricao.Id, cenario.VersaoId, cenario.Banca.BancaId,
-            new(ResultadoDaDecisaoDaHomologacao.Deferida, motivo.Id, null), new("conta-ficticia", null, CenarioDeDesignacaoParaAutorizacao.Inicio), null).Value!;
-        cenario.Contexto.Add(decisao);
-        await cenario.Contexto.SaveChangesAsync();
     }
 }
