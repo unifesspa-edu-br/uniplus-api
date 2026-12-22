@@ -90,7 +90,7 @@ public sealed class ApuracaoParcialDaHomologacaoTests
         Guid segunda = Guid.Parse("00000000-0000-0000-0000-000000000002");
         await PrepararEnquadramentoAsync(segunda, "FAIXA_ETARIA");
         _cenario.LeitorDasRespostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => (IReadOnlyList<RespostasLidasParaOEnquadramento>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(LidaComNascimento)]);
+            .Returns(chamada => (IReadOnlyList<RespostasLidas>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(LidaComNascimento)]);
         Result<ApuracaoParcialDaHomologacao> resultado = await ApurarDuasAsync(segunda);
         resultado.Value!.NaoApuradas.Single().InscricaoId.Should().Be(_inscricao);
         resultado.Value.Propostas.CalculadosAGravar.Select(static item => item.InscricaoId).Should().Equal(segunda);
@@ -104,7 +104,7 @@ public sealed class ApuracaoParcialDaHomologacaoTests
         Guid segunda = Guid.Parse("00000000-0000-0000-0000-000000000002");
         await PrepararEnquadramentoAsync(segunda, "FAIXA_ETARIA");
         _cenario.LeitorDasRespostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => (IReadOnlyList<RespostasLidasParaOEnquadramento>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(LidaComNascimento)]);
+            .Returns(chamada => (IReadOnlyList<RespostasLidas>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(LidaComNascimento)]);
         _cenario.Leitor.LerAsync(Arg.Any<PedidoDaEvidenciaDoRetornoDoInep>(), Arg.Any<CancellationToken>())
             .Returns((IReadOnlyList<EvidenciasDaInscricaoDoInep>)[]);
         Result<ApuracaoParcialDaHomologacao> resultado = await ApurarDuasAsync(segunda);
@@ -118,7 +118,7 @@ public sealed class ApuracaoParcialDaHomologacaoTests
         Guid segunda = Guid.Parse("00000000-0000-0000-0000-000000000002");
         await PrepararEnquadramentoAsync(segunda, "FAIXA_ETARIA");
         _cenario.LeitorDasRespostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => (IReadOnlyList<RespostasLidasParaOEnquadramento>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(LidaComNascimento)]);
+            .Returns(chamada => (IReadOnlyList<RespostasLidas>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(LidaComNascimento)]);
         _cenario.Inscricoes.ObterResumosAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), new(false, false), Arg.Any<CancellationToken>())
             .Returns([InscricoesDaApuracaoTests.Resumo(segunda) with { VersaoFormularioId = _cenario.VersaoId }]);
         Result<PropostasDaHomologacao> resultado = await _cenario.Servico().ApurarAsync(
@@ -205,7 +205,7 @@ public sealed class ApuracaoParcialDaHomologacaoTests
         criar.Should().Throw<ArgumentNullException>().WithParameterName("causa");
     }
 
-    private RespostasLidasParaOEnquadramento LidaComNascimento(Guid id) => new(id, 1, FormularioDaInscricao.Reidratar(_cenario.VersaoId,
+    private RespostasLidas LidaComNascimento(Guid id) => new(id, 1, FormularioDaInscricao.Reidratar(_cenario.VersaoId,
         PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),
             new Dictionary<string, JsonElement> { ["DATA_NASCIMENTO"] = JsonSerializer.SerializeToElement("2000-01-01") },
             new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
@@ -224,10 +224,10 @@ public sealed class ApuracaoParcialDaHomologacaoTests
             .Returns((IReadOnlyList<EvidenciasDaInscricaoDoInep>)[new(_inscricao, [EvidenciaDoRetornoDoInep.ComResultado(2024)]),
                 new(segunda, [EvidenciaDoRetornoDoInep.ComResultado(2024)])]);
         _cenario.LeitorDasRespostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => (IReadOnlyList<RespostasLidasParaOEnquadramento>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(Lida)]);
+            .Returns(chamada => (IReadOnlyList<RespostasLidas>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(Lida)]);
     }
 
-    private RespostasLidasParaOEnquadramento Lida(Guid id) => new(id, 1, FormularioDaInscricao.Reidratar(_cenario.VersaoId,
+    private RespostasLidas Lida(Guid id) => new(id, 1, FormularioDaInscricao.Reidratar(_cenario.VersaoId,
         PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(),
             new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
         new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio));

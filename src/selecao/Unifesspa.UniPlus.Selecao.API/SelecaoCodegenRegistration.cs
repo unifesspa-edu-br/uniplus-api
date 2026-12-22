@@ -124,8 +124,8 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDecisoesDaHomologacaoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDecisoesDoConflitoDoInepRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeTextoSensivel>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDosDadosCalculadosDoEnquadramento>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<ILeitorDasRespostasDoEnquadramento>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDosDadosCalculados>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ILeitorDasRespostasDasInscricoes>();
     }
 
     private static void OptInDasPortasInternasDaSelecao(WolverineOptions opts)
