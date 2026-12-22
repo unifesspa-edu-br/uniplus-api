@@ -35,6 +35,7 @@ internal sealed class CenarioDosProdutosPrevistos
     internal readonly IProcessoSeletivoRepository Processos = Substitute.For<IProcessoSeletivoRepository>();
     internal readonly ICertameDivulgadoRepository Certames = Substitute.For<ICertameDivulgadoRepository>();
     internal readonly IAtoDoProcessoRepository Atos = Substitute.For<IAtoDoProcessoRepository>();
+    internal IPrazoDeRecursoRepository Prazos { get; } = Substitute.For<IPrazoDeRecursoRepository>();
     internal readonly IDocumentoAPublicarRepository Documentos = Substitute.For<IDocumentoAPublicarRepository>();
     internal readonly IRegistroCodecsEnvelope Codecs = Substitute.For<IRegistroCodecsEnvelope>();
     internal readonly ITipoAtoPublicadoReader Tipos = Substitute.For<ITipoAtoPublicadoReader>();
@@ -54,6 +55,8 @@ internal sealed class CenarioDosProdutosPrevistos
         _fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
         TiposVigentes(Materia, OutraMateria);
     }
+
+    internal void FusoIndisponivel(DomainError erro) => _fuso.Resolver().Returns(Result<TimeZoneInfo>.Failure(erro));
 
     internal void TiposVigentes(params string[] codigos) =>
         Tipos.ListarVigentesAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>())
@@ -144,7 +147,7 @@ internal sealed class CenarioDosProdutosPrevistos
 
     internal async Task<Result<ProdutosPrevistosDoProcessoDto>> Consultar() =>
         await new ListarProdutosPrevistosDoProcessoQueryHandler(
-            new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), Documentos, Certames, Tipos, _fuso, new RelogioFixo(Agora))
+            new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), Documentos, Certames, Tipos, Prazos, new LeituraDoInstanteDoComando(new RelogioFixo(Agora), _fuso))
             .Handle(new ListarProdutosPrevistosDoProcessoQuery(ProcessoId), CancellationToken.None);
 
     internal async Task<ProdutoPrevistoDto> ItemDaFase(Guid produtoId)
