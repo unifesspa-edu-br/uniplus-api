@@ -90,6 +90,16 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
         Deliberacao(fase, etapa).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "No recurso aberto na fase, só é cobrada da votação a avaliadora da etapa que não tem banca de recursos")]
+    public void RecursoDaFase_SoAAvaliadoraDaEtapaSemBancaDeRecursosPrecisaDaVotacao()
+    {
+        ModeloDeEtapa comBancaDeRecursos = EtapaNaFase(Fase) with { Bancas = [AvaliadoraSemVotacao(), BancasDeTeste.DeRecursosDaEtapa()] };
+        ModeloDeEtapa semBancaDeRecursos = EtapaNaFase(Fase, "Outra") with { Bancas = [AvaliadoraSemVotacao()] };
+
+        Causas(Deliberacao(FaseComRecurso(Fase, DaNota), comBancaDeRecursos, semBancaDeRecursos))
+            .Should().Equal(("etapas[1].bancas[0]", "Banca.RegraDeDeliberacaoObrigatoria"));
+    }
+
     [Fact(DisplayName = "A banca de 2ª instância da fase, sem etapa que ela julgue, tem como mínimo o quórum e não é cobrada dos corretores")]
     public void BancaDeSegundaInstanciaDaFase_SemEtapaJulgada_MinimoEOQuorum()
     {

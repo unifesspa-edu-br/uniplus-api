@@ -17,6 +17,15 @@ internal static class EtapasDaFase
         ArgumentNullException.ThrowIfNull(etapas);
         ArgumentNullException.ThrowIfNull(fase);
 
-        return etapas.Etapas.Where(etapa => string.Equals(etapa.FaseCodigo, fase.Codigo, StringComparison.Ordinal));
+        return etapas.Etapas.Where(etapa => etapa.AconteceNa(fase));
+    }
+
+    /// <summary>Se a etapa declara o código da fase.</summary>
+    internal static bool AconteceNa(this EtapaDeclarada etapa, FaseDeclarada fase)
+    {
+        ArgumentNullException.ThrowIfNull(etapa);
+        ArgumentNullException.ThrowIfNull(fase);
+
+        return string.Equals(etapa.FaseCodigo, fase.Codigo, StringComparison.Ordinal);
     }
 }

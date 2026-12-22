@@ -19,6 +19,11 @@ internal static class RecusasDoRecurso
                 $"A fase {fase} admite recurso de {tipo.Rotulo()}, e nenhuma banca prevista o julga em 1ª instância: a fase não tem banca com o papel '{PapelQueJulga}', e nem a fase nem as etapas dela têm banca que tenha avaliado esse item. Acrescente uma dessas bancas.")
             : SemProcedimento($"fase {fase}");
 
+    internal static DomainError SemBancaParaADecisaoDaEtapa(CitacaoDaFase fase, int posicaoDaEtapa, TipoMotivoDeDecisao tipoDeDecisao) =>
+        new(
+            BancaErrorCodes.RecursoSemBanca,
+            $"A fase {fase} admite recurso de {tipoDeDecisao.Rotulo()} contra a decisão da etapa na posição {posicaoDaEtapa + 1}, e nenhuma banca prevista o julga em 1ª instância: nem a etapa nem a fase têm banca com o papel '{PapelQueJulga}', nem banca que tenha avaliado esse item. Acrescente uma dessas bancas.");
+
     internal static DomainError SemBancaNaEtapa(int posicao, CitacaoDaFase? fase, TipoMotivoDeDecisao? tipoDeDecisao) =>
         tipoDeDecisao is { } tipo
             ? new(
