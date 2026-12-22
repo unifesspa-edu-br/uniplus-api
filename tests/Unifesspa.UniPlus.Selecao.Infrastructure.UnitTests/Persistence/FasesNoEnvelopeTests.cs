@@ -33,6 +33,17 @@ public sealed class FasesNoEnvelopeTests
         fase.Etapas.Single().Periodo.Fim.Should().Be(fim);
     }
 
+    [Fact(DisplayName = "A chave da fase é lida do envelope; o envelope que não a guarda deixa a fase sem chave")]
+    public void Das_LeAChaveDaFase()
+    {
+        JsonObject objeto = JsonNode.Parse(Envelope(null, null, null, null))!.AsObject();
+        FasesNoEnvelope.Das(objeto.ToJsonString()).Single().Chave.Should().BeNull();
+
+        objeto["cronogramaFases"]!["fases"]![0]!.AsObject()["chave"] = "habilitacao";
+
+        FasesNoEnvelope.Das(objeto.ToJsonString()).Single().Chave.Should().Be("habilitacao");
+    }
+
     [Fact(DisplayName = "O instante nulo ou ausente é a fase e a etapa sem período")]
     public void Das_InstanteNuloOuAusente_SemPeriodo()
     {

@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Ingresso.Infrastructure.Readers;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -27,7 +28,7 @@ public sealed class ImportacaoNaVersaoFixadaTests(ProcessoSeletivoDbFixture fixt
         versoes.Should().HaveCount(2);
         versoes[1].VigenteAPartirDe.Should().Be(InstanteDaRetificacao);
         await ConferirVersoesDoLoteAsync(leitura, processoId, etapaId, segunda, versoes);
-        FasesIniciadas iniciadas = await new FasesIniciadasDoProcesso(leitura, new RelogioFixo(InstanteDaRetificacao), [])
+        FasesIniciadas iniciadas = await new FasesIniciadasDoProcesso(leitura, new RelogioFixo(InstanteDaRetificacao), [], new ChamadasPublicadasReader(leitura))
             .ObterAsync(processoId, InstanteDaRetificacao);
 
         iniciadas.Contem(primeira).Should().BeTrue();

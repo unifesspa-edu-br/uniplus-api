@@ -339,7 +339,7 @@ internal sealed class ServicosDoCongelamentoDeTeste
     private static IFasesIniciadasDoProcesso FasesIniciadasSemNenhuma()
     {
         IFasesIniciadasDoProcesso fases = Substitute.For<IFasesIniciadasDoProcesso>();
-        fases.ObterInicioAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new InicioDasFases([], new DadosDoInicioDasFases([], [], [], [], [])));
+        fases.ObterInicioAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new InicioDasFases([], new DadosDoInicioDasFases([], [], [], [], [], [])));
         fases.ObterAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(FasesIniciadas.Nenhuma);
 
         return fases;

@@ -45,7 +45,7 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
     {
         DadosDoInicioDasFases dados = Dados.AteOInstante(agora);
         List<DadoAAvaliar> daPropriaFase = DadosAvaliaveisDaPropriaFase(agora);
-        ILookup<Guid, DadoAAvaliar> todosPorFase = daPropriaFase.Concat(DadosAvaliaveisDeEtapaOuInscricao(agora))
+        ILookup<Guid, DadoAAvaliar> todosPorFase = daPropriaFase.Concat(DadosAvaliaveisQueNaoIniciamAvaliacao(agora))
             .ToLookup(static dado => dado.Dado.TipoFaseOrigemId);
         return new(Versoes, dados, agora, daPropriaFase, todosPorFase);
     }
@@ -75,9 +75,13 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
     internal List<DadoQuePodeIniciarAFase> DadosDaPropriaFase(DateTimeOffset agora) =>
         [.. DadosAvaliaveisDaPropriaFase(agora).Select(static d => d.Dado)];
 
-    /// <summary>Os dados que iniciam a fase sem serem dela: o de uma etapa que a contém e a inscrição recebida.</summary>
-    internal List<DadoQuePodeIniciarAFase> DadosDeEtapaOuInscricao(DateTimeOffset agora) =>
-        [.. DadosAvaliaveisDeEtapaOuInscricao(agora).Select(static d => d.Dado)];
+    /// <summary>As chaves das fases com chamada publicada até o instante.</summary>
+    public IEnumerable<string> ChavesComChamada(DateTimeOffset agora) =>
+        Dados.AteOInstante(agora).Chamadas.Select(static c => c.FaseChave);
+
+    /// <summary>Os dados que iniciam a fase sem iniciar a avaliação nela: o de uma etapa que a contém, a inscrição recebida e a chamada publicada.</summary>
+    internal List<DadoQuePodeIniciarAFase> DadosQueNaoIniciamAvaliacao(DateTimeOffset agora) =>
+        [.. DadosAvaliaveisQueNaoIniciamAvaliacao(agora).Select(static d => d.Dado)];
 
     private List<DadoAAvaliar> DadosAvaliaveisDaPropriaFase(DateTimeOffset agora)
     {
@@ -91,7 +95,7 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
         ];
     }
 
-    private List<DadoAAvaliar> DadosAvaliaveisDeEtapaOuInscricao(DateTimeOffset agora)
+    private List<DadoAAvaliar> DadosAvaliaveisQueNaoIniciamAvaliacao(DateTimeOffset agora)
     {
         DadosDoInicioDasFases dados = Dados.AteOInstante(agora);
 
@@ -102,6 +106,7 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
             .. DoRegistro(dados.Importacoes.SelectMany(DaImportacaoDeNotas)),
             .. DoRegistro(dados.EnviosAoInep.SelectMany(e => DaEtapaNaVersaoVigente(e.EtapaId, e.Instante))),
             .. DoRegistro(dados.InscricoesRecebidas.SelectMany(DaInscricaoRecebida)),
+            .. DoRegistro(dados.Chamadas.SelectMany(DaChamadaPublicada)),
             .. DoRegistro(dados.AvaliacoesIniciadas.SelectMany(DaAvaliacaoNaEtapa)),
         ];
     }
@@ -163,6 +168,15 @@ public sealed record InicioDasFases(IReadOnlyList<FasesDaVersaoPublicada> Versoe
             Versoes.FirstOrDefault(v => v.VersaoId == importacao.VersaoId) ?? VersaoVigenteEm(importacao.Instante),
             importacao.EtapaId,
             importacao.Instante);
+
+    // A chamada inicia a fase da chave que ela guarda, na versão que ela fixou.
+    private IEnumerable<DadoQuePodeIniciarAFase> DaChamadaPublicada(ChamadaPublicadaNaFase chamada)
+    {
+        FasesDaVersaoPublicada? versao = Versoes.FirstOrDefault(v => v.VersaoId == chamada.VersaoId) ?? VersaoVigenteEm(chamada.Instante);
+        FaseDaVersaoPublicada? fase = versao?.Fases.FirstOrDefault(f => string.Equals(f.Chave, chamada.FaseChave, StringComparison.Ordinal));
+
+        return fase is null ? [] : [new DadoQuePodeIniciarAFase(fase.TipoFaseOrigemId, versao, chamada.Instante)];
+    }
 
     // A inscrição inicia a fase que a recebeu na versão vigente no instante em que foi recebida.
     private IEnumerable<DadoQuePodeIniciarAFase> DaInscricaoRecebida(DateTimeOffset instante)

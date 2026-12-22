@@ -205,17 +205,38 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         await Publicado.DisposeAsync();
     }
 
+    /// <summary>O que a retificação enxerga agora sobre a fase das chamadas.</summary>
+    public async Task<(FasesIniciadas Iniciadas, FaseCronograma Fase)> FasesIniciadasAsync()
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        FaseCronograma fase = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().ProcessosSeletivos
+            .AsNoTracking()
+            .Where(p => p.Id == Publicado.ProcessoId)
+            .SelectMany(p => p.CronogramaFases)
+            .SingleAsync(f => f.Id == FaseId);
+        FasesIniciadasNoInstante lidas = await escopo.ServiceProvider.GetRequiredService<IFasesIniciadasDoProcesso>()
+            .ObterAgoraAsync(Publicado.ProcessoId);
+        return (lidas.Fases, fase);
+    }
+
     private static OpcoesDoProcessoSeletivoPublicavel Opcoes(string nome) => new()
     {
         Nome = $"Chamada {nome} {Guid.CreateVersion7()}",
         InicioDaFaseDeResultado = ApoioDaRetificacaoDeFases.Inicio,
         FimDasInscricoes = ApoioDaRetificacaoDeFases.Inicio.AddDays(10),
-        FasesAdicionais = [FaseDoCronogramaPublicavelDeTeste.Criar(
-            FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("HABILITACAO") with { OrganizadaEmChamadas = true },
-            2, ApoioDaRetificacaoDeFases.Inicio.AddDays(20), ApoioDaRetificacaoDeFases.Inicio.AddDays(30))],
+        FasesAdicionais = [FaseEmChamadas(), FaseSemChamada()],
         // A fase organizada em chamadas só se publica com um formulário obrigatório ligado a ela.
         Complementar = processo => FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao),
     };
+
+    private static FaseCronograma FaseEmChamadas() => FaseDoCronogramaPublicavelDeTeste.Criar(
+        FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("HABILITACAO") with { OrganizadaEmChamadas = true },
+        2, ApoioDaRetificacaoDeFases.Inicio.AddDays(20), ApoioDaRetificacaoDeFases.Inicio.AddDays(30));
+
+    // Fase que ainda não começou e não tem chamada, para a retificação poder retirar.
+    private static FaseCronograma FaseSemChamada() => FaseDoCronogramaPublicavelDeTeste.Criar(
+        FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("ENSALAMENTO"),
+        3, ApoioDaRetificacaoDeFases.Inicio.AddDays(31), ApoioDaRetificacaoDeFases.Inicio.AddDays(40));
 
     private async Task LerConfiguracaoAsync()
     {

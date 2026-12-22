@@ -8,6 +8,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Ingresso.Infrastructure.Readers;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -71,7 +72,7 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
     {
         (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS janela da fase", Abertura);
         await using UniPlusDbContext context = _fixture.CreateDbContext();
-        FasesIniciadasDoProcesso leitor = new(context, TimeProvider.System, []);
+        FasesIniciadasDoProcesso leitor = new(context, TimeProvider.System, [], new ChamadasPublicadasReader(context));
 
         FasesIniciadas antes = await leitor.ObterAsync(processoId, DateTimeOffset.UtcNow);
         FasesIniciadas depois = await leitor.ObterAsync(processoId, Abertura.AddDays(1));

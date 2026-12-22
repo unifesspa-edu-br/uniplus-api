@@ -18,11 +18,17 @@ internal static class ConferenciaDoCronogramaRetificado
         IEnumerable<FaseCronograma> fasesNovas)
     {
         HashSet<Guid> fasesRestantes = [.. fasesNovas.Select(static fase => fase.TipoFaseOrigemId)];
-        return andamento.FasesDaBase.Where(fase => Retirada(alteracoes, AlteracoesDoDocumento.BlocoDasFases, fase.Chave.Valor) && !fasesRestantes.Contains(fase.TipoFaseOrigemId)
-                && (andamento.Dados.FasesIniciadas.Contem(fase.TipoFaseOrigemId) || TemItemDaFase(fase, andamento)))
+        return andamento.FasesDaBase.Where(fase => Retirada(alteracoes, AlteracoesDoDocumento.BlocoDasFases, fase.Chave.Valor)
+                && NaoPodeSair(fase, andamento, fasesRestantes))
             .Select(fase => Recusa(alteracoes, AlteracoesDoDocumento.BlocoDasFases, fase.Chave.Valor,
                 FaseCronogramaErrorCodes.FaseIniciadaNaoSaiDoCronograma, $"A fase {andamento.Dados.FasesIniciadas.CitacaoPublicada(fase)} já começou e por isso não pode sair do cronograma."));
     }
+
+    // A chamada guarda a chave da fase: ela não sai nem para dar lugar a outra do mesmo tipo.
+    private static bool NaoPodeSair(FaseCronograma fase, AndamentoDasFases andamento, HashSet<Guid> fasesRestantes) =>
+        andamento.Dados.FasesIniciadas.TemChamada(fase)
+        || (!fasesRestantes.Contains(fase.TipoFaseOrigemId)
+            && (andamento.Dados.FasesIniciadas.Contem(fase.TipoFaseOrigemId) || TemItemDaFase(fase, andamento)));
 
     private static IEnumerable<FieldError> EtapasIniciadasRetiradas(AlteracoesDoDocumento alteracoes, AndamentoDasFases andamento,
         IEnumerable<EtapaProcesso> etapasNovas)

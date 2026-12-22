@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -19,9 +20,13 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
     private readonly UniPlusDbContext _context;
     private readonly TimeProvider _relogio;
     private readonly IReadOnlyList<IFonteDaAvaliacaoIniciadaNoLugar> _fontes;
+    private readonly IChamadasPublicadasReader _chamadas;
 
-    public FasesIniciadasDoProcesso(UniPlusDbContext context, TimeProvider relogio, IEnumerable<IFonteDaAvaliacaoIniciadaNoLugar> fontes)
+    public FasesIniciadasDoProcesso(
+        UniPlusDbContext context, TimeProvider relogio, IEnumerable<IFonteDaAvaliacaoIniciadaNoLugar> fontes,
+        IChamadasPublicadasReader chamadas)
     {
+        _chamadas = chamadas;
         _context = context;
         _relogio = relogio;
         _fontes = [.. fontes];
@@ -43,7 +48,8 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
             UnidadesPublicadas(versoes, iniciadas),
             CitacoesNaVersaoVigente(versoes, iniciadas),
             EtapasIniciadas(versoes, inicio.EtapasIniciadas(agora)),
-            inicio.FasesProdutoras(agora));
+            inicio.FasesProdutoras(agora),
+            inicio.ChavesComChamada(agora));
     }
 
     public async Task<InicioDasFases> ObterInicioAsync(Guid processoId, DateTimeOffset agora, CancellationToken cancellationToken = default) =>
@@ -91,7 +97,15 @@ internal sealed class FasesIniciadasDoProcesso : IFasesIniciadasDoProcesso
         await ExecucoesDeEtapaAsync(processoId, cancellationToken).ConfigureAwait(false),
         await InscricoesAsync(processoId, cancellationToken).ConfigureAwait(false),
         await EnviosAoInepAsync(processoId, cancellationToken).ConfigureAwait(false),
-        await AvaliacoesIniciadasAsync(processoId, cancellationToken).ConfigureAwait(false));
+        await AvaliacoesIniciadasAsync(processoId, cancellationToken).ConfigureAwait(false),
+        await ChamadasAsync(processoId, cancellationToken).ConfigureAwait(false));
+
+    private async Task<IReadOnlyList<ChamadaPublicadaNaFase>> ChamadasAsync(Guid processoId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<ChamadaPublicadaView> publicadas = await _chamadas.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
+
+        return [.. publicadas.Select(static c => new ChamadaPublicadaNaFase(c.FaseChave, c.VersaoConfiguracaoId, c.PublicadaEm))];
+    }
 
     private async Task<IReadOnlyList<AvaliacaoIniciadaNoLugar>> AvaliacoesIniciadasAsync(Guid processoId, CancellationToken cancellationToken)
     {

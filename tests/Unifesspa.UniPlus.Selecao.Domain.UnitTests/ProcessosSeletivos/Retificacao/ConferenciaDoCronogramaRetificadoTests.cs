@@ -118,6 +118,31 @@ public sealed class ConferenciaDoCronogramaRetificadoTests
         Conferir([], [fase], [etapa], Dados(iniciadas), [], []).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Fase com chamada publicada não sai do cronograma, mesmo sem ter começado")]
+    public void Conferir_FaseComChamadaNaoIniciadaRetirada_Recusa()
+    {
+        FaseCronograma fase = Fase(1, "PROVA");
+        Conferir([RetiradaFase(fase)], [fase], [], Dados(ComChamada(fase)), [], [])
+            .Select(e => (e.Error.Code, e.Field)).Should().Equal((FaseCronogramaErrorCodes.FaseIniciadaNaoSaiDoCronograma, "/cronograma/fases/0"));
+    }
+
+    [Fact(DisplayName = "Fase com chamada publicada não se troca por outra do mesmo tipo")]
+    public void Conferir_FaseComChamadaTrocadaPorOutraDoMesmoTipo_Recusa()
+    {
+        FaseCronograma fase = Fase(1, "PROVA");
+        Conferir([RetiradaFase(fase)], [fase], [], Dados(ComChamada(fase)), [OutraDoMesmoTipo(fase)], [])
+            .Should().ContainSingle().Which.Error.Code.Should().Be(FaseCronogramaErrorCodes.FaseIniciadaNaoSaiDoCronograma);
+    }
+
+    private static FaseCronograma OutraDoMesmoTipo(FaseCronograma fase) =>
+        FaseCronograma.Criar(ChaveDe("OUTRA"),
+            OrigensDoTipoDeFaseDeTeste.Da(fase.TipoFaseOrigemId, fase.Codigo, fase.OrigemData, fase.AgrupaEtapas, fase.PermitePedidoDeReenvio, fase.ColetaInscricao, fase.ColetaSolicitacaoIsencao),
+            new DecisoesDeCronogramaDaFase(fase.Ordem, Inicio: fase.Inicio, Fim: fase.Fim, UnidadeResponsavel: UnidadesDeTeste.Ceps),
+            new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
+            bancasRequeridas: []).Value!;
+
+    private static FasesIniciadas ComChamada(FaseCronograma fase) => new([], chavesComChamada: [fase.Chave.Valor]);
+
     private static FasesIniciadas ComEtapa(EtapaProcesso etapa) => new([], etapas: [new EtapaIniciada(etapa.Id, etapa.Nome, true)]);
 
     private static AlteracoesDoDocumento.Alteracao RetiradaFase(FaseCronograma fase) =>

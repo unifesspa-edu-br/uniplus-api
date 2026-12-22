@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Ingresso.Infrastructure.Readers;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
@@ -113,7 +114,7 @@ public sealed class AvaliacaoIniciadaNoLugarDasFasesIniciadasTests : IClassFixtu
         (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS leitura de agora", Abertura);
         DateTimeOffset agora = Abertura.AddDays(1);
         await using UniPlusDbContext context = _cenario.CriarDbContext();
-        FasesIniciadasDoProcesso leitor = new(context, new RelogioFixo(agora), []);
+        FasesIniciadasDoProcesso leitor = new(context, new RelogioFixo(agora), [], new ChamadasPublicadasReader(context));
 
         FasesIniciadasNoInstante resultado = await leitor.ObterAgoraAsync(processoId);
 
