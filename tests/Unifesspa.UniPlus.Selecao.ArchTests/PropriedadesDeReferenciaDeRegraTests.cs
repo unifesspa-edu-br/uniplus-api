@@ -32,6 +32,7 @@ public sealed class PropriedadesDeReferenciaDeRegraTests
             "ConfiguracaoDoFada.Regra",
             "CriterioDesempate.Regra",
             "CronogramaDeclarado.AlgoritmoContagemPrazo",
+            "DadoAusenteNoDesempate.Regra",
             "DeclaracaoDaAvaliacaoDaEtapa.RegraConsolidacao",
             "DeclaracaoDaClassificacao.RegraArredondamento",
             "DeclaracaoDaClassificacao.RegraCalculo",

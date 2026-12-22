@@ -43,4 +43,9 @@ internal static class CandidatosDeTeste
 
     internal static CriterioDesempate Criterio(int ordem, ParametrosCriterioDesempate parametros, string versao = "v1") => CriterioDesempate.Criar(
         ordem, ReferenciaRegra.De(parametros.RegraCorrespondente().Codigo(), versao, new string('a', 64)), parametros).Value!;
+
+    internal static IReadOnlyList<int> Numeros(OrdemDaOferta ordem) =>
+        [.. ((OrdemCalculada)ordem).Posicoes.Select(static posicao => Numero(posicao.InscricaoId))];
+
+    internal static int Numero(Guid inscricao) => BitConverter.ToInt32(inscricao.ToByteArray());
 }
