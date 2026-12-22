@@ -2,6 +2,13 @@
 -- NÃO roda sem ordem expressa do líder técnico, no terminal de quem executa. Só depois de 01-conferir-antes.sql sem condição de parada.
 -- Uso: psql -v ON_ERROR_STOP=1 -v tipo='<message_type do pedido antigo>' -f 02-limpar.sql
 -- O script abre uma transação, confere as contagens e termina em ROLLBACK. Para confirmar, repita com -v confirmar=1.
+-- Código de saída diferente de 0 significa parada.
+\if :ON_ERROR_STOP
+\else
+  -- Sem ON_ERROR_STOP o erro de uma parada não interromperia o script. Liga a opção para recusar com código diferente de 0.
+  \set ON_ERROR_STOP 1
+  DO $$ BEGIN RAISE EXCEPTION 'PARE: rode com -v ON_ERROR_STOP=1. Nada foi alterado.'; END $$;
+\endif
 \if :{?confirmar}
 \else
   \set confirmar 0
@@ -17,9 +24,8 @@ SELECT (
   + (SELECT count(*) FROM wolverine.wolverine_incoming_envelopes WHERE message_type = :'tipo' AND status <> 'Handled')
 ) > 0 AS ha_pedido_a_processar \gset
 \if :ha_pedido_a_processar
-  \echo 'PARE: ainda há pedido antigo de e-mail a processar. Consulte o líder técnico. Nada foi alterado.'
   ROLLBACK;
-  \quit 1
+  DO $$ BEGIN RAISE EXCEPTION 'PARE: ainda há pedido antigo de e-mail a processar. Consulte o líder técnico. Nada foi alterado.'; END $$;
 \endif
 
 \echo '== Contagens antes'
