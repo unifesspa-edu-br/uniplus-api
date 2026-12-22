@@ -46,6 +46,12 @@ public abstract record ParametrosCriterioDesempate
 {
     public abstract RegraDeDesempate RegraCorrespondente();
     internal virtual IEnumerable<FieldError> RecusasDosValores() => [];
+
+    /// <summary>
+    /// Os dados do candidato que o critério compara, pelo código. A nota e a data de nascimento não entram: a comparação as
+    /// recebe à parte.
+    /// </summary>
+    internal virtual IEnumerable<string> DadosCitados() => [];
 }
 
 /// <summary>Ordena o subgrupo pela nota da etapa referenciada (deve existir no mesmo processo).</summary>
@@ -64,7 +70,10 @@ public sealed record ParametrosDesempateMaiorIdade : ParametrosCriterioDesempate
 /// <summary>Prioriza quem satisfaz <c>FAIXA_ETARIA ≥ IdadeMinima</c> (Lei 10.741/2003 art. 27).</summary>
 public sealed record ParametrosDesempateIdoso(int IdadeMinima) : ParametrosCriterioDesempate
 {
+    internal const string FaixaEtaria = "FAIXA_ETARIA";
+
     public override RegraDeDesempate RegraCorrespondente() => RegraDeDesempate.Idoso;
+    internal override IEnumerable<string> DadosCitados() => [FaixaEtaria];
     internal override IEnumerable<FieldError> RecusasDosValores() => IdadeMinima > 0 ? [] :
         [new("idadeMinima", new DomainError("CriterioDesempate.IdadeMinimaInvalida", "A idade mínima do critério IDOSO deve ser maior que zero."))];
 }
@@ -73,6 +82,7 @@ public sealed record ParametrosDesempateIdoso(int IdadeMinima) : ParametrosCrite
 public sealed record ParametrosDesempatePredicadoDado(CondicaoDnf Condicao) : ParametrosCriterioDesempate
 {
     public override RegraDeDesempate RegraCorrespondente() => RegraDeDesempate.CondicaoSobreDado;
+    internal override IEnumerable<string> DadosCitados() => [Condicao.Dado];
 
     /// <summary>
     /// A condição a partir do dado, do operador e do valor informados: o que falta é recusado no campo de cada um, e, com os três

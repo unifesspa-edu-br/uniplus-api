@@ -13,8 +13,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>As comparações de cada critério de desempate do catálogo, pelo código e pela versão da regra.</summary>
 public static class ComparacoesDoDesempate
 {
-    private const string FaixaEtaria = "FAIXA_ETARIA";
-
     private static readonly FrozenDictionary<(string Codigo, string Versao), Func<CriterioDesempate, IEnumerable<ComparacaoDoDesempate>>> Funcoes =
         new Dictionary<(string, string), Func<CriterioDesempate, IEnumerable<ComparacaoDoDesempate>>>
         {
@@ -60,7 +58,7 @@ public static class ComparacoesDoDesempate
 
     // A idade é o dado calculado na data de referência congelada (ADR-0181): aqui ela só é comparada, nunca calculada.
     private static IEnumerable<ComparacaoDoDesempate> PorIdadeMinima(CriterioDesempate criterio, ParametrosDesempateIdoso parametros) =>
-        [PorCondicao(criterio, CondicaoDnf.Criar(FaixaEtaria, Operador.MaiorIgual, JsonSerializer.SerializeToElement(parametros.IdadeMinima)).Value!)];
+        [PorCondicao(criterio, CondicaoDnf.Criar(ParametrosDesempateIdoso.FaixaEtaria, Operador.MaiorIgual, JsonSerializer.SerializeToElement(parametros.IdadeMinima)).Value!)];
 
     private static IEnumerable<ComparacaoDoDesempate> PorCondicaoDeclarada(CriterioDesempate criterio, ParametrosDesempatePredicadoDado parametros) =>
         [PorCondicao(criterio, parametros.Condicao)];
