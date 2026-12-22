@@ -31,5 +31,11 @@ public interface IComprovanteDaInscricaoRepository
         IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken = default);
 
     /// <summary>Grava o comprovante emitido por <see cref="Inscricao.Submeter"/> — nunca pela navegação do agregado.</summary>
+    /// <summary>O identificador do último comprovante emitido, sem ler nem decifrar as respostas; nulo quando a inscrição não foi enviada.</summary>
+    Task<Guid?> ObterIdDoMaisRecenteAsync(Guid inscricaoId, CancellationToken cancellationToken = default);
+
+    /// <summary>O comprovante da inscrição pelo identificador, com as respostas decifradas; nulo quando não é dela.</summary>
+    Task<ComprovanteInscricao?> ObterPorIdAsync(Guid inscricaoId, Guid comprovanteId, CancellationToken cancellationToken = default);
+
     Task AdicionarComprovanteAsync(ComprovanteInscricao comprovante, CancellationToken cancellationToken = default);
 }

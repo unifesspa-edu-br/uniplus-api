@@ -14,6 +14,11 @@ internal sealed class PrazoDeRecursoRepository(UniPlusDbContext context) : IPraz
         context.PrazosDeRecurso.Add(prazo);
     }
 
+    public Task<PrazoDeRecurso?> ObterDoProcessoAsync(Guid processoSeletivoId, Guid prazoId, CancellationToken cancellationToken = default) =>
+        context.PrazosDeRecurso
+            .AsNoTracking()
+            .SingleOrDefaultAsync(prazo => prazo.Id == prazoId && prazo.ProcessoSeletivoId == processoSeletivoId, cancellationToken);
+
     public async Task<IReadOnlyList<PrazoDeRecurso>> ListarDoProcessoAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
         await context.PrazosDeRecurso
             .AsNoTracking()

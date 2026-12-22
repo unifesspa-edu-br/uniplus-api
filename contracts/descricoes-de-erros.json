@@ -29661,6 +29661,69 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.conflito_de_concorrencia",
+      "requisitos": [
+        "UNI-REQ-0272"
+      ],
+      "oQueAconteceu": [
+        "Dois envios do seu recurso chegaram ao mesmo tempo, e só um foi gravado."
+      ],
+      "comoResolver": [
+        "Recarregue a página para ver o que ficou gravado. Se ainda precisar mudar algo, altere o recurso."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.decisao_nao_contestavel",
+      "requisitos": [
+        "UNI-REQ-0270"
+      ],
+      "oQueAconteceu": [
+        "Uma das decisões indicadas não está entre as que você pode contestar neste resultado."
+      ],
+      "comoResolver": [
+        "Recarregue a lista de recursos e escolha apenas entre as decisões mostradas. O campo do erro mostra a posição da decisão recusada."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.decisao_repetida",
+      "requisitos": [
+        "UNI-REQ-0269"
+      ],
+      "oQueAconteceu": [
+        "A mesma decisão foi indicada mais de uma vez no recurso."
+      ],
+      "comoResolver": [
+        "Deixe cada decisão uma só vez e envie de novo. O campo do erro mostra a posição da decisão repetida."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.decisao_retirada",
+      "requisitos": [
+        "UNI-REQ-0272"
+      ],
+      "oQueAconteceu": [
+        "A alteração deixou de fora uma decisão que você já tinha contestado. O recurso não admite desistência depois do envio."
+      ],
+      "comoResolver": [
+        "Mantenha todas as decisões já contestadas e envie de novo. Você pode mudar o texto e acrescentar decisões enquanto o prazo estiver aberto."
+      ],
+      "ondeAparece": [
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.definitivo_com_bancas_diferentes_do_preliminar",
       "requisitos": [
         "UNI-REQ-0660",
@@ -29676,6 +29739,24 @@
       "ondeAparece": [
         "Publicação do processo seletivo",
         "Retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.fora_do_prazo",
+      "requisitos": [
+        "UNI-REQ-0272",
+        "UNI-REQ-0080"
+      ],
+      "oQueAconteceu": [
+        "O recurso foi enviado fora do prazo. Ele é aceito desde a publicação do resultado até o fim do prazo mostrado na lista de recursos."
+      ],
+      "comoResolver": [
+        "Depois do fim do prazo não é possível apresentar nem alterar o recurso. Se você já tinha apresentado, vale a última versão enviada dentro do prazo."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Lista de recursos da inscrição, como motivo de não ser possível apresentar"
       ]
     },
     {
@@ -29695,6 +29776,101 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.ja_apresentado",
+      "requisitos": [
+        "UNI-REQ-0272"
+      ],
+      "oQueAconteceu": [
+        "Você já apresentou recurso contra este resultado, com outro conteúdo. O recurso já enviado não mudou."
+      ],
+      "comoResolver": [
+        "Para mudar o que enviou, abra o recurso e altere-o enquanto o prazo estiver aberto. Cada alteração cria uma nova versão, e vale a última."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nao_apresentado",
+      "requisitos": [
+        "UNI-REQ-0272"
+      ],
+      "oQueAconteceu": [
+        "Você ainda não apresentou recurso contra este resultado, e por isso não há recurso para consultar nem alterar."
+      ],
+      "comoResolver": [
+        "Se o prazo estiver aberto, apresente o recurso pela lista de recursos da sua inscrição."
+      ],
+      "ondeAparece": [
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Consulta do recurso, das versões e do comprovante"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.nao_participou_do_resultado",
+      "requisitos": [
+        "UNI-REQ-0270"
+      ],
+      "oQueAconteceu": [
+        "Você não participou do resultado, e só quem participou pode recorrer dele."
+      ],
+      "comoResolver": [
+        "Confira se escolheu o processo seletivo e o resultado certos. Se você participou, procure a unidade responsável pelo processo seletivo."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Consulta do formulário do recurso"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.prazo_nao_encontrado",
+      "requisitos": [
+        "UNI-REQ-0269"
+      ],
+      "oQueAconteceu": [
+        "O processo seletivo não tem o prazo de recurso indicado, ou o resultado que o abriu não é deste processo."
+      ],
+      "comoResolver": [
+        "Volte à lista de recursos da sua inscrição e escolha um dos resultados mostrados."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Consulta do recurso, das versões, do comprovante e do formulário do recurso"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.precondicao_falhou",
+      "requisitos": [
+        "UNI-REQ-0272"
+      ],
+      "oQueAconteceu": [
+        "O recurso foi alterado depois que você abriu a página, por exemplo em outra aba. A alteração não foi gravada, para não apagar a mais recente."
+      ],
+      "comoResolver": [
+        "Recarregue a página, confira a última versão e refaça a alteração se ainda for necessária."
+      ],
+      "ondeAparece": [
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.precondicao_requerida",
+      "requisitos": [
+        "UNI-REQ-0272"
+      ],
+      "oQueAconteceu": [
+        "O pedido de alteração não informou, no cabeçalho `If-Match`, a versão do recurso que você estava vendo."
+      ],
+      "comoResolver": [
+        "Recarregue a página e tente de novo. Quem usa a API deve enviar em `If-Match` o `ETag` recebido na consulta do recurso."
+      ],
+      "ondeAparece": [
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.preliminar_por_banca_sem_bancas_que_publicam",
       "requisitos": [
         "UNI-REQ-0660",
@@ -29710,6 +29886,88 @@
       "ondeAparece": [
         "Publicação do processo seletivo",
         "Retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.resultado_ainda_nao_disponivel",
+      "requisitos": [
+        "UNI-REQ-0270"
+      ],
+      "oQueAconteceu": [
+        "O sistema ainda não consegue conferir a sua participação neste resultado e, por isso, não recebe o recurso."
+      ],
+      "comoResolver": [
+        "Procure a unidade responsável pelo processo seletivo antes do fim do prazo e informe este código de erro."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Consulta do formulário do recurso",
+        "Lista de recursos da inscrição, como motivo de não ser possível apresentar"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.resultado_nao_desfavoravel",
+      "requisitos": [
+        "UNI-REQ-0270"
+      ],
+      "oQueAconteceu": [
+        "O edital só permite recurso de quem teve resultado desfavorável, e o seu não foi."
+      ],
+      "comoResolver": [
+        "Confira o seu resultado e o que o edital diz sobre quem pode recorrer. Não é preciso recorrer de um resultado favorável."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Consulta do formulário do recurso"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.sem_decisao_contestada",
+      "requisitos": [
+        "UNI-REQ-0269"
+      ],
+      "oQueAconteceu": [
+        "O recurso não indicou nenhuma decisão a contestar."
+      ],
+      "comoResolver": [
+        "Escolha ao menos uma das decisões mostradas para este resultado e envie de novo."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.sem_justificativa",
+      "requisitos": [
+        "UNI-REQ-0271"
+      ],
+      "oQueAconteceu": [
+        "O recurso não diz por que você discorda da decisão."
+      ],
+      "comoResolver": [
+        "Escreva a justificativa em um dos campos de texto do formulário e envie de novo."
+      ],
+      "ondeAparece": [
+        "Apresentação do recurso (`POST /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)",
+        "Alteração do recurso (`PUT /api/selecao/processos-seletivos/{id}/inscricao/recursos/{prazoId}`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.versao_nao_encontrada",
+      "requisitos": [
+        "UNI-REQ-0272"
+      ],
+      "oQueAconteceu": [
+        "O recurso não tem a versão pedida."
+      ],
+      "comoResolver": [
+        "Consulte a lista de versões do recurso e escolha uma delas."
+      ],
+      "ondeAparece": [
+        "Consulta do comprovante de uma versão do recurso"
       ]
     },
     {

@@ -10,6 +10,7 @@ using Services.GradeDeInscricoes;
 using Services.InscricaoAdministrativa;
 using Services.Inscricoes;
 using Services.ListagemDeInscricoes;
+using Services.Recursos;
 
 public static class RegistroDasInscricoesNaApplication
 {
@@ -27,6 +28,7 @@ public static class RegistroDasInscricoesNaApplication
         AddDescricaoDosRascunhos(services);
         AddAcessoAoCampoEAoDocumentoDaInscricao(services);
         AddConsultaAdministrativaDasInscricoes(services);
+        AddRecursosDaPessoaCandidata(services);
         return services;
     }
 
@@ -129,4 +131,15 @@ public static class RegistroDasInscricoesNaApplication
     // A descrição dos rascunhos recebe só as portas por construtor, e a consulta dos indicadores a recebe pronta.
     private static void AddDescricaoDosRascunhos(IServiceCollection services) =>
         services.AddScoped<DescricaoDosRascunhos>();
+
+    private static void AddRecursosDaPessoaCandidata(IServiceCollection services)
+    {
+        services.AddScoped<LeituraDosResultadosRecorriveis>();
+        services.AddScoped<ListaDosRecursosDaInscricao>();
+        services.AddScoped<ConsultaDoRecursoApresentado>();
+        services.AddScoped<FormularioParaRecorrer>();
+        services.AddScoped<ConferenciaDoRecurso>();
+        services.AddScoped<RecebimentoDoRecurso>();
+        services.AddScoped<MontagemDoComprovanteDoRecurso>();
+    }
 }

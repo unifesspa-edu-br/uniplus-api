@@ -1,0 +1,137 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
+
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+using AwesomeAssertions;
+
+using Microsoft.Extensions.Time.Testing;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>
+/// O recurso contra o resultado preliminar da classificação, com o edital do PSR publicado em produção: dois dias úteis, todos os
+/// participantes podem recorrer e o formulário pede a justificativa e um termo. A versão publicada tem a homologação das inscrições;
+/// sem pedir o contrário, o cenário usa o edital já sem ela.
+/// </summary>
+internal sealed class CenarioDoRecurso
+{
+    internal const string Psr = "psr";
+    internal const string Medicina = "medicina";
+    internal const string Formulario = RecursoContraAClassificacaoDoPsr.Formulario;
+    internal const string Justificativa = RecursoContraAClassificacaoDoPsr.Justificativa;
+    internal const string Texto = RecursoContraAClassificacaoDoPsr.Texto;
+    internal static readonly DateTimeOffset PublicadoEm = RecursoContraAClassificacaoDoPsr.PublicadoEm;
+    internal static readonly DateTimeOffset Fim = RecursoContraAClassificacaoDoPsr.Fim;
+
+    private readonly IUserContext _usuario = Substitute.For<IUserContext>();
+    private readonly IConsultasDaInscricaoDoDono _inscricoes = Substitute.For<IConsultasDaInscricaoDoDono>();
+    private readonly IPrazoDeRecursoRepository _prazos = Substitute.For<IPrazoDeRecursoRepository>();
+    private readonly IAtoDoProcessoRepository _atos = Substitute.For<IAtoDoProcessoRepository>();
+    private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
+    private readonly IComprovanteDaInscricaoRepository _comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
+    private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
+    private readonly IRegistroCodecsEnvelope _edital;
+    private readonly LeituraDosResultadosRecorriveis _resultados;
+    private readonly DireitoDaPessoaDeRecorrer _direito;
+
+    public CenarioDoRecurso(bool enviada = true, bool comHomologacao = false, string edital = Psr, Func<ColetaDeclarada, ColetaDeclarada>? ajustarAColeta = null)
+    {
+        _edital = comHomologacao ? new EnvelopeCodec() : new EditalSemHomologacao(ajustarAColeta);
+        Inscricao = enviada
+            ? ApoioDaListaDeInscricoes.Enviada(PersonasDeTeste.FernandaDrumond, ProcessoId)
+            : ApoioDaListaDeInscricoes.Rascunho(PersonasDeTeste.FernandaDrumond, ProcessoId);
+        VersaoConfiguracao versao = EditalPublicado(edital);
+        AtoDoProcesso ato = RecursoContraAClassificacaoDoPsr.ResultadoPreliminar(versao, Guid.CreateVersion7());
+        Prazo = RecursoContraAClassificacaoDoPsr.Prazo(ato, versao);
+        Preparar(versao, ato);
+        _resultados = new(_prazos, _atos, _processos, _edital);
+        _direito = new([new ParticipacaoNaClassificacao()]);
+        ConfiguracaoPublicada configuracao = _edital.Reidratar(versao).Value!.Configuracao;
+        AvisoAntesDePublicar = new RecursoContraOsItensPrevistos(_prazos, _direito).AvisoAntesDePublicar(configuracao, RecursoContraAClassificacaoDoPsr.ItemDoPreliminar(configuracao));
+        Consulta = new(new InscricaoDoDono(_inscricoes, _usuario), _resultados, Recursos);
+    }
+
+    internal static Guid ProcessoId { get; } = Guid.CreateVersion7();
+
+    internal FakeTimeProvider Relogio { get; } = new(PublicadoEm.AddHours(1));
+
+    internal Inscricao Inscricao { get; }
+
+    internal PrazoDeRecurso Prazo { get; }
+
+    /// <summary>O aviso que a consulta dos itens a publicar mostraria antes de o resultado sair.</summary>
+    internal string? AvisoAntesDePublicar { get; }
+
+    internal RecursosEmMemoria Recursos { get; } = new();
+
+    internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
+
+    internal ConsultaDoRecursoApresentado Consulta { get; }
+
+    internal static DecisaoContestadaDto Classificacao => RecursoContraAClassificacaoDoPsr.Classificacao;
+
+    internal Task<Result<RecursoRecebidoDto>> Apresentar(RecursoRequest request, Guid? prazoId = null) => ApresentarRecursoCommandHandler.Handle(
+        new(ProcessoId, prazoId ?? Prazo.Id, request), _processos, Conferencia(), Recebimento(), UnidadeDeTrabalho, CancellationToken.None);
+
+    internal Task<Result<RecursoRecebidoDto>> Alterar(RecursoRequest request, string? etag) => AlterarRecursoCommandHandler.Handle(
+        new(ProcessoId, Prazo.Id, request, etag is null ? PrecondicaoIfMatch.Ausente : PrecondicaoIfMatch.DeTags([etag])),
+        _processos, Conferencia(), Recebimento(), UnidadeDeTrabalho, CancellationToken.None);
+
+    internal async Task<IReadOnlyList<RecursoDaInscricaoDto>> Listar() =>
+        (await new ListaDosRecursosDaInscricao(_resultados, Recursos, _direito, Relogio).ListarAsync(Inscricao, CancellationToken.None)).Value!;
+
+    internal Task<Result<FormularioDoRecursoDto>> ObterFormulario() =>
+        new FormularioParaRecorrer(_resultados, _direito, _edital).ObterAsync(Inscricao, Prazo.Id, CancellationToken.None);
+
+    internal Task<Result<ComprovanteDoRecursoDto>> ObterComprovante(int versao) => ObterComprovanteDoRecursoQueryHandler.Handle(
+        new(ProcessoId, Prazo.Id, versao), Consulta, new MontagemDoComprovanteDoRecurso(_comprovantes, _processos), CancellationToken.None);
+
+    internal static RecursoRequest Pedido(string? texto = Texto, bool aceita = true, params DecisaoContestadaDto[] decisoes) =>
+        RecursoContraAClassificacaoDoPsr.Pedido(texto, aceita, decisoes);
+
+    private ConferenciaDoRecurso Conferencia() => new(Consulta, new RelogioDoEnvio(Relogio, _fuso), _direito);
+
+    private RecebimentoDoRecurso Recebimento() => new(Conferencia(), Recursos, _comprovantes);
+
+    private static VersaoConfiguracao EditalPublicado(string edital) => RecursoContraAClassificacaoDoPsr.Edital(
+        ProcessoId, File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "historicos-prd", $"{edital}-publicado-em-producao.envelope.json")));
+
+    private void Preparar(VersaoConfiguracao versao, AtoDoProcesso ato)
+    {
+        _usuario.Cpf.Returns(PersonasDeTeste.FernandaDrumond.Valor);
+        _usuario.UserId.Returns(Inscricao.Titular.ContaId);
+        _fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.FindSystemTimeZoneById("America/Belem")));
+        _inscricoes.ObterDonoDaAtivaPorProcessoECpfAsync(ProcessoId, Arg.Any<Cpf>(), Arg.Any<CancellationToken>())
+            .Returns(new DonoDaInscricao(Inscricao.Id, Inscricao.Titular.ContaId));
+        _inscricoes.ObterPorIdECpfEContaAsync(Inscricao.Id, Arg.Any<Cpf>(), Inscricao.Titular.ContaId, Arg.Any<CancellationToken>()).Returns(Inscricao);
+        _prazos.ObterDoProcessoAsync(ProcessoId, Prazo.Id, Arg.Any<CancellationToken>()).Returns(Prazo);
+        _prazos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([Prazo]);
+        _atos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([ato]);
+        _processos.ObterVersoesPorIdsAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([versao]);
+        _processos.ObterNomeAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns("PSR 2027");
+        ComprovanteInscricao comprovante = ComprovanteDeTeste.Emitir(Inscricao, ComprovanteDeTeste.Respostas(("NOME", PersonasDeTeste.NomeFernandaDrumond)));
+        _comprovantes.ObterIdDoMaisRecenteAsync(Inscricao.Id, Arg.Any<CancellationToken>()).Returns(comprovante.Id);
+        _comprovantes.ObterPorIdAsync(Inscricao.Id, comprovante.Id, Arg.Any<CancellationToken>()).Returns(comprovante);
+    }
+}

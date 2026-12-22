@@ -81,6 +81,25 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
             .ConfigureAwait(false);
     }
 
+    public Task<Guid?> ObterIdDoMaisRecenteAsync(Guid inscricaoId, CancellationToken cancellationToken = default) =>
+        _dbContext.ComprovantesInscricao.AsNoTracking()
+            .Where(c => c.InscricaoId == inscricaoId)
+            .OrderByDescending(static c => c.Instante).ThenByDescending(static c => c.Id)
+            .Select(static c => (Guid?)c.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<ComprovanteInscricao?> ObterPorIdAsync(Guid inscricaoId, Guid comprovanteId, CancellationToken cancellationToken = default)
+    {
+        ComprovanteInscricao? comprovante = await _dbContext.ComprovantesInscricao.AsNoTracking()
+            .SingleOrDefaultAsync(c => c.Id == comprovanteId && c.InscricaoId == inscricaoId, cancellationToken).ConfigureAwait(false);
+        if (comprovante is not null)
+        {
+            await _sensiveis.RestaurarAsync(comprovante, cancellationToken).ConfigureAwait(false);
+        }
+
+        return comprovante;
+    }
+
     public async Task AdicionarComprovanteAsync(ComprovanteInscricao comprovante, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(comprovante);

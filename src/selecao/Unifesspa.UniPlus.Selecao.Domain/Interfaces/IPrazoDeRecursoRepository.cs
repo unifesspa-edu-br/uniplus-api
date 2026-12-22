@@ -8,6 +8,9 @@ public interface IPrazoDeRecursoRepository
     /// <summary>Adiciona o prazo à transação atual.</summary>
     void Adicionar(PrazoDeRecurso prazo);
 
+    /// <summary>O prazo, só se ele é do processo informado; sem rastreamento.</summary>
+    Task<PrazoDeRecurso?> ObterDoProcessoAsync(Guid processoSeletivoId, Guid prazoId, CancellationToken cancellationToken = default);
+
     /// <summary>Os prazos abertos no processo, sem rastreamento; o ato que abriu cada um os distingue.</summary>
     Task<IReadOnlyList<PrazoDeRecurso>> ListarDoProcessoAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
 }

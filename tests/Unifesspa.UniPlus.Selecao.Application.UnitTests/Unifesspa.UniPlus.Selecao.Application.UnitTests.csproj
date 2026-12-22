@@ -25,6 +25,8 @@
 
   <ItemGroup>
     <Compile Include="../Shared/RegrasDoPreenchimentoDeTeste.cs" Link="RegrasDoPreenchimentoDeTeste.cs" />
+    <Compile Include="../Shared/EditalSemHomologacao.cs" Link="EditalSemHomologacao.cs" />
+    <Compile Include="../Shared/RecursoContraAClassificacaoDoPsr.cs" Link="RecursoContraAClassificacaoDoPsr.cs" />
     <Compile Include="../Shared/DocumentoAPublicarConfirmadoDeTeste.cs" Link="DocumentoAPublicarConfirmadoDeTeste.cs" />
     <Compile Include="../Shared/CondicaoDeHomologacaoComDefeitoDeTeste.cs" Link="CondicaoDeHomologacaoComDefeitoDeTeste.cs" />
     <Compile Include="../Shared/OrigensDoTipoDeFaseDeTeste.cs" Link="OrigensDoTipoDeFaseDeTeste.cs" />
