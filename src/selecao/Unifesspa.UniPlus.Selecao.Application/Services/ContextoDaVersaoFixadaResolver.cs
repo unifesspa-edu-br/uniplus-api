@@ -105,16 +105,20 @@ public sealed class ContextoDaVersaoFixadaResolver(
         EnvelopeReidratado envelope, RespostasAdmitidas admitidas,
         ConfiguracaoDaOpcao dasEscolhidas, ConfiguracaoAvaliavel daPrimeira, ConfiguracaoAvaliavel? daSegunda)
     {
-        admitidas = admitidas with
-        {
-            Definicoes = admitidas.Definicoes.ToDictionary(static d => d.Key,
-                d => dasEscolhidas.Avaliavel.Ofertas.TryGetValue(d.Key, out IReadOnlySet<string>? oferta)
-                    ? d.Value with { OpcoesPermitidas = oferta } : d.Value, StringComparer.Ordinal),
-        };
+        admitidas = ComAsOpcoes(admitidas, dasEscolhidas.Avaliavel.Ofertas);
         return Result<ContextoDaVersaoFixada>.Success(new ContextoDaVersaoFixada(
             envelope.Configuracao.DatasDeReferenciaDosDados, dasEscolhidas.Avaliavel.Ofertas, admitidas, dasEscolhidas.Configuracao,
             daPrimeira, daSegunda, OfertasDaVersao(envelope.Configuracao), envelope.DadosDeCatalogo.ModelosDasExigencias));
     }
+
+    /// <summary>O que a versão admite, com as opções que cada campo oferece.</summary>
+    internal static RespostasAdmitidas ComAsOpcoes(RespostasAdmitidas admitidas, IReadOnlyDictionary<string, IReadOnlySet<string>> ofertas) =>
+        admitidas with
+        {
+            Definicoes = admitidas.Definicoes.ToDictionary(static d => d.Key,
+                d => ofertas.TryGetValue(d.Key, out IReadOnlySet<string>? oferta) ? d.Value with { OpcoesPermitidas = oferta } : d.Value,
+                StringComparer.Ordinal),
+        };
 
     /// <summary>O envelope congelado da versão, lido pelo codec que sabe ler a versão de esquema dele.</summary>
     public static Result<EnvelopeReidratado> Reidratar(VersaoConfiguracao versao, IRegistroCodecsEnvelope registroCodecs)
