@@ -12,6 +12,9 @@ public sealed class PreenchimentoDoFormularioRecord
     public MotivoDoPreenchimento Motivo { get; set; }
     public Guid? RecursoId { get; set; }
     public Guid? PedidoId { get; set; }
+    public Guid? ConvocacaoId { get; set; }
+    public string? ModalidadeCodigo { get; set; }
+    public string? ModalidadeNome { get; set; }
     public SituacaoDoPreenchimento Situacao { get; set; }
     public DateTimeOffset? EnviadoEm { get; set; }
     public string? EnviadoPor { get; set; }
