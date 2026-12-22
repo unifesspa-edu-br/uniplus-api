@@ -32,7 +32,16 @@ public sealed class PropriedadesDaClassificacaoTests
     public void Calcular_TodaOpcaoTemResultado() => Verificar(static processo =>
     {
         IReadOnlyList<ClassificacaoDaOferta> ofertas = processo.Classificar().Ofertas;
-        return ofertas.Sum(static oferta => oferta.Participacoes.Count) == processo.Pessoas.Sum(static pessoa => pessoa.ComSegunda ? 2 : 1)
+        (Guid, Guid, int)[] calculadas = [.. ofertas.SelectMany(static oferta => oferta.Participacoes
+            .Select(p => (p.InscricaoId, oferta.OfertaCursoOrigemId, p.NumeroDaOpcao)))];
+        return calculadas.Order().SequenceEqual(processo.NoCalculo.SelectMany(OpcoesDe).Order())
             && ofertas.SelectMany(static oferta => oferta.Participacoes).All(static p => p.Nota is null == p.Posicao is null);
     });
+
+    private static IEnumerable<(Guid Inscricao, Guid Oferta, int Opcao)> OpcoesDe(PessoaNoCalculo pessoa)
+    {
+        yield return (pessoa.Dados.InscricaoId, pessoa.Dados.Opcoes.Primeira!.Value, 1);
+        if (pessoa.Dados.Opcoes.Segunda is { } segunda)
+            yield return (pessoa.Dados.InscricaoId, segunda, 2);
+    }
 }

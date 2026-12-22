@@ -50,6 +50,16 @@ public sealed class ParticipacoesDaPessoaTests
             .Should().Equal(Corte.Regra, Falta.Regra);
     }
 
+    [Fact(DisplayName = "Eliminada em uma edição e sem resultado na outra, sem regra de falta, é eliminada pela causa que existe")]
+    public void Calcular_UmaEliminadaEOutraSemResultado_EliminadaPelaCausaQueExiste()
+    {
+        ParticipacaoNaOferta marlene = Unica(Pessoa(Marlene, ComRedacao(380m, 900m, 2024), SemResultado(2025)), Corte);
+
+        marlene.Nota.Should().BeNull();
+        marlene.NotaAusente.Should().BeFalse();
+        marlene.Edicoes!.Comparadas.SelectMany(static comparada => comparada.Eliminacoes).Should().ContainSingle().Which.Regra.Should().Be(Corte.Regra);
+    }
+
     [Fact(DisplayName = "Sem resultado e sem regra que elimine, a nota é ausente")]
     public void Calcular_SemResultadoSemRegraDeFalta_NotaAusente() =>
         Unica(Pessoa(Marlene, SemResultado()), Corte).Should().Match<ParticipacaoNaOferta>(static marlene => marlene.NotaAusente && marlene.Nota == null);

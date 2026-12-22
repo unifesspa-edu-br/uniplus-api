@@ -24,7 +24,7 @@ internal static class PessoasDeTeste
     internal const string DadoDoFator = "SOLICITA_FATOR_ATENUACAO";
 
     // Na ordem de CandidatosDeTeste.AreasDoEdital: redação, linguagens, matemática, ciências da natureza e ciências humanas.
-    private static readonly decimal[] PesosIguais = [2m, 2m, 2m, 2m, 2m];
+    internal static readonly decimal[] PesosIguais = [2m, 2m, 2m, 2m, 2m];
 
     /// <summary>Quem escolhe só a 1ª opção e concorre na ampla concorrência, com as edições dadas.</summary>
     internal static PessoaNoCalculo Pessoa(int numero, params EdicaoDoEnemNaOferta[] edicoes) => new(
