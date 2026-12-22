@@ -19,8 +19,8 @@ public sealed class ConvocacaoTests
         CopiaDaOfertaDeCurso oferta = new CopiaDaOfertaDeCursoDeTeste().Construir();
         GrupoDeVagasDeOrigem grupo = new GrupoDeVagasDeOrigemDeTeste { Oferta = oferta }.Construir();
 
-        Convocacao primeira = _chamada.Convocar(_inscricaoId, 1, grupo).Value!;
-        Convocacao segunda = _chamada.Convocar(Guid.NewGuid(), 2, grupo).Value!;
+        Convocacao primeira = _chamada.Convocar(_inscricaoId, 1, grupo);
+        Convocacao segunda = _chamada.Convocar(Guid.NewGuid(), 2, grupo);
 
         primeira.GrupoDeVagasDeOrigem.Oferta.Should().NotBeSameAs(oferta).And.NotBeSameAs(segunda.GrupoDeVagasDeOrigem.Oferta);
         segunda.GrupoDeVagasDeOrigem.Oferta.Should().NotBeSameAs(oferta);
@@ -34,7 +34,7 @@ public sealed class ConvocacaoTests
     {
         GrupoDeVagasDeOrigem grupo = new GrupoDeVagasDeOrigemDeTeste().Construir();
 
-        Convocacao convocacao = _chamada.Convocar(_inscricaoId, 3, grupo).Value!;
+        Convocacao convocacao = _chamada.Convocar(_inscricaoId, 3, grupo);
 
         convocacao.Status.Should().Be(StatusConvocacao.Pendente);
         convocacao.ChamadaId.Should().Be(_chamada.Id);
@@ -59,8 +59,8 @@ public sealed class ConvocacaoTests
         Chamada outra = new ChamadaDeTeste().Construir();
         GrupoDeVagasDeOrigem grupo = new GrupoDeVagasDeOrigemDeTeste().Construir();
 
-        Convocacao daPrimeira = _chamada.Convocar(_inscricaoId, 1, grupo).Value!;
-        Convocacao daOutra = outra.Convocar(_inscricaoId, 1, grupo).Value!;
+        Convocacao daPrimeira = _chamada.Convocar(_inscricaoId, 1, grupo);
+        Convocacao daOutra = outra.Convocar(_inscricaoId, 1, grupo);
 
         outra.Numero.Should().Be(_chamada.Numero);
         outra.DataPublicacao.Should().Be(_chamada.DataPublicacao);

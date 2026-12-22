@@ -19,9 +19,9 @@ public sealed class ChamadaTests
     {
         Guid processo = Guid.NewGuid();
         Guid versao = Guid.NewGuid();
-        PeriodoDeEnvio periodo = PeriodoDeEnvio.Criar(Publicacao.AddDays(1), Publicacao.AddDays(5)).Value!;
+        PeriodoDeEnvio periodo = PeriodoValido();
 
-        Chamada chamada = Chamada.Criar(processo, Fase(), versao, 2, periodo, Publicacao).Value!;
+        Chamada chamada = Chamada.Criar(processo, Fase(), versao, 2, periodo.Inicio, periodo.Fim, Publicacao).Value!;
 
         chamada.ProcessoSeletivoId.Should().Be(processo);
         chamada.FaseChave.Should().Be(Fase());
@@ -32,15 +32,13 @@ public sealed class ChamadaTests
         chamada.Status.Should().Be(StatusChamada.Agendada);
     }
 
-    [Fact(DisplayName = "Duas chamadas com o mesmo período guardam cada uma a sua cópia")]
+    [Fact(DisplayName = "Duas chamadas com o mesmo período não dividem a mesma instância")]
     public void Criar_MesmoPeriodoEmDuasChamadas_CadaUmaGuardaCopiaPropria()
     {
-        PeriodoDeEnvio periodo = PeriodoDeEnvio.Criar(Publicacao.AddDays(1), Publicacao.AddDays(5)).Value!;
+        Chamada primeira = Criar(Guid.NewGuid(), Fase(), Guid.NewGuid()).Value!;
+        Chamada segunda = Criar(Guid.NewGuid(), Fase(), Guid.NewGuid()).Value!;
 
-        Chamada primeira = Chamada.Criar(Guid.NewGuid(), Fase(), Guid.NewGuid(), 1, periodo, Publicacao).Value!;
-        Chamada segunda = Chamada.Criar(Guid.NewGuid(), Fase(), Guid.NewGuid(), 1, periodo, Publicacao).Value!;
-
-        primeira.PeriodoDeEnvio.Should().Be(periodo).And.NotBeSameAs(periodo).And.NotBeSameAs(segunda.PeriodoDeEnvio);
+        primeira.PeriodoDeEnvio.Should().Be(segunda.PeriodoDeEnvio).And.NotBeSameAs(segunda.PeriodoDeEnvio);
     }
 
     [Theory]
@@ -78,9 +76,8 @@ public sealed class ChamadaTests
     [InlineData(1)]
     public void Criar_FimDoEnvioNaoPosteriorAPublicacao_Recusa(int diasAposOFim)
     {
-        PeriodoDeEnvio periodo = PeriodoDeEnvio.Criar(Publicacao.AddDays(-2), Publicacao).Value!;
-
-        Result<Chamada> chamada = Chamada.Criar(Guid.NewGuid(), Fase(), Guid.NewGuid(), 1, periodo, Publicacao.AddDays(diasAposOFim));
+        Result<Chamada> chamada = Chamada.Criar(
+            Guid.NewGuid(), Fase(), Guid.NewGuid(), 1, Publicacao.AddDays(-2), Publicacao, Publicacao.AddDays(diasAposOFim));
 
         chamada.Error!.Code.Should().Be(ChamadaErrorCodes.PeriodoInvalido);
     }
@@ -93,7 +90,7 @@ public sealed class ChamadaTests
         Guid processo = semProcesso ? Guid.Empty : Guid.NewGuid();
         Guid versao = semVersao ? Guid.Empty : Guid.NewGuid();
 
-        Action criar = () => Chamada.Criar(processo, Fase(), versao, 1, PeriodoValido(), Publicacao);
+        Action criar = () => Criar(processo, Fase(), versao);
 
         criar.Should().Throw<ArgumentOutOfRangeException>().WithParameterName(parametro);
     }
@@ -101,17 +98,22 @@ public sealed class ChamadaTests
     [Fact]
     public void Criar_SemAChaveDaFase_LancaArgumentException()
     {
-        Action criar = () => Chamada.Criar(Guid.NewGuid(), default, Guid.NewGuid(), 1, PeriodoValido(), Publicacao);
+        Action criar = () => Criar(Guid.NewGuid(), default, Guid.NewGuid());
 
         criar.Should().Throw<ArgumentException>().WithParameterName("faseChave");
     }
 
-    [Fact]
-    public void Criar_SemOPeriodoDeEnvio_LancaArgumentNullException()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Criar_NumeroMenorQueUmEPeriodoInvertido_SomaAsDuasRecusas(int numero)
     {
-        Action criar = () => Chamada.Criar(Guid.NewGuid(), Fase(), Guid.NewGuid(), 1, null!, Publicacao);
+        Result<Chamada> chamada = Chamada.Criar(
+            Guid.NewGuid(), Fase(), Guid.NewGuid(), numero, Publicacao.AddDays(5), Publicacao.AddDays(1), Publicacao);
 
-        criar.Should().Throw<ArgumentNullException>().WithParameterName("periodoDeEnvio");
+        chamada.Errors.Select(recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
+            ("numero", ChamadaErrorCodes.NumeroInvalido),
+            ("fimDoEnvio", ChamadaErrorCodes.PeriodoInvalido));
     }
 
     [Fact]
@@ -120,7 +122,7 @@ public sealed class ChamadaTests
         Chamada chamada = new ChamadaDeTeste().Construir();
         GrupoDeVagasDeOrigem grupo = new GrupoDeVagasDeOrigemDeTeste().Construir();
 
-        Convocacao convocacao = Convocar(chamada, Guid.NewGuid(), grupo).Value!;
+        Convocacao convocacao = Convocar(chamada, Guid.NewGuid(), grupo);
 
         convocacao.GrupoDeVagasDeOrigem.Should().Be(grupo);
         convocacao.GrupoDeVagasDeOrigem.OfertaCursoOrigemId.Should().Be(grupo.OfertaCursoOrigemId);
@@ -131,15 +133,15 @@ public sealed class ChamadaTests
     [Theory]
     [InlineData("GERAL")]
     [InlineData("RESERVA")]
-    public void Convocar_InscricaoRepetidaNaChamada_RecusaSemAcrescentar(string codigo)
+    public void Convocar_InscricaoRepetidaNaChamada_LancaSemAcrescentar(string codigo)
     {
         Chamada chamada = new ChamadaDeTeste().Construir();
         Guid inscricao = Guid.NewGuid();
-        Convocacao primeira = Convocar(chamada, inscricao, new GrupoDeVagasDeOrigemDeTeste().Construir()).Value!;
+        Convocacao primeira = Convocar(chamada, inscricao, new GrupoDeVagasDeOrigemDeTeste().Construir());
 
-        Result<Convocacao> repetida = Convocar(chamada, inscricao, new GrupoDeVagasDeOrigemDeTeste { ModalidadeCodigo = codigo }.Construir());
+        Action repetir = () => Convocar(chamada, inscricao, new GrupoDeVagasDeOrigemDeTeste { ModalidadeCodigo = codigo }.Construir());
 
-        repetida.Error!.Code.Should().Be(ConvocacaoErrorCodes.InscricaoRepetida);
+        repetir.Should().Throw<InvalidOperationException>();
         chamada.Convocacoes.Should().ContainSingle().Which.Should().BeSameAs(primeira);
     }
 
@@ -150,9 +152,9 @@ public sealed class ChamadaTests
     {
         Guid inscricao = Guid.NewGuid();
 
-        Convocacao primeira = Convocar(new ChamadaDeTeste().Construir(), inscricao, new GrupoDeVagasDeOrigemDeTeste().Construir()).Value!;
+        Convocacao primeira = Convocar(new ChamadaDeTeste().Construir(), inscricao, new GrupoDeVagasDeOrigemDeTeste().Construir());
         Convocacao segunda = Convocar(new ChamadaDeTeste().Construir(), inscricao,
-            new GrupoDeVagasDeOrigemDeTeste { ModalidadeCodigo = codigo }.Construir()).Value!;
+            new GrupoDeVagasDeOrigemDeTeste { ModalidadeCodigo = codigo }.Construir());
 
         primeira.GrupoDeVagasDeOrigem.Modalidade.Codigo.Should().Be("GERAL");
         segunda.GrupoDeVagasDeOrigem.Modalidade.Codigo.Should().Be(codigo);
@@ -163,17 +165,20 @@ public sealed class ChamadaTests
     {
         Chamada chamada = new ChamadaDeTeste().Construir();
         Guid inscricao = Guid.NewGuid();
-        Convocar(chamada, inscricao, new GrupoDeVagasDeOrigemDeTeste().Construir()).Value!.MarkAsDeleted("sistema", Publicacao);
+        Convocar(chamada, inscricao, new GrupoDeVagasDeOrigemDeTeste().Construir()).MarkAsDeleted("sistema", Publicacao);
 
-        Result<Convocacao> nova = Convocar(chamada, inscricao, new GrupoDeVagasDeOrigemDeTeste().Construir());
+        Convocacao nova = Convocar(chamada, inscricao, new GrupoDeVagasDeOrigemDeTeste().Construir());
 
-        nova.Value!.InscricaoId.Should().Be(inscricao);
+        nova.InscricaoId.Should().Be(inscricao);
     }
 
     private static PeriodoDeEnvio PeriodoValido() => PeriodoDeEnvio.Criar(Publicacao.AddDays(1), Publicacao.AddDays(5)).Value!;
 
+    private static Result<Chamada> Criar(Guid processo, ChaveLocal fase, Guid versao) =>
+        Chamada.Criar(processo, fase, versao, 1, Publicacao.AddDays(1), Publicacao.AddDays(5), Publicacao);
+
     private static ChaveLocal Fase() => ChaveLocal.Criar("habilitacao").Value;
 
-    private static Result<Convocacao> Convocar(Chamada chamada, Guid inscricao, GrupoDeVagasDeOrigem grupo) =>
+    private static Convocacao Convocar(Chamada chamada, Guid inscricao, GrupoDeVagasDeOrigem grupo) =>
         chamada.Convocar(inscricao, 1, grupo);
 }
