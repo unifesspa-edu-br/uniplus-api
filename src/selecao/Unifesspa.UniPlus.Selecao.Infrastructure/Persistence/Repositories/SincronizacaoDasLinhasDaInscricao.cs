@@ -8,8 +8,10 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>
 /// Leva as linhas atuais da inscrição às desejadas pela chave natural: a ocorrência casa pelo grupo e pelo membro, a resposta
-/// pela ocorrência, pelo dado e pela posição, o endereço pela ocorrência e pelo dado, o aceite pelo preenchimento e pela ordem. Linha que casa
-/// continua a mesma e só recebe o conteúdo novo; assim nenhuma colide com o índice único dentro da mesma gravação.
+/// pela ocorrência, pelo dado, pela posição e pelo recurso, o endereço pela ocorrência, pelo dado e pelo recurso, o aceite pelo
+/// preenchimento e pela ordem. Resposta e endereço têm a chave do índice único, sem o preenchimento: o valor vale para a
+/// inscrição, e a linha passa ao preenchimento que grava. Linha que casa continua a mesma e só recebe o conteúdo novo; assim
+/// nenhuma colide com o índice único dentro da mesma gravação.
 /// </summary>
 internal sealed class SincronizacaoDasLinhasDaInscricao
 {
@@ -103,7 +105,7 @@ internal sealed class SincronizacaoDasLinhasDaInscricao
             _dbContext.RespostasDaInscricao,
             atuais.Respostas,
             desejadas.Respostas,
-            static r => (r.PreenchimentoId, r.OcorrenciaId, r.DadoCodigo, r.Posicao),
+            static r => (r.OcorrenciaId, r.DadoCodigo, r.Posicao, r.RecursoId),
             ValorGravadoDaResposta.CopiarConteudo);
 
     private void SincronizarEnderecos(LinhasDaInscricao atuais, LinhasDaInscricao desejadas) =>
@@ -111,7 +113,7 @@ internal sealed class SincronizacaoDasLinhasDaInscricao
             _dbContext.EnderecosDaInscricao,
             atuais.Enderecos,
             desejadas.Enderecos,
-            static e => (e.PreenchimentoId, e.OcorrenciaId, e.DadoCodigo),
+            static e => (e.OcorrenciaId, e.DadoCodigo, e.RecursoId),
             EnderecoGravadoDaInscricao.CopiarConteudo);
 
     private void SincronizarAceites(LinhasDaInscricao atuais, LinhasDaInscricao desejadas) =>
