@@ -9,9 +9,9 @@ public interface IPreenchimentoDaConvocacaoRepository
     Task<IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao>> ListarSituacoesAsync(Guid inscricaoId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// O que há guardado de um formulário para uma convocação: as respostas e as pessoas, que valem para a inscrição e podem
-    /// ter sido guardadas em outra convocação, e os aceites da própria.
+    /// O que há guardado, em convocações, dos formulários informados: as respostas e as pessoas, que valem para a inscrição e
+    /// podem ter sido guardadas em outra convocação, e os aceites da convocação informada.
     /// </summary>
     Task<PreenchimentoDoCandidato> ObterConteudoAsync(
-        Guid inscricaoId, string formularioCodigo, Guid convocacaoId, CancellationToken cancellationToken);
+        Guid inscricaoId, IReadOnlyCollection<string> formularioCodigos, Guid convocacaoId, CancellationToken cancellationToken);
 }

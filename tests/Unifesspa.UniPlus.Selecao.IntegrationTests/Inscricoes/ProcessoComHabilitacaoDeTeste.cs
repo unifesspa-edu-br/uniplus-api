@@ -19,6 +19,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -26,7 +28,8 @@ using static ProcessosDeInscricaoDeTeste;
 
 /// <summary>
 /// O processo com inscrição e habilitação por chamada, em que o grupo da família e o comprovante de renda só valem para
-/// quem foi convocado em modalidade de baixa renda, e a chamada dele gravada pelas entidades do Ingresso.
+/// quem foi convocado em modalidade de baixa renda, e a chamada dele gravada pelas entidades do Ingresso. A variante com
+/// pré-habilitação pergunta, numa chamada anterior, o que condiciona um documento da habilitação.
 /// </summary>
 internal static class ProcessoComHabilitacaoDeTeste
 {
@@ -34,6 +37,11 @@ internal static class ProcessoComHabilitacaoDeTeste
     internal const string GrupoDaFamilia = "FAMILIA_NA_HABILITACAO";
     internal const string DocumentoDeTodos = "RG";
     internal const string DocumentoDaBaixaRenda = "COMPROVANTE_RENDA";
+    internal const string DocumentoDoTrabalhadorRural = "DECLARACAO_RURAL";
+    internal const string FaseDaPreHabilitacao = "fase_pre_habilitacao";
+
+    private const string PreHabilitacao = "PRE_HABILITACAO";
+    private const string DadoDoTrabalhadorRural = "TRABALHADOR_RURAL";
 
     private const string DadoDaModalidadeDaConvocacao = "MODALIDADE_CONVOCACAO";
 
@@ -64,22 +72,71 @@ internal static class ProcessoComHabilitacaoDeTeste
 
     internal static ProcessoSeletivo Montar(string nome)
     {
-        ProcessoSeletivo processo = NovoProcessoDeInscricao(nome, modalidades: [Ampla(), .. BaixaRenda.Select(Reservada)]);
-        Guid fase = AcrescentarHabilitacao(processo);
+        ProcessoSeletivo processo = Novo(nome);
+        Guid fase = AcrescentarHabilitacao(processo, ordem: 2);
         DefinirFormularioDaHabilitacao(processo, fase);
         DefinirDocumentos(processo, fase);
         return processo;
     }
 
+    internal static ProcessoSeletivo MontarComPreHabilitacao(string nome)
+    {
+        ProcessoSeletivo processo = Novo(nome);
+        Guid anterior = AcrescentarPreHabilitacao(processo);
+        Guid fase = AcrescentarHabilitacao(processo, ordem: 3);
+        DefinirFormularioDaPreHabilitacao(processo, anterior);
+        DefinirFormularioDaHabilitacao(processo, fase);
+        DefinirDocumentos(processo, fase, DocumentoDoTrabalhadorRural);
+        return processo;
+    }
+
+    private static ProcessoSeletivo Novo(string nome) =>
+        NovoProcessoDeInscricao(nome, modalidades: [Ampla(), .. BaixaRenda.Select(Reservada)]);
+
+    /// <summary>A resposta afirmativa ao trabalho rural, guardada como enviada na convocação da pré-habilitação.</summary>
+    internal static async Task GuardarNaPreHabilitacaoAsync(UniPlusDbContext db, Guid inscricaoId, Guid convocacaoId)
+    {
+        PreenchimentoDoFormularioRecord preenchimento = EnviadoNaPreHabilitacao(inscricaoId, convocacaoId);
+        db.PreenchimentosDoFormulario.Add(preenchimento);
+        db.RespostasDaInscricao.Add(new RespostaDaInscricaoRecord
+        {
+            Id = Guid.CreateVersion7(),
+            InscricaoId = inscricaoId,
+            PreenchimentoId = preenchimento.Id,
+            DadoCodigo = DadoDoTrabalhadorRural,
+            Origem = OrigemDaResposta.Informada,
+            Tipo = TipoDoValorDeResposta.SimOuNao,
+            ValorSimOuNao = true,
+        });
+        await db.SaveChangesAsync();
+    }
+
+    private static PreenchimentoDoFormularioRecord EnviadoNaPreHabilitacao(Guid inscricaoId, Guid convocacaoId) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        InscricaoId = inscricaoId,
+        FormularioCodigo = PreHabilitacao,
+        FaseChave = FaseDaPreHabilitacao,
+        VersaoConfiguracaoId = Guid.CreateVersion7(),
+        Motivo = MotivoDoPreenchimento.Formulario,
+        ConvocacaoId = convocacaoId,
+        ModalidadeCodigo = "AC",
+        ModalidadeNome = "Ampla concorrência",
+        Situacao = SituacaoDoPreenchimento.Enviado,
+        EnviadoEm = InicioDoEnvio,
+        CreatedAt = InicioDoEnvio,
+    };
+
     /// <summary>
-    /// Grava a chamada da habilitação com uma convocação por inscrição, todas na modalidade dada, e devolve os
-    /// identificadores das convocações na ordem das inscrições.
+    /// Grava a chamada da habilitação, ou da fase dada, com uma convocação por inscrição, todas na modalidade dada, e
+    /// devolve os identificadores das convocações na ordem das inscrições.
     /// </summary>
     internal static async Task<IReadOnlyList<Guid>> ConvocarAsync(
-        UniPlusDbContext db, ProcessoSeletivo processo, string modalidade, IReadOnlyList<Guid> inscricoes)
+        UniPlusDbContext db, ProcessoSeletivo processo, string modalidade, IReadOnlyList<Guid> inscricoes,
+        string faseChave = FaseDaChamada)
     {
         Guid versao = await db.Set<VersaoConfiguracao>().Where(v => v.ProcessoSeletivoId == processo.Id).Select(static v => v.Id).SingleAsync();
-        Chamada chamada = Chamada.Criar(processo.Id, ChaveLocal.Criar(FaseDaChamada).Value!, versao, 1,
+        Chamada chamada = Chamada.Criar(processo.Id, ChaveLocal.Criar(faseChave).Value!, versao, 1,
             PeriodoDeEnvio.Criar(InicioDoEnvio, FimDoEnvio).Value!, PublicacaoDaChamada).Value!;
         List<Guid> convocacoes = [.. inscricoes.Select((inscricao, indice) =>
             chamada.Convocar(inscricao, Protocolo(), indice + 1, Grupo(processo, modalidade)).Value!.Id)];
@@ -117,17 +174,38 @@ internal static class ProcessoComHabilitacaoDeTeste
         },
         2).Value!;
 
-    private static Guid AcrescentarHabilitacao(ProcessoSeletivo processo)
+    private static Guid AcrescentarHabilitacao(ProcessoSeletivo processo, int ordem) => AcrescentarFase(
+        processo, FaseDaChamada, FormulariosDoProcessoDeTeste.Habilitacao,
+        new DecisoesDeCronogramaDaFase(ordem, Inicio: InicioDoEnvio, Fim: FimDoEnvio, UnidadeResponsavel: UnidadesDeTeste.Cga));
+
+    private static Guid AcrescentarPreHabilitacao(ProcessoSeletivo processo) => AcrescentarFase(
+        processo, FaseDaPreHabilitacao, PreHabilitacao,
+        new DecisoesDeCronogramaDaFase(2, Inicio: PublicacaoDaChamada, Fim: InicioDoEnvio, UnidadeResponsavel: UnidadesDeTeste.Cga));
+
+    private static Guid AcrescentarFase(ProcessoSeletivo processo, string chave, string tipo, DecisoesDeCronogramaDaFase decisoes)
     {
-        FaseCronograma habilitacao = FaseCronograma.Criar(
-            ChaveLocal.Criar(FaseDaChamada).Value!,
-            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), FormulariosDoProcessoDeTeste.Habilitacao, OrigemDataFase.NoEdital,
+        FaseCronograma fase = FaseCronograma.Criar(
+            ChaveLocal.Criar(chave).Value!,
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), tipo, OrigemDataFase.NoEdital,
                 agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-            new DecisoesDeCronogramaDaFase(2, Inicio: InicioDoEnvio, Fim: FimDoEnvio, UnidadeResponsavel: UnidadesDeTeste.Cga),
+            decisoes,
             new PublicacoesDaFase([], null),
             bancasRequeridas: []).Value!;
-        processo.DefinirCronogramaFases([.. processo.CronogramaFases, habilitacao], [], new([])).IsSuccess.Should().BeTrue();
-        return habilitacao.Id;
+        processo.DefinirCronogramaFases([.. processo.CronogramaFases, fase], [], new([])).IsSuccess.Should().BeTrue();
+        return fase.Id;
+    }
+
+    private static void DefinirFormularioDaPreHabilitacao(ProcessoSeletivo processo, Guid fase)
+    {
+        processo.DefinirFormularioSemConjuntoBasico(PreHabilitacao, fase, obrigatorio: true);
+        DadoColetado trabalhoRural = DadoColetadoDeTeste.Coletando(DadoDoTrabalhadorRural, 0)
+            .ComRotulo("Você é trabalhador rural?")
+            .ComObrigatoriedade(Obrigatoriedade.Sempre)
+            .NaSecao(FormularioDeTeste.Secao)
+            .Construir();
+        processo.DefinirDadosColetados(
+            FormulariosDoProcessoDeTeste.Codigo(PreHabilitacao), [trabalhoRural], CatalogoComAModalidadeDaConvocacao)
+            .IsSuccess.Should().BeTrue();
     }
 
     private static void DefinirFormularioDaHabilitacao(ProcessoSeletivo processo, Guid fase)
@@ -150,15 +228,23 @@ internal static class ProcessoComHabilitacaoDeTeste
             .Construir())
         .Construir();
 
-    private static void DefinirDocumentos(ProcessoSeletivo processo, Guid fase)
+    /// <summary>Os documentos da habilitação; o do trabalhador rural só entra quando o cenário o pede.</summary>
+    private static void DefinirDocumentos(ProcessoSeletivo processo, Guid fase, string? documentoDoTrabalhadorRural = null)
     {
-        CondicaoGatilho naBaixaRenda = CondicaoGatilho.Criar(0, DadoDaModalidadeDaConvocacao, Operador.AlgumDe, JsonSerializer.SerializeToElement(BaixaRenda)).Value!;
+        CondicaoGatilho naBaixaRenda = Condicao(DadoDaModalidadeDaConvocacao, Operador.AlgumDe, BaixaRenda);
+        List<DocumentoExigido> exigencias = [Exigencia(fase, DocumentoDeTodos, []), Exigencia(fase, DocumentoDaBaixaRenda, [naBaixaRenda])];
+        if (documentoDoTrabalhadorRural is not null)
+        {
+            exigencias.Add(Exigencia(fase, documentoDoTrabalhadorRural, [Condicao(DadoDoTrabalhadorRural, Operador.Igual, true)]));
+        }
+
         processo.DefinirDocumentosExigidos(
-            [
-                RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(fase, DocumentoDeTodos, []), 0).Value!,
-                RegraDeComprovacao.CriarRegraDeDocumento(Exigencia(fase, DocumentoDaBaixaRenda, [naBaixaRenda]), 1).Value!,
-            ]).IsSuccess.Should().BeTrue();
+            [.. exigencias.Select(static (exigencia, ordem) => RegraDeComprovacao.CriarRegraDeDocumento(exigencia, ordem).Value!)])
+            .IsSuccess.Should().BeTrue();
     }
+
+    private static CondicaoGatilho Condicao(string dado, Operador operador, object valor) =>
+        CondicaoGatilho.Criar(0, dado, operador, JsonSerializer.SerializeToElement(valor)).Value!;
 
     private static DocumentoExigido Exigencia(Guid fase, string tipo, IReadOnlyList<CondicaoGatilho> gatilho) =>
         DocumentoExigido.Criar(

@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using System.Text.Json;
 
 using Domain.Entities;
-using Domain.ProcessosSeletivos.Formularios;
+using Domain.Interfaces;
 using Domain.Services;
 using Domain.ValueObjects;
 
@@ -18,13 +18,24 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 internal sealed record AvaliacaoDaConvocacao(ContextoDaVersaoFixada Contexto, ResultadoDaAvaliacaoDaInscricao Resultado);
 
 /// <summary>
-/// Avalia o formulário de uma convocação na versão fixada pela chamada: a modalidade é a da convocação, as respostas já
-/// enviadas na inscrição e nas fases anteriores são dados conhecidos, e só as deste formulário estão em preenchimento.
+/// Avalia o formulário de uma convocação na versão fixada pela chamada: a modalidade é a da convocação, o que foi respondido
+/// na inscrição e nos formulários anteriores que alcançam este entra como já respondido, e só as respostas deste formulário
+/// estão em preenchimento.
 /// </summary>
 internal static class AvaliacaoDoFormularioDaConvocacao
 {
-    public static Result<AvaliacaoDaConvocacao> Avaliar(
-        FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento)
+    /// <summary>Lê o que os formulários anteriores guardaram e avalia as respostas em preenchimento diante disso.</summary>
+    public static async Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(
+        FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento,
+        IPreenchimentoDaConvocacaoRepository preenchimentos, CancellationToken cancellationToken)
+    {
+        RespostasDosFormulariosAnteriores anteriores = await RespostasDosFormulariosAnteriores
+            .LerAsync(pedido, preenchimentos, cancellationToken).ConfigureAwait(false);
+        return Avaliar(pedido, preenchimento, anteriores);
+    }
+
+    private static Result<AvaliacaoDaConvocacao> Avaliar(
+        FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento, RespostasDosFormulariosAnteriores anteriores)
     {
         Result<ContextoDaVersaoFixada> contexto = ContextoDaVersaoFixadaResolver.DoEnvelope(
             pedido.Convocacao.Versao.Lida, pedido.Convocacao.Convocacao.GrupoDeVagasDeOrigem.OfertaCursoId, null, [pedido.Pedido.Formulario]);
@@ -34,34 +45,40 @@ internal static class AvaliacaoDoFormularioDaConvocacao
         }
 
         Result<ResultadoDaAvaliacaoDaInscricao> resultado = AvaliacaoDaInscricaoPorOpcao.Avaliar(
-            contexto.Value!, Entrada(contexto.Value!, pedido, preenchimento));
+            contexto.Value!, Entrada(contexto.Value!, pedido, preenchimento, anteriores));
         return resultado.IsFailure
             ? Result<AvaliacaoDaConvocacao>.Failure(resultado.Error!)
             : Result<AvaliacaoDaConvocacao>.Success(new AvaliacaoDaConvocacao(contexto.Value!, resultado.Value!));
     }
 
     private static EntradaDaAvaliacaoDaInscricao Entrada(
-        ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento)
+        ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento,
+        RespostasDosFormulariosAnteriores anteriores)
     {
         FormularioDaInscricao enviado = pedido.Inscricao.Formulario;
+        RespostasEmPreenchimento daInscricao = RespostasEmPreenchimento.Guardadas(enviado.Preenchimento);
+        RespostasEmPreenchimento dosAnteriores = RespostasEmPreenchimento.Guardadas(anteriores.Guardado);
         return EntradaDaAvaliacaoDaInscricao.Montar(
-            DerivadosDoSistemaInscricao.ComOsDerivados(Somados(enviado.DefinicoesDasRespostas, contexto.Admitidas.Definicoes)),
-            new(Somados(enviado.Preenchimento.Respostas, preenchimento.Respostas),
-                Somados(
-                    CalculosGravadosDaFamilia.Incorporar(InscricaoRequestMapper.ParaAvaliacao(enviado.Preenchimento.Grupos), enviado.Preenchimento),
-                    preenchimento.Grupos),
+            DerivadosDoSistemaInscricao.ComOsDerivados(
+                Somados(anteriores.Definicoes, enviado.DefinicoesDasRespostas, contexto.Admitidas.Definicoes)),
+            new(Somados(daInscricao.Respostas, dosAnteriores.Respostas, preenchimento.Respostas),
+                Somados(daInscricao.Grupos, dosAnteriores.Grupos, preenchimento.Grupos),
                 Conhecidos(contexto, pedido),
-                PaginasJaEnviadas(contexto.Configuracao, pedido),
+                PaginasJaEnviadas(anteriores),
                 Envio: null,
                 EntradaDaAvaliacaoDaInscricao.SemApresentacoes));
     }
 
-    private static Dictionary<string, T> Somados<T>(IReadOnlyDictionary<string, T> anteriores, IReadOnlyDictionary<string, T> destes)
+    // Em cada código, vale o último conjunto que o traz.
+    private static Dictionary<string, T> Somados<T>(params ReadOnlySpan<IReadOnlyDictionary<string, T>> conjuntos)
     {
-        Dictionary<string, T> somados = new(anteriores, StringComparer.Ordinal);
-        foreach ((string codigo, T valor) in destes)
+        Dictionary<string, T> somados = new(StringComparer.Ordinal);
+        foreach (IReadOnlyDictionary<string, T> conjunto in conjuntos)
         {
-            somados[codigo] = valor;
+            foreach ((string codigo, T valor) in conjunto)
+            {
+                somados[codigo] = valor;
+            }
         }
 
         return somados;
@@ -78,16 +95,8 @@ internal static class AvaliacaoDoFormularioDaConvocacao
         return conhecidos;
     }
 
-    // As páginas dos formulários que já foram enviados contam como concluídas: pergunta facultativa deixada em branco
-    // neles não fica pendente agora.
-    private static HashSet<string> PaginasJaEnviadas(ConfiguracaoAvaliavel configuracao, FormularioDeUmaConvocacao pedido)
-    {
-        FormularioProcesso formulario = pedido.Pedido.Formulario;
-        FaseCronograma fase = configuracao.Fases.Single(f => f.Id == formulario.FaseId);
-        IReadOnlyList<FormularioDeclarado> fontes = AlcanceDasRespostas.Fontes(new PontoDeUso(fase, formulario.Declarado),
-            configuracao.Formularios.Select(static f => f.Declarado), configuracao.Fases);
-        return configuracao.Formularios
-            .Where(f => f.Codigo != formulario.Codigo && fontes.Any(fonte => fonte.Codigo == f.Codigo))
-            .SelectMany(static f => f.Paginas).Select(static p => p.Codigo).ToHashSet(StringComparer.Ordinal);
-    }
+    // As páginas dos formulários anteriores contam como concluídas: pergunta facultativa deixada em branco neles não fica
+    // pendente agora.
+    private static HashSet<string> PaginasJaEnviadas(RespostasDosFormulariosAnteriores anteriores) =>
+        anteriores.Formularios.SelectMany(static f => f.Paginas).Select(static p => p.Codigo).ToHashSet(StringComparer.Ordinal);
 }

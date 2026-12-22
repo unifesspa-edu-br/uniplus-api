@@ -158,6 +158,25 @@ public sealed class ConvocacoesDaInscricaoEndpointTests(CascadingFixture fixture
         aberto.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact(DisplayName = "O respondido no formulário de uma convocação anterior exige o documento na fase atual")]
+    public async Task Abrir_RespondidoEmConvocacaoAnterior_ExigeODocumento()
+    {
+        await using CandidataInscritaDeTeste candidata = await CandidataInscritaDeTeste.CriarAsync(
+            fixture, MontarComPreHabilitacao(nameof(Abrir_RespondidoEmConvocacaoAnterior_ExigeODocumento)));
+        Guid anterior = await candidata.ConvocarNaPreHabilitacaoAsync("AC");
+        Guid atual = (await candidata.ConvocarAsync("AC", candidata.InscricaoId))[0];
+        JsonElement antes = await LerAsync(candidata.AbrirAsync(atual, Habilitacao));
+        Situacao(antes.GetProperty("documentos"), DocumentoDoTrabalhadorRural).Should().NotBe("PENDENTE");
+
+        await candidata.GuardarNaPreHabilitacaoAsync(anterior);
+
+        JsonElement aberto = await LerAsync(candidata.AbrirAsync(atual, Habilitacao));
+        Situacao(aberto.GetProperty("documentos"), DocumentoDoTrabalhadorRural).Should().Be("PENDENTE");
+        aberto.GetProperty("respostas").EnumerateObject().Should().BeEmpty("a resposta é do formulário anterior");
+        JsonElement previa = await LerAsync(candidata.AvaliarAsync(atual, Habilitacao, new { }));
+        Situacao(previa, DocumentoDoTrabalhadorRural).Should().Be("PENDENTE");
+    }
+
     private Task<CandidataInscritaDeTeste> InscreverAsync(string nomeDoProcesso) => CandidataInscritaDeTeste.CriarAsync(fixture, nomeDoProcesso);
 
     private static async Task<JsonElement> LerAsync(Task<HttpResponseMessage> pedido)
@@ -200,7 +219,15 @@ public sealed class ConvocacoesDaInscricaoEndpointTests(CascadingFixture fixture
     private static IEnumerable<string?> Documentos(JsonElement aberto) => Tipos(aberto.GetProperty("documentos"));
 
     private static IEnumerable<string?> Tipos(JsonElement documentos) =>
+        Exigidos(documentos).Select(static documento => documento.GetProperty("tipoDocumentoCodigo").GetString());
+
+    /// <summary>A situação do documento na lista; nula quando ele não aparece.</summary>
+    private static string? Situacao(JsonElement documentos, string tipo) => Exigidos(documentos)
+        .Where(documento => documento.GetProperty("tipoDocumentoCodigo").GetString() == tipo)
+        .Select(static documento => documento.GetProperty("situacao").GetProperty("codigo").GetString())
+        .SingleOrDefault();
+
+    private static IEnumerable<JsonElement> Exigidos(JsonElement documentos) =>
         documentos.GetProperty("fases").EnumerateArray()
-            .SelectMany(static fase => fase.GetProperty("documentos").EnumerateArray())
-            .Select(static documento => documento.GetProperty("tipoDocumentoCodigo").GetString());
+            .SelectMany(static fase => fase.GetProperty("documentos").EnumerateArray());
 }

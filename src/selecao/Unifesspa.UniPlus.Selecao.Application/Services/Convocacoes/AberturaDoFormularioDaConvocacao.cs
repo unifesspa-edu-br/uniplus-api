@@ -28,17 +28,23 @@ public sealed class AberturaDoFormularioDaConvocacao(
         ArgumentNullException.ThrowIfNull(pedido);
 
         PreenchimentoDoCandidato guardado = await preenchimentos.ObterConteudoAsync(pedido.Inscricao.Id,
-            pedido.Pedido.Formulario.Codigo.Valor, pedido.Convocacao.Convocacao.Id, cancellationToken).ConfigureAwait(false);
-        Result<AvaliacaoDaConvocacao> avaliacao = AvaliacaoDoFormularioDaConvocacao.Avaliar(pedido, RespostasEmPreenchimento.Guardadas(guardado));
+            [pedido.Pedido.Formulario.Codigo.Valor], pedido.Convocacao.Convocacao.Id, cancellationToken).ConfigureAwait(false);
+        Result<AvaliacaoDaConvocacao> avaliacao = await AvaliacaoDoFormularioDaConvocacao
+            .AvaliarAsync(pedido, RespostasEmPreenchimento.Guardadas(guardado), preenchimentos, cancellationToken).ConfigureAwait(false);
         if (avaliacao.IsFailure)
         {
             return Result<FormularioDaConvocacaoDto>.Failure(avaliacao.Error!);
         }
 
+        return Montar(pedido, guardado, avaliacao.Value!, await ResumoAsync(pedido, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<FormularioDaConvocacaoResumoDto> ResumoAsync(
+        FormularioDeUmaConvocacao pedido, CancellationToken cancellationToken)
+    {
         IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> situacoes = await preenchimentos
             .ListarSituacoesAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
-        return Montar(pedido, guardado, avaliacao.Value!,
-            ResumoDoFormularioDaConvocacao.De(pedido.Convocacao.Convocacao.Id, pedido.Pedido, situacoes, timeProvider.GetUtcNow()));
+        return ResumoDoFormularioDaConvocacao.De(pedido.Convocacao.Convocacao.Id, pedido.Pedido, situacoes, timeProvider.GetUtcNow());
     }
 
     private Result<FormularioDaConvocacaoDto> Montar(
