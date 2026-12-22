@@ -19,6 +19,9 @@ public sealed record PeriodoDeEnvio
         Fim = fim;
     }
 
+    /// <summary>Cópia para a chamada que passa a guardá-lo: a instância gravada pertence a uma só.</summary>
+    internal PeriodoDeEnvio ParaNovoDono() => new(Inicio, Fim);
+
     public static Result<PeriodoDeEnvio> Criar(DateTimeOffset inicio, DateTimeOffset fim)
     {
         // O banco guarda até o microssegundo: comparar antes de truncar aceitaria um período que ele recusa.
