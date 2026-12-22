@@ -1,0 +1,56 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Services;
+
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
+
+/// <summary>Tudo o que se conferiu para calcular a classificação de um item do edital.</summary>
+/// <param name="Recusas">O que a configuração, o período ou o formulário das inscrições impede, na ordem em que é informado.</param>
+/// <param name="Inscricoes">
+/// Nula quando as recusas não deixaram conferir as inscrições. Com mais de uma opção de curso há recusa, e as inscrições vêm conferidas.
+/// </param>
+internal sealed record CalculoConferido(IReadOnlyList<DomainError> Recusas, InscricoesConferidasParaOCalculo? Inscricoes);
+
+/// <summary>
+/// Confere se a classificação de um item do edital pode ser calculada e, podendo, já a calcula. O pedido de cálculo e a consulta de
+/// pendências usam esta mesma conferência: o que um aponta o outro também aponta. Não grava.
+/// </summary>
+/// <remarks>Não autoriza e não trava: quem grava chama sob a trava do processo.</remarks>
+public sealed class ConferenciaDoCalculoDaClassificacao(
+    LeituraDasEntradasDaClassificacao entradas, LeituraDasNotasDaClassificacao notas, IResolvedorFusoInstitucional fusos)
+{
+    /// <returns>O que foi conferido, ou a falha de não haver o fuso da instituição.</returns>
+    internal async Task<Result<CalculoConferido>> ConferirAsync(
+        Guid processoSeletivoId, Guid produtoId, ConfiguracaoVigente vigente, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        Result<TimeZoneInfo> fuso = fusos.Resolver();
+        if (fuso.IsFailure) return Result<CalculoConferido>.Failure(fuso.Error!);
+        ConfiguracaoConferidaParaOCalculo configuracao = ConferenciaDaConfiguracaoDoCalculo.Conferir(vigente.Configuracao, produtoId);
+        Result<JanelaDaInscricao> periodo = PeriodoEncerrado(vigente, instante, fuso.Value!);
+        IReadOnlyList<DomainError> recusas = periodo.IsFailure ? [.. configuracao.Recusas, periodo.Error!] : configuracao.Recusas;
+        return Result<CalculoConferido>.Success(configuracao.PermiteConferirAsInscricoes && periodo.IsSuccess
+            ? await ConferirInscricoesAsync(processoSeletivoId, vigente, periodo.Value!, instante, recusas, cancellationToken).ConfigureAwait(false)
+            : new(recusas, null));
+    }
+
+    private static Result<JanelaDaInscricao> PeriodoEncerrado(ConfiguracaoVigente vigente, DateTimeOffset instante, TimeZoneInfo fuso)
+    {
+        Result<JanelaDaInscricao> periodo = JanelaDaInscricao.Da(vigente.Configuracao, vigente.Dados);
+        return periodo.IsSuccess && periodo.Value!.ConferirEncerrada(instante, fuso, NotasDoEnemErrorCodes.InscricoesEmAndamento,
+            "A classificação só é calculada depois do encerramento.") is { } aberto
+            ? Result<JanelaDaInscricao>.Failure(aberto)
+            : periodo;
+    }
+
+    private async Task<CalculoConferido> ConferirInscricoesAsync(Guid processoSeletivoId, ConfiguracaoVigente vigente, JanelaDaInscricao periodo,
+        DateTimeOffset instante, IReadOnlyList<DomainError> recusas, CancellationToken cancellationToken)
+    {
+        Result<EntradasDaClassificacao> lidas = await entradas.LerAsync(processoSeletivoId, vigente, cancellationToken).ConfigureAwait(false);
+        if (lidas.IsFailure) return new([.. recusas, lidas.Error!], null);
+        ResultadoDaConferenciaDasNotas comNotas = await notas.LerAsync(
+            processoSeletivoId, vigente.Configuracao, periodo, instante, lidas.Value!.Inscricoes, cancellationToken).ConfigureAwait(false);
+        return new(recusas, ConferenciaDasInscricoesDoCalculo.Conferir(vigente.Configuracao, lidas.Value.Inscricoes, comNotas));
+    }
+}
