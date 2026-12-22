@@ -127,9 +127,6 @@ public sealed class RegrasDoCalculoDaClassificacaoTests
     private static IEnumerable<MotivoDaFaltaDeCalculo> Motivos(AvaliacaoDeclarada avaliacao, ConfiguracaoDoFada? fator = null) =>
         Do(avaliacao, fator).Select(static regra => regra.Motivo);
 
-    private static VagasDeclaradas VagasComFator(ConfiguracaoDoFada? fator)
-    {
-        VagasDeclaradas vagas = OfertasDeTeste.Vagas(Linhas);
-        return new(vagas.DistribuicaoVagas, vagas.OpcoesDeCurso, fator is not null, fator, null, null, vagas.Preenchimento);
-    }
+    private static VagasDeclaradas VagasComFator(ConfiguracaoDoFada? fator) =>
+        fator is null ? OfertasDeTeste.Vagas(Linhas) : ComFator(OfertasDeTeste.Vagas(Linhas), fator);
 }
