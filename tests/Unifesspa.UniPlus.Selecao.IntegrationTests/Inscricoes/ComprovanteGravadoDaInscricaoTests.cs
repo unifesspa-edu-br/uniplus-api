@@ -146,6 +146,23 @@ public sealed class ComprovanteGravadoDaInscricaoTests
         resultado.Should().ContainSingle().Which.Value.Primeira.Should().Equal(esperado);
     }
 
+    [Fact(DisplayName = "Depois da correção, cada opção de curso traz as modalidades do último comprovante, e não as do anterior")]
+    public async Task ModalidadesMaisRecentes_AposCorrecao_TrazAsDasDuasOpcoes()
+    {
+        Guid segundaOferta = Guid.CreateVersion7();
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
+        DateTimeOffset instante = new(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);
+        ComprovanteInscricao envio = Enviar(inscricao, "000905", EnvioComDuasOpcoes(segundaOferta, [new("AC", "Ampla concorrência", 0)]) with { Instante = instante }).Value!;
+        ComprovanteInscricao correcao = Enviar(inscricao, "000905", CorrecaoNasDuasOpcoes(segundaOferta, instante.AddHours(1))).Value!;
+        await _cenario.GravarAsync(inscricao, envio, correcao);
+
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        CodigosDeModalidadeDaInscricao lidas = (await _cenario.Comprovantes(contexto).ObterModalidadesDoComprovanteMaisRecenteAsync([inscricao.Id]))[inscricao.Id];
+
+        lidas.Primeira.Should().Equal("LI_PCD");
+        lidas.Segunda.Should().Equal("LB_PPI");
+    }
+
     [Fact]
     public async Task ModalidadesMaisRecentes_SemModalidade_NaoRetornaInscricao()
     {
@@ -183,6 +200,16 @@ public sealed class ComprovanteGravadoDaInscricaoTests
                 ModalidadesSegundaOpcao = ModalidadesConcorrendo(daSegunda),
             },
         };
+
+    private static ConteudoDoEnvio CorrecaoNasDuasOpcoes(Guid segundaOferta, DateTimeOffset instante)
+    {
+        ConteudoDoEnvio corrigido = EnvioComDuasOpcoes(segundaOferta, [new("LB_PPI", "Baixa renda, pretos, pardos e indígenas", 1)]);
+        return corrigido with
+        {
+            Instante = instante,
+            Avaliacao = corrigido.Avaliacao with { Modalidades = ModalidadesConcorrendo([new("LI_PCD", "Pessoa com deficiência", 2)]) },
+        };
+    }
 
     private static ModalidadesDeConcorrencia ModalidadesConcorrendo(ModalidadeDeConcorrencia[] modalidades) =>
         new(SituacaoDasModalidades.Concorre, modalidades, [], new DependenciasDaAvaliacao([], []));
