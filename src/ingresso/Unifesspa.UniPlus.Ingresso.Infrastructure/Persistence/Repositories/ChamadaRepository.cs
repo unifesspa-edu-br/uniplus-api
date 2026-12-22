@@ -59,6 +59,19 @@ public sealed class ChamadaRepository : IChamadaRepository
                 c => c.ProcessoSeletivoId == processoSeletivoId && c.FaseChave == faseChave && c.Numero == numero,
                 cancellationToken);
 
+    public Task<Chamada?> ObterDaFaseAsync(
+        Guid id, Guid processoSeletivoId, ChaveLocal faseChave, CancellationToken cancellationToken = default) =>
+        _context.Chamadas.FirstOrDefaultAsync(
+            c => c.Id == id && c.ProcessoSeletivoId == processoSeletivoId && c.FaseChave == faseChave,
+            cancellationToken);
+
+    public async Task AdicionarProrrogacaoAsync(
+        ProrrogacaoDaChamada prorrogacao, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(prorrogacao);
+        await _context.ProrrogacoesDaChamada.AddAsync(prorrogacao, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<Chamada?> ObterComConvocacoesAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await _context.Chamadas
