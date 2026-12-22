@@ -8,8 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// </summary>
 /// <param name="DesignacaoDoTitularId">A designação do titular, inclusive quando quem vota é o suplente dele.</param>
 /// <param name="Funcao">
-/// A função do lugar. No lugar da presidência há uma exceção: só a própria presidência titular vota como presidência, e o
-/// suplente que ocupa esse lugar vota como integrante. O vice vota como vice-presidência, mesmo quando a substitui.
+/// A função do lugar. O vice vota como vice-presidência, mesmo quando substitui a presidência.
 /// </param>
 /// <param name="Sentido">Favorável ou desfavorável à pessoa que recorreu.</param>
 internal sealed record VotoDoTitular(Guid DesignacaoDoTitularId, FuncaoNaBanca Funcao, SentidoDoMotivo Sentido);
