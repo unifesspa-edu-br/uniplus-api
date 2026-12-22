@@ -207,12 +207,22 @@ public static class AcessoAoProcesso
     /// dona e sem consultar o ponto de decisão, como no processo inexistente. A ação que por natureza não tem fase
     /// decide na dona, por <see cref="VerificarAsync"/>.
     /// </summary>
-    public static async Task<ResultadoDoAcesso> ExigirNaFaseAsync(
+    public static Task<ResultadoDoAcesso> ExigirNaFaseAsync(
         IVerificadorDeAcesso verificador,
         IUnidadeDaFaseNaVersaoVigente fases,
         Guid processoId,
         Guid faseId,
         PermissaoSelecao permissao,
+        CancellationToken cancellationToken) =>
+        ExigirNaFaseAsync(verificador, fases, processoId, faseId, permissao.Requisito, cancellationToken);
+
+    /// <summary>A mesma decisão para a permissão do catálogo de outro módulo, que a pede por <c>Selecao.Contracts</c>.</summary>
+    public static async Task<ResultadoDoAcesso> ExigirNaFaseAsync(
+        IVerificadorDeAcesso verificador,
+        IUnidadeDaFaseNaVersaoVigente fases,
+        Guid processoId,
+        Guid faseId,
+        PermissionRequirement permissao,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(fases);
@@ -279,14 +289,14 @@ public static class AcessoAoProcesso
         IVerificadorDeAcesso verificador,
         UnidadeDaFase? fase,
         Guid processoId,
-        PermissaoSelecao permissao,
+        PermissionRequirement permissao,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(verificador);
 
         return fase is null
             ? ResultadoDoAcesso.Negado
-            : await verificador.ExigirAsync(permissao.Requisito, ResourceDaFase(fase, processoId), cancellationToken).ConfigureAwait(false);
+            : await verificador.ExigirAsync(permissao, ResourceDaFase(fase, processoId), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
