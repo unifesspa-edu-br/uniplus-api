@@ -28,6 +28,6 @@ internal static class ConsultaDeTeste
         servicos.GetRequiredService<ResolvedorDaOcorrenciaDaHomologacao>(),
         projetor,
         servicos.GetRequiredService<ApuradorDaConsulta>(),
-        servicos.GetRequiredService<IPaginadorDaApuracao>(),
+        servicos.GetRequiredService<IPaginadorEmMemoria>(),
         servicos.GetRequiredService<TimeProvider>());
 }

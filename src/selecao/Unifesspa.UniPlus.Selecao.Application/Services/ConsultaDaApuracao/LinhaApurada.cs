@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-public sealed class LinhaApurada
+public sealed class LinhaApurada : ILinhaDaInscricao
 {
     private LinhaApurada(Guid id, string? numero, PropostaDaInscricao? proposta, CausaDaRecusaDaApuracao? causa, DecisaoVigenteDaInscricao? parecer)
     {

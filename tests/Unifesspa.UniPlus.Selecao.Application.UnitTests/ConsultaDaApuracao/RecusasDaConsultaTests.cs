@@ -76,6 +76,6 @@ public sealed class RecusasDaConsultaTests
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(_persona.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
             _persona.Verificador);
         return new(new(configuracoes, new(configuracoes, null!), projetor, new(new(new(_inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>())), _apuracao, Substitute.For<IDecisoesDaHomologacaoRepository>()),
-            Substitute.For<IPaginadorDaApuracao>(), new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero))), projetor);
+            Substitute.For<IPaginadorEmMemoria>(), new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero))), projetor);
     }
 }

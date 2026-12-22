@@ -43,7 +43,7 @@ public static class SelecaoInfrastructureRegistration
     private static void AddProcessoSeletivoEAsLeiturasDaVersaoPublicada(this IServiceCollection services)
     {
         services.Replace(ServiceDescriptor.Scoped<IDesignacaoDeBanca, ConsultaDasDesignacoesNaBanca>());
-        services.AddScoped<IPaginadorDaApuracao, PaginadorDaApuracaoEmMemoria>();
+        services.AddScoped<IPaginadorEmMemoria, PaginadorEmMemoria>();
         services.AddScoped<IProcessoSeletivoRepository, ProcessoSeletivoRepository>();
         services.AddScoped<IComposicaoDaBancaRepository, ComposicaoDaBancaRepository>();
         services.AddScoped<ICifradorDeTextoSensivel, CifradorDeTextoSensivel>();
