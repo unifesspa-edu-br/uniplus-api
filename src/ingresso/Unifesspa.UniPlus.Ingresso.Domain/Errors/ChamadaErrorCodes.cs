@@ -9,4 +9,8 @@ public static class ChamadaErrorCodes
     public const string FaseSemChamadas = "Chamada.FaseSemChamadas";
     public const string NumeroJaUsado = "Chamada.NumeroJaUsado";
     public const string FormularioSemPrazo = "Chamada.FormularioSemPrazo";
+    public const string NaoEncontrada = "Chamada.NaoEncontrada";
+    public const string EnvioEncerrado = "Chamada.EnvioEncerrado";
+    public const string NovoFimInvalido = "Chamada.NovoFimInvalido";
+    public const string MotivoDaProrrogacaoInvalido = "Chamada.MotivoDaProrrogacaoInvalido";
 }

@@ -3717,6 +3717,11 @@
       "titulo": "Request com a mesma Idempotency-Key ainda em processamento; tentar novamente em alguns segundos"
     },
     {
+      "codigo": "uniplus.ingresso.chamada.envio_encerrado",
+      "status": 422,
+      "titulo": "O envio desta chamada já terminou"
+    },
+    {
       "codigo": "uniplus.ingresso.chamada.fase_sem_chamadas",
       "status": 422,
       "titulo": "A fase não se organiza em chamadas"
@@ -3730,6 +3735,21 @@
       "codigo": "uniplus.ingresso.chamada.lista_vazia",
       "status": 422,
       "titulo": "A chamada não tem convocados"
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.motivo_da_prorrogacao_invalido",
+      "status": 422,
+      "titulo": "Motivo do adiamento inválido"
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.nao_encontrada",
+      "status": 404,
+      "titulo": "Chamada não encontrada"
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.novo_fim_invalido",
+      "status": 422,
+      "titulo": "Novo fim do envio inválido"
     },
     {
       "codigo": "uniplus.ingresso.chamada.numero_invalido",

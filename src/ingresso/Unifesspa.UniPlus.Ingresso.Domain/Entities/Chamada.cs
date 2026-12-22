@@ -59,7 +59,7 @@ public sealed class Chamada : SoftDeletableEntity, IAuditableEntity
         DateTimeOffset fimDoEnvio,
         DateTimeOffset dataPublicacao)
     {
-        DateTimeOffset publicacao = dataPublicacao.ToUniversalTime().TruncadoEmMicrossegundos();
+        DateTimeOffset publicacao = ComoOBancoGuarda(dataPublicacao);
         Result<PeriodoDeEnvio> periodo = PeriodoDeEnvio.Criar(inicioDoEnvio, fimDoEnvio);
         List<FieldError> recusas = [.. RecusasDoNumero(numero), .. RecusasDoPeriodo(periodo, publicacao)];
 
@@ -82,6 +82,9 @@ public sealed class Chamada : SoftDeletableEntity, IAuditableEntity
         return convocacao;
     }
 
+    private static DateTimeOffset ComoOBancoGuarda(DateTimeOffset instante) =>
+        instante.ToUniversalTime().TruncadoEmMicrossegundos();
+
     private static IEnumerable<FieldError> RecusasDoNumero(int numero) => numero < 1
         ? [new FieldError("numero", new DomainError(ChamadaErrorCodes.NumeroInvalido, "O número da chamada começa em 1."))]
         : [];
@@ -98,6 +101,49 @@ public sealed class Chamada : SoftDeletableEntity, IAuditableEntity
             : [new FieldError("fimDoEnvio", new DomainError(
                 ChamadaErrorCodes.PeriodoInvalido, "O fim do período de envio precisa ser posterior à publicação da chamada."))];
     }
+
+    /// <summary>
+    /// Adia o fim do envio: o envio que já terminou não se reabre, e o novo fim só pode ser posterior ao atual.
+    /// </summary>
+    public Result<ProrrogacaoDaChamada> Prorrogar(
+        DateTimeOffset novoFim, string? motivo, string prorrogadoPor, string? prorrogadoPorNome, DateTimeOffset agora)
+    {
+        DateTimeOffset instante = ComoOBancoGuarda(agora);
+        DateTimeOffset fimNovo = ComoOBancoGuarda(novoFim);
+        MotivoInformado? informado = MotivoInformado.Normalizar(motivo);
+        List<FieldError> recusas = [.. RecusasDoNovoFim(fimNovo, instante), .. RecusasDoMotivo(informado)];
+        return recusas.Count > 0
+            ? Result<ProrrogacaoDaChamada>.ValidationFailure(recusas)
+            : Adiar(ProrrogacaoDaChamada.Registrar(
+                Id, PeriodoDeEnvio.Fim, fimNovo, informado!, prorrogadoPor, prorrogadoPorNome, instante));
+    }
+
+    private Result<ProrrogacaoDaChamada> Adiar(ProrrogacaoDaChamada registro)
+    {
+        PeriodoDeEnvio = PeriodoDeEnvio.Criar(PeriodoDeEnvio.Inicio, registro.FimNovo).Value!;
+        return Result<ProrrogacaoDaChamada>.Success(registro);
+    }
+
+    private IEnumerable<FieldError> RecusasDoNovoFim(DateTimeOffset fimNovo, DateTimeOffset instante)
+    {
+        if (instante >= PeriodoDeEnvio.Fim)
+        {
+            yield return new FieldError(null, new DomainError(
+                ChamadaErrorCodes.EnvioEncerrado, "O envio desta chamada já terminou, e um prazo encerrado não se reabre."));
+        }
+
+        if (fimNovo <= PeriodoDeEnvio.Fim)
+        {
+            yield return new FieldError("fimDoEnvio", new DomainError(
+                ChamadaErrorCodes.NovoFimInvalido, "O novo fim do envio precisa ser posterior ao fim atual."));
+        }
+    }
+
+    private static IEnumerable<FieldError> RecusasDoMotivo(MotivoInformado? motivo) => motivo is not null
+        ? []
+        : [new FieldError("motivo", new DomainError(
+            ChamadaErrorCodes.MotivoDaProrrogacaoInvalido,
+            $"Informe o motivo do adiamento, com até {MotivoInformado.MaximoDeCaracteres} caracteres."))];
 
     public void Iniciar() => Status = StatusChamada.EmAndamento;
 

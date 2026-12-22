@@ -11883,6 +11883,21 @@
       ]
     },
     {
+      "codigo": "uniplus.ingresso.chamada.envio_encerrado",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "O período de envio da chamada já tinha terminado quando o adiamento foi pedido."
+      ],
+      "comoResolver": [
+        "Um prazo encerrado não se reabre. Os documentos que faltarem são tratados pelas regras do edital."
+      ],
+      "ondeAparece": [
+        "No adiamento do fim do envio de uma chamada"
+      ]
+    },
+    {
       "codigo": "uniplus.ingresso.chamada.fase_sem_chamadas",
       "requisitos": [
         "UNI-REQ-0344"
@@ -11926,6 +11941,51 @@
       ],
       "ondeAparece": [
         "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.motivo_da_prorrogacao_invalido",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "O motivo do adiamento veio em branco ou passou de 500 caracteres."
+      ],
+      "comoResolver": [
+        "Escreva por que o envio está sendo adiado, em até 500 caracteres."
+      ],
+      "ondeAparece": [
+        "No adiamento do fim do envio de uma chamada"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.nao_encontrada",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "A fase deste processo não tem a chamada informada."
+      ],
+      "comoResolver": [
+        "Confira a chamada desta fase."
+      ],
+      "ondeAparece": [
+        "No adiamento do fim do envio de uma chamada"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.novo_fim_invalido",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "O novo fim informado não é posterior ao fim atual do envio."
+      ],
+      "comoResolver": [
+        "Informe uma data e hora depois do fim atual. O prazo não pode ser encurtado."
+      ],
+      "ondeAparece": [
+        "No adiamento do fim do envio de uma chamada"
       ]
     },
     {
