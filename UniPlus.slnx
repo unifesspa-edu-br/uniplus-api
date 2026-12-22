@@ -6,6 +6,7 @@
   </Folder>
   <Folder Name="/src/ingresso/">
     <Project Path="src/ingresso/Unifesspa.UniPlus.Ingresso.API/Unifesspa.UniPlus.Ingresso.API.csproj" />
+    <Project Path="src/ingresso/Unifesspa.UniPlus.Ingresso.Application/Unifesspa.UniPlus.Ingresso.Application.csproj" />
     <Project Path="src/ingresso/Unifesspa.UniPlus.Ingresso.Contracts/Unifesspa.UniPlus.Ingresso.Contracts.csproj" />
     <Project Path="src/ingresso/Unifesspa.UniPlus.Ingresso.Domain/Unifesspa.UniPlus.Ingresso.Domain.csproj" />
     <Project Path="src/ingresso/Unifesspa.UniPlus.Ingresso.Infrastructure/Unifesspa.UniPlus.Ingresso.Infrastructure.csproj" />
@@ -76,6 +77,7 @@
     <Project Path="tests/Unifesspa.UniPlus.Authorization.UnitTests/Unifesspa.UniPlus.Authorization.UnitTests.csproj" />
     <Project Path="tests/Unifesspa.UniPlus.Infrastructure.Core.IntegrationTests/Unifesspa.UniPlus.Infrastructure.Core.IntegrationTests.csproj" />
     <Project Path="tests/Unifesspa.UniPlus.Infrastructure.Core.UnitTests/Unifesspa.UniPlus.Infrastructure.Core.UnitTests.csproj" />
+    <Project Path="tests/Unifesspa.UniPlus.Ingresso.Application.UnitTests/Unifesspa.UniPlus.Ingresso.Application.UnitTests.csproj" />
     <Project Path="tests/Unifesspa.UniPlus.Ingresso.Domain.UnitTests/Unifesspa.UniPlus.Ingresso.Domain.UnitTests.csproj" />
     <Project Path="tests/Unifesspa.UniPlus.Ingresso.IntegrationTests/Unifesspa.UniPlus.Ingresso.IntegrationTests.csproj" />
     <Project Path="tests/Unifesspa.UniPlus.IntegrationTests.Fixtures/Unifesspa.UniPlus.IntegrationTests.Fixtures.csproj" />

@@ -6,6 +6,7 @@ using Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 public sealed class ChamadaRepository : IChamadaRepository
 {
@@ -49,6 +50,14 @@ public sealed class ChamadaRepository : IChamadaRepository
         ArgumentNullException.ThrowIfNull(entity);
         entity.MarkAsDeleted("system", _timeProvider.GetUtcNow());
     }
+
+    public Task<bool> ExisteNumeroAsync(
+        Guid processoSeletivoId, ChaveLocal faseChave, int numero, CancellationToken cancellationToken = default) =>
+        _context.Chamadas
+            .IgnoreQueryFilters()
+            .AnyAsync(
+                c => c.ProcessoSeletivoId == processoSeletivoId && c.FaseChave == faseChave && c.Numero == numero,
+                cancellationToken);
 
     public async Task<Chamada?> ObterComConvocacoesAsync(Guid id, CancellationToken cancellationToken = default)
     {

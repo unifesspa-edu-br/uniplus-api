@@ -10,6 +10,7 @@ public static class EnumsDePermissoesDoProduto
     [
         "Unifesspa.UniPlus.Authorization.Catalogo.PermissaoAutorizacao",
         "Unifesspa.UniPlus.Configuracao.Application.Permissoes.PermissaoConfiguracao",
+        "Unifesspa.UniPlus.Ingresso.Application.Permissoes.PermissaoIngresso",
         "Unifesspa.UniPlus.OrganizacaoInstitucional.Application.Permissoes.PermissaoOrganizacao",
         "Unifesspa.UniPlus.Publicacoes.Application.Permissoes.PermissaoPublicacoes",
         "Unifesspa.UniPlus.Selecao.Application.Permissoes.PermissaoSelecao",

@@ -23,7 +23,7 @@ public sealed class ListaDeConvocados
 
     private static IEnumerable<FieldError> RecusasDaListaVazia(IReadOnlyList<ConvocadoInformado> convocados) =>
         convocados.Count == 0
-            ? [new FieldError("convocados", new DomainError(ChamadaErrorCodes.ListaVazia, "Informe ao menos uma pessoa convocada."))]
+            ? [new FieldError("convocados", new DomainError(ChamadaErrorCodes.ListaVazia, "Informe ao menos uma inscrição convocada."))]
             : [];
 
     private static IEnumerable<FieldError> RecusasDasRepetidas(IReadOnlyList<ConvocadoInformado> convocados)

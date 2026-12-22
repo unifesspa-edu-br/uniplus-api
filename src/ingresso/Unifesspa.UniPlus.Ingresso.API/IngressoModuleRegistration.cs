@@ -3,19 +3,18 @@ namespace Unifesspa.UniPlus.Ingresso.API;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Ingresso.API.Errors;
+using Unifesspa.UniPlus.Ingresso.Application.Commands.Chamadas;
+using Unifesspa.UniPlus.Ingresso.Application.Permissoes;
 using Unifesspa.UniPlus.Ingresso.Infrastructure;
 
 /// <summary>
 /// Registro self-describing do módulo Ingresso para o composition root do
 /// monólito modular. Reúne tudo que é específico do módulo — OpenAPI
-/// doc, registro de erros de domínio e Infrastructure.
-///
-/// Ingresso é um módulo esqueleto (3 camadas, sem Application separada — os
-/// handlers e a registração vivem em Infrastructure), então tem menos
-/// registrações que Configuracao: sem builders HATEOAS e sem idempotência.
+/// doc, registro de erros de domínio, permissões, Application e Infrastructure.
 ///
 /// O que é compartilhado entre módulos (Serilog, auth, CORS, cache, storage,
 /// observabilidade, middleware, AddControllers, AddDomainErrorMapper, health
@@ -36,15 +35,21 @@ public static class IngressoModuleRegistration
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        // OpenAPI 3.1 (ADR-0030) — spec em /openapi/ingresso.json.
-        services.AddUniPlusOpenApi(IngressoApiAssemblyMarker.ModuleName, configuration);
+        AddFronteiraHttp(services, configuration);
 
-        // Erros de domínio do módulo (consumidos por AddDomainErrorMapper, registrado
-        // uma vez no host via IEnumerable<IDomainErrorRegistration>).
-        services.AddSingleton<IDomainErrorRegistration, IngressoDomainErrorRegistration>();
+        // Permissões do módulo (ADR-0151): o enum entra no catálogo da aplicação e é conferido na subida.
+        services.AddCatalogoDePermissoes<PermissaoIngresso>();
 
+        services.AddScoped<PublicacaoDaChamada>();
         services.AddIngressoInfrastructure();
 
         return services;
+    }
+
+    // O documento OpenAPI 3.1 em /openapi/ingresso.json (ADR-0030) e os erros de domínio, que o host registra uma vez.
+    private static void AddFronteiraHttp(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddUniPlusOpenApi(IngressoApiAssemblyMarker.ModuleName, configuration);
+        services.AddSingleton<IDomainErrorRegistration, IngressoDomainErrorRegistration>();
     }
 }
