@@ -77,11 +77,7 @@ public sealed class LeituraDasConvocacoesTests(MonolitoPostgresFixture fixture)
             convocacao.GrupoDeVagasDeOrigem.Modalidade.Codigo,
             convocacao.GrupoDeVagasDeOrigem.Modalidade.Nome));
 
-    private static Convocacao Convocar(Chamada chamada, Guid inscricaoId, GrupoDeVagasDeOrigem grupo) => chamada.Convocar(
-        inscricaoId,
-        ProtocoloConvocacao.Gerar(Random.Shared.Next(1, int.MaxValue), 1, TimeProvider.System),
-        1,
-        grupo).Value!;
+    private static Convocacao Convocar(Chamada chamada, Guid inscricaoId, GrupoDeVagasDeOrigem grupo) => chamada.Convocar(inscricaoId, 1, grupo).Value!;
 
     private async Task GravarAsync(params Chamada[] chamadas)
     {

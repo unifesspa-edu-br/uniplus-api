@@ -28,8 +28,8 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
     {
         Chamada chamada = NovaChamada();
         CopiaDaOfertaDeCurso oferta = new CopiaDaOfertaDeCursoDeTeste().Construir();
-        Convocacao primeira = NovaConvocacao(chamada, oferta, 1, Random.Shared.Next(1, 49999));
-        Convocacao segunda = NovaConvocacao(chamada, oferta, 2, Random.Shared.Next(50000, 99998));
+        Convocacao primeira = NovaConvocacao(chamada, oferta);
+        Convocacao segunda = NovaConvocacao(chamada, oferta, 2);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         contexto.Set<Chamada>().Add(chamada);
@@ -180,10 +180,9 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
 
     private static Chamada NovaChamada() => new ChamadaDeTeste().Construir();
 
-    private static Convocacao NovaConvocacao(Chamada chamada, CopiaDaOfertaDeCurso? oferta = null, int posicao = 1, int? sequencia = null) =>
+    private static Convocacao NovaConvocacao(Chamada chamada, CopiaDaOfertaDeCurso? oferta = null, int posicao = 1) =>
         chamada.Convocar(
             Guid.NewGuid(),
-            ProtocoloConvocacao.Gerar(1, sequencia ?? Random.Shared.Next(1, 99999), Relogio),
             posicao,
             new GrupoDeVagasDeOrigemDeTeste { Oferta = oferta ?? new CopiaDaOfertaDeCursoDeTeste().Construir() }.Construir()).Value!;
 
