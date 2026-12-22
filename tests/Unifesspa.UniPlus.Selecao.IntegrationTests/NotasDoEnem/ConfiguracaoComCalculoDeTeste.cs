@@ -1,0 +1,43 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>
+/// A versão vigente do processo publicado de teste com o que o cálculo da classificação atende. O processo publicável homologa as
+/// inscrições e usa a escala de 0 a 100, e o cálculo ainda não atende nenhum dos dois; as inscrições seguem na versão publicada.
+/// </summary>
+internal static class ConfiguracaoComCalculoDeTeste
+{
+    internal static ConfiguracaoVigente De(ConfiguracaoVigente vigente)
+    {
+        ConfiguracaoPublicada publicada = vigente.Configuracao;
+        return vigente with
+        {
+            Configuracao = new(SemHomologacao(publicada.Cronograma), NaEscalaDoEnem(publicada.Avaliacao), publicada.Vagas,
+                publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel),
+        };
+    }
+
+    private static CronogramaDeclarado SemHomologacao(CronogramaDeclarado cronograma) => new(
+        cronograma.Localidade, cronograma.AlgoritmoContagemPrazo, [.. cronograma.CronogramaFases.Where(static fase => fase.RegraDeHomologacao is null)]);
+
+    private static AvaliacaoDeclarada NaEscalaDoEnem(AvaliacaoDeclarada avaliacao) => new(avaliacao.Etapas, avaliacao.CriteriosDesempate, ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
+    {
+        RegraCalculo = Regra(RegraDeCalculoDaNota.MediaPonderada.Codigo()),
+        RegraArredondamento = Regra(RegraDeArredondamentoDaNota.Truncar.Codigo()),
+        CasasArredondamento = 2,
+        RegraOrdemAlocacao = Regra(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo()),
+        BaseadoEmEnem = true,
+        ResolucaoPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Resolucao,
+        QuadroPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Completo(),
+        EscalaNotaFinal = 1000m,
+        RegrasEliminacao = [],
+    }).Value!);
+
+    private static ReferenciaRegra Regra(string codigo) => ReferenciaRegra.De(codigo, "v1", new string('a', 64));
+}
