@@ -19,7 +19,7 @@ public sealed class ResumoDoResultadoTests
     private static readonly EdicaoDoEnemComparada Valida = new(ComNota(800m, 2025), 800.00m, []);
     private static readonly EdicaoDoEnemUsada Usada = new(Valida, MotivoDaEscolhaDaEdicao.SoUmaEdicaoValida, null);
     private static readonly ParticipacaoNaClassificacao Participacao = new(
-        Identidade(Leandro), 1, new([Eliminada, Valida], Usada), new(920.00m, 800.00m, true), new(1, Identidade(Leandro), null), false);
+        Identidade(Leandro), 1, ["AC"], new([Eliminada, Valida], Usada), new(920.00m, 800.00m, true), new(1, Identidade(Leandro), null), false);
     private static readonly VagasDaModalidadeNoCalculo Vagas = new("AC", 1, 1, 0, 0, 0, null);
     private static readonly VagaPreenchida Preenchida = new(1, Identidade(Leandro), "AC", "AC");
     private static readonly ClassificacaoDaOferta Oferta = new(Identidade(1), [Participacao], [Vagas], [Preenchida], null);

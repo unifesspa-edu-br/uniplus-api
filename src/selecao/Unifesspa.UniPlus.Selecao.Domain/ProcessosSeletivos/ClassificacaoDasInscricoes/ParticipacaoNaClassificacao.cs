@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
 
 /// <summary>O resultado de uma pessoa candidata numa oferta de curso que escolheu.</summary>
 /// <param name="NumeroDaOpcao">1 para a 1ª opção de curso, 2 para a 2ª.</param>
+/// <param name="Modalidades">Os códigos das modalidades em que a pessoa concorre na oferta, em ordem alfabética.</param>
 /// <param name="Edicoes">Todas as edições do ENEM comparadas, com as causas de eliminação de cada uma.</param>
 /// <param name="Nota">Nula só quando a pessoa foi eliminada.</param>
 /// <param name="Posicao">
@@ -14,11 +15,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
 public sealed record ParticipacaoNaClassificacao(
     Guid InscricaoId,
     int NumeroDaOpcao,
+    IReadOnlyList<string> Modalidades,
     ResultadoDaEscolhaDaEdicao Edicoes,
     NotaFinalDaOferta? Nota,
     PosicaoNaOrdem? Posicao,
     bool EmDisputaPelaUltimaVaga)
 {
-    /// <summary>Só a identidade da inscrição: a nota e a disputa, que revela a cota, não podem sair em registro nem em mensagem.</summary>
+    /// <summary>Só a identidade da inscrição: a nota, as modalidades e a disputa, que revela a cota, não podem sair em registro nem em mensagem.</summary>
     public override string ToString() => $"Inscrição {InscricaoId}";
 }
