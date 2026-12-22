@@ -37,7 +37,8 @@ internal static class PublicacaoDoProcessoDeTeste
         DadosEdital dados,
         string hash64,
         IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>? valoresDosCampos,
-        RetificacaoDoEdital? retificacao = null)
+        RetificacaoDoEdital? retificacao = null,
+        IReadOnlyDictionary<string, DadoDerivadoCongelado>? dadosCalculados = null)
     {
         Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valoresDoConjuntoBasico = ValoresDoConjuntoBasico();
         foreach ((string campo, IReadOnlyList<ValorDominioDeclaradoCongelado>? valores) in valoresDosCampos ?? new Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>())
@@ -47,7 +48,7 @@ internal static class PublicacaoDoProcessoDeTeste
 
         AcrescentarOpcoesDoProcesso(processo, valoresDoConjuntoBasico);
         return Canonicalizer.Canonicalizar(
-            new EntradaCanonicalizacao(processo, dados, hash64, FusoInstitucional.ZoneId, Retificacao: retificacao, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: valoresDoConjuntoBasico, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao, CalendarioDiasUteis: ExemploDeProcessoSeletivoDadosDoEdital.CalendarioRico()))
+            new EntradaCanonicalizacao(processo, dados, hash64, FusoInstitucional.ZoneId, Retificacao: retificacao, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: valoresDoConjuntoBasico, TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: dadosCalculados ?? DadosDerivadosCongeladosDeTeste.Padrao, CalendarioDiasUteis: ExemploDeProcessoSeletivoDadosDoEdital.CalendarioRico()))
             {
                 // Como a publicação faz: o formulário dono de cada dado calculado é resolvido antes de congelar.
                 DonosDosDadosCalculados = FormulariosDonosDosDadosCalculados.Resolver(processo.Declaracao(), CadastrosDeTeste.Para(processo)),
@@ -91,7 +92,9 @@ internal static class PublicacaoDoProcessoDeTeste
         ProcessoSeletivo processo,
         IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>? valoresDosCampos = null,
         bool processoJaGravado = false,
-        TimeProvider? relogio = null)
+        TimeProvider? relogio = null,
+        CatalogoDosDadosCitados? catalogo = null,
+        IReadOnlyDictionary<string, DadoDerivadoCongelado>? dadosCalculados = null)
     {
         DeclararRecurso(processo);
         DeclararPublicoEBancas(processo);
@@ -99,8 +102,8 @@ internal static class PublicacaoDoProcessoDeTeste
         await db.SaveChangesAsync();
 
         DadosEdital dados = DadosDoEdital();
-        SnapshotCanonico congelado = CongelarProcesso(processo, dados, HashDoDocumento, valoresDosCampos);
-        VersaoConfiguracao versao = await PublicarAsync(db, processo, dados, congelado, HashDoDocumento, relogio ?? new RelogioFixo(InstantePadrao));
+        SnapshotCanonico congelado = CongelarProcesso(processo, dados, HashDoDocumento, valoresDosCampos, dadosCalculados: dadosCalculados);
+        VersaoConfiguracao versao = await PublicarAsync(db, processo, dados, congelado, HashDoDocumento, relogio ?? new RelogioFixo(InstantePadrao), catalogo);
         ProcessoSeletivoRepository processoRepository = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         await processoRepository.AdicionarVersaoConfiguracaoAsync(versao, CancellationToken.None);
         await DivulgarAsync(db, processo, versao, dados, HashDoDocumento, relogio);
@@ -138,14 +141,14 @@ internal static class PublicacaoDoProcessoDeTeste
         "001/2026", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.FromHours(-3)),
         new DateTimeOffset(2026, 1, 31, 23, 59, 59, TimeSpan.FromHours(-3)), Guid.CreateVersion7()).Value!;
 
-    private static async Task<VersaoConfiguracao> PublicarAsync(UniPlusDbContext db, ProcessoSeletivo processo, DadosEdital dados, SnapshotCanonico congelado, string hash64, TimeProvider relogio)
+    private static async Task<VersaoConfiguracao> PublicarAsync(UniPlusDbContext db, ProcessoSeletivo processo, DadosEdital dados, SnapshotCanonico congelado, string hash64, TimeProvider relogio, CatalogoDosDadosCitados? catalogo)
     {
         ContextoDeContagemDePrazos contagem = ExemploDeProcessoSeletivoDadosDoEdital.ContextoRico();
         CadastrosDaConfiguracao padrao = CadastrosDeTeste.Com(contagem, corretores: CorretoresDeTeste.DoProcesso(processo),
             motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo);
         Dictionary<string, DadoDoCatalogoParaOpcoes> dadosParaOpcoes = await DadosParaOpcoesAsync(db, processo, padrao);
 
-        CadastrosDaConfiguracao cadastros = CadastrosComDadosParaOpcoes(padrao, dadosParaOpcoes);
+        CadastrosDaConfiguracao cadastros = CadastrosComDadosParaOpcoes(padrao, dadosParaOpcoes).ComCatalogoDosDados(catalogo ?? padrao.CatalogoDosDados);
         Result<VersaoConfiguracao> publicar = processo.Publicar(
             new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hash64), AtorUsuarioContaId = "integration-test-user", Contagem = contagem, Relogio = relogio },
             processo.Declaracao(), cadastros);

@@ -1,0 +1,8 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
+
+/// <summary>Recusas do que a pessoa convocada preenche.</summary>
+public static class PreenchimentoDaConvocacaoErrorCodes
+{
+    public const string ConvocacaoNaoEncontrada = "PreenchimentoDaConvocacao.ConvocacaoNaoEncontrada";
+    public const string FormularioNaoEncontrado = "PreenchimentoDaConvocacao.FormularioNaoEncontrado";
+}

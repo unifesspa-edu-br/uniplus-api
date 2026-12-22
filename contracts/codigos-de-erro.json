@@ -8047,6 +8047,16 @@
       "titulo": "Não foi possível conferir se o processo seletivo está atualizado"
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.convocacao_nao_encontrada",
+      "status": 404,
+      "titulo": "Convocação não encontrada"
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.formulario_nao_encontrado",
+      "status": 404,
+      "titulo": "A convocação não pede este formulário"
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_das_vagas.codigo_de_modalidade_invalido",
       "status": 422,
       "titulo": "Código de modalidade inválido"

@@ -655,6 +655,9 @@
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
         }
       },
+      "unifesspa.uniplus.ingresso.contracts": {
+        "type": "Project"
+      },
       "unifesspa.uniplus.kernel": {
         "type": "Project"
       },
