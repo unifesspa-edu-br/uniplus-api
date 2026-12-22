@@ -54,7 +54,7 @@ internal sealed class LeitorDasRespostasDasInscricoes(
             .Where(e => (e.OcorrenciaId == null && filtro.Dados.Contains(e.DadoCodigo)) || (filtro.Pessoas.Contains(e.OcorrenciaId) && filtro.Subitens.Contains(e.DadoCodigo)))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         List<PreenchimentoDoFormularioRecord> registros = await dbContext.PreenchimentosDoFormulario.AsNoTracking()
-            .Where(p => ids.Contains(p.InscricaoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
+            .DaInscricao().Where(p => ids.Contains(p.InscricaoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new([.. respostas.Where(r => filtro.DoGrupoPedido(r.OcorrenciaId, r.DadoCodigo))],
             [.. enderecos.Where(e => filtro.DoGrupoPedido(e.OcorrenciaId, e.DadoCodigo))], ocorrencias, [], registros);
     }

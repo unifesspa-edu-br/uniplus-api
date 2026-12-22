@@ -31,17 +31,24 @@ public sealed class DocumentosEnviadosDaInscricao(
 
     public async Task<string?> NomeParaDownloadAsync(Guid inscricaoId, Guid arquivoId, CancellationToken cancellationToken)
     {
-        CorrecoesDaInscricao pendentes = await correcoes.ObterDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        ArquivosDaInscricao arquivos = await CarregarDoCandidatoAsync(inscricaoId, pendentes, null, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<IDocumentoDaInscricao> deConvocacao = await repositorio.ListarDocumentosDasConvocacoesAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<IDocumentoDaInscricao> daInscricao = await ListarDoCandidatoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        ArquivosDaInscricao arquivos = await CarregarArquivosAsync(inscricaoId, daInscricao.Concat(deConvocacao), null, null, cancellationToken).ConfigureAwait(false);
         return arquivos.NomeParaDownload(arquivoId);
     }
 
     private async Task<ArquivosDaInscricao> CarregarDoCandidatoAsync(Guid inscricaoId, CorrecoesDaInscricao? pendentes,
         PermissaoParaAlterarArquivos? permissao, CancellationToken cancellationToken)
     {
+        IReadOnlyList<IDocumentoDaInscricao> documentos = await ListarDoCandidatoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        return await CarregarArquivosAsync(inscricaoId, documentos, pendentes, permissao, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<IDocumentoDaInscricao>> ListarDoCandidatoAsync(Guid inscricaoId, CancellationToken cancellationToken)
+    {
         IReadOnlyList<ApresentacaoDeDocumento> enviados = await repositorio.ListarApresentacoesDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<ApresentacaoDaCorrecaoPendente> documentos = await repositorio.ListarDocumentosDaCorrecaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        return await CarregarArquivosAsync(inscricaoId, enviados.Cast<IDocumentoDaInscricao>().Concat(documentos), pendentes, permissao, cancellationToken).ConfigureAwait(false);
+        return [.. enviados, .. documentos];
     }
 
     private async Task<ArquivosDaInscricao> CarregarArquivosAsync(Guid inscricaoId, IEnumerable<IDocumentoDaInscricao> documentos,

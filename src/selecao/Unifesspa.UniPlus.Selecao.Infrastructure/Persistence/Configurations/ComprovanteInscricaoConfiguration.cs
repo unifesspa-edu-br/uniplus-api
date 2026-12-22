@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
@@ -107,6 +108,8 @@ internal sealed class ComprovanteInscricaoConfiguration : IEntityTypeConfigurati
             .HasColumnType("jsonb")
             .HasComment("As modalidades em que o candidato concorre na 2ª opção, sobre a distribuição de vagas da oferta dela; nulo quando não há 2ª opção ou a versão não deriva a modalidade.");
 
+        ConfigurarConvocacao(builder);
+
         // Mesmo padrão de ObrigatoriedadeLegalHistoricoConfiguration: sem navigation property —
         // a forensic não navega de volta para a Inscricao em queries de histórico.
         builder.HasOne<InscricaoRecord>()
@@ -117,6 +120,17 @@ internal sealed class ComprovanteInscricaoConfiguration : IEntityTypeConfigurati
 
         builder.HasIndex(c => new { c.InscricaoId, c.NumeroInscricao })
             .HasDatabaseName("ix_comprovantes_inscricao_inscricao_numero");
+    }
+
+    private static void ConfigurarConvocacao(EntityTypeBuilder<ComprovanteInscricao> builder)
+    {
+        builder.ToTable(t => t.HasCheckConstraint("ck_comprovantes_inscricao_convocacao",
+            "num_nulls(convocacao_id, formulario_codigo, versao_configuracao_id, modalidade_codigo, modalidade_nome) IN (0, 5)"));
+        builder.Property(c => c.ConvocacaoId).HasComment("Convocação para a qual o formulário foi enviado; vazio no comprovante da inscrição.");
+        builder.Property(c => c.FormularioCodigo).HasMaxLength(CodigoDoFormulario.TamanhoMaximo).HasComment("Formulário enviado para a convocação; vazio no comprovante da inscrição.");
+        builder.Property(c => c.VersaoConfiguracaoId).HasComment("Versão da configuração do processo fixada pela chamada; vazio no comprovante da inscrição.");
+        builder.Property(c => c.ModalidadeCodigo).ClassificaComo(ClassificacaoDeProtecao.Sensivel).HasMaxLength(60).HasComment("Código da modalidade de vaga em que a pessoa foi convocada, copiado da convocação.");
+        builder.Property(c => c.ModalidadeNome).ClassificaComo(ClassificacaoDeProtecao.Sensivel).HasMaxLength(200).HasComment("Nome da modalidade de vaga em que a pessoa foi convocada, copiado da convocação.");
     }
 
     private static readonly ValueConverter<IReadOnlyDictionary<string, JsonElement>, string> RespostasConverter =

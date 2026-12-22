@@ -8,9 +8,27 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 internal static class PreenchimentosDaInscricao
 {
+    /// <summary>
+    /// Só o que a pessoa preencheu como parte da inscrição: nem o que respondeu num recurso, nem o que respondeu
+    /// para uma convocação, que tem leitura e gravação próprias.
+    /// </summary>
+    public static IQueryable<PreenchimentoDoFormularioRecord> DaInscricao(this IQueryable<PreenchimentoDoFormularioRecord> preenchimentos) =>
+        preenchimentos.Where(static p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null && p.ConvocacaoId == null);
+
+    public static IEnumerable<PreenchimentoDoFormularioRecord> DaInscricao(this IEnumerable<PreenchimentoDoFormularioRecord> preenchimentos) =>
+        preenchimentos.Where(static p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId is null && p.ConvocacaoId is null);
+
+    /// <summary>Só os comprovantes da inscrição: o envio de uma convocação tem a numeração e a leitura dele.</summary>
+    public static IQueryable<ComprovanteInscricao> DaInscricao(this IQueryable<ComprovanteInscricao> comprovantes) =>
+        comprovantes.Where(static c => c.ConvocacaoId == null);
+
+    /// <summary>Os preenchimentos feitos para uma convocação, para tirar da inscrição o que pertence a eles.</summary>
+    public static IQueryable<Guid> IdsDeConvocacao(this IQueryable<PreenchimentoDoFormularioRecord> preenchimentos) =>
+        preenchimentos.Where(static p => p.ConvocacaoId != null).Select(static p => p.Id);
+
     public static IQueryable<PreenchimentoDoFormularioRecord> ParaGravar(
         IQueryable<PreenchimentoDoFormularioRecord> preenchimentos, Guid inscricaoId, string[] formularios, string[] retirados) =>
-        preenchimentos.Where(p => p.InscricaoId == inscricaoId && p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null)
+        preenchimentos.DaInscricao().Where(p => p.InscricaoId == inscricaoId)
             .Where(p => formularios.Contains(p.FormularioCodigo!) || (p.Situacao == SituacaoDoPreenchimento.Rascunho && retirados.Contains(p.FormularioCodigo!)));
 
     public static void RemoverSemVinculos(
@@ -25,7 +43,7 @@ internal static class PreenchimentosDaInscricao
     public static List<PreenchimentoDoFormularioRecord> Preparar(
         Inscricao inscricao, IEnumerable<PreenchimentoDoFormularioRecord> existentes, DateTimeOffset agora)
     {
-        List<PreenchimentoDoFormularioRecord> formularios = [.. existentes.Where(static p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId is null)];
+        List<PreenchimentoDoFormularioRecord> formularios = [.. existentes.DaInscricao()];
         foreach ((string codigo, string fase) in inscricao.Formulario.FormulariosDasRespostas.FasesDosFormularios)
         {
             PreenchimentoDoFormularioRecord? preenchimento = formularios.Find(p => p.FormularioCodigo == codigo);
@@ -118,7 +136,7 @@ internal static class PreenchimentosDaInscricao
     public static FormulariosDasRespostas Ler(LinhasDaInscricao linhas)
     {
         Dictionary<Guid, string> formularios = linhas.Preenchimentos
-            .Where(static p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId is null)
+            .DaInscricao()
             .ToDictionary(static p => p.Id, static p => p.FormularioCodigo!);
         return new FormulariosDasRespostas(DadosLidos(linhas, formularios), GruposLidos(linhas, formularios), linhas.Preenchimentos
             .Where(p => formularios.ContainsKey(p.Id)).Select(p => KeyValuePair.Create(p.FormularioCodigo!, p.FaseChave)));

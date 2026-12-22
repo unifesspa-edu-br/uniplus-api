@@ -14,7 +14,9 @@ public sealed class EnviosDeFormulario(UniPlusDbContext contexto) : IEnviosDeFor
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<bool> ExisteNoProcessoAsync(Guid processoSeletivoId, string formularioCodigo, CancellationToken cancellationToken = default) =>
-        Enviados(DoProcesso(processoSeletivoId)).AnyAsync(p => p.FormularioCodigo == formularioCodigo, cancellationToken);
+        // Conta também o envio de convocação: o formulário já respondido não sai do processo numa retificação.
+        DoProcesso(processoSeletivoId).AnyAsync(p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null
+            && p.Situacao == SituacaoDoPreenchimento.Enviado && p.FormularioCodigo == formularioCodigo, cancellationToken);
 
     private IQueryable<PreenchimentoDoFormularioRecord> DoProcesso(Guid processoSeletivoId)
     {
@@ -27,6 +29,5 @@ public sealed class EnviosDeFormulario(UniPlusDbContext contexto) : IEnviosDeFor
         Enviados(preenchimentos).Select(p => new EnvioDeFormulario(p.FormularioCodigo!, p.FaseChave, p.VersaoConfiguracaoId, p.EnviadoEm!.Value));
 
     internal static IQueryable<PreenchimentoDoFormularioRecord> Enviados(IQueryable<PreenchimentoDoFormularioRecord> preenchimentos) =>
-        preenchimentos.Where(p => p.Motivo == MotivoDoPreenchimento.Formulario
-            && p.Situacao == SituacaoDoPreenchimento.Enviado && p.RecursoId == null);
+        preenchimentos.DaInscricao().Where(static p => p.Situacao == SituacaoDoPreenchimento.Enviado);
 }
