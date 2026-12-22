@@ -52,8 +52,8 @@ internal sealed class CenarioDaApuracaoDaHomologacao
 
     internal ApuracaoDaHomologacao Servico() => new(
         new(new(_produtos.Processos, _produtos.Codecs), new(_produtos.Atos, new(_produtos.Processos, _produtos.Codecs))),
-        new(Inscricoes), Leitor, new(new(_produtos.Processos, _produtos.Codecs), LeitorDasRespostas,
-            new(_produtos.Processos, _produtos.Codecs), FusoDeTeste()),
+        new(Inscricoes), Leitor, new(new(new(_produtos.Processos, _produtos.Codecs), LeitorDasRespostas,
+            new(_produtos.Processos, _produtos.Codecs), FusoDeTeste())),
         new(Substitute.For<ILeitorDosConflitosDoRetornoDoInep>()));
 
     private static IResolvedorFusoInstitucional FusoDeTeste()

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.ArchTests;
 
 using ArchUnitNET.Domain;
 using ArchUnitNET.Fluent;
+using ArchUnitNET.Fluent.Syntax.Elements.Types;
 using ArchUnitNET.xUnit;
 
 using AwesomeAssertions;
@@ -20,18 +21,23 @@ public sealed class EnquadramentoNaApuracaoSemGeoTests
     [
         "Unifesspa.UniPlus.Selecao.Application.Services.ApuracaoDoEnquadramento",
         "Unifesspa.UniPlus.Selecao.Application.Services.EnquadramentoNaVersaoFixada",
+        "Unifesspa.UniPlus.Selecao.Application.Services.ApuracaoPorVersaoDoFormulario",
+        "Unifesspa.UniPlus.Selecao.Application.Services.DadosDasCondicoesNaVersaoFixada",
     ];
 
     [Fact(DisplayName = "A apuração do enquadramento não depende da conferência de endereço no serviço de endereços")]
     public void ApuracaoDoEnquadramento_NaoDependeDaConferenciaDeEndereco()
     {
-        Types().That().HaveFullName(Apuracao[0]).Or().HaveFullName(Apuracao[1]).GetObjects(ArquiteturaDaSelecao.Produto)
-            .Should().HaveCount(2, "as duas classes da apuração do enquadramento precisam existir para a regra valer");
+        ClassesDaApuracao().GetObjects(ArquiteturaDaSelecao.Produto)
+            .Should().HaveCount(Apuracao.Length, "todas as classes da apuração do enquadramento precisam existir para a regra valer");
 
-        IArchRule regra = Types().That().HaveFullName(Apuracao[0]).Or().HaveFullName(Apuracao[1])
+        IArchRule regra = ClassesDaApuracao()
             .Should().NotDependOnAnyTypesThat().HaveFullName(typeof(IConferenciaEnderecoGeo).FullName!)
             .Because("a residência da inscrição enviada vem do que foi gravado no envio");
 
         regra.Check(ArquiteturaDaSelecao.Produto);
     }
+
+    private static GivenTypesConjunction ClassesDaApuracao() => Types().That().HaveFullName(Apuracao[0]).Or().HaveFullName(Apuracao[1])
+        .Or().HaveFullName(Apuracao[2]).Or().HaveFullName(Apuracao[3]);
 }
