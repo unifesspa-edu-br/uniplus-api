@@ -17,11 +17,8 @@ internal sealed record RecursoNaFase(FaseDeclarada Fase, int Posicao, RecursoDec
 
     public EtapaJulgada? Etapa => null;
 
-    public IReadOnlyList<QuemJulgaORecurso.BancasDoNivel> DedicadasDaPrimeiraInstancia =>
-        [new(QuemJulgaORecurso.Nivel.BancaDeRecursosDaFase, QuemJulgaORecurso.DedicadasDaPrimeiraInstancia(Fase.Bancas.Declaradas))];
-
-    public IReadOnlyList<BancaDeclarada> Avaliadoras(ProcedimentoDeRecursoDeclarado? procedimento) =>
-        procedimento is null ? [] : QuemJulgaORecurso.QueAvaliaram(OndeSeProcura(procedimento.Alvo), procedimento.TipoDeDecisao);
+    public IReadOnlyList<DecisaoRecorrida> DecisoesRecorridas(ProcedimentoDeRecursoDeclarado? procedimento) =>
+        [new(null, [DedicadasDaFase], procedimento is null ? [] : QuemJulgaORecurso.QueAvaliaram(OndeSeProcura(procedimento.Alvo), procedimento.TipoDeDecisao))];
 
     public bool Indeterminado(ProcedimentoDeRecursoDeclarado? procedimento) =>
         JulgadorasIndeterminadas.DoRecursoDaFase(Fase, Etapas, procedimento).Count > 0;
@@ -32,8 +29,11 @@ internal sealed record RecursoNaFase(FaseDeclarada Fase, int Posicao, RecursoDec
     public FieldError NaInstanciaSuperior(DomainError erro) =>
         CronogramaDoProcesso.NaFase(Posicao, $"{FaseDeclarada.CampoDaRegraDeRecurso}.{QuemJulgaORecurso.CampoDaInstanciaSuperior}", erro);
 
-    public DomainError SemBanca(TipoMotivoDeDecisao? tipoDeDecisao) =>
+    public DomainError SemBanca(DecisaoRecorrida decisao, TipoMotivoDeDecisao? tipoDeDecisao) =>
         RecusasDoRecurso.SemBancaNaFase(Fase.Citacao, tipoDeDecisao);
+
+    private QuemJulgaORecurso.BancasDoNivel DedicadasDaFase =>
+        new(QuemJulgaORecurso.Nivel.BancaDeRecursosDaFase, QuemJulgaORecurso.DedicadasDaPrimeiraInstancia(Fase.Bancas.Declaradas));
 
     private IEnumerable<BancaDeclarada> OndeSeProcura(AlvoDoProcedimentoDeRecurso? alvo) => alvo switch
     {

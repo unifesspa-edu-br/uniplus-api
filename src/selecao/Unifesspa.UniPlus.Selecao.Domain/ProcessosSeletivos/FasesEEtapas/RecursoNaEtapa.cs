@@ -17,14 +17,8 @@ internal sealed record RecursoNaEtapa(CronogramaDoProcesso Cronograma, EtapaJulg
 
     public EtapaJulgada? Etapa => Julgada;
 
-    public IReadOnlyList<QuemJulgaORecurso.BancasDoNivel> DedicadasDaPrimeiraInstancia =>
-    [
-        new(QuemJulgaORecurso.Nivel.BancaDeRecursosDaEtapa, QuemJulgaORecurso.DedicadasDaPrimeiraInstancia(Julgada.Etapa.Bancas.Declaradas)),
-        new(QuemJulgaORecurso.Nivel.BancaDeRecursosDaFase, QuemJulgaORecurso.DedicadasDaPrimeiraInstancia(BancasDasFasesDaEtapa())),
-    ];
-
-    public IReadOnlyList<BancaDeclarada> Avaliadoras(ProcedimentoDeRecursoDeclarado? procedimento) =>
-        procedimento is null ? [] : QuemJulgaORecurso.QueAvaliaram(OndeSeProcura(procedimento.Alvo), procedimento.TipoDeDecisao);
+    public IReadOnlyList<DecisaoRecorrida> DecisoesRecorridas(ProcedimentoDeRecursoDeclarado? procedimento) =>
+        [new(Julgada, DedicadasDaPrimeiraInstancia, procedimento is null ? [] : QuemJulgaORecurso.QueAvaliaram(OndeSeProcura(procedimento.Alvo), procedimento.TipoDeDecisao))];
 
     public bool Indeterminado(ProcedimentoDeRecursoDeclarado? procedimento) =>
         JulgadorasIndeterminadas.DoRecursoDaEtapa(Cronograma, Julgada.Etapa).Count > 0;
@@ -35,8 +29,14 @@ internal sealed record RecursoNaEtapa(CronogramaDoProcesso Cronograma, EtapaJulg
     public FieldError NaInstanciaSuperior(DomainError erro) =>
         EtapasDoProcesso.NaEtapa(Julgada.Posicao, $"{EtapaDeclarada.ListaDosRecursos}[{PosicaoDoRecurso}].{QuemJulgaORecurso.CampoDaInstanciaSuperior}", erro);
 
-    public DomainError SemBanca(TipoMotivoDeDecisao? tipoDeDecisao) =>
+    public DomainError SemBanca(DecisaoRecorrida decisao, TipoMotivoDeDecisao? tipoDeDecisao) =>
         RecusasDoRecurso.SemBancaNaEtapa(Julgada.Posicao, FaseDaEtapa?.Citacao, tipoDeDecisao);
+
+    private IReadOnlyList<QuemJulgaORecurso.BancasDoNivel> DedicadasDaPrimeiraInstancia =>
+    [
+        new(QuemJulgaORecurso.Nivel.BancaDeRecursosDaEtapa, QuemJulgaORecurso.DedicadasDaPrimeiraInstancia(Julgada.Etapa.Bancas.Declaradas)),
+        new(QuemJulgaORecurso.Nivel.BancaDeRecursosDaFase, QuemJulgaORecurso.DedicadasDaPrimeiraInstancia(BancasDasFasesDaEtapa())),
+    ];
 
     private FaseDeclarada? FaseDaEtapa => Julgada.Etapa.FaseCodigo is { } codigo ? Cronograma.FaseDeCodigo(codigo) : null;
 
