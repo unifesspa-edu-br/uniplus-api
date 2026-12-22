@@ -73,7 +73,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
         Result<ResultadoDaAvaliacaoDaInscricao> avaliacao = AvaliacaoDaInscricaoPorOpcao.Avaliar(entrada.Pedido.Contexto, EntradaDaAvaliacaoDaInscricao.Montar(
             DerivadosDoSistemaInscricao.ComOsDerivados(entrada.Pedido.Contexto.Admitidas.Definicoes), new EntradaDaAvaliacaoDaInscricao(entrada.Mesclado.Respostas,
             CalculosGravadosDaFamilia.Incorporar(InscricaoRequestMapper.ParaAvaliacao(entrada.Mesclado.Grupos), entrada.Pedido.Inscricao.Formulario.Preenchimento), DadosConhecidos(entrada.Derivados),
-            AvaliacaoDaInscricao.CodigosDasPaginasDaInscricao(entrada.Pedido.Contexto.Configuracao),
+            AvaliacaoDaInscricao.CodigosDasPaginasAvaliadas(entrada.Pedido.Contexto.Configuracao),
             entrada.Envio, arquivos.ApresentacoesVerificadas(), NaFaseDaInscricao: true)));
         return avaliacao.IsFailure
             ? Result<EnvioConferido>.Failure(avaliacao.Error!)
@@ -138,7 +138,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
     {
         bool nomeSocialRecusado = ConferenciaDosNomesDoTitular.RecusasDoNomeSocialAoEnviar(entrada.Mesclado.Respostas, admitidas).Any();
         HashSet<string> camposDoGeo = [.. municipiosConferidos.Recusas.Select(static r => r.Field).OfType<string>()];
-        return VeredictoDeSubmissao.AvaliarDistinguindoOGeo(AvaliacaoDaInscricao.DaInscricao(entrada.Pedido.Contexto.Configuracao, avaliacao.Formulario),
+        return VeredictoDeSubmissao.AvaliarDistinguindoOGeo(AvaliacaoDaInscricao.DosFormulariosAvaliados(entrada.Pedido.Contexto.Configuracao, avaliacao.Formulario),
                     admitidas.Termos, entrada.Pedido.Recebido.Aceites, entrada.Envio.Dia, dependencia)
                 .Where(static r => !r.DependeDoGeo).Select(static r => r.Recusa)
                 .Where(e => !nomeSocialRecusado || !string.Equals(e.Field, ConjuntoBasicoDaInscricao.NomeSocial, StringComparison.Ordinal))

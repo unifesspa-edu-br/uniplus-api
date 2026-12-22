@@ -37,7 +37,7 @@ internal sealed class PendenciasDaInscricao
     internal List<PendenciaDaAvaliacao> Apurar()
     {
         List<PendenciaDaAvaliacao> pendencias = [];
-        foreach (DefinicaoPagina pagina in AvaliacaoDaInscricao.PaginasDaInscricao(_configuracao))
+        foreach (DefinicaoPagina pagina in AvaliacaoDaInscricao.PaginasAvaliadas(_configuracao))
         {
             AdicionarCampos(pagina, pendencias);
             AdicionarGrupos(pagina, pendencias);

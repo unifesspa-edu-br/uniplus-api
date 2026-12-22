@@ -58,7 +58,7 @@ public sealed class ConferenciaDoPedidoDoRascunho(ConferenciaDoEnderecoDaInscric
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = anterior.GruposAposMesclar(pedido.Corpo.Grupos);
         return [.. PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(
             PreenchimentoDoCandidato.RecusasDeForma(respostas, grupos, pedido.Contexto.Admitidas).Where(PreenchimentoDoCandidato.EhRecusaDeValor), formulario),
-            .. RecusasEstruturais(AvaliacaoDaInscricao.DaInscricao(pedido.Contexto.Configuracao, formulario), pedido.Envio.Dia)];
+            .. RecusasEstruturais(AvaliacaoDaInscricao.DosFormulariosAvaliados(pedido.Contexto.Configuracao, formulario), pedido.Envio.Dia)];
     }
 
     internal static Result<ResultadoDaAvaliacaoDaInscricao> AvaliarFormulario(PedidoDoRascunho pedido)
