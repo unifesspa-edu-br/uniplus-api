@@ -9,11 +9,19 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O código SHA-256 que identifica um resultado: dois cálculos com o mesmo resultado têm o mesmo resumo, e qualquer diferença o muda.
+/// O código SHA-256 que identifica um resultado: dois cálculos com o mesmo resultado têm o mesmo resumo, e qualquer diferença nas posições,
+/// nas vagas, nas notas finais, nas eliminações ou na edição do ENEM usada o muda.
 /// </summary>
 /// <remarks>
+/// <para>
+/// O que pertence à versão publicada, como o identificador da etapa do ENEM, não entra: o cálculo já guarda qual versão usou, e uma versão
+/// nova que não muda o resultado de ninguém tem de dar o mesmo resumo. A nota de cada área do ENEM também não entra, porque é dado de
+/// entrada: ela só muda o resumo quando muda o resultado.
+/// </para>
+/// <para>
 /// O conteúdo segue a ordem fixa de <see cref="ClassificacaoCalculada"/>. Os nomes dos campos e das situações fazem parte dele: trocá-los
 /// muda o resumo de resultados já calculados.
+/// </para>
 /// </remarks>
 public static class ResumoDoResultado
 {
