@@ -23,7 +23,7 @@ public interface IApuracaoDaHomologacao
     /// <param name="instante">O instante da apuração, lido pelo chamador sob a trava do processo.</param>
     /// <param name="cancellationToken">Cancela a apuração.</param>
     Task<Result<PropostasDaHomologacao>> ApurarAsync(
-        OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao, IReadOnlyCollection<Guid>? inscricaoIds,
+        OcorrenciaDoItemDoEdital ocorrencia, int numeroDaVersao, IReadOnlyCollection<Guid>? inscricaoIds,
         DateTimeOffset instante, CancellationToken cancellationToken = default);
 
     /// <param name="ocorrencia">O item do edital e o ciclo que se apura.</param>
@@ -32,7 +32,7 @@ public interface IApuracaoDaHomologacao
     /// <param name="instante">O instante da apuração, lido pelo chamador sob a trava do processo.</param>
     /// <param name="cancellationToken">Cancela a apuração.</param>
     Task<Result<ApuracaoParcialDaHomologacao>> ApurarComRecusasPorInscricaoAsync(
-        OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao, IReadOnlyCollection<Guid>? inscricaoIds,
+        OcorrenciaDoItemDoEdital ocorrencia, int numeroDaVersao, IReadOnlyCollection<Guid>? inscricaoIds,
         DateTimeOffset instante, CancellationToken cancellationToken = default);
 }
 
@@ -43,7 +43,7 @@ public interface IApuracaoDaHomologacao
 /// </summary>
 public sealed record PropostasDaHomologacao
 {
-    public PropostasDaHomologacao(OcorrenciaDaHomologacao ocorrencia, int versaoApurada, IReadOnlyList<PropostaDaInscricao> propostas,
+    public PropostasDaHomologacao(OcorrenciaDoItemDoEdital ocorrencia, int versaoApurada, IReadOnlyList<PropostaDaInscricao> propostas,
         IReadOnlyList<DadoCalculadoAGravar> calculadosAGravar)
     {
         ArgumentNullException.ThrowIfNull(ocorrencia);
@@ -55,7 +55,7 @@ public sealed record PropostasDaHomologacao
         CalculadosAGravar = Array.AsReadOnly(calculadosAGravar.OrderBy(static calculado => calculado.InscricaoId).ThenBy(static calculado => calculado.DadoCodigo, StringComparer.Ordinal).ToArray());
     }
 
-    public OcorrenciaDaHomologacao Ocorrencia { get; }
+    public OcorrenciaDoItemDoEdital Ocorrencia { get; }
     public int VersaoApurada { get; }
     public IReadOnlyList<PropostaDaInscricao> Propostas { get; }
     public IReadOnlyList<DadoCalculadoAGravar> CalculadosAGravar { get; }

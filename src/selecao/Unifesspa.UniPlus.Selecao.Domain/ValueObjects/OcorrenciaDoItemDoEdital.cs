@@ -1,16 +1,16 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Identifica a ocorrência em que se apoiam a decisão da banca e a lista fechada.</summary>
-public sealed record OcorrenciaDaHomologacao
+/// <summary>Um item do edital de um processo, num dos ciclos de divulgação dele.</summary>
+public sealed record OcorrenciaDoItemDoEdital
 {
-    private OcorrenciaDaHomologacao(Guid processoSeletivoId, string itemDoEdital, int cicloDoItem) =>
+    private OcorrenciaDoItemDoEdital(Guid processoSeletivoId, string itemDoEdital, int cicloDoItem) =>
         (ProcessoSeletivoId, ItemDoEdital, CicloDoItem) = (processoSeletivoId, itemDoEdital, cicloDoItem);
 
     public Guid ProcessoSeletivoId { get; }
     public string ItemDoEdital { get; }
     public int CicloDoItem { get; }
 
-    public static OcorrenciaDaHomologacao Criar(Guid processoSeletivoId, string itemDoEdital, int cicloDoItem)
+    public static OcorrenciaDoItemDoEdital Criar(Guid processoSeletivoId, string itemDoEdital, int cicloDoItem)
     {
         if (processoSeletivoId == Guid.Empty)
         {
