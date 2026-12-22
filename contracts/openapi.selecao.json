@@ -37224,7 +37224,8 @@
           "podePublicar",
           "impedimento",
           "cicloNovoNaRetificacao",
-          "prazoDeRecurso"
+          "prazoDeRecurso",
+          "avisoAntesDePublicar"
         ],
         "type": "object",
         "properties": {
@@ -37314,6 +37315,13 @@
                 "$ref": "#/components/schemas/PrazoDeRecursoAbertoDto"
               }
             ]
+          },
+          "avisoAntesDePublicar": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Aviso a mostrar a quem vai publicar o resultado, sem impedir a publica\u00E7\u00E3o: com a configura\u00E7\u00E3o vigente, ningu\u00E9m conseguiria recorrer dele pelo sistema. Nulo quando n\u00E3o h\u00E1 o que avisar ou quando o item j\u00E1 foi publicado no ciclo."
           }
         }
       },

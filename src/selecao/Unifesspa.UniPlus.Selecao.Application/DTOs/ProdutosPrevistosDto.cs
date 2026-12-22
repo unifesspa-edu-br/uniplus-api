@@ -83,6 +83,7 @@ public sealed record PrazoDeRecursoAbertoDto(
 /// <param name="Impedimento">O motivo de não poder; nulo quando pode.</param>
 /// <param name="CicloNovoNaRetificacao">O objeto a devolver em ciclosNovos; nulo quando o item não aceita novo ciclo.</param>
 /// <param name="PrazoDeRecurso">O prazo de recurso aberto pela publicação do ciclo vigente; nulo quando não há.</param>
+/// <param name="AvisoAntesDePublicar">O aviso a quem vai publicar o item; não impede a publicação.</param>
 public sealed record ProdutoPrevistoDto(
     Guid Id,
     string TipoCodigo,
@@ -98,7 +99,9 @@ public sealed record ProdutoPrevistoDto(
     [property: Description("Resultado preliminar que aceita novo ciclo de recurso. Para declarar o novo ciclo deste resultado, inclua este objeto como está em ciclosNovos ao retificar. Nulo quando o item não aceita novo ciclo.")]
     CicloNovoNaRetificacaoDto? CicloNovoNaRetificacao,
     [property: Description("Prazo de recurso aberto pela publicação do ciclo vigente, como foi gravado; a correção do ato e a retificação posterior não o alteram. Nulo quando o item ainda não foi publicado no ciclo, quando não cabe recurso contra ele e quando o resultado foi publicado antes de o sistema registrar os prazos.")]
-    PrazoDeRecursoAbertoDto? PrazoDeRecurso);
+    PrazoDeRecursoAbertoDto? PrazoDeRecurso,
+    [property: Description("Aviso a mostrar a quem vai publicar o resultado, sem impedir a publicação: com a configuração vigente, ninguém conseguiria recorrer dele pelo sistema. Nulo quando não há o que avisar ou quando o item já foi publicado no ciclo.")]
+    string? AvisoAntesDePublicar);
 
 /// <summary>Os itens previstos de uma etapa.</summary>
 public sealed record EtapaComProdutosPrevistosDto(

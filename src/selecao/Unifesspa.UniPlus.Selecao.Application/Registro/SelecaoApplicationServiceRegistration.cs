@@ -15,6 +15,7 @@ using Services.ExportacaoDaVersaoPublicada;
 using Services.NotasDoEnem;
 using Services.Rascunhos;
 using Services.Rascunhos.Descricoes;
+using Services.Recursos;
 using Services.Retificacao;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
@@ -30,6 +31,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 
 /// <summary>
 /// Registra os validadores e serviços da camada Application do módulo Seleção,
@@ -216,6 +218,9 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConfiguracaoVigenteDoProcesso>();
         services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
         services.AddScoped<LeituraDosCiclosDosItens>();
+        services.AddScoped<IDecisoesDaPessoaNoResultado, ParticipacaoNaClassificacao>();
+        services.AddScoped<DireitoDaPessoaDeRecorrer>();
+        services.AddScoped<RecursoContraOsItensPrevistos>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
         services.AddScoped<ConfirmacaoDoConflitoPendente>();

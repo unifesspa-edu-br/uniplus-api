@@ -135,7 +135,8 @@ internal static class ProjecaoDosProdutosPrevistos
             PodePublicar: impedimento is null,
             impedimento,
             CicloNovoNaRetificacao(produto, contexto),
-            PrazoDeRecurso(ciclo, leitura.PrazosPorAto));
+            PrazoDeRecurso(ciclo, leitura.PrazosPorAto),
+            ciclo.EstaPublicado ? null : leitura.AvisoAntesDePublicar(produto.Id));
     }
 
     private static CicloNovoNaRetificacaoDto? CicloNovoNaRetificacao(Declarado produto, Contexto contexto) =>

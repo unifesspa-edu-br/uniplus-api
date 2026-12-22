@@ -25,7 +25,7 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
     IDocumentoAPublicarRepository documentos,
     ICertameDivulgadoRepository certames,
     ITipoAtoPublicadoReader tiposDeAto,
-    IPrazoDeRecursoRepository prazos,
+    RecursoContraOsItensPrevistos recursos,
     LeituraDoInstanteDoComando instantes)
 {
     public async Task<Result<ProdutosPrevistosDoProcessoDto>> Handle(
@@ -57,11 +57,11 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
         IReadOnlySet<string> tipos = await LerTiposVigentesAsync(vigente, hoje, cancellationToken).ConfigureAwait(false);
         CertameDivulgado? divulgado = await certames.ObterParaLeituraAsync(processoId, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, AtoDivulgado> divulgados = ProjecaoDosAtosDoProcesso.IndexarDivulgados(divulgado);
-        IReadOnlyList<PrazoDeRecurso> abertos = await prazos.ListarDoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, PrazoDeRecurso> prazos = await recursos.PrazosPorAtoAsync(processoId, cancellationToken).ConfigureAwait(false);
         return Result<ProdutosPrevistosDoProcessoDto>.Success(ProjecaoDosProdutosPrevistos.Projetar(new(
             vigente, ciclos.Value!, tipos,
             ato => ProjecaoDosAtosDoProcesso.Projetar(ato, documentosPorId, divulgados),
-            abertos.ToDictionary(static prazo => prazo.AtoId))));
+            prazos, itemId => recursos.AvisoAntesDePublicar(vigente.Configuracao, itemId))));
     }
 
     private async Task<IReadOnlySet<string>> LerTiposVigentesAsync(ConfiguracaoVigente vigente, DateOnly hoje, CancellationToken cancellationToken)

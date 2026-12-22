@@ -10,9 +10,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// <param name="TiposVigentes">Os códigos dos tipos de ato que o catálogo tem vigentes hoje.</param>
 /// <param name="ProjetarAto">Como mostrar um ato, com os documentos e a divulgação dele.</param>
 /// <param name="PrazosPorAto">Os prazos de recurso gravados, pelo ato que abriu cada um.</param>
+/// <param name="AvisoAntesDePublicar">O aviso a quem vai publicar o item dado; nulo quando não há o que avisar.</param>
 internal sealed record LeituraDosProdutosPrevistos(
     ConfiguracaoVigente Vigente,
     CiclosDosItensDoEdital Ciclos,
     IReadOnlySet<string> TiposVigentes,
     Func<AtoDoProcesso, AtoDoProcessoDto> ProjetarAto,
-    IReadOnlyDictionary<Guid, PrazoDeRecurso> PrazosPorAto);
+    IReadOnlyDictionary<Guid, PrazoDeRecurso> PrazosPorAto,
+    Func<Guid, string?> AvisoAntesDePublicar);
