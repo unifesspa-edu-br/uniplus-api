@@ -42,8 +42,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <see cref="OrigemDado.Calculado"/>; todos os demais são
 /// <see cref="OrigemDado.Declarado"/> (resposta/seleção direta do candidato), inclusive
 /// os cinco opt-ins <c>CONCORRER_*</c> — que são seleção direta, ainda que expressem
-/// vontade e não afirmação de elegibilidade. <see cref="OrigemDado.Integracao"/> fica
-/// reservada, sem dado semeado (fonte externa futura, ex.: SIGAA).
+/// vontade e não afirmação de elegibilidade. <c>VINCULO_ATIVO_GRADUACAO_UNIFESSPA</c> é o único de
+/// <see cref="OrigemDado.Integracao"/>: vem do SIGAA, e a pessoa não o responde.
 /// </para>
 /// <para>
 /// <c>BAIXA_RENDA</c> <b>não</b> substitui <c>RENDA_PER_CAPITA</c>: são dados distintos e
@@ -54,14 +54,16 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <para>
 /// Os dados semeados resolvem em <c>PontoResolucao = "INSCRICAO"</c> — são
 /// respondidos/derivados no cadastro de inscrição do candidato —, exceto
-/// <c>MODALIDADE_CONVOCACAO</c>, que só existe depois do resultado final, e a renda declarada no
-/// pedido de isenção da taxa, que resolve na solicitação de isenção.
+/// <c>MODALIDADE_CONVOCACAO</c>, que só existe depois do resultado final, a renda declarada no
+/// pedido de isenção da taxa, que resolve na solicitação de isenção, e
+/// <c>VINCULO_ATIVO_GRADUACAO_UNIFESSPA</c>, consultado quando a pessoa abre a habilitação.
 /// </para>
 /// </remarks>
 public static class DadoCandidatoSeed
 {
     private const string PontoResolucaoInscricao = PontoDeResolucaoDaInscricao.Codigo;
     private const string PontoResolucaoResultadoFinal = "RESULTADO_FINAL";
+    private const string PontoResolucaoHabilitacao = "HABILITACAO";
 
     /// <summary>
     /// Hipótese legal padrão dos dados semeados (LGPD, art. 7º, II, e art. 11, II, a).
@@ -91,6 +93,9 @@ public static class DadoCandidatoSeed
 
     internal const string FinalidadeImportacaoDeNotasDoEnem =
         "Importação das notas do ENEM da edição escolhida pelo candidato, na classificação do processo seletivo.";
+
+    internal const string FinalidadeVinculoComAUnifesspa =
+        "Verificar o vínculo ativo de graduação que o edital manda cancelar";
 
     // Prefixo determinístico próprio do catálogo de dados (distinto do
     // regras_do_catalogo, para não confundir identidades entre tabelas).
@@ -320,9 +325,14 @@ public static class DadoCandidatoSeed
             TipoDoDado.Opcao, OrigemDado.Calculado, QuantidadeDeValores.VariosValores, FonteValoresDado.Modalidade,
             PontoResolucaoInscricao, $"ATRIBUTO_CANDIDATO:{ModalidadeDoCandidato.DadoSegundaOpcao}",
             ClassificacaoDeProtecao.Interno, FinalidadeReservaDeVagas),
+
+        // Vem do SIGAA, e por isso a pessoa não o responde: a condição da exigência de documento da
+        // habilitação o cita para pedir o cancelamento do vínculo só a quem o tem.
+        new(SeedId(86), "VINCULO_ATIVO_GRADUACAO_UNIFESSPA", "Vínculo ativo de graduação na Unifesspa", "Se a pessoa tem vínculo ativo de graduação na Unifesspa, segundo o SIGAA. Diz só sim ou não: não traz o curso nem o número de matrícula.",
+            TipoDoDado.SimOuNao, OrigemDado.Integracao, QuantidadeDeValores.ValorUnico, null,
+            PontoResolucaoHabilitacao, "INTEGRACAO:VINCULO_ATIVO_GRADUACAO_UNIFESSPA",
+            ClassificacaoDeProtecao.Pessoal, FinalidadeVinculoComAUnifesspa),
     ];
-
-
 }
 
 /// <summary>
