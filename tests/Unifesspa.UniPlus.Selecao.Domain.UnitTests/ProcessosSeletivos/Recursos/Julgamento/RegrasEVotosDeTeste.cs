@@ -47,7 +47,7 @@ internal static class RegrasEVotosDeTeste
         RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos, FuncaoNaBanca exercente)
     {
         Guid exercenteId = votos.FirstOrDefault(voto => voto.Funcao == exercente)?.DesignacaoDoTitularId ?? Guid.CreateVersion7();
-        return ContagemDosVotos.Apurar(regra, votos, exercenteId);
+        return ContagemDosVotos.Apurar(regra, votos, exercenteId, regra.QuorumExigido);
     }
 
     /// <summary>

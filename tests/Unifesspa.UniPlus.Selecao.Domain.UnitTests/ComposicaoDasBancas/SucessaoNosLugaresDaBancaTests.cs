@@ -5,7 +5,10 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
-/// <summary>O lugar continua o mesmo quando outra designação de mesma função sucede a encerrada.</summary>
+/// <summary>
+/// O lugar continua o mesmo quando outra designação sucede a encerrada: a de mesma função ou, na falta dela, vice e integrante
+/// entre si.
+/// </summary>
 public sealed class SucessaoNosLugaresDaBancaTests
 {
     private readonly BancaDeTeste _banca = new();
@@ -58,13 +61,54 @@ public sealed class SucessaoNosLugaresDaBancaTests
         _banca.LugaresNoDia(3).LugarDeQuemExerceAPresidencia.Should().Be(primeira.Id);
     }
 
+    [Theory]
+    [InlineData(FuncaoNaBanca.Integrante, FuncaoNaBanca.VicePresidencia)]
+    [InlineData(FuncaoNaBanca.VicePresidencia, FuncaoNaBanca.Integrante)]
+    public void ViceEIntegrante_SucedemUmAoOutroComAFuncaoDaNova(FuncaoNaBanca encerrada, FuncaoNaBanca nova)
+    {
+        DesignacaoNaBanca ana = _banca.Titular("ana", encerrada);
+        _banca.Revogar(ana, 1);
+        DesignacaoNaBanca bruno = _banca.Titular("bruno", nova, designadaNoDia: 2);
+
+        LugarNoDia(bruno, 3).Should().Be(ana.Id);
+        _banca.LugaresNoDia(3).DaPessoa(bruno.Pessoa)!.FuncaoDoVoto.Should().Be(nova);
+    }
+
     [Fact]
-    public void FuncaoDiferenteDaEncerrada_AbreOutroLugar()
+    public void EncerradaDeMesmaFuncao_TemPreferenciaSobreAMaisAntigaDeOutraFuncao()
+    {
+        DesignacaoNaBanca integrante = _banca.Titular("ana");
+        DesignacaoNaBanca vice = _banca.Titular("bruno", FuncaoNaBanca.VicePresidencia, designadaNoDia: 1);
+        _banca.Revogar(integrante, 2);
+        _banca.Revogar(vice, 2);
+        DesignacaoNaBanca novoVice = _banca.Titular("carla", FuncaoNaBanca.VicePresidencia, designadaNoDia: 3);
+
+        LugarNoDia(novoVice, 4).Should().Be(vice.Id);
+    }
+
+    [Fact]
+    public void PresidenciaEncerradaComUmIntegrante_NaoTrocamDeLugarEntreSi()
+    {
+        DesignacaoNaBanca presidencia = _banca.Titular("ana", FuncaoNaBanca.Presidencia);
+        DesignacaoNaBanca integrante = _banca.Titular("bruno", designadaNoDia: 1);
+        _banca.Revogar(presidencia, 2);
+        _banca.Revogar(integrante, 2);
+        DesignacaoNaBanca primeiroNovo = _banca.Titular("carla", designadaNoDia: 3);
+        DesignacaoNaBanca segundoNovo = _banca.Titular("davi", designadaNoDia: 4);
+        DesignacaoNaBanca novaPresidencia = _banca.Titular("elisa", FuncaoNaBanca.Presidencia, designadaNoDia: 5);
+
+        LugarNoDia(primeiroNovo, 6).Should().Be(integrante.Id);
+        LugarNoDia(segundoNovo, 6).Should().Be(segundoNovo.Id);
+        LugarNoDia(novaPresidencia, 6).Should().Be(presidencia.Id);
+    }
+
+    [Fact]
+    public void NovaPresidencia_NaoSucedeIntegranteEncerrado()
     {
         _banca.Revogar(_banca.Titular("ana"), 1);
-        DesignacaoNaBanca vice = _banca.Titular("bruno", FuncaoNaBanca.VicePresidencia, designadaNoDia: 2);
+        DesignacaoNaBanca presidencia = _banca.Titular("bruno", FuncaoNaBanca.Presidencia, designadaNoDia: 2);
 
-        LugarNoDia(vice, 3).Should().Be(vice.Id);
+        LugarNoDia(presidencia, 3).Should().Be(presidencia.Id);
     }
 
     [Fact]

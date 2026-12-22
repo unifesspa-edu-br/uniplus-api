@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="LugarId">A primeira designação do lugar, que o identifica mesmo depois de outra pessoa ser designada para ele.</param>
 /// <param name="DesignacaoDeQuemVotaId">A designação de quem vota: a do titular ou a do suplente que o substitui.</param>
 /// <param name="FuncaoDoVoto">A função do lugar. O vice vota como vice-presidência, mesmo quando substitui a presidência.</param>
-internal sealed record LugarDeVoto(Guid LugarId, Guid DesignacaoDeQuemVotaId, FuncaoNaBanca FuncaoDoVoto);
+public sealed record LugarDeVoto(Guid LugarId, Guid DesignacaoDeQuemVotaId, FuncaoNaBanca FuncaoDoVoto);
 
 /// <summary>
 /// Os lugares dos titulares da banca num instante e quem vota por eles (UNI-REQ-0276 e UNI-REQ-0648). Enquanto o vice
@@ -61,7 +61,7 @@ internal sealed class LugaresDaBanca
 
     private DesignacaoNaBanca? QuemExerceAPresidencia()
     {
-        DesignacaoNaBanca? presidencia = TitularesVigentes.SingleOrDefault(d => d.FuncaoNaBanca == FuncaoNaBanca.Presidencia);
+        DesignacaoNaBanca? presidencia = TitularesVigentes.SingleOrDefault(EhPresidencia);
         if (presidencia is null || SubstituicaoDe(presidencia) is not { } substituicao) { return presidencia; }
         DesignacaoNaBanca? substituta = DesignacaoSubstituta(substituicao);
         return substituta?.FuncaoNaBanca == FuncaoNaBanca.VicePresidencia ? substituta : null;
@@ -79,7 +79,7 @@ internal sealed class LugaresDaBanca
     {
         // O vice que exerce a presidência vota pelo próprio lugar, ainda que haja um suplente registrado para substituí-lo.
         if (titular == _quemExerceAPresidencia || SubstituicaoDe(titular) is not { } substituicao) { return titular; }
-        return titular.FuncaoNaBanca == FuncaoNaBanca.Presidencia ? null : DesignacaoSubstituta(substituicao);
+        return EhPresidencia(titular) ? null : DesignacaoSubstituta(substituicao);
     }
 
     private SubstituicaoNaBanca? SubstituicaoDe(DesignacaoNaBanca titular) =>
@@ -90,7 +90,8 @@ internal sealed class LugaresDaBanca
 
     /// <summary>
     /// Liga cada designação de titular ao lugar dela. A que começa a valer ocupa o lugar da mais antiga de mesma função já
-    /// encerrada naquele momento e ainda sem sucessora; se não houver, abre um lugar novo.
+    /// encerrada naquele momento e ainda sem sucessora. Se não houver, vice e integrante sucedem um ao outro, para que a troca
+    /// não abra um lugar a mais na banca; sem nenhuma a suceder, abre um lugar novo.
     /// </summary>
     private static Dictionary<Guid, Guid> IdentificarLugares(IEnumerable<DesignacaoNaBanca> designacoes)
     {
@@ -98,7 +99,7 @@ internal sealed class LugaresDaBanca
         List<DesignacaoNaBanca> semSucessora = [];
         foreach (DesignacaoNaBanca nova in NaOrdemEmQueValeram(designacoes))
         {
-            DesignacaoNaBanca? anterior = semSucessora.Find(d => d.FuncaoNaBanca == nova.FuncaoNaBanca && FimDaValidade(d) <= InicioDaValidade(nova));
+            DesignacaoNaBanca? anterior = AnteriorNoLugar(semSucessora, nova);
             lugares[nova.Id] = anterior is null ? nova.Id : lugares[anterior.Id];
             if (anterior is not null) { semSucessora.Remove(anterior); }
             semSucessora.Add(nova);
@@ -107,10 +108,19 @@ internal sealed class LugaresDaBanca
         return lugares;
     }
 
+    private static DesignacaoNaBanca? AnteriorNoLugar(List<DesignacaoNaBanca> semSucessora, DesignacaoNaBanca nova)
+    {
+        List<DesignacaoNaBanca> encerradas = semSucessora.FindAll(d => FimDaValidade(d) <= InicioDaValidade(nova));
+        return encerradas.Find(d => d.FuncaoNaBanca == nova.FuncaoNaBanca)
+            ?? encerradas.Find(d => !EhPresidencia(d) && !EhPresidencia(nova));
+    }
+
     // A ordem é a do início da validade, e não a do registro, para que designar ou revogar depois não mude um lugar já ocupado.
     private static IEnumerable<DesignacaoNaBanca> NaOrdemEmQueValeram(IEnumerable<DesignacaoNaBanca> designacoes) =>
         designacoes.Where(d => EhTitular(d) && d.FoiDesignada && InicioDaValidade(d) < FimDaValidade(d))
             .OrderBy(InicioDaValidade).ThenBy(d => d.DesignadaEm).ThenBy(d => d.Id);
+
+    private static bool EhPresidencia(DesignacaoNaBanca designacao) => designacao.FuncaoNaBanca == FuncaoNaBanca.Presidencia;
 
     private static bool EhTitular(DesignacaoNaBanca designacao) => designacao.Titularidade == TitularidadeNaBanca.Titular;
 

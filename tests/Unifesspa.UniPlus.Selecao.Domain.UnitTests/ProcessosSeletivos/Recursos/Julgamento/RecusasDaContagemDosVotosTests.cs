@@ -42,12 +42,8 @@ public sealed class RecusasDaContagemDosVotosTests
     [Theory]
     [InlineData("PF F F F")]
     [InlineData("PF PF")]
-    [InlineData("PF VF")]
     public void Apurar_VotosQueABancaNaoPodeTer_Recusa(string votos) =>
         DeveRecusar(Regra(3, 2, CriterioDeVotacao.MaioriaSimples), votos);
-
-    [Fact]
-    public void Apurar_DoisVotosDeVicePresidencia_Recusa() => DeveRecusar(ComVicePresidencia(3), "PF VF VF");
 
     [Fact]
     public void Apurar_VotoSemADesignacaoDoTitular_Recusa() =>
@@ -71,6 +67,6 @@ public sealed class RecusasDaContagemDosVotosTests
         FluentActions.Invoking(() => Apurar(regra, votos)).Should().Throw<ArgumentException>();
 
     private static void DeveRecusar(IReadOnlyCollection<VotoDoTitular> votos) =>
-        FluentActions.Invoking(() => ContagemDosVotos.Apurar(Regra(3, 2, CriterioDeVotacao.MaioriaSimples), votos, Guid.CreateVersion7()))
+        FluentActions.Invoking(() => ContagemDosVotos.Apurar(Regra(3, 2, CriterioDeVotacao.MaioriaSimples), votos, Guid.CreateVersion7(), 2))
             .Should().Throw<ArgumentException>();
 }

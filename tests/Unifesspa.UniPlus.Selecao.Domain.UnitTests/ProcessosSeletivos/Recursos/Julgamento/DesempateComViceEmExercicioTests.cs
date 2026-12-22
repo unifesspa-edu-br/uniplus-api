@@ -37,7 +37,7 @@ public sealed class DesempateComViceEmExercicioTests
     {
         RegraDeDeliberacao regra = ComVicePresidencia(3);
 
-        FluentActions.Invoking(() => ContagemDosVotos.Apurar(regra, Votos("PF F"), Guid.Empty))
+        FluentActions.Invoking(() => ContagemDosVotos.Apurar(regra, Votos("PF F"), Guid.Empty, regra.QuorumExigido))
             .Should().Throw<ArgumentException>();
     }
 }
