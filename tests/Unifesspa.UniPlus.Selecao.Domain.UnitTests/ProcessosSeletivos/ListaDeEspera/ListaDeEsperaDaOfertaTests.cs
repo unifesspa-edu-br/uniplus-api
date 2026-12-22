@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ListaDeE
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Vagas;
@@ -48,6 +49,19 @@ public sealed class ListaDeEsperaDaOfertaTests
 
         ((ListaDeEsperaMontada)resultado).Modalidades[0].Colocacoes.Should().Equal(
             new ColocacaoNaListaDeEspera(1, Identidade(1), null), new(2, Identidade(2), 4), new(3, Identidade(3), 4));
+    }
+
+    [Fact(DisplayName = "Na simulação de Física, os 110 sem vaga esperam em cada modalidade em que concorrem")]
+    public void Montar_SimulacaoDeFisica_DaOTamanhoDeCadaLista()
+    {
+        OcupacaoConcluida ocupacao = (OcupacaoConcluida)Ocupar(SimulacaoDeFisica.Quadro(), SimulacaoDeFisica.Pessoas);
+        HashSet<int> comVaga = [.. ocupacao.Preenchidas.Select(static vaga => Numero(vaga.InscricaoId))];
+
+        ResultadoDaListaDeEspera resultado = Montar(SimulacaoDeFisica.Quadro(),
+            [.. SimulacaoDeFisica.Pessoas.Select((pessoa, indice) => Esperando(pessoa) with { Classificada = comVaga.Contains(indice + 1) })]);
+
+        ((ListaDeEsperaMontada)resultado).Modalidades.Select(static lista => (lista.Modalidade, lista.Colocacoes.Count)).Should().Equal(
+            ("AC", 110), ("LI_EP", 73), ("LI_PCD", 10), ("LI_Q", 14), ("LI_PPI", 18), ("LB_EP", 30), ("LB_PCD", 3), ("LB_Q", 6), ("LB_PPI", 7), ("AC_PCD", 13));
     }
 
     [Fact(DisplayName = "Versão publicada sem o preenchimento das vagas, ou com regra desconhecida, é defeito de quem chama")]

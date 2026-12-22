@@ -9,9 +9,10 @@ public sealed class PurezaDaOrdemEDaOcupacaoTests
 {
     private const string Politicas = @"^Unifesspa\.UniPlus\.Selecao\.Domain\.ProcessosSeletivos\.";
 
-    [Theory(DisplayName = "A ordem dos candidatos e a ocupação das vagas não dependem de relógio, catálogo nem leitores")]
+    [Theory(DisplayName = "A ordem dos candidatos, a ocupação das vagas e a lista de espera não dependem de relógio, catálogo nem leitores")]
     [InlineData("OrdemDosCandidatos")]
     [InlineData("OcupacaoDasVagas")]
+    [InlineData("ListaDeEspera")]
     public void Calculo_NaoDependeDeRelogioCatalogoOuLeitores(string pasta)
     {
         IArchRule regra = Types().That().ResideInNamespaceMatching($@"{Politicas}{pasta}(\.|$)")
@@ -23,10 +24,12 @@ public sealed class PurezaDaOrdemEDaOcupacaoTests
         regra.Check(ArquiteturaDaSelecao.Produto);
     }
 
-    [Fact(DisplayName = "A ocupação não lê os dados da pessoa candidata nem a ordem de remanejamento antiga")]
-    public void Ocupacao_NaoDependeDosDadosDaPessoaNemDaOrdemAntiga()
+    [Theory(DisplayName = "A ocupação e a lista de espera não leem os dados da pessoa candidata nem a ordem de remanejamento antiga")]
+    [InlineData("OcupacaoDasVagas")]
+    [InlineData("ListaDeEspera")]
+    public void Calculo_NaoDependeDosDadosDaPessoaNemDaOrdemAntiga(string pasta)
     {
-        IArchRule regra = Types().That().ResideInNamespaceMatching($@"{Politicas}OcupacaoDasVagas(\.|$)")
+        IArchRule regra = Types().That().ResideInNamespaceMatching($@"{Politicas}{pasta}(\.|$)")
             .Should().NotDependOnAnyTypesThat().HaveFullName("Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos.CandidatoNaOferta")
             .AndShould().NotDependOnAnyTypesThat().HaveFullName("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoCascataRemanejamento");
         regra.Check(ArquiteturaDaSelecao.Produto);
