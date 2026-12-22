@@ -21,12 +21,12 @@ public sealed class PreenchimentoDaConvocacaoRepository(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<PreenchimentoDoCandidato> ObterConteudoAsync(
-        Guid inscricaoId, string formularioCodigo, Guid convocacaoId, CancellationToken cancellationToken)
+        Guid inscricaoId, IReadOnlyCollection<string> formularioCodigos, Guid convocacaoId, CancellationToken cancellationToken)
     {
         InscricaoRecord inscricao = await contexto.Inscricoes.AsNoTracking()
             .SingleAsync(i => i.Id == inscricaoId, cancellationToken).ConfigureAwait(false);
         LinhasDaInscricao linhas = await LinhasDaConvocacao
-            .LerAsync(contexto, inscricaoId, formularioCodigo, convocacaoId, cancellationToken).ConfigureAwait(false);
+            .LerAsync(contexto, inscricaoId, formularioCodigos, convocacaoId, cancellationToken).ConfigureAwait(false);
         FormularioDaInscricao conteudo = await _traducao.FormularioAsync(inscricao, linhas, cancellationToken).ConfigureAwait(false);
         return conteudo.Preenchimento;
     }

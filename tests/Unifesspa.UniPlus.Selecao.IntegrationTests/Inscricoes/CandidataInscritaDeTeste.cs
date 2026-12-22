@@ -51,9 +51,11 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
 
     private string Rota => $"/api/selecao/processos-seletivos/{Processo.Id}/inscricao";
 
-    public static async Task<CandidataInscritaDeTeste> CriarAsync(CascadingFixture fixture, string nomeDoProcesso)
+    public static Task<CandidataInscritaDeTeste> CriarAsync(CascadingFixture fixture, string nomeDoProcesso) =>
+        CriarAsync(fixture, ProcessoComHabilitacaoDeTeste.Montar(nomeDoProcesso));
+
+    public static async Task<CandidataInscritaDeTeste> CriarAsync(CascadingFixture fixture, ProcessoSeletivo processo)
     {
-        ProcessoSeletivo processo = ProcessoComHabilitacaoDeTeste.Montar(nomeDoProcesso);
         await using (AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope())
         {
             await PublicarEDivulgarAsync(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), processo,
@@ -72,6 +74,22 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         return await ProcessoComHabilitacaoDeTeste.ConvocarAsync(
             escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), Processo, modalidade, inscricoes);
+    }
+
+    public async Task<Guid> ConvocarNaPreHabilitacaoAsync(string modalidade)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        IReadOnlyList<Guid> convocacoes = await ProcessoComHabilitacaoDeTeste.ConvocarAsync(
+            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), Processo, modalidade, [InscricaoId],
+            ProcessoComHabilitacaoDeTeste.FaseDaPreHabilitacao);
+        return convocacoes[0];
+    }
+
+    public async Task GuardarNaPreHabilitacaoAsync(Guid convocacaoId)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        await ProcessoComHabilitacaoDeTeste.GuardarNaPreHabilitacaoAsync(
+            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), InscricaoId, convocacaoId);
     }
 
     public Task<HttpResponseMessage> ListarAsync() => InscricaoPelaBordaDeTeste.EnviarAsync(

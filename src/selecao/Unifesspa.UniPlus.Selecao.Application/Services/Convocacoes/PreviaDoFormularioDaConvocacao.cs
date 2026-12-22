@@ -40,9 +40,9 @@ public sealed class PreviaDoFormularioDaConvocacao(
         Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> grupos, CancellationToken cancellationToken)
     {
         PreenchimentoDoCandidato guardado = await preenchimentos.ObterConteudoAsync(pedido.Inscricao.Id,
-            pedido.Pedido.Formulario.Codigo.Valor, pedido.Convocacao.Convocacao.Id, cancellationToken).ConfigureAwait(false);
-        Result<AvaliacaoDaConvocacao> avaliacao = AvaliacaoDoFormularioDaConvocacao.Avaliar(
-            pedido, RespostasEmPreenchimento.NaTela(guardado, respostas, grupos));
+            [pedido.Pedido.Formulario.Codigo.Valor], pedido.Convocacao.Convocacao.Id, cancellationToken).ConfigureAwait(false);
+        Result<AvaliacaoDaConvocacao> avaliacao = await AvaliacaoDoFormularioDaConvocacao.AvaliarAsync(
+            pedido, RespostasEmPreenchimento.NaTela(guardado, respostas, grupos), preenchimentos, cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<DocumentosDaInscricaoDto>.Failure(avaliacao.Error!)
             : DocumentosDaConvocacao.Projetar(pedido, avaliacao.Value!, acervo);
