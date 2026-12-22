@@ -78,3 +78,13 @@ Na mesma transação da publicação, o Wolverine registra no outbox `ChamadaPub
 ### Complemento (2026-12-15) — envio com o cadastro em análise
 
 Quando o formulário declara «Não» em `permiteEnviarComOCadastroEmAnalise` (ADR-0171, Emenda 10), a atribuição ativa do cadastro, a confirmação do envio e o encerramento do prazo decidem sobre o mesmo estado de gravação. A operação lê a opção na versão do edital fixada pela chamada da convocação, e não na versão vigente do processo. O pedido de reenvio vigente libera só os itens pedidos: o da pré-análise, até o fim efetivo do formulário; o da análise com prazo próprio, conforme o seu procedimento. A recepção de arquivo confirmada no prazo pode terminar a verificação depois, e só a substituição aceita produz efeito.
+
+## Emenda 2 (2026-12-22) — Prorrogação da chamada (proposta, aguarda aprovação)
+
+**Contexto.** A Emenda 1 trata a prorrogação válida como fato que alcança os pedidos, sem dizer quem pode adiar o envio de uma chamada, até quando e com que registro.
+
+**Decisão.** A unidade responsável pela fase pode adiar o fim do envio da chamada, só antes de ele terminar, com motivo. Cada prorrogação fica registrada sem alteração posterior e alcança todos os convocados, sem mudar a versão do edital nem o grupo de vagas de origem. A chamada não é publicada se um formulário obrigatório da fase ficar sem prazo de envio. A prorrogação toma a trava exclusiva do processo. Quem decide pelo período da chamada, como o envio, o encerramento e a atribuição de cadastros, trava o processo antes de ler o período.
+
+**Consequências.** O fim do envio só pode ser adiado, nunca antecipado, e o início não muda. Encerrado o envio, não há como adiar. O formulário com data própria no edital não é alcançado pela prorrogação: a data dele só muda por retificação.
+
+**Referências e alcance.** [api#2249](https://github.com/unifesspa-edu-br/uniplus-api/issues/2249), UNI-REQ-0344.
