@@ -29,7 +29,7 @@ public sealed class AtoAutorizadoDaBancaTests
     private static ConfiguracaoVigente Vigente(ConfiguracaoPublicada configuracao, Guid? versaoId = null) => new(
         versaoId ?? Guid.CreateVersion7(), 1, configuracao,
         DadosEdital.Criar("001/2026", DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddDays(30), Guid.CreateVersion7()).Value!,
-        new Dictionary<string, TipoDeAtoCongelado>());
+        new Dictionary<string, TipoDeAtoCongelado>(), null);
 
     private AtoAutorizadoDaBanca? Resolver(ConfiguracaoVigente vigente, string edicao = Edicao) =>
         AtoAutorizadoDaBanca.DaConsultaAoInep(vigente, _etapaDaNota.Id);
