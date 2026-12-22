@@ -8,10 +8,7 @@ internal static class ConferenciaDasEntradasDaClassificacao
     /// nenhuma da oferta, nem a de ampla concorrência, e o cálculo a deixaria de fora em silêncio.
     /// </summary>
     internal static IReadOnlyList<Guid> InscricoesSemModalidade(IReadOnlyList<DadosDaInscricaoNoCalculo> inscricoes) =>
-        [.. inscricoes.Where(static inscricao => OfertasEscolhidas(inscricao).Any(oferta =>
+        [.. inscricoes.Where(static inscricao => inscricao.OfertasEscolhidas().Any(oferta =>
             !inscricao.ModalidadesPorOferta.TryGetValue(oferta, out IReadOnlySet<string>? modalidades) || modalidades.Count == 0))
             .Select(static inscricao => inscricao.InscricaoId)];
-
-    private static IEnumerable<Guid> OfertasEscolhidas(DadosDaInscricaoNoCalculo inscricao) =>
-        new[] { inscricao.Opcoes.Primeira, inscricao.Opcoes.Segunda }.OfType<Guid>();
 }
