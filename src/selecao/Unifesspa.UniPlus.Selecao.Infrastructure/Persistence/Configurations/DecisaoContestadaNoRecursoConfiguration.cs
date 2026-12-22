@@ -56,7 +56,13 @@ internal sealed class DecisaoContestadaNoRecursoConfiguration : IEntityTypeConfi
     {
         builder.HasIndex(decisao => new
         {
-            decisao.RecursoId, decisao.TipoFaseOrigemId, decisao.EtapaProcessoId, decisao.TipoDeDecisao, decisao.TipoDoAlvo, decisao.Alvo, decisao.ChamadaId,
+            decisao.RecursoId,
+            decisao.TipoFaseOrigemId,
+            decisao.EtapaProcessoId,
+            decisao.TipoDeDecisao,
+            decisao.TipoDoAlvo,
+            decisao.Alvo,
+            decisao.ChamadaId,
         }).IsUnique().AreNullsDistinct(false).HasDatabaseName("ux_decisoes_recorridas_recurso_decisao");
         builder.HasIndex(decisao => new { decisao.RecursoId, decisao.ProcessoSeletivoId, decisao.InscricaoId })
             .HasDatabaseName("ix_decisoes_recorridas_recurso_processo_inscricao");

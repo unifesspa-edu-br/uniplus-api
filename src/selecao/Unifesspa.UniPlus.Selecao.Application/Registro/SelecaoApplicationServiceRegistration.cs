@@ -215,14 +215,12 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoPedidoDoAto>();
         services.AddScoped<PreparacaoDaPublicacaoDoAtoAvulso>();
         services.AddScoped<ConfiguracaoVigenteDoProcesso>();
-        services.AddScoped<IDecisoesDaPessoaNoResultado, ParticipacaoNaClassificacao>();
-        services.AddScoped<DireitoDaPessoaDeRecorrer>();
-        services.AddScoped<RecursoContraOsItensPrevistos>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
         services.AddScoped<ConfirmacaoDoConflitoPendente>();
         services.AddScoped<ConsultaDosConflitosDoInep>();
         AddCiclosEPrazosDeRecurso(services);
+        AddDireitoDeRecorrer(services);
         AddApuracaoDaHomologacao(services);
     }
 
@@ -231,6 +229,13 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<CalculoDoPrazoDeRecurso>();
         services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
         services.AddScoped<LeituraDosCiclosDosItens>();
+    }
+
+    private static void AddDireitoDeRecorrer(IServiceCollection services)
+    {
+        services.AddScoped<IDecisoesDaPessoaNoResultado, ParticipacaoNaClassificacao>();
+        services.AddScoped<DireitoDaPessoaDeRecorrer>();
+        services.AddScoped<RecursoContraOsItensPrevistos>();
     }
 
     private static void AddApuracaoDaHomologacao(IServiceCollection services)

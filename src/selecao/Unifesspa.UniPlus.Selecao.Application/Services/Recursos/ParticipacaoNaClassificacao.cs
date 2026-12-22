@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// é avaliada, então basta ela. Com a homologação, nem toda inscrição enviada chega à classificação, e o sistema ainda não sabe
 /// quais chegaram.
 /// </summary>
-internal sealed class ParticipacaoNaClassificacao : IDecisoesDaPessoaNoResultado
+public sealed class ParticipacaoNaClassificacao : IDecisoesDaPessoaNoResultado
 {
     public TipoMotivoDeDecisao TipoDeDecisao => TipoMotivoDeDecisao.Classificacao;
 
