@@ -12,10 +12,13 @@ internal static class CitacaoDaExigencia
             ? $"\"{exigencia.TipoDocumentoNome}\" ({exigencia.Chave})"
             : $"\"{exigencia.TipoDocumentoNome}\"";
 
-    internal static string DoGrupo(ConfiguracaoDeclarada configuracao, RegraDeComprovacao grupo) =>
-        string.Join(", ", Documentos(grupo).Select(exigencia => No(configuracao, exigencia)));
+    internal static string DoGrupo(ConfiguracaoDeclarada configuracao, RegraDeComprovacao grupo)
+    {
+        string[] citacoes = [.. Documentos(grupo).Select(exigencia => No(configuracao, exigencia))];
+        return citacoes.Length > 1 ? $"{string.Join(", ", citacoes[..^1])} e {citacoes[^1]}" : string.Concat(citacoes);
+    }
 
-    private static IEnumerable<DocumentoExigido> Documentos(RegraDeComprovacao regra) =>
+    internal static IEnumerable<DocumentoExigido> Documentos(RegraDeComprovacao regra) =>
         regra.Forma == FormaDeComprovacao.Documento
             ? regra.DocumentoExigido is { } exigencia ? [exigencia] : []
             : regra.Itens.SelectMany(Documentos);

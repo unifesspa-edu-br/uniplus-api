@@ -26,4 +26,10 @@ public static class CodigosDeAvisoDeConformidade
 
     /// <summary>Uma parte declara a eliminação do processo, mas o que ela pede só vale para quem pediu o acréscimo.</summary>
     public const string EliminacaoRestritaAoAcrescimo = "eliminacao_restrita_ao_acrescimo";
+
+    /// <summary>
+    /// Um documento obrigatório, pedido depois da inscrição, não declara a consequência para quem não o comprova, nem
+    /// na exigência nem no grupo que decide por ele.
+    /// </summary>
+    public const string ExigenciaObrigatoriaSemConsequencia = "exigencia_obrigatoria_sem_consequencia";
 }
