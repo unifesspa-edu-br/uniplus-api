@@ -13,7 +13,13 @@ internal sealed class CenarioDasPublicacoesComContexto
 
     internal Task PrepararAsync(NpgsqlConnection conexao) => ExecutarAsync(conexao, DadosIniciais());
 
-    private string DadosIniciais() => DadosDoProcesso() + DadosDoDocumento() + DadosDaVersaoEBanca();
+    /// <summary>Grava o processo com a versão publicada, sem banca: o banco completo só aceita a banca com a declaração dela.</summary>
+    internal Task PrepararSemBancaAsync(NpgsqlConnection conexao) => ExecutarAsync(conexao, DadosDoProcesso() + DadosDoDocumento() + DadosDaVersao());
+
+    /// <summary>Grava o processo e um documento dele, sem versão publicada.</summary>
+    internal Task PrepararOProcessoAsync(NpgsqlConnection conexao) => ExecutarAsync(conexao, DadosDoProcesso() + DadosDoDocumento());
+
+    private string DadosIniciais() => DadosDoProcesso() + DadosDoDocumento() + DadosDaVersao() + DadosDaBanca();
 
     private string DadosDoProcesso() => $"""
             INSERT INTO selecao.processos_seletivos
@@ -35,12 +41,15 @@ internal sealed class CenarioDasPublicacoesComContexto
                 'CONFIRMADO', now(), 1024, '{new string('a', 64)}', now(), '{Documento}', now());
             """;
 
-    private string DadosDaVersaoEBanca() => $"""
+    private string DadosDaVersao() => $"""
             INSERT INTO selecao.versoes_configuracao
                 (id, processo_seletivo_id, numero_versao, vigente_a_partir_de, versao_do_formato, algoritmo_hash,
                  bytes_da_configuracao, conteudo_da_configuracao, hash_configuracao, ato_criador_id, ato_criador_hash, ator_usuario_conta_id)
             VALUES ('{Versao}', '{Processo}', 1, now(), '1.0', 'canonical-json/sha256@v1', '\x7b7d'::bytea,
                 jsonb_build_object(), '{new string('a', 64)}', '{Guid.NewGuid()}', '{new string('a', 64)}', 'conta');
+            """;
+
+    private string DadosDaBanca() => $"""
             INSERT INTO selecao.bancas (id, processo_seletivo_id, chave_local, lugar, filtro_de_modalidades_declarado)
             VALUES ('{Banca}', '{Processo}', 'banca', 'FASE', false);
             """;

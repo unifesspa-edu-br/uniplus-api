@@ -30,6 +30,7 @@ internal sealed class InscricaoRecordConfiguration : IEntityTypeConfiguration<In
         });
 
         builder.HasKey(i => i.Id);
+        builder.HasAlternateKey(i => new { i.Id, i.ProcessoSeletivoId }).HasName("uq_inscricoes_id_processo");
 
         builder.Property(i => i.Id)
             .ClassificaComo(ClassificacaoDeProtecao.Publico)

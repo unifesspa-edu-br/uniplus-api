@@ -1732,6 +1732,17 @@ selecao.decisoes_do_conflito_do_inep.ocorrencia_id: Pessoal
 selecao.decisoes_do_conflito_do_inep.oferta_curso_id: Pessoal
 selecao.decisoes_do_conflito_do_inep.substitui_id: Pessoal
 selecao.decisoes_do_conflito_do_inep.versao_configuracao_id: Pessoal
+selecao.decisoes_recorridas.alvo: Interno
+selecao.decisoes_recorridas.chamada_id: Interno
+selecao.decisoes_recorridas.etapa_processo_id: Interno
+selecao.decisoes_recorridas.id: Interno
+selecao.decisoes_recorridas.inscricao_id: Interno
+selecao.decisoes_recorridas.processo_seletivo_id: Interno
+selecao.decisoes_recorridas.recurso_id: Interno
+selecao.decisoes_recorridas.tipo_de_decisao: Interno
+selecao.decisoes_recorridas.tipo_do_alvo: Interno
+selecao.decisoes_recorridas.tipo_fase_origem_id: Interno
+selecao.decisoes_recorridas.versao_em_que_entrou: Interno
 selecao.deficiencias_atendidas.atendimento_especializado_id: Interno
 selecao.deficiencias_atendidas.created_at: Interno
 selecao.deficiencias_atendidas.id: Interno
@@ -2362,6 +2373,12 @@ selecao.recebimentos_de_parte_do_envio.numero_da_parte: Interno
 selecao.recebimentos_de_parte_do_envio.recebido_em: Interno
 selecao.recebimentos_de_parte_do_envio.recebido_por: Pessoal
 selecao.recebimentos_de_parte_do_envio.recebido_por_nome: Pessoal
+selecao.recursos_apresentados.apresentado_em: Interno
+selecao.recursos_apresentados.comprovante_inscricao_id: Interno
+selecao.recursos_apresentados.id: Interno
+selecao.recursos_apresentados.inscricao_id: Interno
+selecao.recursos_apresentados.prazo_de_recurso_id: Interno
+selecao.recursos_apresentados.processo_seletivo_id: Interno
 selecao.recursos_configurados_da_etapa.admite_instancia_superior: Interno
 selecao.recursos_configurados_da_etapa.created_at: Interno
 selecao.recursos_configurados_da_etapa.efeito_suspensivo: Interno
@@ -2538,6 +2555,13 @@ selecao.versoes_configuracao.numero_versao: Interno
 selecao.versoes_configuracao.processo_seletivo_id: Interno
 selecao.versoes_configuracao.versao_do_formato: Interno
 selecao.versoes_configuracao.vigente_a_partir_de: Interno
+selecao.versoes_do_recurso.apresentada_em: Interno
+selecao.versoes_do_recurso.conteudo_cifrado: Sensivel
+selecao.versoes_do_recurso.conteudo_hmac: Sensivel
+selecao.versoes_do_recurso.hash_integridade: Interno
+selecao.versoes_do_recurso.id: Interno
+selecao.versoes_do_recurso.numero: Interno
+selecao.versoes_do_recurso.recurso_id: Interno
 
 # PortalDbContext
 
