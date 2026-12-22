@@ -77,6 +77,7 @@ internal static class ReservaDeVagasDeTeste
             CamposDe(perguntas, inscricao), municipioNoGrupo ? [GrupoDeMunicipiosColetado().Em(inscricao)] : [], ofertadas, [fase], [inscricao])
         {
             FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
+            FormulariosAvaliados = [inscricao],
         };
     }
 

@@ -35,6 +35,7 @@ public static class ConfiguracaoAvaliavelDoProcesso
             processo.CronogramaFases, processo.Formularios)
         {
             FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
+            FormulariosAvaliados = FormulariosDaInscricao.Selecionar(processo.Formularios, processo.CronogramaFases),
         };
     }
 
@@ -53,10 +54,10 @@ public static class ConfiguracaoAvaliavelDoProcesso
             [.. configuracao.Coleta.Itens],
             configuracao.Coleta.GruposColetados,
             [.. DerivacoesDaOferta.DistribuicaoDasOfertas(configuracao.Vagas.DistribuicaoVagas, ofertasDeCurso ?? []).SelectMany(static d => d.Modalidades)],
-            configuracao.Cronograma.CronogramaFases,
-            configuracao.Coleta.Formularios)
+            configuracao.Cronograma.CronogramaFases, configuracao.Coleta.Formularios)
         {
             FormulariosDeRecurso = FormulariosDosRecursos.Codigos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas),
+            FormulariosAvaliados = FormulariosDaInscricao.Selecionar(configuracao.Coleta.Formularios, configuracao.Cronograma.CronogramaFases),
         };
     }
 }

@@ -177,6 +177,7 @@ public sealed class ExigenciasDeFasePosteriorTests
             [.. formularios.Select(static f => Formulario(f.Papel, f.FaseId))])
         {
             FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
+            FormulariosAvaliados = [],
         };
 
         return (configuracao, documentos.ToDictionary(static d => d.Key, static d => d.Value.Id));
