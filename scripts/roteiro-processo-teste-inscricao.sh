@@ -801,6 +801,7 @@ definir_preenchimento_das_vagas() {
             regraDeOcupacao: {codigo: ("OCUPACAO_LEI_12711" + $sufixo), versao: "v1"},
             ordemDeOcupacao: $ordem,
             regraDoQuadroDeRemanejamento: {codigo: ("QUADRO_REMANEJAMENTO_LEI_12711" + $sufixo), versao: "v1"},
+            regraDoMomentoDoRemanejamento: {codigo: "REMANEJAMENTO_NA_HORA", versao: "v1"},
             quadroDeRemanejamento: [$ordem[] | . as $codigo |
                 {modalidadeCodigo: $codigo, destinos: (if $codigo == "AC" then [] elif $codigo == "AC_PCD" then ["AC"] else $matriz[$codigo] + ["AC"] end)}]
         }
