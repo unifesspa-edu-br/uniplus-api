@@ -128,12 +128,13 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         ConfiguracaoDeclarada configuracao, PlanoDaRetificacao plano, VersaoConfiguracao versaoBase)
     {
         IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
-        OrigemNoDocumento origemDasBancas = OrigemDasBancasDaRetificacao.Das(documento.Declaracoes, configuracao, plano.Inclusoes?.BancasIncluidas, plano.BancasMantidas);
+        OrigemNoDocumento origemDasBancas = OrigemDasBancasDaRetificacao.Das(documento.Declaracoes, configuracao, plano.Inclusoes?.BancasIncluidas, plano.BancasMantidas, origem);
+        OrigemNoDocumento origemDasPublicacoes = OrigemDasPublicacoesDaRetificacao.Das(documento.Declaracoes, configuracao, origem);
         OrigemNoDocumento origemDosMotivos = OrigemDosMotivosDaRetificacao.Das(documento.Declaracoes, configuracao,
             publicados, (plano.Inclusoes?.PosicoesDosMotivosAdotados ?? []).ToHashSet());
         OrigemNoDocumento origemDosFormularios = documento.Alteracoes.MudamOsFormularios
             ? OrigemDosFormulariosDaRetificacao.Das(documento.Declaracoes, configuracao) : OrigemNoDocumento.Identidade;
-        return OrigemNoDocumento.Reunir([origem, daManifestacao, origemDasBancas, origemDosMotivos, origemDosFormularios]);
+        return OrigemNoDocumento.Reunir([origem, daManifestacao, origemDasBancas, origemDasPublicacoes, origemDosMotivos, origemDosFormularios]);
     }
 
     private static (EtapaNoDocumento Etapa, ParteLida<PredicadoDnf> Lida)[] LerCondicoes(

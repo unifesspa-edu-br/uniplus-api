@@ -107,7 +107,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         .. ConferenciaDasBancasEmFaseIniciada.ConferirPublico(origem.Documento.Alteracoes, andamento),
         .. ConferenciaDosFormulariosDeFaseConcluida.Conferir(origem.Documento.Alteracoes, origem.Documento.Declaracoes.Formularios, daBase.Coleta.FormulariosDeclarados, andamento),
         .. ConferenciaDasBancasEmFaseIniciada.Conferir(origem.Documento.Alteracoes, andamento, origem.Documento.BancasRetiradas),
-        .. ConferenciaDoProdutoJaPublicadoNaRetificacao.Conferir(origem.Documento.Alteracoes, andamento),
+        .. ConferenciaDoProdutoJaPublicadoNaRetificacao.Conferir(origem.Documento.Alteracoes, origem.Documento.Declaracoes, andamento),
         .. ConferenciaDosAssinantesDeItemExecutado.Conferir(origem.Documento.Alteracoes, andamento),
     ];
 

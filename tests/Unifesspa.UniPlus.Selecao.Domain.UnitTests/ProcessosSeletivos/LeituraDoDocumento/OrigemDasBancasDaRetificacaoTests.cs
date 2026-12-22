@@ -60,6 +60,38 @@ public sealed class OrigemDasBancasDaRetificacaoTests
         PonteiroNoDocumento.Converter("etapas[0].bancas[0]", origem).Should().Be("/etapas/0/bancas/2");
     }
 
+    [Fact(DisplayName = "Bancas que não mudaram também têm a posição enviada")]
+    public void Das_NenhumaBancaMudou_TraduzAsPosicoesDaFaseEDaEtapa()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        DeclaracoesDoDocumento enviado = ComBancasNasPosicoes(original, naFase: 1, naEtapa: 4);
+
+        OrigemNoDocumento origem = OrigemDasBancasDaRetificacao.Das(enviado, configuracao, null, null);
+
+        PonteiroNoDocumento.Converter("fases[0].bancasRequeridas[0]", origem).Should().Be("/cronograma/fases/0/bancasRequeridas/1");
+        PonteiroNoDocumento.Converter("etapas[0].bancas[0]", origem).Should().Be("/etapas/0/bancas/4");
+    }
+
+    [Fact(DisplayName = "A fase e a etapa que o documento não traz ficam sem posição, e a lista já lida nas inclusões não se repete")]
+    public void Das_ParteAusenteOuJaLida_NaoRepeteALista()
+    {
+        DeclaracoesDoDocumento original = DocumentoComBancas();
+        ConfiguracaoDeclarada configuracao = ConfiguracaoLidaDeTeste.LerConfiguracao(original).Configuracao;
+        OrigemNoDocumento dasInclusoes = OrigemNoDocumento.DasPosicoes(new Dictionary<string, IReadOnlyList<int>> { ["fases[0].bancasRequeridas"] = [7] });
+
+        OrigemNoDocumento origem = OrigemDasBancasDaRetificacao.Das(original with { Etapas = [] }, configuracao, null, null, dasInclusoes);
+
+        origem.TemLista("fases[0].bancasRequeridas").Should().BeFalse();
+        origem.TemLista("etapas[0].bancas").Should().BeFalse();
+    }
+
+    private static DeclaracoesDoDocumento ComBancasNasPosicoes(DeclaracoesDoDocumento original, int naFase, int naEtapa) => original with
+    {
+        Fases = [original.Fases[0] with { Bancas = [original.Fases[0].Bancas[0] with { PosicaoNoDocumento = naFase }] }, original.Fases[1]],
+        Etapas = [original.Etapas[0] with { Bancas = [original.Etapas[0].Bancas[0] with { PosicaoNoDocumento = naEtapa }] }],
+    };
+
     private static DeclaracoesDoDocumento DocumentoComBancas()
     {
         DeclaracoesDoDocumento documento = ConfiguracaoLidaDeTeste.DocumentoComMotivos();

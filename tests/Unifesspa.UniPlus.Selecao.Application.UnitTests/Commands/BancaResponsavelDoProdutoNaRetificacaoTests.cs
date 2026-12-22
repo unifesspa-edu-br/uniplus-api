@@ -71,6 +71,25 @@ public sealed class BancaResponsavelDoProdutoNaRetificacaoTests
         await cenario.Servicos.NadaFoiGravadoAsync();
     }
 
+    [Fact(DisplayName = "Trocar a banca de um item já publicado é recusado mesmo com as publicações em outra ordem")]
+    public async Task Retificar_ItemPublicadoComPublicacoesEmOutraOrdem_RecusaNaPosicaoEnviada()
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario();
+        PublicarItem(cenario, naEtapa: false);
+        JsonObject anterior = Documento(cenario);
+        anterior["cronograma"]!["fases"]![0]!["publicacoesPrevistas"] = new JsonArray(Publicacao("DEFINITIVO"), Publicacao("PRELIMINAR"));
+        JsonObject enviado = anterior.DeepClone().AsObject();
+        JsonObject publicado = Publicacao("DEFINITIVO");
+        publicado["bancaResponsavelChave"] = Chave(cenario.Processo, naEtapa: false);
+        enviado["cronograma"]!["fases"]![0]!["publicacoesPrevistas"] = new JsonArray(Publicacao("PRELIMINAR"), publicado);
+        (Result resposta, _) = await RetificarAsync(cenario, enviado, anterior);
+        resposta.Errors.Should().Contain(erro => erro.Field == "/cronograma/fases/0/publicacoesPrevistas/1/bancaResponsavelChave"
+            && erro.Error.Message.Contains("já foi publicado", StringComparison.Ordinal));
+        await cenario.Servicos.NadaFoiGravadoAsync();
+    }
+
+    private static JsonObject Publicacao(string papel) => new() { ["atoCodigo"] = "RESULTADO_CLASSIFICACAO", ["papel"] = papel };
+
     [Fact]
     public async Task Retificar_BancaInexistente_RecusaNoPonteiro()
     {
