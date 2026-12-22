@@ -100,14 +100,7 @@ internal sealed class ProcessoPublicavelComAMarca
     /// <summary>Acrescenta uma versão com a alteração indicada e hash coerente com os bytes guardados.</summary>
     internal async Task SucederComORegistroForaDaFormaAsync(Action<JsonObject> alterar)
     {
-        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
-        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        VersaoConfiguracao anterior = await db.VersoesConfiguracao.Where(v => v.ProcessoSeletivoId == ProcessoId).OrderByDescending(v => v.NumeroVersao).FirstAsync();
-        JsonObject registro = JsonNode.Parse(anterior.ConfiguracaoCongelada)!.AsObject();
-        alterar(registro);
-        DocumentoCongelado congelado = new(PerfilCanonicoV1.Instancia.Serializar(registro), anterior.SchemaVersion, anterior.AlgoritmoHash, anterior.AtoCriadorHash);
-        db.VersoesConfiguracao.Add(VersaoConfiguracao.Suceder(anterior, congelado, Guid.CreateVersion7(), "plataforma-admin", DateTimeOffset.UtcNow));
-        await db.SaveChangesAsync();
+        await VersaoForaDaForma.SucederAsync(_fixture, ProcessoId, alterar);
     }
 
     /// <summary>Se o painel de conformidade dá por conforme o item da precedência entre fases.</summary>
