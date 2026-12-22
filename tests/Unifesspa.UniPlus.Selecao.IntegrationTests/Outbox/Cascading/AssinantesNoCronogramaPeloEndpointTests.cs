@@ -116,5 +116,5 @@ public sealed class AssinantesNoCronogramaPeloEndpointTests(CascadingFixture fix
         [.. (await LerProcessoComoJsonAsync(cliente, processo))["cronogramaFases"]![0]!["assinantes"]!.AsArray().Select(static codigo => codigo!.GetValue<string>())];
 
     private WebApplicationFactory<HostAssemblyMarker> HostComAsDuasContas() =>
-        HostComAssinantesCadastradosDeTeste.Criar(fixture, UnidadesDeTeste.Ceps.OrigemId, ContaA, ContaB);
+        HostComAssinantesCadastradosDeTeste.Criar(fixture.Factory, UnidadesDeTeste.Ceps.OrigemId, ContaA, ContaB);
 }
