@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
@@ -41,6 +42,7 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     private readonly WebApplicationFactory<HostAssemblyMarker> _host;
     private readonly HttpClient _cliente;
     private Guid _ofertaCursoId;
+    private Guid _unidadeDaFaseId;
     private string _modalidadeCodigo = string.Empty;
 
     private CenarioDaPublicacaoDeChamada(CascadingFixture fixture, CenarioDaRetificacaoAtomica publicado)
@@ -154,7 +156,9 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
             .Include(p => p.CronogramaFases)
             .Include(p => p.DistribuicaoVagas).ThenInclude(d => d.Modalidades)
             .SingleAsync(p => p.Id == Publicado.ProcessoId);
-        FaseId = processo.CronogramaFases.Single(fase => fase.OrganizadaEmChamadas).Id;
+        FaseCronograma habilitacao = processo.CronogramaFases.Single(fase => fase.OrganizadaEmChamadas);
+        FaseId = habilitacao.Id;
+        _unidadeDaFaseId = habilitacao.UnidadeResponsavel!.OrigemId;
         _ofertaCursoId = processo.DistribuicaoVagas.First().OfertaCursoOrigemId;
         _modalidadeCodigo = processo.DistribuicaoVagas.First().Modalidades.First().Codigo;
     }
@@ -191,6 +195,8 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     private async Task ConcederAsync()
     {
         Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(_host.Services, "ingresso:chamadas:publicar");
-        await ConcessoesDeTeste.ConcederAsync(_host.Services, ContaComPermissao, perfil);
+        // A permissão vale na unidade que conduz a fase.
+        await ConcessoesDeTeste.ConcederAsync(
+            _host.Services, ContaComPermissao, perfil, EscopoDaConcessao.DaUnidade(_unidadeDaFaseId));
     }
 }
