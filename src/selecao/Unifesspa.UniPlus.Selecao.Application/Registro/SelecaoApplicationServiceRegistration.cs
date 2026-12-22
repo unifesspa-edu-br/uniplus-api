@@ -30,6 +30,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
 /// Registra os validadores e serviços da camada Application do módulo Seleção,
@@ -50,9 +51,15 @@ public static class SelecaoApplicationServiceRegistration
         AddNotasDoEnem(services);
         AddRemocaoDeArquivosPendentesVencidos(services);
         AddPortaDePermissao(services);
-        AddComposicaoDasBancas(services);
+        AddBancas(services);
 
         return services;
+    }
+
+    private static void AddBancas(IServiceCollection services)
+    {
+        AddComposicaoDasBancas(services);
+        AddDestinosDasConvocacoes(services);
     }
 
     private static void AddComposicaoDasBancas(IServiceCollection services)
@@ -64,6 +71,12 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<SubstituicaoComDesignacaoExistente>();
         services.AddScoped<AcessoDaConsultaDeConta>();
         services.AddScoped<LugarDaBancaNaVersao>();
+    }
+
+    private static void AddDestinosDasConvocacoes(IServiceCollection services)
+    {
+        services.AddScoped<PassagemDosConvocadosPelosLugares>();
+        services.AddScoped<IDestinosDasConvocacoes, DestinosDasConvocacoesNaVersao>();
     }
 
     private static void AddRemocaoDeArquivosPendentesVencidos(IServiceCollection services)

@@ -11,4 +11,7 @@ public static class ModalidadeDoCandidato
 
     /// <summary>O dado derivado da modalidade de concorrência na 2ª opção de curso.</summary>
     public const string DadoSegundaOpcao = "MODALIDADE_SEGUNDA_OPCAO";
+
+    /// <summary>A modalidade em que o candidato foi convocado, conhecida só depois do resultado final.</summary>
+    public const string DadoDaConvocacao = "MODALIDADE_CONVOCACAO";
 }
