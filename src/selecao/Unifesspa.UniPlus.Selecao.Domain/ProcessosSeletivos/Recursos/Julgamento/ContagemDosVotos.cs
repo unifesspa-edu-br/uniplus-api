@@ -1,0 +1,133 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>
+/// Conta os votos de um julgamento pela regra de deliberação publicada com a banca (UNI-REQ-0275). Vale para as bancas com
+/// votação, por maioria simples ou absoluta, com desempate pelo voto da presidência. A unanimidade e a nova votação não são
+/// atendidas: uma regra que as declara é recusada antes de contar, mesmo que os votos não dependam delas.
+/// <para>
+/// O voto que desempata é o da presidência titular. Sem ele, é o do vice que a substitui, pela própria vice-presidência.
+/// </para>
+/// </summary>
+internal static class ContagemDosVotos
+{
+    internal static ResultadoDaContagem Apurar(
+        RegraDeDeliberacao regra,
+        IReadOnlyCollection<VotoDoTitular> votosVigentes,
+        Guid designacaoDeQuemExerceAPresidenciaId)
+    {
+        ArgumentNullException.ThrowIfNull(regra);
+        ArgumentNullException.ThrowIfNull(votosVigentes);
+        ArgumentOutOfRangeException.ThrowIfEqual(designacaoDeQuemExerceAPresidenciaId, Guid.Empty);
+        ConferirRegraAtendida(regra);
+        ConferirVotos(regra, votosVigentes);
+
+        int quorum = regra.Quorum!.Value;
+        return votosVigentes.Count < quorum
+            ? new FaltamVotos(quorum - votosVigentes.Count)
+            : ApurarComQuorum(regra, votosVigentes, designacaoDeQuemExerceAPresidenciaId);
+    }
+
+    private static ResultadoDaContagem ApurarComQuorum(
+        RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos, Guid exercenteId) =>
+        SentidoComMaioria(regra, votos) is { } sentido
+            ? new SentidoApurado(sentido)
+            : PeloVotoDeDesempate(votos, exercenteId);
+
+    private static void ConferirRegraAtendida(RegraDeDeliberacao regra)
+    {
+        if (regra.AtoIndividualSemVotacao)
+        {
+            throw new ArgumentException("A banca decide por ato individual, sem votação.", nameof(regra));
+        }
+
+        if (regra.Criterio == CriterioDeVotacao.Unanimidade || regra.Desempate == DesempateDaVotacao.NovaVotacao)
+        {
+            throw new ArgumentException("A contagem não atende à unanimidade nem à nova votação.", nameof(regra));
+        }
+    }
+
+    private static void ConferirVotos(RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos)
+    {
+        ConferirUmVotoPorTitular(regra.Integrantes!.Value, votos);
+        ConferirVotoDaPresidencia(votos);
+        ConferirVotoDaVicePresidencia(regra.TemVicePresidente == true, votos);
+        if (votos.Any(static voto => !Enum.IsDefined(voto.Sentido) || !Enum.IsDefined(voto.Funcao)))
+        {
+            throw new ArgumentException("Há voto sem sentido ou função válidos.", nameof(votos));
+        }
+    }
+
+    private static void ConferirUmVotoPorTitular(int integrantes, IReadOnlyCollection<VotoDoTitular> votos)
+    {
+        if (votos.DistinctBy(static voto => voto.DesignacaoDoTitularId).Count() != votos.Count || votos.Count > integrantes)
+        {
+            throw new ArgumentException("Cada titular da banca tem um único voto.", nameof(votos));
+        }
+
+        if (votos.Any(static voto => voto.DesignacaoDoTitularId == Guid.Empty))
+        {
+            throw new ArgumentException("Há voto sem a designação do titular.", nameof(votos));
+        }
+    }
+
+    private static void ConferirVotoDaPresidencia(IReadOnlyCollection<VotoDoTitular> votos)
+    {
+        if (votos.Count(EDaPresidencia) > 1)
+        {
+            throw new ArgumentException("A banca tem uma única presidência, que é um dos titulares.", nameof(votos));
+        }
+    }
+
+    private static void ConferirVotoDaVicePresidencia(bool admiteVice, IReadOnlyCollection<VotoDoTitular> votos)
+    {
+        if (votos.Count(static voto => voto.Funcao == FuncaoNaBanca.VicePresidencia) > (admiteVice ? 1 : 0))
+        {
+            throw new ArgumentException("A banca tem no máximo uma vice-presidência, quando a admite.", nameof(votos));
+        }
+    }
+
+    private static SentidoDoMotivo? SentidoComMaioria(RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos)
+    {
+        int favoraveis = votos.Count(static voto => voto.Sentido == SentidoDoMotivo.Favoravel);
+        int desfavoraveis = votos.Count - favoraveis;
+
+        return regra.Criterio == CriterioDeVotacao.MaioriaAbsoluta
+            ? PorMaioriaAbsoluta(favoraveis, desfavoraveis, regra.Integrantes!.Value)
+            : PorMaioriaSimples(favoraveis, desfavoraveis);
+    }
+
+    private static SentidoDoMotivo? PorMaioriaSimples(int favoraveis, int desfavoraveis)
+    {
+        if (favoraveis == desfavoraveis)
+        {
+            return null;
+        }
+
+        return favoraveis > desfavoraveis ? SentidoDoMotivo.Favoravel : SentidoDoMotivo.Desfavoravel;
+    }
+
+    // Mais da metade dos integrantes da banca, e não só de quem votou.
+    private static SentidoDoMotivo? PorMaioriaAbsoluta(int favoraveis, int desfavoraveis, int integrantes)
+    {
+        int metade = integrantes / 2;
+        if (favoraveis > metade)
+        {
+            return SentidoDoMotivo.Favoravel;
+        }
+
+        return desfavoraveis > metade ? SentidoDoMotivo.Desfavoravel : null;
+    }
+
+    private static ResultadoDaContagem PeloVotoDeDesempate(IReadOnlyCollection<VotoDoTitular> votos, Guid exercenteId)
+    {
+        VotoDoTitular? voto = votos.SingleOrDefault(EDaPresidencia)
+            ?? votos.SingleOrDefault(voto => voto.Funcao == FuncaoNaBanca.VicePresidencia && voto.DesignacaoDoTitularId == exercenteId);
+
+        return voto is null ? new FaltaVotoDaPresidencia() : new SentidoApurado(voto.Sentido);
+    }
+
+    private static bool EDaPresidencia(VotoDoTitular voto) => voto.Funcao == FuncaoNaBanca.Presidencia;
+}
