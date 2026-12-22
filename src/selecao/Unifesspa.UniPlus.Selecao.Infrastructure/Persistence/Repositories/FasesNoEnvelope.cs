@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
@@ -122,6 +123,7 @@ internal static class FasesNoEnvelope
             Id = leitor.Identificador(item, "id", caminho),
             TipoFaseOrigemId = leitor.Identificador(item, "tipoFaseOrigemId", caminho),
             Codigo = leitor.TextoNaoVazio(item, "codigo", caminho, LimitesDoEnvelope.FaseCodigo),
+            Chave = leitor.TextoOpcional(item, "chave", caminho, ChaveLocal.ComprimentoMaximo),
             TipoFaseNome = leitor.TextoNaoVazio(item, "tipoFaseNome", caminho, LimitesDoEnvelope.TipoFaseNome),
             UnidadeResponsavelOrigemId = LeituraDoCronograma.LerUnidadeResponsavel(leitor, item, caminho)?.OrigemId,
             Periodo = LerPeriodo(leitor, item, caminho),

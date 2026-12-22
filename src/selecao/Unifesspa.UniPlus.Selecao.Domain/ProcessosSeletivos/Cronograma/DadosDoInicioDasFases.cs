@@ -13,7 +13,8 @@ public sealed record DadosDoInicioDasFases(
     IReadOnlyList<ImportacaoDeNotasNaEtapa> Importacoes,
     IReadOnlyList<DateTimeOffset> InscricoesRecebidas,
     IReadOnlyList<EnvioAoInepDaEtapa> EnviosAoInep,
-    IReadOnlyList<AvaliacaoIniciadaNoLugar> AvaliacoesIniciadas)
+    IReadOnlyList<AvaliacaoIniciadaNoLugar> AvaliacoesIniciadas,
+    IReadOnlyList<ChamadaPublicadaNaFase> Chamadas)
 {
     /// <summary>Os dados que já tinham acontecido no instante, inclusive nele.</summary>
     public DadosDoInicioDasFases AteOInstante(DateTimeOffset instante) => new(
@@ -21,7 +22,8 @@ public sealed record DadosDoInicioDasFases(
         [.. Importacoes.Where(i => i.Instante <= instante)],
         [.. InscricoesRecebidas.Where(i => i <= instante)],
         [.. EnviosAoInep.Where(e => e.Instante <= instante)],
-        [.. AvaliacoesIniciadas.Where(a => a.Instante <= instante)]);
+        [.. AvaliacoesIniciadas.Where(a => a.Instante <= instante)],
+        [.. Chamadas.Where(c => c.Instante <= instante)]);
 
     /// <summary>
     /// O instante da primeira publicação do item, a que o edital considera publicada; nulo quando o item ainda não saiu. Vale
@@ -44,6 +46,9 @@ public sealed record ImportacaoDeNotasNaEtapa(Guid EtapaId, Guid VersaoId, DateT
 
 /// <summary>A geração do envio ao INEP numa etapa: o registro não guarda a versão, vale a vigente no instante.</summary>
 public sealed record EnvioAoInepDaEtapa(Guid EtapaId, DateTimeOffset Instante);
+
+/// <summary>A publicação de uma chamada: a chave da fase, a versão que a chamada fixou e o instante da publicação.</summary>
+public sealed record ChamadaPublicadaNaFase(string FaseChave, Guid VersaoId, DateTimeOffset Instante);
 
 /// <summary>O instante em que a avaliação começou num lugar, por decisão ou por registro de avaliação.</summary>
 public sealed record AvaliacaoIniciadaNoLugar(LugarDaDecisao Lugar, DateTimeOffset Instante);

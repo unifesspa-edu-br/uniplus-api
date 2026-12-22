@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Ingresso.Infrastructure.Readers;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -68,6 +69,6 @@ internal sealed class CenarioDeFasesDoProcessoPublicado
     public async Task<FasesIniciadas> IniciadasAsync(Guid processoId, DateTimeOffset agora, params IFonteDaAvaliacaoIniciadaNoLugar[] fontes)
     {
         await using UniPlusDbContext context = _fixture.CreateDbContext();
-        return await new FasesIniciadasDoProcesso(context, TimeProvider.System, fontes).ObterAsync(processoId, agora);
+        return await new FasesIniciadasDoProcesso(context, TimeProvider.System, fontes, new ChamadasPublicadasReader(context)).ObterAsync(processoId, agora);
     }
 }

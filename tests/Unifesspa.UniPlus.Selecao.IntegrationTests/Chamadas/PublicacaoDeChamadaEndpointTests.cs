@@ -3,11 +3,14 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Chamadas;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
@@ -118,6 +121,57 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         JsonElement recusa = await perdedora.Content.ReadFromJsonAsync<JsonElement>();
         recusa.GetProperty("code").GetString().Should().Be("uniplus.ingresso.chamada.numero_ja_usado");
         (await cenario.ChamadasAsync()).Should().ContainSingle();
+    }
+
+    [Fact(DisplayName = "A chamada publicada passa a ser vista pela retificação, na fase dela")]
+    public async Task Post_ChamadaPublicada_ERetificacaoAEnxerga()
+    {
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "retirada da fase");
+        (FasesIniciadas antes, FaseCronograma fase) = await cenario.FasesIniciadasAsync();
+
+        using HttpResponseMessage publicada = await cenario.PublicarAsync(Pedido(1, cenario.Convocado(PrimeiroNumero, 1)));
+
+        publicada.StatusCode.Should().Be(HttpStatusCode.Created, await publicada.Content.ReadAsStringAsync());
+        antes.TemChamada(fase).Should().BeFalse();
+        (await cenario.FasesIniciadasAsync()).Iniciadas.TemChamada(fase).Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "A retificação não retira a fase com chamada publicada, ainda que o período não tenha começado")]
+    public async Task Retificar_RetirandoAFaseDaChamada_Recusa()
+    {
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "fase com chamada");
+
+        using HttpResponseMessage resposta = await RetificarSemAFaseAsync(cenario, "fase_habilitacao", "HABILITACAO");
+
+        (await RecusaLida.DeAsync(resposta)).Causas.Should().Contain(
+            causa => causa.Codigo == "uniplus.selecao.fase_cronograma.fase_iniciada_nao_sai_do_cronograma");
+    }
+
+    [Fact(DisplayName = "A chamada publicada numa fase não impede a retificação de retirar outra que não começou")]
+    public async Task Retificar_RetirandoOutraFase_Aceita()
+    {
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "outra fase");
+
+        using HttpResponseMessage resposta = await RetificarSemAFaseAsync(cenario, "fase_ensalamento", formulario: null);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
+    }
+
+    private static async Task<HttpResponseMessage> RetificarSemAFaseAsync(
+        CenarioDaPublicacaoDeChamada cenario, string fase, string? formulario)
+    {
+        using HttpResponseMessage publicada = await cenario.PublicarAsync(Pedido(1, cenario.Convocado(PrimeiroNumero, 1)));
+        publicada.StatusCode.Should().Be(HttpStatusCode.Created, await publicada.Content.ReadAsStringAsync());
+        JsonObject configuracao = await ApoioDaRetificacaoDeFases.ConfiguracaoAsync(cenario.Publicado);
+        JsonArray fases = configuracao["cronograma"]!["fases"]!.AsArray();
+        fases.Remove(fases.Single(item => item!["chave"]!.GetValue<string>() == fase));
+        if (formulario is not null)
+        {
+            JsonArray formularios = configuracao["formularios"]!.AsArray();
+            formularios.Remove(formularios.Single(item => item!["codigo"]!.GetValue<string>() == formulario));
+        }
+
+        return await ApoioDaRetificacaoDeFases.EnviarAsync(cenario.Publicado, configuracao);
     }
 
     [Fact(DisplayName = "A retificação espera a chamada, que fica com a versão que leu; a chamada seguinte usa a nova")]

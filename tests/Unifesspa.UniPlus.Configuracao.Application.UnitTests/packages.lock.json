@@ -1645,6 +1645,7 @@
           "Refit": "[15.2.0, )",
           "Refit.HttpClientFactory": "[15.2.0, )",
           "Unifesspa.UniPlus.Infrastructure.Core": "[1.0.0, )",
+          "Unifesspa.UniPlus.Ingresso.Contracts": "[1.0.0, )",
           "Unifesspa.UniPlus.Selecao.Application": "[1.0.0, )",
           "Unifesspa.UniPlus.Selecao.Contracts": "[1.0.0, )"
         }
