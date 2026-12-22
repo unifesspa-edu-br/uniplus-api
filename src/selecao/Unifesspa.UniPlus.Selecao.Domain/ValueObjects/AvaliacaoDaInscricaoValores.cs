@@ -142,7 +142,7 @@ public sealed record ResultadoDaAvaliacaoDaInscricao(
 /// Os documentos que o edital exige do candidato (UNI-REQ-0069, UNI-REQ-0077): cada regra de documento com
 /// a situação dela diante das respostas e dos documentos enviados, e, por fase, o que falta responder
 /// para saber se as exigências daquela fase que podem ser exigidas se aplicam. A fase sem pendência não
-/// tem entrada. <see cref="Ausentes"/> são os documentos obrigatórios da inscrição que ainda faltam,
+/// tem entrada. <see cref="Ausentes"/> são os documentos obrigatórios dos formulários avaliados que ainda faltam,
 /// decididos pela situação da regra de comprovação (UNI-REQ-0028).
 /// </summary>
 public sealed record DocumentosDaInscricao(
@@ -150,12 +150,12 @@ public sealed record DocumentosDaInscricao(
     IReadOnlyDictionary<Guid, IReadOnlyList<PendenciaDaAvaliacao>> PendenciasPorFase,
     IReadOnlyList<DocumentoAusente> Ausentes)
 {
-    /// <summary>Os códigos dos formulários da inscrição de que a avaliação partiu; as exigências ligadas a eles são as da inscrição.</summary>
-    public IReadOnlyList<CodigoDoFormulario> CodigosDosFormulariosDaInscricao { get; init; } = [];
+    /// <summary>Os códigos dos formulários avaliados; só as exigências ligadas a eles entram nas ausências.</summary>
+    public IReadOnlyList<CodigoDoFormulario> CodigosDosFormulariosAvaliados { get; init; } = [];
 
-    /// <summary>Os documentos avaliados que as exigências dos formulários da inscrição pedem.</summary>
-    public IEnumerable<DocumentoAvaliado> DaInscricao =>
-        Itens.Where(d => CodigosDosFormulariosDaInscricao.Contains(d.Documento.FormularioCodigo));
+    /// <summary>Os documentos que as exigências dos formulários avaliados pedem.</summary>
+    public IEnumerable<DocumentoAvaliado> DosFormulariosAvaliados =>
+        Itens.Where(d => CodigosDosFormulariosAvaliados.Contains(d.Documento.FormularioCodigo));
 
     /// <summary>Cada ausência obrigatória recusa o envio; arquivo ainda em verificação pede espera (UNI-REQ-0028).</summary>
     public IEnumerable<FieldError> RecusasDosAusentes(IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? emVerificacao = null) =>
@@ -188,7 +188,7 @@ public sealed record DocumentoAusente(IReadOnlyList<DocumentoExigido> Alternativ
 /// <summary>
 /// As modalidades em que o candidato concorre (UNI-REQ-0076). <see cref="Derivada"/> diz se a
 /// configuração deriva a modalidade; sem derivação não há situação, item, pendência nem dependência.
-/// <see cref="Dependencias"/> são os campos e os grupos da inscrição de que a modalidade depende: é
+/// <see cref="Dependencias"/> são os campos e os grupos dos formulários avaliados de que a modalidade depende: é
 /// neles que o candidato confere as respostas quando não concorre a nenhuma.
 /// </summary>
 public sealed record ModalidadesDeConcorrencia(
