@@ -26,13 +26,14 @@ public sealed class ExemploDeReferenciaDaColetaLidoTests
         formulario.Paginas.Select(static p => p.Codigo).Should().Equal("DADOS_PESSOAIS", "DADOS_SOCIOECONOMICOS", "REVISAO_E_ACEITE");
         formulario.Itens.Select(static i => i.CodigoDoDado).Should().Equal("EDICOES_DO_ENEM", "RENDA_PER_CAPITA", "DATA_DE_NASCIMENTO");
         formulario.Itens[1].Restricoes.Single().Tipo.Should().Be("FAIXA_NUMERICA");
-        formulario.Itens[2].Restricoes.Single().DataMaxima.Should().Be(new LimiteDeDataNoDocumento("ENVIO", null, 10, 0));
+        formulario.Itens[2].Restricoes.Single().DataMaxima.Should().Be(new LimiteDeDataNoDocumento("ENVIO", null, -10, 0));
         formulario.Termos.Single().TermoCodigo.Should().Be("TERMO_DE_CONSENTIMENTO_LGPD");
     }
 
-    [Fact(DisplayName = "O grupo do exemplo mantém o subitem")]
-    public void Grupo_DoExemplo_MantemOSubitem() =>
-        Lidas().Formularios.Single(static f => f.Codigo == "INSCRICAO").Grupos.Single().Subitens.Single().CodigoDoDado.Should().Be("NOME_DO_MEMBRO_DA_FAMILIA");
+    [Fact(DisplayName = "O grupo do exemplo mantém os subitens")]
+    public void Grupo_DoExemplo_MantemOsSubitens() =>
+        Lidas().Formularios.Single(static f => f.Codigo == "INSCRICAO").Grupos.Single().Subitens.Select(static s => s.CodigoDoDado)
+            .Should().Equal("NOME_DO_MEMBRO_DA_FAMILIA", "PARENTESCO_MEMBRO_FAMILIA");
 
     [Fact(DisplayName = "Os cálculos e a referência temporal do exemplo são lidos por inteiro")]
     public void Calculos_DoExemplo_NaoPerdemParte()

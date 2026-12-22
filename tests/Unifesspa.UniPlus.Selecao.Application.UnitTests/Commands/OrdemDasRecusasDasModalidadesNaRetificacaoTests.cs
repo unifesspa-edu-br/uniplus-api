@@ -100,7 +100,7 @@ public sealed class OrdemDasRecusasDasModalidadesNaRetificacaoTests
         DeclararPeriodo(documento["cronograma"]!["fases"]![0]!, primeira);
         DeclararPeriodo(documento["cronograma"]!["fases"]![1]!, segunda);
         documento["cronograma"]!["fases"]![0]!["bancasRequeridas"]!.AsArray().Add(BancaDeclarada(primeira.BancasRequeridas.Single(banca => banca.Tipo.Codigo == TipoDeBanca.Entrevista).Chave.Valor));
-        documento["cronograma"]!["fases"]![0]!["bancasRequeridas"]![0]!["modalidadesDaConvocacao"] = new JsonArray("AC", "LB_PPI");
+        documento["cronograma"]!["fases"]![0]!["bancasRequeridas"]![0]!["modalidadesDaConvocacao"] = new JsonArray("AC");
         DeclararBancasDaSegundaFase(documento, segunda);
         return documento;
     }

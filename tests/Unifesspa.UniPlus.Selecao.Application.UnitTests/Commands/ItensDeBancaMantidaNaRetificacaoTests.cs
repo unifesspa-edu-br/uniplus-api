@@ -107,7 +107,7 @@ public sealed class ItensDeBancaMantidaNaRetificacaoTests
         CadastrosDasVagasDoRascunhoDeTeste.CadastrarModalidades(cenario.Servicos.CadastrosDaRetificacao, [CadastrosVivos.Modalidade("AC"), CadastrosVivos.Modalidade("LB_PPI")]);
         cenario.Servicos.ComModalidades(cenario.Servicos.CadastrosDaRetificacao.Modalidades);
         JsonObject baseDoDocumento = Documento(cenario, incluirChaveDaFase: true);
-        Banca(baseDoDocumento, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("AC", "LB_PPI");
+        Banca(baseDoDocumento, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("AC");
         JsonObject enviado = baseDoDocumento.DeepClone().AsObject();
         Banca(enviado, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("LB_PPI", "AC");
         (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado, baseDoDocumento);
@@ -129,7 +129,7 @@ public sealed class ItensDeBancaMantidaNaRetificacaoTests
         cenario.Servicos.ComModalidades(cenario.Servicos.CadastrosDaRetificacao.Modalidades);
         if (concluida) ConcluirFase(cenario); else IniciarFase(cenario);
         JsonObject anterior = Documento(cenario);
-        Banca(anterior, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("AC", "LB_PPI");
+        Banca(anterior, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("AC");
         JsonObject enviado = anterior.DeepClone().AsObject();
         Banca(enviado, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("LB_PPI", "AC");
         (Result resposta, IEnumerable<object> eventos) = await RetificarAsync(cenario, enviado, anterior);

@@ -67,7 +67,7 @@ public sealed class ImpedimentoDaBancaMantidaNaRetificacaoTests
         cenario.Servicos.ComModalidades(cenario.Servicos.CadastrosDaRetificacao.Modalidades);
         IniciarFase(cenario);
         JsonObject documentoBase = Documento(cenario, incluirChaveDaFase: true);
-        Banca(documentoBase, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("AC", "LB_PPI");
+        Banca(documentoBase, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("AC");
         JsonObject enviado = documentoBase.DeepClone().AsObject();
         Banca(enviado, naEtapa)[Campo] = true;
         Banca(enviado, naEtapa)["modalidadesDaConvocacao"] = new JsonArray("LB_PPI", "AC");

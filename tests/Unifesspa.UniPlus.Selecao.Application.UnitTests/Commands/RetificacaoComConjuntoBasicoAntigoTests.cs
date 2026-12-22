@@ -50,12 +50,23 @@ public sealed class RetificacaoComConjuntoBasicoAntigoTests
         processo.DefinirDadosColetados(PapelDoFormularioDeTeste.Inscricao, [.. FormularioDeTeste.DadosBasicosDeAntesDosDadosDeGenero(), doAutor])
             .IsSuccess.Should().BeTrue();
         int noDocumento = PosicaoNoFormulario(processo, "BAIXA_RENDA");
-        RetificacaoPeloDocumento origem = new(null!, DocumentoDaRetificacao.DoProcesso(AlteracoesDoDocumento.Nenhuma, new PeriodosRetificados([], []), processo, DeclaracoesDoDocumentoLidas.De(new JsonObject()), new JsonObject()));
+        JsonObject enviado = DocumentoComOsItens(processo);
+        RetificacaoPeloDocumento origem = new(null!, DocumentoDaRetificacao.DoProcesso(AlteracoesDoDocumento.Nenhuma, new PeriodosRetificados([], []), processo, DeclaracoesDoDocumentoLidas.De(enviado), enviado));
 
         Recopiar(processo);
 
         ConferirOrigemDasCausas(processo, origem, noDocumento);
     }
+
+    private static JsonObject DocumentoComOsItens(ProcessoSeletivo processo) => new()
+    {
+        ["formularios"] = new JsonArray(new JsonObject
+        {
+            ["codigo"] = processo.Formularios[0].Codigo.Valor,
+            ["itens"] = new JsonArray([.. processo.Declaracao().Coleta.Itens.OrderBy(static item => item.Ordem)
+                .Select(static item => new JsonObject { ["codigoDoDado"] = item.DadoCodigo })]),
+        }),
+    };
 
     private static void ConferirOrigemDasCausas(ProcessoSeletivo processo, RetificacaoPeloDocumento origem, int noDocumento)
     {

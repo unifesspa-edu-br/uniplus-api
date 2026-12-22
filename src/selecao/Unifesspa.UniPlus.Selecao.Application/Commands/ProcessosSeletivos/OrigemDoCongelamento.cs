@@ -231,15 +231,12 @@ internal sealed record BaseDaRetificacao(
     VersaoConfiguracao VersaoVigente, PrecondicaoIfMatch Precondicao, string Motivo, Result<EnvelopeReidratado> VersaoReidratada);
 
 /// <summary>
-/// O que o documento enviado muda em relação à versão base: as diferenças que ele traz e os períodos que ele escreve. A retificação parte
-/// da exportação da versão vigente: a posição de cada parte da coleta no documento enviado é a que ela tem no processo antes de o
-/// congelamento refazer a coleta, e a parte que a recópia acrescenta não está nele.
+/// O que o documento enviado muda em relação à versão base: as diferenças que ele traz e os períodos que ele escreve.
 /// </summary>
 /// <param name="Alteracoes">As diferenças do documento em relação à versão vigente.</param>
 /// <param name="Periodos">Os períodos que o documento escreve.</param>
-/// <param name="PosicoesDaColeta">A posição no documento enviado de cada parte da coleta, por referência da entidade; sem ela, a coleta segue a ordem canônica.</param>
 internal sealed record DocumentoDaRetificacao(
-    AlteracoesDoDocumento Alteracoes, PeriodosRetificados Periodos, DeclaracoesDoDocumento Declaracoes, JsonObject Enviado, IReadOnlyDictionary<object, int>? PosicoesDaColeta = null)
+    AlteracoesDoDocumento Alteracoes, PeriodosRetificados Periodos, DeclaracoesDoDocumento Declaracoes, JsonObject Enviado)
 {
     internal IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
 
@@ -249,7 +246,7 @@ internal sealed record DocumentoDaRetificacao(
     internal static DocumentoDaRetificacao DoProcesso(AlteracoesDoDocumento alteracoes, PeriodosRetificados periodos, ProcessoSeletivo processo, DeclaracoesDoDocumento declaracoes, JsonObject enviado)
     {
         ConfiguracaoDeclarada declaracaoDoProcesso = processo.Declaracao();
-        return new(alteracoes, periodos, declaracoes, enviado, ListasDaColeta.PosicoesNaExportacao(declaracaoDoProcesso))
+        return new(alteracoes, periodos, declaracoes, enviado)
         {
             BancasRetiradas = BancaRetirada.Das(declaracoes, declaracaoDoProcesso.Cronograma.CronogramaFases, declaracaoDoProcesso.Avaliacao.Etapas, alteracoes)
                 .Concat(BancaRetirada.DosLugaresRetirados(alteracoes, declaracaoDoProcesso)).DistinctBy(static banca => banca.Id).ToArray(),
@@ -286,14 +283,7 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
     {
         OrigemNoDocumento dosPeriodos = OrigemDaLeitura.TemLista(CronogramaDoProcesso.ListaDasFases) ? OrigemDaLeitura : OrigemNoDocumento.Reunir(
             [Documento.Periodos.OrigemDasPosicoes(declaracao), OrigemDaLeitura]);
-        if (Documento.PosicoesDaColeta is null) return dosPeriodos;
-
-        Dictionary<object, int> posicoes = new(Documento.PosicoesDaColeta, ReferenceEqualityComparer.Instance);
-        foreach ((object parte, int posicao) in OrigemDaLeitura.PosicoesDasPartes) posicoes[parte] = posicao;
-        OrigemNoDocumento daColeta = OrigemNoDocumento.DasPartes(new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal), posicoes);
-
-        return OrigemNoDocumento.Reunir(
-            [dosPeriodos, OrigemNoDocumento.DasPosicoes(ListasDaColeta.Refeitas(declaracao, daColeta))]);
+        return OrigemNoDocumento.Reunir([dosPeriodos, FormulariosNoDocumentoEnviado.Origem(Documento.Declaracoes, declaracao)]);
     }
 
     private OrigemNoDocumento OrigemDaLeitura { get; init; } = OrigemNoDocumento.Identidade;
