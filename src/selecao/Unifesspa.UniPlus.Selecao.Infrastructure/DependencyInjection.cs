@@ -94,6 +94,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<ILeituraDaInscricaoComEnvios, InscricaoRepository>();
         services.AddScoped<IConsultasDaInscricaoDoDono, ConsultasDaInscricaoDoDono>();
         services.AddScoped<IHistoricoDaInscricaoRepository, HistoricoDaInscricaoRepository>();
+        services.AddScoped<ILeitorDasInscricoesParticipantes, LeitorDasInscricoesParticipantes>();
         services.AddScoped<ILeitorDasRespostasDasInscricoes, LeitorDasRespostasDasInscricoes>();
         services.AddScoped<IGravacaoDosDadosCalculados, GravacaoDosDadosCalculados>();
         services.AddScoped<IEncerramentoDoPrazoRepository, EncerramentoDoPrazoRepository>();
