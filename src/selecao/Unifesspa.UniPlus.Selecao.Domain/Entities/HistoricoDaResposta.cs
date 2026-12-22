@@ -23,6 +23,9 @@ public sealed record HistoricoDaResposta
     public string? ValorJson { get; init; }
     public byte[]? ValorCifrado { get; init; }
 
+    // O texto que o record geraria traria o valor respondido.
+    public override string ToString() => $"{nameof(HistoricoDaResposta)} {Id}";
+
     public void Conferir()
     {
         if (!Enum.IsDefined(Autoria) || (Autoria != AutoriaDoHistorico.Sistema && string.IsNullOrWhiteSpace(Conta)) || Conta?.Length > 255)

@@ -53,7 +53,8 @@ public sealed class CodigosDeContratoDaInscricaoTests
                 (TipoDoValorDeResposta.Texto, "TEXTO"),
                 (TipoDoValorDeResposta.Data, "DATA"),
                 (TipoDoValorDeResposta.Endereco, "ENDERECO"),
-                (TipoDoValorDeResposta.Municipio, "MUNICIPIO"));
+                (TipoDoValorDeResposta.Municipio, "MUNICIPIO"),
+                (TipoDoValorDeResposta.Aceite, "ACEITE"));
 
     [Fact]
     public void SituacaoDoArquivoDoCandidato_Valores_TemCodigoDeclarado() =>

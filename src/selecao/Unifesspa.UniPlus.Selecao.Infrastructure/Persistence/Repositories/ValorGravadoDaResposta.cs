@@ -67,7 +67,7 @@ public sealed class ValorGravadoDaResposta
 
     internal async Task<JsonElement> LerValorAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken) =>
         linha.ValorCifrado is { } cifrado
-            ? await DecifrarAsync(ChaveDeCifraDoDado(linha.DadoCodigo), cifrado, cancellationToken).ConfigureAwait(false)
+            ? await DecifrarDoDadoAsync(linha.DadoCodigo, cifrado, cancellationToken).ConfigureAwait(false)
             : LerDaColuna(linha);
 
     internal async Task GravarAsync(
@@ -99,6 +99,10 @@ public sealed class ValorGravadoDaResposta
             .ConfigureAwait(false);
     }
 
+    /// <summary>O valor decifrado com a chave da categoria do dado; a autorização de quem pode ler é de quem chama.</summary>
+    internal Task<JsonElement> DecifrarDoDadoAsync(string dadoCodigo, byte[] cifrado, CancellationToken cancellationToken) =>
+        DecifrarAsync(ChaveDeCifraDoDado(dadoCodigo), cifrado, cancellationToken);
+
     /// <summary>O valor decifrado com a chave da categoria informada; a autorização de quem pode ler é de quem chama.</summary>
     /// <param name="nomeDoValor">O nome que a falha de leitura cita no lugar do conteúdo.</param>
     internal async Task<JsonElement> DecifrarAsync(
@@ -129,7 +133,8 @@ public sealed class ValorGravadoDaResposta
     private static string ChaveDeCifraDoDado(string dadoCodigo) =>
         DefinicaoDaResposta.EhDadoComCifraIndividual(dadoCodigo) ? SelecaoEncryptionKeys.SensiveisAesGcm : SelecaoEncryptionKeys.IdentificadoresAesGcm;
 
-    private static JsonElement LerDaColuna(RespostaDaInscricaoRecord linha) =>
+    /// <summary>O valor que a linha não cifrada guarda na coluna do seu tipo.</summary>
+    internal static JsonElement LerDaColuna(RespostaDaInscricaoRecord linha) =>
         linha.Tipo switch
         {
             TipoDoValorDeResposta.SimOuNao => JsonSerializer.SerializeToElement(linha.ValorSimOuNao!.Value),

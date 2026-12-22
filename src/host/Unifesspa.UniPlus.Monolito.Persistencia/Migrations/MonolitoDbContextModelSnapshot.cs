@@ -16728,7 +16728,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("dado_codigo")
-                        .HasComment("Código do dado definido no formulário que identifica a pergunta respondida, copiado ao registrar a ação.");
+                        .HasComment("Código do dado definido no formulário que identifica a pergunta respondida, copiado ao registrar a ação. No aceite de termo, é o código do termo no formulário.");
 
                     b.Property<string>("FaseChave")
                         .IsRequired()
@@ -16795,7 +16795,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
                         .HasColumnName("tipo")
-                        .HasComment("Tipo do valor copiado da resposta no envio: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO ou MUNICIPIO. Códigos: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO, MUNICIPIO.");
+                        .HasComment("Tipo do valor copiado da resposta no envio: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO ou MUNICIPIO. ACEITE registra o aceite de um termo e só existe no histórico. Códigos: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO, MUNICIPIO, ACEITE.");
 
                     b.Property<byte[]>("ValorCifrado")
                         .HasColumnType("bytea")
@@ -16805,7 +16805,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<string>("ValorJson")
                         .HasColumnType("jsonb")
                         .HasColumnName("valor_json")
-                        .HasComment("Valor em jsonb para preservar a estrutura da resposta não cifrada; ausente na remoção ou quando cifrado.");
+                        .HasComment("Valor em jsonb para preservar a estrutura da resposta não cifrada; ausente na remoção ou quando cifrado. No aceite de termo, guarda a versão aceita (versaoId) e o SHA-256 dela (hashVersao).");
 
                     b.HasKey("Id")
                         .HasName("pk_historicos_das_respostas");
@@ -21017,7 +21017,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
                         .HasColumnName("tipo")
-                        .HasComment("Tipo do valor da resposta. O tipo ENDERECO não é gravado aqui, porque o endereço tem registro próprio. Códigos: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO, MUNICIPIO.");
+                        .HasComment("Tipo do valor da resposta. O tipo ENDERECO não é gravado aqui, porque o endereço tem registro próprio, nem o tipo ACEITE, que só existe no histórico. Códigos: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO, MUNICIPIO, ACEITE.");
 
                     b.Property<byte[]>("ValorCifrado")
                         .HasColumnType("bytea")
