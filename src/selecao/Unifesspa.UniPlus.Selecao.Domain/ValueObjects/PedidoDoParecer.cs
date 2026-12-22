@@ -14,7 +14,7 @@ public sealed class PedidoDoParecer
     {
         Inscricoes = new(inscricaoIds);
         MotivoId = motivoId;
-        ItensDescumpridos = itensDescumpridos is null ? [] : [.. itensDescumpridos];
+        ItensDescumpridos = Array.AsReadOnly<string?>([.. itensDescumpridos ?? []]);
         TextoComplementar = textoComplementar;
     }
 
@@ -55,12 +55,11 @@ public sealed class PedidoDoParecer
     }
 
     /// <summary>Se as pessoas do pedido com resultado desfavorável não têm todas as mesmas causas, uma só recusa, sem dizer quais são elas.</summary>
-    /// <param name="situacoes">O que o cálculo concluiu sobre as pessoas; as que não estão no pedido não contam.</param>
-    public FieldError? RecusaDasCausas(IEnumerable<SituacaoDaPessoaNoCalculo> situacoes)
+    /// <param name="calculo">O cálculo, com as participações das inscrições do pedido, as edições e as eliminações delas carregadas.</param>
+    public FieldError? RecusaDasCausas(CalculoDaClassificacao calculo)
     {
-        HashSet<Guid> doPedido = [.. Inscricoes.Ids];
-        SituacaoDaPessoaNoCalculo[] desfavoraveis =
-            [.. situacoes.Where(situacao => situacao.Sentido == SentidoDoMotivo.Desfavoravel && doPedido.Contains(situacao.InscricaoId))];
+        SituacaoDaPessoaNoCalculo[] desfavoraveis = [.. SituacaoDaPessoaNoCalculo.DasPessoas(calculo, Inscricoes.Ids)
+            .Where(static situacao => situacao.Sentido == SentidoDoMotivo.Desfavoravel)];
         return desfavoraveis.All(situacao => situacao.Causas.SetEquals(desfavoraveis[0].Causas))
             ? null
             : Recusa(InscricoesDoPedidoDeParecer.Campo, ParecerDaClassificacaoErrorCodes.CausasDiferentes,
