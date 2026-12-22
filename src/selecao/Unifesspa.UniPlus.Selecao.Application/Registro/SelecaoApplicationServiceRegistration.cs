@@ -211,18 +211,23 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoTipoDeAto>();
         services.AddScoped<ConferenciaDoTipoDoAtoAvulso>();
         services.AddScoped<ConferenciaDoAtoCorrigido>();
-        services.AddScoped<CalculoDoPrazoDeRecurso>();
         services.AddScoped<ConferenciaDosDocumentosDoAto>();
         services.AddScoped<ConferenciaDoPedidoDoAto>();
         services.AddScoped<PreparacaoDaPublicacaoDoAtoAvulso>();
         services.AddScoped<ConfiguracaoVigenteDoProcesso>();
-        services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
-        services.AddScoped<LeituraDosCiclosDosItens>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
         services.AddScoped<ConfirmacaoDoConflitoPendente>();
         services.AddScoped<ConsultaDosConflitosDoInep>();
+        AddCiclosEPrazosDeRecurso(services);
         AddApuracaoDaHomologacao(services);
+    }
+
+    private static void AddCiclosEPrazosDeRecurso(IServiceCollection services)
+    {
+        services.AddScoped<CalculoDoPrazoDeRecurso>();
+        services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
+        services.AddScoped<LeituraDosCiclosDosItens>();
     }
 
     private static void AddApuracaoDaHomologacao(IServiceCollection services)
