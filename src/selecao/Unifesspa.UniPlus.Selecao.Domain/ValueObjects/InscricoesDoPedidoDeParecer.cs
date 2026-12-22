@@ -12,7 +12,7 @@ public sealed class InscricoesDoPedidoDeParecer
 
     internal const string Campo = "inscricaoIds";
 
-    public InscricoesDoPedidoDeParecer(IReadOnlyList<Guid>? ids) => Ids = ids is null ? [] : [.. ids];
+    public InscricoesDoPedidoDeParecer(IReadOnlyList<Guid>? ids) => Ids = Array.AsReadOnly<Guid>([.. ids ?? []]);
 
     public IReadOnlyList<Guid> Ids { get; }
 

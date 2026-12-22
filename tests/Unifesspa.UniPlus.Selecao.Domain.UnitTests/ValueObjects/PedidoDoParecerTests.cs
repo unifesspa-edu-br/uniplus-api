@@ -79,8 +79,8 @@ public sealed class PedidoDoParecerTests
             Pessoa(Helena, SemResultado()).Escolhendo(CursoA), Pessoa(Marlene, SemResultado(2024), FaltandoARedacao()).Escolhendo(CursoA));
         PedidoDoParecer pedido = new([Identidade(Helena), Identidade(Marlene)], Motivo, null, null);
 
-        pedido.RecusaDasCausas([calculo.Situacao(Helena), calculo.Situacao(Marlene)]).Should().NotBeNull();
-        pedido.RecusaDasCausas([calculo.Situacao(Marlene), calculo.Situacao(Helena)]).Should().NotBeNull();
+        pedido.RecusaDasCausas(calculo).Should().NotBeNull();
+        new PedidoDoParecer([Identidade(Marlene), Identidade(Helena)], Motivo, null, null).RecusaDasCausas(calculo).Should().NotBeNull();
     }
 
     [Fact(DisplayName = "As mesmas causas, mesmo em cursos diferentes, são aceitas no mesmo pedido")]
@@ -90,8 +90,24 @@ public sealed class PedidoDoParecerTests
     public void RecusaDasCausas_FavoravelComCausa_NaoCompara() => RecusaDasCausas(Helena, Fernanda).Should().BeNull();
 
     [Fact(DisplayName = "Quem não está no pedido não entra na comparação das causas")]
-    public void RecusaDasCausas_PessoaForaDoPedido_NaoCompara() =>
-        new PedidoDoParecer([Identidade(Helena)], Motivo, null, null).RecusaDasCausas([Calculo.Situacao(Helena), Calculo.Situacao(Marlene)]).Should().BeNull();
+    public void RecusaDasCausas_PessoaForaDoPedido_NaoCompara() => RecusaDasCausas(Helena).Should().BeNull();
+
+    [Fact(DisplayName = "A inscrição que não está no cálculo não entra na comparação, e as outras continuam comparadas")]
+    public void RecusaDasCausas_InscricaoForaDoCalculo_ComparaAsDemais()
+    {
+        new PedidoDoParecer([Guid.CreateVersion7(), Identidade(Helena)], Motivo, null, null).RecusaDasCausas(Calculo).Should().BeNull();
+        new PedidoDoParecer([Guid.CreateVersion7(), Identidade(Helena), Identidade(Marlene)], Motivo, null, null)
+            .RecusaDasCausas(Calculo).Should().NotBeNull();
+    }
+
+    [Fact(DisplayName = "As listas do pedido não podem ser alteradas depois de conferidas")]
+    public void Construtor_Listas_SomenteLeitura()
+    {
+        PedidoDoParecer pedido = Pedido(["3.8"]);
+
+        FluentActions.Invoking(() => ((IList<Guid>)pedido.Inscricoes.Ids)[0] = Guid.CreateVersion7()).Should().Throw<NotSupportedException>();
+        FluentActions.Invoking(() => ((IList<string?>)pedido.ItensDescumpridos)[0] = "9.2").Should().Throw<NotSupportedException>();
+    }
 
     [Fact(DisplayName = "O texto do pedido não traz o que a banca digitou")]
     public void ToString_Pedido_SoOTipo() => Pedido(["3.8"], "texto").ToString().Should().Be(nameof(PedidoDoParecer));
@@ -99,7 +115,7 @@ public sealed class PedidoDoParecerTests
     private static PedidoDoParecer Pedido(string[]? itens = null, string? texto = null) => new([Identidade(Helena)], Motivo, itens, texto);
 
     private static FieldError? RecusaDasCausas(params int[] pessoas) =>
-        new PedidoDoParecer([.. pessoas.Select(Identidade)], Motivo, null, null).RecusaDasCausas(pessoas.Select(pessoa => Calculo.Situacao(pessoa)));
+        new PedidoDoParecer([.. pessoas.Select(Identidade)], Motivo, null, null).RecusaDasCausas(Calculo);
 
     private static FieldError Recusa(string campo, string codigo, string mensagem) => new(campo, new DomainError(codigo, mensagem));
 }
