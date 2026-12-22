@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
@@ -18,17 +16,13 @@ internal sealed class SensiveisDoComprovante
 {
     private static readonly JsonSerializerOptions OpcoesJson = OpcoesJsonDeDocumento.Criar(new());
 
-    private readonly IUniPlusEncryptionService _encryption;
-    private readonly IUniPlusBlindIndexService _blindIndex;
+    /// <summary>Entra no HMAC dos comprovantes já gravados.</summary>
+    private const string TipoDoRegistro = "comprovante";
 
-    public SensiveisDoComprovante(IUniPlusEncryptionService encryption, IUniPlusBlindIndexService blindIndex)
-    {
-        ArgumentNullException.ThrowIfNull(encryption);
-        ArgumentNullException.ThrowIfNull(blindIndex);
+    private readonly CifraPresaAoRegistro _cifra;
 
-        _encryption = encryption;
-        _blindIndex = blindIndex;
-    }
+    public SensiveisDoComprovante(IUniPlusEncryptionService encryption, IUniPlusBlindIndexService blindIndex) =>
+        _cifra = new CifraPresaAoRegistro(encryption, blindIndex, TipoDoRegistro);
 
     /// <summary>Cifra as respostas sensíveis do comprovante emitido e guarda o envelope com o HMAC que o prende a ele.</summary>
     public async Task GuardarAsync(ComprovanteInscricao comprovante, CancellationToken cancellationToken)
@@ -39,9 +33,8 @@ internal sealed class SensiveisDoComprovante
         }
 
         byte[] plano = JsonSerializer.SerializeToUtf8Bytes(comprovante.RespostasSensiveis, OpcoesJson);
-        byte[] cifrados = await _encryption
-            .EncryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, plano, cancellationToken).ConfigureAwait(false);
-        comprovante.GuardarSensiveisCifrados(cifrados, await HmacAsync(comprovante.Id, plano, cancellationToken).ConfigureAwait(false));
+        ConteudoCifradoDoRegistro gravado = await _cifra.CifrarAsync(comprovante.Id, plano, cancellationToken).ConfigureAwait(false);
+        comprovante.GuardarSensiveisCifrados(gravado.Cifrado, gravado.Hmac);
     }
 
     /// <summary>Devolve ao comprovante lido as respostas sensíveis decifradas; falha alto se o envelope não for dele.</summary>
@@ -57,8 +50,8 @@ internal sealed class SensiveisDoComprovante
             throw new InvalidOperationException($"O comprovante {comprovante.Id} tem só uma das colunas dos dados sensíveis: o envelope cifrado e o HMAC andam juntos.");
         }
 
-        byte[] plano = await _encryption.DecryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, cifrados, cancellationToken).ConfigureAwait(false);
-        await ConferirVinculoAsync(comprovante.Id, plano, hmac, cancellationToken).ConfigureAwait(false);
+        byte[] plano = await _cifra
+            .DecifrarAsync(comprovante.Id, new ConteudoCifradoDoRegistro(cifrados, hmac), cancellationToken).ConfigureAwait(false);
         comprovante.RestaurarSensiveis(Ler(comprovante.Id, plano));
         ConferirIntegridade(comprovante);
     }
@@ -71,25 +64,9 @@ internal sealed class SensiveisDoComprovante
         }
     }
 
-    private async Task ConferirVinculoAsync(Guid comprovanteId, byte[] plano, byte[] gravado, CancellationToken cancellationToken)
-    {
-        byte[] esperado = await HmacAsync(comprovanteId, plano, cancellationToken).ConfigureAwait(false);
-        if (!CryptographicOperations.FixedTimeEquals(gravado, esperado))
-        {
-            throw new InvalidOperationException($"As respostas sensíveis do comprovante {comprovanteId} não pertencem a ele: o vínculo não confere.");
-        }
-    }
-
     private static Dictionary<string, JsonElement> Ler(Guid comprovanteId, byte[] plano) =>
         ObjetoDeValorGravado.DesserializarDocumento(
             () => JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(plano, OpcoesJson),
             nameof(ComprovanteInscricao.RespostasSensiveis))
         ?? throw new InvalidOperationException($"As respostas sensíveis do comprovante {comprovanteId} decifradas não são um objeto JSON.");
-
-    /// <summary>O HMAC do id do comprovante e dos valores sensíveis, exatamente como foram cifrados.</summary>
-    private Task<byte[]> HmacAsync(Guid comprovanteId, byte[] valores, CancellationToken cancellationToken) =>
-        _blindIndex.ComputarAsync(
-            SelecaoEncryptionKeys.SensiveisHmac,
-            (byte[])[.. Encoding.UTF8.GetBytes($"comprovante:{comprovanteId:D}:"), .. valores],
-            cancellationToken);
 }
