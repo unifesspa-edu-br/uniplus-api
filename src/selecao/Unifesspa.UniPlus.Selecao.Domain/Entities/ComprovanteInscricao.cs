@@ -102,6 +102,17 @@ public sealed class ComprovanteInscricao : IForensicEntity
     // Construtor de materialização do EF Core.
     private ComprovanteInscricao() { }
 
+    private ComprovanteInscricao(PreenchimentoDoCandidato preenchimento)
+    {
+        OfertaCursoId = preenchimento.Opcoes.Primeira;
+        OfertaCursoSegundaOpcaoId = preenchimento.Opcoes.Segunda;
+        OfertaCursoListaDeEsperaId = preenchimento.Opcoes.ListaDeEspera;
+        Respostas = preenchimento.Respostas;
+        Grupos = preenchimento.Grupos;
+        Aceites = preenchimento.Aceites;
+        RespostasSensiveis = preenchimento.RespostasSensiveis;
+    }
+
     public static ComprovanteInscricao Emitir(Guid inscricaoId, string numeroInscricao, DateTimeOffset instante,
         PreenchimentoDoCandidato preenchimento, IReadOnlyDictionary<string, JsonElement> derivados,
         IReadOnlyList<DocumentoDoComprovante> documentos, ModalidadesDoEnvio modalidades)
@@ -123,19 +134,12 @@ public sealed class ComprovanteInscricao : IForensicEntity
 
     private static ComprovanteInscricao Criar(Guid inscricaoId, string numero, DateTimeOffset instante,
         PreenchimentoDoCandidato preenchimento, IReadOnlyDictionary<string, JsonElement> derivados,
-        IReadOnlyList<DocumentoDoComprovante> documentos, ModalidadesDoEnvio modalidades) => new()
+        IReadOnlyList<DocumentoDoComprovante> documentos, ModalidadesDoEnvio modalidades) => new(preenchimento)
         {
             InscricaoId = inscricaoId,
             NumeroInscricao = numero,
             Instante = instante,
             HashIntegridade = HashDoConteudo(numero, instante, preenchimento, derivados, documentos, modalidades),
-            OfertaCursoId = preenchimento.Opcoes.Primeira,
-            OfertaCursoSegundaOpcaoId = preenchimento.Opcoes.Segunda,
-            OfertaCursoListaDeEsperaId = preenchimento.Opcoes.ListaDeEspera,
-            Respostas = preenchimento.Respostas,
-            Grupos = preenchimento.Grupos,
-            Aceites = preenchimento.Aceites,
-            RespostasSensiveis = preenchimento.RespostasSensiveis,
             Derivados = derivados,
             Documentos = documentos,
             Modalidades = modalidades.Primeira.Derivada ? modalidades.Primeira.Itens : null,
@@ -198,34 +202,33 @@ public sealed class ComprovanteInscricao : IForensicEntity
 
     private static void Escrever(JsonElement valor, Utf8JsonWriter escritor)
     {
-        switch (valor.ValueKind)
+        if (valor.ValueKind == JsonValueKind.Object) EscreverObjeto(valor, escritor);
+        else if (valor.ValueKind == JsonValueKind.Array) EscreverLista(valor, escritor);
+        else if (valor.ValueKind == JsonValueKind.Number && valor.TryGetDecimal(out decimal numero)) escritor.WriteNumberValue(numero);
+        else valor.WriteTo(escritor);
+    }
+
+    private static void EscreverObjeto(JsonElement objeto, Utf8JsonWriter escritor)
+    {
+        escritor.WriteStartObject();
+        foreach (JsonProperty propriedade in objeto.EnumerateObject())
         {
-            case JsonValueKind.Object:
-                escritor.WriteStartObject();
-                foreach (JsonProperty propriedade in valor.EnumerateObject())
-                {
-                    escritor.WritePropertyName(propriedade.Name);
-                    Escrever(propriedade.Value, escritor);
-                }
-
-                escritor.WriteEndObject();
-                break;
-            case JsonValueKind.Array:
-                escritor.WriteStartArray();
-                foreach (JsonElement item in valor.EnumerateArray())
-                {
-                    Escrever(item, escritor);
-                }
-
-                escritor.WriteEndArray();
-                break;
-            case JsonValueKind.Number when valor.TryGetDecimal(out decimal numero):
-                escritor.WriteNumberValue(numero);
-                break;
-            default:
-                valor.WriteTo(escritor);
-                break;
+            escritor.WritePropertyName(propriedade.Name);
+            Escrever(propriedade.Value, escritor);
         }
+
+        escritor.WriteEndObject();
+    }
+
+    private static void EscreverLista(JsonElement lista, Utf8JsonWriter escritor)
+    {
+        escritor.WriteStartArray();
+        foreach (JsonElement item in lista.EnumerateArray())
+        {
+            Escrever(item, escritor);
+        }
+
+        escritor.WriteEndArray();
     }
 
     private static string HashDoConteudo(string numeroInscricao, DateTimeOffset instante,
