@@ -29645,16 +29645,19 @@
     {
       "codigo": "uniplus.selecao.recurso.calendario_sem_cobertura",
       "requisitos": [
-        "UNI-REQ-0679"
+        "UNI-REQ-0679",
+        "UNI-REQ-0080"
       ],
       "oQueAconteceu": [
-        "O calendário da versão que rege o resultado não cobre todo o prazo de recurso."
+        "O calendário de dias úteis copiado para a versão vigente do edital não cobre todo o prazo de recurso, da publicação do resultado ao último dia para recorrer. O resultado preliminar não foi publicado, e nenhum prazo foi aberto.",
+        "Isso também acontece com o edital publicado antes de o calendário declarar o período que cobre."
       ],
       "comoResolver": [
-        "Atualize o calendário e retifique o edital antes de divulgar o resultado."
+        "Confira se o calendário de dias úteis vigente declara um período que cobre todo o prazo. Se não, cadastre um calendário novo com esse período e marque-o como vigente.",
+        "Retifique o edital, para que ele copie esse calendário, e publique o resultado de novo. Trocar o calendário sem retificar o edital não basta."
       ],
       "ondeAparece": [
-        "Divulgação de resultado com prazo de recurso"
+        "Publicação de item do edital"
       ]
     },
     {
