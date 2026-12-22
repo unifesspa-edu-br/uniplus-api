@@ -14,9 +14,9 @@ public sealed record ResultadoDaAreaNoRetorno(string Area, decimal Nota, Situaca
 /// <param name="NumeroDaLinha">Posição da linha no arquivo, a partir de 1.</param>
 /// <param name="Cpf">Os onze dígitos; existe só em memória durante a importação.</param>
 /// <param name="Nome">O nome que o arquivo traz para o CPF; nulo se a célula veio vazia.</param>
-/// <param name="Sexo"><c>F</c> ou <c>M</c>, como o arquivo traz; nulo se a célula veio vazia.</param>
+/// <param name="Sexo"><c>F</c> ou <c>M</c>, como o arquivo traz; nulo se a célula veio vazia ou se o formato não traz a coluna.</param>
 /// <param name="NumeroDeInscricaoNoEnem">Os doze dígitos do INEP.</param>
-/// <param name="Areas">Uma entrada por área, na ordem canônica de <c>AreaDoEnem.Todas</c>.</param>
+/// <param name="Areas">Uma entrada por área, na ordem de <c>AreaDoEnem.Todas</c>.</param>
 public sealed record LinhaDeRetorno(
     int NumeroDaLinha,
     string Cpf,

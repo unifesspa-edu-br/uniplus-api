@@ -13,6 +13,7 @@ public sealed class CatalogoDeLeiautesDoInep
     public const string CodigoDoEnvioDoEnem = "INEP_ENEM_ENVIO";
     public const string CodigoDoRetornoDoEnem = "INEP_ENEM_RETORNO";
     public const string VersaoV1 = "v1";
+    public const string VersaoV2 = "v2";
 
     private const string CodigoDaSituacaoPresente = "7";
     private const string CodigoDaSituacaoAusente = "6";
@@ -59,8 +60,36 @@ public sealed class CatalogoDeLeiautesDoInep
             ColunaDoRetorno.Vazia(19),
         ], primeiraEdicaoAtendida: 2024, ultimaEdicaoAtendida: null);
 
+    /// <summary>
+    /// Retorno do INEP com 16 campos, vigente a partir da edição de 2024 do ENEM. Os 13 primeiros
+    /// seguem a ordem do de 20 campos; data de nascimento, sexo, UF e município não vêm no arquivo.
+    /// </summary>
+    public static LeiauteDeRetornoDoInep EnemRetornoV2 { get; } = LeiauteDeRetornoDoInep.Criar(
+        CodigoDoRetornoDoEnem,
+        VersaoV2,
+        "Retorno do INEP com 16 campos, sem data de nascimento, sexo, UF e município, a partir da edição de 2024 do ENEM",
+        ativo: true,
+        [
+            ColunaDoRetorno.NumeroDeInscricaoNoEnem(0),
+            ColunaDoRetorno.Cpf(1),
+            ColunaDoRetorno.Nome(2),
+            ColunaDoRetorno.Nota(3, AreaDoEnem.CienciasDaNatureza),
+            ColunaDoRetorno.Nota(4, AreaDoEnem.CienciasHumanas),
+            ColunaDoRetorno.Nota(5, AreaDoEnem.Linguagens),
+            ColunaDoRetorno.Nota(6, AreaDoEnem.Matematica),
+            ColunaDoRetorno.Nota(7, AreaDoEnem.Redacao),
+            ColunaDoRetorno.Situacao(8, AreaDoEnem.CienciasDaNatureza, DicionarioDeSituacao()),
+            ColunaDoRetorno.Situacao(9, AreaDoEnem.CienciasHumanas, DicionarioDeSituacao()),
+            ColunaDoRetorno.Situacao(10, AreaDoEnem.Linguagens, DicionarioDeSituacao()),
+            ColunaDoRetorno.Situacao(11, AreaDoEnem.Matematica, DicionarioDeSituacao()),
+            ColunaDoRetorno.Situacao(12, AreaDoEnem.Redacao, DicionarioDeSituacao()),
+            ColunaDoRetorno.Ignorada(13),
+            ColunaDoRetorno.Ignorada(14),
+            ColunaDoRetorno.Vazia(15),
+        ], primeiraEdicaoAtendida: 2024, ultimaEdicaoAtendida: null);
+
     /// <summary>O catálogo em vigor. Declarado depois dos leiautes porque a inicialização estática segue a ordem do texto.</summary>
-    public static CatalogoDeLeiautesDoInep Padrao { get; } = new([EnemEnvioV1, EnemRetornoV1]);
+    public static CatalogoDeLeiautesDoInep Padrao { get; } = new([EnemEnvioV1, EnemRetornoV1, EnemRetornoV2]);
 
     /// <summary>Os leiautes que o administrador pode escolher para o tipo de arquivo.</summary>
     public IReadOnlyList<ILeiauteDeArquivoDoInep> Ativos(TipoDeLeiauteDoInep tipo) =>

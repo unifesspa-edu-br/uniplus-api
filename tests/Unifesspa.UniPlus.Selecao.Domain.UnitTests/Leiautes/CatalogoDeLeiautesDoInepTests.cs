@@ -18,6 +18,9 @@ public sealed class CatalogoDeLeiautesDoInepTests
     // situação exige uma versão nova, nunca a edição da v1.
     private const string HashDoRetornoV1 = "b9814e669a4f476b8b5ba336a5e4f56aa0d30603be667cffd1a7634b6acae24f";
 
+    // Trava a definição publicada do retorno v2, pela mesma razão.
+    private const string HashDoRetornoV2 = "5bf663b6770c41db782ac80f28d6201ffe92bbc496377a8a821cc80c3a0f72ca";
+
     [Fact]
     public void AtendeEdicao_CoberturaComLacuna_ConsideraSomenteRetornosAtivos()
     {
@@ -37,6 +40,31 @@ public sealed class CatalogoDeLeiautesDoInepTests
     public void Hash_RetornoV1_EstaFixado()
     {
         CatalogoDeLeiautesDoInep.EnemRetornoV1.Hash.Should().Be(HashDoRetornoV1);
+    }
+
+    [Fact(DisplayName = "o hash da definição publicada do retorno v2 não muda")]
+    public void Hash_RetornoV2_EstaFixado()
+    {
+        CatalogoDeLeiautesDoInep.EnemRetornoV2.Hash.Should().Be(HashDoRetornoV2);
+    }
+
+    [Fact(DisplayName = "o retorno de 16 campos atende as edições de 2024 em diante")]
+    public void AtendeEdicao_RetornoDe16Campos_De2024EmDiante()
+    {
+        CatalogoDeLeiautesDoInep catalogo = new([CatalogoDeLeiautesDoInep.EnemRetornoV2]);
+
+        catalogo.AtendeEdicao(2023).Should().BeFalse();
+        catalogo.AtendeEdicao(2024).Should().BeTrue();
+        catalogo.AtendeEdicao(2027).Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "a escolha do retorno traz o de 20 campos e depois o de 16")]
+    public void Ativos_Retorno_TrazODe20EDepoisODe16()
+    {
+        IReadOnlyList<ILeiauteDeArquivoDoInep> retornos = CatalogoDeLeiautesDoInep.Padrao.Ativos(TipoDeLeiauteDoInep.Retorno);
+
+        retornos.Cast<LeiauteDeRetornoDoInep>().Select(static l => (l.Versao, l.QuantidadeDeCampos))
+            .Should().Equal(("v1", 20), ("v2", 16));
     }
 
     [Fact(DisplayName = "trocar o leitor de duas colunas muda o hash do leiaute")]

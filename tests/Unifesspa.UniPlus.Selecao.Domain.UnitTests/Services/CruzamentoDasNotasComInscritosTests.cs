@@ -71,6 +71,20 @@ public sealed class CruzamentoDasNotasComInscritosTests
         resultado.ComNota.Should().ContainSingle();
     }
 
+    [Fact(DisplayName = "no formato sem coluna de sexo, a linha sem inscrito fica com o sexo não informado")]
+    public void Cruzar_LinhaSemInscritoEmFormatoSemColunaDeSexo_SexoNulo()
+    {
+        IReadOnlyList<LinhaDeRetorno> linhas = LeitorDeArquivoDoInep
+            .Ler(Bytes([LinhaDe16Campos(Pessoas[2], 1)]), CatalogoDeLeiautesDoInep.EnemRetornoV2).Value!.Linhas;
+
+        ResultadoDoCruzamento resultado = CruzamentoDasNotasComInscritos.Cruzar(
+            linhas, new Dictionary<string, IndiceCegoDoCpf> { [Pessoas[2].Cpf] = Indice(Pessoas[2].Cpf) }, []);
+
+        LinhaSemInscritoNoCruzamento linha = resultado.LinhasSemInscrito.Should().ContainSingle().Subject;
+        linha.Sexo.Should().BeNull();
+        linha.Nome.Should().Be(Pessoas[2].Nome);
+    }
+
     [Fact(DisplayName = "duas linhas idênticas do mesmo CPF contam como uma e geram lançamento")]
     public void Cruzar_LinhasIdenticas_ContamComoUma()
     {
