@@ -6,14 +6,8 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 
-using NSubstitute;
-
-using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Host;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -121,13 +115,6 @@ public sealed class AssinantesNoCronogramaPeloEndpointTests(CascadingFixture fix
     private static async Task<string[]> AssinantesLidosAsync(HttpClient cliente, Guid processo) =>
         [.. (await LerProcessoComoJsonAsync(cliente, processo))["cronogramaFases"]![0]!["assinantes"]!.AsArray().Select(static codigo => codigo!.GetValue<string>())];
 
-    private WebApplicationFactory<HostAssemblyMarker> HostComAsDuasContas()
-    {
-        IAssinanteReader assinantes = Substitute.For<IAssinanteReader>();
-        assinantes.ListarPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(chamada =>
-            (IReadOnlyList<AssinanteView>)[.. chamada.Arg<IReadOnlyCollection<string>>().Where(codigo => codigo is ContaA or ContaB)
-                .Select(codigo => new AssinanteView(codigo, "Pessoa fictícia", UnidadesDeTeste.Ceps.OrigemId, true, true))]);
-        return fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
-            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(assinantes))));
-    }
+    private WebApplicationFactory<HostAssemblyMarker> HostComAsDuasContas() =>
+        HostComAssinantesCadastradosDeTeste.Criar(fixture, UnidadesDeTeste.Ceps.OrigemId, ContaA, ContaB);
 }
