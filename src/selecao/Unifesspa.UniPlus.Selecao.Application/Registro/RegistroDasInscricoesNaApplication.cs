@@ -27,6 +27,7 @@ public static class RegistroDasInscricoesNaApplication
         AddDescricaoDosRascunhos(services);
         AddAcessoAoCampoEAoDocumentoDaInscricao(services);
         AddConsultaAdministrativaDasInscricoes(services);
+        services.AddConvocacoesDaInscricao();
         return services;
     }
 

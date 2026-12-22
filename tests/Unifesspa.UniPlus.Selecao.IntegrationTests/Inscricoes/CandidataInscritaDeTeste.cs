@@ -1,0 +1,131 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
+
+using System.Net;
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static CenarioDeInscricaoPublicada;
+using static PublicacaoDoProcessoDeTeste;
+
+/// <summary>
+/// A candidata de teste com a inscrição enviada num processo com habilitação, atendida pelo host com o relógio que o
+/// cenário move: a inscrição se faz no período dela, e as convocações se leem no prazo da chamada.
+/// </summary>
+internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
+{
+    private static readonly DateTimeOffset NaInscricao = new(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset NaHabilitacao = new(2026, 2, 5, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly CascadingFixture _fixture;
+    private readonly RelogioControlado _relogio = new();
+    private readonly WebApplicationFactory<HostAssemblyMarker> _host;
+    private readonly HttpClient _cliente;
+
+    private CandidataInscritaDeTeste(CascadingFixture fixture, ProcessoSeletivo processo)
+    {
+        _fixture = fixture;
+        Processo = processo;
+        _relogio.ParaNo(NaInscricao);
+        _host = CriarHost(fixture, _relogio);
+        _cliente = _host.CreateClient();
+    }
+
+    public ProcessoSeletivo Processo { get; }
+
+    public Guid InscricaoId { get; private set; }
+
+    private string Rota => $"/api/selecao/processos-seletivos/{Processo.Id}/inscricao";
+
+    public static async Task<CandidataInscritaDeTeste> CriarAsync(CascadingFixture fixture, string nomeDoProcesso)
+    {
+        ProcessoSeletivo processo = ProcessoComHabilitacaoDeTeste.Montar(nomeDoProcesso);
+        await using (AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope())
+        {
+            await PublicarEDivulgarAsync(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), processo,
+                relogio: DentroDoPeriodo, catalogo: ProcessoComHabilitacaoDeTeste.CatalogoComAModalidadeDaConvocacao,
+                dadosCalculados: ProcessoComHabilitacaoDeTeste.DadosCalculadosComAModalidadeDaConvocacao);
+        }
+
+        CandidataInscritaDeTeste candidata = new(fixture, processo);
+        candidata.InscricaoId = await candidata.EnviarInscricaoAsync();
+        candidata._relogio.ParaNo(NaHabilitacao);
+        return candidata;
+    }
+
+    public async Task<IReadOnlyList<Guid>> ConvocarAsync(string modalidade, params Guid[] inscricoes)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        return await ProcessoComHabilitacaoDeTeste.ConvocarAsync(
+            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), Processo, modalidade, inscricoes);
+    }
+
+    public Task<HttpResponseMessage> ListarAsync() => InscricaoPelaBordaDeTeste.EnviarAsync(
+        _cliente, HttpMethod.Get, $"{Rota}/convocacoes", "convocacoes-da-inscricao", null, null, null);
+
+    public Task<HttpResponseMessage> AbrirAsync(Guid convocacaoId, string formulario) => InscricaoPelaBordaDeTeste.EnviarAsync(
+        _cliente, HttpMethod.Get, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}", "formulario-da-convocacao", null, null, null);
+
+    public Task<HttpResponseMessage> AvaliarAsync(Guid convocacaoId, string formulario, object naTela) => InscricaoPelaBordaDeTeste.EnviarAsync(
+        _cliente, HttpMethod.Post, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/avaliacoes", "avaliacao-da-convocacao", naTela, null, null);
+
+    /// <summary>Cancela a inscrição dentro do período dela e devolve o relógio ao prazo da chamada.</summary>
+    public async Task CancelarAsync()
+    {
+        _relogio.ParaNo(NaInscricao);
+        JsonElement inscricao = await InscricaoPelaBordaDeTeste.LerAsync(_cliente, Processo.Id);
+        using HttpResponseMessage cancelada = await InscricaoPelaBordaDeTeste.EnviarAsync(
+            _cliente, HttpMethod.Post, $"{Rota}/cancelamento", "inscricao", new { }, inscricao.GetProperty("eTag").GetString(), null);
+        cancelada.StatusCode.Should().Be(HttpStatusCode.NoContent, await cancelada.Content.ReadAsStringAsync());
+        _relogio.ParaNo(NaHabilitacao);
+    }
+
+    /// <summary>Quanto há gravado da inscrição: preenchimentos, respostas, pessoas de grupo e aceites.</summary>
+    public async Task<(int Preenchimentos, int Respostas, int Pessoas, int Aceites)> ContarGravadosAsync()
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        return (
+            await db.PreenchimentosDoFormulario.CountAsync(p => p.InscricaoId == InscricaoId),
+            await db.RespostasDaInscricao.CountAsync(r => r.InscricaoId == InscricaoId),
+            await db.OcorrenciasDeGrupoDaInscricao.CountAsync(o => o.InscricaoId == InscricaoId),
+            await db.AceitesDaInscricao.CountAsync(a => a.InscricaoId == InscricaoId));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _cliente.Dispose();
+        await _host.DisposeAsync();
+    }
+
+    private async Task<Guid> EnviarInscricaoAsync()
+    {
+        JsonElement rascunho = await InscricaoPelaBordaDeTeste.IniciarAsync(_cliente, Processo.Id);
+        using HttpResponseMessage enviada = await InscricaoPelaBordaDeTeste.EnviarAsync(
+            _cliente, HttpMethod.Post, $"{Rota}/envio", "recibo-da-inscricao",
+            PedidoDeEnvio(Processo, new Dictionary<string, JsonElement>()), rascunho.GetProperty("eTag").GetString(), null);
+        enviada.IsSuccessStatusCode.Should().BeTrue(await enviada.Content.ReadAsStringAsync());
+        return rascunho.GetProperty("id").GetGuid();
+    }
+
+    private static WebApplicationFactory<HostAssemblyMarker> CriarHost(CascadingFixture fixture, TimeProvider relogio) =>
+        fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
+        {
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(relogio));
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IConferenciaEnderecoGeo>(GeoQueConfirma()));
+        }));
+}

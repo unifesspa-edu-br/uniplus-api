@@ -24,6 +24,9 @@ using ValueObjects;
 public static class AvaliacaoDaInscricao
 {
     /// <summary>O dado que diz em quais modalidades o candidato concorre.</summary>
+    /// <summary>A modalidade pela qual a pessoa foi convocada, que só existe na habilitação de uma convocação.</summary>
+    public const string DadoDaModalidadeDaConvocacao = "MODALIDADE_CONVOCACAO";
+
     public const string DadoDaModalidade = ModalidadeDoCandidato.Dado;
 
     /// <summary>O dado que diz em quais modalidades o candidato concorre na 2ª opção de curso.</summary>

@@ -135,9 +135,7 @@ internal static class PreenchimentosDaInscricao
 
     public static FormulariosDasRespostas Ler(LinhasDaInscricao linhas)
     {
-        Dictionary<Guid, string> formularios = linhas.Preenchimentos
-            .DaInscricao()
-            .ToDictionary(static p => p.Id, static p => p.FormularioCodigo!);
+        Dictionary<Guid, string> formularios = linhas.Preenchimentos.ToDictionary(static p => p.Id, static p => p.FormularioCodigo!);
         return new FormulariosDasRespostas(DadosLidos(linhas, formularios), GruposLidos(linhas, formularios), linhas.Preenchimentos
             .Where(p => formularios.ContainsKey(p.Id)).Select(p => KeyValuePair.Create(p.FormularioCodigo!, p.FaseChave)));
     }
