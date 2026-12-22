@@ -1064,14 +1064,16 @@ ingresso.chamadas.created_at: Interno
 ingresso.chamadas.data_publicacao: Interno
 ingresso.chamadas.deleted_at: Interno
 ingresso.chamadas.deleted_by: Pessoal
-ingresso.chamadas.edital_id: Interno
+ingresso.chamadas.fase_chave: Interno
+ingresso.chamadas.fim_do_envio: Interno
 ingresso.chamadas.id: Interno
+ingresso.chamadas.inicio_do_envio: Interno
 ingresso.chamadas.is_deleted: Interno
 ingresso.chamadas.numero: Interno
-ingresso.chamadas.prazo_manifestacao: Interno
+ingresso.chamadas.processo_seletivo_id: Interno
 ingresso.chamadas.status: Interno
 ingresso.chamadas.updated_at: Interno
-ingresso.convocacoes.candidato_id: Pessoal
+ingresso.chamadas.versao_configuracao_id: Interno
 ingresso.convocacoes.chamada_id: Pessoal
 ingresso.convocacoes.created_at: Pessoal
 ingresso.convocacoes.data_manifestacao: Pessoal
@@ -1086,6 +1088,7 @@ ingresso.convocacoes.oferta_cidade_do_local: Pessoal
 ingresso.convocacoes.oferta_curso_codigo: Pessoal
 ingresso.convocacoes.oferta_curso_grau: Pessoal
 ingresso.convocacoes.oferta_curso_nome: Pessoal
+ingresso.convocacoes.oferta_curso_origem_id: Pessoal
 ingresso.convocacoes.oferta_regime_de_turno: Pessoal
 ingresso.convocacoes.oferta_turnos: Pessoal
 ingresso.convocacoes.oferta_unidade_ofertante_nome: Pessoal
