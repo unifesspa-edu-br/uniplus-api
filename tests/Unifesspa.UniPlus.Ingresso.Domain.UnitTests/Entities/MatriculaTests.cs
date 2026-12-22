@@ -17,10 +17,9 @@ public sealed class MatriculaTests
     [Fact]
     public void Criar_CopiaDaConvocacao_PreservaOferta()
     {
-        FakeTimeProvider relogio = new(Instante);
         Guid candidatoId = Guid.NewGuid();
         Convocacao convocacao = new ChamadaDeTeste().Construir().Convocar(Guid.NewGuid(),
-            ProtocoloConvocacao.Gerar(1, 1, relogio), 1, new GrupoDeVagasDeOrigemDeTeste().Construir()).Value!;
+            1, new GrupoDeVagasDeOrigemDeTeste().Construir()).Value!;
         Matricula matricula = Matricula.Criar(convocacao.Id, candidatoId, convocacao.GrupoDeVagasDeOrigem.Oferta);
         Matricula outra = Matricula.Criar(convocacao.Id, candidatoId, convocacao.GrupoDeVagasDeOrigem.Oferta);
         matricula.OfertaCurso.Should().NotBeSameAs(convocacao.GrupoDeVagasDeOrigem.Oferta).And.NotBeSameAs(outra.OfertaCurso);
