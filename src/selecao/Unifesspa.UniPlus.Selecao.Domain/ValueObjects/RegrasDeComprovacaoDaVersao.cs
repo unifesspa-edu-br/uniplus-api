@@ -18,6 +18,9 @@ public sealed record RegrasDeComprovacaoDaVersao
     /// <summary>Regras sem grupo que as contenha.</summary>
     public IReadOnlyList<RegraDeComprovacao> RegrasSemGrupo { get; }
 
+    /// <summary>As regras sem grupo que atendem à condição; cada grupo entra ou sai com todos os itens.</summary>
+    internal RegrasDeComprovacaoDaVersao Somente(Func<RegraDeComprovacao, bool> condicao) => new([.. RegrasSemGrupo.Where(condicao)]);
+
     /// <summary>
     /// Constrói as regras sem grupo que as contenha a partir da configuração reidratada da versão publicada.
     /// </summary>

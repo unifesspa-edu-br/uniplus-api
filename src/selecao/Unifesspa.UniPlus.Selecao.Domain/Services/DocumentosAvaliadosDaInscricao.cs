@@ -31,7 +31,7 @@ internal static class DocumentosAvaliadosDaInscricao
             .Select(fase =>
             {
                 HashSet<Guid> daFase = [.. fase.Select(static d => d.Documento.Id)];
-                DependenciasDaInscricao.CitacoesDosGatilhos citacoes = new ColetorDeCitacoes(configuracao.Definicao, daFase.Contains).Coletar(configuracao.RegrasDeComprovacao.RegrasSemGrupo);
+                DependenciasDaInscricao.CitacoesDosGatilhos citacoes = new ColetorDeCitacoes(configuracao.Definicao, daFase.Contains).Coletar(configuracao.RegrasAvaliadas.RegrasSemGrupo);
                 return (Fase: fase.Key, Pendencias: new PendenciasDaInscricao(configuracao, formulario, DependenciasDaInscricao.DependenciasDe(configuracao, citacoes)).Apurar());
             })
             .Where(static f => f.Pendencias.Count > 0)
