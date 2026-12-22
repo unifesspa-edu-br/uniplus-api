@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Ingresso.Domain.Errors;
     Justification = "Instanciada via IServiceProvider.AddSingleton<IDomainErrorRegistration, IngressoDomainErrorRegistration>().")]
 internal sealed class IngressoDomainErrorRegistration : IDomainErrorRegistration
 {
-    public IEnumerable<KeyValuePair<string, DomainErrorMapping>> GetMappings() => [.. DaChamada(), .. DaConvocacao()];
+    public IEnumerable<KeyValuePair<string, DomainErrorMapping>> GetMappings() => [.. DaChamada(), .. DoAdiamento(), .. DaConvocacao()];
 
     private static KeyValuePair<string, DomainErrorMapping>[] DaChamada() =>
     [
@@ -25,6 +25,18 @@ internal sealed class IngressoDomainErrorRegistration : IDomainErrorRegistration
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.lista_vazia", "A chamada não tem convocados")),
         new(ChamadaErrorCodes.FormularioSemPrazo, new DomainErrorMapping(
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.formulario_sem_prazo", "Formulário obrigatório sem prazo de envio")),
+    ];
+
+    private static KeyValuePair<string, DomainErrorMapping>[] DoAdiamento() =>
+    [
+        new(ChamadaErrorCodes.NaoEncontrada, new DomainErrorMapping(
+            StatusCodes.Status404NotFound, "uniplus.ingresso.chamada.nao_encontrada", "Chamada não encontrada")),
+        new(ChamadaErrorCodes.EnvioEncerrado, new DomainErrorMapping(
+            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.envio_encerrado", "O envio desta chamada já terminou")),
+        new(ChamadaErrorCodes.NovoFimInvalido, new DomainErrorMapping(
+            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.novo_fim_invalido", "Novo fim do envio inválido")),
+        new(ChamadaErrorCodes.MotivoDaProrrogacaoInvalido, new DomainErrorMapping(
+            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.motivo_da_prorrogacao_invalido", "Motivo do adiamento inválido")),
     ];
 
     private static KeyValuePair<string, DomainErrorMapping>[] DaConvocacao() =>

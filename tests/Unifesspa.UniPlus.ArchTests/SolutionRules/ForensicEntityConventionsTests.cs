@@ -71,6 +71,6 @@ public sealed class ForensicEntityConventionsTests
             .And().ImplementInterface(typeof(IForensicEntity)).And().AreNotAbstract();
 
     private static GivenClassesConjunction Entidades() =>
-        Classes().That().ResideInNamespaceMatching(@"^Unifesspa\.UniPlus\.(Selecao|Publicacoes|Configuracao)\.Domain(\.|$)")
+        Classes().That().ResideInNamespaceMatching(@"^Unifesspa\.UniPlus\.(Selecao|Publicacoes|Configuracao|Ingresso)\.Domain(\.|$)")
             .And().ImplementInterface(typeof(IForensicEntity)).And().AreNotAbstract();
 }

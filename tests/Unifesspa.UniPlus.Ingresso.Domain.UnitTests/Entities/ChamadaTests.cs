@@ -172,6 +172,59 @@ public sealed class ChamadaTests
         nova.InscricaoId.Should().Be(inscricao);
     }
 
+    [Fact(DisplayName = "Prorrogar adia o fim e registra o fim anterior, o novo, o motivo e quem adiou")]
+    public void Prorrogar_FimPosterior_AdiaERegistra()
+    {
+        Chamada chamada = Criar(Guid.NewGuid(), Fase(), Guid.NewGuid()).Value!;
+
+        ProrrogacaoDaChamada registro = Prorrogar(chamada, Publicacao.AddDays(7), "  Sistema fora do ar  ", Publicacao).Value!;
+
+        chamada.PeriodoDeEnvio.Inicio.Should().Be(Publicacao.AddDays(1));
+        chamada.PeriodoDeEnvio.Fim.Should().Be(Publicacao.AddDays(7));
+        registro.ChamadaId.Should().Be(chamada.Id);
+        registro.FimAnterior.Should().Be(Publicacao.AddDays(5));
+        registro.FimNovo.Should().Be(Publicacao.AddDays(7));
+        registro.Motivo.Should().Be("Sistema fora do ar");
+        registro.ProrrogadoPor.Should().Be("conta");
+        registro.ProrrogadoPorNome.Should().Be("Nome de Quem Adia");
+        registro.ProrrogadoEm.Should().Be(Publicacao);
+    }
+
+    [Theory(DisplayName = "Prorrogar recusa o envio terminado, o fim não posterior e o motivo que não vale")]
+    [InlineData(5, 7, "motivo", ChamadaErrorCodes.EnvioEncerrado, null)]
+    [InlineData(0, 5, "motivo", ChamadaErrorCodes.NovoFimInvalido, "fimDoEnvio")]
+    [InlineData(0, 4, "motivo", ChamadaErrorCodes.NovoFimInvalido, "fimDoEnvio")]
+    [InlineData(0, 7, "   ", ChamadaErrorCodes.MotivoDaProrrogacaoInvalido, "motivo")]
+    public void Prorrogar_Recusado_NaoMudaOPeriodo(
+        int diasDepoisDaPublicacao, int diasDoNovoFim, string motivo, string codigo, string? campo)
+    {
+        Chamada chamada = Criar(Guid.NewGuid(), Fase(), Guid.NewGuid()).Value!;
+
+        Result<ProrrogacaoDaChamada> resultado = Prorrogar(
+            chamada, Publicacao.AddDays(diasDoNovoFim), motivo, Publicacao.AddDays(diasDepoisDaPublicacao));
+
+        resultado.Errors.Should().ContainSingle(recusa => recusa.Error.Code == codigo && recusa.Field == campo);
+        chamada.PeriodoDeEnvio.Fim.Should().Be(Publicacao.AddDays(5));
+    }
+
+    [Fact(DisplayName = "Prorrogar soma as recusas do mesmo pedido")]
+    public void Prorrogar_TudoErrado_SomaAsRecusas()
+    {
+        Chamada chamada = Criar(Guid.NewGuid(), Fase(), Guid.NewGuid()).Value!;
+
+        Result<ProrrogacaoDaChamada> resultado = Prorrogar(
+            chamada, Publicacao, new string('a', MotivoInformado.MaximoDeCaracteres + 1), Publicacao.AddDays(6));
+
+        resultado.Errors.Select(recusa => recusa.Error.Code).Should().Equal(
+            ChamadaErrorCodes.EnvioEncerrado,
+            ChamadaErrorCodes.NovoFimInvalido,
+            ChamadaErrorCodes.MotivoDaProrrogacaoInvalido);
+    }
+
+    private static Result<ProrrogacaoDaChamada> Prorrogar(
+        Chamada chamada, DateTimeOffset novoFim, string motivo, DateTimeOffset agora) =>
+        chamada.Prorrogar(novoFim, motivo, "conta", "Nome de Quem Adia", agora);
+
     private static PeriodoDeEnvio PeriodoValido() => PeriodoDeEnvio.Criar(Publicacao.AddDays(1), Publicacao.AddDays(5)).Value!;
 
     private static Result<Chamada> Criar(Guid processo, ChaveLocal fase, Guid versao) =>
