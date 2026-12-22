@@ -105,6 +105,21 @@ public sealed class LeituraDasEntradasDaClassificacaoTests
         ConferenciaDasEntradasDaClassificacao.InscricoesSemModalidade(lidas.Inscricoes).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Quem enviou com duas opções e indicou o curso da lista de espera mantém tudo depois que a retificação passa a admitir uma só")]
+    public async Task LerAsync_RetificacaoParaUmaOpcao_MantemAsOpcoesEnviadas()
+    {
+        OpcoesDeCursoDaInscricao enviadas = OpcoesDeCursoDaInscricao.Reidratar(CursoA, CursoB, CursoB);
+        Guid comDuasOpcoes = _cenario.Publicar(ColetaCompleta);
+        _cenario.OpcoesDeCurso = 1;
+        _cenario.Publicar(ColetaCompleta);
+        _cenario.Inscrever(comDuasOpcoes, enviadas, Modalidades, ("DATA_NASCIMENTO", "2001-02-03"));
+
+        DadosDaInscricaoNoCalculo lida = (await LerAsync()).Inscricoes.Single();
+
+        lida.Opcoes.Should().Be(enviadas);
+        lida.ModalidadesPorOferta.Keys.Should().BeEquivalentTo([CursoA, CursoB]);
+    }
+
     [Fact(DisplayName = "Sem edição do ENEM indicada, a lista de edições fica vazia, e sem comprovante cada curso escolhido fica sem modalidade")]
     public async Task LerAsync_SemEdicaoNemComprovante_FicamVazios()
     {

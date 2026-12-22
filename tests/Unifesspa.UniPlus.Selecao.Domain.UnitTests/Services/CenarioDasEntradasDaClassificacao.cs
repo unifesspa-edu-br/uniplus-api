@@ -44,6 +44,9 @@ internal sealed class CenarioDasEntradasDaClassificacao
     private readonly Dictionary<Guid, CodigosDeModalidadeDaInscricao> _modalidades = [];
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
 
+    /// <summary>Quantas opções de curso a próxima versão publicada admite.</summary>
+    internal int OpcoesDeCurso { get; set; } = 2;
+
     internal ILeitorDasInscricoesParticipantes Participantes { get; } = Substitute.For<ILeitorDasInscricoesParticipantes>();
 
     /// <summary>Publica a versão seguinte, com os dados coletados e os critérios de desempate dados; a última publicada é a vigente.</summary>
@@ -53,7 +56,7 @@ internal sealed class CenarioDasEntradasDaClassificacao
     {
         VersaoConfiguracao versao = NovaVersao();
         _codecs.LeAVersao(versao.SchemaVersion).Returns(true);
-        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(new(Configuracao(coletados, homologa, criterios), Edital,
+        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(new(Configuracao(coletados, homologa, OpcoesDeCurso, criterios), Edital,
             new string('a', 64), "America/Belem", null, null, new DadosDeCatalogoDaConfiguracaoPublicada(
                 TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado>(), DadosDerivadosCongelados: new Dictionary<string, DadoDerivadoCongelado>()))));
         return versao.Id;
@@ -149,7 +152,7 @@ internal sealed class CenarioDasEntradasDaClassificacao
         return versao;
     }
 
-    private static ConfiguracaoPublicada Configuracao(string[] coletados, bool homologa, CriterioDesempate[] criterios)
+    private static ConfiguracaoPublicada Configuracao(string[] coletados, bool homologa, int opcoesDeCurso, CriterioDesempate[] criterios)
     {
         FaseCronograma inscricao = FormularioDeTeste.FaseDeInscricao(1);
         FormularioProcesso formulario = FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, inscricao.Id),
@@ -157,7 +160,7 @@ internal sealed class CenarioDasEntradasDaClassificacao
         return new(
             new(ConfiguracaoPublicadaDeTeste.Localidade, null, homologa ? [inscricao, FaseQueHomologa()] : [inscricao]),
             Avaliacao(Declaracao, [EtapaDoEnem], criterios),
-            ComFator(Cursos(2, [new Linha("AC", 1)], CursoA, CursoB)),
+            ComFator(Cursos(opcoesDeCurso, [new Linha("AC", 1)], CursoA, CursoB)),
             new([], []),
             new([.. coletados.Select((dado, ordem) => DadoColetadoDeTeste.Coletando(dado, ordem).DoTipo(dado == "DATA_NASCIMENTO" ? TipoDeCampo.Data : TipoDeCampo.SimOuNao)
                 .NaSecao(FormularioDeTeste.Secao).NoFormulario(formulario).Construir())], [], [formulario], [], [], [], null),
