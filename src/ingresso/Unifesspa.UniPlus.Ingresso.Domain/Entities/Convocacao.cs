@@ -37,6 +37,7 @@ public sealed class Convocacao : SoftDeletableEntity
     {
         ArgumentNullException.ThrowIfNull(protocolo);
         ArgumentNullException.ThrowIfNull(grupoDeVagasDeOrigem);
+        ArgumentOutOfRangeException.ThrowIfLessThan(posicao, 1);
 
         return new Convocacao(chamadaId, inscricaoId, protocolo, posicao, grupoDeVagasDeOrigem);
     }

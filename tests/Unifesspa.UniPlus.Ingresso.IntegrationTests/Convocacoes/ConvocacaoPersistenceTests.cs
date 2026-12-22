@@ -184,7 +184,7 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
         chamada.Convocar(
             Guid.NewGuid(),
             posicao,
-            new GrupoDeVagasDeOrigemDeTeste { Oferta = oferta ?? new CopiaDaOfertaDeCursoDeTeste().Construir() }.Construir()).Value!;
+            new GrupoDeVagasDeOrigemDeTeste { Oferta = oferta ?? new CopiaDaOfertaDeCursoDeTeste().Construir() }.Construir());
 
     private async Task GravarAsync(Chamada chamada, Convocacao convocacao)
     {

@@ -4,4 +4,5 @@ namespace Unifesspa.UniPlus.Ingresso.Domain.Errors;
 public static class ConvocacaoErrorCodes
 {
     public const string InscricaoRepetida = "Convocacao.InscricaoRepetida";
+    public const string PosicaoInvalida = "Convocacao.PosicaoInvalida";
 }

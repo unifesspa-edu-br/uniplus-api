@@ -22,6 +22,7 @@ public sealed class ChamadaDeTeste
         ChaveLocal.Criar(FaseChave).Value,
         Guid.NewGuid(),
         Numero,
-        PeriodoDeEnvio.Criar(Publicacao.AddDays(1), Publicacao.AddDays(5)).Value!,
+        Publicacao.AddDays(1),
+        Publicacao.AddDays(5),
         DataPublicacao).Value!;
 }

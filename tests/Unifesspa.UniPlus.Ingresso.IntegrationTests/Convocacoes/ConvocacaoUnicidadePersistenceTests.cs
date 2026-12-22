@@ -52,10 +52,9 @@ public sealed class ConvocacaoUnicidadePersistenceTests(MonolitoPostgresFixture 
         Chamada? carregada = await repositorio.ObterComConvocacoesAsync(chamada.Id);
         carregada.Should().NotBeNull();
 
-        Result<Convocacao> repetida = carregada!.Convocar(
-            inscricaoId, 1, new GrupoDeVagasDeOrigemDeTeste().Construir());
+        Action repetir = () => carregada!.Convocar(inscricaoId, 1, new GrupoDeVagasDeOrigemDeTeste().Construir());
 
-        repetida.Error!.Code.Should().Be(ConvocacaoErrorCodes.InscricaoRepetida);
+        repetir.Should().Throw<InvalidOperationException>();
     }
 
     [Fact]
@@ -167,7 +166,7 @@ public sealed class ConvocacaoUnicidadePersistenceTests(MonolitoPostgresFixture 
         chamada, inscricaoId, new GrupoDeVagasDeOrigemDeTeste { ModalidadeCodigo = codigo }.Construir());
 
     private static Convocacao NovaConvocacaoComGrupo(Chamada chamada, Guid inscricaoId, GrupoDeVagasDeOrigem grupo) => chamada.Convocar(
-        inscricaoId, 1, grupo).Value!;
+        inscricaoId, 1, grupo);
 
     private sealed class RelogioFixo : TimeProvider
     {
