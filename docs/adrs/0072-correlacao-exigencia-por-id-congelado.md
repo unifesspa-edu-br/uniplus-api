@@ -53,3 +53,30 @@ O snapshot congela o identificador estável de cada exigência (`exigencia_id`).
 - Requisito de rastreabilidade: **UNI-REQ-0058**.
 - [ADR-0070](0070-validacao-runtime-avalia-snapshot-congelado.md) — a validação avalia o snapshot congelado; a correlação por `exigencia_id` é o que torna esse cruzamento determinístico sem reler o vivo.
 - Regra de negócio **RN08** — a identidade da exigência é congelada na publicação.
+
+## Emenda (2026-12-22) — um envio atende mais de uma exigência
+
+**Contexto.** O mesmo documento pode comprovar finalidades diferentes, com consequências diferentes. O histórico escolar, por exemplo, atende a entrega obrigatória, cuja falta elimina, e a comprovação de escola pública, cuja falta retira modalidades. Pedir o arquivo duas vezes não acrescenta prova. Juntar as duas exigências em uma faria quem só deixa de comprovar uma condição de modalidade sofrer a consequência da outra finalidade (UNI-REQ-0665, ADR-0179). O mesmo pode acontecer com qualquer outro tipo de documento.
+
+**Decisão.** (Decisão do líder técnico de 22/12/2026.) Uma exigência pode declarar, pela chave, a exigência em que o arquivo é enviado. A declaração vale para qualquer tipo de documento e finalidade. A apresentação continua ligada ao identificador congelado, o da exigência de envio. A exigência que declara o vínculo não recebe envio próprio: usa a apresentação daquela, na mesma versão publicada. Cada uma mantém condições, base legal, prazo de emissão, validade, decisão e consequência. Formatos, tamanho e quantidade de arquivos são os da exigência de envio.
+
+A exigência de envio:
+
+- existe na mesma configuração;
+- não é a própria exigência que a declara;
+- não usa o arquivo de outra;
+- é geral, está fora de grupo de quantidade mínima e não se repete;
+- é do mesmo formulário e do mesmo tipo de documento da que a declara.
+
+A exigência que declara o vínculo não se repete por grupo do formulário, por si ou pelo grupo que a contém, e não pede apresentações que a de envio não garanta, em quantidade ou em identificação (mês, ano ou ocorrência).
+
+**Limites temporários.** Duas recusas valem só enquanto o envio não cobrir o caso:
+
+- exigências de formulários diferentes, até o reaproveitamento de arquivos entre formulários ([api#2252](https://github.com/unifesspa-edu-br/uniplus-api/issues/2252)). Até lá, indica-se uma exigência do mesmo formulário ou cada uma recebe o próprio envio;
+- exigência cobrada em fase que coleta inscrição, até o envio único na inscrição. Até lá, cada exigência da inscrição pede o próprio arquivo.
+
+**Consequências.**
+
+- A pessoa envia o arquivo uma vez, e a análise continua separada por finalidade.
+- Retirar a exigência de envio exige retirar também o vínculo das que dependem dela.
+- Na retificação, o vínculo entra com a exigência nova, de chave nova; não se acrescenta a exigência já publicada.
