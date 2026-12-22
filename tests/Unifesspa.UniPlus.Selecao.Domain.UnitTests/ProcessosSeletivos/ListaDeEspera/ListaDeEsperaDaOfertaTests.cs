@@ -1,0 +1,75 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ListaDeEspera;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Vagas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+using static ListasDeTeste;
+
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas.OfertasDeTeste;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OrdemDosCandidatos.CandidatosDeTeste;
+
+public sealed class ListaDeEsperaDaOfertaTests
+{
+    private static readonly Linha[] Quadro = [new("AC", 1), new("LI_EP", 1), new("LB_EP", 1), new("LI_Q", 0)];
+
+    [Fact(DisplayName = "Quem concorre em três modalidades aparece nas três, com a colocação que tem em cada uma")]
+    public void Montar_PessoaEmTresModalidades_TemColocacaoEmCadaUma()
+    {
+        ResultadoDaListaDeEspera resultado = Montar(Vagas(Quadro), Esperando("AC"), Esperando("AC LI_EP"), Esperando("AC LI_EP LB_EP"));
+
+        Listas(resultado).Should().Equal(("AC", "1 2 3"), ("LI_EP", "2 3"), ("LB_EP", "3"), ("LI_Q", ""));
+        ((ListaDeEsperaMontada)resultado).Modalidades.Select(static lista => string.Join(' ', lista.Colocacoes.Select(static colocacao => colocacao.Colocacao)))
+            .Should().Equal("1 2 3", "1 2", "1", "");
+    }
+
+    [Fact(DisplayName = "A modalidade com 0 vagas no curso também tem colocação")]
+    public void Montar_ModalidadeSemVaga_TemColocacao() =>
+        Listas(Montar(Vagas(Quadro), Esperando("AC"), Esperando("AC LI_Q"))).Should().Contain(("LI_Q", "2"));
+
+    [Fact(DisplayName = "Quem tem vaga em qualquer oferta do processo não aparece em nenhuma modalidade")]
+    public void Montar_PessoaClassificada_NaoAparece() =>
+        Listas(Montar(Vagas(Quadro), Esperando("AC LI_EP") with { Classificada = true }, Esperando("AC LI_EP")))
+            .Should().Equal(("AC", "2"), ("LI_EP", "2"), ("LB_EP", ""), ("LI_Q", ""));
+
+    [Fact(DisplayName = "Quem indicou o outro curso não aparece nesta lista")]
+    public void Montar_IndicouOutroCurso_NaoAparece() =>
+        Listas(Montar(Vagas(Quadro), new("AC", ComoPrimeira(OutraOferta)), new("AC", ComoPrimeira(Oferta)), new("AC", ComoSegunda(OutraOferta))))
+            .Should().Contain(("AC", "2"));
+
+    [Fact(DisplayName = "O empate sem critério acompanha a colocação, que continua sem repetição")]
+    public void Montar_PessoasEmpatadas_MantemAMarcaEAColocacaoSeguida()
+    {
+        ResultadoDaListaDeEspera resultado = Montar(Vagas(Quadro), Esperando("AC"), Esperando("AC") with { Empate = 4 }, Esperando("AC") with { Empate = 4 });
+
+        ((ListaDeEsperaMontada)resultado).Modalidades[0].Colocacoes.Should().Equal(
+            new ColocacaoNaListaDeEspera(1, Identidade(1), null), new(2, Identidade(2), 4), new(3, Identidade(3), 4));
+    }
+
+    [Fact(DisplayName = "Versão publicada sem o preenchimento das vagas, ou com regra desconhecida, é defeito de quem chama")]
+    public void Montar_VersaoIncompleta_Lanca()
+    {
+        Recusar(() => Montar(VagasCom(Quadro, null), Esperando("AC")), "*preenchimento das vagas*");
+        Recusar(() => Montar(VagasCom(Quadro, Preenchimento(Quadro, DistribuicaoDeVagasDeTeste.Regra("REGRA_SEM_FUNCAO"), NaHora)), Esperando("AC")), "*REGRA_SEM_FUNCAO*");
+    }
+
+    [Fact(DisplayName = "Pessoa sem as modalidades ou sem as opções de curso desta oferta é defeito de quem chama")]
+    public void Montar_PessoaQueNaoEDaOferta_Lanca()
+    {
+        OpcoesDeCursoDaInscricao soAOutra = OpcoesDeCursoDaInscricao.Reidratar(OutraOferta, null);
+        OrdemCalculada ordem = Ordem(1, static _ => null);
+
+        Recusar(() => Montar(Vagas(Quadro), Esperando("LB_PPI")), "*modalidade*");
+        Recusar(() => Montar(Vagas(Quadro), new PessoaDaOrdem("AC", soAOutra)), "*opções de curso*");
+        Recusar(() => Montar(Vagas(Quadro), new PessoaDaOrdem("AC", OpcoesDeCursoDaInscricao.Reidratar(null, Oferta))), "*opções de curso*");
+        Recusar(() => ListaDeEsperaDaOferta.Montar(Vagas(Quadro), Oferta, ordem, new HashSet<Guid>(), Modalidades(["AC"]),
+            new Dictionary<Guid, OpcoesDeCursoDaInscricao>()), "*opções de curso*");
+    }
+
+    private static void Recusar(Func<ResultadoDaListaDeEspera> montar, string mensagem) =>
+        montar.Should().Throw<InvalidOperationException>().WithMessage(mensagem);
+}
