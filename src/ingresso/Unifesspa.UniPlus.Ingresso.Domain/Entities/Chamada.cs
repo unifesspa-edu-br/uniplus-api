@@ -5,13 +5,14 @@ using Enums;
 using Errors;
 
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
+using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
 
 using ValueObjects;
 
-public sealed class Chamada : SoftDeletableEntity
+public sealed class Chamada : SoftDeletableEntity, IAuditableEntity
 {
     public Guid ProcessoSeletivoId { get; private set; }
     public ChaveLocal FaseChave { get; private set; }
@@ -20,6 +21,8 @@ public sealed class Chamada : SoftDeletableEntity
     public StatusChamada Status { get; private set; }
     public DateTimeOffset DataPublicacao { get; private set; }
     public PeriodoDeEnvio PeriodoDeEnvio { get; private set; } = null!;
+    public string? CreatedBy { get; private set; }
+    public string? UpdatedBy { get; private set; }
 
     private readonly List<Convocacao> _convocacoes = [];
     public IReadOnlyCollection<Convocacao> Convocacoes => _convocacoes.AsReadOnly();
