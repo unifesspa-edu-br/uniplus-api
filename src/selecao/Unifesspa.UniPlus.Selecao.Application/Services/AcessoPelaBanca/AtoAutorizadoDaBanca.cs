@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -110,16 +111,22 @@ public sealed record AtoAutorizadoDaBanca
     internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaHomologacao(ConfiguracaoVigente vigente)
     {
         ArgumentNullException.ThrowIfNull(vigente);
-        ConfiguracaoPublicada configuracao = vigente.Configuracao;
-        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas);
-        return [.. configuracao.Cronograma.CronogramaFases.Where(static fase => fase.RegraDeHomologacao is not null)
-            .SelectMany(fase => BancasDaHomologacao(vigente.VersaoConfiguracaoId, configuracao, fase, etapas))];
+        return ContextosDaDecisao(vigente, TipoMotivoDeDecisao.HomologacaoDasInscricoes, static fase => fase.RegraDeHomologacao is not null);
     }
 
-    private static IEnumerable<AtoAutorizadoDaBanca> BancasDaHomologacao(
-        Guid versaoId, ConfiguracaoPublicada configuracao, FaseCronograma fase, EtapasDoProcesso etapas)
+    private static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaDecisao(
+        ConfiguracaoVigente vigente, TipoMotivoDeDecisao tipo, Func<FaseCronograma, bool> faseDecide)
     {
-        HashSet<ChaveLocal> chaves = ExigenciaDasBancasDaHomologacao.BancasDeHomologacaoDasInscricoes(fase.Declaracao(), etapas)
+        ConfiguracaoPublicada configuracao = vigente.Configuracao;
+        EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas);
+        return [.. configuracao.Cronograma.CronogramaFases.Where(faseDecide)
+            .SelectMany(fase => BancasDaDecisao(vigente.VersaoConfiguracaoId, configuracao, fase, etapas, tipo))];
+    }
+
+    private static IEnumerable<AtoAutorizadoDaBanca> BancasDaDecisao(
+        Guid versaoId, ConfiguracaoPublicada configuracao, FaseCronograma fase, EtapasDoProcesso etapas, TipoMotivoDeDecisao tipo)
+    {
+        HashSet<ChaveLocal> chaves = BancasQueAvaliamADecisao.Da(fase.Declaracao(), etapas, tipo)
             .Select(static banca => banca.Chave).ToHashSet();
         IEnumerable<Guid> ids = fase.BancasRequeridas.Where(banca => chaves.Contains(banca.Chave)).Select(static banca => banca.Id)
             .Concat(configuracao.Avaliacao.Etapas.Where(etapa => string.Equals(etapa.FaseCodigo, fase.Codigo, StringComparison.Ordinal))
