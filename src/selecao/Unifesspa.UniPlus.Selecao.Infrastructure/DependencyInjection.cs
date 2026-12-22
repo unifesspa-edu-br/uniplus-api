@@ -118,10 +118,17 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IAvaliacoesDaEtapaReader, AvaliacoesDaEtapaReader>();
         services.AddScoped<IRegraCatalogoReader, RegraCatalogoReader>();
         services.AddScoped<IProcessosQueCitamCadastroReader, ProcessosQueCitamCadastroReader>();
-        services.AddScoped<IInscricoesAConvocar, InscricoesAConvocarReader>();
+        services.AddLeitoresDasInscricoesConvocadas();
 
         // O esquema do documento é montado uma vez, dos arquivos embutidos no assembly, e é compartilhado por todas as requisições.
         services.AddSingleton<IEsquemaDoDocumentoDaConfiguracao, EsquemaDoDocumentoDaConfiguracao>();
+    }
+
+    // O que o módulo das chamadas pergunta sobre as inscrições do processo.
+    private static void AddLeitoresDasInscricoesConvocadas(this IServiceCollection services)
+    {
+        services.AddScoped<IInscricoesAConvocar, InscricoesAConvocarReader>();
+        services.AddScoped<INumerosDasInscricoes, NumerosDasInscricoesReader>();
     }
 
     private static void AddLeitoresDoAcompanhamentoDoProcesso(this IServiceCollection services)

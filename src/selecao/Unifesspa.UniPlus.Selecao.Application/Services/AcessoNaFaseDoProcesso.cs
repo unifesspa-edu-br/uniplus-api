@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
@@ -14,8 +15,50 @@ internal sealed class AcessoNaFaseDoProcesso(IVerificadorDeAcesso verificador, I
             .ExigirNaFaseAsync(verificador, fases, processoSeletivoId, faseId, permissao, cancellationToken)
             .ConfigureAwait(false);
 
-        return new AcessoNaFase(resultado, resultado == ResultadoDoAcesso.Permitido
-            ? null
-            : AcessoAoProcesso.RecusaOuNaoEncontrado(resultado, AcessoAoProcesso.NaoEncontrado()));
+        return Acesso(resultado);
     }
+
+    public async Task<AcessoNaFase> RegistrarInscricoesExibidasAsync(
+        PermissionRequirement permissao,
+        Guid processoSeletivoId,
+        Guid faseId,
+        IReadOnlyCollection<Guid> inscricaoIds,
+        CancellationToken cancellationToken = default)
+    {
+        UnidadeDaFase? fase = await fases.DaFaseAsync(processoSeletivoId, faseId, cancellationToken).ConfigureAwait(false);
+
+        return fase is null
+            ? Acesso(ResultadoDoAcesso.Negado)
+            : await RegistrarNaUnidadeAsync(
+                    permissao,
+                    AcessoAoProcesso.ResourceDaInscricao(fase.UnidadeId, processoSeletivoId, inscricaoId: null),
+                    inscricaoIds,
+                    cancellationToken)
+                .ConfigureAwait(false);
+    }
+
+    private async Task<AcessoNaFase> RegistrarNaUnidadeAsync(
+        PermissionRequirement permissao, ResourceContext inscricoesDoProcesso, IReadOnlyCollection<Guid> inscricaoIds,
+        CancellationToken cancellationToken)
+    {
+        DecisaoDeAcesso decisao = await verificador
+            .AvaliarAsync(permissao, inscricoesDoProcesso, cancellationToken)
+            .ConfigureAwait(false);
+        await RegistrarDecisaoAsync(decisao, inscricaoIds, cancellationToken).ConfigureAwait(false);
+
+        return Acesso(decisao.Resultado);
+    }
+
+    // A decisão é uma só, sobre o processo: a permitida gera um registro por inscrição exibida (ADR-0153); a negada, o
+    // registro da recusa.
+    private Task RegistrarDecisaoAsync(
+        DecisaoDeAcesso decisao, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken) =>
+        decisao is DecisaoPermitida permitida
+            ? verificador.RegistrarParaCadaAsync(
+                permitida, ResourceTiposSelecao.Inscricao, inscricaoIds, resourceEhInscricao: true, cancellationToken)
+            : verificador.RegistrarDesfechoAsync([decisao], IntencaoDoRegistro.Pedido, cancellationToken);
+
+    private static AcessoNaFase Acesso(ResultadoDoAcesso resultado) => new(resultado, resultado == ResultadoDoAcesso.Permitido
+        ? null
+        : AcessoAoProcesso.RecusaOuNaoEncontrado(resultado, AcessoAoProcesso.NaoEncontrado()));
 }
