@@ -1,0 +1,152 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+
+using System.Text;
+using System.Text.Json;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>
+/// A candidata convocada que guarda o rascunho do formulário da chamada, com cada porta sob controle do teste. As
+/// propriedades mudam o cenário entre uma tentativa e outra.
+/// </summary>
+internal sealed class CenarioDoRascunhoDaConvocacao
+{
+    internal const string Formulario = "HABILITACAO";
+    internal const string Dado = "PROFISSAO";
+
+    internal static readonly DateTimeOffset Inicio = new(2026, 2, 2, 12, 0, 0, TimeSpan.Zero);
+    internal static readonly DateTimeOffset Fim = Inicio.AddDays(8);
+
+    private static readonly Cpf Titular = PersonasDeTeste.FernandaDrumond;
+
+    private readonly Guid _inscricaoId = Guid.CreateVersion7();
+    private readonly EnvelopeReidratado _versaoLida = FormularioDaInscricaoDeTeste.EnvelopeCom(new FormularioDaInscricaoDeTeste(Formulario, Obrigatorio: true, [Dado], []));
+    private readonly VersaoConfiguracao _versao = VersaoConfiguracao.Abrir(Guid.CreateVersion7(),
+        new DocumentoCongelado(Encoding.UTF8.GetBytes("{}"), "0.0.22", "canonical-json/sha256@v1", new string('a', 64)),
+        Guid.CreateVersion7(), "user-conta-1", Inicio.AddDays(-30));
+
+    private readonly IConsultasDaInscricaoDoDono _consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
+    private readonly IConvocacaoReader _convocacoes = Substitute.For<IConvocacaoReader>();
+    private readonly IRegistroCodecsEnvelope _registro = Substitute.For<IRegistroCodecsEnvelope>();
+    private readonly IUserContext _usuario = SalvarDeTeste.UsuarioComCpf(Titular);
+
+    internal CenarioDoRascunhoDaConvocacao()
+    {
+        _registro.LeAVersao(Arg.Any<string>()).Returns(true);
+        _registro.Reidratar(_versao).Returns(Result<EnvelopeReidratado>.Success(_versaoLida));
+        Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([_versao]);
+        _convocacoes.DaInscricaoAsync(_inscricaoId, Arg.Any<CancellationToken>()).Returns(_ => [Convocacao()]);
+        Consultas.ObterDonoDaUltimaPorProcessoECpfAsync(ProcessoId, Titular, Arg.Any<CancellationToken>())
+            .Returns(new DonoDaInscricao(_inscricaoId, "conta-1"));
+        Consultas.ObterPorIdECpfEContaAsync(_inscricaoId, Titular, "conta-1", Arg.Any<CancellationToken>()).Returns(_ => Inscricao());
+        Preenchimentos.ObterConteudoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),
+                new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []));
+        Preenchimentos.ListarSituacoesAsync(_inscricaoId, Arg.Any<CancellationToken>()).Returns(_ => Situacoes());
+        Inscricoes.TentarAvancarRevisaoAsync(_inscricaoId, Revisao, false, Arg.Any<CancellationToken>()).Returns(_ => RevisaoAvanca);
+    }
+
+    internal const int Revisao = 4;
+
+    internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
+
+    internal IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
+
+    internal IPreenchimentoDaConvocacaoRepository Preenchimentos { get; } = Substitute.For<IPreenchimentoDaConvocacaoRepository>();
+
+    internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
+
+    internal IConsultasDaInscricaoDoDono Consultas => _consultas;
+
+    internal Guid ProcessoId => _versao.ProcessoSeletivoId;
+
+    internal Guid ConvocacaoId { get; } = Guid.CreateVersion7();
+
+    internal SituacaoInscricao Situacao { get; set; } = SituacaoInscricao.Enviada;
+
+    internal bool JaEnviado { get; set; }
+
+    internal bool RevisaoAvanca { get; set; } = true;
+
+    internal DateTimeOffset Agora { get; set; } = Inicio.AddDays(1);
+
+    internal Guid ConvocacaoPedida { get; set; }
+
+    internal string FormularioPedido { get; set; } = Formulario;
+
+    internal PrecondicaoIfMatch Precondicao { get; set; } = PrecondicaoIfMatch.Ausente;
+
+    internal RascunhoDaConvocacaoRequest Recebido { get; set; } = new();
+
+    internal PrecondicaoIfMatch PrecondicaoAtual =>
+        PrecondicaoIfMatch.DeTags([new RevisaoDoPreenchimentoDaConvocacao(_inscricaoId, Revisao, ConvocacaoId, Formulario).ETag]);
+
+    internal static Dictionary<string, JsonElement> Resposta(string dado, object? valor) =>
+        new(StringComparer.Ordinal) { [dado] = JsonSerializer.SerializeToElement(valor) };
+
+    /// <summary>Os códigos das recusas do pedido inteiro, na ordem em que saem.</summary>
+    internal async Task<IReadOnlyList<string>> RecusasAsync()
+    {
+        IEnderecoNoAcervoPublico acervo = Substitute.For<IEnderecoNoAcervoPublico>();
+        Result<FormularioDaConvocacaoDto> salvo = await SalvarRascunhoDaConvocacaoCommandHandler.Handle(
+            new(ProcessoId, new(ConvocacaoPedida, FormularioPedido), Recebido, Precondicao),
+            Processos, Acesso(), Salvamento(), new(Preenchimentos, _registro, acervo, new RelogioFixo(Agora)), _usuario, CancellationToken.None);
+        return [.. salvo.Errors.Select(static e => e.Error.Code)];
+    }
+
+    /// <summary>A gravação sem a leitura de volta, que depende do documento publicado.</summary>
+    internal async Task<Result<FormularioDeUmaConvocacao>> SalvarAsync()
+    {
+        Result<FormularioDeUmaConvocacao> pedido = await Acesso().ObterFormularioAsync(
+            ProcessoId, new(ConvocacaoPedida, FormularioPedido), _usuario, CancellationToken.None);
+        return await Salvamento().SalvarAsync(pedido.Value!, Recebido, Precondicao, _usuario, CancellationToken.None);
+    }
+
+    private AcessoAConvocacao Acesso() =>
+        new(new InscricaoAtivaDoCandidato(new InscricaoDoDono(Consultas, _usuario)), _convocacoes, Processos, _registro);
+
+    private SalvamentoDoRascunhoDaConvocacao Salvamento() => new(
+        new ConferenciaDoRascunhoDaConvocacao(Preenchimentos,
+            new ConferenciaDoEnderecoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>()), new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso())),
+        Inscricoes, Preenchimentos, UnidadeDeTrabalho);
+
+    private Inscricao Inscricao()
+    {
+        FormularioDaInscricao formulario = FormularioDaInscricao.Reidratar(Guid.CreateVersion7(),
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),
+                new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+            new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio);
+        return Domain.Entities.Inscricao.Reidratar(_inscricaoId, ProcessoId, TitularDaInscricao.Reidratar(Titular, "conta-1", "https://issuer"),
+            EstadoDaInscricao.Reidratar(Situacao, "000123", null), formulario, Revisao, new DatasDeGravacaoDaInscricao(Inicio.AddDays(-20), null));
+    }
+
+    private ConvocacaoView Convocacao()
+    {
+        FormularioProcesso formulario = _versaoLida.Configuracao.Coleta.Formularios[0];
+        string fase = _versaoLida.Configuracao.Cronograma.CronogramaFases.Single(f => f.Id == formulario.FaseId).Chave.Valor;
+        return new ConvocacaoView(ConvocacaoId, 1, ProcessoId, fase, _versao.Id,
+            new PeriodoDeEnvioView(Inicio, Fim), new GrupoDeVagasDeOrigemView(Guid.CreateVersion7(), "LB_EP", "Baixa renda e escola pública"));
+    }
+
+    private IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> Situacoes() =>
+        JaEnviado ? [new(Guid.CreateVersion7(), Formulario, SituacaoDoPreenchimento.Enviado, Inicio)] : [];
+}

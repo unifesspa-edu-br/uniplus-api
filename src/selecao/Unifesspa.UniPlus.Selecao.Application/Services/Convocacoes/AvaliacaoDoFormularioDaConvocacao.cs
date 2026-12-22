@@ -24,31 +24,33 @@ internal sealed record AvaliacaoDaConvocacao(ContextoDaVersaoFixada Contexto, Re
 /// </summary>
 internal static class AvaliacaoDoFormularioDaConvocacao
 {
+    /// <summary>O que o formulário admite e as regras dele, na versão da chamada e para o curso da convocação.</summary>
+    public static Result<ContextoDaVersaoFixada> Contexto(FormularioDeUmaConvocacao pedido) => ContextoDaVersaoFixadaResolver.DoEnvelope(
+        pedido.Convocacao.Versao.Lida, pedido.Convocacao.Convocacao.GrupoDeVagasDeOrigem.OfertaCursoId, null, [pedido.Pedido.Formulario]);
+
     /// <summary>Lê o que os formulários anteriores guardaram e avalia as respostas em preenchimento diante disso.</summary>
     public static async Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(
         FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento,
         IPreenchimentoDaConvocacaoRepository preenchimentos, CancellationToken cancellationToken)
     {
-        RespostasDosFormulariosAnteriores anteriores = await RespostasDosFormulariosAnteriores
-            .LerAsync(pedido, preenchimentos, cancellationToken).ConfigureAwait(false);
-        return Avaliar(pedido, preenchimento, anteriores);
+        Result<ContextoDaVersaoFixada> contexto = Contexto(pedido);
+        return contexto.IsFailure
+            ? Result<AvaliacaoDaConvocacao>.Failure(contexto.Error!)
+            : await AvaliarAsync(contexto.Value!, pedido, preenchimento, preenchimentos, cancellationToken).ConfigureAwait(false);
     }
 
-    private static Result<AvaliacaoDaConvocacao> Avaliar(
-        FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento, RespostasDosFormulariosAnteriores anteriores)
+    /// <summary>A mesma avaliação, com o contexto já lido. O dia do preenchimento, quando há, decide os limites de data.</summary>
+    public static async Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(
+        ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento,
+        IPreenchimentoDaConvocacaoRepository preenchimentos, CancellationToken cancellationToken)
     {
-        Result<ContextoDaVersaoFixada> contexto = ContextoDaVersaoFixadaResolver.DoEnvelope(
-            pedido.Convocacao.Versao.Lida, pedido.Convocacao.Convocacao.GrupoDeVagasDeOrigem.OfertaCursoId, null, [pedido.Pedido.Formulario]);
-        if (contexto.IsFailure)
-        {
-            return Result<AvaliacaoDaConvocacao>.Failure(contexto.Error!);
-        }
-
+        RespostasDosFormulariosAnteriores anteriores = await RespostasDosFormulariosAnteriores
+            .LerAsync(pedido, preenchimentos, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> resultado = AvaliacaoDaInscricaoPorOpcao.Avaliar(
-            contexto.Value!, Entrada(contexto.Value!, pedido, preenchimento, anteriores));
+            contexto, Entrada(contexto, pedido, preenchimento, anteriores));
         return resultado.IsFailure
             ? Result<AvaliacaoDaConvocacao>.Failure(resultado.Error!)
-            : Result<AvaliacaoDaConvocacao>.Success(new AvaliacaoDaConvocacao(contexto.Value!, resultado.Value!));
+            : Result<AvaliacaoDaConvocacao>.Success(new AvaliacaoDaConvocacao(contexto, resultado.Value!));
     }
 
     private static EntradaDaAvaliacaoDaInscricao Entrada(
@@ -65,7 +67,7 @@ internal static class AvaliacaoDoFormularioDaConvocacao
                 Somados(daInscricao.Grupos, dosAnteriores.Grupos, preenchimento.Grupos),
                 Conhecidos(contexto, pedido),
                 PaginasJaEnviadas(contexto, anteriores),
-                Envio: null,
+                preenchimento.Envio,
                 EntradaDaAvaliacaoDaInscricao.SemApresentacoes));
     }
 

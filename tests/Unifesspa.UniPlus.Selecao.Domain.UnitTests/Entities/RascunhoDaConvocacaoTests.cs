@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -22,4 +24,25 @@ public sealed class RascunhoDaConvocacaoTests
     [Fact(DisplayName = "Sem o prazo definido, o rascunho não é aceito")]
     public void Aceito_PrazoIncompleto_Recusa() =>
         RascunhoDaConvocacao.Aceito(new JanelaDeTempo(Inicio, null), jaEnviado: false, Inicio).Should().BeFalse();
+
+    [Fact(DisplayName = "Fora do prazo e com o formulário já enviado, as duas recusas saem juntas")]
+    public void Recusas_ForaDoPrazoEEnviado_SaemJuntas() =>
+        Recusas(Prazo, jaEnviado: true, Inicio.AddDays(6)).Should()
+            .Equal(FormularioProcessoErrorCodes.EnvioForaDoPrazo, PreenchimentoDaConvocacaoErrorCodes.RascunhoSoAntesDoEnvio);
+
+    [Fact(DisplayName = "Não há recusa exatamente quando o rascunho é aceito")]
+    public void Recusas_CoincidemComOAceite()
+    {
+        DateTimeOffset[] instantes = [Inicio.AddTicks(-1), Inicio, Inicio.AddDays(5), Inicio.AddDays(5).AddTicks(1)];
+
+        foreach ((DateTimeOffset agora, bool jaEnviado) in instantes.SelectMany(static i => new[] { (i, false), (i, true) }))
+        {
+            (Recusas(Prazo, jaEnviado, agora).Count == 0).Should().Be(RascunhoDaConvocacao.Aceito(Prazo, jaEnviado, agora));
+        }
+
+        Recusas(new JanelaDeTempo(Inicio, null), jaEnviado: false, Inicio).Should().NotBeEmpty();
+    }
+
+    private static List<string> Recusas(JanelaDeTempo prazo, bool jaEnviado, DateTimeOffset agora) =>
+        [.. RascunhoDaConvocacao.Recusas(prazo, jaEnviado, agora, TimeZoneInfo.Utc).Select(static r => r.Error.Code)];
 }

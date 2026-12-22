@@ -176,10 +176,11 @@ internal static class ExcecoesDeAcessoDasAcoes
         Acao(typeof(DocumentosDaInscricaoController), nameof(DocumentosDaInscricaoController.ConfirmarEnvio)),
         Acao(typeof(DocumentosDaInscricaoController), nameof(DocumentosDaInscricaoController.Acesso)),
         Acao(typeof(DocumentosDaInscricaoController), nameof(DocumentosDaInscricaoController.RemoverArquivo)),
-        // As convocações se leem pela inscrição de quem chama; a de outra pessoa responde como inexistente.
+        // As convocações se leem e se preenchem pela inscrição de quem chama; a de outra pessoa responde como inexistente.
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.Listar)),
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.ObterFormulario)),
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.Avaliar)),
+        Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.SalvarRascunho)),
     };
 
     internal static string Acao(Type controller, string acao) => $"{controller.FullName}.{acao}";

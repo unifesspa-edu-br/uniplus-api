@@ -38,7 +38,8 @@ internal static class PublicacaoDoProcessoDeTeste
         string hash64,
         IReadOnlyDictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>? valoresDosCampos,
         RetificacaoDoEdital? retificacao = null,
-        IReadOnlyDictionary<string, DadoDerivadoCongelado>? dadosCalculados = null)
+        IReadOnlyDictionary<string, DadoDerivadoCongelado>? dadosCalculados = null,
+        CatalogoDosDadosCitados? catalogo = null)
     {
         Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> valoresDoConjuntoBasico = ValoresDoConjuntoBasico();
         foreach ((string campo, IReadOnlyList<ValorDominioDeclaradoCongelado>? valores) in valoresDosCampos ?? new Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?>())
@@ -52,8 +53,13 @@ internal static class PublicacaoDoProcessoDeTeste
             {
                 // Como a publicação faz: o formulário dono de cada dado calculado é resolvido antes de congelar.
                 DonosDosDadosCalculados = FormulariosDonosDosDadosCalculados.Resolver(processo.Declaracao(), CadastrosDeTeste.Para(processo)),
+                DatasDeReferenciaDosDados = catalogo is null ? null : DatasDeReferencia(processo, catalogo),
             });
     }
+
+    // Só o cenário que declara o catálogo dos dados sabe em que fase cada um se conhece, e daí a data de referência dele.
+    private static IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> DatasDeReferencia(ProcessoSeletivo processo, CatalogoDosDadosCitados catalogo) =>
+        DatasDeReferenciaDosDados.ResolverEmMontagem(processo.Declaracao(), catalogo, TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId));
 
     // Cada dado de seleção do conjunto básico precisa de uma entrada não vazia.
     private static Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> ValoresDoConjuntoBasico()
@@ -102,7 +108,7 @@ internal static class PublicacaoDoProcessoDeTeste
         await db.SaveChangesAsync();
 
         DadosEdital dados = DadosDoEdital();
-        SnapshotCanonico congelado = CongelarProcesso(processo, dados, HashDoDocumento, valoresDosCampos, dadosCalculados: dadosCalculados);
+        SnapshotCanonico congelado = CongelarProcesso(processo, dados, HashDoDocumento, valoresDosCampos, dadosCalculados: dadosCalculados, catalogo: catalogo);
         VersaoConfiguracao versao = await PublicarAsync(db, processo, dados, congelado, HashDoDocumento, relogio ?? new RelogioFixo(InstantePadrao), catalogo);
         ProcessoSeletivoRepository processoRepository = ProcessoSeletivoRepositoryDeTeste.Criar(db);
         await processoRepository.AdicionarVersaoConfiguracaoAsync(versao, CancellationToken.None);

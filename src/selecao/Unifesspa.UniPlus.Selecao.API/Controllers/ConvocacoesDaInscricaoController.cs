@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.API.Controllers;
 
+using Application.Commands.Convocacoes;
 using Application.DTOs;
 using Application.Queries.Convocacoes;
+
+using Http;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,6 +15,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// As convocações de quem chama num processo seletivo e a habilitação de cada uma. A pessoa é resolvida pelo CPF e
@@ -21,11 +25,13 @@ using Unifesspa.UniPlus.Kernel.Results;
 [Authorize]
 public sealed class ConvocacoesDaInscricaoController : ControllerBase
 {
+    private readonly ICommandBus _commandBus;
     private readonly IQueryBus _queryBus;
     private readonly IDomainErrorMapper _mapper;
 
-    public ConvocacoesDaInscricaoController(IQueryBus queryBus, IDomainErrorMapper mapper)
+    public ConvocacoesDaInscricaoController(ICommandBus commandBus, IQueryBus queryBus, IDomainErrorMapper mapper)
     {
+        _commandBus = commandBus;
         _queryBus = queryBus;
         _mapper = mapper;
     }
@@ -53,7 +59,8 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
 
     /// <summary>
     /// Um formulário que a convocação pede, na versão do edital fixada na chamada, com as respostas guardadas, os dados que
-    /// ele usa sem perguntar e os documentos exigidos. Abrir não grava nada.
+    /// ele usa sem perguntar e os documentos exigidos. Abrir não grava nada. O <c>ETag</c> devolvido vai em <c>If-Match</c>
+    /// para guardar o rascunho.
     /// </summary>
     [HttpGet("processos-seletivos/{id:guid}/inscricao/convocacoes/{convocacaoId:guid}/formularios/{codigo}")]
     [EndpointName("ObterFormularioDaConvocacao")]
@@ -69,7 +76,43 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
         Result<FormularioDaConvocacaoDto> resultado = await _queryBus
             .Send(new ObterFormularioDaConvocacaoQuery(id, convocacaoId, codigo), cancellationToken)
             .ConfigureAwait(false);
-        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
+        return Formulario(resultado);
+    }
+
+    /// <summary>
+    /// Guarda, sem enviar, o que o dono do token preencheu de um formulário da convocação: aceito no prazo de envio e antes
+    /// do primeiro envio do formulário, sem exigir obrigatórios. A resposta omitida fica como está guardada, a nula é retirada,
+    /// o grupo enviado substitui a lista de pessoas e os aceites substituem os guardados. Exige <c>If-Match</c> com o
+    /// <c>ETag</c> da abertura e devolve o formulário como ficou, com o <c>ETag</c> novo.
+    /// </summary>
+    [HttpPut("processos-seletivos/{id:guid}/inscricao/convocacoes/{convocacaoId:guid}/formularios/{codigo}")]
+    [EndpointName("SalvarRascunhoDaConvocacao")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "formulario-da-convocacao", Versions = [1])]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [ProducesResponseType(typeof(FormularioDaConvocacaoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    public async Task<IActionResult> SalvarRascunho(
+        Guid id, Guid convocacaoId, string codigo, [FromBody] RascunhoDaConvocacaoRequest request,
+        [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Result<PrecondicaoIfMatch> precondicao = IfMatchHeader.Analisar(ifMatch);
+        if (precondicao.IsFailure)
+        {
+            return precondicao.ToActionResult(_mapper);
+        }
+
+        return Formulario(await _commandBus
+            .Send(new SalvarRascunhoDaConvocacaoCommand(id, new(convocacaoId, codigo), request, precondicao.Value!), cancellationToken)
+            .ConfigureAwait(false));
     }
 
     /// <summary>
@@ -95,5 +138,16 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
             .Send(new AvaliarFormularioDaConvocacaoQuery(id, convocacaoId, codigo, request), cancellationToken)
             .ConfigureAwait(false);
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
+    }
+
+    private IActionResult Formulario(Result<FormularioDaConvocacaoDto> resultado)
+    {
+        if (resultado.IsFailure)
+        {
+            return resultado.ToActionResult(_mapper);
+        }
+
+        Response.Headers.ETag = resultado.Value!.ETag;
+        return Ok(resultado.Value);
     }
 }

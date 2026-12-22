@@ -185,7 +185,7 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
         DateTimeOffset agora = _timeProvider.GetUtcNow();
         InscricaoRecord record = new() { Id = entity.Id, CreatedAt = agora };
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(entity, [], agora);
-        LinhasDaInscricao desejadas = await _traducao.LinhasAsync(entity, preenchimentos, cancellationToken).ConfigureAwait(false);
+        LinhasDaInscricao desejadas = await _traducao.LinhasAsync(ConteudoParaGravar.Da(entity), preenchimentos, cancellationToken).ConfigureAwait(false);
         byte[] cpfIndice = await ComputarIndiceAsync(entity.Titular.Cpf, cancellationToken).ConfigureAwait(false);
         TraducaoDaInscricao.PreencherRegistro(record, entity, cpfIndice);
         PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora, agora, []);
@@ -208,7 +208,7 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
         LinhasDaInscricao atuais = await CarregarLinhasParaGravarAsync(entity, formulariosDaInscricao, cancellationToken).ConfigureAwait(false);
         DateTimeOffset agora = _timeProvider.GetUtcNow();
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(entity, atuais.Preenchimentos, agora);
-        LinhasDaInscricao desejadas = await _traducao.LinhasAsync(entity, preenchimentos, cancellationToken).ConfigureAwait(false);
+        LinhasDaInscricao desejadas = await _traducao.LinhasAsync(ConteudoParaGravar.Da(entity), preenchimentos, cancellationToken).ConfigureAwait(false);
         byte[] cpfIndice = await ComputarIndiceAsync(entity.Titular.Cpf, cancellationToken).ConfigureAwait(false);
         PreenchimentosDaInscricao.Atualizar(entity, preenchimentos, agora, instante, formulariosDaInscricao);
         _dbContext.PreenchimentosDoFormulario.AddRange(preenchimentos.Except(atuais.Preenchimentos));

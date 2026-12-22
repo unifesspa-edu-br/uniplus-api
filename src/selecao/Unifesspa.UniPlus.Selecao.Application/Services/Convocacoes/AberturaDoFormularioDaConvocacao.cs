@@ -61,7 +61,7 @@ public sealed class AberturaDoFormularioDaConvocacao(
 
         return Result<FormularioDaConvocacaoDto>.Success(new FormularioDaConvocacaoDto(
             apresentado.Value!, resumo, guardado.Respostas, Pessoas(guardado), Aceites(guardado),
-            DadosConhecidos(pedido, avaliacao), documentos.Value!));
+            DadosConhecidos(pedido, avaliacao), documentos.Value!, pedido.Revisao.ETag));
     }
 
     private static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> Pessoas(PreenchimentoDoCandidato guardado) =>
