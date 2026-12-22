@@ -4,11 +4,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Como o aviso cita a exigência: pelo nome do documento, com a chave quando o processo o pede mais de uma vez.</summary>
+/// <summary>Como o aviso cita a exigência: pelo nome do documento, com a chave quando mais de uma exigência tem o mesmo nome.</summary>
 internal static class CitacaoDaExigencia
 {
     internal static string No(ConfiguracaoDeclarada configuracao, DocumentoExigido exigencia) =>
-        configuracao.Exigencias.DocumentosExigidos.Count(outra => outra.TipoDocumentoOrigemId == exigencia.TipoDocumentoOrigemId) > 1
+        configuracao.Exigencias.DocumentosExigidos.Count(outra => string.Equals(outra.TipoDocumentoNome, exigencia.TipoDocumentoNome, StringComparison.Ordinal)) > 1
             ? $"\"{exigencia.TipoDocumentoNome}\" ({exigencia.Chave})"
             : $"\"{exigencia.TipoDocumentoNome}\"";
 
