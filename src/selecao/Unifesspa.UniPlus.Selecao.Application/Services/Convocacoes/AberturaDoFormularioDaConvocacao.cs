@@ -71,15 +71,9 @@ public sealed class AberturaDoFormularioDaConvocacao(
         ConfiguracaoAvaliavel configuracao = avaliacao.Contexto.Configuracao;
         RecorteDoFormulario recorte = RecorteDoFormulario.De(
             configuracao.Definicao, pedido.Pedido.Formulario.Codigo.Valor, avaliacao.Contexto.Ofertas);
-        Dictionary<string, JsonElement> conhecidos = new(StringComparer.Ordinal);
-        foreach (string dado in recorte.Pressupostos)
-        {
-            if (avaliacao.Resultado.Formulario.Dados.TryGetValue(dado, out DadoResolvido? resolvido) && resolvido.Valor is { } valor)
-            {
-                conhecidos[dado] = valor;
-            }
-        }
-
-        return conhecidos;
+        IReadOnlyDictionary<string, DadoResolvido> resolvidos = avaliacao.Resultado.Formulario.Dados;
+        return recorte.Pressupostos
+            .Where(dado => resolvidos.TryGetValue(dado, out DadoResolvido? resolvido) && resolvido.Valor is not null)
+            .ToDictionary(static dado => dado, dado => resolvidos[dado].Valor!.Value, StringComparer.Ordinal);
     }
 }
