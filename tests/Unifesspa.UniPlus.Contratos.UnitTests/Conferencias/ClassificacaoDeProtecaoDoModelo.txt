@@ -1128,6 +1128,14 @@ ingresso.matriculas.oferta_turnos: Pessoal
 ingresso.matriculas.oferta_unidade_ofertante_nome: Pessoal
 ingresso.matriculas.status: Pessoal
 ingresso.matriculas.updated_at: Pessoal
+ingresso.prorrogacoes_da_chamada.chamada_id: Interno
+ingresso.prorrogacoes_da_chamada.fim_anterior: Interno
+ingresso.prorrogacoes_da_chamada.fim_novo: Interno
+ingresso.prorrogacoes_da_chamada.id: Interno
+ingresso.prorrogacoes_da_chamada.motivo: Interno
+ingresso.prorrogacoes_da_chamada.prorrogado_em: Interno
+ingresso.prorrogacoes_da_chamada.prorrogado_por: Pessoal
+ingresso.prorrogacoes_da_chamada.prorrogado_por_nome: Pessoal
 organizacao.identificadores_da_unidade.created_at: Interno
 organizacao.identificadores_da_unidade.id: Interno
 organizacao.identificadores_da_unidade.motivo_mudanca: Interno
