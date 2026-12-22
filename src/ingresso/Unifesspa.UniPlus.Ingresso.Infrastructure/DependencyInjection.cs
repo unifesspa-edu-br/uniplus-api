@@ -13,7 +13,7 @@ using Readers;
 public static class IngressoInfrastructureRegistration
 {
     /// <summary>
-    /// Registra a infraestrutura do módulo Ingresso: os repositórios e o leitor da convocação. O contexto e a unidade de trabalho vêm da
+    /// Registra a infraestrutura do módulo Ingresso: os repositórios e os leitores que os outros módulos usam. O contexto e a unidade de trabalho vêm da
     /// persistência única do monólito.
     /// </summary>
     public static IServiceCollection AddIngressoInfrastructure(this IServiceCollection services)
@@ -24,6 +24,7 @@ public static class IngressoInfrastructureRegistration
         services.AddScoped<IMatriculaRepository, MatriculaRepository>();
 
         services.AddScoped<IConvocacaoReader, ConvocacaoReader>();
+        services.AddScoped<IChamadasPublicadasReader, ChamadasPublicadasReader>();
 
         return services;
     }
