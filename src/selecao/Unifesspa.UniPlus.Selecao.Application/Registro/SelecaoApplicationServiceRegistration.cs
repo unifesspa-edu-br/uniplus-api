@@ -281,6 +281,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<LeituraDasNotasDaClassificacao>();
         services.AddScoped<ResolvedorDoItemDaClassificacao>();
         services.AddScoped<ConferenciaDoCalculoDaClassificacao>();
+        services.AddScoped<ConsultaDasPendenciasDoCalculo>();
     }
 
     // A consulta de conformidade recebe a avaliação pronta, sem service location: as portas entram pelo construtor.

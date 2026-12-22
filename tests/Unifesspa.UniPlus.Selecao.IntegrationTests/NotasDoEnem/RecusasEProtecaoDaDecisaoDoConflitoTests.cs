@@ -1,8 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
 using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -34,7 +32,7 @@ public sealed class RecusasEProtecaoDaDecisaoDoConflitoTests(CascadingFixture fi
         (Cenario primeiro, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
         Cenario segundo = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        using HttpResponseMessage resposta = await DecidirAsync(cliente, segundo, ocorrencia, segundo.Processo.OfertaTecnologicaId);
+        using HttpResponseMessage resposta = await ApoioDoConflito.DecidirAsync(cliente, segundo, ocorrencia, segundo.Processo.OfertaTecnologicaId, Justificativa);
         await ConferirConflitoNaoEncontradoAsync(resposta);
         (await ContarDecisoesAsync(ocorrencia)).Should().Be(0);
     }
@@ -44,7 +42,7 @@ public sealed class RecusasEProtecaoDaDecisaoDoConflitoTests(CascadingFixture fi
     {
         (Cenario cenario, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
         using HttpClient cliente = fixture.Factory.CreateClient();
-        using HttpResponseMessage resposta = await DecidirAsync(cliente, cenario, ocorrencia, Guid.CreateVersion7());
+        using HttpResponseMessage resposta = await ApoioDoConflito.DecidirAsync(cliente, cenario, ocorrencia, Guid.CreateVersion7(), Justificativa);
         await ConferirConflitoNaoEncontradoAsync(resposta);
         (await ContarDecisoesAsync(ocorrencia)).Should().Be(0);
     }
@@ -58,7 +56,7 @@ public sealed class RecusasEProtecaoDaDecisaoDoConflitoTests(CascadingFixture fi
             construtor => construtor.ConfigureTestServices(servicos => servicos.TrocarServicoDeTeste(
                 ServiceDescriptor.Singleton<ILoggerFactory>(new FabricaCapturadora(logs)))));
         using HttpClient cliente = aplicacao.CreateClient();
-        using HttpResponseMessage resposta = await DecidirAsync(cliente, cenario, ocorrencia, cenario.Processo.OfertaTecnologicaId);
+        using HttpResponseMessage resposta = await ApoioDoConflito.DecidirAsync(cliente, cenario, ocorrencia, cenario.Processo.OfertaTecnologicaId, Justificativa);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         string mensagens = string.Join('\n', logs.Mensagens);
         mensagens.Should().NotBeEmpty().And.NotContain(Justificativa).And.NotContain(NumeroDeInscricao(1));
@@ -72,19 +70,9 @@ public sealed class RecusasEProtecaoDaDecisaoDoConflitoTests(CascadingFixture fi
         return await banco.Set<DecisaoDoConflitoDoInep>().CountAsync(decisao => decisao.OcorrenciaId == ocorrencia);
     }
 
-    private static async Task<HttpResponseMessage> DecidirAsync(HttpClient cliente, Cenario cenario, Guid ocorrencia, Guid curso)
-    {
-        string rota = $"{Rota(cenario)}/{ocorrencia}/cursos/{curso}/decisoes";
-        using HttpRequestMessage pedido = Requisicao(HttpMethod.Post, rota, JsonContent.Create(new { numeroDaLinha = 1, justificativa = Justificativa }));
-        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        return await cliente.SendAsync(pedido);
-    }
-
     private static async Task ConferirConflitoNaoEncontradoAsync(HttpResponseMessage resposta)
     {
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, await resposta.Content.ReadAsStringAsync());
         (await CodigoAsync(resposta)).Should().Be("uniplus.selecao.notas_do_enem.conflito_nao_encontrado");
     }
-
-    private static string Rota(Cenario cenario) => cenario.Base.Replace("/lotes-de-notas", "/conflitos", StringComparison.Ordinal);
 }

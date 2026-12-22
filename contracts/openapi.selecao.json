@@ -1087,6 +1087,191 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/calculos-da-classificacao/pendencias": {
+      "get": {
+        "tags": [
+          "CalculosDaClassificacao"
+        ],
+        "operationId": "ListarPendenciasDoCalculoDaClassificacao",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "causa",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CausaDaPendenciaDoCalculoCodigo"
+            }
+          },
+          {
+            "name": "include_total",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Cursor opaco AES-GCM emitido pelo servidor no header Link da p\u00E1gina anterior. Ausente na primeira p\u00E1gina. Cliente trata como string opaca \u2014 n\u00E3o decodificar (ADR-0026, ADR-0031).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Tamanho m\u00E1ximo da p\u00E1gina de resultados. Limites configurados em CursorPaginationOptions; valores fora do intervalo retornam 422 com code uniplus.pagination.limit_invalido (ADR-0026).",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Dire\u00E7\u00E3o de navega\u00E7\u00E3o keyset (ADR-0089): \u0027next\u0027 (default) avan\u00E7a, \u0027prev\u0027 retrocede. Normalmente o cliente apenas segue o cursor opaco do rel=\u0022prev\u0022/rel=\u0022next\u0022 do header Link \u2014 que j\u00E1 inclui o direction correto.",
+            "schema": {
+              "enum": [
+                "next",
+                "prev"
+              ],
+              "type": "string",
+              "default": "next"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Link": {
+                "description": "Links de navega\u00E7\u00E3o da pagina\u00E7\u00E3o (RFC 5988/8288). rel=\u0022self\u0022 sempre presente; rel=\u0022prev\u0022/rel=\u0022next\u0022 quando h\u00E1 p\u00E1gina anterior/pr\u00F3xima (ADR-0089). Cada link carrega o cursor opaco no par\u00E2metro \u0060cursor\u0060 e o \u0060direction\u0060 correspondente (ADR-0026).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Page-Size": {
+                "description": "Quantidade de itens retornados na p\u00E1gina atual (sempre menor ou igual ao limit efetivo).",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "X-Total-Count": {
+                "description": "Total de registros que atendem \u00E0 consulta \u2014 filtros e busca inclusive, nunca a tabela inteira. Presente apenas na resposta de quem pediu \u0060include_total=true\u0060; ausente nas demais (ADR-0026).",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.uniplus.pendencia-do-calculo-da-classificacao.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PendenciaDaInscricaoNoCalculoDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-paginated": true
+      }
+    },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/capacidades-na-banca": {
       "get": {
         "tags": [
@@ -22720,6 +22905,19 @@
         "type": "string",
         "description": "- \u0060ETAPA\u0060: Etapa \u2014 Regra sobre as etapas do processo seletivo.\n- \u0060MODALIDADE\u0060: Modalidade \u2014 Regra sobre as modalidades de concorr\u00EAncia e a reserva de vagas.\n- \u0060DESEMPATE\u0060: Desempate \u2014 Regra sobre os crit\u00E9rios de desempate.\n- \u0060DOCUMENTO\u0060: Documento \u2014 Regra sobre os documentos exigidos dos candidatos.\n- \u0060FADA\u0060: Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso (FADA) \u2014 Regra sobre o Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso (FADA).\n- \u0060ATENDIMENTO\u0060: Atendimento \u2014 Regra sobre o atendimento especializado.\n- \u0060OUTROS\u0060: Outros \u2014 Regra que n\u00E3o pertence a nenhuma das outras categorias."
       },
+      "CausaDaPendenciaDoCalculoCodigo": {
+        "enum": [
+          "CONFLITO_DO_INEP",
+          "CONSULTA_AO_INEP_INCOMPLETA",
+          "SEM_MODALIDADE",
+          "NOTA_AUSENTE",
+          "NOTA_DIVERGENTE",
+          "DADO_DE_DESEMPATE_AUSENTE",
+          "LINHAS_DO_INEP_ELIMINADAS"
+        ],
+        "type": "string",
+        "description": "- \u0060CONFLITO_DO_INEP\u0060: Conflito do INEP sem decis\u00E3o \u2014 O INEP devolveu linhas diferentes para a mesma pessoa, e a banca ainda n\u00E3o decidiu qual vale.\n- \u0060CONSULTA_AO_INEP_INCOMPLETA\u0060: Consulta ao INEP incompleta \u2014 A consulta ao INEP que alcan\u00E7a a inscri\u00E7\u00E3o ainda n\u00E3o foi gerada ou n\u00E3o foi toda respondida.\n- \u0060SEM_MODALIDADE\u0060: Sem modalidade de concorr\u00EAncia \u2014 A inscri\u00E7\u00E3o n\u00E3o tem modalidade de concorr\u00EAncia em um curso escolhido.\n- \u0060NOTA_AUSENTE\u0060: Nota ausente \u2014 A inscri\u00E7\u00E3o n\u00E3o tem nota em um curso escolhido, e nenhuma regra do edital a elimina por isso.\n- \u0060NOTA_DIVERGENTE\u0060: Nota diferente dos pesos atuais \u2014 A nota gravada n\u00E3o corresponde aos pesos que a vers\u00E3o vigente do edital d\u00E1 ao curso.\n- \u0060DADO_DE_DESEMPATE_AUSENTE\u0060: Dado de desempate ausente \u2014 H\u00E1 empate, e falta o dado que o crit\u00E9rio de desempate compara.\n- \u0060LINHAS_DO_INEP_ELIMINADAS\u0060: Linhas do INEP todas eliminadas \u2014 O INEP devolveu linhas diferentes para a mesma pessoa, e todas s\u00E3o eliminadas neste curso pelas regras do edital. O sistema ainda n\u00E3o calcula este caso."
+      },
       "CausaDaRecusaDaApuracao": {
         "required": [
           "codigo",
@@ -24557,6 +24755,22 @@
             "type": "string"
           },
           "grau": {
+            "type": "string"
+          }
+        }
+      },
+      "CursoDaPendenciaDto": {
+        "required": [
+          "ofertaCursoOrigemId",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "ofertaCursoOrigemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
             "type": "string"
           }
         }
@@ -37633,6 +37847,36 @@
           }
         }
       },
+      "PendenciaDaInscricaoNoCalculoDto": {
+        "required": [
+          "inscricaoId",
+          "numeroInscricao",
+          "cursos",
+          "edicoes"
+        ],
+        "type": "object",
+        "properties": {
+          "inscricaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroInscricao": {
+            "type": "string"
+          },
+          "cursos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CursoDaPendenciaDto"
+            }
+          },
+          "edicoes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "PerfilConcedidoResponse": {
         "required": [
           "concessaoId",
@@ -43342,6 +43586,9 @@
     },
     {
       "name": "AtosDoProcesso"
+    },
+    {
+      "name": "CalculosDaClassificacao"
     },
     {
       "name": "NotasDoEnem"

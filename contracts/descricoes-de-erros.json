@@ -17081,6 +17081,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.classificacao.causa_da_pendencia_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A consulta de pendências traz as inscrições de uma causa por vez, e a causa não foi informada ou não é uma das publicadas."
+      ],
+      "comoResolver": [
+        "Informe no parâmetro causa um dos códigos publicados na especificação da API."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.homologacao_das_inscricoes_sem_calculo",
       "requisitos": [],
       "oQueAconteceu": [
@@ -25775,14 +25788,17 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O arquivo enviado ao INEP e a importação do retorno só fazem sentido com o\nconjunto de inscritos fechado: antes do encerramento, o envio sairia incompleto,\ne a importação casaria notas com inscrições que ainda podem mudar. Por isso a\ngeração do envio e a importação do lote de notas são recusadas enquanto o\nperíodo de inscrição do processo não terminou.",
-        "O período é o da versão divulgada do edital, a mesma que o candidato vê. Se uma\nretificação divulgada prorrogou o fim das inscrições, vale o novo fim. O último\ninstante do período ainda conta como inscrição aberta; só depois dele as duas\noperações são aceitas. A mensagem informa a data e a hora do fim, no horário de\nBelém (PA)."
+        "O período é o da versão divulgada do edital, a mesma que o candidato vê. Se uma\nretificação divulgada prorrogou o fim das inscrições, vale o novo fim. O último\ninstante do período ainda conta como inscrição aberta; só depois dele as duas\noperações são aceitas. A mensagem informa a data e a hora do fim, no horário de\nBelém (PA).",
+        "A classificação também só é calculada depois do encerramento, porque até lá a lista de quem concorre pode mudar."
       ],
       "comoResolver": [
         "Aguarde o encerramento do período de inscrição e repita a operação depois dele.\nNada foi gerado nem importado na tentativa recusada."
       ],
       "ondeAparece": [
         "Geração do arquivo de envio ao INEP",
-        "Importação do arquivo de retorno do INEP"
+        "Importação do arquivo de retorno do INEP",
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
       ]
     },
     {
