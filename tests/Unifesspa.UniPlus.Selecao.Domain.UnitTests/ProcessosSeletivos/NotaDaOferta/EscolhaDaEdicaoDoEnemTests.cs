@@ -136,6 +136,34 @@ public sealed class EscolhaDaEdicaoDoEnemTests
             (2026, Falta.Regra.Codigo));
     }
 
+    [Fact(DisplayName = "Sem resultado no INEP, a regra de falta elimina, e a causa se distingue de quem faltou a um dia de prova")]
+    public void Escolher_SemResultado_DistingueDaFaltaEmDiaDeProva()
+    {
+        EdicaoDoEnemNaOferta faltou = ComRedacao(2024, 0m, SituacaoDaProvaNoEnem.Ausente);
+
+        ResultadoDaEscolhaDaEdicao semNenhum = EscolhaDaEdicaoDoEnem.Escolher(Regras(Falta), [SemResultado(2024), SemResultado(2025)], null);
+        ResultadoDaEscolhaDaEdicao faltouEmUma = EscolhaDaEdicaoDoEnem.Escolher(Regras(Falta), [faltou, SemResultado(2025)], null);
+        ResultadoDaEscolhaDaEdicao validaEmUma = EscolhaDaEdicaoDoEnem.Escolher(Regras(Falta), [ComNota(2024, 600m), SemResultado(2025)], null);
+
+        semNenhum.Usada.Should().BeNull();
+        semNenhum.Comparadas.Should().OnlyContain(static c => c.Eliminacoes.Single().Regra.Codigo == Falta.Regra.Codigo);
+        semNenhum.NenhumaEdicaoComResultado.Should().BeTrue();
+        faltouEmUma.NenhumaEdicaoComResultado.Should().BeFalse();
+        faltouEmUma.Comparadas.Select(static c => c.SemResultadoNoInep).Should().Equal(false, true);
+        validaEmUma.NenhumaEdicaoComResultado.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "A ausência na Redação acompanha o corte só de quem faltou a essa prova")]
+    public void Escolher_RedacaoAbaixoDoCorte_InformaSeFoiPorAusencia()
+    {
+        ResultadoDaEscolhaDaEdicao resultado = EscolhaDaEdicaoDoEnem.Escolher(
+            Regras(Corte, Falta), [ComRedacao(2024, 0m, SituacaoDaProvaNoEnem.Ausente), FaltouSoAMatematica(2025, redacao: 380m)], null);
+
+        resultado.Comparadas.Select(static c => c.Eliminacoes.Select(static e => e.Regra.Codigo).ToArray()).Should().AllBeEquivalentTo(
+            new[] { Corte.Regra.Codigo, Falta.Regra.Codigo }, static opcoes => opcoes.WithStrictOrdering());
+        resultado.Comparadas.Select(static c => c.FaltouARedacao).Should().Equal(true, false);
+    }
+
     [Fact(DisplayName = "Sem resultado e sem regra de falta, a edição não concorre e a pessoa não aparece como eliminada")]
     public void Escolher_SemResultadoSemRegraDeFalta_NaoInventaEliminacao()
     {
@@ -218,6 +246,11 @@ public sealed class EscolhaDaEdicaoDoEnemTests
     private static EdicaoDoEnemNaOferta ComRedacao(int ano, decimal nota, SituacaoDaProvaNoEnem situacao) =>
         Criar(ano, new(5000m, 10m),
             [.. ComAMesmaNota(600m).Where(static area => area.AreaCodigo != AreaDoEnem.Redacao), new(AreaDoEnem.Redacao, nota, situacao)]);
+
+    private static EdicaoDoEnemNaOferta FaltouSoAMatematica(int ano, decimal redacao) =>
+        Criar(ano, new(4000m, 10m),
+            [.. ComAMesmaNota(600m).Where(static area => area.AreaCodigo is not (AreaDoEnem.Redacao or AreaDoEnem.Matematica)),
+             new(AreaDoEnem.Redacao, redacao, SituacaoDaProvaNoEnem.Presente), new(AreaDoEnem.Matematica, 0m, SituacaoDaProvaNoEnem.Ausente)]);
 
     private static AreaDaAvaliacao[] ComAMesmaNota(decimal nota) =>
         [.. OrdemDasAreas.Select(area => new AreaDaAvaliacao(area, nota, SituacaoDaProvaNoEnem.Presente))];
