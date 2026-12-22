@@ -101,7 +101,8 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         using HttpResponseMessage perdedora = await segunda;
         vencedora.StatusCode.Should().Be(HttpStatusCode.Created);
         perdedora.StatusCode.Should().Be(HttpStatusCode.Conflict);
-        (await RecusaLida.DeAsync(perdedora)).Codigos.Should().Contain("uniplus.ingresso.chamada.numero_ja_usado");
+        JsonElement recusa = await perdedora.Content.ReadFromJsonAsync<JsonElement>();
+        recusa.GetProperty("code").GetString().Should().Be("uniplus.ingresso.chamada.numero_ja_usado");
         (await cenario.ChamadasAsync()).Should().ContainSingle();
     }
 
