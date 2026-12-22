@@ -171,11 +171,12 @@ public sealed class ExigenciasDeFasePosteriorTests
             DefinicaoComUmaPaginaPorFormulario(),
             new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
             RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada([.. Papeis.Select((f, indice) => RegraDeComprovacao.CriarRegraDeDocumento(documentos[f], indice).Value!)]),
-            [],
-            [],
-            [],
+            [], [], [],
             fases,
-            [.. formularios.Select(static f => Formulario(f.Papel, f.FaseId))]);
+            [.. formularios.Select(static f => Formulario(f.Papel, f.FaseId))])
+        {
+            FormulariosAvaliados = [],
+        };
 
         return (configuracao, documentos.ToDictionary(static d => d.Key, static d => d.Value.Id));
     }
