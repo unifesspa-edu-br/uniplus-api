@@ -69,7 +69,7 @@ public sealed class LeituraDasNotasDaClassificacaoTests(InscricaoDbFixture fixtu
 
         NotasComPendencias lidas = (await LerAsync(cenario, segundaOpcao: cursoNovo)).Should().BeOfType<NotasComPendencias>().Which;
 
-        lidas.Pendencias.NotasAusentes.Should().Equal(new NotaAusente(cenario.Inscricoes[0], cursoNovo));
+        lidas.Pendencias.NotasAusentes.Should().Equal(new NotaAusente(cenario.Inscricoes[0], cursoNovo, EdicaoDoEnemDaNota.De(Edicao)));
         lidas.Pendencias.Inscricoes.Should().ContainSingle();
     }
 

@@ -45,7 +45,7 @@ internal static class ConferenciaDasNotasDoEnem
     private static PendenciasDasNotas Pendencias(IReadOnlyList<NotasDaInscricaoNaEdicao> itens, EditalParaApuracaoDaNota edital) => new(
         [.. itens.Where(static item => item.ConflitoSemDecisao).Select(static item => new PendenciaNaEdicao(item.InscricaoId, item.Edicao))],
         [.. itens.Where(static item => item.ConsultaIncompleta).Select(static item => new PendenciaNaEdicao(item.InscricaoId, item.Edicao))],
-        [.. itens.SelectMany(static item => item.CursosSemNota().Select(curso => new NotaAusente(item.InscricaoId, curso))).Distinct()],
+        [.. itens.SelectMany(static item => item.CursosSemNota().Select(curso => new NotaAusente(item.InscricaoId, curso, item.Edicao)))],
         [.. itens.SelectMany(item => item.CursosComNotaDivergente(edital).Select(curso => new NotaDivergenteDosPesos(item.InscricaoId, curso, item.Edicao)))]);
 
     private static PessoaNoCalculo Montar(DadosDaInscricaoNoCalculo inscricao, IEnumerable<NotasDaInscricaoNaEdicao> edicoes) => new(inscricao,

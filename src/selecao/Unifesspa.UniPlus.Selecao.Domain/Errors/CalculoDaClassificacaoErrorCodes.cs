@@ -7,4 +7,10 @@ public static class CalculoDaClassificacaoErrorCodes
     public const string CalculoLocalNaoPrevisto = "uniplus.selecao.classificacao.calculo_local_nao_previsto";
     public const string RegraSemCalculo = "uniplus.selecao.classificacao.regra_sem_calculo";
     public const string HomologacaoDasInscricoesSemCalculo = "uniplus.selecao.classificacao.homologacao_das_inscricoes_sem_calculo";
+    public const string ConflitoDoInepPendente = "uniplus.selecao.notas_do_enem.conflito_do_inep_pendente";
+    public const string ConsultaDoInepIncompleta = "uniplus.selecao.notas_do_enem.consulta_do_inep_incompleta";
+    public const string InscricaoSemModalidade = "uniplus.selecao.classificacao.inscricao_sem_modalidade";
+    public const string NotaDaEtapaAusente = "uniplus.selecao.classificacao.nota_da_etapa_ausente";
+    public const string NotaDivergeDosPesosVigentes = "uniplus.selecao.classificacao.nota_diverge_dos_pesos_vigentes";
+    public const string DadoDeDesempateAusente = "uniplus.selecao.classificacao.dado_de_desempate_ausente";
 }

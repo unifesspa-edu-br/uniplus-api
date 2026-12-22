@@ -16793,6 +16793,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.classificacao.dado_de_desempate_ausente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Há pessoas empatadas em um curso, e falta a alguma delas o dado que o critério de desempate do edital compara. Sem ele, não é possível dizer quem vem primeiro."
+      ],
+      "comoResolver": [
+        "Veja quais são as inscrições na consulta de pendências e complete o dado que falta. A pendência só aparece nos cursos em que não há outra a resolver."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.homologacao_das_inscricoes_sem_calculo",
       "requisitos": [],
       "oQueAconteceu": [
@@ -16807,6 +16821,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.classificacao.inscricao_sem_modalidade",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O último comprovante da inscrição não traz modalidade de concorrência em um curso que a pessoa escolheu. Sem modalidade ela não disputaria nenhuma vaga, nem a de ampla concorrência."
+      ],
+      "comoResolver": [
+        "Veja quais são as inscrições na consulta de pendências e procure a equipe responsável pelo sistema. Repetir o pedido não resolve."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.item_sem_decisao_de_classificacao",
       "requisitos": [],
       "oQueAconteceu": [
@@ -16814,6 +16842,34 @@
       ],
       "comoResolver": [
         "Escolha, entre os itens do edital, o resultado da fase ou etapa que decide a classificação."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.nota_da_etapa_ausente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A pessoa não tem nota em um curso que escolheu, e nenhuma regra do edital a elimina por isso. Acontece quando o INEP devolveu resultado e a nota do curso não foi calculada, quando a pessoa não indicou edição do ENEM ou quando o edital não diz o que fazer com quem não tem resultado."
+      ],
+      "comoResolver": [
+        "Veja quais são as inscrições na consulta de pendências. Importar de novo o mesmo arquivo do INEP não corrige: procure a equipe responsável pelo sistema."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.nota_diverge_dos_pesos_vigentes",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A nota gravada não corresponde aos pesos que a versão vigente do edital dá às áreas do ENEM no curso. Acontece quando os pesos mudam depois da importação das notas."
+      ],
+      "comoResolver": [
+        "Veja quais são as inscrições na consulta de pendências. Importar de novo o mesmo arquivo do INEP não corrige: procure a equipe responsável pelo sistema."
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
@@ -25175,6 +25231,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.conflito_do_inep_pendente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O INEP devolveu linhas diferentes para a mesma pessoa, na mesma edição do ENEM, e a banca ainda não decidiu qual delas vale. A mensagem traz o curso, a edição e a quantidade de inscrições."
+      ],
+      "comoResolver": [
+        "Veja quais são as inscrições na consulta de pendências e registre a decisão da banca sobre cada uma. Depois, peça o cálculo de novo."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.conflito_nao_encontrado",
       "requisitos": [
         "UNI-REQ-0174"
@@ -25190,6 +25260,20 @@
       "ondeAparece": [
         "Consulta de um conflito do retorno do INEP",
         "Escolha da linha do conflito do retorno do INEP"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.consulta_do_inep_incompleta",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Há inscrições cuja consulta ao INEP ainda não foi gerada ou não foi respondida por inteiro. Sem a resposta, não se sabe se a pessoa tem nota na edição do ENEM que indicou."
+      ],
+      "comoResolver": [
+        "Veja quais são as inscrições na consulta de pendências. Gere o arquivo de envio que falta ou importe a parte do retorno que ainda não chegou."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
       ]
     },
     {
@@ -25313,14 +25397,17 @@
       "requisitos": [],
       "oQueAconteceu": [
         "O arquivo enviado ao INEP e a importação do retorno só fazem sentido com o\nconjunto de inscritos fechado: antes do encerramento, o envio sairia incompleto,\ne a importação casaria notas com inscrições que ainda podem mudar. Por isso a\ngeração do envio e a importação do lote de notas são recusadas enquanto o\nperíodo de inscrição do processo não terminou.",
-        "O período é o da versão divulgada do edital, a mesma que o candidato vê. Se uma\nretificação divulgada prorrogou o fim das inscrições, vale o novo fim. O último\ninstante do período ainda conta como inscrição aberta; só depois dele as duas\noperações são aceitas. A mensagem informa a data e a hora do fim, no horário de\nBelém (PA)."
+        "O período é o da versão divulgada do edital, a mesma que o candidato vê. Se uma\nretificação divulgada prorrogou o fim das inscrições, vale o novo fim. O último\ninstante do período ainda conta como inscrição aberta; só depois dele as duas\noperações são aceitas. A mensagem informa a data e a hora do fim, no horário de\nBelém (PA).",
+        "A classificação também só é calculada depois do encerramento, porque até lá a lista de quem concorre pode mudar."
       ],
       "comoResolver": [
         "Aguarde o encerramento do período de inscrição e repita a operação depois dele.\nNada foi gerado nem importado na tentativa recusada."
       ],
       "ondeAparece": [
         "Geração do arquivo de envio ao INEP",
-        "Importação do arquivo de retorno do INEP"
+        "Importação do arquivo de retorno do INEP",
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
       ]
     },
     {

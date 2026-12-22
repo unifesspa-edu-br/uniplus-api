@@ -15,6 +15,19 @@ public static class ClassificacaoDoProcesso
     /// <exception cref="InvalidOperationException">Uma inscrição escolheu curso que não é do processo, ou a leitura dela está incompleta ou tem mais opções que o processo.</exception>
     public static ResultadoDaClassificacao Calcular(RegrasDaClassificacaoDoProcesso regras, IReadOnlyCollection<PessoaNoCalculo> pessoas)
     {
+        IReadOnlyList<OfertaOrdenada> ofertas = OrdenarOfertas(regras, pessoas);
+        return Impedimento(ofertas) is { } impedida ? impedida : Classificar(regras, ofertas);
+    }
+
+    /// <summary>
+    /// Procura a nota e o dado de desempate que faltam, sem distribuir as vagas: serve quando já se sabe que outra pendência impede a
+    /// classificação, e as pessoas dadas são só parte das do processo.
+    /// </summary>
+    internal static ClassificacaoImpedida? ProcurarImpedimento(RegrasDaClassificacaoDoProcesso regras, IReadOnlyCollection<PessoaNoCalculo> pessoas) =>
+        Impedimento(OrdenarOfertas(regras, pessoas));
+
+    private static IReadOnlyList<OfertaOrdenada> OrdenarOfertas(RegrasDaClassificacaoDoProcesso regras, IReadOnlyCollection<PessoaNoCalculo> pessoas)
+    {
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(pessoas);
         if (pessoas.DistinctBy(static pessoa => pessoa.Dados.InscricaoId).Count() != pessoas.Count)
@@ -23,8 +36,7 @@ public static class ClassificacaoDoProcesso
             .SelectMany(pessoa => ParticipacoesDaPessoa.Calcular(regras, pessoa))
             .ToLookup(static participacao => participacao.OfertaCursoOrigemId);
         ExigirOfertasDoProcesso(regras, porOferta);
-        List<OfertaOrdenada> ofertas = [.. regras.Vagas.DistribuicaoVagas.Select(oferta => Ordenar(regras, oferta, [.. porOferta[oferta.OfertaCursoOrigemId]]))];
-        return Impedimento(ofertas) is { } impedida ? impedida : Classificar(regras, ofertas);
+        return [.. regras.Vagas.DistribuicaoVagas.Select(oferta => Ordenar(regras, oferta, [.. porOferta[oferta.OfertaCursoOrigemId]]))];
     }
 
     private static void ExigirOfertasDoProcesso(RegrasDaClassificacaoDoProcesso regras, ILookup<Guid, ParticipacaoNaOferta> porOferta)

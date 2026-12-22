@@ -71,14 +71,15 @@ public sealed class ConferenciaDasNotasDoEnemTests
         pendencias.NotasAusentes.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Com resultado e sem nota no curso, a nota é ausente naquele curso, uma vez só, mesmo em duas edições")]
+    [Fact(DisplayName = "Com resultado e sem nota no curso, a nota é ausente naquele curso, em cada edição")]
     public void Conferir_SemNotaNoCurso_NotaAusente()
     {
         PendenciasDasNotas pendencias = Pendencias([Inscricao(Helena, 2024, 2025)],
             [Nota(Helena, CursoA, 2024), Nota(Helena, CursoA, 2025)], [ComResultado(Helena, 2024), ComResultado(Helena, 2025)]);
 
-        pendencias.NotasAusentes.Should().Equal(new NotaAusente(Identidade(Helena), CursoB));
-        pendencias.Inscricoes.Should().Equal(Identidade(Helena));
+        pendencias.NotasAusentes.Should().Equal(
+            new NotaAusente(Identidade(Helena), CursoB, Edicao(2024)), new NotaAusente(Identidade(Helena), CursoB, Edicao(2025)));
+        pendencias.Inscricoes.Distinct().Should().Equal(Identidade(Helena));
     }
 
     [Fact(DisplayName = "Sem resultado no INEP não é pendência, e a nota de uma importação antiga não vale")]
@@ -130,7 +131,7 @@ public sealed class ConferenciaDasNotasDoEnemTests
         resultado.PessoasSemPendencia.Select(static pessoa => Numero(pessoa.Dados.InscricaoId)).Should().Equal(Marlene);
         Conferidas(resultado.Pendencias.ConflitosSemDecisao).Should().Equal((Leandro, 2024), (Helena, 2024));
         Conferidas(resultado.Pendencias.ConsultasIncompletas).Should().Equal((Fernanda, 2025));
-        resultado.Pendencias.NotasAusentes.Should().Equal(new NotaAusente(Identidade(Leandro), CursoB));
+        resultado.Pendencias.NotasAusentes.Should().Equal(new NotaAusente(Identidade(Leandro), CursoB, Edicao(2025)));
         resultado.Pendencias.NotasDivergentes.Should().Equal(new NotaDivergenteDosPesos(Identidade(Helena), CursoA, Edicao(2025)));
     }
 
