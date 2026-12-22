@@ -35,7 +35,11 @@ public sealed record ResumoDaInscricaoDoProcesso(
     Guid? OfertaCursoSegundaOpcaoId,
     string? Nome,
     Cpf? Cpf,
-    DateTimeOffset? EnviadaEm);
+    DateTimeOffset? EnviadaEm)
+{
+    /// <summary>A oferta que a inscrição indica para a lista de espera; nula quando não indica.</summary>
+    public Guid? OfertaCursoListaDeEsperaId { get; init; }
+}
 
 /// <summary>
 /// Dados pessoais lidos pela listagem e versões autorizadas para a leitura do nome; null não restringe versões.

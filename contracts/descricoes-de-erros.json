@@ -16494,6 +16494,7 @@
         "Definição do cadastro de reserva por chamada do processo seletivo",
         "Definição do prazo da manifestação de interesse de uma chamada",
         "Consulta do prazo da manifestação de interesse de uma chamada",
+        "Lista das manifestações de interesse de uma chamada",
         "Confirmação de interesse do candidato"
       ]
     },
@@ -24382,15 +24383,16 @@
         "UNI-REQ-0503"
       ],
       "oQueAconteceu": [
-        "O prazo da manifestação de interesse é definido e consultado na fase que faz as chamadas. A fase informada não é organizada em chamadas na configuração publicada do processo seletivo.",
-        "Esta recusa sai junto com as demais recusas do prazo; corrija todas antes de enviar de novo."
+        "O prazo da manifestação de interesse é definido na fase que faz as chamadas, e é por ela que se consultam o prazo e as manifestações recebidas. A fase informada não é organizada em chamadas na configuração publicada do processo seletivo.",
+        "Esta recusa sai junto com as demais recusas do pedido; corrija todas antes de enviar de novo."
       ],
       "comoResolver": [
         "Informe a fase do processo seletivo que é organizada em chamadas."
       ],
       "ondeAparece": [
         "Definição do prazo da manifestação de interesse de uma chamada",
-        "Consulta do prazo da manifestação de interesse de uma chamada"
+        "Consulta do prazo da manifestação de interesse de uma chamada",
+        "Lista das manifestações de interesse de uma chamada"
       ]
     },
     {

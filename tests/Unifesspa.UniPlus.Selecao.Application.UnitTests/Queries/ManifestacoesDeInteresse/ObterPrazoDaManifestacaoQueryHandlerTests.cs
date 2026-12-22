@@ -4,13 +4,16 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ManifestacoesDeInteresse;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ManifestacoesDeInteresse;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ObterPrazoDaManifestacaoQueryHandlerTests
 {
@@ -50,7 +53,23 @@ public sealed class ObterPrazoDaManifestacaoQueryHandlerTests
         await cenario.Prazos.DidNotReceiveWithAnyArgs().ObterVigenteAsync(default, default!, default);
     }
 
+    [Theory(DisplayName = "O acesso é conferido de novo na unidade da versão lida, e a recusa sai sem ler o prazo")]
+    [InlineData(ResultadoDoAcesso.Negado, "ProcessoSeletivo.NaoEncontrado")]
+    [InlineData(ResultadoDoAcesso.Impedido, ProcessoSeletivoErrorCodes.ImpedidoPorInscricaoNoProcesso)]
+    public async Task Consultar_AcessoRecusado_NaoLe(ResultadoDoAcesso acesso, string codigo)
+    {
+        CenarioDoPrazoDaManifestacao cenario = new();
+        cenario.ComPrazo(1, -5, 5);
+        cenario.Verificador.ExigirAsync(default!, default, default).ReturnsForAnyArgs(acesso);
+
+        (await ConsultarAsync(cenario, 1)).Error!.Code.Should().Be(codigo);
+
+        await cenario.Verificador.Received(1).ExigirAsync(Arg.Any<PermissionRequirement>(),
+            Arg.Is<ResourceContext?>(contexto => contexto!.UnidadeProprietariaId == UnidadesDeTeste.Ceps.OrigemId), Arg.Any<CancellationToken>());
+        await cenario.Prazos.DidNotReceiveWithAnyArgs().ObterVigenteAsync(default, default!, default);
+    }
+
     private static Task<Result<PrazoDaManifestacaoDto>> ConsultarAsync(CenarioDoPrazoDaManifestacao cenario, int chamada, Guid? faseId = null) =>
-        new ObterPrazoDaManifestacaoQueryHandler(cenario.Configuracoes, cenario.Prazos, cenario.Relogio)
+        new ObterPrazoDaManifestacaoQueryHandler(new(cenario.Configuracoes, cenario.Verificador, cenario.Relogio), cenario.Prazos)
             .Handle(new(cenario.ProcessoId, faseId ?? cenario.FaseComChamadas.Id, chamada), CancellationToken.None);
 }

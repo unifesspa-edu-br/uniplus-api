@@ -106,6 +106,9 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<LeituraDaManifestacaoDoCandidato>();
         services.AddScoped<ConfirmacaoDeInteresse>();
         services.AddScoped<ApresentacaoDaManifestacaoDoCandidato>();
+        services.AddScoped<ConferenciaDaChamadaConsultada>();
+        services.AddScoped<AcessoAsManifestacoesDaChamada>();
+        services.AddScoped<LinhasDasManifestacoesDaChamada>();
     }
 
     private static void AddNotasDoEnem(IServiceCollection services)

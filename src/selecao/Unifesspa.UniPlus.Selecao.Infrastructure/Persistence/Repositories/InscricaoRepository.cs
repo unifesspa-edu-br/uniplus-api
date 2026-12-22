@@ -379,7 +379,8 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
             record.OfertaCursoSegundaOpcaoId,
             nomes.GetValueOrDefault(record.Id),
             dadosPessoais.Cpf ? CpfDaInscricao.Revalidar(CpfDaInscricao.Exigir(cpfs, record.Id)) : null,
-            primeirosEnvios.TryGetValue(record.Id, out DateTimeOffset primeiro) ? primeiro : null);
+            primeirosEnvios.TryGetValue(record.Id, out DateTimeOffset primeiro) ? primeiro : null)
+        { OfertaCursoListaDeEsperaId = record.OfertaCursoListaDeEsperaId };
 
     private Task<byte[]> ComputarIndiceAsync(Cpf cpf, CancellationToken cancellationToken) =>
         _indiceDoCpf.ComputarAsync(cpf.Valor, cancellationToken);

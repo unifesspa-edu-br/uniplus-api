@@ -7,10 +7,12 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
@@ -28,8 +30,12 @@ internal sealed class ApoioDoPrazoDaManifestacaoNoEndpoint(CascadingFixture fixt
 {
     internal sealed record Publicado(Guid ProcessoId, Guid UnidadeDona, Guid FaseComChamadas, Guid FaseSemChamadas)
     {
-        internal string Rota(int chamada, Guid? faseId = null) =>
-            $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{faseId ?? FaseComChamadas}/chamadas/{chamada}/prazo-da-manifestacao";
+        internal string Rota(int chamada, Guid? faseId = null) => DaChamada(chamada, faseId) + "/prazo-da-manifestacao";
+
+        internal string RotaDasManifestacoes(int chamada, Guid? faseId = null) => DaChamada(chamada, faseId) + "/manifestacoes-de-interesse";
+
+        private string DaChamada(int chamada, Guid? faseId) =>
+            $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{faseId ?? FaseComChamadas}/chamadas/{chamada}";
     }
 
     internal async Task<Publicado> PublicarAsync(string? manifestacao = "UMA_VEZ")
@@ -42,12 +48,13 @@ internal sealed class ApoioDoPrazoDaManifestacaoNoEndpoint(CascadingFixture fixt
         return publicado;
     }
 
-    /// <summary>Deixa a pessoa só com as duas permissões do prazo, na unidade informada.</summary>
-    internal async Task ConcederAsync(string contaId, Guid unidadeId)
+    /// <summary>Deixa a pessoa só com as duas permissões da manifestação e as de dados pedidas, na unidade informada.</summary>
+    internal async Task ConcederAsync(string contaId, Guid unidadeId, params PermissaoSelecao[] dados)
     {
         await ConcessoesDeTeste.RemoverDaPessoaAsync(fixture.Factory.Services, contaId);
         Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services,
-            PermissaoSelecao.ManifestacoesDeInteresseDefinirPrazo.Codigo, PermissaoSelecao.ManifestacoesDeInteresseConsultar.Codigo);
+            [PermissaoSelecao.ManifestacoesDeInteresseDefinirPrazo.Codigo, PermissaoSelecao.ManifestacoesDeInteresseConsultar.Codigo,
+                .. dados.Select(static permissao => permissao.Codigo)]);
         await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, contaId, perfil, EscopoDaConcessao.DaUnidade(unidadeId));
     }
 
@@ -59,10 +66,11 @@ internal sealed class ApoioDoPrazoDaManifestacaoNoEndpoint(CascadingFixture fixt
         return await EnviarAsync(pedido);
     }
 
-    internal async Task<HttpResponseMessage> ConsultarAsync(string? contaId, string rota)
+    /// <summary>Consulta a rota como a pessoa, no host do teste ou em outro, com algum serviço trocado.</summary>
+    internal async Task<HttpResponseMessage> ConsultarAsync(string? contaId, string rota, WebApplicationFactory<HostAssemblyMarker>? host = null)
     {
         using HttpRequestMessage pedido = Pedido(HttpMethod.Get, contaId, rota);
-        return await EnviarAsync(pedido);
+        return await EnviarAsync(pedido, host);
     }
 
     /// <summary>Os prazos do processo, do primeiro ao último gravado.</summary>
@@ -131,9 +139,9 @@ internal sealed class ApoioDoPrazoDaManifestacaoNoEndpoint(CascadingFixture fixt
         return pedido;
     }
 
-    private async Task<HttpResponseMessage> EnviarAsync(HttpRequestMessage pedido)
+    private async Task<HttpResponseMessage> EnviarAsync(HttpRequestMessage pedido, WebApplicationFactory<HostAssemblyMarker>? host = null)
     {
-        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpClient cliente = (host ?? fixture.Factory).CreateClient();
         return await cliente.SendAsync(pedido);
     }
 }
