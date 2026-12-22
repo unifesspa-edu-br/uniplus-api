@@ -38,4 +38,7 @@ public static class CodigosDeAvisoDeConformidade
     /// declara: a pessoa envia o documento duas vezes.
     /// </summary>
     public const string ExigenciaDoMesmoTipoSemEnvioUnico = "exigencia_do_mesmo_tipo_sem_envio_unico";
+
+    /// <summary>Um documento do formulário de recurso está marcado como obrigatório, o que não impede a pessoa de recorrer.</summary>
+    public const string DocumentoObrigatorioNoRecurso = "documento_obrigatorio_no_recurso";
 }
