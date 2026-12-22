@@ -27,16 +27,21 @@ public static class ChecklistDeConformidade
         ArgumentNullException.ThrowIfNull(nomes);
         ArgumentNullException.ThrowIfNull(dadosDeModalidade);
 
+        CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
         return [
-            .. CicloRecursal.DefinitivosEmMaisDeUmLugar(TiposDeAtoDoCronograma.DeclaracoesDeAtos(configuracao))
-                .Select(repetido => new AvisoConformidade(
-                    CodigosDeAvisoDeConformidade.CronogramaTipoDefinitivoEmMaisDeUmLugar,
-                    DimensaoConformidade.Cronograma,
-                    MensagemDoDefinitivoEmMaisDeUmLugar(nomes.NomeDe(repetido.AtoCodigo), repetido.Lugares))),
-            .. AvisosDaHomologacao.Da(CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem)),
+            .. AvisosDosDefinitivosRepetidos(configuracao, nomes),
+            .. AvisosDaHomologacao.Da(cronograma),
             .. AvisosDaEliminacao.Da(configuracao, dadosDeModalidade),
+            .. AvisosDaFaltaDeConsequencia.Da(configuracao, cronograma),
         ];
     }
+
+    private static IEnumerable<AvisoConformidade> AvisosDosDefinitivosRepetidos(ConfiguracaoDeclarada configuracao, NomesDosTiposDeAto nomes) =>
+        CicloRecursal.DefinitivosEmMaisDeUmLugar(TiposDeAtoDoCronograma.DeclaracoesDeAtos(configuracao))
+            .Select(repetido => new AvisoConformidade(
+                CodigosDeAvisoDeConformidade.CronogramaTipoDefinitivoEmMaisDeUmLugar,
+                DimensaoConformidade.Cronograma,
+                MensagemDoDefinitivoEmMaisDeUmLugar(nomes.NomeDe(repetido.AtoCodigo), repetido.Lugares)));
 
     private static string MensagemDoDefinitivoEmMaisDeUmLugar(string? nomeDoTipo, IReadOnlyList<string> lugares)
     {
