@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -176,6 +177,7 @@ public sealed class ExigenciasDeFasePosteriorTests
             [.. formularios.Select(static f => Formulario(f.Papel, f.FaseId))])
         {
             FormulariosAvaliados = [],
+            FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
         };
 
         return (configuracao, documentos.ToDictionary(static d => d.Key, static d => d.Value.Id));

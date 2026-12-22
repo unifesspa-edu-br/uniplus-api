@@ -37,7 +37,7 @@ public static class ExigenciasDeFasePosterior
 
         ConhecimentoAteAInscricao conhecimento = ConhecimentoAteAInscricao.De(configuracao, formularios, dadosConhecidos);
 
-        return configuracao.RegrasDeComprovacao.RegrasSemGrupo.SelectMany(regra => Bloqueadas(regra, grupoRepetido: null, conhecimento)).ToHashSet();
+        return configuracao.RegrasAvaliadas.RegrasSemGrupo.SelectMany(regra => Bloqueadas(regra, grupoRepetido: null, conhecimento)).ToHashSet();
     }
 
     // Uma exigência depende da fase posterior se seu grupo ou condição ainda não são conhecidos.

@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -48,10 +49,10 @@ internal static class ApoioDaFamiliaNaHabilitacao
             DefinicaoDosDoisFormularios(),
             new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
             RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(exigencias.Regras()),
-            [Campo(Pergunta).Em(inscricao)], [GrupoColetadoDaFamilia().Em(habilitacao)], [],
-            [FaseDaInscricao, FaseDaHabilitacao], [inscricao, habilitacao])
+            [Campo(Pergunta).Em(inscricao)], [GrupoColetadoDaFamilia().Em(habilitacao)], [], [FaseDaInscricao, FaseDaHabilitacao], [inscricao, habilitacao])
         {
             FormulariosAvaliados = [habilitacao],
+            FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
         };
 
         return new Cenario(configuracao, exigencias.Nomes());

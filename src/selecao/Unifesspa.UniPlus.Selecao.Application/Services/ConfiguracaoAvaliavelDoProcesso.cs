@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Domain.Entities;
 using Domain.ProcessosSeletivos.Formularios;
+using Domain.ProcessosSeletivos.Recursos;
 using Domain.Services;
 using Domain.ValueObjects;
 
@@ -20,6 +21,7 @@ using Domain.ValueObjects;
 /// </remarks>
 public static class ConfiguracaoAvaliavelDoProcesso
 {
+    /// <summary>A pré-visualização simula o processo inteiro: avalia todos os formulários, os de recurso inclusive.</summary>
     public static ConfiguracaoAvaliavel DaConfiguracaoViva(ProcessoSeletivo processo, DefinicaoAvaliavel avaliavel)
     {
         ArgumentNullException.ThrowIfNull(processo);
@@ -28,13 +30,13 @@ public static class ConfiguracaoAvaliavelDoProcesso
         return new ConfiguracaoAvaliavel(
             avaliavel.Definicao, avaliavel.Ofertas,
             RegrasDeComprovacaoDaVersao.DaConfiguracaoViva(processo),
-            processo.DadosColetados,
-            processo.GruposColetados,
+            processo.DadosColetados, processo.GruposColetados,
             [.. processo.DistribuicaoVagas.SelectMany(static d => d.Modalidades)],
-            processo.CronogramaFases,
-            processo.Formularios)
+            processo.CronogramaFases, processo.Formularios)
         {
             FormulariosAvaliados = FormulariosDaInscricao.Selecionar(processo.Formularios, processo.CronogramaFases),
+            // A pré-visualização mostra os documentos de todos os formulários: nenhum é separado como de recurso.
+            FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
         };
     }
 
@@ -50,13 +52,13 @@ public static class ConfiguracaoAvaliavelDoProcesso
         return new ConfiguracaoAvaliavel(
             avaliavel.Definicao, avaliavel.Ofertas,
             RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada([.. configuracao.Exigencias.RegrasDeComprovacao.Where(static regra => regra.RegraQueContemId is null)]),
-            [.. configuracao.Coleta.Itens],
-            configuracao.Coleta.GruposColetados,
+            [.. configuracao.Coleta.Itens], configuracao.Coleta.GruposColetados,
             [.. DerivacoesDaOferta.DistribuicaoDasOfertas(configuracao.Vagas.DistribuicaoVagas, ofertasDeCurso ?? []).SelectMany(static d => d.Modalidades)],
             configuracao.Cronograma.CronogramaFases,
             configuracao.Coleta.Formularios)
         {
             FormulariosAvaliados = FormulariosDaInscricao.Selecionar(configuracao.Coleta.Formularios, configuracao.Cronograma.CronogramaFases),
+            FormulariosDeRecurso = FormulariosDosRecursos.Codigos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas),
         };
     }
 }

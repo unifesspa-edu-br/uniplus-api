@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -70,13 +71,13 @@ internal static class ReservaDeVagasDeTeste
         DefinicaoFormulario definicao = DefinicaoDa(perguntas, rendaSoParaBaixaRenda, municipioNoGrupo, derivacoes);
         FaseCronograma fase = LigacaoAoFormulario.FaseQueColetaAInscricao();
         FormularioProcesso inscricao = LigacaoAoFormulario.FormularioNaFase(PapelDoFormularioDeTeste.Inscricao, fase);
-        GrupoColetado[] grupos = municipioNoGrupo ? [GrupoDeMunicipiosColetado().Em(inscricao)] : [];
 
         return new ConfiguracaoAvaliavel(
             definicao, new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal), RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada([]),
-            CamposDe(perguntas, inscricao), grupos, ofertadas, [fase], [inscricao])
+            CamposDe(perguntas, inscricao), municipioNoGrupo ? [GrupoDeMunicipiosColetado().Em(inscricao)] : [], ofertadas, [fase], [inscricao])
         {
             FormulariosAvaliados = [inscricao],
+            FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
         };
     }
 

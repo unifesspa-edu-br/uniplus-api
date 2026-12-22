@@ -7,8 +7,20 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-internal static class FormulariosDosRecursos
+public static class FormulariosDosRecursos
 {
+    /// <summary>Os formulários que as regras de recurso das fases e das etapas citam; a regra sem formulário não cita nenhum.</summary>
+    public static IReadOnlySet<CodigoDoFormulario> Codigos(IEnumerable<FaseCronograma> fases, IEnumerable<EtapaProcesso> etapas)
+    {
+        ArgumentNullException.ThrowIfNull(fases);
+        ArgumentNullException.ThrowIfNull(etapas);
+
+        return fases.Select(static fase => fase.RegraRecurso?.Parametros.FormularioCodigo)
+            .Concat(etapas.SelectMany(static etapa => etapa.Recursos.Select(static recurso => recurso.Parametros.FormularioCodigo)))
+            .OfType<CodigoDoFormulario>()
+            .ToHashSet();
+    }
+
     internal static IReadOnlyList<FieldError> Causas(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
     [
         .. configuracao.Origem.NaOrdemDeOrigem("etapas", configuracao.Avaliacao.Etapas.Count)

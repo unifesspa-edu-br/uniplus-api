@@ -55,7 +55,7 @@ public static class AvaliacaoDaInscricao
             ? ExigenciasDeFasePosterior.Na(configuracao, entrada.DadosConhecidos)
             : new HashSet<Guid>();
         Result<ResultadoDaComprovacao> resultadoDaComprovacao = AvaliadorDaComprovacao.Resolver(
-            configuracao.RegrasDeComprovacao, formulario.Dados, entrada.Apresentacoes, OcorrenciasVisiveis(formulario), deFasePosterior);
+            configuracao.RegrasAvaliadas, formulario.Dados, entrada.Apresentacoes, OcorrenciasVisiveis(formulario), deFasePosterior);
         return ComporSeResolvida(configuracao, formulario, resultadoDaComprovacao, deFasePosterior);
     }
 
@@ -76,7 +76,7 @@ public static class AvaliacaoDaInscricao
         ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario, ResultadoDaComprovacao resultadoDaComprovacao, IReadOnlySet<Guid> deFasePosterior)
     {
         List<DocumentoAvaliado> documentos = new ColetorDeDocumentosAvaliados(
-            resultadoDaComprovacao, formulario.Grupos.ToDictionary(static g => g.Codigo, StringComparer.Ordinal), deFasePosterior).Coletar(configuracao.RegrasDeComprovacao);
+            resultadoDaComprovacao, formulario.Grupos.ToDictionary(static g => g.Codigo, StringComparer.Ordinal), deFasePosterior).Coletar(configuracao.RegrasAvaliadas);
         return new ResultadoDaAvaliacaoDaInscricao(
             formulario,
             Modalidades(configuracao, formulario),
@@ -90,7 +90,7 @@ public static class AvaliacaoDaInscricao
         return new DocumentosDaInscricao(
             documentos,
             DocumentosAvaliadosDaInscricao.PendenciasDosDocumentos(configuracao, formulario, documentos),
-            DocumentosAusentesDaInscricao.Apurar(configuracao.RegrasDeComprovacao, resultadoDaComprovacao, avaliados))
+            DocumentosAusentesDaInscricao.Apurar(configuracao.RegrasAvaliadas, resultadoDaComprovacao, avaliados))
         {
             CodigosDosFormulariosAvaliados = avaliados,
         };
@@ -133,7 +133,7 @@ public static class AvaliacaoDaInscricao
         ArgumentNullException.ThrowIfNull(configuracao);
 
         DependenciasDaAvaliacao daModalidade = DependenciasDaModalidade(configuracao);
-        DependenciasDaAvaliacao dosDocumentos = DependenciasDaInscricao.DependenciasDe(configuracao, new ColetorDeCitacoes(configuracao.Definicao, null).Coletar(configuracao.RegrasDeComprovacao.RegrasSemGrupo));
+        DependenciasDaAvaliacao dosDocumentos = DependenciasDaInscricao.DependenciasDe(configuracao, new ColetorDeCitacoes(configuracao.Definicao, null).Coletar(configuracao.RegrasAvaliadas.RegrasSemGrupo));
         return new DependenciasDaAvaliacao(
             [.. daModalidade.Dados.Union(dosDocumentos.Dados, StringComparer.Ordinal).Order(StringComparer.Ordinal)],
             [.. daModalidade.Grupos.Union(dosDocumentos.Grupos, StringComparer.Ordinal).Order(StringComparer.Ordinal)]);
@@ -183,7 +183,7 @@ public static class AvaliacaoDaInscricao
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
-        IEnumerable<string> alvos = DependenciasDaInscricao.AlvosDoFechamento(configuracao.Definicao, new ColetorDeCitacoes(configuracao.Definicao, null).Coletar(configuracao.RegrasDeComprovacao.RegrasSemGrupo));
+        IEnumerable<string> alvos = DependenciasDaInscricao.AlvosDoFechamento(configuracao.Definicao, new ColetorDeCitacoes(configuracao.Definicao, null).Coletar(configuracao.RegrasAvaliadas.RegrasSemGrupo));
         if (DerivaAModalidade(configuracao.Definicao))
         {
             alvos = alvos.Append(DadoDaModalidade);
