@@ -47,6 +47,7 @@ public static class SelecaoApplicationServiceRegistration
         AddConferenciaDaObrigatoriedadeLegal(services);
         AddPublicacaoDoProcesso(services);
         services.AddInscricoesDaSelecao();
+        services.AddConvocacoesDaInscricao();
         AddNotasDoEnem(services);
         AddRemocaoDeArquivosPendentesVencidos(services);
         AddPortaDePermissao(services);
