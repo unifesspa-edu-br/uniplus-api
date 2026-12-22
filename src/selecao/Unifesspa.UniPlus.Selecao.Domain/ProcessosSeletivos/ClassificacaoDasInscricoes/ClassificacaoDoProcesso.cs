@@ -1,0 +1,68 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
+
+/// <summary>
+/// Calcula, num ato só, a nota, a ordem e as vagas de todos os cursos do processo, a partir da versão publicada e das inscrições.
+/// </summary>
+public static class ClassificacaoDoProcesso
+{
+    /// <returns>A classificação, ou <see cref="ClassificacaoImpedida"/> quando falta nota ou dado de desempate.</returns>
+    /// <exception cref="ArgumentException">A mesma inscrição aparece mais de uma vez.</exception>
+    /// <exception cref="InvalidOperationException">Uma inscrição escolheu curso que não é do processo, ou a leitura dela está incompleta.</exception>
+    public static ResultadoDaClassificacao Calcular(RegrasDaClassificacaoDoProcesso regras, IReadOnlyCollection<PessoaNoCalculo> pessoas)
+    {
+        ArgumentNullException.ThrowIfNull(regras);
+        ArgumentNullException.ThrowIfNull(pessoas);
+        if (pessoas.DistinctBy(static pessoa => pessoa.Dados.InscricaoId).Count() != pessoas.Count)
+            throw new ArgumentException("Cada inscrição entra uma só vez na classificação.", nameof(pessoas));
+        ILookup<Guid, ParticipacaoNaOferta> porOferta = pessoas
+            .SelectMany(pessoa => ParticipacoesDaPessoa.Calcular(regras, pessoa))
+            .ToLookup(static participacao => participacao.OfertaCursoOrigemId);
+        ExigirOfertasDoProcesso(regras, porOferta);
+        List<OfertaOrdenada> ofertas = [.. regras.Vagas.DistribuicaoVagas.Select(oferta => Ordenar(regras, oferta, [.. porOferta[oferta.OfertaCursoOrigemId]]))];
+        return Impedimento(ofertas) is { } impedida ? impedida : Classificar(regras, ofertas);
+    }
+
+    private static void ExigirOfertasDoProcesso(RegrasDaClassificacaoDoProcesso regras, ILookup<Guid, ParticipacaoNaOferta> porOferta)
+    {
+        HashSet<Guid> doProcesso = [.. regras.Vagas.DistribuicaoVagas.Select(static oferta => oferta.OfertaCursoOrigemId)];
+        if (porOferta.FirstOrDefault(oferta => !doProcesso.Contains(oferta.Key)) is { } alheia)
+            throw new InvalidOperationException($"{alheia.First().Inscricao}: a oferta {alheia.Key} não está na versão publicada.");
+    }
+
+    // Sem a nota de alguém, a ordem do curso seria falsa: ele fica sem ordem, e os demais são ordenados para que todas as faltas apareçam.
+    private static OfertaOrdenada Ordenar(
+        RegrasDaClassificacaoDoProcesso regras, ConfiguracaoDistribuicaoVagas oferta, IReadOnlyList<ParticipacaoNaOferta> participacoes) =>
+        new(oferta, participacoes, participacoes.Any(static participacao => participacao.NotaAusente) ? null : ClassificacaoNaOferta.Ordenar(regras, participacoes));
+
+    private static ClassificacaoImpedida? Impedimento(IReadOnlyList<OfertaOrdenada> ofertas)
+    {
+        NotaAusente[] notas = [.. ofertas.SelectMany(static oferta => oferta.Participacoes
+            .Where(static participacao => participacao.NotaAusente)
+            .OrderBy(static participacao => participacao.Inscricao.NumeroInscricao, StringComparer.Ordinal)
+            .Select(static participacao => new NotaAusente(participacao.Inscricao.InscricaoId, participacao.OfertaCursoOrigemId)))];
+        DesempateImpedido[] desempates = [.. ofertas
+            .Where(static oferta => oferta.Ordem is OrdemImpedida)
+            .Select(static oferta => new DesempateImpedido(oferta.Oferta.OfertaCursoOrigemId, ((OrdemImpedida)oferta.Ordem!).Faltas))];
+        return notas.Length + desempates.Length > 0 ? new(notas, desempates) : null;
+    }
+
+    private static ClassificacaoCalculada Classificar(RegrasDaClassificacaoDoProcesso regras, IReadOnlyList<OfertaOrdenada> ofertas)
+    {
+        ClassificacaoDaOferta[] classificadas = [.. ofertas.Select(oferta =>
+            ClassificacaoNaOferta.Classificar(regras, oferta.Oferta, oferta.Participacoes, (OrdemCalculada)oferta.Ordem!))];
+        return new(SituacaoDe(regras, classificadas), classificadas);
+    }
+
+    private static SituacaoDoPreenchimento SituacaoDe(RegrasDaClassificacaoDoProcesso regras, IReadOnlyList<ClassificacaoDaOferta> ofertas)
+    {
+        if (!RegrasDoCalculoDaClassificacao.PreencheTodasAsOpcoes(regras.Vagas.OpcoesDeCurso))
+            return SituacaoDoPreenchimento.FaltaPreencherPelaSegundaOpcao;
+        return ofertas.Any(static oferta => oferta.Disputa is not null) ? SituacaoDoPreenchimento.InterrompidoPorEmpate : SituacaoDoPreenchimento.Concluido;
+    }
+
+    /// <summary>Um curso com as participações dele e a ordem, nula quando falta a nota de alguma pessoa.</summary>
+    private sealed record OfertaOrdenada(ConfiguracaoDistribuicaoVagas Oferta, IReadOnlyList<ParticipacaoNaOferta> Participacoes, OrdemDaOferta? Ordem);
+}

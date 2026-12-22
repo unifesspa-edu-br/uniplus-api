@@ -6,9 +6,13 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.NotaDaOferta;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OrdemDosCandidatos;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>O que o processo do teste declara sobre a avaliação: a etapa do ENEM, as eliminações, o desempate e a classificação.</summary>
 internal static class ProcessosDeTeste
@@ -30,6 +34,12 @@ internal static class ProcessosDeTeste
     /// <summary>As mesmas vagas, em processo que aplica o Fator de 1,15 ou o dado.</summary>
     internal static VagasDeclaradas ComFator(VagasDeclaradas vagas, ConfiguracaoDoFada? fator = null) => new(
         vagas.DistribuicaoVagas, vagas.OpcoesDeCurso, true, fator ?? AcrescimoDeTeste.Com(1.15m), null, null, vagas.Preenchimento);
+
+    /// <summary>Vários cursos com as mesmas linhas de vagas, no processo com o número de opções dado.</summary>
+    internal static VagasDeclaradas Cursos(int? opcoes, Linha[] linhas, params Guid[] cursos) => new(
+        [.. cursos.Select(curso => ApoioDasModalidadesOfertadas.Oferta(curso, [.. linhas.Select(static linha => DistribuicaoDeVagasDeTeste.Fixada(linha.Modalidade, linha.Vagas))],
+            OfertaCursoDeTeste.Medicina, linhas.Sum(static linha => linha.Vagas)))],
+        new(opcoes, false), false, null, null, null, OfertasDeTeste.Preenchimento(linhas, OfertasDeTeste.NaOrdemDeclarada, OfertasDeTeste.NaHora));
 
     internal static EtapaProcesso Etapa(string tipo, bool doEnem) => EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(Nome: "Etapa de teste", Carater: CaraterEtapa.Classificatoria,
