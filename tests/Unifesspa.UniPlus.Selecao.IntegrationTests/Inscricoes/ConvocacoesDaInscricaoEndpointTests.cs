@@ -6,6 +6,12 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Ingresso.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
@@ -133,6 +139,23 @@ public sealed class ConvocacoesDaInscricaoEndpointTests(CascadingFixture fixture
 
         antes.Respostas.Should().BePositive("a inscrição enviada já tem respostas, e a contagem é a dela");
         (await candidata.ContarGravadosAsync()).Should().Be(antes);
+    }
+
+    [Fact(DisplayName = "A chamada cuja publicação ainda não chegou não aparece na lista nem abre o formulário")]
+    public async Task Listar_PublicacaoFutura_NaoMostra()
+    {
+        await using CandidataInscritaDeTeste candidata = await InscreverAsync(nameof(Listar_PublicacaoFutura_NaoMostra));
+        Guid convocacao = (await candidata.ConvocarAsync("LB_EP", candidata.InscricaoId, Guid.CreateVersion7()))[0];
+        await using (AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope())
+        {
+            await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Set<Chamada>()
+                .Where(c => c.ProcessoSeletivoId == candidata.Processo.Id)
+                .ExecuteUpdateAsync(atualizacao => atualizacao.SetProperty(c => c.DataPublicacao, DateTimeOffset.MaxValue.AddDays(-1)));
+        }
+
+        (await LerAsync(candidata.ListarAsync())).EnumerateArray().Should().BeEmpty();
+        using HttpResponseMessage aberto = await candidata.AbrirAsync(convocacao, Habilitacao);
+        aberto.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     private Task<CandidataInscritaDeTeste> InscreverAsync(string nomeDoProcesso) => CandidataInscritaDeTeste.CriarAsync(fixture, nomeDoProcesso);

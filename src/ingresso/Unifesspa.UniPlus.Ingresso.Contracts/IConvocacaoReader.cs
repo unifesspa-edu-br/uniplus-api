@@ -6,12 +6,15 @@ namespace Unifesspa.UniPlus.Ingresso.Contracts;
 /// </summary>
 public interface IConvocacaoReader
 {
-    /// <summary>As convocações de uma inscrição, da chamada publicada há mais tempo à mais recente.</summary>
+    /// <summary>
+    /// As convocações de uma inscrição, da chamada publicada há mais tempo à mais recente. As de chamada cuja
+    /// publicação ainda não chegou não aparecem.
+    /// </summary>
     Task<IReadOnlyList<ConvocacaoView>> DaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Todas as convocações de uma chamada, sem paginação e sem ordem definida: quem precisa de ordem ordena. Chamada que
-    /// não existe ou foi excluída não tem convocação.
+    /// não existe ou foi excluída não tem convocação; a de publicação futura tem.
     /// </summary>
     Task<IReadOnlyList<ConvocacaoView>> DaChamadaAsync(Guid chamadaId, CancellationToken cancellationToken);
 }
