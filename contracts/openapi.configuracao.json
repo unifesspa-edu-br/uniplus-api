@@ -847,7 +847,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 400.",
             "required": true,
             "schema": {
               "type": "string"
@@ -909,6 +909,56 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssinanteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo ausente (uniplus.requisicao.corpo_ausente) ou que a API n\u00E3o consegue ler (uniplus.requisicao.malformada), ou If-Match que n\u00E3o \u00E9 uma \u00FAnica vers\u00E3o forte: vers\u00E3o fraca, lista ou * (uniplus.configuracao.cadastro_de_assinantes.precondicao_malformada).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Grava\u00E7\u00E3o simult\u00E2nea por outra opera\u00E7\u00E3o (uniplus.concorrencia.conflito).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -977,7 +1027,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 400.",
             "required": true,
             "schema": {
               "type": "string"
@@ -997,6 +1047,46 @@
           },
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "If-Match que n\u00E3o \u00E9 uma \u00FAnica vers\u00E3o forte: vers\u00E3o fraca, lista ou * (uniplus.configuracao.cadastro_de_assinantes.precondicao_malformada).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "S\u00F3 se remove o cadastro de quem nunca aceitou o papel (uniplus.configuracao.cadastro_de_assinantes.remocao_de_quem_ja_aceitou), ou houve grava\u00E7\u00E3o simult\u00E2nea por outra opera\u00E7\u00E3o (uniplus.concorrencia.conflito).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "401": {
             "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
@@ -1137,7 +1227,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 400.",
             "required": true,
             "schema": {
               "type": "string"
@@ -1199,6 +1289,56 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssinanteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo ausente (uniplus.requisicao.corpo_ausente) ou que a API n\u00E3o consegue ler (uniplus.requisicao.malformada), ou If-Match que n\u00E3o \u00E9 uma \u00FAnica vers\u00E3o forte: vers\u00E3o fraca, lista ou * (uniplus.configuracao.cadastro_de_assinantes.precondicao_malformada).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Grava\u00E7\u00E3o simult\u00E2nea por outra opera\u00E7\u00E3o (uniplus.concorrencia.conflito).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1269,7 +1409,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 400.",
             "required": true,
             "schema": {
               "type": "string"
@@ -1311,6 +1451,46 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssinanteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "If-Match que n\u00E3o \u00E9 uma \u00FAnica vers\u00E3o forte: vers\u00E3o fraca, lista ou * (uniplus.configuracao.cadastro_de_assinantes.precondicao_malformada).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O cadastro j\u00E1 est\u00E1 inativo (uniplus.configuracao.cadastro_de_assinantes.pessoa_ja_inativa), ou houve grava\u00E7\u00E3o simult\u00E2nea por outra opera\u00E7\u00E3o (uniplus.concorrencia.conflito).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1371,7 +1551,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 400.",
             "required": true,
             "schema": {
               "type": "string"
@@ -1413,6 +1593,56 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssinanteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "If-Match que n\u00E3o \u00E9 uma \u00FAnica vers\u00E3o forte: vers\u00E3o fraca, lista ou * (uniplus.configuracao.cadastro_de_assinantes.precondicao_malformada).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O cadastro j\u00E1 est\u00E1 ativo (uniplus.configuracao.cadastro_de_assinantes.pessoa_ja_ativa), ou houve grava\u00E7\u00E3o simult\u00E2nea por outra opera\u00E7\u00E3o (uniplus.concorrencia.conflito).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -1473,7 +1703,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 400.",
             "required": true,
             "schema": {
               "type": "string"
@@ -1515,6 +1745,56 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AssinanteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "If-Match que n\u00E3o \u00E9 uma \u00FAnica vers\u00E3o forte: vers\u00E3o fraca, lista ou * (uniplus.configuracao.cadastro_de_assinantes.precondicao_malformada).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O convite s\u00F3 \u00E9 reenviado a quem est\u00E1 ativo e com o aceite pendente (uniplus.configuracao.cadastro_de_assinantes.convite_sem_pendencia), ou houve grava\u00E7\u00E3o simult\u00E2nea por outra opera\u00E7\u00E3o (uniplus.concorrencia.conflito).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -4144,6 +4424,16 @@
               }
             }
           },
+          "400": {
+            "description": "Corpo ausente (uniplus.requisicao.corpo_ausente) ou que a API n\u00E3o consegue ler (uniplus.requisicao.malformada).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
             "content": {
@@ -4182,7 +4472,7 @@
           {
             "name": "If-Match",
             "in": "header",
-            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 400.",
             "required": true,
             "schema": {
               "type": "string"
@@ -4227,6 +4517,46 @@
                 "description": "Sempre no-store.",
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo ausente (uniplus.requisicao.corpo_ausente) ou que a API n\u00E3o consegue ler (uniplus.requisicao.malformada), ou If-Match que n\u00E3o \u00E9 uma \u00FAnica vers\u00E3o forte: vers\u00E3o fraca, lista ou * (uniplus.configuracao.cadastro_de_assinantes.precondicao_malformada).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Grava\u00E7\u00E3o simult\u00E2nea por outra opera\u00E7\u00E3o (uniplus.concorrencia.conflito).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }

@@ -34,6 +34,7 @@ public sealed class ConvitesDeAssinanteController(ICommandBus commands, IQueryBu
     [EmiteETag(Descricao = DescricaoDoSelo)]
     [EmiteHeader("Cache-Control", "Sempre no-store: a resposta mostra dado de quem foi convidado.")]
     [ProducesResponseType(typeof(ConviteDeAssinanteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = DescricoesDasRecusasDeAssinantes.CorpoIlegivel)]
     public async Task<IActionResult> Consultar([FromBody] ReferenciaDoConviteRequest request, CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
@@ -56,9 +57,13 @@ public sealed class ConvitesDeAssinanteController(ICommandBus commands, IQueryBu
     /// </summary>
     [HttpPost("aceite")]
     [EndpointName("ConfirmarAceiteDeAssinante")]
-    [PrecondicaoObrigatoria]
+    [PrecondicaoObrigatoria(StatusDaVersaoFraca = StatusCodes.Status400BadRequest)]
     [EmiteHeader("Cache-Control", "Sempre no-store.", Status = "204")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = DescricoesDasRecusasDeAssinantes.CorpoOuVersaoRecusados)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, Description = DescricoesDasRecusasDeAssinantes.GravacaoSimultanea)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
     public async Task<IActionResult> Confirmar(
         [FromBody] ReferenciaDoConviteRequest request, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
     {
