@@ -47,7 +47,8 @@ public sealed class LeiauteDeRetornoDoInep : ILeiauteDeArquivoDoInep
 
     /// <summary>
     /// Monta o leiaute conferindo a definição: posições contíguas desde zero, uma coluna de CPF, uma
-    /// de nome, uma de sexo, uma de número de inscrição e a nota e a situação de cada uma das cinco áreas, cada uma uma só vez.
+    /// de nome, uma de número de inscrição e a nota e a situação de cada uma das cinco áreas, cada uma uma só vez.
+    /// A coluna de sexo é opcional, porque há formato do INEP que não a traz, e não pode se repetir.
     /// Uma definição incoerente é erro de programação do catálogo, não de quem importa o arquivo.
     /// </summary>
     public static LeiauteDeRetornoDoInep Criar(
@@ -78,7 +79,7 @@ public sealed class LeiauteDeRetornoDoInep : ILeiauteDeArquivoDoInep
         ConferirCampoUnico(colunas, CampoDoRetorno.Cpf, area: null);
         ConferirCampoUnico(colunas, CampoDoRetorno.NumeroDeInscricaoNoEnem, area: null);
         ConferirCampoUnico(colunas, CampoDoRetorno.Nome, area: null);
-        ConferirCampoUnico(colunas, CampoDoRetorno.Sexo, area: null);
+        ConferirCampoOpcional(colunas, CampoDoRetorno.Sexo);
         foreach (string area in AreaDoEnem.Todas)
         {
             ConferirCampoUnico(colunas, CampoDoRetorno.Nota, area);
@@ -87,6 +88,14 @@ public sealed class LeiauteDeRetornoDoInep : ILeiauteDeArquivoDoInep
     }
 
     public LeiauteDeRetornoDoInep ComAtivo(bool ativo) => new(Codigo, Versao, Descricao, ativo, Colunas, PrimeiraEdicaoAtendida, UltimaEdicaoAtendida);
+
+    private static void ConferirCampoOpcional(ColunaDoRetorno[] colunas, CampoDoRetorno campo)
+    {
+        if (colunas.Count(c => c.Campo == campo) > 1)
+        {
+            throw new ArgumentException($"O leiaute deve ter no máximo uma coluna para {campo}.", nameof(colunas));
+        }
+    }
 
     private static void ConferirCampoUnico(ColunaDoRetorno[] colunas, CampoDoRetorno campo, string? area)
     {
