@@ -65,7 +65,7 @@ public sealed class DecisoesDaHomologacaoRestricoesTests(ProcessoSeletivoDbFixtu
         MotivoDeDecisao motivo = CriarMotivo();
         cenario.Contexto.AddRange(inscricao, motivo);
         DecisaoDaHomologacaoDaInscricao decisao = DecisaoDaHomologacaoDaInscricao.Registrar(
-            OcorrenciaDaHomologacao.Criar(cenario.ProcessoId, "item", 1), inscricao.Id, cenario.VersaoId, cenario.Banca.BancaId,
+            OcorrenciaDoItemDoEdital.Criar(cenario.ProcessoId, "item", 1), inscricao.Id, cenario.VersaoId, cenario.Banca.BancaId,
             new(ResultadoDaDecisaoDaHomologacao.Deferida, motivo.Id, null), new("conta-ficticia", null, CenarioDeDesignacaoParaAutorizacao.Inicio), null).Value!;
         cenario.Contexto.Add(decisao);
         await cenario.Contexto.SaveChangesAsync();

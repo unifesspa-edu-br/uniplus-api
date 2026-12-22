@@ -123,10 +123,10 @@ internal sealed class CenarioDaApuracaoDaHomologacao
         return resultado.Value!;
     }
 
-    internal OcorrenciaDaHomologacao Ocorrencia(FaseCronograma fase, ProdutoDaFase produto, int ciclo = 1) =>
-        OcorrenciaDaHomologacao.Criar(_produtos.ProcessoId, IdentidadeDoItemDoEdital.DaFase(fase, produto).Chave, ciclo);
+    internal OcorrenciaDoItemDoEdital Ocorrencia(FaseCronograma fase, ProdutoDaFase produto, int ciclo = 1) =>
+        OcorrenciaDoItemDoEdital.Criar(_produtos.ProcessoId, IdentidadeDoItemDoEdital.DaFase(fase, produto).Chave, ciclo);
 
-    internal async Task<Result<HomologacaoResolvida>> ResolverAsync(OcorrenciaDaHomologacao ocorrencia, int? numeroDaVersao = null) =>
+    internal async Task<Result<HomologacaoResolvida>> ResolverAsync(OcorrenciaDoItemDoEdital ocorrencia, int? numeroDaVersao = null) =>
         await Resolvedor().ResolverAsync(ocorrencia, numeroDaVersao ?? NumeroDaVersao, CancellationToken.None);
 
     internal async Task<Result<HomologacaoResolvida>> ResolverDaFaseAsync(Guid tipoFaseOrigemId, int? numeroDaVersao = null) =>

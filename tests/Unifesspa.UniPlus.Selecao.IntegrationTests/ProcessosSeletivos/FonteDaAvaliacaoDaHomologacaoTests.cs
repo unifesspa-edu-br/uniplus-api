@@ -61,7 +61,7 @@ public sealed class FonteDaAvaliacaoDaHomologacaoTests(ProcessoSeletivoDbFixture
         {
             cenario.Contexto.AddRange(inscricao, motivo);
         }
-        DecisaoDaHomologacaoDaInscricao decisao = DecisaoDaHomologacaoDaInscricao.Registrar(OcorrenciaDaHomologacao.Criar(cenario.ProcessoId, item, ciclo),
+        DecisaoDaHomologacaoDaInscricao decisao = DecisaoDaHomologacaoDaInscricao.Registrar(OcorrenciaDoItemDoEdital.Criar(cenario.ProcessoId, item, ciclo),
             inscricao.Id, cenario.VersaoId, cenario.Banca.BancaId, new(ResultadoDaDecisaoDaHomologacao.Deferida, motivo.Id, null),
             new("conta-ficticia", null, instante), anterior).Value!;
         cenario.Contexto.Add(decisao);
