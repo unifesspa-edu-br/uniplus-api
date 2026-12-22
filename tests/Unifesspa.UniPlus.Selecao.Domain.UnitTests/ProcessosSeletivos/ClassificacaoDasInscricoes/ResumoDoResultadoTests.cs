@@ -55,13 +55,17 @@ public sealed class ResumoDoResultadoTests
     public void De_NotaComOutrasCasas_MesmoResumo() =>
         De(Com(Participacao with { Nota = new(920m, 800.0000m, true) })).Should().Be(De(Oferta));
 
-    [Fact(DisplayName = "Qualquer diferença no resultado muda o resumo")]
+    [Fact(DisplayName = "Cada diferença no que o resultado registra muda o resumo")]
     public void De_CadaDiferenca_MudaOResumo()
     {
         string[] resumos = [De(Oferta), De(Oferta, SituacaoDoPreenchimento.InterrompidoPorEmpate), .. CadaDiferenca.Select(static oferta => De(oferta))];
 
         resumos.Should().OnlyHaveUniqueItems();
     }
+
+    [Fact(DisplayName = "Notas de área trocadas entre si, sem efeito na média nem nas eliminações, dão o mesmo resumo")]
+    public void De_NotasDeAreaSemEfeitoNoResultado_MesmoResumo() =>
+        De(ComAreas(900m, 700m, 800m, 800m, 800m)).Should().Be(De(ComAreas(700m, 900m, 800m, 800m, 800m)));
 
     [Fact(DisplayName = "A ordem em que as inscrições chegam não muda o resumo")]
     public void De_InscricoesEmbaralhadas_MesmoResumo() => ProcessosGerados.Verificar(static processo =>
@@ -70,6 +74,12 @@ public sealed class ResumoDoResultadoTests
         new Random(processo.Pessoas.Length).Shuffle(embaralhadas);
         return ResumoDoResultado.De(processo.Classificar(embaralhadas)) == ResumoDoResultado.De(processo.Classificar());
     }, execucoes: 1000);
+
+    private static ClassificacaoDaOferta ComAreas(params decimal[] notas)
+    {
+        EdicaoDoEnemComparada edicao = Valida with { Edicao = ComNotas(PesosIguais, notas) };
+        return Com(Participacao with { Edicoes = new([Eliminada, edicao], Usada with { Comparada = edicao }) });
+    }
 
     private static ClassificacaoDaOferta Com(ParticipacaoNaClassificacao participacao) => Oferta with { Participacoes = [participacao] };
 
