@@ -15298,7 +15298,8 @@
     {
       "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_invalido",
       "requisitos": [
-        "UNI-REQ-0384"
+        "UNI-REQ-0384",
+        "UNI-REQ-0646"
       ],
       "oQueAconteceu": [
         "O critério de atribuição do recurso informado na banca não é uma das opções disponíveis."
@@ -15314,7 +15315,8 @@
     {
       "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_do_recurso_nao_se_aplica",
       "requisitos": [
-        "UNI-REQ-0384"
+        "UNI-REQ-0384",
+        "UNI-REQ-0646"
       ],
       "oQueAconteceu": [
         "A banca informa o critério de atribuição do recurso, mas não é uma banca de recurso de 1ª instância em que uma só pessoa decide, sem votação. O critério escolhe a pessoa que recebe o recurso; na banca com votação, quem decide é o colegiado, e a banca que não julga recurso de 1ª instância não tem recurso a encaminhar."
@@ -15331,7 +15333,8 @@
     {
       "codigo": "uniplus.selecao.banca.criterio_de_atribuicao_incompativel_com_impedimento",
       "requisitos": [
-        "UNI-REQ-0384"
+        "UNI-REQ-0384",
+        "UNI-REQ-0646"
       ],
       "oQueAconteceu": [
         "A banca prefere encaminhar o recurso a quem avaliou e, ao mesmo tempo, impede quem avaliou de julgar o recurso. As duas declarações se contradizem."

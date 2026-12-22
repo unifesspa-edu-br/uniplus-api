@@ -28,12 +28,12 @@ public sealed class BancaDeHomologacaoQueJulgaORecursoNaPublicacaoTests
     private static RegraDeDeliberacao AtoIndividualSemVotacao() =>
         RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
 
-    private static ProcessoSeletivo ProcessoComABancaDeHomologacao(RegraDeDeliberacao regra)
+    private static ProcessoSeletivo ProcessoComABancaDeHomologacao(RegraDeDeliberacao regra, params BancaRequerida[] deRecursos)
     {
         BancaRequerida deHomologacao = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), [], regra);
         ProcessoSeletivo processo = ApoioConformidadePublicabilidadeEstrutural.ProcessoConforme();
 
-        FaseCronograma fase = ApoioConformidadePublicabilidadeEstrutural.FaseBaseDaImportacao(bancas: [deHomologacao, BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos)]);
+        FaseCronograma fase = ApoioConformidadePublicabilidadeEstrutural.FaseBaseDaImportacao(bancas: [deHomologacao, BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos), .. deRecursos]);
         ApoioConformidadePublicabilidadeEstrutural.TrocarCronogramaComFormularioDoRecurso(processo, [fase], fase);
 
         return processo;
@@ -73,14 +73,17 @@ public sealed class BancaDeHomologacaoQueJulgaORecursoNaPublicacaoTests
     }
 
     [Fact(DisplayName = "A banca de homologação em ato individual sem votação não é recusada quando há banca dedicada a julgar o recurso no lugar")]
-    public void BancaDeHomologacao_ComBancaDedicadaNoLugar_NaoERecusada()
+    public void BancaDeHomologacao_ComBancaDedicadaNoLugar_NaoERecusada() =>
+        Causas(ProcessoComBancaDedicada(BancasDeTeste.DeRecursosDaFase())).Should().BeEmpty();
+
+    [Fact(DisplayName = "A banca dedicada decide por uma só pessoa, sem votação, o recurso contra a homologação feita por ato individual")]
+    public void BancaDedicada_AtoIndividualContraAHomologacao_NaoERecusada()
     {
-        BancaRequerida deHomologacao = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), [], AtoIndividualSemVotacao());
-        ProcessoSeletivo processo = ApoioConformidadePublicabilidadeEstrutural.ProcessoConforme();
+        BancaRequerida dedicada = BancaRequerida.Criar(ChaveLocal.Criar("recursos").Value, TiposDeBancaCopiadosDeTeste.DeRecursos(), [], AtoIndividualSemVotacao());
+        dedicada.DeclararDistribuicaoDosCadastros(null, "MANUAL", null, "recursos").IsSuccess.Should().BeTrue();
 
-        FaseCronograma fase = ApoioConformidadePublicabilidadeEstrutural.FaseBaseDaImportacao(bancas: [deHomologacao, BancasDeTeste.DaFase(TipoDeBanca.ImportacaoDeCandidatos), BancasDeTeste.DeRecursosDaFase()]);
-        ApoioConformidadePublicabilidadeEstrutural.TrocarCronogramaComFormularioDoRecurso(processo, [fase], fase);
-
-        Causas(processo).Should().BeEmpty();
+        Causas(ProcessoComBancaDedicada(dedicada)).Should().BeEmpty();
     }
+
+    private static ProcessoSeletivo ProcessoComBancaDedicada(BancaRequerida dedicada) => ProcessoComABancaDeHomologacao(AtoIndividualSemVotacao(), dedicada);
 }

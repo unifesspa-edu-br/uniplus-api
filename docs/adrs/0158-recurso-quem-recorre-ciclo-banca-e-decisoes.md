@@ -471,7 +471,7 @@ Resolver a divergência das linhas do retorno do INEP depende do período public
 
 **Decisão.**
 
-- **Origem individual.** A banca dedicada ao recurso de primeira instância decide sem votação quando toda decisão que ela julga foi tomada por banca de ato individual. Basta uma decisão tomada por votação, ou sem banca que a tenha avaliado, para a votação ser exigida. Por isso o recurso contra a heteroidentificação e a avaliação biopsicossocial, decididas por votação, continua com votação. A segunda instância, a homologação das inscrições e a avaliadora que julga por não haver banca dedicada também continuam com votação.
+- **Origem individual.** A banca dedicada ao recurso de primeira instância decide sem votação quando toda decisão que ela julga foi tomada por banca de ato individual. Basta uma decisão tomada por votação, ou sem banca que a tenha avaliado, para a votação ser exigida. Por isso o recurso contra a heteroidentificação e a avaliação biopsicossocial, decididas por votação, continua com votação. A segunda instância e a avaliadora que julga por não haver banca dedicada também continuam com votação, inclusive a banca de homologação das inscrições quando é ela que julga o recurso (Emenda 9). A banca dedicada que julga o recurso da homologação segue a regra geral: pode decidir sem votação quando a homologação foi feita por ato individual.
 - **Forma de atribuição.** A banca dispensada da votação declara `formaDeAtribuicaoAosAvaliadores`.
 - **Critério.** `criterioDeAtribuicaoDoRecurso` aceita por enquanto `PREFERIR_QUEM_AVALIOU`, `SOMENTE_OUTRO_AVALIADOR` e `SEM_PREFERENCIA`; ausente, vale sem preferência. `EXIGIR_MESMA_COMPOSICAO` é recusado como valor desconhecido até a entrega das regras de composição. O critério só se aplica à dedicada de primeira instância que decide sem votação; em outra banca, é recusado.
 - **Critério e impedimento.** As duas declarações continuam, porque tratam de objetos diferentes: o impedimento decide se a **banca** pode julgar o recurso daquela pessoa, e o critério escolhe a **pessoa** dentro da banca apta. `PREFERIR_QUEM_AVALIOU` com o impedimento ativo é recusado. `SOMENTE_OUTRO_AVALIADOR` com o impedimento ativo é aceito, embora repetido.
@@ -479,4 +479,4 @@ Resolver a divergência das linhas do retorno do INEP depende do período public
 
 **Consequências.** O critério entra na forma `0.0.67` (ADR-0109, Emenda 23). O mínimo de integrantes da banca é calculado como antes. A retificação não troca a forma de atribuição nem o critério de uma banca mantida. Esta emenda só trata do que o edital declara: atribuir o recurso, excluir quem avaliou e registrar a decisão individual são da api#3711, da api#3700 e da api#2329.
 
-**Referências.** UNI-REQ-0275, 0384, 0386, 0387, 0474 e 0647. [api#4075](https://github.com/unifesspa-edu-br/uniplus-api/issues/4075).
+**Referências.** UNI-REQ-0275, 0384, 0386, 0387, 0474, 0646 e 0647. [api#4075](https://github.com/unifesspa-edu-br/uniplus-api/issues/4075).
