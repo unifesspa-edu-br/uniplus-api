@@ -160,7 +160,10 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
             RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada([]),
             [], [], [],
             [FaseDaHabilitacao, FaseDaInscricao],
-            []);
+            [])
+        {
+            FormulariosAvaliados = [],
+        };
 
         return new ContextoDaVersaoFixada(
             [], new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal), RespostasAdmitidasVazias(),

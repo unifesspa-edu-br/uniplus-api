@@ -275,7 +275,7 @@ public static class AvaliacaoDaInscricao
     }
 
     private static IReadOnlyList<CodigoDoFormulario> CodigosDosFormulariosDaInscricao(ConfiguracaoAvaliavel configuracao) =>
-        [.. configuracao.FormulariosQueServemAInscricao.Select(static f => f.Codigo)];
+        [.. configuracao.FormulariosAvaliados.Select(static f => f.Codigo)];
 
     private static bool DeAlgumFormulario(string codigo, IReadOnlyList<CodigoDoFormulario> formularios) =>
         formularios.Any(formulario => DefinicaoDoProcesso.EhDoFormulario(codigo, formulario));

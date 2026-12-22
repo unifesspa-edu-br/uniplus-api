@@ -125,7 +125,10 @@ internal static class ApoioDaAvaliacaoDosDocumentos
             [GrupoDaFamilia().Em(inscricao)],
             [],
             [FaseDaInscricao, FaseDaHabilitacao],
-            [inscricao, Formulario(PapelDoFormularioDeTeste.Habilitacao, FaseDaHabilitacao)]);
+            [inscricao, Formulario(PapelDoFormularioDeTeste.Habilitacao, FaseDaHabilitacao)])
+        {
+            FormulariosAvaliados = [inscricao],
+        };
     }
 
     internal static GrupoColetado GrupoDaFamilia() =>

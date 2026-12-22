@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Domain.Entities;
+using Domain.ProcessosSeletivos.Formularios;
 using Domain.Services;
 using Domain.ValueObjects;
 
@@ -25,14 +26,16 @@ public static class ConfiguracaoAvaliavelDoProcesso
         ArgumentNullException.ThrowIfNull(avaliavel);
 
         return new ConfiguracaoAvaliavel(
-            avaliavel.Definicao,
-            avaliavel.Ofertas,
+            avaliavel.Definicao, avaliavel.Ofertas,
             RegrasDeComprovacaoDaVersao.DaConfiguracaoViva(processo),
             processo.DadosColetados,
             processo.GruposColetados,
             [.. processo.DistribuicaoVagas.SelectMany(static d => d.Modalidades)],
             processo.CronogramaFases,
-            processo.Formularios);
+            processo.Formularios)
+        {
+            FormulariosAvaliados = FormulariosDaInscricao.Selecionar(processo.Formularios, processo.CronogramaFases),
+        };
     }
 
     /// <param name="configuracao">A configuração publicada da versão.</param>
@@ -45,13 +48,15 @@ public static class ConfiguracaoAvaliavelDoProcesso
         ArgumentNullException.ThrowIfNull(avaliavel);
 
         return new ConfiguracaoAvaliavel(
-            avaliavel.Definicao,
-            avaliavel.Ofertas,
+            avaliavel.Definicao, avaliavel.Ofertas,
             RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada([.. configuracao.Exigencias.RegrasDeComprovacao.Where(static regra => regra.RegraQueContemId is null)]),
             [.. configuracao.Coleta.Itens],
             configuracao.Coleta.GruposColetados,
             [.. DerivacoesDaOferta.DistribuicaoDasOfertas(configuracao.Vagas.DistribuicaoVagas, ofertasDeCurso ?? []).SelectMany(static d => d.Modalidades)],
             configuracao.Cronograma.CronogramaFases,
-            configuracao.Coleta.Formularios);
+            configuracao.Coleta.Formularios)
+        {
+            FormulariosAvaliados = FormulariosDaInscricao.Selecionar(configuracao.Coleta.Formularios, configuracao.Cronograma.CronogramaFases),
+        };
     }
 }
