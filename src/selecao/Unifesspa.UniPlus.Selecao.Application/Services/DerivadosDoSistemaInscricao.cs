@@ -182,7 +182,7 @@ public static class DerivadosDoSistemaInscricao
     /// ou quando não se calculou.
     /// </summary>
     public static IReadOnlyList<DadoCalculadoAGravar> CalculadosSemGravacao(
-        RespostasLidasParaOEnquadramento lida, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, IReadOnlyDictionary<string, DadoResolvido> apurados)
+        RespostasLidas lida, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, IReadOnlyDictionary<string, DadoResolvido> apurados)
     {
         ArgumentNullException.ThrowIfNull(lida);
         ArgumentNullException.ThrowIfNull(datas);

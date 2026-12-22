@@ -3,15 +3,15 @@ namespace Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Lê das inscrições enviadas só as respostas de que depende o enquadramento da homologação: as dos dados e dos subitens
+/// Lê das inscrições enviadas só as respostas de que dependem os dados citados por uma regra: as dos dados e dos subitens
 /// pedidos, informadas ou calculadas pelo sistema, com a data de referência de cada dado calculado. Decifra só essas, sem
 /// arquivo, sem documento e sem consulta externa (ADR-0121, ADR-0153). Não autoriza: quem chama já decidiu a permissão
 /// antes de qualquer leitura (ADR-0078).
 /// </summary>
-public interface ILeitorDasRespostasDoEnquadramento
+public interface ILeitorDasRespostasDasInscricoes
 {
     /// <returns>Uma leitura por inscrição pedida que existe, na ordem dos identificadores.</returns>
-    Task<IReadOnlyList<RespostasLidasParaOEnquadramento>> LerAsync(
+    Task<IReadOnlyList<RespostasLidas>> LerAsync(
         IReadOnlyCollection<Guid> inscricaoIds, RespostasPedidas pedidas, CancellationToken cancellationToken = default);
 }
 
@@ -25,4 +25,4 @@ public sealed record RespostasPedidas(IReadOnlySet<string> Dados, IReadOnlyDicti
 /// A revisão em que a inscrição foi lida e o formulário dela só com as respostas pedidas; as demais não foram lidas e
 /// não aparecem nele.
 /// </summary>
-public sealed record RespostasLidasParaOEnquadramento(Guid InscricaoId, int Revisao, FormularioDaInscricao Formulario);
+public sealed record RespostasLidas(Guid InscricaoId, int Revisao, FormularioDaInscricao Formulario);

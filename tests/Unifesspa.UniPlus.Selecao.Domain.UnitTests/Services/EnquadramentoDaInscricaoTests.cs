@@ -22,7 +22,7 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services.ReservaDeVagasD
 /// O enquadramento da condição de homologação avaliado sobre a inscrição enviada (UNI-REQ-0265): pela resposta que o
 /// formulário coleta, pelo dado calculado pelo sistema e pela modalidade de cada opção de curso.
 /// </summary>
-public sealed class EnquadramentoNaVersaoFixadaTests
+public sealed class EnquadramentoDaInscricaoTests
 {
     private static readonly DateOnly DataDaRetificacao = new(2026, 12, 1);
     private static readonly HashSet<string> SemLbPpi = ["AC", "AC_PCD", "LI_EP", "LB_EP", "LI_PPI", "LI_Q", "LB_Q", "LI_PCD", "LB_PCD"];
@@ -48,7 +48,7 @@ public sealed class EnquadramentoNaVersaoFixadaTests
     [Fact(DisplayName = "A faixa etária citada só pelo enquadramento é calculada com a data da versão que a introduziu e vai à gravação")]
     public void FaixaEtariaNaoGravada_CalculaComADataDaVersaoEVaiAGravacao()
     {
-        RespostasLidasParaOEnquadramento lida = Lida(Cotista(ppi: false, nascimento: new DateOnly(1960, 1, 10)));
+        RespostasLidas lida = Lida(Cotista(ppi: false, nascimento: new DateOnly(1960, 1, 10)));
 
         EnquadramentoDaInscricao apurado = Avaliar(Contexto(comDataDeNascimento: true), Condicao("FAIXA_ETARIA", Operador.MaiorIgual, 60), lida,
             [new DatasDeReferenciaDosDados.DataDoDado("FAIXA_ETARIA", DataDaRetificacao, null)]);
@@ -61,7 +61,7 @@ public sealed class EnquadramentoNaVersaoFixadaTests
     [Fact(DisplayName = "A faixa etária já gravada na inscrição prevalece sobre a data da versão e não vai à gravação")]
     public void FaixaEtariaGravada_Prevalece()
     {
-        RespostasLidasParaOEnquadramento lida = Lida(Cotista(ppi: false, nascimento: new DateOnly(1960, 1, 10)), faixaEtariaGravada: 30);
+        RespostasLidas lida = Lida(Cotista(ppi: false, nascimento: new DateOnly(1960, 1, 10)), faixaEtariaGravada: 30);
 
         EnquadramentoDaInscricao apurado = Avaliar(Contexto(comDataDeNascimento: true), Condicao("FAIXA_ETARIA", Operador.MaiorIgual, 60), lida,
             [new DatasDeReferenciaDosDados.DataDoDado("FAIXA_ETARIA", DataDaRetificacao, null)]);
@@ -103,11 +103,11 @@ public sealed class EnquadramentoNaVersaoFixadaTests
     [Fact(DisplayName = "Só se leem os campos de que o enquadramento depende e o derivado do sistema que ele cita")]
     public void Pedidas_SaoAsDependenciasDoEnquadramento()
     {
-        EnquadramentoNaVersaoFixada enquadramento = new(Contexto(comDataDeNascimento: true), Regra(Condicao("FAIXA_ETARIA", Operador.MaiorIgual, 60)));
+        DadosCitadosNaVersaoFixada citados = DadosCitados(Contexto(comDataDeNascimento: true), Condicao("FAIXA_ETARIA", Operador.MaiorIgual, 60));
 
-        enquadramento.Pedidas.Dados.Should().BeEquivalentTo(["FAIXA_ETARIA", DataDeNascimento]);
-        enquadramento.Pedidas.SubitensPorGrupo.Should().BeEmpty();
-        enquadramento.CalculaDadoDeData.Should().BeTrue();
+        citados.Pedidas.Dados.Should().BeEquivalentTo(["FAIXA_ETARIA", DataDeNascimento]);
+        citados.Pedidas.SubitensPorGrupo.Should().BeEmpty();
+        citados.CalculaDadoDeData.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Do grupo, só se leem os subitens que o enquadramento cita e os que decidem se eles aparecem")]
@@ -122,7 +122,7 @@ public sealed class EnquadramentoNaVersaoFixadaTests
             [], [new DefinicaoAgregado("PROPRIEDADE_NA_FAMILIA", "FAMILIA_INSCRICAO", "PROPRIEDADE_RURAL", OperacaoAgregado.Existe)]);
         ContextoDaVersaoFixada contexto = Contexto() with { Configuracao = Configuracao(derivaModalidade: false) with { Definicao = definicao } };
 
-        RespostasPedidas pedidas = new EnquadramentoNaVersaoFixada(contexto, Regra(Condicao("PROPRIEDADE_NA_FAMILIA", Operador.Igual, true))).Pedidas;
+        RespostasPedidas pedidas = DadosCitados(contexto, Condicao("PROPRIEDADE_NA_FAMILIA", Operador.Igual, true)).Pedidas;
 
         pedidas.SubitensPorGrupo.Keys.Should().Equal("FAMILIA_INSCRICAO");
         pedidas.SubitensPorGrupo["FAMILIA_INSCRICAO"].Should().BeEquivalentTo(["PROPRIEDADE_RURAL", "TRABALHA_NO_CAMPO"]);
@@ -138,7 +138,7 @@ public sealed class EnquadramentoNaVersaoFixadaTests
             [], [new DefinicaoAgregado("MAIOR_IDADE_NA_FAMILIA", "FAMILIA_INSCRICAO", IdadeDoMembro.Maioridade, OperacaoAgregado.Existe)]);
         ContextoDaVersaoFixada contexto = Contexto() with { Configuracao = Configuracao(derivaModalidade: false) with { Definicao = definicao } };
 
-        RespostasPedidas pedidas = new EnquadramentoNaVersaoFixada(contexto, Regra(Condicao("MAIOR_IDADE_NA_FAMILIA", Operador.Igual, true))).Pedidas;
+        RespostasPedidas pedidas = DadosCitados(contexto, Condicao("MAIOR_IDADE_NA_FAMILIA", Operador.Igual, true)).Pedidas;
 
         pedidas.SubitensPorGrupo["FAMILIA_INSCRICAO"].Should().BeEquivalentTo([IdadeDoMembro.Nascimento, CandidatoComoMembro.DadoParentesco]);
         pedidas.Dados.Should().Contain("DATA_NASCIMENTO");
@@ -155,7 +155,7 @@ public sealed class EnquadramentoNaVersaoFixadaTests
         DefinicaoFormulario definicao = new([new DefinicaoPagina(Pagina, null, [], [familia])], [], [],
             [new DefinicaoAgregado("PROPRIEDADE_NA_FAMILIA", "FAMILIA_INSCRICAO", "PROPRIEDADE_RURAL", OperacaoAgregado.Existe)]);
         ContextoDaVersaoFixada contexto = Contexto() with { Configuracao = Configuracao(derivaModalidade: false) with { Definicao = definicao } };
-        RespostasPedidas pedidas = new EnquadramentoNaVersaoFixada(contexto, Regra(Condicao("PROPRIEDADE_NA_FAMILIA", Operador.Igual, true))).Pedidas;
+        RespostasPedidas pedidas = DadosCitados(contexto, Condicao("PROPRIEDADE_NA_FAMILIA", Operador.Igual, true)).Pedidas;
 
         pedidas.SubitensPorGrupo["FAMILIA_INSCRICAO"].Should().BeEquivalentTo(["MORA_COM_O_CANDIDATO", CandidatoComoMembro.DadoParentesco, "PROPRIEDADE_RURAL"]);
     }
@@ -187,14 +187,14 @@ public sealed class EnquadramentoNaVersaoFixadaTests
         DefinicaoFormulario definicao = new([new DefinicaoPagina(Pagina, null, [], [familia])], [], [],
             [new DefinicaoAgregado("PROPRIEDADE_NA_FAMILIA", "FAMILIA_INSCRICAO", "PROPRIEDADE_RURAL", OperacaoAgregado.Existe)]);
         ContextoDaVersaoFixada contexto = Contexto() with { Configuracao = Configuracao(derivaModalidade: false) with { Definicao = definicao } };
-        EnquadramentoNaVersaoFixada enquadramento = new(contexto, Regra(Condicao("PROPRIEDADE_NA_FAMILIA", Operador.Igual, true)));
+        DadosCitadosNaVersaoFixada citados = DadosCitados(contexto, Condicao("PROPRIEDADE_NA_FAMILIA", Operador.Igual, true));
 
-        enquadramento.Pedidas.SubitensPorGrupo["FAMILIA_INSCRICAO"].Should().BeEquivalentTo(["PROPRIEDADE_RURAL", CandidatoComoMembro.DadoParentesco]);
-        enquadramento.Pedidas.Dados.Should().NotContain("DATA_NASCIMENTO");
-        enquadramento.Avaliar(LidaComCandidato(), null, []).PorCondicao[0][0].Should().Be(Ternario.Verdadeiro);
+        citados.Pedidas.SubitensPorGrupo["FAMILIA_INSCRICAO"].Should().BeEquivalentTo(["PROPRIEDADE_RURAL", CandidatoComoMembro.DadoParentesco]);
+        citados.Pedidas.Dados.Should().NotContain("DATA_NASCIMENTO");
+        Avaliar(contexto, Condicao("PROPRIEDADE_NA_FAMILIA", Operador.Igual, true), LidaComCandidato()).PorCondicao[0][0].Should().Be(Ternario.Verdadeiro);
     }
 
-    private static RespostasLidasParaOEnquadramento LidaComCandidato()
+    private static RespostasLidas LidaComCandidato()
     {
         Dictionary<string, JsonElement> respostas = new()
         {
@@ -207,7 +207,7 @@ public sealed class EnquadramentoNaVersaoFixadaTests
             new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio, null));
     }
 
-    private static RespostasLidasParaOEnquadramento LidaComFamilia()
+    private static RespostasLidas LidaComFamilia()
     {
         Dictionary<string, JsonElement> respostas = new() { ["TRABALHA_NO_CAMPO"] = JsonSerializer.SerializeToElement(true), ["PROPRIEDADE_RURAL"] = JsonSerializer.SerializeToElement(true) };
         Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = new() { ["FAMILIA_INSCRICAO"] = [new("1", respostas)] };
@@ -217,8 +217,11 @@ public sealed class EnquadramentoNaVersaoFixadaTests
     }
 
     private static EnquadramentoDaInscricao Avaliar(ContextoDaVersaoFixada contexto, CondicaoDeHomologacao condicao,
-        RespostasLidasParaOEnquadramento lida, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>? datas = null) =>
-        new EnquadramentoNaVersaoFixada(contexto, Regra(condicao)).Avaliar(lida, envio: null, datas ?? []);
+        RespostasLidas lida, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>? datas = null) =>
+        EnquadramentoDaInscricao.De(Regra(condicao), DadosCitados(contexto, condicao).Resolver(lida, envio: null, datas ?? []));
+
+    private static DadosCitadosNaVersaoFixada DadosCitados(ContextoDaVersaoFixada contexto, CondicaoDeHomologacao condicao) =>
+        new(contexto, EnquadramentoDaInscricao.DadosCitados(Regra(condicao)));
 
     private static RegraDeHomologacaoDasInscricoes Regra(CondicaoDeHomologacao condicao) =>
         RegraDeHomologacaoDasInscricoes.Declarar(null, [AlternativaDeCondicoes.Declarar([condicao]).Value!]);
@@ -240,7 +243,7 @@ public sealed class EnquadramentoNaVersaoFixadaTests
         return respostas;
     }
 
-    private static RespostasLidasParaOEnquadramento Lida(Dictionary<string, JsonElement> respostas, int? faixaEtariaGravada = null) =>
+    private static RespostasLidas Lida(Dictionary<string, JsonElement> respostas, int? faixaEtariaGravada = null) =>
         new(Guid.CreateVersion7(), 3, FormularioDaInscricao.Reidratar(Guid.CreateVersion7(),
             PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), respostas, new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
             faixaEtariaGravada is { } faixa ? new Dictionary<string, JsonElement> { ["FAIXA_ETARIA"] = JsonSerializer.SerializeToElement(faixa) } : [],

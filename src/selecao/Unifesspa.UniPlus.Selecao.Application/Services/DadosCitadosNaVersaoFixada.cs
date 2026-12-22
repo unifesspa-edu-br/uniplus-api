@@ -1,44 +1,33 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
-using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>O enquadramento de cada condição da regra para uma inscrição, por alternativa e condição, e os dados calculados que ela ainda não gravou.</summary>
-internal sealed record EnquadramentoDaInscricao(IReadOnlyList<IReadOnlyList<Ternario>> PorCondicao, IReadOnlyList<DadoCalculadoAGravar> CalculadosAGravar)
-{
-    /// <summary>A regra sem enquadramento: toda condição se aplica a toda inscrição.</summary>
-    internal static EnquadramentoDaInscricao TodasSeAplicam(RegraDeHomologacaoDasInscricoes regra) =>
-        new(EnquadramentoNaVersaoFixada.PorCondicao(regra, static _ => Ternario.Verdadeiro), []);
-}
-
 /// <summary>
-/// Avalia o enquadramento das condições da regra de homologação sobre a inscrição enviada, na versão do formulário que ela
-/// fixou e com as opções de curso dela (UNI-REQ-0265): a mesma avaliação do formulário do envio, com as respostas gravadas e as
-/// páginas da inscrição dadas como concluídas, sem regra de comprovação, sem arquivo e sem consulta externa. Com duas opções,
-/// o formulário é avaliado uma vez sobre a união das ofertas, como a exigência de documento o lê.
+/// Resolve os dados que uma regra cita sobre a inscrição enviada, na versão do formulário que ela fixou e com as opções de
+/// curso dela (UNI-REQ-0084): a mesma avaliação do formulário do envio, com as respostas gravadas e as páginas da inscrição
+/// dadas como concluídas, sem regra de comprovação, sem arquivo e sem consulta externa. Com duas opções, o formulário é
+/// avaliado uma vez sobre a união das ofertas, como a exigência de documento o lê.
 /// </summary>
-internal sealed class EnquadramentoNaVersaoFixada
+internal sealed class DadosCitadosNaVersaoFixada
 {
     private const string NascimentoDoCandidato = "DATA_NASCIMENTO";
 
     private readonly ContextoDaVersaoFixada _contexto;
-    private readonly RegraDeHomologacaoDasInscricoes _regra;
+    private readonly IReadOnlyCollection<string> _citados;
     private readonly DependenciasDaAvaliacao _dependencias;
     private readonly IReadOnlySet<string> _derivados;
     private readonly Dictionary<string, IReadOnlySet<string>> _subitens;
     private readonly bool _precisaDoNascimentoDoCandidato;
 
-    internal EnquadramentoNaVersaoFixada(ContextoDaVersaoFixada contexto, RegraDeHomologacaoDasInscricoes regra)
+    internal DadosCitadosNaVersaoFixada(ContextoDaVersaoFixada contexto, IReadOnlyCollection<string> citados)
     {
-        _regra = regra;
-        string[] citados = DadosCitados(regra);
+        _citados = citados;
         _dependencias = AvaliacaoDaInscricao.DependenciasDosDadosCitados(contexto.Configuracao, citados);
         _derivados = AvaliacaoDaInscricao.DerivadosDoSistemaAlcancados(contexto.Configuracao, citados);
         _subitens = _dependencias.Grupos.ToDictionary(grupo => grupo, grupo => (IReadOnlySet<string>)SubitensPedidos(contexto.Configuracao.Definicao, grupo), StringComparer.Ordinal);
@@ -52,20 +41,13 @@ internal sealed class EnquadramentoNaVersaoFixada
         };
     }
 
-    internal static string[] DadosCitados(RegraDeHomologacaoDasInscricoes regra) =>
-        [.. regra.Alternativas.SelectMany(static alternativa => alternativa.Condicoes)
-            .SelectMany(static condicao => condicao.Enquadramento?.DadosCitados ?? []).Distinct(StringComparer.Ordinal)];
-
-    internal static IReadOnlyList<IReadOnlyList<Ternario>> PorCondicao(RegraDeHomologacaoDasInscricoes regra, Func<CondicaoDeHomologacao, Ternario> avaliar) =>
-        [.. regra.Alternativas.Select(alternativa => (IReadOnlyList<Ternario>)[.. alternativa.Condicoes.Select(avaliar)])];
-
     /// <summary>Se algum dado alcançado se calcula de uma data de referência, que vem das versões divulgadas.</summary>
     internal bool CalculaDadoDeData => _derivados.Overlaps(DerivadosDoSistema.DadosQueDependemDeData);
 
     /// <summary>
-    /// Os campos de que o enquadramento depende, os derivados do sistema que ele alcança e, de cada grupo, os subitens que ele
-    /// cita com os que decidem se eles aparecem na ocorrência: só eles são lidos. No grupo que inclui o candidato, a idade de
-    /// quem é ele vem da data de nascimento dele, e o parentesco diz qual ocorrência é a dele.
+    /// Os campos de que os dados citados dependem, os derivados do sistema que eles alcançam e, de cada grupo, os subitens
+    /// de que dependem com os que decidem se eles aparecem na ocorrência: só eles são lidos. No grupo que inclui o
+    /// candidato, a idade de quem é ele vem da data de nascimento dele, e o parentesco diz qual ocorrência é a dele.
     /// </summary>
     internal RespostasPedidas Pedidas
     {
@@ -94,11 +76,12 @@ internal sealed class EnquadramentoNaVersaoFixada
     }
 
     /// <param name="datas">As datas de referência das versões divulgadas que introduziram cada dado para a inscrição.</param>
-    internal EnquadramentoDaInscricao Avaliar(RespostasLidasParaOEnquadramento lida, EnvioDasRespostas? envio, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas)
+    /// <returns>Uma entrada para cada dado citado: o que a versão fixada não tem fica indeterminado, porque a pessoa nunca o viu.</returns>
+    internal DadosResolvidosDaInscricao Resolver(RespostasLidas lida, EnvioDasRespostas? envio, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas)
     {
         IReadOnlyDictionary<string, DadoResolvido> conhecidos = DerivadosDoSistemaInscricao.DaInscricaoEnviada(lida.Formulario, datas, _derivados);
         IReadOnlyDictionary<string, DadoResolvido> dados = AvaliacaoDaInscricaoPorOpcao.AvaliarFormulario(_contexto, Entrada(lida.Formulario, conhecidos, envio)).Dados;
-        return new(PorCondicao(_regra, condicao => condicao.Enquadramento?.Avaliar(dados) ?? Ternario.Verdadeiro),
+        return new(_citados.ToDictionary(static dado => dado, dado => dados.GetValueOrDefault(dado) ?? DadoResolvido.Indeterminado(), StringComparer.Ordinal),
             DerivadosDoSistemaInscricao.CalculadosSemGravacao(lida, datas, conhecidos));
     }
 

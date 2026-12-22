@@ -25,7 +25,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "Integration")]
-public sealed class DadosCalculadosDoEnquadramentoTests(CascadingFixture fixture)
+public sealed class DadosCalculadosDaInscricaoTests(CascadingFixture fixture)
 {
     private const string DataDeNascimento = "DATA_NASCIMENTO";
     private const string FaixaEtaria = "FAIXA_ETARIA";
@@ -38,7 +38,7 @@ public sealed class DadosCalculadosDoEnquadramentoTests(CascadingFixture fixture
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         (Guid primeira, Guid segunda) = (await InscreverAsync(escopo.ServiceProvider), await InscreverAsync(escopo.ServiceProvider));
 
-        IReadOnlyList<RespostasLidasParaOEnquadramento> lidas = await escopo.ServiceProvider.GetRequiredService<ILeitorDasRespostasDoEnquadramento>()
+        IReadOnlyList<RespostasLidas> lidas = await escopo.ServiceProvider.GetRequiredService<ILeitorDasRespostasDasInscricoes>()
             .LerAsync([primeira, segunda], new(new HashSet<string>(StringComparer.Ordinal) { DataDeNascimento, FaixaEtaria }, new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal)));
 
         lidas.Select(static lida => lida.InscricaoId).Should().BeEquivalentTo([primeira, segunda]);
@@ -89,7 +89,7 @@ public sealed class DadosCalculadosDoEnquadramentoTests(CascadingFixture fixture
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        IReadOnlyList<Guid> mudaram = await escopo.ServiceProvider.GetRequiredService<IGravacaoDosDadosCalculadosDoEnquadramento>()
+        IReadOnlyList<Guid> mudaram = await escopo.ServiceProvider.GetRequiredService<IGravacaoDosDadosCalculados>()
             .GravarAsync([new(inscricao, revisaoLida, FaixaEtaria, JsonSerializer.SerializeToElement(66), DataDaRetificacao)], Instante);
         await banco.SaveChangesAsync();
         return mudaram;
@@ -105,17 +105,19 @@ public sealed class DadosCalculadosDoEnquadramentoTests(CascadingFixture fixture
         Guid inscricao = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(banco, servicos.GetRequiredService<IUniPlusEncryptionService>(),
             servicos.GetRequiredService<IUniPlusBlindIndexService>(), new(processo.Id, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao: null));
         Guid preenchimento = await banco.PreenchimentosDoFormulario.Where(p => p.InscricaoId == inscricao).Select(static p => p.Id).SingleAsync();
-        banco.RespostasDaInscricao.Add(new RespostaDaInscricaoRecord
-        {
-            Id = Guid.CreateVersion7(),
-            InscricaoId = inscricao,
-            PreenchimentoId = preenchimento,
-            DadoCodigo = DataDeNascimento,
-            Origem = OrigemDaResposta.Informada,
-            Tipo = TipoDoValorDeResposta.Data,
-            ValorData = new DateOnly(1960, 1, 10),
-        });
+        banco.RespostasDaInscricao.Add(NascimentoInformado(inscricao, preenchimento));
         await banco.SaveChangesAsync();
         return inscricao;
     }
+
+    private static RespostaDaInscricaoRecord NascimentoInformado(Guid inscricao, Guid preenchimento) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        InscricaoId = inscricao,
+        PreenchimentoId = preenchimento,
+        DadoCodigo = DataDeNascimento,
+        Origem = OrigemDaResposta.Informada,
+        Tipo = TipoDoValorDeResposta.Data,
+        ValorData = new DateOnly(1960, 1, 10),
+    };
 }

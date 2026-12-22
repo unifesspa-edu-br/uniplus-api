@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class GravacaoDasDecisoes(ICifradorDeTextoSensivel cifrador, IDecisoesDaHomologacaoRepository decisoes,
-    IGravacaoDosDadosCalculadosDoEnquadramento calculados, IUserContext usuario, IUnitOfWork unidade)
+    IGravacaoDosDadosCalculados calculados, IUserContext usuario, IUnitOfWork unidade)
 {
     internal async Task<Result<ReciboDasDecisoesDto>> GravarAsync(PedidoDaDecisao pedido, CondicoesDoAto condicoes,
         InscricoesAptas aptas, AtoAutorizadoDaBanca ato, DateTimeOffset instante, CancellationToken ct)

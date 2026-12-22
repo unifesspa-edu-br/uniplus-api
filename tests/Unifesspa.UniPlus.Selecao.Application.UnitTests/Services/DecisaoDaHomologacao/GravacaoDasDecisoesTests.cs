@@ -20,7 +20,7 @@ public sealed class GravacaoDasDecisoesTests
     [Fact]
     public async Task GravarAsync_DadosMudaram_DescartaESemAdicionarDecisao()
     {
-        IGravacaoDosDadosCalculadosDoEnquadramento calculados = Substitute.For<IGravacaoDosDadosCalculadosDoEnquadramento>();
+        IGravacaoDosDadosCalculados calculados = Substitute.For<IGravacaoDosDadosCalculados>();
         IUnitOfWork unidade = Substitute.For<IUnitOfWork>();
         IDecisoesDaHomologacaoRepository decisoes = Substitute.For<IDecisoesDaHomologacaoRepository>();
         Guid id = Guid.NewGuid();

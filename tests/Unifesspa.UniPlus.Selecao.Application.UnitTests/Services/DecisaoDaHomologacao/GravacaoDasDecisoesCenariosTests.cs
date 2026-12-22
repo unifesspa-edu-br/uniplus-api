@@ -90,7 +90,7 @@ internal sealed class CenarioGravacao
 {
     internal readonly ICifradorDeTextoSensivel Cifrador = Substitute.For<ICifradorDeTextoSensivel>();
     internal readonly IDecisoesDaHomologacaoRepository Decisoes = Substitute.For<IDecisoesDaHomologacaoRepository>();
-    internal readonly IGravacaoDosDadosCalculadosDoEnquadramento Dados = Substitute.For<IGravacaoDosDadosCalculadosDoEnquadramento>();
+    internal readonly IGravacaoDosDadosCalculados Dados = Substitute.For<IGravacaoDosDadosCalculados>();
     internal readonly IUserContext Usuario = Substitute.For<IUserContext>();
     internal readonly List<DecisaoDaHomologacaoDaInscricao> Registros = [];
     internal readonly Dictionary<Guid, DecisaoVigenteDaInscricao> Vigentes = [];
