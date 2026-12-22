@@ -36188,6 +36188,31 @@
           }
         }
       },
+      "PrazoDeRecursoAbertoDto": {
+        "required": [
+          "inicioDaAdmissao",
+          "inicioDaContagem",
+          "encerraEm"
+        ],
+        "type": "object",
+        "properties": {
+          "inicioDaAdmissao": {
+            "type": "string",
+            "description": "Primeiro instante em que o recurso \u00E9 aceito: o da publica\u00E7\u00E3o do resultado.",
+            "format": "date-time"
+          },
+          "inicioDaContagem": {
+            "type": "string",
+            "description": "Instante em que a contagem do prazo come\u00E7a.",
+            "format": "date-time"
+          },
+          "encerraEm": {
+            "type": "string",
+            "description": "Primeiro instante em que o recurso n\u00E3o \u00E9 mais aceito.",
+            "format": "date-time"
+          }
+        }
+      },
       "PredicadoObrigatoriedade": {
         "required": [
           "$tipo"
@@ -37198,7 +37223,8 @@
           "correcoes",
           "podePublicar",
           "impedimento",
-          "cicloNovoNaRetificacao"
+          "cicloNovoNaRetificacao",
+          "prazoDeRecurso"
         ],
         "type": "object",
         "properties": {
@@ -37275,6 +37301,17 @@
               {
                 "description": "Resultado preliminar que aceita novo ciclo de recurso. Para declarar o novo ciclo deste resultado, inclua este objeto como est\u00E1 em ciclosNovos ao retificar. Nulo quando o item n\u00E3o aceita novo ciclo.",
                 "$ref": "#/components/schemas/CicloNovoNaRetificacaoDto"
+              }
+            ]
+          },
+          "prazoDeRecurso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Prazo de recurso aberto pela publica\u00E7\u00E3o do ciclo vigente, como foi gravado; a corre\u00E7\u00E3o do ato e a retifica\u00E7\u00E3o posterior n\u00E3o o alteram. Nulo quando o item ainda n\u00E3o foi publicado no ciclo, quando n\u00E3o cabe recurso contra ele e quando o resultado foi publicado antes de o sistema registrar os prazos.",
+                "$ref": "#/components/schemas/PrazoDeRecursoAbertoDto"
               }
             ]
           }
