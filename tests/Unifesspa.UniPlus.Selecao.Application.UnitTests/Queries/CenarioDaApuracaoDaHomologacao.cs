@@ -6,7 +6,6 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
-using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -52,16 +51,24 @@ internal sealed class CenarioDaApuracaoDaHomologacao
 
     internal ApuracaoDaHomologacao Servico() => new(
         new(new(_produtos.Processos, _produtos.Codecs), new(_produtos.Atos, new(_produtos.Processos, _produtos.Codecs))),
-        new(Inscricoes), Leitor, new(new(new(_produtos.Processos, _produtos.Codecs), LeitorDasRespostas,
-            new(_produtos.Processos, _produtos.Codecs), FusoDeTeste())),
+        new(Inscricoes), Leitor, new(Resolucao()),
         new(Substitute.For<ILeitorDosConflitosDoRetornoDoInep>()));
 
-    private static IResolvedorFusoInstitucional FusoDeTeste()
+    internal ResolucaoDosDadosDasInscricoes Resolucao() => new(new(_produtos.Processos, _produtos.Codecs), LeitorDasRespostas,
+        new(_produtos.Processos, _produtos.Codecs), new ResolvedorFusoDeTeste());
+
+    internal async Task<int> LeiturasDaVersaoAsync(Func<Task> acao)
     {
-        IResolvedorFusoInstitucional fuso = Substitute.For<IResolvedorFusoInstitucional>();
-        fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
-        return fuso;
+        _produtos.Codecs.ClearReceivedCalls();
+        await acao();
+        return _produtos.Codecs.ReceivedCalls().Count(static chamada => chamada.GetMethodInfo().Name == nameof(IRegistroCodecsEnvelope.Reidratar));
     }
+
+    /// <summary>As respostas de uma inscrição que não respondeu a nenhum campo.</summary>
+    internal RespostasLidas SemRespostas(Guid id) => new(id, 1, FormularioDaInscricao.Reidratar(VersaoId,
+        PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(),
+            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+        new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio));
 
     internal async Task IncluirPeriodoDaInscricaoAsync()
     {

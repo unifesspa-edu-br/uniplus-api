@@ -224,13 +224,8 @@ public sealed class ApuracaoParcialDaHomologacaoTests
             .Returns((IReadOnlyList<EvidenciasDaInscricaoDoInep>)[new(_inscricao, [EvidenciaDoRetornoDoInep.ComResultado(2024)]),
                 new(segunda, [EvidenciaDoRetornoDoInep.ComResultado(2024)])]);
         _cenario.LeitorDasRespostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => (IReadOnlyList<RespostasLidas>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(Lida)]);
+            .Returns(chamada => (IReadOnlyList<RespostasLidas>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(_cenario.SemRespostas)]);
     }
-
-    private RespostasLidas Lida(Guid id) => new(id, 1, FormularioDaInscricao.Reidratar(_cenario.VersaoId,
-        PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(),
-            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
-        new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio));
 
     private Task<Result<ApuracaoParcialDaHomologacao>> ApurarDuasAsync(Guid segunda) => _cenario.Servico().ApurarComRecusasPorInscricaoAsync(
         _cenario.Ocorrencia(_cenario.Fase, _cenario.Preliminar), _cenario.NumeroDaVersao, [_inscricao, segunda], CenarioDosProdutosPrevistos.Agora);
