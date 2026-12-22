@@ -183,22 +183,28 @@ public sealed class ContextoDaVersaoFixadaResolver(
         ];
     }
 
-    public static RespostasAdmitidas Admitidas(ConfiguracaoPublicada configuracaoPublicada)
+    /// <summary>O que a versão admite como resposta nos formulários da inscrição.</summary>
+    public static RespostasAdmitidas Admitidas(ConfiguracaoPublicada configuracaoPublicada) =>
+        Admitidas(configuracaoPublicada, FormulariosDaInscricaoNaVersao.De(configuracaoPublicada));
+
+    /// <summary>O que a versão admite como resposta nos <paramref name="formularios"/> indicados, sejam ou não da inscrição.</summary>
+    public static RespostasAdmitidas Admitidas(
+        ConfiguracaoPublicada configuracaoPublicada, IReadOnlyList<FormularioProcesso> formularios)
     {
         ArgumentNullException.ThrowIfNull(configuracaoPublicada);
+        ArgumentNullException.ThrowIfNull(formularios);
 
-        IReadOnlyList<FormularioProcesso> formularios = FormulariosDaInscricaoNaVersao.De(configuracaoPublicada);
         return new RespostasAdmitidas(
-            DefinicoesDasRespostasDaInscricao(configuracaoPublicada, formularios),
-            DadosDeNivelSuperiorDaInscricao(configuracaoPublicada, formularios),
-            SubitensDosGruposDaInscricao(configuracaoPublicada, formularios),
+            DefinicoesDasRespostas(configuracaoPublicada, formularios),
+            DadosDeNivelSuperior(configuracaoPublicada, formularios),
+            SubitensDosGrupos(configuracaoPublicada, formularios),
             configuracaoPublicada.Vagas.DistribuicaoVagas.Select(static d => d.OfertaCursoOrigemId).ToHashSet(),
-            TermosDaInscricao(configuracaoPublicada, formularios),
+            TermosDosFormularios(configuracaoPublicada, formularios),
             FormulariosDasRespostasDaVersao.Montar(configuracaoPublicada, formularios))
         { OpcoesDeCurso = configuracaoPublicada.Vagas.OpcoesDeCurso };
     }
 
-    private static Dictionary<TermoNoFormulario, TermoAdmitido> TermosDaInscricao(
+    private static Dictionary<TermoNoFormulario, TermoAdmitido> TermosDosFormularios(
         ConfiguracaoPublicada configuracaoPublicada, IReadOnlyList<FormularioProcesso> formularios)
     {
         Dictionary<TermoNoFormulario, TermoAdmitido> termos = [];
@@ -213,7 +219,7 @@ public sealed class ContextoDaVersaoFixadaResolver(
         return termos;
     }
 
-    private static Dictionary<string, DefinicaoDaResposta> DefinicoesDasRespostasDaInscricao(
+    private static Dictionary<string, DefinicaoDaResposta> DefinicoesDasRespostas(
         ConfiguracaoPublicada configuracaoPublicada, IReadOnlyList<FormularioProcesso> formularios)
     {
         Dictionary<string, DefinicaoDaResposta> definicoes = new(StringComparer.Ordinal);
@@ -239,14 +245,14 @@ public sealed class ContextoDaVersaoFixadaResolver(
         };
     }
 
-    private static HashSet<string> DadosDeNivelSuperiorDaInscricao(
+    private static HashSet<string> DadosDeNivelSuperior(
         ConfiguracaoPublicada configuracaoPublicada, IReadOnlyList<FormularioProcesso> formularios) =>
         configuracaoPublicada.Coleta.Itens
             .Where(f => formularios.Any(formulario => formulario.Id == f.FormularioId))
             .Select(static f => f.DadoCodigo)
             .ToHashSet(StringComparer.Ordinal);
 
-    private static Dictionary<string, IReadOnlySet<string>> SubitensDosGruposDaInscricao(
+    private static Dictionary<string, IReadOnlySet<string>> SubitensDosGrupos(
         ConfiguracaoPublicada configuracaoPublicada, IReadOnlyList<FormularioProcesso> formularios)
     {
         Dictionary<string, IReadOnlySet<string>> subitens = new(StringComparer.Ordinal);
