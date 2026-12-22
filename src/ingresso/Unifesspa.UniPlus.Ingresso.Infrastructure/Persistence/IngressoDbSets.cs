@@ -15,6 +15,8 @@ public static class IngressoDbSets
 
         public DbSet<Convocacao> Convocacoes => contexto.Set<Convocacao>();
 
+        public DbSet<ProrrogacaoDaChamada> ProrrogacoesDaChamada => contexto.Set<ProrrogacaoDaChamada>();
+
         public DbSet<Matricula> Matriculas => contexto.Set<Matricula>();
 
         public DbSet<DocumentoMatricula> DocumentosMatricula => contexto.Set<DocumentoMatricula>();

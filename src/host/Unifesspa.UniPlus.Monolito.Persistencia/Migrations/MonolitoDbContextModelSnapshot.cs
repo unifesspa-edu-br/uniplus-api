@@ -12041,6 +12041,66 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Ingresso.Domain.Entities.ProrrogacaoDaChamada", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ChamadaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chamada_id")
+                        .HasComment("Chamada que teve o envio adiado.");
+
+                    b.Property<DateTimeOffset>("FimAnterior")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fim_anterior")
+                        .HasComment("Fim do envio que valia antes.");
+
+                    b.Property<DateTimeOffset>("FimNovo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fim_novo")
+                        .HasComment("Fim do envio que passou a valer.");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("motivo")
+                        .HasComment("Por que o envio foi adiado.");
+
+                    b.Property<DateTimeOffset>("ProrrogadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("prorrogado_em")
+                        .HasComment("Instante do adiamento.");
+
+                    b.Property<string>("ProrrogadoPor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("prorrogado_por")
+                        .HasComment("A conta do token de quem adiou.");
+
+                    b.Property<string>("ProrrogadoPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("prorrogado_por_nome")
+                        .HasComment("O nome de quem adiou, gravado no momento da ação.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prorrogacoes_da_chamada");
+
+                    b.HasIndex("ChamadaId")
+                        .HasDatabaseName("ix_prorrogacoes_da_chamada_chamada_id");
+
+                    b.ToTable("prorrogacoes_da_chamada", "ingresso", t =>
+                        {
+                            t.HasComment("Adiamentos do fim do envio de uma chamada. Só recebe inclusões.");
+
+                            t.HasCheckConstraint("ck_prorrogacoes_da_chamada_fim_novo_posterior", "fim_novo > fim_anterior");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities.Instituicao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -24889,6 +24949,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Navigation("OfertaCurso")
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Ingresso.Domain.Entities.ProrrogacaoDaChamada", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada", null)
+                        .WithMany()
+                        .HasForeignKey("ChamadaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prorrogacoes_da_chamada_chamadas_chamada_id");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.OrganizacaoInstitucional.Domain.Entities.Instituicao", b =>
