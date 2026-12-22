@@ -46,6 +46,26 @@ public sealed class PontosPorVersaoDoEnvelopeTests
         consultar.Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    [Theory]
+    [InlineData("0.0.59", false)]
+    [InlineData("0.0.60", false)]
+    [InlineData("0.0.61", false)]
+    [InlineData("0.0.62", false)]
+    [InlineData("0.0.63", false)]
+    [InlineData("0.0.64", false)]
+    [InlineData("0.0.65", true)]
+    public void GuardaOPreenchimentoDasVagas_VersaoReconhecida_DevolveDecisao(string versao, bool esperada) =>
+        VersoesDoEnvelope.GuardaOPreenchimentoDasVagas(versao).Should().Be(esperada);
+
+    [Theory]
+    [InlineData("0.0.58")]
+    [InlineData("0.0.66")]
+    public void GuardaOPreenchimentoDasVagas_VersaoDesconhecida_LancaExcecao(string versao)
+    {
+        Action consultar = () => VersoesDoEnvelope.GuardaOPreenchimentoDasVagas(versao);
+        consultar.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
     [Fact]
     public void Chaves_Versao0061_SaoIguaisAsDaVersao0060()
     {

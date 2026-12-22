@@ -103,10 +103,10 @@ internal static class LeituraDoEnvelope
         };
 
     private static ConfiguracaoCascataRemanejamento? LerCascata(LeitorEnvelope leitor, JsonObject payload) =>
-        leitor.SchemaVersion == VersoesDoEnvelope.Versao0065 ? null : LeituraDaCascata.LerCascataRemanejamento(leitor, payload);
+        VersoesDoEnvelope.GuardaOPreenchimentoDasVagas(leitor.SchemaVersion) ? null : LeituraDaCascata.LerCascataRemanejamento(leitor, payload);
 
     private static PreenchimentoDasVagas? LerPreenchimento(LeitorEnvelope leitor, JsonObject payload) =>
-        leitor.SchemaVersion == VersoesDoEnvelope.Versao0065 ? LeituraDoPreenchimentoPublicado.Ler(leitor, payload) : null;
+        VersoesDoEnvelope.GuardaOPreenchimentoDasVagas(leitor.SchemaVersion) ? LeituraDoPreenchimentoPublicado.Ler(leitor, payload) : null;
 
     private static BlocosDosDocumentos LerDocumentos(LeitorEnvelope leitor, JsonObject payload, CronogramaDoProcesso cronograma)
     {

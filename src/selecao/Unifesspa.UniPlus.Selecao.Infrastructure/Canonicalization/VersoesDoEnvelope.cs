@@ -45,4 +45,11 @@ internal static class VersoesDoEnvelope
         Versao0064 or Versao0065 => true,
         _ => throw new ArgumentOutOfRangeException(nameof(versao)),
     };
+
+    internal static bool GuardaOPreenchimentoDasVagas(string versao) => versao switch
+    {
+        Versao0059 or Versao0060 or Versao0061 or Versao0062 or Versao0063 or Versao0064 => false,
+        Versao0065 => true,
+        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
+    };
 }

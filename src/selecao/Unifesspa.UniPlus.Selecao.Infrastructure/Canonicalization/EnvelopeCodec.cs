@@ -188,7 +188,7 @@ public sealed class EnvelopeCodec : IRegistroCodecsEnvelope
         return LerBlocos(versao, parse.Value!);
     }
 
-    private static string[] BlocosDaVersao(string versao) => versao == VersoesDoEnvelope.Versao0065
+    private static string[] BlocosDaVersao(string versao) => VersoesDoEnvelope.GuardaOPreenchimentoDasVagas(versao)
         ? [.. BlocosReais.Select(static bloco => bloco == "ordemDeRemanejamento" ? "preenchimentoDasVagas" : bloco)]
         : BlocosReais;
 
