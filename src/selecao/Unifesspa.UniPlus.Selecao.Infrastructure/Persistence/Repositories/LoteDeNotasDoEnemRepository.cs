@@ -6,7 +6,6 @@ using Domain.Interfaces;
 
 using Microsoft.EntityFrameworkCore;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Services;
@@ -17,16 +16,14 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
     private static readonly string[] OrdemDasAreas = [.. AreaDoEnem.Todas];
 
     private readonly UniPlusDbContext _context;
-    private readonly IUniPlusEncryptionService _encryption;
     private readonly ValorGravadoDaResposta _valores;
 
-    public LoteDeNotasDoEnemRepository(UniPlusDbContext context, IUniPlusEncryptionService encryption, RespostasCifradasLidas cifrasLidas)
+    public LoteDeNotasDoEnemRepository(UniPlusDbContext context, ValorGravadoDaResposta valores)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(encryption);
+        ArgumentNullException.ThrowIfNull(valores);
         _context = context;
-        _encryption = encryption;
-        _valores = new ValorGravadoDaResposta(encryption, cifrasLidas);
+        _valores = valores;
     }
 
     public async Task AdicionarAsync(LoteDeNotasDoEnem lote, CancellationToken cancellationToken = default)
@@ -128,7 +125,7 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
         Dictionary<Guid, string> nomes = await new NomeDeExibicaoDaInscricao(_valores)
             .LerAsync(_context.RespostasDaInscricao, ids, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, string> cpfs = await CpfDaInscricao
-            .LerAsync(_context.RespostasDaInscricao.Where(r => ids.Contains(r.InscricaoId)), _encryption, cancellationToken).ConfigureAwait(false);
+            .LerAsync(_context.RespostasDaInscricao.Where(r => ids.Contains(r.InscricaoId)), _valores, cancellationToken).ConfigureAwait(false);
         return inscricoes.ToDictionary(static i => i.Id,
             i => new IdentificacaoDoInscrito(nomes.GetValueOrDefault(i.Id), Cpf.Mascarar(CpfDaInscricao.Exigir(cpfs, i.Id))));
     }

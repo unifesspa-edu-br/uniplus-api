@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 
 using Microsoft.EntityFrameworkCore;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -13,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 /// inteira (ADR-0121); as ocorrências de grupo entram só dos grupos pedidos, cada uma só com os subitens pedidos do grupo dela, e os aceites não entram.
 /// </summary>
 internal sealed class LeitorDasRespostasDasInscricoes(
-    UniPlusDbContext dbContext, IUniPlusEncryptionService encryption, RespostasCifradasLidas cifrasLidas) : ILeitorDasRespostasDasInscricoes
+    UniPlusDbContext dbContext, ValorGravadoDaResposta valores) : ILeitorDasRespostasDasInscricoes
 {
     public async Task<IReadOnlyList<RespostasLidas>> LerAsync(
         IReadOnlyCollection<Guid> inscricaoIds, RespostasPedidas pedidas, CancellationToken cancellationToken = default)
@@ -31,7 +30,6 @@ internal sealed class LeitorDasRespostasDasInscricoes(
     private async Task<IReadOnlyList<RespostasLidas>> TraduzirAsync(
         List<InscricaoRecord> inscricoes, LinhasDaInscricao linhas, CancellationToken cancellationToken)
     {
-        ValorGravadoDaResposta valores = new(encryption, cifrasLidas);
         await valores.DecifrarAntecipadamenteAsync(linhas.Respostas, cancellationToken).ConfigureAwait(false);
         TraducaoDaInscricao traducao = new(valores);
         IReadOnlyDictionary<Guid, LinhasDaInscricao> porInscricao = linhas.PorInscricao([.. inscricoes.Select(static inscricao => inscricao.Id)]);

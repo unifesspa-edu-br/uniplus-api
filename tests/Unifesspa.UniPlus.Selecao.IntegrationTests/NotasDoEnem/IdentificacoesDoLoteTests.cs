@@ -19,7 +19,7 @@ public sealed class IdentificacoesDoLoteTests : IClassFixture<InscricaoDbFixture
     public async Task ObterIdentificacoes_ListaVazia_DevolveDicionarioVazio()
     {
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
-        LoteDeNotasDoEnemRepository repositorio = new(contexto, _fixture.Encryption, new());
+        LoteDeNotasDoEnemRepository repositorio = new(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         (await repositorio.ObterIdentificacoesAsync([])).Should().BeEmpty();
     }
 
@@ -33,7 +33,7 @@ public sealed class IdentificacoesDoLoteTests : IClassFixture<InscricaoDbFixture
         Guid primeiraId = await nomes.GravarAsync(escopo.ProcessoId, primeira, false);
         Guid segundaId = await nomes.GravarAsync(escopo.ProcessoId, segunda, true);
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
-        LoteDeNotasDoEnemRepository repositorio = new(contexto, _fixture.Encryption, new());
+        LoteDeNotasDoEnemRepository repositorio = new(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         IReadOnlyDictionary<Guid, IdentificacaoDoInscrito> identificacoes = await repositorio.ObterIdentificacoesAsync([primeiraId, segundaId]);
         identificacoes.Should().HaveCount(2);
         ConferirIdentificacao(identificacoes[primeiraId], primeira);
