@@ -41,13 +41,21 @@ public sealed record CorpoDoRascunho(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        Result<Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>> grupos = InscricaoRequestMapper.ParaGrupos(request.Grupos);
-        Result<List<AceiteDeTermo>> aceites = InscricaoRequestMapper.ParaAceites(request.Aceites);
+        return De(request.Respostas, request.Grupos, request.Aceites);
+    }
+
+    public static Result<CorpoDoRascunho> De(
+        IReadOnlyDictionary<string, JsonElement>? respostas,
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? gruposRecebidos,
+        IReadOnlyList<AceiteDeTermoInput>? aceitesRecebidos)
+    {
+        Result<Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>> grupos = InscricaoRequestMapper.ParaGrupos(gruposRecebidos);
+        Result<List<AceiteDeTermo>> aceites = InscricaoRequestMapper.ParaAceites(aceitesRecebidos);
         if (grupos.IsFailure || aceites.IsFailure)
         {
             return Result<CorpoDoRascunho>.ValidationFailure([.. grupos.Errors, .. aceites.Errors]);
         }
 
-        return Result<CorpoDoRascunho>.Success(new CorpoDoRascunho(InscricaoRequestMapper.ParaRespostas(request.Respostas), grupos.Value!, aceites.Value!));
+        return Result<CorpoDoRascunho>.Success(new CorpoDoRascunho(InscricaoRequestMapper.ParaRespostas(respostas), grupos.Value!, aceites.Value!));
     }
 }

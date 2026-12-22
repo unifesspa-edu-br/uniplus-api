@@ -12,5 +12,6 @@ internal static class ErrosDoPreenchimentoDaConvocacao
     [
         new(PreenchimentoDaConvocacaoErrorCodes.ConvocacaoNaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.preenchimento_da_convocacao.convocacao_nao_encontrada", "Convocação não encontrada")),
         new(PreenchimentoDaConvocacaoErrorCodes.FormularioNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.preenchimento_da_convocacao.formulario_nao_encontrado", "A convocação não pede este formulário")),
+        new(PreenchimentoDaConvocacaoErrorCodes.RascunhoSoAntesDoEnvio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.preenchimento_da_convocacao.rascunho_so_antes_do_envio", "O formulário já foi enviado")),
     ];
 }

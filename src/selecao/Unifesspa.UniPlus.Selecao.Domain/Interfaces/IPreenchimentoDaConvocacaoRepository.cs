@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>O que a pessoa preenche para uma convocação, separado do que preencheu como parte da inscrição (ADR-0187).</summary>
@@ -14,4 +15,11 @@ public interface IPreenchimentoDaConvocacaoRepository
     /// </summary>
     Task<PreenchimentoDoCandidato> ObterConteudoAsync(
         Guid inscricaoId, IReadOnlyCollection<string> formularioCodigos, Guid convocacaoId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Leva ao banco o rascunho do formulário. Quem chama já avançou a revisão da inscrição
+    /// (<see cref="IInscricaoRepository.TentarAvancarRevisaoAsync"/>): é ela que impede duas gravações ao mesmo tempo, e as
+    /// linhas atuais só se leem depois.
+    /// </summary>
+    Task GravarRascunhoAsync(PreenchimentoDaConvocacao preenchimento, CancellationToken cancellationToken);
 }

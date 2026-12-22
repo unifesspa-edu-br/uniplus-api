@@ -29,6 +29,7 @@
     <Compile Include="../Shared/EnvelopesDeReferenciaDeTeste.cs" Link="EnvelopesDeReferenciaDeTeste.cs" />
     <Compile Include="../Shared/PersonasDeTeste.cs" Link="PersonasDeTeste.cs" />
     <Compile Include="../Shared/RelogioComAcaoNaConsulta.cs" Link="RelogioComAcaoNaConsulta.cs" />
+    <Compile Include="../Shared/RespostasAdmitidasDeTeste.cs" Link="RespostasAdmitidasDeTeste.cs" />
     <Compile Include="../Shared/TiposDeProcessoDeTeste.cs" Link="TiposDeProcessoDeTeste.cs" />
     <Compile Include="../Shared/IdentificadoresDeTeste.cs" Link="IdentificadoresDeTeste.cs" />
     <Compile Include="../Shared/UnidadesDeTeste.cs" Link="UnidadesDeTeste.cs" />

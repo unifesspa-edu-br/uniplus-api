@@ -8057,6 +8057,11 @@
       "titulo": "A convocação não pede este formulário"
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.rascunho_so_antes_do_envio",
+      "status": 422,
+      "titulo": "O formulário já foi enviado"
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_das_vagas.codigo_de_modalidade_invalido",
       "status": 422,
       "titulo": "Código de modalidade inválido"

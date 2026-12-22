@@ -24,4 +24,9 @@ public sealed record ConvocacoesDaPessoa(Inscricao Inscricao, IReadOnlyList<Conv
 public sealed record FormularioPedido(Guid ConvocacaoId, string FormularioCodigo);
 
 /// <summary>Um formulário de uma convocação de quem chama.</summary>
-public sealed record FormularioDeUmaConvocacao(Inscricao Inscricao, ConvocacaoDaPessoa Convocacao, FormularioDaChamada Pedido);
+public sealed record FormularioDeUmaConvocacao(Inscricao Inscricao, ConvocacaoDaPessoa Convocacao, FormularioDaChamada Pedido)
+{
+    /// <summary>O estado em que se lê o formulário; depois de gravar, o que a gravação deixou.</summary>
+    public RevisaoDoPreenchimentoDaConvocacao Revisao { get; init; } =
+        new(Inscricao.Id, Inscricao.Revisao, Convocacao.Convocacao.Id, Pedido.Formulario.Codigo.Valor);
+}

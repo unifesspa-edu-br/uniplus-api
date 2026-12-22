@@ -32,7 +32,7 @@ public sealed class AceitesDaInscricaoPorFormularioTests
     {
         Inscricao inscricao = InscricaoComAceites(AceitesDoTeste);
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(inscricao, [], DateTimeOffset.UnixEpoch);
-        LinhasDaInscricao linhas = await _traducao.LinhasAsync(inscricao, preenchimentos, CancellationToken.None);
+        LinhasDaInscricao linhas = await _traducao.LinhasAsync(ConteudoParaGravar.Da(inscricao), preenchimentos, CancellationToken.None);
         linhas.Aceites.Should().HaveCount(2);
         linhas.Aceites.Select(a => (a.Ordem, preenchimentos.Single(p => p.Id == a.PreenchimentoId).FormularioCodigo))
             .Should().Equal((0, "INSCRICAO"), (0, "HABILITACAO"));
@@ -44,7 +44,7 @@ public sealed class AceitesDaInscricaoPorFormularioTests
         AceiteDeTermo[] aceites = [AceitesDoTeste[0], AceitesDoTeste[1], AceitesDoTeste[0] with { Codigo = "OUTRO" }];
         Inscricao inscricao = InscricaoComAceites(aceites);
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(inscricao, [], DateTimeOffset.UnixEpoch);
-        LinhasDaInscricao linhas = await _traducao.LinhasAsync(inscricao, preenchimentos, CancellationToken.None);
+        LinhasDaInscricao linhas = await _traducao.LinhasAsync(ConteudoParaGravar.Da(inscricao), preenchimentos, CancellationToken.None);
         linhas.Aceites.Select(a => (a.Ordem, preenchimentos.Single(p => p.Id == a.PreenchimentoId).FormularioCodigo))
             .Should().Equal((0, "INSCRICAO"), (1, "INSCRICAO"), (0, "HABILITACAO"));
     }
@@ -55,7 +55,7 @@ public sealed class AceitesDaInscricaoPorFormularioTests
         Inscricao inscricao = InscricaoComAceites(AceitesDoTeste);
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(inscricao, [], DateTimeOffset.UnixEpoch);
         preenchimentos.RemoveAll(p => p.FormularioCodigo == "HABILITACAO");
-        Func<Task> gravar = () => _traducao.LinhasAsync(inscricao, preenchimentos, CancellationToken.None);
+        Func<Task> gravar = () => _traducao.LinhasAsync(ConteudoParaGravar.Da(inscricao), preenchimentos, CancellationToken.None);
         await gravar.Should().ThrowAsync<InvalidOperationException>();
     }
 
@@ -63,7 +63,7 @@ public sealed class AceitesDaInscricaoPorFormularioTests
     public async Task InscricaoAsync_LinhasDeAceite_DevolvemOFormularioDeCadaAceite()
     {
         Inscricao gravada = InscricaoComAceites(AceitesDoTeste);
-        LinhasDaInscricao linhas = await _traducao.LinhasAsync(gravada, PreenchimentosDaInscricao.Preparar(gravada, [], DateTimeOffset.UnixEpoch), CancellationToken.None);
+        LinhasDaInscricao linhas = await _traducao.LinhasAsync(ConteudoParaGravar.Da(gravada), PreenchimentosDaInscricao.Preparar(gravada, [], DateTimeOffset.UnixEpoch), CancellationToken.None);
         linhas.Aceites.Reverse();
         InscricaoRecord registro = new() { Id = gravada.Id, CreatedAt = DateTimeOffset.UnixEpoch };
         TraducaoDaInscricao.PreencherRegistro(registro, gravada, new byte[32]);

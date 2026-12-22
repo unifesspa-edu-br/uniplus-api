@@ -52,19 +52,19 @@ internal sealed class TraducaoDaInscricao
         OpcoesDeCursoDaInscricao.Reidratar(record.OfertaCursoId, record.OfertaCursoSegundaOpcaoId, record.OfertaCursoListaDeEsperaId);
 
     /// <summary>
-    /// As linhas que a inscrição deve ter. Cifra antes de qualquer mutação do que o ChangeTracker
+    /// As linhas que o conteúdo deve ter. Cifra antes de qualquer mutação do que o ChangeTracker
     /// rastreia: se a cifragem falhar, nada fica pela metade para um <c>SaveChangesAsync</c> gravar.
     /// </summary>
-    public async Task<LinhasDaInscricao> LinhasAsync(Inscricao entity, IReadOnlyList<PreenchimentoDoFormularioRecord> preenchimentos, CancellationToken cancellationToken)
+    public async Task<LinhasDaInscricao> LinhasAsync(ConteudoParaGravar conteudo, IReadOnlyList<PreenchimentoDoFormularioRecord> preenchimentos, CancellationToken cancellationToken)
     {
         LinhasDaInscricao linhas = LinhasDaInscricao.Vazias;
         linhas.Preenchimentos.AddRange(preenchimentos);
 
-        await AcrescentarRespostasAsync(linhas, entity, entity.Formulario.Preenchimento.Respostas, null, OrigemDaResposta.Informada, cancellationToken).ConfigureAwait(false);
-        await AcrescentarRespostasAsync(linhas, entity, entity.Formulario.Derivados, null, OrigemDaResposta.Calculada, cancellationToken).ConfigureAwait(false);
-        await AcrescentarOcorrenciasAsync(linhas, entity, cancellationToken).ConfigureAwait(false);
-        linhas.Aceites.AddRange(AceitesDoPreenchimento.Gravar(entity, linhas.Preenchimentos));
-        PreenchimentosDaInscricao.Atribuir(entity, linhas);
+        await AcrescentarRespostasAsync(linhas, conteudo, conteudo.Formulario.Preenchimento.Respostas, null, OrigemDaResposta.Informada, cancellationToken).ConfigureAwait(false);
+        await AcrescentarRespostasAsync(linhas, conteudo, conteudo.Formulario.Derivados, null, OrigemDaResposta.Calculada, cancellationToken).ConfigureAwait(false);
+        await AcrescentarOcorrenciasAsync(linhas, conteudo, cancellationToken).ConfigureAwait(false);
+        linhas.Aceites.AddRange(AceitesDoPreenchimento.Gravar(conteudo, linhas.Preenchimentos));
+        PreenchimentosDaInscricao.Atribuir(conteudo, linhas);
 
         return linhas;
     }
@@ -152,21 +152,21 @@ internal sealed class TraducaoDaInscricao
         return new DefinicaoDaResposta(primeira.Tipo, multivalorado, cifrada && !cifraIndividual, null, cifraIndividual);
     }
 
-    private async Task AcrescentarOcorrenciasAsync(LinhasDaInscricao linhas, Inscricao entity, CancellationToken cancellationToken)
+    private async Task AcrescentarOcorrenciasAsync(LinhasDaInscricao linhas, ConteudoParaGravar conteudo, CancellationToken cancellationToken)
     {
         int ordem = 0;
-        foreach ((string grupoCodigo, IReadOnlyList<OcorrenciaDeGrupoInscricao> ocorrencias) in entity.Formulario.Preenchimento.Grupos)
+        foreach ((string grupoCodigo, IReadOnlyList<OcorrenciaDeGrupoInscricao> ocorrencias) in conteudo.Formulario.Preenchimento.Grupos)
         {
             foreach (OcorrenciaDeGrupoInscricao ocorrencia in ocorrencias)
             {
-                await AcrescentarOcorrenciaAsync(linhas, entity, grupoCodigo, ocorrencia, ordem++, cancellationToken).ConfigureAwait(false);
+                await AcrescentarOcorrenciaAsync(linhas, conteudo, grupoCodigo, ocorrencia, ordem++, cancellationToken).ConfigureAwait(false);
             }
         }
     }
 
     private async Task AcrescentarOcorrenciaAsync(
         LinhasDaInscricao linhas,
-        Inscricao entity,
+        ConteudoParaGravar conteudo,
         string grupoCodigo,
         OcorrenciaDeGrupoInscricao ocorrencia,
         int ordem,
@@ -175,32 +175,32 @@ internal sealed class TraducaoDaInscricao
         OcorrenciaDeGrupoDaInscricaoRecord registro = new()
         {
             Id = Guid.CreateVersion7(),
-            InscricaoId = entity.Id,
+            InscricaoId = conteudo.InscricaoId,
             GrupoCodigo = grupoCodigo,
             MembroId = ocorrencia.Id,
             Ordem = ordem,
         };
         linhas.Ocorrencias.Add(registro);
-        await AcrescentarRespostasAsync(linhas, entity, ocorrencia.Respostas, registro, OrigemDaResposta.Informada, cancellationToken).ConfigureAwait(false);
-        await AcrescentarIdadesAsync(linhas, entity, ocorrencia, registro, cancellationToken).ConfigureAwait(false);
+        await AcrescentarRespostasAsync(linhas, conteudo, ocorrencia.Respostas, registro, OrigemDaResposta.Informada, cancellationToken).ConfigureAwait(false);
+        await AcrescentarIdadesAsync(linhas, conteudo, ocorrencia, registro, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task AcrescentarIdadesAsync(LinhasDaInscricao linhas, Inscricao inscricao, OcorrenciaDeGrupoInscricao pessoa,
+    private async Task AcrescentarIdadesAsync(LinhasDaInscricao linhas, ConteudoParaGravar conteudo, OcorrenciaDeGrupoInscricao pessoa,
         OcorrenciaDeGrupoDaInscricaoRecord registro, CancellationToken cancellationToken)
     {
         foreach ((string codigo, RespostaCalculadaComData calculada) in pessoa.Calculadas)
         {
-            DefinicaoDaResposta definicao = DefinicaoExigida(inscricao, codigo);
-            RespostaDaInscricaoRecord linha = LinhaDaResposta(inscricao.Id, codigo, definicao, registro.Id, OrigemDaResposta.Calculada, 0);
+            DefinicaoDaResposta definicao = DefinicaoExigida(conteudo, codigo);
+            RespostaDaInscricaoRecord linha = LinhaDaResposta(conteudo.InscricaoId, codigo, definicao, registro.Id, OrigemDaResposta.Calculada, 0);
             linha.DataDeReferencia = calculada.Referencia;
-            await GravarValorAsync(linha, calculada.Resposta, definicao, inscricao, registro, cancellationToken).ConfigureAwait(false);
+            await GravarValorAsync(linha, calculada.Resposta, definicao, conteudo, registro, cancellationToken).ConfigureAwait(false);
             linhas.Respostas.Add(linha);
         }
     }
 
     private async Task AcrescentarRespostasAsync(
         LinhasDaInscricao linhas,
-        Inscricao entity,
+        ConteudoParaGravar conteudo,
         IReadOnlyDictionary<string, JsonElement> respostas,
         OcorrenciaDeGrupoDaInscricaoRecord? ocorrencia,
         OrigemDaResposta origem,
@@ -208,36 +208,36 @@ internal sealed class TraducaoDaInscricao
     {
         foreach ((string codigo, JsonElement valor) in respostas)
         {
-            DefinicaoDaResposta definicao = DefinicaoExigida(entity, codigo);
+            DefinicaoDaResposta definicao = DefinicaoExigida(conteudo, codigo);
             if (definicao.Tipo == TipoDoValorDeResposta.Endereco)
             {
-                linhas.Enderecos.Add(EnderecoGravavel(entity, codigo, valor, definicao, ocorrencia?.Id, origem));
+                linhas.Enderecos.Add(EnderecoGravavel(conteudo, codigo, valor, definicao, ocorrencia?.Id, origem));
                 continue;
             }
 
             linhas.Respostas.AddRange(
-                await ValoresGravaveisAsync(entity, codigo, valor, definicao, ocorrencia, origem, cancellationToken).ConfigureAwait(false));
+                await ValoresGravaveisAsync(conteudo, codigo, valor, definicao, ocorrencia, origem, cancellationToken).ConfigureAwait(false));
         }
     }
 
-    private static DefinicaoDaResposta DefinicaoExigida(Inscricao entity, string codigo) =>
-        entity.Formulario.DefinicoesDasRespostas.TryGetValue(codigo, out DefinicaoDaResposta? definicao)
+    private static DefinicaoDaResposta DefinicaoExigida(ConteudoParaGravar conteudo, string codigo) =>
+        conteudo.Formulario.DefinicoesDasRespostas.TryGetValue(codigo, out DefinicaoDaResposta? definicao)
             ? definicao
-            : throw new InvalidOperationException($"A inscrição {entity.Id} tem resposta de '{codigo}' sem definição da resposta.");
+            : throw new InvalidOperationException($"A inscrição {conteudo.InscricaoId} tem resposta de '{codigo}' sem definição da resposta.");
 
     private static EnderecoDaInscricaoRecord EnderecoGravavel(
-        Inscricao entity, string codigo, JsonElement valor, DefinicaoDaResposta definicao, Guid? ocorrenciaId, OrigemDaResposta origem)
+        ConteudoParaGravar conteudo, string codigo, JsonElement valor, DefinicaoDaResposta definicao, Guid? ocorrenciaId, OrigemDaResposta origem)
     {
         if (definicao.Identificador || !EnderecoDeclarado.TentarLer(valor, out EnderecoDeclarado endereco))
         {
-            throw new InvalidOperationException($"A resposta de '{codigo}' da inscrição {entity.Id} não é um endereço gravável.");
+            throw new InvalidOperationException($"A resposta de '{codigo}' da inscrição {conteudo.InscricaoId} não é um endereço gravável.");
         }
 
-        return EnderecoGravadoDaInscricao.NaLinha(endereco, entity.Id, ocorrenciaId, codigo, origem);
+        return EnderecoGravadoDaInscricao.NaLinha(endereco, conteudo.InscricaoId, ocorrenciaId, codigo, origem);
     }
 
     private async Task<List<RespostaDaInscricaoRecord>> ValoresGravaveisAsync(
-        Inscricao entity,
+        ConteudoParaGravar conteudo,
         string codigo,
         JsonElement valor,
         DefinicaoDaResposta definicao,
@@ -249,10 +249,10 @@ internal sealed class TraducaoDaInscricao
         List<RespostaDaInscricaoRecord> linhas = [];
         for (int posicao = 0; posicao < valores.Length; posicao++)
         {
-            RespostaDaInscricaoRecord linha = LinhaDaResposta(entity.Id, codigo, definicao, ocorrencia?.Id, origem, posicao);
+            RespostaDaInscricaoRecord linha = LinhaDaResposta(conteudo.InscricaoId, codigo, definicao, ocorrencia?.Id, origem, posicao);
             if (origem == OrigemDaResposta.Calculada && ocorrencia is null
-                && entity.Formulario.DatasDeReferenciaDosDerivados.TryGetValue(codigo, out DateOnly data)) linha.DataDeReferencia = data;
-            await GravarValorAsync(linha, valores[posicao], definicao, entity, ocorrencia, cancellationToken).ConfigureAwait(false);
+                && conteudo.Formulario.DatasDeReferenciaDosDerivados.TryGetValue(codigo, out DateOnly data)) linha.DataDeReferencia = data;
+            await GravarValorAsync(linha, valores[posicao], definicao, conteudo, ocorrencia, cancellationToken).ConfigureAwait(false);
             linhas.Add(linha);
         }
 
@@ -273,21 +273,21 @@ internal sealed class TraducaoDaInscricao
         };
 
     private Task GravarValorAsync(
-        RespostaDaInscricaoRecord linha, JsonElement valor, DefinicaoDaResposta definicao, Inscricao entity, OcorrenciaDeGrupoDaInscricaoRecord? ocorrencia, CancellationToken cancellationToken)
+        RespostaDaInscricaoRecord linha, JsonElement valor, DefinicaoDaResposta definicao, ConteudoParaGravar conteudo, OcorrenciaDeGrupoDaInscricaoRecord? ocorrencia, CancellationToken cancellationToken)
     {
-        (string Codigo, string? Rotulo)? municipio = definicao.EhMunicipio ? MunicipioGravavel(entity, linha.DadoCodigo, valor) : null;
+        (string Codigo, string? Rotulo)? municipio = definicao.EhMunicipio ? MunicipioGravavel(conteudo, linha.DadoCodigo, valor) : null;
 
         (string Grupo, string Membro)? identidade = ocorrencia is null ? null : (ocorrencia.GrupoCodigo, ocorrencia.MembroId);
         return _valores.GravarAsync(linha, valor, definicao, municipio, cancellationToken, identidade);
     }
 
     /// <summary>
-    /// O município na forma que a situação da inscrição grava: só o código no rascunho, e o código com o nome conferido na
-    /// inscrição enviada. A forma trocada é defeito de quem chama, e não resposta do candidato.
+    /// O município na forma que se grava: só o código no rascunho, e o código com o nome conferido no que foi enviado. A forma
+    /// trocada é defeito de quem chama, e não resposta do candidato.
     /// </summary>
-    private static (string Codigo, string? Rotulo) MunicipioGravavel(Inscricao entity, string dadoCodigo, JsonElement valor) =>
-        ValorDeMunicipio.TentarLer(valor, out string codigo, out string? rotulo) && (rotulo is null) == entity.EhRascunho
+    private static (string Codigo, string? Rotulo) MunicipioGravavel(ConteudoParaGravar conteudo, string dadoCodigo, JsonElement valor) =>
+        ValorDeMunicipio.TentarLer(valor, out string codigo, out string? rotulo) && (rotulo is not null) == conteudo.MunicipioComNome
             ? (codigo, rotulo)
             : throw new InvalidOperationException(
-                $"A resposta de '{dadoCodigo}' da inscrição {entity.Id} não tem a forma de município que a situação {entity.Estado.Situacao} grava.");
+                $"A resposta de '{dadoCodigo}' da inscrição {conteudo.InscricaoId} não tem a forma de município que se grava {(conteudo.MunicipioComNome ? "no que foi enviado" : "no rascunho")}.");
 }

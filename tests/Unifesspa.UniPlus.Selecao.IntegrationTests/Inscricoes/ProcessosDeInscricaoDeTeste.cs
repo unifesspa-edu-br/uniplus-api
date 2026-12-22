@@ -225,9 +225,13 @@ internal static class ProcessosDeInscricaoDeTeste
     }
 
 
-    private static void DefinirCamposDaInscricao(ProcessoSeletivo processo, IReadOnlyList<DadoColetado>? camposAdicionais, Obrigatoriedade obrigatoriedadeDaComposicaoFamiliar)
+    /// <summary>A inscrição deixa de perguntar a composição familiar, para o processo que a pergunta em outra fase.</summary>
+    internal static void RetirarComposicaoFamiliar(ProcessoSeletivo processo) => DefinirCamposDaInscricao(processo, null, null);
+
+    // Sem obrigatoriedade informada, a inscrição não pergunta a composição familiar.
+    private static void DefinirCamposDaInscricao(ProcessoSeletivo processo, IReadOnlyList<DadoColetado>? camposAdicionais, Obrigatoriedade? obrigatoriedadeDaComposicaoFamiliar)
     {
-        GrupoColetado composicaoFamiliar = ComposicaoFamiliar(obrigatoriedadeDaComposicaoFamiliar);
+        IReadOnlyList<GrupoColetado> grupos = obrigatoriedadeDaComposicaoFamiliar is { } obrigatoriedade ? [ComposicaoFamiliar(obrigatoriedade)] : [];
 
         DadoColetado rg = DadoColetadoDeTeste.Coletando("RG_NUMERO", 0)
             .ComRotulo("RG")
@@ -237,7 +241,7 @@ internal static class ProcessosDeInscricaoDeTeste
             .Construir();
         processo.DefinirItens(
             [rg, .. camposAdicionais ?? []],
-            grupos: [composicaoFamiliar]).IsSuccess.Should().BeTrue();
+            grupos: grupos).IsSuccess.Should().BeTrue();
     }
 
 
