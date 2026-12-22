@@ -18,23 +18,23 @@ using ValueObjects;
 internal static class DependenciasDaInscricao
 {
     /// <summary>
-    /// Os campos e os grupos da inscrição de que dependem os dados citados: os do candidato pelo
+    /// Os campos e os grupos dos formulários avaliados de que dependem os dados citados: os do candidato pelo
     /// fechamento das derivações e das condições de exibição, os de membro pelo grupo que os repete, e o
     /// grupo pelo qual as regras de comprovação se repetem, com o que decide se ele aparece e é exigido.
     /// </summary>
     internal static DependenciasDaAvaliacao DependenciasDe(ConfiguracaoAvaliavel configuracao, CitacoesDosGatilhos citacoes)
     {
         DefinicaoFormulario definicao = configuracao.Definicao;
-        DefinicaoPagina[] paginasDaInscricao = [.. AvaliacaoDaInscricao.PaginasDaInscricao(configuracao)];
+        DefinicaoPagina[] paginasAvaliadas = [.. AvaliacaoDaInscricao.PaginasAvaliadas(configuracao)];
         FechamentoDasDependencias fechamento = Fechamento(definicao, AlvosDoFechamento(definicao, citacoes));
-        HashSet<string> camposDaInscricao = CamposDaInscricao(paginasDaInscricao);
-        HashSet<string> gruposDaInscricao = GruposDaInscricao(paginasDaInscricao);
+        HashSet<string> camposAvaliados = CamposDasPaginas(paginasAvaliadas);
+        HashSet<string> gruposAvaliados = GruposDasPaginas(paginasAvaliadas);
         DefinicaoAgregado[] agregados = [.. definicao.Agregados
-            .Where(a => fechamento.Agregados.Contains(a.Codigo) && gruposDaInscricao.Contains(a.GrupoCodigo))];
-        (string Grupo, string Dado)[] deMembro = [.. citacoes.DeMembro.Where(m => gruposDaInscricao.Contains(m.Grupo))];
-        string[] repetidos = [.. citacoes.Repetidos.Where(gruposDaInscricao.Contains)];
+            .Where(a => fechamento.Agregados.Contains(a.Codigo) && gruposAvaliados.Contains(a.GrupoCodigo))];
+        (string Grupo, string Dado)[] deMembro = [.. citacoes.DeMembro.Where(m => gruposAvaliados.Contains(m.Grupo))];
+        string[] repetidos = [.. citacoes.Repetidos.Where(gruposAvaliados.Contains)];
         return new DependenciasDaAvaliacao(
-            DadosDasDependencias(fechamento, definicao, camposDaInscricao, agregados, deMembro),
+            DadosDasDependencias(fechamento, definicao, camposAvaliados, agregados, deMembro),
             GruposDasDependencias(agregados, deMembro, repetidos));
     }
 
@@ -43,17 +43,17 @@ internal static class DependenciasDaInscricao
         [.. agregados.Select(static a => a.GrupoCodigo).Concat(deMembro.Select(static m => m.Grupo))
             .Concat(repetidos).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
-    private static HashSet<string> CamposDaInscricao(IEnumerable<DefinicaoPagina> paginas) =>
+    private static HashSet<string> CamposDasPaginas(IEnumerable<DefinicaoPagina> paginas) =>
         new(paginas.SelectMany(static e => e.Itens).Select(static i => i.DadoCodigo), StringComparer.Ordinal);
 
-    private static HashSet<string> GruposDaInscricao(IEnumerable<DefinicaoPagina> paginas) =>
+    private static HashSet<string> GruposDasPaginas(IEnumerable<DefinicaoPagina> paginas) =>
         new(paginas.SelectMany(static e => e.Grupos).Select(static g => g.Codigo), StringComparer.Ordinal);
 
     private static string[] DadosDasDependencias(
-        FechamentoDasDependencias fechamento, DefinicaoFormulario definicao, HashSet<string> camposDaInscricao,
+        FechamentoDasDependencias fechamento, DefinicaoFormulario definicao, HashSet<string> camposAvaliados,
         DefinicaoAgregado[] agregados, (string Grupo, string Dado)[] deMembro) =>
             [.. CamposAlcancados(fechamento, definicao)
-                .Where(camposDaInscricao.Contains)
+                .Where(camposAvaliados.Contains)
                 .Concat(agregados.Select(static a => $"{a.GrupoCodigo}.{a.DadoDeMembro}"))
                 .Concat(deMembro.Select(static m => $"{m.Grupo}.{m.Dado}"))
                 .Distinct(StringComparer.Ordinal)

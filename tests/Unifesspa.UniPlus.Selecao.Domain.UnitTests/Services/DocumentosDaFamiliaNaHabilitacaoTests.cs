@@ -73,9 +73,9 @@ public sealed class DocumentosDaFamiliaNaHabilitacaoTests
 
         ResultadoDaAvaliacaoDaInscricao resultado = Avaliar(daInscricao, "LB_EP", Candidata, Mae, Filho);
 
-        AvaliacaoDaInscricao.DaInscricao(daInscricao, resultado.Formulario).Grupos.Should().BeEmpty();
+        AvaliacaoDaInscricao.DosFormulariosAvaliados(daInscricao, resultado.Formulario).Grupos.Should().BeEmpty();
         AvaliacaoDaInscricao.Dependencias(daInscricao).Grupos.Should().BeEmpty();
-        resultado.Documentos.DaInscricao.Should().BeEmpty();
+        resultado.Documentos.DosFormulariosAvaliados.Should().BeEmpty();
         resultado.Documentos.Ausentes.Should().BeEmpty();
     }
 }

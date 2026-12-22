@@ -86,13 +86,13 @@ public static class AvaliacaoDaInscricao
     private static DocumentosDaInscricao DocumentosAvaliados(
         ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario, List<DocumentoAvaliado> documentos, ResultadoDaComprovacao resultadoDaComprovacao)
     {
-        IReadOnlyList<CodigoDoFormulario> daInscricao = CodigosDosFormulariosDaInscricao(configuracao);
+        IReadOnlyList<CodigoDoFormulario> avaliados = CodigosDosFormulariosAvaliados(configuracao);
         return new DocumentosDaInscricao(
             documentos,
             DocumentosAvaliadosDaInscricao.PendenciasDosDocumentos(configuracao, formulario, documentos),
-            DocumentosAusentesDaInscricao.Apurar(configuracao.RegrasDeComprovacao, resultadoDaComprovacao, daInscricao))
+            DocumentosAusentesDaInscricao.Apurar(configuracao.RegrasDeComprovacao, resultadoDaComprovacao, avaliados))
         {
-            CodigosDosFormulariosDaInscricao = daInscricao,
+            CodigosDosFormulariosAvaliados = avaliados,
         };
     }
 
@@ -122,7 +122,7 @@ public static class AvaliacaoDaInscricao
         { Referencias = entrada.Referencias };
 
     /// <summary>
-    /// O que o formulário da inscrição pergunta e de que a avaliação depende, para quem consulta saber
+    /// O que os formulários avaliados perguntam e de que a avaliação depende, para quem consulta saber
     /// quando a resposta muda a avaliação: os campos alcançados pelas derivações e pelos gatilhos das
     /// exigências — o derivado do sistema, pelos campos de que ele é calculado —, os grupos que os
     /// agregados alcançados somam, os grupos pelos quais as regras de comprovação se repetem, porque incluir
@@ -140,7 +140,7 @@ public static class AvaliacaoDaInscricao
     }
 
     /// <summary>
-    /// De que campos e grupos do formulário da inscrição depende o Fator de Atenuação (ADR-0142), só pelo
+    /// De que campos e grupos dos formulários avaliados depende o Fator de Atenuação (ADR-0142), só pelo
     /// código: o dado de elegibilidade que o FADA cita — ou, sendo derivado, os campos de que a
     /// derivação depende — e os campos cujos valores são os municípios do FADA, com o que decide se eles
     /// aparecem e são exigidos. O dado é do administrador: nada aqui nomeia código. Sem FADA,
@@ -242,17 +242,17 @@ public static class AvaliacaoDaInscricao
             : new DependenciasDaAvaliacao([], []);
 
     /// <summary>
-    /// A avaliação só com o que os formulários da inscrição perguntam: as páginas, os itens, os grupos e os
+    /// A avaliação só com o que os formulários avaliados perguntam: as páginas, os itens, os grupos e os
     /// termos deles. Os dados ficam todos, porque a derivação pode citar um dado que outro formulário
-    /// coleta. É sobre ela que se decide o veredito da inscrição: o item obrigatório de outro formulário,
-    /// como o do pedido de isenção, não é pendência da inscrição.
+    /// coleta. É sobre ela que se decide o veredito: o item obrigatório de outro formulário, como o do
+    /// pedido de isenção diante da inscrição, não é pendência.
     /// </summary>
-    public static AvaliacaoFormulario DaInscricao(ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario)
+    public static AvaliacaoFormulario DosFormulariosAvaliados(ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(formulario);
 
-        IReadOnlyList<CodigoDoFormulario> formularios = CodigosDosFormulariosDaInscricao(configuracao);
+        IReadOnlyList<CodigoDoFormulario> formularios = CodigosDosFormulariosAvaliados(configuracao);
         return formulario with
         {
             Paginas = [.. formulario.Paginas.Where(e => DeAlgumFormulario(e.Codigo, formularios))],
@@ -262,19 +262,19 @@ public static class AvaliacaoDaInscricao
         };
     }
 
-    public static IReadOnlySet<string> CodigosDasPaginasDaInscricao(ConfiguracaoAvaliavel configuracao)
+    public static IReadOnlySet<string> CodigosDasPaginasAvaliadas(ConfiguracaoAvaliavel configuracao)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
-        return PaginasDaInscricao(configuracao).Select(static e => e.Codigo).ToHashSet(StringComparer.Ordinal);
+        return PaginasAvaliadas(configuracao).Select(static e => e.Codigo).ToHashSet(StringComparer.Ordinal);
     }
 
-    internal static IEnumerable<DefinicaoPagina> PaginasDaInscricao(ConfiguracaoAvaliavel configuracao)
+    internal static IEnumerable<DefinicaoPagina> PaginasAvaliadas(ConfiguracaoAvaliavel configuracao)
     {
-        IReadOnlyList<CodigoDoFormulario> formularios = CodigosDosFormulariosDaInscricao(configuracao);
+        IReadOnlyList<CodigoDoFormulario> formularios = CodigosDosFormulariosAvaliados(configuracao);
         return configuracao.Definicao.Paginas.Where(e => DeAlgumFormulario(e.Codigo, formularios));
     }
 
-    private static IReadOnlyList<CodigoDoFormulario> CodigosDosFormulariosDaInscricao(ConfiguracaoAvaliavel configuracao) =>
+    private static IReadOnlyList<CodigoDoFormulario> CodigosDosFormulariosAvaliados(ConfiguracaoAvaliavel configuracao) =>
         [.. configuracao.FormulariosAvaliados.Select(static f => f.Codigo)];
 
     private static bool DeAlgumFormulario(string codigo, IReadOnlyList<CodigoDoFormulario> formularios) =>

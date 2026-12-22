@@ -26,7 +26,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <remarks>
 /// Recebe a avaliação já pronta: a da definição inteira da versão fixada, feita pela
 /// <see cref="AvaliacaoDaInscricao"/> com as páginas da inscrição concluídas, e restrita aos formulários
-/// da inscrição por <see cref="AvaliacaoDaInscricao.DaInscricao"/>. Quem chama passa só essa parte: um
+/// da inscrição por <see cref="AvaliacaoDaInscricao.DosFormulariosAvaliados"/>. Quem chama passa só essa parte: um
 /// item ou termo obrigatório de outro formulário, como o da isenção, não é pendência da inscrição. Com as
 /// páginas concluídas, a submissão é o candidato declarando que terminou: um campo opcional sem
 /// resposta deixa de ser pendência (<see cref="EstadoDado.Indeterminado"/>) e passa a

@@ -57,8 +57,8 @@ public sealed class RegistroDoEnvioDaInscricao(
         int numeroDoComprovante, int revisaoOriginal, IReadOnlyList<ArquivoConfirmado> arquivos, CancellationToken cancellationToken)
     {
         EnvioPreparado pedido = envio.Entrada.Pedido;
-        string[] formularios = [.. envio.Avaliacao.Documentos.CodigosDosFormulariosDaInscricao.Select(static codigo => codigo.Valor)];
-        await apuracao.RegistrarAsync(envio, envio.Avaliacao.Documentos.CodigosDosFormulariosDaInscricao, cancellationToken).ConfigureAwait(false);
+        string[] formularios = [.. envio.Avaliacao.Documentos.CodigosDosFormulariosAvaliados.Select(static codigo => codigo.Valor)];
+        await apuracao.RegistrarAsync(envio, envio.Avaliacao.Documentos.CodigosDosFormulariosAvaliados, cancellationToken).ConfigureAwait(false);
         await inscricoes.AtualizarAsync(pedido.Inscricao, formularios, pedido.Instante, revisaoOriginal, cancellationToken).ConfigureAwait(false);
         if (pedido.Correcoes is { Todas.Count: > 0 } correcoes)
         {
