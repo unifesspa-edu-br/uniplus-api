@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 /// O valor de uma resposta como a linha o guarda: na coluna do tipo do dado ou, quando a definição manda cifrar, no JSON cifrado
 /// com a chave da categoria do dado. A cifra é assíncrona e acontece na fronteira do repositório (ADR-0121).
 /// </summary>
-internal sealed class ValorGravadoDaResposta
+public sealed class ValorGravadoDaResposta
 {
     private static readonly Dictionary<TipoDoValorDeResposta, Action<RespostaDaInscricaoRecord, JsonElement>> GravadoresPorTipo = new()
     {
@@ -42,9 +42,9 @@ internal sealed class ValorGravadoDaResposta
         _cifrasLidas = cifrasLidas;
     }
 
-    public async Task<JsonElement> LerAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken, (string Grupo, string Membro)? ocorrencia = null)
+    internal async Task<JsonElement> LerAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken, (string Grupo, string Membro)? ocorrencia = null)
     {
-        JsonElement valor = _decifradas.TryGetValue(linha, out JsonElement decifrada)
+        JsonElement valor = _decifradas.Remove(linha, out JsonElement decifrada)
             ? decifrada : await LerValorAsync(linha, cancellationToken).ConfigureAwait(false);
         if (linha.ValorCifrado is { } cifrado)
         {
@@ -55,22 +55,22 @@ internal sealed class ValorGravadoDaResposta
     }
 
     /// <summary>
-    /// Decifra em paralelo as respostas cifradas, para quem vai ler muitas inscrições: a leitura de cada uma depois não
-    /// decifra de novo.
+    /// Decifra em paralelo as respostas cifradas, para quem vai ler muitas inscrições: a leitura de cada uma depois usa
+    /// o valor uma vez e o descarta.
     /// </summary>
-    public async Task DecifrarAntecipadamenteAsync(IEnumerable<RespostaDaInscricaoRecord> linhas, CancellationToken cancellationToken)
+    internal async Task DecifrarAntecipadamenteAsync(IEnumerable<RespostaDaInscricaoRecord> linhas, CancellationToken cancellationToken)
     {
         RespostaDaInscricaoRecord[] cifradas = [.. linhas.Where(static linha => linha.ValorCifrado is not null)];
         JsonElement[] valores = await DecifradorEmParalelo.DecifrarAsync(cifradas, LerValorAsync, cancellationToken).ConfigureAwait(false);
         foreach ((RespostaDaInscricaoRecord linha, JsonElement valor) in cifradas.Zip(valores)) _decifradas[linha] = valor;
     }
 
-    public async Task<JsonElement> LerValorAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken) =>
+    internal async Task<JsonElement> LerValorAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken) =>
         linha.ValorCifrado is { } cifrado
             ? await DecifrarAsync(ChaveDeCifraDoDado(linha.DadoCodigo), cifrado, cancellationToken).ConfigureAwait(false)
             : LerDaColuna(linha);
 
-    public async Task GravarAsync(
+    internal async Task GravarAsync(
         RespostaDaInscricaoRecord linha,
         JsonElement valor,
         DefinicaoDaResposta definicao,
@@ -100,17 +100,17 @@ internal sealed class ValorGravadoDaResposta
     }
 
     /// <summary>O valor decifrado com a chave da categoria informada; a autorização de quem pode ler é de quem chama.</summary>
-    public async Task<JsonElement> DecifrarAsync(string chave, byte[] cifrado, CancellationToken cancellationToken)
+    /// <param name="nomeDoValor">O nome que a falha de leitura cita no lugar do conteúdo.</param>
+    internal async Task<JsonElement> DecifrarAsync(
+        string chave, byte[] cifrado, CancellationToken cancellationToken, string nomeDoValor = nameof(RespostaDaInscricaoRecord.ValorCifrado))
     {
         byte[] plano = await _encryption.DecryptAsync(chave, cifrado, cancellationToken).ConfigureAwait(false);
 
-        return ObjetoDeValorGravado.DesserializarDocumento(
-            () => JsonSerializer.Deserialize<JsonElement>(plano),
-            nameof(RespostaDaInscricaoRecord.ValorCifrado));
+        return ObjetoDeValorGravado.DesserializarDocumento(() => JsonSerializer.Deserialize<JsonElement>(plano), nomeDoValor);
     }
 
     /// <summary>Leva o valor que a linha guarda — coluna e cifra — para a linha que a substitui na mesma chave natural.</summary>
-    public static void CopiarConteudo(RespostaDaInscricaoRecord de, RespostaDaInscricaoRecord para)
+    internal static void CopiarConteudo(RespostaDaInscricaoRecord de, RespostaDaInscricaoRecord para)
     {
         para.PreenchimentoId = de.PreenchimentoId;
         para.DataDeReferencia = de.DataDeReferencia;

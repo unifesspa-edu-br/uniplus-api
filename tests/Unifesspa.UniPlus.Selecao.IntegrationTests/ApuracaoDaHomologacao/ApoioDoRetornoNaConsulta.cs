@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -37,7 +36,7 @@ internal sealed class ApoioDoRetornoNaConsulta(CenarioDaConsultaComPostgres cena
         LotesDoEnemDeTeste.Escopo escopo = new(cenario.Processo.ProcessoId, cenario.Ato.VersaoConfiguracaoId,
             cenario.Processo.EtapaDoEnemId, cenario.Ato.Origem);
         LoteDeNotasDoEnem lote = LotesDoEnemDeTeste.NovoLote(escopo, cruzamento, LotesDoEnemDeTeste.Hash, EnvioEm.AddHours(1));
-        LoteDeNotasDoEnemRepository repositorio = new(cenario.Banco, cenario.Servicos.GetRequiredService<IUniPlusEncryptionService>(), new());
+        LoteDeNotasDoEnemRepository repositorio = new(cenario.Banco, cenario.Servicos.GetRequiredService<ValorGravadoDaResposta>());
         await repositorio.AdicionarAsync(lote);
         cenario.Banco.RecebimentosDePartesDoEnvio.Add(RecebimentoDeParteDoEnvio.Registrar(
             envio.Id, 1, lote.Id, new("conta-ficticia", null, EnvioEm.AddHours(2))));

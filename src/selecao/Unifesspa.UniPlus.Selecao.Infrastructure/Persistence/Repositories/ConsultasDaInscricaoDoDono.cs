@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 using Microsoft.EntityFrameworkCore;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -18,15 +17,14 @@ public sealed class ConsultasDaInscricaoDoDono : IConsultasDaInscricaoDoDono
     private readonly CalculadorDoIndiceCegoDoCpf _indiceDoCpf;
     private readonly MontagemDaInscricaoGravada _montagem;
 
-    public ConsultasDaInscricaoDoDono(UniPlusDbContext dbContext, IUniPlusEncryptionService encryption, CalculadorDoIndiceCegoDoCpf indiceDoCpf, RespostasCifradasLidas cifrasLidas)
+    public ConsultasDaInscricaoDoDono(UniPlusDbContext dbContext, CalculadorDoIndiceCegoDoCpf indiceDoCpf, ValorGravadoDaResposta valores)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
-        ArgumentNullException.ThrowIfNull(encryption);
         ArgumentNullException.ThrowIfNull(indiceDoCpf);
-        ArgumentNullException.ThrowIfNull(cifrasLidas);
+        ArgumentNullException.ThrowIfNull(valores);
         _dbContext = dbContext;
         _indiceDoCpf = indiceDoCpf;
-        _montagem = new MontagemDaInscricaoGravada(dbContext, new TraducaoDaInscricao(new ValorGravadoDaResposta(encryption, cifrasLidas)));
+        _montagem = new MontagemDaInscricaoGravada(dbContext, new TraducaoDaInscricao(valores));
     }
 
     public async Task<IReadOnlyList<string>> ObterContasPorProcessoECpfAsync(

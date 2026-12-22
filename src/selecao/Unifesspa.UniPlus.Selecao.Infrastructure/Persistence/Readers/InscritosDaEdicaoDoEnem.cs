@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 
 using Microsoft.EntityFrameworkCore;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -19,15 +18,15 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
 {
     private readonly UniPlusDbContext _context;
-    private readonly IUniPlusEncryptionService _encryption;
+    private readonly ValorGravadoDaResposta _valores;
 
-    public InscritosDaEdicaoDoEnem(UniPlusDbContext context, IUniPlusEncryptionService encryption)
+    public InscritosDaEdicaoDoEnem(UniPlusDbContext context, ValorGravadoDaResposta valores)
     {
         ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(encryption);
+        ArgumentNullException.ThrowIfNull(valores);
 
         _context = context;
-        _encryption = encryption;
+        _valores = valores;
     }
 
     public async Task<IReadOnlyList<InscritoDaEdicao>> ListarAsync(
@@ -65,7 +64,7 @@ public sealed class InscritosDaEdicaoDoEnem : IInscritosDaEdicaoDoEnem
 
         Guid[] ids = [.. inscricaoIds];
         Dictionary<Guid, string> cpfs = await CpfDaInscricao.LerAsync(
-            _context.RespostasDaInscricao.Where(r => ids.Contains(r.InscricaoId)), _encryption, cancellationToken).ConfigureAwait(false);
+            _context.RespostasDaInscricao.Where(r => ids.Contains(r.InscricaoId)), _valores, cancellationToken).ConfigureAwait(false);
         return [.. cpfs.Values.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
     }
 

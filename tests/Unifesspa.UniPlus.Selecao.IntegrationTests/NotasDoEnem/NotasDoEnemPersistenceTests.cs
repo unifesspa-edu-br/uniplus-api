@@ -203,7 +203,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
         await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[4], edicao: null);
 
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
-        InscritosDaEdicaoDoEnem leitor = new(leitura, _fixture.Encryption);
+        InscritosDaEdicaoDoEnem leitor = new(leitura, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         IReadOnlyList<InscritoDaEdicao> inscritos = await leitor.ListarAsync(escopo.ProcessoId, Edicao);
 
         inscritos.Should().ContainSingle().Which.InscricaoId.Should().Be(enviada);
@@ -238,7 +238,7 @@ public sealed class NotasDoEnemPersistenceTests : IClassFixture<InscricaoDbFixtu
     private async Task ConferirOrdemDosLotesAsync(UniPlusDbContext leitura, Escopo escopo,
         LoteDeNotasDoEnem primeiro, LoteDeNotasDoEnem segundo)
     {
-        LoteDeNotasDoEnemRepository repositorio = new(leitura, _fixture.Encryption, new());
+        LoteDeNotasDoEnemRepository repositorio = new(leitura, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         (await repositorio.ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao))[0].Id.Should().Be(segundo.Id);
         (await repositorio.ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao)).Select(l => l.Id).Should().Equal(segundo.Id, primeiro.Id);
     }

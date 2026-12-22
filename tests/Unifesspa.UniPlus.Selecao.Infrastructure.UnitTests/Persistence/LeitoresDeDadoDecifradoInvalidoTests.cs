@@ -25,10 +25,24 @@ public sealed class LeitoresDeDadoDecifradoInvalidoTests
     [Fact(DisplayName = "O CPF decifrado que não é JSON é recusado com mensagem fixa, sem o texto decifrado")]
     public async Task LerAsync_CpfDecifradoQueNaoEJson_RecusaComMensagemFixa()
     {
-        Func<Task> leitura = () => CpfDaInscricao.LerAsync(RespostasDoCpf(), new CifraDeTeste(Marcador), CancellationToken.None);
+        Func<Task> leitura = () => CpfDaInscricao.LerAsync(RespostasDoCpf(), ValoresDecifradosComo(Marcador), CancellationToken.None);
 
         await leitura.DeveRecusarComoDocumentoInvalidoAsync(nameof(Cpf), Marcador);
     }
+
+    [Theory(DisplayName = "O CPF decifrado que é JSON, mas não é texto, é recusado sem o conteúdo")]
+    [InlineData("987654321")]
+    [InlineData("{\"numero\":\"987654321\"}")]
+    [InlineData("null")]
+    public async Task LerAsync_CpfDecifradoQueNaoETexto_RecusaSemOConteudo(string decifrado)
+    {
+        Func<Task> leitura = () => CpfDaInscricao.LerAsync(RespostasDoCpf(), ValoresDecifradosComo(decifrado), CancellationToken.None);
+
+        InvalidOperationException erro = (await leitura.Should().ThrowAsync<InvalidOperationException>()).Which;
+        erro.ToString().Should().NotContain("987654321");
+    }
+
+    private static ValorGravadoDaResposta ValoresDecifradosComo(string decifrado) => new(new CifraDeTeste(decifrado), new RespostasCifradasLidas());
 
     [Fact(DisplayName = "O CPF decifrado como texto JSON é lido")]
     public async Task LerAsync_CpfDecifradoComoTextoJson_DevolveOCpf()
@@ -36,7 +50,7 @@ public sealed class LeitoresDeDadoDecifradoInvalidoTests
         string cpf = PersonasDeTeste.KevinCarvalho.Valor;
 
         Dictionary<Guid, string> cpfs = await CpfDaInscricao.LerAsync(
-            RespostasDoCpf(), new CifraDeTeste(JsonSerializer.Serialize(cpf)), CancellationToken.None);
+            RespostasDoCpf(), ValoresDecifradosComo(JsonSerializer.Serialize(cpf)), CancellationToken.None);
 
         cpfs.Values.Should().ContainSingle().Which.Should().Be(cpf);
     }

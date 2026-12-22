@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 using Microsoft.EntityFrameworkCore;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -20,13 +19,12 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 /// </summary>
 internal sealed class GravacaoDosDadosCalculados(
     UniPlusDbContext dbContext, IInscricaoRepository inscricoes, IHistoricoDaInscricaoRepository historicos,
-    IUniPlusEncryptionService encryption, RespostasCifradasLidas cifrasLidas) : IGravacaoDosDadosCalculados
+    ValorGravadoDaResposta valores) : IGravacaoDosDadosCalculados
 {
     public async Task<IReadOnlyList<Guid>> GravarAsync(
         IReadOnlyList<DadoCalculadoAGravar> calculados, DateTimeOffset instante, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(calculados);
-        ValorGravadoDaResposta valores = new(encryption, cifrasLidas);
         List<Guid> mudaram = [];
         foreach (DadoCalculadoAGravar[] parte in calculados.Chunk(DadosPorConsulta))
         {
@@ -34,7 +32,7 @@ internal sealed class GravacaoDosDadosCalculados(
             IEnumerable<DadoCalculadoAGravar[]> porInscricao = parte.Where(formularios.FaltaGravar).GroupBy(static c => c.InscricaoId).Select(static g => g.ToArray());
             foreach (DadoCalculadoAGravar[] daInscricao in porInscricao)
             {
-                bool naRevisaoLida = await GravarNaInscricaoAsync(valores, formularios, daInscricao, instante, cancellationToken).ConfigureAwait(false);
+                bool naRevisaoLida = await GravarNaInscricaoAsync(formularios, daInscricao, instante, cancellationToken).ConfigureAwait(false);
                 if (!naRevisaoLida) mudaram.Add(daInscricao[0].InscricaoId);
             }
         }
@@ -42,11 +40,11 @@ internal sealed class GravacaoDosDadosCalculados(
     }
 
     /// <summary>Grava os dados de uma inscrição se ela ainda está na revisão lida; senão nada grava e devolve falso.</summary>
-    private async Task<bool> GravarNaInscricaoAsync(ValorGravadoDaResposta valores, FormulariosDosCalculados formularios,
+    private async Task<bool> GravarNaInscricaoAsync(FormulariosDosCalculados formularios,
         DadoCalculadoAGravar[] daInscricao, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         if (!await inscricoes.TentarAvancarRevisaoAsync(daInscricao[0].InscricaoId, daInscricao[0].RevisaoLida, apenasRascunho: false, cancellationToken).ConfigureAwait(false)) return false;
-        foreach (DadoCalculadoAGravar calculado in daInscricao) await GravarAsync(valores, calculado, formularios.Do(calculado), instante, cancellationToken).ConfigureAwait(false);
+        foreach (DadoCalculadoAGravar calculado in daInscricao) await GravarAsync(calculado, formularios.Do(calculado), instante, cancellationToken).ConfigureAwait(false);
         return true;
     }
 
@@ -64,9 +62,9 @@ internal sealed class GravacaoDosDadosCalculados(
         return new(daRaiz.Select(static r => new RespostaNaRaiz(r.InscricaoId, r.DadoCodigo, new(r.Id, r.FaseChave))));
     }
 
-    private async Task GravarAsync(ValorGravadoDaResposta valores, DadoCalculadoAGravar calculado, FormularioDoDado formulario, DateTimeOffset instante, CancellationToken cancellationToken)
+    private async Task GravarAsync(DadoCalculadoAGravar calculado, FormularioDoDado formulario, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        RespostaDaInscricaoRecord linha = await LinhaAsync(valores, calculado, formulario.PreenchimentoId, cancellationToken).ConfigureAwait(false);
+        RespostaDaInscricaoRecord linha = await LinhaAsync(calculado, formulario.PreenchimentoId, cancellationToken).ConfigureAwait(false);
         dbContext.RespostasDaInscricao.Add(linha);
         historicos.Adicionar(Historico(linha, calculado, formulario.FaseChave, instante));
     }
@@ -90,7 +88,7 @@ internal sealed class GravacaoDosDadosCalculados(
                 .OrderBy(static f => f.PreenchimentoId).First();
     }
 
-    private static async Task<RespostaDaInscricaoRecord> LinhaAsync(ValorGravadoDaResposta valores, DadoCalculadoAGravar calculado, Guid preenchimentoId, CancellationToken cancellationToken)
+    private async Task<RespostaDaInscricaoRecord> LinhaAsync(DadoCalculadoAGravar calculado, Guid preenchimentoId, CancellationToken cancellationToken)
     {
         DefinicaoDaResposta definicao = DerivadosDoSistemaInscricao.DefinicoesDasRespostas[calculado.DadoCodigo];
         RespostaDaInscricaoRecord linha = new()

@@ -36,7 +36,7 @@ public sealed class EvidenciaDoConflitoComEliminacaoTests(CascadingFixture fixtu
         UniPlusDbContext contexto = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         OrigemDoAtoDaBanca origem = (await ProcessoDoEnemPublicadoDeTeste.AtoDaBancaAsync(escopo.ServiceProvider, cenario.Processo.ProcessoId)).Origem;
         LoteDeNotasDoEnem lote = CriarLote(cenario, origem, semNota);
-        await new LoteDeNotasDoEnemRepository(contexto, escopo.ServiceProvider.GetRequiredService<Unifesspa.UniPlus.Infrastructure.Core.Cryptography.IUniPlusEncryptionService>(), new RespostasCifradasLidas()).AdicionarAsync(lote);
+        await new LoteDeNotasDoEnemRepository(contexto, escopo.ServiceProvider.GetRequiredService<ValorGravadoDaResposta>()).AdicionarAsync(lote);
         await contexto.SaveChangesAsync();
         await ReceberEDecidirAsync(contexto, cenario, lote, envio, origem, decidirPrimeiro);
         EvidenciaDoRetornoDoInep evidencia = await ApurarAsync(escopo.ServiceProvider, contexto, cenario);

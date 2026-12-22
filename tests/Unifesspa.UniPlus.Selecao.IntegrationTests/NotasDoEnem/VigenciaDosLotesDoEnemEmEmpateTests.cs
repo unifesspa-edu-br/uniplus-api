@@ -37,7 +37,7 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
         Cenario cenario = await RegistrarEmEmpateAsync();
 
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
-        LoteDeNotasDoEnemRepository repositorio = new(leitura, _fixture.Encryption, new());
+        LoteDeNotasDoEnemRepository repositorio = new(leitura, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         (await repositorio.ListarAsync(cenario.Escopo.ProcessoId, cenario.Escopo.EtapaId, Edicao))[0].Id.Should().Be(cenario.RegistradoDepois.Id);
         (await repositorio.ListarAsync(cenario.Escopo.ProcessoId, cenario.Escopo.EtapaId, Edicao)).Select(l => l.Id)
             .Should().Equal(cenario.RegistradoDepois.Id, cenario.RegistradoAntes.Id);
@@ -65,7 +65,7 @@ public sealed class VigenciaDosLotesDoEnemEmEmpateTests : IClassFixture<Inscrica
     {
         Cenario cenario = await RegistrarEmEmpateAsync(dataAnteriorNoUltimo: true);
         await using UniPlusDbContext leitura = _fixture.CreateDbContext();
-        LoteDeNotasDoEnemRepository repositorio = new(leitura, _fixture.Encryption, new());
+        LoteDeNotasDoEnemRepository repositorio = new(leitura, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         (await repositorio.ListarAsync(cenario.Escopo.ProcessoId, cenario.Escopo.EtapaId, Edicao))[0].Id.Should().Be(cenario.RegistradoDepois.Id);
         (await repositorio.ListarAsync(cenario.Escopo.ProcessoId, cenario.Escopo.EtapaId, Edicao)).Select(l => l.Id)
             .Should().Equal(cenario.RegistradoDepois.Id, cenario.RegistradoAntes.Id);

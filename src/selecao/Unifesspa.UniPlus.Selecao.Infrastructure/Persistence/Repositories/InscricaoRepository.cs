@@ -4,7 +4,6 @@ using System.Text.Json;
 
 using Microsoft.EntityFrameworkCore;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
@@ -20,8 +19,8 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 /// <summary>
 /// Protege o CPF e os demais números de documento na fronteira do repositório (ADR-0121, Opção
 /// C): o EF Core só materializa records; a tradução para/de <see cref="Inscricao"/> — incluindo
-/// cifrar/decifrar via <see cref="IUniPlusEncryptionService"/> e computar o índice cego via
-/// <see cref="IUniPlusBlindIndexService"/>, ambos assíncronos — acontece inteiramente aqui, nunca
+/// cifrar/decifrar via <see cref="ValorGravadoDaResposta"/> e computar o índice cego via
+/// <see cref="CalculadorDoIndiceCegoDoCpf"/>, ambos assíncronos — acontece inteiramente aqui, nunca
 /// num <c>ValueConverter</c> síncrono.
 /// </summary>
 /// <remarks>
@@ -32,7 +31,6 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscricaoComEnvios
 {
     private readonly UniPlusDbContext _dbContext;
-    private readonly IUniPlusEncryptionService _encryption;
     private readonly CalculadorDoIndiceCegoDoCpf _indiceDoCpf;
     private readonly TimeProvider _timeProvider;
     private readonly IComprovanteDaInscricaoRepository _comprovantes;
@@ -43,37 +41,34 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
 
     public InscricaoRepository(
         UniPlusDbContext dbContext,
-        IUniPlusEncryptionService encryption,
         CalculadorDoIndiceCegoDoCpf indiceDoCpf,
         TimeProvider timeProvider,
         IComprovanteDaInscricaoRepository comprovantes,
         IDocumentoDaInscricaoRepository documentos,
-        RespostasCifradasLidas cifrasLidas)
+        ValorGravadoDaResposta valores)
     {
-        ValidarDependencias(dbContext, encryption, indiceDoCpf, timeProvider, comprovantes, documentos, cifrasLidas);
+        ValidarDependencias(dbContext, indiceDoCpf, timeProvider, comprovantes, documentos, valores);
 
         _dbContext = dbContext;
-        _encryption = encryption;
         _indiceDoCpf = indiceDoCpf;
         _timeProvider = timeProvider;
         _comprovantes = comprovantes;
-        _valores = new ValorGravadoDaResposta(encryption, cifrasLidas);
-        _traducao = new TraducaoDaInscricao(_valores);
+        _valores = valores;
+        _traducao = new TraducaoDaInscricao(valores);
         _montagem = new MontagemDaInscricaoGravada(dbContext, _traducao);
         _sincronizacao = new SincronizacaoDasLinhasDaInscricao(dbContext, documentos);
     }
 
     private static void ValidarDependencias(
-        UniPlusDbContext dbContext, IUniPlusEncryptionService encryption, CalculadorDoIndiceCegoDoCpf indiceDoCpf,
-        TimeProvider timeProvider, IComprovanteDaInscricaoRepository comprovantes, IDocumentoDaInscricaoRepository documentos, RespostasCifradasLidas cifrasLidas)
+        UniPlusDbContext dbContext, CalculadorDoIndiceCegoDoCpf indiceDoCpf, TimeProvider timeProvider,
+        IComprovanteDaInscricaoRepository comprovantes, IDocumentoDaInscricaoRepository documentos, ValorGravadoDaResposta valores)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
-        ArgumentNullException.ThrowIfNull(encryption);
         ArgumentNullException.ThrowIfNull(indiceDoCpf);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(comprovantes);
         ArgumentNullException.ThrowIfNull(documentos);
-        ArgumentNullException.ThrowIfNull(cifrasLidas);
+        ArgumentNullException.ThrowIfNull(valores);
     }
 
     public async Task<Inscricao?> ObterPorIdAsync(Guid id, CancellationToken cancellationToken = default) =>
@@ -360,7 +355,7 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
     private async Task<Dictionary<Guid, string>> CpfsAsync(Guid[] ids, DadosPessoaisLidosNaListagem dadosPessoais, CancellationToken cancellationToken) =>
         dadosPessoais.Cpf
             ? await CpfDaInscricao
-                .LerAsync(_dbContext.RespostasDaInscricao.Where(r => ids.Contains(r.InscricaoId)), _encryption, cancellationToken)
+                .LerAsync(_dbContext.RespostasDaInscricao.Where(r => ids.Contains(r.InscricaoId)), _valores, cancellationToken)
                 .ConfigureAwait(false)
             : [];
 

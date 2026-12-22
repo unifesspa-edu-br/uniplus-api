@@ -1,11 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
-using System.Text;
 using System.Text.Json;
 
 using Microsoft.EntityFrameworkCore;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -26,14 +24,14 @@ internal static class CpfDaInscricao
 {
     /// <summary>As respostas do CPF entre as de <paramref name="respostas"/>, que o chamador já restringiu às inscrições que lhe interessam.</summary>
     public static async Task<Dictionary<Guid, string>> LerAsync(
-        IQueryable<RespostaDaInscricaoRecord> respostas, IUniPlusEncryptionService encryption, CancellationToken cancellationToken)
+        IQueryable<RespostaDaInscricaoRecord> respostas, ValorGravadoDaResposta valores, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(respostas);
-        ArgumentNullException.ThrowIfNull(encryption);
+        ArgumentNullException.ThrowIfNull(valores);
 
         List<RespostaDoCpf> linhas = await ConsultarRespostasDoCpfAsync(respostas, cancellationToken).ConfigureAwait(false);
         ExigirRespostasCifradas(linhas);
-        return await DecifrarRespostasDoCpfAsync(linhas, encryption, cancellationToken).ConfigureAwait(false);
+        return await DecifrarRespostasDoCpfAsync(linhas, valores, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<List<RespostaDoCpf>> ConsultarRespostasDoCpfAsync(
@@ -58,11 +56,11 @@ internal static class CpfDaInscricao
     }
 
     private static async Task<Dictionary<Guid, string>> DecifrarRespostasDoCpfAsync(
-        List<RespostaDoCpf> linhas, IUniPlusEncryptionService encryption, CancellationToken cancellationToken)
+        List<RespostaDoCpf> linhas, ValorGravadoDaResposta valores, CancellationToken cancellationToken)
     {
-        string[] decifradas = await DecifradorEmParalelo
-            .DecifrarAsync<byte[], string>([.. linhas.Select(static linha => linha.ValorCifrado!)],
-                async (cifrado, ct) => Encoding.UTF8.GetString(await encryption.DecryptAsync(SelecaoEncryptionKeys.IdentificadoresAesGcm, cifrado, ct).ConfigureAwait(false)), cancellationToken)
+        JsonElement[] decifradas = await DecifradorEmParalelo
+            .DecifrarAsync<byte[], JsonElement>([.. linhas.Select(static linha => linha.ValorCifrado!)],
+                (cifrado, ct) => valores.DecifrarAsync(SelecaoEncryptionKeys.IdentificadoresAesGcm, cifrado, ct, nameof(Cpf)), cancellationToken)
             .ConfigureAwait(false);
 
         Dictionary<Guid, string> cpfs = [];
@@ -74,8 +72,8 @@ internal static class CpfDaInscricao
         return cpfs;
     }
 
-    private static string TextoDecifrado(Guid inscricaoId, string decifrado) =>
-        ObjetoDeValorGravado.DesserializarDocumento(() => JsonSerializer.Deserialize<string>(decifrado), nameof(Cpf))
+    private static string TextoDecifrado(Guid inscricaoId, JsonElement decifrado) =>
+        ObjetoDeValorGravado.DesserializarDocumento(() => decifrado.Deserialize<string>(), nameof(Cpf))
         ?? throw new InvalidOperationException($"A resposta do CPF da inscrição {inscricaoId} decifrada não é um texto.");
 
     /// <summary>O CPF da inscrição; falha alto se a resposta não existe, porque toda inscrição nasce com ela.</summary>

@@ -31,7 +31,7 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
         Guid inscricao = await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[0]);
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
         await DeclararOutraEdicaoAsync(contexto, inscricao);
-        InscritosDaEdicaoDoEnem leitor = new(contexto, _fixture.Encryption);
+        InscritosDaEdicaoDoEnem leitor = new(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         (await leitor.ListarIdsDasInscricoesAsync(escopo.ProcessoId, Edicao)).Should().Equal(inscricao);
         (await leitor.ListarIdsDasInscricoesAsync(escopo.ProcessoId, "2024")).Should().Equal(inscricao);
         (await leitor.ListarIdsDasInscricoesAsync(escopo.ProcessoId, "2023")).Should().BeEmpty();
@@ -45,7 +45,7 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
         await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[1], SituacaoInscricao.Rascunho);
         await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[2], SituacaoInscricao.Cancelada);
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
-        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         (await leitor.ListarIdsDasInscricoesAsync(escopo.ProcessoId, Edicao)).Should().Equal(enviada);
     }
 
@@ -58,7 +58,7 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
         Guid inscricao = await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[0]);
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
         await AdicionarInscricoesAsync(contexto, inscricao, quantidade - 1);
-        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         IReadOnlyList<Guid> ids = await leitor.ListarIdsDasInscricoesAsync(escopo.ProcessoId, Edicao);
         ids.Should().HaveCount(quantidade).And.OnlyHaveUniqueItems().And.BeInAscendingOrder();
     }
@@ -73,7 +73,7 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
         Guid outra = await InscreverAsync(_fixture, primeiro, PersonasDeTeste.Candidatas[1]);
         await InscreverAsync(_fixture, primeiro, PersonasDeTeste.Candidatas[2]);
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
-        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         string[] esperados = [.. new[] { PersonasDeTeste.Candidatas[0].Cpf, PersonasDeTeste.Candidatas[1].Cpf }.Order(StringComparer.Ordinal)];
         (await leitor.ListarCpfsDasInscricoesAsync([outra, pessoa, repetida])).Should().Equal(esperados);
     }
@@ -85,7 +85,7 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
         Guid inscricao = await InscreverAsync(_fixture, escopo, PersonasDeTeste.Candidatas[0]);
         Guid[] ids = [inscricao, .. Enumerable.Range(0, 999).Select(_ => Guid.NewGuid())];
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
-        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         (await leitor.ListarCpfsDasInscricoesAsync(ids)).Should().Equal(PersonasDeTeste.Candidatas[0].Cpf);
     }
 
@@ -94,7 +94,7 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
     {
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
         await contexto.DisposeAsync();
-        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         (await leitor.ListarCpfsDasInscricoesAsync([])).Should().BeEmpty();
     }
 
@@ -102,7 +102,7 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
     public async Task ListarCpfsDasInscricoes_MaisDeMilIds_LancaArgumentException()
     {
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
-        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         Guid[] ids = [.. Enumerable.Range(0, 1001).Select(_ => Guid.NewGuid())];
         Func<Task> listar = () => leitor.ListarCpfsDasInscricoesAsync(ids);
         await listar.Should().ThrowAsync<ArgumentException>();
@@ -119,7 +119,7 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
         await InscreverAsync(_fixture, primeiro, PersonasDeTeste.Candidatas[2]);
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
         List<byte[]> esperados = await contexto.Inscricoes.Where(i => i.Id == pessoa || i.Id == cancelada).Select(i => i.CpfIndice).ToListAsync();
-        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         (await leitor.ListarIndicesDasInscricoesAsync([pessoa, repetida, cancelada]))
             .Should().BeEquivalentTo(esperados.Select(indice => IndiceCegoDoCpf.De(indice)));
     }
@@ -129,7 +129,7 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
     {
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
         await contexto.DisposeAsync();
-        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         (await leitor.ListarIndicesDasInscricoesAsync([])).Should().BeEmpty();
     }
 
@@ -137,7 +137,7 @@ public sealed class InscritosDaEdicaoDoEnemTests : IClassFixture<InscricaoDbFixt
     public async Task ListarIndicesDasInscricoesAsync_MaisDeMilIds_LancaArgumentException()
     {
         await using UniPlusDbContext contexto = _fixture.CreateDbContext();
-        var leitor = new InscritosDaEdicaoDoEnem(contexto, _fixture.Encryption);
+        var leitor = new InscritosDaEdicaoDoEnem(contexto, RepositoriosDaInscricaoDeTeste.Valores(_fixture));
         Guid[] ids = [.. Enumerable.Range(0, 1001).Select(_ => Guid.NewGuid())];
         Func<Task> listar = () => leitor.ListarIndicesDasInscricoesAsync(ids);
         await listar.Should().ThrowAsync<ArgumentException>();

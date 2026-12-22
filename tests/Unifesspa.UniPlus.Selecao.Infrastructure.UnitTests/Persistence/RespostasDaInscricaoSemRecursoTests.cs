@@ -23,7 +23,7 @@ public sealed class RespostasDaInscricaoSemRecursoTests
         respostas[0].ValorCifrado = [1];
         respostas[1].ValorCifrado = null;
         Dictionary<Guid, string> resultado = await CpfDaInscricao.LerAsync(new ConsultaAssincronaDeTeste<RespostaDaInscricaoRecord>(respostas),
-            new CifraDeTeste(JsonSerializer.Serialize(PersonasDeTeste.KevinCarvalho.Valor)), CancellationToken.None);
+            new ValorGravadoDaResposta(new CifraDeTeste(JsonSerializer.Serialize(PersonasDeTeste.KevinCarvalho.Valor)), new RespostasCifradasLidas()), CancellationToken.None);
         resultado.Should().ContainSingle().Which.Value.Should().Be(PersonasDeTeste.KevinCarvalho.Valor);
     }
 
