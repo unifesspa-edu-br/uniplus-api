@@ -16,6 +16,15 @@ public sealed record RegrasDaClassificacaoDoProcesso
     public VagasDeclaradas Vagas { get; }
     public IReadOnlyList<CriterioDesempate> CriteriosDesempate { get; }
 
+    /// <summary>
+    /// Os dados do candidato de que o cálculo depende, sem repetição: o que decide o direito ao Fator de Atenuação das
+    /// Desigualdades de Acesso, quando o processo o aplica, e os que os critérios de desempate comparam.
+    /// </summary>
+    internal IReadOnlySet<string> DadosCitados() =>
+        CriteriosDesempate.SelectMany(static criterio => criterio.Parametros.DadosCitados())
+            .Concat(Escolha.Fada?.DadoElegibilidadeCodigo is { } doFator ? [doFator] : [])
+            .ToHashSet(StringComparer.Ordinal);
+
     /// <exception cref="InvalidOperationException">
     /// A versão publicada não declara a classificação ou o preenchimento das vagas, ou cita regra sem cálculo.
     /// </exception>
