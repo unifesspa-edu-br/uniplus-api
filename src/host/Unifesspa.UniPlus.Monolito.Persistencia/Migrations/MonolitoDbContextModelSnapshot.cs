@@ -13521,6 +13521,38 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaConvocacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da avaliação.");
+
+                    b.Property<Guid>("EncaminhamentoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("encaminhamento_id")
+                        .HasComment("Encaminhamento avaliado.");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin")
+                        .HasComment("Versão da linha mantida pelo PostgreSQL para controle de alterações concorrentes.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_avaliacoes_da_convocacao");
+
+                    b.HasIndex("EncaminhamentoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_avaliacoes_da_convocacao_encaminhamento");
+
+                    b.ToTable("avaliacoes_da_convocacao", "selecao", t =>
+                        {
+                            t.HasComment("Avaliação de cada convocação pela banca que a recebeu.");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaEtapa", b =>
                 {
                     b.Property<Guid>("Id")
@@ -15968,6 +16000,84 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_documentos_exigidos_base_legal_abrangencia", "abrangencia IN ('FEDERAL', 'ESTADUAL', 'MUNICIPAL', 'INTERNA_NORMA', 'INTERNA_EDITAL')");
 
                             t.HasCheckConstraint("ck_documentos_exigidos_base_legal_situacao", "situacao IN ('PENDENTE', 'RESOLVIDO')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EncaminhamentoDaConvocacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do encaminhamento.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca que recebeu a convocação.");
+
+                    b.Property<Guid>("ChamadaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("chamada_id")
+                        .HasComment("Chamada do Ingresso, sem chave estrangeira.");
+
+                    b.Property<Guid>("ConvocacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("convocacao_id")
+                        .HasComment("Convocação do Ingresso, sem chave estrangeira.");
+
+                    b.Property<DateTimeOffset>("EncaminhadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("encaminhada_em")
+                        .HasComment("Instante em que a convocação foi à banca.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição convocada.");
+
+                    b.Property<string>("ModalidadeDeOrigemCodigo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("modalidade_de_origem_codigo")
+                        .HasComment("Código da modalidade em que a pessoa foi convocada.");
+
+                    b.Property<int>("Posicao")
+                        .HasColumnType("integer")
+                        .HasColumnName("posicao")
+                        .HasComment("Posição na lista da modalidade, que pode se repetir entre cursos.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da chamada.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão da configuração que a chamada segue e que definiu a banca.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_encaminhamentos_da_convocacao");
+
+                    b.HasIndex("InscricaoId")
+                        .HasDatabaseName("ix_encaminhamentos_da_convocacao_inscricao");
+
+                    b.HasIndex("BancaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_encaminhamentos_da_convocacao_banca_processo");
+
+                    b.HasIndex("ConvocacaoId", "BancaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_encaminhamentos_da_convocacao_convocacao_banca");
+
+                    b.HasIndex("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_encaminhamentos_da_convocacao_versao_processo");
+
+                    b.ToTable("encaminhamentos_da_convocacao", "selecao", t =>
+                        {
+                            t.HasComment("Bancas a que cada convocação foi, na publicação da chamada.");
+
+                            t.HasCheckConstraint("ck_encaminhamentos_da_convocacao_modalidade", "modalidade_de_origem_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
                         });
                 });
 
@@ -25228,6 +25338,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("PublicacaoComContexto");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaConvocacao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.EncaminhamentoDaConvocacao", null)
+                        .WithOne()
+                        .HasForeignKey("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaConvocacao", "EncaminhamentoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_avaliacoes_da_convocacao_encaminhamento");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaEtapa", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", null)
@@ -26837,6 +26957,32 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_documentos_exigidos_base_legal_documento_exigido");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EncaminhamentoDaConvocacao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_encaminhamentos_da_convocacao_inscricao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_encaminhamentos_da_convocacao_banca");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_encaminhamentos_da_convocacao_versao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", b =>

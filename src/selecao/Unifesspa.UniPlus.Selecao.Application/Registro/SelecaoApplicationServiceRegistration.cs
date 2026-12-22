@@ -77,6 +77,7 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<PassagemDosConvocadosPelosLugares>();
         services.AddScoped<IDestinosDasConvocacoes, DestinosDasConvocacoesNaVersao>();
+        services.AddScoped<GravacaoDosEncaminhamentos>();
     }
 
     private static void AddRemocaoDeArquivosPendentesVencidos(IServiceCollection services)
