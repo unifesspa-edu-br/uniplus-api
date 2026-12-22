@@ -44,10 +44,15 @@ public sealed class SituacaoDaPessoaNoCalculo
     private static SituacaoDaPessoaNoCalculo Da(Guid calculoId, Guid inscricaoId, ParticipacaoNoCalculo[] participacoes)
     {
         ExigirEdicoesEEliminacoes(participacoes);
-        bool eliminadaEmTodas = participacoes.All(static participacao => participacao.Situacao == SituacaoDaParticipacao.Eliminada);
-        return new(calculoId, inscricaoId, eliminadaEmTodas ? SentidoDoMotivo.Desfavoravel : SentidoDoMotivo.Favoravel,
+        return new(calculoId, inscricaoId, SentidoDe(participacoes),
             participacoes.SelectMany(static participacao => participacao.Edicoes).SelectMany(CausasDa).ToFrozenSet());
     }
+
+    /// <param name="participacoes">Todas as participações de uma inscrição no cálculo.</param>
+    internal static SentidoDoMotivo SentidoDe(IEnumerable<ParticipacaoNoCalculo> participacoes) =>
+        participacoes.All(static participacao => participacao.Situacao == SituacaoDaParticipacao.Eliminada)
+            ? SentidoDoMotivo.Desfavoravel
+            : SentidoDoMotivo.Favoravel;
 
     // Quem foi eliminado numa oferta tem causa. Sem ela, o cálculo veio pela metade, e pessoas com causas diferentes pareceriam iguais.
     private static void ExigirEdicoesEEliminacoes(ParticipacaoNoCalculo[] participacoes)

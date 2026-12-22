@@ -123,6 +123,16 @@ public sealed class CalculosDaClassificacaoRestricoesTests(CalculoGravadoDbFixtu
     public Task Inserir_Colocacoes_RecusaPeloNomeDaRestricao(string linha, string mudancas, string restricao) =>
         ExigirRecusaAsync("colocacoes_na_lista_de_espera", linha, mudancas, restricao);
 
+    [Theory]
+    [InlineData("true", """{"sentido": "INVALIDO", "tem_vaga": false}""", "ck_inscricoes_no_calculo_sentido")]
+    [InlineData("true", """{"resumo_da_situacao": "ABC"}""", "ck_inscricoes_no_calculo_resumo")]
+    [InlineData("sentido = 'DESFAVORAVEL'", """{"tem_vaga": true}""", "ck_inscricoes_no_calculo_vaga")]
+    [InlineData("true", "{}", "pk_inscricoes_no_calculo")]
+    [InlineData("true", """{"calculo_id": "0193d7c0-0000-7000-8000-0000000039ff"}""", "fk_inscricoes_no_calculo_calculo")]
+    [InlineData("true", """{"inscricao_id": "0193d7c0-0000-7000-8000-0000000039ff"}""", "fk_inscricoes_no_calculo_inscricao")]
+    public Task Inserir_Inscricoes_RecusaPeloNomeDaRestricao(string linha, string mudancas, string restricao) =>
+        ExigirRecusaAsync("inscricoes_no_calculo", linha, mudancas, restricao);
+
     [Theory(DisplayName = "O banco recusa a vaga ocupada cuja modalidade, a da vaga ou a utilizada, não é da oferta no mesmo cálculo")]
     [InlineData("FORA_DA_OFERTA", "AC", "fk_classificados_nas_vagas_vaga")]
     [InlineData("AC", "FORA_DA_OFERTA", "fk_classificados_nas_vagas_utilizada")]

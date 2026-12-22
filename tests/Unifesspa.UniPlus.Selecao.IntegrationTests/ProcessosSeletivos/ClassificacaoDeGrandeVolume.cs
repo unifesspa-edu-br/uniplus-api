@@ -36,6 +36,7 @@ internal static class ClassificacaoDeGrandeVolume
         ["eliminacoes_da_classificacao"] = 18_000,
         ["classificados_nas_vagas"] = 1_920,
         ["colocacoes_na_lista_de_espera"] = 64_320,
+        ["inscricoes_no_calculo"] = 20_000,
     };
 
     internal static ClassificacaoConcluida Montar(Guid[] inscricoes)
