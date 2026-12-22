@@ -23,8 +23,8 @@ public sealed record PublicoDeModalidadesDaEtapa
     public static string DadoDaModalidade(ConhecimentoDosDados conhecimento, PontoDeUso ponto)
     {
         ArgumentNullException.ThrowIfNull(conhecimento);
-        return conhecimento.NoPonto("MODALIDADE_CONVOCACAO", ponto) == ConhecimentoDoDadoNoPonto.Conhecido
-            ? "MODALIDADE_CONVOCACAO" : ModalidadeDoCandidato.Dado;
+        return conhecimento.NoPonto(ModalidadeDoCandidato.DadoDaConvocacao, ponto) == ConhecimentoDoDadoNoPonto.Conhecido
+            ? ModalidadeDoCandidato.DadoDaConvocacao : ModalidadeDoCandidato.Dado;
     }
 
     /// <summary>Projeta a possibilidade da condição, sem avaliar a passagem de uma pessoa pela etapa.</summary>
