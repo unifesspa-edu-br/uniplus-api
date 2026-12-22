@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
+using System.Collections.Frozen;
+
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -11,7 +13,11 @@ internal sealed record InscricaoNaVersaoFixada(Guid Id, Guid VersaoFormularioId,
 
 /// <param name="NumeroDaVersaoQueRege">A versão cujas regras citam os dados: nenhuma data de referência posterior a ela vale.</param>
 internal sealed record PedidoDeDadosDasInscricoes(
-    Guid ProcessoSeletivoId, int NumeroDaVersaoQueRege, IReadOnlyCollection<string> DadosCitados, IReadOnlyList<InscricaoNaVersaoFixada> Inscricoes);
+    Guid ProcessoSeletivoId, int NumeroDaVersaoQueRege, IReadOnlyCollection<string> DadosCitados, IReadOnlyList<InscricaoNaVersaoFixada> Inscricoes)
+{
+    /// <summary>As respostas lidas como foram gravadas, sem avaliar o formulário, na mesma leitura das de que os dados citados dependem.</summary>
+    internal IReadOnlySet<string> RespostasDiretas { get; init; } = FrozenSet<string>.Empty;
+}
 
 /// <summary>
 /// Resolve, em memória, os dados que as regras de uma versão citam sobre as inscrições enviadas. Lê a versão que as inscrições
@@ -70,7 +76,8 @@ public sealed class ResolucaoDosDadosDasInscricoes(
     // As opções de curso mudam a oferta da avaliação, e não as perguntas: a leitura pede a união e cada avaliação usa o que lhe cabe.
     private async Task LerEResolverAsync(ResolucaoEmCurso emCurso, List<InscricaoALer> inscricoes, CancellationToken cancellationToken)
     {
-        RespostasPedidas pedidas = RespostasPedidas.Unir(inscricoes.Select(static inscricao => inscricao.Citados).Distinct().Select(static citados => citados.Dados.Pedidas));
+        RespostasPedidas pedidas = RespostasPedidas.Unir(inscricoes.Select(static inscricao => inscricao.Citados).Distinct().Select(static citados => citados.Dados.Pedidas)
+            .Append(new(emCurso.Pedido.RespostasDiretas, FrozenDictionary<string, IReadOnlySet<string>>.Empty)));
         foreach (InscricaoALer[] parte in inscricoes.Chunk(InscricoesPorLeitura))
         {
             IReadOnlyList<RespostasLidas> lidas = await leitor.LerAsync([.. parte.Select(static inscricao => inscricao.Inscricao.Id)], pedidas, cancellationToken).ConfigureAwait(false);
@@ -108,7 +115,12 @@ public sealed class ResolucaoDosDadosDasInscricoes(
         internal void Resolver(InscricaoALer inscricao, RespostasLidas lida)
         {
             EnvioDasRespostas? envio = inscricao.Inscricao.EnviadaEm is { } instante ? new(instante, fuso) : null;
-            Resolvidos[inscricao.Inscricao.Id] = Result<DadosResolvidosDaInscricao>.Success(inscricao.Citados.Dados.Resolver(lida, envio, inscricao.Citados.Datas));
+            DadosResolvidosDaInscricao resolvidos = inscricao.Citados.Dados.Resolver(lida, envio, inscricao.Citados.Datas);
+            Resolvidos[inscricao.Inscricao.Id] = Result<DadosResolvidosDaInscricao>.Success(resolvidos with
+            {
+                RespostasDiretas = lida.Formulario.Preenchimento.Respostas.Where(resposta => pedido.RespostasDiretas.Contains(resposta.Key))
+                    .ToDictionary(static resposta => resposta.Key, static resposta => resposta.Value, StringComparer.Ordinal),
+            });
         }
 
         internal async Task<Result<IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>>> DatasAsync(Guid versaoFixadaId, CancellationToken cancellationToken)

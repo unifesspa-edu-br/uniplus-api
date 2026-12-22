@@ -1,5 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
+using System.Collections.Frozen;
+using System.Text.Json;
+
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
@@ -10,5 +13,8 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 internal sealed record DadosResolvidosDaInscricao(
     IReadOnlyDictionary<string, DadoResolvido> Dados, IReadOnlyList<DadoCalculadoAGravar> CalculadosAGravar)
 {
+    /// <summary>As respostas pedidas à parte, como foram gravadas fora de grupo; a que a pessoa não deu não consta.</summary>
+    internal IReadOnlyDictionary<string, JsonElement> RespostasDiretas { get; init; } = FrozenDictionary<string, JsonElement>.Empty;
+
     public override string ToString() => nameof(DadosResolvidosDaInscricao);
 }
