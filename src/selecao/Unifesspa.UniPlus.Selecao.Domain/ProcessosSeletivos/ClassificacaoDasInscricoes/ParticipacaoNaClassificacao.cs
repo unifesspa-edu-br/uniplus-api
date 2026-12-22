@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
 
@@ -21,6 +22,8 @@ public sealed record ParticipacaoNaClassificacao(
     PosicaoNaOrdem? Posicao,
     bool EmDisputaPelaUltimaVaga)
 {
+    public SituacaoDaParticipacao Situacao => Nota is null ? SituacaoDaParticipacao.Eliminada : SituacaoDaParticipacao.Classificavel;
+
     /// <summary>Só a identidade da inscrição: a nota, as modalidades e a disputa, que revela a cota, não podem sair em registro nem em mensagem.</summary>
     public override string ToString() => $"Inscrição {InscricaoId}";
 }

@@ -76,7 +76,7 @@ public sealed class ParticipacaoNoCalculo
         InscricaoId = participacao.InscricaoId;
         NumeroDaOpcao = participacao.NumeroDaOpcao;
         _modalidades.AddRange(participacao.Modalidades);
-        Situacao = participacao.Nota is null ? SituacaoDaParticipacao.Eliminada : SituacaoDaParticipacao.Classificavel;
+        Situacao = participacao.Situacao;
         NotaFinal = participacao.Nota?.Valor;
         NotaSemAcrescimo = participacao.Nota?.SemAcrescimo;
         AcrescimoAplicado = participacao.Nota?.AcrescimoAplicado;
