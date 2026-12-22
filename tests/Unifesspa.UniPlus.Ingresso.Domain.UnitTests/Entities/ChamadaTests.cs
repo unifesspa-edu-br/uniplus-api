@@ -2,8 +2,6 @@ namespace Unifesspa.UniPlus.Ingresso.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
-using Microsoft.Extensions.Time.Testing;
-
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.Errors;
@@ -15,7 +13,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 public sealed class ChamadaTests
 {
     private static readonly DateTimeOffset Publicacao = ChamadaDeTeste.Publicacao;
-    private readonly TimeProvider _relogio = new FakeTimeProvider(Publicacao);
 
     [Fact]
     public void Criar_DadosValidos_GuardaProcessoFaseVersaoEPeriodo()
@@ -177,6 +174,6 @@ public sealed class ChamadaTests
 
     private static ChaveLocal Fase() => ChaveLocal.Criar("habilitacao").Value;
 
-    private Result<Convocacao> Convocar(Chamada chamada, Guid inscricao, GrupoDeVagasDeOrigem grupo) =>
-        chamada.Convocar(inscricao, ProtocoloConvocacao.Gerar(1, 1, _relogio), 1, grupo);
+    private static Result<Convocacao> Convocar(Chamada chamada, Guid inscricao, GrupoDeVagasDeOrigem grupo) =>
+        chamada.Convocar(inscricao, 1, grupo);
 }

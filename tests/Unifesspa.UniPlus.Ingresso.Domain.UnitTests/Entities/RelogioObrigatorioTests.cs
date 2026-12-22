@@ -2,10 +2,7 @@ namespace Unifesspa.UniPlus.Ingresso.Domain.UnitTests.Entities;
 
 using AwesomeAssertions;
 
-using Microsoft.Extensions.Time.Testing;
-
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
-using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
 using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
 
 /// <summary>
@@ -16,20 +13,8 @@ using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
 /// </summary>
 public sealed class RelogioObrigatorioTests
 {
-    private static readonly TimeProvider Relogio = new FakeTimeProvider(new DateTimeOffset(2026, 1, 15, 9, 30, 0, TimeSpan.Zero));
-
-    private static ProtocoloConvocacao Protocolo() => ProtocoloConvocacao.Gerar(1, 1, Relogio);
-
     private static Convocacao NovaConvocacao() => new ChamadaDeTeste().Construir()
-        .Convocar(Guid.NewGuid(), Protocolo(), posicao: 1, new GrupoDeVagasDeOrigemDeTeste().Construir()).Value!;
-
-    [Fact(DisplayName = "ProtocoloConvocacao.Gerar exige TimeProvider não-nulo")]
-    public void ProtocoloGerar_ClockNulo_Lanca()
-    {
-        Action act = () => ProtocoloConvocacao.Gerar(1, 1, null!);
-
-        act.Should().Throw<ArgumentNullException>();
-    }
+        .Convocar(Guid.NewGuid(), posicao: 1, new GrupoDeVagasDeOrigemDeTeste().Construir()).Value!;
 
     [Fact(DisplayName = "Convocacao.Aceitar exige TimeProvider não-nulo")]
     public void ConvocacaoAceitar_ClockNulo_Lanca()

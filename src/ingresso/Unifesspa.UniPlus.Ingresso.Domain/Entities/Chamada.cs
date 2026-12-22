@@ -67,7 +67,7 @@ public sealed class Chamada : SoftDeletableEntity, IAuditableEntity
                 ChamadaErrorCodes.PeriodoInvalido, "O fim do período de envio precisa ser posterior à publicação da chamada."));
     }
 
-    public Result<Convocacao> Convocar(Guid inscricaoId, ProtocoloConvocacao protocolo, int posicao, GrupoDeVagasDeOrigem grupoDeVagasDeOrigem)
+    public Result<Convocacao> Convocar(Guid inscricaoId, int posicao, GrupoDeVagasDeOrigem grupoDeVagasDeOrigem)
     {
         if (_convocacoes.Any(item => item.InscricaoId == inscricaoId && !item.IsDeleted))
         {
@@ -75,6 +75,7 @@ public sealed class Chamada : SoftDeletableEntity, IAuditableEntity
                 ConvocacaoErrorCodes.InscricaoRepetida, "Cada inscrição aparece uma só vez na chamada."));
         }
 
+        ProtocoloConvocacao protocolo = ProtocoloConvocacao.Gerar(Id, Numero, _convocacoes.Count + 1, DataPublicacao);
         Convocacao convocacao = Convocacao.Criar(Id, inscricaoId, protocolo, posicao, grupoDeVagasDeOrigem);
         _convocacoes.Add(convocacao);
         return Result<Convocacao>.Success(convocacao);
