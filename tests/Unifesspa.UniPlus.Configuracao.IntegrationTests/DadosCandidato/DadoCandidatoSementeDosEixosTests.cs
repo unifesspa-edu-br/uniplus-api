@@ -117,6 +117,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         ("CARTEIRA_DE_TRABALHO_ORGAO_EMISSOR", "080", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CARTEIRA_DE_TRABALHO_ORGAO_EMISSOR", "INSCRICAO"),
         ("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR", "081", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR", "INSCRICAO"),
         ("IDENTIDADE_MILITAR_ORGAO_EMISSOR", "082", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:IDENTIDADE_MILITAR_ORGAO_EMISSOR", "INSCRICAO"),
+        ("VINCULO_ATIVO_GRADUACAO_UNIFESSPA", "086", TipoDoDado.SimOuNao, OrigemDado.Integracao, QuantidadeDeValores.ValorUnico, "INTEGRACAO:VINCULO_ATIVO_GRADUACAO_UNIFESSPA", "HABILITACAO"),
     ];
 
     private readonly ConfiguracaoDbFixture _fixture;
@@ -152,7 +153,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         }
     }
 
-    [Fact(DisplayName = "Origem: os calculados, inclusive os dados de idade do membro, são Derivado; os demais são Declarado (ADR-0116)")]
+    [Fact(DisplayName = "Origem: os calculados, inclusive os dados de idade do membro, são Derivado; o vínculo ativo de graduação vem de integração; os demais são Declarado (ADR-0116)")]
     public async Task Seed_OrigemReclassificadaConformeADR0116()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
@@ -176,20 +177,20 @@ public sealed class DadoCandidatoSementeDosEixosTests
             "EGRESSO_ESCOLA_PUBLICA", "FAIXA_ETARIA", "IDADE_MEMBRO_FAMILIA", "IDADE_NA_DATA_DO_ENVIO", "MAIOR_IDADE_MEMBRO_FAMILIA", "MODALIDADE", "MODALIDADE_CONVOCACAO", "MODALIDADE_SEGUNDA_OPCAO",
             "MUNICIPIO_RESIDENCIA", "OPTOU_PELAS_COTAS_DA_LEI", "RENDA_PER_CAPITA", "UF_RESIDENCIA");
         ConferirDadosDaValidade(dados);
-        dados.Where(f => f.Origem != OrigemDado.Calculado)
-            .Should().OnlyContain(f => f.Origem == OrigemDado.Declarado);
+        dados.Where(f => f.Origem == OrigemDado.Integracao).Select(f => f.Codigo).Should().Equal("VINCULO_ATIVO_GRADUACAO_UNIFESSPA");
     }
 
-    [Fact(DisplayName = "PontoResolucao: os dados de sistema resolvem na inscrição, exceto a modalidade da convocação, no resultado final, e a renda do pedido de isenção, na solicitação de isenção")]
+    [Fact(DisplayName = "PontoResolucao: os dados de sistema resolvem na inscrição, exceto a modalidade da convocação, no resultado final, a renda do pedido de isenção, na solicitação de isenção, e o vínculo ativo de graduação, na habilitação")]
     public async Task Seed_PontoResolucaoInscricaoParaTodos()
     {
         await using UniPlusDbContext ctx = _fixture.CreateDbContext(userId: null);
 
         List<DadoCandidato> dados = await ctx.DadosCandidato.AsNoTracking().Where(static f => f.SemeadoPeloSistema).ToListAsync();
 
-        dados.Where(static f => f.Codigo is not "MODALIDADE_CONVOCACAO" and not "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO").Should().OnlyContain(static f => f.PontoResolucao == "INSCRICAO");
+        dados.Where(static f => f.Codigo is not "MODALIDADE_CONVOCACAO" and not "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO" and not "VINCULO_ATIVO_GRADUACAO_UNIFESSPA").Should().OnlyContain(static f => f.PontoResolucao == "INSCRICAO");
         dados.Single(static f => f.Codigo == "MODALIDADE_CONVOCACAO").PontoResolucao.Should().Be("RESULTADO_FINAL");
         dados.Single(static f => f.Codigo == "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO").PontoResolucao.Should().Be("SOLICITACAO_ISENCAO");
+        dados.Single(static f => f.Codigo == "VINCULO_ATIVO_GRADUACAO_UNIFESSPA").PontoResolucao.Should().Be("HABILITACAO");
     }
 
     [Fact(DisplayName = "Cardinalidade: categoria de renda do membro, condição de atendimento, edições do ENEM, modalidades, recurso de acessibilidade e tipo de deficiência são multivalorados; os demais escalares")]

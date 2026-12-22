@@ -5617,6 +5617,26 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             PontoResolucao = "INSCRICAO",
                             RegrasPadrao = "[]",
                             SemeadoPeloSistema = true
+                        },
+                        new
+                        {
+                            Id = new Guid("fa700000-0000-7000-8000-000000000086"),
+                            Ativo = true,
+                            Binding = "INTEGRACAO:VINCULO_ATIVO_GRADUACAO_UNIFESSPA",
+                            Cardinalidade = "VALOR_UNICO",
+                            ClassificacaoProtecao = "PESSOAL",
+                            Codigo = "VINCULO_ATIVO_GRADUACAO_UNIFESSPA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Descricao = "Se a pessoa tem vínculo ativo de graduação na Unifesspa, segundo o SIGAA. Diz só sim ou não: não traz o curso nem o número de matrícula.",
+                            Dominio = "SIM_OU_NAO",
+                            Escopo = "CANDIDATO",
+                            FinalidadeTratamento = "Verificar o vínculo ativo de graduação que o edital manda cancelar",
+                            HipoteseLegal = "CUMPRIMENTO_OBRIGACAO_LEGAL",
+                            Nome = "Vínculo ativo de graduação na Unifesspa",
+                            Origem = "INTEGRACAO",
+                            PontoResolucao = "HABILITACAO",
+                            RegrasPadrao = "[]",
+                            SemeadoPeloSistema = true
                         });
                 });
 
@@ -22824,6 +22844,14 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 new
                                 {
                                     DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000060"),
+                                    Ciclo = 1,
+                                    ManifestacaoDesfavoravelVigente = false,
+                                    ManifestacoesNoCiclo = 0,
+                                    Situacao = "PENDENTE"
+                                },
+                                new
+                                {
+                                    DadoCandidatoId = new Guid("fa700000-0000-7000-8000-000000000086"),
                                     Ciclo = 1,
                                     ManifestacaoDesfavoravelVigente = false,
                                     ManifestacoesNoCiclo = 0,

@@ -64,7 +64,7 @@ internal sealed class CenarioDasExigenciasNaRetificacao
 
     private static DocumentoExigido Exigencia(ProcessoSeletivo processo, string? chave)
     {
-        DocumentoExigidoDeTeste construtor = DocumentoExigidoDeTeste.Novo().NaFase(processo.CronogramaFases.Single().Id)
+        DocumentoExigidoDeTeste construtor = DocumentoExigidoDeTeste.Novo().NaFase(processo.CronogramaFases.OrderBy(static f => f.Ordem).First().Id)
         .ComTipoDeOrigem(CadastrosVivos.IdentidadeDe("LAUDO_MEDICO")).ComTipo("LAUDO_MEDICO", "Documento", "OUTROS")
         .ComBasesLegais([DocumentoExigidoBaseLegal.Criar("Norma institucional", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!]);
         return (chave is null ? construtor.Criar() : construtor.Criar(chave)).Value!;
