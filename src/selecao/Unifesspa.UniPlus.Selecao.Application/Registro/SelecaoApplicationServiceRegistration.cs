@@ -12,6 +12,7 @@ using Services.ConsultaDaApuracao;
 using Services.DecisaoDaHomologacao;
 using Services.DocumentoDaConfiguracao;
 using Services.ExportacaoDaVersaoPublicada;
+using Services.ManifestacoesDeInteresse;
 using Services.NotasDoEnem;
 using Services.Rascunhos;
 using Services.Rascunhos.Descricoes;
@@ -102,6 +103,9 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<AcessoAoAcompanhamentoDoProcesso>();
         services.AddScoped<DefinicaoDoPrazoDaManifestacao>();
+        services.AddScoped<LeituraDaManifestacaoDoCandidato>();
+        services.AddScoped<ConfirmacaoDeInteresse>();
+        services.AddScoped<ApresentacaoDaManifestacaoDoCandidato>();
     }
 
     private static void AddNotasDoEnem(IServiceCollection services)

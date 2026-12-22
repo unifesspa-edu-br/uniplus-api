@@ -11,7 +11,7 @@ public interface IPrazosDaManifestacaoDeInteresseRepository
     /// <summary>O prazo vigente da chamada, ou nulo quando ela ainda não tem prazo.</summary>
     Task<PrazoDaManifestacaoDeInteresse?> ObterVigenteAsync(Guid processoSeletivoId, NumeroDaChamada numeroDaChamada, CancellationToken cancellationToken = default);
 
-    /// <summary>Os prazos vigentes do processo, um por chamada.</summary>
+    /// <summary>Os prazos vigentes do processo, um por chamada, em ordem crescente do número da chamada.</summary>
     Task<IReadOnlyList<PrazoDaManifestacaoDeInteresse>> ListarVigentesAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
 
     /// <summary>Adiciona o prazo à transação atual.</summary>

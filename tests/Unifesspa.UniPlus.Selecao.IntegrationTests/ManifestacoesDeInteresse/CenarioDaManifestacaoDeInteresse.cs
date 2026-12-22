@@ -51,6 +51,14 @@ internal sealed class CenarioDaManifestacaoDeInteresse : IAsyncDisposable
         return confirmacao;
     }
 
+    /// <summary>A inscrição que já confirmou em uma chamada confirma também na do prazo.</summary>
+    internal async Task<ManifestacaoDeInteresseRecebida> ConfirmarDeNovoAsync(PrazoDaManifestacaoDeInteresse prazo, Guid inscricaoId)
+    {
+        ManifestacaoDeInteresseRecebida confirmacao = ManifestacaoDeInteresseRecebida.Registrar(prazo, inscricaoId, Conta, Inicio);
+        await GravarAsync(confirmacao);
+        return confirmacao;
+    }
+
     public ValueTask DisposeAsync() => _publicado.DisposeAsync();
 
     private async Task GravarAsync(params object[] registros)

@@ -10,6 +10,9 @@ public interface IManifestacoesDeInteresseRepository
     /// <summary>A confirmação da inscrição na chamada, ou nulo quando ela ainda não confirmou.</summary>
     Task<ManifestacaoDeInteresseRecebida?> ObterAsync(Guid inscricaoId, NumeroDaChamada numeroDaChamada, CancellationToken cancellationToken = default);
 
+    /// <summary>As confirmações da inscrição em todas as chamadas, no máximo uma em cada.</summary>
+    Task<IReadOnlyList<ManifestacaoDeInteresseRecebida>> ListarDaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken = default);
+
     /// <summary>As confirmações da chamada, na ordem em que chegaram, paginadas por cursor bidirecional (ADR-0026, ADR-0089).</summary>
     Task<(IReadOnlyList<ManifestacaoDeInteresseRecebida> Itens, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo)> ListarDaChamadaAsync(
         Guid processoSeletivoId, NumeroDaChamada numeroDaChamada, string? afterSortKey, Guid? afterId, int limit, PaginationDirection direction,

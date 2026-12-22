@@ -16493,7 +16493,8 @@
       "ondeAparece": [
         "Definição do cadastro de reserva por chamada do processo seletivo",
         "Definição do prazo da manifestação de interesse de uma chamada",
-        "Consulta do prazo da manifestação de interesse de uma chamada"
+        "Consulta do prazo da manifestação de interesse de uma chamada",
+        "Confirmação de interesse do candidato"
       ]
     },
     {
@@ -24482,7 +24483,7 @@
         "UNI-REQ-0503"
       ],
       "oQueAconteceu": [
-        "O processo seletivo prevê a manifestação de interesse, mas a equipe ainda não definiu o prazo para confirmar."
+        "O processo seletivo prevê a manifestação de interesse, mas a equipe ainda não definiu o prazo para confirmar na chamada informada."
       ],
       "comoResolver": [
         "Acompanhe as publicações do processo seletivo e confirme o interesse quando o prazo for divulgado."

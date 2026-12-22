@@ -172,6 +172,8 @@ internal static class ExcecoesDeAcessoDasAcoes
         Acao(typeof(InscricoesController), nameof(InscricoesController.Submeter)),
         Acao(typeof(InscricoesController), nameof(InscricoesController.ObterComprovanteDaInscricao)),
         Acao(typeof(InscricoesController), nameof(InscricoesController.MinhasInscricoes)),
+        Acao(typeof(ManifestacaoDeInteresseDoCandidatoController), nameof(ManifestacaoDeInteresseDoCandidatoController.Obter)),
+        Acao(typeof(ManifestacaoDeInteresseDoCandidatoController), nameof(ManifestacaoDeInteresseDoCandidatoController.Confirmar)),
         Acao(typeof(DocumentosDaInscricaoController), nameof(DocumentosDaInscricaoController.IniciarEnvio)),
         Acao(typeof(DocumentosDaInscricaoController), nameof(DocumentosDaInscricaoController.ConfirmarEnvio)),
         Acao(typeof(DocumentosDaInscricaoController), nameof(DocumentosDaInscricaoController.Acesso)),

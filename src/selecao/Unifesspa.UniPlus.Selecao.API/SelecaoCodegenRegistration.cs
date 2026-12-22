@@ -41,9 +41,12 @@ public static class SelecaoCodegenRegistration
         OptInDaManifestacaoDeInteresse(opts);
     }
 
-    // O concreto é internal à Infrastructure do Seleção, e o codegen roda em Selecao.API.
-    private static void OptInDaManifestacaoDeInteresse(WolverineOptions opts) =>
+    // Os concretos são internal à Infrastructure do Seleção, e o codegen roda em Selecao.API.
+    private static void OptInDaManifestacaoDeInteresse(WolverineOptions opts)
+    {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IPrazosDaManifestacaoDeInteresseRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IManifestacoesDeInteresseRepository>();
+    }
 
     private static void OptInDasPortasDeUnidadeConcessaoERespostas(WolverineOptions opts)
     {

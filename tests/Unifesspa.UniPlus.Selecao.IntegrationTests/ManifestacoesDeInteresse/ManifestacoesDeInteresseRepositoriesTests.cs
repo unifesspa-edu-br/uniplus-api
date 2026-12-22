@@ -53,6 +53,22 @@ public sealed class ManifestacoesDeInteresseRepositoriesTests(ProcessoSeletivoDb
         (await confirmacoes.ObterAsync(gravada.InscricaoId, Chamada(2))).Should().BeNull();
     }
 
+    [Fact(DisplayName = "As confirmações da inscrição vêm todas, de qualquer chamada, sem as de outra inscrição")]
+    public async Task ListarDaInscricaoAsync_SoAsDela()
+    {
+        await using CenarioDaManifestacaoDeInteresse cenario = await CenarioDaManifestacaoDeInteresse.CriarAsync(fixture);
+        PrazoDaManifestacaoDeInteresse primeiro = await cenario.DefinirPrazoAsync(1);
+        ManifestacaoDeInteresseRecebida daPrimeira = await cenario.ConfirmarAsync(primeiro);
+        ManifestacaoDeInteresseRecebida daSegunda = await cenario.ConfirmarDeNovoAsync(await cenario.DefinirPrazoAsync(2), daPrimeira.InscricaoId);
+        await cenario.ConfirmarAsync(primeiro);
+
+        IReadOnlyList<ManifestacaoDeInteresseRecebida> dela =
+            await new ManifestacoesDeInteresseRepository(cenario.Contexto).ListarDaInscricaoAsync(daPrimeira.InscricaoId);
+
+        dela.Select(static confirmacao => confirmacao.Id).Should().BeEquivalentTo([daPrimeira.Id, daSegunda.Id]);
+        cenario.Contexto.ChangeTracker.Entries().Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "A lista da chamada vai e volta entre as páginas, sem confirmação de outra chamada")]
     public async Task ListarDaChamadaAsync_PaginaNosDoisSentidos()
     {
