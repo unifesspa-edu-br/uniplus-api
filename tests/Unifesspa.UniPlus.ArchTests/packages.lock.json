@@ -1746,6 +1746,7 @@
           "Unifesspa.UniPlus.Governance.Contracts": "[1.0.0, )",
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
           "Unifesspa.UniPlus.Publicacoes.Contracts": "[1.0.0, )",
+          "Unifesspa.UniPlus.Selecao.Contracts": "[1.0.0, )",
           "Unifesspa.UniPlus.Selecao.Domain": "[1.0.0, )",
           "Unifesspa.UniPlus.Verificador.Contratos": "[1.0.0, )",
           "WolverineFx": "[5.41.1, )"
@@ -1754,6 +1755,7 @@
       "unifesspa.uniplus.selecao.contracts": {
         "type": "Project",
         "dependencies": {
+          "Unifesspa.UniPlus.Authorization": "[1.0.0, )",
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
         }
       },
