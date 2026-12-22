@@ -104,7 +104,7 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
         configuracao.Vagas.DistribuicaoVagas.Any(oferta => oferta.Modalidades.Any(modalidade => alcanca(modalidade.Codigo))
             && !oferta.Modalidades.Any(EhAmpla));
 
-    private static bool EhAmpla(ModalidadeSelecionada modalidade) => modalidade.NaturezaLegal == NaturezaLegalModalidade.Ampla;
+    internal static bool EhAmpla(ModalidadeSelecionada modalidade) => modalidade.NaturezaLegal == NaturezaLegalModalidade.Ampla;
 
     internal static IEnumerable<FieldError> SemAmplaDasModalidades(ConfiguracaoDeclarada configuracao) =>
         Recusada(configuracao, "distribuicaoVagas") ? [] : configuracao.Vagas.DistribuicaoVagas
@@ -142,7 +142,7 @@ internal static class CoerenciaDaConsequenciaDoDescumprimento
             .Select(modalidade => Incoerencia($"{caminho}.consequenciaDoDescumprimento", "RegraDeComprovacao", modalidade));
     }
 
-    private static IEnumerable<(RegraDeComprovacao Grupo, string Caminho)> Grupos(ConfiguracaoDeclarada configuracao) =>
+    internal static IEnumerable<(RegraDeComprovacao Grupo, string Caminho)> Grupos(ConfiguracaoDeclarada configuracao) =>
         Percorrer(configuracao, configuracao.Exigencias.RegrasDeComprovacao.Where(static regra => regra.RegraQueContemId is null), "documentosExigidos.regrasDeComprovacao");
 
     private static IEnumerable<(RegraDeComprovacao Grupo, string Caminho)> Percorrer(ConfiguracaoDeclarada configuracao, IEnumerable<RegraDeComprovacao> regras, string lista)

@@ -17,4 +17,13 @@ public static class CodigosDeAvisoDeConformidade
     /// inscrição enviada.
     /// </summary>
     public const string HomologacaoDasInscricoesSemCondicao = "homologacao_das_inscricoes_sem_condicao";
+
+    /// <summary>
+    /// Uma parte declara a eliminação do processo, mas o que ela pede só alcança algumas modalidades de uma oferta com
+    /// ampla concorrência.
+    /// </summary>
+    public const string EliminacaoRestritaAModalidade = "eliminacao_restrita_a_modalidade";
+
+    /// <summary>Uma parte declara a eliminação do processo, mas o que ela pede só vale para quem pediu o acréscimo.</summary>
+    public const string EliminacaoRestritaAoAcrescimo = "eliminacao_restrita_ao_acrescimo";
 }
