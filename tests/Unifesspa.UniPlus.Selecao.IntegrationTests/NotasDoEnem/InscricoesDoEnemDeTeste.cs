@@ -114,6 +114,7 @@ internal static class InscricoesDoEnemDeTeste
         Revisao = 1,
         OfertaCursoId = dados.OfertaCursoId,
         OfertaCursoSegundaOpcaoId = dados.OfertaCursoSegundaOpcaoId,
+        OfertaCursoListaDeEsperaId = dados.OfertaCursoListaDeEsperaId,
         CreatedAt = InstantePadrao,
     };
 
@@ -179,6 +180,7 @@ internal sealed record DadosDaInscricaoDoEnem(
     public string? NumeroDeInscricao { get; init; }
     public Guid? OfertaCursoId { get; init; }
     public Guid? OfertaCursoSegundaOpcaoId { get; init; }
+    public Guid? OfertaCursoListaDeEsperaId { get; init; }
     public Guid? VersaoFormularioId { get; init; }
     public string? Nome { get; init; }
 }
