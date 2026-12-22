@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConceitoDaAvaliacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Conformidade;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -57,6 +58,9 @@ public static class ConferenciaDasBancas
         new("cronograma_banca_de_recursos_com_distribuicao_coerente",
             "Cronograma: a banca de recurso em que uma só pessoa decide informa como os recursos chegam aos avaliadores, e o critério de atribuição só aparece nela, sem contrariar o impedimento de quem avaliou",
             static (_, cronograma, etapas, _, _, _) => ConferenciaDaDistribuicaoDosRecursos.NoPainel(cronograma, etapas)),
+        new("cronograma_votacao_do_recurso_aceita",
+            "Cronograma: nenhum recurso é julgado por unanimidade nem contesta o gabarito, que o sistema ainda não aplica",
+            static (_, cronograma, etapas, _, _, _) => Veredicto.Com(VotacaoDoRecursoAindaNaoAceita.Causas(cronograma, etapas), DeliberacaoIndeterminada(cronograma, etapas))),
         new("cronograma_banca_com_o_minimo_de_integrantes",
             "Cronograma: toda banca tem ao menos o mínimo de integrantes que o quórum e os corretores das etapas julgadas exigem",
             static (_, cronograma, etapas, corretores, _, _) => Veredicto.Com(ConferirMinimoDeIntegrantes(cronograma, etapas, corretores), EtapaJulgadaIndeterminada(cronograma, etapas))),
@@ -204,7 +208,7 @@ public static class ConferenciaDasBancas
         _ => quem.AvaliadorasQueJulgam.Contains(banca) ? VotacaoDoRecursoAusente(banca, onde, PorTerAvaliado) : null,
     };
 
-    private static string EtapaNaPosicao(int posicao) => $"etapa na posição {posicao + 1}";
+    internal static string EtapaNaPosicao(int posicao) => $"etapa na posição {posicao + 1}";
 
     private static IEnumerable<BancaJulgadora> BancasDasFases(CronogramaDoProcesso cronograma, IReadOnlyList<QuemJulgaORecurso.ItemJulgado> itens) =>
         cronograma.Fases.SelectMany((fase, posicao) => fase.Bancas.Declaradas

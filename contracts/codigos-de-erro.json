@@ -5077,6 +5077,11 @@
       "titulo": "A vigência é inválida"
     },
     {
+      "codigo": "uniplus.selecao.banca.votacao_do_recurso_ainda_nao_aceita",
+      "status": 422,
+      "titulo": "A votação declarada para o recurso ainda não é aceita"
+    },
+    {
       "codigo": "uniplus.selecao.banca.votacao_do_recurso_incompleta",
       "status": 422,
       "titulo": "A votação do recurso está incompleta"

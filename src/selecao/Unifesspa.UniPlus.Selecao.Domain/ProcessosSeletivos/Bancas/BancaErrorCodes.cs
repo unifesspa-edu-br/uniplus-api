@@ -30,6 +30,7 @@ public static class BancaErrorCodes
     public const string SemUnanimidadeNaoSeAplica = "Banca.SemUnanimidadeNaoSeAplica";
     public const string VotacaoDoRecursoIncompleta = "Banca.VotacaoDoRecursoIncompleta";
     public const string RegraDeDeliberacaoObrigatoria = "Banca.RegraDeDeliberacaoObrigatoria";
+    public const string VotacaoDoRecursoAindaNaoAceita = "Banca.VotacaoDoRecursoAindaNaoAceita";
     public const string IntegrantesAbaixoDoMinimo = "Banca.IntegrantesAbaixoDoMinimo";
     public const string CandidatosAtendidosEmBancaDeRecursos = "Banca.CandidatosAtendidosEmBancaDeRecursos";
     public const string TipoExigeMaisDeUmaBanca = "Banca.TipoExigeMaisDeUmaBanca";

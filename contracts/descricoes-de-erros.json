@@ -16428,6 +16428,24 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.votacao_do_recurso_ainda_nao_aceita",
+      "requisitos": [
+        "UNI-REQ-0275"
+      ],
+      "oQueAconteceu": [
+        "Uma banca que julga recurso declara decisão por **unanimidade** (`UNANIMIDADE`), ou um recurso contesta o **gabarito da prova** (`GABARITO_DA_PROVA`). O julgamento do recurso ainda não aplica nenhuma dessas duas formas.",
+        "Vale para a banca que julga recurso pelo papel do tipo dela e para a que julga por ter avaliado o item, sem banca dedicada no lugar. A mesma forma em banca que só avalia é aceita.",
+        "A recusa acompanha as demais recusas da publicação ou da retificação: todas saem juntas, na mesma resposta."
+      ],
+      "comoResolver": [
+        "Na banca apontada, declare o critério `MAIORIA_SIMPLES` ou `MAIORIA_ABSOLUTA`.",
+        "No recurso contra o gabarito, retire `GABARITO_DA_PROVA` dos tipos de decisão que o recurso contesta."
+      ],
+      "ondeAparece": [
+        "Publicação e retificação do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.votacao_do_recurso_incompleta",
       "requisitos": [
         "UNI-REQ-0275",

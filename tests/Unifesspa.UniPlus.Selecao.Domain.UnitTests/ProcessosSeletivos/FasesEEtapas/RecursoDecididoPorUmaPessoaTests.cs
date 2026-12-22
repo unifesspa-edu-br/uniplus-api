@@ -186,6 +186,7 @@ public sealed class RecursoDecididoPorUmaPessoaTests
         BancaErrorCodes.FormaDeAtribuicaoObrigatoria,
         BancaErrorCodes.CriterioDeAtribuicaoDoRecursoNaoSeAplica,
         BancaErrorCodes.CriterioDeAtribuicaoIncompativelComImpedimento,
+        BancaErrorCodes.VotacaoDoRecursoAindaNaoAceita,
     ];
 
     // A publicação e a retificação usam esta mesma conferência da configuração inteira; o painel lê o mesmo contexto.
@@ -226,5 +227,25 @@ public sealed class RecursoDecididoPorUmaPessoaTests
             ("etapas[1].bancas[1].formaDeAtribuicaoAosAvaliadores", BancaErrorCodes.FormaDeAtribuicaoObrigatoria),
             ("etapas[1].bancas[1].criterioDeAtribuicaoDoRecurso", BancaErrorCodes.CriterioDeAtribuicaoIncompativelComImpedimento));
         conforme.Should().BeFalse();
+    }
+
+    private static RegraDeDeliberacao PorUnanimidade() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+        ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), 3, Suplentes: 0, new(
+            2, CriterioDeVotacao.Unanimidade.Codigo(), Desempate: null, EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(),
+            ResultadoSemUnanimidade.Desfavoravel.Codigo()))).Value!;
+
+    [Fact(DisplayName = "A falta da votação, a falta da forma de atribuição e a votação não aplicada saem nesta ordem")]
+    public void ConfiguracaoInteira_DeliberacaoDistribuicaoEVotacaoNaoAplicada_SaemNaOrdem()
+    {
+        ((string? Campo, string Codigo)[] recusas, _) = NaConfiguracaoInteira(
+            Etapa("Heteroidentificação", TipoDeBanca.Heteroidentificacao, TipoMotivoDeDecisao.Heteroidentificacao, BancasDeTeste.Regra(), DeRecursos(criterio: null)),
+            Documental(UmaPessoa(), DeRecursos(forma: null)),
+            Etapa("Entrevista", TipoDeBanca.Entrevista, TipoMotivoDeDecisao.NotaDaEtapa, BancasDeTeste.Regra(),
+                Banca(TiposDeBancaCopiadosDeTeste.DeRecursos(), PorUnanimidade())));
+
+        recusas.Should().Equal(
+            ("etapas[0].bancas[0]", VotacaoExigida),
+            ("etapas[1].bancas[1].formaDeAtribuicaoAosAvaliadores", BancaErrorCodes.FormaDeAtribuicaoObrigatoria),
+            ("etapas[2].bancas[0]", BancaErrorCodes.VotacaoDoRecursoAindaNaoAceita));
     }
 }

@@ -211,11 +211,12 @@ public sealed class ConferenciaDasBancasTests
         "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
         "cronograma_banca_com_regra_de_deliberacao",
         "cronograma_banca_de_recursos_com_distribuicao_coerente",
+        "cronograma_votacao_do_recurso_aceita",
         "cronograma_banca_com_o_minimo_de_integrantes",
     ];
 
-    [Fact(DisplayName = "Os doze itens saem nesta ordem, verdes quando a configuração das bancas é conforme")]
-    public void Itens_Conformes_DozeVerdesNaOrdem()
+    [Fact(DisplayName = "Os quatorze itens saem nesta ordem, verdes quando a configuração das bancas é conforme")]
+    public void Itens_Conformes_QuatorzeVerdesNaOrdem()
     {
         CronogramaDoProcesso cronograma = Fases(QueHomologa(new ModeloDeFase("AVALIACAO", 1) with { Bancas = [BancasDeTeste.DeRecursosDaFase()] }));
 
