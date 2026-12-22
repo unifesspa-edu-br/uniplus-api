@@ -3767,6 +3767,11 @@
       "titulo": "Curso não escolhido na inscrição"
     },
     {
+      "codigo": "uniplus.ingresso.convocacao.oferta_fora_do_edital",
+      "status": 422,
+      "titulo": "Curso fora do edital vigente"
+    },
+    {
       "codigo": "uniplus.ingresso.convocacao.posicao_invalida",
       "status": 422,
       "titulo": "Posição inválida na lista"
