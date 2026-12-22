@@ -24,6 +24,8 @@ internal static class PreenchimentoFederalDeTeste
 
     internal static PreenchimentoDeclarado Criar() => RegrasDoPreenchimentoDeTeste.Federal();
 
+    internal static PreenchimentoDeclarado SemMomento(PreenchimentoDeclarado preenchimento) => preenchimento with { Momento = null };
+
     internal static void DeclararParaOfertaInstitucionalAmpla(ProcessoSeletivo processo)
     {
         if (processo.Preenchimento is not null || processo.DistribuicaoVagas.Count == 0) return;
@@ -46,14 +48,14 @@ internal static class PreenchimentoFederalDeTeste
         RegraDoCatalogoCitada quadro = Regra(RegraDoQuadroDeRemanejamento.DoCadastroDasModalidades.Codigo());
         string?[] ordem = [.. modalidades.Select(modalidade => modalidade.Codigo)];
         LinhaDeclarada?[] linhas = [.. modalidades.Select(modalidade => new LinhaDeclarada(modalidade.Codigo, LinhaDoCadastroDaModalidade.Destinos(modalidade).ToArray()))];
-        return new(new(ocupacao), new(quadro), null, ordem, linhas);
+        return new(new(ocupacao), new(quadro), RegrasDoPreenchimentoDeTeste.Momento(), ordem, linhas);
     }
 
     internal static PreenchimentoDeclarado CriarParaAmpla()
     {
         RegraDoCatalogoCitada ocupacao = Regra(RegraDeOcupacaoDasVagas.NaOrdemDeclarada.Codigo());
         RegraDoCatalogoCitada quadro = Regra(RegraDoQuadroDeRemanejamento.DoCadastroDasModalidades.Codigo());
-        return new(new(ocupacao), new(quadro), null, ["AC"], [new LinhaDeclarada("AC", [])]);
+        return new(new(ocupacao), new(quadro), RegrasDoPreenchimentoDeTeste.Momento(), ["AC"], [new LinhaDeclarada("AC", [])]);
     }
 
     internal static RegraDoCatalogoCitada Regra(string codigo, string versao = "v1")

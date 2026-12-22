@@ -33,6 +33,22 @@ public sealed class CausasDoPreenchimentoDasVagasTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Causas_SemRegraDoMomento_ApresentaPendenciaAntesDasIncoerencias(bool ordemIncoerente)
+    {
+        PreenchimentoDeclarado declarado = Declarado(ordemIncoerente ? ["AC"] : ["AC", "PCD"],
+            [new("AC", null), new("PCD", ["AC"])]) with
+        { Momento = null };
+        IReadOnlyList<FieldError> erros = Causas(declarado, [Oferta()]);
+        (string Code, string? Field)[] esperados = ordemIncoerente
+            ? new (string, string?)[] { (PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria, Prefixo + "regraDoMomentoDoRemanejamento"),
+                (PreenchimentoDasVagasErrorCodes.ModalidadeOfertadaSemPosicao, Prefixo + "ordemDeOcupacao") }
+            : new (string, string?)[] { (PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria, Prefixo + "regraDoMomentoDoRemanejamento") };
+        erros.Select(erro => (erro.Error.Code, erro.Field)).Should().Equal(esperados);
+    }
+
+    [Theory]
     [InlineData(0, "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_posicao", "ordemDeOcupacao")]
     [InlineData(1, "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_linha", "quadroDeRemanejamento")]
     [InlineData(2, "uniplus.selecao.preenchimento_das_vagas.modalidade_nao_ofertada", "ordemDeOcupacao[2]")]
@@ -114,7 +130,7 @@ public sealed class CausasDoPreenchimentoDasVagasTests
 
     private static IReadOnlyList<FieldError> Causas(PreenchimentoDeclarado declarado, ConfiguracaoDistribuicaoVagas[] ofertas, int divergente = -1)
     {
-        PreenchimentoDasVagas preenchimento = PreenchimentoDasVagas.Criar(Ocupacao.Referencia, Quadro.Referencia, null, PreenchimentoDasVagas.ConferirForma(declarado).Itens);
+        PreenchimentoDasVagas preenchimento = PreenchimentoDasVagas.Criar(Ocupacao.Referencia, Quadro.Referencia, declarado.Momento?.Encontrada?.Referencia, PreenchimentoDasVagas.ConferirForma(declarado).Itens);
         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
         VagasDeclaradas vagas = new(ofertas, new(null, false), null, null, null, null, preenchimento);
         ConfiguracaoDeclarada configuracao = new(original.Identidade, original.Cronograma, original.Avaliacao, vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);

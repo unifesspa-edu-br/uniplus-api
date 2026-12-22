@@ -69,7 +69,9 @@ internal static class ExemploDeProcessoSeletivoProcessoRico
             ReferenciaTemporalDados.Criar(ReferenciaTipo.DataEspecifica, new DateOnly(2026, 1, 31), null).Value!).IsSuccess.Should().BeTrue();
         DefinirCronogramaEEtapas(processo, variante, permutar, tiposDeDecisaoDaFaseFinal, regraDeHomologacao, comBancasExigidasNaPublicacao);
         DefinirOfertaEClassificacao(processo, variante, permutar, vagasOfertadasBaseDaLeiDeCotas);
-        processo.DefinirPreenchimentoDasVagas(PreenchimentoFederalDeTeste.Criar()).IsSuccess.Should().BeTrue();
+        processo.DefinirPreenchimentoDasVagas(comBancasExigidasNaPublicacao
+            ? PreenchimentoFederalDeTeste.Criar()
+            : PreenchimentoFederalDeTeste.SemMomento(PreenchimentoFederalDeTeste.Criar())).IsSuccess.Should().BeTrue();
         DefinirFormularioDeInscricao(processo, permutar);
         FormularioDoRecursoDeTeste.Definir(processo, processo.CronogramaFases.Single(f => f.Codigo == "RESULTADO_PRELIMINAR").Id);
         DefinirCascataEDocumentos(processo, variante, permutar, comRegrasDeComprovacao);

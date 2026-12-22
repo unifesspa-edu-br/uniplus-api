@@ -70,7 +70,7 @@ public sealed class PublicacaoConcorrenciaTests
         DefinirPreenchimentoDasVagasCommand comando = new(processoId,
             new(RegraDeOcupacaoDasVagas.Lei12711.Codigo(), "v1"), declarado.Ordem,
             new(RegraDoQuadroDeRemanejamento.Lei12711.Codigo(), "v1"),
-            [.. declarado.Linhas!.Reverse().Select(linha => new LinhaDoQuadroInput(linha!.ModalidadeCodigo, linha.Destinos))], null);
+            [.. declarado.Linhas!.Reverse().Select(linha => new LinhaDoQuadroInput(linha!.ModalidadeCodigo, linha.Destinos))], new(RegraDoMomentoDoRemanejamento.NaHora.Codigo(), "v1"));
         (Result definicao, Result publicacao) = await DefinirEPublicarAsync(comando, Publicacao(processoId, documentoId));
         await ConferirPreenchimentoAsync(processoId, declarado, definicao, publicacao);
     }

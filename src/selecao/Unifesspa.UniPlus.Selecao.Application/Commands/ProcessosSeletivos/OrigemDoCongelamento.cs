@@ -7,6 +7,7 @@ using Abstractions;
 using Domain.Entities;
 using Domain.Interfaces;
 using Domain.MotivosDeDecisao;
+using Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
 using Domain.ProcessosSeletivos.Cronograma;
 using Domain.ProcessosSeletivos.Edicao;
 using Domain.ProcessosSeletivos.FasesEEtapas;
@@ -37,6 +38,12 @@ internal abstract record OrigemDoCongelamento
     /// retificação".
     /// </summary>
     public abstract string DescricaoDaOperacao { get; }
+
+    public virtual PresencaDaRegraDoMomento? MomentoEnviado => null;
+
+    protected static PresencaDaRegraDoMomento? PresencaDoMomento(PreenchimentoNoDocumento? preenchimento) =>
+        preenchimento is null ? null : preenchimento.RegraDoMomentoDoRemanejamento is null
+            ? PresencaDaRegraDoMomento.Ausente : PresencaDaRegraDoMomento.Presente;
 
     /// <summary>
     /// O que impede a operação pelo estado do processo, antes de qualquer leitura e de qualquer conferência da configuração:
@@ -194,8 +201,10 @@ internal record PrimeiraPublicacao : OrigemDoCongelamento
 /// <param name="Motivos">Os motivos escolhidos que o documento traz, com o motivo de origem no cadastro.</param>
 internal sealed record PrimeiraPublicacaoDoRascunho(
     InstanteDoComando Instante, OrigemNoDocumento PosicoesNoDocumento, IReadOnlyList<MotivoEscolhidoComOrigem> Motivos,
-    IReadOnlyList<OpcoesDoDado> OpcoesDoDocumento) : PrimeiraPublicacao
+    IReadOnlyList<OpcoesDoDado> OpcoesDoDocumento, PreenchimentoNoDocumento? Preenchimento = null) : PrimeiraPublicacao
 {
+    public override PresencaDaRegraDoMomento? MomentoEnviado => PresencaDoMomento(Preenchimento);
+
     public override IReadOnlyList<CodigoDoFormulario> OrdemDosFormularios(ProcessoSeletivo processo) =>
         [.. PosicoesNoDocumento.NaOrdemDeOrigem(PartesRecusadasDaColeta.ListaDosFormularios, processo.Formularios.Count).Select(i => processo.Formularios[i].Codigo)];
 
@@ -266,6 +275,9 @@ internal sealed record RetificacaoPeloDocumento(BaseDaRetificacao Base, Document
     }
 
     public override string DescricaoDaOperacao => "na retificação";
+
+    public override PresencaDaRegraDoMomento? MomentoEnviado => Documento.Alteracoes.MudaOPreenchimento
+        ? PresencaDoMomento(Documento.Declaracoes.Vagas?.Preenchimento) : null;
 
     public override Result ConferirPrecondicao() =>
         TransicoesDaVersao.ConferirPrecondicaoDaRetificacao(Base.Precondicao, Base.VersaoVigente);

@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Rascunhos;
 
+using System.Text.Json.Nodes;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -27,6 +29,22 @@ public sealed class ObterConformidadeDoRascunhoQueryHandlerTests
           "cronograma": { "fases": [ { "chave": "{{SentinelaDigitada}}", "tipoFaseCodigo": "{{SentinelaDigitada}}", "unidadeResponsavelCodigo": "CEPS" } ] },
           {{CenarioDoRascunho.SemProvaPresencial}} }
         """;
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Painel_PreenchimentoRecusado_ConsideraMomentoDoDocumento(bool temMomento)
+    {
+        JsonObject documento = JsonNode.Parse(DocumentoComFaseDeTipoDesconhecido())!.AsObject();
+        documento["preenchimentoDasVagas"] = temMomento
+            ? JsonNode.Parse("""{"regraDoMomentoDoRemanejamento":{"codigo":"MOMENTO","versao":"v1"}}""") : new JsonObject();
+        RascunhoDeProcessoSeletivo rascunho = _cenario.Rascunho.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps, documento.ToJsonString());
+
+        ConformidadeProcessoSeletivoDto painel = (await _cenario.PainelAsync(rascunho.Id)).Value!.Corpo;
+
+        painel.Itens.Should().Contain(item => item.Codigo.Contains(PreenchimentoDasVagasErrorCodes.RegraDeOcupacaoObrigatoria, StringComparison.Ordinal));
+        painel.Itens.Any(item => !item.Ok && item.Codigo.Contains(PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria, StringComparison.Ordinal)).Should().Be(!temMomento);
+    }
 
     [Fact(DisplayName = "O painel traz o id do rascunho como id do processo e a revisão do rascunho lido")]
     public async Task Painel_TrazOIdEARevisaoDoRascunho()

@@ -26,6 +26,7 @@ internal static class PreenchimentoHttpDeTeste
         regraDeOcupacao = new { codigo = RegraDeOcupacaoDasVagas.NaOrdemDeclarada.Codigo(), versao = "v1" },
         ordemDeOcupacao = new[] { "AC" },
         regraDoQuadroDeRemanejamento = new { codigo = RegraDoQuadroDeRemanejamento.DoCadastroDasModalidades.Codigo(), versao = "v1" },
+        regraDoMomentoDoRemanejamento = new { codigo = RegraDoMomentoDoRemanejamento.NaHora.Codigo(), versao = "v1" },
         quadroDeRemanejamento = new[] { new { modalidadeCodigo = "AC", destinos = Array.Empty<string>() } },
     };
 }

@@ -91,6 +91,7 @@ internal sealed record ContextoDoEnvelopeFechado(CascadingApiFactory Api, HttpCl
             regraDeOcupacao = new { codigo = RegraDeOcupacaoDasVagas.Lei12711.Codigo(), versao = "v1" },
             ordemDeOcupacao = preenchimento.Ordem,
             regraDoQuadroDeRemanejamento = new { codigo = RegraDoQuadroDeRemanejamento.Lei12711.Codigo(), versao = "v1" },
+            regraDoMomentoDoRemanejamento = new { codigo = RegraDoMomentoDoRemanejamento.NaHora.Codigo(), versao = "v1" },
             quadroDeRemanejamento = preenchimento.Linhas,
         });
     }

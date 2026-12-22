@@ -18,17 +18,19 @@ internal static class RegrasDoPreenchimentoDeTeste
     private static readonly ConcurrentDictionary<string, RegraCatalogo> Geradas = new(StringComparer.Ordinal);
 
     public static PreenchimentoDeclarado Ampla(RegraCatalogo ocupacao, RegraCatalogo quadro) =>
-        new(new(RegraDoCatalogoCitada.De(ocupacao)), new(RegraDoCatalogoCitada.De(quadro)), null, ["AC"], [new("AC", null)]);
+        new(new(RegraDoCatalogoCitada.De(ocupacao)), new(RegraDoCatalogoCitada.De(quadro)), Momento(), ["AC"], [new("AC", null)]);
 
     internal static PreenchimentoDeclarado Declarado(RegraDoCatalogoCitada ocupacao, RegraDoCatalogoCitada quadro)
     {
         (string?[] ordem, LinhaDeclarada[] linhas) = Itens(ocupacao.DeclaracaoDaRegra, quadro.DeclaracaoDaRegra);
-        return new(new(ocupacao), new(quadro), null, ordem, linhas);
+        return new(new(ocupacao), new(quadro), Momento(), ordem, linhas);
     }
 
     internal static PreenchimentoDeclarado Federal() => Declarado(
         RegraFederal(RegraDeOcupacaoDasVagas.Lei12711.Codigo()),
         RegraFederal(RegraDoQuadroDeRemanejamento.Lei12711.Codigo()));
+
+    internal static RegraCitada Momento() => new(RegraFederal(RegraDoMomentoDoRemanejamento.NaHora.Codigo()));
 
     private static RegraDoCatalogoCitada RegraFederal(string codigo) =>
         RegraDoCatalogoCitada.De(RegraCatalogoSeed.Itens.Single(regra => regra.Codigo == codigo && regra.Versao == "v1").ParaRegraDoCatalogo());
@@ -42,14 +44,14 @@ internal static class RegrasDoPreenchimentoDeTeste
         RegraCatalogo ocupacao = Gerar(TipoRegra.RegraOcupacaoVagas, JsonSerializer.Serialize(new { ordem_de_ocupacao = codigos }));
         RegraCatalogo quadro = Gerar(TipoRegra.RegraQuadroRemanejamento,
             JsonSerializer.Serialize(new { quadro_de_remanejamento = codigos.Select(static codigo => new { modalidade = codigo }) }));
-        return new(new(RegraDoCatalogoCitada.De(ocupacao)), new(RegraDoCatalogoCitada.De(quadro)), null, codigos, linhas);
+        return new(new(RegraDoCatalogoCitada.De(ocupacao)), new(RegraDoCatalogoCitada.De(quadro)), Momento(), codigos, linhas);
     }
 
     internal static RegraCatalogo Gerada(RegraCitada regra) => Geradas[regra.Encontrada!.Referencia.Codigo];
 
     internal static PreenchimentoDeclarado DaSemente(int indice, IReadOnlyList<string?> ordem, IReadOnlyList<LinhaDeclarada?> linhas) =>
         new(new(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraOcupacaoVagas, indice))),
-            new(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, indice))), null, ordem, linhas);
+            new(RegraDoCatalogoCitada.De(RegraDaSemente(TipoRegra.RegraQuadroRemanejamento, indice))), Momento(), ordem, linhas);
 
     internal static (string?[] Ordem, LinhaDeclarada[] Linhas) Itens(JsonElement ocupacao, JsonElement quadro)
     {
@@ -90,7 +92,7 @@ internal static class RegrasDoPreenchimentoDeTeste
         RegraCatalogo? teste = new[] { Ocupacao, Quadro }.FirstOrDefault(regra => regra.Codigo == referencia.Codigo && regra.Versao == referencia.Versao);
         if (teste is not null) return new(teste.Tipo, referencia, teste.DeclaracaoDaRegra);
         RegraCatalogoSeedItem? federal = RegraCatalogoSeed.Itens.FirstOrDefault(regra => regra.Codigo == referencia.Codigo
-            && regra.Versao == referencia.Versao && regra.Tipo is TipoRegra.RegraOcupacaoVagas or TipoRegra.RegraQuadroRemanejamento);
+            && regra.Versao == referencia.Versao && regra.Tipo is TipoRegra.RegraOcupacaoVagas or TipoRegra.RegraQuadroRemanejamento or TipoRegra.RegraMomentoRemanejamento);
         return federal is null ? new(default, referencia, default) : new(federal.Tipo, referencia, JsonSerializer.Deserialize<JsonElement>(federal.DeclaracaoDaRegraJson));
     }
 

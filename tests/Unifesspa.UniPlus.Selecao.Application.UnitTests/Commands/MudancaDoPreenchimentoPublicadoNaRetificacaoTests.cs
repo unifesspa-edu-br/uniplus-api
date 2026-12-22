@@ -11,6 +11,8 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
@@ -78,6 +80,72 @@ public sealed class MudancaDoPreenchimentoPublicadoNaRetificacaoTests
         await cenario.Servicos.NadaFoiGravadoAsync();
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Retificar_PreenchimentoPublicadoSemMomento_ConfereConformeResultado(bool resultadoPublicado)
+    {
+        CenarioDeRetificacaoPublicada cenario = resultadoPublicado ? CenarioComResultado(PapelDaPublicacaoPrevista.Preliminar, semMomento: true) : Cenario(semMomento: true);
+        (JsonObject anterior, _) = Documentos(cenario);
+        (Result resposta, _) = await RetificarAsync(cenario, anterior.DeepClone().AsObject(), anterior);
+        bool recusou = resposta.Errors.Any(e => e.Error.Code == PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria
+            && e.Field == "/preenchimentoDasVagas/regraDoMomentoDoRemanejamento");
+        recusou.Should().Be(!resultadoPublicado);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Conformidade_PreenchimentoPublicadoSemMomento_ConfereConformeResultado(bool resultadoPublicado)
+    {
+        CenarioDeRetificacaoPublicada cenario = resultadoPublicado ? CenarioComResultado(PapelDaPublicacaoPrevista.Preliminar, semMomento: true) : Cenario(semMomento: true);
+
+        cenario.Servicos.Repositorio.ObterComConfiguracaoAsync(cenario.Processo.Id, Arg.Any<CancellationToken>()).Returns(cenario.Processo);
+        Result<ConformidadeProcessoSeletivoDto> resultado = await cenario.Servicos.ConformidadeAsync(new ObterConformidadeProcessoSeletivoQuery(cenario.Processo.Id));
+
+        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value!.Itens.Any(item => !item.Ok && item.Codigo.Contains(PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria, StringComparison.Ordinal)).Should().Be(!resultadoPublicado);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Retificar_PreenchimentoRecusado_ConfereMomentoEnviado(bool temMomento)
+    {
+        CenarioDeRetificacaoPublicada cenario = Cenario(semMomento: temMomento);
+        (JsonObject anterior, JsonObject enviado) = Documentos(cenario);
+        if (temMomento)
+            enviado["preenchimentoDasVagas"]!["regraDoMomentoDoRemanejamento"] = JsonNode.Parse("""{"codigo":"MOMENTO","versao":"v1"}""");
+        (Result resposta, _) = await RetificarAsync(cenario, enviado, anterior);
+        resposta.Errors.Should().Contain(e => e.Error.Code == PreenchimentoDasVagasErrorCodes.ModalidadeNaoOfertada);
+        bool recusouMomento = resposta.Errors.Any(e => e.Field == "/preenchimentoDasVagas/regraDoMomentoDoRemanejamento"
+            && e.Error.Code == PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria);
+        recusouMomento.Should().Be(!temMomento);
+        await cenario.Servicos.NadaFoiGravadoAsync();
+    }
+
+    [Fact]
+    public async Task Retificar_BlocoAlteradoSemMomentoComResultado_AcumulaTodasAsRecusasNaOrdem()
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioComResultado(PapelDaPublicacaoPrevista.Preliminar, semMomento: true);
+        (JsonObject anterior, JsonObject enviado) = Documentos(cenario);
+        enviado["etapas"]![0]!["nome"] = "Outro nome";
+        (Result resposta, _) = await RetificarAsync(cenario, enviado, anterior);
+        resposta.Errors.Select(e => (e.Field, e.Error.Code)).Should().Equal(RecusasEsperadas(semMomento: true));
+    }
+
+    [Fact]
+    public async Task Retificar_FalhaDeLeituraEBlocoAlteradoSemMomento_AcumulaRecusas()
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioComResultado(PapelDaPublicacaoPrevista.Preliminar, semMomento: true);
+        cenario.ComUnidadesVivas();
+        (JsonObject anterior, JsonObject enviado) = Documentos(cenario);
+        (Result resposta, _) = await RetificarAsync(cenario, enviado, anterior);
+        resposta.Errors.Should().Contain(e => e.Error.Code == "FaseCronograma.UnidadeResponsavelNaoEncontrada");
+        resposta.Errors.Should().Contain(e => e.Error.Code == PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria);
+        resposta.Errors.Should().Contain(e => e.Error.Code == RetificacaoErrorCodes.PreenchimentoDasVagasComResultadoDaClassificacaoNaoMuda);
+    }
+
     [Fact]
     public async Task Retificar_SemResultadoPublicado_NaoRecusaMudancaDoPreenchimento()
     {
@@ -136,7 +204,7 @@ public sealed class MudancaDoPreenchimentoPublicadoNaRetificacaoTests
         await cenario.Servicos.NadaFoiGravadoAsync();
     }
 
-    private static (string?, string)[] RecusasEsperadas() =>
+    private static (string?, string)[] RecusasEsperadas(bool semMomento = false) =>
     [
         ("/preenchimentoDasVagas/regraDeOcupacao", "uniplus.selecao.preenchimento_das_vagas.regra_de_ocupacao_obrigatoria"),
         ("/preenchimentoDasVagas/regraDoQuadroDeRemanejamento", "uniplus.selecao.preenchimento_das_vagas.regra_do_quadro_obrigatoria"),
@@ -145,6 +213,8 @@ public sealed class MudancaDoPreenchimentoPublicadoNaRetificacaoTests
         ("/preenchimentoDasVagas/quadroDeRemanejamento", "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_linha"),
         ("/preenchimentoDasVagas/ordemDeOcupacao/0", "uniplus.selecao.preenchimento_das_vagas.modalidade_nao_ofertada"),
         ("/etapas/0/publicacoesPrevistas", "ProcessoSeletivo.EtapaComPreliminarSemDefinitivo"),
+        ("/preenchimentoDasVagas/regraDoMomentoDoRemanejamento", PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria),
+        .. semMomento ? [("/cronograma/fases/0/regraDeHomologacao", "MotivoDeDecisao.CoberturaInsuficiente")] : Array.Empty<(string?, string)>(),
         ("/etapas/0/nome", RetificacaoErrorCodes.AlteracaoAindaNaoAceita),
         ("/preenchimentoDasVagas/ordemDeOcupacao/0", RetificacaoErrorCodes.PreenchimentoDasVagasComResultadoDaClassificacaoNaoMuda),
     ];
@@ -164,9 +234,9 @@ public sealed class MudancaDoPreenchimentoPublicadoNaRetificacaoTests
         return analise.AnalisarAsync(consulta, CancellationToken.None);
     }
 
-    private static CenarioDeRetificacaoPublicada CenarioComResultado(PapelDaPublicacaoPrevista papel)
+    private static CenarioDeRetificacaoPublicada CenarioComResultado(PapelDaPublicacaoPrevista papel, bool semMomento = false)
     {
-        CenarioDeRetificacaoPublicada cenario = Cenario();
+        CenarioDeRetificacaoPublicada cenario = Cenario(semMomento: semMomento);
         EtapaProcesso etapa = cenario.Processo.Etapas.Single();
         etapa.DefinirTiposDeDecisao(["CLASSIFICACAO"]).IsSuccess.Should().BeTrue();
         etapa.DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", papel)]);
