@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class PropostaDoJulgamento : IForensicEntity
 {
     private readonly List<VotoDoJulgamento> _votos = [];
+    private bool? _itemMelhora;
 
     public Guid Id { get; private init; } = Guid.CreateVersion7();
     public Guid JulgamentoId { get; private init; }
@@ -17,8 +18,21 @@ public sealed class PropostaDoJulgamento : IForensicEntity
     /// <summary>A posição entre as propostas do julgamento, a partir de 1.</summary>
     public int Numero { get; private init; }
 
-    /// <summary>Se a proposta melhora o que a pessoa contestou.</summary>
-    public bool ItemMelhora { get; private init; }
+    /// <summary>Se a proposta melhora o que a pessoa contestou, quando a linha o guarda em claro.</summary>
+    public bool? ItemMelhoraEmClaro { get; private set; }
+
+    public byte[]? ResultadoCifrado { get; private set; }
+
+    /// <summary>Prende o conteúdo cifrado a este registro.</summary>
+    public byte[]? ResultadoHmac { get; private set; }
+
+    /// <summary>
+    /// Se a proposta melhora o que a pessoa contestou. Também se protege: a proposta que não melhora e tem decisão só pode ter
+    /// sido indeferida.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A proposta foi lida do banco sem decifrar o resultado.</exception>
+    public bool ItemMelhora =>
+        _itemMelhora ?? ItemMelhoraEmClaro ?? throw new InvalidOperationException($"O resultado da proposta {Id} não foi decifrado.");
 
     public string RegistradaPor { get; private init; } = null!;
     public string? RegistradaPorNome { get; private init; }
@@ -51,7 +65,7 @@ public sealed class PropostaDoJulgamento : IForensicEntity
             JulgamentoId = julgamentoId,
             EncaminhamentoId = encaminhamentoId,
             Numero = numero,
-            ItemMelhora = itemMelhora,
+            _itemMelhora = itemMelhora,
             RegistradaPor = autoria.RegistradoPor,
             RegistradaPorNome = autoria.RegistradoPorNome,
             RegistradaEm = JanelaDeTempo.EmUtc(autoria.RegistradoEm)!.Value,
@@ -75,5 +89,29 @@ public sealed class PropostaDoJulgamento : IForensicEntity
         if (Devolucao is not null) { throw new InvalidOperationException("A proposta já foi devolvida."); }
         Devolucao = DevolucaoDaProposta.Criar(Id, justificativa, devolvidaPor, instante);
         return Devolucao;
+    }
+
+    /// <summary>Prepara a gravação em claro; só o repositório, ao gravar, chama.</summary>
+    internal void GuardarEmClaro()
+    {
+        ItemMelhoraEmClaro = ItemMelhora;
+        (ResultadoCifrado, ResultadoHmac) = (null, null);
+    }
+
+    /// <summary>Prepara a gravação cifrada; só o repositório, ao gravar, chama.</summary>
+    internal void GuardarCifrado(byte[] cifrado, byte[] hmac)
+    {
+        ArgumentNullException.ThrowIfNull(cifrado);
+        ArgumentNullException.ThrowIfNull(hmac);
+        _itemMelhora = ItemMelhora;
+        ItemMelhoraEmClaro = null;
+        (ResultadoCifrado, ResultadoHmac) = (cifrado, hmac);
+    }
+
+    /// <summary>Devolve o resultado decifrado; só o repositório, ao ler, chama.</summary>
+    internal void Restaurar(bool itemMelhora)
+    {
+        if (ResultadoCifrado is null) { throw new InvalidOperationException($"O resultado do registro {Id} não está cifrado."); }
+        _itemMelhora = itemMelhora;
     }
 }

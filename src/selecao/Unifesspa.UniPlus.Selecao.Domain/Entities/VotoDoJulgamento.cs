@@ -8,6 +8,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Um registro de voto em um lugar da banca, sobre uma proposta. Só o último registro do lugar vale.</summary>
 public sealed class VotoDoJulgamento : IForensicEntity
 {
+    private SentidoDoMotivo? _sentido;
+
     public Guid Id { get; private init; } = Guid.CreateVersion7();
     public Guid PropostaId { get; private init; }
     public Guid LugarId { get; private init; }
@@ -18,8 +20,22 @@ public sealed class VotoDoJulgamento : IForensicEntity
     public Guid DesignacaoDeQuemVotouId { get; private init; }
     public FuncaoNaBanca FuncaoDoVoto { get; private init; }
 
-    /// <summary>O sentido do voto; nulo quando a pessoa passou a votar por outro lugar e deixou este livre.</summary>
-    public SentidoDoMotivo? Sentido { get; private init; }
+    /// <summary>Se a pessoa passou a votar por outro lugar e deixou este livre. O registro então não tem sentido.</summary>
+    public bool DeixouOLugar { get; private init; }
+
+    /// <summary>O sentido, quando a linha o guarda em claro.</summary>
+    public SentidoDoMotivo? SentidoEmClaro { get; private set; }
+
+    public byte[]? ResultadoCifrado { get; private set; }
+
+    /// <summary>Prende o conteúdo cifrado a este registro.</summary>
+    public byte[]? ResultadoHmac { get; private set; }
+
+    /// <summary>O sentido do voto; nulo quando a pessoa deixou o lugar.</summary>
+    /// <exception cref="InvalidOperationException">O voto foi lido do banco sem decifrar o sentido.</exception>
+    public SentidoDoMotivo? Sentido => DeixouOLugar
+        ? null
+        : _sentido ?? SentidoEmClaro ?? throw new InvalidOperationException($"O sentido do voto {Id} não foi decifrado.");
 
     public string RegistradoPorEmissor { get; private init; } = null!;
     public string RegistradoPorContaId { get; private init; } = null!;
@@ -38,7 +54,8 @@ public sealed class VotoDoJulgamento : IForensicEntity
         {
             PropostaId = propostaId,
             NumeroNoLugar = numeroNoLugar,
-            Sentido = sentido,
+            DeixouOLugar = sentido is null,
+            _sentido = sentido,
             RegistradoEm = JanelaDeTempo.EmUtc(instante)!.Value,
         };
     }
@@ -55,4 +72,29 @@ public sealed class VotoDoJulgamento : IForensicEntity
     internal bool FoiRegistradoPor(PessoaDaBanca pessoa) =>
         string.Equals(RegistradoPorEmissor, pessoa.Emissor, StringComparison.Ordinal) &&
         string.Equals(RegistradoPorContaId, pessoa.ContaId, StringComparison.Ordinal);
+
+    /// <summary>Prepara a gravação em claro; só o repositório, ao gravar, chama.</summary>
+    internal void GuardarEmClaro()
+    {
+        SentidoEmClaro = Sentido;
+        (ResultadoCifrado, ResultadoHmac) = (null, null);
+    }
+
+    /// <summary>Prepara a gravação cifrada; só o repositório, ao gravar, chama.</summary>
+    internal void GuardarCifrado(byte[] cifrado, byte[] hmac)
+    {
+        ArgumentNullException.ThrowIfNull(cifrado);
+        ArgumentNullException.ThrowIfNull(hmac);
+        if (DeixouOLugar) { throw new InvalidOperationException($"O registro {Id} deixou o lugar e não tem sentido a cifrar."); }
+        _sentido = Sentido;
+        SentidoEmClaro = null;
+        (ResultadoCifrado, ResultadoHmac) = (cifrado, hmac);
+    }
+
+    /// <summary>Devolve o resultado decifrado; só o repositório, ao ler, chama.</summary>
+    internal void Restaurar(SentidoDoMotivo sentido)
+    {
+        if (ResultadoCifrado is null) { throw new InvalidOperationException($"O resultado do registro {Id} não está cifrado."); }
+        _sentido = sentido;
+    }
 }

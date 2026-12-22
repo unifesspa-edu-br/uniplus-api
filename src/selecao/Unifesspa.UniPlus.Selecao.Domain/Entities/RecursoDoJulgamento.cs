@@ -8,13 +8,21 @@ public sealed class RecursoDoJulgamento : IForensicEntity
     public Guid Id { get; private init; } = Guid.CreateVersion7();
     public Guid JulgamentoId { get; private init; }
     public Guid DecisaoRecorridaId { get; private init; }
+    public Guid ProcessoSeletivoId { get; private init; }
+    public Guid InscricaoId { get; private init; }
 
     private RecursoDoJulgamento() { }
 
-    public static RecursoDoJulgamento Criar(Guid julgamentoId, Guid decisaoRecorridaId)
+    public static RecursoDoJulgamento Criar(Guid julgamentoId, DecisaoContestadaNoRecurso recorrida)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(julgamentoId, Guid.Empty);
-        ArgumentOutOfRangeException.ThrowIfEqual(decisaoRecorridaId, Guid.Empty);
-        return new() { JulgamentoId = julgamentoId, DecisaoRecorridaId = decisaoRecorridaId };
+        ArgumentNullException.ThrowIfNull(recorrida);
+        return new()
+        {
+            JulgamentoId = julgamentoId,
+            DecisaoRecorridaId = recorrida.Id,
+            ProcessoSeletivoId = recorrida.ProcessoSeletivoId,
+            InscricaoId = recorrida.InscricaoId,
+        };
     }
 }

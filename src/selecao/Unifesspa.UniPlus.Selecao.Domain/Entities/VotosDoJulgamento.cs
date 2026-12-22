@@ -14,7 +14,7 @@ internal sealed class VotosDoJulgamento(Guid propostaId, List<VotoDoJulgamento> 
 {
     /// <summary>Os votos que contam: no máximo um por lugar e um por pessoa.</summary>
     internal IReadOnlyList<VotoDoJulgamento> QueContam =>
-        [.. registros.GroupBy(voto => voto.LugarId).Select(doLugar => doLugar.MaxBy(voto => voto.NumeroNoLugar)!).Where(voto => voto.Sentido is not null)];
+        [.. registros.GroupBy(voto => voto.LugarId).Select(doLugar => doLugar.MaxBy(voto => voto.NumeroNoLugar)!).Where(voto => !voto.DeixouOLugar)];
 
     internal IEnumerable<FieldError> RecusasDoLugar(LugarDeVoto lugar, PessoaDaBanca pessoa, SentidoDoMotivo? sentido)
     {

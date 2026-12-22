@@ -36,4 +36,19 @@ public sealed record DecisaoContestada
             ? new(lugar, tipo, alvo, chamadaId)
             : throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "O tipo de decisão não existe.");
     }
+
+    /// <summary>Remonta a decisão a partir dos valores gravados, um por coluna.</summary>
+    internal static DecisaoContestada Reidratar(Guid? tipoFaseOrigemId, Guid? etapaProcessoId, TipoMotivoDeDecisao tipo,
+        TipoDeAlvoDoProcedimentoDeRecurso? tipoDoAlvo, string? alvo, Guid? chamadaId) =>
+        Criar(
+            etapaProcessoId is { } etapa ? LugarDaDecisao.DaEtapa(etapa) : LugarDaDecisao.DaFase(tipoFaseOrigemId!.Value),
+            tipo, AlvoGravado(tipoDoAlvo, alvo), chamadaId);
+
+    private static AlvoDoProcedimentoDeRecurso? AlvoGravado(TipoDeAlvoDoProcedimentoDeRecurso? tipo, string? valor) => tipo switch
+    {
+        null => null,
+        TipoDeAlvoDoProcedimentoDeRecurso.ItemDeAvaliacao => AlvoDoProcedimentoDeRecurso.DoItem(Guid.Parse(valor!)),
+        TipoDeAlvoDoProcedimentoDeRecurso.AreaDoEnem => AlvoDoProcedimentoDeRecurso.DaArea(valor!),
+        _ => throw new InvalidOperationException($"O tipo de alvo {tipo}, gravado na decisão contestada, não existe."),
+    };
 }

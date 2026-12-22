@@ -44,7 +44,7 @@ public sealed class DecisaoDeRecursoTests
     }
 
     [Fact]
-    public void Decidir_GuardaABancaAVersaoAVotacaoEQuemDecidiu()
+    public void Decidir_GuardaAPropostaAVotacaoEQuemDecidiu()
     {
         VotarEEncerrar(itemMelhora: true, Favoravel);
         MotivoDeDecisaoDoProcesso motivo = _teste.Motivo(Favoravel);
@@ -54,8 +54,7 @@ public sealed class DecisaoDeRecursoTests
 
         (decisao.JulgamentoId, decisao.PropostaId, decisao.VotacaoId)
             .Should().Be((julgamento.Id, julgamento.PropostaAtual!.Id, julgamento.PropostaAtual.Votacao!.Id));
-        (decisao.BancaId, decisao.VersaoRegenteId)
-            .Should().Be((julgamento.EncaminhamentoAtual!.BancaId, julgamento.EncaminhamentoAtual.VersaoRegenteId));
+        julgamento.Propostas.Single(proposta => proposta.Id == decisao.PropostaId).EncaminhamentoId.Should().Be(julgamento.EncaminhamentoAtual!.Id);
         (decisao.DecididaPorEmissor, decisao.DecididaPorContaId, decisao.DecididaEm).Should().Be(("emissor", "presidencia", BancaDeTeste.Dia(3)));
         decisao.MotivoId.Should().Be(motivo.MotivoDeDecisaoOrigemId);
         decisao.Justificativa.Should().BeSameAs(JulgamentoDeTeste.JustificativaCifrada);
@@ -163,8 +162,9 @@ public sealed class DecisaoDeRecursoTests
     public void Receber_JulgamentoConcluido_Lanca()
     {
         _teste.Concluir();
+        DecisaoContestadaNoRecurso recorrida = DecisaoRecorridaDeTeste.Do(_teste.Julgamento);
 
-        FluentActions.Invoking(() => _teste.Julgamento.Receber(Guid.CreateVersion7())).Should().Throw<InvalidOperationException>();
+        FluentActions.Invoking(() => _teste.Julgamento.Receber(recorrida)).Should().Throw<InvalidOperationException>();
     }
 
     [Fact]

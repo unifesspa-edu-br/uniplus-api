@@ -8,6 +8,7 @@ public sealed class EncaminhamentoDoRecurso : IForensicEntity
 {
     public Guid Id { get; private init; } = Guid.CreateVersion7();
     public Guid JulgamentoId { get; private init; }
+    public Guid ProcessoSeletivoId { get; private init; }
     public Guid BancaId { get; private init; }
     public Guid VersaoRegenteId { get; private init; }
 
@@ -22,15 +23,16 @@ public sealed class EncaminhamentoDoRecurso : IForensicEntity
 
     private EncaminhamentoDoRecurso() { }
 
-    public static EncaminhamentoDoRecurso Criar(Guid julgamentoId, Guid bancaId, Guid versaoRegenteId, int numero,
+    public static EncaminhamentoDoRecurso Criar(JulgamentoDeRecurso julgamento, Guid bancaId, Guid versaoRegenteId, int numero,
         AutoriaDoRegistro? autoria, DateTimeOffset instante)
     {
-        ArgumentOutOfRangeException.ThrowIfEqual(julgamentoId, Guid.Empty);
+        ArgumentNullException.ThrowIfNull(julgamento);
         ArgumentOutOfRangeException.ThrowIfEqual(bancaId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(versaoRegenteId, Guid.Empty);
         return new()
         {
-            JulgamentoId = julgamentoId,
+            JulgamentoId = julgamento.Id,
+            ProcessoSeletivoId = julgamento.ProcessoSeletivoId,
             BancaId = bancaId,
             VersaoRegenteId = versaoRegenteId,
             Numero = numero,

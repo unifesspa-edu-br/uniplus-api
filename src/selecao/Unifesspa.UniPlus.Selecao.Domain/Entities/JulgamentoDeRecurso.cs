@@ -4,6 +4,7 @@ using System.Diagnostics;
 
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
@@ -23,7 +24,12 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     public Guid Id { get; private init; } = Guid.CreateVersion7();
     public Guid ProcessoSeletivoId { get; private init; }
     public Guid InscricaoId { get; private init; }
-    public DecisaoContestada Contestada { get; private init; } = null!;
+    public Guid? TipoFaseOrigemId { get; private init; }
+    public Guid? EtapaProcessoId { get; private init; }
+    public TipoMotivoDeDecisao TipoDeDecisao { get; private init; }
+    public TipoDeAlvoDoProcedimentoDeRecurso? TipoDoAlvo { get; private init; }
+    public string? Alvo { get; private init; }
+    public Guid? ChamadaId { get; private init; }
     public DateTimeOffset AbertoEm { get; private init; }
 
     /// <summary>O julgamento já decidido da mesma decisão contestada, ao qual este se segue; nulo no primeiro.</summary>
@@ -31,6 +37,13 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
 
     /// <summary>A decisão que conclui o julgamento; nula enquanto ele está em curso.</summary>
     public DecisaoDeRecurso? Decisao { get; private set; }
+
+    /// <summary>A decisão contestada, comparável pelo valor.</summary>
+    public DecisaoContestada Contestada => DecisaoContestada.Reidratar(
+        TipoFaseOrigemId, EtapaProcessoId, TipoDeDecisao, TipoDoAlvo, Alvo, ChamadaId);
+
+    /// <summary>Se os votos e o resultado deste julgamento se gravam cifrados.</summary>
+    public bool ResultadoExigeCifra => ProtecaoDoResultado.ExigeCifra(TipoDeDecisao);
 
     public IReadOnlyList<RecursoDoJulgamento> Recursos => _recursos.AsReadOnly();
     public IReadOnlyList<EncaminhamentoDoRecurso> Encaminhamentos => _encaminhamentos.AsReadOnly();
@@ -49,16 +62,25 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
 
     private JulgamentoDeRecurso() { }
 
+    private JulgamentoDeRecurso(DecisaoContestada contestada)
+    {
+        TipoFaseOrigemId = contestada.Lugar.TipoFaseOrigemId;
+        EtapaProcessoId = contestada.Lugar.EtapaProcessoId;
+        TipoDeDecisao = contestada.TipoDeDecisao;
+        TipoDoAlvo = contestada.Alvo?.Tipo;
+        Alvo = contestada.Alvo?.Valor;
+        ChamadaId = contestada.ChamadaId;
+    }
+
     public static JulgamentoDeRecurso Abrir(Guid processoSeletivoId, Guid inscricaoId, DecisaoContestada contestada, DateTimeOffset instante)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(processoSeletivoId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(inscricaoId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(contestada);
-        return new()
+        return new(contestada)
         {
             ProcessoSeletivoId = processoSeletivoId,
             InscricaoId = inscricaoId,
-            Contestada = contestada,
             AbertoEm = JanelaDeTempo.EmUtc(instante)!.Value,
         };
     }
@@ -67,22 +89,24 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     public JulgamentoDeRecurso AbrirSeguinte(DateTimeOffset instante)
     {
         if (Decisao is null) { throw new InvalidOperationException("O julgamento ainda não foi decidido e continua recebendo recursos."); }
-        return new()
+        return new(Contestada)
         {
             ProcessoSeletivoId = ProcessoSeletivoId,
             InscricaoId = InscricaoId,
-            Contestada = Contestada,
             AbertoEm = JanelaDeTempo.EmUtc(instante)!.Value,
             AnteriorId = Id,
         };
     }
 
     /// <summary>Reúne ao julgamento mais uma decisão recorrida. A que já foi recebida não se repete.</summary>
-    public void Receber(Guid decisaoRecorridaId)
+    /// <exception cref="ArgumentException">A decisão recorrida é de outro processo, de outra inscrição ou de outra decisão.</exception>
+    public void Receber(DecisaoContestadaNoRecurso recorrida)
     {
+        ArgumentNullException.ThrowIfNull(recorrida);
         if (Decisao is not null) { throw new InvalidOperationException("O julgamento já foi decidido e não recebe outro recurso."); }
-        if (_recursos.Exists(recurso => recurso.DecisaoRecorridaId == decisaoRecorridaId)) { return; }
-        _recursos.Add(RecursoDoJulgamento.Criar(Id, decisaoRecorridaId));
+        if (!EhDesteJulgamento(recorrida)) { throw new ArgumentException("A decisão recorrida não é a que este julgamento reúne.", nameof(recorrida)); }
+        if (_recursos.Exists(recurso => recurso.DecisaoRecorridaId == recorrida.Id)) { return; }
+        _recursos.Add(RecursoDoJulgamento.Criar(Id, recorrida));
     }
 
     /// <summary>Encaminha a uma banca. Com a mesma banca e a mesma versão, devolve o encaminhamento que já vale.</summary>
@@ -94,7 +118,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             return Result<EncaminhamentoDoRecurso>.Success(atual);
         }
 
-        EncaminhamentoDoRecurso novo = EncaminhamentoDoRecurso.Criar(Id, bancaId, versaoRegenteId, _encaminhamentos.Count + 1, autoria, instante);
+        EncaminhamentoDoRecurso novo = EncaminhamentoDoRecurso.Criar(this, bancaId, versaoRegenteId, _encaminhamentos.Count + 1, autoria, instante);
         _encaminhamentos.Add(novo);
         return Result<EncaminhamentoDoRecurso>.Success(novo);
     }
@@ -194,9 +218,12 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         IReadOnlyList<FieldError> recusas = ConferirDecisao(atuacao, pedido, motivos);
         if (recusas.Count > 0) { return Result<DecisaoDeRecurso>.ValidationFailure(recusas); }
         Decisao = DecisaoDeRecurso.Criar(
-            EncaminhamentoAtual!, PropostaAtual!.Votacao!, pedido.MotivoId!.Value, cifrada, atuacao.Pessoa, atuacao.Instante);
+            Id, PropostaAtual!.Votacao!, pedido.MotivoId!.Value, cifrada, atuacao.Pessoa, atuacao.Instante);
         return Result<DecisaoDeRecurso>.Success(Decisao);
     }
+
+    private bool EhDesteJulgamento(DecisaoContestadaNoRecurso recorrida) =>
+        recorrida.ProcessoSeletivoId == ProcessoSeletivoId && recorrida.InscricaoId == InscricaoId && recorrida.Decisao == Contestada;
 
     private static void EncerrarComOUltimoVoto(PropostaDoJulgamento proposta, AtuacaoNoJulgamento atuacao)
     {

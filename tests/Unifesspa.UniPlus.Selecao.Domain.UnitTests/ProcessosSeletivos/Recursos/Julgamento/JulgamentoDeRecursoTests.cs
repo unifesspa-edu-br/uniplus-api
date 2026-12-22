@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
 
 using static Unifesspa.UniPlus.Selecao.Domain.Enums.SentidoDoMotivo;
 
-/// <summary>Abertura, recebimento, encaminhamento e proposta.</summary>
+/// <summary>Abertura, encaminhamento e proposta.</summary>
 public sealed class JulgamentoDeRecursoTests
 {
     private static readonly Guid Banca = Guid.CreateVersion7();
@@ -26,20 +26,6 @@ public sealed class JulgamentoDeRecursoTests
     }
 
     [Fact]
-    public void Receber_DecisaoRepetida_NaoDuplica()
-    {
-        JulgamentoDeRecurso julgamento = JulgamentoDeTeste.Aberto();
-        Guid primeira = Guid.CreateVersion7();
-        Guid segunda = Guid.CreateVersion7();
-
-        julgamento.Receber(primeira);
-        julgamento.Receber(segunda);
-        julgamento.Receber(primeira);
-
-        julgamento.Recursos.Select(recurso => recurso.DecisaoRecorridaId).Should().Equal(primeira, segunda);
-    }
-
-    [Fact]
     public void Encaminhar_MesmaBancaEVersao_DevolveOEncaminhamentoAtual()
     {
         JulgamentoDeRecurso julgamento = JulgamentoDeTeste.Aberto();
@@ -49,6 +35,7 @@ public sealed class JulgamentoDeRecursoTests
 
         repetido.Should().BeSameAs(primeiro);
         primeiro.EncaminhadoPor.Should().BeNull();
+        (primeiro.JulgamentoId, primeiro.ProcessoSeletivoId).Should().Be((julgamento.Id, julgamento.ProcessoSeletivoId));
         julgamento.Encaminhamentos.Should().ContainSingle();
     }
 

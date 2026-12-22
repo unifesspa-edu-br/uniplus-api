@@ -41,4 +41,24 @@ public sealed class DecisaoContestadaTests
         FluentActions.Invoking(() => Criar(tipo: (TipoMotivoDeDecisao)99)).Should().Throw<ArgumentOutOfRangeException>();
         FluentActions.Invoking(() => Criar(chamadaId: Guid.Empty)).Should().Throw<ArgumentOutOfRangeException>();
     }
+
+    [Fact]
+    public void Reidratar_ValoresGravados_DevolveADecisaoIgual()
+    {
+        DecisaoContestada daFase = Criar(chamadaId: Chamada);
+        DecisaoContestada doItem = DecisaoContestada.Criar(
+            LugarDaDecisao.DaEtapa(Fase), TipoMotivoDeDecisao.NotaDaEtapa, AlvoDoProcedimentoDeRecurso.DoItem(Chamada), null);
+        DecisaoContestada semAlvo = DecisaoContestada.Criar(LugarDaDecisao.DaFase(Fase), TipoMotivoDeDecisao.AnaliseDocumental, null, null);
+
+        new[] { daFase, doItem, semAlvo }.Select(Remontada).Should().Equal(daFase, doItem, semAlvo);
+    }
+
+    [Fact]
+    public void Reidratar_TipoDeAlvoInexistente_Lanca() =>
+        FluentActions.Invoking(() => DecisaoContestada.Reidratar(
+            Fase, null, TipoMotivoDeDecisao.Classificacao, (TipoDeAlvoDoProcedimentoDeRecurso)99, "valor", null))
+            .Should().Throw<InvalidOperationException>();
+
+    private static DecisaoContestada Remontada(DecisaoContestada decisao) => DecisaoContestada.Reidratar(
+        decisao.Lugar.TipoFaseOrigemId, decisao.Lugar.EtapaProcessoId, decisao.TipoDeDecisao, decisao.Alvo?.Tipo, decisao.Alvo?.Valor, decisao.ChamadaId);
 }
