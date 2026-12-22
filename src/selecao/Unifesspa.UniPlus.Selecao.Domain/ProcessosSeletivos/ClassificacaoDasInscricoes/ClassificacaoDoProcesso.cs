@@ -1,28 +1,39 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Calcula, num ato só, a nota, a ordem e as vagas de todos os cursos do processo, a partir da versão publicada e das inscrições.
+/// Calcula, num ato só, a nota, a ordem, as vagas e a lista de espera de todos os cursos do processo, a partir da versão publicada e das
+/// inscrições.
 /// </summary>
 public static class ClassificacaoDoProcesso
 {
     /// <returns>A classificação, ou <see cref="ClassificacaoImpedida"/> quando falta nota ou dado de desempate.</returns>
     /// <exception cref="ArgumentException">A mesma inscrição aparece mais de uma vez.</exception>
-    /// <exception cref="InvalidOperationException">Uma inscrição escolheu curso que não é do processo, ou a leitura dela está incompleta.</exception>
+    /// <exception cref="InvalidOperationException">Uma inscrição escolheu curso que não é do processo, ou a leitura dela está incompleta ou tem mais opções que o processo.</exception>
     public static ResultadoDaClassificacao Calcular(RegrasDaClassificacaoDoProcesso regras, IReadOnlyCollection<PessoaNoCalculo> pessoas)
     {
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(pessoas);
         if (pessoas.DistinctBy(static pessoa => pessoa.Dados.InscricaoId).Count() != pessoas.Count)
             throw new ArgumentException("Cada inscrição entra uma só vez na classificação.", nameof(pessoas));
+        ExigirOpcoesDoProcesso(regras.Vagas.OpcoesDeCurso, pessoas);
         ILookup<Guid, ParticipacaoNaOferta> porOferta = pessoas
             .SelectMany(pessoa => ParticipacoesDaPessoa.Calcular(regras, pessoa))
             .ToLookup(static participacao => participacao.OfertaCursoOrigemId);
         ExigirOfertasDoProcesso(regras, porOferta);
         List<OfertaOrdenada> ofertas = [.. regras.Vagas.DistribuicaoVagas.Select(oferta => Ordenar(regras, oferta, [.. porOferta[oferta.OfertaCursoOrigemId]]))];
         return Impedimento(ofertas) is { } impedida ? impedida : Classificar(regras, ofertas);
+    }
+
+    // Sem esta conferência, a pessoa que recebe vaga na 1ª opção teria a 2ª ignorada sem aviso.
+    private static void ExigirOpcoesDoProcesso(OpcoesDeCursoDoProcesso opcoes, IReadOnlyCollection<PessoaNoCalculo> pessoas)
+    {
+        if (opcoes.Numero == 1 && pessoas.FirstOrDefault(static pessoa => pessoa.Dados.Opcoes.Segunda is not null) is { } aMais)
+            throw new InvalidOperationException($"{aMais.Dados}: a inscrição tem duas opções de curso, e o processo admite uma.");
     }
 
     private static void ExigirOfertasDoProcesso(RegrasDaClassificacaoDoProcesso regras, ILookup<Guid, ParticipacaoNaOferta> porOferta)
@@ -57,7 +68,16 @@ public static class ClassificacaoDoProcesso
             return new ClassificacaoSemPreenchimentoPelaSegundaOpcao(classificadas);
         return classificadas.Any(static oferta => oferta.Disputa is not null)
             ? new ClassificacaoInterrompidaPorEmpate(classificadas)
-            : new ClassificacaoConcluida(classificadas);
+            : new ClassificacaoConcluida(classificadas, MontarListasDeEspera(regras, ofertas, classificadas));
+    }
+
+    // Só depois das vagas de todos os cursos: quem tem vaga em qualquer um deles não espera em nenhum.
+    private static ListaDeEsperaMontada[] MontarListasDeEspera(
+        RegrasDaClassificacaoDoProcesso regras, IReadOnlyList<OfertaOrdenada> ofertas, IReadOnlyList<ClassificacaoDaOferta> classificadas)
+    {
+        HashSet<Guid> comVaga = [.. classificadas.SelectMany(static oferta => oferta.Preenchidas).Select(static vaga => vaga.InscricaoId)];
+        return [.. ofertas.Select(oferta => ClassificacaoNaOferta.MontarListaDeEspera(
+            regras, oferta.Oferta.OfertaCursoOrigemId, oferta.Participacoes, (OrdemCalculada)oferta.Ordem!, comVaga))];
     }
 
     /// <summary>Um curso com as participações dele e a ordem, nula quando falta a nota de alguma pessoa.</summary>
