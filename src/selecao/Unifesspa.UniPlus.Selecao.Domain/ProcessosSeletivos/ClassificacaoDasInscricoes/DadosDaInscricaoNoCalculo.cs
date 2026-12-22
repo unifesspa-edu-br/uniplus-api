@@ -20,6 +20,9 @@ public sealed record DadosDaInscricaoNoCalculo(
     DateOnly? DataDeNascimento,
     IReadOnlyDictionary<string, DadoResolvido> Dados)
 {
+    /// <summary>A 1ª opção e, se houver, a 2ª, nesta ordem.</summary>
+    internal IEnumerable<Guid> OfertasEscolhidas() => new[] { Opcoes.Primeira, Opcoes.Segunda }.OfType<Guid>();
+
     /// <summary>Só a identidade da inscrição: a data de nascimento, as modalidades e os demais dados não podem sair em registro nem em mensagem.</summary>
     public override string ToString() => $"Inscrição {InscricaoId}";
 }
