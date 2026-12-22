@@ -16,7 +16,7 @@ public sealed class ConfiguracaoAvaliavelDoProcessoTests
     [Fact(DisplayName = "A configuração da versão publicada conhece os formulários de recurso das fases e das etapas")]
     public void DoCongelado_FormulariosDeRecurso_DaFaseEDaEtapa()
     {
-        ConfiguracaoAvaliavel configuracao = ConfiguracaoAvaliavelDoProcesso.DoCongelado(PublicadaComRecursos(), DefinicaoVazia());
+        ConfiguracaoAvaliavel configuracao = ConfiguracaoAvaliavelDoProcesso.DoCongelado(PublicadaComRecursos(), DefinicaoVazia(), []);
 
         configuracao.FormulariosDeRecurso.Select(static codigo => codigo.Valor)
             .Should().BeEquivalentTo(["RECURSO_DA_FASE", "RECURSO_DA_ETAPA", "RECURSO_RESULTADO"], "o processo de partida já declara o último");

@@ -41,9 +41,11 @@ public static class ConfiguracaoAvaliavelDoProcesso
 
     /// <param name="configuracao">A configuração publicada da versão.</param>
     /// <param name="avaliavel">A definição avaliável, montada para as mesmas <paramref name="ofertasDeCurso"/>.</param>
+    /// <param name="formulariosAvaliados">Os formulários que a avaliação vai ler: os da inscrição ou o da fase em andamento.</param>
     /// <param name="ofertasDeCurso">As ofertas de curso escolhidas; vazia, ou ausente, quando ainda não há escolha.</param>
     public static ConfiguracaoAvaliavel DoCongelado(
-        ConfiguracaoPublicada configuracao, DefinicaoAvaliavel avaliavel, IReadOnlyCollection<Guid>? ofertasDeCurso = null)
+        ConfiguracaoPublicada configuracao, DefinicaoAvaliavel avaliavel,
+        IReadOnlyList<FormularioProcesso> formulariosAvaliados, IReadOnlyCollection<Guid>? ofertasDeCurso = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(avaliavel);
@@ -58,7 +60,7 @@ public static class ConfiguracaoAvaliavelDoProcesso
             configuracao.Coleta.Formularios)
         {
             FormulariosDeRecurso = FormulariosDosRecursos.Codigos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas),
-            FormulariosAvaliados = FormulariosDaInscricao.Selecionar(configuracao.Coleta.Formularios, configuracao.Cronograma.CronogramaFases),
+            FormulariosAvaliados = formulariosAvaliados,
         };
     }
 }
