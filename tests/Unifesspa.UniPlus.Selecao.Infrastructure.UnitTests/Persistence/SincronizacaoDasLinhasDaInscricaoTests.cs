@@ -245,6 +245,50 @@ public sealed class SincronizacaoDasLinhasDaInscricaoTests
         contexto.Entry(antiga).State.Should().Be(EntityState.Modified);
     }
 
+    [Fact]
+    public void Sincronizar_ValorGuardadoEmOutroPreenchimento_AtualizaALinhaNoLugar()
+    {
+        using MonolitoDbContext contexto = CriarContexto();
+        RespostaDaInscricaoRecord atual = Resposta(Guid.NewGuid(), "DADO");
+        EnderecoDaInscricaoRecord enderecoAtual = Endereco(atual);
+        RespostaDaInscricaoRecord desejada = Resposta(Guid.NewGuid(), "DADO");
+        desejada.InscricaoId = atual.InscricaoId;
+        contexto.AttachRange(atual, enderecoAtual);
+
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(
+            new([atual], [enderecoAtual], [], [], []), new([desejada], [Endereco(desejada)], [], [], []));
+
+        atual.PreenchimentoId.Should().Be(desejada.PreenchimentoId);
+        enderecoAtual.PreenchimentoId.Should().Be(desejada.PreenchimentoId);
+        contexto.ChangeTracker.Entries().Select(static e => e.State).Should().Equal(EntityState.Modified, EntityState.Modified);
+    }
+
+    [Fact]
+    public void Sincronizar_MesmoDadoEmOutroRecurso_NaoSeConfunde()
+    {
+        using MonolitoDbContext contexto = CriarContexto();
+        RespostaDaInscricaoRecord semRecurso = Resposta(Guid.NewGuid(), "DADO");
+        RespostaDaInscricaoRecord doRecurso = Resposta(Guid.NewGuid(), "DADO");
+        (doRecurso.InscricaoId, doRecurso.RecursoId) = (semRecurso.InscricaoId, Guid.NewGuid());
+        EnderecoDaInscricaoRecord[] enderecos = [Endereco(semRecurso), Endereco(doRecurso)];
+        contexto.AttachRange(semRecurso, doRecurso, enderecos[0], enderecos[1]);
+        LinhasDaInscricao atuais = new([semRecurso, doRecurso], [.. enderecos], [], [], []);
+
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(
+            atuais, new([semRecurso, doRecurso], [.. enderecos], [], [], []));
+
+        contexto.ChangeTracker.Entries().Should().HaveCount(4).And.OnlyContain(static e => e.State == EntityState.Unchanged);
+    }
+
+    private static EnderecoDaInscricaoRecord Endereco(RespostaDaInscricaoRecord resposta) => new()
+    {
+        Id = Guid.NewGuid(),
+        InscricaoId = resposta.InscricaoId,
+        PreenchimentoId = resposta.PreenchimentoId,
+        RecursoId = resposta.RecursoId,
+        DadoCodigo = "ENDERECO",
+    };
+
     private static RespostaDaInscricaoRecord RespostaDaPessoa(OcorrenciaDeGrupoDaInscricaoRecord pessoa) => new()
     {
         Id = Guid.NewGuid(),
