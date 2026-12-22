@@ -95,4 +95,26 @@ public sealed class CatalogoDeLeiautesDoInepTests
 
         montar.Should().Throw<ArgumentException>();
     }
+
+    [Fact(DisplayName = "um formato sem coluna de sexo é montado")]
+    public void Criar_SemColunaDeSexo_Monta()
+    {
+        ColunaDoRetorno[] semSexo = [.. CatalogoDeLeiautesDoInep.EnemRetornoV1.Colunas
+            .Select(static c => c.Campo == CampoDoRetorno.Sexo ? ColunaDoRetorno.Ignorada(c.Posicao) : c)];
+
+        LeiauteDeRetornoDoInep montado = LeiauteDeRetornoDoInep.Criar("X", "v1", "sem sexo", true, semSexo, 2024, null);
+
+        montado.Colunas.Should().NotContain(static c => c.Campo == CampoDoRetorno.Sexo);
+    }
+
+    [Fact(DisplayName = "um formato com duas colunas de sexo é recusado na montagem")]
+    public void Criar_DuasColunasDeSexo_Recusa()
+    {
+        ColunaDoRetorno[] colunas = [.. CatalogoDeLeiautesDoInep.EnemRetornoV1.Colunas
+            .Select(static c => c.Posicao == 13 ? ColunaDoRetorno.Sexo(c.Posicao) : c)];
+
+        Action montar = () => LeiauteDeRetornoDoInep.Criar("X", "v1", "sexo duas vezes", true, colunas, 2024, null);
+
+        montar.Should().Throw<ArgumentException>();
+    }
 }
