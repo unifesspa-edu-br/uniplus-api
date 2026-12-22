@@ -1,0 +1,62 @@
+namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Cryptography;
+
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
+using Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Authentication;
+
+/// <summary>
+/// Os serviços de cifra e de índice registrados como na aplicação, com login Kubernetes num
+/// <see cref="VaultSimulado"/>.
+/// </summary>
+internal sealed class CifraLigadaAoVaultSimulado : IAsyncDisposable
+{
+    public const string Jwt = "jwt-de-teste.sem-valor.real";
+
+    private readonly string _arquivoDoJwt = Path.Join(Path.GetTempPath(), $"uniplus-jwt-{Guid.NewGuid():N}");
+    private readonly ServiceProvider _provedor;
+
+    private readonly string? _tokenFixo;
+
+    /// <param name="tokenFixo">Autentica pelo token informado; sem ele, por login Kubernetes.</param>
+    public CifraLigadaAoVaultSimulado(string? tokenFixo = null)
+    {
+        _tokenFixo = tokenFixo;
+        DevolverJwt();
+        ServiceCollection servicos = new();
+        servicos.AddLogging(registro => registro.SetMinimumLevel(LogLevel.Trace).AddProvider(Registro));
+        servicos.AddUniPlusEncryption(new ConfigurationBuilder().AddInMemoryCollection(Configuracao()).Build());
+        _provedor = servicos.BuildServiceProvider();
+    }
+
+    public VaultSimulado Vault { get; } = new();
+
+    public ColetorDeRegistros Registro { get; } = new();
+
+    public Task<byte[]> OperarAsync(ServicoDoVault servico) => servico == ServicoDoVault.Cifra
+        ? _provedor.GetRequiredService<IUniPlusEncryptionService>().EncryptAsync("chave-de-teste", [1, 2, 3])
+        : _provedor.GetRequiredService<IUniPlusBlindIndexService>().ComputarAsync("chave-de-indice", new byte[] { 1 });
+
+    public void DevolverJwt() => File.WriteAllText(_arquivoDoJwt, Jwt);
+
+    public void ApagarJwt() => File.Delete(_arquivoDoJwt);
+
+    public async ValueTask DisposeAsync()
+    {
+        await _provedor.DisposeAsync();
+        Vault.Dispose();
+        ApagarJwt();
+    }
+
+    private Dictionary<string, string?> Configuracao() => new()
+    {
+        ["UniPlus:Encryption:Provider"] = "vault",
+        ["UniPlus:Encryption:VaultAddress"] = Vault.Endereco,
+        ["UniPlus:Encryption:KubernetesRole"] = _tokenFixo is null ? "papel-de-teste" : null,
+        ["UniPlus:Encryption:VaultToken"] = _tokenFixo,
+        ["UniPlus:Encryption:KubernetesJwtPath"] = _arquivoDoJwt,
+    };
+}
