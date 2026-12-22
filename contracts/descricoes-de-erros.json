@@ -11883,6 +11883,172 @@
       ]
     },
     {
+      "codigo": "uniplus.ingresso.chamada.fase_sem_chamadas",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "A fase informada não publica chamadas."
+      ],
+      "comoResolver": [
+        "Escolha uma fase do edital organizada em chamadas."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.formulario_sem_prazo",
+      "requisitos": [
+        "UNI-REQ-0344",
+        "UNI-REQ-0552"
+      ],
+      "oQueAconteceu": [
+        "O edital fixa para um formulário obrigatório da fase um prazo que não cabe nesta chamada: quem fosse convocado não teria como enviá-lo."
+      ],
+      "comoResolver": [
+        "Ajuste o período da chamada ou retifique o prazo do formulário no edital. A mensagem diz qual formulário e qual limite impede."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.lista_vazia",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "A chamada foi enviada sem nenhuma pessoa convocada."
+      ],
+      "comoResolver": [
+        "Informe ao menos uma inscrição convocada."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.numero_invalido",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "O número informado para a chamada é menor que 1."
+      ],
+      "comoResolver": [
+        "Numere as chamadas da fase a partir de 1."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.numero_ja_usado",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "A fase deste processo já tem uma chamada com o número informado."
+      ],
+      "comoResolver": [
+        "Confira o número da próxima chamada desta fase."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.periodo_invalido",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "O fim do período de envio não é posterior ao início ou já passou."
+      ],
+      "comoResolver": [
+        "Informe um fim posterior ao início e ao momento da publicação."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.convocacao.inscricao_nao_encontrada",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "Um número da lista não corresponde a inscrição enviada e ativa neste processo."
+      ],
+      "comoResolver": [
+        "Confira o número apontado na lista."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.convocacao.inscricao_repetida",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "A mesma inscrição aparece mais de uma vez na lista."
+      ],
+      "comoResolver": [
+        "Deixe cada inscrição uma só vez na chamada."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.convocacao.modalidade_fora_da_oferta",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "O curso não oferta a modalidade indicada no edital vigente."
+      ],
+      "comoResolver": [
+        "Informe uma modalidade declarada para o curso."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.convocacao.oferta_fora_da_inscricao",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "A pessoa foi convocada para um curso que não escolheu na inscrição."
+      ],
+      "comoResolver": [
+        "Convoque para a 1ª ou a 2ª opção ou para o curso da lista de espera."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.convocacao.posicao_invalida",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "A posição informada para a pessoa convocada é menor que 1."
+      ],
+      "comoResolver": [
+        "Numere as posições da lista a partir de 1."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
       "codigo": "uniplus.internal.unexpected",
       "requisitos": [],
       "oQueAconteceu": [

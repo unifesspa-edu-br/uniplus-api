@@ -3717,6 +3717,61 @@
       "titulo": "Request com a mesma Idempotency-Key ainda em processamento; tentar novamente em alguns segundos"
     },
     {
+      "codigo": "uniplus.ingresso.chamada.fase_sem_chamadas",
+      "status": 422,
+      "titulo": "A fase não se organiza em chamadas"
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.formulario_sem_prazo",
+      "status": 422,
+      "titulo": "Formulário obrigatório sem prazo de envio"
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.lista_vazia",
+      "status": 422,
+      "titulo": "A chamada não tem convocados"
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.numero_invalido",
+      "status": 422,
+      "titulo": "Número da chamada inválido"
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.numero_ja_usado",
+      "status": 409,
+      "titulo": "Já existe chamada com este número"
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.periodo_invalido",
+      "status": 422,
+      "titulo": "Período de envio inválido"
+    },
+    {
+      "codigo": "uniplus.ingresso.convocacao.inscricao_nao_encontrada",
+      "status": 422,
+      "titulo": "Inscrição não encontrada"
+    },
+    {
+      "codigo": "uniplus.ingresso.convocacao.inscricao_repetida",
+      "status": 422,
+      "titulo": "Inscrição repetida na lista"
+    },
+    {
+      "codigo": "uniplus.ingresso.convocacao.modalidade_fora_da_oferta",
+      "status": 422,
+      "titulo": "Modalidade não ofertada no curso"
+    },
+    {
+      "codigo": "uniplus.ingresso.convocacao.oferta_fora_da_inscricao",
+      "status": 422,
+      "titulo": "Curso não escolhido na inscrição"
+    },
+    {
+      "codigo": "uniplus.ingresso.convocacao.posicao_invalida",
+      "status": 422,
+      "titulo": "Posição inválida na lista"
+    },
+    {
       "codigo": "uniplus.internal.unexpected",
       "status": 500,
       "titulo": "Erro interno do servidor"
