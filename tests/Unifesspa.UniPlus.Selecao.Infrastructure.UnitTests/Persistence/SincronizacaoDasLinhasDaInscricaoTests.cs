@@ -111,6 +111,31 @@ public sealed class SincronizacaoDasLinhasDaInscricaoTests
     }
 
     [Fact]
+    public void RespostasParaLer_RespostaDeRecursoNoPreenchimentoDaInscricao_FicaFora()
+    {
+        Guid inscricao = Guid.NewGuid();
+        Guid preenchimento = Guid.NewGuid();
+        RespostaDaInscricaoRecord[] respostas = [new() { InscricaoId = inscricao, PreenchimentoId = preenchimento },
+            new() { InscricaoId = inscricao, PreenchimentoId = preenchimento, RecursoId = Guid.NewGuid() }];
+        LinhasDaInscricao.RespostasParaLer(respostas.AsQueryable(), [inscricao], new[] { preenchimento }.AsQueryable()).Should().Equal(respostas[0]);
+    }
+
+    [Fact]
+    public void PorInscricao_LinhasDeDuasInscricoesEUmaSemLinha_SeparaCadaUmaNaOrdemLida()
+    {
+        (Guid primeira, Guid segunda, Guid semLinha) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        RespostaDaInscricaoRecord[] respostas = [new() { InscricaoId = primeira }, new() { InscricaoId = segunda }, new() { InscricaoId = primeira }];
+        LinhasDaInscricao lidas = new([.. respostas], [new() { InscricaoId = segunda }], [new() { InscricaoId = primeira }],
+            [new() { InscricaoId = segunda }], [new() { InscricaoId = primeira }]);
+
+        IReadOnlyDictionary<Guid, LinhasDaInscricao> porInscricao = lidas.PorInscricao([primeira, segunda, semLinha]);
+
+        porInscricao[primeira].Should().BeEquivalentTo(new LinhasDaInscricao([respostas[0], respostas[2]], [], [.. lidas.Ocorrencias], [], [.. lidas.Preenchimentos]));
+        porInscricao[segunda].Should().BeEquivalentTo(new LinhasDaInscricao([respostas[1]], [.. lidas.Enderecos], [], [.. lidas.Aceites], []));
+        porInscricao[semLinha].Should().BeEquivalentTo(LinhasDaInscricao.Vazias);
+    }
+
+    [Fact]
     public void FormularioRemovido_RascunhoSemVinculos_RemoveLinhasEPreenchimento()
     {
         using MonolitoDbContext contexto = CriarContexto();

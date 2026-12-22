@@ -14,16 +14,16 @@ internal sealed record PedidoDeDadosDasInscricoes(
     Guid ProcessoSeletivoId, int NumeroDaVersaoQueRege, IReadOnlyCollection<string> DadosCitados, IReadOnlyList<InscricaoNaVersaoFixada> Inscricoes);
 
 /// <summary>
-/// Resolve, em memória, os dados que as regras de uma versão citam sobre as inscrições enviadas: agrupa as inscrições pela
-/// versão do formulário e pelas opções de curso, resolve o contexto da versão uma vez por grupo e lê só as respostas de que os
-/// dados dependem, cem inscrições por leitura. Não grava: o dado calculado que a inscrição ainda não tem volta para quem
-/// efetiva o ato gravá-lo (ADR-0181).
+/// Resolve, em memória, os dados que as regras de uma versão citam sobre as inscrições enviadas. Lê a versão que as inscrições
+/// fixaram uma vez só, resolve o contexto por opções de curso e lê as respostas das inscrições da versão juntas, em partes, só
+/// as de que os dados dependem. Não grava: o dado calculado que a inscrição ainda não tem volta para quem efetiva o ato
+/// gravá-lo (ADR-0181).
 /// </summary>
 public sealed class ResolucaoDosDadosDasInscricoes(
     ContextoDaVersaoFixadaResolver contextos, ILeitorDasRespostasDasInscricoes leitor,
     DatasDeReferenciaDasVersoesDivulgadas versoes, IResolvedorFusoInstitucional fuso)
 {
-    private const int InscricoesPorLeitura = 100;
+    internal const int InscricoesPorLeitura = 1000;
 
     /// <returns>Por inscrição, os dados resolvidos, ou a recusa do contexto da versão dela, que não impede as demais.</returns>
     internal async Task<Result<Dictionary<Guid, Result<DadosResolvidosDaInscricao>>>> ResolverAsync(PedidoDeDadosDasInscricoes pedido, CancellationToken cancellationToken)
@@ -31,58 +31,85 @@ public sealed class ResolucaoDosDadosDasInscricoes(
         Result<TimeZoneInfo> zona = fuso.Resolver();
         if (zona.IsFailure) return Result<Dictionary<Guid, Result<DadosResolvidosDaInscricao>>>.Failure(zona.Error!);
         ResolucaoEmCurso emCurso = new(pedido, zona.Value!, versoes);
-        Dictionary<Guid, Result<DadosResolvidosDaInscricao>> resolvidos = [];
-        foreach (InscricaoNaVersaoFixada[] grupo in pedido.Inscricoes.GroupBy(static inscricao => (inscricao.VersaoFormularioId, inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId)).Select(static grupo => grupo.ToArray()))
+        foreach (IGrouping<Guid, InscricaoNaVersaoFixada> daVersao in pedido.Inscricoes.GroupBy(static inscricao => inscricao.VersaoFormularioId))
         {
-            foreach ((Guid id, Result<DadosResolvidosDaInscricao> resolvido) in await ResolverGrupoAsync(emCurso, grupo, cancellationToken).ConfigureAwait(false)) resolvidos[id] = resolvido;
+            await ResolverVersaoAsync(emCurso, daVersao, cancellationToken).ConfigureAwait(false);
         }
-        return Result<Dictionary<Guid, Result<DadosResolvidosDaInscricao>>>.Success(resolvidos);
+        return Result<Dictionary<Guid, Result<DadosResolvidosDaInscricao>>>.Success(emCurso.Resolvidos);
     }
 
-    private async Task<IEnumerable<(Guid, Result<DadosResolvidosDaInscricao>)>> ResolverGrupoAsync(
-        ResolucaoEmCurso emCurso, InscricaoNaVersaoFixada[] grupo, CancellationToken cancellationToken)
+    private async Task ResolverVersaoAsync(ResolucaoEmCurso emCurso, IGrouping<Guid, InscricaoNaVersaoFixada> daVersao, CancellationToken cancellationToken)
     {
-        InscricaoNaVersaoFixada primeira = grupo[0];
-        Result<ContextoDaVersaoFixada> contexto = await contextos.ResolverAsync(primeira.VersaoFormularioId,
-            emCurso.Pedido.ProcessoSeletivoId, primeira.OfertaCursoId, primeira.OfertaCursoSegundaOpcaoId, cancellationToken).ConfigureAwait(false);
-        if (contexto.IsFailure) return Recusadas(grupo, contexto.Error!);
+        Result<EnvelopeReidratado> versao = await contextos.LerVersaoAsync(daVersao.Key, emCurso.Pedido.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        if (versao.IsFailure)
+        {
+            emCurso.Recusar(daVersao, versao.Error!);
+            return;
+        }
+        List<InscricaoALer> aLer = [];
+        foreach (InscricaoNaVersaoFixada[] dasOpcoes in daVersao.GroupBy(static inscricao => (inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId)).Select(static grupo => grupo.ToArray()))
+        {
+            Result<CitadosComDatas> citados = await CitadosAsync(emCurso, versao.Value!, dasOpcoes[0], cancellationToken).ConfigureAwait(false);
+            if (citados.IsFailure) emCurso.Recusar(dasOpcoes, citados.Error!);
+            else aLer.AddRange(dasOpcoes.Select(inscricao => new InscricaoALer(inscricao, citados.Value!)));
+        }
+        await LerEResolverAsync(emCurso, aLer, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<CitadosComDatas>> CitadosAsync(
+        ResolucaoEmCurso emCurso, EnvelopeReidratado versao, InscricaoNaVersaoFixada inscricao, CancellationToken cancellationToken)
+    {
+        Result<ContextoDaVersaoFixada> contexto = ContextoDaVersaoFixadaResolver.ParaAsOpcoes(versao, inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId);
+        if (contexto.IsFailure) return Result<CitadosComDatas>.Failure(contexto.Error!);
         DadosCitadosNaVersaoFixada citados = new(contexto.Value!, emCurso.Pedido.DadosCitados);
-        Result<IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>> datas = citados.CalculaDadoDeData
-            ? await emCurso.DatasAsync(primeira.VersaoFormularioId, cancellationToken).ConfigureAwait(false) : Result<IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>>.Success([]);
-        return datas.IsFailure ? Recusadas(grupo, datas.Error!) : await LerEResolverAsync(citados, emCurso.Fuso, datas.Value!, grupo, cancellationToken).ConfigureAwait(false);
+        if (!citados.CalculaDadoDeData) return Result<CitadosComDatas>.Success(new(citados, []));
+        Result<IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>> datas = await emCurso.DatasAsync(inscricao.VersaoFormularioId, cancellationToken).ConfigureAwait(false);
+        return datas.IsFailure ? Result<CitadosComDatas>.Failure(datas.Error!) : Result<CitadosComDatas>.Success(new(citados, datas.Value!));
     }
 
-    private async Task<List<(Guid, Result<DadosResolvidosDaInscricao>)>> LerEResolverAsync(DadosCitadosNaVersaoFixada citados, TimeZoneInfo zona,
-        IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, InscricaoNaVersaoFixada[] grupo, CancellationToken cancellationToken)
+    // As opções de curso mudam a oferta da avaliação, e não as perguntas: a leitura pede a união e cada avaliação usa o que lhe cabe.
+    private async Task LerEResolverAsync(ResolucaoEmCurso emCurso, List<InscricaoALer> inscricoes, CancellationToken cancellationToken)
     {
-        List<(Guid, Result<DadosResolvidosDaInscricao>)> resolvidos = [];
-        foreach (InscricaoNaVersaoFixada[] parte in grupo.Chunk(InscricoesPorLeitura))
+        RespostasPedidas pedidas = RespostasPedidas.Unir(inscricoes.Select(static inscricao => inscricao.Citados).Distinct().Select(static citados => citados.Dados.Pedidas));
+        foreach (InscricaoALer[] parte in inscricoes.Chunk(InscricoesPorLeitura))
         {
-            IReadOnlyList<RespostasLidas> lidas = await leitor.LerAsync([.. parte.Select(static inscricao => inscricao.Id)], citados.Pedidas, cancellationToken).ConfigureAwait(false);
+            IReadOnlyList<RespostasLidas> lidas = await leitor.LerAsync([.. parte.Select(static inscricao => inscricao.Inscricao.Id)], pedidas, cancellationToken).ConfigureAwait(false);
             Dictionary<Guid, RespostasLidas> porId = lidas.ToDictionary(static lida => lida.InscricaoId);
-            resolvidos.AddRange(parte.Select(inscricao => (inscricao.Id, Result<DadosResolvidosDaInscricao>.Success(
-                citados.Resolver(Lida(porId, inscricao.Id), Envio(inscricao, zona), datas)))));
+            foreach (InscricaoALer inscricao in parte) emCurso.Resolver(inscricao, Lida(porId, inscricao.Inscricao.Id));
         }
-        return resolvidos;
     }
 
     private static RespostasLidas Lida(Dictionary<Guid, RespostasLidas> porId, Guid id) =>
         porId.TryGetValue(id, out RespostasLidas? lida) ? lida
             : throw new InvalidOperationException($"As respostas da inscrição enviada {id} não foram lidas.");
 
-    private static EnvioDasRespostas? Envio(InscricaoNaVersaoFixada inscricao, TimeZoneInfo zona) =>
-        inscricao.EnviadaEm is { } instante ? new(instante, zona) : null;
+    /// <summary>Os dados citados avaliados na versão para as mesmas opções de curso, com as datas de referência que valem para ela.</summary>
+    private sealed class CitadosComDatas(DadosCitadosNaVersaoFixada dados, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas)
+    {
+        internal DadosCitadosNaVersaoFixada Dados => dados;
+        internal IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> Datas => datas;
+    }
 
-    private static IEnumerable<(Guid, Result<DadosResolvidosDaInscricao>)> Recusadas(InscricaoNaVersaoFixada[] grupo, DomainError erro) =>
-        grupo.Select(inscricao => (inscricao.Id, Result<DadosResolvidosDaInscricao>.Failure(erro)));
+    private sealed record InscricaoALer(InscricaoNaVersaoFixada Inscricao, CitadosComDatas Citados);
 
-    /// <summary>O pedido, o fuso do envio e as datas das versões divulgadas, lidas uma vez só se algum grupo precisar.</summary>
+    /// <summary>O pedido, o que já se resolveu dele, o fuso do envio e as datas das versões divulgadas, lidas uma vez só se preciso.</summary>
     private sealed class ResolucaoEmCurso(PedidoDeDadosDasInscricoes pedido, TimeZoneInfo fuso, DatasDeReferenciaDasVersoesDivulgadas versoes)
     {
         private DatasIntroduzidasPelasVersoes? _datas;
 
         internal PedidoDeDadosDasInscricoes Pedido => pedido;
-        internal TimeZoneInfo Fuso => fuso;
+        internal Dictionary<Guid, Result<DadosResolvidosDaInscricao>> Resolvidos { get; } = [];
+
+        internal void Recusar(IEnumerable<InscricaoNaVersaoFixada> inscricoes, DomainError erro)
+        {
+            foreach (InscricaoNaVersaoFixada inscricao in inscricoes) Resolvidos[inscricao.Id] = Result<DadosResolvidosDaInscricao>.Failure(erro);
+        }
+
+        internal void Resolver(InscricaoALer inscricao, RespostasLidas lida)
+        {
+            EnvioDasRespostas? envio = inscricao.Inscricao.EnviadaEm is { } instante ? new(instante, fuso) : null;
+            Resolvidos[inscricao.Inscricao.Id] = Result<DadosResolvidosDaInscricao>.Success(inscricao.Citados.Dados.Resolver(lida, envio, inscricao.Citados.Datas));
+        }
 
         internal async Task<Result<IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>>> DatasAsync(Guid versaoFixadaId, CancellationToken cancellationToken)
         {

@@ -52,9 +52,18 @@ internal sealed class CenarioDaApuracaoDaHomologacao
 
     internal ApuracaoDaHomologacao Servico() => new(
         new(new(_produtos.Processos, _produtos.Codecs), new(_produtos.Atos, new(_produtos.Processos, _produtos.Codecs))),
-        new(Inscricoes), Leitor, new(new(new(_produtos.Processos, _produtos.Codecs), LeitorDasRespostas,
-            new(_produtos.Processos, _produtos.Codecs), FusoDeTeste())),
+        new(Inscricoes), Leitor, new(Resolucao()),
         new(Substitute.For<ILeitorDosConflitosDoRetornoDoInep>()));
+
+    internal ResolucaoDosDadosDasInscricoes Resolucao() => new(new(_produtos.Processos, _produtos.Codecs), LeitorDasRespostas,
+        new(_produtos.Processos, _produtos.Codecs), FusoDeTeste());
+
+    internal async Task<int> LeiturasDaVersaoAsync(Func<Task> acao)
+    {
+        _produtos.Codecs.ClearReceivedCalls();
+        await acao();
+        return _produtos.Codecs.ReceivedCalls().Count(static chamada => chamada.GetMethodInfo().Name == nameof(IRegistroCodecsEnvelope.Reidratar));
+    }
 
     private static IResolvedorFusoInstitucional FusoDeTeste()
     {
