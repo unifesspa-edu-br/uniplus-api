@@ -22,7 +22,7 @@ public static class ReferenciasVivas
         IReadOnlyList<ConfiguracaoDerivacaoDado> derivacoes = configuracao.DerivacoesEfetivas();
         return VinculosDeDados.De(
             configuracao.Coleta.Campos.Select(static f => f.DadoCodigo).Concat(derivacoes.Select(static r => r.CodigoDado))
-                .Concat(configuracao.Avaliacao.CriteriosDesempate.Any(static c => c.Parametros is ParametrosDesempateIdoso) ? ["FAIXA_ETARIA"] : []),
+                .Concat(DadosDoDesempate(configuracao)),
             CondicoesVivas(configuracao),
             derivacoes.SelectMany(static c => c.CodigosContribuidos));
     }
@@ -37,8 +37,10 @@ public static class ReferenciasVivas
 
     internal static IEnumerable<string> DadosCitados(ConfiguracaoDeclarada configuracao) =>
         CondicoesVivasComOperador(configuracao).Select(static condicao => condicao.Dado)
-            .Concat(configuracao.Avaliacao.CriteriosDesempate.Any(static criterio => criterio.Parametros is ParametrosDesempateIdoso)
-                ? ["FAIXA_ETARIA"] : []);
+            .Concat(DadosDoDesempate(configuracao));
+
+    private static IEnumerable<string> DadosDoDesempate(ConfiguracaoDeclarada configuracao) =>
+        configuracao.Avaliacao.CriteriosDesempate.SelectMany(static criterio => criterio.Parametros.DadosCitados());
 
     /// <summary>Todo predicado vivo que cita dado, com o operador de cada condição — a enumeração única das fontes.</summary>
     internal static IEnumerable<(string Dado, Operador Operador, JsonElement Valor)> CondicoesVivasComOperador(ConfiguracaoDeclarada configuracao) =>
