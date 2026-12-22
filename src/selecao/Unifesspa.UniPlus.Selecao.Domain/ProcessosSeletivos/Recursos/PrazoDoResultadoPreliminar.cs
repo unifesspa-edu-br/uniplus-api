@@ -26,7 +26,7 @@ public static class PrazoDoResultadoPreliminar
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(fuso);
 
-        if (PrazoDeInterposicao(configuracao, itemPublicadoId) is not { } prazo)
+        if (RecursoContraOResultado.Do(configuracao, itemPublicadoId)?.Parametros.PrazoDeInterposicao is not { } prazo)
         {
             return Result<PeriodoDoPrazoDeRecurso?>.Success(null);
         }
@@ -38,17 +38,6 @@ public static class PrazoDoResultadoPreliminar
             ? Result<PeriodoDoPrazoDeRecurso?>.ValidationFailure(periodo.Errors)
             : Result<PeriodoDoPrazoDeRecurso?>.Success(periodo.Value);
     }
-
-    private static PrazoDoRecurso? PrazoDeInterposicao(ConfiguracaoPublicada configuracao, Guid itemPublicadoId) =>
-        configuracao.Cronograma.CronogramaFases
-            .Select(static fase => fase.RegraRecurso)
-            .Where(regra => regra?.ProdutoAncoraId == itemPublicadoId)
-            .Select(static regra => regra!.Parametros)
-            .Concat(configuracao.Avaliacao.Etapas
-                .SelectMany(static etapa => etapa.Recursos)
-                .Where(recurso => recurso.ProdutoAncoraId == itemPublicadoId)
-                .Select(static recurso => recurso.Parametros))
-            .SingleOrDefault()?.PrazoDeInterposicao;
 
     private static ConvencaoDeContagemDoPrazo Convencao(CronogramaDeclarado cronograma) =>
         CatalogoDe<ConvencaoDeContagemDoPrazo>.Obter(
