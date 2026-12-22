@@ -1,0 +1,185 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Chamadas;
+
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Ingresso.Domain.Entities;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Monolito.Persistencia;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>
+/// Processo publicado com a fase de habilitação organizada em chamadas, duas inscrições enviadas e uma pessoa com a
+/// permissão de publicar chamadas.
+/// </summary>
+internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
+{
+    public const string ContaComPermissao = "conta-que-publica-chamadas";
+    public const string PrimeiroNumero = "000901";
+    public const string SegundoNumero = "000902";
+
+    public static readonly DateTimeOffset Agora = ApoioDaRetificacaoDeFases.Inicio.AddDays(4);
+
+    private readonly WebApplicationFactory<HostAssemblyMarker> _host;
+    private readonly HttpClient _cliente;
+    private Guid _ofertaCursoId;
+    private string _modalidadeCodigo = string.Empty;
+
+    private CenarioDaPublicacaoDeChamada(CascadingFixture fixture, CenarioDaRetificacaoAtomica publicado)
+    {
+        Publicado = publicado;
+        _host = fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
+        {
+            servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(Retencao));
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(publicado.Relogio!));
+        }));
+        _cliente = _host.CreateClient();
+    }
+
+    public CenarioDaRetificacaoAtomica Publicado { get; }
+
+    public RetencaoAposGravarAChamada Retencao { get; } = new();
+
+    public IServiceProvider Servicos => _host.Services;
+
+    public Guid FaseId { get; private set; }
+
+    public static async Task<CenarioDaPublicacaoDeChamada> CriarAsync(CascadingFixture fixture, string nome)
+    {
+        CenarioDaRetificacaoAtomica publicado = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, Opcoes(nome), Agora);
+        CenarioDaPublicacaoDeChamada cenario = new(fixture, publicado);
+        await cenario.LerConfiguracaoAsync();
+        await cenario.SemearInscricaoAsync(PrimeiroNumero, PersonasDeTeste.FernandaDrumond, "conta-fernanda-drumond");
+        await cenario.SemearInscricaoAsync(SegundoNumero, PersonasDeTeste.KevinCarvalho, "conta-kevin-carvalho");
+        await cenario.ConcederAsync();
+        return cenario;
+    }
+
+    public object Convocado(string numeroInscricao, int posicao) =>
+        new { numeroInscricao, ofertaCursoId = _ofertaCursoId, modalidadeCodigo = _modalidadeCodigo, posicao };
+
+    public static object Pedido(int numero, params object[] convocados) =>
+        new { numero, inicioDoEnvio = Agora.AddDays(20), fimDoEnvio = Agora.AddDays(25), convocados };
+
+    public async Task<HttpResponseMessage> PublicarAsync(
+        object pedido, string? chave = null, string? conta = ContaComPermissao, Guid? faseId = null)
+    {
+        using HttpRequestMessage requisicao = new(HttpMethod.Post, new Uri(
+            $"/api/ingresso/processos-seletivos/{Publicado.ProcessoId}/fases/{faseId ?? FaseId}/chamadas", UriKind.Relative))
+        {
+            Content = JsonContent.Create(pedido),
+        };
+        requisicao.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.CreateVersion7().ToString("N"));
+        if (conta is not null)
+        {
+            requisicao.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+            requisicao.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+        }
+
+        return await _cliente.SendAsync(requisicao);
+    }
+
+    public async Task<List<Chamada>> ChamadasAsync()
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        return await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Set<Chamada>()
+            .AsNoTracking()
+            .Include(chamada => chamada.Convocacoes)
+            .Where(chamada => chamada.ProcessoSeletivoId == Publicado.ProcessoId)
+            .OrderBy(chamada => chamada.Numero)
+            .ToListAsync();
+    }
+
+    public async Task<Guid> VersaoVigenteAsync()
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        return await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().VersoesConfiguracao
+            .AsNoTracking()
+            .Where(versao => versao.ProcessoSeletivoId == Publicado.ProcessoId)
+            .OrderByDescending(versao => versao.NumeroVersao)
+            .Select(versao => versao.Id)
+            .FirstAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Retencao.Liberar();
+        _cliente.Dispose();
+        await _host.DisposeAsync();
+        await Publicado.DisposeAsync();
+    }
+
+    private static OpcoesDoProcessoSeletivoPublicavel Opcoes(string nome) => new()
+    {
+        Nome = $"Chamada {nome} {Guid.CreateVersion7()}",
+        InicioDaFaseDeResultado = ApoioDaRetificacaoDeFases.Inicio,
+        FimDasInscricoes = ApoioDaRetificacaoDeFases.Inicio.AddDays(10),
+        FasesAdicionais = [FaseDoCronogramaPublicavelDeTeste.Criar(
+            FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("HABILITACAO") with { OrganizadaEmChamadas = true },
+            2, ApoioDaRetificacaoDeFases.Inicio.AddDays(20), ApoioDaRetificacaoDeFases.Inicio.AddDays(30))],
+    };
+
+    private async Task LerConfiguracaoAsync()
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        ProcessoSeletivo processo = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().ProcessosSeletivos
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(p => p.CronogramaFases)
+            .Include(p => p.DistribuicaoVagas).ThenInclude(d => d.Modalidades)
+            .SingleAsync(p => p.Id == Publicado.ProcessoId);
+        FaseId = processo.CronogramaFases.Single(fase => fase.OrganizadaEmChamadas).Id;
+        _ofertaCursoId = processo.DistribuicaoVagas.First().OfertaCursoOrigemId;
+        _modalidadeCodigo = processo.DistribuicaoVagas.First().Modalidades.First().Codigo;
+    }
+
+    private async Task SemearInscricaoAsync(string numero, Cpf cpf, string conta)
+    {
+        Guid versaoId = await VersaoVigenteAsync();
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        await escopo.ServiceProvider.GetRequiredService<IInscricaoRepository>().AdicionarAsync(Enviada(versaoId, numero, cpf, conta));
+        await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().SalvarAlteracoesAsync();
+    }
+
+    private Inscricao Enviada(Guid versaoId, string numero, Cpf cpf, string conta) => Inscricao.Reidratar(
+        Guid.CreateVersion7(), Publicado.ProcessoId,
+        TitularDaInscricao.Reidratar(cpf, conta, TestAuthHandler.DefaultIssuer),
+        EstadoDaInscricao.Reidratar(SituacaoInscricao.Enviada, numero, CancelamentoDaInscricao.Reidratar(null, null, null)),
+        FormularioDaInscricao.Reidratar(versaoId, Preenchimento(cpf),
+            new Dictionary<string, JsonElement>(StringComparer.Ordinal),
+            new Dictionary<string, DefinicaoDaResposta>(StringComparer.Ordinal)
+            {
+                ["CPF"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: true),
+            },
+            FormulariosDoProcessoDeTeste.Produtores(["CPF"], [])),
+        1, new DatasDeGravacaoDaInscricao(default, null));
+
+    private PreenchimentoDoCandidato Preenchimento(Cpf cpf) => PreenchimentoDoCandidato.Criar(
+        OpcoesDeCursoDaInscricao.Reidratar(_ofertaCursoId, null),
+        new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["CPF"] = JsonSerializer.SerializeToElement(cpf.Valor) },
+        new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []);
+
+    private async Task ConcederAsync()
+    {
+        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(_host.Services, "ingresso:chamadas:publicar");
+        await ConcessoesDeTeste.ConcederAsync(_host.Services, ContaComPermissao, perfil);
+    }
+}
