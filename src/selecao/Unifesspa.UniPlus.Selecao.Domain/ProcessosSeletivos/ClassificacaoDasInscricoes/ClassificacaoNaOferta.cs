@@ -87,5 +87,6 @@ internal static class ClassificacaoNaOferta
             .Select(static participacao => Resultado(participacao, null, emDisputa: false));
 
     private static ParticipacaoNaClassificacao Resultado(ParticipacaoNaOferta participacao, PosicaoNaOrdem? posicao, bool emDisputa) =>
-        new(participacao.Inscricao.InscricaoId, participacao.NumeroDaOpcao, participacao.Edicoes!, participacao.Nota, posicao, emDisputa);
+        new(participacao.Inscricao.InscricaoId, participacao.NumeroDaOpcao, [.. ModalidadesNa(participacao).Order(StringComparer.Ordinal)], participacao.Edicoes!,
+            participacao.Nota, posicao, emDisputa);
 }
