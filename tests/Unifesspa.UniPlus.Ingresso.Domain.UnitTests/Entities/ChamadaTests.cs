@@ -35,6 +35,17 @@ public sealed class ChamadaTests
         chamada.Status.Should().Be(StatusChamada.Agendada);
     }
 
+    [Fact(DisplayName = "Duas chamadas com o mesmo período guardam cada uma a sua cópia")]
+    public void Criar_MesmoPeriodoEmDuasChamadas_CadaUmaGuardaCopiaPropria()
+    {
+        PeriodoDeEnvio periodo = PeriodoDeEnvio.Criar(Publicacao.AddDays(1), Publicacao.AddDays(5)).Value!;
+
+        Chamada primeira = Chamada.Criar(Guid.NewGuid(), Fase(), Guid.NewGuid(), 1, periodo, Publicacao).Value!;
+        Chamada segunda = Chamada.Criar(Guid.NewGuid(), Fase(), Guid.NewGuid(), 1, periodo, Publicacao).Value!;
+
+        primeira.PeriodoDeEnvio.Should().Be(periodo).And.NotBeSameAs(periodo).And.NotBeSameAs(segunda.PeriodoDeEnvio);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

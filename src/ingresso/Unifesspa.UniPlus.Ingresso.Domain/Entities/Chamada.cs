@@ -47,7 +47,7 @@ public sealed class Chamada : SoftDeletableEntity, IAuditableEntity
         Numero = numero;
         Status = StatusChamada.Agendada;
         DataPublicacao = dataPublicacao;
-        PeriodoDeEnvio = periodoDeEnvio;
+        PeriodoDeEnvio = periodoDeEnvio.ParaNovoDono();
     }
 
     public static Result<Chamada> Criar(
