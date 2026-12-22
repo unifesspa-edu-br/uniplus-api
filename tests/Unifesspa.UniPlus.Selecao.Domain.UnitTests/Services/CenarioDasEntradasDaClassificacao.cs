@@ -97,13 +97,33 @@ internal sealed class CenarioDasEntradasDaClassificacao
 
     internal async Task<Result<EntradasDaClassificacao>> LerAsync()
     {
+        IProcessoSeletivoRepository processos = Processos();
+        return await Leitura(processos).LerAsync(_processoId, await VigenteAsync(processos), CancellationToken.None);
+    }
+
+    /// <summary>Confere o cálculo da versão vigente sem a leitura das notas: serve quando a conferência não chega a ela.</summary>
+    internal async Task<CalculoConferido> ConferirAntesDasNotasAsync(Guid produtoId, DateTimeOffset instante)
+    {
+        IProcessoSeletivoRepository processos = Processos();
+        return (await new ConferenciaDoCalculoDaClassificacao(Leitura(processos), notas: null!, new ResolvedorFusoDeTeste())
+            .ConferirAsync(_processoId, produtoId, await VigenteAsync(processos), instante, CancellationToken.None)).Value!;
+    }
+
+    private IProcessoSeletivoRepository Processos()
+    {
         IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
         processos.ObterVersoesAsync(_processoId, Arg.Any<CancellationToken>()).Returns(_versoes);
         processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_versoes[^1]);
-        ConfiguracaoVigente vigente = (await new ConfiguracaoVigenteDoProcesso(processos, _codecs).LerAsync(_processoId, Envio, CancellationToken.None)).Value!;
+        return processos;
+    }
+
+    private async Task<ConfiguracaoVigente> VigenteAsync(IProcessoSeletivoRepository processos) =>
+        (await new ConfiguracaoVigenteDoProcesso(processos, _codecs).LerAsync(_processoId, Envio, CancellationToken.None)).Value!;
+
+    private LeituraDasEntradasDaClassificacao Leitura(IProcessoSeletivoRepository processos)
+    {
         Participantes.LerAsync(_processoId, Arg.Any<CancellationToken>()).Returns(_inscricoes);
-        ResolucaoDosDadosDasInscricoes resolucao = new(new(processos, _codecs), Leitor(), new(processos, _codecs), new ResolvedorFusoDeTeste());
-        return await new LeituraDasEntradasDaClassificacao(Participantes, resolucao, Comprovantes()).LerAsync(_processoId, vigente, CancellationToken.None);
+        return new(Participantes, new(new(processos, _codecs), Leitor(), new(processos, _codecs), new ResolvedorFusoDeTeste()), Comprovantes());
     }
 
     private ILeitorDasRespostasDasInscricoes Leitor()
