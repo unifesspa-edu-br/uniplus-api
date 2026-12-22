@@ -12,12 +12,13 @@ using Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>Lê as convocações direto do banco (ADR-0056); o filtro de exclusão vale para a convocação e para a chamada.</summary>
-public sealed class ConvocacaoReader(UniPlusDbContext contexto) : IConvocacaoReader
+public sealed class ConvocacaoReader(UniPlusDbContext contexto, TimeProvider relogio) : IConvocacaoReader
 {
     public async Task<IReadOnlyList<ConvocacaoView>> DaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken)
     {
         var lidas = await contexto.Chamadas
             .AsNoTracking()
+            .Where(chamada => chamada.DataPublicacao <= relogio.GetUtcNow())
             .Join(
                 contexto.Convocacoes.Where(convocacao => convocacao.InscricaoId == inscricaoId),
                 chamada => chamada.Id,
