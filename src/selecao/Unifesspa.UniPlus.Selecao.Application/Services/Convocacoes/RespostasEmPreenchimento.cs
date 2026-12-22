@@ -11,6 +11,9 @@ internal sealed record RespostasEmPreenchimento(
     IReadOnlyDictionary<string, JsonElement> Respostas,
     Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> Grupos)
 {
+    /// <summary>Quando se guardam as respostas; nulo em quem só lê ou só avalia, e aí o limite de data que depende do dia não se confere.</summary>
+    public EnvioDasRespostas? Envio { get; init; }
+
     public static RespostasEmPreenchimento Guardadas(PreenchimentoDoCandidato guardado) => new(
         guardado.Respostas,
         CalculosGravadosDaFamilia.Incorporar(InscricaoRequestMapper.ParaAvaliacao(guardado.Grupos), guardado));

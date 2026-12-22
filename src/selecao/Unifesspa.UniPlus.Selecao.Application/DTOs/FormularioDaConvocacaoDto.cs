@@ -10,6 +10,7 @@ using System.Text.Json;
 /// <param name="Aceites">Os termos aceitos nesta convocação.</param>
 /// <param name="DadosConhecidos">Os dados que o formulário usa e não pergunta, como a modalidade da convocação.</param>
 /// <param name="Documentos">Os documentos que o edital exige, diante das respostas guardadas.</param>
+/// <param name="ETag">O estado em que o formulário foi aberto, a enviar em <c>If-Match</c> para guardar o rascunho.</param>
 public sealed record FormularioDaConvocacaoDto(
     FormularioApresentadoDoProcessoDto Formulario,
     FormularioDaConvocacaoResumoDto Resumo,
@@ -17,7 +18,8 @@ public sealed record FormularioDaConvocacaoDto(
     IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> Grupos,
     IReadOnlyList<AceiteDeTermoInput> Aceites,
     IReadOnlyDictionary<string, JsonElement> DadosConhecidos,
-    DocumentosDaInscricaoDto Documentos);
+    DocumentosDaInscricaoDto Documentos,
+    string ETag);
 
 /// <summary>O que está na tela de um formulário de convocação, para a prévia dos documentos.</summary>
 /// <param name="Respostas">As respostas alteradas; a omitida vale como está guardada, e a nula é retirada.</param>
@@ -25,3 +27,12 @@ public sealed record FormularioDaConvocacaoDto(
 public sealed record AvaliacaoDaConvocacaoRequest(
     IReadOnlyDictionary<string, JsonElement>? Respostas = null,
     IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? Grupos = null);
+
+/// <summary>O que a pessoa guarda de um formulário de convocação sem enviar.</summary>
+/// <param name="Respostas">As respostas alteradas; a omitida fica como está guardada, e a nula é retirada.</param>
+/// <param name="Grupos">As pessoas de cada grupo alterado; o grupo enviado substitui a lista guardada.</param>
+/// <param name="Aceites">Os termos aceitos, que substituem os guardados nesta convocação.</param>
+public sealed record RascunhoDaConvocacaoRequest(
+    IReadOnlyDictionary<string, JsonElement>? Respostas = null,
+    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>>? Grupos = null,
+    IReadOnlyList<AceiteDeTermoInput>? Aceites = null);

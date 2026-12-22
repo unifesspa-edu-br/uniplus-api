@@ -22457,7 +22457,8 @@
         "Consulte a versão divulgada para verificar o prazo de envio do formulário."
       ],
       "ondeAparece": [
-        "Início do envio de documento da inscrição"
+        "Início do envio de documento da inscrição",
+        "Gravação do rascunho do formulário de uma convocação"
       ]
     },
     {
@@ -23533,7 +23534,8 @@
       ],
       "ondeAparece": [
         "Envio da inscrição do candidato",
-        "Cancelamento da inscrição do candidato"
+        "Cancelamento da inscrição do candidato",
+        "Gravação do rascunho do formulário de uma convocação"
       ]
     },
     {
@@ -24321,7 +24323,8 @@
         "Gravação do rascunho da inscrição (`PUT /api/selecao/processos-seletivos/{id}/inscricao`)",
         "Envio da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/envio`)",
         "Descarte do rascunho da inscrição do candidato (`DELETE /api/selecao/processos-seletivos/{id}/inscricao`)",
-        "Cancelamento da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)"
+        "Cancelamento da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)",
+        "Gravação do rascunho do formulário de uma convocação (`PUT /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}`)"
       ]
     },
     {
@@ -24340,7 +24343,8 @@
         "Gravação do rascunho da inscrição (`PUT /api/selecao/processos-seletivos/{id}/inscricao`)",
         "Envio da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/envio`)",
         "Descarte do rascunho da inscrição do candidato (`DELETE /api/selecao/processos-seletivos/{id}/inscricao`)",
-        "Cancelamento da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)"
+        "Cancelamento da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)",
+        "Gravação do rascunho do formulário de uma convocação (`PUT /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}`)"
       ]
     },
     {
@@ -26882,6 +26886,7 @@
       ],
       "ondeAparece": [
         "Abertura do formulário de uma convocação",
+        "Gravação do rascunho do formulário de uma convocação",
         "Prévia dos documentos do formulário de uma convocação, sem gravar"
       ]
     },
@@ -26898,7 +26903,23 @@
       ],
       "ondeAparece": [
         "Abertura do formulário de uma convocação",
+        "Gravação do rascunho do formulário de uma convocação",
         "Prévia dos documentos do formulário de uma convocação, sem gravar"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.rascunho_so_antes_do_envio",
+      "requisitos": [
+        "UNI-REQ-0552"
+      ],
+      "oQueAconteceu": [
+        "O formulário já foi enviado, nesta convocação ou em outra convocação da mesma\ninscrição. Depois do primeiro envio, não se guardam mais respostas sem enviar."
+      ],
+      "comoResolver": [
+        "Para alterar as respostas, envie o formulário de novo dentro do prazo."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho do formulário de uma convocação"
       ]
     },
     {

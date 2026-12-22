@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
@@ -46,13 +47,13 @@ internal static class ProcessoComHabilitacaoDeTeste
     private const string PerguntaFacultativa = "PESCADOR_ARTESANAL";
     internal const string DocumentoDaPerguntaFacultativa = "DECLARACAO_DE_PESCADOR";
 
-    private const string DadoDaModalidadeDaConvocacao = "MODALIDADE_CONVOCACAO";
+    internal const string DadoDaModalidadeDaConvocacao = "MODALIDADE_CONVOCACAO";
 
     internal static readonly DateTimeOffset InicioDoEnvio = new(2026, 2, 2, 12, 0, 0, TimeSpan.Zero);
     internal static readonly DateTimeOffset FimDoEnvio = new(2026, 2, 10, 12, 0, 0, TimeSpan.Zero);
 
     private static readonly DateTimeOffset PublicacaoDaChamada = new(2026, 2, 1, 12, 0, 0, TimeSpan.Zero);
-    private static readonly string[] BaixaRenda = ["LB_EP", "LB_PCD", "LB_PPI", "LB_Q"];
+    internal static readonly string[] BaixaRenda = ["LB_EP", "LB_PCD", "LB_PPI", "LB_Q"];
 
     /// <summary>O catálogo em que a modalidade da convocação é conhecida a partir do resultado final, como no catálogo cadastrado.</summary>
     internal static CatalogoDosDadosCitados CatalogoComAModalidadeDaConvocacao { get; } = CadastrosDeTeste.ComOsDerivadosDoSistema with
@@ -92,7 +93,7 @@ internal static class ProcessoComHabilitacaoDeTeste
         return processo;
     }
 
-    private static ProcessoSeletivo Novo(string nome) =>
+    internal static ProcessoSeletivo Novo(string nome) =>
         NovoProcessoDeInscricao(nome, modalidades: [Ampla(), .. BaixaRenda.Select(Reservada)]);
 
     /// <summary>A resposta afirmativa ao trabalho rural, guardada como enviada na convocação da pré-habilitação.</summary>
@@ -135,10 +136,10 @@ internal static class ProcessoComHabilitacaoDeTeste
     /// </summary>
     internal static async Task<IReadOnlyList<Guid>> ConvocarAsync(
         UniPlusDbContext db, ProcessoSeletivo processo, string modalidade, IReadOnlyList<Guid> inscricoes,
-        string faseChave = FaseDaChamada)
+        string faseChave = FaseDaChamada, int numero = 1)
     {
         Guid versao = await db.Set<VersaoConfiguracao>().Where(v => v.ProcessoSeletivoId == processo.Id).Select(static v => v.Id).SingleAsync();
-        Chamada chamada = Chamada.Criar(processo.Id, ChaveLocal.Criar(faseChave).Value!, versao, 1,
+        Chamada chamada = Chamada.Criar(processo.Id, ChaveLocal.Criar(faseChave).Value!, versao, numero,
             InicioDoEnvio, FimDoEnvio, PublicacaoDaChamada).Value!;
         List<Guid> convocacoes = [.. inscricoes.Select((inscricao, indice) =>
             chamada.Convocar(inscricao, indice + 1, Grupo(processo, modalidade), TipoDaConvocacao.Vaga).Id)];
@@ -173,7 +174,7 @@ internal static class ProcessoComHabilitacaoDeTeste
         },
         2).Value!;
 
-    private static Guid AcrescentarHabilitacao(ProcessoSeletivo processo, int ordem) => AcrescentarFase(
+    internal static Guid AcrescentarHabilitacao(ProcessoSeletivo processo, int ordem) => AcrescentarFase(
         processo, FaseDaChamada, FormulariosDoProcessoDeTeste.Habilitacao,
         new DecisoesDeCronogramaDaFase(ordem, Inicio: InicioDoEnvio, Fim: FimDoEnvio, UnidadeResponsavel: UnidadesDeTeste.Cga));
 
@@ -212,12 +213,12 @@ internal static class ProcessoComHabilitacaoDeTeste
             .IsSuccess.Should().BeTrue();
     }
 
-    private static void DefinirFormularioDaHabilitacao(ProcessoSeletivo processo, Guid fase)
+    internal static void DefinirFormularioDaHabilitacao(ProcessoSeletivo processo, Guid fase, GrupoColetado? familia = null)
     {
         processo.DefinirFormularioSemConjuntoBasico(FormulariosDoProcessoDeTeste.Habilitacao, fase, obrigatorio: true);
-        processo.DefinirDadosColetados(
-            FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao), [], CatalogoComAModalidadeDaConvocacao, [FamiliaSoNaBaixaRenda()])
-            .IsSuccess.Should().BeTrue();
+        Result definidos = processo.DefinirDadosColetados(
+            FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao), [], CatalogoComAModalidadeDaConvocacao, [familia ?? FamiliaSoNaBaixaRenda()]);
+        definidos.IsSuccess.Should().BeTrue(string.Join(" | ", definidos.Errors.Select(static e => $"{e.Field}: {e.Error.Message}").Append(definidos.Error?.Message)));
     }
 
     private static GrupoColetado FamiliaSoNaBaixaRenda() => GrupoColetadoDeTeste.Agrupando(GrupoDaFamilia, 0)
@@ -248,10 +249,10 @@ internal static class ProcessoComHabilitacaoDeTeste
             .IsSuccess.Should().BeTrue();
     }
 
-    private static CondicaoGatilho Condicao(string dado, Operador operador, object valor) =>
-        CondicaoGatilho.Criar(0, dado, operador, JsonSerializer.SerializeToElement(valor)).Value!;
+    internal static CondicaoGatilho Condicao(string dado, Operador operador, object valor, int clausula = 0) =>
+        CondicaoGatilho.Criar(clausula, dado, operador, JsonSerializer.SerializeToElement(valor)).Value!;
 
-    private static DocumentoExigido Exigencia(Guid fase, string tipo, IReadOnlyList<CondicaoGatilho> gatilho) =>
+    internal static DocumentoExigido Exigencia(Guid fase, string tipo, IReadOnlyList<CondicaoGatilho> gatilho) =>
         DocumentoExigido.Criar(
             ChaveLocal.Criar("exigencia_" + tipo.ToLowerInvariant()).Value!,
             new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), tipo, $"Documento {tipo}", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),

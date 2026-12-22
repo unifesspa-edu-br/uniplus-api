@@ -2,16 +2,17 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 using Microsoft.EntityFrameworkCore;
 
-using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 public sealed class PreenchimentoDaConvocacaoRepository(
-    UniPlusDbContext contexto, IUniPlusEncryptionService encryption, RespostasCifradasLidas cifrasLidas) : IPreenchimentoDaConvocacaoRepository
+    UniPlusDbContext contexto, ValorGravadoDaResposta valores, IDocumentoDaInscricaoRepository documentos,
+    TimeProvider relogio) : IPreenchimentoDaConvocacaoRepository
 {
-    private readonly TraducaoDaInscricao _traducao = new(new ValorGravadoDaResposta(encryption, cifrasLidas));
+    private readonly TraducaoDaInscricao _traducao = new(valores);
 
     public async Task<IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao>> ListarSituacoesAsync(
         Guid inscricaoId, CancellationToken cancellationToken) =>
@@ -29,5 +30,13 @@ public sealed class PreenchimentoDaConvocacaoRepository(
             .LerAsync(contexto, inscricaoId, formularioCodigos, convocacaoId, cancellationToken).ConfigureAwait(false);
         FormularioDaInscricao conteudo = await _traducao.FormularioAsync(inscricao, linhas, cancellationToken).ConfigureAwait(false);
         return conteudo.Preenchimento;
+    }
+
+    public Task GravarRascunhoAsync(PreenchimentoDaConvocacao preenchimento, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(preenchimento);
+
+        return new GravacaoDoRascunhoDaConvocacao(contexto, _traducao, documentos)
+            .GravarAsync(preenchimento, relogio.GetUtcNow(), cancellationToken);
     }
 }

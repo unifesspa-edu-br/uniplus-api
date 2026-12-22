@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
@@ -60,7 +61,7 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         {
             await PublicarEDivulgarAsync(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), processo,
                 relogio: DentroDoPeriodo, catalogo: ProcessoComHabilitacaoDeTeste.CatalogoComAModalidadeDaConvocacao,
-                dadosCalculados: ProcessoComHabilitacaoDeTeste.DadosCalculadosComAModalidadeDaConvocacao);
+                dadosCalculados: ProcessoComFamiliaNaHabilitacaoDeTeste.DadosCalculadosComAMaioridade);
         }
 
         CandidataInscritaDeTeste candidata = new(fixture, processo);
@@ -74,6 +75,15 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         return await ProcessoComHabilitacaoDeTeste.ConvocarAsync(
             escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), Processo, modalidade, inscricoes);
+    }
+
+    /// <summary>Convoca a candidata de novo na mesma fase, pela segunda chamada, como quem muda de modalidade.</summary>
+    public async Task<Guid> ConvocarNaSegundaChamadaAsync(string modalidade)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        IReadOnlyList<Guid> convocacoes = await ProcessoComHabilitacaoDeTeste.ConvocarAsync(
+            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), Processo, modalidade, [InscricaoId], numero: 2);
+        return convocacoes[0];
     }
 
     public async Task<Guid> ConvocarNaPreHabilitacaoAsync(string modalidade)
@@ -100,6 +110,13 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
 
     public Task<HttpResponseMessage> AvaliarAsync(Guid convocacaoId, string formulario, object naTela) => InscricaoPelaBordaDeTeste.EnviarAsync(
         _cliente, HttpMethod.Post, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/avaliacoes", "avaliacao-da-convocacao", naTela, null, null);
+
+    /// <summary>Guarda o rascunho do formulário; sem ETag, o pedido vai sem a precondição.</summary>
+    public Task<HttpResponseMessage> SalvarAsync(Guid convocacaoId, string formulario, object rascunho, string? etag) => InscricaoPelaBordaDeTeste.EnviarAsync(
+        _cliente, HttpMethod.Put, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}", "formulario-da-convocacao", rascunho, etag, null);
+
+    /// <summary>Leva o relógio do host ao instante dado.</summary>
+    public void IrPara(DateTimeOffset instante) => _relogio.ParaNo(instante);
 
     /// <summary>Cancela a inscrição dentro do período dela e devolve o relógio ao prazo da chamada.</summary>
     public async Task CancelarAsync()
@@ -135,9 +152,16 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         JsonElement rascunho = await InscricaoPelaBordaDeTeste.IniciarAsync(_cliente, Processo.Id);
         using HttpResponseMessage enviada = await InscricaoPelaBordaDeTeste.EnviarAsync(
             _cliente, HttpMethod.Post, $"{Rota}/envio", "recibo-da-inscricao",
-            PedidoDeEnvio(Processo, new Dictionary<string, JsonElement>()), rascunho.GetProperty("eTag").GetString(), null);
+            Pedido(), rascunho.GetProperty("eTag").GetString(), null);
         enviada.IsSuccessStatusCode.Should().BeTrue(await enviada.Content.ReadAsStringAsync());
         return rascunho.GetProperty("id").GetGuid();
+    }
+
+    // O processo cuja inscrição não pergunta a composição familiar não a recebe no pedido.
+    private InscricaoRequest Pedido()
+    {
+        InscricaoRequest completo = PedidoDeEnvio(Processo, new Dictionary<string, JsonElement>());
+        return Processo.GruposColetados.Any(static g => g.Codigo == "COMPOSICAO_FAMILIAR") ? completo : completo with { Grupos = null };
     }
 
     private static WebApplicationFactory<HostAssemblyMarker> CriarHost(CascadingFixture fixture, TimeProvider relogio) =>

@@ -100,38 +100,38 @@ internal static class PreenchimentosDaInscricao
         }
     }
 
-    public static void Atribuir(Inscricao inscricao, LinhasDaInscricao linhas)
+    public static void Atribuir(ConteudoParaGravar conteudo, LinhasDaInscricao linhas)
     {
         Dictionary<string, Guid> ids = linhas.Preenchimentos.ToDictionary(p => p.FormularioCodigo!, p => p.Id, StringComparer.Ordinal);
         Dictionary<Guid, Guid> grupos = [];
         foreach (OcorrenciaDeGrupoDaInscricaoRecord pessoa in linhas.Ocorrencias)
         {
-            pessoa.PreenchimentoId = Id(inscricao, ids, pessoa.GrupoCodigo, inscricao.Formulario.FormulariosDasRespostas.FormularioDoGrupo(pessoa.GrupoCodigo));
+            pessoa.PreenchimentoId = Id(conteudo, ids, pessoa.GrupoCodigo, conteudo.Formulario.FormulariosDasRespostas.FormularioDoGrupo(pessoa.GrupoCodigo));
             grupos.Add(pessoa.Id, pessoa.PreenchimentoId);
         }
 
-        AtribuirRespostas(inscricao, linhas, ids, grupos);
+        AtribuirRespostas(conteudo, linhas, ids, grupos);
     }
 
-    private static void AtribuirRespostas(Inscricao inscricao, LinhasDaInscricao linhas, Dictionary<string, Guid> ids, Dictionary<Guid, Guid> grupos)
+    private static void AtribuirRespostas(ConteudoParaGravar conteudo, LinhasDaInscricao linhas, Dictionary<string, Guid> ids, Dictionary<Guid, Guid> grupos)
     {
         foreach (RespostaDaInscricaoRecord resposta in linhas.Respostas)
         {
-            resposta.PreenchimentoId = resposta.OcorrenciaId is { } pessoa ? grupos[pessoa] : IdDoDado(inscricao, ids, resposta.DadoCodigo);
+            resposta.PreenchimentoId = resposta.OcorrenciaId is { } pessoa ? grupos[pessoa] : IdDoDado(conteudo, ids, resposta.DadoCodigo);
         }
 
         foreach (EnderecoDaInscricaoRecord endereco in linhas.Enderecos)
         {
-            endereco.PreenchimentoId = endereco.OcorrenciaId is { } pessoa ? grupos[pessoa] : IdDoDado(inscricao, ids, endereco.DadoCodigo);
+            endereco.PreenchimentoId = endereco.OcorrenciaId is { } pessoa ? grupos[pessoa] : IdDoDado(conteudo, ids, endereco.DadoCodigo);
         }
     }
 
-    private static Guid IdDoDado(Inscricao inscricao, Dictionary<string, Guid> ids, string codigo) =>
-        Id(inscricao, ids, codigo, inscricao.Formulario.FormulariosDasRespostas.FormularioDoDado(codigo));
+    private static Guid IdDoDado(ConteudoParaGravar conteudo, Dictionary<string, Guid> ids, string codigo) =>
+        Id(conteudo, ids, codigo, conteudo.Formulario.FormulariosDasRespostas.FormularioDoDado(codigo));
 
-    private static Guid Id(Inscricao inscricao, Dictionary<string, Guid> ids, string codigo, string? formulario) =>
+    private static Guid Id(ConteudoParaGravar conteudo, Dictionary<string, Guid> ids, string codigo, string? formulario) =>
         formulario is not null && ids.TryGetValue(formulario, out Guid id)
-            ? id : throw new InvalidOperationException($"O dado '{codigo}' da inscrição {inscricao.Id} não tem formulário produtor.");
+            ? id : throw new InvalidOperationException($"O dado '{codigo}' da inscrição {conteudo.InscricaoId} não tem formulário produtor.");
 
     public static FormulariosDasRespostas Ler(LinhasDaInscricao linhas)
     {
