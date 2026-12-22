@@ -27,7 +27,7 @@ public static class DocumentosDoComprovante
         ArgumentNullException.ThrowIfNull(documentos);
         ArgumentNullException.ThrowIfNull(arquivos);
 
-        DocumentoAvaliado[] daInscricao = [.. documentos.DaInscricao.Where(static d => d.Situacao != SituacaoDoDocumento.NaoExigido)];
+        DocumentoAvaliado[] daInscricao = [.. documentos.DosFormulariosAvaliados.Where(static d => d.Situacao != SituacaoDoDocumento.NaoExigido)];
 
         return [.. daInscricao.Select(d => ComporItem(d, daInscricao, arquivos))];
     }

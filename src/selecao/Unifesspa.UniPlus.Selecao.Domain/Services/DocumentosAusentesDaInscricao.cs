@@ -11,13 +11,13 @@ using ValueObjects;
 /// <summary>Apura os documentos obrigatórios da inscrição ainda não comprovados, inclusive por ocorrência (UNI-REQ-0028).</summary>
 public static class DocumentosAusentesDaInscricao
 {
-    /// <param name="formulariosDaInscricao">Os códigos dos formulários da inscrição: só as exigências ligadas a eles são da inscrição.</param>
+    /// <param name="formulariosAvaliados">Os códigos dos formulários avaliados: só as exigências ligadas a eles contam como ausentes.</param>
     public static IReadOnlyList<DocumentoAusente> Apurar(
-        RegrasDeComprovacaoDaVersao regras, ResultadoDaComprovacao resultado, IReadOnlyCollection<CodigoDoFormulario> formulariosDaInscricao)
+        RegrasDeComprovacaoDaVersao regras, ResultadoDaComprovacao resultado, IReadOnlyCollection<CodigoDoFormulario> formulariosAvaliados)
     {
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(resultado);
-        ArgumentNullException.ThrowIfNull(formulariosDaInscricao);
+        ArgumentNullException.ThrowIfNull(formulariosAvaliados);
         Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia = resultado.SituacoesDeRegraPorOcorrencia
             .ToDictionary(static e => (e.RegraDeComprovacaoId, e.OcorrenciaId), static e => e.Situacao);
         List<DocumentoAusente> ausentes = [];
@@ -25,7 +25,7 @@ public static class DocumentosAusentesDaInscricao
         {
             Percorrer(regraSemGrupo, null, resultado, porOcorrencia, ausentes);
         }
-        return SomenteDosFormularios(ausentes, formulariosDaInscricao);
+        return SomenteDosFormularios(ausentes, formulariosAvaliados);
     }
 
     private static List<DocumentoAusente> SomenteDosFormularios(List<DocumentoAusente> ausentes, IReadOnlyCollection<CodigoDoFormulario> formularios) =>
