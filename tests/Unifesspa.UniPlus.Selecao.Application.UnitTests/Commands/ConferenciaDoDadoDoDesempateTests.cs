@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
@@ -61,6 +62,13 @@ public sealed class ConferenciaDoDadoDoDesempateTests
         ConferenciaDoDadoDoDesempate.Conferir(
             ProcessoComCriterios(CriterioSobre(1, DadoNaoColetado)),
             Catalogo(DadoDoCatalogo(OrigemDado.Calculado, "ATRIBUTO_CANDIDATO:PROFESSOR_RURAL"))).Should().BeEmpty();
+
+    [Fact(DisplayName = "Critério que cita dado de integração com outro sistema é recusado")]
+    public void Conferir_DadoDeIntegracao_Recusa() =>
+        ConferenciaDoDadoDoDesempate.Conferir(
+            ProcessoComCriterios(CriterioSobre(1, VinculoComAUnifesspaDeTeste.Codigo)),
+            Catalogo(VinculoComAUnifesspaDeTeste.Dado)).Should().ContainSingle()
+            .Which.Error.Code.Should().Be(DocumentoExigidoErrorCodes.DadoNaoColetadoPeloProcesso);
 
     [Fact(DisplayName = "Cada critério com dado fora do processo é recusado no campo dele, na ordem, e o campo conta os critérios que não citam dado")]
     public void Conferir_DoisDadosForaDoProcesso_RecusaUmaPorCriterio()
