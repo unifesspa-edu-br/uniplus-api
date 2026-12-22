@@ -19,7 +19,7 @@ public enum OrigemDado
     [CodigoDeContrato("DECLARADO", "Declarado", Descricao = "O valor é a resposta ou a escolha direta do candidato no formulário.")]
     Declarado = 2,
 
-    /// <summary>Recebido de uma integração externa (ex.: SIGAA) — reservado, sem dado semeado ainda.</summary>
+    /// <summary>Recebido de uma integração externa (ex.: o vínculo ativo de graduação, do SIGAA): a pessoa não o responde.</summary>
     [CodigoDeContrato("INTEGRACAO", "Integração", Descricao = "O valor é recebido de uma integração com outro sistema.")]
     Integracao = 3,
 }
