@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Npgsql;
+
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Host;
@@ -64,6 +66,9 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
 
     public Guid FaseId { get; private set; }
 
+    /// <summary>Outra fase do mesmo processo, conduzida pela mesma unidade.</summary>
+    public Guid OutraFaseId { get; private set; }
+
     public static async Task<CenarioDaPublicacaoDeChamada> CriarAsync(CascadingFixture fixture, string nome)
     {
         CenarioDaRetificacaoAtomica publicado = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, Opcoes(nome), Agora);
@@ -87,11 +92,76 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     public static object Pedido(int numero, params object[] convocados) =>
         new { numero, inicioDoEnvio = Agora.AddDays(20), fimDoEnvio = Agora.AddDays(25), convocados };
 
-    public async Task<HttpResponseMessage> PublicarAsync(
-        object pedido, string? chave = null, string? conta = ContaComPermissao, Guid? faseId = null)
+    public Task<HttpResponseMessage> PublicarAsync(
+        object pedido, string? chave = null, string? conta = ContaComPermissao, Guid? faseId = null) =>
+        EnviarAsync(RotaDasChamadas(faseId ?? FaseId), pedido, chave, conta);
+
+    public Task<HttpResponseMessage> ProrrogarAsync(
+        Guid chamadaId, object pedido, string? chave = null, string? conta = ContaComPermissao, Guid? faseId = null) =>
+        EnviarAsync($"{RotaDasChamadas(faseId ?? FaseId)}/{chamadaId}/prorrogacoes", pedido, chave, conta);
+
+    /// <summary>
+    /// Outra transação segura o processo como quem lê o prazo de uma chamada, até a conexão devolvida ser descartada.
+    /// </summary>
+    public async Task<NpgsqlConnection> SegurarProcessoParaLeituraAsync()
     {
-        using HttpRequestMessage requisicao = new(HttpMethod.Post, new Uri(
-            $"/api/ingresso/processos-seletivos/{Publicado.ProcessoId}/fases/{faseId ?? FaseId}/chamadas", UriKind.Relative))
+        NpgsqlConnection conexao = await AbrirConexaoAsync();
+        await ExecutarSobreOProcessoAsync(conexao, "BEGIN; SELECT 1 FROM selecao.processos_seletivos WHERE id = @id FOR SHARE");
+        return conexao;
+    }
+
+    /// <summary>Executa a consulta sobre a linha do processo numa conexão própria, sem transação.</summary>
+    public async Task ConsultarProcessoAsync(string consulta)
+    {
+        await using NpgsqlConnection conexao = await AbrirConexaoAsync();
+        await ExecutarSobreOProcessoAsync(conexao, consulta);
+    }
+
+    private async Task<NpgsqlConnection> AbrirConexaoAsync()
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        NpgsqlConnection conexao = new(
+            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Database.GetConnectionString());
+        await conexao.OpenAsync();
+        return conexao;
+    }
+
+    private async Task ExecutarSobreOProcessoAsync(NpgsqlConnection conexao, string consulta)
+    {
+        await using NpgsqlCommand comando = new(consulta, conexao);
+        comando.Parameters.AddWithValue("id", Publicado.ProcessoId);
+        await comando.ExecuteNonQueryAsync();
+    }
+
+    public async Task<List<ProrrogacaoDaChamada>> ProrrogacoesAsync(Guid chamadaId)
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        return await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Set<ProrrogacaoDaChamada>()
+            .AsNoTracking()
+            .Where(prorrogacao => prorrogacao.ChamadaId == chamadaId)
+            .ToListAsync();
+    }
+
+    public async Task ExecutarNoBancoAsync(string comando)
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Database.ExecuteSqlRawAsync(comando);
+    }
+
+    /// <summary>Espera outra sessão do banco parar numa consulta que casa, barrada pela conexão informada.</summary>
+    public Task AguardarEsperaAsync(int pid, string consulta) =>
+        EsperaPorCondicao.AguardarAsync(
+            async token => await EstadoDaRetificacaoNoBanco
+                .SessoesEsperandoAsync(Servicos, pid, consulta, null, true, false, token) > 0,
+            TimeSpan.FromSeconds(30),
+            () => Task.FromResult($"Nenhuma sessão ficou esperando pela transação da chamada (conexão {pid})."));
+
+    private string RotaDasChamadas(Guid faseId) =>
+        $"/api/ingresso/processos-seletivos/{Publicado.ProcessoId}/fases/{faseId}/chamadas";
+
+    private async Task<HttpResponseMessage> EnviarAsync(string rota, object pedido, string? chave, string? conta)
+    {
+        using HttpRequestMessage requisicao = new(HttpMethod.Post, new Uri(rota, UriKind.Relative))
         {
             Content = JsonContent.Create(pedido),
         };
@@ -158,6 +228,8 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
             .SingleAsync(p => p.Id == Publicado.ProcessoId);
         FaseCronograma habilitacao = processo.CronogramaFases.Single(fase => fase.OrganizadaEmChamadas);
         FaseId = habilitacao.Id;
+        OutraFaseId = processo.CronogramaFases.First(fase =>
+            fase.Id != habilitacao.Id && fase.UnidadeResponsavel?.OrigemId == habilitacao.UnidadeResponsavel!.OrigemId).Id;
         _unidadeDaFaseId = habilitacao.UnidadeResponsavel!.OrigemId;
         _ofertaCursoId = processo.DistribuicaoVagas.First().OfertaCursoOrigemId;
         _modalidadeCodigo = processo.DistribuicaoVagas.First().Modalidades.First().Codigo;
