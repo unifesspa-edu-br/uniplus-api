@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -35,6 +36,7 @@ public static class ChecklistDeConformidade
             .. AvisosDaEliminacao.Da(configuracao, dadosDeModalidade),
             .. AvisosDaFaltaDeConsequencia.Da(configuracao, cronograma),
             .. AvisosDoEnvioUnico.Da(configuracao, cronograma),
+            .. AvisosDoDocumentoNoRecurso.Da(configuracao),
         ];
     }
 

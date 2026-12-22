@@ -29,6 +29,15 @@ public static class FormulariosDosRecursos
             .SelectMany(i => DaFase(configuracao, cronograma, i)),
     ];
 
+    /// <summary>Os formulários que algum recurso do processo manda preencher, sem o da regra que a leitura recusou.</summary>
+    internal static IReadOnlySet<CodigoDoFormulario> Indicados(ConfiguracaoDeclarada configuracao) =>
+        configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.Recursos.Select(static recurso => recurso.Parametros.FormularioCodigo))
+            .Concat(configuracao.Cronograma.CronogramaFases
+                .Where((_, posicao) => !configuracao.Origem.TemParteRecusadaEm($"fases[{posicao}].regraRecurso"))
+                .Select(static fase => fase.RegraRecurso?.Parametros.FormularioCodigo))
+            .OfType<CodigoDoFormulario>()
+            .ToHashSet();
+
     internal static IReadOnlyList<FaseOuEtapaCitada> FasesEEtapasQueImpedemConferirFormularios(ConfiguracaoDeclarada configuracao) =>
     [
         .. PendenciasDosProcedimentosDeRecurso.FasesEEtapasQueImpedemConferirProcedimentos(configuracao),
