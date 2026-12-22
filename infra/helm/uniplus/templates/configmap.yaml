@@ -1,7 +1,7 @@
 {{- $conviteBaseUrl := default "" .Values.conviteDeAssinante.baseUrl }}
 {{- if ne .Values.env.ASPNETCORE_ENVIRONMENT "Development" }}
 {{- if not (regexMatch "^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*(:[0-9]+)?(/[^?#]*)?$" $conviteBaseUrl) }}
-{{- fail (printf "conviteDeAssinante.baseUrl é obrigatório fora de Development e deve ser o endereço absoluto https da tela de aceite do convite, sem parâmetros nem fragmento (ex.: https://uniplus-hml.unifesspa.edu.br/assinantes/aceite) — recebido %q." $conviteBaseUrl) }}
+{{- fail (printf "conviteDeAssinante.baseUrl é obrigatório fora de Development e deve ser o endereço absoluto https da tela de aceite do convite, sem parâmetros nem fragmento (ex.: https://uniplus-hml.unifesspa.edu.br/portal/assinantes/aceite) — recebido %q." $conviteBaseUrl) }}
 {{- end }}
 {{- end }}
 apiVersion: v1

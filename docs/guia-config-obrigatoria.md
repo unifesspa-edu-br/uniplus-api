@@ -15,8 +15,8 @@ As regras dos limites de consultas estão em [LimiteDeConsultasDeContaOptionsVal
 Informe o endereço do convite ao conferir o chart:
 
 ```bash
-helm lint infra/helm/uniplus --set conviteDeAssinante.baseUrl=https://uniplus-hml.unifesspa.edu.br/assinantes/aceite
-helm template x infra/helm/uniplus --set conviteDeAssinante.baseUrl=https://uniplus-hml.unifesspa.edu.br/assinantes/aceite
+helm lint infra/helm/uniplus --set conviteDeAssinante.baseUrl=https://uniplus-hml.unifesspa.edu.br/portal/assinantes/aceite
+helm template x infra/helm/uniplus --set conviteDeAssinante.baseUrl=https://uniplus-hml.unifesspa.edu.br/portal/assinantes/aceite
 ```
 
 Sem esse valor, os comandos falham de propósito na configuração padrão do chart, que usa Production. Para HML e produção, use o pacote do repositório de infraestrutura e configure o endereço correspondente ao ambiente.

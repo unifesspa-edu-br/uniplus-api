@@ -50,9 +50,9 @@ autorizacao:
 # Endereço da tela de aceite do convite de assinante da fase; o e-mail acrescenta a referência.
 # Vira Configuracao__ConviteDeAssinante__BaseUrl. Obrigatório fora de Development, sem padrão:
 # sem o endereço, a API não sobe e o chart falha. Use endereço absoluto https, sem parâmetros ou fragmento, por exemplo
-# https://uniplus-hml.unifesspa.edu.br/assinantes/aceite.
+# https://uniplus-hml.unifesspa.edu.br/portal/assinantes/aceite.
 # helm lint e helm template falham sem valor. Para conferir:
-# helm template x infra/helm/uniplus --set conviteDeAssinante.baseUrl=https://uniplus-hml.unifesspa.edu.br/assinantes/aceite
+# helm template x infra/helm/uniplus --set conviteDeAssinante.baseUrl=https://uniplus-hml.unifesspa.edu.br/portal/assinantes/aceite
 conviteDeAssinante:
   baseUrl: ""
 
