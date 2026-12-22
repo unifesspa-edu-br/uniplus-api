@@ -48,7 +48,7 @@ public sealed class EdicaoComparadaNaNota
     {
         ArgumentNullException.ThrowIfNull(participacao);
         ArgumentNullException.ThrowIfNull(comparada);
-        EdicaoComparadaNaNota edicao = new(comparada, usada?.Comparada.Edicao.Edicao == comparada.Edicao.Edicao ? usada : null)
+        EdicaoComparadaNaNota edicao = new(comparada, usada?.EhDe(comparada) == true ? usada : null)
         {
             CalculoId = participacao.CalculoId,
             InscricaoId = participacao.InscricaoId,
@@ -72,7 +72,7 @@ public sealed class EdicaoComparadaNaNota
     }
 
     // A regra de falta também elimina a edição sem resultado, mas a causa que se informa é não ter resultado.
-    private static SituacaoDaEdicaoComparada SituacaoDe(EdicaoDoEnemComparada comparada) => comparada switch
+    internal static SituacaoDaEdicaoComparada SituacaoDe(EdicaoDoEnemComparada comparada) => comparada switch
     {
         { SemResultadoNoInep: true } => SituacaoDaEdicaoComparada.SemResultado,
         { Valida: true } => SituacaoDaEdicaoComparada.Valida,
