@@ -66,7 +66,7 @@ public sealed class LeituraDasEntradasDaClassificacaoTests
         (await LerAsync()).Inscricoes[0].Dados[Fator].Estado.Should().Be(EstadoDado.NaoInformado);
     }
 
-    [Fact(DisplayName = "A pergunta que só a versão vigente tem fica indeterminada para quem se inscreveu antes dela, sem dar o Fator")]
+    [Fact(DisplayName = "A pergunta que só a versão vigente tem fica indeterminada para quem se inscreveu antes dela")]
     public async Task LerAsync_PerguntaNovaNaVigente_IndeterminadaParaQuemFixouAAnterior()
     {
         Guid anterior = _cenario.Publicar(["DATA_NASCIMENTO"]);
