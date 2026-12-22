@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Autorizacao.Apoio;
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 public sealed class PerfilSituacaoDoAcessoTests
 {

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>A decisão que uma pessoa pede sobre uma etapa da aprovação de uma versão do perfil.</summary>
 /// <param name="VersaoId">A versão decidida.</param>

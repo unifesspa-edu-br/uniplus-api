@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>Configuração EF Core da revisão das concessões, raiz do agregado de envios, concessões e decisões.</summary>
 internal sealed class RevisaoDasConcessoesConfiguration : IEntityTypeConfiguration<RevisaoDasConcessoesDoPerfil>

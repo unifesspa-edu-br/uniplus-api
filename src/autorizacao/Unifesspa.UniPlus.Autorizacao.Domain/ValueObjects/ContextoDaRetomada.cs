@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.Interfaces;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>A decisão de uma etapa da retomada, com o que o agregado precisa para decidi-la.</summary>
 /// <param name="Decisor">Quem decide a etapa.</param>
