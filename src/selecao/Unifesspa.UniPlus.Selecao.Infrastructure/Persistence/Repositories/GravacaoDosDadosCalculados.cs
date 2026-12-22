@@ -18,9 +18,9 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 /// formulário que coleta o dado de que ele se calcula (ADR-0181), com o registro no histórico das respostas (ADR-0141). A
 /// resposta que já existe prevalece e nada se grava. Tudo entra na transação de quem chama.
 /// </summary>
-internal sealed class GravacaoDosDadosCalculadosDoEnquadramento(
+internal sealed class GravacaoDosDadosCalculados(
     UniPlusDbContext dbContext, IInscricaoRepository inscricoes, IHistoricoDaInscricaoRepository historicos,
-    IUniPlusEncryptionService encryption, RespostasCifradasLidas cifrasLidas) : IGravacaoDosDadosCalculadosDoEnquadramento
+    IUniPlusEncryptionService encryption, RespostasCifradasLidas cifrasLidas) : IGravacaoDosDadosCalculados
 {
     public async Task<IReadOnlyList<Guid>> GravarAsync(
         IReadOnlyList<DadoCalculadoAGravar> calculados, DateTimeOffset instante, CancellationToken cancellationToken = default)

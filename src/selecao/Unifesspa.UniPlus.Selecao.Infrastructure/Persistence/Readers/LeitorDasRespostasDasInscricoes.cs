@@ -12,10 +12,10 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 /// Lê das inscrições só as linhas das respostas pedidas e decifra só elas, pela mesma tradução da leitura da inscrição
 /// inteira (ADR-0121); as ocorrências de grupo entram só dos grupos pedidos, cada uma só com os subitens pedidos do grupo dela, e os aceites não entram.
 /// </summary>
-internal sealed class LeitorDasRespostasDoEnquadramento(
-    UniPlusDbContext dbContext, IUniPlusEncryptionService encryption, RespostasCifradasLidas cifrasLidas) : ILeitorDasRespostasDoEnquadramento
+internal sealed class LeitorDasRespostasDasInscricoes(
+    UniPlusDbContext dbContext, IUniPlusEncryptionService encryption, RespostasCifradasLidas cifrasLidas) : ILeitorDasRespostasDasInscricoes
 {
-    public async Task<IReadOnlyList<RespostasLidasParaOEnquadramento>> LerAsync(
+    public async Task<IReadOnlyList<RespostasLidas>> LerAsync(
         IReadOnlyCollection<Guid> inscricaoIds, RespostasPedidas pedidas, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inscricaoIds);
@@ -25,7 +25,7 @@ internal sealed class LeitorDasRespostasDoEnquadramento(
             .OrderBy(static r => r.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         LinhasDaInscricao linhas = await LinhasPedidasAsync(ids, pedidas, cancellationToken).ConfigureAwait(false);
         TraducaoDaInscricao traducao = new(new ValorGravadoDaResposta(encryption, cifrasLidas));
-        List<RespostasLidasParaOEnquadramento> lidas = [];
+        List<RespostasLidas> lidas = [];
         foreach (InscricaoRecord inscricao in inscricoes)
         {
             lidas.Add(new(inscricao.Id, inscricao.Revisao,

@@ -48,12 +48,12 @@ internal sealed class CenarioDaApuracaoDaHomologacao
     internal IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
     internal ILeitorDaEvidenciaDoRetornoDoInep Leitor { get; } = Substitute.For<ILeitorDaEvidenciaDoRetornoDoInep>();
 
-    internal ILeitorDasRespostasDoEnquadramento LeitorDasRespostas { get; } = Substitute.For<ILeitorDasRespostasDoEnquadramento>();
+    internal ILeitorDasRespostasDasInscricoes LeitorDasRespostas { get; } = Substitute.For<ILeitorDasRespostasDasInscricoes>();
 
     internal ApuracaoDaHomologacao Servico() => new(
         new(new(_produtos.Processos, _produtos.Codecs), new(_produtos.Atos, new(_produtos.Processos, _produtos.Codecs))),
-        new(Inscricoes), Leitor, new(new(_produtos.Processos, _produtos.Codecs), LeitorDasRespostas,
-            new(_produtos.Processos, _produtos.Codecs), FusoDeTeste()),
+        new(Inscricoes), Leitor, new(new(new(_produtos.Processos, _produtos.Codecs), LeitorDasRespostas,
+            new(_produtos.Processos, _produtos.Codecs), FusoDeTeste())),
         new(Substitute.For<ILeitorDosConflitosDoRetornoDoInep>()));
 
     private static IResolvedorFusoInstitucional FusoDeTeste()

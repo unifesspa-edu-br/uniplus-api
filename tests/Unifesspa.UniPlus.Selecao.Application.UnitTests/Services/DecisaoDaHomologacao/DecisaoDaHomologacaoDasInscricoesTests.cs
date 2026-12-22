@@ -76,7 +76,7 @@ internal sealed class CenarioDecisao
         ConferenciaDasCondicoesDoAto condicoes = new(new(new(Processos, Ato.Apuracao.Produtos.Codecs)), Ato.Apuracao.Resolvedor(), new(Ato.Motivos), Ato.Fases, Ato.Acesso);
         DisponibilidadeDasInscricoes disponibilidade = new(new(Inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>()));
         ConferenciaDasInscricoesDaDecisao inscricoes = new(disponibilidade, Substitute.For<IApuracaoDaHomologacao>(), Decisoes, new(cifrador));
-        GravacaoDasDecisoes gravacao = new(cifrador, Decisoes, Substitute.For<IGravacaoDosDadosCalculadosDoEnquadramento>(), Substitute.For<IUserContext>(), UnitOfWork);
+        GravacaoDasDecisoes gravacao = new(cifrador, Decisoes, Substitute.For<IGravacaoDosDadosCalculados>(), Substitute.For<IUserContext>(), UnitOfWork);
         _servico = new(condicoes, inscricoes, gravacao);
     }
 

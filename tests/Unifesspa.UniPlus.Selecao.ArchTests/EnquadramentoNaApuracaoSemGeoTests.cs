@@ -19,16 +19,17 @@ public sealed class EnquadramentoNaApuracaoSemGeoTests
     private static readonly string[] Apuracao =
     [
         "Unifesspa.UniPlus.Selecao.Application.Services.ApuracaoDoEnquadramento",
-        "Unifesspa.UniPlus.Selecao.Application.Services.EnquadramentoNaVersaoFixada",
+        "Unifesspa.UniPlus.Selecao.Application.Services.ResolucaoDosDadosDasInscricoes",
+        "Unifesspa.UniPlus.Selecao.Application.Services.DadosCitadosNaVersaoFixada",
     ];
 
     [Fact(DisplayName = "A apuração do enquadramento não depende da conferência de endereço no serviço de endereços")]
     public void ApuracaoDoEnquadramento_NaoDependeDaConferenciaDeEndereco()
     {
-        Types().That().HaveFullName(Apuracao[0]).Or().HaveFullName(Apuracao[1]).GetObjects(ArquiteturaDaSelecao.Produto)
-            .Should().HaveCount(2, "as duas classes da apuração do enquadramento precisam existir para a regra valer");
+        Types().That().HaveFullName(Apuracao[0]).Or().HaveFullName(Apuracao[1]).Or().HaveFullName(Apuracao[2]).GetObjects(ArquiteturaDaSelecao.Produto)
+            .Should().HaveCount(3, "as três classes da apuração do enquadramento precisam existir para a regra valer");
 
-        IArchRule regra = Types().That().HaveFullName(Apuracao[0]).Or().HaveFullName(Apuracao[1])
+        IArchRule regra = Types().That().HaveFullName(Apuracao[0]).Or().HaveFullName(Apuracao[1]).Or().HaveFullName(Apuracao[2])
             .Should().NotDependOnAnyTypesThat().HaveFullName(typeof(IConferenciaEnderecoGeo).FullName!)
             .Because("a residência da inscrição enviada vem do que foi gravado no envio");
 
