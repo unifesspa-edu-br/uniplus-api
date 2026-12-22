@@ -5094,7 +5094,7 @@
     {
       "codigo": "uniplus.selecao.cadastro_de_reserva.numero_da_chamada_invalido",
       "status": 422,
-      "titulo": "Número da chamada inválido no cadastro de reserva"
+      "titulo": "Número da chamada inválido"
     },
     {
       "codigo": "uniplus.selecao.cadastro_de_reserva.participacao_ausente",
@@ -7277,9 +7277,54 @@
       "titulo": "Tipo do filtro de leiautes do INEP inválido"
     },
     {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.chamada_nao_admitida",
+      "status": 422,
+      "titulo": "A chamada não recebe manifestação de interesse"
+    },
+    {
       "codigo": "uniplus.selecao.manifestacao_de_interesse.codigo_desconhecido",
       "status": 422,
       "titulo": "Manifestação de interesse desconhecida"
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.fase_sem_chamadas",
+      "status": 422,
+      "titulo": "A fase não é organizada em chamadas"
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.nao_prevista",
+      "status": 422,
+      "titulo": "O processo seletivo não prevê manifestação de interesse"
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_ainda_nao_aberto",
+      "status": 422,
+      "titulo": "O prazo da manifestação de interesse ainda não começou"
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_com_fim_nao_posterior",
+      "status": 422,
+      "titulo": "O fim do prazo deve ser posterior ao início"
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_encerrado",
+      "status": 422,
+      "titulo": "O prazo da manifestação de interesse terminou"
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_iniciado_so_pode_ser_adiado",
+      "status": 422,
+      "titulo": "O prazo que já começou só pode ser adiado"
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_nao_definido",
+      "status": 422,
+      "titulo": "Prazo da manifestação de interesse não definido"
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_nao_encontrado",
+      "status": 404,
+      "titulo": "A chamada ainda não tem prazo de manifestação de interesse"
     },
     {
       "codigo": "uniplus.selecao.modalidade_selecionada.base_legal_obrigatoria",
