@@ -35,7 +35,7 @@ public static class ApuracaoDasEliminacoes
         {
             RegraEliminacao regra = regras[posicao];
             if (FuncaoDe(regra)(regra.Parametros, avaliacao))
-                atingidas.Add(new(posicao, regra.Regra));
+                atingidas.Add(new(posicao, regra.Regra, regra.Parametros));
         }
         return atingidas;
     }

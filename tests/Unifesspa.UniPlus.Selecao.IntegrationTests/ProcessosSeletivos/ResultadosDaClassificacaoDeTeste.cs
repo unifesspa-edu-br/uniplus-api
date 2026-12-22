@@ -20,8 +20,10 @@ internal static class ResultadosDaClassificacaoDeTeste
 
     private static readonly Guid CursoA = new("0193d7c0-0000-7000-8000-000000003930");
     private static readonly Guid CursoB = new("0193d7c0-0000-7000-8000-000000003931");
-    internal static readonly EliminacaoAtingida Corte = new(0, ReferenciaRegra.De("ELIMINACAO_CORTE_EM_AREA", "v1", new string('a', 64)));
-    internal static readonly EliminacaoAtingida Falta = new(1, ReferenciaRegra.De("ELIMINACAO_FALTA_EM_DIA_DE_PROVA_ENEM", "v1", new string('a', 64)));
+    internal static readonly EliminacaoAtingida Corte = new(
+        0, ReferenciaRegra.De("ELIMINACAO_CORTE_EM_AREA", "v1", new string('a', 64)), new ParametrosEliminacaoPorCorteEmAreaDoEnem(AreaDoEnem.Redacao, 400m));
+    internal static readonly EliminacaoAtingida Falta = new(
+        1, ReferenciaRegra.De("ELIMINACAO_FALTA_EM_DIA_DE_PROVA_ENEM", "v1", new string('a', 64)), new ParametrosEliminacaoPorFaltaEmDiaDeProvaDoEnem());
 
     /// <summary>
     /// Quatro pessoas com vaga, a última em vaga remanejada; a quinta na lista de espera; e a sexta eliminada, sem resultado do INEP numa
