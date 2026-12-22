@@ -235,9 +235,15 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ProjetorDaApuracao>();
         services.AddScoped<ApuracaoPaginadaDaHomologacao>();
         services.AddScoped<ConsultaDaApuracaoDaHomologacao>();
-        services.AddScoped<DatasDeReferenciaDasVersoesDivulgadas>();
+        AddApuracaoPorVersaoDoFormulario(services);
         services.AddScoped<ApuracaoDoEnquadramento>();
         services.AddScoped<IApuracaoDaHomologacao, ApuracaoDaHomologacao>();
+    }
+
+    private static void AddApuracaoPorVersaoDoFormulario(IServiceCollection services)
+    {
+        services.AddScoped<DatasDeReferenciaDasVersoesDivulgadas>();
+        services.AddScoped<ApuracaoPorVersaoDoFormulario>();
     }
 
     // A consulta de conformidade recebe a avaliação pronta, sem service location: as portas entram pelo construtor.
