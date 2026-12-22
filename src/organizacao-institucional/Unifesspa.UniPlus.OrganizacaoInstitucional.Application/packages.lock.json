@@ -84,6 +84,7 @@
       "unifesspa.uniplus.selecao.contracts": {
         "type": "Project",
         "dependencies": {
+          "Unifesspa.UniPlus.Authorization": "[1.0.0, )",
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )"
         }
       },

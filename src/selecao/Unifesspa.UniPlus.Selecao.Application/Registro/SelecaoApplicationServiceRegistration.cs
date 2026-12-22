@@ -30,6 +30,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
 /// Registra os validadores e serviços da camada Application do módulo Seleção,
@@ -213,6 +214,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoPedidoDoAto>();
         services.AddScoped<PreparacaoDaPublicacaoDoAtoAvulso>();
         services.AddScoped<ConfiguracaoVigenteDoProcesso>();
+        services.AddScoped<IAcessoNaFaseDoProcesso, AcessoNaFaseDoProcesso>();
+        services.AddScoped<IFaseNaVersaoVigente, FaseNaVersaoVigenteDoProcesso>();
         services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
         services.AddScoped<LeituraDosCiclosDosItens>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
