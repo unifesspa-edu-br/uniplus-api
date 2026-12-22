@@ -2,14 +2,21 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services.ApoioDaFamiliaNaHabilitacao;
 
 /// <summary>A família informada na habilitação decide que documentos se pedem, e a quem (UNI-REQ-0147).</summary>
 public sealed class DocumentosDaFamiliaNaHabilitacaoTests
 {
+    private static readonly string PaginaDaInscricao = DefinicaoDoProcesso.CodigoDaPagina(
+        FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao), ApoioDaAvaliacaoDosDocumentos.Secao);
+
     private static readonly (string, string?)[] DaCandidata = [("rg", null), ("cpf", null)];
 
     [Fact(DisplayName = "Quem mora só entrega o próprio RG e o próprio CPF, e nada em nome de outra pessoa")]
@@ -62,6 +69,7 @@ public sealed class DocumentosDaFamiliaNaHabilitacaoTests
 
         ResultadoDaAvaliacaoDaInscricao resultado = Avaliar(cenario.Configuracao, "LI_EP", Candidata, Mae, Filho);
 
+        resultado.Formulario.Grupos.Should().ContainSingle().Which.Visivel.Should().Be(Ternario.Falso);
         Faltas(cenario, resultado).Should().BeEquivalentTo(DaCandidata);
     }
 
@@ -73,7 +81,9 @@ public sealed class DocumentosDaFamiliaNaHabilitacaoTests
 
         ResultadoDaAvaliacaoDaInscricao resultado = Avaliar(daInscricao, "LB_EP", Candidata, Mae, Filho);
 
-        AvaliacaoDaInscricao.DosFormulariosAvaliados(daInscricao, resultado.Formulario).Grupos.Should().BeEmpty();
+        AvaliacaoFormulario filtrada = AvaliacaoDaInscricao.DosFormulariosAvaliados(daInscricao, resultado.Formulario);
+        filtrada.Paginas.Select(static p => p.Codigo).Should().Equal(PaginaDaInscricao);
+        filtrada.Grupos.Should().BeEmpty();
         AvaliacaoDaInscricao.Dependencias(daInscricao).Grupos.Should().BeEmpty();
         resultado.Documentos.DosFormulariosAvaliados.Should().BeEmpty();
         resultado.Documentos.Ausentes.Should().BeEmpty();
