@@ -186,7 +186,7 @@ internal sealed class CenarioInscricoes
         CenarioInscricoes c = new() { Condicoes = (await ato.ConferirAsync(Guid.NewGuid())) with { FiltroDaBanca = FiltroDeModalidades.Ausente } };
         c.Inscricoes.ObterResumosAsync(ato.Apuracao.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), new(false, false), CancellationToken.None)
             .Returns([InscricoesDaApuracaoTests.Resumo(c.Ids[0]), InscricoesDaApuracaoTests.Resumo(c.Ids[2])]);
-        c._decisoes.ObterVigentesAsync(Arg.Any<OcorrenciaDaHomologacao>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        c._decisoes.ObterVigentesAsync(Arg.Any<OcorrenciaDoItemDoEdital>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, DecisaoVigenteDaInscricao>());
         c.Propostas(new(c.Ids[0], SugestaoDaHomologacao.Deferir, [], null), new(c.Ids[2], SugestaoDaHomologacao.Deferir, [], null));
         return c;

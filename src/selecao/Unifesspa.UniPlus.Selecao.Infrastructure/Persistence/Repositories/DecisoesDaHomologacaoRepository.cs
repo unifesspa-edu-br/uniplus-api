@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed class DecisoesDaHomologacaoRepository(UniPlusDbContext context) : IDecisoesDaHomologacaoRepository
 {
     public async Task<IReadOnlyDictionary<Guid, DecisaoVigenteDaInscricao>> ObterVigentesAsync(
-        OcorrenciaDaHomologacao ocorrencia, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default)
+        OcorrenciaDoItemDoEdital ocorrencia, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ocorrencia);
         ArgumentNullException.ThrowIfNull(inscricaoIds);

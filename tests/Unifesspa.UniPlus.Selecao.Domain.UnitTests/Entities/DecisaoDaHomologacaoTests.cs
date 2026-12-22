@@ -13,7 +13,7 @@ public sealed class DecisaoDaHomologacaoTests
     private static readonly Guid Id = Guid.Parse("00000000-0000-0000-0000-000000000001");
     private static readonly DateTimeOffset Instante = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private static TextoSensivelCifrado Texto => TextoSensivelCifrado.Reidratar([1, 2, 3]);
-    private static OcorrenciaDaHomologacao Ocorrencia => OcorrenciaDaHomologacao.Criar(Id, "item", 1);
+    private static OcorrenciaDoItemDoEdital Ocorrencia => OcorrenciaDoItemDoEdital.Criar(Id, "item", 1);
     private static AutoriaDoRegistro Autoria => new("conta-ficticia", "Nome fictício", Instante);
     private static DecisaoDaBanca Deferimento => new(ResultadoDaDecisaoDaHomologacao.Deferida, Id, null);
 
