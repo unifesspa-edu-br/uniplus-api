@@ -86,6 +86,23 @@ public sealed class ManifestacoesDeInteresseRepositoriesTests(ProcessoSeletivoDb
         segunda.Proximo.Should().BeNull();
     }
 
+    [Fact(DisplayName = "A inscrição cancelada depois de confirmar o interesse sai da lista da chamada, e a confirmação continua gravada")]
+    public async Task ListarDaChamadaAsync_InscricaoCancelada_FicaForaDaLista()
+    {
+        await using CenarioDaManifestacaoDeInteresse cenario = await CenarioDaManifestacaoDeInteresse.CriarAsync(fixture);
+        PrazoDaManifestacaoDeInteresse prazo = await cenario.DefinirPrazoAsync(1);
+        ManifestacaoDeInteresseRecebida mantida = await cenario.ConfirmarAsync(prazo);
+        ManifestacaoDeInteresseRecebida cancelada = await cenario.ConfirmarAsync(prazo);
+        await cenario.CancelarInscricaoAsync(cancelada.InscricaoId);
+
+        Pagina pagina = await ListarAsync(cenario, null, PaginationDirection.Next);
+
+        pagina.Ids.Should().Equal(mantida.Id);
+        pagina.Proximo.Should().BeNull();
+        ManifestacoesDeInteresseRepository confirmacoes = new(cenario.Contexto);
+        (await confirmacoes.ObterAsync(cancelada.InscricaoId, Chamada(1))).Should().NotBeNull();
+    }
+
     private static async Task<Pagina> ListarAsync(
         CenarioDaManifestacaoDeInteresse cenario, (string SortKey, Guid Id)? depoisDe, PaginationDirection sentido)
     {

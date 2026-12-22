@@ -1,9 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ManifestacoesDeInteresse;
 
+using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
@@ -58,6 +62,12 @@ internal sealed class CenarioDaManifestacaoDeInteresse : IAsyncDisposable
         await GravarAsync(confirmacao);
         return confirmacao;
     }
+
+    internal async Task CancelarInscricaoAsync(Guid inscricaoId) =>
+        await Contexto.Inscricoes.Where(i => i.Id == inscricaoId).ExecuteUpdateAsync(mudanca => mudanca
+            .SetProperty(i => i.Situacao, SituacaoInscricao.Cancelada)
+            .SetProperty(i => i.CanceladaEm, Inicio)
+            .SetProperty(i => i.CanceladaPor, Conta));
 
     public ValueTask DisposeAsync() => _publicado.DisposeAsync();
 

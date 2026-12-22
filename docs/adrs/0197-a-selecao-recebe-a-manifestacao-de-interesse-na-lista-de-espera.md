@@ -33,6 +33,7 @@ A confirmação não muda o curso indicado na inscrição e não depende do cál
 - A manifestação de cada chamada segue a versão da configuração vigente no primeiro registro do prazo, e a prorrogação a conserva. Essa versão vale só para a manifestação: a versão que rege a chamada e a habilitação continua fixada pelo Ingresso na publicação da chamada ([ADR-0187](0187-cada-convocacao-tem-a-propria-habilitacao.md)).
 - Depois que o prazo começa, o início não muda e o fim só pode ser adiado. O adiamento é aceito também depois do encerramento, e a chamada volta a receber confirmações. A regra de prorrogação dos formulários da habilitação (ADR-0187) não se aplica aqui.
 - O prazo e a confirmação nunca são alterados nem apagados, e o banco recusa a tentativa ([ADR-0063](0063-entidades-forensics-isentas-de-soft-delete.md)). Mudar o prazo grava um registro novo, que aponta o anterior. A confirmação guarda o prazo em que foi feita.
+- A lista da equipe não mostra inscrição cancelada, e a confirmação dela continua gravada.
 - Cada inscrição tem no máximo uma confirmação por chamada. Quem repete o pedido recebe o comprovante já emitido, mesmo depois do prazo.
 
 ## Consequências

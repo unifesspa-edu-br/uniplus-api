@@ -6,8 +6,10 @@ using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 internal sealed class ManifestacoesDeInteresseRepository(UniPlusDbContext context) : IManifestacoesDeInteresseRepository
 {
@@ -29,8 +31,11 @@ internal sealed class ManifestacoesDeInteresseRepository(UniPlusDbContext contex
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(numeroDaChamada);
+        // A inscrição cancelada depois de confirmar sai da lista, porque não disputa vaga; a confirmação continua gravada.
+        IQueryable<InscricaoRecord> naoCanceladas = context.Inscricoes.Where(i => i.Situacao != SituacaoInscricao.Cancelada);
         IQueryable<ManifestacaoDeInteresseRecebida> daChamada = context.ManifestacoesDeInteresse.AsNoTracking()
-            .Where(m => m.ProcessoSeletivoId == processoSeletivoId && m.NumeroDaChamada == numeroDaChamada);
+            .Where(m => m.ProcessoSeletivoId == processoSeletivoId && m.NumeroDaChamada == numeroDaChamada
+                && naoCanceladas.Any(i => i.Id == m.InscricaoId));
         OrderedKeysetPage<ManifestacaoDeInteresseRecebida> pagina = await CursorKeyset
             .ApplyAsync(daChamada, CondicoesDoFiltro.Nenhuma, afterSortKey, afterId, limit, direction, cancellationToken)
             .ConfigureAwait(false);
