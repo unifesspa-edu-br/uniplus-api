@@ -13,12 +13,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Configuracao">A configuração congelada na versão.</param>
 /// <param name="Dados">Dados do edital congelados na versão.</param>
 /// <param name="TiposDeAto">A classificação, congelada na versão, de cada tipo de ato que o cronograma declara, por código.</param>
+/// <param name="Calendario">O calendário de dias úteis copiado para a versão; nulo quando ela não o tem.</param>
 internal sealed record ConfiguracaoVigente(
     Guid VersaoConfiguracaoId,
     int NumeroDaVersao,
     ConfiguracaoPublicada Configuracao,
     DadosEdital Dados,
-    IReadOnlyDictionary<string, TipoDeAtoCongelado> TiposDeAto);
+    IReadOnlyDictionary<string, TipoDeAtoCongelado> TiposDeAto,
+    CalendarioDiasUteisCongelado? Calendario);
 
 /// <summary>
 /// Lê a configuração congelada que vigora no processo: é onde o produto do edital tem o <c>Id</c> que
@@ -88,7 +90,7 @@ public sealed class ConfiguracaoVigenteDoProcesso(
     }
 
     private static ConfiguracaoVigente Vigente(VersaoConfiguracao versao, EnvelopeReidratado reidratado) =>
-        new(versao.Id, versao.NumeroVersao, reidratado.Configuracao, reidratado.Dados, reidratado.DadosDeCatalogo.TiposDeAtoCongelados!);
+        new(versao.Id, versao.NumeroVersao, reidratado.Configuracao, reidratado.Dados, reidratado.DadosDeCatalogo.TiposDeAtoCongelados!, reidratado.DadosDeCatalogo.CalendarioDiasUteis);
 
     // Só quando não há versão vigente se distingue 404 de 422: o caminho comum não paga essa consulta.
     private async Task<Result<ConfiguracaoVigente>> SemVersaoVigenteAsync(

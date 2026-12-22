@@ -209,6 +209,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoTipoDeAto>();
         services.AddScoped<ConferenciaDoTipoDoAtoAvulso>();
         services.AddScoped<ConferenciaDoAtoCorrigido>();
+        services.AddScoped<CalculoDoPrazoDeRecurso>();
         services.AddScoped<ConferenciaDosDocumentosDoAto>();
         services.AddScoped<ConferenciaDoPedidoDoAto>();
         services.AddScoped<PreparacaoDaPublicacaoDoAtoAvulso>();

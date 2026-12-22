@@ -31,19 +31,21 @@ internal sealed record ItemDeclaradoPelaVersaoVigente(
 /// O que a conferência do item concluiu, em três famílias de causas: as do item, as da política de divulgação e as da
 /// correção, e os valores conferidos que o ato registra quando nenhuma causa os impede.
 /// </summary>
-/// <param name="DoItem">As causas do item: declaração, tipo e primeira publicação; sem campo, porque o item vem da rota.</param>
+/// <param name="DoItem">As causas do item: declaração, tipo, primeira publicação e prazo de recurso; sem campo, porque o item vem da rota.</param>
 /// <param name="DaPolitica">As causas da confirmação da política de divulgação.</param>
 /// <param name="DaCorrecao">As causas do ato corrigido.</param>
 /// <param name="Item">O item no cronograma e o ciclo que a publicação abre; nulo quando o item não foi conferido.</param>
 /// <param name="Tipo">O tipo do item; nulo quando o tipo foi recusado ou não foi lido.</param>
 /// <param name="ContaId">Quem confirmou a política de divulgação, quando ela foi exigida.</param>
+/// <param name="Prazo">O prazo de recurso que a publicação abre; nulo quando não abre nenhum.</param>
 internal sealed record ProdutoDoEditalConferido(
     IReadOnlyList<FieldError> DoItem,
     IReadOnlyList<FieldError> DaPolitica,
     IReadOnlyList<FieldError> DaCorrecao,
     PublicacaoDoItemDoEdital? Item = null,
     TipoAtoPublicadoView? Tipo = null,
-    string? ContaId = null)
+    string? ContaId = null,
+    PrazoAAbrir? Prazo = null)
 {
     public static ProdutoDoEditalConferido NaoConsultado { get; } = new([], [], []);
 }
@@ -57,8 +59,9 @@ internal sealed record ProdutoDoEditalConferido(
 /// <para>
 /// A situação e o impedimento do item são os mesmos que a consulta dos itens previstos mostra, e o
 /// pareamento entre preliminar e definitivo vem de <see cref="PreliminaresDaMateria"/>: o que a tela diz
-/// que não pode sair é o que o comando recusa. Só a ordem do preliminar para o definitivo é conferida
-/// aqui; o prazo de recurso e os julgamentos não, porque o sistema ainda não os controla.
+/// que não pode sair é o que o comando recusa. O prazo de recurso que o preliminar abre é calculado aqui. O
+/// definitivo confere só a ordem depois do preliminar, e não o fim do prazo nem os julgamentos, que o sistema ainda
+/// não controla.
 /// </para>
 /// <para>
 /// O tipo vem do item, e o administrador não o escolhe. Nenhum código compara o tipo com um literal: a versão
@@ -71,6 +74,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
     ConferenciaDoTipoDeAto tipos,
     LeituraDosCiclosDosItens ciclos,
     ConferenciaDoAtoCorrigido correcoes,
+    CalculoDoPrazoDeRecurso prazos,
     IUserContext usuario)
 {
     internal async Task<ProdutoDoEditalConferido> ConferirAsync(
@@ -117,12 +121,15 @@ public sealed class ConferenciaDoProdutoDoEdital(
         ConfiguracaoPublicada grafo = item.Vigente.Configuracao;
         Result<TipoAtoPublicadoView> tipo = await TipoAsync(item.Produto, item.Vigente.TiposDeAto, instante.Dia, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<FieldError> primeiraPublicacao = ConferirPublicacaoDoCicloVigente(correcao, item);
+        Result<PrazoAAbrir?> prazo = CalcularPrazo(correcao, primeiraPublicacao.Count > 0, item, instante);
         IReadOnlyList<FieldError> correcaoDoItem = ConferirCorrecaoDoItem(correcao, doAtoCorrigido.Count > 0, item);
         PoliticaConferida politica = tipo.IsSuccess
             ? ConfirmacaoDaPoliticaDeDivulgacao.Conferir(tipo.Value!, command.PoliticaDeDivulgacaoConfirmada, usuario.UserId, grafo)
             : PoliticaConferida.NaoConferida;
 
-        return new([.. tipo.Errors, .. primeiraPublicacao], politica.Recusas, [.. doAtoCorrigido, .. correcaoDoItem], PublicacaoDoItem(item, correcao), tipo.Value, politica.ContaId);
+        return new(
+            [.. tipo.Errors, .. primeiraPublicacao, .. prazo.Errors], politica.Recusas, [.. doAtoCorrigido, .. correcaoDoItem],
+            PublicacaoDoItem(item, correcao), tipo.Value, politica.ContaId, prazo.Value);
     }
 
     /// <summary>O ato corrigido é conferido sem depender do item: a conferência não lê o que o item declara.</summary>
@@ -143,6 +150,13 @@ public sealed class ConferenciaDoProdutoDoEdital(
         correcao.Situacao == SituacaoDaCorrecaoPedida.SemCorrecao
             ? PublicacaoDoCicloVigente(item.Produto, item.Vigente.Configuracao, item.Ciclos)
             : [];
+
+    /// <summary>Só a publicação original do ciclo abre prazo; a correção não o abre, nem a publicação que o ciclo já recusou.</summary>
+    private Result<PrazoAAbrir?> CalcularPrazo(
+        CorrecaoPedida correcao, bool publicacaoRecusada, ItemDeclaradoPelaVersaoVigente item, InstanteDoComando instante) =>
+        correcao.Situacao == SituacaoDaCorrecaoPedida.SemCorrecao && !publicacaoRecusada
+            ? prazos.Calcular(item.Vigente, item.Produto.Id, instante.Instante)
+            : Result<PrazoAAbrir?>.Success(null);
 
     /// <summary>O ato corrigido ser do item e o preliminar ainda estar aberto só se confere com o ato corrigido aceito.</summary>
     private static IReadOnlyList<FieldError> ConferirCorrecaoDoItem(CorrecaoPedida correcao, bool atoCorrigidoRecusado, ItemDeclaradoPelaVersaoVigente item) =>

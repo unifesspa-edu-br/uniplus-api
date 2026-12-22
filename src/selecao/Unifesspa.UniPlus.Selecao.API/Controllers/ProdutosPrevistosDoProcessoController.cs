@@ -111,6 +111,7 @@ public sealed class ProdutosPrevistosDoProcessoController : ControllerBase
     [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosPublicar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
     [HttpPost("{produtoId:guid}/publicacoes")]
     [EndpointName("PublicarPublicacaoPrevista")]
+    [EndpointDescription("Publica um item que o edital vigente declara. O resultado preliminar que admite recurso abre o prazo de recurso na mesma gravação, contado pela versão vigente do edital. Se o calendário de dias úteis dessa versão não cobrir o prazo inteiro, a publicação é recusada, e o edital precisa ser retificado com o calendário atualizado. A correção de um item já publicado não abre nem altera o prazo.")]
     [RequiresIdempotencyKey]
     [ProducesResponseType(typeof(AtoPublicadoDto), StatusCodes.Status201Created)]
     [EmiteHeader("Location", AtosDoProcessoController.DescricaoDoLocationDoAtoPublicado, Status = "201")]
