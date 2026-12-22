@@ -34,6 +34,7 @@ public static class SelecaoCodegenRegistration
         OptInDasLeiturasDosCadastrosDaInscricao(opts);
         OptInDasPortasDePublicacoes(opts);
         OptInDasPortasInternasDaSelecao(opts);
+        OptInDasPortasDoEnvioDaInscricao(opts);
         OptInDasDecisoesDaHomologacao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDaConsultaDaComposicao(opts);
@@ -144,7 +145,12 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRecebimentoDeParteDoEnvioRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ILoteDeNotasDoEnemRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIndiceCegoDoCpf>();
+    }
+
+    private static void OptInDasPortasDoEnvioDaInscricao(WolverineOptions opts)
+    {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAplicacaoDaCorrecaoNoEnvio>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IHistoricoDosDocumentosNoEnvio>();
     }
 
     // Portas registradas por fábrica, opacas ao codegen (ADR-0098): o acervo público adia a resolução do storage

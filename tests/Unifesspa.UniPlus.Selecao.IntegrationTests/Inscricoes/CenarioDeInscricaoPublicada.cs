@@ -141,7 +141,8 @@ internal sealed class CenarioDeInscricaoPublicada
             new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(geo), new ConferenciaDosMunicipiosDaInscricao(geo),
                 documentos, Fuso(), UsuarioParaEnvio()),
             new RegistroDoEnvioDaInscricao(NovoRepositorioDeInscricao(db), comprovantes ?? NovoRepositorioDeComprovantes(db), GeradorQueDevolve(numero),
-                new ApuracaoDaConclusaoNoEnvio(new EnviosDeFormulario(db), new ConclusoesDeFase(db)), Substitute.For<IAplicacaoDaCorrecaoNoEnvio>()));
+                new ApuracaoDaConclusaoNoEnvio(new EnviosDeFormulario(db), new ConclusoesDeFase(db)), Substitute.For<IAplicacaoDaCorrecaoNoEnvio>(),
+                new HistoricoDosDocumentosNoEnvio(db, new HistoricoDaInscricaoRepository(db))));
     }
 
     private IUserContext UsuarioParaEnvio()
