@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ClassificacaoDasInscricoes;
 
+using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 
@@ -7,6 +9,22 @@ using static ProcessosGerados;
 
 public sealed class PropriedadesDaClassificacaoTests
 {
+    [Fact(DisplayName = "O sorteio produz vaga ocupada pela 2ª opção, empate na 2ª opção e sobra não calculada: as outras propriedades não passam no vazio")]
+    public void Calcular_SorteioAlcancaASegundaOpcao()
+    {
+        int comVaga = 0, comEmpate = 0, comSobraNaoCalculada = 0;
+        Verificar(processo =>
+        {
+            IReadOnlyList<ClassificacaoDaOferta> ofertas = processo.Classificar().Ofertas;
+            comVaga += ofertas.Any(static oferta => oferta.Preenchidas.Any(vaga => OpcaoDe(oferta, vaga.InscricaoId) == 2)) ? 1 : 0;
+            comEmpate += ofertas.Any(static oferta => oferta.Disputa is { } disputa && OpcaoDe(oferta, disputa.Inscricoes[0]) == 2) ? 1 : 0;
+            comSobraNaoCalculada += ofertas.Any(static oferta => oferta.Disputa is null && oferta.Vagas.Any(static vagas => vagas.NaoCalculadas > 0)) ? 1 : 0;
+            return true;
+        }, execucoes: 2000);
+
+        new[] { comVaga, comEmpate, comSobraNaoCalculada }.Should().OnlyContain(static vezes => vezes > 0);
+    }
+
     [Fact(DisplayName = "Ninguém recebe duas vagas no processo")]
     public void Calcular_NinguemRecebeDuasVagas() => Verificar(static processo =>
     {
