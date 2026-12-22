@@ -49,10 +49,10 @@ public sealed class LeiautesDoInepEndpointTests : IAsyncLifetime
         return request;
     }
 
-    [Theory(DisplayName = "o filtro por tipo devolve só os leiautes daquele tipo; sem filtro, os dois")]
-    [InlineData("?tipo=RETORNO", "INEP_ENEM_RETORNO", 20)]
-    [InlineData("?tipo=ENVIO", "INEP_ENEM_ENVIO", 1)]
-    public async Task Listar_FiltraPorTipo(string filtro, string codigo, int campos)
+    [Theory(DisplayName = "o filtro por tipo devolve só os leiautes daquele tipo; sem filtro, todos os ativos")]
+    [InlineData("?tipo=RETORNO", "INEP_ENEM_RETORNO", new[] { "v1:20", "v2:16" })]
+    [InlineData("?tipo=ENVIO", "INEP_ENEM_ENVIO", new[] { "v1:1" })]
+    public async Task Listar_FiltraPorTipo(string filtro, string codigo, string[] versoesComCampos)
     {
         using HttpClient client = _fixture.Factory.CreateClient();
         using HttpRequestMessage request = Requisicao(Rota + filtro, autenticado: true);
@@ -61,20 +61,20 @@ public sealed class LeiautesDoInepEndpointTests : IAsyncLifetime
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         using JsonDocument doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        ConferirLeiaute(doc, codigo, campos);
+        ConferirLeiautes(doc, codigo, versoesComCampos);
 
         using HttpRequestMessage todos = Requisicao(Rota, autenticado: true);
         using JsonDocument ambos = JsonDocument.Parse(await (await client.SendAsync(todos)).Content.ReadAsStringAsync());
-        ambos.RootElement.GetArrayLength().Should().Be(2);
+        ambos.RootElement.GetArrayLength().Should().Be(3);
     }
 
-    private static void ConferirLeiaute(JsonDocument doc, string codigo, int campos)
+    private static void ConferirLeiautes(JsonDocument doc, string codigo, string[] versoesComCampos)
     {
-        JsonElement leiaute = doc.RootElement.EnumerateArray().Should().ContainSingle().Subject;
-        leiaute.GetProperty("codigo").GetString().Should().Be(codigo);
-        leiaute.GetProperty("versao").GetString().Should().Be("v1");
-        leiaute.GetProperty("quantidadeDeCampos").GetInt32().Should().Be(campos);
-        leiaute.GetProperty("hash").GetString().Should().HaveLength(64);
+        JsonElement[] leiautes = [.. doc.RootElement.EnumerateArray()];
+        leiautes.Select(static l => $"{l.GetProperty("versao").GetString()}:{l.GetProperty("quantidadeDeCampos").GetInt32()}")
+            .Should().Equal(versoesComCampos);
+        leiautes.Should().OnlyContain(l => l.GetProperty("codigo").GetString() == codigo
+            && l.GetProperty("hash").GetString()!.Length == 64);
     }
 
     [Fact(DisplayName = "tipo desconhecido é 400")]

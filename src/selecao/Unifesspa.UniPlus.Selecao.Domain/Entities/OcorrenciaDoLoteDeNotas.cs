@@ -35,7 +35,7 @@ public sealed class OcorrenciaDoLoteDeNotas : IForensicEntity
     /// <summary>O nome que o arquivo traz para a linha sem inscrito; nulo nos demais tipos e quando a célula veio vazia.</summary>
     public string? Nome { get; private init; }
 
-    /// <summary>O sexo (<c>F</c> ou <c>M</c>) que o arquivo traz para a linha sem inscrito; nulo nos demais tipos e quando a célula veio vazia.</summary>
+    /// <summary>O sexo (<c>F</c> ou <c>M</c>) que o arquivo traz para a linha sem inscrito; nulo nos demais tipos, quando a célula veio vazia ou se o formato não traz a coluna.</summary>
     public string? Sexo { get; private init; }
 
     // Construtor de materialização do EF Core.
