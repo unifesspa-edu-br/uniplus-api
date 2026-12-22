@@ -12034,6 +12034,21 @@
       ]
     },
     {
+      "codigo": "uniplus.ingresso.convocacao.oferta_fora_do_edital",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "O curso indicado não está mais no edital vigente."
+      ],
+      "comoResolver": [
+        "Convoque para um curso ofertado no edital vigente que a pessoa tenha escolhido."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada com a lista de convocados"
+      ]
+    },
+    {
       "codigo": "uniplus.ingresso.convocacao.posicao_invalida",
       "requisitos": [
         "UNI-REQ-0344"

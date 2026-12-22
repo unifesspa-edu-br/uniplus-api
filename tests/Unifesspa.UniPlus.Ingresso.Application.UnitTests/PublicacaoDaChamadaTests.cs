@@ -25,6 +25,7 @@ public sealed class PublicacaoDaChamadaTests
     private static readonly Guid Fase = Guid.NewGuid();
     private static readonly Guid Curso = Guid.NewGuid();
     private static readonly Guid CursoNaoEscolhido = Guid.NewGuid();
+    private static readonly Guid CursoRetiradoDoEdital = Guid.NewGuid();
     private static readonly InscricaoAConvocar Inscricao = new(Guid.NewGuid(), new HashSet<Guid> { Curso });
 
     private readonly IFaseNaVersaoVigente _fases = Substitute.For<IFaseNaVersaoVigente>();
@@ -37,7 +38,11 @@ public sealed class PublicacaoDaChamadaTests
         NaFase(organizadaEmChamadas: true);
         ComFormulariosSemPrazo();
         _inscricoes.PorNumerosAsync(Processo, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<string, InscricaoAConvocar> { ["1001"] = Inscricao });
+            .Returns(new Dictionary<string, InscricaoAConvocar>
+            {
+                ["1001"] = Inscricao,
+                ["1002"] = new(Guid.NewGuid(), new HashSet<Guid> { CursoRetiradoDoEdital }),
+            });
     }
 
     [Fact(DisplayName = "Publica a chamada com a lista, a versão lida e a cópia da oferta")]
@@ -122,14 +127,16 @@ public sealed class PublicacaoDaChamadaTests
         ("convocados[2].numeroInscricao", ConvocacaoErrorCodes.InscricaoRepetida),
         ("convocados[1].posicao", ConvocacaoErrorCodes.PosicaoInvalida),
         ("convocados[2].ofertaCursoId", ConvocacaoErrorCodes.OfertaForaDaInscricao),
+        ("convocados[3].ofertaCursoId", ConvocacaoErrorCodes.OfertaForaDoEdital),
         ("convocados[0].modalidadeCodigo", ConvocacaoErrorCodes.ModalidadeForaDaOferta),
     ];
 
-    // O segundo convocado não tem inscrição; o terceiro repete o primeiro e aponta um curso não escolhido.
+    // O segundo não tem inscrição; o terceiro repete o primeiro e aponta um curso não escolhido; o curso do quarto saiu do edital.
     private static PublicarChamadaCommand ComandoComTudoErrado() => Comando(
         Convocado() with { ModalidadeCodigo = "OUTRA" },
         Convocado() with { NumeroInscricao = "9999", Posicao = 0 },
-        Convocado() with { OfertaCursoId = CursoNaoEscolhido }) with
+        Convocado() with { OfertaCursoId = CursoNaoEscolhido },
+        Convocado() with { NumeroInscricao = "1002", OfertaCursoId = CursoRetiradoDoEdital }) with
     { Numero = 0, FimDoEnvio = Agora };
 
     private static ConvocadoInformado Convocado() => new("1001", Curso, "AC", 1);

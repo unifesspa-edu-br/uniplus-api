@@ -37,6 +37,8 @@ internal sealed class IngressoDomainErrorRegistration : IDomainErrorRegistration
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.convocacao.posicao_invalida", "Posição inválida na lista")),
         new(ConvocacaoErrorCodes.OfertaForaDaInscricao, new DomainErrorMapping(
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.convocacao.oferta_fora_da_inscricao", "Curso não escolhido na inscrição")),
+        new(ConvocacaoErrorCodes.OfertaForaDoEdital, new DomainErrorMapping(
+            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.convocacao.oferta_fora_do_edital", "Curso fora do edital vigente")),
         new(ConvocacaoErrorCodes.ModalidadeForaDaOferta, new DomainErrorMapping(
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.convocacao.modalidade_fora_da_oferta", "Modalidade não ofertada no curso")),
     ];

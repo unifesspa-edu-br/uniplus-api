@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
 /// Uma pessoa da lista confrontada com a inscrição e a oferta. A conferência que depende da anterior só corre quando
-/// a anterior passou, e cada item guarda no máximo uma destas três recusas.
+/// a anterior passou, e cada item guarda no máximo uma destas quatro recusas.
 /// </summary>
 internal sealed record ItemDaLista(int Posicao)
 {
@@ -19,7 +19,9 @@ internal sealed record ItemDaLista(int Posicao)
 
     public FieldError? ForaDaInscricao { get; init; }
 
-    public FieldError? ForaDaOferta { get; init; }
+    public FieldError? CursoForaDoEdital { get; init; }
+
+    public FieldError? ModalidadeForaDaOferta { get; init; }
 
     public static ItemDaLista Conferir(
         ConvocadoInformado convocado, int indice, FaseNaVersaoVigente fase,
@@ -35,33 +37,43 @@ internal sealed record ItemDaLista(int Posicao)
     private static ItemDaLista ConferirCurso(
         ConvocadoInformado convocado, int indice, FaseNaVersaoVigente fase, InscricaoAConvocar inscricao) =>
         inscricao.OfertasEscolhidas.Contains(convocado.OfertaCursoId)
-            ? ConferirModalidade(convocado, indice, fase, inscricao)
+            ? ConferirNoEdital(convocado, indice, fase, inscricao)
             : new ItemDaLista(convocado.Posicao)
             {
                 ForaDaInscricao = Recusa(indice, "ofertaCursoId", ConvocacaoErrorCodes.OfertaForaDaInscricao,
                     "A pessoa não escolheu este curso."),
             };
 
-    private static ItemDaLista ConferirModalidade(
+    // A inscrição guarda a escolha feita no envio; só a versão vigente diz o que o edital ainda oferta.
+    private static ItemDaLista ConferirNoEdital(
         ConvocadoInformado convocado, int indice, FaseNaVersaoVigente fase, InscricaoAConvocar inscricao) =>
-        GrupoDeOrigem(convocado, fase) is { } grupo
+        fase.Ofertas.FirstOrDefault(item => item.OfertaCursoId == convocado.OfertaCursoId) is { } oferta
+            ? ConferirModalidade(convocado, indice, oferta, inscricao)
+            : new ItemDaLista(convocado.Posicao)
+            {
+                CursoForaDoEdital = Recusa(indice, "ofertaCursoId", ConvocacaoErrorCodes.OfertaForaDoEdital,
+                    "O edital vigente não oferta este curso."),
+            };
+
+    private static ItemDaLista ConferirModalidade(
+        ConvocadoInformado convocado, int indice, OfertaNaVersaoVigente oferta, InscricaoAConvocar inscricao) =>
+        GrupoDeOrigem(convocado, oferta) is { } grupo
             ? new ItemDaLista(convocado.Posicao) { Inscricao = inscricao, Grupo = grupo }
             : new ItemDaLista(convocado.Posicao)
             {
-                ForaDaOferta = Recusa(indice, "modalidadeCodigo", ConvocacaoErrorCodes.ModalidadeForaDaOferta,
+                ModalidadeForaDaOferta = Recusa(indice, "modalidadeCodigo", ConvocacaoErrorCodes.ModalidadeForaDaOferta,
                     "O curso não oferta esta modalidade no edital vigente."),
             };
 
     // Vale a modalidade que a oferta declara, tenha ou não vaga.
-    private static GrupoDeVagasDeOrigem? GrupoDeOrigem(ConvocadoInformado convocado, FaseNaVersaoVigente fase)
+    private static GrupoDeVagasDeOrigem? GrupoDeOrigem(ConvocadoInformado convocado, OfertaNaVersaoVigente oferta)
     {
-        OfertaNaVersaoVigente? oferta = fase.Ofertas.FirstOrDefault(item => item.OfertaCursoId == convocado.OfertaCursoId);
-        ModalidadeNaOferta? modalidade = oferta?.Modalidades.FirstOrDefault(
+        ModalidadeNaOferta? modalidade = oferta.Modalidades.FirstOrDefault(
             item => string.Equals(item.Codigo, convocado.ModalidadeCodigo, StringComparison.Ordinal));
 
         return modalidade is null
             ? null
-            : new GrupoDeVagasDeOrigem(oferta!.OfertaCursoId, oferta.Oferta, new ModalidadeDaConvocacao(modalidade.Codigo, modalidade.Nome));
+            : new GrupoDeVagasDeOrigem(oferta.OfertaCursoId, oferta.Oferta, new ModalidadeDaConvocacao(modalidade.Codigo, modalidade.Nome));
     }
 
     private static FieldError Recusa(int indice, string campo, string codigo, string mensagem) =>
