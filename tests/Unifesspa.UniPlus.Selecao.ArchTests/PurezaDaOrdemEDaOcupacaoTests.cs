@@ -9,10 +9,11 @@ public sealed class PurezaDaOrdemEDaOcupacaoTests
 {
     private const string Politicas = @"^Unifesspa\.UniPlus\.Selecao\.Domain\.ProcessosSeletivos\.";
 
-    [Theory(DisplayName = "A ordem dos candidatos, a ocupação das vagas e a lista de espera não dependem de relógio, catálogo nem leitores")]
+    [Theory(DisplayName = "A ordem, a ocupação das vagas, a lista de espera e a classificação do processo não dependem de relógio, catálogo nem leitores")]
     [InlineData("OrdemDosCandidatos")]
     [InlineData("OcupacaoDasVagas")]
     [InlineData("ListaDeEspera")]
+    [InlineData("ClassificacaoDasInscricoes")]
     public void Calculo_NaoDependeDeRelogioCatalogoOuLeitores(string pasta)
     {
         IArchRule regra = Types().That().ResideInNamespaceMatching($@"{Politicas}{pasta}(\.|$)")
