@@ -53,14 +53,11 @@ public static class ClassificacaoDoProcesso
     {
         ClassificacaoDaOferta[] classificadas = [.. ofertas.Select(oferta =>
             ClassificacaoNaOferta.Classificar(regras, oferta.Oferta, oferta.Participacoes, (OrdemCalculada)oferta.Ordem!))];
-        return new(SituacaoDe(regras, classificadas), classificadas);
-    }
-
-    private static SituacaoDoPreenchimento SituacaoDe(RegrasDaClassificacaoDoProcesso regras, IReadOnlyList<ClassificacaoDaOferta> ofertas)
-    {
         if (!RegrasDoCalculoDaClassificacao.PreencheTodasAsOpcoes(regras.Vagas.OpcoesDeCurso))
-            return SituacaoDoPreenchimento.FaltaPreencherPelaSegundaOpcao;
-        return ofertas.Any(static oferta => oferta.Disputa is not null) ? SituacaoDoPreenchimento.InterrompidoPorEmpate : SituacaoDoPreenchimento.Concluido;
+            return new ClassificacaoSemPreenchimentoPelaSegundaOpcao(classificadas);
+        return classificadas.Any(static oferta => oferta.Disputa is not null)
+            ? new ClassificacaoInterrompidaPorEmpate(classificadas)
+            : new ClassificacaoConcluida(classificadas);
     }
 
     /// <summary>Um curso com as participações dele e a ordem, nula quando falta a nota de alguma pessoa.</summary>
