@@ -14,7 +14,11 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OrdemDosCandidatos.CandidatosDeTeste;
 
 /// <summary>Uma linha do quadro do teste: a modalidade, as vagas dela e os destinos da vaga sem candidato.</summary>
-internal sealed record Linha(string Modalidade, int Vagas, params string[] Destinos);
+internal sealed record Linha(string Modalidade, int Vagas, params string[] Destinos)
+{
+    /// <summary>As modalidades por que a vaga pode ser ocupada, na ordem: a dela e depois os destinos.</summary>
+    internal IEnumerable<string> Utilizaveis() => Destinos.Prepend(Modalidade);
+}
 
 /// <summary>Uma oferta com as linhas na ordem de ocupação, e as pessoas identificadas pela posição que têm na ordem.</summary>
 internal static class OfertasDeTeste

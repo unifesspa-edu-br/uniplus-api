@@ -60,7 +60,7 @@ public sealed class EmpateNaOcupacaoTests
             .Should().Equal((2, "LB_Q", "LB_Q"), (1, "AC", "AC"));
 
     [Fact(DisplayName = "O empate depois de esgotadas as vagas não interrompe o cálculo")]
-    public void Ocupar_EmpateSemVagaRestante_Conclui() =>
+    public void Ocupar_EmpateDepoisDasVagasPreenchidas_Termina() =>
         Ocupar(Vagas(new Linha("AC", 1)), [2, 3], ["AC", "AC", "AC"]).Should().BeOfType<OcupacaoConcluida>();
 
     private static OcupacaoInterrompidaPorEmpate Interrompida(ResultadoDaOcupacao resultado) => (OcupacaoInterrompidaPorEmpate)resultado;
