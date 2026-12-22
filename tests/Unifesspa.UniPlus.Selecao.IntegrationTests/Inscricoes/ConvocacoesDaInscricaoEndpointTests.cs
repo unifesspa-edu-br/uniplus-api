@@ -177,6 +177,19 @@ public sealed class ConvocacoesDaInscricaoEndpointTests(CascadingFixture fixture
         Situacao(previa, DocumentoDoTrabalhadorRural).Should().Be("PENDENTE");
     }
 
+    [Fact(DisplayName = "A pergunta facultativa deixada em branco num formulário anterior não deixa o documento dela pendente de resposta")]
+    public async Task Abrir_FacultativaEmBrancoNoAnterior_NaoPedeODocumento()
+    {
+        await using CandidataInscritaDeTeste candidata = await CandidataInscritaDeTeste.CriarAsync(
+            fixture, MontarComPreHabilitacao(nameof(Abrir_FacultativaEmBrancoNoAnterior_NaoPedeODocumento)));
+        Guid atual = (await candidata.ConvocarAsync("AC", candidata.InscricaoId))[0];
+
+        JsonElement aberto = await LerAsync(candidata.AbrirAsync(atual, Habilitacao));
+        Documentos(aberto).Should().NotContain(DocumentoDaPerguntaFacultativa);
+        JsonElement previa = await LerAsync(candidata.AvaliarAsync(atual, Habilitacao, new { }));
+        Tipos(previa).Should().NotContain(DocumentoDaPerguntaFacultativa);
+    }
+
     private Task<CandidataInscritaDeTeste> InscreverAsync(string nomeDoProcesso) => CandidataInscritaDeTeste.CriarAsync(fixture, nomeDoProcesso);
 
     private static async Task<JsonElement> LerAsync(Task<HttpResponseMessage> pedido)
