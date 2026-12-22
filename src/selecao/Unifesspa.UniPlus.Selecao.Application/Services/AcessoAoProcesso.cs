@@ -202,6 +202,19 @@ public static class AcessoAoProcesso
     }
 
     /// <summary>
+    /// O resource da classificação do processo, na unidade que conduz a fase do item do edital. As consultas dela listam
+    /// inscrições: a sensibilidade é pessoal, e toda decisão entra no registro de acessos.
+    /// </summary>
+    public static ResourceContext ResourceDaClassificacao(UnidadeDaFase fase, Guid processoId)
+    {
+        ArgumentNullException.ThrowIfNull(fase);
+
+        return ResourceContext.From(
+            ResourceTiposSelecao.FaseDoProcesso, ClassificacaoDeProtecao.Pessoal, fase.UnidadeId, processoId,
+            resourceId: fase.FaseId).Value!;
+    }
+
+    /// <summary>
     /// Decide a ação interna de uma fase na unidade que a conduz na versão publicada vigente (ADR-0079), e não na dona
     /// do processo. A fase que não se resolve não tem unidade sobre a qual decidir: o acesso é negado sem recorrer à
     /// dona e sem consultar o ponto de decisão, como no processo inexistente. A ação que por natureza não tem fase

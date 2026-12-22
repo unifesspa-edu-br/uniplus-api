@@ -34,6 +34,8 @@ internal static class RotaDoProcesso
 
     public static Guid FaseId(AuthorizationFilterContext context) => Id(context, "faseId");
 
+    public static Guid ProdutoId(AuthorizationFilterContext context) => Id(context, "produtoId");
+
     public static Guid BancaId(AuthorizationFilterContext context) => Id(context, "bancaId");
 
     public static string Edicao(AuthorizationFilterContext context) =>

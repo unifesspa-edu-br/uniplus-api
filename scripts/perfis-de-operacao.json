@@ -150,5 +150,13 @@
       "selecao:avaliacoes:consultar",
       "selecao:inscricoes:emitir-parecer-de-homologacao-inscricao"
     ]
+  },
+  {
+    "nome": "Classificação das inscrições",
+    "descricao": "Consulta a classificação das inscrições e as pendências que impedem calculá-la, na unidade responsável pela fase do resultado, mesmo quando ela não é a proprietária do processo.",
+    "alcance": "UNIDADE",
+    "permissoes": [
+      "selecao:classificacao:consultar"
+    ]
   }
 ]

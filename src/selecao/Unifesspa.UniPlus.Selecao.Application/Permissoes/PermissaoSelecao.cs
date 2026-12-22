@@ -372,4 +372,14 @@ public enum PermissaoSelecao
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
     NotasEnemResolverConflito = 31,
 
+    /// <summary>Consultar a classificação das inscrições e o que falta para calculá-la.</summary>
+    [Permissao(
+        "selecao:classificacao:consultar",
+        "Consultar a classificação das inscrições",
+        "Consulta a classificação das inscrições do processo seletivo e as pendências que impedem calculá-la, na unidade responsável pela fase do resultado, mesmo quando ela não é a unidade proprietária do processo.",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId, "processoId"])]
+    ClassificacaoConsultar = 32,
+
 }
