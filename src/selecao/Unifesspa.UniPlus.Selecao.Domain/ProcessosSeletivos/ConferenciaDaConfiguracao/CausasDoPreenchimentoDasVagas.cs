@@ -27,9 +27,7 @@ internal static class CausasDoPreenchimentoDasVagas
         PreenchimentoDasVagas? preenchimento = configuracao.Vagas.Preenchimento;
         if (preenchimento is null && momentoEnviado is null) return [];
         return FaltaRegraDoMomento(preenchimento, momentoEnviado) && ausentes?.RegraDoMomentoDoRemanejamento != true
-            ? [new("preenchimentoDasVagas.regraDoMomentoDoRemanejamento", new DomainError(
-                PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria,
-                "Escolha no catálogo a regra que indica quando as vagas sem candidato serão remanejadas."))] : [];
+            ? [new("preenchimentoDasVagas.regraDoMomentoDoRemanejamento", RegrasDoPreenchimentoDasVagas.RegraDoMomentoNaoDeclarada())] : [];
     }
 
     private static bool FaltaRegraDoMomento(PreenchimentoDasVagas? preenchimento, PresencaDaRegraDoMomento? momentoEnviado) =>

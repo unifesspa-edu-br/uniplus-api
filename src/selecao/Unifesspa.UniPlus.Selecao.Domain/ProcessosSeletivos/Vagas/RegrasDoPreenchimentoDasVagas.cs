@@ -11,6 +11,10 @@ public static class RegrasDoPreenchimentoDasVagas
         PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado,
         "Declare o preenchimento das vagas: a ordem de ocupação e o quadro de remanejamento.");
 
+    internal static DomainError RegraDoMomentoNaoDeclarada() => new(
+        PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria,
+        "Escolha no catálogo a regra que indica quando as vagas sem candidato serão remanejadas.");
+
     public static Result<PreenchimentoDasVagas> Planejar(
         IReadOnlyCollection<ConfiguracaoDistribuicaoVagas> ofertas, PreenchimentoDeclarado declarado)
     {

@@ -17067,6 +17067,62 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.classificacao.calculo_local_nao_previsto",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A versão publicada do edital não declara as regras da classificação ou declara que ela vem pronta de fora do sistema."
+      ],
+      "comoResolver": [
+        "Confira a classificação declarada na versão publicada. Se ela vem de fora, não há o que calcular."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.homologacao_das_inscricoes_sem_calculo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O processo tem homologação das inscrições, e quem participa da classificação sai do resultado dela. O sistema ainda não faz esse cálculo."
+      ],
+      "comoResolver": [
+        "Procure a equipe responsável pelo sistema. Repetir o pedido não resolve."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.item_sem_decisao_de_classificacao",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A classificação é calculada para um item do edital que divulga o resultado, preliminar ou definitivo, da fase ou etapa que decide a classificação. O item escolhido não é um deles."
+      ],
+      "comoResolver": [
+        "Escolha, entre os itens do edital, o resultado da fase ou etapa que decide a classificação."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.regra_sem_calculo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A versão publicada do edital declara uma regra que o sistema ainda não sabe calcular. A mensagem diz onde a regra é usada e o motivo. Quando há mais de uma, todas aparecem na mesma resposta."
+      ],
+      "comoResolver": [
+        "Procure a equipe responsável pelo sistema com a mensagem recebida. Repetir o pedido não resolve."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.condicao_gatilho.clausula_invalida",
       "requisitos": [
         "UNI-REQ-0017"
