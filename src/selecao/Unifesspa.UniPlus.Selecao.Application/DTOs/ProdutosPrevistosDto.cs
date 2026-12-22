@@ -54,6 +54,18 @@ public sealed record CicloNovoNaRetificacaoDto(
     string? FaseChave, string? EtapaChave, string AtoCodigo,
     [property: AceitaCodigosDe<PapelDaPublicacaoPrevista>] string Papel);
 
+/// <summary>O prazo de recurso aberto pela publicação de um resultado preliminar, com os instantes em UTC.</summary>
+/// <param name="InicioDaAdmissao">Primeiro instante em que o recurso é aceito: o da publicação.</param>
+/// <param name="InicioDaContagem">Instante em que a contagem do prazo começa.</param>
+/// <param name="EncerraEm">Primeiro instante em que o recurso não é mais aceito.</param>
+public sealed record PrazoDeRecursoAbertoDto(
+    [property: Description("Primeiro instante em que o recurso é aceito: o da publicação do resultado.")]
+    DateTimeOffset InicioDaAdmissao,
+    [property: Description("Instante em que a contagem do prazo começa.")]
+    DateTimeOffset InicioDaContagem,
+    [property: Description("Primeiro instante em que o recurso não é mais aceito.")]
+    DateTimeOffset EncerraEm);
+
 /// <summary>
 /// Um item que o edital declara publicar, congelado com um <c>Id</c> próprio, e a situação dele no
 /// registro dos atos do processo.
@@ -70,6 +82,7 @@ public sealed record CicloNovoNaRetificacaoDto(
 /// <param name="PodePublicar">Se o item pode ser publicado agora.</param>
 /// <param name="Impedimento">O motivo de não poder; nulo quando pode.</param>
 /// <param name="CicloNovoNaRetificacao">O objeto a devolver em ciclosNovos; nulo quando o item não aceita novo ciclo.</param>
+/// <param name="PrazoDeRecurso">O prazo de recurso aberto pela publicação do ciclo vigente; nulo quando não há.</param>
 public sealed record ProdutoPrevistoDto(
     Guid Id,
     string TipoCodigo,
@@ -83,7 +96,9 @@ public sealed record ProdutoPrevistoDto(
     bool PodePublicar,
     ImpedimentoDoProdutoDto? Impedimento,
     [property: Description("Resultado preliminar que aceita novo ciclo de recurso. Para declarar o novo ciclo deste resultado, inclua este objeto como está em ciclosNovos ao retificar. Nulo quando o item não aceita novo ciclo.")]
-    CicloNovoNaRetificacaoDto? CicloNovoNaRetificacao);
+    CicloNovoNaRetificacaoDto? CicloNovoNaRetificacao,
+    [property: Description("Prazo de recurso aberto pela publicação do ciclo vigente, como foi gravado; a correção do ato e a retificação posterior não o alteram. Nulo quando o item ainda não foi publicado no ciclo, quando não cabe recurso contra ele e quando o resultado foi publicado antes de o sistema registrar os prazos.")]
+    PrazoDeRecursoAbertoDto? PrazoDeRecurso);
 
 /// <summary>Os itens previstos de uma etapa.</summary>
 public sealed record EtapaComProdutosPrevistosDto(

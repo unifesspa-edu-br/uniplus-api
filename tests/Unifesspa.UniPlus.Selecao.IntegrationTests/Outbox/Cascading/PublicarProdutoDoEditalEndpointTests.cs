@@ -272,7 +272,7 @@ public sealed class PublicarProdutoDoEditalEndpointTests
             .SelectMany(static f => f.GetProperty("produtos").EnumerateArray())
             .Single(p => p.GetProperty("id").GetGuid() == produtoId);
 
-    private static async Task<int> ContarAtosDoItemAsync(CascadingApiFactory api, Guid processoId, Guid produtoId)
+    internal static async Task<int> ContarAtosDoItemAsync(CascadingApiFactory api, Guid processoId, Guid produtoId)
     {
         string item = (await IdentidadeDoItemNoBanco.DoItemAsync(api.Services, processoId, produtoId)).Chave;
         await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
