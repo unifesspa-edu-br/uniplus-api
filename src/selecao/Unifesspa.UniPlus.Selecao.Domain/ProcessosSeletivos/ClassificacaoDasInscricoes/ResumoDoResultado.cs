@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O código SHA-256 que identifica um resultado: dois cálculos com o mesmo resultado têm o mesmo resumo, e qualquer diferença nas posições,
-/// nas vagas, na lista de espera, nas notas finais, nas eliminações ou na edição do ENEM usada o muda.
+/// nas vagas, na lista de espera, nas notas finais, nas eliminações, na falta à Redação ou na edição do ENEM usada o muda.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -66,6 +66,7 @@ public static class ResumoDoResultado
     {
         ["edicao"] = comparada.Edicao.Edicao.Codigo,
         ["valorComparado"] = Nota(comparada.ValorComparado),
+        ["faltouARedacao"] = comparada.FaltouARedacao,
         ["eliminacoes"] = Lista(comparada.Eliminacoes, Eliminacao),
     };
 
