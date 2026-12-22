@@ -118,5 +118,5 @@ public static class ResumoDoResultado
     private static JsonArray Lista<T>(IReadOnlyList<T> itens, Func<T, JsonObject> conteudo) => [.. itens.Select(conteudo)];
 
     // Sempre com as mesmas casas: 800 e 800,00 são a mesma nota.
-    private static string? Nota(decimal? nota) => nota is { } valor ? HashCanonicalComputer.SerializeDecimalCanonical(valor, NotaFinal.Escala) : null;
+    internal static string? Nota(decimal? nota) => nota is { } valor ? HashCanonicalComputer.SerializeDecimalCanonical(valor, NotaFinal.Escala) : null;
 }
