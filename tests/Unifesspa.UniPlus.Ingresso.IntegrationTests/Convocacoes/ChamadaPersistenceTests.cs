@@ -31,6 +31,7 @@ public sealed class ChamadaPersistenceTests(MonolitoPostgresFixture fixture)
         lida.FaseChave.Should().Be(gravada.FaseChave);
         lida.VersaoConfiguracaoId.Should().Be(gravada.VersaoConfiguracaoId);
         lida.PeriodoDeEnvio.Should().Be(gravada.PeriodoDeEnvio);
+        lida.CreatedBy.Should().NotBeNullOrWhiteSpace();
     }
 
     [Fact]

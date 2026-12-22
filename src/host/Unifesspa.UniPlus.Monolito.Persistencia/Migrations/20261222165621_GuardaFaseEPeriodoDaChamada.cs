@@ -57,6 +57,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 comment: "Identificador da oferta de curso em que a pessoa foi convocada.");
 
             migrationBuilder.AddColumn<string>(
+                name: "created_by",
+                schema: "ingresso",
+                table: "chamadas",
+                type: "character varying(255)",
+                maxLength: 255,
+                nullable: true,
+                comment: "Identificador do responsável pela criação, quando disponível.");
+
+            migrationBuilder.AddColumn<string>(
                 name: "fase_chave",
                 schema: "ingresso",
                 table: "chamadas",
@@ -88,6 +97,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 type: "uuid",
                 nullable: false,
                 comment: "Identificador do processo seletivo.");
+
+            migrationBuilder.AddColumn<string>(
+                name: "updated_by",
+                schema: "ingresso",
+                table: "chamadas",
+                type: "character varying(255)",
+                maxLength: 255,
+                nullable: true,
+                comment: "Identificador do responsável pela última alteração, quando disponível.");
 
             migrationBuilder.AddColumn<Guid>(
                 name: "versao_configuracao_id",
@@ -132,6 +150,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                 table: "convocacoes");
 
             migrationBuilder.DropColumn(
+                name: "created_by",
+                schema: "ingresso",
+                table: "chamadas");
+
+            migrationBuilder.DropColumn(
                 name: "fase_chave",
                 schema: "ingresso",
                 table: "chamadas");
@@ -148,6 +171,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
             migrationBuilder.DropColumn(
                 name: "processo_seletivo_id",
+                schema: "ingresso",
+                table: "chamadas");
+
+            migrationBuilder.DropColumn(
+                name: "updated_by",
                 schema: "ingresso",
                 table: "chamadas");
 
