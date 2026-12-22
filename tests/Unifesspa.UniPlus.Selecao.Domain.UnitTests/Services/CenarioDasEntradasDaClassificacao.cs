@@ -170,7 +170,7 @@ internal sealed class CenarioDasEntradasDaClassificacao
         };
     }
 
-    private static FaseCronograma FaseQueHomologa() => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("homologacao").Value!,
+    internal static FaseCronograma FaseQueHomologa() => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("homologacao").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "HOMOLOGACAO", Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemDataFase.NoEdital, agrupaEtapas: false,
             permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
         new DecisoesDeCronogramaDaFase(2, Inicio: Envio.AddDays(20), Fim: Envio.AddDays(30), UnidadeResponsavel: UnidadesDeTeste.Ceps),
