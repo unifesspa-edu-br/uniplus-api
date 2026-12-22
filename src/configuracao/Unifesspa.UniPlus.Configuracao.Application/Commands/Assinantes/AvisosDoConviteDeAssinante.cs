@@ -26,11 +26,11 @@ internal static class AvisosDoConviteDeAssinante
     {
         string texto =
             $"A unidade {nomeDaUnidade} cadastrou você no Uni+ para assinar documentos.\n\n"
-            + $"Para confirmar o aceite desse papel, abra o endereço abaixo e entre com a sua conta institucional:\n{link}\n\n"
+            + $"Para confirmar o aceite desse papel, abra o endereço abaixo e entre no Uni+ com a sua conta:\n{link}\n\n"
             + "Se você não esperava este convite, ignore esta mensagem.";
         string html =
             $"<p>A unidade {WebUtility.HtmlEncode(nomeDaUnidade)} cadastrou você no Uni+ para assinar documentos.</p>"
-            + $"<p>Para confirmar o aceite desse papel, abra o endereço abaixo e entre com a sua conta institucional:</p>"
+            + $"<p>Para confirmar o aceite desse papel, abra o endereço abaixo e entre no Uni+ com a sua conta:</p>"
             + $"<p><a href=\"{WebUtility.HtmlEncode(link)}\">{WebUtility.HtmlEncode(link)}</a></p>"
             + "<p>Se você não esperava este convite, ignore esta mensagem.</p>";
 
