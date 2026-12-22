@@ -60,21 +60,28 @@ public sealed class ContextoDaVersaoFixadaResolver(
         Guid? ofertaCursoSegundaOpcaoId,
         CancellationToken cancellationToken)
     {
+        Result<EnvelopeReidratado> versao = await LerVersaoAsync(versaoFormularioId, processoSeletivoId, cancellationToken).ConfigureAwait(false);
+        return versao.IsFailure
+            ? Result<ContextoDaVersaoFixada>.Failure(versao.Error!)
+            : ParaAsOpcoes(versao.Value!, ofertaCursoId, ofertaCursoSegundaOpcaoId);
+    }
+
+    /// <summary>
+    /// A versão congelada, lida uma vez para quem resolve o contexto de várias inscrições dela com
+    /// <see cref="ParaAsOpcoes"/>.
+    /// </summary>
+    internal async Task<Result<EnvelopeReidratado>> LerVersaoAsync(Guid versaoFormularioId, Guid processoSeletivoId, CancellationToken cancellationToken)
+    {
         Result<VersaoConfiguracao> resolvida = await VersaoFixadaDaInscricaoResolver
             .ResolverAsync(versaoFormularioId, processoSeletivoId, processoSeletivoRepository, cancellationToken)
             .ConfigureAwait(false);
-        if (resolvida.IsFailure)
-        {
-            return Result<ContextoDaVersaoFixada>.Failure(resolvida.Error!);
-        }
-
-        Result<EnvelopeReidratado> reidratado = Reidratar(resolvida.Value!, registroCodecs);
-        return reidratado.IsFailure
-            ? Result<ContextoDaVersaoFixada>.Failure(reidratado.Error!)
-            : DoEnvelope(reidratado.Value!, ofertaCursoId, ofertaCursoSegundaOpcaoId);
+        return resolvida.IsFailure
+            ? Result<EnvelopeReidratado>.Failure(resolvida.Error!)
+            : Reidratar(resolvida.Value!, registroCodecs);
     }
 
-    private static Result<ContextoDaVersaoFixada> DoEnvelope(
+    /// <summary>O contexto da versão já lida para as opções de curso da inscrição.</summary>
+    internal static Result<ContextoDaVersaoFixada> ParaAsOpcoes(
         EnvelopeReidratado envelope, Guid? ofertaCursoId, Guid? ofertaCursoSegundaOpcaoId)
     {
         RespostasAdmitidas admitidas = Admitidas(envelope.Configuracao);

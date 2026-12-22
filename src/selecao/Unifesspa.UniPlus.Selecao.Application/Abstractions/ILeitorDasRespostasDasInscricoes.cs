@@ -19,7 +19,17 @@ public interface ILeitorDasRespostasDasInscricoes
 /// O que ler de cada inscrição: os dados do candidato, pelo código, e, de cada grupo pedido, todas as ocorrências com só os
 /// subitens pedidos dele.
 /// </summary>
-public sealed record RespostasPedidas(IReadOnlySet<string> Dados, IReadOnlyDictionary<string, IReadOnlySet<string>> SubitensPorGrupo);
+public sealed record RespostasPedidas(IReadOnlySet<string> Dados, IReadOnlyDictionary<string, IReadOnlySet<string>> SubitensPorGrupo)
+{
+    /// <summary>Tudo o que os pedidos leem, para uma leitura só: a união dos dados e, de cada grupo, a dos subitens.</summary>
+    internal static RespostasPedidas Unir(IEnumerable<RespostasPedidas> pedidos)
+    {
+        RespostasPedidas[] todos = [.. pedidos];
+        return new(todos.SelectMany(static pedido => pedido.Dados).ToHashSet(StringComparer.Ordinal),
+            todos.SelectMany(static pedido => pedido.SubitensPorGrupo).GroupBy(static grupo => grupo.Key, static grupo => grupo.Value, StringComparer.Ordinal)
+                .ToDictionary(static grupo => grupo.Key, static grupo => (IReadOnlySet<string>)grupo.SelectMany(static subitens => subitens).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal));
+    }
+}
 
 /// <summary>
 /// A revisão em que a inscrição foi lida e o formulário dela só com as respostas pedidas; as demais não foram lidas e
