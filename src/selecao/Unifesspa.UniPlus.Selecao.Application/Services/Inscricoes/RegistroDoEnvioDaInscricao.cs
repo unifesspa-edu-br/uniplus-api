@@ -17,7 +17,8 @@ public sealed class RegistroDoEnvioDaInscricao(
     IComprovanteDaInscricaoRepository comprovantes,
     IGeradorDeNumeroInscricao numeros,
     ApuracaoDaConclusaoNoEnvio apuracao,
-    IAplicacaoDaCorrecaoNoEnvio aplicacao)
+    IAplicacaoDaCorrecaoNoEnvio aplicacao,
+    IHistoricoDosDocumentosNoEnvio historicoDosDocumentos)
 {
     public async Task<Result<ReciboDaInscricaoDto>> RegistrarAsync(
         EnvioConferido envio, PrecondicaoIfMatch precondicao, CancellationToken cancellationToken)
@@ -64,6 +65,8 @@ public sealed class RegistroDoEnvioDaInscricao(
         {
             await aplicacao.AplicarAsync(pedido.Inscricao.Id, correcoes, arquivos.Select(static a => a.ArquivoId).ToHashSet(), pedido.Instante, cancellationToken).ConfigureAwait(false);
         }
+        AutoriaDoEnvio autoria = new(pedido.Inscricao.Id, pedido.Inscricao.Titular.ContaId, pedido.Instante);
+        await historicoDosDocumentos.RegistrarAsync(autoria, comprovante.Documentos, cancellationToken).ConfigureAwait(false);
         await comprovantes.AdicionarComprovanteAsync(comprovante, cancellationToken).ConfigureAwait(false);
         return Result<ReciboDaInscricaoDto>.Success(new ReciboDaInscricaoDto(
             pedido.Inscricao.Id, comprovante.NumeroInscricao, numeroDoComprovante, comprovante.Instante));

@@ -39,6 +39,8 @@ internal sealed class SubmissaoComAplicacaoDeTeste(
 
     public required IAplicacaoDaCorrecaoNoEnvio Aplicacao { get; init; }
 
+    public IHistoricoDosDocumentosNoEnvio HistoricoDosDocumentos { get; init; } = Substitute.For<IHistoricoDosDocumentosNoEnvio>();
+
     public Task<Result<ReciboDaInscricaoDto>> SubmeterAsync(SubmeterInscricaoCommand command) =>
         SubmeterInscricaoCommandHandler.Handle(command, processos, new InscricaoDoDono(Consultas, usuario), CriarSubmissao(), unitOfWork, CancellationToken.None);
 
@@ -52,6 +54,6 @@ internal sealed class SubmissaoComAplicacaoDeTeste(
             new PreparacaoDoEnvioDaInscricao(new PeriodoDaInscricaoResolver(processos, codecs, fuso),
                 new VersaoDaInscricaoResolver(processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), Relogio, Correcoes),
             new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(Geo), new ConferenciaDosMunicipiosDaInscricao(Geo), enviados, fuso, usuario),
-            new RegistroDoEnvioDaInscricao(inscricoes, SubmeterDeTeste.ComprovantesDe(inscricoes), Numeros, new ApuracaoDaConclusaoNoEnvio(Substitute.For<IEnviosDeFormulario>(), Substitute.For<IConclusoesDeFase>()), Aplicacao));
+            new RegistroDoEnvioDaInscricao(inscricoes, SubmeterDeTeste.ComprovantesDe(inscricoes), Numeros, new ApuracaoDaConclusaoNoEnvio(Substitute.For<IEnviosDeFormulario>(), Substitute.For<IConclusoesDeFase>()), Aplicacao, HistoricoDosDocumentos));
     }
 }

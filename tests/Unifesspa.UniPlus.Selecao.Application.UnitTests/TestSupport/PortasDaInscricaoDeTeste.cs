@@ -42,6 +42,7 @@ internal static class PortasDaInscricaoDeTeste
     {
         servicos.AddSingleton(Substitute.For<ILeituraDaInscricaoComEnvios>());
         servicos.AddSingleton(Substitute.For<IAplicacaoDaCorrecaoNoEnvio>());
+        servicos.AddSingleton(Substitute.For<IHistoricoDosDocumentosNoEnvio>());
         servicos.AddSingleton(Substitute.For<IUnitOfWork>());
         servicos.AddSingleton(Substitute.For<IUserContext>());
         servicos.AddSingleton(Substitute.For<IResolvedorFusoInstitucional>());
