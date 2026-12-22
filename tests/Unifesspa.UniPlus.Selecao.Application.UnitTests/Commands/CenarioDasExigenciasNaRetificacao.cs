@@ -83,11 +83,15 @@ internal sealed class CenarioDasExigenciasNaRetificacao
             static d => d.TipoDeCampo.EhEscolha() ? (IReadOnlyList<ValorDominioDeclaradoCongelado>?)[new("TESTE", "Teste", 0)] : null, StringComparer.Ordinal);
         var atos = processo.CronogramaFases.SelectMany(static fase => fase.Produtos).Select(static p => p.AtoCodigo)
             .Distinct(StringComparer.Ordinal).ToDictionary(static codigo => codigo, static codigo => new TipoDeAtoCongelado(codigo, codigo, false, true, false), StringComparer.Ordinal);
+        return new(ValoresSelecionaveisCongelados: valores, CalendarioDiasUteis: CalendarioPublicado(), TiposDeAtoCongelados: atos);
+    }
+
+    /// <summary>O calendário como a versão publicada o guarda, com o período que ele cobre.</summary>
+    public static CalendarioDiasUteisCongelado CalendarioPublicado()
+    {
         CalendarioDiasUteisCongelado calendario = ContagemDePrazosDeTeste.ComCalendarioVigente.CalendarioVigente!;
-        CalendarioDiasUteisCongelado calendarioPublicado = CalendarioDiasUteisCongelado.Criar(
-            calendario.OrigemId, calendario.VersaoDoCalendario,
+        return CalendarioDiasUteisCongelado.Criar(calendario.OrigemId, calendario.VersaoDoCalendario,
             CoberturaDoCalendarioCongelada.Criar(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31)).Value!, calendario.DiasNaoUteis).Value!;
-        return new(ValoresSelecionaveisCongelados: valores, CalendarioDiasUteis: calendarioPublicado, TiposDeAtoCongelados: atos);
     }
 
     private static JsonObject Projetar(ProcessoSeletivo processo, VersaoConfiguracao versao, IEsquemaDoDocumentoDaConfiguracao esquema)

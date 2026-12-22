@@ -39,6 +39,11 @@
     "primeiraFaseDepoisDaImportacaoChave": "fase_resultado_final"
   },
   "classificacao": {
+    "regraCalculo": {"codigo": "CLASSIFICACAO_IMPORTADA", "versao": "v1"},
+    "regraOrdemAlocacao": {"codigo": "ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", "versao": "v1"},
     "baseadoEmEnem": true
-  }
+  },
+  "fada": {"aplica": false},
+  "opcoesDeCurso": {"numero": 1},
+  "provaPresencial": {"temProvaPresencial": false}
 }

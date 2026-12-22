@@ -77,8 +77,11 @@ internal static class ConferenciaDasRegrasDeComprovacaoDaRetificacao
         && a.GrupoDoFormularioParaRepeticao == b.GrupoDoFormularioParaRepeticao
         && a.CriterioDeDistincao == b.CriterioDeDistincao && a.DataReferencia == b.DataReferencia
         && a.ConsequenciaDoDescumprimento == b.ConsequenciaDoDescumprimento
-        && a.OcorrenciasEsperadas.SequenceEqual(b.OcorrenciasEsperadas, StringComparer.Ordinal)
-        && a.BasesLegais.SequenceEqual(b.BasesLegais);
+        && PartesNoDocumentoEnviado.MesmasPartes(a.OcorrenciasEsperadas, b.OcorrenciasEsperadas, StringComparer.Ordinal.Equals)
+        && PartesNoDocumentoEnviado.MesmasPartes(a.BasesLegais, b.BasesLegais, MesmaBaseLegal);
+
+    // A posição só localiza a base legal no documento; a ordem delas não tem significado.
+    private static bool MesmaBaseLegal(BaseLegalNoDocumento a, BaseLegalNoDocumento b) => a with { PosicaoNoDocumento = b.PosicaoNoDocumento } == b;
 
     private static int? Quantidade(RegraDeComprovacaoNoDocumento regra) =>
         regra.Forma is FormaDeComprovacao.Documento or FormaDeComprovacao.QuantidadeMinimaDeItens

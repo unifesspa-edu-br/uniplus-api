@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificac
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Application.Services.ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Retificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -62,6 +63,36 @@ public sealed class PadroesHerdadosNaRetificacaoTests
         respostas.DaAnalise.Should().BeEmpty();
         respostas.DoEnvio.IsSuccess.Should().BeTrue(respostas.DoEnvio.Error?.Message);
         AfirmarArquivo(respostas.Processo.DocumentosExigidos.Single(), DezMegabytes, FormatoPermitido.Jpeg, FormatoPermitido.Pdf);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Retificar_MesmoArquivoComOCadastroAlterado_NadaMudaEAVersaoNovaConservaOPublicado(bool arquivoOmiteFormatosETamanho)
+    {
+        RespostasDaRetificacao respostas = await AnalisarEEnviarAsync(
+            Laudo(CincoMegabytes, "DOCX"), arquivoOmiteFormatosETamanho ? OmitirFormatosETamanho : static _ => { });
+
+        using AssertionScope escopo = new();
+        respostas.PartesAlteradas.Should().BeEmpty();
+        respostas.DaAnalise.Should().BeEmpty();
+        respostas.DoEnvio.IsSuccess.Should().BeTrue(respostas.DoEnvio.Error?.Message);
+        AfirmarArquivo(respostas.Processo.DocumentosExigidos.Single(), DezMegabytes, FormatoPermitido.Jpeg, FormatoPermitido.Pdf);
+    }
+
+    [Fact]
+    public async Task Retificar_IncluirExigenciaComAsListasEmOutraOrdem_AceitaSoAInclusao()
+    {
+        RespostasDaRetificacao respostas = await AnalisarEEnviarAsync(Laudo(CincoMegabytes, "PDF"), static documento =>
+        {
+            IncluirOutraDoMesmoTipo(documento);
+            foreach ((string nome, JsonNode? invertido) in ListasEmOutraOrdemDeTeste.Inverter(documento)) documento[nome] = invertido?.DeepClone();
+        });
+
+        using AssertionScope escopo = new();
+        respostas.PartesAlteradas.Should().Equal("Documentos exigidos");
+        respostas.DaAnalise.Should().BeEmpty();
+        respostas.DoEnvio.IsSuccess.Should().BeTrue(respostas.DoEnvio.Error?.Message);
     }
 
     [Fact]
@@ -173,6 +204,13 @@ public sealed class PadroesHerdadosNaRetificacaoTests
         JsonObject documento = (JsonObject)cenario.Documento.DeepClone();
         mudar(documento);
         return documento;
+    }
+
+    private static void OmitirFormatosETamanho(JsonObject documento)
+    {
+        JsonObject exigencia = documento["documentosExigidos"]!["exigencias"]![0]!.AsObject();
+        exigencia.Remove("formatosPermitidos").Should().BeTrue();
+        exigencia.Remove("tamanhoMaximoBytes").Should().BeTrue();
     }
 
     private static void IncluirOutraDoMesmoTipo(JsonObject documento) => IncluirSemArquivoDeclarado(documento, 1, "nova", "LAUDO_MEDICO");

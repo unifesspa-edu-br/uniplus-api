@@ -67,24 +67,6 @@ internal static class ListasDaColeta
             lista => (IReadOnlyList<int>)[.. lista.Partes.Select(parte => posicoes.GetValueOrDefault(parte, OrigemNoDocumento.SemOrigem))],
             StringComparer.Ordinal);
 
-    /// <summary>
-    /// A posição de cada parte da coleta no documento que exporta a declaração: a que ela tem na própria lista, na ordem da configuração.
-    /// A retificação parte da exportação da versão vigente, e a coleta que o congelamento refaz depois se compara com ela.
-    /// </summary>
-    internal static IReadOnlyDictionary<object, int> PosicoesNaExportacao(ConfiguracaoDeclarada declaracao)
-    {
-        Dictionary<object, int> posicoes = new(ReferenceEqualityComparer.Instance);
-        foreach ((string _, IReadOnlyList<object> partes) in PartesDasListas(DaDeclaracao(declaracao)))
-        {
-            for (int posicao = 0; posicao < partes.Count; posicao++)
-            {
-                posicoes.TryAdd(partes[posicao], posicao);
-            }
-        }
-
-        return posicoes;
-    }
-
     private static IEnumerable<(string Nome, IReadOnlyList<object> Partes)> PartesDasListas(IEnumerable<FormularioNaColeta> formularios)
     {
         FormularioNaColeta[] ordenados = NaOrdemDaConfiguracao(formularios, static formulario => formulario.Formulario, OrdemDaConfiguracao.Formularios);

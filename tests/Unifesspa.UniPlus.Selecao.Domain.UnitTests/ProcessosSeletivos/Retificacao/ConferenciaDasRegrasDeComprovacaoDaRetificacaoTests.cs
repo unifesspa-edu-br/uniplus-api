@@ -90,6 +90,35 @@ public sealed class ConferenciaDasRegrasDeComprovacaoDaRetificacaoTests
         Conferir([Documento(0, "a")], [Documento(0, "a") with { QuantidadeMinima = null }], []).Should().BeEmpty();
 
     [Fact]
+    public void Conferir_OcorrenciasEBasesLegaisEmOutraOrdemComInclusaoPermitida_Aceita()
+    {
+        RegraDeComprovacaoNoDocumento publicada = ComOcorrenciasEBases(["B", "A", "B"], "Lei", "Portaria", "Lei");
+        RegraDeComprovacaoNoDocumento enviada = ComOcorrenciasEBases(["A", "B", "B"], "Portaria", "Lei", "Lei");
+
+        Conferir([publicada, Grupo(1, publicada)], [enviada, Grupo(1, enviada), Documento(2, "b")], [Alteracao("b", TipoDaAlteracao.ParteIncluida)]).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Conferir_OcorrenciaOuBaseLegalRepetidaOutroNumeroDeVezes_RecusaARegra()
+    {
+        RegraDeComprovacaoNoDocumento publicada = ComOcorrenciasEBases(["A", "A", "B"], "Lei", "Lei", "Portaria");
+        RegraDeComprovacaoNoDocumento[] alteradas =
+        [
+            publicada with { OcorrenciasEsperadas = ["A", "B", "B"] }, publicada with { OcorrenciasEsperadas = ["A", "B"] },
+            publicada with { BasesLegais = Bases("Lei", "Portaria", "Portaria") }, publicada with { BasesLegais = Bases("Lei", "Portaria") },
+        ];
+
+        foreach (RegraDeComprovacaoNoDocumento alterada in alteradas)
+            Conferir([publicada], [alterada], []).Should().ContainSingle().Which.Field.Should().Be(Lista + "/0");
+    }
+
+    private static RegraDeComprovacaoNoDocumento ComOcorrenciasEBases(string[] ocorrencias, params string[] normas) =>
+        Documento(0, "a") with { OcorrenciasEsperadas = ocorrencias, BasesLegais = Bases(normas) };
+
+    private static BaseLegalNoDocumento[] Bases(params string[] normas) =>
+        [.. normas.Select(static (norma, posicao) => new BaseLegalNoDocumento(posicao, norma, null, null, null))];
+
+    [Fact]
     public void Conferir_AlteracoesNosAtributosDaRegra_RecusaCadaUma()
     {
         RegraDeComprovacaoNoDocumento original = Documento(0, "a");

@@ -1,0 +1,822 @@
+{
+  "formato": "uniplus.selecao.configuracao",
+  "versaoFormato": 1,
+  "identificacao": {
+    "nome": "Processo de teste completo",
+    "tipoProcessoCodigo": "SISU",
+    "unidadeAdministradoraCodigo": "CEPS",
+    "origemCandidatos": "INSCRICAO_PROPRIA",
+    "localidadeCodigoIbge": "1504208",
+    "identificadorLegivel": "processo-de-teste-completo",
+    "algoritmoContagemPrazo": {"codigo": "CONTAGEM_PRAZO_AVANCA_DATA_UTIL", "versao": "v1"}
+  },
+  "coleta": {
+    "referenciaTemporalDosDados": {"tipo": "FIM_INSCRICAO"},
+    "opcoesDosDados": [
+      {
+        "dadoCodigo": "OPCOES_B",
+        "opcoes": [{"codigo": "O2", "rotulo": "Opção dois"}, {"codigo": "O1", "rotulo": "Opção um"}, {"codigo": "O3", "rotulo": "Opção três"}],
+        "quantidadeMinimaDeEscolhas": 1,
+        "quantidadeMaximaDeEscolhas": 2
+      },
+      {
+        "dadoCodigo": "OPCAO_A",
+        "opcoes": [{"codigo": "O2", "rotulo": "Opção dois"}, {"codigo": "O1", "rotulo": "Opção um"}, {"codigo": "O3", "rotulo": "Opção três"}]
+      },
+      {
+        "dadoCodigo": "OPCAO_C",
+        "opcoes": [{"codigo": "O2", "rotulo": "Opção dois"}, {"codigo": "O1", "rotulo": "Opção um"}, {"codigo": "O3", "rotulo": "Opção três"}]
+      },
+      {
+        "dadoCodigo": "MEMBRO_OPCAO",
+        "opcoes": [{"codigo": "O2", "rotulo": "Opção dois"}, {"codigo": "O1", "rotulo": "Opção um"}, {"codigo": "O3", "rotulo": "Opção três"}]
+      },
+      {
+        "dadoCodigo": "MEMBRO_OPCAO_B",
+        "opcoes": [{"codigo": "O2", "rotulo": "Opção dois"}, {"codigo": "O1", "rotulo": "Opção um"}, {"codigo": "O3", "rotulo": "Opção três"}]
+      }
+    ],
+    "calculosDosDados": [
+      {
+        "codigoDoDado": "CALCULO_B",
+        "regras": [
+          {
+            "contribui": "C2",
+            "quando": [
+              [
+                {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+                {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+              ],
+              [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+            ]
+          },
+          {"contribui": "C1", "quando": [[{"codigoDoDado": "SIM_B", "operador": "IGUAL", "valor": true}]]}
+        ]
+      },
+      {"codigoDoDado": "CALCULO_A", "regras": [{"contribui": "C1"}]}
+    ]
+  },
+  "formularios": [
+    {
+      "codigo": "INSCRICAO",
+      "obrigatorio": true,
+      "permiteEnviarComOCadastroEmAnalise": true,
+      "faseChave": "fase_inscricao",
+      "titulo": "Inscrição",
+      "inicioDoEnvio": "2027-01-10T03:00:00Z",
+      "fimDoEnvio": "2027-01-19T02:59:59Z",
+      "paginas": [
+        {"codigo": "DADOS", "tipo": "SECAO", "titulo": "Dados", "descricao": "Descrição da página", "aviso": "Aviso da página"},
+        {
+          "codigo": "COMPLEMENTO",
+          "tipo": "SECAO",
+          "titulo": "Complemento",
+          "exibicao": [
+            [
+              {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+              {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+            ],
+            [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+          ]
+        },
+        {"codigo": "DOCUMENTOS", "tipo": "BLOCO", "bloco": "COMPROVACAO_DOCUMENTAL", "titulo": "Documentos"},
+        {"codigo": "REVISAO_E_ACEITE", "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão"}
+      ],
+      "itens": [
+        {
+          "codigoDoDado": "SIM_A",
+          "paginaCodigo": "DADOS",
+          "ordem": 0,
+          "rotulo": "Pergunta SIM_A",
+          "obrigatoriedade": {"tipo": "SEMPRE"},
+          "ajuda": "Ajuda da pergunta",
+          "pedirConfirmacao": true
+        },
+        {"codigoDoDado": "OPCAO_A", "paginaCodigo": "DADOS", "ordem": 1, "rotulo": "Pergunta OPCAO_A", "obrigatoriedade": {"tipo": "SEMPRE"}},
+        {
+          "codigoDoDado": "NUMERO_A",
+          "paginaCodigo": "DADOS",
+          "ordem": 2,
+          "rotulo": "Pergunta NUMERO_A",
+          "obrigatoriedade": {"tipo": "SEMPRE"},
+          "restricoes": [{"tipo": "FAIXA_NUMERICA", "minimo": 0, "maximo": 100}]
+        },
+        {"codigoDoDado": "OPCOES_B", "paginaCodigo": "DADOS", "ordem": 3, "rotulo": "Pergunta OPCOES_B", "obrigatoriedade": {"tipo": "SEMPRE"}},
+        {"codigoDoDado": "SIM_B", "paginaCodigo": "DADOS", "ordem": 4, "rotulo": "Pergunta SIM_B", "obrigatoriedade": {"tipo": "SEMPRE"}},
+        {
+          "codigoDoDado": "OPCAO_C",
+          "paginaCodigo": "COMPLEMENTO",
+          "ordem": 5,
+          "rotulo": "Pergunta OPCAO_C",
+          "obrigatoriedade": {
+            "tipo": "QUANDO",
+            "quando": [
+              [
+                {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+                {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+              ],
+              [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+            ]
+          },
+          "restricoes": [
+            {
+              "tipo": "OPCOES_PERMITIDAS",
+              "entradas": [
+                {
+                  "quando": [
+                    [
+                      {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+                      {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+                    ],
+                    [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+                  ],
+                  "valores": ["O2", "O1"]
+                },
+                {"quando": null, "valores": ["O3", "O1"]}
+              ]
+            },
+            {"tipo": "OPCOES_DAS_RESPOSTAS", "codigosDosDados": ["OPCOES_B", "OPCAO_A"]}
+          ],
+          "impedimento": {
+            "quando": [
+              [
+                {"codigoDoDado": "OPCAO_C", "operador": "ALGUM_DE", "valor": ["O2", "O1"]},
+                {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+              ],
+              [{"codigoDoDado": "OPCAO_C", "operador": "IGUAL", "valor": "O3"}]
+            ],
+            "mensagem": "Mensagem do impedimento"
+          },
+          "exibicao": [
+            [
+              {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+              {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+            ],
+            [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+          ]
+        },
+        {
+          "codigoDoDado": "DATA_A",
+          "paginaCodigo": "COMPLEMENTO",
+          "ordem": 6,
+          "rotulo": "Pergunta DATA_A",
+          "obrigatoriedade": {"tipo": "SEMPRE"},
+          "restricoes": [
+            {
+              "tipo": "FAIXA_DE_DATA",
+              "dataMinima": {"referenciaDaData": "DATA_FIXA", "data": "1950-01-01"},
+              "dataMaxima": {"referenciaDaData": "ENVIO", "anos": 10, "dias": 5}
+            }
+          ]
+        }
+      ],
+      "grupos": [
+        {
+          "codigo": "GRUPO_A",
+          "paginaCodigo": "COMPLEMENTO",
+          "ordem": 7,
+          "rotulo": "Grupo A",
+          "minimo": 1,
+          "maximo": 5,
+          "incluiCandidato": true,
+          "obrigatoriedade": {
+            "tipo": "QUANDO",
+            "quando": [
+              [
+                {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+                {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+              ],
+              [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+            ]
+          },
+          "exibicao": [
+            [
+              {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+              {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+            ],
+            [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+          ],
+          "subitens": [
+            {"codigoDoDado": "MEMBRO_OPCAO", "ordem": 0, "rotulo": "Pergunta MEMBRO_OPCAO", "obrigatoriedade": {"tipo": "SEMPRE"}},
+            {
+              "codigoDoDado": "MEMBRO_NUMERO",
+              "ordem": 1,
+              "rotulo": "Pergunta MEMBRO_NUMERO",
+              "obrigatoriedade": {"tipo": "SEMPRE"},
+              "pedirConfirmacao": true
+            },
+            {"codigoDoDado": "MEMBRO_SIM", "ordem": 2, "rotulo": "Pergunta MEMBRO_SIM", "obrigatoriedade": {"tipo": "SEMPRE"}},
+            {
+              "codigoDoDado": "PARENTESCO_MEMBRO_FAMILIA",
+              "ordem": 3,
+              "rotulo": "Pergunta PARENTESCO_MEMBRO_FAMILIA",
+              "obrigatoriedade": {"tipo": "SEMPRE"}
+            },
+            {
+              "codigoDoDado": "MEMBRO_OPCAO_B",
+              "ordem": 4,
+              "rotulo": "Pergunta MEMBRO_OPCAO_B",
+              "obrigatoriedade": {
+                "tipo": "QUANDO",
+                "quando": [
+                  [
+                    {"codigoDoDado": "MEMBRO_OPCAO", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+                    {"codigoDoDado": "MEMBRO_NUMERO", "operador": "MAIOR_IGUAL", "valor": 1}
+                  ],
+                  [{"codigoDoDado": "MEMBRO_SIM", "operador": "IGUAL", "valor": true}]
+                ]
+              },
+              "restricoes": [
+                {
+                  "tipo": "OPCOES_PERMITIDAS",
+                  "entradas": [
+                    {
+                      "quando": [
+                        [
+                          {"codigoDoDado": "MEMBRO_OPCAO", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+                          {"codigoDoDado": "MEMBRO_NUMERO", "operador": "MAIOR_IGUAL", "valor": 1}
+                        ],
+                        [{"codigoDoDado": "MEMBRO_SIM", "operador": "IGUAL", "valor": true}]
+                      ],
+                      "valores": ["O2", "O1"]
+                    },
+                    {"quando": null, "valores": ["O3", "O1"]}
+                  ]
+                },
+                {"tipo": "OPCOES_DAS_RESPOSTAS", "codigosDosDados": ["OPCOES_B", "OPCAO_A"]}
+              ],
+              "exibicao": [
+                [
+                  {"codigoDoDado": "MEMBRO_OPCAO", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+                  {"codigoDoDado": "MEMBRO_NUMERO", "operador": "MAIOR_IGUAL", "valor": 1}
+                ],
+                [{"codigoDoDado": "MEMBRO_SIM", "operador": "IGUAL", "valor": true}]
+              ]
+            }
+          ]
+        },
+        {
+          "codigo": "GRUPO_B",
+          "paginaCodigo": "COMPLEMENTO",
+          "ordem": 8,
+          "rotulo": "Grupo B",
+          "minimo": 0,
+          "incluiCandidato": false,
+          "obrigatoriedade": {"tipo": "NUNCA"},
+          "subitens": [{"codigoDoDado": "MEMBRO_TEXTO", "ordem": 0, "rotulo": "Pergunta MEMBRO_TEXTO", "obrigatoriedade": {"tipo": "SEMPRE"}}]
+        }
+      ],
+      "termos": [
+        {
+          "codigo": "TERMO_B",
+          "termoCodigo": "TERMO_DE_TESTE_B",
+          "versaoNumero": 1,
+          "obrigatoriedade": {
+            "tipo": "QUANDO",
+            "quando": [
+              [
+                {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+                {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+              ],
+              [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+            ]
+          },
+          "exibicao": [
+            [
+              {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+              {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+            ],
+            [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+          ]
+        },
+        {"codigo": "TERMO_A", "termoCodigo": "TERMO_DE_TESTE_A", "versaoNumero": 2, "obrigatoriedade": {"tipo": "SEMPRE"}}
+      ]
+    },
+    {
+      "codigo": "RECURSO_FASE",
+      "obrigatorio": false,
+      "faseChave": "fase_resultado",
+      "titulo": "Recurso da fase",
+      "paginas": [{"codigo": "REVISAO_E_ACEITE", "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão"}]
+    },
+    {
+      "codigo": "RECURSO_ETAPA",
+      "obrigatorio": false,
+      "faseChave": "fase_avaliacao",
+      "titulo": "Recurso da etapa",
+      "paginas": [{"codigo": "REVISAO_E_ACEITE", "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão"}]
+    },
+    {
+      "codigo": "COMPLEMENTAR",
+      "obrigatorio": true,
+      "faseChave": "fase_resultado",
+      "titulo": "Complementar",
+      "paginas": [{"codigo": "REVISAO_E_ACEITE", "tipo": "BLOCO", "bloco": "REVISAO_E_ACEITE", "titulo": "Revisão"}],
+      "consequenciaDaFaltaDeEnvio": "SEM_EFEITO_NO_RESULTADO"
+    }
+  ],
+  "opcoesDeCurso": {"numero": 2, "indicaCursoDaListaDeEspera": true},
+  "distribuicaoVagas": [
+    {
+      "ofertaCursoCodigo": "OFERTA_B",
+      "vagasOfertadasBase": 10,
+      "percentualDaReservaLegal": 0.5,
+      "regraDistribuicao": {"codigo": "DISTRIBUICAO_LEI_12711", "versao": "v1"},
+      "regraAjuste": {"codigo": "AJUSTE_VAGAS_ARTIGO_11_PARAGRAFO_UNICO", "versao": "v1"},
+      "referenciaDemograficaCodigo": "CENSO_DE_TESTE",
+      "modalidades": [
+        {"codigo": "LI_EP"},
+        {"codigo": "AC"},
+        {"codigo": "LB_PPI"},
+        {"codigo": "LB_Q"},
+        {"codigo": "LB_PCD"},
+        {"codigo": "LB_EP"},
+        {"codigo": "LI_PPI"},
+        {"codigo": "LI_Q"},
+        {"codigo": "LI_PCD"}
+      ]
+    },
+    {
+      "ofertaCursoCodigo": "OFERTA_A",
+      "vagasOfertadasBase": 10,
+      "regraDistribuicao": {"codigo": "DISTRIBUICAO_INSTITUCIONAL", "versao": "v1"},
+      "ajusteDoQuadro": {"$tipo": "reduzirProporcionalEm", "modalidadeCodigos": ["AC_PCD", "AC"]},
+      "modalidades": [{"codigo": "AC_PCD", "quantidadeDeclarada": 4}, {"codigo": "AC", "quantidadeDeclarada": 6}]
+    }
+  ],
+  "preenchimentoDasVagas": {
+    "regraDeOcupacao": {"codigo": "OCUPACAO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA", "versao": "v1"},
+    "ordemDeOcupacao": ["AC", "AC_PCD", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI"],
+    "regraDoQuadroDeRemanejamento": {"codigo": "QUADRO_REMANEJAMENTO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA", "versao": "v1"},
+    "regraDoMomentoDoRemanejamento": {"codigo": "REMANEJAMENTO_NA_HORA", "versao": "v1"},
+    "quadroDeRemanejamento": [
+      {"modalidadeCodigo": "AC"},
+      {"modalidadeCodigo": "AC_PCD", "destinos": ["AC"]},
+      {"modalidadeCodigo": "LI_EP", "destinos": ["LB_PPI", "LB_Q", "LB_PCD", "LB_EP", "LI_PPI", "LI_Q", "LI_PCD", "AC"]},
+      {"modalidadeCodigo": "LI_PCD", "destinos": ["LB_PPI", "LB_Q", "LB_PCD", "LB_EP", "LI_PPI", "LI_Q", "LI_EP", "AC"]},
+      {"modalidadeCodigo": "LI_Q", "destinos": ["LB_PPI", "LB_Q", "LB_PCD", "LB_EP", "LI_PPI", "LI_PCD", "LI_EP", "AC"]},
+      {"modalidadeCodigo": "LI_PPI", "destinos": ["LB_PPI", "LB_Q", "LB_PCD", "LB_EP", "LI_Q", "LI_PCD", "LI_EP", "AC"]},
+      {"modalidadeCodigo": "LB_EP", "destinos": ["LB_PPI", "LB_Q", "LB_PCD", "LI_PPI", "LI_Q", "LI_PCD", "LI_EP", "AC"]},
+      {"modalidadeCodigo": "LB_PCD", "destinos": ["LB_PPI", "LB_Q", "LB_EP", "LI_PPI", "LI_Q", "LI_PCD", "LI_EP", "AC"]},
+      {"modalidadeCodigo": "LB_Q", "destinos": ["LB_PPI", "LB_PCD", "LB_EP", "LI_PPI", "LI_Q", "LI_PCD", "LI_EP", "AC"]},
+      {"modalidadeCodigo": "LB_PPI", "destinos": ["LB_Q", "LB_PCD", "LB_EP", "LI_PPI", "LI_Q", "LI_PCD", "LI_EP", "AC"]}
+    ]
+  },
+  "cronograma": {
+    "fases": [
+      {
+        "chave": "fase_inscricao",
+        "tipoFaseCodigo": "INSCRICAO",
+        "inicio": "2027-01-10T03:00:00Z",
+        "fim": "2027-01-20T02:59:59Z",
+        "unidadeResponsavelCodigo": "CEPS"
+      },
+      {
+        "chave": "fase_avaliacao",
+        "tipoFaseCodigo": "AVALIACAO",
+        "inicio": "2027-01-25T11:00:00Z",
+        "fim": "2027-01-30T16:00:00Z",
+        "unidadeResponsavelCodigo": "CEPS",
+        "referenciaTemporalDosDados": {"tipo": "FIM_FASE", "faseChave": "fase_inscricao"}
+      },
+      {
+        "chave": "fase_paralela",
+        "tipoFaseCodigo": "ANALISE",
+        "inicio": "2027-01-25T11:00:00Z",
+        "fim": "2027-01-30T16:00:00Z",
+        "unidadeResponsavelCodigo": "CEPS",
+        "noMesmoMomentoDaAnterior": true,
+        "referenciaTemporalDosDados": {"tipo": "DATA_ESPECIFICA", "data": "2027-01-26"}
+      },
+      {
+        "chave": "fase_resultado",
+        "tipoFaseCodigo": "RESULTADO_FINAL",
+        "inicio": "2027-02-01T03:00:00Z",
+        "fim": "2027-02-15T14:00:00Z",
+        "unidadeResponsavelCodigo": "CEPS",
+        "publicacoesPrevistas": [
+          {"atoCodigo": "RESULTADO_A", "papel": "PRELIMINAR", "bancaResponsavelChave": "banca_fase_a"},
+          {"atoCodigo": "RESULTADO_A", "papel": "DEFINITIVO", "bancasQuePublicamChaves": ["banca_fase_b", "banca_fase_a"]},
+          {"atoCodigo": "RESULTADO_B", "papel": "DEFINITIVO"}
+        ],
+        "bancasRequeridas": [
+          {
+            "chave": "banca_fase_b",
+            "tipoBancaCodigo": "BANCA_HOMOLOGACAO_INSCRICOES",
+            "modalidadesDaConvocacao": ["LB_PPI", "AC"],
+            "categoriasDocumentoCodigos": ["CATEGORIA_B", "CATEGORIA_A"],
+            "itensDeConferencia": [
+              {
+                "chave": "item_um",
+                "texto": "Conferir o primeiro item.",
+                "condicoes": [
+                  [
+                    {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+                    {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+                  ],
+                  [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+                ]
+              },
+              {"chave": "item_dois", "texto": "Conferir o segundo item."}
+            ],
+            "regraDeDeliberacao": {
+              "modo": "COLEGIADA_COM_VOTACAO",
+              "integrantes": 3,
+              "suplentes": 1,
+              "quorum": 2,
+              "criterio": "MAIORIA_SIMPLES",
+              "desempate": "VOTO_DA_PRESIDENCIA",
+              "encerramento": "PRESIDENCIA_NO_QUORUM"
+            },
+            "limiteDeCadastrosPorAvaliador": 5,
+            "formaDeAtribuicaoAosAvaliadores": "MANUAL",
+            "formaDaSessao": {"forma": "PRESENCIAL", "local": "Sala de teste"},
+            "declaracaoDeParticipacao": {"liberacao": {"data": "2027-02-01T03:00:00Z"}}
+          },
+          {
+            "chave": "banca_fase_a",
+            "tipoBancaCodigo": "BANCA_HOMOLOGACAO_INSCRICOES",
+            "categoriasDocumentoCodigos": ["CATEGORIA_D", "CATEGORIA_C"],
+            "modalidadesDaConvocacao": ["LI_EP"],
+            "regraDeDeliberacao": {
+              "modo": "COLEGIADA_COM_VOTACAO",
+              "integrantes": 3,
+              "suplentes": 1,
+              "quorum": 2,
+              "criterio": "MAIORIA_SIMPLES",
+              "desempate": "VOTO_DA_PRESIDENCIA",
+              "encerramento": "PRESIDENCIA_NO_QUORUM"
+            }
+          },
+          {
+            "chave": "banca_fase_recurso",
+            "tipoBancaCodigo": "BANCA_ANALISE_RECURSOS",
+            "modalidadesDaConvocacao": ["AC"],
+            "regraDeDeliberacao": {
+              "modo": "COLEGIADA_COM_VOTACAO",
+              "integrantes": 3,
+              "suplentes": 1,
+              "quorum": 2,
+              "criterio": "MAIORIA_SIMPLES",
+              "desempate": "VOTO_DA_PRESIDENCIA",
+              "encerramento": "PRESIDENCIA_NO_QUORUM"
+            },
+            "impedeQuemAvaliouDeJulgarORecurso": true
+          },
+          {
+            "chave": "banca_fase_recurso_2",
+            "tipoBancaCodigo": "BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA",
+            "modalidadesDaConvocacao": ["AC"],
+            "regraDeDeliberacao": {
+              "modo": "COLEGIADA_COM_VOTACAO",
+              "integrantes": 3,
+              "suplentes": 1,
+              "quorum": 2,
+              "criterio": "MAIORIA_SIMPLES",
+              "desempate": "VOTO_DA_PRESIDENCIA",
+              "encerramento": "PRESIDENCIA_NO_QUORUM"
+            }
+          }
+        ],
+        "regraRecurso": {
+          "regraCodigo": "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO",
+          "regraVersao": "v1",
+          "prazoValor": 2,
+          "prazoUnidade": "DIAS_UTEIS",
+          "publicacaoDeReferenciaAtoCodigo": "RESULTADO_A",
+          "admiteInstanciaSuperior": false,
+          "efeitoSuspensivo": "PARA_TODOS_OS_RECURSOS",
+          "quemPodeRecorrer": "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL",
+          "guardaDaVaga": "NAO_GUARDA",
+          "formaDeAberturaDoRecurso": "RESULTADO_PRELIMINAR_CONSOLIDADO",
+          "formularioCodigo": "RECURSO_FASE",
+          "procedimentosDeRecurso": [
+            {"tipoDeDecisao": "HOMOLOGACAO_DAS_INSCRICOES", "regra": {"codigo": "PROCEDIMENTO_RECURSO_CONFERENCIA", "versao": "v1"}},
+            {"tipoDeDecisao": "ANALISE_DOCUMENTAL", "regra": {"codigo": "PROCEDIMENTO_RECURSO_CONFERENCIA", "versao": "v1"}}
+          ]
+        },
+        "tiposDeDecisao": ["HOMOLOGACAO_DAS_INSCRICOES", "ANALISE_DOCUMENTAL"],
+        "regraDeHomologacao": {
+          "resultadoAtoCodigo": "RESULTADO_A",
+          "alternativas": [
+            {
+              "condicoes": [
+                {
+                  "tipo": "RESULTADO_NO_RETORNO_DO_INEP",
+                  "edicaoDoExame": 2025,
+                  "motivoDesfavoravelCodigo": "MOTIVO_NEGATIVO",
+                  "enquadramento": [
+                    [
+                      {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+                      {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+                    ],
+                    [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+                  ]
+                },
+                {"tipo": "RESULTADO_NO_RETORNO_DO_INEP", "edicaoDoExame": 2024, "motivoDesfavoravelCodigo": "MOTIVO_NEGATIVO"}
+              ]
+            },
+            {"condicoes": [{"tipo": "RESULTADO_NO_RETORNO_DO_INEP", "edicaoDoExame": 2023, "motivoDesfavoravelCodigo": "MOTIVO_NEGATIVO"}]}
+          ]
+        },
+        "assinantes": ["conta-de-teste-b", "conta-de-teste-a"]
+      }
+    ]
+  },
+  "etapas": [
+    {
+      "chave": "etapa_b",
+      "condicaoDoPublico": [
+        [
+          {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+          {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+        ],
+        [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+      ],
+      "nome": "Etapa B",
+      "carater": "AMBAS",
+      "tipoEtapaCodigo": "ETAPA_DE_TESTE",
+      "peso": 1,
+      "notaMinima": 30,
+      "notaMaxima": 100,
+      "passoDoLancamento": 0.5,
+      "formaDeAvaliacao": "HUMANA",
+      "regraDeApuracaoDaAvaliacao": {"codigo": "APURACAO_AVALIACAO_UNICA", "versao": "v1"},
+      "itensDeAvaliacao": [{"chave": "avaliacao_b", "rotulo": "Item B", "pontuacaoMaxima": 60}, {"chave": "avaliacao_a", "rotulo": "Item A", "pontuacaoMaxima": 40}],
+      "escalaDeAtendimento": [{"chave": "nivel_pleno", "rotulo": "Pleno", "fracao": 1}, {"chave": "nivel_nulo", "rotulo": "Nulo", "fracao": 0}],
+      "faseChave": "fase_avaliacao",
+      "inicio": "2027-01-26T11:00:00Z",
+      "fim": "2027-01-28T16:00:00Z",
+      "publicacoesPrevistas": [
+        {"atoCodigo": "RESULTADO_A", "papel": "PRELIMINAR", "bancaResponsavelChave": "banca_etapa_a"},
+        {"atoCodigo": "RESULTADO_A", "papel": "DEFINITIVO", "bancasQuePublicamChaves": ["banca_etapa_b", "banca_etapa_a"]},
+        {"atoCodigo": "RESULTADO_B", "papel": "DEFINITIVO"},
+        {"atoCodigo": "RESULTADO_C", "papel": "PRELIMINAR"},
+        {"atoCodigo": "RESULTADO_C", "papel": "DEFINITIVO"}
+      ],
+      "bancas": [
+        {
+          "chave": "banca_etapa_b",
+          "tipoBancaCodigo": "BANCA_CORRECAO_REDACOES",
+          "modalidadesDaConvocacao": ["LB_PPI", "AC"],
+          "consequenciaDaAusencia": "ELIMINA_DO_PROCESSO",
+          "itensDeConferencia": [
+            {
+              "chave": "item_um",
+              "texto": "Conferir o primeiro item.",
+              "condicoes": [
+                [
+                  {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+                  {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+                ],
+                [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+              ]
+            },
+            {"chave": "item_dois", "texto": "Conferir o segundo item."}
+          ],
+          "regraDeDeliberacao": {"modo": "ATO_INDIVIDUAL", "integrantes": 1, "suplentes": 0},
+          "formaDaSessao": {"forma": "VIDEOCONFERENCIA", "enderecoInstitucional": "https://exemplo.unifesspa.edu.br/sala"}
+        },
+        {
+          "chave": "banca_etapa_a",
+          "tipoBancaCodigo": "BANCA_CORRECAO_REDACOES",
+          "modalidadesDaConvocacao": ["LI_EP"],
+          "regraDeDeliberacao": {"modo": "ATO_INDIVIDUAL", "integrantes": 1, "suplentes": 0}
+        },
+        {
+          "chave": "banca_etapa_recurso",
+          "tipoBancaCodigo": "BANCA_ANALISE_RECURSOS",
+          "modalidadesDaConvocacao": ["AC"],
+          "regraDeDeliberacao": {
+            "modo": "COLEGIADA_COM_VOTACAO",
+            "integrantes": 3,
+            "suplentes": 1,
+            "quorum": 2,
+            "criterio": "MAIORIA_SIMPLES",
+            "desempate": "VOTO_DA_PRESIDENCIA",
+            "encerramento": "PRESIDENCIA_NO_QUORUM"
+          }
+        },
+        {
+          "chave": "banca_etapa_recurso_2",
+          "tipoBancaCodigo": "BANCA_ANALISE_RECURSOS_SEGUNDA_INSTANCIA",
+          "modalidadesDaConvocacao": ["AC"],
+          "regraDeDeliberacao": {
+            "modo": "COLEGIADA_COM_VOTACAO",
+            "integrantes": 3,
+            "suplentes": 1,
+            "quorum": 2,
+            "criterio": "MAIORIA_SIMPLES",
+            "desempate": "VOTO_DA_PRESIDENCIA",
+            "encerramento": "PRESIDENCIA_NO_QUORUM"
+          }
+        }
+      ],
+      "recursos": [
+        {
+          "regraCodigo": "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO",
+          "regraVersao": "v1",
+          "prazoValor": 2,
+          "prazoUnidade": "DIAS_UTEIS",
+          "publicacaoDeReferenciaAtoCodigo": "RESULTADO_A",
+          "admiteInstanciaSuperior": true,
+          "prazoSegundaInstanciaValor": 3,
+          "prazoSegundaInstanciaUnidade": "DIAS_UTEIS",
+          "efeitoSuspensivo": "PARA_TODOS_OS_RECURSOS",
+          "quemPodeRecorrer": "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL",
+          "guardaDaVaga": "ATE_O_RESULTADO_DEFINITIVO",
+          "formaDeAberturaDoRecurso": "RESULTADO_PRELIMINAR_CONSOLIDADO",
+          "formularioCodigo": "RECURSO_ETAPA",
+          "procedimentosDeRecurso": [
+            {"tipoDeDecisao": "GABARITO_DA_PROVA", "regra": {"codigo": "PROCEDIMENTO_RECURSO_RECORRECAO", "versao": "v1"}},
+            {
+              "tipoDeDecisao": "NOTA_DA_ETAPA",
+              "regra": {"codigo": "PROCEDIMENTO_RECURSO_RECALCULO", "versao": "v1"},
+              "alvo": {"itemDeAvaliacaoChave": "avaliacao_a"}
+            }
+          ]
+        },
+        {
+          "regraCodigo": "RECURSO_PRAZO_CONTADO_DA_PUBLICACAO_DO_ATO",
+          "regraVersao": "v1",
+          "prazoValor": 2,
+          "prazoUnidade": "DIAS_UTEIS",
+          "publicacaoDeReferenciaAtoCodigo": "RESULTADO_C",
+          "admiteInstanciaSuperior": true,
+          "prazoSegundaInstanciaValor": 3,
+          "prazoSegundaInstanciaUnidade": "DIAS_UTEIS",
+          "efeitoSuspensivo": "PARA_TODOS_OS_RECURSOS",
+          "quemPodeRecorrer": "SO_QUEM_TEVE_RESULTADO_DESFAVORAVEL",
+          "guardaDaVaga": "ATE_O_RESULTADO_DEFINITIVO",
+          "formaDeAberturaDoRecurso": "RESULTADO_PRELIMINAR_CONSOLIDADO",
+          "formularioCodigo": "RECURSO_ETAPA",
+          "procedimentosDeRecurso": [{"tipoDeDecisao": "NOTA_DA_ETAPA", "regra": {"codigo": "PROCEDIMENTO_RECURSO_RECORRECAO", "versao": "v1"}}]
+        }
+      ],
+      "tiposDeDecisao": ["NOTA_DA_ETAPA", "GABARITO_DA_PROVA"],
+      "regraDeDivisaoDeVotos": "RESULTADO_FAVORAVEL_A_PESSOA_CANDIDATA"
+    },
+    {
+      "chave": "etapa_a",
+      "condicaoDoPublico": [[{"codigoDoDado": "SIM_B", "operador": "IGUAL", "valor": true}]],
+      "nome": "Etapa A",
+      "carater": "CLASSIFICATORIA",
+      "tipoEtapaCodigo": "ETAPA_DE_TESTE",
+      "peso": 2,
+      "notaMaxima": 10,
+      "formaDeAvaliacao": "OBJETIVA",
+      "faseChave": "fase_avaliacao"
+    }
+  ],
+  "taxaDeInscricao": {"cobra": true, "valor": 50, "fundamentos": ["DOACAO_MEDULA_OSSEA", "CADASTRO_UNICO"]},
+  "divulgacao": {"camposPublicos": ["NUMERO_INSCRICAO", "NOME_ABREVIADO"], "justificativa": "Justificativa de teste"},
+  "documentosExigidos": {
+    "exigencias": [
+      {
+        "chave": "exigencia_b",
+        "tipoDocumentoCodigo": "DOCUMENTO_B",
+        "dadosComprovados": ["OPCAO_C", "OPCAO_A"],
+        "faseChave": "fase_avaliacao",
+        "formularioCodigo": "RECURSO_ETAPA",
+        "aplicabilidade": "CONDICIONAL",
+        "obrigatorio": true,
+        "consequenciaDoDescumprimento": "ELIMINA_DO_PROCESSO",
+        "condicoes": [
+          [
+            {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O1", "O2"]},
+            {"codigoDoDado": "NUMERO_A", "operador": "MAIOR_IGUAL", "valor": 1}
+          ],
+          [{"codigoDoDado": "SIM_A", "operador": "IGUAL", "valor": true}]
+        ],
+        "basesLegais": [
+          {"referencia": "Norma de teste A", "abrangencia": "FEDERAL", "situacao": "RESOLVIDO", "observacao": "Observação de teste"},
+          {"referencia": "Norma de teste B", "abrangencia": "INTERNA_EDITAL", "situacao": "RESOLVIDO"}
+        ],
+        "formatosPermitidos": {"lista": [{"formato": "PNG", "tamanhoMaximoBytesMax": 1000}, {"formato": "PDF"}]},
+        "tamanhoMaximoBytes": 5000,
+        "prazoDeEmissao": {
+          "escolha": "COM_PRAZO",
+          "valor": 90,
+          "unidade": "DIAS",
+          "referencia": {"tipo": "DATA_ESPECIFICA", "data": "2027-01-01"},
+          "efeitoForaDoPrazo": "RECUSAR_DOCUMENTO"
+        },
+        "validade": {
+          "escolha": "EXIGE_DOCUMENTO_VALIDO",
+          "referencia": {"tipo": "FIM_DA_FASE", "faseChave": "fase_inscricao"},
+          "efeitoDoVencimento": "ACEITAR_COM_AVISO"
+        }
+      },
+      {
+        "chave": "exigencia_a",
+        "tipoDocumentoCodigo": "DOCUMENTO_A",
+        "faseChave": "fase_avaliacao",
+        "formularioCodigo": "RECURSO_ETAPA",
+        "aplicabilidade": "GERAL",
+        "obrigatorio": true
+      },
+      {
+        "chave": "exigencia_c",
+        "tipoDocumentoCodigo": "DOCUMENTO_A",
+        "faseChave": "fase_avaliacao",
+        "etapaChave": "etapa_b",
+        "formularioCodigo": "RECURSO_ETAPA",
+        "aplicabilidade": "GERAL",
+        "obrigatorio": false
+      },
+      {
+        "chave": "exigencia_d",
+        "tipoDocumentoCodigo": "DOCUMENTO_A",
+        "faseChave": "fase_avaliacao",
+        "etapaChave": "etapa_b",
+        "formularioCodigo": "RECURSO_ETAPA",
+        "exigenciaDeEnvioChave": "exigencia_c",
+        "aplicabilidade": "GERAL",
+        "obrigatorio": false
+      }
+    ],
+    "regrasDeComprovacao": [
+      {
+        "forma": "QUANTIDADE_MINIMA_DE_ITENS",
+        "quantidadeMinima": 2,
+        "consequenciaDoDescumprimento": "ELIMINA_DO_PROCESSO",
+        "basesLegais": [
+          {"referencia": "Norma de teste A", "abrangencia": "FEDERAL", "situacao": "RESOLVIDO", "observacao": "Observação de teste"},
+          {"referencia": "Norma de teste B", "abrangencia": "INTERNA_EDITAL", "situacao": "RESOLVIDO"}
+        ],
+        "itens": [
+          {
+            "forma": "DOCUMENTO",
+            "exigenciaChave": "exigencia_b",
+            "quantidadeMinima": 2,
+            "criterioDeDistincao": "OCORRENCIA",
+            "ocorrenciasEsperadas": ["Segunda ocorrência", "Primeira ocorrência"]
+          },
+          {
+            "forma": "QUANTIDADE_MINIMA_DE_ITENS",
+            "quantidadeMinima": 1,
+            "consequenciaDoDescumprimento": "SEM_EFEITO_NO_RESULTADO",
+            "basesLegais": [
+              {"referencia": "Norma de teste A", "abrangencia": "FEDERAL", "situacao": "RESOLVIDO", "observacao": "Observação de teste"},
+              {"referencia": "Norma de teste B", "abrangencia": "INTERNA_EDITAL", "situacao": "RESOLVIDO"}
+            ],
+            "itens": [{"forma": "DOCUMENTO", "exigenciaChave": "exigencia_a"}, {"forma": "DOCUMENTO", "exigenciaChave": "exigencia_b"}]
+          }
+        ]
+      },
+      {"forma": "DOCUMENTO", "exigenciaChave": "exigencia_c"},
+      {"forma": "DOCUMENTO", "exigenciaChave": "exigencia_d"}
+    ]
+  },
+  "classificacao": {
+    "regraCalculo": {"codigo": "FORMULA_MEDIA_PONDERADA", "versao": "v1"},
+    "regraArredondamento": {"codigo": "PRECISAO_TRUNCAR", "versao": "v1"},
+    "casasArredondamento": 2,
+    "escalaNotaFinal": 100,
+    "regraOrdemAlocacao": {"codigo": "ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", "versao": "v1"},
+    "baseadoEmEnem": true,
+    "resolucaoPesoAreaEnem": "Resolução de teste",
+    "regrasEliminacao": [
+      {"regra": {"codigo": "ELIMINACAO_NOTA_MINIMA_ETAPA", "versao": "v1"}, "parametros": {"etapaChave": "etapa_b", "notaMinima": 30}},
+      {"regra": {"codigo": "ELIMINACAO_CORTE_EM_AREA", "versao": "v1"}, "parametros": {"areaCodigo": "REDACAO", "minimo": 400}},
+      {"regra": {"codigo": "ELIMINACAO_AUSENCIA_NA_ETAPA", "versao": "v1"}, "parametros": {"etapaChave": "etapa_b"}}
+    ],
+    "criteriosDeDesempate": [
+      {"regra": {"codigo": "DESEMPATE_IDOSO", "versao": "v1"}, "parametros": {"idadeMinima": 60}},
+      {"regra": {"codigo": "DESEMPATE_MAIOR_NOTA_AREA_ENEM", "versao": "v1"}, "parametros": {"areas": ["REDACAO", "LINGUAGENS"]}},
+      {
+        "regra": {"codigo": "DESEMPATE_CONDICAO_SOBRE_DADO", "versao": "v1"},
+        "parametros": {"codigoDoDado": "OPCAO_A", "operador": "ALGUM_DE", "valor": ["O2", "O1"]}
+      },
+      {"regra": {"codigo": "DESEMPATE_MAIOR_NOTA_ETAPA", "versao": "v1"}, "parametros": {"etapaChave": "etapa_b"}}
+    ]
+  },
+  "atendimento": {
+    "condicoes": [{"condicaoCodigo": "PCD"}, {"condicaoCodigo": "LACTANTE"}],
+    "recursos": [{"recursoCodigo": "SALA_TERREA"}, {"recursoCodigo": "PROVA_AMPLIADA"}],
+    "tiposDeficiencia": [{"tipoDeficienciaCodigo": "VISUAL"}, {"tipoDeficienciaCodigo": "FISICA"}]
+  },
+  "fada": {
+    "aplica": true,
+    "regra": {"codigo": "FADA_MULTIPLICATIVO", "versao": "v1"},
+    "fator": 1.15,
+    "codigoDoDadoDeElegibilidade": "SIM_A",
+    "baseLegalCodigo": "RESOLUCAO_DE_TESTE"
+  },
+  "provaPresencial": {"temProvaPresencial": true, "municipios": [{"codigoIbge": "1505536", "uf": "PA"}, {"codigoIbge": "1504208", "uf": "PA"}]},
+  "cadastroDeReserva": [
+    {"numeroDaChamada": 1, "pessoasDaReservaPorVaga": 0},
+    {"numeroDaChamada": 2, "pessoasDaReservaPorVaga": 2, "participacaoDaReserva": "ANTECIPA_A_HABILITACAO"}
+  ],
+  "manifestacaoDeInteresse": "UMA_VEZ",
+  "motivosDeDecisao": [
+    {"faseChave": "fase_resultado", "tipoDeDecisaoCodigo": "HOMOLOGACAO_DAS_INSCRICOES", "codigo": "MOTIVO_NEGATIVO"},
+    {"faseChave": "fase_resultado", "tipoDeDecisaoCodigo": "HOMOLOGACAO_DAS_INSCRICOES", "codigo": "MOTIVO_POSITIVO"},
+    {
+      "etapaChave": "etapa_b",
+      "tipoDeDecisaoCodigo": "NOTA_DA_ETAPA",
+      "codigo": "MOTIVO_DA_ETAPA",
+      "justificativaDaInclusao": "Justificativa do motivo"
+    }
+  ]
+}

@@ -8,9 +8,9 @@ using Domain.ProcessosSeletivos.Retificacao;
 
 /// <summary>
 /// As diferenças entre o documento da versão base e o enviado, ambos já sem os campos só de leitura. As partes de lista com
-/// identidade se casam por ela, nunca pela posição; as demais listas se comparam posição a posição, e o valor que difere em
-/// qualquer ponto é uma diferença. A lista ausente vale como lista vazia, e o objeto ausente como objeto vazio quando só traz partes de lista, já que o vazio é ausência.
-/// A forma de cada ponto vem do esquema do documento, e nenhum campo é citado aqui.
+/// identidade se casam por ela, nunca pela posição; as demais listas se comparam posição a posição, salvo as de
+/// <see cref="ListasSemPosicaoNoRegistro"/>, em que a ordem não conta; e o valor que difere em qualquer ponto é uma diferença. A lista ausente vale como lista vazia, e o objeto ausente como objeto vazio quando só traz partes de lista, já que o vazio é ausência.
+/// A forma de cada ponto vem do esquema do documento, e quais listas têm a ordem conferida vem do que o registro publicado grava.
 /// </summary>
 internal sealed class DiferencasDoDocumento(PartesJaPublicadas publicadas)
 {
@@ -51,28 +51,54 @@ internal sealed class DiferencasDoDocumento(PartesJaPublicadas publicadas)
             .SelectMany(nome => Comparar(daBase[nome], enviado[nome], forma?.Propriedades.GetValueOrDefault(nome), lugar.Em(nome)));
 
     private IEnumerable<AlteracoesDoDocumento.Alteracao> Listas(JsonArray daBase, JsonArray enviada, FormaDoNo? itens, LugarNoDocumento lugar) =>
-        itens?.PropriedadeIdentificadora is null
-            ? PorPosicao(daBase, enviada, itens, lugar)
-            : PorIdentidade(daBase, enviada, itens, lugar);
-
-    private IEnumerable<AlteracoesDoDocumento.Alteracao> PorPosicao(JsonArray daBase, JsonArray enviada, FormaDoNo? itens, LugarNoDocumento lugar) =>
-        Enumerable.Range(0, Math.Max(daBase.Count, enviada.Count))
-            .SelectMany(posicao => NaPosicao(posicao, daBase, enviada, itens, lugar));
-
-    private IEnumerable<AlteracoesDoDocumento.Alteracao> NaPosicao(
-        int posicao, JsonArray daBase, JsonArray enviada, FormaDoNo? itens, LugarNoDocumento lugar)
-    {
-        if (posicao >= enviada.Count)
+        (itens?.PropriedadeIdentificadora, ListasSemPosicaoNoRegistro.Em(lugar.Ponteiro)) switch
         {
-            return [lugar.Chave is null ? lugar.ParteAlterada(lugar.Ponteiro, null, TipoDaAlteracao.ParteRetirada) : lugar.ValorAlterado()];
-        }
+            (not null, var lista) => PorIdentidade(daBase, enviada, itens, lugar, lista),
+            (null, null) => PorPosicao(daBase, enviada, itens, lugar),
+            (null, { OrdemConferidaPor: { } grupo }) => PorGrupo(daBase, enviada, itens, lugar, grupo),
+            (null, { } lista) => SemOrdem(daBase, enviada, itens, lugar, lista),
+        };
 
-        return posicao >= daBase.Count
-            ? [lugar.Chave is null ? lugar.ParteAlterada(lugar.NaPosicao(posicao).Ponteiro, null, TipoDaAlteracao.ParteIncluida) : lugar.NaPosicao(posicao).ValorAlterado()]
-            : Comparar(daBase[posicao], enviada[posicao], itens, lugar.NaPosicao(posicao));
+    private IEnumerable<AlteracoesDoDocumento.Alteracao> SemOrdem(
+        JsonArray daBase, JsonArray enviada, FormaDoNo? itens, LugarNoDocumento lugar, ListaSemPosicao lista) =>
+        new ComparacaoDeListaSemOrdem(daBase, enviada, lista.Identidade)
+            .Casar((posicaoDaBase, posicaoEnviada) => !Comparar(daBase[posicaoDaBase], enviada[posicaoEnviada], itens, lugar.NaPosicao(posicaoEnviada)).Any())
+            .SelectMany(par => DoPar(par, daBase, enviada, itens, lugar));
+
+    // Dentro do grupo a posição é gravada e continua conferida; entre grupos diferentes, não.
+    private IEnumerable<AlteracoesDoDocumento.Alteracao> PorGrupo(
+        JsonArray daBase, JsonArray enviada, FormaDoNo? itens, LugarNoDocumento lugar, string propriedadeDoGrupo)
+    {
+        ILookup<string?, int> gruposDaBase = PosicoesPorGrupo(daBase, propriedadeDoGrupo);
+        ILookup<string?, int> gruposEnviados = PosicoesPorGrupo(enviada, propriedadeDoGrupo);
+        return gruposEnviados.Select(static grupo => grupo.Key).Union(gruposDaBase.Select(static grupo => grupo.Key))
+            .SelectMany(grupo => NaOrdem([.. gruposDaBase[grupo]], [.. gruposEnviados[grupo]]))
+            .SelectMany(par => DoPar(par, daBase, enviada, itens, lugar));
     }
 
-    private IEnumerable<AlteracoesDoDocumento.Alteracao> PorIdentidade(JsonArray daBase, JsonArray enviada, FormaDoNo itens, LugarNoDocumento lugar)
+    private static ILookup<string?, int> PosicoesPorGrupo(JsonArray lista, string propriedadeDoGrupo) =>
+        Enumerable.Range(0, lista.Count).ToLookup(posicao => IdentidadeDa(lista[posicao], propriedadeDoGrupo), StringComparer.Ordinal);
+
+    private static IEnumerable<ParDeItens> NaOrdem(int[] daBase, int[] enviadas) =>
+        Enumerable.Range(0, Math.Max(daBase.Length, enviadas.Length)).Select(indice => new ParDeItens(
+            indice < daBase.Length ? daBase[indice] : null, indice < enviadas.Length ? enviadas[indice] : null));
+
+    private IEnumerable<AlteracoesDoDocumento.Alteracao> PorPosicao(JsonArray daBase, JsonArray enviada, FormaDoNo? itens, LugarNoDocumento lugar) =>
+        NaOrdem([.. Enumerable.Range(0, daBase.Count)], [.. Enumerable.Range(0, enviada.Count)])
+            .SelectMany(par => DoPar(par, daBase, enviada, itens, lugar));
+
+    private IEnumerable<AlteracoesDoDocumento.Alteracao> DoPar(
+        ParDeItens par, JsonArray daBase, JsonArray enviada, FormaDoNo? itens, LugarNoDocumento lugar) => par switch
+        {
+            { Enviada: null } =>
+                [lugar.Chave is null ? lugar.ParteAlterada(lugar.Ponteiro, null, TipoDaAlteracao.ParteRetirada) : lugar.ValorAlterado()],
+            { DaBase: null, Enviada: { } posicao } =>
+                [lugar.Chave is null ? lugar.ParteAlterada(lugar.NaPosicao(posicao).Ponteiro, null, TipoDaAlteracao.ParteIncluida) : lugar.NaPosicao(posicao).ValorAlterado()],
+            { DaBase: { } posicaoDaBase, Enviada: { } posicao } => Comparar(daBase[posicaoDaBase], enviada[posicao], itens, lugar.NaPosicao(posicao)),
+        };
+
+    private IEnumerable<AlteracoesDoDocumento.Alteracao> PorIdentidade(
+        JsonArray daBase, JsonArray enviada, FormaDoNo itens, LugarNoDocumento lugar, ListaSemPosicao? semPosicao)
     {
         Dictionary<string, JsonNode?> basePorIdentidade = PartesPorIdentidade(daBase, itens.PropriedadeIdentificadora!);
         List<(int Posicao, string Identidade, JsonNode? Parte)> enviadas = [.. PartesNaOrdem(enviada, itens.PropriedadeIdentificadora!)];
@@ -86,7 +112,7 @@ internal sealed class DiferencasDoDocumento(PartesJaPublicadas publicadas)
             .. (lugar.Ponteiro == AlteracoesDoDocumento.PonteiroDosFormularios ? ReordenacaoDasPartesMantidas(basePorIdentidade.Keys, enviadas, lugar) : []),
             .. PartesNaOrdem(daBase, itens.PropriedadeIdentificadora!).Where(parte => !identidadesEnviadas.Contains(parte.Identidade))
                 .Select(parte => lugar.ParteAlterada(lugar.PonteiroDaParteAlterada(parte.Posicao, TipoDaAlteracao.ParteRetirada), parte.Identidade, TipoDaAlteracao.ParteRetirada)),
-            .. (lugar.Ponteiro != AlteracoesDoDocumento.PonteiroDosFormularios ? ReordenacaoDasPartesMantidas(basePorIdentidade.Keys, enviadas, lugar) : []),
+            .. (lugar.Ponteiro != AlteracoesDoDocumento.PonteiroDosFormularios ? ReordenacaoConferida(basePorIdentidade.Keys, enviadas, lugar, semPosicao) : []),
         ];
     }
 
@@ -104,6 +130,16 @@ internal sealed class DiferencasDoDocumento(PartesJaPublicadas publicadas)
             : [lugar.ParteAlterada(naParte.Ponteiro, identidade, tipoInclusao),
                 .. (publicadas.Obter(lugar.Ponteiro, identidade) is JsonNode anterior ? Comparar(anterior, parte, itens, naParte) : [])];
     }
+
+    private static IEnumerable<AlteracoesDoDocumento.Alteracao> ReordenacaoConferida(
+        IReadOnlyCollection<string> identidadesDaBase, List<(int Posicao, string Identidade, JsonNode? Parte)> enviadas, LugarNoDocumento lugar, ListaSemPosicao? semPosicao) =>
+        semPosicao switch
+        {
+            null => ReordenacaoDasPartesMantidas(identidadesDaBase, enviadas, lugar),
+            { OrdemConferidaPor: { } grupo } => enviadas.GroupBy(parte => IdentidadeDa(parte.Parte, grupo), StringComparer.Ordinal)
+                .SelectMany(partes => ReordenacaoDasPartesMantidas(identidadesDaBase, [.. partes], lugar)),
+            _ => [],
+        };
 
     // A reordenação das partes que continuam muda a ordem do documento, e a posição é o que o documento escreve.
     private static IEnumerable<AlteracoesDoDocumento.Alteracao> ReordenacaoDasPartesMantidas(

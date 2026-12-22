@@ -77,8 +77,8 @@
           "restricoes": [
             {
               "tipo": "FAIXA_DE_DATA",
-              "dataMinima": {"referenciaDaData": "ENVIO", "anos": 120, "dias": 0},
-              "dataMaxima": {"referenciaDaData": "ENVIO", "anos": 10, "dias": 0}
+              "dataMinima": {"referenciaDaData": "ENVIO", "anos": -120, "dias": 0},
+              "dataMaxima": {"referenciaDaData": "ENVIO", "anos": -10, "dias": 0}
             }
           ]
         }
@@ -89,11 +89,14 @@
           "paginaCodigo": "DADOS_SOCIOECONOMICOS",
           "ordem": 2,
           "rotulo": "Composição familiar",
-          "minimo": 0,
+          "minimo": 1,
           "maximo": 10,
           "incluiCandidato": true,
           "obrigatoriedade": {"tipo": "NUNCA"},
-          "subitens": [{"codigoDoDado": "NOME_DO_MEMBRO_DA_FAMILIA", "ordem": 0, "rotulo": "Nome do membro", "obrigatoriedade": {"tipo": "SEMPRE"}}]
+          "subitens": [
+            {"codigoDoDado": "NOME_DO_MEMBRO_DA_FAMILIA", "ordem": 0, "rotulo": "Nome do membro", "obrigatoriedade": {"tipo": "SEMPRE"}},
+            {"codigoDoDado": "PARENTESCO_MEMBRO_FAMILIA", "ordem": 1, "rotulo": "Parentesco com o candidato", "obrigatoriedade": {"tipo": "SEMPRE"}}
+          ]
         }
       ],
       "termos": [
@@ -190,6 +193,7 @@
         "bancasRequeridas": [
           {
             "chave": "banca_analise_recursos",
+            "modalidadesDaConvocacao": ["AC", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI"],
             "tipoBancaCodigo": "BANCA_ANALISE_RECURSOS",
             "categoriasDocumentoCodigos": [],
             "regraDeDeliberacao": {
@@ -226,6 +230,7 @@
     {
       "chave": "etapa_prova_objetiva",
       "nome": "Prova Objetiva",
+      "condicaoDoPublico": [[{"codigoDoDado": "MODALIDADE", "operador": "ALGUM_DE", "valor": ["AC", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI"]}]],
       "carater": "AMBAS",
       "tipoEtapaCodigo": "PROVA_OBJETIVA",
       "peso": 1.0,
@@ -248,6 +253,7 @@
       "bancas": [
         {
           "chave": "banca_correcao_redacoes",
+          "modalidadesDaConvocacao": ["AC", "LI_EP", "LI_PCD", "LI_Q", "LI_PPI", "LB_EP", "LB_PCD", "LB_Q", "LB_PPI"],
           "tipoBancaCodigo": "BANCA_CORRECAO_REDACOES",
           "consequenciaDaAusencia": "ELIMINA_DO_PROCESSO",
           "regraDeDeliberacao": {"modo": "ATO_INDIVIDUAL", "integrantes": 1, "suplentes": 0}
@@ -333,11 +339,11 @@
     ]
   },
   "classificacao": {
-    "regraCalculo": {"codigo": "CALCULO-MEDIA-PONDERADA", "versao": "v1"},
-    "regraArredondamento": {"codigo": "ARREDONDAMENTO-MEIO-ACIMA", "versao": "v1"},
+    "regraCalculo": {"codigo": "FORMULA_MEDIA_PONDERADA", "versao": "v1"},
+    "regraArredondamento": {"codigo": "PRECISAO_ARREDONDAR_A_PARTIR_DE_CINCO", "versao": "v1"},
     "casasArredondamento": 2,
     "escalaNotaFinal": 100,
-    "regraOrdemAlocacao": {"codigo": "ORDEM-ALOCACAO-POR-NOTA", "versao": "v1"},
+    "regraOrdemAlocacao": {"codigo": "ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", "versao": "v1"},
     "baseadoEmEnem": false,
     "regrasEliminacao": [
       {
@@ -352,7 +358,7 @@
     ]
   },
   "atendimento": {
-    "condicoes": [{"condicaoCodigo": "MOBILIDADE_REDUZIDA", "condicaoNome": "Mobilidade reduzida"}],
+    "condicoes": [{"condicaoCodigo": "PCD", "condicaoNome": "Pessoa com deficiência"}, {"condicaoCodigo": "MOBILIDADE_REDUZIDA", "condicaoNome": "Mobilidade reduzida"}],
     "recursos": [{"recursoCodigo": "SALA_DE_FACIL_ACESSO", "recursoNome": "Sala de fácil acesso"}],
     "tiposDeficiencia": [{"tipoDeficienciaCodigo": "FISICA", "tipoDeficienciaNome": "Deficiência física"}]
   },

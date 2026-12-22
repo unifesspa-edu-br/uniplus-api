@@ -116,16 +116,18 @@ public sealed class ExigenciasNaRetificacaoTests
     }
 
     [Fact]
-    public async Task Retificar_OrdemDasExigenciasMantidas_RecusaNaLista()
+    public async Task Retificar_ExigenciasMantidasEmOutraOrdem_NaoMudaAConfiguracao()
     {
         CenarioDasExigenciasNaRetificacao cenario = CenarioDasExigenciasNaRetificacao.Criar(2);
+        Guid[] gravadas = [.. cenario.Processo.DocumentosExigidos.Select(e => e.Id)];
         JsonObject enviado = Copia(cenario);
         JsonArray lista = Exigencias(enviado);
         JsonNode primeira = lista[0]!.DeepClone();
         lista.RemoveAt(0);
         lista.Add(primeira);
         Result resultado = await cenario.RetificarAsync(enviado);
-        resultado.Errors.Should().Contain(e => e.Field == "/documentosExigidos/exigencias" && e.Error.Code == RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
+        resultado.IsSuccess.Should().BeTrue(Erros(resultado));
+        cenario.Processo.DocumentosExigidos.Select(e => e.Id).Should().Equal(gravadas);
     }
 
     [Fact]

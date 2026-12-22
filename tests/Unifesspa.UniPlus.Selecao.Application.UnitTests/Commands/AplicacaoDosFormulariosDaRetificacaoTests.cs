@@ -101,7 +101,7 @@ public sealed class AplicacaoDosFormulariosDaRetificacaoTests
         };
         DeclaracoesDoDocumento declaracoes = DeclaracoesDoDocumentoLidas.De(enviado);
         return new(new([new("/formularios", "ZZZ_NOVO", null, "/formularios/2", TipoDaAlteracao.ParteIncluida)]),
-            new([], []), declaracoes, enviado, new Dictionary<object, int>(ReferenceEqualityComparer.Instance) { [mantido.Paginas[0]] = 0 });
+            new([], []), declaracoes, enviado);
     }
 
     private static JsonObject FormularioNovo(string fase) => new()
