@@ -25,9 +25,9 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// </summary>
 /// <remarks>
 /// Recebe a avaliação já pronta: a da definição inteira da versão fixada, feita pela
-/// <see cref="AvaliacaoDaInscricao"/> com as páginas da inscrição concluídas, e restrita aos formulários
-/// da inscrição por <see cref="AvaliacaoDaInscricao.DosFormulariosAvaliados"/>. Quem chama passa só essa parte: um
-/// item ou termo obrigatório de outro formulário, como o da isenção, não é pendência da inscrição. Com as
+/// <see cref="AvaliacaoDaInscricao"/> com as páginas avaliadas concluídas, e restrita aos formulários
+/// conferidos por <see cref="AvaliacaoDaInscricao.DosFormulariosAvaliados"/>. Quem chama passa só essa parte: um
+/// item ou termo obrigatório de outro formulário, como o da isenção na inscrição, não é pendência deste envio. Com as
 /// páginas concluídas, a submissão é o candidato declarando que terminou: um campo opcional sem
 /// resposta deixa de ser pendência (<see cref="EstadoDado.Indeterminado"/>) e passa a
 /// <see cref="EstadoDado.NaoInformado"/>, que não pesa; só o obrigatório sem resposta permanece
@@ -131,7 +131,7 @@ public static class VeredictoDeSubmissao
         string descricao = exigido is null
             ? $"O termo '{termo.Codigo}'"
             : $"O termo '{exigido.Codigo}' do formulário '{exigido.FormularioCodigo}'";
-        return Recusa(termo.Codigo, InscricaoErrorCodes.TermoNaoAceito, $"{descricao} é obrigatório e não foi aceito na versão fixada da inscrição.");
+        return Recusa(termo.Codigo, InscricaoErrorCodes.TermoNaoAceito, $"{descricao} é obrigatório e não foi aceito.");
     }
 
     /// <summary>
@@ -167,7 +167,7 @@ public static class VeredictoDeSubmissao
         AvaliacaoItem item, string campo, IReadOnlyDictionary<string, DadoResolvido> dados, DateOnly diaDoEnvio, ClassificadorDoGeo classificador)
     {
         if (item.Impedido == Ternario.Verdadeiro)
-            yield return Independente(Recusa(campo, InscricaoErrorCodes.Impedimento, $"A resposta de '{item.DadoCodigo}' impede o envio desta inscrição."));
+            yield return Independente(Recusa(campo, InscricaoErrorCodes.Impedimento, $"A resposta de '{item.DadoCodigo}' impede o envio."));
         if (item.RestricoesVioladas.Count > 0)
             yield return new RecusaDaSubmissao(RecusaDaResposta.De(campo, item, diaDoEnvio), classificador.RestricaoViolada(item));
         if (dados.TryGetValue(item.DadoCodigo, out DadoResolvido? resolvido) && resolvido.Estado == EstadoDado.Indeterminado)
