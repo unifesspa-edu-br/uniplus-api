@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>Lê as convocações direto do banco (ADR-0056); o filtro de exclusão vale para a convocação e para a chamada.</summary>
-public sealed class ConvocacaoReader(UniPlusDbContext contexto) : IConvocacaoReader
+public sealed class ConvocacaoReader(UniPlusDbContext contexto, TimeProvider relogio) : IConvocacaoReader
 {
     // Só as colunas que a view usa: uma chamada pode ter milhares de convocados.
     private static readonly Expression<Func<Chamada, Convocacao, ConvocacaoLida>> Leitura = (chamada, convocacao) => new ConvocacaoLida(
@@ -35,7 +35,8 @@ public sealed class ConvocacaoReader(UniPlusDbContext contexto) : IConvocacaoRea
 
     public async Task<IReadOnlyList<ConvocacaoView>> DaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken)
     {
-        List<ConvocacaoLida> lidas = await LerAsync(convocacao => convocacao.InscricaoId == inscricaoId, cancellationToken)
+        DateTimeOffset agora = relogio.GetUtcNow();
+        List<ConvocacaoLida> lidas = await LerAsync(chamada => chamada.DataPublicacao <= agora, convocacao => convocacao.InscricaoId == inscricaoId, cancellationToken)
             .ConfigureAwait(false);
 
         return [.. lidas.OrderBy(static lida => lida.DataPublicacao).ThenBy(static lida => lida.NumeroDaChamada).Select(ParaView)];
@@ -43,16 +44,18 @@ public sealed class ConvocacaoReader(UniPlusDbContext contexto) : IConvocacaoRea
 
     public async Task<IReadOnlyList<ConvocacaoView>> DaChamadaAsync(Guid chamadaId, CancellationToken cancellationToken)
     {
-        List<ConvocacaoLida> lidas = await LerAsync(convocacao => convocacao.ChamadaId == chamadaId, cancellationToken)
+        List<ConvocacaoLida> lidas = await LerAsync(static _ => true, convocacao => convocacao.ChamadaId == chamadaId, cancellationToken)
             .ConfigureAwait(false);
 
         return [.. lidas.Select(ParaView)];
     }
 
-    private Task<List<ConvocacaoLida>> LerAsync(Expression<Func<Convocacao, bool>> filtro, CancellationToken cancellationToken) =>
+    private Task<List<ConvocacaoLida>> LerAsync(
+        Expression<Func<Chamada, bool>> chamadas, Expression<Func<Convocacao, bool>> convocacoes, CancellationToken cancellationToken) =>
         contexto.Chamadas
             .AsNoTracking()
-            .Join(contexto.Convocacoes.Where(filtro), chamada => chamada.Id, convocacao => convocacao.ChamadaId, Leitura)
+            .Where(chamadas)
+            .Join(contexto.Convocacoes.Where(convocacoes), chamada => chamada.Id, convocacao => convocacao.ChamadaId, Leitura)
             .ToListAsync(cancellationToken);
 
     private static ConvocacaoView ParaView(ConvocacaoLida lida) => new(
