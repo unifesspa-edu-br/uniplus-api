@@ -7,7 +7,6 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
 /// Consulta as designações e substituições registradas nas bancas. O lugar da banca é conferido na versão publicada que os
@@ -25,9 +24,7 @@ public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto, Lug
             return false;
         }
 
-        IQueryable<DesignacaoNaBanca> designacoes = DesignacoesDaPessoa(emissor, contaId, processoId, banca, instante);
-        IQueryable<SubstituicaoNaBanca> emCurso = SubstituicoesEmCurso(instante);
-        return await TitularesNaoSubstituidos(designacoes, emCurso).Concat(DesignacoesSubstitutas(designacoes, emCurso))
+        return await DesignacoesEmExercicio.Consultar(contexto, DesignacoesDaPessoa(emissor, contaId, processoId, banca), instante)
             .AnyAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -41,54 +38,21 @@ public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto, Lug
             return false;
         }
 
-        IQueryable<DesignacaoNaBanca> designacoes = DesignacoesDaPessoa(emissor, contaId, processoId, banca, instante);
-        IQueryable<SubstituicaoNaBanca> substituicoes = SubstituicoesEmCurso(instante);
-        return await TitularesNaoSubstituidos(designacoes, substituicoes).Where(designacao => designacao.FuncaoNaBanca == FuncaoNaBanca.Presidencia)
-            .Concat(VicePresidenciaSubstituindoAPresidencia(designacoes, substituicoes)).AnyAsync(cancellationToken).ConfigureAwait(false);
+        return await DesignacoesEmExercicio.ConsultarNaPresidencia(contexto, DesignacoesDaPessoa(emissor, contaId, processoId, banca), instante)
+            .AnyAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<bool> BancaNoLugarDaVersaoAsync(Guid processoId, VinculosDaBanca banca, CancellationToken cancellationToken) =>
         banca.VersaoConfiguracaoId is not { } versaoId ||
         await lugares.EstaNoLugarAsync(processoId, versaoId, banca, cancellationToken).ConfigureAwait(false);
 
-    private static IQueryable<DesignacaoNaBanca> DesignacoesTitulares(IQueryable<DesignacaoNaBanca> designacoes) =>
-        designacoes.Where(designacao => designacao.Titularidade == TitularidadeNaBanca.Titular);
-
-    private static IQueryable<DesignacaoNaBanca> DesignacoesSubstitutas(IQueryable<DesignacaoNaBanca> designacoes,
-        IQueryable<SubstituicaoNaBanca> substituicoes) =>
-        from designacao in designacoes
-        join substituicao in substituicoes on new { designacao.BancaId, Id = designacao.Id }
-            equals new { substituicao.BancaId, Id = substituicao.DesignacaoSubstitutaId }
-        select designacao;
-
-    private static IQueryable<DesignacaoNaBanca> TitularesNaoSubstituidos(IQueryable<DesignacaoNaBanca> designacoes,
-        IQueryable<SubstituicaoNaBanca> substituicoes) =>
-        DesignacoesTitulares(designacoes).Where(designacao => !substituicoes.Any(substituicao =>
-            substituicao.BancaId == designacao.BancaId && substituicao.DesignacaoSubstituidaId == designacao.Id));
-
-    private IQueryable<DesignacaoNaBanca> VicePresidenciaSubstituindoAPresidencia(IQueryable<DesignacaoNaBanca> designacoes,
-        IQueryable<SubstituicaoNaBanca> substituicoes)
-    {
-        IQueryable<SubstituicaoNaBanca> substituicoesDaPresidencia = substituicoes.Where(substituicao =>
-            contexto.Set<DesignacaoNaBanca>().Any(presidencia => presidencia.Id == substituicao.DesignacaoSubstituidaId &&
-                presidencia.BancaId == substituicao.BancaId && presidencia.FuncaoNaBanca == FuncaoNaBanca.Presidencia));
-        return DesignacoesSubstitutas(DesignacoesTitulares(designacoes).Where(
-            designacao => designacao.FuncaoNaBanca == FuncaoNaBanca.VicePresidencia), substituicoesDaPresidencia);
-    }
-
-    private IQueryable<SubstituicaoNaBanca> SubstituicoesEmCurso(DateTimeOffset instante) =>
-        contexto.Set<SubstituicaoNaBanca>().AsNoTracking().Where(SubstituicaoNaBanca.EmCursoNoInstante(instante));
-
     public Task<bool> ExisteDesignacaoVigenteAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
-        DesignacoesVigentes(instante).AnyAsync(designacao => designacao.BancaId == bancaId, cancellationToken);
+        contexto.Set<DesignacaoNaBanca>().AsNoTracking().Where(DesignacaoNaBanca.VigenteNoInstante(instante))
+            .AnyAsync(designacao => designacao.BancaId == bancaId, cancellationToken);
 
-    private IQueryable<DesignacaoNaBanca> DesignacoesVigentes(DateTimeOffset instante) =>
-        contexto.Set<DesignacaoNaBanca>().AsNoTracking().Where(DesignacaoNaBanca.VigenteNoInstante(instante));
-
-    private IQueryable<DesignacaoNaBanca> DesignacoesDaPessoa(string emissor, string contaId, Guid processoId,
-        VinculosDaBanca banca, DateTimeOffset instante)
+    private IQueryable<DesignacaoNaBanca> DesignacoesDaPessoa(string emissor, string contaId, Guid processoId, VinculosDaBanca banca)
     {
-        IQueryable<DesignacaoNaBanca> daPessoa = DesignacoesVigentes(instante).Where(designacao =>
+        IQueryable<DesignacaoNaBanca> daPessoa = contexto.Set<DesignacaoNaBanca>().AsNoTracking().Where(designacao =>
             designacao.BancaId == banca.BancaId && designacao.Pessoa.Emissor == emissor && designacao.Pessoa.ContaId == contaId &&
             contexto.Set<IdentidadeDaBanca>().Any(identidade => identidade.Id == designacao.BancaId &&
                 identidade.ProcessoSeletivoId == processoId));
