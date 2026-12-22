@@ -75,7 +75,7 @@ internal sealed class CenarioDaConferenciaDoAto
     internal Task<CondicoesDoAto> ConferirAsync(Guid motivo, string? resultado = "DEFERIDA", string? texto = null)
     {
         CenarioDosProdutosPrevistos produtos = Apuracao.Produtos;
-        ConferenciaDasCondicoesDoAto conferencia = new(new(produtos.Processos, produtos.Codecs), Apuracao.Resolvedor(), Motivos, Fases, Acesso);
+        ConferenciaDasCondicoesDoAto conferencia = new(new(new(produtos.Processos, produtos.Codecs)), Apuracao.Resolvedor(), new(Motivos), Fases, Acesso);
         return conferencia.ConferirAsync(PedidoDaDecisao.De(resultado, motivo, [], texto), Ato, Apuracao.ProcessoId, CenarioDosProdutosPrevistos.Agora, CancellationToken.None);
     }
 }

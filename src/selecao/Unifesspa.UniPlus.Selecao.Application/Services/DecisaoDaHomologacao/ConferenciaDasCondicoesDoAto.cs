@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.ParecerDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -17,9 +18,9 @@ internal sealed record CondicoesDoAto(HomologacaoResolvida? Homologacao, IReadOn
     ConfiguracaoVigente? Versao = null, Guid ProcessoId = default, FiltroDeModalidades? FiltroDaBanca = null);
 
 internal sealed class ConferenciaDasCondicoesDoAto(
-    ConfiguracaoVigenteDoProcesso configuracoes,
+    ConferenciaDaVersaoDoAto conferenciaDaVersao,
     ResolvedorDaOcorrenciaDaHomologacao resolvedor,
-    IMotivoDeDecisaoDoProcessoRepository motivos,
+    ConferenciaDoMotivoDoParecer conferenciaDoMotivo,
     IFasesIniciadasDoProcesso fasesIniciadas,
     IVerificadorDeAcesso verificador)
 {
@@ -41,18 +42,10 @@ internal sealed class ConferenciaDasCondicoesDoAto(
 
     private async Task<ConfiguracaoVigente?> ConferirVersaoAsync(AtoAutorizadoDaBanca ato, Guid processoId, DateTimeOffset instante, List<FieldError> recusas, CancellationToken ct)
     {
-        Result<ConfiguracaoVigente> lida = await configuracoes.LerAsync(processoId, instante, ct).ConfigureAwait(false);
-        if (lida.IsFailure)
-        {
-            recusas.Add(new(null, AtoAutorizadoDaBanca.ConfiguracaoMudou));
-            return null;
-        }
-        if (ato.RecusaPorConfiguracaoAlterada(lida.Value!.VersaoConfiguracaoId) is { } recusa)
-        {
-            recusas.Add(new(null, recusa));
-            return null;
-        }
-        return lida.Value;
+        Result<ConfiguracaoVigente> conferida = await conferenciaDaVersao.ConferirAsync(ato, processoId, instante, ct).ConfigureAwait(false);
+        if (conferida.IsSuccess) return conferida.Value;
+        recusas.Add(new(null, conferida.Error!));
+        return null;
     }
 
     private async Task<HomologacaoResolvida?> ConferirOcorrenciaAsync(AtoAutorizadoDaBanca ato, Guid processoId, ConfiguracaoVigente versao, List<FieldError> recusas, CancellationToken ct)
@@ -70,18 +63,17 @@ internal sealed class ConferenciaDasCondicoesDoAto(
     {
         if (pedido.MotivoId == Guid.Empty)
         {
-            recusas.Add(RecusaMotivo(ParecerDaInscricaoErrorCodes.MotivoNaoInformado, "Informe o motivo do parecer."));
+            recusas.Add(RecusaMotivo(new(ParecerDaInscricaoErrorCodes.MotivoNaoInformado, "Informe o motivo do parecer.")));
             return;
         }
-        IReadOnlyList<MotivoDeDecisaoDoProcesso>? escolhas = await motivos.ListarDaVersaoPublicadaAsync(processoId, versao.NumeroDaVersao, ct).ConfigureAwait(false);
-        MotivoDeDecisaoDoProcesso? escolhido = escolhas?.FirstOrDefault(m => m.MotivoDeDecisaoOrigemId == pedido.MotivoId &&
-            m.Tipo == TipoMotivoDeDecisao.HomologacaoDasInscricoes && m.Lugar == LugarDaDecisao.DaFase(ato.TipoFaseOrigemId));
-        if (escolhido is null) recusas.Add(RecusaMotivo(ParecerDaInscricaoErrorCodes.MotivoNaoAceito, "O motivo informado não pode ser usado nesta fase."));
-        else if (pedido.Resultado is { } resultado && escolhido.Sentido != DecisaoDaBanca.SentidoDoMotivoDe(resultado))
-            recusas.Add(RecusaMotivo(ParecerDaInscricaoErrorCodes.MotivoComSentidoIncompativel, "O motivo escolhido não combina com o resultado informado."));
+        Result<MotivoDeDecisaoDoProcesso> motivo = await conferenciaDoMotivo.ConferirAsync(pedido.MotivoId, processoId, versao.NumeroDaVersao,
+            TipoMotivoDeDecisao.HomologacaoDasInscricoes, LugarDaDecisao.DaFase(ato.TipoFaseOrigemId), ct).ConfigureAwait(false);
+        if (motivo.IsFailure) recusas.Add(RecusaMotivo(motivo.Error!));
+        else if (pedido.Resultado is { } resultado && motivo.Value!.Sentido != DecisaoDaBanca.SentidoDoMotivoDe(resultado))
+            recusas.Add(RecusaMotivo(new(ParecerDaInscricaoErrorCodes.MotivoComSentidoIncompativel, "O motivo escolhido não combina com o resultado informado.")));
     }
 
-    private static FieldError RecusaMotivo(string codigo, string mensagem) => new("motivoId", new DomainError(codigo, mensagem));
+    private static FieldError RecusaMotivo(DomainError erro) => new("motivoId", erro);
 
     private static void ConferirPublicacao(HomologacaoResolvida? homologacao, List<FieldError> recusas)
     {
