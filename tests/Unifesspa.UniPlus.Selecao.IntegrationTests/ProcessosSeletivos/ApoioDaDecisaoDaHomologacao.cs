@@ -18,7 +18,7 @@ internal static class ApoioDaDecisaoDaHomologacao
             $"M{Guid.NewGuid():N}".ToUpperInvariant(), "Motivo fictício", null, SentidoDoMotivo.Desfavoravel)).Value!;
         contexto.AddRange(inscricao, motivo);
         DecisaoDaHomologacaoDaInscricao decisao = DecisaoDaHomologacaoDaInscricao.Registrar(
-            OcorrenciaDaHomologacao.Criar(processo, "item", 1), inscricao.Id, versao, banca,
+            OcorrenciaDoItemDoEdital.Criar(processo, "item", 1), inscricao.Id, versao, banca,
             new(ResultadoDaDecisaoDaHomologacao.Indeferida, motivo.Id, null), new("conta-ficticia", null, instante), null).Value!;
         contexto.Add(decisao);
         await contexto.SaveChangesAsync();

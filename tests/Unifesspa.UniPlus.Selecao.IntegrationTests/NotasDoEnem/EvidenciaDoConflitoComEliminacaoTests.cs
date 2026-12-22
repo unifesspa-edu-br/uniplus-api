@@ -77,7 +77,7 @@ public sealed class EvidenciaDoConflitoComEliminacaoTests(CascadingFixture fixtu
         configuracao.IsSuccess.Should().BeTrue(configuracao.Error?.Message);
         FaseCronograma fase = configuracao.Value!.Configuracao.Cronograma.CronogramaFases.Single(f => f.RegraDeHomologacao is not null);
         ProdutoDaFase produto = fase.Produtos.Single(p => p.AtoCodigo == fase.RegraDeHomologacao!.ResultadoAtoCodigo && p.Papel == PapelDaPublicacaoPrevista.Definitivo);
-        OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(cenario.Processo.ProcessoId, IdentidadeDoItemDoEdital.DaFase(fase, produto).Chave, 1);
+        OcorrenciaDoItemDoEdital ocorrencia = OcorrenciaDoItemDoEdital.Criar(cenario.Processo.ProcessoId, IdentidadeDoItemDoEdital.DaFase(fase, produto).Chave, 1);
         Result<PropostasDaHomologacao> resultado = await servicos.GetRequiredService<IApuracaoDaHomologacao>().ApurarAsync(ocorrencia, numero, [cenario.Inscricoes[0]], DateTimeOffset.UtcNow);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         return resultado.Value!.Propostas.Single().Alternativas.Single().Single().Evidencia;

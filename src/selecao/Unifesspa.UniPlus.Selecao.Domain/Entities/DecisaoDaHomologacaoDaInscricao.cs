@@ -24,7 +24,7 @@ public sealed class DecisaoDaHomologacaoDaInscricao : IForensicEntity
 
     private DecisaoDaHomologacaoDaInscricao() { }
 
-    public static Result<DecisaoDaHomologacaoDaInscricao> Registrar(OcorrenciaDaHomologacao ocorrencia, Guid inscricaoId,
+    public static Result<DecisaoDaHomologacaoDaInscricao> Registrar(OcorrenciaDoItemDoEdital ocorrencia, Guid inscricaoId,
         Guid versaoConfiguracaoId, Guid bancaId, DecisaoDaBanca decisao, AutoriaDoRegistro autoria, Guid? substituiId)
     {
         ArgumentNullException.ThrowIfNull(ocorrencia);
@@ -40,14 +40,14 @@ public sealed class DecisaoDaHomologacaoDaInscricao : IForensicEntity
             : Result<DecisaoDaHomologacaoDaInscricao>.Success(new(ocorrencia, inscricaoId, versaoConfiguracaoId, bancaId, decisao, autoria, substituiId));
     }
 
-    public static DecisaoDaHomologacaoDaInscricao Criar(OcorrenciaDaHomologacao ocorrencia, Guid inscricaoId,
+    public static DecisaoDaHomologacaoDaInscricao Criar(OcorrenciaDoItemDoEdital ocorrencia, Guid inscricaoId,
         Guid versaoConfiguracaoId, Guid bancaId, DecisaoDaBanca decisao, AutoriaDoRegistro autoria, Guid? substituiId)
     {
         Result<DecisaoDaHomologacaoDaInscricao> registro = Registrar(ocorrencia, inscricaoId, versaoConfiguracaoId, bancaId, decisao, autoria, substituiId);
         return registro.IsSuccess ? registro.Value! : throw new ArgumentException("Decisão da banca inválida.", nameof(decisao));
     }
 
-    private DecisaoDaHomologacaoDaInscricao(OcorrenciaDaHomologacao ocorrencia, Guid inscricaoId, Guid versaoConfiguracaoId,
+    private DecisaoDaHomologacaoDaInscricao(OcorrenciaDoItemDoEdital ocorrencia, Guid inscricaoId, Guid versaoConfiguracaoId,
         Guid bancaId, DecisaoDaBanca decisao, AutoriaDoRegistro autoria, Guid? substituiId)
     {
         ProcessoSeletivoId = ocorrencia.ProcessoSeletivoId;

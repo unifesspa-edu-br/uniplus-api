@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="PosicaoDaFase">A posição da fase no cronograma da versão.</param>
 /// <param name="Ciclo">O ciclo vigente do item e suas publicações na versão lida.</param>
 internal sealed record HomologacaoResolvida(
-    OcorrenciaDaHomologacao Ocorrencia, ConfiguracaoVigente Configuracao, FaseCronograma Fase, int PosicaoDaFase, CicloVigenteDoItem Ciclo)
+    OcorrenciaDoItemDoEdital Ocorrencia, ConfiguracaoVigente Configuracao, FaseCronograma Fase, int PosicaoDaFase, CicloVigenteDoItem Ciclo)
 {
     internal RegraDeHomologacaoDasInscricoes Regra => Fase.RegraDeHomologacao!;
 }
@@ -25,7 +25,7 @@ public sealed class ResolvedorDaOcorrenciaDaHomologacao(ConfiguracaoVigenteDoPro
     private sealed record FaseComRegra(ConfiguracaoVigente Configuracao, FaseCronograma Fase, int Posicao);
 
     /// <summary>Resolve a homologação de uma ocorrência já conhecida: o item e o ciclo devem ser os da fase na versão.</summary>
-    internal async Task<Result<HomologacaoResolvida>> ResolverAsync(OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao, CancellationToken cancellationToken)
+    internal async Task<Result<HomologacaoResolvida>> ResolverAsync(OcorrenciaDoItemDoEdital ocorrencia, int numeroDaVersao, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ocorrencia);
         Guid? faseId = IdentidadeDoItemDoEdital.LugarGravadoNaChave(ocorrencia.ItemDoEdital)?.TipoFaseOrigemId;
@@ -51,10 +51,10 @@ public sealed class ResolvedorDaOcorrenciaDaHomologacao(ConfiguracaoVigenteDoPro
         if (item.IsFailure) return Result<HomologacaoResolvida>.Failure(item.Error!);
         Result<CicloVigenteDoItem> ciclo = await CicloVigenteAsync(processoSeletivoId, item.Value!, numeroDaVersao, cancellationToken).ConfigureAwait(false);
         return ciclo.IsFailure ? Result<HomologacaoResolvida>.Failure(ciclo.Error!)
-            : Result<HomologacaoResolvida>.Success(Montar(OcorrenciaDaHomologacao.Criar(processoSeletivoId, item.Value!, ciclo.Value!.Numero), fase.Value!, ciclo.Value!));
+            : Result<HomologacaoResolvida>.Success(Montar(OcorrenciaDoItemDoEdital.Criar(processoSeletivoId, item.Value!, ciclo.Value!.Numero), fase.Value!, ciclo.Value!));
     }
 
-    private static HomologacaoResolvida Montar(OcorrenciaDaHomologacao ocorrencia, FaseComRegra fase, CicloVigenteDoItem ciclo) =>
+    private static HomologacaoResolvida Montar(OcorrenciaDoItemDoEdital ocorrencia, FaseComRegra fase, CicloVigenteDoItem ciclo) =>
         new(ocorrencia, fase.Configuracao, fase.Fase, fase.Posicao, ciclo);
 
     private async Task<Result<FaseComRegra>> LerFaseAsync(Guid processoSeletivoId, Guid? tipoFaseOrigemId, int numeroDaVersao, CancellationToken cancellationToken)

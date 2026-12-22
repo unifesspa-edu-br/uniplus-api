@@ -127,7 +127,7 @@ public sealed class PaginacaoDaConsultaTests
         Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await servico.ConsultarAsync(query with { Pedido = query.Pedido with { Filtro = query.Pedido.Filtro with { NumeroDaInscricao = "B" } } }, CancellationToken.None);
         resultado.Value!.Itens.Should().BeEmpty();
         resultado.Value.Total.Should().Be(0);
-        await _apuracao.Received(1).ApurarComRecusasPorInscricaoAsync(Arg.Any<OcorrenciaDaHomologacao>(), Arg.Any<int>(),
+        await _apuracao.Received(1).ApurarComRecusasPorInscricaoAsync(Arg.Any<OcorrenciaDoItemDoEdital>(), Arg.Any<int>(),
             Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Count == 1 && ids.Contains(_primeira)), Arg.Any<DateTimeOffset>(), CancellationToken.None);
     }
 
@@ -149,7 +149,7 @@ public sealed class PaginacaoDaConsultaTests
             .Returns(new Dictionary<Guid, CodigosDeModalidadeDaInscricao> { [_primeira] = new(["AC"], []), [_segunda] = new(["OUTRA"], []) });
         _apuracao.Configure().ApurarComRecusasPorInscricaoAsync(default!, default, default!, default, default)
             .ReturnsForAnyArgs(chamada => Result<ApuracaoParcialDaHomologacao>.Success(new(
-                new(chamada.ArgAt<OcorrenciaDaHomologacao>(0), chamada.ArgAt<int>(1),
+                new(chamada.ArgAt<OcorrenciaDoItemDoEdital>(0), chamada.ArgAt<int>(1),
                     [new(_primeira, SugestaoDaHomologacao.Deferir, [], null)], []), [])));
     }
 
@@ -187,7 +187,7 @@ public sealed class PaginacaoDaConsultaTests
     }
 
     private void PrepararApuracao(int numeroDaVersao) => _apuracao.ApurarComRecusasPorInscricaoAsync(default!, default, default, default, default)
-        .ReturnsForAnyArgs(chamada => Result<ApuracaoParcialDaHomologacao>.Success(new(new(chamada.ArgAt<OcorrenciaDaHomologacao>(0), numeroDaVersao,
+        .ReturnsForAnyArgs(chamada => Result<ApuracaoParcialDaHomologacao>.Success(new(new(chamada.ArgAt<OcorrenciaDoItemDoEdital>(0), numeroDaVersao,
             [new(_primeira, SugestaoDaHomologacao.Deferir, [], null), new(_segunda, SugestaoDaHomologacao.NaoDeferir, [], null)],
             [new(_primeira, 1, "IDADE", JsonSerializer.SerializeToElement(20), new DateOnly(2027, 1, 1))]), [])));
 
@@ -213,7 +213,7 @@ public sealed class PaginacaoDaConsultaTests
     private static IDecisoesDaHomologacaoRepository DecisoesVazias()
     {
         IDecisoesDaHomologacaoRepository decisoes = Substitute.For<IDecisoesDaHomologacaoRepository>();
-        decisoes.ObterVigentesAsync(Arg.Any<OcorrenciaDaHomologacao>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        decisoes.ObterVigentesAsync(Arg.Any<OcorrenciaDoItemDoEdital>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, DecisaoVigenteDaInscricao>());
         return decisoes;
     }

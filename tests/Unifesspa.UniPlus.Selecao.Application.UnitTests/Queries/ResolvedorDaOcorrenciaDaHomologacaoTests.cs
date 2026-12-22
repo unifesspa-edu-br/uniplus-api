@@ -19,7 +19,7 @@ public sealed class ResolvedorDaOcorrenciaDaHomologacaoTests
     {
         await PrepararAsync();
         ProdutoDaFase produto = preliminar ? _cenario.Preliminar : _cenario.Definitivo;
-        OcorrenciaDaHomologacao ocorrencia = _cenario.Ocorrencia(_cenario.Fase, produto);
+        OcorrenciaDoItemDoEdital ocorrencia = _cenario.Ocorrencia(_cenario.Fase, produto);
 
         Result<HomologacaoResolvida> resultado = await _cenario.ResolverAsync(ocorrencia);
 
