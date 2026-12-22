@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- O que outros módulos leem do Ingresso (ADR-0056): interfaces de leitura e as cópias que elas devolvem. -->
+
+</Project>
