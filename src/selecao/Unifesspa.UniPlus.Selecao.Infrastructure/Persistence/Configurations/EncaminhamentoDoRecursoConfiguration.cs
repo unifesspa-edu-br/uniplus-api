@@ -1,0 +1,72 @@
+namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+
+internal sealed class EncaminhamentoDoRecursoConfiguration : IEntityTypeConfiguration<EncaminhamentoDoRecurso>
+{
+    public void Configure(EntityTypeBuilder<EncaminhamentoDoRecurso> builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
+        builder.ToTable("encaminhamentos_do_recurso", static tabela =>
+        {
+            tabela.HasComment("Banca que julga o recurso e versão que rege o julgamento. Vale o de maior número; a linha nunca é alterada nem apagada.");
+            tabela.HasCheckConstraint("ck_encaminhamentos_do_recurso_numero", "numero >= 1");
+        });
+        ConfigurarColunas(builder);
+        ConfigurarAutoria(builder);
+        ConfigurarVinculos(builder);
+        ConfigurarIndices(builder);
+    }
+
+    private static void ConfigurarColunas(EntityTypeBuilder<EncaminhamentoDoRecurso> builder)
+    {
+        builder.HasKey(encaminhamento => encaminhamento.Id);
+        builder.HasAlternateKey(encaminhamento => new { encaminhamento.Id, encaminhamento.JulgamentoId })
+            .HasName("uq_encaminhamentos_do_recurso_id_julgamento");
+        builder.Property(encaminhamento => encaminhamento.Id).ValueGeneratedNever().HasComment("Identificador do encaminhamento.");
+        builder.Property(encaminhamento => encaminhamento.JulgamentoId).HasComment("Julgamento encaminhado.");
+        builder.Property(encaminhamento => encaminhamento.ProcessoSeletivoId).HasComment("Processo seletivo do julgamento, da banca e da versão.");
+        builder.Property(encaminhamento => encaminhamento.BancaId).HasComment("Banca que julga o recurso.");
+        builder.Property(encaminhamento => encaminhamento.VersaoRegenteId).HasColumnName("versao_configuracao_id")
+            .HasComment("Versão da configuração do processo que rege o julgamento.");
+        builder.Property(encaminhamento => encaminhamento.Numero).HasComment("Posição entre os encaminhamentos do julgamento, a partir de 1.");
+    }
+
+    private static void ConfigurarAutoria(EntityTypeBuilder<EncaminhamentoDoRecurso> builder)
+    {
+        builder.Property(encaminhamento => encaminhamento.EncaminhadoPor).HasColumnName("encaminhado_por_conta").HasMaxLength(255)
+            .ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Conta de quem encaminhou; nulo quando o encaminhamento é automático.");
+        builder.Property(encaminhamento => encaminhamento.EncaminhadoPorNome).HasMaxLength(255)
+            .ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasComment("Nome de quem encaminhou no momento do encaminhamento.");
+        builder.Property(encaminhamento => encaminhamento.EncaminhadoEm).HasComment("Instante do encaminhamento.");
+    }
+
+    private static void ConfigurarVinculos(EntityTypeBuilder<EncaminhamentoDoRecurso> builder)
+    {
+        builder.HasOne<IdentidadeDaBanca>().WithMany()
+            .HasForeignKey(encaminhamento => new { encaminhamento.BancaId, encaminhamento.ProcessoSeletivoId })
+            .HasPrincipalKey(banca => new { banca.Id, banca.ProcessoSeletivoId })
+            .HasConstraintName("fk_encaminhamentos_do_recurso_banca").OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<VersaoConfiguracao>().WithMany()
+            .HasForeignKey(encaminhamento => new { encaminhamento.VersaoRegenteId, encaminhamento.ProcessoSeletivoId })
+            .HasPrincipalKey(versao => new { versao.Id, versao.ProcessoSeletivoId })
+            .HasConstraintName("fk_encaminhamentos_do_recurso_versao").OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigurarIndices(EntityTypeBuilder<EncaminhamentoDoRecurso> builder)
+    {
+        // O processo depende do julgamento; na chave única, ele só faz o índice servir também à chave estrangeira composta.
+        builder.HasIndex(encaminhamento => new { encaminhamento.JulgamentoId, encaminhamento.ProcessoSeletivoId, encaminhamento.Numero })
+            .IsUnique().HasDatabaseName("ux_encaminhamentos_do_recurso_numero");
+        builder.HasIndex(encaminhamento => new { encaminhamento.BancaId, encaminhamento.ProcessoSeletivoId })
+            .HasDatabaseName("ix_encaminhamentos_do_recurso_banca_processo");
+        builder.HasIndex(encaminhamento => new { encaminhamento.VersaoRegenteId, encaminhamento.ProcessoSeletivoId })
+            .HasDatabaseName("ix_encaminhamentos_do_recurso_versao_processo");
+    }
+}
