@@ -77,19 +77,10 @@ public sealed class SituacaoDaPessoaNoCalculoTests
         calculo.Situacao(Marlene).Causas.Should().BeEquivalentTo([PelaRegra(1)]);
     }
 
-    [Fact(DisplayName = "Sem participação não há situação")]
-    public void De_SemParticipacao_LancaExcecao() =>
-        FluentActions.Invoking(() => SituacaoDaPessoaNoCalculo.De([])).Should().Throw<ArgumentException>();
-
-    [Fact(DisplayName = "Participações de inscrições ou de cálculos diferentes não formam a situação de uma pessoa")]
-    public void De_ParticipacoesMisturadas_LancaExcecao()
-    {
-        ParticipacaoNoCalculo[] deUm = [.. Registrar(Concluida()).Ofertas.Single().Participacoes];
-        ParticipacaoNoCalculo[] deOutro = [.. Registrar(Concluida()).Ofertas.Single().Participacoes];
-
-        FluentActions.Invoking(() => SituacaoDaPessoaNoCalculo.De(deUm)).Should().Throw<ArgumentException>();
-        FluentActions.Invoking(() => SituacaoDaPessoaNoCalculo.De([deUm[0], deOutro[0]])).Should().Throw<ArgumentException>();
-    }
+    [Fact(DisplayName = "Inscrição que não participa do cálculo não tem situação")]
+    public void De_InscricaoForaDoCalculo_LancaExcecao() =>
+        FluentActions.Invoking(() => SituacaoDaPessoaNoCalculo.De(Registrar(Concluida()), Guid.CreateVersion7()))
+            .Should().Throw<ArgumentException>();
 
     private static CausaDaEliminacao SemResultadoNoInep => new(SituacaoDaEdicaoComparada.SemResultado, null);
 
