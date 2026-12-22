@@ -13,10 +13,9 @@ public sealed class CorpoAcimaDoLimiteDeclaradoTests
     {
         string[] semDeclaracao =
         [
-            .. OpenApiBaselines.Paths().SelectMany(static caminho =>
-                OperacoesComCorpo(JsonNode.Parse(File.ReadAllText(caminho))!)
-                    .Where(static operacao => !Declara413(operacao.Value))
-                    .Select(operacao => $"{Path.GetFileName(caminho)}: {operacao.Key}")),
+            .. OperacoesComCorpo()
+                .Where(static item => !OperacoesDosContratos.DeclaraProblema(item.Operacao, "413"))
+                .Select(static item => item.Identidade),
         ];
 
         semDeclaracao.Should().BeEmpty("o limite do corpo vale para toda operação que recebe corpo");
@@ -25,16 +24,9 @@ public sealed class CorpoAcimaDoLimiteDeclaradoTests
     [Fact(DisplayName = "Os documentos publicados têm ao menos uma operação com corpo")]
     public void DocumentosPublicados_TemOperacaoComCorpo()
     {
-        OpenApiBaselines.Paths()
-            .SelectMany(static caminho => OperacoesComCorpo(JsonNode.Parse(File.ReadAllText(caminho))!))
-            .Should().NotBeEmpty("sem operação com corpo a conferência não confere nada");
+        OperacoesComCorpo().Should().NotBeEmpty("sem operação com corpo a conferência não confere nada");
     }
 
-    private static IEnumerable<KeyValuePair<string, JsonObject>> OperacoesComCorpo(JsonNode documento) =>
-        documento["paths"]!.AsObject().SelectMany(static caminho => caminho.Value!.AsObject()
-            .Where(static verbo => verbo.Value is JsonObject operacao && operacao.ContainsKey("requestBody"))
-            .Select(verbo => KeyValuePair.Create($"{verbo.Key.ToUpperInvariant()} {caminho.Key}", verbo.Value!.AsObject())));
-
-    private static bool Declara413(JsonObject operacao) =>
-        operacao["responses"]?["413"]?["content"]?["application/problem+json"] is not null;
+    private static IEnumerable<(string Identidade, JsonObject Operacao)> OperacoesComCorpo() =>
+        OperacoesDosContratos.Todas().Where(static item => item.Operacao.ContainsKey("requestBody"));
 }
