@@ -49,7 +49,7 @@ public sealed class ApuracaoDaHomologacaoController(IQueryBus queryBus, IDomainE
         if (filtro.IsFailure) return filtro.ToActionResult(mapper);
         Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await queryBus.Send(
             new ConsultarApuracaoDaHomologacaoQuery(new(processoSeletivoId, faseId, bancaId, AtoDaBancaNaRequisicao.Ato(HttpContext),
-                filtro.Value!, new PedidoDaPaginaDaApuracao(page.AfterId, page.AfterSortKey, page.Limit, page.Direction))), cancellationToken).ConfigureAwait(false);
+                filtro.Value!, new PedidoDaPaginaEmMemoria(page.AfterId, page.AfterSortKey, page.Limit, page.Direction))), cancellationToken).ConfigureAwait(false);
         if (resultado.IsFailure) return resultado.ToActionResult(mapper);
         return await ResponderAsync(resultado.Value!, page, pedido.IncluirTotal, cancellationToken).ConfigureAwait(false);
     }
@@ -83,7 +83,7 @@ public sealed class ApuracaoDaHomologacaoController(IQueryBus queryBus, IDomainE
         if (page.AfterId is null && string.IsNullOrWhiteSpace(Request.Query["limit"].FirstOrDefault())) page = page with { Limit = 1000 };
         Result<ResultadoDaApuracaoPaginada<IdentificadorDaInscricaoDto>> resultado = await queryBus.Send(
             new ListarIdentificadoresDaApuracaoQuery(new(processoSeletivoId, faseId, bancaId, AtoDaBancaNaRequisicao.Ato(HttpContext),
-                filtro.Value!, new PedidoDaPaginaDaApuracao(page.AfterId, page.AfterSortKey, page.Limit, page.Direction))), cancellationToken).ConfigureAwait(false);
+                filtro.Value!, new PedidoDaPaginaEmMemoria(page.AfterId, page.AfterSortKey, page.Limit, page.Direction))), cancellationToken).ConfigureAwait(false);
         if (resultado.IsFailure) return resultado.ToActionResult(mapper);
         return await ResponderAsync(resultado.Value!, page, pedido.IncluirTotal, cancellationToken).ConfigureAwait(false);
     }

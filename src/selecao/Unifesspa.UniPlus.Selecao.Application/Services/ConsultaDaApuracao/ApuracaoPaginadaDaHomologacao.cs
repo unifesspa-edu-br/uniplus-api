@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ApuracaoPaginadaDaHomologacao(ConfiguracaoVigenteDoProcesso configuracoes, ResolvedorDaOcorrenciaDaHomologacao resolvedor,
-    ProjetorDaApuracao projetor, ApuradorDaConsulta apurador, IPaginadorDaApuracao paginador,
+    ProjetorDaApuracao projetor, ApuradorDaConsulta apurador, IPaginadorEmMemoria paginador,
     TimeProvider relogio)
 {
     internal async Task<Result<PaginaApuradaDaHomologacao>> ApurarPaginaAsync(PedidoDaApuracaoPaginada query, CancellationToken cancellationToken)
@@ -47,7 +47,7 @@ public sealed class ApuracaoPaginadaDaHomologacao(ConfiguracaoVigenteDoProcesso 
     {
         string?[] forma = [vigente.VersaoConfiguracaoId.ToString("D"), ocorrencia.Ciclo.Numero.ToString(CultureInfo.InvariantCulture),
             query.Filtro.Sugestao?.Codigo(), query.Filtro.SituacaoDoParecer?.Codigo(), query.Filtro.NumeroDaInscricao];
-        PaginaDaApuracao pagina = paginador.Paginar(conjunto.Filtrar(query.Filtro), query.Pagina, forma);
+        PaginaEmMemoria<LinhaApurada> pagina = paginador.Paginar(conjunto.Filtrar(query.Filtro).Itens, query.Pagina, forma);
         return Result<PaginaApuradaDaHomologacao>.Success(new(pagina, vigente.VersaoConfiguracaoId,
             ocorrencia.Ciclo.Numero, decisoes, ocorrencia.Ciclo.EstaPublicado));
     }

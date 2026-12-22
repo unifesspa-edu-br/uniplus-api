@@ -112,7 +112,7 @@ internal sealed class CenarioDaConsultaComPostgres(AsyncServiceScope escopo,
         });
     }
 
-    public ConsultarApuracaoDaHomologacaoQuery Pedido(PedidoDaPaginaDaApuracao? pagina = null,
+    public ConsultarApuracaoDaHomologacaoQuery Pedido(PedidoDaPaginaEmMemoria? pagina = null,
         SugestaoNaApuracao? sugestao = null, string? numero = null) =>
         new(new(processo.ProcessoId, ato.Fase.FaseId, ato.Vinculos.BancaId, ato, new(sugestao, null, numero),
             pagina ?? new(null, null, 3, PaginationDirection.Next)));
