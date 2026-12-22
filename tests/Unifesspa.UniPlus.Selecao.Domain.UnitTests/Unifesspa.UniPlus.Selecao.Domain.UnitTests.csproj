@@ -62,6 +62,7 @@
     <Compile Include="../Shared/ModalidadesNoCadastroDeTeste.cs" Link="ModalidadesNoCadastroDeTeste.cs" />
     <Compile Include="../Shared/InstanteEmBelem.cs" Link="InstanteEmBelem.cs" />
     <Compile Include="../Shared/RelogioFixo.cs" Link="RelogioFixo.cs" />
+    <Compile Include="../Shared/ResolvedorFusoDeTeste.cs" Link="ResolvedorFusoDeTeste.cs" />
     <Compile Include="../Shared/CongelamentoDeTeste.cs" Link="CongelamentoDeTeste.cs" />
     <Compile Include="../Shared/CenarioDeCongelamento.cs" Link="CenarioDeCongelamento.cs" />
     <Compile Include="../Shared/CadastrosDeTeste.cs" Link="CadastrosDeTeste.cs" />

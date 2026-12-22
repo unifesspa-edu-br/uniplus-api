@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal sealed class DadosCitadosNaVersaoFixada
 {
-    private const string NascimentoDoCandidato = "DATA_NASCIMENTO";
+    internal const string NascimentoDoCandidato = "DATA_NASCIMENTO";
 
     private readonly ContextoDaVersaoFixada _contexto;
     private readonly IReadOnlyCollection<string> _citados;
