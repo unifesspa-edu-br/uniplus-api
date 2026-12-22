@@ -105,9 +105,14 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     [HttpPatch(Item)]
     [EndpointName("AlterarNomeEContatosDoAssinante")]
     [ExigePermissaoNaUnidade(PermissaoConfiguracao.AssinantesManter, ResourceTipo = ResourceTiposConfiguracao.CadastroDeAssinantes)]
-    [PrecondicaoObrigatoria]
+    [PrecondicaoObrigatoria(StatusDaVersaoFraca = StatusCodes.Status400BadRequest)]
     [EmiteETag(Descricao = DescricaoDoSelo)]
     [ProducesResponseType(typeof(AssinanteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = DescricoesDasRecusasDeAssinantes.CorpoOuVersaoRecusados)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, Description = DescricoesDasRecusasDeAssinantes.GravacaoSimultanea)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
     public async Task<IActionResult> Alterar(
         Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, [FromBody] AlterarAssinanteRequest request, CancellationToken cancellationToken)
     {
@@ -123,9 +128,14 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     [HttpPost(Item + "/transferencia")]
     [EndpointName("TransferirAssinante")]
     [ExigePermissaoNaUnidade(PermissaoConfiguracao.AssinantesManter, ResourceTipo = ResourceTiposConfiguracao.CadastroDeAssinantes)]
-    [PrecondicaoObrigatoria]
+    [PrecondicaoObrigatoria(StatusDaVersaoFraca = StatusCodes.Status400BadRequest)]
     [EmiteETag(Descricao = DescricaoDoSelo)]
     [ProducesResponseType(typeof(AssinanteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = DescricoesDasRecusasDeAssinantes.CorpoOuVersaoRecusados)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, Description = DescricoesDasRecusasDeAssinantes.GravacaoSimultanea)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
     public Task<IActionResult> Transferir(
         Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, [FromBody] TransferirAssinanteRequest request, CancellationToken cancellationToken)
     {
@@ -137,9 +147,13 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     [HttpPost(Item + "/desativacao")]
     [EndpointName("DesativarAssinante")]
     [ExigePermissaoNaUnidade(PermissaoConfiguracao.AssinantesManter, ResourceTipo = ResourceTiposConfiguracao.CadastroDeAssinantes)]
-    [PrecondicaoObrigatoria]
+    [PrecondicaoObrigatoria(StatusDaVersaoFraca = StatusCodes.Status400BadRequest)]
     [EmiteETag(Descricao = DescricaoDoSelo)]
     [ProducesResponseType(typeof(AssinanteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = DescricoesDasRecusasDeAssinantes.VersaoRecusada)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, Description = DescricoesDasRecusasDeAssinantes.PessoaJaInativa)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
     public Task<IActionResult> Desativar(Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken) =>
         EscreverAsync(versao => new DesativarAssinanteCommand(unidadeId, id, versao), cancellationToken);
 
@@ -147,9 +161,14 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     [HttpPost(Item + "/reativacao")]
     [EndpointName("ReativarAssinante")]
     [ExigePermissaoNaUnidade(PermissaoConfiguracao.AssinantesManter, ResourceTipo = ResourceTiposConfiguracao.CadastroDeAssinantes)]
-    [PrecondicaoObrigatoria]
+    [PrecondicaoObrigatoria(StatusDaVersaoFraca = StatusCodes.Status400BadRequest)]
     [EmiteETag(Descricao = DescricaoDoSelo)]
     [ProducesResponseType(typeof(AssinanteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = DescricoesDasRecusasDeAssinantes.VersaoRecusada)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, Description = DescricoesDasRecusasDeAssinantes.PessoaJaAtiva)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
     public Task<IActionResult> Reativar(Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken) =>
         EscreverAsync(versao => new ReativarAssinanteCommand(unidadeId, id, versao), cancellationToken);
 
@@ -157,9 +176,14 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     [HttpPost(Item + "/reenvio-do-convite")]
     [EndpointName("ReenviarConviteDoAssinante")]
     [ExigePermissaoNaUnidade(PermissaoConfiguracao.AssinantesManter, ResourceTipo = ResourceTiposConfiguracao.CadastroDeAssinantes)]
-    [PrecondicaoObrigatoria]
+    [PrecondicaoObrigatoria(StatusDaVersaoFraca = StatusCodes.Status400BadRequest)]
     [EmiteETag(Descricao = DescricaoDoSelo)]
     [ProducesResponseType(typeof(AssinanteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = DescricoesDasRecusasDeAssinantes.VersaoRecusada)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, Description = DescricoesDasRecusasDeAssinantes.ConviteSemPendencia)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
     public Task<IActionResult> ReenviarConvite(Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken) =>
         EscreverAsync(versao => new ReenviarConviteDoAssinanteCommand(unidadeId, id, versao), cancellationToken);
 
@@ -167,8 +191,12 @@ public sealed class AssinantesController(ICommandBus commands, IQueryBus queries
     [HttpDelete(Item)]
     [EndpointName("RemoverAssinante")]
     [ExigePermissaoNaUnidade(PermissaoConfiguracao.AssinantesManter, ResourceTipo = ResourceTiposConfiguracao.CadastroDeAssinantes)]
-    [PrecondicaoObrigatoria]
+    [PrecondicaoObrigatoria(StatusDaVersaoFraca = StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest, Description = DescricoesDasRecusasDeAssinantes.VersaoRecusada)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict, Description = DescricoesDasRecusasDeAssinantes.RemocaoDeQuemJaAceitou)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
     public async Task<IActionResult> Remover(Guid unidadeId, Guid id, [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
     {
         Result resultado = await commands.Send(
