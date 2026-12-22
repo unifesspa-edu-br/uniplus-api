@@ -20,6 +20,8 @@ internal static class ErrosDoCalculoDaClassificacao
         Impedido(CalculoDaClassificacaoErrorCodes.NotaDaEtapaAusente, "Há inscrição sem nota em um curso escolhido"),
         Impedido(CalculoDaClassificacaoErrorCodes.NotaDivergeDosPesosVigentes, "Há nota calculada com pesos diferentes dos atuais"),
         Impedido(CalculoDaClassificacaoErrorCodes.DadoDeDesempateAusente, "Falta o dado que o critério de desempate compara"),
+        new(CalculoDaClassificacaoErrorCodes.CausaDaPendenciaInvalida, new DomainErrorMapping(
+            StatusCodes.Status400BadRequest, CalculoDaClassificacaoErrorCodes.CausaDaPendenciaInvalida, "A causa da pendência não foi informada ou não existe")),
     ];
 
     private static KeyValuePair<string, DomainErrorMapping> Impedido(string codigo, string titulo) =>

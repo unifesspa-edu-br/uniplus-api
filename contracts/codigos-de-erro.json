@@ -5187,6 +5187,11 @@
       "titulo": "O edital não prevê o cálculo da classificação pelo sistema"
     },
     {
+      "codigo": "uniplus.selecao.classificacao.causa_da_pendencia_invalida",
+      "status": 400,
+      "titulo": "A causa da pendência não foi informada ou não existe"
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.dado_de_desempate_ausente",
       "status": 422,
       "titulo": "Falta o dado que o critério de desempate compara"

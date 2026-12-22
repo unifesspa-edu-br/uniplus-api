@@ -13,18 +13,15 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal static class ConfiguracaoComCalculoDeTeste
 {
-    internal static ConfiguracaoVigente De(ConfiguracaoVigente vigente)
-    {
-        ConfiguracaoPublicada publicada = vigente.Configuracao;
-        return vigente with
-        {
-            Configuracao = new(SemHomologacao(publicada.Cronograma), NaEscalaDoEnem(publicada.Avaliacao), publicada.Vagas,
-                publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel),
-        };
-    }
+    internal static ConfiguracaoVigente De(ConfiguracaoVigente vigente) => vigente with { Configuracao = De(vigente.Configuracao) };
 
-    private static CronogramaDeclarado SemHomologacao(CronogramaDeclarado cronograma) => new(
-        cronograma.Localidade, cronograma.AlgoritmoContagemPrazo, [.. cronograma.CronogramaFases.Where(static fase => fase.RegraDeHomologacao is null)]);
+    /// <param name="fases">Fases acrescentadas ao cronograma publicado, como a do resultado da classificação.</param>
+    internal static ConfiguracaoPublicada De(ConfiguracaoPublicada publicada, params FaseCronograma[] fases) => new(
+        SemHomologacao(publicada.Cronograma, fases), NaEscalaDoEnem(publicada.Avaliacao), publicada.Vagas,
+        publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel);
+
+    private static CronogramaDeclarado SemHomologacao(CronogramaDeclarado cronograma, FaseCronograma[] outras) => new(
+        cronograma.Localidade, cronograma.AlgoritmoContagemPrazo, [.. cronograma.CronogramaFases.Where(static fase => fase.RegraDeHomologacao is null), .. outras]);
 
     private static AvaliacaoDeclarada NaEscalaDoEnem(AvaliacaoDeclarada avaliacao) => new(avaliacao.Etapas, avaliacao.CriteriosDesempate, ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
     {

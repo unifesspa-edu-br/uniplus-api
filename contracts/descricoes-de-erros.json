@@ -16793,6 +16793,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.classificacao.causa_da_pendencia_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A consulta de pendências traz as inscrições de uma causa por vez, e a causa não foi informada ou não é uma das publicadas."
+      ],
+      "comoResolver": [
+        "Informe no parâmetro causa um dos códigos publicados na especificação da API."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.dado_de_desempate_ausente",
       "requisitos": [],
       "oQueAconteceu": [
