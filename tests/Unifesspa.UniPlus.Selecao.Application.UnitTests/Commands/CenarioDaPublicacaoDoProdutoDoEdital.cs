@@ -7,6 +7,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
@@ -63,6 +64,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
     public ICertameDivulgadoRepository Divulgados { get; } = Substitute.For<ICertameDivulgadoRepository>();
     public IAtoDoProcessoRepository Atos { get; } = Substitute.For<IAtoDoProcessoRepository>();
+    public IPrazoDeRecursoRepository Prazos { get; } = Substitute.For<IPrazoDeRecursoRepository>();
     public IDocumentoAPublicarRepository Documentos { get; } = Substitute.For<IDocumentoAPublicarRepository>();
     public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
     public ITipoAtoPublicadoReader Tipos { get; } = Substitute.For<ITipoAtoPublicadoReader>();
@@ -72,6 +74,10 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
 
     // O que a versão publicada congelou do tipo do item; o catálogo vivo (Tipos) só diz que o tipo existe.
     public TipoDeAtoCongelado Congelado { get; set; } = new(Materia, Nome: "Nome do ato", UnicoPorObjeto: false, EhResultado: true, CongelaConfiguracao: false);
+
+    // O que a versão publicada declara para contar prazo de recurso; só o cenário com recurso preenche.
+    public ReferenciaRegra? Convencao { get; set; }
+    public CalendarioDiasUteisCongelado? Calendario { get; set; }
 
     public DocumentoAPublicar Principal { get; } = Documento();
     public List<AtoDoProcesso> AtosDoProcesso { get; } = [];
@@ -115,11 +121,11 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
                     new LeituraDoInstanteDoComando(relogio ?? new RelogioFixo(Agora), fuso ?? new ResolvedorFusoDeTeste()),
                     new ConferenciaDosDocumentosDoAto(Documentos, Atos)),
                 Conferencia()),
-            new PublicacaoDoAtoDoProcesso(Atos, Registro, UnitOfWork), CancellationToken.None);
+            new PublicacaoDoAtoDoProcesso(Atos, Prazos, Registro, UnitOfWork), CancellationToken.None);
 
     public ConferenciaDoProdutoDoEdital Conferencia() =>
         new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new ConferenciaDoTipoDeAto(Tipos),
-            new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), new ConferenciaDoAtoCorrigido(Atos, Processos), Usuario);
+            new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), new ConferenciaDoAtoCorrigido(Atos, Processos), new CalculoDoPrazoDeRecurso(new ResolvedorFusoDeTeste()), Usuario);
 
     public PublicarProdutoDoEditalCommand Comando(Guid produtoId, bool politica = true, Guid? corrige = null) =>
         new(ProcessoId, produtoId, "5/2027", DataDoAto, "Diretor do CEPS", Principal.Id,
@@ -143,7 +149,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
 
     private EnvelopeReidratado Envelope(ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases) =>
         new(new ConfiguracaoPublicada(
-            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases),
+            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, Convencao, fases),
             new AvaliacaoDeclarada([.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
             new VagasDeclaradas([.. processo.DistribuicaoVagas], new(1, false), processo.Fada is not null,
                 processo.Fada, null, processo.AtendimentoEspecializado!, null),
@@ -152,14 +158,16 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
                 [], [], null),
             new DivulgacaoETaxaDeclaradas(null, null), null),
             DadosEdital.Criar("001/2027", Agora, Agora.AddDays(30), Guid.CreateVersion7()).Value!,
-            new string('a', 64), "America/Sao_Paulo", retificacao: null, conformidade: null, dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado>(StringComparer.Ordinal) { [Materia] = Congelado }));
+            new string('a', 64), "America/Sao_Paulo", retificacao: null, conformidade: null, dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(CalendarioDiasUteis: Calendario, TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado>(StringComparer.Ordinal) { [Materia] = Congelado }));
 
-    public static FaseCronograma Fase(string codigo, int ordem, params ProdutoDaFase[] produtos) =>
+    public static FaseCronograma Fase(string codigo, int ordem, params ProdutoDaFase[] produtos) => Fase(codigo, ordem, null, produtos);
+
+    private static FaseCronograma Fase(string codigo, int ordem, RegraRecursoFase? recurso, ProdutoDaFase[] produtos) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: Agora, Fim: Agora.AddDays(10), UnidadesDeTeste.Ceps),
-            new PublicacoesDaFase(produtos, RegraRecurso: null),
+            new PublicacoesDaFase(produtos, recurso),
             bancasRequeridas: []).Value!;
 
     public static (ProdutoDaFase Preliminar, ProdutoDaFase Definitivo) Par() =>
@@ -169,6 +177,20 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
         Cronograma(Fase("HOMOLOGACAO_INSCRICOES", 1, preliminar, definitivo));
+        return (preliminar, definitivo);
+    }
+
+    /// <summary>O preliminar com recurso de dois dias úteis, contados do dia seguinte, com calendário completo até a data informada.</summary>
+    public (ProdutoDaFase Preliminar, ProdutoDaFase Definitivo) ParComRecurso(DateOnly fimDaCobertura)
+    {
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
+        RegraRecursoFase recurso = RegraRecursoFase.Criar(
+            RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis), preliminar.Id).Value!;
+        Convencao = ReferenciaRegra.De(ConvencaoDeContagemDoPrazo.ExcluiDiaInicial.Codigo(), "v1", new string('c', 64));
+        Calendario = CalendarioDiasUteisCongelado.Criar(
+            Guid.CreateVersion7(), "1", CoberturaDoCalendarioCongelada.Criar(new DateOnly(2027, 1, 1), fimDaCobertura).Value!,
+            [DiaNaoUtilCongelado.Criar(new DateOnly(2027, 1, 1), "NACIONAL", null, null, null).Value!]).Value!;
+        Cronograma(Fase("HOMOLOGACAO_INSCRICOES", 1, recurso, [preliminar, definitivo]));
         return (preliminar, definitivo);
     }
 

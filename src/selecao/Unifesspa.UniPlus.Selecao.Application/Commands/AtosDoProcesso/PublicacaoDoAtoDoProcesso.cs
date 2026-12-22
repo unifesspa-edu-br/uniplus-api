@@ -14,9 +14,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 
 /// <summary>
-/// Publica o documento avulso ou o item do edital já conferido: grava o registro do ato do processo e a entrada do ato na divulgação do certame, entrega
-/// o ato à porta de escrita do registro central e salva tudo numa gravação só, que enfileira a cópia dos documentos ao
-/// acervo na mesma transação (ADR-0170).
+/// Publica o documento avulso ou o item do edital já conferido: grava o registro do ato do processo, o prazo de recurso
+/// que ele abre e a entrada do ato na divulgação do certame, entrega o ato à porta de escrita do registro central e salva
+/// tudo numa gravação só, que enfileira a cópia dos documentos ao acervo na mesma transação (ADR-0170).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -32,6 +32,7 @@ using Unifesspa.UniPlus.Publicacoes.Contracts;
 /// </remarks>
 public sealed class PublicacaoDoAtoDoProcesso(
     IAtoDoProcessoRepository atoDoProcessoRepository,
+    IPrazoDeRecursoRepository prazoDeRecursoRepository,
     IRegistroDeAtoNormativo registroCentralDeAtos,
     IUnitOfWork unitOfWork)
 {
@@ -106,9 +107,18 @@ public sealed class PublicacaoDoAtoDoProcesso(
         if (registrado.IsSuccess)
         {
             await atoDoProcessoRepository.AdicionarAsync(registrado.Value!, cancellationToken).ConfigureAwait(false);
+            AbrirPrazo(ato.Prazo, registrado.Value!);
         }
 
         return registrado;
+    }
+
+    private void AbrirPrazo(PrazoAAbrir? prazo, AtoDoProcesso ato)
+    {
+        if (prazo is not null)
+        {
+            prazoDeRecursoRepository.Adicionar(PrazoDeRecurso.Abrir(ato, prazo.VersaoConfiguracaoId, prazo.Periodo));
+        }
     }
 
     private async Task<AtoDoProcesso> VersaoDivulgadaAsync(

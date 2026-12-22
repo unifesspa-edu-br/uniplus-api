@@ -21,6 +21,6 @@ public sealed class PreparacaoDaPublicacaoDoProdutoDoEdital(
         return pedido.Reunir(
             produto.DoItem,
             [.. produto.DaPolitica, .. produto.DaCorrecao],
-            () => pedido.Ato(produto.Tipo!, produto.Item, produto.ContaId));
+            () => pedido.Ato(produto.Tipo!, produto.Item, produto.ContaId) with { Prazo = produto.Prazo });
     }
 }

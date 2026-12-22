@@ -48,6 +48,7 @@ public sealed class CicloNovoDoResultadoPreliminarConcorrenteTests
         Guid cicloDois = await AtoAceitoAsync(publicacao);
         (await retificacao).IsSuccess.Should().BeTrue();
         await ConferirCicloTresAbertoAsync(apoio, cicloDois);
+        await ConferirPrazosAsync(cenario, (apoio.PublicacaoDoCicloUm, 1), (cicloDois, VersaoDaSegundaRetificacao - 1));
     }
 
     [Fact(DisplayName = "A retificação que declara o ciclo novo de novo e tem a trava primeiro faz a publicação esperar, e a publicação sai no mesmo ciclo 2")]
@@ -66,7 +67,13 @@ public sealed class CicloNovoDoResultadoPreliminarConcorrenteTests
         Guid cicloDois = await AtoAceitoAsync(publicacao);
         (await VersoesAsync(_fixture, cenario.Processo.ProcessoId)).Should().Be(VersaoDaSegundaRetificacao);
         await ConferirSoOCicloDoisPublicadoAsync(apoio, cicloDois);
+        await ConferirPrazosAsync(cenario, (apoio.PublicacaoDoCicloUm, 1), (cicloDois, VersaoDaSegundaRetificacao));
     }
+
+    /// <summary>Cada ciclo abre o seu prazo, regido pela versão que vigorava quando a publicação obteve a trava do processo.</summary>
+    private static async Task ConferirPrazosAsync(CenarioDaPublicacaoConcorrenteComARetificacao cenario, params (Guid Ato, int Versao)[] esperados) =>
+        (await PrazosDeRecursoNoBanco.DoProcessoAsync(cenario.Servicos, cenario.Processo.ProcessoId))
+            .Select(static prazo => (prazo.AtoId, prazo.NumeroDaVersao)).Should().BeEquivalentTo(esperados);
 
     private async Task ConferirPublicacaoEsperandoAsync(CenarioDaPublicacaoConcorrenteComARetificacao cenario, Task<HttpResponseMessage> publicacao)
     {

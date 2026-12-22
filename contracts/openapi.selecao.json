@@ -15591,6 +15591,7 @@
         "tags": [
           "ProdutosPrevistosDoProcesso"
         ],
+        "description": "Publica um item que o edital vigente declara. O resultado preliminar que admite recurso abre o prazo de recurso na mesma grava\u00E7\u00E3o, contado pela vers\u00E3o vigente do edital. Se o calend\u00E1rio de dias \u00FAteis dessa vers\u00E3o n\u00E3o cobrir o prazo inteiro, a publica\u00E7\u00E3o \u00E9 recusada, e o edital precisa ser retificado com o calend\u00E1rio atualizado. A corre\u00E7\u00E3o de um item j\u00E1 publicado n\u00E3o abre nem altera o prazo.",
         "operationId": "PublicarPublicacaoPrevista",
         "parameters": [
           {
