@@ -82,6 +82,11 @@ public sealed class SituacaoDaPessoaNoCalculoTests
         FluentActions.Invoking(() => SituacaoDaPessoaNoCalculo.De(Registrar(Concluida()), Guid.CreateVersion7()))
             .Should().Throw<ArgumentException>();
 
+    [Fact(DisplayName = "O cálculo carregado sem as edições é recusado, em vez de dar causas vazias")]
+    public void De_CarregadoPelaMetade_LancaExcecao() =>
+        FluentActions.Invoking(() => CalculoSemAsEdicoes([Falta], Pessoa(Helena, FaltandoARedacao()).Escolhendo(CursoA)).Situacao(Helena))
+            .Should().Throw<InvalidOperationException>();
+
     private static CausaDaEliminacao SemResultadoNoInep => new(SituacaoDaEdicaoComparada.SemResultado, null);
 
     private static CausaDaEliminacao PelaRegra(int posicao) => new(SituacaoDaEdicaoComparada.Eliminada, posicao);
