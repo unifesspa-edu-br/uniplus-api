@@ -17,4 +17,8 @@ internal sealed record AtoAPublicar(
     DocumentosDoAtoConferidos Documentos,
     DateTimeOffset PublicadoEm,
     PublicacaoDoItemDoEdital? PublicacaoDoItem = null,
-    string? PoliticaConfirmadaPorContaId = null);
+    string? PoliticaConfirmadaPorContaId = null)
+{
+    /// <summary>O prazo de recurso que a publicação abre; nulo quando o ato não abre prazo.</summary>
+    public PrazoAAbrir? Prazo { get; init; }
+}
