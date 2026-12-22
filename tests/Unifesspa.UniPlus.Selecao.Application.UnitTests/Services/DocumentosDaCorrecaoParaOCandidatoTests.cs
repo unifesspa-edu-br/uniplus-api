@@ -80,7 +80,7 @@ public sealed class DocumentosDaCorrecaoParaOCandidatoTests
         ArquivosDaInscricao arquivos = ArquivosDaInscricao.Criar(new Dictionary<Guid, IDocumentoDaInscricao> { [documento.Id] = documento }, [arquivo], null, new Dictionary<Guid, string>(), null);
         DocumentoAvaliado avaliado = new(_exigencia, situacao, "FAMILIA", ocorrencia, [], "FAMILIA");
         DocumentosDaInscricao avaliacao = new([avaliado], new Dictionary<Guid, IReadOnlyList<PendenciaDaAvaliacao>>(), [])
-        { CodigosDosFormulariosDaInscricao = [_exigencia.FormularioCodigo] };
+        { CodigosDosFormulariosAvaliados = [_exigencia.FormularioCodigo] };
         Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = new() { ["FAMILIA"] = [new("nova", new Dictionary<string, System.Text.Json.JsonElement>())] };
         arquivos.ParaOEnvio(avaliacao, grupos).Arquivos.Should().HaveCount(incluido ? 1 : 0);
         arquivos.Arquivos.Should().ContainSingle();
@@ -98,7 +98,7 @@ public sealed class DocumentosDaCorrecaoParaOCandidatoTests
         ArquivosDaInscricao arquivos = ArquivosDaInscricao.Criar(new Dictionary<Guid, IDocumentoDaInscricao> { [documento.Id] = documento }, [arquivo], null, new Dictionary<Guid, string>(), null);
         DocumentoAvaliado avaliado = new(_exigencia, situacao, null, null, [], null);
         DocumentosDaInscricao avaliacao = new([avaliado], new Dictionary<Guid, IReadOnlyList<PendenciaDaAvaliacao>>(), [])
-        { CodigosDosFormulariosDaInscricao = [_exigencia.FormularioCodigo] };
+        { CodigosDosFormulariosAvaliados = [_exigencia.FormularioCodigo] };
         arquivos.ParaOEnvio(avaliacao, new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>()).Arquivos.Should().HaveCount(incluido ? 1 : 0);
         arquivos.Arquivos.Should().ContainSingle();
     }
