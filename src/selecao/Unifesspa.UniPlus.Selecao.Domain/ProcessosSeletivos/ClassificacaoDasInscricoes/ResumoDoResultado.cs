@@ -4,19 +4,21 @@ using System.Text.Json.Nodes;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Eliminacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O código SHA-256 que identifica um resultado: dois cálculos com o mesmo resultado têm o mesmo resumo, e qualquer diferença nas posições,
-/// nas vagas, nas notas finais, nas eliminações ou na edição do ENEM usada o muda.
+/// nas vagas, na lista de espera, nas notas finais, nas eliminações ou na edição do ENEM usada o muda.
 /// </summary>
 /// <remarks>
 /// <para>
 /// O que pertence à versão publicada, como o identificador da etapa do ENEM, não entra: o cálculo já guarda qual versão usou, e uma versão
 /// nova que não muda o resultado de ninguém tem de dar o mesmo resumo. A nota de cada área do ENEM também não entra, porque é dado de
-/// entrada: ela só muda o resumo quando muda o resultado.
+/// entrada: ela só muda o resumo quando muda o resultado. O mesmo vale para as modalidades em que a pessoa concorre, que aparecem no resumo
+/// pelas vagas e pela lista de espera.
 /// </para>
 /// <para>
 /// O conteúdo segue a ordem fixa de <see cref="ClassificacaoCalculada"/>. Os nomes dos campos e das situações fazem parte dele: trocá-los
@@ -32,6 +34,7 @@ public static class ResumoDoResultado
         {
             ["situacao"] = resultado.Situacao.ToString(),
             ["ofertas"] = Lista(resultado.Ofertas, Oferta),
+            ["listasDeEspera"] = resultado is ClassificacaoConcluida concluida ? Lista(concluida.ListasDeEspera, ListaDaOferta) : null,
         }));
     }
 
@@ -90,6 +93,25 @@ public static class ResumoDoResultado
         ["inscricao"] = vaga.InscricaoId,
         ["modalidadeDaVaga"] = vaga.ModalidadeDaVaga,
         ["modalidadeUtilizada"] = vaga.ModalidadeUtilizada,
+    };
+
+    private static JsonObject ListaDaOferta(ListaDeEsperaMontada lista) => new()
+    {
+        ["oferta"] = lista.OfertaCursoOrigemId,
+        ["modalidades"] = Lista(lista.Modalidades, ListaDaModalidade),
+    };
+
+    private static JsonObject ListaDaModalidade(ListaDeEsperaDaModalidade lista) => new()
+    {
+        ["modalidade"] = lista.Modalidade,
+        ["colocacoes"] = Lista(lista.Colocacoes, Colocacao),
+    };
+
+    private static JsonObject Colocacao(ColocacaoNaListaDeEspera colocacao) => new()
+    {
+        ["colocacao"] = colocacao.Colocacao,
+        ["inscricao"] = colocacao.InscricaoId,
+        ["empateSemCriterio"] = colocacao.EmpateSemCriterio,
     };
 
     private static JsonArray Lista<T>(IReadOnlyList<T> itens, Func<T, JsonObject> conteudo) => [.. itens.Select(conteudo)];
