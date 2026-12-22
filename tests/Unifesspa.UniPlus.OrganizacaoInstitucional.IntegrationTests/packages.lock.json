@@ -1658,7 +1658,18 @@
           "FluentValidation": "[12.1.1, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.12, )",
           "Serilog.AspNetCore": "[10.0.0, )",
+          "Unifesspa.UniPlus.Ingresso.Application": "[1.0.0, )",
           "Unifesspa.UniPlus.Ingresso.Infrastructure": "[1.0.0, )"
+        }
+      },
+      "unifesspa.uniplus.ingresso.application": {
+        "type": "Project",
+        "dependencies": {
+          "Unifesspa.UniPlus.Application.Abstractions": "[1.0.0, )",
+          "Unifesspa.UniPlus.Authorization": "[1.0.0, )",
+          "Unifesspa.UniPlus.Ingresso.Domain": "[1.0.0, )",
+          "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
+          "Unifesspa.UniPlus.Selecao.Contracts": "[1.0.0, )"
         }
       },
       "unifesspa.uniplus.ingresso.contracts": {

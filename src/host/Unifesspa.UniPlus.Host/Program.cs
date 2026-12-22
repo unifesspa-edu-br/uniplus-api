@@ -27,6 +27,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Infrastructure.Core.Profile;
 using Unifesspa.UniPlus.Infrastructure.Core.ReverseProxy;
 using Unifesspa.UniPlus.Ingresso.API;
+using Unifesspa.UniPlus.Ingresso.Application.Commands.Chamadas;
 using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.OrganizacaoInstitucional.API;
@@ -143,6 +144,7 @@ builder.Host.UseWolverineOutboxCascading(
         opts.Discovery.IncludeAssembly(typeof(AutorizacaoApplicationServiceRegistration).Assembly);
         opts.Discovery.IncludeAssembly(typeof(PublicacoesApplicationServiceRegistration).Assembly);
         opts.Discovery.IncludeAssembly(typeof(CriarProcessoSeletivoCommand).Assembly);
+        opts.Discovery.IncludeAssembly(typeof(PublicarChamadaCommand).Assembly);
         opts.Discovery.IncludeAssembly(typeof(ProcessoPublicadoToKafkaCascadeHandler).Assembly);
 
         // O handler da sincronização de discentes também vive em Infrastructure, junto do

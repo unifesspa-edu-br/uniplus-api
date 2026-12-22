@@ -33,6 +33,7 @@ internal static class ArquiteturaDasTravas
             typeof(Unifesspa.UniPlus.Discentes.Domain.Entities.FalhaAoPrepararLoteException).Assembly,
             typeof(Unifesspa.UniPlus.Discentes.Infrastructure.DiscentesInfrastructureRegistration).Assembly,
             typeof(Unifesspa.UniPlus.Ingresso.API.IngressoApiAssemblyMarker).Assembly,
+            typeof(Unifesspa.UniPlus.Ingresso.Application.Commands.Chamadas.PublicarChamadaCommand).Assembly,
             typeof(Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada).Assembly,
             typeof(Unifesspa.UniPlus.Ingresso.Infrastructure.Persistence.IngressoContribuicao).Assembly,
             typeof(Unifesspa.UniPlus.OrganizacaoInstitucional.API.Controllers.InstituicaoController).Assembly,
