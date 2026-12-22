@@ -61,7 +61,7 @@ public sealed class RecopiaAoCongelar(
         ListasVaziasJaGravadas listas = origem.ListasVaziasJaGravadas();
         Result<CopiasConferidas> copias = ReconferenciaDosItensAoCongelar.Conferir(processo, catalogo, publicadas?.DadosJaColetados, conferida, listas);
         CopiasVivas vivas = await LerCopiasVivasAsync(processo, cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes = PadroesDosTipos(catalogo.TiposVivos);
+        IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes = PadroesDasExigenciasQueLeemOCadastro(processo, catalogo.TiposVivos, origem.CongeladoNaVersaoVigente);
         IReadOnlyList<FieldError> formatos = ConferenciaDosFormatosHerdados.Conferir(conferida.Exigencias.DocumentosExigidos, padroes, origem.OrigemDasCausas(conferida));
         FieldError[] condicoes = ReconferenciaDasCondicoesDosItensDasBancas.Conferir(processo, ReconferenciaDasCondicoesDosItensDasBancas.Catalogo(processo, catalogo, listas));
         FieldError[] publico = ConferirPublico(processo, catalogo, conferida, listas);
@@ -86,8 +86,12 @@ public sealed class RecopiaAoCongelar(
         await ReconferenciaDasUnidadesDasFases.ConferirAsync(processo, unidadeResponsavelResolvedor, cancellationToken).ConfigureAwait(false),
         await ReconferenciaDasModalidadesDasBancas.ConferirAsync(processo, modalidadeReader, cancellationToken).ConfigureAwait(false));
 
-    private static Dictionary<Guid, PadraoDeArquivoDoTipo> PadroesDosTipos(IReadOnlyDictionary<Guid, TipoDocumentoView> tipos) =>
-        tipos.Values.ToDictionary(static tipo => tipo.Id, static tipo => CopiaDosCadastrosDasVagas.PadraoDeArquivo(tipo));
+    // A exigência mantida conserva os formatos e o tamanho publicados: sem padrão, nada é relido nem conferido para ela.
+    private static Dictionary<Guid, PadraoDeArquivoDoTipo> PadroesDasExigenciasQueLeemOCadastro(
+        ProcessoSeletivo processo, IReadOnlyDictionary<Guid, TipoDocumentoView> tipos, CongeladoNaVersaoVigente? daVersaoVigente) =>
+        processo.DocumentosExigidos
+            .Where(exigencia => daVersaoVigente?.ExigenciaMantida(exigencia) is null && tipos.ContainsKey(exigencia.TipoDocumentoOrigemId))
+            .ToDictionary(static exigencia => exigencia.Id, exigencia => CopiaDosCadastrosDasVagas.PadraoDeArquivo(tipos[exigencia.TipoDocumentoOrigemId]));
 
     private static Result Recopiar(
         ProcessoSeletivo processo, CopiasConferidas copias, CopiasVivas vivas, ProtecaoVigenteDoProcesso protecao, MunicipiosConferidosNoGeo municipios,

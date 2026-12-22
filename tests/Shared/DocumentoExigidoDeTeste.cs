@@ -54,6 +54,7 @@ internal sealed record DocumentoExigidoDeTeste
 
     private ValidadeDoDocumento? Validade { get; init; } = new ValidadeDoDocumentoBuilder().NaoExige().Construir();
 
+    private bool ArquivoHerdadoDoTipo { get; init; }
 
     private IReadOnlyList<string>? DadosComprovados { get; init; }
 
@@ -93,6 +94,10 @@ internal sealed record DocumentoExigidoDeTeste
 
     public DocumentoExigidoDeTeste ComTamanhoMaximo(int? tamanhoMaximoBytes) => this with { TamanhoMaximoBytes = tamanhoMaximoBytes };
 
+    /// <summary>Os formatos e o tamanho que a exigência omitiu e copiou do tipo de documento.</summary>
+    public DocumentoExigidoDeTeste HerdandoDoTipo(FormatosPermitidos formatos, int tamanhoMaximoBytes) =>
+        this with { Formatos = formatos, TamanhoMaximoBytes = tamanhoMaximoBytes, ArquivoHerdadoDoTipo = true };
+
     public DocumentoExigidoDeTeste ComPrazoDeEmissao(PrazoDeEmissao? prazo) => this with { PrazoDeEmissao = prazo };
 
     public DocumentoExigidoDeTeste ComValidade(ValidadeDoDocumento? validade) => this with { Validade = validade };
@@ -129,5 +134,6 @@ internal sealed record DocumentoExigidoDeTeste
 
     private IndeferimentoDoDocumento IndeferimentoDeclarado() => new(Obrigatorio, Consequencia, BasesLegais);
 
-    private RequisitosDoDocumento RequisitosDoArquivo() => new(Formatos, TamanhoMaximoBytes, PrazoDeEmissao, Validade);
+    private RequisitosDoDocumento RequisitosDoArquivo() => new(Formatos, TamanhoMaximoBytes, PrazoDeEmissao, Validade)
+    { FormatosHerdados = ArquivoHerdadoDoTipo, TamanhoHerdado = ArquivoHerdadoDoTipo };
 }

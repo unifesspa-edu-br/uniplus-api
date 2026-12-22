@@ -85,11 +85,9 @@ internal static class ProtecaoVigenteDasExigenciasDoProcesso
     private static ProtecaoDoDocumento? ProtecaoDaExigencia(
         DocumentoExigido exigencia, IReadOnlyDictionary<Guid, TipoDocumentoView> tiposVivos, CongeladoNaVersaoVigente? daVersaoVigente)
     {
-        if (daVersaoVigente is not null
-            && daVersaoVigente.Exigencias.TryGetValue(exigencia.Id, out ExigenciaCongelada? congelada)
-            && congelada.TipoDocumentoOrigemId == exigencia.TipoDocumentoOrigemId)
+        if (daVersaoVigente?.ExigenciaMantida(exigencia) is { } mantida)
         {
-            return congelada.Protecao;
+            return mantida.Protecao;
         }
 
         return tiposVivos.TryGetValue(exigencia.TipoDocumentoOrigemId, out TipoDocumentoView? tipo)
@@ -171,7 +169,14 @@ internal sealed record ExigenciaCongelada(Guid TipoDocumentoOrigemId, ProtecaoDo
 /// <summary>As exigências e os dados derivados que a versão vigente congelou.</summary>
 internal sealed record CongeladoNaVersaoVigente(
     IReadOnlyDictionary<Guid, ExigenciaCongelada> Exigencias,
-    IReadOnlyDictionary<string, DadoDerivadoCongelado> DadosDerivados);
+    IReadOnlyDictionary<string, DadoDerivadoCongelado> DadosDerivados)
+{
+    /// <summary>O que a versão vigente congelou da exigência mantida, a de mesmo id e mesmo tipo de documento; nulo para a que não está nela.</summary>
+    public ExigenciaCongelada? ExigenciaMantida(DocumentoExigido exigencia) =>
+        Exigencias.TryGetValue(exigencia.Id, out ExigenciaCongelada? congelada) && congelada.TipoDocumentoOrigemId == exigencia.TipoDocumentoOrigemId
+            ? congelada
+            : null;
+}
 
 /// <summary>
 /// A proteção do processo no momento de avaliar ou congelar: a das exigências, com que se confere o dado

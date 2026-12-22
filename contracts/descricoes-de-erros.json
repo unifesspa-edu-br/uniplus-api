@@ -31146,7 +31146,7 @@
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
-        "Devolva ao documento os valores da versão publicada nos lugares apontados. Exigências mantidas devem permanecer idênticas, e as regras de comprovação só podem mudar conforme a inclusão ou retirada de exigências. A reserva por número da chamada ainda não pode ser alterada."
+        "Devolva ao documento os valores da versão publicada nos lugares apontados. Exigências mantidas devem permanecer idênticas: para mudar um valor de exigência de documento já publicada, retire a exigência e inclua outra, com chave nova. As regras de comprovação só podem mudar conforme a inclusão ou retirada de exigências. A reserva por número da chamada ainda não pode ser alterada."
       ]
     },
     {

@@ -42,4 +42,19 @@ public sealed class UnidadeResponsavelNaRetificacaoTests
         resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
         cenario.EntradaCanonicalizada!.Processo.CronogramaFases.Should().OnlyContain(f => f.UnidadeResponsavel != null && f.UnidadeResponsavel.Nome == CepsRenomeada.Nome);
     }
+
+    [Fact(DisplayName = "Retificar atualiza código, sigla e nome da mesma unidade, sem passar a fase a outra que tenha os anteriores")]
+    public async Task Retificar_OutraUnidadeComOsNomesAnteriores_MantemAMesmaUnidade()
+    {
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
+        cenario.Processo.CronogramaFases.Should().NotBeEmpty().And.OnlyContain(static fase => fase.UnidadeResponsavel == UnidadesDeTeste.Ceps);
+        UnidadeResponsavelSnapshot renomeada = new(UnidadesDeTeste.Ceps.OrigemId, "COPS", "COPS", "Coordenadoria de Processos Seletivos");
+        UnidadeResponsavelSnapshot outra = new(Guid.CreateVersion7(), "CEPS", "CEPS", "Centro de Processos Seletivos");
+        cenario.ComUnidadesVivas(outra, renomeada);
+
+        (Result resposta, IEnumerable<object> _) = await cenario.RetificarAsync();
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        cenario.EntradaCanonicalizada!.Processo.CronogramaFases.Should().OnlyContain(fase => fase.UnidadeResponsavel == renomeada);
+    }
 }

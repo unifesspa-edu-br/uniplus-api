@@ -10,9 +10,9 @@ internal sealed record PadroesDosArquivosAoCongelar(
         IReadOnlyCollection<DocumentoExigido> exigencias, IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes)
     {
         List<(RequisitosDoDocumento, FormatosPermitidos, int?)> mudancas = [];
-        foreach (DocumentoExigido exigencia in exigencias.Where(e => HerdaDoTipo(e) && padroes.ContainsKey(e.TipoDocumentoOrigemId)))
+        foreach (DocumentoExigido exigencia in exigencias.Where(e => HerdaDoTipo(e) && padroes.ContainsKey(e.Id)))
         {
-            PadraoDeArquivoDoTipo padrao = padroes[exigencia.TipoDocumentoOrigemId];
+            PadraoDeArquivoDoTipo padrao = padroes[exigencia.Id];
             RequisitosDoDocumento requisitos = exigencia.Requisitos;
             mudancas.Add((requisitos, requisitos.FormatosAoCongelar(padrao), padrao.TamanhoMaximoParaExigencia));
         }

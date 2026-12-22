@@ -17,7 +17,7 @@ public static class ConferenciaDosFormatosHerdados
 
     private static IEnumerable<FieldError> Recusas(DocumentoExigido exigencia, int indice, IReadOnlyDictionary<Guid, PadraoDeArquivoDoTipo> padroes)
     {
-        if (!padroes.TryGetValue(exigencia.TipoDocumentoOrigemId, out PadraoDeArquivoDoTipo? padrao)) return [];
+        if (!padroes.TryGetValue(exigencia.Id, out PadraoDeArquivoDoTipo? padrao)) return [];
         return [.. (exigencia.Requisitos.FormatosHerdados ? RequisitosDoDocumento.RecusasDosFormatosDoTipo(padrao) : [])
             .Select(erro => erro.NoCaminhoDoItem($"exigencias[{indice}].formatosPermitidos")),
             .. exigencia.Requisitos.RecusasDoTamanhoHerdadoDoTipo(padrao)
