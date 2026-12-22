@@ -1,0 +1,121 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos.Julgamento;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
+
+using static Unifesspa.UniPlus.Selecao.Domain.Enums.SentidoDoMotivo;
+
+using Codigos = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento.JulgamentoDeRecursoErrorCodes;
+
+/// <summary>Quando a proposta pode ser devolvida, o que muda no julgamento e as recusas, juntas e na ordem.</summary>
+public sealed class DevolucaoDaPropostaTests
+{
+    private const int DentroDoPrazo = 0;
+    private readonly JulgamentoDeTeste _teste = new();
+
+    private static IEnumerable<string> CodigosDe<T>(Result<T> resultado) => resultado.Errors.Select(erro => erro.Error.Code);
+
+    [Fact]
+    public void Devolver_ComVotacaoEmCurso_RegistraQuemQuandoEAJustificativaCifrada()
+    {
+        PropostaDoJulgamento proposta = _teste.Propor();
+        _teste.Votar(_teste.Presidencia, Favoravel);
+
+        DevolucaoDaProposta devolucao = _teste.Devolver(dia: 3).Value!;
+
+        proposta.Devolucao.Should().BeSameAs(devolucao);
+        devolucao.PropostaId.Should().Be(proposta.Id);
+        devolucao.Justificativa.Should().BeSameAs(JulgamentoDeTeste.JustificativaCifrada);
+        (devolucao.DevolvidaPorEmissor, devolucao.DevolvidaPorContaId).Should().Be(("emissor", "presidencia"));
+        devolucao.DevolvidaEm.Should().Be(BancaDeTeste.Dia(3));
+    }
+
+    [Fact]
+    public void Devolver_FavoravelSemMelhora_AceitaDepoisDoEncerramentoEPermitePropostaNova()
+    {
+        PropostaDoJulgamento devolvida = _teste.Propor(itemMelhora: false);
+        _teste.EncerrarVotacao(Favoravel);
+
+        _teste.Devolver().IsSuccess.Should().BeTrue();
+        _teste.Julgamento.PropostaAtual.Should().BeNull();
+        PropostaDoJulgamento nova = _teste.Propor();
+
+        _teste.Julgamento.PropostaAtual.Should().BeSameAs(nova);
+        nova.Numero.Should().Be(2);
+        nova.Votos.Should().BeEmpty();
+        devolvida.Votos.Should().HaveCount(2);
+        devolvida.Votacao.Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public void Devolver_VotacaoEncerradaNosDemaisCasos_Recusa(bool itemMelhora, bool favoravel)
+    {
+        PropostaDoJulgamento proposta = _teste.Propor(itemMelhora);
+        _teste.EncerrarVotacao(favoravel ? Favoravel : Desfavoravel);
+
+        CodigosDe(_teste.Devolver()).Should().Equal(Codigos.VotacaoEncerrada);
+        proposta.Devolucao.Should().BeNull();
+    }
+
+    [Fact]
+    public void PropostaDevolvida_NaoAceitaVotoEncerramentoDevolucaoNemDecisao()
+    {
+        Guid devolvida = _teste.Propor().Id;
+        _teste.Devolver().IsSuccess.Should().BeTrue();
+        MotivoDeDecisaoDoProcesso motivo = _teste.Motivo(Favoravel);
+
+        CodigosDe(_teste.Votar(_teste.Integrante, Favoravel, propostaId: devolvida)).Should().Equal(Codigos.VotoSemProposta);
+        CodigosDe(_teste.Encerrar(_teste.Presidencia, propostaId: devolvida)).Should().Equal(Codigos.VotoSemProposta);
+        CodigosDe(_teste.Devolver(propostaId: devolvida)).Should().Equal(Codigos.VotoSemProposta);
+        CodigosDe(_teste.Decidir(_teste.Pedido(motivo) with { PropostaId = devolvida }, [motivo])).Should().Equal(Codigos.VotoSemProposta);
+    }
+
+    [Fact]
+    public void Devolver_EmpateDesfeitoPeloVotoDesfavoravelDaPresidencia_Recusa()
+    {
+        PropostaDoJulgamento proposta = _teste.Propor(itemMelhora: false);
+        _teste.Votar(_teste.Presidencia, Desfavoravel);
+        _teste.Votar(_teste.Integrante, Favoravel);
+        _teste.Encerrar(_teste.Presidencia).IsSuccess.Should().BeTrue();
+
+        proposta.FavoravelSemMelhora.Should().BeFalse();
+        CodigosDe(_teste.Devolver()).Should().Equal(Codigos.VotacaoEncerrada);
+    }
+
+    [Fact]
+    public void Devolver_JulgamentoConcluido_TodasAsRecusasSaemNaOrdem()
+    {
+        _teste.Concluir();
+
+        CodigosDe(_teste.Devolver(null, DentroDoPrazo, impedida: true)).Should().Equal(
+            Codigos.ImpedidoDeJulgar, Codigos.PrazoEmCurso, Codigos.JulgamentoConcluido, Codigos.VotacaoEncerrada, Codigos.JustificativaInvalida);
+    }
+
+    [Fact]
+    public void Devolver_SemPropostaOuComOutra_RecusaSemConferirAVotacao()
+    {
+        CodigosDe(_teste.Devolver(null, DentroDoPrazo, impedida: true)).Should().Equal(
+            Codigos.ImpedidoDeJulgar, Codigos.PrazoEmCurso, Codigos.VotoSemProposta, Codigos.JustificativaInvalida);
+        _teste.Propor();
+        _teste.EncerrarVotacao(Favoravel);
+        CodigosDe(_teste.Devolver(null, propostaId: Guid.CreateVersion7())).Should().Equal(Codigos.PropostaMudou, Codigos.JustificativaInvalida);
+    }
+
+    [Fact]
+    public void Devolver_PropostaJaDevolvida_NaoSubstituiORegistro()
+    {
+        PropostaDoJulgamento proposta = _teste.Propor();
+        DevolucaoDaProposta devolucao = _teste.Devolver().Value!;
+
+        FluentActions.Invoking(() => proposta.Devolver(JulgamentoDeTeste.JustificativaCifrada, _teste.Presidencia.Pessoa, BancaDeTeste.Dia(4)))
+            .Should().Throw<InvalidOperationException>();
+
+        proposta.Devolucao.Should().BeSameAs(devolucao);
+    }
+}

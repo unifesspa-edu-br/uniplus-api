@@ -16,4 +16,11 @@ public static class JulgamentoDeRecursoErrorCodes
     public const string QuorumNaoAtingido = "uniplus.selecao.recurso.quorum_nao_atingido";
     public const string VotacaoSemMaioria = "uniplus.selecao.recurso.votacao_sem_maioria";
     public const string PresidenteSemVoto = "uniplus.selecao.banca.presidente_sem_voto";
+    public const string JulgamentoConcluido = "uniplus.selecao.recurso.julgamento_concluido";
+    public const string VotacaoEmCurso = "uniplus.selecao.recurso.votacao_em_curso";
+    public const string DeferimentoSemMelhora = "uniplus.selecao.recurso.deferimento_sem_melhora";
+    public const string MotivoNaoInformado = "uniplus.selecao.recurso.motivo_nao_informado";
+    public const string MotivoNaoAceito = "uniplus.selecao.recurso.motivo_nao_aceito";
+    public const string MotivoIncoerente = "uniplus.selecao.recurso.motivo_incoerente";
+    public const string JustificativaInvalida = "uniplus.selecao.recurso.justificativa_invalida";
 }

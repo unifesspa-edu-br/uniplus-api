@@ -30,6 +30,15 @@ public sealed class PropostaDoJulgamento : IForensicEntity
     /// <summary>O encerramento da votação; nulo enquanto ela está em curso.</summary>
     public VotacaoDoJulgamento? Votacao { get; private set; }
 
+    /// <summary>A devolução da proposta; nula enquanto ela não é devolvida.</summary>
+    public DevolucaoDaProposta? Devolucao { get; private set; }
+
+    /// <summary>
+    /// Se a votação foi favorável sem que a proposta melhore o que a pessoa contestou. Não há o que deferir, e resta devolver a
+    /// proposta.
+    /// </summary>
+    public bool FavoravelSemMelhora => !ItemMelhora && Votacao is { SentidoApurado: SentidoDoMotivo.Favoravel };
+
     private PropostaDoJulgamento() { }
 
     public static PropostaDoJulgamento Criar(Guid julgamentoId, Guid encaminhamentoId, int numero, bool itemMelhora, AutoriaDoRegistro autoria)
@@ -59,5 +68,12 @@ public sealed class PropostaDoJulgamento : IForensicEntity
         Votacao = VotacaoDoJulgamento.Criar(Id, sentidoApurado, favoraveis, votos.Count - favoraveis,
             atuacao.Integrantes - votos.Count, encerradaPor, atuacao.Instante);
         return Votacao;
+    }
+
+    internal DevolucaoDaProposta Devolver(TextoSensivelCifrado justificativa, PessoaDaBanca devolvidaPor, DateTimeOffset instante)
+    {
+        if (Devolucao is not null) { throw new InvalidOperationException("A proposta já foi devolvida."); }
+        Devolucao = DevolucaoDaProposta.Criar(Id, justificativa, devolvidaPor, instante);
+        return Devolucao;
     }
 }

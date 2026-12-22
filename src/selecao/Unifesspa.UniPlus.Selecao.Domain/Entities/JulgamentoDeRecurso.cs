@@ -26,15 +26,26 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     public DecisaoContestada Contestada { get; private init; } = null!;
     public DateTimeOffset AbertoEm { get; private init; }
 
+    /// <summary>O julgamento já decidido da mesma decisão contestada, ao qual este se segue; nulo no primeiro.</summary>
+    public Guid? AnteriorId { get; private init; }
+
+    /// <summary>A decisão que conclui o julgamento; nula enquanto ele está em curso.</summary>
+    public DecisaoDeRecurso? Decisao { get; private set; }
+
     public IReadOnlyList<RecursoDoJulgamento> Recursos => _recursos.AsReadOnly();
     public IReadOnlyList<EncaminhamentoDoRecurso> Encaminhamentos => _encaminhamentos.AsReadOnly();
     public IReadOnlyList<PropostaDoJulgamento> Propostas => _propostas.AsReadOnly();
 
     public EncaminhamentoDoRecurso? EncaminhamentoAtual => _encaminhamentos.MaxBy(static encaminhamento => encaminhamento.Numero);
 
-    /// <summary>A última proposta; nula quando não há proposta ou quando o recurso foi encaminhado de novo depois dela.</summary>
+    /// <summary>
+    /// A última proposta; nula quando não há proposta, quando ela foi devolvida ou quando o recurso foi encaminhado de novo
+    /// depois dela.
+    /// </summary>
     public PropostaDoJulgamento? PropostaAtual =>
-        _propostas.MaxBy(static proposta => proposta.Numero) is { } ultima && ultima.EncaminhamentoId == EncaminhamentoAtual?.Id ? ultima : null;
+        _propostas.MaxBy(static proposta => proposta.Numero) is { Devolucao: null } ultima && ultima.EncaminhamentoId == EncaminhamentoAtual?.Id
+            ? ultima
+            : null;
 
     private JulgamentoDeRecurso() { }
 
@@ -52,9 +63,24 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         };
     }
 
+    /// <summary>Abre o julgamento dos recursos que chegam depois de este ter sido decidido.</summary>
+    public JulgamentoDeRecurso AbrirSeguinte(DateTimeOffset instante)
+    {
+        if (Decisao is null) { throw new InvalidOperationException("O julgamento ainda não foi decidido e continua recebendo recursos."); }
+        return new()
+        {
+            ProcessoSeletivoId = ProcessoSeletivoId,
+            InscricaoId = InscricaoId,
+            Contestada = Contestada,
+            AbertoEm = JanelaDeTempo.EmUtc(instante)!.Value,
+            AnteriorId = Id,
+        };
+    }
+
     /// <summary>Reúne ao julgamento mais uma decisão recorrida. A que já foi recebida não se repete.</summary>
     public void Receber(Guid decisaoRecorridaId)
     {
+        if (Decisao is not null) { throw new InvalidOperationException("O julgamento já foi decidido e não recebe outro recurso."); }
         if (_recursos.Exists(recurso => recurso.DecisaoRecorridaId == decisaoRecorridaId)) { return; }
         _recursos.Add(RecursoDoJulgamento.Criar(Id, decisaoRecorridaId));
     }
@@ -62,6 +88,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     /// <summary>Encaminha a uma banca. Com a mesma banca e a mesma versão, devolve o encaminhamento que já vale.</summary>
     public Result<EncaminhamentoDoRecurso> Encaminhar(Guid bancaId, Guid versaoRegenteId, AutoriaDoRegistro? autoria, DateTimeOffset instante)
     {
+        if (Decisao is not null) { return Result<EncaminhamentoDoRecurso>.Failure(JulgamentoDeRecursoErrors.JulgamentoConcluido()); }
         if (EncaminhamentoAtual is { } atual && atual.BancaId == bancaId && atual.VersaoRegenteId == versaoRegenteId)
         {
             return Result<EncaminhamentoDoRecurso>.Success(atual);
@@ -76,13 +103,9 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     public Result<PropostaDoJulgamento> Propor(bool itemMelhora, AutoriaDoRegistro autoria)
     {
         ArgumentNullException.ThrowIfNull(autoria);
-        if (EncaminhamentoAtual is not { } encaminhamento)
-        {
-            return Result<PropostaDoJulgamento>.Failure(JulgamentoDeRecursoErrors.SemEncaminhamento());
-        }
-
-        if (PropostaAtual?.Votacao is not null) { return Result<PropostaDoJulgamento>.Failure(JulgamentoDeRecursoErrors.VotacaoEncerrada()); }
-        PropostaDoJulgamento proposta = PropostaDoJulgamento.Criar(Id, encaminhamento.Id, _propostas.Count + 1, itemMelhora, autoria);
+        List<FieldError> recusas = [.. RecusasDaConclusao(), .. RecusasDaPropostaNova()];
+        if (recusas.Count > 0) { return Result<PropostaDoJulgamento>.ValidationFailure(recusas); }
+        PropostaDoJulgamento proposta = PropostaDoJulgamento.Criar(Id, EncaminhamentoAtual!.Id, _propostas.Count + 1, itemMelhora, autoria);
         _propostas.Add(proposta);
         return Result<PropostaDoJulgamento>.Success(proposta);
     }
@@ -110,12 +133,69 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         [
             .. atuacao.RecusasDoImpedimentoEDoPrazo(),
             .. atuacao.RecusasDaBancaIncompleta(),
+            .. RecusasDaConclusao(),
             .. RecusasDaProposta(propostaId),
+            .. RecusasDaVotacaoEncerrada(propostaId),
             .. RecusasDaContagem(contagem),
         ];
         return recusas.Count == 0 && contagem is SentidoApurado apurado
             ? Result<VotacaoDoJulgamento>.Success(PropostaAtual!.Encerrar(atuacao, apurado.Sentido, atuacao.Pessoa))
             : Result<VotacaoDoJulgamento>.ValidationFailure(recusas);
+    }
+
+    /// <summary>As recusas de devolver, para que só se cifre a justificativa de um pedido válido.</summary>
+    internal IReadOnlyList<FieldError> ConferirDevolucao(AtuacaoNoJulgamento atuacao, Guid propostaId, string? justificativa)
+    {
+        ArgumentNullException.ThrowIfNull(atuacao);
+        return
+        [
+            .. atuacao.RecusasDoImpedimentoEDoPrazo(),
+            .. RecusasDaConclusao(),
+            .. RecusasDaProposta(propostaId),
+            .. PropostaInformada(propostaId) is { FavoravelSemMelhora: true } ? [] : RecusasDaVotacaoEncerrada(propostaId),
+            .. JustificativaDoJulgamento.Recusas(justificativa),
+        ];
+    }
+
+    /// <summary>Devolve a proposta. O julgamento fica sem proposta até que se registre outra, com votação própria.</summary>
+    internal Result<DevolucaoDaProposta> Devolver(AtuacaoNoJulgamento atuacao, Guid propostaId, string? justificativa, TextoSensivelCifrado cifrada)
+    {
+        IReadOnlyList<FieldError> recusas = ConferirDevolucao(atuacao, propostaId, justificativa);
+        return recusas.Count == 0
+            ? Result<DevolucaoDaProposta>.Success(PropostaAtual!.Devolver(cifrada, atuacao.Pessoa, atuacao.Instante))
+            : Result<DevolucaoDaProposta>.ValidationFailure(recusas);
+    }
+
+    /// <summary>As recusas de decidir, para que só se cifre a justificativa de um pedido válido.</summary>
+    /// <param name="atuacao">A pessoa que decide, no instante do ato.</param>
+    /// <param name="pedido">A proposta, o motivo e a justificativa informados.</param>
+    /// <param name="motivos">Os motivos que o processo escolheu na versão que rege o julgamento.</param>
+    internal IReadOnlyList<FieldError> ConferirDecisao(
+        AtuacaoNoJulgamento atuacao, PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos)
+    {
+        ArgumentNullException.ThrowIfNull(atuacao);
+        ArgumentNullException.ThrowIfNull(pedido);
+        ArgumentNullException.ThrowIfNull(motivos);
+        return
+        [
+            .. atuacao.RecusasDoImpedimentoEDoPrazo(),
+            .. RecusasDaConclusao(),
+            .. RecusasDaProposta(pedido.PropostaId),
+            .. RecusasDoResultado(PropostaInformada(pedido.PropostaId)),
+            .. RecusasDoMotivo(pedido, motivos),
+            .. JustificativaDoJulgamento.Recusas(pedido.Justificativa),
+        ];
+    }
+
+    /// <summary>Decide o recurso no sentido apurado e conclui o julgamento.</summary>
+    internal Result<DecisaoDeRecurso> Decidir(AtuacaoNoJulgamento atuacao, PedidoDeDecisao pedido,
+        IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, TextoSensivelCifrado cifrada)
+    {
+        IReadOnlyList<FieldError> recusas = ConferirDecisao(atuacao, pedido, motivos);
+        if (recusas.Count > 0) { return Result<DecisaoDeRecurso>.ValidationFailure(recusas); }
+        Decisao = DecisaoDeRecurso.Criar(
+            EncaminhamentoAtual!, PropostaAtual!.Votacao!, pedido.MotivoId!.Value, cifrada, atuacao.Pessoa, atuacao.Instante);
+        return Result<DecisaoDeRecurso>.Success(Decisao);
     }
 
     private static void EncerrarComOUltimoVoto(PropostaDoJulgamento proposta, AtuacaoNoJulgamento atuacao)
@@ -133,7 +213,9 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         .. atuacao.RecusasDoImpedimentoEDoPrazo(),
         .. atuacao.RecusasDaBancaIncompleta(),
         .. RecusasSemLugar(atuacao.Lugar),
+        .. RecusasDaConclusao(),
         .. RecusasDaProposta(propostaId),
+        .. RecusasDaVotacaoEncerrada(propostaId),
         .. RecusasDoLugar(atuacao, propostaId, sentido),
     ];
 
@@ -147,15 +229,55 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         if (lugar is null) { yield return new(null, JulgamentoDeRecursoErrors.SemLugarNaVotacao()); }
     }
 
+    private IEnumerable<FieldError> RecusasDaConclusao()
+    {
+        if (Decisao is not null) { yield return new(null, JulgamentoDeRecursoErrors.JulgamentoConcluido()); }
+    }
+
+    private IEnumerable<FieldError> RecusasDaPropostaNova()
+    {
+        if (EncaminhamentoAtual is null) { yield return new(null, JulgamentoDeRecursoErrors.SemEncaminhamento()); }
+        else if (PropostaAtual?.Votacao is not null) { yield return new(null, JulgamentoDeRecursoErrors.VotacaoEncerrada()); }
+    }
+
     private IEnumerable<FieldError> RecusasDaProposta(Guid propostaId)
     {
         if (PropostaAtual is not { } atual) { yield return new(null, JulgamentoDeRecursoErrors.VotoSemProposta()); }
         else if (atual.Id != propostaId) { yield return new(null, JulgamentoDeRecursoErrors.PropostaMudou()); }
-        else if (atual.Votacao is not null) { yield return new(null, JulgamentoDeRecursoErrors.VotacaoEncerrada()); }
     }
 
+    private IEnumerable<FieldError> RecusasDaVotacaoEncerrada(Guid propostaId)
+    {
+        if (PropostaInformada(propostaId)?.Votacao is not null) { yield return new(null, JulgamentoDeRecursoErrors.VotacaoEncerrada()); }
+    }
+
+    private static IEnumerable<FieldError> RecusasDoResultado(PropostaDoJulgamento? proposta)
+    {
+        if (proposta is { Votacao: null }) { yield return new(null, JulgamentoDeRecursoErrors.VotacaoEmCurso()); }
+        else if (proposta is { FavoravelSemMelhora: true }) { yield return new(null, JulgamentoDeRecursoErrors.DeferimentoSemMelhora()); }
+    }
+
+    private IEnumerable<FieldError> RecusasDoMotivo(PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos)
+    {
+        if (pedido.MotivoId is not { } motivoId || motivoId == Guid.Empty)
+        {
+            yield return new("motivoId", JulgamentoDeRecursoErrors.MotivoNaoInformado());
+        }
+        else if (motivos.FirstOrDefault(motivo => motivo.MotivoDeDecisaoOrigemId == motivoId && EhDaDecisaoContestada(motivo)) is not { } escolhido)
+        {
+            yield return new("motivoId", JulgamentoDeRecursoErrors.MotivoNaoAceito());
+        }
+        else if (PropostaInformada(pedido.PropostaId)?.Votacao is { } votacao && votacao.SentidoApurado != escolhido.Sentido)
+        {
+            yield return new("motivoId", JulgamentoDeRecursoErrors.MotivoIncoerente());
+        }
+    }
+
+    private bool EhDaDecisaoContestada(MotivoDeDecisaoDoProcesso motivo) =>
+        motivo.Tipo == Contestada.TipoDeDecisao && motivo.Lugar == Contestada.Lugar;
+
     private IEnumerable<FieldError> RecusasDoLugar(AtuacaoNoJulgamento atuacao, Guid propostaId, SentidoDoMotivo? sentido) =>
-        PropostaAtual is { } atual && atual.Id == propostaId && atuacao.Lugar is { } lugar
+        PropostaInformada(propostaId) is { } atual && atuacao.Lugar is { } lugar
             ? atual.VotosRegistrados.RecusasDoLugar(lugar, atuacao.Pessoa, sentido)
             : [];
 
@@ -169,5 +291,8 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     };
 
     private PropostaDoJulgamento? PropostaEmVotacao(Guid propostaId) =>
-        PropostaAtual is { Votacao: null } atual && atual.Id == propostaId ? atual : null;
+        PropostaInformada(propostaId) is { Votacao: null } proposta ? proposta : null;
+
+    /// <summary>A proposta atual, quando é a informada; nula quando não é, ou quando não há proposta atual.</summary>
+    private PropostaDoJulgamento? PropostaInformada(Guid propostaId) => PropostaAtual is { } atual && atual.Id == propostaId ? atual : null;
 }

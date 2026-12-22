@@ -23,9 +23,7 @@ public sealed class RecusasDoJulgamentoTests
     private void EncerrarVotacao()
     {
         _teste.Propor();
-        _teste.Votar(_teste.Presidencia, Favoravel);
-        _teste.Votar(_teste.Integrante, Favoravel);
-        _teste.Encerrar(_teste.Presidencia).IsSuccess.Should().BeTrue();
+        _teste.EncerrarVotacao(Favoravel);
     }
 
     [Theory]
@@ -33,24 +31,24 @@ public sealed class RecusasDoJulgamentoTests
     [InlineData((SentidoDoMotivo)9)]
     public void Votar_TodasAsRecusasDeQuemNaoTemLugar_SaemNaOrdem(SentidoDoMotivo? sentido)
     {
-        EncerrarVotacao();
+        _teste.Concluir();
         _teste.Banca.Revogar(_teste.Vice, DentroDoPrazo);
 
         CodigosDe(_teste.Votar(_teste.Suplente, sentido, DentroDoPrazo, impedida: true)).Should().Equal(
             Codigos.SentidoInvalido, Codigos.ImpedidoDeJulgar, Codigos.PrazoEmCurso, Codigos.DesignacaoIncompleta,
-            Codigos.SemLugarNaVotacao, Codigos.VotacaoEncerrada);
+            Codigos.SemLugarNaVotacao, Codigos.JulgamentoConcluido, Codigos.VotacaoEncerrada);
     }
 
     [Fact]
     public void Votar_TodasAsRecusasDeQuemTemLugarVotadoPorOutra_SaemNaOrdem()
     {
-        EncerrarVotacao();
+        _teste.Concluir();
         _teste.Banca.Substituir(_teste.Integrante, _teste.Suplente, 0, 5);
         _teste.Banca.Revogar(_teste.Vice, DentroDoPrazo);
 
         CodigosDe(_teste.Votar(_teste.Suplente, null, DentroDoPrazo, impedida: true)).Should().Equal(
             Codigos.SentidoInvalido, Codigos.ImpedidoDeJulgar, Codigos.PrazoEmCurso, Codigos.DesignacaoIncompleta,
-            Codigos.VotacaoEncerrada, Codigos.LugarJaVotou);
+            Codigos.JulgamentoConcluido, Codigos.VotacaoEncerrada, Codigos.LugarJaVotou);
     }
 
     [Fact]
@@ -126,6 +124,16 @@ public sealed class RecusasDoJulgamentoTests
 
         CodigosDe(_teste.Encerrar(_teste.Presidencia, DentroDoPrazo, impedida: true)).Should().Equal(
             Codigos.ImpedidoDeJulgar, Codigos.PrazoEmCurso, Codigos.DesignacaoIncompleta, Codigos.VotacaoEncerrada);
+    }
+
+    [Fact]
+    public void Encerrar_JulgamentoConcluido_TodasAsRecusasSaemNaOrdem()
+    {
+        _teste.Concluir();
+        _teste.Banca.Revogar(_teste.Vice, DentroDoPrazo);
+
+        CodigosDe(_teste.Encerrar(_teste.Presidencia, DentroDoPrazo, impedida: true)).Should().Equal(
+            Codigos.ImpedidoDeJulgar, Codigos.PrazoEmCurso, Codigos.DesignacaoIncompleta, Codigos.JulgamentoConcluido, Codigos.VotacaoEncerrada);
     }
 
     [Fact]

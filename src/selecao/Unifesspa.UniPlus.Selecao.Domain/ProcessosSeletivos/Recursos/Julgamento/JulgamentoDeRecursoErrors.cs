@@ -21,4 +21,13 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError VotacaoSemMaioria() => new(JulgamentoDeRecursoErrorCodes.VotacaoSemMaioria,
         "Houve empate, ou nenhum sentido alcançou a maioria exigida, e a decisão não foi gravada. Os votos continuam registrados; para decidir, a banca precisa votar de novo.");
     public static DomainError PresidenteSemVoto() => new(JulgamentoDeRecursoErrorCodes.PresidenteSemVoto, "Os votos não formaram maioria. A presidência precisa votar antes de encerrar.");
+    public static DomainError JulgamentoConcluido() => new(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido, "Este julgamento já tem decisão.");
+    public static DomainError VotacaoEmCurso() => new(JulgamentoDeRecursoErrorCodes.VotacaoEmCurso, "A decisão só pode ser registrada depois do encerramento da votação.");
+    public static DomainError DeferimentoSemMelhora() => new(JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora,
+        "A votação foi favorável, mas a proposta não melhora o resultado. Devolva a proposta.");
+    public static DomainError MotivoNaoInformado() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, "Informe o motivo da decisão.");
+    public static DomainError MotivoNaoAceito() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, "O motivo não está na lista do edital para esta decisão.");
+    public static DomainError MotivoIncoerente() => new(JulgamentoDeRecursoErrorCodes.MotivoIncoerente, "O motivo não corresponde ao resultado da votação.");
+    public static DomainError JustificativaInvalida() => new(JulgamentoDeRecursoErrorCodes.JustificativaInvalida,
+        "A justificativa é obrigatória e deve ter no máximo 2.000 caracteres.");
 }

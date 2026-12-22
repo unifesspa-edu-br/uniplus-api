@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos.Julgamento;
 
+using AwesomeAssertions;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -9,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -18,6 +21,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed class JulgamentoDeTeste
 {
     internal const int FimDoPrazo = 1;
+    internal const string Justificativa = "Justificativa de teste.";
+
+    internal static readonly TextoSensivelCifrado JustificativaCifrada = TextoSensivelCifrado.Reidratar([1]);
 
     /// <summary>Quórum 2, maioria simples, e a presidência encerra e desempata.</summary>
     internal static readonly RegraDeDeliberacao PresidenciaEncerra = Regra(2, EncerramentoDaVotacao.PresidenciaNoQuorum);
@@ -56,7 +62,39 @@ internal sealed class JulgamentoDeTeste
     internal static JulgamentoDeRecurso Aberto() => JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(),
         DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), TipoMotivoDeDecisao.Classificacao, null, null), BancaDeTeste.Dia(0));
 
-    internal PropostaDoJulgamento Propor() => Julgamento.Propor(true, Autoria).Value!;
+    internal PropostaDoJulgamento Propor(bool itemMelhora = true) => Julgamento.Propor(itemMelhora, Autoria).Value!;
+
+    /// <summary>A presidência e o integrante votam no mesmo sentido, e a presidência encerra.</summary>
+    internal void EncerrarVotacao(SentidoDoMotivo sentido)
+    {
+        Votar(Presidencia, sentido);
+        Votar(Integrante, sentido);
+        Encerrar(Presidencia).IsSuccess.Should().BeTrue();
+    }
+
+    /// <summary>Uma proposta que melhora, votada favoravelmente e deferida.</summary>
+    internal DecisaoDeRecurso Concluir()
+    {
+        Propor();
+        EncerrarVotacao(SentidoDoMotivo.Favoravel);
+        MotivoDeDecisaoDoProcesso motivo = Motivo(SentidoDoMotivo.Favoravel);
+        return Decidir(Pedido(motivo), [motivo]).Value!;
+    }
+
+    /// <summary>Um motivo que o processo escolheu; sem tipo e lugar informados, é o da decisão contestada.</summary>
+    internal MotivoDeDecisaoDoProcesso Motivo(SentidoDoMotivo sentido, TipoMotivoDeDecisao? tipo = null, LugarDaDecisao? lugar = null) =>
+        MotivoDeDecisaoDoProcesso.Copiar(Julgamento.ProcessoSeletivoId, lugar ?? Julgamento.Contestada.Lugar,
+            ProcessoParaMotivos.Motivo(tipo ?? Julgamento.Contestada.TipoDeDecisao, "MOTIVO_DE_TESTE", sentido), versaoDeEntrada: 1, justificativa: null);
+
+    internal PedidoDeDecisao Pedido(MotivoDeDecisaoDoProcesso? motivo, string? justificativa = Justificativa) =>
+        new(Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), motivo?.MotivoDeDecisaoOrigemId, justificativa);
+
+    internal Result<DecisaoDeRecurso> Decidir(PedidoDeDecisao pedido, IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, int dia = 2, bool impedida = false) =>
+        Julgamento.Decidir(Atuacao(Presidencia, dia, impedida), pedido, motivos, JustificativaCifrada);
+
+    internal Result<DevolucaoDaProposta> Devolver(string? justificativa = Justificativa, int dia = 2, bool impedida = false, Guid? propostaId = null) =>
+        Julgamento.Devolver(Atuacao(Presidencia, dia, impedida), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(),
+            justificativa, JustificativaCifrada);
 
     internal Result<VotoDoJulgamento> Votar(DesignacaoNaBanca quem, SentidoDoMotivo? sentido, int dia = 2, bool impedida = false, Guid? propostaId = null) =>
         Julgamento.Votar(Atuacao(quem, dia, impedida), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), sentido);
