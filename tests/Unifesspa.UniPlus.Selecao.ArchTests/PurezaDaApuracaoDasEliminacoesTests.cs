@@ -7,11 +7,13 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
 public sealed class PurezaDaApuracaoDasEliminacoesTests
 {
-    [Fact]
-    public void Eliminacao_NaoDependeDeRelogioCatalogoOuLeitores()
+    [Theory(DisplayName = "A apuração das eliminações e a nota da oferta não dependem de relógio, catálogo nem leitores")]
+    [InlineData("Eliminacao")]
+    [InlineData("NotaDaOferta")]
+    public void Calculo_NaoDependeDeRelogioCatalogoOuLeitores(string pasta)
     {
         IArchRule regra = Types().That()
-            .ResideInNamespaceMatching(@"^Unifesspa\.UniPlus\.Selecao\.Domain\.ProcessosSeletivos\.Eliminacao(\.|$)")
+            .ResideInNamespaceMatching($@"^Unifesspa\.UniPlus\.Selecao\.Domain\.ProcessosSeletivos\.{pasta}(\.|$)")
             .Should().NotDependOnAnyTypesThat().HaveFullName(typeof(TimeProvider).FullName!)
             .AndShould().NotDependOnAnyTypesThat().HaveFullName(typeof(DateTime).FullName!)
             .AndShould().NotDependOnAnyTypesThat().HaveFullName(typeof(DateTimeOffset).FullName!)
