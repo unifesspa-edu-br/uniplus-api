@@ -24,6 +24,8 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// </summary>
 internal static class LeituraDoCertameDocumentos
 {
+    private const string ExigenciaDeEnvio = "exigenciaDeEnvioChave";
+
     /// <summary>
     /// Só o que o candidato precisa para reunir documentos. Os blocos irmãos de
     /// <c>documentosExigidos</c> — obrigatoriedades legais, referência temporal dos dados e os
@@ -70,7 +72,7 @@ internal static class LeituraDoCertameDocumentos
         List<ExigenciaDocumentalCertameDto> lidas = [];
         foreach (JsonNode? item in array)
         {
-            if (!TentarAcrescentar(item, incluir, acervo, cronograma, lidas))
+            if (!TentarAcrescentar(item, array, incluir, acervo, cronograma, lidas))
             {
                 return false;
             }
@@ -82,12 +84,13 @@ internal static class LeituraDoCertameDocumentos
 
     private static bool TentarAcrescentar(
         JsonNode? item,
+        JsonArray todas,
         Func<JsonObject, bool?> incluir,
         IEnderecoNoAcervoPublico acervo,
         CronogramaCongelado cronograma,
         List<ExigenciaDocumentalCertameDto> lidas)
     {
-        if (!TentarExigencia(item, acervo, cronograma, out JsonObject? bruta, out ExigenciaDocumentalCertameDto? exigencia)
+        if (!TentarExigencia(item, todas, acervo, cronograma, out JsonObject? bruta, out ExigenciaDocumentalCertameDto? exigencia)
             || incluir(bruta) is not { } incluida)
         {
             return false;
@@ -103,6 +106,7 @@ internal static class LeituraDoCertameDocumentos
 
     private static bool TentarExigencia(
         JsonNode? item,
+        JsonArray todas,
         IEnderecoNoAcervoPublico acervo,
         CronogramaCongelado cronograma,
         [NotNullWhen(true)] out JsonObject? bruta,
@@ -110,11 +114,12 @@ internal static class LeituraDoCertameDocumentos
     {
         bruta = item as JsonObject;
         exigencia = null;
-        return bruta is not null && TentarDoObjeto(bruta, acervo, cronograma, out exigencia);
+        return bruta is not null && TentarDoObjeto(bruta, todas, acervo, cronograma, out exigencia);
     }
 
     private static bool TentarDoObjeto(
         JsonObject objeto,
+        JsonArray todas,
         IEnderecoNoAcervoPublico acervo,
         CronogramaCongelado cronograma,
         [NotNullWhen(true)] out ExigenciaDocumentalCertameDto? exigencia)
@@ -123,7 +128,7 @@ internal static class LeituraDoCertameDocumentos
         if (!PrimitivasDaProjecao.TentarTexto(objeto, "tipoDocumentoNome", out string rotulo)
             || !PrimitivasDaProjecao.TentarCodigoComRotulo(objeto, "aplicabilidade", out CodigoComRotulo<Aplicabilidade>? aplicabilidade)
             || !PrimitivasDaProjecao.TentarBooleano(objeto, "obrigatorio", out bool obrigatorio)
-            || !TentarFormatos(objeto, out FormatosAceitosCertameDto? formatos)
+            || !TentarFormatosDoEnvio(objeto, todas, out FormatosAceitosCertameDto? formatos)
             || !LeituraDoCertamePrazoEValidade.TentarPrazoEValidade(objeto, cronograma, out PrazoDeEmissaoCertameDto? prazo, out ValidadeDoDocumentoCertameDto? validade)
             || !TentarModelo(objeto, acervo, out ModeloDocumentalCertameDto? modelo))
         {
@@ -160,6 +165,27 @@ internal static class LeituraDoCertameDocumentos
         }
         return true;
     }
+
+    // O arquivo de quem indica outra exigência é enviado nela, e os formatos publicados são os dela.
+    private static bool TentarFormatosDoEnvio(JsonObject exigencia, JsonArray todas, [NotNullWhen(true)] out FormatosAceitosCertameDto? formatos)
+    {
+        formatos = null;
+        return TentarExigenciaDeEnvio(exigencia, todas, out JsonObject? deEnvio) && TentarFormatos(deEnvio, out formatos);
+    }
+
+    // Sem o vínculo, por a versão não o declarar ou por trazê-lo nulo, o envio é da própria exigência.
+    private static bool TentarExigenciaDeEnvio(JsonObject exigencia, JsonArray todas, [NotNullWhen(true)] out JsonObject? deEnvio)
+    {
+        deEnvio = exigencia;
+        if (!exigencia.ContainsKey(ExigenciaDeEnvio)) return true;
+        if (!PrimitivasDaProjecao.TentarTextoOpcional(exigencia, ExigenciaDeEnvio, out string? indicada)) return false;
+        if (indicada is null) return true;
+        deEnvio = todas.OfType<JsonObject>().FirstOrDefault(outra => TemAChave(outra, indicada));
+        return deEnvio is not null;
+    }
+
+    private static bool TemAChave(JsonObject exigencia, string procurada) =>
+        PrimitivasDaProjecao.TentarTexto(exigencia, "chave", out string chave) && string.Equals(chave, procurada, StringComparison.Ordinal);
 
     /// <summary>
     /// Bicondicional do envelope: lista nula equivale a "qualquer formato". O tamanho máximo por
