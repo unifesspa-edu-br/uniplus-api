@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 
+using System.Text.Json.Nodes;
+
 /// <summary>
 /// O que o esquema do documento diz de um ponto dele e a normalização precisa saber: se o ponto é só de leitura, se é uma parte
 /// com chave local e que pontos ficam abaixo. Os descendentes são montados na primeira leitura porque o esquema é recursivo:
@@ -44,6 +46,9 @@ public sealed class FormaDoNo
 
     /// <summary>Se o esquema declara o ponto como instante (<c>format: date-time</c>).</summary>
     public bool Instante { get; init; }
+
+    /// <summary>O valor que o esquema declara para o ponto omitido (<c>x-valorNaOmissao</c>), ou <see langword="null"/> quando não declara.</summary>
+    public JsonNode? ValorNaOmissao { get; init; }
 
     public bool Numerico => TiposDeclarados.Contains("number", StringComparer.Ordinal) || TiposDeclarados.Contains("integer", StringComparer.Ordinal);
 

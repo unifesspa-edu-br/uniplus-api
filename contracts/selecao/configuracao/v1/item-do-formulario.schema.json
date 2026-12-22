@@ -48,8 +48,9 @@
     },
     "pedirConfirmacao": {
       "title": "Pedir confirmação",
-      "description": "Se o candidato deve digitar a resposta duas vezes.",
-      "type": "boolean"
+      "description": "Se o candidato deve digitar a resposta duas vezes. Ausente equivale a falso.",
+      "type": "boolean",
+      "x-valorNaOmissao": false
     },
     "obrigatoriedade": {
       "title": "Obrigatoriedade",

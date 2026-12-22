@@ -32,9 +32,10 @@
     "quantidadeMinima": {
       "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
       "title": "Quantidade mínima",
-      "description": "Na regra de documento, quantidade de apresentações exigidas, até 366; no grupo, quantidade mínima de itens cumpridos.",
+      "description": "Na regra de documento, quantidade de apresentações exigidas, até 366; no grupo, quantidade mínima de itens cumpridos. Ausente equivale a 1; o grupo que exige todos os itens não a declara.",
       "type": "integer",
-      "minimum": 1
+      "minimum": 1,
+      "x-valorNaOmissao": 1
     },
     "consequenciaDoDescumprimento": {
       "title": "Consequência",

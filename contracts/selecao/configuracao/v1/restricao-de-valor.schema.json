@@ -141,17 +141,19 @@
         },
         "anos": {
           "title": "Anos",
-          "description": "Deslocamento em anos a partir do envio, de -150 a 150. Negativo indica antes do envio; por exemplo, -120 indica 120 anos antes. Usado com ENVIO.",
+          "description": "Deslocamento em anos a partir do envio, de -150 a 150. Negativo indica antes do envio; por exemplo, -120 indica 120 anos antes. Usado com ENVIO. Ausente equivale a 0.",
           "type": "integer",
           "minimum": -150,
-          "maximum": 150
+          "maximum": 150,
+          "x-valorNaOmissao": 0
         },
         "dias": {
           "title": "Dias",
-          "description": "Deslocamento em dias a partir do envio, de -54900 a 54900. Negativo indica antes do envio; por exemplo, -120 indica 120 dias antes. Usado com ENVIO.",
+          "description": "Deslocamento em dias a partir do envio, de -54900 a 54900. Negativo indica antes do envio; por exemplo, -120 indica 120 dias antes. Usado com ENVIO. Ausente equivale a 0.",
           "type": "integer",
           "minimum": -54900,
-          "maximum": 54900
+          "maximum": 54900,
+          "x-valorNaOmissao": 0
         }
       }
     }

@@ -34828,7 +34828,8 @@
               "indicaCursoDaListaDeEspera": {
                 "title": "Indica\u00E7\u00E3o de curso da lista de espera",
                 "description": "Indica se o edital pede que a pessoa escolha um curso para a lista de espera. Ausente equivale a falso.",
-                "type": "boolean"
+                "type": "boolean",
+                "x-valorNaOmissao": false
               }
             }
           },
@@ -34863,7 +34864,12 @@
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoTaxaDeInscricao"
           },
           "divulgacao": {
-            "$ref": "#/components/schemas/DocumentoDaConfiguracaoDivulgacao"
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoDivulgacao",
+            "x-valorNaOmissao": {
+              "camposPublicos": [
+                "NUMERO_INSCRICAO"
+              ]
+            }
           },
           "tiposDeAto": {
             "title": "Tipos de ato congelados",
@@ -35323,9 +35329,10 @@
           "suplentes": {
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Suplentes",
-            "description": "N\u00FAmero de suplentes da banca.",
+            "description": "N\u00FAmero de suplentes da banca. Ausente equivale a 0.",
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "x-valorNaOmissao": 0
           },
           "quorum": {
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
@@ -35839,8 +35846,9 @@
           },
           "admiteInstanciaSuperior": {
             "title": "Admite inst\u00E2ncia superior",
-            "description": "Se cabe recurso \u00E0 inst\u00E2ncia superior.",
-            "type": "boolean"
+            "description": "Se cabe recurso \u00E0 inst\u00E2ncia superior. Ausente equivale a falso.",
+            "type": "boolean",
+            "x-valorNaOmissao": false
           },
           "prazoSegundaInstanciaValor": {
             "title": "Prazo da 2\u00AA inst\u00E2ncia",
@@ -35900,11 +35908,12 @@
           },
           "guardaDaVaga": {
             "title": "Guarda da vaga",
-            "description": "Se a vaga em disputa fica guardada enquanto o recurso corre: at\u00E9 o resultado definitivo (ATE_O_RESULTADO_DEFINITIVO) ou n\u00E3o guarda (NAO_GUARDA). Quando ausente, vale guardar at\u00E9 o resultado definitivo. Com inst\u00E2ncia superior, a vaga fica guardada at\u00E9 o resultado definitivo.",
+            "description": "Se a vaga em disputa fica guardada enquanto o recurso corre: at\u00E9 o resultado definitivo (ATE_O_RESULTADO_DEFINITIVO) ou n\u00E3o guarda (NAO_GUARDA). Ausente equivale a guardar at\u00E9 o resultado definitivo (ATE_O_RESULTADO_DEFINITIVO). Com inst\u00E2ncia superior, a vaga fica guardada at\u00E9 o resultado definitivo.",
             "enum": [
               "ATE_O_RESULTADO_DEFINITIVO",
               "NAO_GUARDA"
-            ]
+            ],
+            "x-valorNaOmissao": "ATE_O_RESULTADO_DEFINITIVO"
           },
           "guardaDaVagaRotulo": {
             "title": "R\u00F3tulo da guarda da vaga",
@@ -36324,9 +36333,10 @@
           },
           "noMesmoMomentoDaAnterior": {
             "title": "No mesmo momento da fase anterior",
-            "description": "A fase acontece no mesmo momento da fase que a antecede na lista. N\u00E3o vale na primeira fase.",
+            "description": "A fase acontece no mesmo momento da fase que a antecede na lista. N\u00E3o vale na primeira fase. Ausente equivale a falso.",
             "type": "boolean",
-            "default": false
+            "default": false,
+            "x-valorNaOmissao": false
           },
           "inicio": {
             "title": "In\u00EDcio da fase",
@@ -36909,7 +36919,7 @@
       },
       "DocumentoDaConfiguracaoDivulgacao": {
         "title": "Pol\u00EDtica de divulga\u00E7\u00E3o",
-        "description": "Quais dados do candidato aparecem nas listas p\u00FAblicas de resultado. Bloco ausente significa que a pol\u00EDtica ainda n\u00E3o foi preenchida.",
+        "description": "Quais dados do candidato aparecem nas listas p\u00FAblicas de resultado. Ausente equivale a divulgar s\u00F3 o n\u00FAmero de inscri\u00E7\u00E3o (NUMERO_INSCRICAO).",
         "type": "object",
         "additionalProperties": false,
         "properties": {
@@ -37726,8 +37736,9 @@
         "properties": {
           "qualquer": {
             "title": "Qualquer formato",
-            "description": "Verdadeiro quando o documento aceita qualquer formato.",
-            "type": "boolean"
+            "description": "Verdadeiro quando o documento aceita qualquer formato. Ausente equivale a falso.",
+            "type": "boolean",
+            "x-valorNaOmissao": false
           },
           "lista": {
             "title": "Lista de formatos",
@@ -38604,8 +38615,9 @@
           },
           "pedirConfirmacao": {
             "title": "Pedir confirma\u00E7\u00E3o",
-            "description": "Se o candidato deve digitar a resposta duas vezes.",
-            "type": "boolean"
+            "description": "Se o candidato deve digitar a resposta duas vezes. Ausente equivale a falso.",
+            "type": "boolean",
+            "x-valorNaOmissao": false
           },
           "obrigatoriedade": {
             "title": "Obrigatoriedade",
@@ -39094,9 +39106,10 @@
           "quantidadeMinima": {
             "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsInteiroDe32Bits",
             "title": "Quantidade m\u00EDnima",
-            "description": "Na regra de documento, quantidade de apresenta\u00E7\u00F5es exigidas, at\u00E9 366; no grupo, quantidade m\u00EDnima de itens cumpridos.",
+            "description": "Na regra de documento, quantidade de apresenta\u00E7\u00F5es exigidas, at\u00E9 366; no grupo, quantidade m\u00EDnima de itens cumpridos. Ausente equivale a 1; o grupo que exige todos os itens n\u00E3o a declara.",
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "x-valorNaOmissao": 1
           },
           "consequenciaDoDescumprimento": {
             "title": "Consequ\u00EAncia",
@@ -39317,17 +39330,19 @@
           },
           "anos": {
             "title": "Anos",
-            "description": "Deslocamento em anos a partir do envio, de -150 a 150. Negativo indica antes do envio; por exemplo, -120 indica 120 anos antes. Usado com ENVIO.",
+            "description": "Deslocamento em anos a partir do envio, de -150 a 150. Negativo indica antes do envio; por exemplo, -120 indica 120 anos antes. Usado com ENVIO. Ausente equivale a 0.",
             "type": "integer",
             "minimum": -150,
-            "maximum": 150
+            "maximum": 150,
+            "x-valorNaOmissao": 0
           },
           "dias": {
             "title": "Dias",
-            "description": "Deslocamento em dias a partir do envio, de -54900 a 54900. Negativo indica antes do envio; por exemplo, -120 indica 120 dias antes. Usado com ENVIO.",
+            "description": "Deslocamento em dias a partir do envio, de -54900 a 54900. Negativo indica antes do envio; por exemplo, -120 indica 120 dias antes. Usado com ENVIO. Ausente equivale a 0.",
             "type": "integer",
             "minimum": -54900,
-            "maximum": 54900
+            "maximum": 54900,
+            "x-valorNaOmissao": 0
           }
         }
       },

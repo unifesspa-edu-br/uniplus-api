@@ -247,9 +247,10 @@
         "suplentes": {
           "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
           "title": "Suplentes",
-          "description": "Número de suplentes da banca.",
+          "description": "Número de suplentes da banca. Ausente equivale a 0.",
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "x-valorNaOmissao": 0
         },
         "quorum": {
           "$ref": "comuns.schema.json#/$defs/inteiroDe32Bits",
