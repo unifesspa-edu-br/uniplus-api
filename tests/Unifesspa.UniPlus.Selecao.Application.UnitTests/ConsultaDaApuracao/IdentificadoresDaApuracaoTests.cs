@@ -84,7 +84,7 @@ public sealed class IdentificadoresDaApuracaoTests
         _inscricoes.ListarEnviadasDoProcessoAsync(_cenario.ProcessoId, null, null, 100, PaginationDirection.Next, new(false, false), CancellationToken.None)
             .Returns(((IReadOnlyList<ResumoDaInscricaoDoProcesso>)resumos, null, null));
         _apuracao.Configure().ApurarComRecusasPorInscricaoAsync(default!, default, default, default, default).ReturnsForAnyArgs(chamada =>
-            Result<ApuracaoParcialDaHomologacao>.Success(new(new(chamada.ArgAt<OcorrenciaDaHomologacao>(0), 1,
+            Result<ApuracaoParcialDaHomologacao>.Success(new(new(chamada.ArgAt<OcorrenciaDoItemDoEdital>(0), 1,
                 [new(_primeira, SugestaoDaHomologacao.Deferir, [], null), new(_segunda, SugestaoDaHomologacao.NaoDeferir, [], null)], []),
                 [new(recusada, new DomainError("erro", "interno"))])));
     }
@@ -175,7 +175,7 @@ public sealed class IdentificadoresDaApuracaoTests
     }
 
     private void PrepararApuracao(int numeroDaVersao) => _apuracao.ApurarComRecusasPorInscricaoAsync(default!, default, default, default, default)
-        .ReturnsForAnyArgs(chamada => Result<ApuracaoParcialDaHomologacao>.Success(new(new(chamada.ArgAt<OcorrenciaDaHomologacao>(0), numeroDaVersao,
+        .ReturnsForAnyArgs(chamada => Result<ApuracaoParcialDaHomologacao>.Success(new(new(chamada.ArgAt<OcorrenciaDoItemDoEdital>(0), numeroDaVersao,
             [new(_primeira, SugestaoDaHomologacao.Deferir, [], null), new(_segunda, SugestaoDaHomologacao.NaoDeferir, [], null)],
             [new(_primeira, 1, "IDADE", JsonSerializer.SerializeToElement(20), new DateOnly(2027, 1, 1))]), [])));
 
@@ -201,7 +201,7 @@ public sealed class IdentificadoresDaApuracaoTests
     private static IDecisoesDaHomologacaoRepository DecisoesVazias()
     {
         IDecisoesDaHomologacaoRepository decisoes = Substitute.For<IDecisoesDaHomologacaoRepository>();
-        decisoes.ObterVigentesAsync(Arg.Any<OcorrenciaDaHomologacao>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+        decisoes.ObterVigentesAsync(Arg.Any<OcorrenciaDoItemDoEdital>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, DecisaoVigenteDaInscricao>());
         return decisoes;
     }

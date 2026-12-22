@@ -20,7 +20,7 @@ public sealed class DecisoesDaHomologacaoRepositoryTests(ProcessoSeletivoDbFixtu
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         (Guid primeira, Guid segunda, Guid ultima, Guid outra) = await PrepararAsync(cenario);
         DecisoesDaHomologacaoRepository repositorio = new(cenario.Contexto);
-        OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(cenario.ProcessoId, "item", 1);
+        OcorrenciaDoItemDoEdital ocorrencia = OcorrenciaDoItemDoEdital.Criar(cenario.ProcessoId, "item", 1);
         cenario.Contexto.ChangeTracker.Clear();
         Guid[] ids = [primeira, segunda, .. Enumerable.Range(0, 998).Select(_ => Guid.NewGuid())];
         IReadOnlyDictionary<Guid, DecisaoVigenteDaInscricao> vigentes = await repositorio.ObterVigentesAsync(ocorrencia, ids);
@@ -44,7 +44,7 @@ public sealed class DecisoesDaHomologacaoRepositoryTests(ProcessoSeletivoDbFixtu
     private static async Task<(Guid Ultima, Guid Outra)> RegistrarDecisoesAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid primeira, Guid segunda, Guid motivo)
     {
         DecisoesDaHomologacaoRepository repositorio = new(cenario.Contexto);
-        OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(cenario.ProcessoId, "item", 1);
+        OcorrenciaDoItemDoEdital ocorrencia = OcorrenciaDoItemDoEdital.Criar(cenario.ProcessoId, "item", 1);
         DecisaoDaHomologacaoDaInscricao inicial = Criar(cenario, ocorrencia, primeira, motivo, null);
         repositorio.Adicionar(inicial);
         await cenario.Contexto.SaveChangesAsync();
@@ -57,17 +57,17 @@ public sealed class DecisoesDaHomologacaoRepositoryTests(ProcessoSeletivoDbFixtu
     private static async Task<(Guid Ultima, Guid Outra)> RegistrarFinaisAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid primeira, Guid segunda, Guid motivo, Guid anterior)
     {
         DecisoesDaHomologacaoRepository repositorio = new(cenario.Contexto);
-        DecisaoDaHomologacaoDaInscricao ultima = Criar(cenario, OcorrenciaDaHomologacao.Criar(cenario.ProcessoId, "item", 1), primeira, motivo, anterior);
-        DecisaoDaHomologacaoDaInscricao outra = Criar(cenario, OcorrenciaDaHomologacao.Criar(cenario.ProcessoId, "item", 1), segunda, motivo, null);
+        DecisaoDaHomologacaoDaInscricao ultima = Criar(cenario, OcorrenciaDoItemDoEdital.Criar(cenario.ProcessoId, "item", 1), primeira, motivo, anterior);
+        DecisaoDaHomologacaoDaInscricao outra = Criar(cenario, OcorrenciaDoItemDoEdital.Criar(cenario.ProcessoId, "item", 1), segunda, motivo, null);
         repositorio.Adicionar(ultima);
         repositorio.Adicionar(outra);
-        repositorio.Adicionar(Criar(cenario, OcorrenciaDaHomologacao.Criar(cenario.ProcessoId, "outro", 1), primeira, motivo, null));
-        repositorio.Adicionar(Criar(cenario, OcorrenciaDaHomologacao.Criar(cenario.ProcessoId, "item", 2), primeira, motivo, null));
+        repositorio.Adicionar(Criar(cenario, OcorrenciaDoItemDoEdital.Criar(cenario.ProcessoId, "outro", 1), primeira, motivo, null));
+        repositorio.Adicionar(Criar(cenario, OcorrenciaDoItemDoEdital.Criar(cenario.ProcessoId, "item", 2), primeira, motivo, null));
         await cenario.Contexto.SaveChangesAsync();
         return (ultima.Id, outra.Id);
     }
 
-    private static DecisaoDaHomologacaoDaInscricao Criar(CenarioDeDesignacaoParaAutorizacao cenario, OcorrenciaDaHomologacao ocorrencia,
+    private static DecisaoDaHomologacaoDaInscricao Criar(CenarioDeDesignacaoParaAutorizacao cenario, OcorrenciaDoItemDoEdital ocorrencia,
         Guid inscricao, Guid motivo, Guid? anterior) => DecisaoDaHomologacaoDaInscricao.Registrar(ocorrencia, inscricao,
             cenario.VersaoId, cenario.Banca.BancaId, new(ResultadoDaDecisaoDaHomologacao.Deferida, motivo, null),
             new("conta-ficticia", null, CenarioDeDesignacaoParaAutorizacao.Inicio), anterior).Value!;

@@ -14,7 +14,7 @@ public sealed class ApuracaoDaHomologacao(
     ResolvedorDaOcorrenciaDaHomologacao resolvedor, InscricoesDaApuracao inscricoes,
     ILeitorDaEvidenciaDoRetornoDoInep leitor, ApuracaoDoEnquadramento enquadramentos, ConfirmacaoDoConflitoPendente confirmacao) : IApuracaoDaHomologacao
 {
-    public async Task<Result<PropostasDaHomologacao>> ApurarAsync(OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao,
+    public async Task<Result<PropostasDaHomologacao>> ApurarAsync(OcorrenciaDoItemDoEdital ocorrencia, int numeroDaVersao,
         IReadOnlyCollection<Guid>? inscricaoIds, DateTimeOffset instante, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ocorrencia);
@@ -26,7 +26,7 @@ public sealed class ApuracaoDaHomologacao(
             : Result<PropostasDaHomologacao>.Success(resultado.Value.Propostas());
     }
 
-    public async Task<Result<ApuracaoParcialDaHomologacao>> ApurarComRecusasPorInscricaoAsync(OcorrenciaDaHomologacao ocorrencia,
+    public async Task<Result<ApuracaoParcialDaHomologacao>> ApurarComRecusasPorInscricaoAsync(OcorrenciaDoItemDoEdital ocorrencia,
         int numeroDaVersao, IReadOnlyCollection<Guid>? inscricaoIds, DateTimeOffset instante, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ocorrencia);
@@ -37,7 +37,7 @@ public sealed class ApuracaoDaHomologacao(
         return Result<ApuracaoParcialDaHomologacao>.Success(new(resultado.Value.Propostas(), recusas));
     }
 
-    private async Task<Result<ResultadoDaApuracao>> ApurarNucleoAsync(OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao,
+    private async Task<Result<ResultadoDaApuracao>> ApurarNucleoAsync(OcorrenciaDoItemDoEdital ocorrencia, int numeroDaVersao,
         IReadOnlyCollection<Guid>? inscricaoIds, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         Result<HomologacaoResolvida> resolvida = await resolvedor.ResolverAsync(ocorrencia, numeroDaVersao, cancellationToken).ConfigureAwait(false);

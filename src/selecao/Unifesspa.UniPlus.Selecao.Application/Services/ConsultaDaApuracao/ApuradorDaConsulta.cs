@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ApuradorDaConsulta(InscricoesDaBancaNaConsulta inscricoes, IApuracaoDaHomologacao apuracao, IDecisoesDaHomologacaoRepository decisoes)
 {
-    internal async Task<Result<ConjuntoApurado>> ApurarAsync(OcorrenciaDaHomologacao ocorrencia, int numeroDaVersao,
+    internal async Task<Result<ConjuntoApurado>> ApurarAsync(OcorrenciaDoItemDoEdital ocorrencia, int numeroDaVersao,
         DateTimeOffset instante, FiltroDeModalidades? filtro, CancellationToken cancellationToken)
     {
         if (filtro is null) return Result<ConjuntoApurado>.Success(new([]));
@@ -21,7 +21,7 @@ public sealed class ApuradorDaConsulta(InscricoesDaBancaNaConsulta inscricoes, I
         return Result<ConjuntoApurado>.Success(await PareceresVigentesAsync(ocorrencia, ids, lidas.Value!, resultado.Value!, cancellationToken).ConfigureAwait(false));
     }
 
-    private async Task<ConjuntoApurado> PareceresVigentesAsync(OcorrenciaDaHomologacao ocorrencia, Guid[] ids,
+    private async Task<ConjuntoApurado> PareceresVigentesAsync(OcorrenciaDoItemDoEdital ocorrencia, Guid[] ids,
         IReadOnlyList<ResumoDaInscricaoDoProcesso> inscricoes, ApuracaoParcialDaHomologacao resultado, CancellationToken cancellationToken)
     {
         IReadOnlyDictionary<Guid, DecisaoVigenteDaInscricao> pareceres = await decisoes.ObterVigentesAsync(ocorrencia, ids, cancellationToken).ConfigureAwait(false);

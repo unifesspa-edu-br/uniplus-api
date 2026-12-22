@@ -46,7 +46,7 @@ public sealed class ApuracaoDaHomologacaoSobATravaTests(CascadingFixture fixture
         await ConferirAntesEDepoisAsync(banco, transacao, apuracao, alvo, processo);
     }
 
-    private sealed record AlvoDaApuracao(OcorrenciaDaHomologacao Ocorrencia, int Versao, Guid Inscricao);
+    private sealed record AlvoDaApuracao(OcorrenciaDoItemDoEdital Ocorrencia, int Versao, Guid Inscricao);
 
     private static async Task ConferirAsync(IDbContextTransaction transacao, IApuracaoDaHomologacao apuracao,
         AlvoDaApuracao alvo, Task<HttpResponseMessage> geracao, CancellationToken limite)
@@ -80,7 +80,7 @@ public sealed class ApuracaoDaHomologacaoSobATravaTests(CascadingFixture fixture
     }
 
     private static async Task ConferirDepoisAsync(IDbContextTransaction transacao, IApuracaoDaHomologacao apuracao,
-        OcorrenciaDaHomologacao ocorrencia, int versao, Guid inscricao, Task<HttpResponseMessage> geracao, CancellationToken ct)
+        OcorrenciaDoItemDoEdital ocorrencia, int versao, Guid inscricao, Task<HttpResponseMessage> geracao, CancellationToken ct)
     {
         await transacao.CommitAsync(ct);
         await transacao.DisposeAsync();
@@ -90,7 +90,7 @@ public sealed class ApuracaoDaHomologacaoSobATravaTests(CascadingFixture fixture
     }
 
     private static async Task ConferirApuracaoAntesAsync(IApuracaoDaHomologacao apuracao,
-        OcorrenciaDaHomologacao ocorrencia, int versao, Guid inscricao, Task geracao, CancellationToken ct)
+        OcorrenciaDoItemDoEdital ocorrencia, int versao, Guid inscricao, Task geracao, CancellationToken ct)
     {
         (await ApurarAsync(apuracao, ocorrencia, versao, inscricao, ct)).Should().Be(EvidenciaDoRetornoDoInep.ConsultaAindaNaoGerada(EdicaoDoExame));
         geracao.IsCompleted.Should().BeFalse();
@@ -118,7 +118,7 @@ public sealed class ApuracaoDaHomologacaoSobATravaTests(CascadingFixture fixture
         configuracao.IsSuccess.Should().BeTrue(configuracao.Error?.Message);
         FaseCronograma fase = configuracao.Value!.Configuracao.Cronograma.CronogramaFases.Single(f => f.RegraDeHomologacao is not null);
         ProdutoDaFase produto = fase.Produtos.Single(p => p.AtoCodigo == fase.RegraDeHomologacao!.ResultadoAtoCodigo && p.Papel == PapelDaPublicacaoPrevista.Definitivo);
-        OcorrenciaDaHomologacao ocorrencia = OcorrenciaDaHomologacao.Criar(processo.ProcessoId, IdentidadeDoItemDoEdital.DaFase(fase, produto).Chave, 1);
+        OcorrenciaDoItemDoEdital ocorrencia = OcorrenciaDoItemDoEdital.Criar(processo.ProcessoId, IdentidadeDoItemDoEdital.DaFase(fase, produto).Chave, 1);
         Guid inscricao = await InscreverAsync(servicos, banco, processo, versao.Id);
         return new(ocorrencia, numero, inscricao);
     }
@@ -130,7 +130,7 @@ public sealed class ApuracaoDaHomologacaoSobATravaTests(CascadingFixture fixture
             { VersaoFormularioId = versaoId, OfertaCursoId = processo.OfertaTecnologicaId, Nome = PersonasDeTeste.Candidatas[0].Nome });
 
     private static async Task<EvidenciaDoRetornoDoInep> ApurarAsync(IApuracaoDaHomologacao apuracao,
-        OcorrenciaDaHomologacao ocorrencia, int versao, Guid inscricao, CancellationToken ct)
+        OcorrenciaDoItemDoEdital ocorrencia, int versao, Guid inscricao, CancellationToken ct)
     {
         Result<PropostasDaHomologacao> resultado = await apuracao.ApurarAsync(ocorrencia, versao, [inscricao], FimDasInscricoes.AddDays(1), ct);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
