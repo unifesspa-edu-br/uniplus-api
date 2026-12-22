@@ -1,10 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
 
-/// <summary>Ordena as pessoas candidatas de uma oferta de curso e ocupa as vagas dela com quem a escolheu como 1ª opção.</summary>
+/// <summary>
+/// Ordena as pessoas candidatas de uma oferta de curso, ocupa as vagas dela com quem a escolheu como 1ª opção e monta a lista de espera.
+/// </summary>
 internal static class ClassificacaoNaOferta
 {
     /// <summary>A ordem única da oferta, com a 1ª e a 2ª opção juntas. Quem foi eliminado não entra.</summary>
@@ -25,6 +28,27 @@ internal static class ClassificacaoNaOferta
             ocupacao.Preenchidas,
             ocupacao.Disputa);
     }
+
+    /// <param name="ordem">A ordem inteira da oferta, a mesma da classificação.</param>
+    /// <param name="comVaga">Quem tem vaga em qualquer oferta do processo.</param>
+    /// <exception cref="InvalidOperationException">Uma inscrição tem mais de uma opção de curso, em processo que só tem uma.</exception>
+    internal static ListaDeEsperaMontada MontarListaDeEspera(
+        RegrasDaClassificacaoDoProcesso regras,
+        Guid ofertaCursoOrigemId,
+        IReadOnlyList<ParticipacaoNaOferta> participacoes,
+        OrdemCalculada ordem,
+        IReadOnlySet<Guid> comVaga)
+    {
+        ResultadoDaListaDeEspera resultado = ListaDeEsperaDaOferta.Montar(
+            regras.Vagas, ofertaCursoOrigemId, ordem, comVaga,
+            participacoes.ToDictionary(static participacao => participacao.Inscricao.InscricaoId, ModalidadesNa),
+            participacoes.ToDictionary(static participacao => participacao.Inscricao.InscricaoId, static participacao => participacao.Inscricao.Opcoes));
+        return resultado as ListaDeEsperaMontada ?? throw Impedida(ofertaCursoOrigemId, (ListaDeEsperaImpedida)resultado);
+    }
+
+    private static InvalidOperationException Impedida(Guid oferta, ListaDeEsperaImpedida impedida) => new(
+        $"A lista de espera da oferta {oferta} não pode ser montada. Inscrições sem o curso em que esperam: {impedida.SemCursoDefinido.Count}; "
+        + $"com a oferta como 2ª opção: {impedida.DeSegundaOpcao.Count}.");
 
     private static CandidatoNaOferta Candidato(Guid etapaId, ParticipacaoNaOferta participacao) => new(
         participacao.Inscricao.InscricaoId,

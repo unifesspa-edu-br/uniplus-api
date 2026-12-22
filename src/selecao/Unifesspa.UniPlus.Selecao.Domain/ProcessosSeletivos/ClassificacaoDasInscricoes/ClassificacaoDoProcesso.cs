@@ -1,16 +1,18 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
 
 /// <summary>
-/// Calcula, num ato só, a nota, a ordem e as vagas de todos os cursos do processo, a partir da versão publicada e das inscrições.
+/// Calcula, num ato só, a nota, a ordem, as vagas e a lista de espera de todos os cursos do processo, a partir da versão publicada e das
+/// inscrições.
 /// </summary>
 public static class ClassificacaoDoProcesso
 {
     /// <returns>A classificação, ou <see cref="ClassificacaoImpedida"/> quando falta nota ou dado de desempate.</returns>
     /// <exception cref="ArgumentException">A mesma inscrição aparece mais de uma vez.</exception>
-    /// <exception cref="InvalidOperationException">Uma inscrição escolheu curso que não é do processo, ou a leitura dela está incompleta.</exception>
+    /// <exception cref="InvalidOperationException">Uma inscrição escolheu curso que não é do processo, ou a leitura dela está incompleta ou tem mais opções que o processo.</exception>
     public static ResultadoDaClassificacao Calcular(RegrasDaClassificacaoDoProcesso regras, IReadOnlyCollection<PessoaNoCalculo> pessoas)
     {
         ArgumentNullException.ThrowIfNull(regras);
@@ -57,7 +59,16 @@ public static class ClassificacaoDoProcesso
             return new ClassificacaoSemPreenchimentoPelaSegundaOpcao(classificadas);
         return classificadas.Any(static oferta => oferta.Disputa is not null)
             ? new ClassificacaoInterrompidaPorEmpate(classificadas)
-            : new ClassificacaoConcluida(classificadas);
+            : new ClassificacaoConcluida(classificadas, MontarListasDeEspera(regras, ofertas, classificadas));
+    }
+
+    // Só depois das vagas de todos os cursos: quem tem vaga em qualquer um deles não espera em nenhum.
+    private static ListaDeEsperaMontada[] MontarListasDeEspera(
+        RegrasDaClassificacaoDoProcesso regras, IReadOnlyList<OfertaOrdenada> ofertas, IReadOnlyList<ClassificacaoDaOferta> classificadas)
+    {
+        HashSet<Guid> comVaga = [.. classificadas.SelectMany(static oferta => oferta.Preenchidas).Select(static vaga => vaga.InscricaoId)];
+        return [.. ofertas.Select(oferta => ClassificacaoNaOferta.MontarListaDeEspera(
+            regras, oferta.Oferta.OfertaCursoOrigemId, oferta.Participacoes, (OrdemCalculada)oferta.Ordem!, comVaga))];
     }
 
     /// <summary>Um curso com as participações dele e a ordem, nula quando falta a nota de alguma pessoa.</summary>
