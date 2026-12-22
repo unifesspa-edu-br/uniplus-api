@@ -25,7 +25,7 @@ public sealed class ConferenciaDasCondicoesDoAtoTests
         IFasesIniciadasDoProcesso fases = Substitute.For<IFasesIniciadasDoProcesso>();
         IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
         AtoAutorizadoDaBanca ato = CriarAto();
-        ConferenciaDasCondicoesDoAto conferencia = new(new(processos, codecs), null!, motivos, fases, acesso);
+        ConferenciaDasCondicoesDoAto conferencia = new(new(new(processos, codecs)), null!, new(motivos), fases, acesso);
 
         CondicoesDoAto resultado = await conferencia.ConferirAsync(PedidoDaDecisao.De(null, Guid.Empty, [], null), ato, Guid.NewGuid(), DateTimeOffset.UtcNow, CancellationToken.None);
 
@@ -42,7 +42,7 @@ public sealed class ConferenciaDasCondicoesDoAtoTests
         IMotivoDeDecisaoDoProcessoRepository motivos = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
         IFasesIniciadasDoProcesso fases = Substitute.For<IFasesIniciadasDoProcesso>();
         IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
-        ConferenciaDasCondicoesDoAto conferencia = new(new(cenario.Processos, cenario.Codecs), null!, motivos, fases, acesso);
+        ConferenciaDasCondicoesDoAto conferencia = new(new(new(cenario.Processos, cenario.Codecs)), null!, new(motivos), fases, acesso);
 
         CondicoesDoAto resultado = await conferencia.ConferirAsync(PedidoDaDecisao.De(null, Guid.Empty, [], null), CriarAto(), cenario.ProcessoId, CenarioDosProdutosPrevistos.Agora, CancellationToken.None);
 
@@ -62,7 +62,7 @@ public sealed class ConferenciaDasCondicoesDoAtoTests
         IMotivoDeDecisaoDoProcessoRepository motivos = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
         IFasesIniciadasDoProcesso fases = Substitute.For<IFasesIniciadasDoProcesso>();
         IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
-        ConferenciaDasCondicoesDoAto conferencia = new(new(cenario.Processos, cenario.Codecs), null!, motivos, fases, acesso);
+        ConferenciaDasCondicoesDoAto conferencia = new(new(new(cenario.Processos, cenario.Codecs)), null!, new(motivos), fases, acesso);
 
         CondicoesDoAto resultado = await conferencia.ConferirAsync(PedidoDaDecisao.De(null, Guid.Empty, [], null), CriarAto(), cenario.ProcessoId, CenarioDosProdutosPrevistos.Agora, CancellationToken.None);
 
