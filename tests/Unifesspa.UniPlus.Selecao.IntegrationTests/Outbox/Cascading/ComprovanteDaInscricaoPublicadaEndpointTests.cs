@@ -43,7 +43,7 @@ public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
 
     public ComprovanteDaInscricaoPublicadaEndpointTests(CascadingFixture fixture) => _fixture = fixture;
 
-    [Fact(DisplayName = "O dono lê o comprovante da inscrição enviada na versão publicada: 200, media type e corpo no contrato")]
+    [Fact(DisplayName = "O dono lê o comprovante da inscrição enviada: 200, corpo no contrato, CPF completo e resposta fora de cache")]
     public async Task Dono_LeOComprovante_Responde200ComOCorpoDoContrato()
     {
         (Guid processoId, Guid versaoId) = await PublicarAsync(fimDasInscricoes: null);
@@ -58,7 +58,8 @@ public sealed class ComprovanteDaInscricaoPublicadaEndpointTests
         ConferirIdentificacaoDoComprovante(raiz, inscricaoId, processoId);
 
         raiz.GetProperty("processo").GetProperty("unidadeAdministradora").GetString().Should().Be(await NomeDaUnidadeCongeladaAsync(processoId));
-        corpo.Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor);
+        raiz.GetProperty("candidato").GetProperty("cpfCompleto").GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Valor);
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Repetir o envio com a mesma Idempotency-Key e o mesmo corpo devolve o mesmo recibo e deixa um só comprovante")]

@@ -70,7 +70,7 @@ public sealed class ComprovanteDoTitularTests
         (meio.Inscricao.NumeroAnterior, meio.Inscricao.NumeroSeguinte).Should().Be((1, 3));
     }
 
-    [Fact(DisplayName = "O cartão traz o nome civil, o nome social só de quem usa e o CPF mascarado")]
+    [Fact(DisplayName = "O cartão traz o nome civil, o nome social só de quem usa e o CPF mascarado e completo ao dono")]
     public void Montar_Cartao_NomeSocialCondicional()
     {
         Cpf cpf = PersonasDeTeste.FernandaDrumond;
@@ -83,10 +83,10 @@ public sealed class ComprovanteDoTitularTests
             ("NOME", PersonasDeTeste.NomeFernandaDrumond), ("NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond))), envelope);
 
         comNome.Candidato.Should().Be(new CandidatoDoComprovanteDto(
-            PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.NomeSocialFernandaDrumond, UsaNomeSocial: true, cpf.Mascarado));
+            PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.NomeSocialFernandaDrumond, UsaNomeSocial: true, cpf.Mascarado, cpf.Valor));
         JsonSerializer.Serialize(comNome).Should().NotContain("Não informado");
         semNome.Candidato.Should().Be(new CandidatoDoComprovanteDto(
-            PersonasDeTeste.NomeFernandaDrumond, NomeSocial: null, UsaNomeSocial: false, cpf.Mascarado));
+            PersonasDeTeste.NomeFernandaDrumond, NomeSocial: null, UsaNomeSocial: false, cpf.Mascarado, cpf.Valor));
     }
 
     [Fact(DisplayName = "Os três dados do nome ficam só no cartão e não se repetem nas seções")]
@@ -128,7 +128,8 @@ public sealed class ComprovanteDoTitularTests
         ComprovanteDaInscricaoDto dto = Montar(inscricao, comprovante, EnvelopeComDocumentos(), visao: VisaoDoComprovante.Unidade);
 
         string json = JsonSerializer.Serialize(dto);
-        json.Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor).And.NotContain("RG-EXEMPLO").And.NotContain("DOC-EXEMPLO");
+        json.Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor).And.NotContain("RG-EXEMPLO").And.NotContain("DOC-EXEMPLO")
+            .And.NotContain(nameof(CandidatoDoComprovanteDto.CpfCompleto));
         TodosOsItens(dto).Should().NotContain(i => i.Rotulo == "Número do documento" || i.Rotulo == RotuloDoBasico("RG_NUMERO"));
     }
 
@@ -203,15 +204,15 @@ public sealed class ComprovanteDoTitularTests
         Dictionary<string, JsonElement> sensiveis = temSensiveis
             ? Respostas(("IDENTIDADE_GENERO", "CIS"), ("ORIENTACAO_SEXUAL", "HETEROSSEXUAL")) : Respostas();
         ComprovanteInscricao comprovante = Emitir(inscricao, Respostas(), sensiveis: sensiveis);
-        EnvelopeReidratado envelope = Envelope(BasicosE());
+        EnvelopeReidratado versaoPublicada = Envelope(BasicosE());
 
-        ConferirComprovanteAntigo(Montar(inscricao, comprovante, envelope), temSensiveis);
-        ConferirComprovanteAntigo(Montar(inscricao, comprovante, envelope, visao: VisaoDoComprovante.Unidade), temSensiveis);
+        ConferirComprovanteAntigo(Montar(inscricao, comprovante, versaoPublicada), temSensiveis, PersonasDeTeste.FernandaDrumond.Valor);
+        ConferirComprovanteAntigo(Montar(inscricao, comprovante, versaoPublicada, visao: VisaoDoComprovante.Unidade), temSensiveis, cpfCompleto: null);
     }
 
-    private static void ConferirComprovanteAntigo(ComprovanteDaInscricaoDto dto, bool temSensiveis)
+    private static void ConferirComprovanteAntigo(ComprovanteDaInscricaoDto dto, bool temSensiveis, string? cpfCompleto)
     {
-        dto.Candidato.Should().Be(new CandidatoDoComprovanteDto("", null, false, PersonasDeTeste.FernandaDrumond.Mascarado));
+        dto.Candidato.Should().Be(new CandidatoDoComprovanteDto("", null, false, PersonasDeTeste.FernandaDrumond.Mascarado, cpfCompleto));
         dto.Formulario.Secoes.Select(static s => (s.Codigo, s.Titulo)).Should().Equal(
             temSensiveis ? [("DADOS_BASICOS", "Dados do candidato")] : []);
         TodosOsItens(dto).Select(static i => (i.Rotulo, Valor: i.Valor!.Value.GetProperty("codigo").GetString())).Should().Equal(

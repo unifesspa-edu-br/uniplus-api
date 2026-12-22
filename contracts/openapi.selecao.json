@@ -21022,6 +21022,13 @@
           },
           "cpfMascarado": {
             "type": "string"
+          },
+          "cpfCompleto": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "O CPF com os 11 d\u00EDgitos, sem pontua\u00E7\u00E3o. S\u00F3 o dono da inscri\u00E7\u00E3o o recebe, no pr\u00F3prio comprovante; no comprovante emitido pela unidade o campo n\u00E3o vem."
           }
         }
       },

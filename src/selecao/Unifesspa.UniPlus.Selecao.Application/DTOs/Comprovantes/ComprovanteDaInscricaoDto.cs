@@ -1,11 +1,13 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 
 /// <summary>
 /// O comprovante de um envio da inscrição, pronto para exibir: o texto (rótulos, seções, nomes de termos e de cursos) é o da
 /// versão do formulário em que a inscrição foi enviada, e os valores são os que aquele envio gravou e a visão permite.
-/// O titular recebe números de documento disponíveis; a unidade não recebe identificadores cifrados. O CPF sai mascarado.
+/// O titular recebe números de documento disponíveis; a unidade não recebe identificadores cifrados. O CPF sai mascarado para
+/// todos, e o titular o recebe também completo.
 /// </summary>
 public sealed record ComprovanteDaInscricaoDto
 {
@@ -39,12 +41,20 @@ public sealed record EnvioDoComprovanteDto(string NumeroInscricao, DateTimeOffse
 /// <param name="Aviso">O texto da tarja, pronto para exibir: diz que o documento não tem validade porque a inscrição foi cancelada e quando, com data e hora até o segundo na zona institucional, sem o motivo.</param>
 public sealed record CancelamentoNoComprovanteDto(DateTimeOffset CanceladaEm, string? Motivo, string Aviso);
 
-/// <summary>O titular no comprovante: o nome civil, o nome social quando o candidato optou por ele, e o CPF mascarado.</summary>
+/// <summary>O titular no comprovante: o nome civil, o nome social quando o candidato optou por ele, e o CPF.</summary>
 /// <param name="NomeCivil">O nome civil informado no envio.</param>
 /// <param name="NomeSocial">O nome social; nulo quando o candidato não optou por usá-lo.</param>
 /// <param name="UsaNomeSocial">Se o candidato optou por ser identificado pelo nome social.</param>
 /// <param name="CpfMascarado">O CPF no formato <c>***.999.999-**</c>.</param>
-public sealed record CandidatoDoComprovanteDto(string NomeCivil, string? NomeSocial, bool UsaNomeSocial, string CpfMascarado);
+/// <param name="CpfCompleto">O CPF com os 11 dígitos, sem pontuação; só o dono da inscrição o recebe, e nas demais respostas o campo não vem.</param>
+public sealed record CandidatoDoComprovanteDto(
+    string NomeCivil,
+    string? NomeSocial,
+    bool UsaNomeSocial,
+    string CpfMascarado,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [property: Description("O CPF com os 11 dígitos, sem pontuação. Só o dono da inscrição o recebe, no próprio comprovante; no comprovante emitido pela unidade o campo não vem.")]
+    string? CpfCompleto = null);
 
 /// <summary>O prazo para corrigir a inscrição: o fim do período de inscrição divulgado e se a correção ainda é possível agora.</summary>
 /// <param name="Fim">O último instante do período de inscrição, o da versão divulgada, com as prorrogações.</param>
