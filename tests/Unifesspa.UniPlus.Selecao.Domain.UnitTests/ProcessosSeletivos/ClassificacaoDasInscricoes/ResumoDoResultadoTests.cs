@@ -1,0 +1,78 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ClassificacaoDasInscricoes;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Eliminacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
+
+using static PessoasDeTeste;
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OrdemDosCandidatos.CandidatosDeTeste;
+
+public sealed class ResumoDoResultadoTests
+{
+    private static readonly EdicaoDoEnemComparada Eliminada =
+        new(ComNota(380m, 2024), 380.00m, [new EliminacaoAtingida(0, ProcessosDeTeste.Corte.Regra)]);
+    private static readonly EdicaoDoEnemComparada Valida = new(ComNota(800m, 2025), 800.00m, []);
+    private static readonly EdicaoDoEnemUsada Usada = new(Valida, MotivoDaEscolhaDaEdicao.SoUmaEdicaoValida, null);
+    private static readonly ParticipacaoNaClassificacao Participacao = new(
+        Identidade(Leandro), 1, new([Eliminada, Valida], Usada), new(920.00m, 800.00m, true), new(1, Identidade(Leandro), null), false);
+    private static readonly VagasDaModalidadeNoCalculo Vagas = new("AC", 1, 1, 0, 0, 0, null);
+    private static readonly VagaPreenchida Preenchida = new(1, Identidade(Leandro), "AC", "AC");
+    private static readonly ClassificacaoDaOferta Oferta = new(Identidade(1), [Participacao], [Vagas], [Preenchida], null);
+
+    /// <summary>O mesmo resultado com uma única diferença de cada vez.</summary>
+    private static readonly ClassificacaoDaOferta[] CadaDiferenca =
+    [
+        Oferta with { OfertaCursoOrigemId = Identidade(2) },
+        Com(Participacao with { InscricaoId = Identidade(Helena) }),
+        Com(Participacao with { NumeroDaOpcao = 2 }),
+        Com(Participacao with { EmDisputaPelaUltimaVaga = true }),
+        Com(Participacao with { Nota = new(920.01m, 800m, true) }),
+        Com(Participacao with { Nota = new(920m, 800.01m, true) }),
+        Com(Participacao with { Nota = new(920m, 800m, false) }),
+        Com(Participacao with { Nota = null }),
+        Com(Participacao with { Posicao = new(2, Identidade(Leandro), null) }),
+        Com(Participacao with { Posicao = new(1, Identidade(Leandro), 1) }),
+        Com(Participacao with { Edicoes = new([Valida], Usada) }),
+        Com(Participacao with { Edicoes = new([Eliminada with { Eliminacoes = [] }, Valida], Usada) }),
+        Com(Participacao with { Edicoes = new([Eliminada with { ValorComparado = 381m }, Valida], Usada) }),
+        Com(Participacao with { Edicoes = new([Eliminada, Valida], Usada with { Motivo = MotivoDaEscolhaDaEdicao.MaiorNota }) }),
+        Com(Participacao with { Edicoes = new([Eliminada, Valida], Usada with { AreaQueDecidiu = "REDACAO" }) }),
+        Oferta with { Vagas = [Vagas with { Preenchidas = 0, SemCandidato = 1 }] },
+        Oferta with { Vagas = [Vagas with { Preenchidas = 0, NaoCalculadas = 1 }] },
+        Oferta with { Vagas = [Vagas with { Preenchidas = 0, EmDisputa = 1, ModalidadeUtilizadaNaDisputa = "AC" }] },
+        Oferta with { Preenchidas = [] },
+        Oferta with { Preenchidas = [Preenchida with { ModalidadeUtilizada = "LI_EP" }] },
+    ];
+
+    [Fact(DisplayName = "O resumo de um resultado conhecido não muda: trocar um nome ou a forma mudaria o de cálculos já feitos")]
+    public void De_ResultadoConhecido_MantemOResumo() =>
+        De(Oferta).Should().Be("cec54af2e1e711cd1176aae27787487177ae771ebddfcc4c35ab389c81519f76");
+
+    [Fact(DisplayName = "800 e 800,00 dão o mesmo resumo")]
+    public void De_NotaComOutrasCasas_MesmoResumo() =>
+        De(Com(Participacao with { Nota = new(920m, 800.0000m, true) })).Should().Be(De(Oferta));
+
+    [Fact(DisplayName = "Qualquer diferença no resultado muda o resumo")]
+    public void De_CadaDiferenca_MudaOResumo()
+    {
+        string[] resumos = [De(Oferta), De(Oferta, SituacaoDoPreenchimento.InterrompidoPorEmpate), .. CadaDiferenca.Select(static oferta => De(oferta))];
+
+        resumos.Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact(DisplayName = "A ordem em que as inscrições chegam não muda o resumo")]
+    public void De_InscricoesEmbaralhadas_MesmoResumo() => ProcessosGerados.Verificar(static processo =>
+    {
+        PessoaNoCalculo[] embaralhadas = [.. processo.NoCalculo];
+        new Random(processo.Pessoas.Length).Shuffle(embaralhadas);
+        return ResumoDoResultado.De(processo.Classificar(embaralhadas)) == ResumoDoResultado.De(processo.Classificar());
+    }, execucoes: 1000);
+
+    private static ClassificacaoDaOferta Com(ParticipacaoNaClassificacao participacao) => Oferta with { Participacoes = [participacao] };
+
+    private static string De(ClassificacaoDaOferta oferta, SituacaoDoPreenchimento situacao = SituacaoDoPreenchimento.Concluido) =>
+        ResumoDoResultado.De(new(situacao, [oferta]));
+}
