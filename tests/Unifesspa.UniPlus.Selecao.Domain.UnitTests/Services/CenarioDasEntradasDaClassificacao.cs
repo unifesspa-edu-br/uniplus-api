@@ -1,0 +1,176 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
+
+using System.Text.Json;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ClassificacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ClassificacaoDasInscricoes.ProcessosDeTeste;
+
+/// <summary>
+/// Um processo do ENEM com Fator de Atenuação e dois cursos, cujas versões publicadas o teste declara pelos dados que o
+/// formulário coleta, e as inscrições enviadas nele, com a versão que cada uma fixou.
+/// </summary>
+internal sealed class CenarioDasEntradasDaClassificacao
+{
+    internal const string Fator = "SOLICITA_FATOR_ATENUACAO";
+    internal static readonly Guid CursoA = Guid.CreateVersion7();
+    internal static readonly Guid CursoB = Guid.CreateVersion7();
+    internal static readonly DateTimeOffset Envio = new(2026, 3, 10, 12, 0, 0, TimeSpan.Zero);
+
+    internal static readonly DateOnly DataDaFaixaEtaria = new(2026, 3, 20);
+
+    private static readonly DadosEdital Edital = DadosEdital.Criar("001/2026", Envio, Envio.AddDays(30), Guid.CreateVersion7()).Value!;
+
+    private readonly Guid _processoId = Guid.CreateVersion7();
+    private readonly List<VersaoConfiguracao> _versoes = [];
+    private readonly List<InscricaoParticipante> _inscricoes = [];
+    private readonly Dictionary<Guid, RespostasLidas> _respostas = [];
+    private readonly Dictionary<Guid, CodigosDeModalidadeDaInscricao> _modalidades = [];
+    private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
+
+    internal ILeitorDasInscricoesParticipantes Participantes { get; } = Substitute.For<ILeitorDasInscricoesParticipantes>();
+
+    /// <summary>Publica a versão seguinte, com os dados coletados e os critérios de desempate dados; a última publicada é a vigente.</summary>
+    internal Guid Publicar(string[] coletados, params CriterioDesempate[] criterios) => Publicar(coletados, homologa: false, criterios);
+
+    internal Guid Publicar(string[] coletados, bool homologa, params CriterioDesempate[] criterios)
+    {
+        VersaoConfiguracao versao = NovaVersao();
+        _codecs.LeAVersao(versao.SchemaVersion).Returns(true);
+        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(new(Configuracao(coletados, homologa, criterios), Edital,
+            new string('a', 64), "America/Belem", null, null, new DadosDeCatalogoDaConfiguracaoPublicada(
+                TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado>(), DadosDerivadosCongelados: new Dictionary<string, DadoDerivadoCongelado>()))));
+        return versao.Id;
+    }
+
+    internal Guid PublicarSemLeitura()
+    {
+        VersaoConfiguracao versao = NovaVersao();
+        _codecs.LeAVersao(versao.SchemaVersion).Returns(true);
+        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Failure(new("Teste.VersaoIlegivel", "A versão não se lê.")));
+        return versao.Id;
+    }
+
+    internal Guid Inscrever(Guid versao, OpcoesDeCursoDaInscricao opcoes, CodigosDeModalidadeDaInscricao? modalidades, params (string Dado, object Valor)[] respostas)
+    {
+        Guid id = Guid.CreateVersion7();
+        _inscricoes.Add(new(id, $"{_inscricoes.Count + 1:D8}", versao, opcoes, Envio));
+        _respostas[id] = new(id, 3, FormularioDaInscricao.Reidratar(versao,
+            PreenchimentoDoCandidato.Criar(opcoes, respostas.ToDictionary(static r => r.Dado, static r => JsonSerializer.SerializeToElement(r.Valor), StringComparer.Ordinal),
+                new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+            new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio));
+        if (modalidades is not null) _modalidades[id] = modalidades;
+        return id;
+    }
+
+    /// <summary>A inscrição passa a ter gravado o dado que o sistema calcula, com o valor dado.</summary>
+    internal void Gravar(Guid inscricao, string dado, object valor)
+    {
+        FormularioDaInscricao formulario = _respostas[inscricao].Formulario;
+        _respostas[inscricao] = _respostas[inscricao] with
+        {
+            Formulario = FormularioDaInscricao.Reidratar(formulario.VersaoFormularioId, formulario.Preenchimento,
+                new Dictionary<string, JsonElement> { [dado] = JsonSerializer.SerializeToElement(valor) }, formulario.DefinicoesDasRespostas, FormulariosDasRespostas.Vazio),
+        };
+    }
+
+    internal void RetirarONumero(Guid inscricao) =>
+        _inscricoes[_inscricoes.FindIndex(i => i.Id == inscricao)] = _inscricoes.Single(i => i.Id == inscricao) with { NumeroInscricao = null };
+
+    internal async Task<Result<EntradasDaClassificacao>> LerAsync()
+    {
+        IProcessoSeletivoRepository processos = Substitute.For<IProcessoSeletivoRepository>();
+        processos.ObterVersoesAsync(_processoId, Arg.Any<CancellationToken>()).Returns(_versoes);
+        processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_versoes[^1]);
+        ConfiguracaoVigente vigente = (await new ConfiguracaoVigenteDoProcesso(processos, _codecs).LerAsync(_processoId, Envio, CancellationToken.None)).Value!;
+        Participantes.LerAsync(_processoId, Arg.Any<CancellationToken>()).Returns(_inscricoes);
+        ResolucaoDosDadosDasInscricoes resolucao = new(new(processos, _codecs), Leitor(), new(processos, _codecs), Fuso());
+        return await new LeituraDasEntradasDaClassificacao(Participantes, resolucao, Comprovantes()).LerAsync(_processoId, vigente, CancellationToken.None);
+    }
+
+    private ILeitorDasRespostasDasInscricoes Leitor()
+    {
+        ILeitorDasRespostasDasInscricoes leitor = Substitute.For<ILeitorDasRespostasDasInscricoes>();
+        leitor.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<RespostasLidas>)[.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(id => SoAsPedidas(_respostas[id], chamada.Arg<RespostasPedidas>()))]);
+        return leitor;
+    }
+
+    // Como a leitura do banco: a resposta que ninguém pediu não vem, e o teste percebe o pedido que faltou.
+    private static RespostasLidas SoAsPedidas(RespostasLidas gravadas, RespostasPedidas pedidas)
+    {
+        FormularioDaInscricao formulario = gravadas.Formulario;
+        return gravadas with
+        {
+            Formulario = FormularioDaInscricao.Reidratar(formulario.VersaoFormularioId,
+                PreenchimentoDoCandidato.Criar(formulario.Preenchimento.Opcoes,
+                    formulario.Preenchimento.Respostas.Where(r => pedidas.Dados.Contains(r.Key)).ToDictionary(StringComparer.Ordinal), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+                formulario.Derivados, formulario.DefinicoesDasRespostas, FormulariosDasRespostas.Vazio),
+        };
+    }
+
+    private IComprovanteDaInscricaoRepository Comprovantes()
+    {
+        IComprovanteDaInscricaoRepository comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
+        comprovantes.ObterModalidadesDoComprovanteMaisRecenteAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_modalidades);
+        return comprovantes;
+    }
+
+    private static IResolvedorFusoInstitucional Fuso()
+    {
+        IResolvedorFusoInstitucional fuso = Substitute.For<IResolvedorFusoInstitucional>();
+        fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
+        return fuso;
+    }
+
+    private VersaoConfiguracao NovaVersao()
+    {
+        DocumentoCongelado documento = new([1], "0.0.10", "canonical-json/sha256@v1", new string('a', 64));
+        VersaoConfiguracao versao = _versoes.Count == 0
+            ? VersaoConfiguracao.Abrir(_processoId, documento, Guid.CreateVersion7(), "sub", Envio)
+            : VersaoConfiguracao.Suceder(_versoes[^1], documento, Guid.CreateVersion7(), "sub", Envio);
+        _versoes.Add(versao);
+        return versao;
+    }
+
+    private static ConfiguracaoPublicada Configuracao(string[] coletados, bool homologa, CriterioDesempate[] criterios)
+    {
+        FaseCronograma inscricao = FormularioDeTeste.FaseDeInscricao(1);
+        FormularioProcesso formulario = FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, inscricao.Id),
+            CronogramaDoProcesso.Do([inscricao]), null, FormularioDeTeste.Paginas()).Value!;
+        return new(
+            new(ConfiguracaoPublicadaDeTeste.Localidade, null, homologa ? [inscricao, FaseQueHomologa()] : [inscricao]),
+            Avaliacao(Declaracao, [EtapaDoEnem], criterios),
+            ComFator(Cursos(2, [new Linha("AC", 1)], CursoA, CursoB)),
+            new([], []),
+            new([.. coletados.Select((dado, ordem) => DadoColetadoDeTeste.Coletando(dado, ordem).DoTipo(dado == "DATA_NASCIMENTO" ? TipoDeCampo.Data : TipoDeCampo.SimOuNao)
+                .NaSecao(FormularioDeTeste.Secao).NoFormulario(formulario).Construir())], [], [formulario], [], [], [], null),
+            new(null, null), null)
+        {
+            DatasDeReferenciaDosDados = [new("FAIXA_ETARIA", DataDaFaixaEtaria, null)],
+        };
+    }
+
+    private static FaseCronograma FaseQueHomologa() => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("homologacao").Value!,
+        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "HOMOLOGACAO", Unifesspa.UniPlus.Selecao.Domain.Enums.OrigemDataFase.NoEdital, agrupaEtapas: false,
+            permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+        new DecisoesDeCronogramaDaFase(2, Inicio: Envio.AddDays(20), Fim: Envio.AddDays(30), UnidadeResponsavel: UnidadesDeTeste.Ceps),
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(produtos:
+            [ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, Unifesspa.UniPlus.Selecao.Domain.Enums.PapelDaPublicacaoPrevista.Definitivo)]), []).Value!;
+}
