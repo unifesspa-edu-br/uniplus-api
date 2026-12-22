@@ -10,6 +10,7 @@ using Services.GradeDeInscricoes;
 using Services.InscricaoAdministrativa;
 using Services.Inscricoes;
 using Services.ListagemDeInscricoes;
+using Services.ParecerDaBanca;
 
 public static class RegistroDasInscricoesNaApplication
 {
@@ -32,6 +33,8 @@ public static class RegistroDasInscricoesNaApplication
 
     private static void AddDecisoesDaHomologacao(IServiceCollection services)
     {
+        services.AddScoped<ConferenciaDaVersaoDoAto>();
+        services.AddScoped<ConferenciaDoMotivoDoParecer>();
         services.AddScoped<ConferenciaDasCondicoesDoAto>();
         services.AddScoped<IDecisaoDaHomologacaoDasInscricoes, DecisaoDaHomologacaoDasInscricoes>();
         services.AddScoped<GravacaoDasDecisoes>();
