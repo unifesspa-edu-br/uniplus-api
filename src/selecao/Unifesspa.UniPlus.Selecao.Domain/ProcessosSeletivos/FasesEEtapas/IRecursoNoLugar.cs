@@ -2,13 +2,11 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O recurso que uma fase ou uma etapa admite, visto por quem procura quem o julga: as bancas dedicadas à 1ª instância, na
-/// ordem de quem decide primeiro, as bancas que avaliaram cada item recorrido, o que o lugar deixa sem saber e onde as recusas
-/// o apontam.
+/// O recurso que uma fase ou uma etapa admite, visto por quem procura quem o julga: as decisões contra as quais cada
+/// procedimento recorre, com as bancas de cada uma, o que o lugar deixa sem saber e onde as recusas o apontam.
 /// </summary>
 internal interface IRecursoNoLugar
 {
@@ -20,11 +18,8 @@ internal interface IRecursoNoLugar
     /// <summary>A etapa do recurso e a posição dela; ausente no recurso da fase.</summary>
     EtapaJulgada? Etapa { get; }
 
-    /// <summary>As bancas dedicadas a julgar o recurso em 1ª instância, agrupadas por nível, o que decide primeiro na frente.</summary>
-    IReadOnlyList<QuemJulgaORecurso.BancasDoNivel> DedicadasDaPrimeiraInstancia { get; }
-
-    /// <summary>As bancas cuja cópia avalia o mérito e lista o tipo de decisão do item; nenhuma, se o item não tem tipo ou aponta área do ENEM.</summary>
-    IReadOnlyList<BancaDeclarada> Avaliadoras(ProcedimentoDeRecursoDeclarado? procedimento);
+    /// <summary>As decisões recorridas do procedimento, nunca vazias. As avaliadoras faltam quando o item não tem tipo ou aponta área do ENEM.</summary>
+    IReadOnlyList<DecisaoRecorrida> DecisoesRecorridas(ProcedimentoDeRecursoDeclarado? procedimento);
 
     /// <summary>Se a leitura recusou parte do que decide quem julga o item.</summary>
     bool Indeterminado(ProcedimentoDeRecursoDeclarado? procedimento);
@@ -33,5 +28,5 @@ internal interface IRecursoNoLugar
 
     FieldError NaInstanciaSuperior(DomainError erro);
 
-    DomainError SemBanca(TipoMotivoDeDecisao? tipoDeDecisao);
+    DomainError SemBanca(DecisaoRecorrida decisao, TipoMotivoDeDecisao? tipoDeDecisao);
 }

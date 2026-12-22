@@ -33,16 +33,19 @@ internal static class QuemJulgaORecurso
     internal sealed record BancasDoNivel(Nivel Nivel, IReadOnlyList<BancaDeclarada> Bancas);
 
     /// <summary>
-    /// Um item recorrido e quem o julga. As avaliadoras do item vêm sempre, julguem ou não: a marca de encerrar o recurso na 1ª
+    /// Um item recorrido, a decisão contra a qual se recorre e quem o julga. As avaliadoras do item vêm sempre, julguem ou não: a marca de encerrar o recurso na 1ª
     /// instância é delas. O item indeterminado não tem quem julga afirmado, porque a leitura recusou parte do que o decide.
     /// </summary>
     internal sealed record ItemJulgado(
         IRecursoNoLugar Recurso,
         ProcedimentoDeRecursoDeclarado? Procedimento,
-        Nivel Nivel,
-        IReadOnlyList<BancaDeclarada> Avaliadoras,
+        DecisaoRecorrida Decisao,
         bool Indeterminado)
     {
+        internal Nivel Nivel => Decisao.Nivel;
+
+        internal IReadOnlyList<BancaDeclarada> Avaliadoras => Decisao.Avaliadoras;
+
         /// <summary>Se o item é julgado pelas bancas que o avaliaram, e não por banca dedicada à 1ª instância.</summary>
         internal bool JulgadoPelasAvaliadoras => !Indeterminado && Nivel == Nivel.BancasQueAvaliaramOItem;
 
@@ -68,7 +71,7 @@ internal static class QuemJulgaORecurso
     [
         .. Itens(cronograma, etapas)
             .Where(static item => item is { Indeterminado: false, Nivel: Nivel.Ninguem })
-            .Select(static item => item.Recurso.NasBancas(item.Recurso.SemBanca(item.Procedimento?.TipoDeDecisao)))
+            .Select(static item => item.Recurso.NasBancas(item.Recurso.SemBanca(item.Decisao, item.Procedimento?.TipoDeDecisao)))
             .Distinct(),
     ];
 
@@ -134,21 +137,14 @@ internal static class QuemJulgaORecurso
         IReadOnlyList<ProcedimentoDeRecursoDeclarado> procedimentos = recurso.Recurso.Procedimentos;
         ProcedimentoDeRecursoDeclarado?[] itens = procedimentos.Count == 0 ? [null] : [.. procedimentos];
 
-        return itens.Select(procedimento => Julgar(recurso, procedimento));
+        return itens.SelectMany(procedimento => Julgar(recurso, procedimento));
     }
 
-    private static ItemJulgado Julgar(IRecursoNoLugar recurso, ProcedimentoDeRecursoDeclarado? procedimento)
+    private static IEnumerable<ItemJulgado> Julgar(IRecursoNoLugar recurso, ProcedimentoDeRecursoDeclarado? procedimento)
     {
-        IReadOnlyList<BancaDeclarada> avaliadoras = recurso.Avaliadoras(procedimento);
+        bool indeterminado = recurso.Indeterminado(procedimento);
 
-        return new(recurso, procedimento, NivelDe(recurso, avaliadoras), avaliadoras, recurso.Indeterminado(procedimento));
-    }
-
-    private static Nivel NivelDe(IRecursoNoLugar recurso, IReadOnlyList<BancaDeclarada> avaliadoras)
-    {
-        BancasDoNivel? dedicadas = recurso.DedicadasDaPrimeiraInstancia.FirstOrDefault(static nivel => nivel.Bancas.Count > 0);
-
-        return dedicadas?.Nivel ?? (avaliadoras.Count > 0 ? Nivel.BancasQueAvaliaramOItem : Nivel.Ninguem);
+        return recurso.DecisoesRecorridas(procedimento).Select(decisao => new ItemJulgado(recurso, procedimento, decisao, indeterminado));
     }
 
     private static FieldError RecusaDaInstanciaSuperior(ItemJulgado item)
