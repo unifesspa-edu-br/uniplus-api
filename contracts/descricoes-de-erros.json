@@ -16481,16 +16481,19 @@
     {
       "codigo": "uniplus.selecao.cadastro_de_reserva.numero_da_chamada_invalido",
       "requisitos": [
-        "UNI-REQ-0354"
+        "UNI-REQ-0354",
+        "UNI-REQ-0503"
       ],
       "oQueAconteceu": [
-        "O número da chamada do cadastro de reserva não foi informado ou é menor que 1."
+        "O número da chamada não foi informado ou é menor que 1."
       ],
       "comoResolver": [
         "Informe o número da chamada como um inteiro a partir de 1."
       ],
       "ondeAparece": [
-        "Definição do cadastro de reserva por chamada do processo seletivo"
+        "Definição do cadastro de reserva por chamada do processo seletivo",
+        "Definição do prazo da manifestação de interesse de uma chamada",
+        "Consulta do prazo da manifestação de interesse de uma chamada"
       ]
     },
     {
@@ -24378,14 +24381,15 @@
         "UNI-REQ-0503"
       ],
       "oQueAconteceu": [
-        "O prazo da manifestação de interesse é definido na fase que faz as chamadas. A fase informada não é organizada em chamadas na configuração publicada do processo seletivo.",
+        "O prazo da manifestação de interesse é definido e consultado na fase que faz as chamadas. A fase informada não é organizada em chamadas na configuração publicada do processo seletivo.",
         "Esta recusa sai junto com as demais recusas do prazo; corrija todas antes de enviar de novo."
       ],
       "comoResolver": [
         "Informe a fase do processo seletivo que é organizada em chamadas."
       ],
       "ondeAparece": [
-        "Definição do prazo da manifestação de interesse de uma chamada"
+        "Definição do prazo da manifestação de interesse de uma chamada",
+        "Consulta do prazo da manifestação de interesse de uma chamada"
       ]
     },
     {
@@ -24485,6 +24489,22 @@
       ],
       "ondeAparece": [
         "Confirmação de interesse do candidato"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_nao_encontrado",
+      "requisitos": [
+        "UNI-REQ-0503"
+      ],
+      "oQueAconteceu": [
+        "A equipe consultou o prazo da manifestação de interesse de uma chamada que ainda não tem prazo definido.",
+        "Quando o processo ou a fase não existe, ou a pessoa não tem a permissão na unidade da fase, a resposta é a do processo não encontrado (`uniplus.selecao.processo_seletivo.nao_encontrado`), não esta."
+      ],
+      "comoResolver": [
+        "Defina o prazo da chamada, se o edital prevê a manifestação de interesse, ou confira o número da chamada informado."
+      ],
+      "ondeAparece": [
+        "Consulta do prazo da manifestação de interesse de uma chamada"
       ]
     },
     {

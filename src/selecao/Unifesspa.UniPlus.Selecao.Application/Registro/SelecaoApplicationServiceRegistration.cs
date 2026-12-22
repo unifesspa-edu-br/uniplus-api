@@ -23,6 +23,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ConflitosDoInep;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ManifestacoesDeInteresse;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ObrigatoriedadesLegais;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -42,7 +43,7 @@ public static class SelecaoApplicationServiceRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddValidatorsFromAssembly(typeof(SelecaoApplicationServiceRegistration).Assembly);
-        services.AddScoped<AcessoAoAcompanhamentoDoProcesso>();
+        AddConducaoDoProcesso(services);
         AddConfiguracaoDoProcesso(services);
         AddConferenciaDaObrigatoriedadeLegal(services);
         AddPublicacaoDoProcesso(services);
@@ -95,6 +96,12 @@ public static class SelecaoApplicationServiceRegistration
         AddCongelamentoDaVersao(services);
         AddCopiaAoAcervo(services);
         AddAvaliacaoDaConformidade(services);
+    }
+
+    private static void AddConducaoDoProcesso(IServiceCollection services)
+    {
+        services.AddScoped<AcessoAoAcompanhamentoDoProcesso>();
+        services.AddScoped<DefinicaoDoPrazoDaManifestacao>();
     }
 
     private static void AddNotasDoEnem(IServiceCollection services)

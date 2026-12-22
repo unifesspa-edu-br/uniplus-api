@@ -78,6 +78,16 @@ public sealed class ConferenciaDoPrazoDaManifestacaoTests
         Alteracao(true, Inicio, Fim.AddDays(5), DepoisDoFim).Value!.SituacaoEm(DepoisDoFim)
             .Should().Be(SituacaoDoPrazoDaManifestacao.Aberto);
 
+    [Fact(DisplayName = "A consulta recusa junto a fase sem chamadas e o número inválido, e devolve o número conferido")]
+    public void Consulta_ConfereFaseENumero()
+    {
+        Recusas(ConferenciaDoPrazoDaManifestacao.ConferirConsulta(false, 0)).Should().Equal(
+            (null, ManifestacaoDeInteresseErrorCodes.FaseSemChamadas),
+            ("numero", CadastroDeReservaErrorCodes.NumeroDaChamadaInvalido));
+
+        ConferenciaDoPrazoDaManifestacao.ConferirConsulta(true, 3).Value!.Valor.Should().Be(3);
+    }
+
     private static Result<PrazoDaManifestacaoConferido> Primeiro(ManifestacaoDeInteresse? declaracao, int? chamada) =>
         ConferenciaDoPrazoDaManifestacao.ConferirPrimeiro(true, declaracao, chamada, Inicio, Fim);
 

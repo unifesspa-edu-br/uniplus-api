@@ -55,10 +55,24 @@ public static class ConferenciaDoPrazoDaManifestacao
         return recusas.Length > 0 ? Result<PeriodoDaManifestacao>.ValidationFailure(recusas) : periodo;
     }
 
+    /// <summary>
+    /// Confere a consulta do prazo de uma chamada, nesta ordem: fase organizada em chamadas, número da chamada. A manifestação
+    /// prevista não é conferida: o prazo já registrado continua valendo depois da retificação que retira a declaração.
+    /// </summary>
+    public static Result<NumeroDaChamada> ConferirConsulta(bool faseOrganizadaEmChamadas, int numeroDaChamada)
+    {
+        Result<NumeroDaChamada> numero = NumeroDaChamada.Criar(numeroDaChamada);
+        FieldError[] recusas = [.. RecusasDaFase(faseOrganizadaEmChamadas), .. RecusasDoNumero(numero)];
+        return recusas.Length > 0 ? Result<NumeroDaChamada>.ValidationFailure(recusas) : numero;
+    }
+
+    private static FieldError[] RecusasDoNumero(Result<NumeroDaChamada> numero) =>
+        numero.Error is { } recusa ? [new(CampoDoNumero, recusa)] : [];
+
     private static FieldError[] RecusasDaFase(bool organizadaEmChamadas) => organizadaEmChamadas ? [] :
         [new(null, new DomainError(
             ManifestacaoDeInteresseErrorCodes.FaseSemChamadas,
-            "Esta fase não é organizada em chamadas. Defina o prazo da manifestação de interesse na fase que faz as chamadas."))];
+            "Esta fase não é organizada em chamadas. Defina ou consulte o prazo da manifestação de interesse na fase que faz as chamadas."))];
 
     private static FieldError[] RecusasDaDeclaracao(ManifestacaoDeInteresse? declaracao) => declaracao is not null ? [] :
         [new(null, new DomainError(

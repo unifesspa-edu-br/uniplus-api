@@ -17,6 +17,9 @@ public static class ManifestacaoDeInteresseErrorCodes
     /// <summary>Nenhum prazo de manifestação foi definido no processo.</summary>
     public const string PrazoNaoDefinido = "uniplus.selecao.manifestacao_de_interesse.prazo_nao_definido";
 
+    /// <summary>A chamada consultada pela equipe ainda não tem prazo definido.</summary>
+    public const string PrazoNaoEncontrado = "uniplus.selecao.manifestacao_de_interesse.prazo_nao_encontrado";
+
     /// <summary>A confirmação chegou antes do início do prazo.</summary>
     public const string PrazoAindaNaoAberto = "uniplus.selecao.manifestacao_de_interesse.prazo_ainda_nao_aberto";
 
