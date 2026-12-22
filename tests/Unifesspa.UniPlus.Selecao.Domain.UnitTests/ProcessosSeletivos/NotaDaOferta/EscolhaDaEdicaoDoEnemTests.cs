@@ -68,7 +68,7 @@ public sealed class EscolhaDaEdicaoDoEnemTests
         resultado.Usada!.Motivo.Should().Be(MotivoDaEscolhaDaEdicao.SoUmaEdicaoValida);
         resultado.Comparadas[1].Valida.Should().BeFalse();
         resultado.Comparadas[1].ValorComparado.Should().Be(799.80m);
-        resultado.Comparadas[1].Eliminacoes.Should().Equal(new EliminacaoAtingida(0, Corte.Regra));
+        resultado.Comparadas[1].Eliminacoes.Should().Equal(new EliminacaoAtingida(0, Corte.Regra, Corte.Parametros));
     }
 
     [Fact(DisplayName = "Leandro empata na nota e usa a edição de maior redação")]
