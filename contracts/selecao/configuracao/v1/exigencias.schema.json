@@ -212,8 +212,9 @@
       "properties": {
         "qualquer": {
           "title": "Qualquer formato",
-          "description": "Verdadeiro quando o documento aceita qualquer formato.",
-          "type": "boolean"
+          "description": "Verdadeiro quando o documento aceita qualquer formato. Ausente equivale a falso.",
+          "type": "boolean",
+          "x-valorNaOmissao": false
         },
         "lista": {
           "title": "Lista de formatos",

@@ -44,11 +44,19 @@ internal sealed class FormaLidaDoEsquema
                 () => PropriedadesDe(trechos),
                 () => ItensDe(trechos, Expandir(origem, somenteSempre: true)),
                 propriedadeIdentificadora)
-            { Instante = DeclaraInstante(trechos) });
+            { Instante = DeclaraInstante(trechos), ValorNaOmissao = ValorNaOmissaoDe(trechos) });
     }
 
     private static bool DeclaraInstante(IEnumerable<TrechoDoEsquema> trechos) =>
         trechos.Any(static trecho => trecho.PalavraChave("format") is JsonValue valor && valor.TryGetValue(out string? formato) && formato == "date-time");
+
+    private static JsonNode? ValorNaOmissaoDe(IReadOnlyList<TrechoDoEsquema> trechos)
+    {
+        JsonNode[] valores = [.. trechos.Select(static trecho => trecho.PalavraChave("x-valorNaOmissao")).OfType<JsonNode>()];
+        return Array.TrueForAll(valores, valor => JsonNode.DeepEquals(valor, valores[0]))
+            ? valores.FirstOrDefault()
+            : throw new InvalidOperationException($"O ponto em {trechos[0].Localizacao} declara valores na omissão diferentes: {string.Join(", ", valores.Select(static valor => valor.ToJsonString()))}.");
+    }
 
     private static IEnumerable<string> TiposDe(TrechoDoEsquema trecho) => trecho.PalavraChave("type") switch
     {

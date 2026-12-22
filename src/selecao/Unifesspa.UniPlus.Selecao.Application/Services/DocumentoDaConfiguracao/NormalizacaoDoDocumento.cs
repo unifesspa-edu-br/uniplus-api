@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Normaliza o documento conforme o esquema: na importação, retira campos só de leitura e confere chaves;
-/// na comparação, retira propriedades vazias e uniformiza instantes. Altera o documento recebido.
+/// na comparação, retira propriedades vazias ou iguais ao valor padrão e uniformiza instantes. Altera o documento recebido.
 /// </summary>
 public sealed class NormalizacaoDoDocumento(FormaDoNo forma)
 {
@@ -26,6 +26,7 @@ public sealed class NormalizacaoDoDocumento(FormaDoNo forma)
     {
         ArgumentNullException.ThrowIfNull(documento);
         IReadOnlyList<NoDoDocumento> nos = NosDeclaradosNoEsquema.Listar(documento, forma);
+        RetiradaDosValoresPadrao.Retirar(nos);
         RetiradaDosVazios.Retirar(nos);
         IEnumerable<(JsonNode Valor, DateTimeOffset Instante)> instantes = nos
             .Where(static no => no.Forma.Instante && no.Valor is JsonValue)

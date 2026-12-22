@@ -14,7 +14,8 @@ using ExportacaoDaVersaoPublicada;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Compara o documento enviado com a versão base projetada e normalizada como na exportação, sem contar campos de leitura.
+/// Compara o documento enviado com a versão base projetada e normalizada como na exportação, sem contar campos de leitura,
+/// valores padrão omitidos nem requisitos que a exigência mantida herdou do tipo de documento.
 /// As partes são casadas pela chave; as reincluídas também são comparadas com a última versão em que constaram.
 /// O resultado identifica o bloco, a parte, o campo e o ponteiro de cada diferença.
 /// </summary>
@@ -23,16 +24,14 @@ public sealed class ComparacaoComAVersaoBase(
 {
     internal AlteracoesDoDocumento Comparar(VersaoConfiguracao versaoBase, JsonObject enviado)
     {
-        JsonObject daBase = ProjetarParaComparacao(versaoBase);
-        JsonObject copia = EnviadoParaComparacao(enviado);
+        (JsonObject daBase, JsonObject copia) = ParaComparacao(versaoBase, enviado);
         return DiferencasDoDocumento.Entre(daBase, copia, esquema.Forma, PartesJaPublicadas.Nenhuma);
     }
 
     internal AlteracoesDoDocumento CompararComAsJaPublicadas(VersaoConfiguracao versaoBase, JsonObject enviado,
         PartesJaPublicadasLidas publicadas, AlteracoesDoDocumento alteracoes)
     {
-        JsonObject daBase = ProjetarParaComparacao(versaoBase);
-        JsonObject copia = EnviadoParaComparacao(enviado);
+        (JsonObject daBase, JsonObject copia) = ParaComparacao(versaoBase, enviado);
         PartesJaPublicadas partes = PrepararPartes(alteracoes, publicadas);
         return DiferencasDoDocumento.Entre(daBase, copia, esquema.Forma, partes);
     }
@@ -51,11 +50,16 @@ public sealed class ComparacaoComAVersaoBase(
         });
     }
 
-    private JsonObject EnviadoParaComparacao(JsonObject enviado)
+    // A herança se completa antes da normalização: depois dela, o requisito escrito com o valor padrão não se distingue do omitido.
+    private (JsonObject DaBase, JsonObject Enviado) ParaComparacao(VersaoConfiguracao versaoBase, JsonObject enviado)
     {
+        JsonObject daBase = Projetar(versaoBase);
         JsonObject copia = (JsonObject)enviado.DeepClone();
-        new NormalizacaoDoDocumento(esquema.Forma).ParaComparar(copia);
-        return copia;
+        RequisitosHerdadosDaExigencia.Completar(copia, daBase);
+        NormalizacaoDoDocumento normalizacao = new(esquema.Forma);
+        normalizacao.ParaComparar(daBase);
+        normalizacao.ParaComparar(copia);
+        return (daBase, copia);
     }
 
     private JsonObject ProjetarParaComparacao(VersaoConfiguracao versao)

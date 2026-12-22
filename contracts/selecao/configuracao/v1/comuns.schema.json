@@ -161,8 +161,9 @@
         },
         "admiteInstanciaSuperior": {
           "title": "Admite instância superior",
-          "description": "Se cabe recurso à instância superior.",
-          "type": "boolean"
+          "description": "Se cabe recurso à instância superior. Ausente equivale a falso.",
+          "type": "boolean",
+          "x-valorNaOmissao": false
         },
         "prazoSegundaInstanciaValor": {
           "title": "Prazo da 2ª instância",
@@ -222,11 +223,12 @@
         },
         "guardaDaVaga": {
           "title": "Guarda da vaga",
-          "description": "Se a vaga em disputa fica guardada enquanto o recurso corre: até o resultado definitivo (ATE_O_RESULTADO_DEFINITIVO) ou não guarda (NAO_GUARDA). Quando ausente, vale guardar até o resultado definitivo. Com instância superior, a vaga fica guardada até o resultado definitivo.",
+          "description": "Se a vaga em disputa fica guardada enquanto o recurso corre: até o resultado definitivo (ATE_O_RESULTADO_DEFINITIVO) ou não guarda (NAO_GUARDA). Ausente equivale a guardar até o resultado definitivo (ATE_O_RESULTADO_DEFINITIVO). Com instância superior, a vaga fica guardada até o resultado definitivo.",
           "enum": [
             "ATE_O_RESULTADO_DEFINITIVO",
             "NAO_GUARDA"
-          ]
+          ],
+          "x-valorNaOmissao": "ATE_O_RESULTADO_DEFINITIVO"
         },
         "guardaDaVagaRotulo": {
           "title": "Rótulo da guarda da vaga",

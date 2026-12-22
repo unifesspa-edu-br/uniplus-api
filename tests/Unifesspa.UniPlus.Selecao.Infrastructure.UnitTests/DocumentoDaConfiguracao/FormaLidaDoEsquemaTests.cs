@@ -296,11 +296,34 @@ public sealed class FormaLidaDoEsquemaTests
         segundo.PropriedadeIdentificadora.Should().Be(identificadaPrimeiro ? null : "codigo");
     }
 
+    [Theory(DisplayName = "O valor do campo omitido sai do esquema")]
+    [InlineData("formularios/[]/itens/[]/pedirConfirmacao", "false")]
+    [InlineData("cronograma/fases/[]/noMesmoMomentoDaAnterior", "false")]
+    [InlineData("cronograma/fases/[]/regraRecurso/guardaDaVaga", "\"ATE_O_RESULTADO_DEFINITIVO\"")]
+    [InlineData("documentosExigidos/exigencias/[]/formatosPermitidos/qualquer", "false")]
+    [InlineData("documentosExigidos/regrasDeComprovacao/[]/quantidadeMinima", "1")]
+    [InlineData("opcoesDeCurso/indicaCursoDaListaDeEspera", "false")]
+    [InlineData("divulgacao", """{"camposPublicos":["NUMERO_INSCRICAO"]}""")]
+    [InlineData("divulgacao/camposPublicos", null)]
+    [InlineData("fada/aplica", null)]
+    [InlineData("identificacao/nome", null)]
+    public void ValorNaOmissao_SaiDoEsquema(string caminho, string? valor) => Em(caminho).ValorNaOmissao?.ToJsonString().Should().Be(valor);
+
+    [Fact(DisplayName = "Valores na omissão diferentes no mesmo ponto do esquema são recusados")]
+    public void ValoresNaOmissaoDiferentes_Recusados()
+    {
+        FormaDoNo lista = ListaDe("""{"items":{"allOf":[{"x-valorNaOmissao":1},{"x-valorNaOmissao":2}]}}""");
+        Action ler = () => _ = lista.Itens;
+        ler.Should().Throw<InvalidOperationException>().WithMessage("*valores na omissão diferentes*1, 2*");
+    }
+
+    [Fact(DisplayName = "O padrão do esquema sem a anotação não vale na omissão")]
+    public void DefaultSemAnotacao_NaoELido() => ListaDe("""{"items":{"default":1}}""").Itens!.ValorNaOmissao.Should().BeNull();
+
     private static FormaDoNo ListaDe(string esquema)
     {
         ArquivosDoEsquema arquivos = ArquivosDoEsquema.DoAssembly();
         arquivos.PorNome["documento.schema.json"]["properties"] = new JsonObject { ["lista"] = JsonNode.Parse(esquema) };
         return new FormaLidaDoEsquema(arquivos).Raiz.Propriedades["lista"];
     }
-
 }

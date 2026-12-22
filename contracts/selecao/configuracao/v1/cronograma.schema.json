@@ -61,9 +61,10 @@
         },
         "noMesmoMomentoDaAnterior": {
           "title": "No mesmo momento da fase anterior",
-          "description": "A fase acontece no mesmo momento da fase que a antecede na lista. Não vale na primeira fase.",
+          "description": "A fase acontece no mesmo momento da fase que a antecede na lista. Não vale na primeira fase. Ausente equivale a falso.",
           "type": "boolean",
-          "default": false
+          "default": false,
+          "x-valorNaOmissao": false
         },
         "inicio": {
           "title": "Início da fase",

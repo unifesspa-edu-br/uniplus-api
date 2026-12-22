@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://uniplus.unifesspa.edu.br/contracts/selecao/configuracao/v1/divulgacao.schema.json",
   "title": "Política de divulgação",
-  "description": "Quais dados do candidato aparecem nas listas públicas de resultado. Bloco ausente significa que a política ainda não foi preenchida.",
+  "description": "Quais dados do candidato aparecem nas listas públicas de resultado. Ausente equivale a divulgar só o número de inscrição (NUMERO_INSCRICAO).",
   "type": "object",
   "additionalProperties": false,
   "properties": {
