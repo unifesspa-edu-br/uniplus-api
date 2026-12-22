@@ -68,7 +68,8 @@ public sealed class ConvocacaoUnicidadePersistenceTests(MonolitoPostgresFixture 
         UniPlusDbContext segundo = segundoEscopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Guid inscricaoId = Guid.NewGuid();
         await PrepararConvocacaoAsync(primeiro, chamada.Id, inscricaoId);
-        await PrepararConvocacaoAsync(segundo, chamada.Id, inscricaoId);
+        // Outra ordem de entrada dá outro protocolo: a recusa tem de vir da inscrição repetida.
+        await PrepararConvocacaoAsync(segundo, chamada.Id, inscricaoId, convocadosAntes: 1);
         await primeiro.SaveChangesAsync();
         await ConferirViolacaoDeUnicidadeAsync(segundo);
     }
@@ -130,9 +131,16 @@ public sealed class ConvocacaoUnicidadePersistenceTests(MonolitoPostgresFixture 
         ? contexto.Database.ExecuteSqlInterpolatedAsync($"UPDATE ingresso.convocacoes SET modalidade_codigo = NULL WHERE id = {id}")
         : contexto.Database.ExecuteSqlInterpolatedAsync($"UPDATE ingresso.convocacoes SET modalidade_nome = NULL WHERE id = {id}");
 
-    private static async Task PrepararConvocacaoAsync(UniPlusDbContext contexto, Guid chamadaId, Guid inscricaoId)
+    private static async Task PrepararConvocacaoAsync(
+        UniPlusDbContext contexto, Guid chamadaId, Guid inscricaoId, int convocadosAntes = 0)
     {
-        Chamada chamada = await contexto.Set<Chamada>().SingleAsync(c => c.Id == chamadaId);
+        // Sem rastreamento: os convocados de antes só ocupam a ordem na chamada e não são gravados.
+        Chamada chamada = await contexto.Set<Chamada>().AsNoTracking().SingleAsync(c => c.Id == chamadaId);
+        for (int ordem = 0; ordem < convocadosAntes; ordem++)
+        {
+            NovaConvocacao(chamada, Guid.NewGuid(), "GERAL");
+        }
+
         contexto.Add(NovaConvocacao(chamada, inscricaoId, "GERAL"));
     }
 
