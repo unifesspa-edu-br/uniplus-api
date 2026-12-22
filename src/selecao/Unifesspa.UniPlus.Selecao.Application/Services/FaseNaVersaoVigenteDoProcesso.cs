@@ -13,6 +13,9 @@ internal sealed class FaseNaVersaoVigenteDoProcesso(
     public Task TravarProcessoAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
         processos.TravarParaLeituraAsync(processoSeletivoId, cancellationToken);
 
+    public Task TravarProcessoComExclusividadeAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
+        processos.TravarSemImpedirLinhasFilhasAsync(processoSeletivoId, cancellationToken);
+
     public async Task<Result<FaseNaVersaoVigente>> LerAsync(
         Guid processoSeletivoId, Guid faseId, DateTimeOffset instante, CancellationToken cancellationToken = default)
     {
