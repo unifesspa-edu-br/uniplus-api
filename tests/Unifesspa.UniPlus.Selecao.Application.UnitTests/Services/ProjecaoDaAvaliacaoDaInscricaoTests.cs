@@ -163,6 +163,7 @@ public sealed class ProjecaoDaAvaliacaoDaInscricaoTests
             [FaseDaHabilitacao, FaseDaInscricao], [])
         {
             FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
+            FormulariosAvaliados = [],
         };
 
         return new ContextoDaVersaoFixada(
