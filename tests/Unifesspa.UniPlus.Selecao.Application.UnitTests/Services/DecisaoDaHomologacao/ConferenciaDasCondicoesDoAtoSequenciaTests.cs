@@ -59,6 +59,20 @@ public sealed class ConferenciaDasCondicoesDoAtoSequenciaTests
         resultado.Recusas.Select(r => r.Field).Should().Equal(null, "motivoId", null, null);
     }
 
+    [Fact]
+    public async Task ConferirAsync_SentidoIncompativelEOutrasRecusas_PreservaAOrdem()
+    {
+        await _cenario.PrepararAsync();
+        MotivoDeDecisaoDoProcesso escolha = _cenario.Escolha(SentidoDoMotivo.Desfavoravel);
+        _cenario.Disponibilizar(escolha);
+        _cenario.Apuracao.PublicarOCicloSeguinteDe(_cenario.Apuracao.Preliminar);
+        _cenario.AnteriorPendente();
+        _cenario.Negar();
+        CondicoesDoAto resultado = await _cenario.ConferirAsync(escolha.MotivoDeDecisaoOrigemId);
+        resultado.Recusas.Select(r => r.Error.Code).Should().Equal(ParecerDaInscricaoErrorCodes.MotivoComSentidoIncompativel, ParecerDaInscricaoErrorCodes.ResultadoJaPublicado, ParecerDaInscricaoErrorCodes.FaseAnteriorNaoConcluida, AtoDaBancaErrorCodes.DesignacaoMudou);
+        resultado.Recusas.Select(r => r.Field).Should().Equal("motivoId", null, null, null);
+    }
+
     private Guid _motivo;
 
     private async Task PrepararComMotivoAsync()
