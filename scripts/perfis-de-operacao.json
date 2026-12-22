@@ -135,6 +135,14 @@
     ]
   },
   {
+    "nome": "Publicação de chamadas",
+    "descricao": "Publica as chamadas e a lista de convocados de cada fase, na unidade responsável pela fase, mesmo quando ela não é a proprietária do processo. Não libera dado nem documento dos candidatos.",
+    "alcance": "UNIDADE",
+    "permissoes": [
+      "ingresso:chamadas:publicar"
+    ]
+  },
+  {
     "nome": "Publicação de documentos da fase",
     "descricao": "Publica os documentos da fase do processo seletivo, na unidade responsável pela fase vigente, mesmo quando ela não é a proprietária do processo.",
     "alcance": "UNIDADE",
