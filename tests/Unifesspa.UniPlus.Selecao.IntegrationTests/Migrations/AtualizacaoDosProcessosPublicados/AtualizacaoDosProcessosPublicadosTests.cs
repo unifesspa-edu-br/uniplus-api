@@ -151,7 +151,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         using HttpClient cliente = clienteCriado;
         foreach (string processo in processos)
         {
-            Guid inscricao = await EnviarInscricaoAsync(cliente, host.Servicos, Guid.Parse(processo));
+            Guid inscricao = await InscricaoDepoisDaRetificacao.EnviarAsync(cliente, host.Servicos, Guid.Parse(processo));
             await ConferenciaDaConclusaoDaFase.ConferirEnvioAsync(_banco, inscricao);
         }
     }
@@ -314,39 +314,6 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
             await RetificacaoAposAtualizacao.ConferirEnvioAsync(cliente, host.Servicos, Guid.Parse(identificador), indice == 0);
         }
     }
-
-    private static async Task<Guid> EnviarInscricaoAsync(HttpClient cliente, IServiceProvider servicos, Guid processo)
-    {
-        string rota = $"/api/selecao/processos-seletivos/{processo}/inscricao";
-        using HttpRequestMessage inicio = PedidoDeKevin(HttpMethod.Post, rota, "inscricao");
-        using HttpResponseMessage iniciada = await cliente.SendAsync(inicio);
-        iniciada.StatusCode.Should().Be(HttpStatusCode.OK, await iniciada.Content.ReadAsStringAsync());
-        using JsonDocument rascunho = JsonDocument.Parse(await iniciada.Content.ReadAsStringAsync());
-        FormularioApresentadoDoProcessoDto[] formularios = await CriaInscricoesDoRetrato.LerFormulariosAsync(cliente, rota);
-        InscricaoRequest conteudo = await CriaInscricoesDoRetrato.ConteudoAsync(servicos, processo, formularios);
-        await EnviarEConferirComprovanteAsync(cliente, rota, rascunho.RootElement, conteudo);
-        return rascunho.RootElement.GetProperty("id").GetGuid();
-    }
-
-    private static async Task EnviarEConferirComprovanteAsync(HttpClient cliente, string rota, JsonElement rascunho, InscricaoRequest conteudo)
-    {
-        Dictionary<string, JsonElement> respostas = new(conteudo.Respostas!, StringComparer.Ordinal);
-        respostas["CPF"] = JsonSerializer.SerializeToElement(PersonasDeTeste.KevinCarvalho.Valor);
-        respostas["NOME"] = JsonSerializer.SerializeToElement(PersonasDeTeste.NomeKevinCarvalho);
-        respostas["EMAIL"] = JsonSerializer.SerializeToElement("kevin.carvalho@example.com");
-        using HttpRequestMessage envio = PedidoDeKevin(HttpMethod.Post, rota + "/envio", "recibo-da-inscricao");
-        envio.Headers.TryAddWithoutValidation("If-Match", rascunho.GetProperty("eTag").GetString());
-        envio.Content = JsonContent.Create(conteudo with { Respostas = respostas });
-        using HttpResponseMessage resposta = await cliente.SendAsync(envio);
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
-        Guid inscricao = rascunho.GetProperty("id").GetGuid();
-        using HttpRequestMessage pedido = PedidoDeKevin(HttpMethod.Get, $"/api/selecao/inscricoes/{inscricao}/comprovantes/1", "comprovante-inscricao");
-        using HttpResponseMessage comprovante = await cliente.SendAsync(pedido);
-        comprovante.StatusCode.Should().Be(HttpStatusCode.OK, await comprovante.Content.ReadAsStringAsync());
-    }
-
-    private static HttpRequestMessage PedidoDeKevin(HttpMethod metodo, string rota, string recurso) =>
-        PedidoDaPersona.CriarComChaveDeIdempotencia(metodo, rota, recurso, PersonaDoPedido.Kevin);
 
     private static async Task ConferirVersaoAsync(HttpClient cliente, string[] versao)
     {
