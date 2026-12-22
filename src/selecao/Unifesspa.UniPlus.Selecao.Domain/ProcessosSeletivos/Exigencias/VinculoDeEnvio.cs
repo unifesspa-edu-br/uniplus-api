@@ -14,7 +14,7 @@ internal sealed record VinculoDeEnvio(
 {
     internal string ChaveDaDependente => Dependente.Chave.Valor;
 
-    internal string ChaveIndicada => Dependente.ExigenciaDeEnvioChave!.Value.Valor;
+    internal string ChaveIndicada => Indicada is { } indicada ? indicada.Chave.Valor : Dependente.ExigenciaDeEnvioChave!.Value.Valor;
 
     /// <summary>A exigência que recebe o arquivo; nula quando a indicada não existe ou é a própria dependente.</summary>
     internal DocumentoExigido? Origem => Indicada is { } origem && origem.Id != Dependente.Id ? origem : null;
@@ -46,14 +46,24 @@ internal sealed record VinculoDeEnvio(
 
         return [.. documentos.Zip(caminhos)
             .Where(static item => item.First.ExigenciaDeEnvioChave is not null)
-            .Select(item => De(item.First, item.Second, documentos, regras, fases) with { ExistenciaConferivel = existenciaConferivel })];
+            .Select(item => De(item.First, item.Second, Indicacao(item.First, documentos), regras, fases) with { ExistenciaConferivel = existenciaConferivel })];
     }
 
+    /// <summary>
+    /// O vínculo que existiria se <paramref name="dependente"/> passasse a usar o arquivo de <paramref name="origem"/>,
+    /// para perguntar à conferência se ele seria aceito.
+    /// </summary>
+    internal static VinculoDeEnvio Suposto(
+        DocumentoExigido dependente, DocumentoExigido origem, IReadOnlyList<RegraDeComprovacao> regras, IReadOnlyList<FaseCronograma> fases) =>
+        De(dependente, string.Empty, origem, regras, fases);
+
+    private static DocumentoExigido? Indicacao(DocumentoExigido dependente, IReadOnlyList<DocumentoExigido> documentos) =>
+        documentos.FirstOrDefault(candidata => candidata.Chave == dependente.ExigenciaDeEnvioChave);
+
     private static VinculoDeEnvio De(
-        DocumentoExigido dependente, string caminho, IReadOnlyList<DocumentoExigido> documentos,
+        DocumentoExigido dependente, string caminho, DocumentoExigido? indicada,
         IReadOnlyList<RegraDeComprovacao>? regras, IReadOnlyList<FaseCronograma> fases)
     {
-        DocumentoExigido? indicada = documentos.FirstOrDefault(candidata => candidata.Chave == dependente.ExigenciaDeEnvioChave);
         return new(
             dependente, caminho, indicada, ExistenciaConferivel: true,
             regras is null ? null : CobrancaDaExigencia.De(dependente.Id, regras),
