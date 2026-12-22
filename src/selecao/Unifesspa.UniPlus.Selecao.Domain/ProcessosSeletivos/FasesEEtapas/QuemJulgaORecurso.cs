@@ -9,9 +9,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Quem julga em 1ª instância cada item recorrido: cada procedimento de recurso que a fase ou a etapa declara, ou o recurso sem
-/// procedimento. O primeiro nível que tem banca decide e os seguintes não entram: no recurso da etapa, a banca da etapa dedicada
-/// à 1ª instância, a da fase em que ela acontece e as bancas que avaliaram o item; no da fase, a da fase dedicada à 1ª instância
-/// e as bancas que avaliaram o item. A banca que avaliou é a que a cópia do tipo diz que avalia o mérito e julga o tipo de
+/// procedimento. O primeiro nível que tem banca decide e os seguintes não entram: contra a decisão da etapa, a banca da etapa
+/// dedicada à 1ª instância, a da fase e as bancas que avaliaram o item, tenha o recurso sido aberto na etapa ou na fase; contra a
+/// da própria fase, a da fase dedicada à 1ª instância e as bancas que avaliaram o item. O recurso da fase tem um item para cada
+/// etapa que decidiu. A banca que avaliou é a que a cópia do tipo diz que avalia o mérito e julga o tipo de
 /// decisão do item (<see cref="TipoDeBancaCopiado.AvaliaODecisao"/>). Com várias avaliadoras no mesmo grupo, cada uma julga o
 /// recurso das outras e, com uma só, ela mesma: em qualquer caso todas as que avaliaram o item o julgam.
 /// </summary>

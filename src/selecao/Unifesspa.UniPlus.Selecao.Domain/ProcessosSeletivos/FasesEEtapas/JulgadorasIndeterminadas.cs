@@ -43,7 +43,7 @@ internal static class JulgadorasIndeterminadas
 
     private static IReadOnlyList<FaseOuEtapaCitada> EtapasQueAvaliamComParteRecusada(FaseDeclarada fase, EtapasDoProcesso etapas, AlvoDoProcedimentoDeRecurso? alvo) => alvo switch
     {
-        null => [.. etapas.EtapasRecusadasPelaLeitura, .. new EtapasDoProcesso([.. etapas.DaFase(fase)]).EtapasComParteRecusadaEm(EtapaDeclarada.ListaDasBancas)],
+        null => [.. etapas.EtapasRecusadasPelaLeitura, .. etapas.DaFase(fase).Where(static etapa => BancasRecusadas(etapa) || etapa.TiposDeDecisaoRecusados).Select(static etapa => etapa.Citada)],
         { Tipo: TipoDeAlvoDoProcedimentoDeRecurso.ItemDeAvaliacao } => EtapaDoAlvoComBancasRecusadas(etapas, alvo),
         _ => [],
     };
