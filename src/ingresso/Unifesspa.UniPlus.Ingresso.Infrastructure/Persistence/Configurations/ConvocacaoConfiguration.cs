@@ -31,7 +31,7 @@ public sealed class ConvocacaoConfiguration : IEntityTypeConfiguration<Convocaca
         ConfigurarSituacao(builder);
         builder.Property(c => c.Posicao).IsRequired();
         ConfigurarUnicidadeDaInscricao(builder);
-        ConfigurarGrupoDeOrigem(builder);
+        ConfigurarGrupoDeVagasDeOrigem(builder);
     }
 
     private static void ConfigurarSituacao(EntityTypeBuilder<Convocacao> builder) =>
@@ -54,11 +54,13 @@ public sealed class ConvocacaoConfiguration : IEntityTypeConfiguration<Convocaca
         });
     }
 
-    private static void ConfigurarGrupoDeOrigem(EntityTypeBuilder<Convocacao> builder)
+    private static void ConfigurarGrupoDeVagasDeOrigem(EntityTypeBuilder<Convocacao> builder)
     {
         builder.OwnsOne(c => c.GrupoDeVagasDeOrigem, grupo =>
         {
             grupo.ClassificaPorPadrao(ClassificacaoDeProtecao.Pessoal);
+            grupo.Property(g => g.OfertaCursoOrigemId).HasColumnName("oferta_curso_origem_id")
+                .HasComment("Identificador da oferta de curso em que a pessoa foi convocada.");
             grupo.OwnsOne(g => g.Oferta, oferta => CopiaDaOfertaDeCursoOwnedConfiguration.Configure(
                 oferta, "da oferta congelada na versão do processo seletivo que a chamada segue, na criação da convocação", ClassificacaoDeProtecao.Pessoal));
             grupo.Navigation(g => g.Oferta).IsRequired();
@@ -92,7 +94,6 @@ public sealed class ConvocacaoConfiguration : IEntityTypeConfiguration<Convocaca
         builder.Property(c => c.Id).HasComment("Identificador do registro.");
         builder.Property(c => c.ChamadaId).HasComment("Identificador da chamada.");
         builder.Property(c => c.InscricaoId).HasComment("Identificador da inscrição.");
-        builder.Property(c => c.CandidatoId).HasComment("Identificador do candidato.");
         builder.Property(c => c.DataManifestacao).HasComment("Instante da manifestação.");
         builder.Property(c => c.Posicao).HasComment("Posição na chamada.");
     }
