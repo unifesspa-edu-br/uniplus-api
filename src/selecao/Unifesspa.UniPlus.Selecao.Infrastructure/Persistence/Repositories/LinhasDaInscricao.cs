@@ -19,11 +19,17 @@ internal sealed record LinhasDaInscricao(
 {
     public static LinhasDaInscricao Vazias => new([], [], [], [], []);
 
-    /// <summary>Só as linhas de uma das inscrições lidas juntas.</summary>
-    public LinhasDaInscricao DaInscricao(Guid inscricaoId) => new(
-        [.. Respostas.Where(r => r.InscricaoId == inscricaoId)], [.. Enderecos.Where(e => e.InscricaoId == inscricaoId)],
-        [.. Ocorrencias.Where(o => o.InscricaoId == inscricaoId)], [.. Aceites.Where(a => a.InscricaoId == inscricaoId)],
-        [.. Preenchimentos.Where(p => p.InscricaoId == inscricaoId)]);
+    /// <summary>As linhas separadas por inscrição, percorridas uma vez só; a inscrição sem linha nenhuma fica com as listas vazias.</summary>
+    public IReadOnlyDictionary<Guid, LinhasDaInscricao> PorInscricao(IEnumerable<Guid> inscricoes)
+    {
+        ILookup<Guid, RespostaDaInscricaoRecord> respostas = Respostas.ToLookup(static r => r.InscricaoId);
+        ILookup<Guid, EnderecoDaInscricaoRecord> enderecos = Enderecos.ToLookup(static e => e.InscricaoId);
+        ILookup<Guid, OcorrenciaDeGrupoDaInscricaoRecord> ocorrencias = Ocorrencias.ToLookup(static o => o.InscricaoId);
+        ILookup<Guid, AceiteDaInscricaoRecord> aceites = Aceites.ToLookup(static a => a.InscricaoId);
+        ILookup<Guid, PreenchimentoDoFormularioRecord> preenchimentos = Preenchimentos.ToLookup(static p => p.InscricaoId);
+        return inscricoes.ToDictionary(static id => id, id => new LinhasDaInscricao(
+            [.. respostas[id]], [.. enderecos[id]], [.. ocorrencias[id]], [.. aceites[id]], [.. preenchimentos[id]]));
+    }
 
     public static async Task<LinhasDaInscricao> LerInscricoesAsync(
         UniPlusDbContext dbContext, IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken, IReadOnlyCollection<string>? codigosDeRespostaOmitidos = null)
@@ -48,7 +54,7 @@ internal sealed record LinhasDaInscricao(
 
     internal static IQueryable<RespostaDaInscricaoRecord> RespostasParaLer(
         IQueryable<RespostaDaInscricaoRecord> respostas, IReadOnlyCollection<Guid> inscricoes, IQueryable<Guid> preenchimentos) =>
-        respostas.Where(r => inscricoes.Contains(r.InscricaoId) && preenchimentos.Contains(r.PreenchimentoId));
+        respostas.Where(r => inscricoes.Contains(r.InscricaoId) && r.RecursoId == null && preenchimentos.Contains(r.PreenchimentoId));
 
     internal static IQueryable<EnderecoDaInscricaoRecord> EnderecosParaLer(
         IQueryable<EnderecoDaInscricaoRecord> enderecos, IReadOnlyCollection<Guid> inscricoes, IQueryable<Guid> preenchimentos) =>

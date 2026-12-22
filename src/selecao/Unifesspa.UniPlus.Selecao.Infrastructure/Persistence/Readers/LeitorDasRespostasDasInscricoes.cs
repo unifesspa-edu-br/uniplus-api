@@ -23,13 +23,13 @@ internal sealed class LeitorDasRespostasDasInscricoes(
         Guid[] ids = [.. inscricaoIds.Distinct()];
         List<InscricaoRecord> inscricoes = await dbContext.Inscricoes.AsNoTracking().Where(r => ids.Contains(r.Id))
             .OrderBy(static r => r.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        LinhasDaInscricao linhas = await LinhasPedidasAsync(ids, pedidas, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, LinhasDaInscricao> linhas = (await LinhasPedidasAsync(ids, pedidas, cancellationToken).ConfigureAwait(false)).PorInscricao(ids);
         TraducaoDaInscricao traducao = new(new ValorGravadoDaResposta(encryption, cifrasLidas));
         List<RespostasLidas> lidas = [];
         foreach (InscricaoRecord inscricao in inscricoes)
         {
             lidas.Add(new(inscricao.Id, inscricao.Revisao,
-                await traducao.FormularioAsync(inscricao, linhas.DaInscricao(inscricao.Id), cancellationToken).ConfigureAwait(false)));
+                await traducao.FormularioAsync(inscricao, linhas[inscricao.Id], cancellationToken).ConfigureAwait(false)));
         }
         return lidas;
     }
