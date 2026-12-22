@@ -117,6 +117,7 @@ public sealed class ObterComprovanteDaInscricaoQueryHandlerTests
         Result<ComprovanteDaInscricaoDto> resultado = await Ler(cenario, inscricao.Id, 1, Usuario(cpf, "conta-outro"));
 
         resultado.Error!.Code.Should().Be("Inscricao.DonoDivergente");
+        await cenario.Comprovantes.DidNotReceiveWithAnyArgs().ObterComprovanteAsync(default, default, default);
         await cenario.Inscricoes.DidNotReceiveWithAnyArgs().ObterPorIdECpfEContaAsync(default, default!, default!, default);
     }
 

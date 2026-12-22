@@ -204,7 +204,7 @@ public sealed class EnvioEComprovanteDaInscricaoTests
         comprovantes.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O comprovante lido do banco sai montado com a versão fixada, o CPF mascarado, a posição e o prazo da correção aberto")]
+    [Fact(DisplayName = "O comprovante lido do banco sai montado com a versão fixada, o CPF mascarado e completo ao dono, a posição e o prazo da correção aberto")]
     public async Task ComprovanteGravado_SaiMontadoParaExibir()
     {
         await using UniPlusDbContext db = _cenario.CriarDbContext();
@@ -288,7 +288,9 @@ public sealed class EnvioEComprovanteDaInscricaoTests
         atual.Processo.ProcessoSeletivoId.Should().Be(processoId);
         atual.Processo.NomeDoProcesso.Should().NotBeNullOrWhiteSpace();
         atual.Inscricao.Envio.NumeroInscricao.Should().Be("00000104");
-        System.Text.Json.JsonSerializer.Serialize(atual).Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor, "o CPF só sai mascarado");
+        (antigo.Candidato.CpfCompleto, atual.Candidato.CpfCompleto).Should().Be((PersonasDeTeste.FernandaDrumond.Valor, PersonasDeTeste.FernandaDrumond.Valor));
+        ComprovanteDaInscricaoDto semOCampoDoDono = atual with { Candidato = atual.Candidato with { CpfCompleto = null } };
+        System.Text.Json.JsonSerializer.Serialize(semOCampoDoDono).Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor, "o CPF completo só sai no campo próprio do dono");
     }
 
     private static void ConferirCorrecaoDosComprovantes(IReadOnlyList<ComprovanteInscricao> comprovantes)

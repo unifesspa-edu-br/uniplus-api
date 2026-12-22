@@ -290,10 +290,11 @@ public sealed class InscricoesController : ControllerBase
     /// O comprovante número <paramref name="numero"/> de uma inscrição do dono do token, pelo id dela, pronto para exibir: o
     /// primeiro envio é o comprovante 1 e cada correção emite o próximo, append-only. O texto é o da versão do formulário em que a
     /// inscrição foi enviada. A inscrição cancelada não tem comprovante para exibir e responde 422. O id é o de
-    /// <see cref="MinhaInscricaoDto.InscricaoId"/>.
+    /// <see cref="MinhaInscricaoDto.InscricaoId"/>. A resposta traz o CPF completo do dono e não se guarda em cache.
     /// </summary>
     [HttpGet("inscricoes/{inscricaoId:guid}/comprovantes/{numero:int}")]
     [EndpointName("ObterComprovanteDaInscricao")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "comprovante-inscricao", Versions = [1])]
     [ProducesResponseType(typeof(ComprovanteDaInscricaoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]

@@ -88,6 +88,20 @@ public sealed class EmissaoDoComprovantePelaUnidadeEndpointTests : IAsyncLifetim
         corpo.Should().NotContain(PersonasDeTeste.NomeFernandaDrumond).And.NotContain("Ariel Drumond").And.NotContain("1234567");
     }
 
+    [Fact(DisplayName = "A unidade não recebe o CPF completo em lugar nenhum da resposta, nem com a permissão de revelar o identificador")]
+    public async Task QuemPodeRevelar_NaoRecebeOCpfCompletoNoComprovante()
+    {
+        Cenario cenario = await SemearAsync();
+        await ConcederAsync(QuemEmite, cenario.UnidadeId, PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.InscricoesEmitirComprovante,
+            PermissaoSelecao.DadosIdentificadoresConsultar, PermissaoSelecao.DadosIdentificadoresRevelar);
+
+        using HttpResponseMessage resposta = await EmitirAsync(QuemEmite, cenario.ProcessoId, cenario.Enviada);
+
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        corpo.Should().NotContain(PersonasDeTeste.FernandaDrumond.Valor).And.NotContain("cpfCompleto");
+    }
+
     private async Task GravarComIdentificadoresAsync(Guid inscricaoId)
     {
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();

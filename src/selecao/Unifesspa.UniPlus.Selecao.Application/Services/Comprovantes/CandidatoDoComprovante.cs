@@ -20,7 +20,8 @@ internal static class CandidatoDoComprovante
             PreferenciaDoNome.NomeCivil(respostas) ?? string.Empty,
             usaNomeSocial ? PreferenciaDoNome.NomeSocial(respostas) : null,
             usaNomeSocial,
-            insumos.Inscricao.Titular.Cpf.Mascarado);
+            insumos.Inscricao.Titular.Cpf.Mascarado,
+            insumos.Visao == VisaoDoComprovante.Titular ? insumos.Inscricao.Titular.Cpf.Valor : null);
     }
 
     /// <summary>As respostas sem os dados do nome, que o cartão do titular já mostra.</summary>
