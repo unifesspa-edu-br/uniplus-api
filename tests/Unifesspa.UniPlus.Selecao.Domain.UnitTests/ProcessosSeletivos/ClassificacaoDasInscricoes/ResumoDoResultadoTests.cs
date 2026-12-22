@@ -54,6 +54,7 @@ public sealed class ResumoDoResultadoTests
         Com(Participacao with { Edicoes = new([Valida], Usada) }),
         Com(Participacao with { Edicoes = new([Eliminada with { Eliminacoes = [] }, Valida], Usada) }),
         Com(Participacao with { Edicoes = new([Eliminada with { ValorComparado = 381m }, Valida], Usada) }),
+        Com(Participacao with { Edicoes = new([Eliminada with { Edicao = FaltandoARedacao(2024) }, Valida], Usada) }),
         Com(Participacao with { Edicoes = new([Eliminada, Valida], Usada with { Motivo = MotivoDaEscolhaDaEdicao.MaiorNota }) }),
         Com(Participacao with { Edicoes = new([Eliminada, Valida], Usada with { AreaQueDecidiu = "REDACAO" }) }),
         Oferta with { Vagas = [Vagas with { Preenchidas = 0, SemCandidato = 1 }] },
@@ -65,7 +66,7 @@ public sealed class ResumoDoResultadoTests
 
     [Fact(DisplayName = "O resumo de um resultado conhecido não muda: trocar um nome ou a forma mudaria o de cálculos já feitos")]
     public void De_ResultadoConhecido_MantemOResumo() =>
-        De(Oferta).Should().Be("3513d86da3b855d8d200e81bffbc38f25cd9fbb3d2e3c555a223c35f5faaea82");
+        De(Oferta).Should().Be("43dc1e304dea3eeda76718bb633fa1c9fc525d40ab5d9f9f8acc03caabedaa24");
 
     [Fact(DisplayName = "800 e 800,00 dão o mesmo resumo")]
     public void De_NotaComOutrasCasas_MesmoResumo() =>

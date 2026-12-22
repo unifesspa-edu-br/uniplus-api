@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ClassificacaoDasInscricoes;
 
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -87,6 +88,14 @@ internal static class PessoasDeTeste
     internal static EdicaoDoEnemNaOferta ComNotas(decimal[] pesos, decimal[] notas, int ano = 2025) => new(
         Edicao(ano), EvidenciaDoRetornoDoInep.ComResultado(ano), new(pesos.Zip(notas, static (peso, nota) => peso * nota).Sum(), pesos.Sum()),
         [.. CandidatosDeTeste.AreasDoEdital.Zip(notas, static (area, nota) => new AreaDaAvaliacao(area, nota, SituacaoDaProvaNoEnem.Presente))]);
+
+    /// <summary>Quem faltou à Redação, que fica com zero, e tem a mesma nota nas outras quatro áreas.</summary>
+    internal static EdicaoDoEnemNaOferta FaltandoARedacao(int ano = 2025, decimal demais = 475m)
+    {
+        EdicaoDoEnemNaOferta comZero = ComRedacao(0m, demais, ano);
+        return new(comZero.Edicao, comZero.Retorno, comZero.Media,
+            [.. comZero.Areas.Select(static area => area.AreaCodigo == AreaDoEnem.Redacao ? area with { Situacao = SituacaoDaProvaNoEnem.Ausente } : area)]);
+    }
 
     internal static EdicaoDoEnemNaOferta SemResultado(int ano = 2025) => new(Edicao(ano), EvidenciaDoRetornoDoInep.SemResultado(ano), null, []);
 
