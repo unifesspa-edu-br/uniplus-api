@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
 using Unifesspa.UniPlus.Autorizacao.Domain.Enums;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>O tipo do registro que a trilha da contenção do perfil expõe.</summary>
 public sealed class TipoDoRegistroDoBloqueioMappingTests
