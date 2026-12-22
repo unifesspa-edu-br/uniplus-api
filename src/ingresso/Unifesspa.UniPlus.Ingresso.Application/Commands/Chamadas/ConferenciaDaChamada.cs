@@ -39,7 +39,8 @@ internal static class ConferenciaDaChamada
         .. itens.Select(static item => item.SemInscricao).OfType<FieldError>(),
         .. ListaDeConvocados.Criar(convocados).Errors,
         .. itens.Select(static item => item.ForaDaInscricao).OfType<FieldError>(),
-        .. itens.Select(static item => item.ForaDaOferta).OfType<FieldError>(),
+        .. itens.Select(static item => item.CursoForaDoEdital).OfType<FieldError>(),
+        .. itens.Select(static item => item.ModalidadeForaDaOferta).OfType<FieldError>(),
     ];
 
     private static Chamada Convocar(Chamada chamada, IEnumerable<ItemDaLista> itens)
