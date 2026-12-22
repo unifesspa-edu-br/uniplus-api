@@ -23,6 +23,16 @@ internal static class FixturesDeAutorizacao
 
         public TimeProvider Relogio { get; }
     }
+
+    /// <summary>Porta de acesso na fase que responde sem consultar o ponto único.</summary>
+    internal sealed class PortaDeAcessoSemVerificador : Unifesspa.UniPlus.Selecao.Contracts.IAcessoNaFaseDoProcesso
+    {
+        public Task<Unifesspa.UniPlus.Selecao.Contracts.AcessoNaFase> ExigirAsync(
+            Unifesspa.UniPlus.Authorization.Contracts.PermissionRequirement permissao,
+            Guid processoSeletivoId, Guid faseId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+    }
+
     internal sealed class MensagemDireta;
     internal sealed class MensagemPorServico;
     internal sealed class MensagemSemVerificador;
