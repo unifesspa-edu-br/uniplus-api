@@ -32,4 +32,10 @@ public static class CodigosDeAvisoDeConformidade
     /// na exigência nem no grupo que decide por ele.
     /// </summary>
     public const string ExigenciaObrigatoriaSemConsequencia = "exigencia_obrigatoria_sem_consequencia";
+
+    /// <summary>
+    /// Duas exigências pedem o mesmo tipo de documento, a segunda poderia usar o arquivo enviado na primeira e não o
+    /// declara: a pessoa envia o documento duas vezes.
+    /// </summary>
+    public const string ExigenciaDoMesmoTipoSemEnvioUnico = "exigencia_do_mesmo_tipo_sem_envio_unico";
 }
