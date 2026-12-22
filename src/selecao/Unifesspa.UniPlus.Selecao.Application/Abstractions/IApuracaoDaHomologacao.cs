@@ -39,7 +39,7 @@ public interface IApuracaoDaHomologacao
 /// <summary>
 /// As propostas para uma ocorrência e a versão da configuração apurada, com os dados calculados pelo enquadramento que as
 /// inscrições ainda não gravaram: quem efetiva uma decisão com base nas propostas os grava na mesma transação, pela
-/// <see cref="IGravacaoDosDadosCalculadosDoEnquadramento"/> (ADR-0181).
+/// <see cref="IGravacaoDosDadosCalculados"/> (ADR-0181).
 /// </summary>
 public sealed record PropostasDaHomologacao
 {
