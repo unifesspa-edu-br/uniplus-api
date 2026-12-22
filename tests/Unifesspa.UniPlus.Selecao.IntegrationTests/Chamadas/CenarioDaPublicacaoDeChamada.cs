@@ -141,6 +141,8 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         FasesAdicionais = [FaseDoCronogramaPublicavelDeTeste.Criar(
             FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("HABILITACAO") with { OrganizadaEmChamadas = true },
             2, ApoioDaRetificacaoDeFases.Inicio.AddDays(20), ApoioDaRetificacaoDeFases.Inicio.AddDays(30))],
+        // A fase organizada em chamadas só se publica com um formulário obrigatório ligado a ela.
+        Complementar = processo => FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao),
     };
 
     private async Task LerConfiguracaoAsync()
