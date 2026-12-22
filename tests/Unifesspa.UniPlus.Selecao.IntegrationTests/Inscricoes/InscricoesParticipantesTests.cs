@@ -37,26 +37,19 @@ public sealed class InscricoesParticipantesTests(InscricaoDbFixture fixture)
         (await LerAsync(processo)).Select(static i => i.Id).Should().Equal(enviada);
     }
 
-    [Fact(DisplayName = "Cada inscrição traz o número, a versão fixada e as duas opções de curso gravadas, na ordem dos identificadores")]
+    [Fact(DisplayName = "Cada inscrição traz o número, a versão fixada e as opções de curso gravadas, com a da lista de espera, na ordem dos identificadores")]
     public async Task LerAsync_TrazOQueFoiGravado()
     {
         Guid processo = Guid.CreateVersion7();
         (Guid versao, Guid primeira, Guid segunda) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
-        Guid comDuasOpcoes = await InscricoesDoEnemDeTeste.NovaInscricaoAsync(fixture,
-            new(processo, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao: null)
-            {
-                NumeroDeInscricao = "000501",
-                VersaoFormularioId = versao,
-                OfertaCursoId = primeira,
-                OfertaCursoSegundaOpcaoId = segunda,
-            });
+        Guid comDuasOpcoes = await InscreverComDuasOpcoesAsync(processo, versao, primeira, segunda);
         Guid outra = await InscreverAsync(processo, 1, SituacaoInscricao.Enviada);
 
         IReadOnlyList<InscricaoParticipante> lidas = await LerAsync(processo);
 
         lidas.Select(static i => i.Id).Should().Equal(new[] { comDuasOpcoes, outra }.Order());
         lidas.Single(i => i.Id == comDuasOpcoes).Should().Be(
-            new InscricaoParticipante(comDuasOpcoes, "000501", versao, OpcoesDeCursoDaInscricao.Reidratar(primeira, segunda), PrimeiroEnvioEm: null));
+            new InscricaoParticipante(comDuasOpcoes, "000501", versao, OpcoesDeCursoDaInscricao.Reidratar(primeira, segunda, segunda), PrimeiroEnvioEm: null));
     }
 
     [Fact(DisplayName = "Depois da correção reenviada, o instante continua o do primeiro envio")]
@@ -89,6 +82,16 @@ public sealed class InscricoesParticipantesTests(InscricaoDbFixture fixture)
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
         return await new LeitorDasInscricoesParticipantes(contexto).LerAsync(processo);
     }
+
+    private Task<Guid> InscreverComDuasOpcoesAsync(Guid processo, Guid versao, Guid primeira, Guid segunda) =>
+        InscricoesDoEnemDeTeste.NovaInscricaoAsync(fixture, new(processo, PersonasDeTeste.Candidatas[0], SituacaoInscricao.Enviada, Edicao: null)
+        {
+            NumeroDeInscricao = "000501",
+            VersaoFormularioId = versao,
+            OfertaCursoId = primeira,
+            OfertaCursoSegundaOpcaoId = segunda,
+            OfertaCursoListaDeEsperaId = segunda,
+        });
 
     private Task<Guid> InscreverAsync(Guid processo, int pessoa, SituacaoInscricao situacao) =>
         InscricoesDoEnemDeTeste.NovaInscricaoAsync(fixture, new(processo, PersonasDeTeste.Candidatas[pessoa], situacao, Edicao: null));
