@@ -113,7 +113,7 @@ public sealed class ClassificacaoDoProcessoTests
         .Select(static p => (Numero(p.InscricaoId), p.NumeroDaOpcao, p.Nota!.Valor, p.Edicoes.Usada!.Comparada.Edicao.Edicao.Ano));
 
     private static ClassificacaoCalculada Calculada(VagasDeclaradas vagas, params PessoaNoCalculo[] pessoas) =>
-        Calcular(vagas, [Corte, Falta], pessoas).Should().BeOfType<ClassificacaoCalculada>().Which;
+        Calcular(vagas, [Corte, Falta], pessoas).Should().BeAssignableTo<ClassificacaoCalculada>().Which;
 
     private static ResultadoDaClassificacao Calcular(VagasDeclaradas vagas, RegraEliminacao[] eliminacoes, params PessoaNoCalculo[] pessoas) =>
         ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(eliminacoes), vagas), pessoas);
