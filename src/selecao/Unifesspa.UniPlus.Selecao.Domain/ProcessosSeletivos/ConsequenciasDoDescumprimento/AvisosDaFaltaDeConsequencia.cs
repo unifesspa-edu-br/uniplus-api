@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -37,18 +38,20 @@ internal static class AvisosDaFaltaDeConsequencia
 
     private static IEnumerable<AvisoConformidade> DoDocumento(
         ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, RegraDeComprovacao regra) =>
-        regra.DocumentoExigido is { ConsequenciaDoDescumprimento: null } exigencia && CobradaDepoisDaInscricao(cronograma, exigencia)
+        regra.DocumentoExigido is { ConsequenciaDoDescumprimento: null } exigencia && CobradaDepoisDaInscricao(configuracao, cronograma, exigencia)
             ? [Aviso($"A exigência {CitacaoDaExigencia.No(configuracao, exigencia)} é obrigatória, mas não declara a consequência para quem não a comprova.")]
             : [];
 
     private static IEnumerable<AvisoConformidade> DoGrupo(
         ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, RegraDeComprovacao grupo) =>
-        grupo.ConsequenciaDoDescumprimento is null && CitacaoDaExigencia.Documentos(grupo).Any(exigencia => CobradaDepoisDaInscricao(cronograma, exigencia))
+        grupo.ConsequenciaDoDescumprimento is null && CitacaoDaExigencia.Documentos(grupo).Any(exigencia => CobradaDepoisDaInscricao(configuracao, cronograma, exigencia))
             ? [Aviso($"O grupo dos documentos {CitacaoDaExigencia.DoGrupo(configuracao, grupo)} tem documento obrigatório, mas não declara a consequência para quem não o comprova.")]
             : [];
 
-    private static bool CobradaDepoisDaInscricao(CronogramaDoProcesso cronograma, DocumentoExigido exigencia) =>
-        exigencia.Obrigatorio && !cronograma.ServeAFaseDeInscricao(exigencia.ExigidoNaFaseId);
+    // No recurso o documento não é cobrado de quem recorre, e há aviso próprio para o marcado como obrigatório.
+    private static bool CobradaDepoisDaInscricao(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, DocumentoExigido exigencia) =>
+        exigencia.Obrigatorio && !cronograma.ServeAFaseDeInscricao(exigencia.ExigidoNaFaseId)
+        && !FormulariosDosRecursos.Indicados(configuracao).Contains(exigencia.FormularioCodigo);
 
     private static AvisoConformidade Aviso(string situacao) => new(
         CodigosDeAvisoDeConformidade.ExigenciaObrigatoriaSemConsequencia, DimensaoConformidade.ExigenciasDocumentais, $"{situacao} {Orientacao}");
