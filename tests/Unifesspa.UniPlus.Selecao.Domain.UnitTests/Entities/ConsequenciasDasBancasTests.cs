@@ -200,7 +200,7 @@ public sealed class ConsequenciasDasBancasTests
     private static IReadOnlyList<ItemConformidade> ItensDoPainel(ConfiguracaoDeclarada configuracao, ProcessoSeletivo processo) =>
         ItensDasConsequenciasDoDescumprimento.Avaliar(configuracao, CadastrosDeTeste.Para(processo).DadosDeModalidade);
 
-    private static DocumentoExigido ExigenciaDaEtapa(ProcessoSeletivo processo, string codigo) =>
+    internal static DocumentoExigido ExigenciaDaEtapa(ProcessoSeletivo processo, string codigo) =>
         new DocumentoExigidoBuilder()
             .ComMomento(new MomentoDaExigencia(processo.CronogramaFases.Single().Id, processo.Etapas.Single().Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao)))
             .ComAplicabilidade(new AplicabilidadeDaExigencia(Aplicabilidade.Condicional,
@@ -208,7 +208,7 @@ public sealed class ConsequenciasDasBancasTests
             .ComIndeferimento(new IndeferimentoDoDocumento(false, null, []))
             .Construir();
 
-    private static ProcessoSeletivo ProcessoComBanca(ConsequenciaDoDescumprimento consequencia)
+    internal static ProcessoSeletivo ProcessoComBanca(ConsequenciaDoDescumprimento consequencia)
     {
         ModalidadeSelecionada modalidade = NovaModalidadeComAcao("LB_PPI", NaturezaLegalModalidade.CotaReservada,
             ComposicaoVagasModalidade.DentroDaReservaLegal, "RETIRA_A_MODALIDADE");

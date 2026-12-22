@@ -244,4 +244,8 @@ public sealed class RegraDeComprovacao : EntityBase, IParteDoProcesso
         return Forma == FormaDeComprovacao.Documento ? DocumentoExigido?.PodeAlcancarModalidade(modalidadeCodigo, dadosDeModalidade) ?? false
             : _itens.Any(item => item.PodeAlcancarModalidade(modalidadeCodigo, dadosDeModalidade));
     }
+
+    public bool SoSeAplicaComDadoVerdadeiro(string codigoDoDado) =>
+        Forma == FormaDeComprovacao.Documento ? DocumentoExigido?.SoSeAplicaComDadoVerdadeiro(codigoDoDado) ?? false
+            : _itens.Count > 0 && _itens.All(item => item.SoSeAplicaComDadoVerdadeiro(codigoDoDado));
 }

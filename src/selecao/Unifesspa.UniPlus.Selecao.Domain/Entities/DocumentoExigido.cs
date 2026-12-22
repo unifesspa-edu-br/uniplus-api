@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using System.Linq;
+using System.Text.Json;
 
 using Enums;
 
@@ -380,4 +381,8 @@ public sealed class DocumentoExigido : EntityBase, IParteDoProcesso
 
     public bool PodeAlcancarModalidade(string modalidadeCodigo, DadosDeModalidade dadosDeModalidade) =>
         AlcanceDaExigenciaPorModalidade.PodeAlcancar(Aplicabilidade, Condicoes, modalidadeCodigo, dadosDeModalidade);
+
+    /// <summary>Se a exigência deixa de ser pedida a quem tem o dado falso, qualquer que seja o resto das condições.</summary>
+    public bool SoSeAplicaComDadoVerdadeiro(string codigoDoDado) =>
+        Condicoes.Count > 0 && AplicavelPara(new Dictionary<string, DadoResolvido> { [codigoDoDado] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(false)) }) == Ternario.Falso;
 }

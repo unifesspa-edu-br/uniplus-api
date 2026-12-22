@@ -120,7 +120,7 @@ public sealed class AvaliacaoDaConformidade(
             .. ItensDoChecklist(processo, declaracao, leituras, catalogo, publicada, ausentes),
             .. ItemDaVersaoIlegivel(publicada.Falha ?? publicada.Historico.Falha),
         ];
-        AvisoConformidadeDto[] avisos = [.. ChecklistDeConformidade.AvaliarAvisos(declaracao, leituras.TiposDeAtoUnicos.Nomes)
+        AvisoConformidadeDto[] avisos = [.. ChecklistDeConformidade.AvaliarAvisos(declaracao, leituras.TiposDeAtoUnicos.Nomes, catalogo.DadosDeModalidade)
             .Select(static aviso => new AvisoConformidadeDto(aviso.Codigo, aviso.Dimensao, aviso.Mensagem))];
 
         return new ConformidadeProcessoSeletivoDto(processo.Id, itens, avisos);
