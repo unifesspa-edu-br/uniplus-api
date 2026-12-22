@@ -24342,6 +24342,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.chamada_nao_admitida",
+      "requisitos": [
+        "UNI-REQ-0503"
+      ],
+      "oQueAconteceu": [
+        "O processo seletivo declara que a pessoa manifesta interesse uma só vez (UMA_VEZ), e por isso só a 1ª chamada recebe a manifestação. O pedido tentou definir o primeiro prazo de outra chamada.",
+        "Esta recusa sai junto com as demais recusas do prazo; corrija todas antes de enviar de novo."
+      ],
+      "comoResolver": [
+        "Defina o prazo na 1ª chamada. Se o edital prevê a confirmação a cada chamada, publique antes uma retificação com essa declaração (CONFIRMA_A_CADA_CHAMADA)."
+      ],
+      "ondeAparece": [
+        "Definição do prazo da manifestação de interesse de uma chamada"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.manifestacao_de_interesse.codigo_desconhecido",
       "requisitos": [
         "UNI-REQ-0503"
@@ -24354,6 +24370,121 @@
       ],
       "ondeAparece": [
         "Definição da manifestação de interesse do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.fase_sem_chamadas",
+      "requisitos": [
+        "UNI-REQ-0503"
+      ],
+      "oQueAconteceu": [
+        "O prazo da manifestação de interesse é definido na fase que faz as chamadas. A fase informada não é organizada em chamadas na configuração publicada do processo seletivo.",
+        "Esta recusa sai junto com as demais recusas do prazo; corrija todas antes de enviar de novo."
+      ],
+      "comoResolver": [
+        "Informe a fase do processo seletivo que é organizada em chamadas."
+      ],
+      "ondeAparece": [
+        "Definição do prazo da manifestação de interesse de uma chamada"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.nao_prevista",
+      "requisitos": [
+        "UNI-REQ-0503"
+      ],
+      "oQueAconteceu": [
+        "A configuração publicada do processo seletivo não prevê manifestação de interesse. Por isso, a equipe não pode definir o primeiro prazo de uma chamada, e o candidato não tem o que confirmar.",
+        "O prazo já registrado continua valendo, mesmo que uma retificação posterior retire a manifestação de interesse."
+      ],
+      "comoResolver": [
+        "Para o candidato: não é preciso confirmar nada.",
+        "Para a equipe: se o edital prevê a manifestação de interesse, publique uma retificação que a declare e depois defina o prazo."
+      ],
+      "ondeAparece": [
+        "Definição do prazo da manifestação de interesse de uma chamada",
+        "Confirmação de interesse do candidato"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_ainda_nao_aberto",
+      "requisitos": [
+        "UNI-REQ-0503"
+      ],
+      "oQueAconteceu": [
+        "A confirmação de interesse chegou antes do início do prazo. O instante do início já faz parte do prazo.",
+        "A mensagem de detalhe informa quando o prazo começa e quando termina, no horário de Belém (PA)."
+      ],
+      "comoResolver": [
+        "Volte dentro do prazo informado e confirme o interesse."
+      ],
+      "ondeAparece": [
+        "Confirmação de interesse do candidato"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_com_fim_nao_posterior",
+      "requisitos": [
+        "UNI-REQ-0503"
+      ],
+      "oQueAconteceu": [
+        "O fim informado para o prazo da manifestação de interesse é igual ou anterior ao início.",
+        "Esta recusa sai junto com as demais recusas do prazo; corrija todas antes de enviar de novo."
+      ],
+      "comoResolver": [
+        "Corrija uma das duas datas, de modo que o fim seja posterior ao início."
+      ],
+      "ondeAparece": [
+        "Definição do prazo da manifestação de interesse de uma chamada"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_encerrado",
+      "requisitos": [
+        "UNI-REQ-0503"
+      ],
+      "oQueAconteceu": [
+        "A confirmação de interesse chegou depois do fim do prazo. O instante do fim ainda faz parte do prazo.",
+        "Quem não confirmou o interesse dentro do prazo perde o direito de concorrer às vagas remanescentes. A mensagem de detalhe informa a data-limite, no horário de Belém (PA).",
+        "Quem confirmou dentro do prazo não recebe esta recusa: o comprovante continua disponível depois do encerramento."
+      ],
+      "comoResolver": [
+        "Consulte no edital do processo seletivo as regras de recurso."
+      ],
+      "ondeAparece": [
+        "Confirmação de interesse do candidato"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_iniciado_so_pode_ser_adiado",
+      "requisitos": [
+        "UNI-REQ-0503"
+      ],
+      "oQueAconteceu": [
+        "O prazo da manifestação de interesse da chamada já começou, e o pedido muda o início ou antecipa o fim. Depois do início, com o prazo aberto ou encerrado, o início não muda e o fim só pode ser adiado.",
+        "A recusa aponta o campo: `inicio`, `fim` ou os dois. A mensagem de detalhe informa a data-limite atual, no horário de Belém (PA).",
+        "Esta recusa sai junto com as demais recusas do prazo; corrija todas antes de enviar de novo."
+      ],
+      "comoResolver": [
+        "Envie o mesmo início do prazo atual e um fim igual ou posterior ao atual. Adiar o fim de um prazo encerrado o reabre."
+      ],
+      "ondeAparece": [
+        "Definição do prazo da manifestação de interesse de uma chamada"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.manifestacao_de_interesse.prazo_nao_definido",
+      "requisitos": [
+        "UNI-REQ-0503"
+      ],
+      "oQueAconteceu": [
+        "O processo seletivo prevê a manifestação de interesse, mas a equipe ainda não definiu o prazo para confirmar."
+      ],
+      "comoResolver": [
+        "Acompanhe as publicações do processo seletivo e confirme o interesse quando o prazo for divulgado."
+      ],
+      "ondeAparece": [
+        "Confirmação de interesse do candidato"
       ]
     },
     {
