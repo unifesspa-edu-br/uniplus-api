@@ -37,14 +37,13 @@ internal sealed record LinhasDaInscricao(
         List<OcorrenciaDeGrupoDaInscricaoRecord> ocorrencias = await PessoasParaLer(dbContext.OcorrenciasDeGrupoDaInscricao.AsNoTracking(), inscricoes, ids).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<AceiteDaInscricaoRecord> aceites = await AceitesParaLer(dbContext.AceitesDaInscricao.AsNoTracking(), inscricoes, ids).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<PreenchimentoDoFormularioRecord> preenchimentos = await dbContext.PreenchimentosDoFormulario.AsNoTracking()
-            .Where(p => inscricoes.Contains(p.InscricaoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
+            .DaInscricao().Where(p => inscricoes.Contains(p.InscricaoId)).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new(respostas, enderecos, ocorrencias, aceites, preenchimentos);
     }
 
     internal static IQueryable<Guid> PreenchimentosParaLer(
         IQueryable<PreenchimentoDoFormularioRecord> preenchimentos, IReadOnlyCollection<Guid> inscricoes) =>
-        preenchimentos.Where(p => inscricoes.Contains(p.InscricaoId)
-            && p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null).Select(p => p.Id);
+        preenchimentos.DaInscricao().Where(p => inscricoes.Contains(p.InscricaoId)).Select(p => p.Id);
 
     internal static IQueryable<RespostaDaInscricaoRecord> RespostasParaLer(
         IQueryable<RespostaDaInscricaoRecord> respostas, IReadOnlyCollection<Guid> inscricoes, IQueryable<Guid> preenchimentos) =>

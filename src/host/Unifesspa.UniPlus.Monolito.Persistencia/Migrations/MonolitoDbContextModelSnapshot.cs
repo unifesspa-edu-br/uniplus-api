@@ -14184,6 +14184,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("aceites");
 
+                    b.Property<Guid?>("ConvocacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("convocacao_id")
+                        .HasComment("Convocação para a qual o formulário foi enviado; vazio no comprovante da inscrição.");
+
                     b.Property<string>("Derivados")
                         .IsRequired()
                         .HasColumnType("jsonb")
@@ -14195,6 +14200,12 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("documentos")
                         .HasComment("As exigências documentais da inscrição neste envio, com a situação, a consequência escrita e, de cada arquivo, SHA-256, tamanho e formato — nunca nome nem local de armazenamento.");
+
+                    b.Property<string>("FormularioCodigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("formulario_codigo")
+                        .HasComment("Formulário enviado para a convocação; vazio no comprovante da inscrição.");
 
                     b.Property<string>("Grupos")
                         .IsRequired()
@@ -14215,6 +14226,18 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Property<DateTimeOffset>("Instante")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("instante");
+
+                    b.Property<string>("ModalidadeCodigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("modalidade_codigo")
+                        .HasComment("Código da modalidade de vaga em que a pessoa foi convocada, copiado da convocação.");
+
+                    b.Property<string>("ModalidadeNome")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modalidade_nome")
+                        .HasComment("Nome da modalidade de vaga em que a pessoa foi convocada, copiado da convocação.");
 
                     b.Property<string>("Modalidades")
                         .HasColumnType("jsonb")
@@ -14261,6 +14284,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("sensiveis_hmac")
                         .HasComment("HMAC do id do comprovante e das respostas sensíveis, que prende o envelope cifrado a este comprovante.");
 
+                    b.Property<Guid?>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão da configuração do processo fixada pela chamada; vazio no comprovante da inscrição.");
+
                     b.HasKey("Id")
                         .HasName("pk_comprovantes_inscricao");
 
@@ -14270,6 +14298,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("comprovantes_inscricao", "selecao", t =>
                         {
                             t.HasComment("Comprovante de uma submissão da inscrição — append-only, sem nenhum número de documento; uma correção soma uma linha nova, nunca muda a anterior.");
+
+                            t.HasCheckConstraint("ck_comprovantes_inscricao_convocacao", "num_nulls(convocacao_id, formulario_codigo, versao_configuracao_id, modalidade_codigo, modalidade_nome) IN (0, 5)");
                         });
                 });
 
@@ -20693,6 +20723,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("id")
                         .HasComment("Permite distinguir este preenchimento dos demais e associar suas respostas e documentos a ele.");
 
+                    b.Property<Guid?>("ConvocacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("convocacao_id")
+                        .HasComment("Convocação para a qual o formulário foi preenchido; vazio no preenchimento feito na inscrição.");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
@@ -20726,6 +20761,18 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("inscricao_id")
                         .HasComment("Inscrição à qual pertencem as informações preenchidas.");
+
+                    b.Property<string>("ModalidadeCodigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("modalidade_codigo")
+                        .HasComment("Código da modalidade de vaga em que a pessoa foi convocada, copiado da convocação.");
+
+                    b.Property<string>("ModalidadeNome")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("modalidade_nome")
+                        .HasComment("Nome da modalidade de vaga em que a pessoa foi convocada, copiado da convocação.");
 
                     b.Property<string>("Motivo")
                         .IsRequired()
@@ -20772,16 +20819,18 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasIndex("InscricaoId")
                         .HasDatabaseName("ix_preenchimentos_do_formulario_inscricao");
 
-                    b.HasIndex("InscricaoId", "FormularioCodigo", "RecursoId")
+                    b.HasIndex("InscricaoId", "FormularioCodigo", "RecursoId", "ConvocacaoId")
                         .IsUnique()
                         .HasDatabaseName("ux_preenchimentos_do_formulario_formulario")
                         .HasFilter("motivo = 'FORMULARIO'");
 
-                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "FormularioCodigo", "RecursoId"), false);
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("InscricaoId", "FormularioCodigo", "RecursoId", "ConvocacaoId"), false);
 
                     b.ToTable("preenchimentos_do_formulario", "selecao", t =>
                         {
                             t.HasComment("Reúne as informações de cada preenchimento ligado à inscrição, desde o rascunho até o envio.");
+
+                            t.HasCheckConstraint("ck_preenchimentos_do_formulario_convocacao", "num_nulls(convocacao_id, modalidade_codigo, modalidade_nome) IN (0, 3)");
 
                             t.HasCheckConstraint("ck_preenchimentos_do_formulario_envio", "(situacao = 'ENVIADO') = (enviado_em IS NOT NULL) AND (prazo_encerrado_no_fim IS NULL OR situacao = 'ENVIADO')");
 

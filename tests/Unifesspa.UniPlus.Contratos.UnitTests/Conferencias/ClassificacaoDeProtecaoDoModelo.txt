@@ -1517,13 +1517,17 @@ selecao.certames_divulgados.numero_versao: Interno
 selecao.certames_divulgados.versao_projecao: Interno
 selecao.certames_divulgados.xmin: Interno
 selecao.comprovantes_inscricao.aceites: Interno
+selecao.comprovantes_inscricao.convocacao_id: Interno
 selecao.comprovantes_inscricao.derivados: Sensivel
 selecao.comprovantes_inscricao.documentos: Sensivel
+selecao.comprovantes_inscricao.formulario_codigo: Interno
 selecao.comprovantes_inscricao.grupos: Sensivel
 selecao.comprovantes_inscricao.hash_integridade: Interno
 selecao.comprovantes_inscricao.id: Interno
 selecao.comprovantes_inscricao.inscricao_id: Interno
 selecao.comprovantes_inscricao.instante: Interno
+selecao.comprovantes_inscricao.modalidade_codigo: Sensivel
+selecao.comprovantes_inscricao.modalidade_nome: Sensivel
 selecao.comprovantes_inscricao.modalidades: Sensivel
 selecao.comprovantes_inscricao.modalidades_segunda_opcao: Sensivel
 selecao.comprovantes_inscricao.numero_inscricao: Interno
@@ -1533,6 +1537,7 @@ selecao.comprovantes_inscricao.oferta_curso_segunda_opcao_id: Interno
 selecao.comprovantes_inscricao.respostas: Sensivel
 selecao.comprovantes_inscricao.sensiveis_cifrados: Sensivel
 selecao.comprovantes_inscricao.sensiveis_hmac: Sensivel
+selecao.comprovantes_inscricao.versao_configuracao_id: Interno
 selecao.conclusoes_de_fase.concluida_em: Pessoal
 selecao.conclusoes_de_fase.fase_chave: Pessoal
 selecao.conclusoes_de_fase.inscricao_id: Interno
@@ -2251,6 +2256,7 @@ selecao.preenchimentos_das_vagas.regra_do_quadro_codigo: Interno
 selecao.preenchimentos_das_vagas.regra_do_quadro_hash: Interno
 selecao.preenchimentos_das_vagas.regra_do_quadro_versao: Interno
 selecao.preenchimentos_das_vagas.updated_at: Interno
+selecao.preenchimentos_do_formulario.convocacao_id: Interno
 selecao.preenchimentos_do_formulario.created_at: Interno
 selecao.preenchimentos_do_formulario.enviado_em: Pessoal
 selecao.preenchimentos_do_formulario.enviado_por: Pessoal
@@ -2258,6 +2264,8 @@ selecao.preenchimentos_do_formulario.fase_chave: Pessoal
 selecao.preenchimentos_do_formulario.formulario_codigo: Pessoal
 selecao.preenchimentos_do_formulario.id: Interno
 selecao.preenchimentos_do_formulario.inscricao_id: Interno
+selecao.preenchimentos_do_formulario.modalidade_codigo: Sensivel
+selecao.preenchimentos_do_formulario.modalidade_nome: Sensivel
 selecao.preenchimentos_do_formulario.motivo: Interno
 selecao.preenchimentos_do_formulario.pedido_id: Interno
 selecao.preenchimentos_do_formulario.prazo_encerrado_no_fim: Interno

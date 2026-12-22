@@ -104,6 +104,9 @@ internal sealed class CenarioDaInscricaoGravada
     internal static Dictionary<string, JsonElement> Respostas(params (string Codigo, object Valor)[] respostas) =>
         respostas.ToDictionary(static r => r.Codigo, static r => JsonSerializer.SerializeToElement(r.Valor), StringComparer.Ordinal);
 
+    internal static PreenchimentoDoCandidato PreenchimentoComNomeSocial(string nomeSocial) => PreenchimentoDoCandidato.ParaValidacao(
+        OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas(("NOME_SOCIAL", nomeSocial)), SemGrupos(), []);
+
     internal static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> Familia(params string[] membros) =>
         new(StringComparer.Ordinal)
         {

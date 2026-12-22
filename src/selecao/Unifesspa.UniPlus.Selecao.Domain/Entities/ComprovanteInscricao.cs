@@ -99,6 +99,20 @@ public sealed class ComprovanteInscricao : IForensicEntity
     /// </summary>
     public IReadOnlyList<ModalidadeDeConcorrencia>? ModalidadesSegundaOpcao { get; private init; }
 
+    /// <summary>A convocação para a qual o formulário foi enviado; nula no comprovante da inscrição.</summary>
+    public Guid? ConvocacaoId { get; private init; }
+
+    /// <summary>O formulário enviado para a convocação; nulo no comprovante da inscrição.</summary>
+    public string? FormularioCodigo { get; private init; }
+
+    /// <summary>A versão da configuração fixada pela chamada; nula no comprovante da inscrição.</summary>
+    public Guid? VersaoConfiguracaoId { get; private init; }
+
+    /// <summary>A modalidade de vaga em que a pessoa foi convocada; nula no comprovante da inscrição.</summary>
+    public string? ModalidadeCodigo { get; private init; }
+
+    public string? ModalidadeNome { get; private init; }
+
     // Construtor de materialização do EF Core.
     private ComprovanteInscricao() { }
 

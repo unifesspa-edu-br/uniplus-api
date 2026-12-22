@@ -19,6 +19,7 @@ public sealed class DistribuicoesDoProcessoReader : IDistribuicoesDoProcessoRead
                 c.modalidades, c.modalidades_segunda_opcao
             FROM selecao.comprovantes_inscricao c
             JOIN enviadas i ON i.id = c.inscricao_id
+            WHERE c.convocacao_id IS NULL
             ORDER BY c.inscricao_id, c.instante DESC, c.id DESC
         ), opcoes AS (
             SELECT inscricao_id, oferta_curso_id, 1 AS ordem, modalidades FROM ultimos WHERE oferta_curso_id IS NOT NULL
