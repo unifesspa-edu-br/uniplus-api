@@ -464,3 +464,19 @@ A contagem do prazo de recurso só classifica datas dentro do período coberto p
 ## Emenda 23 (2026-12-19) — período da fase para resolver divergências do retorno do INEP
 
 Resolver a divergência das linhas do retorno do INEP depende do período publicado da fase da banca de importação das notas do INEP, como gerar, baixar e importar. Esta decisão substitui a frase da Emenda 22 que diz que só esses três atos dependem do período. A conferência do período da fase continua num único ponto, agora usado pelos quatro atos. Consultar os conflitos não depende do período. A decisão consta da [api#2614](https://github.com/unifesspa-edu-br/uniplus-api/issues/2614).
+
+## Emenda 24 (2026-12-22) — quando uma só pessoa decide o recurso de primeira instância
+
+**Contexto.** A Emenda 12 admite a banca dedicada de ato individual sem votação e o critério de atribuição do recurso. Faltava dizer contra quais decisões essa banca pode julgar e como o critério convive com o impedimento da Emenda 10. O campo não entrou na forma `0.0.60`, como a Emenda 12 previa.
+
+**Decisão.**
+
+- **Origem individual.** A banca dedicada ao recurso de primeira instância decide sem votação quando toda decisão que ela julga foi tomada por banca de ato individual. Basta uma decisão tomada por votação, ou sem banca que a tenha avaliado, para a votação ser exigida. Por isso o recurso contra a heteroidentificação e a avaliação biopsicossocial, decididas por votação, continua com votação. A segunda instância, a homologação das inscrições e a avaliadora que julga por não haver banca dedicada também continuam com votação.
+- **Forma de atribuição.** A banca dispensada da votação declara `formaDeAtribuicaoAosAvaliadores`.
+- **Critério.** `criterioDeAtribuicaoDoRecurso` aceita por enquanto `PREFERIR_QUEM_AVALIOU`, `SOMENTE_OUTRO_AVALIADOR` e `SEM_PREFERENCIA`; ausente, vale sem preferência. `EXIGIR_MESMA_COMPOSICAO` é recusado como valor desconhecido até a entrega das regras de composição. O critério só se aplica à dedicada de primeira instância que decide sem votação; em outra banca, é recusado.
+- **Critério e impedimento.** As duas declarações continuam, porque tratam de objetos diferentes: o impedimento decide se a **banca** pode julgar o recurso daquela pessoa, e o critério escolhe a **pessoa** dentro da banca apta. `PREFERIR_QUEM_AVALIOU` com o impedimento ativo é recusado. `SOMENTE_OUTRO_AVALIADOR` com o impedimento ativo é aceito, embora repetido.
+- **Momento da recusa.** O valor desconhecido é recusado já na gravação. As outras recusas valem na publicação, na retificação e no painel de conformidade, e as independentes saem juntas.
+
+**Consequências.** O critério entra na forma `0.0.67` (ADR-0109, Emenda 23). O mínimo de integrantes da banca é calculado como antes. A retificação não troca a forma de atribuição nem o critério de uma banca mantida. Esta emenda só trata do que o edital declara: atribuir o recurso, excluir quem avaliou e registrar a decisão individual são da api#3711, da api#3700 e da api#2329.
+
+**Referências.** UNI-REQ-0275, 0384, 0386, 0387, 0474 e 0647. [api#4075](https://github.com/unifesspa-edu-br/uniplus-api/issues/4075).

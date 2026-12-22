@@ -519,3 +519,11 @@ A conferência das modalidades alcançadas pela condição e das bancas segue a 
 **Decisão.** `exigenciaDeEnvioChave` é propriedade opcional da exigência no esquema `v1`; ausente, a exigência recebe o próprio envio. No `PUT` que substitui os documentos exigidos, omitir a propriedade retira o vínculo. Ao formar a chave de uma exigência nova, o servidor não usa chave que o pedido cita como exigência de envio.
 
 **Consequências.** Documentos `v1` sem a propriedade continuam válidos. Quem grava os documentos exigidos pela tela devolve a propriedade que leu, para não retirar o vínculo. A forma publicada que guarda o vínculo está na [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md), Emenda 22.
+
+## Emenda (2026-12-22) — o critério de atribuição do recurso no documento de configuração
+
+**Contexto.** A [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emendas 12 e 24, permite que o edital diga a quem vai o recurso decidido por uma só pessoa.
+
+**Decisão.** `criterioDeAtribuicaoDoRecurso` é propriedade opcional da banca de fase e de etapa no esquema `v1`, com os valores `PREFERIR_QUEM_AVALIOU`, `SOMENTE_OUTRO_AVALIADOR` e `SEM_PREFERENCIA`. Ausente, vale sem preferência. No `PUT` integral das etapas e do cronograma, omitir a propriedade retira a declaração. A exportação acrescenta o rótulo, só de leitura.
+
+**Consequências.** Documentos `v1` sem a propriedade continuam válidos. A API não distingue a omissão proposital da feita por um cliente que não conhece o campo; por isso a tela que devolve as bancas é implantada junto, antes de qualquer edital declarar o critério.

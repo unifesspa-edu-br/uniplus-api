@@ -515,3 +515,11 @@ Na forma `0.0.62`, as chaves `condicaoDoPublico` e `modalidadesDaConvocacao` sã
 **Decisão.** A forma `0.0.66` grava `exigenciaDeEnvioChave` em cada exigência, com nulo quando a exigência recebe o próprio envio. As formas anteriores não têm a chave: continuam sendo lidas como foram publicadas, e a chave nelas é recusada.
 
 **Consequências.** As versões publicadas mantêm a forma, os bytes e o resumo SHA-256. Os registros publicados de referência da forma corrente passam a ter a chave; os de formas anteriores não mudam.
+
+## Emenda 23 (2026-12-22) — critério de atribuição do recurso na forma `0.0.67`
+
+**Contexto.** A [ADR-0158](0158-recurso-quem-recorre-ciclo-banca-e-decisoes.md), Emenda 12, previa `criterioDeAtribuicaoDoRecurso` na forma `0.0.60`. Essa forma e as seguintes, até a `0.0.66`, foram gravadas sem a chave.
+
+**Decisão.** A forma `0.0.67` grava `criterioDeAtribuicaoDoRecurso` em cada banca da fase e da etapa, com nulo quando o edital não o declara, e guarda o rótulo do valor declarado. Nela a chave é obrigatória. As formas anteriores não têm a chave: continuam sendo lidas como foram publicadas, com o critério ausente, e a chave nelas é recusada. A exportação omite o critério nulo.
+
+**Consequências.** As versões publicadas mantêm a forma, os bytes e o resumo SHA-256. Só os registros publicados de referência da forma corrente são gerados de novo.
