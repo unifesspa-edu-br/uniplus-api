@@ -11,10 +11,12 @@ using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
+using Unifesspa.UniPlus.Ingresso.Domain.Errors;
 using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
 using Unifesspa.UniPlus.Ingresso.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Results;
 
 [Collection(IngressoComPostgres.Name)]
 public sealed class ConvocacaoUnicidadePersistenceTests(MonolitoPostgresFixture fixture)
@@ -25,7 +27,7 @@ public sealed class ConvocacaoUnicidadePersistenceTests(MonolitoPostgresFixture 
     public async Task Gravar_DuasInscricoesDoMesmoGrupoDeVagas_GravaAsDuasComAMesmaModalidade()
     {
         Chamada chamada = NovaChamada();
-        GrupoDeVagasDeOrigem grupo = new(new CopiaDaOfertaDeCursoDeTeste().Construir(), new ModalidadeDaConvocacao("GERAL", "Modalidade de teste"));
+        GrupoDeVagasDeOrigem grupo = new GrupoDeVagasDeOrigemDeTeste().Construir();
         Convocacao primeira = NovaConvocacaoComGrupo(chamada, Guid.NewGuid(), grupo);
         Convocacao segunda = NovaConvocacaoComGrupo(chamada, Guid.NewGuid(), grupo);
         await GravarChamadaAsync(chamada);
@@ -49,8 +51,11 @@ public sealed class ConvocacaoUnicidadePersistenceTests(MonolitoPostgresFixture 
         ChamadaRepository repositorio = new(contexto, Relogio);
         Chamada? carregada = await repositorio.ObterComConvocacoesAsync(chamada.Id);
         carregada.Should().NotBeNull();
-        Action convocar = () => NovaConvocacao(carregada!, inscricaoId, "GERAL");
-        convocar.Should().Throw<InvalidOperationException>().WithMessage("A inscrição já foi convocada nesta chamada.");
+
+        Result<Convocacao> repetida = carregada!.Convocar(
+            inscricaoId, ProtocoloConvocacao.Gerar(1, 1, Relogio), 1, new GrupoDeVagasDeOrigemDeTeste().Construir());
+
+        repetida.Error!.Code.Should().Be(ConvocacaoErrorCodes.InscricaoRepetida);
     }
 
     [Fact]
@@ -156,14 +161,13 @@ public sealed class ConvocacaoUnicidadePersistenceTests(MonolitoPostgresFixture 
         await contexto.SaveChangesAsync();
     }
 
-    private static Chamada NovaChamada() => Chamada.Criar(Guid.NewGuid(), 1, Relogio.GetUtcNow(), Relogio.GetUtcNow().AddDays(5));
+    private static Chamada NovaChamada() => new ChamadaDeTeste().Construir();
 
     private static Convocacao NovaConvocacao(Chamada chamada, Guid inscricaoId, string codigo) => NovaConvocacaoComGrupo(
-        chamada, inscricaoId, new GrupoDeVagasDeOrigem(new CopiaDaOfertaDeCursoDeTeste().Construir(), new ModalidadeDaConvocacao(codigo, "Modalidade de teste")));
+        chamada, inscricaoId, new GrupoDeVagasDeOrigemDeTeste { ModalidadeCodigo = codigo }.Construir());
 
     private static Convocacao NovaConvocacaoComGrupo(Chamada chamada, Guid inscricaoId, GrupoDeVagasDeOrigem grupo) => chamada.Convocar(
-        inscricaoId, Guid.NewGuid(), ProtocoloConvocacao.Gerar(Random.Shared.Next(1, int.MaxValue), 1, Relogio), 1,
-        grupo, Relogio);
+        inscricaoId, ProtocoloConvocacao.Gerar(Random.Shared.Next(1, int.MaxValue), 1, Relogio), 1, grupo).Value!;
 
     private sealed class RelogioFixo : TimeProvider
     {
