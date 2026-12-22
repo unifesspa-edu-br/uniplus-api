@@ -150,6 +150,7 @@ internal static class ItensDoChecklistDoEnvelopeFechado
         "exigencia_no_formulario_da_sua_fase",
         "exigencia_dado_comprovado_fora_do_processo",
         "exigencia_menos_protegida_que_dado_comprovado",
+        "exigencia_usa_arquivo_de_exigencia_valida",
         // consequências do descumprimento (exigência, grupo, modalidade, banca e formulário)
         "exigencia_acrescimo_nao_oferecido",
         "grupo_acrescimo_nao_oferecido",
