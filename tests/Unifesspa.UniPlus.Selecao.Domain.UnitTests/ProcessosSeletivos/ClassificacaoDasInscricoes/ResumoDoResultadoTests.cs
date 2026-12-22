@@ -58,7 +58,11 @@ public sealed class ResumoDoResultadoTests
     [Fact(DisplayName = "Cada diferença no que o resultado registra muda o resumo")]
     public void De_CadaDiferenca_MudaOResumo()
     {
-        string[] resumos = [De(Oferta), De(Oferta, SituacaoDoPreenchimento.InterrompidoPorEmpate), .. CadaDiferenca.Select(static oferta => De(oferta))];
+        string[] resumos =
+        [
+            De(Oferta), ResumoDoResultado.De(new ClassificacaoInterrompidaPorEmpate([Oferta])),
+            ResumoDoResultado.De(new ClassificacaoSemPreenchimentoPelaSegundaOpcao([Oferta])), .. CadaDiferenca.Select(De),
+        ];
 
         resumos.Should().OnlyHaveUniqueItems();
     }
@@ -83,6 +87,5 @@ public sealed class ResumoDoResultadoTests
 
     private static ClassificacaoDaOferta Com(ParticipacaoNaClassificacao participacao) => Oferta with { Participacoes = [participacao] };
 
-    private static string De(ClassificacaoDaOferta oferta, SituacaoDoPreenchimento situacao = SituacaoDoPreenchimento.Concluido) =>
-        ResumoDoResultado.De(new(situacao, [oferta]));
+    private static string De(ClassificacaoDaOferta oferta) => ResumoDoResultado.De(new ClassificacaoConcluida([oferta]));
 }
