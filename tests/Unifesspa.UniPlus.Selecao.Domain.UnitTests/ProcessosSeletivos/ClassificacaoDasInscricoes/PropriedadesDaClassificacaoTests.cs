@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ClassificacaoDasInscricoes;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 
 using static ProcessosGerados;
 
@@ -36,6 +37,36 @@ public sealed class PropriedadesDaClassificacaoTests
             .Select(p => (p.InscricaoId, oferta.OfertaCursoOrigemId, p.NumeroDaOpcao)))];
         return calculadas.Order().SequenceEqual(processo.NoCalculo.SelectMany(OpcoesDe).Order())
             && ofertas.SelectMany(static oferta => oferta.Participacoes).All(static p => p.Nota is null == p.Posicao is null);
+    });
+
+    [Fact(DisplayName = "Só há lista de espera no processo de uma opção em que nenhum curso parou por empate")]
+    public void Calcular_ListaSoNoCalculoConcluido() => Verificar(static processo =>
+    {
+        ClassificacaoCalculada resultado = processo.Classificar();
+        return resultado is ClassificacaoConcluida == (processo.Opcoes == 1 && resultado.Ofertas.All(static oferta => oferta.Disputa is null));
+    });
+
+    [Fact(DisplayName = "As listas seguem os cursos e as modalidades do resultado, na mesma ordem")]
+    public void Calcular_ListasNaOrdemDoResultado() => Verificar(static processo =>
+        processo.Classificar() is not ClassificacaoConcluida concluida
+        || concluida.ListasDeEspera.Select(static lista => lista.OfertaCursoOrigemId).SequenceEqual(concluida.Ofertas.Select(static oferta => oferta.OfertaCursoOrigemId))
+            && concluida.ListasDeEspera.Zip(concluida.Ofertas).All(static par => par.First.Modalidades.Select(static lista => lista.Modalidade)
+                .SequenceEqual(par.Second.Vagas.Select(static vagas => vagas.Modalidade))));
+
+    [Fact(DisplayName = "Em cada modalidade espera exatamente quem tem posição, não tem vaga no processo e concorre nela, na ordem da posição")]
+    public void Calcular_EsperaQuemNaoTemVaga() => Verificar(static processo =>
+    {
+        if (processo.Classificar() is not ClassificacaoConcluida concluida)
+            return true;
+        HashSet<Guid> comVaga = [.. concluida.Ofertas.SelectMany(static oferta => oferta.Preenchidas).Select(static vaga => vaga.InscricaoId)];
+        ILookup<Guid, string> modalidades = processo.NoCalculo
+            .SelectMany(static pessoa => pessoa.Dados.ModalidadesPorOferta.Values.First().Select(modalidade => (pessoa.Dados.InscricaoId, modalidade)))
+            .ToLookup(static par => par.InscricaoId, static par => par.modalidade);
+        return concluida.ListasDeEspera.Zip(concluida.Ofertas).All(par => par.First.Modalidades.All(lista => lista.Colocacoes.SequenceEqual(
+            par.Second.Participacoes
+                .Where(p => p.Posicao is not null && !comVaga.Contains(p.InscricaoId) && modalidades[p.InscricaoId].Contains(lista.Modalidade))
+                .OrderBy(static p => p.Posicao!.Posicao)
+                .Select(static (p, indice) => new ColocacaoNaListaDeEspera(indice + 1, p.InscricaoId, p.Posicao!.EmpateSemCriterio)))));
     });
 
     private static IEnumerable<(Guid Inscricao, Guid Oferta, int Opcao)> OpcoesDe(PessoaNoCalculo pessoa)

@@ -3,7 +3,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Classifi
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -40,6 +42,20 @@ public sealed class ClassificacaoNaOfertaTests
         curso.Participacoes.Should().OnlyContain(static participacao => !participacao.EmDisputaPelaUltimaVaga && participacao.NumeroDaOpcao == 1);
         curso.Participacoes[^1].Edicoes.Comparadas.Single().Eliminacoes.Should().ContainSingle().Which.Regra.Should().Be(Falta.Regra);
     }
+
+    [Fact(DisplayName = "No curso completo, só quem ficou sem vaga espera: quem recebeu vaga remanejada e quem foi eliminado não aparecem")]
+    public void MontarListaDeEspera_CursoCompleto()
+    {
+        PessoaNoCalculo[] pessoas = [QuemFaltou, Outras, DaCotaHelena, DaCotaMarlene, DaCotaFernanda, LeandroComFator];
+        int[] comVaga = [.. Classificar(Linhas, pessoas).Preenchidas.Select(static vaga => Numero(vaga.InscricaoId))];
+
+        ListasDeTeste.Listas(MontarLista(comVaga, pessoas)).Should().Equal(("AC", $"{Quinta}"), ("LI_EP", ""), ("LB_Q", ""));
+    }
+
+    [Fact(DisplayName = "Quem tem vaga em outro curso não espera neste")]
+    public void MontarListaDeEspera_ComVagaEmOutroCurso_NaoAparece() =>
+        ListasDeTeste.Listas(MontarLista([Marlene], DaCotaFernanda, DaCotaMarlene, DaCotaHelena))
+            .Should().Equal(("AC", $"{Fernanda} {Helena}"), ("LI_EP", $"{Fernanda} {Helena}"), ("LB_Q", ""));
 
     [Fact(DisplayName = "Sem o Fator de Leandro, a ordem e as vagas mudam")]
     public void Classificar_SemOFator_MudaAOrdemEAsVagas()
@@ -104,10 +120,21 @@ public sealed class ClassificacaoNaOfertaTests
 
     private static ClassificacaoDaOferta Classificar(Linha[] linhas, params PessoaNoCalculo[] pessoas)
     {
+        (RegrasDaClassificacaoDoProcesso regras, ParticipacaoNaOferta[] participacoes, OrdemCalculada ordem) = Ordenar(linhas, pessoas);
+        return ClassificacaoNaOferta.Classificar(regras, regras.Vagas.DistribuicaoVagas.Single(), participacoes, ordem);
+    }
+
+    private static ListaDeEsperaMontada MontarLista(int[] comVaga, params PessoaNoCalculo[] pessoas)
+    {
+        (RegrasDaClassificacaoDoProcesso regras, ParticipacaoNaOferta[] participacoes, OrdemCalculada ordem) = Ordenar(Linhas, pessoas);
+        return ClassificacaoNaOferta.MontarListaDeEspera(regras, OfertasDeTeste.Oferta, participacoes, ordem, comVaga.Select(Identidade).ToHashSet());
+    }
+
+    private static (RegrasDaClassificacaoDoProcesso, ParticipacaoNaOferta[], OrdemCalculada) Ordenar(Linha[] linhas, PessoaNoCalculo[] pessoas)
+    {
         VagasDeclaradas vagas = ComFator(OfertasDeTeste.Vagas(linhas));
         RegrasDaClassificacaoDoProcesso regras = RegrasDaClassificacaoDoProcesso.Da(Avaliacao(Corte, Falta), vagas);
         ParticipacaoNaOferta[] participacoes = [.. pessoas.SelectMany(pessoa => ParticipacoesDaPessoa.Calcular(regras, pessoa))];
-        OrdemCalculada ordem = ClassificacaoNaOferta.Ordenar(regras, participacoes).Should().BeOfType<OrdemCalculada>().Which;
-        return ClassificacaoNaOferta.Classificar(regras, vagas.DistribuicaoVagas.Single(), participacoes, ordem);
+        return (regras, participacoes, ClassificacaoNaOferta.Ordenar(regras, participacoes).Should().BeOfType<OrdemCalculada>().Which);
     }
 }

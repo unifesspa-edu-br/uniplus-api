@@ -87,5 +87,5 @@ public sealed class ResumoDoResultadoTests
 
     private static ClassificacaoDaOferta Com(ParticipacaoNaClassificacao participacao) => Oferta with { Participacoes = [participacao] };
 
-    private static string De(ClassificacaoDaOferta oferta) => ResumoDoResultado.De(new ClassificacaoConcluida([oferta]));
+    private static string De(ClassificacaoDaOferta oferta) => ResumoDoResultado.De(new ClassificacaoConcluida([oferta], []));
 }
