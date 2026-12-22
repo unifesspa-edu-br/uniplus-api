@@ -11,7 +11,7 @@ internal static class VersoesPublicadasDeTeste
 
     internal static readonly DateTimeOffset Abertura = new(2040, 3, 10, 0, 0, 0, TimeSpan.Zero);
 
-    internal static readonly DadosDoInicioDasFases SemDados = new([], [], [], [], []);
+    internal static readonly DadosDoInicioDasFases SemDados = new([], [], [], [], [], []);
 
     internal static FasesDaVersaoPublicada Versao(
         FaseDaVersaoPublicada fase, DateTimeOffset? vigenteAPartirDe = null, DateTimeOffset? substituidaEm = null) =>

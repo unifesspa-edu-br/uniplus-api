@@ -1312,6 +1312,9 @@
           "WolverineFx.Postgresql": "[5.41.1, )"
         }
       },
+      "unifesspa.uniplus.ingresso.contracts": {
+        "type": "Project"
+      },
       "unifesspa.uniplus.kernel": {
         "type": "Project"
       },

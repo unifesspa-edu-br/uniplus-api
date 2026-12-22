@@ -205,6 +205,20 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         await Publicado.DisposeAsync();
     }
 
+    /// <summary>O que a retificação enxerga agora sobre a fase das chamadas.</summary>
+    public async Task<(FasesIniciadas Iniciadas, FaseCronograma Fase)> FasesIniciadasAsync()
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        FaseCronograma fase = await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().ProcessosSeletivos
+            .AsNoTracking()
+            .Where(p => p.Id == Publicado.ProcessoId)
+            .SelectMany(p => p.CronogramaFases)
+            .SingleAsync(f => f.Id == FaseId);
+        FasesIniciadasNoInstante lidas = await escopo.ServiceProvider.GetRequiredService<IFasesIniciadasDoProcesso>()
+            .ObterAgoraAsync(Publicado.ProcessoId);
+        return (lidas.Fases, fase);
+    }
+
     private static OpcoesDoProcessoSeletivoPublicavel Opcoes(string nome) => new()
     {
         Nome = $"Chamada {nome} {Guid.CreateVersion7()}",

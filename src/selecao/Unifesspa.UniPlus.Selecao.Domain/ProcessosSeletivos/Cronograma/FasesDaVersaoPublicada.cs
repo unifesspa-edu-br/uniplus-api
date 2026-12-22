@@ -82,6 +82,9 @@ public sealed record FaseDaVersaoPublicada
 
     public required string Codigo { get; init; }
 
+    /// <summary>A chave da fase no edital; quem publica uma chamada guarda esta chave.</summary>
+    public string? Chave { get; init; }
+
     public required string TipoFaseNome { get; init; }
 
     public Guid? UnidadeResponsavelOrigemId { get; init; }

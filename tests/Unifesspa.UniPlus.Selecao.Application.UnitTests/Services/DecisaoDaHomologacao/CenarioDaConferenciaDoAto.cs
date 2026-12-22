@@ -32,7 +32,7 @@ internal sealed class CenarioDaConferenciaDoAto
         Guid fase = Apuracao.Fase.TipoFaseOrigemId;
         Guid versao = Apuracao.VersaoId;
         Ato = new(versao, new UnidadeDaFase(Apuracao.Fase.Id, Guid.NewGuid()), fase, VinculosDaBanca.From(Apuracao.Fase.Id, Guid.NewGuid(), null, versao).Value!);
-        Fases.ObterInicioAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new InicioDasFases([], new([], [], [], [], [])));
+        Fases.ObterInicioAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new InicioDasFases([], new([], [], [], [], [], [])));
         Permitir();
     }
 
@@ -59,7 +59,7 @@ internal sealed class CenarioDaConferenciaDoAto
         FaseDaVersaoPublicada anterior = Fase(Guid.NewGuid(), 1);
         FaseDaVersaoPublicada seguinte = Fase(Ato.TipoFaseOrigemId, 2);
         FasesDaVersaoPublicada versao = new(Apuracao.VersaoId, CenarioDosProdutosPrevistos.Agora.AddDays(-1), null, [anterior, seguinte]);
-        Fases.ObterInicioAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new InicioDasFases([versao], new([], [], [], [], [])));
+        Fases.ObterInicioAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(new InicioDasFases([versao], new([], [], [], [], [], [])));
     }
 
     private static FaseDaVersaoPublicada Fase(Guid origem, int ordem) => new()

@@ -8,6 +8,8 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
@@ -104,6 +106,19 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         JsonElement recusa = await perdedora.Content.ReadFromJsonAsync<JsonElement>();
         recusa.GetProperty("code").GetString().Should().Be("uniplus.ingresso.chamada.numero_ja_usado");
         (await cenario.ChamadasAsync()).Should().ContainSingle();
+    }
+
+    [Fact(DisplayName = "A chamada publicada passa a ser vista pela retificação, na fase dela")]
+    public async Task Post_ChamadaPublicada_ERetificacaoAEnxerga()
+    {
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "retirada da fase");
+        (FasesIniciadas antes, FaseCronograma fase) = await cenario.FasesIniciadasAsync();
+
+        using HttpResponseMessage publicada = await cenario.PublicarAsync(Pedido(1, cenario.Convocado(PrimeiroNumero, 1)));
+
+        publicada.StatusCode.Should().Be(HttpStatusCode.Created, await publicada.Content.ReadAsStringAsync());
+        antes.TemChamada(fase).Should().BeFalse();
+        (await cenario.FasesIniciadasAsync()).Iniciadas.TemChamada(fase).Should().BeTrue();
     }
 
     [Fact(DisplayName = "A retificação espera a chamada, que fica com a versão que leu; a chamada seguinte usa a nova")]

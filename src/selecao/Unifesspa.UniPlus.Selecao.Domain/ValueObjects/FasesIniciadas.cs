@@ -19,6 +19,7 @@ public sealed record FasesIniciadas
     private readonly Dictionary<Guid, CitacaoDaFase> _citacoesNaVersaoVigente;
     private readonly Dictionary<Guid, EtapaIniciada> _etapas;
     private readonly HashSet<Guid> _fasesProdutoras;
+    private readonly HashSet<string> _chavesComChamada;
 
     /// <summary>
     /// Cria o conjunto a partir do tipo de fase de origem e da unidade publicada de cada fase iniciada, e da citação (o nome) das
@@ -30,7 +31,8 @@ public sealed record FasesIniciadas
         IEnumerable<KeyValuePair<Guid, Guid?>> unidadesPublicadas,
         IEnumerable<KeyValuePair<Guid, CitacaoDaFase>>? citacoesNaVersaoVigente = null,
         IEnumerable<EtapaIniciada>? etapas = null,
-        IEnumerable<Guid>? fasesProdutoras = null)
+        IEnumerable<Guid>? fasesProdutoras = null,
+        IEnumerable<string>? chavesComChamada = null)
     {
         ArgumentNullException.ThrowIfNull(unidadesPublicadas);
 
@@ -38,6 +40,7 @@ public sealed record FasesIniciadas
         _citacoesNaVersaoVigente = new(citacoesNaVersaoVigente ?? []);
         _etapas = (etapas ?? []).ToDictionary(static e => e.Id);
         _fasesProdutoras = [.. fasesProdutoras ?? []];
+        _chavesComChamada = new HashSet<string>(chavesComChamada ?? [], StringComparer.Ordinal);
     }
 
     /// <summary>Nenhuma fase iniciada: o rascunho, que nunca foi publicado.</summary>
@@ -61,6 +64,14 @@ public sealed record FasesIniciadas
 
     /// <summary>Se a fase de origem informada já começou.</summary>
     public bool Contem(Guid tipoFaseOrigemId) => _unidadesPublicadas.ContainsKey(tipoFaseOrigemId);
+
+    /// <summary>Se a fase tem chamada publicada, tenha ou não começado: a chamada guarda a chave dela.</summary>
+    public bool TemChamada(FaseCronograma fase)
+    {
+        ArgumentNullException.ThrowIfNull(fase);
+
+        return _chavesComChamada.Contains(fase.Chave.Valor);
+    }
 
     /// <summary>Se a fase já começou e a unidade dela não é a publicada.</summary>
     public bool UnidadeTrocada(FaseCronograma fase)
