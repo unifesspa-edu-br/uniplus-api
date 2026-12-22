@@ -89,7 +89,7 @@ public sealed class EliminacaoDoProcessoRestritaTests
         Definir(processo, Grupo(primeiro, segundo));
 
         Avisos(processo).Select(static aviso => aviso.Mensagem).Should().Equal(todosPeloAcrescimo
-            ? ["O grupo dos documentos \"Laudo médico\" e \"Laudo médico\" elimina do processo, mas só é pedido a quem solicitou o acréscimo. Confira se o edital prevê a eliminação ou só a perda do acréscimo."]
+            ? [$"O grupo dos documentos \"Laudo médico\" ({primeiro.Chave}) e \"Laudo médico\" ({segundo.Chave}) elimina do processo, mas só é pedido a quem solicitou o acréscimo. Confira se o edital prevê a eliminação ou só a perda do acréscimo."]
             : []);
     }
 
