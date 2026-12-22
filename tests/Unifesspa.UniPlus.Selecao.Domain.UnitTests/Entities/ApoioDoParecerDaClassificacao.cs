@@ -28,5 +28,5 @@ internal static class ApoioDoParecerDaClassificacao
         [.. calculo.Ofertas.SelectMany(static oferta => oferta.Participacoes).Where(participacao => participacao.InscricaoId == Identidade(pessoa))];
 
     internal static SituacaoDaPessoaNoCalculo Situacao(this CalculoDaClassificacao calculo, int pessoa) =>
-        SituacaoDaPessoaNoCalculo.De(calculo.Participacoes(pessoa));
+        SituacaoDaPessoaNoCalculo.De(calculo, Identidade(pessoa));
 }

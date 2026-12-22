@@ -20,16 +20,17 @@ public sealed class SituacaoDaPessoaNoCalculo
     /// <summary>As causas de todas as edições do ENEM, em todas as ofertas. Quem tem o sentido favorável também pode ter alguma.</summary>
     public IReadOnlySet<CausaDaEliminacao> Causas { get; }
 
-    /// <param name="participacoes">Todas as participações da mesma inscrição no mesmo cálculo.</param>
-    /// <exception cref="ArgumentException">Não há participação, ou elas são de inscrições ou de cálculos diferentes.</exception>
-    public static SituacaoDaPessoaNoCalculo De(IReadOnlyCollection<ParticipacaoNoCalculo> participacoes)
+    /// <param name="calculo">O cálculo, com todas as participações da inscrição carregadas.</param>
+    /// <exception cref="ArgumentException">A inscrição não participa do cálculo.</exception>
+    public static SituacaoDaPessoaNoCalculo De(CalculoDaClassificacao calculo, Guid inscricaoId)
     {
-        ArgumentNullException.ThrowIfNull(participacoes);
-        if (participacoes.DistinctBy(static participacao => (participacao.CalculoId, participacao.InscricaoId)).Count() != 1)
-            throw new ArgumentException("As participações devem ser de uma só inscrição, no mesmo cálculo.", nameof(participacoes));
-        ParticipacaoNoCalculo primeira = participacoes.First();
+        ArgumentNullException.ThrowIfNull(calculo);
+        ParticipacaoNoCalculo[] participacoes = [.. calculo.Ofertas.SelectMany(static oferta => oferta.Participacoes)
+            .Where(participacao => participacao.InscricaoId == inscricaoId)];
+        if (participacoes.Length == 0)
+            throw new ArgumentException("A inscrição não participa do cálculo.", nameof(inscricaoId));
         bool eliminadaEmTodas = participacoes.All(static participacao => participacao.Situacao == SituacaoDaParticipacao.Eliminada);
-        return new(primeira.CalculoId, primeira.InscricaoId, eliminadaEmTodas ? SentidoDoMotivo.Desfavoravel : SentidoDoMotivo.Favoravel,
+        return new(calculo.Id, inscricaoId, eliminadaEmTodas ? SentidoDoMotivo.Desfavoravel : SentidoDoMotivo.Favoravel,
             participacoes.SelectMany(static participacao => participacao.Edicoes).SelectMany(CausasDa).ToFrozenSet());
     }
 
