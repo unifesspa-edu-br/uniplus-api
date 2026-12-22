@@ -27,10 +27,10 @@ internal sealed class PendenciasDaInscricao
         _grupos = new(dependencias.Grupos, StringComparer.Ordinal);
         _itemPorDado = formulario.Itens.ToDictionary(static i => i.DadoCodigo, StringComparer.Ordinal);
         _grupoPorCodigo = formulario.Grupos.ToDictionary(static g => g.Codigo, StringComparer.Ordinal);
-        HashSet<Guid> formulariosDaInscricao = [.. configuracao.FormulariosQueServemAInscricao.Select(static f => f.Id)];
-        _campoPorDado = configuracao.Campos.Where(c => c.FormularioId is { } id && formulariosDaInscricao.Contains(id))
+        HashSet<Guid> avaliados = [.. configuracao.FormulariosAvaliados.Select(static f => f.Id)];
+        _campoPorDado = configuracao.Campos.Where(c => c.FormularioId is { } id && avaliados.Contains(id))
             .ToDictionary(static c => c.DadoCodigo, StringComparer.Ordinal);
-        _grupoColetado = configuracao.Grupos.Where(g => g.FormularioId is { } id && formulariosDaInscricao.Contains(id))
+        _grupoColetado = configuracao.Grupos.Where(g => g.FormularioId is { } id && avaliados.Contains(id))
             .ToDictionary(static g => g.Codigo, StringComparer.Ordinal);
     }
 

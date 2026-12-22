@@ -128,6 +128,7 @@ internal static class ApoioDaAvaliacaoDosDocumentos
             [inscricao, Formulario(PapelDoFormularioDeTeste.Habilitacao, FaseDaHabilitacao)])
         {
             FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
+            FormulariosAvaliados = [inscricao],
         };
     }
 

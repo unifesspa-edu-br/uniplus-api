@@ -31,6 +31,7 @@ public sealed record ConfiguracaoAvaliavel(
     IReadOnlyCollection<FormularioProcesso> Formularios)
 {
     /// <summary>
+    /// <summary>
     /// Os códigos dos formulários de recurso do processo. Obrigatória: sem ela, o documento do recurso seria pedido a quem não recorre.
     /// </summary>
     public required IReadOnlySet<CodigoDoFormulario> FormulariosDeRecurso { get; init; }
@@ -42,18 +43,16 @@ public sealed record ConfiguracaoAvaliavel(
     public RegrasDeComprovacaoDaVersao RegrasAvaliadas => RegrasDeComprovacao.Somente(EhAvaliada);
 
     /// <summary>
+    /// Os formulários que esta avaliação responde: as páginas, as pendências, as dependências e os documentos ausentes são só os
+    /// deles. Obrigatória: quem monta a configuração diz o que avalia, porque o esquecimento avaliaria outra fase sem recusa.
+    /// </summary>
+    public required IReadOnlyList<FormularioProcesso> FormulariosAvaliados { get; init; }
+
+    /// <summary>
     /// Os formulários que o candidato responde para se inscrever, na ordem dos códigos: os obrigatórios ligados a uma fase que
     /// coleta inscrição, pelas fases que a versão congelou.
     /// </summary>
-    public IReadOnlyList<FormularioProcesso> FormulariosQueServemAInscricao
-    {
-        get
-        {
-            HashSet<CodigoDoFormulario> codigos =
-                [.. FormulariosDaInscricao.De(Formularios.Select(static f => f.Declarado), Fases).Select(static f => f.Codigo)];
-            return [.. Formularios.Where(f => codigos.Contains(f.Codigo)).OrderBy(static f => f.Codigo, CodigoDoFormulario.OrdemOrdinal)];
-        }
-    }
+    public IReadOnlyList<FormularioProcesso> FormulariosQueServemAInscricao => FormulariosDaInscricao.Selecionar(Formularios, Fases);
 
     // O grupo se decide pelo formulário comum dos itens, que a declaração dele exige; sem formulário comum, continua na avaliação.
     private bool EhAvaliada(RegraDeComprovacao regra) =>
