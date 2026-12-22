@@ -6,10 +6,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class FormulariosDasRespostasDaVersao
 {
+    /// <remarks>
+    /// O dado calculado entra com o formulário dono dele mesmo quando esse formulário não está entre os
+    /// <paramref name="formularios"/>: quem quer só o que eles perguntam usa as definições das respostas admitidas.
+    /// </remarks>
     public static FormulariosDasRespostas Montar(ConfiguracaoPublicada configuracao, IReadOnlyList<FormularioProcesso> formularios)
     {
         Dictionary<Guid, string> codigos = formularios.ToDictionary(static f => f.Id, static f => f.Codigo.Valor);
-        Dictionary<string, string> dados = DadosDaInscricao(configuracao, codigos);
+        Dictionary<string, string> dados = DadosDosFormularios(configuracao, codigos);
         Dictionary<string, string> grupos = new(StringComparer.Ordinal);
         foreach (GrupoColetado grupo in configuracao.Coleta.GruposColetados)
             if (grupo.FormularioId is { } id && codigos.TryGetValue(id, out string? codigo))
@@ -21,7 +25,7 @@ internal static class FormulariosDasRespostasDaVersao
         return new(dados, grupos, fases);
     }
 
-    private static Dictionary<string, string> DadosDaInscricao(ConfiguracaoPublicada configuracao, Dictionary<Guid, string> codigos)
+    private static Dictionary<string, string> DadosDosFormularios(ConfiguracaoPublicada configuracao, Dictionary<Guid, string> codigos)
     {
         Dictionary<string, string> dados = new(StringComparer.Ordinal);
         foreach (DadoColetado campo in configuracao.Coleta.Itens)
