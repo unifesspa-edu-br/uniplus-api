@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
@@ -74,14 +75,26 @@ internal static class ApoioDaRetificacaoDeProduto
         ["modalidadesDaConvocacao"] = new JsonArray("AC"),
     };
 
-    internal static CenarioDeRetificacaoPublicada Cenario(bool comBanca = false)
+    internal static CenarioDeRetificacaoPublicada Cenario(bool comBanca = false, bool semMomento = false)
     {
         ProcessoSeletivo processo = ProcessoComProdutos(comBanca);
-        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, Publicar(processo));
+        if (semMomento) processo.DefinirPreenchimentoDasVagas(
+            RegrasDoPreenchimentoDeTeste.Ampla(RegrasDoPreenchimentoDeTeste.Ocupacao, RegrasDoPreenchimentoDeTeste.Quadro) with { Momento = null }).IsSuccess.Should().BeTrue();
+        CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.DaVersaoPublicada(processo, semMomento ? PublicarVersaoAnterior(processo) : Publicar(processo));
         cenario.ComConfiguracaoPublicadaDoProcesso();
         cenario.ComUnidadesVivas(processo.CronogramaFases.Single().UnidadeResponsavel!, new UnidadeResponsavelSnapshot(CenarioDoRascunho.Ceps.Id, "CEPS", "CEPS", "Centro de Processos Seletivos"));
         ConfigurarTipos(cenario);
         return cenario;
+    }
+
+    private static VersaoConfiguracao PublicarVersaoAnterior(ProcessoSeletivo processo)
+    {
+        ProcessoSeletivo conforme = NovoProcessoConforme();
+        CenarioDeCongelamento dados = new() { Dados = DadosDoEdital(), Documento = new DocumentoCongelado(EnvelopeCongeladoDeTeste.SemAnexos(), "1.1", "canonical-json/sha256@v1", ProcessoSeletivoConformeBuilder.HashFixo), AtorUsuarioContaId = "user-conta-1", Relogio = new RelogioFixo(Agora) };
+        Result<VersaoConfiguracao> resultado = processo.Publicar(dados, conforme.Declaracao(), CadastrosDeTeste.Para(conforme));
+        resultado.IsSuccess.Should().BeTrue(string.Join(", ", resultado.Errors));
+        processo.DequeueDomainEvents();
+        return resultado.Value!;
     }
 
     private static ProcessoSeletivo ProcessoComProdutos(bool comBanca)

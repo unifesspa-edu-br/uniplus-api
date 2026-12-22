@@ -85,7 +85,7 @@ public sealed class ReferenciasDoPreenchimentoTests
     [Fact]
     public void Causas_SemRegrasResolvidas_PreservaCausasDasOfertasComPrefixo()
     {
-        ConfiguracaoDeclarada configuracao = Configuracao(Preenchimento(false));
+        ConfiguracaoDeclarada configuracao = Configuracao(Preenchimento(true));
         IReadOnlyList<FieldError> esperado = RegrasDoPreenchimentoDasVagas.ConferirCoerencia(
             configuracao.Vagas.Preenchimento!.ItensAceitos(), configuracao.Vagas.DistribuicaoVagas, null, null);
         CausasDoPreenchimentoDasVagas.Causas(configuracao, CadastrosDeTeste.Padrao)
@@ -95,7 +95,7 @@ public sealed class ReferenciasDoPreenchimentoTests
     [Fact]
     public void Causas_OfertaSemItens_IdentificaAusenciasComPrefixo()
     {
-        ConfiguracaoDeclarada original = Configuracao(Preenchimento(false));
+        ConfiguracaoDeclarada original = Configuracao(Preenchimento(true));
         VagasDeclaradas vagas = new([ApoioDoPreenchimentoDasVagas.Oferta()], new(null, false), null, null, null, null, original.Vagas.Preenchimento);
         ConfiguracaoDeclarada configuracao = new(original.Identidade, original.Cronograma, original.Avaliacao, vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
         IReadOnlyList<FieldError> erros = CausasDoPreenchimentoDasVagas.Causas(configuracao, CadastrosDeTeste.Padrao);

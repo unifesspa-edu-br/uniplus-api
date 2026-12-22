@@ -50,7 +50,7 @@ internal static class RegrasDoCatalogoDeTeste
     public static IReadOnlyList<RegraCatalogo> Todas { get; } =
     [
         ClassificacaoImportada, MediaPonderada, Truncar, PrimeiraOpcaoPrioritaria, DistribuicaoInstitucional,
-        Ocupacao, Quadro, .. Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ProcessoSeletivoConformeBuilder.RegrasDeDuasModalidades,
+        Ocupacao, Quadro, RegrasDoPreenchimentoDeTeste.RegraDaSemente(TipoRegra.RegraMomentoRemanejamento, 0), .. Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.ProcessoSeletivoConformeBuilder.RegrasDeDuasModalidades,
         MaiorIdade, AvancaDataUtil, PrazoContadoDaPublicacaoDoAto, Recorrecao, FadaMultiplicativo,
     ];
 

@@ -100,9 +100,9 @@ public sealed class ConferenciaDaConfiguracaoAoCongelar(
         Result<LeiturasDoCongelamento> lidos, OperacaoConferida operacaoConferida)
     {
         Result<ConfiguracaoAptaACongelar>? apta = lidos.IsSuccess
-            ? ConfiguracaoAptaACongelar.Conferir(processo.Id, origem.DeclaracaoConferida(processo), lidos.Value!.Cadastros, operacaoConferida.Condicoes.DeclaracoesAusentes)
+            ? ConfiguracaoAptaACongelar.Conferir(processo.Id, origem.DeclaracaoConferida(processo), lidos.Value!.Cadastros, operacaoConferida.Condicoes.DeclaracoesAusentes, origem.MomentoEnviado)
             : null;
-        IReadOnlyList<FieldError> antes = lidos.IsFailure ? [.. lidos.Errors, .. ConfiguracaoAptaACongelar.CausasIndependentesDaLeitura(origem.DeclaracaoConferida(processo), operacaoConferida.Condicoes.DeclaracoesAusentes)] :
+        IReadOnlyList<FieldError> antes = lidos.IsFailure ? [.. lidos.Errors, .. ConfiguracaoAptaACongelar.CausasIndependentesDaLeitura(origem.DeclaracaoConferida(processo), operacaoConferida.Condicoes.DeclaracoesAusentes, origem.MomentoEnviado)] :
             [.. lidos.Value!.CausasDaAprovacao, .. lidos.Value.Recopiado.RecusasDosFormatos, .. apta!.Errors, .. operacaoConferida.Documentos!.Causas];
         return Result<ConferenciaDaConfiguracao>.Success(new(antes, operacaoConferida.Dados?.Causas ?? [], operacaoConferida, apta?.Value, lidos.Value));
     }

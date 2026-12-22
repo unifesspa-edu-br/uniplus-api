@@ -15,22 +15,22 @@ public sealed record ConfiguracaoAptaACongelar
     public Guid ProcessoId { get; }
 
     /// <summary>Confere o conjunto declarado quando não foi possível ler os cadastros.</summary>
-    public static IReadOnlyList<FieldError> CausasIndependentesDaLeitura(ConfiguracaoDeclarada configuracao, DeclaracoesMantidasAusentes? ausentes = null)
+    public static IReadOnlyList<FieldError> CausasIndependentesDaLeitura(ConfiguracaoDeclarada configuracao, DeclaracoesMantidasAusentes? ausentes = null, PresencaDaRegraDoMomento? momentoEnviado = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
-        return CausasQueImpedemCongelar.IndependentesDaLeitura(configuracao, ausentes);
+        return CausasQueImpedemCongelar.IndependentesDaLeitura(configuracao, ausentes, momentoEnviado);
     }
 
     /// <summary>
     /// Julga a configuração por todos os assuntos de regra, numa ordem única, contra os cadastros lidos. Só há configuração
     /// apta quando nenhuma causa se acumula; senão a falha traz todas, e a primeira é a que orienta.
     /// </summary>
-    public static Result<ConfiguracaoAptaACongelar> Conferir(Guid processoId, ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesMantidasAusentes? ausentes = null)
+    public static Result<ConfiguracaoAptaACongelar> Conferir(Guid processoId, ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesMantidasAusentes? ausentes = null, PresencaDaRegraDoMomento? momentoEnviado = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(cadastros);
 
-        IReadOnlyList<FieldError> causas = CausasQueImpedemCongelar.De(configuracao, cadastros, ausentes);
+        IReadOnlyList<FieldError> causas = CausasQueImpedemCongelar.De(configuracao, cadastros, ausentes, momentoEnviado);
 
         return causas.Count == 0
             ? Result<ConfiguracaoAptaACongelar>.Success(new ConfiguracaoAptaACongelar(processoId))

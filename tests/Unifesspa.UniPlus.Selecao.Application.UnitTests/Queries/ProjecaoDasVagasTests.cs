@@ -59,6 +59,22 @@ public sealed class ProjecaoDasVagasTests
         PreenchimentoDasVagasDto dto = ProjecaoDasVagas.ProjetarPreenchimento(preenchimento)!;
         dto.RegraDeOcupacao.Codigo.Should().Be("OCUPACAO_AC_DE_TESTE");
         dto.RegraDoQuadroDeRemanejamento.Codigo.Should().Be("QUADRO_AC_DE_TESTE");
+        dto.RegraDoMomentoDoRemanejamento.Should().BeEquivalentTo(new { Codigo = preenchimento.RegraDoMomento!.Codigo, preenchimento.RegraDoMomento.Versao, preenchimento.RegraDoMomento.Hash });
+        dto.OrdemDeOcupacao.Should().Equal("AC");
+        dto.QuadroDeRemanejamento.Should().ContainSingle().Which.Destinos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ProjetarPreenchimento_SemRegraDoMomento_PreservaRegrasEListas()
+    {
+        ConfiguracaoDistribuicaoVagas oferta = DistribuicaoFixadaNoEdital(
+            ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)));
+        PreenchimentoDeclarado declarado = RegrasDoPreenchimentoDeTeste.Ampla(RegrasDoPreenchimentoDeTeste.Ocupacao, RegrasDoPreenchimentoDeTeste.Quadro);
+        PreenchimentoDasVagas planejado = RegrasDoPreenchimentoDasVagas.Planejar([oferta], declarado).Value!;
+        PreenchimentoDasVagas preenchimento = PreenchimentoDasVagas.Criar(planejado.RegraDeOcupacao, planejado.RegraDoQuadro, null, planejado.ItensAceitos());
+        PreenchimentoDasVagasDto dto = ProjecaoDasVagas.ProjetarPreenchimento(preenchimento)!;
+        dto.RegraDeOcupacao.Codigo.Should().Be("OCUPACAO_AC_DE_TESTE");
+        dto.RegraDoQuadroDeRemanejamento.Codigo.Should().Be("QUADRO_AC_DE_TESTE");
         dto.RegraDoMomentoDoRemanejamento.Should().BeNull();
         dto.OrdemDeOcupacao.Should().Equal("AC");
         dto.QuadroDeRemanejamento.Should().ContainSingle().Which.Destinos.Should().BeEmpty();

@@ -27,9 +27,11 @@ internal sealed record ContextoDaConferencia(
             etapa, Configuracao.Vagas.ModalidadesOferecidas, conhecimento, Cadastros.DadosDoCandidato))];
     }
 
+    internal PresencaDaRegraDoMomento? MomentoEnviado { get; init; }
+
     internal DeclaracoesMantidasAusentes DeclaracoesAusentes { get; init; } = Cadastros.DeclaracoesMantidasAusentes;
 
-    internal static ContextoDaConferencia De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesMantidasAusentes? ausentes = null) =>
+    internal static ContextoDaConferencia De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesMantidasAusentes? ausentes = null, PresencaDaRegraDoMomento? momentoEnviado = null) =>
         new(
             configuracao,
             cadastros,
@@ -37,5 +39,6 @@ internal sealed record ContextoDaConferencia(
             EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem))
         {
             DeclaracoesAusentes = ausentes ?? cadastros.DeclaracoesMantidasAusentes,
+            MomentoEnviado = momentoEnviado,
         };
 }

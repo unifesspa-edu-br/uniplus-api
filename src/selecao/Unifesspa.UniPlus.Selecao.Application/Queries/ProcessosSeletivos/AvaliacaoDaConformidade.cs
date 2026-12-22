@@ -100,8 +100,15 @@ public sealed class AvaliacaoDaConformidade(
 
         VersaoPublicadaNoPainel publicada = await versaoPublicada.LerAsync(processo.Id, cancellationToken).ConfigureAwait(false);
         DeclaracoesMantidasAusentes ausentes = await versaoPublicada.LerAusenciasAsync(processo.Id, publicada, origem.Instante.Instante, cancellationToken).ConfigureAwait(false);
-        return Projetar(processo, declaracao, leituras, catalogo, VersaoPublicadaNoPainel.Nenhuma, [.. daAprovacao, .. ItensDaRecopia(recopiado, declaracao, origem)], ausentes);
+        return Projetar(processo, declaracao, leituras, catalogo, VersaoPublicadaNoPainel.Nenhuma, [.. daAprovacao, .. ItensDaRecopia(recopiado, declaracao, origem), .. ItensDoMomentoRecusado(declaracao, origem, ausentes)], ausentes);
     }
+
+    private static IEnumerable<ItemConformidadeDto> ItensDoMomentoRecusado(
+        ConfiguracaoDeclarada declaracao, PrimeiraPublicacaoDoRascunho origem, DeclaracoesMantidasAusentes ausentes) =>
+        declaracao.Vagas.Preenchimento is not null || origem.MomentoEnviado is null ? [] :
+        ConfiguracaoAptaACongelar.CausasIndependentesDaLeitura(declaracao, ausentes, origem.MomentoEnviado)
+            .Where(static causa => causa.Error.Code == PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria)
+            .Select(static causa => new ItemConformidadeDto($"{causa.Error.Code}:{causa.Field}", DimensaoConformidade.PreenchimentoDasVagas, causa.Error.Message, false));
 
     private ConformidadeProcessoSeletivoDto Projetar(
         ProcessoSeletivo processo, ConfiguracaoDeclarada declaracao, LeiturasDoPainel leituras, CatalogoVivo catalogo, VersaoPublicadaNoPainel publicada,

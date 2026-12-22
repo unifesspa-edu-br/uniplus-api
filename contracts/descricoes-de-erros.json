@@ -26703,6 +26703,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_do_momento_obrigatoria",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Escolha no catálogo a regra que indica quando as vagas sem candidato serão remanejadas."
+      ],
+      "comoResolver": [
+        "Revise o preenchimento das vagas e corrija os dados indicados."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_do_quadro_obrigatoria",
       "requisitos": [],
       "oQueAconteceu": [

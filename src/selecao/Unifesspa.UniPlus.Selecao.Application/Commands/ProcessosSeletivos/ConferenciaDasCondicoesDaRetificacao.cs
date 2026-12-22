@@ -87,7 +87,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         return new CondicoesConferidas(alteracoesConferidas, prazosConferidos, ciclosNovos)
         {
             MotivosQueSaem = mudanca?.RetiradosAceitos(lidos.FasesIniciadas) ?? [],
-            DeclaracoesAusentes = DeclaracoesMantidasAusentes.DaVersao(daBase.Cronograma, daBase.Avaliacao, andamento)
+            DeclaracoesAusentes = DeclaracoesMantidasAusentes.DaVersao(daBase, andamento, origem.Documento.Alteracoes.MudaOPreenchimento)
         };
     }
 

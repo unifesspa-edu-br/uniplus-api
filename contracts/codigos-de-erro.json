@@ -8012,6 +8012,11 @@
       "titulo": "Regra de tipo diferente"
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_do_momento_obrigatoria",
+      "status": 422,
+      "titulo": "Informe a regra do momento do remanejamento"
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_das_vagas.regra_do_quadro_obrigatoria",
       "status": 422,
       "titulo": "Informe a regra do quadro de remanejamento"

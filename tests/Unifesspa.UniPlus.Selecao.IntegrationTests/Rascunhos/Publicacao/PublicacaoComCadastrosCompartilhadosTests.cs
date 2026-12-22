@@ -89,6 +89,7 @@ public sealed class PublicacaoComCadastrosCompartilhadosTests(CascadingFixture f
 
     private static JsonObject PreenchimentoFederal() => JsonNode.Parse("""
         {"regraDeOcupacao":{"codigo":"OCUPACAO_LEI_12711","versao":"v1"},"ordemDeOcupacao":["AC","LI_EP","LI_PCD","LI_Q","LI_PPI","LB_EP","LB_PCD","LB_Q","LB_PPI"],
+         "regraDoMomentoDoRemanejamento":{"codigo":"REMANEJAMENTO_NA_HORA","versao":"v1"},
          "regraDoQuadroDeRemanejamento":{"codigo":"QUADRO_REMANEJAMENTO_LEI_12711","versao":"v1"},"quadroDeRemanejamento":[
           {"modalidadeCodigo":"AC"},
           {"modalidadeCodigo":"LI_EP","destinos":["LB_PPI","LB_Q","LB_PCD","LB_EP","LI_PPI","LI_Q","LI_PCD","AC"]},

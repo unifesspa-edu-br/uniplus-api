@@ -130,7 +130,8 @@ internal static class EnvelopeDeReferencia
     {
         ProcessoSeletivo processo = ProcessoDeReferencia();
         processo.DefinirCascataRemanejamento(CascataDeReferencia()).IsSuccess.Should().BeTrue();
-        Outbox.Cascading.PreenchimentoFederalDeTeste.DeclararParaOfertasInstitucionais(processo);
+        processo.DefinirPreenchimentoDasVagas(Outbox.Cascading.PreenchimentoFederalDeTeste.SemMomento(
+            Outbox.Cascading.PreenchimentoFederalDeTeste.CriarParaOfertas(processo))).IsSuccess.Should().BeTrue();
         return processo;
     }
 

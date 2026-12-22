@@ -69,7 +69,7 @@ public sealed class LeituraDaVersaoPublicadaDoPainel(
         DateTimeOffset instante = versao.VigenciaDaSucessora(agora);
         DadosDaExecucao dados = await dadosDaExecucao.LerAsync(processoId, configuracao, instante, [], cancellationToken).ConfigureAwait(false);
         AndamentoDasFases andamento = new(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, dados);
-        return DeclaracoesMantidasAusentes.DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento);
+        return DeclaracoesMantidasAusentes.DaVersao(configuracao, andamento, mudaOPreenchimento: false);
     }
 
     private VersaoPublicadaNoPainel Reidratar(VersaoConfiguracao versaoAtual)

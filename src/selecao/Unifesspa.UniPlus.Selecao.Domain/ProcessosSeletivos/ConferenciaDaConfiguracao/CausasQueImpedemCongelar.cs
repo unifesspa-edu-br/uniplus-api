@@ -52,7 +52,7 @@ internal static class CausasQueImpedemCongelar
         new(NomeDoAssunto.Bancas, static c => Bancas(c)),
         new(NomeDoAssunto.CorrecaoIndependente, static c => CorrecaoIndependente(c.Configuracao, c.Cadastros.Corretores)),
         new(NomeDoAssunto.TiposDeAto, static c => TiposDeAto(c.Cronograma, c.Etapas, c.Cadastros.TiposDeAtoUnicos)),
-        new(NomeDoAssunto.PreenchimentoDasVagas, static c => CausasDoPreenchimentoDasVagas.Causas(c.Configuracao, c.Cadastros)),
+        new(NomeDoAssunto.PreenchimentoDasVagas, static c => CausasDoPreenchimentoDasVagas.Causas(c.Configuracao, c.Cadastros, c.DeclaracoesAusentes, c.MomentoEnviado)),
         new(NomeDoAssunto.ConsequenciasDoDescumprimento, static c => CoerenciaDaConsequenciaDoDescumprimento.Causas(c.Configuracao, c.Cadastros.DadosDeModalidade, c.Cronograma, c.Etapas)),
         new(NomeDoAssunto.CondicoesParaRegistrarConfiguracao, static c => CondicoesParaRegistrarConfiguracao.Causas(c.Configuracao, c.Cadastros)),
         new(NomeDoAssunto.MotivosDeDecisao, static c => MotivosDasDecisoes(c.Configuracao, c.Cadastros.MotivosEscolhidos, c.DeclaracoesAusentes)),
@@ -65,8 +65,8 @@ internal static class CausasQueImpedemCongelar
         new(NomeDoAssunto.Assinantes, static c => ConferenciaDosAssinantesDasFases.Conferir(c.Configuracao.Cronograma.CronogramaFases, c.Cadastros.Assinantes)),
     ];
 
-    internal static IReadOnlyList<FieldError> De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesMantidasAusentes? ausentes = null) =>
-        De(ContextoDaConferencia.De(configuracao, cadastros, ausentes));
+    internal static IReadOnlyList<FieldError> De(ConfiguracaoDeclarada configuracao, CadastrosDaConfiguracao cadastros, DeclaracoesMantidasAusentes? ausentes = null, PresencaDaRegraDoMomento? momentoEnviado = null) =>
+        De(ContextoDaConferencia.De(configuracao, cadastros, ausentes, momentoEnviado));
 
     internal static IReadOnlyList<FieldError> De(ContextoDaConferencia contexto) =>
         [.. Assuntos.SelectMany(assunto => CausasAoCongelar(assunto, contexto))];
@@ -138,7 +138,7 @@ internal static class CausasQueImpedemCongelar
     internal static IEnumerable<FieldError> ConjuntoDoCadastro(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas, PrecedenciasDosCadastros precedencias) =>
         Conjunto(configuracao, cronograma, etapas, precedencias, cronograma.ConferirEstruturaDasFasesDeclaradas(), []);
 
-    internal static IReadOnlyList<FieldError> IndependentesDaLeitura(ConfiguracaoDeclarada configuracao, DeclaracoesMantidasAusentes? ausentes)
+    internal static IReadOnlyList<FieldError> IndependentesDaLeitura(ConfiguracaoDeclarada configuracao, DeclaracoesMantidasAusentes? ausentes, PresencaDaRegraDoMomento? momentoEnviado)
     {
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
         EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
@@ -148,6 +148,7 @@ internal static class CausasQueImpedemCongelar
             .. etapas.RecusasDasDeclaracoes().Where(static causa => causa.Error.Code == BancaErrorCodes.PapelIncompativelComEtapaDeConferencia),
             .. Conjunto(configuracao, cronograma, etapas, PrecedenciasDosCadastros.NaoLidas),
             .. ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cronograma, etapas, configuracao.Cronograma.ConferenciasDasBancas, configuracao.Avaliacao.ConferenciasDasBancas),
+            .. CausasDoPreenchimentoDasVagas.CausasDoMomento(configuracao, ausentes, momentoEnviado),
             .. ConferenciaDosAssinantesDasFases.Conferir(configuracao.Cronograma.CronogramaFases, CadastroDosAssinantes.NaoLido)];
     }
 

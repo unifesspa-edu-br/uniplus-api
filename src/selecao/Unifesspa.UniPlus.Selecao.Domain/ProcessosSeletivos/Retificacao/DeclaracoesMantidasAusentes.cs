@@ -23,6 +23,8 @@ public sealed record DeclaracoesMantidasAusentes
         _bancasDasEtapas = bancasDasEtapas;
     }
 
+    public bool RegraDoMomentoDoRemanejamento { get; init; }
+
     public static DeclaracoesMantidasAusentes Nenhuma() => new([], [], [], []);
 
     /// <summary>Usa o andamento calculado para a versão vigente no instante da operação.</summary>
@@ -41,6 +43,16 @@ public sealed record DeclaracoesMantidasAusentes
             [.. etapas.SelectMany(etapa => etapa.Bancas.Where(banca => avaliacao.ConferenciasDasBancas.Buscar(banca.Chave)?.Modalidades is null)
                 .Select(banca => (etapa.Chave, banca.Chave)))],
             LugaresComAvaliacaoIniciada(cronograma, avaliacao, andamento));
+    }
+
+    public static DeclaracoesMantidasAusentes DaVersao(ConfiguracaoPublicada configuracao, AndamentoDasFases andamento, bool mudaOPreenchimento)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        return DaVersao(configuracao.Cronograma, configuracao.Avaliacao, andamento) with
+        {
+            RegraDoMomentoDoRemanejamento = !mudaOPreenchimento && configuracao.Vagas.Preenchimento is { RegraDoMomento: null }
+                && PublicacaoDoResultadoDaClassificacao.JaOcorreu(andamento),
+        };
     }
 
     private static HashSet<LugarDaDecisao> LugaresComAvaliacaoIniciada(

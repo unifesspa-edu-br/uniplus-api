@@ -39,6 +39,7 @@ public sealed class OrdemDasReferenciasDeRegraTests
             "distribuicaoVagas[0].regraDistribuicao",
             "preenchimentoDasVagas.regraDeOcupacao",
             "preenchimentoDasVagas.regraDoQuadroDeRemanejamento",
+            "preenchimentoDasVagas.regraDoMomentoDoRemanejamento",
             "fases[0].regraRecurso.regraCodigo",
             "fases[0].regraRecurso.procedimentos[0].regra",
             "classificacao.regraCalculo",

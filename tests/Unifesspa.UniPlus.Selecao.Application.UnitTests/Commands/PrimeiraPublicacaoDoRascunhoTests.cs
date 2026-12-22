@@ -11,12 +11,14 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -148,6 +150,24 @@ public sealed class PrimeiraPublicacaoDoRascunhoTests
         await ConferirAsync(processo, OrigemDoRascunho(lida), servicos);
 
         await servicos.MotivosEscolhidos.DidNotReceiveWithAnyArgs().ListarEscolhaAtualComOrigemAsync(default, default);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Conferencia_PreenchimentoRecusado_ConsideraMomentoDoDocumento(bool temMomento)
+    {
+        CenarioDoRascunho cenario = new();
+        JsonObject documento = JsonNode.Parse(DocumentoComAPrimeiraFaseRecusada)!.AsObject();
+        documento["preenchimentoDasVagas"] = temMomento
+            ? JsonNode.Parse("""{"regraDoMomentoDoRemanejamento":{"codigo":"MOMENTO","versao":"v1"}}""") : new JsonObject();
+        RascunhoDeProcessoSeletivo rascunho = cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps, documento.ToJsonString());
+        ConfiguracaoDoRascunhoAPublicar montagem = new(cenario.Leitura, cenario.UnidadesDoDocumento);
+        Result<ConfiguracaoDoRascunho> montada = await montagem.MontarAsync(rascunho, new(InstanteLido, new DateOnly(2026, 11, 28)), CancellationToken.None);
+        montada.IsSuccess.Should().BeTrue();
+        Result<ConfiguracaoConferida> conferida = await ConferirAsync(montada.Value!.Processo, montada.Value.Origem);
+        conferida.Errors.Should().Contain(e => e.Error.Code == PreenchimentoDasVagasErrorCodes.RegraDeOcupacaoObrigatoria);
+        conferida.Errors.Any(e => e.Error.Code == PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria).Should().Be(!temMomento);
     }
 
     private static PrimeiraPublicacaoDoRascunho OrigemDoRascunho(ConfiguracaoLida lida) =>
