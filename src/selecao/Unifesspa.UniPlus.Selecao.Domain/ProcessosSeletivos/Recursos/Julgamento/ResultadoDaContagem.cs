@@ -15,6 +15,11 @@ internal sealed record FaltamVotos(int Quantidade) : ResultadoDaContagem;
 /// </summary>
 internal sealed record FaltaVotoDaPresidencia : ResultadoDaContagem;
 
+/// <summary>
+/// Há quórum, nenhum sentido tem a maioria exigida e a regra manda votar de novo: o voto da presidência não desempata.
+/// </summary>
+internal sealed record ExigeNovaVotacao : ResultadoDaContagem;
+
 /// <summary>Com os votos registrados há um sentido vencedor. Um voto novo ainda pode mudá-lo.</summary>
 /// <param name="Sentido">O sentido que vence.</param>
 internal sealed record SentidoApurado(SentidoDoMotivo Sentido) : ResultadoDaContagem;

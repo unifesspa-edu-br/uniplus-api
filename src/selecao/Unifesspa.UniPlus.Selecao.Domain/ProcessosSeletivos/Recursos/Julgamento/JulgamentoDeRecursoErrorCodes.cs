@@ -14,5 +14,6 @@ public static class JulgamentoDeRecursoErrorCodes
     public const string LugarJaVotou = "uniplus.selecao.recurso.lugar_ja_votou";
     public const string VotoRepetido = "uniplus.selecao.recurso.voto_repetido";
     public const string QuorumNaoAtingido = "uniplus.selecao.recurso.quorum_nao_atingido";
+    public const string VotacaoSemMaioria = "uniplus.selecao.recurso.votacao_sem_maioria";
     public const string PresidenteSemVoto = "uniplus.selecao.banca.presidente_sem_voto";
 }

@@ -38,7 +38,11 @@ internal static class ContagemDosVotos
         RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos, Guid? exercenteId) =>
         SentidoComMaioria(regra, votos) is { } sentido
             ? new SentidoApurado(sentido)
-            : PeloVotoDeDesempate(votos, exercenteId);
+            : SemMaioria(regra, votos, exercenteId);
+
+    private static ResultadoDaContagem SemMaioria(
+        RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos, Guid? exercenteId) =>
+        regra.Desempate == DesempateDaVotacao.NovaVotacao ? new ExigeNovaVotacao() : PeloVotoDeDesempate(votos, exercenteId);
 
     private static void ConferirRegraAtendida(RegraDeDeliberacao regra)
     {
@@ -47,9 +51,9 @@ internal static class ContagemDosVotos
             throw new ArgumentException("A banca decide por ato individual, sem votação.", nameof(regra));
         }
 
-        if (regra.Criterio == CriterioDeVotacao.Unanimidade || regra.Desempate == DesempateDaVotacao.NovaVotacao)
+        if (regra.Criterio == CriterioDeVotacao.Unanimidade)
         {
-            throw new ArgumentException("A contagem não atende à unanimidade nem à nova votação.", nameof(regra));
+            throw new ArgumentException("A contagem não atende à unanimidade.", nameof(regra));
         }
     }
 

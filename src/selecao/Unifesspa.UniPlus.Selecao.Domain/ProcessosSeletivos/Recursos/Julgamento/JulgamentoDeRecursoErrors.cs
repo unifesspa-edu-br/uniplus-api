@@ -18,5 +18,7 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError VotoRepetido() => new(JulgamentoDeRecursoErrorCodes.VotoRepetido, "O voto informado é igual ao já registrado.");
     public static DomainError QuorumNaoAtingido(int faltam) => new(JulgamentoDeRecursoErrorCodes.QuorumNaoAtingido,
         faltam == 1 ? "Falta 1 voto para atingir o quórum." : $"Faltam {faltam} votos para atingir o quórum.");
+    public static DomainError VotacaoSemMaioria() => new(JulgamentoDeRecursoErrorCodes.VotacaoSemMaioria,
+        "Houve empate, ou nenhum sentido alcançou a maioria exigida, e a decisão não foi gravada. Os votos continuam registrados; para decidir, a banca precisa votar de novo.");
     public static DomainError PresidenteSemVoto() => new(JulgamentoDeRecursoErrorCodes.PresidenteSemVoto, "Os votos não formaram maioria. A presidência precisa votar antes de encerrar.");
 }

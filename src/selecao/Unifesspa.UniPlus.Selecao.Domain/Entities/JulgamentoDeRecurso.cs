@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
+using System.Diagnostics;
+
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -161,7 +163,9 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     {
         FaltamVotos faltam => [new(null, JulgamentoDeRecursoErrors.QuorumNaoAtingido(faltam.Quantidade))],
         FaltaVotoDaPresidencia => [new(null, JulgamentoDeRecursoErrors.PresidenteSemVoto())],
-        _ => [],
+        ExigeNovaVotacao => [new(null, JulgamentoDeRecursoErrors.VotacaoSemMaioria())],
+        SentidoApurado or null => [],
+        _ => throw new UnreachableException($"Resultado da contagem sem tratamento: {contagem.GetType().Name}."),
     };
 
     private PropostaDoJulgamento? PropostaEmVotacao(Guid propostaId) =>

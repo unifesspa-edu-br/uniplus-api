@@ -26,6 +26,12 @@ internal sealed class JulgamentoDeTeste
 
     internal static readonly RegraDeDeliberacao TodosVotam = Regra(3, EncerramentoDaVotacao.TodosOsTitulares);
 
+    /// <summary>A forma das bancas de recurso que desempatam por nova votação: todos votam, por maioria absoluta.</summary>
+    internal static readonly RegraDeDeliberacao TodosVotamComNovaVotacao = RegrasEVotosDeTeste.Criar(
+        ModoDeDeliberacao.ColegiadaComVotacao, 3,
+        new(3, CriterioDeVotacao.MaioriaAbsoluta.Codigo(), DesempateDaVotacao.NovaVotacao.Codigo(), EncerramentoDaVotacao.TodosOsTitulares.Codigo(), null),
+        temVicePresidente: true);
+
     private readonly RegraDeDeliberacao _regra;
 
     internal JulgamentoDeTeste(RegraDeDeliberacao? regra = null)
