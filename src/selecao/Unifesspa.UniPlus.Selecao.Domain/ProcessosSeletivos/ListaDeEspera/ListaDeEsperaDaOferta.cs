@@ -53,7 +53,7 @@ public static class ListaDeEsperaDaOferta
 
         return semCurso.Count > 0 || deSegundaOpcao.Count > 0
             ? new ListaDeEsperaImpedida(semCurso, deSegundaOpcao)
-            : new ListaDeEsperaMontada([.. modalidades.Select(modalidade => new ListaDeEsperaDaModalidade(
+            : new ListaDeEsperaMontada(oferta, [.. modalidades.Select(modalidade => new ListaDeEsperaDaModalidade(
                 modalidade.Codigo, Colocar(daLista.Where(posicao => modalidadesPorInscricao[posicao.InscricaoId].Contains(modalidade.Codigo)))))]);
     }
 
