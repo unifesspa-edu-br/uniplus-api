@@ -23,6 +23,19 @@ public sealed class TextoSensivelTests
     }
 
     [Theory]
+    [InlineData(2000, true)]
+    [InlineData(2001, false)]
+    public void EhValido_ComLimiteInformado_ConfereOInformado(int caracteres, bool valido) =>
+        TextoSensivel.EhValido(new string('a', caracteres), 2000).Should().Be(valido);
+
+    [Fact]
+    public void Criar_AcimaDoLimiteInformado_Recusa()
+    {
+        Action criar = () => TextoSensivel.Criar(new string('a', 2001), 2000);
+        criar.Should().Throw<ArgumentException>();
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("  ")]
@@ -72,6 +85,7 @@ public sealed class TextoSensivelTests
         excecao.ParamName.Should().Be("texto");
         excecao.Message.Should().NotContain(texto);
     }
+
     [Fact]
     public void DeBytes_ComTextoValido_ReconstroiTextoAparado()
     {
@@ -89,9 +103,12 @@ public sealed class TextoSensivelTests
     }
 
     [Fact]
-    public void DeBytes_ComMaisDeQuinhentosCaracteres_Recusa()
+    public void DeBytes_ComDoisMilCaracteresDeTresBytes_DevolveOMesmoTexto()
     {
-        Action reconstruir = () => TextoSensivel.DeBytes(Encoding.UTF8.GetBytes(new string('a', 501)));
-        reconstruir.Should().Throw<ArgumentException>();
+        string texto = new('€', 2000);
+        byte[] bytes = TextoSensivel.Criar(texto, 2000).ParaBytes();
+
+        bytes.Should().HaveCount(6000);
+        TextoSensivel.DeBytes(bytes).ParaTexto().Should().Be(texto);
     }
 }
