@@ -9,6 +9,14 @@ using Xunit;
 
 public sealed class HistoricoDaInscricaoTests
 {
+    [Fact(DisplayName = "O texto gerado do registro de resposta não traz o valor respondido")]
+    public void ToString_RegistroComValor_NaoExpoeOValor()
+    {
+        var historico = new HistoricoDaResposta { DadoCodigo = "NOME_MAE", ValorJson = "\"Maria Drumond\"" };
+
+        historico.ToString().Should().Contain(historico.Id.ToString()).And.NotContain("Maria");
+    }
+
     [Theory]
     [InlineData(OperacaoDoHistoricoDaResposta.Gravado, true, false, true)]
     [InlineData(OperacaoDoHistoricoDaResposta.Gravado, false, true, true)]

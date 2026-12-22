@@ -38,9 +38,9 @@ public sealed class HistoricoDaRespostaConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.Operacao).HasMaxLength(8).IsRequired().HasComment("GRAVADO registra o valor enviado; REMOVIDO registra sua retirada.");
         builder.Property(x => x.FaseChave).IsRequired().HasComment("Chave da fase do processo à qual pertence o preenchimento registrado; identifica a fase mesmo após mudanças na configuração.");
         builder.HasIndex(x => new { x.InscricaoId, x.RegistradoEm }).HasDatabaseName("ix_historicos_das_respostas_inscricao_data");
-        builder.Property(x => x.DadoCodigo).IsRequired().HasComment("Código do dado definido no formulário que identifica a pergunta respondida, copiado ao registrar a ação.");
-        builder.Property(x => x.ValorJson).HasColumnType("jsonb").HasComment("Valor em jsonb para preservar a estrutura da resposta não cifrada; ausente na remoção ou quando cifrado.");
+        builder.Property(x => x.DadoCodigo).IsRequired().HasComment("Código do dado definido no formulário que identifica a pergunta respondida, copiado ao registrar a ação. No aceite de termo, é o código do termo no formulário.");
+        builder.Property(x => x.ValorJson).HasColumnType("jsonb").HasComment("Valor em jsonb para preservar a estrutura da resposta não cifrada; ausente na remoção ou quando cifrado. No aceite de termo, guarda a versão aceita (versaoId) e o SHA-256 dela (hashVersao).");
         builder.Property(x => x.Origem).HasMaxLength(9).HasComment("Como a resposta foi obtida no envio: INFORMADA pela pessoa candidata ou CALCULADA pelo sistema a partir de outra resposta.");
-        builder.Property(x => x.Tipo).HasMaxLength(10).HasComment("Tipo do valor copiado da resposta no envio: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO ou MUNICIPIO.");
+        builder.Property(x => x.Tipo).HasMaxLength(10).HasComment("Tipo do valor copiado da resposta no envio: SIM_OU_NAO, NUMERO, OPCAO, TEXTO, DATA, ENDERECO ou MUNICIPIO. ACEITE registra o aceite de um termo e só existe no histórico.");
     }
 }

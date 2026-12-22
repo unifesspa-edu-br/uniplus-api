@@ -29,4 +29,8 @@ public enum TipoDoValorDeResposta
     /// </summary>
     [CodigoDeContrato("MUNICIPIO", "Município", Descricao = "A resposta identifica um município.")]
     Municipio = 7,
+
+    /// <summary>Aceite de termo: só no histórico das respostas, com a versão do termo e o código de conferência dela.</summary>
+    [CodigoDeContrato("ACEITE", "Aceite", Descricao = "O registro contém o aceite de um termo.")]
+    Aceite = 8,
 }

@@ -145,7 +145,7 @@ public sealed class RetiradaDaPessoaComDocumentoTests(InscricaoDbFixture fixture
     private async Task RetirarPessoaAsync(Guid id)
     {
         await using UniPlusDbContext db = _cenario.CriarDbContext();
-        InscricaoRepository repositorio = new(db, new CalculadorDoIndiceCegoDoCpf(fixture.BlindIndex), Relogio, _cenario.Comprovantes(db), new DocumentoDaInscricaoRepository(db), RepositoriosDaInscricaoDeTeste.Valores(fixture));
+        InscricaoRepository repositorio = RepositoriosDaInscricaoDeTeste.Inscricoes(db, fixture, relogio: Relogio);
         Inscricao inscricao = (await repositorio.ObterPorIdAsync(id))!;
         SalvarFamilia(inscricao, Familia());
         await repositorio.AtualizarAsync(inscricao);

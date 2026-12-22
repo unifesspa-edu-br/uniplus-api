@@ -83,7 +83,7 @@ internal sealed class RespostaDaInscricaoRecordConfiguration : IEntityTypeConfig
 
         builder.Property(r => r.DadoCodigo).HasColumnName("codigo_do_dado").ClassificaComo(ClassificacaoDeProtecao.Interno).HasMaxLength(FormaDoItem.DadoCodigoMaxLength).IsRequired();
         builder.Property(r => r.Origem).ClassificaComo(ClassificacaoDeProtecao.Interno).HasMaxLength(9).IsRequired().HasComment("Origem da resposta.");
-        builder.Property(r => r.Tipo).ClassificaComo(ClassificacaoDeProtecao.Interno).HasMaxLength(10).IsRequired().HasComment("Tipo do valor da resposta. O tipo ENDERECO não é gravado aqui, porque o endereço tem registro próprio.");
+        builder.Property(r => r.Tipo).ClassificaComo(ClassificacaoDeProtecao.Interno).HasMaxLength(10).IsRequired().HasComment("Tipo do valor da resposta. O tipo ENDERECO não é gravado aqui, porque o endereço tem registro próprio, nem o tipo ACEITE, que só existe no histórico.");
         builder.Property(r => r.ValorCodigo).HasMaxLength(OpcaoDoDado.CodigoMaxLength);
         builder.Property(r => r.ValorRotulo)
             .HasComment("O nome que o Geo conferiu para o município de valor_codigo; nulo no rascunho e preenchido na inscrição enviada.");

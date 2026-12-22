@@ -85,6 +85,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IRascunhoDeProcessoSeletivoRepository, RascunhoDeProcessoSeletivoRepository>();
         services.AddScoped<RespostasCifradasLidas>();
         services.AddScoped<ValorGravadoDaResposta>();
+        services.AddScoped<HistoricoDasRespostasNoEnvio>();
         services.AddInscricoesEPrazos();
     }
 
