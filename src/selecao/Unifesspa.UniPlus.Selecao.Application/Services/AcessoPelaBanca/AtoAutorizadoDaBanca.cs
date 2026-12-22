@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O contexto em que a banca atua no ato do INEP: a versão da configuração que o rege, a fase com a unidade que a conduz
+/// O contexto em que a banca atua num ato: a versão da configuração que o rege, a fase com a unidade que a conduz
 /// nessa versão e os vínculos da banca. A decisão de acesso e o ato leem a mesma versão, e quem grava a confronta com a
 /// versão vigente depois de bloquear o processo.
 /// </summary>
