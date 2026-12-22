@@ -1073,7 +1073,8 @@
           "Unifesspa.UniPlus.Authorization": "[1.0.0, )",
           "Unifesspa.UniPlus.Ingresso.Domain": "[1.0.0, )",
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
-          "Unifesspa.UniPlus.Selecao.Contracts": "[1.0.0, )"
+          "Unifesspa.UniPlus.Selecao.Contracts": "[1.0.0, )",
+          "WolverineFx": "[5.41.1, )"
         }
       },
       "unifesspa.uniplus.ingresso.contracts": {

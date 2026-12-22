@@ -63,6 +63,102 @@
       }
     },
     "/api/ingresso/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas": {
+      "get": {
+        "tags": [
+          "Chamadas"
+        ],
+        "operationId": "ListarChamadas",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.chamada-da-fase.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChamadaDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      },
       "post": {
         "tags": [
           "Chamadas"
@@ -218,6 +314,293 @@
           }
         ],
         "x-uniplus-idempotent": true
+      }
+    },
+    "/api/ingresso/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/{chamadaId}": {
+      "get": {
+        "tags": [
+          "Chamadas"
+        ],
+        "operationId": "ObterChamada",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "chamadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.chamada-detalhada.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChamadaDetalhadaDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/ingresso/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/{chamadaId}/convocacoes": {
+      "get": {
+        "tags": [
+          "Chamadas"
+        ],
+        "operationId": "ListarConvocacoesDaChamada",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "chamadaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Cursor opaco AES-GCM emitido pelo servidor no header Link da p\u00E1gina anterior. Ausente na primeira p\u00E1gina. Cliente trata como string opaca \u2014 n\u00E3o decodificar (ADR-0026, ADR-0031).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Tamanho m\u00E1ximo da p\u00E1gina de resultados. Limites configurados em CursorPaginationOptions; valores fora do intervalo retornam 422 com code uniplus.pagination.limit_invalido (ADR-0026).",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Dire\u00E7\u00E3o de navega\u00E7\u00E3o keyset (ADR-0089): \u0027next\u0027 (default) avan\u00E7a, \u0027prev\u0027 retrocede. Normalmente o cliente apenas segue o cursor opaco do rel=\u0022prev\u0022/rel=\u0022next\u0022 do header Link \u2014 que j\u00E1 inclui o direction correto.",
+            "schema": {
+              "enum": [
+                "next",
+                "prev"
+              ],
+              "type": "string",
+              "default": "next"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Link": {
+                "description": "Links de navega\u00E7\u00E3o da pagina\u00E7\u00E3o (RFC 5988/8288). rel=\u0022self\u0022 sempre presente; rel=\u0022prev\u0022/rel=\u0022next\u0022 quando h\u00E1 p\u00E1gina anterior/pr\u00F3xima (ADR-0089). Cada link carrega o cursor opaco no par\u00E2metro \u0060cursor\u0060 e o \u0060direction\u0060 correspondente (ADR-0026).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Page-Size": {
+                "description": "Quantidade de itens retornados na p\u00E1gina atual (sempre menor ou igual ao limit efetivo).",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.uniplus.convocacao-da-chamada.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConvocacaoDaChamadaDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-paginated": true
       }
     },
     "/api/ingresso/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/{chamadaId}/prorrogacoes": {
@@ -390,6 +773,113 @@
   },
   "components": {
     "schemas": {
+      "AdiamentoDaChamadaDto": {
+        "required": [
+          "fimAnterior",
+          "fimNovo",
+          "motivo",
+          "adiadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "fimAnterior": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fimNovo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "adiadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ChamadaDetalhadaDto": {
+        "required": [
+          "id",
+          "numero",
+          "dataPublicacao",
+          "inicioDoEnvio",
+          "fimDoEnvio",
+          "totalDeConvocados",
+          "adiamentos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dataPublicacao": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "inicioDoEnvio": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fimDoEnvio": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalDeConvocados": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "adiamentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdiamentoDaChamadaDto"
+            }
+          }
+        }
+      },
+      "ChamadaDto": {
+        "required": [
+          "id",
+          "numero",
+          "dataPublicacao",
+          "inicioDoEnvio",
+          "fimDoEnvio",
+          "totalDeConvocados"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dataPublicacao": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "inicioDoEnvio": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fimDoEnvio": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalDeConvocados": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ChamadaProrrogadaDto": {
         "required": [
           "chamadaId",
@@ -464,6 +954,43 @@
           }
         }
       },
+      "ConvocacaoDaChamadaDto": {
+        "required": [
+          "id",
+          "numeroInscricao",
+          "curso",
+          "modalidadeCodigo",
+          "modalidadeNome",
+          "posicao",
+          "situacao"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroInscricao": {
+            "type": "string"
+          },
+          "curso": {
+            "$ref": "#/components/schemas/CursoDaConvocacaoDto"
+          },
+          "modalidadeCodigo": {
+            "type": "string"
+          },
+          "modalidadeNome": {
+            "type": "string"
+          },
+          "posicao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/StatusConvocacao"
+          }
+        }
+      },
       "ConvocadoRequest": {
         "required": [
           "numeroInscricao",
@@ -486,6 +1013,26 @@
           "posicao": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "CursoDaConvocacaoDto": {
+        "required": [
+          "ofertaCursoId",
+          "codigo",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "ofertaCursoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
           }
         }
       },
@@ -711,6 +1258,32 @@
             }
           }
         }
+      },
+      "StatusConvocacao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/StatusConvocacaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "StatusConvocacaoCodigo": {
+        "enum": [
+          "PENDENTE",
+          "ACEITA",
+          "RECUSADA",
+          "NAO_COMPARECEU",
+          "EXPIRADA"
+        ],
+        "type": "string",
+        "description": "A situa\u00E7\u00E3o de uma convoca\u00E7\u00E3o: pendente at\u00E9 o candidato se manifestar, aceita, recusada, n\u00E3o comparecida ou expirada.\n\n- \u0060PENDENTE\u0060: Pendente \u2014 O candidato foi convocado e ainda n\u00E3o se manifestou.\n- \u0060ACEITA\u0060: Aceita \u2014 O candidato aceitou a convoca\u00E7\u00E3o.\n- \u0060RECUSADA\u0060: Recusada \u2014 O candidato recusou a convoca\u00E7\u00E3o.\n- \u0060NAO_COMPARECEU\u0060: N\u00E3o compareceu \u2014 O candidato n\u00E3o compareceu no prazo da convoca\u00E7\u00E3o.\n- \u0060EXPIRADA\u0060: Expirada \u2014 O prazo da convoca\u00E7\u00E3o terminou sem manifesta\u00E7\u00E3o."
       },
       "TipoDeEscopo": {
         "required": [
