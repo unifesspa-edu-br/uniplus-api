@@ -201,7 +201,7 @@ public sealed class LinhasQueConcorremNoCursoTests
     }
 
     private static ConflitoDoRetornoDoInep ComDecisao(ConflitoDoRetornoDoInep conflito, LinhaDoConflito linha, Guid curso) =>
-        conflito with { Decisoes = [.. conflito.Decisoes, new(Guid.NewGuid(), curso, linha.Id, linha.NumeroDaLinha, null, DateTimeOffset.UnixEpoch)] };
+        conflito with { Decisoes = [.. conflito.Decisoes, new(Guid.NewGuid(), curso, linha.Id, linha.NumeroDaLinha, null, DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]))] };
 
     private static LinhasQueConcorremNoCurso Criar(ParametrosRegraEliminacao? parametros, Guid etapa)
     {

@@ -149,8 +149,8 @@ public sealed class AvaliacoesVigentesDaEtapaTestsCenarios
         {
             CursosAtuais = [cursoA, cursoB],
             Linhas = [primeira, segunda],
-            Decisoes = [new(Guid.NewGuid(), cursoA, primeira.Id, 1, null, DateTimeOffset.UnixEpoch),
-                new(Guid.NewGuid(), cursoB, segunda.Id, 2, null, DateTimeOffset.UnixEpoch)]
+            Decisoes = [new(Guid.NewGuid(), cursoA, primeira.Id, 1, null, DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1])),
+                new(Guid.NewGuid(), cursoB, segunda.Id, 2, null, DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]))]
         };
         ConfiguracaoPublicada edital = ConflitoDoRetornoDoInepMontadorTests.ConfiguracaoComEliminacao(new ParametrosEliminacaoPorNotaMinimaNaEtapa(_etapa, 5));
         IReadOnlyList<AvaliacaoVigente> resultado = await ListarAsync(conflito, edital);
@@ -202,7 +202,7 @@ public sealed class AvaliacoesVigentesDaEtapaTestsCenarios
     {
         Guid curso = Guid.NewGuid();
         LinhaDoConflito[] linhas = [Linha(curso, 1, primeira, empate ? 8 : primeira), Linha(curso, 2, segunda, empate ? 8 : segunda)];
-        DecisaoVigenteDoConflito[] decisoes = decisao == 0 ? [] : [new(Guid.NewGuid(), curso, linhas[decisao - 1].Id, decisao, null, DateTimeOffset.UnixEpoch)];
+        DecisaoVigenteDoConflito[] decisoes = decisao == 0 ? [] : [new(Guid.NewGuid(), curso, linhas[decisao - 1].Id, decisao, null, DateTimeOffset.UnixEpoch, TextoSensivelCifrado.Reidratar([1]))];
         return new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [curso], linhas, decisoes);
     }
 
