@@ -25,9 +25,19 @@ internal static class ConsequenciasDasBancas
             .Where(par => CoerenciaDaConsequenciaDoDescumprimento.SemAmpla(configuracao, modalidade => par.Exigencias.Any(exigencia => exigencia.PodeAlcancarModalidade(modalidade, dados))))
             .Select(par => CoerenciaDaConsequenciaDoDescumprimento.SemAmpla(par.Caminho));
 
+    internal static IEnumerable<EliminacaoDeclarada> Eliminacoes(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+        BancasComAConsequencia(ConsequenciaDoDescumprimento.EliminaDoProcesso, configuracao, cronograma, etapas)
+            .Select(par => new EliminacaoDeclarada(
+                $"A falta à {par.Citacao} elimina do processo",
+                "os documentos que ela analisa só são pedidos",
+                modalidade => par.Exigencias.Any(exigencia => exigencia.PodeAlcancarModalidade(modalidade, dados))));
+
     private static IEnumerable<BancasParaConsequencias.BancaComExigencias> BancasComRetirada(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
+        BancasComAConsequencia(ConsequenciaDoDescumprimento.RetiraAModalidade, configuracao, cronograma, etapas);
+
+    private static IEnumerable<BancasParaConsequencias.BancaComExigencias> BancasComAConsequencia(ConsequenciaDoDescumprimento consequencia, ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) =>
         BancasParaConsequencias.Ler(configuracao, cronograma, etapas)
-            .Where(par => par.Consequencia == ConsequenciaDoDescumprimento.RetiraAModalidade
+            .Where(par => par.Consequencia == consequencia
                 && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, par.Caminho)
                 && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "distribuicaoVagas")
                 && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "documentosExigidos"));

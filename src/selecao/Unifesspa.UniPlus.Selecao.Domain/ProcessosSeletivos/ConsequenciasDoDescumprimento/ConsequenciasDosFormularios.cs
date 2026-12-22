@@ -41,6 +41,13 @@ internal static class ConsequenciasDosFormularios
         ComRetirada(configuracao, cronograma).Where(par => CoerenciaDaConsequenciaDoDescumprimento.SemAmpla(configuracao, modalidade => Alcanca(configuracao, par.Formulario, modalidade, dados)))
             .Select(par => CoerenciaDaConsequenciaDoDescumprimento.SemAmpla(par.Caminho));
 
+    internal static IEnumerable<EliminacaoDeclarada> Eliminacoes(ConfiguracaoDeclarada configuracao, DadosDeModalidade dados, CronogramaDoProcesso cronograma) =>
+        ComAConsequencia(ConsequenciaDoDescumprimento.EliminaDoProcesso, configuracao, cronograma)
+            .Select(par => new EliminacaoDeclarada(
+                $"A falta de envio do formulário \"{par.Formulario.Titulo ?? par.Formulario.Codigo.Valor}\" elimina do processo",
+                "os documentos dele só são pedidos",
+                modalidade => Alcanca(configuracao, par.Formulario, modalidade, dados)));
+
     private static IEnumerable<(FormularioProcesso Formulario, string Caminho)> Declarados(ConfiguracaoDeclarada configuracao)
     {
         FormularioProcesso[] formularios = [.. OrdemDaConfiguracao.Formularios(configuracao.Coleta.Formularios)];
@@ -61,7 +68,10 @@ internal static class ConsequenciasDosFormularios
         formulario.Obrigatorio && cronograma.FaseSemJulgar(formulario.FaseId);
 
     private static IEnumerable<(FormularioProcesso Formulario, string Caminho)> ComRetirada(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
-        Avaliaveis(configuracao, cronograma).Where(par => par.Formulario.ConsequenciaDaFaltaDeEnvio == ConsequenciaDoDescumprimento.RetiraAModalidade
+        ComAConsequencia(ConsequenciaDoDescumprimento.RetiraAModalidade, configuracao, cronograma);
+
+    private static IEnumerable<(FormularioProcesso Formulario, string Caminho)> ComAConsequencia(ConsequenciaDoDescumprimento consequencia, ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma) =>
+        Avaliaveis(configuracao, cronograma).Where(par => par.Formulario.ConsequenciaDaFaltaDeEnvio == consequencia
             && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "distribuicaoVagas")
             && !CoerenciaDaConsequenciaDoDescumprimento.Recusada(configuracao, "documentosExigidos"));
 

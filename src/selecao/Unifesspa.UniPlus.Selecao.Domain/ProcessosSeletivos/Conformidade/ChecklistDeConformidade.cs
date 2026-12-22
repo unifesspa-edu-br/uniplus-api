@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConferenciaDaConfiguracao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ConsequenciasDoDescumprimento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscricoes;
@@ -20,10 +21,11 @@ public static class ChecklistDeConformidade
     /// publicação. Lista própria, separada de <see cref="AvaliarConformidade"/>, porque aquela coincide
     /// com a conferência da configuração e um aviso nunca recusa uma publicação.
     /// </summary>
-    public static IReadOnlyList<AvisoConformidade> AvaliarAvisos(ConfiguracaoDeclarada configuracao, NomesDosTiposDeAto nomes)
+    public static IReadOnlyList<AvisoConformidade> AvaliarAvisos(ConfiguracaoDeclarada configuracao, NomesDosTiposDeAto nomes, DadosDeModalidade dadosDeModalidade)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(nomes);
+        ArgumentNullException.ThrowIfNull(dadosDeModalidade);
 
         return [
             .. CicloRecursal.DefinitivosEmMaisDeUmLugar(TiposDeAtoDoCronograma.DeclaracoesDeAtos(configuracao))
@@ -32,6 +34,7 @@ public static class ChecklistDeConformidade
                     DimensaoConformidade.Cronograma,
                     MensagemDoDefinitivoEmMaisDeUmLugar(nomes.NomeDe(repetido.AtoCodigo), repetido.Lugares))),
             .. AvisosDaHomologacao.Da(CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem)),
+            .. AvisosDaEliminacao.Da(configuracao, dadosDeModalidade),
         ];
     }
 
