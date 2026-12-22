@@ -142,3 +142,17 @@ A pendência sobre a origem do motivo de cada eliminação fica resolvida pelo i
 **Item 8.** No lugar que declara o item de resultado, a banca avaliadora competente registra, para cada inscrição participante, o parecer sobre o cálculo que o item publicará, com um único motivo escolhido entre os declarados para a decisão `CLASSIFICACAO` naquele lugar, na configuração publicada.
 
 **Consequências.** O item 9 confere o cálculo e os pareceres vinculados ao item publicado. O limite da retificação segue a [ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 16.
+
+### Emenda (2026-12-21) — ordem com a AC_PCD por último e remanejamento na hora
+
+Decisão do PO (CEPS) de 21/12/2026, registrada na [api#4039](https://github.com/unifesspa-edu-br/uniplus-api/issues/4039).
+
+**Ordem de ocupação.** No conjunto com as cotas da Lei 12.711/2012, a ampla concorrência e a AC_PCD, a ordem é AC, LI_EP, LI_PCD, LI_Q, LI_PPI, LB_EP, LB_PCD, LB_Q, LB_PPI e AC_PCD. Ela substitui a definição de 17/12/2026, que punha a AC_PCD logo depois da ampla concorrência. A ordem nova é uma versão nova da regra de ocupação do catálogo; a versão anterior permanece.
+
+**Momento do remanejamento.** A vaga que fica sem candidato é remanejada na hora, pelo quadro do processo, antes de o cálculo passar à modalidade seguinte. Fica resolvida a pendência «Momento do remanejamento» do item «Pendências abertas»: o catálogo oferece a regra `REMANEJAMENTO_NA_HORA`; outra forma entra como regra nova, por decisão do PO.
+
+**Item 3.** A regra do momento é exigida quando o bloco é congelado: na primeira publicação e na análise e no envio da retificação. O rascunho pode ser salvo sem ela. A exigência da regra do momento vale também no conjunto aberto (distribuição institucional). O bloco que a versão publicada já não deixa alterar, porque o resultado da classificação foi publicado ([ADR-0175](0175-o-processo-publicado-nao-tem-edicao-direta-nem-sessao-editorial.md), Emenda 16), é aceito sem a regra somente quando a retificação o devolve integralmente, como foi publicado; alterado, a falta é apontada junto com a recusa da alteração.
+
+**Versões já publicadas.** São lidas como foram publicadas: valem a ordem da época e a regra do momento que cada uma tiver declarado, inclusive nenhuma.
+
+**Mais informações.** Deixa de existir a divergência registrada sobre os UNI-REQ-0266 e 0268: a AC_PCD volta a ser ocupada depois das cotas da lei. O UNI-REQ-0056 ainda diz «quando houver» sobre a regra do momento; o portal precisa passar a dizer que ela é obrigatória.
