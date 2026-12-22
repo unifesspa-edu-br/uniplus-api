@@ -2239,6 +2239,13 @@ selecao.posicoes_da_ordem_de_ocupacao.modalidade_codigo: Interno
 selecao.posicoes_da_ordem_de_ocupacao.posicao: Interno
 selecao.posicoes_da_ordem_de_ocupacao.preenchimento_das_vagas_id: Interno
 selecao.posicoes_da_ordem_de_ocupacao.updated_at: Interno
+selecao.prazos_de_recurso.ato_id: Interno
+selecao.prazos_de_recurso.fim_exclusivo: Interno
+selecao.prazos_de_recurso.id: Interno
+selecao.prazos_de_recurso.inicio_da_admissao: Interno
+selecao.prazos_de_recurso.inicio_da_contagem: Interno
+selecao.prazos_de_recurso.processo_seletivo_id: Interno
+selecao.prazos_de_recurso.versao_configuracao_id: Interno
 selecao.preenchimentos_das_vagas.created_at: Interno
 selecao.preenchimentos_das_vagas.id: Interno
 selecao.preenchimentos_das_vagas.processo_seletivo_id: Interno

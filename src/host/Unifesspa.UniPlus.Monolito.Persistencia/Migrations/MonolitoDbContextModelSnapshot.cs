@@ -18357,6 +18357,67 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PrazoDeRecurso", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do prazo.");
+
+                    b.Property<Guid>("AtoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ato_id")
+                        .HasComment("Ato que publicou o resultado preliminar e abriu o prazo.");
+
+                    b.Property<DateTimeOffset>("FimExclusivo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fim_exclusivo")
+                        .HasComment("Primeiro instante em que o recurso não é mais aceito.");
+
+                    b.Property<DateTimeOffset>("InicioDaAdmissao")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inicio_da_admissao")
+                        .HasComment("Primeiro instante em que o recurso é aceito, igual ao da publicação do ato.");
+
+                    b.Property<DateTimeOffset>("InicioDaContagem")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inicio_da_contagem")
+                        .HasComment("Instante em que a contagem do prazo começa.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo a que o prazo pertence.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão da configuração do processo que rege o prazo.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prazos_de_recurso");
+
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId")
+                        .HasName("uq_prazos_de_recurso_id_processo");
+
+                    b.HasIndex("AtoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_prazos_de_recurso_ato");
+
+                    b.HasIndex("ProcessoSeletivoId")
+                        .HasDatabaseName("ix_prazos_de_recurso_processo");
+
+                    b.HasIndex("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_prazos_de_recurso_versao_processo");
+
+                    b.ToTable("prazos_de_recurso", "selecao", t =>
+                        {
+                            t.HasComment("Prazo de recurso aberto pela publicação de um resultado preliminar, gravado com o ato e nunca alterado nem apagado.");
+
+                            t.HasCheckConstraint("ck_prazos_de_recurso_periodo", "inicio_da_admissao <= inicio_da_contagem AND inicio_da_contagem < fim_exclusivo");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", b =>
                 {
                     b.Property<Guid>("Id")
@@ -27812,6 +27873,24 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_posicoes_da_ordem_de_ocupacao_preenchimento");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PrazoDeRecurso", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AtoDoProcesso", null)
+                        .WithMany()
+                        .HasForeignKey("AtoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prazos_de_recurso_ato");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prazos_de_recurso_versao_processo");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", b =>
