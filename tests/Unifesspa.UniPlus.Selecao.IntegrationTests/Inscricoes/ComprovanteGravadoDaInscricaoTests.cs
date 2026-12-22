@@ -241,7 +241,7 @@ public sealed class ComprovanteGravadoDaInscricaoTests
             [new DocumentoAvaliado(laudo, SituacaoDoDocumento.Satisfeita, null, null, [], null)],
             new Dictionary<Guid, IReadOnlyList<PendenciaDaAvaliacao>>(), [])
         {
-            CodigosDosFormulariosDaInscricao = [FormularioDeTeste.FormularioDaInscricao],
+            CodigosDosFormulariosAvaliados = [FormularioDeTeste.FormularioDaInscricao],
         };
 
     private static ArquivoConfirmado ArquivoConfirmadoDoLaudo(DocumentoExigido laudo) =>

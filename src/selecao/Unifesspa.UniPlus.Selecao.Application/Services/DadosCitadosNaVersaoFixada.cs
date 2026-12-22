@@ -89,5 +89,5 @@ internal sealed class DadosCitadosNaVersaoFixada
         EntradaDaAvaliacaoDaInscricao.Montar(DerivadosDoSistemaInscricao.ComOsDerivados(_contexto.Admitidas.Definicoes), new(
             gravado.Preenchimento.Respostas,
             CalculosGravadosDaFamilia.Incorporar(InscricaoRequestMapper.ParaAvaliacao(gravado.Preenchimento.Grupos), gravado.Preenchimento),
-            conhecidos, AvaliacaoDaInscricao.CodigosDasPaginasDaInscricao(_contexto.Configuracao), envio, EntradaDaAvaliacaoDaInscricao.SemApresentacoes));
+            conhecidos, AvaliacaoDaInscricao.CodigosDasPaginasAvaliadas(_contexto.Configuracao), envio, EntradaDaAvaliacaoDaInscricao.SemApresentacoes));
 }

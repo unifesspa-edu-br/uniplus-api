@@ -58,7 +58,7 @@ public sealed class ArquivosDaInscricao
 
     public ArquivosDaInscricao ParaOEnvio(DocumentosDaInscricao documentos, IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos) => new(this,
         [.. Arquivos.Where(a => a.ApresentacaoDaCorrecaoPendenteId is null
-            || documentos.DaInscricao.Any(d => d.Documento.Id == ApresentacaoDe(a).ExigenciaId
+            || documentos.DosFormulariosAvaliados.Any(d => d.Documento.Id == ApresentacaoDe(a).ExigenciaId
                 && d.OcorrenciaId == ApresentacaoDe(a).MembroId
                 && (d.OcorrenciaId is null || (d.GrupoCodigo is { } grupo && grupos.TryGetValue(grupo, out IReadOnlyList<OcorrenciaDeGrupoInscricao>? ocorrencias)
                 && ocorrencias.Any(o => o.Id == d.OcorrenciaId)))
