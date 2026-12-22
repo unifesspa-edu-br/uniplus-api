@@ -2,9 +2,12 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Classifi
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static PessoasDeTeste;
 using static ProcessosDeTeste;
@@ -77,6 +80,26 @@ public sealed class PreenchimentoPelaSegundaOpcaoTests
         ClassificacaoConcluida resultado = Concluida(UmaVaga, DuasOpcoes(Helena, 380m, CursoA, CursoB));
 
         resultado.Ofertas.Should().OnlyContain(static oferta => oferta.Preenchidas.Count == 0 && oferta.Vagas[0].SemCandidato == 1);
+    }
+
+    [Theory(DisplayName = "A média mínima elimina a pessoa só no curso em que os pesos a deixam abaixo: no outro ela recebe a vaga ou espera")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Calcular_EliminadaEmUmaSoOpcao_ConcorreNaOutra(bool eliminadaNaPrimeira)
+    {
+        // Pela área tecnológica a média é 680,00; pela humanística, 520,00.
+        EdicaoDoEnemNaOferta tecnologica = ComNotas([2m, 0m, 4m, 4m, 0m], [600m, 500m, 700m, 700m, 500m]);
+        EdicaoDoEnemNaOferta humanistica = ComNotas([2m, 4m, 0m, 0m, 4m], [600m, 500m, 700m, 700m, 500m]);
+        PessoaNoCalculo helena = Pessoa(Helena, ComNota(600m))
+            .Escolhendo((CursoA, [eliminadaNaPrimeira ? humanistica : tecnologica]), (CursoB, [eliminadaNaPrimeira ? tecnologica : humanistica])).EsperandoEm(CursoA);
+
+        ClassificacaoConcluida resultado = Calcular([Eliminacao(new ParametrosEliminacaoPorNotaMinimaNaEtapa(EtapaDoEnem.Id, 600m))], UmaVaga,
+            Pessoa(Fernanda, ComNota(900m)).Escolhendo(CursoA), helena).Should().BeOfType<ClassificacaoConcluida>().Which;
+
+        resultado.Ofertas.Take(2).Select(static oferta => oferta.Participacoes.Single(static p => p.InscricaoId == Identidade(Helena)).Nota is null)
+            .Should().Equal(eliminadaNaPrimeira, !eliminadaNaPrimeira);
+        Vagas(resultado, CursoB).Should().Equal(eliminadaNaPrimeira ? [(Helena, "AC", "AC")] : []);
+        Espera(resultado)[0].Should().Be(("AC", eliminadaNaPrimeira ? "" : $"{Helena}"));
     }
 
     [Fact(DisplayName = "O empate na 1ª opção de um curso para a 2ª em todos, e a sobra que alguém ainda pode ocupar não é dada como sem candidato")]
@@ -163,6 +186,8 @@ public sealed class PreenchimentoPelaSegundaOpcaoTests
     private static ClassificacaoInterrompidaPorEmpate Interrompida(Linha[] linhas, params PessoaNoCalculo[] pessoas) =>
         Calcular(linhas, pessoas).Should().BeOfType<ClassificacaoInterrompidaPorEmpate>().Which;
 
-    private static ResultadoDaClassificacao Calcular(Linha[] linhas, params PessoaNoCalculo[] pessoas) =>
-        ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(Corte, Falta), Cursos(2, linhas, CursoA, CursoB, CursoC)), pessoas);
+    private static ResultadoDaClassificacao Calcular(Linha[] linhas, params PessoaNoCalculo[] pessoas) => Calcular([Corte, Falta], linhas, pessoas);
+
+    private static ResultadoDaClassificacao Calcular(RegraEliminacao[] eliminacoes, Linha[] linhas, params PessoaNoCalculo[] pessoas) =>
+        ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(eliminacoes), Cursos(2, linhas, CursoA, CursoB, CursoC)), pessoas);
 }
