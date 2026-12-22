@@ -59,7 +59,7 @@ internal static class RetificacaoAposAtualizacao
         AjustarImportacaoDoInep(configuracao);
         corpo["configuracao"] = configuracao;
         await PrepararMotivoFavoravelAsync(servicos, corpo);
-        await CadastrarCalendarioComCoberturaAsync(servicos);
+        await CalendarioDaAtualizacao.CadastrarComCoberturaAsync(servicos);
         return corpo;
     }
 
@@ -276,23 +276,7 @@ internal static class RetificacaoAposAtualizacao
         resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         JsonNode erro = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!;
         erro["code"]!.GetValue<string>().Should().Be("uniplus.selecao.calendario_vigente.cobertura_nao_declarada");
-        await CadastrarCalendarioComCoberturaAsync(servicos);
-    }
-
-    private static async Task CadastrarCalendarioComCoberturaAsync(IServiceProvider servicos)
-    {
-        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
-        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        CalendarioDiasUteis anterior = await banco.CalendariosDiasUteis.Include(c => c.DiasNaoUteis).SingleAsync(c => c.Vigente);
-        anterior.Cobertura.Should().BeNull();
-        DiaNaoUtilCriacao[] dias = [.. anterior.DiasNaoUteis.Select(d => new DiaNaoUtilCriacao(d.Abrangencia.Codigo(), d.MunicipioIbge, d.MunicipioNome, d.MunicipioUf, d.Data, d.Descricao, d.Uf))];
-        Result<CalendarioDiasUteis> criacao = CalendarioDiasUteis.Criar("Calendário com cobertura 2026-2027", new DateOnly(2026, 1, 1), new DateOnly(2027, 12, 31), dias);
-        criacao.IsSuccess.Should().BeTrue();
-        CalendarioDiasUteis novo = criacao.Value!;
-        novo.MarcarVigente().IsSuccess.Should().BeTrue();
-        anterior.MarcarNaoVigente();
-        banco.CalendariosDiasUteis.Add(novo);
-        await banco.SaveChangesAsync();
+        await CalendarioDaAtualizacao.CadastrarComCoberturaAsync(servicos);
     }
 
     private static async Task DeclararPublicoEModalidadesAsync(IServiceProvider servicos, Guid processoId, JsonObject configuracao)
