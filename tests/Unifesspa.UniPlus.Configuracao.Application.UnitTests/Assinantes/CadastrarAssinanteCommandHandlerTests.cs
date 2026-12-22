@@ -113,6 +113,18 @@ public sealed class CadastrarAssinanteCommandHandlerTests
         aviso.CorpoHtml.Should().Contain("Unidade &lt;b&gt;X&lt;/b&gt;").And.NotContain("<b>");
     }
 
+    [Fact(DisplayName = "O convite pede que a pessoa entre no Uni+ com a conta dela, no texto simples e no HTML")]
+    public void Montar_Convite_PedeAContaDoUniPlusNasDuasVersoes()
+    {
+        const string instrucao = "Para confirmar o aceite desse papel, abra o endereço abaixo e entre no Uni+ com a sua conta:";
+        Email destinatario = Email.Criar(EmailDaPessoa).Value ?? throw new InvalidOperationException("E-mail de teste inválido.");
+
+        EnviarEmail aviso = AvisosDoConviteDeAssinante.Montar(Guid.CreateVersion7(), destinatario, "Unidade fictícia", "https://x.exemplo.test#referencia=1");
+
+        aviso.CorpoTexto.Should().Contain($"{instrucao}\nhttps://x.exemplo.test#referencia=1");
+        aviso.CorpoHtml.Should().Contain($"<p>{instrucao}</p>");
+    }
+
     [Fact(DisplayName = "Violação da unicidade do CPF na gravação vira CPF já cadastrado e descarta a gravação")]
     public async Task Handle_CorridaDeCpf_RecusaPelaRestricaoSemSoltarAExcecao()
     {
