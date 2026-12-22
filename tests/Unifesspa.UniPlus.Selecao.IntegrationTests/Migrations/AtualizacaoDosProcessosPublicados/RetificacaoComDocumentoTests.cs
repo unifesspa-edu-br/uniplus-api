@@ -8,6 +8,8 @@ using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using Xunit.Abstractions;
@@ -45,6 +47,20 @@ public sealed class RetificacaoComDocumentoTests(ITestOutputHelper saida)
         using HttpClient cliente = host.CriarCliente();
         JsonObject configuracao = JsonNode.Parse(documentos.Obter(nome))!.AsObject();
         await ConferenciaDaAnaliseDaRetificacao.AnalisarEEnviarAsync(apoio, host.Servicos, cliente, processo, configuracao);
+        await ConferirQueOCalculoAceitaAsync(host.Servicos, processo);
+    }
+
+    private static async Task ConferirQueOCalculoAceitaAsync(IServiceProvider servicos, Guid processo)
+    {
+        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
+        DateTimeOffset agora = escopo.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+        ConfiguracaoVigente vigente = (await escopo.ServiceProvider.GetRequiredService<ConfiguracaoVigenteDoProcesso>()
+            .LerAsync(processo, agora, CancellationToken.None)).Value!;
+        vigente.NumeroDaVersao.Should().Be(2);
+        Result<EntradasDaClassificacao> lidas = await escopo.ServiceProvider.GetRequiredService<LeituraDasEntradasDaClassificacao>()
+            .LerAsync(processo, vigente, CancellationToken.None);
+        lidas.IsSuccess.Should().BeTrue(lidas.Error?.Code);
+        lidas.Value!.Inscricoes.Should().NotBeEmpty("a conferência da retificação envia uma inscrição na versão 2");
     }
 
     private async Task CadastrarDadosAsync(IServiceProvider servicos, DocumentosDaRetificacao documentos, string nome)
