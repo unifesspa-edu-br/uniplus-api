@@ -4,8 +4,10 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Eliminacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
 
 using static PessoasDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OrdemDosCandidatos.CandidatosDeTeste;
@@ -21,6 +23,20 @@ public sealed class ResumoDoResultadoTests
     private static readonly VagasDaModalidadeNoCalculo Vagas = new("AC", 1, 1, 0, 0, 0, null);
     private static readonly VagaPreenchida Preenchida = new(1, Identidade(Leandro), "AC", "AC");
     private static readonly ClassificacaoDaOferta Oferta = new(Identidade(1), [Participacao], [Vagas], [Preenchida], null);
+
+    private static readonly ColocacaoNaListaDeEspera Colocacao = new(1, Identidade(Helena), null);
+    private static readonly ListaDeEsperaMontada Lista = new(Identidade(1), [new("AC", [Colocacao])]);
+
+    /// <summary>A mesma classificação, com uma única diferença de cada vez na lista de espera.</summary>
+    private static readonly ListaDeEsperaMontada[] CadaDiferencaNaLista =
+    [
+        Lista with { OfertaCursoOrigemId = Identidade(2) },
+        Lista with { Modalidades = [new("LI_EP", [Colocacao])] },
+        Lista with { Modalidades = [new("AC", [])] },
+        Lista with { Modalidades = [new("AC", [Colocacao with { Colocacao = 2 }])] },
+        Lista with { Modalidades = [new("AC", [Colocacao with { InscricaoId = Identidade(Marlene) }])] },
+        Lista with { Modalidades = [new("AC", [Colocacao with { EmpateSemCriterio = 1 }])] },
+    ];
 
     /// <summary>O mesmo resultado com uma única diferença de cada vez.</summary>
     private static readonly ClassificacaoDaOferta[] CadaDiferenca =
@@ -49,7 +65,7 @@ public sealed class ResumoDoResultadoTests
 
     [Fact(DisplayName = "O resumo de um resultado conhecido não muda: trocar um nome ou a forma mudaria o de cálculos já feitos")]
     public void De_ResultadoConhecido_MantemOResumo() =>
-        De(Oferta).Should().Be("cec54af2e1e711cd1176aae27787487177ae771ebddfcc4c35ab389c81519f76");
+        De(Oferta).Should().Be("3513d86da3b855d8d200e81bffbc38f25cd9fbb3d2e3c555a223c35f5faaea82");
 
     [Fact(DisplayName = "800 e 800,00 dão o mesmo resumo")]
     public void De_NotaComOutrasCasas_MesmoResumo() =>
@@ -62,6 +78,7 @@ public sealed class ResumoDoResultadoTests
         [
             De(Oferta), ResumoDoResultado.De(new ClassificacaoInterrompidaPorEmpate([Oferta])),
             ResumoDoResultado.De(new ClassificacaoSemPreenchimentoPelaSegundaOpcao([Oferta])), .. CadaDiferenca.Select(De),
+            .. CadaDiferencaNaLista.Select(static lista => De(Oferta, lista)),
         ];
 
         resumos.Should().OnlyHaveUniqueItems();
@@ -70,6 +87,17 @@ public sealed class ResumoDoResultadoTests
     [Fact(DisplayName = "Notas de área trocadas entre si, sem efeito na média nem nas eliminações, dão o mesmo resumo")]
     public void De_NotasDeAreaSemEfeitoNoResultado_MesmoResumo() =>
         De(ComAreas(900m, 700m, 800m, 800m, 800m)).Should().Be(De(ComAreas(700m, 900m, 800m, 800m, 800m)));
+
+    [Fact(DisplayName = "Concorrer em mais uma modalidade muda o resumo pela lista de espera, mesmo com as mesmas posições e vagas")]
+    public void De_MesmasVagasEOutraListaDeEspera_MudaOResumo()
+    {
+        ClassificacaoConcluida soNaAmpla = ComHelenaEm("AC");
+        ClassificacaoConcluida tambemNaCota = ComHelenaEm("AC LI_EP");
+
+        tambemNaCota.Ofertas.Single().Vagas.Should().Equal(soNaAmpla.Ofertas.Single().Vagas);
+        tambemNaCota.Ofertas.Single().Preenchidas.Should().Equal(soNaAmpla.Ofertas.Single().Preenchidas);
+        ResumoDoResultado.De(tambemNaCota).Should().NotBe(ResumoDoResultado.De(soNaAmpla));
+    }
 
     [Fact(DisplayName = "A ordem em que as inscrições chegam não muda o resumo")]
     public void De_InscricoesEmbaralhadas_MesmoResumo() => ProcessosGerados.Verificar(static processo =>
@@ -87,5 +115,14 @@ public sealed class ResumoDoResultadoTests
 
     private static ClassificacaoDaOferta Com(ParticipacaoNaClassificacao participacao) => Oferta with { Participacoes = [participacao] };
 
-    private static string De(ClassificacaoDaOferta oferta) => ResumoDoResultado.De(new ClassificacaoConcluida([oferta], []));
+    private static string De(ClassificacaoDaOferta oferta) => De(oferta, Lista);
+
+    private static string De(ClassificacaoDaOferta oferta, ListaDeEsperaMontada lista) => ResumoDoResultado.De(new ClassificacaoConcluida([oferta], [lista]));
+
+    // Fernanda e Marlene ficam com as vagas; Helena fica sem vaga e concorre nas modalidades dadas.
+    private static ClassificacaoConcluida ComHelenaEm(string modalidades) => (ClassificacaoConcluida)ClassificacaoDoProcesso.Calcular(
+        RegrasDaClassificacaoDoProcesso.Da(ProcessosDeTeste.Avaliacao(ProcessosDeTeste.Corte), OfertasDeTeste.Vagas([new("AC", 1), new("LI_EP", 1)])),
+        [
+            Pessoa(Fernanda, ComNota(800m)), Pessoa(Marlene, ComNota(750m)).Concorrendo("AC LI_EP"), Pessoa(Helena, ComNota(700m)).Concorrendo(modalidades),
+        ]);
 }
