@@ -94,7 +94,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
 
         // A segunda não enxerga a chamada ainda não confirmada e para no índice único.
         Task<HttpResponseMessage> segunda = cenario.PublicarAsync(Pedido(1, cenario.Convocado(SegundoNumero, 1)));
-        await AguardarEsperaAsync(cenario, pid, "%ingresso.chamadas%");
+        await cenario.AguardarEsperaAsync(pid, "%ingresso.chamadas%");
         cenario.Retencao.Liberar();
 
         using HttpResponseMessage vencedora = await primeira;
@@ -117,7 +117,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         int pid = await cenario.Retencao.AguardarRetidaAsync();
 
         Task<Result> retificacao = cenario.Publicado.RetificarAsync(documento);
-        await AguardarEsperaAsync(cenario, pid, "%selecao.processos_seletivos%");
+        await cenario.AguardarEsperaAsync(pid, "%selecao.processos_seletivos%");
         cenario.Retencao.Liberar();
 
         using HttpResponseMessage publicada = await primeira;
@@ -130,11 +130,4 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         (await cenario.ChamadasAsync()).Select(c => c.VersaoConfiguracaoId).Should()
             .Equal(versaoAnterior, versaoNova);
     }
-
-    private static Task AguardarEsperaAsync(CenarioDaPublicacaoDeChamada cenario, int pid, string consulta) =>
-        EsperaPorCondicao.AguardarAsync(
-            async token => await EstadoDaRetificacaoNoBanco
-                .SessoesEsperandoAsync(cenario.Servicos, pid, consulta, null, true, false, token) > 0,
-            TimeSpan.FromSeconds(30),
-            () => Task.FromResult($"Nenhuma sessão ficou esperando pela transação da chamada (conexão {pid})."));
 }

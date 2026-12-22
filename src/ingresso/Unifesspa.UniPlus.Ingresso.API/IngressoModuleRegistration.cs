@@ -41,6 +41,7 @@ public static class IngressoModuleRegistration
         services.AddCatalogoDePermissoes<PermissaoIngresso>();
 
         services.AddScoped<PublicacaoDaChamada>();
+        services.AddScoped<AdiamentoDoEnvio>();
         services.AddIngressoInfrastructure();
 
         return services;
