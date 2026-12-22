@@ -1,0 +1,20 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
+/// <summary>O que os votos registrados permitem. Não diz se a votação está encerrada.</summary>
+internal abstract record ResultadoDaContagem;
+
+/// <summary>O quórum da banca ainda não foi atingido.</summary>
+/// <param name="Quantidade">Quantos votos faltam para o quórum.</param>
+internal sealed record FaltamVotos(int Quantidade) : ResultadoDaContagem;
+
+/// <summary>
+/// Há empate, ou nenhum sentido tem a maioria exigida, e falta o voto que desempata: o da presidência, ou o do vice que a
+/// substitui.
+/// </summary>
+internal sealed record FaltaVotoDaPresidencia : ResultadoDaContagem;
+
+/// <summary>Com os votos registrados há um sentido vencedor. Um voto novo ainda pode mudá-lo.</summary>
+/// <param name="Sentido">O sentido que vence.</param>
+internal sealed record SentidoApurado(SentidoDoMotivo Sentido) : ResultadoDaContagem;
