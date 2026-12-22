@@ -31,6 +31,12 @@ internal static class FixturesDeAutorizacao
             Unifesspa.UniPlus.Authorization.Contracts.PermissionRequirement permissao,
             Guid processoSeletivoId, Guid faseId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+
+        public Task<Unifesspa.UniPlus.Selecao.Contracts.AcessoNaFase> RegistrarInscricoesExibidasAsync(
+            Unifesspa.UniPlus.Authorization.Contracts.PermissionRequirement permissao,
+            Guid processoSeletivoId, Guid faseId, IReadOnlyCollection<Guid> inscricaoIds,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 
     internal sealed class MensagemDireta;
