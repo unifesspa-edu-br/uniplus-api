@@ -11,11 +11,13 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -72,6 +74,30 @@ public sealed class LeituraDasEntradasDaClassificacaoTests(CascadingFixture fixt
         antes.Respostas.Should().NotBeEmpty();
         (await GravadoAsync(publicado)).Should().BeEquivalentTo(antes, static opcoes => opcoes.WithStrictOrdering());
     }
+
+    [Fact(DisplayName = "Gravar a faixa etária calculada avança a revisão e não muda o resumo das entradas")]
+    public async Task LerAsync_FaixaEtariaGravada_MesmoResumo()
+    {
+        (Publicado publicado, _) = await PrepararAsync();
+        EntradasDaClassificacao antes = await LerAsync(publicado);
+        IReadOnlyList<int> revisoes = (await GravadoAsync(publicado)).Revisoes;
+        await using (AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope())
+        {
+            (await escopo.ServiceProvider.GetRequiredService<IGravacaoDosDadosCalculados>().GravarAsync(antes.CalculadosAGravar, DateTimeOffset.UtcNow)).Should().BeEmpty();
+            await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().SaveChangesAsync();
+        }
+
+        EntradasDaClassificacao depois = await LerAsync(publicado);
+
+        depois.CalculadosAGravar.Should().BeEmpty();
+        (await GravadoAsync(publicado)).Revisoes.Sum().Should().Be(revisoes.Sum() + 1);
+        Resumo(depois).Should().Be(Resumo(antes));
+    }
+
+    // As notas não vêm desta leitura: o resumo aqui é só o dos dados da inscrição.
+    private static string Resumo(EntradasDaClassificacao lidas) => ResumoDasEntradas.De(Guid.Empty, [.. lidas.Inscricoes.Select(static inscricao =>
+        new PessoaNoCalculo(inscricao, new[] { inscricao.Opcoes.Primeira, inscricao.Opcoes.Segunda }.OfType<Guid>()
+            .ToDictionary(static oferta => oferta, static _ => (IReadOnlyList<EdicaoDoEnemNaOferta>)[])))]);
 
     private async Task<(Publicado Publicado, Dictionary<int, Guid> Inscricoes)> PrepararAsync()
     {
