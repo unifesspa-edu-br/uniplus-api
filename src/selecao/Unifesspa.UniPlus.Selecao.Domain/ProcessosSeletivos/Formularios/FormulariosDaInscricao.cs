@@ -21,4 +21,17 @@ public static class FormulariosDaInscricao
             .Where(formulario => formulario.Obrigatorio && formulario.FaseId is { } faseId && fasesDeInscricao.Contains(faseId))
             .OrderBy(static formulario => formulario.Codigo, CodigoDoFormulario.OrdemOrdinal)];
     }
+
+    /// <summary>Entre os formulários do processo, os da inscrição, em ordem ordinal do código.</summary>
+    public static IReadOnlyList<FormularioProcesso> Selecionar(
+        IReadOnlyCollection<FormularioProcesso> formularios, IEnumerable<FaseCronograma> cronograma)
+    {
+        ArgumentNullException.ThrowIfNull(formularios);
+
+        HashSet<CodigoDoFormulario> codigos =
+            [.. De(formularios.Select(static formulario => formulario.Declarado), cronograma).Select(static formulario => formulario.Codigo)];
+        return [.. formularios
+            .Where(formulario => codigos.Contains(formulario.Codigo))
+            .OrderBy(static formulario => formulario.Codigo, CodigoDoFormulario.OrdemOrdinal)];
+    }
 }
