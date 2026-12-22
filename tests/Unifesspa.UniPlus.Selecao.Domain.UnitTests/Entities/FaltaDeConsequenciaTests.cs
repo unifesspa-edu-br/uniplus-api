@@ -19,9 +19,6 @@ public sealed class FaltaDeConsequenciaTests
     private const string DaExigencia =
         "A exigência \"Laudo médico\" é obrigatória, mas não declara a consequência para quem não a comprova. Confira o que o edital prevê e declare a consequência.";
 
-    private const string DoGrupo =
-        "O grupo dos documentos \"Laudo médico\" e \"Laudo médico\" tem documento obrigatório, mas não declara a consequência para quem não o comprova. Confira o que o edital prevê e declare a consequência.";
-
     [Fact]
     public void Avisos_ObrigatoriaDepoisDaInscricaoSemConsequencia_Avisa()
     {
@@ -55,9 +52,12 @@ public sealed class FaltaDeConsequenciaTests
     public void Avisos_GrupoDeQuantidadeMinimaSemConsequencia_AvisaUmaVezPeloGrupo()
     {
         ProcessoSeletivo processo = ProcessoComCota();
-        Definir(processo, GrupoDeUm(null, Exigida(processo, "ELIMINA_DO_PROCESSO"), Exigida(processo, consequencia: null)));
+        DocumentoExigido primeiro = Exigida(processo, "ELIMINA_DO_PROCESSO");
+        DocumentoExigido segundo = Exigida(processo, consequencia: null);
+        Definir(processo, GrupoDeUm(null, primeiro, segundo));
 
-        Mensagens(processo).Should().Equal(DoGrupo);
+        Mensagens(processo).Should().Equal(
+            $"O grupo dos documentos \"Laudo médico\" ({primeiro.Chave}) e \"Laudo médico\" ({segundo.Chave}) tem documento obrigatório, mas não declara a consequência para quem não o comprova. Confira o que o edital prevê e declare a consequência.");
     }
 
     [Fact]
@@ -73,13 +73,28 @@ public sealed class FaltaDeConsequenciaTests
     public void Avisos_GrupoQueExigeTodos_AvisaPorCadaItemSemConsequencia()
     {
         ProcessoSeletivo processo = ProcessoComCota();
+        DocumentoExigido semConsequencia = Exigida(processo, consequencia: null);
         RegraDeComprovacao grupo = RegraDeComprovacao.CriarGrupo(
             new(FormaDeComprovacao.TodosOsItens, null, null), 0, [],
-            [Documento(Exigida(processo, consequencia: null)), Documento(Exigida(processo, "ELIMINA_DO_PROCESSO"))]).Value!;
+            [Documento(semConsequencia), Documento(Exigida(processo, "ELIMINA_DO_PROCESSO"))]).Value!;
         Definir(processo, grupo);
 
-        Mensagens(processo).Should().Equal(DaExigencia);
+        Mensagens(processo).Should().Equal(Citada(semConsequencia));
     }
+
+    [Fact]
+    public void Avisos_DoisDocumentosComOMesmoNome_AvisaCadaUmComAChave()
+    {
+        ProcessoSeletivo processo = ProcessoComCota();
+        DocumentoExigido primeiro = Exigida(processo, consequencia: null);
+        DocumentoExigido segundo = Exigida(processo, consequencia: null);
+        Definir(processo, Documento(primeiro), Documento(segundo));
+
+        Mensagens(processo).Should().Equal(Citada(primeiro), Citada(segundo));
+    }
+
+    private static string Citada(DocumentoExigido exigencia) =>
+        $"A exigência \"Laudo médico\" ({exigencia.Chave}) é obrigatória, mas não declara a consequência para quem não a comprova. Confira o que o edital prevê e declare a consequência.";
 
     private static DocumentoExigido Exigida(ProcessoSeletivo processo, string? consequencia) =>
         new DocumentoExigidoBuilder()
