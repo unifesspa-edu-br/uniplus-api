@@ -5,13 +5,9 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Canonicalization;
 
 public sealed class RemanejamentoPublicadoNosProcessosEmProducaoTests
 {
@@ -77,28 +73,14 @@ public sealed class RemanejamentoPublicadoNosProcessosEmProducaoTests
     }
 
     private static IReadOnlyList<FieldError> Conferir(string processo, List<LinhaDeclarada?> linhas) =>
-        ConferenciaDoRemanejamentoPublicado.Conferir(RemanejamentoAntigo(processo), new PreenchimentoDeclarado(null, null, null, null, linhas));
+        ConferenciaDoRemanejamentoPublicado.Conferir(ConfiguracaoPublicadaEmProducaoDeTeste.Ler(processo).Vagas.Cascata!, new PreenchimentoDeclarado(null, null, null, null, linhas));
 
     private static List<LinhaDeclarada?> Linhas(string processo)
     {
-        JsonNode exportacao = JsonNode.Parse(Ler(processo, "exportacao"))!;
+        JsonNode exportacao = JsonNode.Parse(ConfiguracaoPublicadaEmProducaoDeTeste.LerArquivo(processo, "exportacao"))!;
         JsonNode ordem = exportacao["ordemDeRemanejamento"]!;
         string final = ordem["destinoFinalCodigo"]!.GetValue<string>();
         return [.. ordem["destinos"]!.AsArray().GroupBy(destino => destino!["modalidadeOrigemCodigo"]!.GetValue<string>())
             .Select(grupo => new LinhaDeclarada(grupo.Key, [.. grupo.Select(destino => destino!["modalidadeDestinoCodigo"]!.GetValue<string>()), final]))];
     }
-
-    private static ConfiguracaoCascataRemanejamento RemanejamentoAntigo(string processo)
-    {
-        byte[] bytes = Ler(processo, "envelope");
-        string hash = JsonNode.Parse(bytes)!["hashesEdital"]!["hashSha256"]!.GetValue<string>();
-        DocumentoCongelado documento = new(bytes, "0.0.59", PerfilCanonicoV1.Instancia.Algoritmo, hash);
-        VersaoConfiguracao versao = VersaoConfiguracao.Abrir(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), documento, Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), "usuario-ficticio", DateTimeOffset.UnixEpoch);
-        Result<EnvelopeReidratado> resultado = new EnvelopeCodec().Reidratar(versao);
-        resultado.IsSuccess.Should().BeTrue();
-        return resultado.Value!.Configuracao.Vagas.Cascata!;
-    }
-
-    private static byte[] Ler(string processo, string tipo) => File.ReadAllBytes(Path.Join(
-        AppContext.BaseDirectory, "Canonicalization", "Fixtures", "historicos-prd", $"{processo}-publicado-em-producao.{tipo}.json"));
 }
