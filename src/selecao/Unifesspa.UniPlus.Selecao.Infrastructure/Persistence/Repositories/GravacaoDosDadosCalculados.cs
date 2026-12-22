@@ -56,7 +56,7 @@ internal sealed class GravacaoDosDadosCalculados(
         string[] codigos = [.. calculados.SelectMany(static c => DerivadosDoSistema.Dependencias[c.DadoCodigo].Append(c.DadoCodigo)).Distinct(StringComparer.Ordinal)];
         var daRaiz = await dbContext.RespostasDaInscricao.AsNoTracking()
             .Where(r => ids.Contains(r.InscricaoId) && r.OcorrenciaId == null && r.RecursoId == null && codigos.Contains(r.DadoCodigo))
-            .Join(dbContext.PreenchimentosDoFormulario.AsNoTracking().Where(static p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null),
+            .Join(dbContext.PreenchimentosDoFormulario.AsNoTracking().DaInscricao(),
                 static r => r.PreenchimentoId, static p => p.Id, static (r, p) => new { r.InscricaoId, r.DadoCodigo, p.Id, p.FaseChave })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return new(daRaiz.Select(static r => new RespostaNaRaiz(r.InscricaoId, r.DadoCodigo, new(r.Id, r.FaseChave))));

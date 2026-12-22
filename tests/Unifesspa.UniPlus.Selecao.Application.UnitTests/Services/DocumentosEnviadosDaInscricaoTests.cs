@@ -43,6 +43,20 @@ public sealed class DocumentosEnviadosDaInscricaoTests
         arquivos.EmVerificacao().Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "O dono baixa o arquivo que enviou para uma convocação")]
+    public async Task NomeParaDownload_ArquivoDeConvocacao_EEncontrado()
+    {
+        Cenario cenario = Cenario.Com(Exigencia(), ocorrencia: null);
+        ApresentacaoDeDocumento enviada = (await cenario.Repositorio.ListarApresentacoesDaInscricaoAsync(InscricaoId, CancellationToken.None))[0];
+        cenario.Repositorio.ListarApresentacoesDaInscricaoAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns([]);
+        cenario.Repositorio.ListarDocumentosDasConvocacoesAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns([enviada]);
+        DocumentosEnviadosDaInscricao documentos = new(cenario.Repositorio, Substitute.For<ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao());
+
+        string? nome = await documentos.NomeParaDownloadAsync(InscricaoId, cenario.Arquivo.Id, CancellationToken.None);
+
+        nome.Should().StartWith("Arquivo 1 - ");
+    }
+
     private static Task<ArquivosDaInscricao> Carregar(Cenario cenario) =>
         new DocumentosEnviadosDaInscricao(cenario.Repositorio, NSubstitute.Substitute.For<Unifesspa.UniPlus.Selecao.Domain.Interfaces.ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()).CarregarAsync(InscricaoId, null, CancellationToken.None);
 

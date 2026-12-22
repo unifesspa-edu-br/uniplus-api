@@ -39,7 +39,9 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
     public async Task<IReadOnlyList<ApresentacaoDaCorrecaoPendente>> ListarDocumentosDaCorrecaoAsync(
         Guid inscricaoId, CancellationToken cancellationToken = default)
     {
-        IQueryable<Guid> correcoes = _context.CorrecoesPendentes.Where(c => c.InscricaoId == inscricaoId).Select(c => c.Id);
+        IQueryable<Guid> deConvocacao = _context.PreenchimentosDoFormulario.IdsDeConvocacao();
+        IQueryable<Guid> correcoes = _context.CorrecoesPendentes
+            .Where(c => c.InscricaoId == inscricaoId && !deConvocacao.Contains(c.PreenchimentoId)).Select(c => c.Id);
         return await _context.ApresentacoesDaCorrecaoPendente.AsNoTracking()
             .Where(d => correcoes.Contains(d.CorrecaoPendenteId))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
@@ -55,10 +57,10 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
         PreenchimentoDoFormularioRecord? novo = _context.ChangeTracker.Entries<PreenchimentoDoFormularioRecord>()
             .Where(static e => e.State == EntityState.Added)
             .Select(static e => e.Entity)
-            .SingleOrDefault(p => p.InscricaoId == inscricaoId && p.FormularioCodigo == formularioCodigo
-                && p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null);
-        return novo?.Id ?? await _context.PreenchimentosDoFormulario.Where(p => p.InscricaoId == inscricaoId && p.FormularioCodigo == formularioCodigo
-            && p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null)
+            .DaInscricao()
+            .SingleOrDefault(p => p.InscricaoId == inscricaoId && p.FormularioCodigo == formularioCodigo);
+        return novo?.Id ?? await _context.PreenchimentosDoFormulario.DaInscricao()
+            .Where(p => p.InscricaoId == inscricaoId && p.FormularioCodigo == formularioCodigo)
             .Select(p => (Guid?)p.Id)
             .SingleOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -135,13 +137,30 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
     }
 
     public async Task<IReadOnlyList<ApresentacaoDeDocumento>> ListarApresentacoesDaInscricaoAsync(
-        Guid inscricaoId, CancellationToken cancellationToken = default) =>
-        await _context.ApresentacoesDeDocumento
+        Guid inscricaoId, CancellationToken cancellationToken = default)
+    {
+        IQueryable<Guid> deConvocacao = _context.PreenchimentosDoFormulario.IdsDeConvocacao();
+        return await _context.ApresentacoesDeDocumento
             .ForaDeRecurso()
             .AsNoTracking()
-            .Where(p => p.InscricaoId == inscricaoId)
+            .Where(p => p.InscricaoId == inscricaoId && !deConvocacao.Contains(p.PreenchimentoId))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<IDocumentoDaInscricao>> ListarDocumentosDasConvocacoesAsync(
+        Guid inscricaoId, CancellationToken cancellationToken = default)
+    {
+        IQueryable<Guid> deConvocacao = _context.PreenchimentosDoFormulario.IdsDeConvocacao();
+        List<ApresentacaoDeDocumento> apresentacoes = await _context.ApresentacoesDeDocumento.AsNoTracking()
+            .Where(p => p.InscricaoId == inscricaoId && deConvocacao.Contains(p.PreenchimentoId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        IQueryable<Guid> correcoes = _context.CorrecoesPendentes
+            .Where(c => c.InscricaoId == inscricaoId && deConvocacao.Contains(c.PreenchimentoId)).Select(c => c.Id);
+        List<ApresentacaoDaCorrecaoPendente> emCorrecao = await _context.ApresentacoesDaCorrecaoPendente.AsNoTracking()
+            .Where(d => correcoes.Contains(d.CorrecaoPendenteId)).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. apresentacoes, .. emCorrecao];
+    }
 
     public async Task<IReadOnlyList<ArquivoDaApresentacao>> ListarArquivosDaInscricaoAsync(
         Guid inscricaoId, CancellationToken cancellationToken = default) =>

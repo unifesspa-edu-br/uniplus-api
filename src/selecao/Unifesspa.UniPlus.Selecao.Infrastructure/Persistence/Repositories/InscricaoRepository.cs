@@ -330,7 +330,9 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
     private async Task<RespostaIdentificadora?> RespostaIdentificadoraAsync(
         Guid inscricaoId, string dadoCodigo, Guid? ocorrencia, CancellationToken cancellationToken)
     {
+        IQueryable<Guid> deConvocacao = _dbContext.PreenchimentosDoFormulario.IdsDeConvocacao();
         Guid? resposta = await RespostasIdentificadoras(_dbContext.RespostasDaInscricao, inscricaoId, dadoCodigo, ocorrencia)
+            .Where(r => !deConvocacao.Contains(r.PreenchimentoId))
             .Select(static r => (Guid?)r.Id)
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);

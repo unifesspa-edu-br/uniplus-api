@@ -31,6 +31,7 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
 
         return await _dbContext.ComprovantesInscricao
             .AsNoTracking()
+            .DaInscricao()
             .Where(c => inscricoes.Contains(c.InscricaoId))
             .GroupBy(static c => c.InscricaoId)
             .Select(static g => new { InscricaoId = g.Key, Primeiro = g.Min(static c => c.Instante) })
@@ -82,7 +83,7 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
     public async Task<ComprovanteNaPosicao?> ObterComprovanteAsync(
         Guid inscricaoId, int numero, CancellationToken cancellationToken = default)
     {
-        IQueryable<ComprovanteInscricao> daInscricao = _dbContext.ComprovantesInscricao.AsNoTracking().Where(c => c.InscricaoId == inscricaoId);
+        IQueryable<ComprovanteInscricao> daInscricao = _dbContext.ComprovantesInscricao.AsNoTracking().DaInscricao().Where(c => c.InscricaoId == inscricaoId);
         int total = await daInscricao.CountAsync(cancellationToken).ConfigureAwait(false);
         if (numero < 1 || numero > total)
         {
@@ -101,7 +102,7 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
     {
         ArgumentNullException.ThrowIfNull(inscricoes);
 
-        return await EmOrdemDeEmissao(_dbContext.ComprovantesInscricao.AsNoTracking().Where(c => inscricoes.Contains(c.InscricaoId)))
+        return await EmOrdemDeEmissao(_dbContext.ComprovantesInscricao.AsNoTracking().DaInscricao().Where(c => inscricoes.Contains(c.InscricaoId)))
             .Select(static c => new EmissaoDoComprovante(c.InscricaoId, c.Instante))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -119,7 +120,7 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
     private IQueryable<ComprovanteInscricao> UltimoDeCadaInscricao(
         IReadOnlyCollection<Guid> inscricoes, DateTimeOffset? instanteLimite = null)
     {
-        IQueryable<ComprovanteInscricao> comprovantes = _dbContext.ComprovantesInscricao.AsNoTracking()
+        IQueryable<ComprovanteInscricao> comprovantes = _dbContext.ComprovantesInscricao.AsNoTracking().DaInscricao()
             .Where(c => inscricoes.Contains(c.InscricaoId));
         if (instanteLimite is { } limite)
         {

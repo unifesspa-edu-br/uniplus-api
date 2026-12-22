@@ -49,7 +49,14 @@ public interface IDocumentoDaInscricaoRepository : IArquivoEnviadoRepository
     /// </summary>
     Task RemoverArquivoAsync(ArquivoDaApresentacao arquivo, CancellationToken cancellationToken = default);
 
-    /// <summary>Todas as apresentações da inscrição, confirmadas ou não, sem rastreamento.</summary>
+    /// <summary>
+    /// Os documentos enviados para convocações da inscrição, que as demais listas não trazem: o dono continua a
+    /// baixá-los.
+    /// </summary>
+    Task<IReadOnlyList<IDocumentoDaInscricao>> ListarDocumentosDasConvocacoesAsync(
+        Guid inscricaoId, CancellationToken cancellationToken = default);
+
+    /// <summary>As apresentações feitas na inscrição, confirmadas ou não, sem as de convocação e sem rastreamento.</summary>
     Task<IReadOnlyList<ApresentacaoDeDocumento>> ListarApresentacoesDaInscricaoAsync(
         Guid inscricaoId, CancellationToken cancellationToken = default);
 

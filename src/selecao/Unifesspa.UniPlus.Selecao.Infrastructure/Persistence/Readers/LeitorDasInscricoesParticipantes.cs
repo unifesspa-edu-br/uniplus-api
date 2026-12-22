@@ -7,13 +7,14 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 /// <summary>Lê as inscrições enviadas do processo numa consulta só, por projeção, sem carregar o índice do CPF nem a conta.</summary>
 internal sealed class LeitorDasInscricoesParticipantes(UniPlusDbContext dbContext) : ILeitorDasInscricoesParticipantes
 {
     public async Task<IReadOnlyList<InscricaoParticipante>> LerAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default)
     {
-        IQueryable<ComprovanteInscricao> comprovantes = dbContext.ComprovantesInscricao;
+        IQueryable<ComprovanteInscricao> comprovantes = dbContext.ComprovantesInscricao.DaInscricao();
         List<InscricaoEnviada> enviadas = await dbContext.Inscricoes.AsNoTracking()
             .Where(i => i.ProcessoSeletivoId == processoSeletivoId && i.Situacao == SituacaoInscricao.Enviada)
             .OrderBy(static i => i.Id)

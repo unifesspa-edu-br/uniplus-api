@@ -21,6 +21,7 @@ public sealed class PreenchimentoDoFormularioRecordConfiguration : IEntityTypeCo
         ConfigurarTabela(builder);
         ConfigurarIdentificacao(builder);
         ConfigurarEnvio(builder);
+        ConfigurarConvocacao(builder);
         ConfigurarRelacionamentos(builder);
     }
 
@@ -60,12 +61,20 @@ public sealed class PreenchimentoDoFormularioRecordConfiguration : IEntityTypeCo
         b.Property(x => x.UpdatedAt).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Data e hora da última atualização do preenchimento, quando houver.");
     }
 
+    private static void ConfigurarConvocacao(EntityTypeBuilder<PreenchimentoDoFormularioRecord> b)
+    {
+        b.ToTable(t => t.HasCheckConstraint("ck_preenchimentos_do_formulario_convocacao", "num_nulls(convocacao_id, modalidade_codigo, modalidade_nome) IN (0, 3)"));
+        b.Property(x => x.ConvocacaoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Convocação para a qual o formulário foi preenchido; vazio no preenchimento feito na inscrição.");
+        b.Property(x => x.ModalidadeCodigo).ClassificaComo(ClassificacaoDeProtecao.Sensivel).HasMaxLength(60).HasComment("Código da modalidade de vaga em que a pessoa foi convocada, copiado da convocação.");
+        b.Property(x => x.ModalidadeNome).ClassificaComo(ClassificacaoDeProtecao.Sensivel).HasMaxLength(200).HasComment("Nome da modalidade de vaga em que a pessoa foi convocada, copiado da convocação.");
+    }
+
     private static void ConfigurarRelacionamentos(EntityTypeBuilder<PreenchimentoDoFormularioRecord> b)
     {
         b.HasOne<InscricaoRecord>().WithMany().HasForeignKey(x => x.InscricaoId)
             .HasConstraintName("fk_preenchimentos_do_formulario_inscricoes").OnDelete(DeleteBehavior.Cascade);
         b.HasIndex(x => x.InscricaoId).HasDatabaseName("ix_preenchimentos_do_formulario_inscricao");
-        b.HasIndex(x => new { x.InscricaoId, x.FormularioCodigo, x.RecursoId }).IsUnique().AreNullsDistinct(false)
+        b.HasIndex(x => new { x.InscricaoId, x.FormularioCodigo, x.RecursoId, x.ConvocacaoId }).IsUnique().AreNullsDistinct(false)
             .HasFilter($"motivo = {SqlDosCodigosDeContrato.Literal(MotivoDoPreenchimento.Formulario)}")
             .HasDatabaseName("ux_preenchimentos_do_formulario_formulario");
     }
