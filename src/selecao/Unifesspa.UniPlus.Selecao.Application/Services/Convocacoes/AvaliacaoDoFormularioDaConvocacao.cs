@@ -64,7 +64,7 @@ internal static class AvaliacaoDoFormularioDaConvocacao
             new(Somados(daInscricao.Respostas, dosAnteriores.Respostas, preenchimento.Respostas),
                 Somados(daInscricao.Grupos, dosAnteriores.Grupos, preenchimento.Grupos),
                 Conhecidos(contexto, pedido),
-                PaginasJaEnviadas(anteriores),
+                PaginasJaEnviadas(contexto, anteriores),
                 Envio: null,
                 EntradaDaAvaliacaoDaInscricao.SemApresentacoes));
     }
@@ -96,7 +96,11 @@ internal static class AvaliacaoDoFormularioDaConvocacao
     }
 
     // As páginas dos formulários anteriores contam como concluídas: pergunta facultativa deixada em branco neles não fica
-    // pendente agora.
-    private static HashSet<string> PaginasJaEnviadas(RespostasDosFormulariosAnteriores anteriores) =>
-        anteriores.Formularios.SelectMany(static f => f.Paginas).Select(static p => p.Codigo).ToHashSet(StringComparer.Ordinal);
+    // pendente agora. O código da página é o da definição do processo, que leva o do formulário.
+    private static HashSet<string> PaginasJaEnviadas(
+        ContextoDaVersaoFixada contexto, RespostasDosFormulariosAnteriores anteriores) =>
+        contexto.Configuracao.Definicao.Paginas
+            .Where(p => anteriores.Formularios.Any(f => DefinicaoDoProcesso.EhDoFormulario(p.Codigo, f.Codigo)))
+            .Select(static p => p.Codigo)
+            .ToHashSet(StringComparer.Ordinal);
 }
