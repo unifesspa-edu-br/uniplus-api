@@ -15,8 +15,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class ConferenciaDaExigenciaDeEnvioTests
 {
     private static readonly Guid TipoPadrao = Guid.CreateVersion7();
-    private static readonly FaseCronograma Habilitacao = Fase("HABILITACAO", coletaInscricao: false);
-    private static readonly FaseCronograma Inscricao = Fase("INSCRICAO", coletaInscricao: true);
+    internal static readonly FaseCronograma Habilitacao = Fase("HABILITACAO", coletaInscricao: false);
+    internal static readonly FaseCronograma Inscricao = Fase("INSCRICAO", coletaInscricao: true);
 
     [Theory(DisplayName = "Exigência condicional usa o arquivo de uma geral, qualquer que seja o tipo de documento")]
     [InlineData("HISTORICO_ESCOLAR")]
@@ -191,15 +191,15 @@ public sealed class ConferenciaDaExigenciaDeEnvioTests
     private static DateOnly? Data(string? texto) =>
         texto is null ? null : DateOnly.ParseExact(texto, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
 
-    private static IEnumerable<RegraDeComprovacao> ComAsContidas(RegraDeComprovacao regra) =>
+    internal static IEnumerable<RegraDeComprovacao> ComAsContidas(RegraDeComprovacao regra) =>
         [regra, .. regra.Itens.SelectMany(ComAsContidas)];
 
-    private static RegraDeComprovacao Regra(
+    internal static RegraDeComprovacao Regra(
         DocumentoExigido documento, int quantidade = 1, CriterioDeDistincaoDasApresentacoes? criterio = null,
         DateOnly? dataReferencia = null, IReadOnlyList<string>? ocorrencias = null) =>
         RegraDeComprovacao.CriarRegraDeDocumento(documento, 0, quantidade, criterio, dataReferencia, ocorrencias).Value!;
 
-    private static RegraDeComprovacao Grupo(RegraDeComprovacao item, string repeticao) => RegraDeComprovacao.CriarGrupo(
+    internal static RegraDeComprovacao Grupo(RegraDeComprovacao item, string repeticao) => RegraDeComprovacao.CriarGrupo(
         new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), 0, [], [item], repeticao).Value!;
 
     private static FaseCronograma Fase(string codigo, bool coletaInscricao) => FaseCronograma.Criar(
@@ -211,7 +211,7 @@ public sealed class ConferenciaDaExigenciaDeEnvioTests
         new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
         bancasRequeridas: []).Value!;
 
-    private static DocumentoExigido Exigencia(
+    internal static DocumentoExigido Exigencia(
         string chave, string? envio = null, string codigo = "DOCUMENTO", bool condicional = false, Guid? tipo = null,
         FaseCronograma? fase = null, PapelDoFormularioDeTeste papel = PapelDoFormularioDeTeste.Inscricao) => DocumentoExigido.Criar(
             ChaveLocal.Criar(chave).Value!,
