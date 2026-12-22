@@ -29,7 +29,8 @@ public sealed class VersoesDoEnvelopeTests
     [InlineData("0.0.63", true)]
     [InlineData("0.0.64", true)]
     [InlineData("0.0.65", true)]
-    [InlineData("0.0.66", false)]
+    [InlineData("0.0.66", true)]
+    [InlineData("0.0.67", false)]
     public void LeAVersao_VersaoInformada_ReconheceSomenteVersoesAceitas(string versao, bool aceita) =>
         new EnvelopeCodec().LeAVersao(versao).Should().Be(aceita);
 
@@ -131,7 +132,7 @@ public sealed class VersoesDoEnvelopeTests
 
     [Fact]
     public void Canonicalizar_Entrada_GravaVersaoAtual() =>
-        new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.65");
+        new SnapshotPublicacaoCanonicalizer().Canonicalizar(ExemploDeConfiguracao.Entrada()).SchemaVersion.Should().Be("0.0.66");
 
     [Fact]
     public void Emitir_ProcessoSemPreenchimento_EmiteBlocoNulo()

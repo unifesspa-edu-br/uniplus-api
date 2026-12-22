@@ -39,6 +39,26 @@ public sealed record DistincaoDasApresentacoes
             : IdentificacoesDasApresentacoesExigidas(quantidadeMinima)!.All(identificacao => distintas.Any(a => a.IdentificacaoDaApresentacao == identificacao));
     }
 
+    /// <summary>
+    /// Se as apresentações que atendem à distinção <paramref name="recebida"/> identificam também as que esta pede: o mesmo critério e,
+    /// quando há competências, exercícios ou ocorrências nomeadas, todas as desta entre as daquela.
+    /// </summary>
+    public bool GarantidaPor(DistincaoDasApresentacoes? recebida, int quantidadeRecebida, int quantidadeExigida)
+    {
+        if (Criterio is null)
+        {
+            return true;
+        }
+
+        if (recebida?.Criterio != Criterio)
+        {
+            return false;
+        }
+
+        IReadOnlyList<string> entregues = recebida.IdentificacoesDasApresentacoesExigidas(quantidadeRecebida) ?? [];
+        return (IdentificacoesDasApresentacoesExigidas(quantidadeExigida) ?? []).All(entregues.Contains);
+    }
+
     public IReadOnlyList<string>? IdentificacoesDasApresentacoesExigidas(int quantidadeMinima) => Criterio switch
     {
         CriterioDeDistincaoDasApresentacoes.CompetenciaMensal => ComputarCompetencias(DataReferencia!.Value, quantidadeMinima),

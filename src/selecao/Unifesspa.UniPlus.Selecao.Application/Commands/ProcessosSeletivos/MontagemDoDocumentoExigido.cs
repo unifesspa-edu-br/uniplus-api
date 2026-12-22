@@ -9,6 +9,7 @@ using Kernel.Results;
 using Services.DocumentoDaConfiguracao;
 
 using Unifesspa.UniPlus.Configuracao.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
 /// <summary>Monta a exigência documental a partir dos dados informados.</summary>
 internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias contexto)
@@ -26,11 +27,11 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
         Result<IReadOnlyList<CondicaoGatilho>> condicoes = repeticao.Recusada
             ? Result<IReadOnlyList<CondicaoGatilho>>.Success([]) : Condicoes(documento, repeticao.Grupo);
         EscritaDasRestricoesDoDocumento restricoes = EscritaDasRestricoesDoDocumento.Resolver(documento);
-        return Reunir(tipo, condicoes, restricoes);
+        return Reunir(tipo, condicoes, restricoes, RecusasDaExigenciaDeEnvio(documento));
     }
 
     private Result<Partes> Reunir(Result<TipoDocumentoView> tipo, Result<IReadOnlyList<CondicaoGatilho>> condicoes,
-        EscritaDasRestricoesDoDocumento restricoes)
+        EscritaDasRestricoesDoDocumento restricoes, IEnumerable<FieldError> recusasDaExigenciaDeEnvio)
     {
         PadraoDeArquivoDoTipo? padrao = tipo.Value is { } cadastrado ? CopiaDosCadastrosDasVagas.PadraoDeArquivo(cadastrado) : null;
         Result<RequisitosDoDocumento>? requisitos = padrao is not null && !restricoes.FormatosInvalidos
@@ -38,11 +39,17 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
         List<FieldError> demais = [.. condicoes.Errors, .. restricoes.Recusas,
             .. (requisitos?.Errors ?? []).Select(erro => erro.NoCaminhoDoItem("requisitos")),
             .. RequisitosDoDocumento.RecusasDoTamanhoQuandoOsFormatosForamRecusados(restricoes.FormatosInvalidos, restricoes.Arquivo.TamanhoMaximoBytes, padrao)
-                .Select(erro => erro.NoCaminhoDoItem("requisitos"))];
+                .Select(erro => erro.NoCaminhoDoItem("requisitos")),
+            .. recusasDaExigenciaDeEnvio];
         return tipo.Errors.Count + demais.Count > 0
             ? Result<Partes>.ValidationFailure([.. tipo.Errors, .. VinculoRecusadoDoTipo(tipo), .. demais])
             : Result<Partes>.Success(new(tipo.Value!, condicoes.Value!, requisitos!.Value!, VinculoDoTipo(tipo.Value!)));
     }
+
+    private static IEnumerable<FieldError> RecusasDaExigenciaDeEnvio(ItemDocumentoExigidoInput documento) =>
+        documento.ExigenciaDeEnvioChave is { } chave
+            ? ChaveLocal.Criar(chave).Errors.Select(static recusa => recusa.NoCaminhoDoItem(ItemDocumentoExigidoInput.CaminhoDaExigenciaDeEnvio))
+            : [];
 
     // Quando outra referência da mesma exigência é recusada, a recusa do vínculo novo do tipo vai junto, para a pessoa
     // ver todas as causas de uma vez.
@@ -104,7 +111,8 @@ internal sealed class MontagemDoDocumentoExigido(ContextoDaMontagemDasExigencias
             new AplicabilidadeDaExigencia(EscritaDaExigencia.AplicabilidadeDoToken(documentoInformado.Aplicabilidade()), partes.Condicoes),
             new IndeferimentoDoDocumento(documentoInformado.Obrigatorio(), documentoInformado.ConsequenciaDoDescumprimento(), basesLegais),
             partes.Requisitos,
-            documentoInformado.DadosComprovados);
+            documentoInformado.DadosComprovados,
+            documentoInformado.ExigenciaDeEnvioChave is { } envio ? ChaveLocal.Criar(envio).Value : null);
         return contexto.Reconhecimento.Criar(documentoInformado.Chave, tipo.Codigo, declarado);
     }
 

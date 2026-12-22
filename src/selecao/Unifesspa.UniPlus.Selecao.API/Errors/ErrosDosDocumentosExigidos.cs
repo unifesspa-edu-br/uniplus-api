@@ -15,6 +15,7 @@ internal static class ErrosDosDocumentosExigidos
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
         .. Exigencias(),
+        .. ExigenciaDeEnvio(),
         .. ProtecaoDosDados(),
         .. FasesDasExigencias(),
         .. ReferenciasTemporais(),
@@ -29,6 +30,18 @@ internal static class ErrosDosDocumentosExigidos
         new("DocumentoExigido.FaseNaoPertenceAoProcesso", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.fase_nao_pertence_ao_processo", "A fase informada não pertence ao cronograma deste processo")),
         new("DocumentoExigido.DadosComprovadosInvalidos", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.dados_comprovados_invalidos", "Os dados comprovados pela exigência devem ser códigos de dado não repetidos")),
         new("DocumentoExigido.DadoComprovadoForaDoProcesso", new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.dado_comprovado_fora_do_processo", "A exigência comprova um dado que o processo não coleta e que não é derivado do catálogo")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> ExigenciaDeEnvio() =>
+    [
+        new(DocumentoExigidoErrorCodes.ExigenciaDeEnvioInexistente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.exigencia_de_envio_inexistente", "A exigência indicada para receber o arquivo não existe")),
+        new(DocumentoExigidoErrorCodes.ExigenciaDeEnvioPropria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.exigencia_de_envio_propria", "A exigência não pode indicar a si mesma")),
+        new(DocumentoExigidoErrorCodes.ExigenciaDeEnvioEmCadeia, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.exigencia_de_envio_em_cadeia", "A exigência indicada também usa o arquivo de outra")),
+        new(DocumentoExigidoErrorCodes.ExigenciaDeEnvioNaoAlcancaOPublico, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.exigencia_de_envio_nao_alcanca_o_publico", "A exigência indicada não é cobrada de todo o público")),
+        new(DocumentoExigidoErrorCodes.ExigenciaDeEnvioDeOutroFormulario, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.exigencia_de_envio_de_outro_formulario", "O arquivo de outro formulário ainda não pode ser reaproveitado")),
+        new(DocumentoExigidoErrorCodes.ExigenciaDeEnvioDeOutroTipo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.exigencia_de_envio_de_outro_tipo", "As duas exigências pedem tipos de documento diferentes")),
+        new(DocumentoExigidoErrorCodes.ApresentacoesIncompativeisComAExigenciaDeEnvio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.apresentacoes_incompativeis_com_a_exigencia_de_envio", "A exigência pede mais do que a indicada recebe")),
+        new(DocumentoExigidoErrorCodes.ExigenciaDeEnvioNaInscricao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_exigido.exigencia_de_envio_na_inscricao", "Na inscrição, cada exigência ainda pede o próprio arquivo")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> ProtecaoDosDados() =>

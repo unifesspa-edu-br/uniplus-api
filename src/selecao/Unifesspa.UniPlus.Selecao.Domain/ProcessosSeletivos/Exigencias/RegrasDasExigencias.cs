@@ -52,7 +52,7 @@ public static class RegrasDasExigencias
         [.. todasAsRegras.Where(static regra => regra.Forma == FormaDeComprovacao.Documento).Select(static regra => regra.DocumentoExigido!)];
 
     // Cada assunto traz todas as recusas dele e os assuntos saem juntos, na ordem em que orientam: o vínculo com a fase e a etapa,
-    // o formulário, a repetição e as datas de referência.
+    // o formulário, a repetição, as datas de referência e a exigência de envio.
     private static IReadOnlyList<FieldError> Recusas(
         ConfiguracaoDeclarada configuracao, IReadOnlyList<RegraDeComprovacao> regras, IReadOnlyList<DocumentoExigido> documentos, IReadOnlyList<string> caminhosDasRegras)
     {
@@ -64,6 +64,7 @@ public static class RegrasDasExigencias
             .. FormularioDasExigenciasNoCronograma(configuracao, documentos, caminhos),
             .. RecusasDaRepeticaoPorGrupo(configuracao, regras, caminhosDasRegras),
             .. DatasDeReferenciaNoCronograma.ConferirConjunto(fases, documentos, [.. caminhos.Select(static caminho => caminho + ".requisitos")]),
+            .. ConferenciaDaExigenciaDeEnvio.Conferir(VinculoDeEnvio.DaLista(configuracao, documentos, caminhos, regras)),
         ];
     }
 

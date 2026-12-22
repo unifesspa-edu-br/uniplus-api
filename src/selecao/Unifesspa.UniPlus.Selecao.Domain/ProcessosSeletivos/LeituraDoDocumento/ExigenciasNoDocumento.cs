@@ -41,6 +41,9 @@ public sealed record ExigenciaNoDocumento(
     string? EtapaChave,
     string? FormularioCodigo)
 {
+    /// <summary>A chave da exigência em que o arquivo é enviado; nula quando a exigência recebe o próprio envio.</summary>
+    public string? ExigenciaDeEnvioChave { get; init; }
+
     public Aplicabilidade? Aplicabilidade { get; init; }
 
     /// <summary>Se a entrega é obrigatória; ausente é nulo, porque o domínio é que o recusa.</summary>

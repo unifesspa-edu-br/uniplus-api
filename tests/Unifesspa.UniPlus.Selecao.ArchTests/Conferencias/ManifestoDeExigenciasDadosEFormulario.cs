@@ -27,7 +27,7 @@ internal static class ManifestoDeExigenciasDadosEFormulario
         // bloco) consome para correlacionar apresentação↔exigência.
         [typeof(DocumentoExigido)] = (
             [
-                "Chave", "ExigidoNaFaseId", "ExigidoNaEtapaId", "FormularioCodigo", "TipoDocumentoOrigemId", "TipoDocumentoCodigo", "TipoDocumentoNome",
+                "Chave", "ExigenciaDeEnvioChave", "ExigidoNaFaseId", "ExigidoNaEtapaId", "FormularioCodigo", "TipoDocumentoOrigemId", "TipoDocumentoCodigo", "TipoDocumentoNome",
                 "TipoDocumentoCategoria", "ClassificacaoProtecao", "FinalidadeTratamento", "HipoteseLegal", "DadosComprovados",
                 "Aplicabilidade", "Obrigatorio", "ConsequenciaDoDescumprimento",
                 "Condicoes", "BasesLegais", "PrazoDeEmissao", "Validade", "FormatosPermitidos",

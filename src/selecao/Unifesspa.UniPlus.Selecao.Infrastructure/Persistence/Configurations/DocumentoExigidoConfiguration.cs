@@ -82,6 +82,10 @@ public sealed class DocumentoExigidoConfiguration : IEntityTypeConfiguration<Doc
             .HasComment("Identificador que a parte guarda dentro da configuração publicada; único no processo.");
         builder.HasIndex(d => new { d.ProcessoSeletivoId, d.Chave })
             .IsUnique().HasDatabaseName("ux_documentos_exigidos_processo_chave_local");
+        builder.Property(d => d.ExigenciaDeEnvioChave)
+            .HasConversion<ChaveLocalValueConverter>()
+            .HasColumnName("exigencia_de_envio_chave").HasMaxLength(ChaveLocal.ComprimentoMaximo)
+            .HasComment("Chave da exigência em que a pessoa envia o arquivo que esta usa; vazio quando esta recebe o próprio envio.");
         builder.Property(d => d.ProcessoSeletivoId).HasComment("Processo seletivo que faz a exigência.");
         builder.Property(d => d.CreatedAt).HasComment("Data e hora em que a exigência foi criada.");
         builder.Property(d => d.UpdatedAt).HasComment("Data e hora da última alteração da exigência.");

@@ -71,7 +71,8 @@ internal static class CoerenciaEntreBlocos
     private static DomainError? VinculoOuRepeticaoInvalidos(BlocosDoEnvelope blocos, IReadOnlyList<RegraDeComprovacao> todasAsRegras) =>
         PrimeiroVinculoInvalido(blocos)
         ?? ExigenciaEmFormularioInvalido(blocos.Documentos.DocumentosExigidos, blocos.Documentos.Formularios)
-        ?? ValidadorRepeticaoPorGrupo.PrimeiraSemGrupo(todasAsRegras, blocos.Coleta.GruposColetados);
+        ?? ValidadorRepeticaoPorGrupo.PrimeiraSemGrupo(todasAsRegras, blocos.Coleta.GruposColetados)
+        ?? (ConferenciaDaExigenciaDeEnvio.Conferir(blocos.Documentos.DocumentosExigidos, todasAsRegras, blocos.Configuracao.CronogramaFases) is [var envio, ..] ? envio.Error : null);
 
     private static DomainError? PrimeiroVinculoInvalido(BlocosDoEnvelope blocos) =>
         ValidadorVinculoDaExigencia.RecusasDosVinculos(blocos.Documentos.DocumentosExigidos, CaminhosDasExigencias.NaLista("exigencias", blocos.Documentos.DocumentosExigidos.Count), blocos.Configuracao.CronogramaFases, blocos.Configuracao.Etapas) is [var primeira, ..]

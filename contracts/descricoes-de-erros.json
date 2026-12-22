@@ -20388,6 +20388,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.documento_exigido.apresentacoes_incompativeis_com_a_exigencia_de_envio",
+      "requisitos": [
+        "UNI-REQ-0353"
+      ],
+      "oQueAconteceu": [
+        "A exigência pede apresentações que o envio da exigência indicada não garante: ela se repete por grupo do formulário, pede mais apresentações ou pede meses, anos ou ocorrências que a indicada não pede."
+      ],
+      "comoResolver": [
+        "Ajuste a repetição, a quantidade ou a identificação das apresentações, ou retire a indicação para que a exigência receba o próprio envio."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Importação, publicação e retificação do processo seletivo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.documento_exigido.condicional_sem_condicao",
       "requisitos": [
         "UNI-REQ-0674"
@@ -20574,6 +20590,118 @@
         "Consulta administrativa da inscrição e dos documentos dela",
         "Publicação de produto do edital e listagem de produtos previstos do processo",
         "Notas do ENEM (importação de lote, geração do envio ao INEP e consulta de lotes e de envios)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_de_outro_formulario",
+      "requisitos": [
+        "UNI-REQ-0353"
+      ],
+      "oQueAconteceu": [
+        "As duas exigências são de formulários diferentes. Por enquanto, o arquivo enviado em um formulário não é reaproveitado em outro."
+      ],
+      "comoResolver": [
+        "Indique uma exigência do mesmo formulário, ou retire a indicação para que a exigência receba o próprio envio."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Importação, publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_de_outro_tipo",
+      "requisitos": [
+        "UNI-REQ-0353"
+      ],
+      "oQueAconteceu": [
+        "As duas exigências pedem tipos de documento diferentes, e o arquivo de uma não serve à outra."
+      ],
+      "comoResolver": [
+        "Indique uma exigência do mesmo tipo de documento, ou retire a indicação."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Importação, publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_em_cadeia",
+      "requisitos": [
+        "UNI-REQ-0353"
+      ],
+      "oQueAconteceu": [
+        "A exigência indicada para receber o arquivo também usa o arquivo de outra, e não recebe envio próprio."
+      ],
+      "comoResolver": [
+        "Indique diretamente a exigência em que o arquivo é enviado."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Importação, publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_inexistente",
+      "requisitos": [
+        "UNI-REQ-0353"
+      ],
+      "oQueAconteceu": [
+        "Um documento exigido pode usar o arquivo que a pessoa envia em outra exigência, indicada pela chave dela. A chave indicada não é de nenhuma exigência desta configuração."
+      ],
+      "comoResolver": [
+        "Indique a chave de uma exigência que exista na configuração, ou retire a indicação para que a exigência receba o próprio envio."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Importação, publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_na_inscricao",
+      "requisitos": [
+        "UNI-REQ-0353"
+      ],
+      "oQueAconteceu": [
+        "A exigência é cobrada na fase de inscrição e indicou o arquivo de outra. Por enquanto, na inscrição cada exigência pede o próprio arquivo."
+      ],
+      "comoResolver": [
+        "Retire a indicação."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Importação, publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_nao_alcanca_o_publico",
+      "requisitos": [
+        "UNI-REQ-0353"
+      ],
+      "oQueAconteceu": [
+        "A exigência indicada precisa ser cobrada de todas as pessoas, porque é nela que o arquivo é enviado. Ela é cobrada só de parte do público: não é geral, está em grupo de quantidade mínima ou se repete por grupo do formulário."
+      ],
+      "comoResolver": [
+        "Indique uma exigência geral, fora de grupo de quantidade mínima e que não se repete, ou retire a indicação."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Importação, publicação e retificação do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_exigido.exigencia_de_envio_propria",
+      "requisitos": [
+        "UNI-REQ-0353"
+      ],
+      "oQueAconteceu": [
+        "A exigência indicou a própria chave como a exigência em que o arquivo é enviado."
+      ],
+      "comoResolver": [
+        "Retire a indicação, para que a exigência receba o próprio envio, ou indique outra exigência."
+      ],
+      "ondeAparece": [
+        "Definição de documentos exigidos do processo seletivo",
+        "Importação, publicação e retificação do processo seletivo"
       ]
     },
     {
