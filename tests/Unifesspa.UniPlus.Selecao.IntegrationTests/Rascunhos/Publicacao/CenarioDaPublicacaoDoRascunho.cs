@@ -68,8 +68,6 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
     public async Task<RascunhoPronto> CriarRascunhoCompletoAsync(string contaId, Action<JsonObject>? ajustar = null)
     {
         JsonObject documento = await ExportarDeUmProcessoCompletoAsync(contaId);
-        documento["identificacao"]!["nome"] = $"Processo do rascunho {Guid.CreateVersion7()}";
-        documento["identificacao"]!["identificadorLegivel"] = IdentificadoresDeTeste.NovoValor();
         ajustar?.Invoke(documento);
         Guid id = await Cliente.CriarComDocumentoAsync(contaId, documento.ToJsonString());
 
@@ -111,6 +109,23 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
 
     public sealed record ContagemDaPublicacao(int Processos, int Versoes, int Atos, int Divulgacoes, int Rascunhos);
 
+    /// <summary>
+    /// A configuração exportada de um processo publicado, sem os campos da publicação e com o nome informado e um identificador
+    /// legível novo, para virar o documento de outro processo.
+    /// </summary>
+    internal async Task<JsonObject> ExportarParaNovoProcessoAsync(string contaId, Guid processoId, string nome)
+    {
+        using HttpResponseMessage exportada = await Cliente.EnviarAsync(
+            contaId, HttpMethod.Get, $"/api/selecao/processos-seletivos/{processoId}/configuracao");
+        string corpo = await exportada.Content.ReadAsStringAsync();
+        exportada.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        JsonObject documento = SemOsCamposDaPublicacao(JsonNode.Parse(corpo)!.AsObject());
+        documento["identificacao"]!["nome"] = nome;
+        documento["identificacao"]!["identificadorLegivel"] = IdentificadoresDeTeste.NovoValor();
+
+        return documento;
+    }
+
     private async Task<JsonObject> ExportarDeUmProcessoCompletoAsync(string contaId)
     {
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
@@ -119,11 +134,7 @@ internal sealed class CenarioDaPublicacaoDoRascunho(CascadingFixture fixture, Cl
         using HttpResponseMessage publicada = await ApoioDaPublicacaoDoProcessoSeletivo.PostPublicarAsync(
             cliente, processoId, documentoId, ApoioDaPublicacaoDoProcessoSeletivo.MakeIdempotencyKey());
         publicada.StatusCode.Should().Be(HttpStatusCode.NoContent, await publicada.Content.ReadAsStringAsync());
-        using HttpResponseMessage exportada = await Cliente.EnviarAsync(
-            contaId, HttpMethod.Get, $"/api/selecao/processos-seletivos/{processoId}/configuracao");
-        exportada.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        JsonObject documento = SemOsCamposDaPublicacao(JsonNode.Parse(await exportada.Content.ReadAsStringAsync())!.AsObject());
+        JsonObject documento = await ExportarParaNovoProcessoAsync(contaId, processoId, $"Processo do rascunho {Guid.CreateVersion7()}");
         await PrepararCadastrosDoDocumentoAsync(documento, recursoCodigo);
 
         return documento;

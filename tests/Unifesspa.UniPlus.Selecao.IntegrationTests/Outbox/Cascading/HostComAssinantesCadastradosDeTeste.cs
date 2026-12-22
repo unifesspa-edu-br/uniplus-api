@@ -16,14 +16,14 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 /// </summary>
 internal static class HostComAssinantesCadastradosDeTeste
 {
-    internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture, Guid unidade, params string[] contas)
+    internal static WebApplicationFactory<HostAssemblyMarker> Criar(WebApplicationFactory<HostAssemblyMarker> hostBase, Guid unidade, params string[] contas)
     {
         IAssinanteReader assinantes = Substitute.For<IAssinanteReader>();
         assinantes.ListarPorCodigosAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>()).Returns(chamada =>
             (IReadOnlyList<AssinanteView>)[.. chamada.Arg<IReadOnlyCollection<string>>().Where(contas.Contains)
                 .Select(codigo => new AssinanteView(codigo, "Pessoa fictícia", unidade, true, true))]);
 
-        return fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
+        return hostBase.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(assinantes))));
     }
 }

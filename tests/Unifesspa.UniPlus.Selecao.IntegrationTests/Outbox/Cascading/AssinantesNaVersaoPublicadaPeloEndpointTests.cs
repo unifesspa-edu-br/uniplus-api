@@ -7,13 +7,15 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.ApoioDoCronogramaDeFasesPeloEndpoint;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.PassosDoEnvelopeFechado;
 
 /// <summary>
-/// Os assinantes gravados pelo <c>PUT</c> do cronograma, num processo configurado e publicado pelo HTTP contra Postgres real, saem
-/// na versão publicada de cada fase, na ordem enviada, também depois de o cronograma ser regravado com a lista lida e outra data.
+/// Os assinantes de um documento de configuração importado, regravados pelo <c>PUT</c> do cronograma com a lista lida e outra data,
+/// saem na versão publicada de cada fase, na ordem do documento, num processo publicado pelo HTTP contra Postgres real.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
@@ -24,33 +26,51 @@ public sealed class AssinantesNaVersaoPublicadaPeloEndpointTests(CascadingFixtur
     private const string ContaB = "conta-ficticia-b";
     private static readonly DateTimeOffset NovoFimDaInscricao = new(2026, 3, 21, 18, 0, 0, TimeSpan.Zero);
 
-    [Fact(DisplayName = "Os assinantes de cada fase, devolvidos na regravação do cronograma, saem na versão publicada na ordem enviada")]
-    public async Task AssinantesRegravados_SaemNaVersaoPublicada()
+    [Fact(DisplayName = "Os assinantes do documento importado, devolvidos na regravação do cronograma, saem na versão publicada na ordem dele")]
+    public async Task AssinantesImportadosERegravados_SaemNaVersaoPublicada()
     {
         Cenario cenario = await PrepararAsync(fixture.Factory);
+        await using WebApplicationFactory<HostAssemblyMarker> hostComGeo = ClienteDoRascunhoDeTeste.HostComGeo(
+            fixture, new FakeConferenciaEnderecoGeo().ComMunicipio("1504208", "PA", "Marabá"));
         await using WebApplicationFactory<HostAssemblyMarker> host = HostComAssinantesCadastradosDeTeste.Criar(
-            fixture, cenario.Ctx.Catalogos.UnidadeId, ContaA, ContaB);
+            hostComGeo, cenario.Ctx.Catalogos.UnidadeId, ContaA, ContaB);
         using HttpClient cliente = host.CreateClient();
         cenario.Ctx = cenario.Ctx with { Client = cliente };
-        await ConfigurarTodasAsDimensoesAsync(cenario);
-        await GravarOsAssinantesEMudarUmaDataAsync(cenario);
+        await ImportarOProcessoAsync(cenario, host);
+        await RegravarOCronogramaMudandoUmaDataAsync(cenario);
 
         await PublicarEConfirmarV1Async(cenario);
 
+        await ConferirAVersaoPublicadaAsync(cenario);
+    }
+
+    private static async Task ConferirAVersaoPublicadaAsync(Cenario cenario)
+    {
         JsonArray fases = await FasesDaVersaoPublicadaAsync(cenario);
         AssinantesDaFase(fases, cenario.Ctx.Catalogos.FaseInscricaoId).Should().Equal(ContaB, ContaA);
         AssinantesDaFase(fases, cenario.Ctx.Catalogos.FaseDeResultadoId).Should().Equal(ContaA);
         FimDaFase(fases, cenario.Ctx.Catalogos.FaseInscricaoId).Should().Be(NovoFimDaInscricao);
     }
 
-    private static async Task GravarOsAssinantesEMudarUmaDataAsync(Cenario cenario)
+    // Publica um processo sem assinantes, exporta a configuração dele e a importa com assinantes; o cenário passa ao importado.
+    private async Task ImportarOProcessoAsync(Cenario cenario, WebApplicationFactory<HostAssemblyMarker> host)
     {
-        await RecursoDoResultadoPeloEndpointDeTeste.DeclararRecursoDoResultadoAsync(cenario, static fases =>
-        {
-            fases[0]!["assinantes"] = new JsonArray(ContaB, ContaA);
-            fases[1]!["assinantes"] = new JsonArray(ContaA);
-        });
+        await ConfigurarTodasAsDimensoesAsync(cenario);
+        await RecursoDoResultadoPeloEndpointDeTeste.DeclararRecursoDoResultadoAsync(cenario);
+        await PublicarEConfirmarV1Async(cenario);
+
+        Guid importado = await ProcessoImportadoComAssinantesDeTeste.ImportarAsync(
+            fixture, new(fixture) { HostComGeoSubstituido = host }, cenario.Ctx.Catalogos.UnidadeId, cenario.Ctx.ProcessoId,
+            [ContaB, ContaA], [ContaA]);
+
+        cenario.Ctx = cenario.Ctx with { ProcessoId = importado };
+    }
+
+    private static async Task RegravarOCronogramaMudandoUmaDataAsync(Cenario cenario)
+    {
         JsonArray lidas = (await LerProcessoComoJsonAsync(cenario.Ctx.Client, cenario.Ctx.ProcessoId))["cronogramaFases"]!.AsArray();
+        AssinantesLidos(lidas, cenario.Ctx.Catalogos.FaseInscricaoId).Should().Equal(ContaB, ContaA);
+        AssinantesLidos(lidas, cenario.Ctx.Catalogos.FaseDeResultadoId).Should().Equal(ContaA);
 
         await RecursoDoResultadoPeloEndpointDeTeste.DeclararRecursoDoResultadoAsync(cenario, fases =>
         {
@@ -62,10 +82,14 @@ public sealed class AssinantesNaVersaoPublicadaPeloEndpointTests(CascadingFixtur
 
     private static void DevolverOsAssinantesLidos(JsonArray lidas, JsonNode enviada)
     {
-        Guid tipo = enviada["tipoFaseId"]!.GetValue<Guid>();
-        JsonNode lida = lidas.Single(fase => fase!["tipoFase"]!["origemId"]!.GetValue<Guid>() == tipo)!;
-        enviada["assinantes"] = lida["assinantes"]!.DeepClone();
+        enviada["assinantes"] = FaseLida(lidas, enviada["tipoFaseId"]!.GetValue<Guid>())["assinantes"]!.DeepClone();
     }
+
+    private static JsonNode FaseLida(JsonArray lidas, Guid tipoDaFase) =>
+        lidas.Single(fase => fase!["tipoFase"]!["origemId"]!.GetValue<Guid>() == tipoDaFase)!;
+
+    private static string[] AssinantesLidos(JsonArray lidas, Guid tipoDaFase) =>
+        [.. FaseLida(lidas, tipoDaFase)["assinantes"]!.AsArray().Select(static codigo => codigo!.GetValue<string>())];
 
     private static async Task<JsonArray> FasesDaVersaoPublicadaAsync(Cenario cenario)
     {
