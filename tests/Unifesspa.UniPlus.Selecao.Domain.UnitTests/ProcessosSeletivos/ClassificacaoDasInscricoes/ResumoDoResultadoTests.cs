@@ -15,7 +15,7 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Ordem
 public sealed class ResumoDoResultadoTests
 {
     private static readonly EdicaoDoEnemComparada Eliminada =
-        new(ComNota(380m, 2024), 380.00m, [new EliminacaoAtingida(0, ProcessosDeTeste.Corte.Regra)]);
+        new(ComNota(380m, 2024), 380.00m, [new EliminacaoAtingida(0, ProcessosDeTeste.Corte.Regra, ProcessosDeTeste.Corte.Parametros)]);
     private static readonly EdicaoDoEnemComparada Valida = new(ComNota(800m, 2025), 800.00m, []);
     private static readonly EdicaoDoEnemUsada Usada = new(Valida, MotivoDaEscolhaDaEdicao.SoUmaEdicaoValida, null);
     private static readonly ParticipacaoNaClassificacao Participacao = new(
