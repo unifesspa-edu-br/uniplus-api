@@ -5,7 +5,7 @@ public abstract record ResultadoDaListaDeEspera;
 
 /// <summary>A lista de espera da oferta.</summary>
 /// <param name="Modalidades">Todas as modalidades da oferta, na ordem de ocupação, inclusive as que têm 0 vagas e as que ninguém espera.</param>
-public sealed record ListaDeEsperaMontada(IReadOnlyList<ListaDeEsperaDaModalidade> Modalidades) : ResultadoDaListaDeEspera;
+public sealed record ListaDeEsperaMontada(Guid OfertaCursoOrigemId, IReadOnlyList<ListaDeEsperaDaModalidade> Modalidades) : ResultadoDaListaDeEspera;
 
 /// <summary>
 /// Não há lista, porque falta uma definição da instituição sobre as pessoas indicadas. Montá-la sem elas daria a outras pessoas uma
