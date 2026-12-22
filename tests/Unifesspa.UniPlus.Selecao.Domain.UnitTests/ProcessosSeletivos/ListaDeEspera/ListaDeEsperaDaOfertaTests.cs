@@ -28,6 +28,10 @@ public sealed class ListaDeEsperaDaOfertaTests
             .Should().Equal("1 2 3", "1 2", "1", "");
     }
 
+    [Fact(DisplayName = "A lista montada diz de que curso é")]
+    public void Montar_ListaMontada_TrazOCurso() =>
+        Montar(Vagas(Quadro), Esperando("AC")).Should().BeOfType<ListaDeEsperaMontada>().Which.OfertaCursoOrigemId.Should().Be(Oferta);
+
     [Fact(DisplayName = "A modalidade com 0 vagas no curso também tem colocação")]
     public void Montar_ModalidadeSemVaga_TemColocacao() =>
         Listas(Montar(Vagas(Quadro), Esperando("AC"), Esperando("AC LI_Q"))).Should().Contain(("LI_Q", "2"));
