@@ -94,6 +94,19 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
     public Task TravarParaLeituraAsync(Guid id, CancellationToken cancellationToken = default) =>
         _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.ProcessoCompartilhado, id, cancellationToken);
 
+    public Task TravarParaCalcularAClassificacaoAsync(Guid id, CancellationToken cancellationToken = default) =>
+        TravarOProcessoEDepoisOCalculoAsync(id, InstrucaoDeBloqueio.CalculoDaClassificacaoExclusivo, cancellationToken);
+
+    public Task TravarParaMudarAInscricaoAsync(Guid id, CancellationToken cancellationToken = default) =>
+        TravarOProcessoEDepoisOCalculoAsync(id, InstrucaoDeBloqueio.CalculoDaClassificacaoCompartilhado, cancellationToken);
+
+    // A ordem é a mesma para todos: duas operações que tomassem as travas em ordens diferentes esperariam uma pela outra.
+    private async Task TravarOProcessoEDepoisOCalculoAsync(Guid id, InstrucaoDeBloqueio calculo, CancellationToken cancellationToken)
+    {
+        await TravarParaLeituraAsync(id, cancellationToken).ConfigureAwait(false);
+        await _bloqueio.AdquirirAsync(calculo, id, cancellationToken).ConfigureAwait(false);
+    }
+
     // Todo Include abaixo existe porque, sem ele, a coleção (ou a navegação 0..1) nasce vazia (ou nula) em
     // cada carregamento novo do agregado: a leitura diria que nada foi declarado, as recusas de publicação
     // enxergariam zero itens, e a redefinição faria Clear() numa lista já vazia, deixando as linhas antigas
