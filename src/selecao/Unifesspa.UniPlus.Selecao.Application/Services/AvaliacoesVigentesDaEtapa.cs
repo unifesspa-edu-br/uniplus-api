@@ -14,7 +14,8 @@ public sealed record AvaliacoesVigentesLidas(IReadOnlyList<AvaliacaoVigente> Ava
 public sealed class AvaliacoesVigentesDaEtapa(
     IAvaliacoesDaEtapaReader avaliacoes, ILeitorDosConflitosDoRetornoDoInep conflitos)
 {
-    // Quem chama lê sob a trava do processo, que a importação das notas toma com exclusividade, ou no mesmo instante do banco.
+    // Quem chama lê sob a trava do processo, que a importação das notas pede com exclusividade e por isso espera, ou no mesmo
+    // instante do banco.
     // Assim, os leitores de avaliações e de conflitos enxergam a mesma importação vigente.
     public async Task<AvaliacoesVigentesLidas> ListarAsync(
         ConfiguracaoPublicada configuracao, Guid processoSeletivoId, Guid etapaProcessoId,

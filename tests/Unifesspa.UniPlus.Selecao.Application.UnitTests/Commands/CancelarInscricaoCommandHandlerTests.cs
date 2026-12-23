@@ -52,6 +52,7 @@ public sealed class CancelarInscricaoCommandHandlerTests
 
         Result resultado = await CancelarInscricaoCommandHandler.Handle(
             new CancelarInscricaoCommand(ProcessoId, motivo, PrecondicaoIfMatch.DeTags([existente.ETag])),
+            Substitute.For<IProcessoSeletivoRepository>(),
             new InscricaoDoDono(consultas, Usuario(contaId)),
             new CancelamentoDaInscricaoPeloTitular(Periodo(versao, configuracao), repositorio, Usuario(contaId), new RelogioFixo(agora)),
             unitOfWork, CancellationToken.None);

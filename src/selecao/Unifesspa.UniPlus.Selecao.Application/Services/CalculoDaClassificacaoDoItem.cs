@@ -18,15 +18,16 @@ public sealed record RegistroDaClassificacao(CalculoDaClassificacaoDto Calculo, 
 /// existe, sem gravar. É o único caminho que registra um cálculo, seja quem for que o peça.
 /// </summary>
 /// <remarks>
-/// Não autoriza e não trava: quem chama já decidiu a permissão e mantém a trava do processo desde antes de ler a versão vigente. A falha
-/// por inscrição alterada pode deixar gravações parciais na transação: quem chama precisa desfazê-la, e não só devolver a falha. Quem
-/// chama também não pode ter alteração própria pendente no contexto, que é esvaziado depois de salvar.
+/// Não autoriza e não trava: quem chama já decidiu a permissão e mantém, desde antes de ler a versão vigente, a trava do processo e a do
+/// cálculo da classificação (<c>TravarParaCalcularAClassificacaoAsync</c>). A falha por inscrição alterada deixa o cálculo já salvo na
+/// transação: quem chama precisa desfazê-la, e não só devolver a falha. Quem chama também não pode ter alteração própria pendente no
+/// contexto, que é esvaziado depois de salvar.
 /// </remarks>
 public sealed class CalculoDaClassificacaoDoItem(ConferenciaDoCalculoDaClassificacao conferencia, LeituraDosCiclosDosItens ciclos,
     ILeitorDoUltimoCalculoDaClassificacao ultimos, GravacaoDoCalculoDaClassificacao gravacao)
 {
     /// <param name="produtoId">O item do edital, na versão dada.</param>
-    /// <param name="autoria">Quem pediu o cálculo e o instante, lido depois da trava.</param>
+    /// <param name="autoria">Quem pediu o cálculo e o instante, lido depois das duas travas.</param>
     /// <returns>O cálculo, ou todas as causas que o impedem.</returns>
     internal async Task<Result<RegistroDaClassificacao>> CalcularAsync(
         Guid processoSeletivoId, Guid produtoId, ConfiguracaoVigente vigente, AutoriaDoRegistro autoria, CancellationToken cancellationToken)

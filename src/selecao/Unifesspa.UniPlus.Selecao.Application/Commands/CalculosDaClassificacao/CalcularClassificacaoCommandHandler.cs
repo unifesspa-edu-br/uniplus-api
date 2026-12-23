@@ -18,7 +18,7 @@ public static class CalcularClassificacaoCommandHandler
         ArgumentNullException.ThrowIfNull(calculo);
         ArgumentNullException.ThrowIfNull(usuario);
         ArgumentNullException.ThrowIfNull(relogio);
-        await processos.TravarSemImpedirLinhasFilhasAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        await processos.TravarParaCalcularAClassificacaoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         DateTimeOffset instante = relogio.GetUtcNow().TruncadoEmMicrossegundos();
         Result<ConfiguracaoVigente> vigente = NaVersaoAutorizada(command,
             await configuracoes.LerAsync(command.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false));

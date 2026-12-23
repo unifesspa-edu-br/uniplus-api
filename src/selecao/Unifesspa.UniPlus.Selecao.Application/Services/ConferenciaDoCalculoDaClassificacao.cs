@@ -29,7 +29,10 @@ internal sealed record EntradasDoCalculo(IReadOnlyList<PessoaNoCalculo> Pessoas,
 /// Confere se a classificação de um item do edital pode ser calculada e, podendo, já a calcula. O pedido de cálculo e a consulta de
 /// pendências usam esta mesma conferência: o que um aponta o outro também aponta. Não grava.
 /// </summary>
-/// <remarks>Não autoriza e não trava: quem grava chama sob a trava do processo, e quem só consulta, no mesmo instante do banco.</remarks>
+/// <remarks>
+/// Não autoriza e não trava: quem grava chama sob a trava do processo e a do cálculo da classificação, e quem só consulta, no mesmo
+/// instante do banco.
+/// </remarks>
 public sealed class ConferenciaDoCalculoDaClassificacao(
     LeituraDasEntradasDaClassificacao entradas, LeituraDasNotasDaClassificacao notas, IResolvedorFusoInstitucional fusos)
 {

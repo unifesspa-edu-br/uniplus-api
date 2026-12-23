@@ -121,7 +121,7 @@ internal sealed class CenarioDasEntradasDaClassificacao
         Result<RegistroDaClassificacao> resultado = await CalcularClassificacaoCommandHandler.Handle(
             new(_processoId, new(produtoId, versaoAutorizada, new(Guid.CreateVersion7(), Guid.CreateVersion7()))), processos,
             new ConfiguracaoVigenteDoProcesso(processos, _codecs), calculo, usuario, new RelogioFixo(instante), CancellationToken.None);
-        await processos.Received(1).TravarSemImpedirLinhasFilhasAsync(_processoId, Arg.Any<CancellationToken>());
+        await processos.Received(1).TravarParaCalcularAClassificacaoAsync(_processoId, Arg.Any<CancellationToken>());
         return resultado;
     }
 

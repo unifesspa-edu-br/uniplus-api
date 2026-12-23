@@ -8,9 +8,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 
 using Npgsql;
 
@@ -18,7 +16,6 @@ using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static CenarioDeEsperaPelaTrava;
@@ -171,46 +168,6 @@ public sealed class EsperaPelaTravaDoProcessoEndpointTests : IAsyncLifetime
             UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
             return await db.AtosDoProcesso.AsNoTracking()
                 .CountAsync(a => a.ProcessoSeletivoId == ProcessoId && a.TipoCodigo == DadosDoAtoDeTeste.TipoAviso);
-        }
-    }
-
-    private sealed class TransacaoDoRepositorio : IAsyncDisposable
-    {
-        private readonly AsyncServiceScope _escopo;
-        private readonly UniPlusDbContext _db;
-        private readonly IDbContextTransaction _transacao;
-
-        private TransacaoDoRepositorio(AsyncServiceScope escopo, UniPlusDbContext db, IDbContextTransaction transacao)
-        {
-            _escopo = escopo;
-            _db = db;
-            _transacao = transacao;
-            Processos = ProcessoSeletivoRepositoryDeTeste.Criar(db, escopo.ServiceProvider.GetRequiredService<IOptions<TravaDoProcessoOptions>>());
-        }
-
-        internal ProcessoSeletivoRepository Processos { get; }
-
-        internal static async Task<TransacaoDoRepositorio> IniciarAsync(IServiceProvider servicos)
-        {
-            AsyncServiceScope escopo = servicos.CreateAsyncScope();
-            UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-            return new TransacaoDoRepositorio(escopo, db, await db.Database.BeginTransactionAsync());
-        }
-
-        /// <summary>Trava a linha sem passar pelo repositório, como qualquer outro ponto que espera por uma trava.</summary>
-        internal Task<int> TravarLinhaDiretoAsync(Guid processoId) =>
-            _db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM selecao.processos_seletivos WHERE id = {processoId} FOR UPDATE");
-
-        internal Task<int> DefinirLimiteDaEsperaAsync(string limite) =>
-            _db.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('lock_timeout', {limite}, true)");
-
-        internal async Task<string> LimiteDaEsperaAsync() =>
-            (await _db.Database.SqlQuery<string>($"SELECT current_setting('lock_timeout') AS \"Value\"").ToListAsync()).Single();
-
-        public async ValueTask DisposeAsync()
-        {
-            await _transacao.DisposeAsync();
-            await _escopo.DisposeAsync();
         }
     }
 }
