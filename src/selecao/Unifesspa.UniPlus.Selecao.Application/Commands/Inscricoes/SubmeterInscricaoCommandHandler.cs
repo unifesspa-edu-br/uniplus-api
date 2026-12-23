@@ -15,9 +15,10 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 
 /// <summary>
-/// Envia ou corrige a inscrição do titular e confirma todas as evidências na mesma transação. Bloqueia a linha do processo em modo
-/// compartilhado antes de qualquer leitura (UNI-REQ-0382): quem obtém o bloqueio primeiro decide primeiro. Se a inscrição vence, a
-/// retificação espera e vê a inscrição; se a retificação vence, a inscrição é decidida sobre a versão nova e o fim prorrogado.
+/// Envia ou corrige a inscrição do titular e confirma todas as evidências na mesma transação. Toma em modo compartilhado a trava do
+/// processo e a do cálculo da classificação antes de qualquer leitura (UNI-REQ-0382): quem obtém a trava primeiro decide primeiro.
+/// Se a inscrição vence, a retificação e o cálculo esperam e veem a inscrição; se a retificação vence, a inscrição é decidida sobre
+/// a versão nova e o fim prorrogado.
 /// </summary>
 public static class SubmeterInscricaoCommandHandler
 {
@@ -34,7 +35,7 @@ public static class SubmeterInscricaoCommandHandler
         ArgumentNullException.ThrowIfNull(inscricaoDoDono);
         ArgumentNullException.ThrowIfNull(submissao);
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        await processos.TravarParaLeituraAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        await processos.TravarParaMudarAInscricaoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         Result<Inscricao> inscricao = await inscricaoDoDono.ObterAtivaAsync(
             command.ProcessoSeletivoId, "enviar a inscrição", cancellationToken).ConfigureAwait(false);
         return inscricao.IsFailure

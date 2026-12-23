@@ -27,8 +27,9 @@ internal sealed record EntradasDaClassificacao(
 /// não tem volta para quem efetiva o cálculo gravá-lo (ADR-0181).
 /// </summary>
 /// <remarks>
-/// Não autoriza e não trava: quem chama já decidiu a permissão e lê sob a trava do processo ou no mesmo instante do banco. A lista das
-/// participantes é lida uma vez, e as demais leituras seguem essa lista.
+/// Não autoriza e não trava: quem chama já decidiu a permissão e lê sob a trava do processo e a do cálculo da classificação, que o envio,
+/// a correção e o cancelamento da inscrição também pedem, ou no mesmo instante do banco. A lista das participantes é lida uma vez, e as
+/// demais leituras seguem essa lista.
 /// </remarks>
 public sealed class LeituraDasEntradasDaClassificacao(
     ILeitorDasInscricoesParticipantes participantes, ResolucaoDosDadosDasInscricoes resolucao, IComprovanteDaInscricaoRepository comprovantes)

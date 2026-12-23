@@ -11,7 +11,6 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -21,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
 
@@ -81,11 +81,7 @@ public sealed class LeituraDasEntradasDaClassificacaoTests(CascadingFixture fixt
         (Publicado publicado, _) = await PrepararAsync();
         EntradasDaClassificacao antes = await LerAsync(publicado);
         IReadOnlyList<int> revisoes = (await GravadoAsync(publicado)).Revisoes;
-        await using (AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope())
-        {
-            (await escopo.ServiceProvider.GetRequiredService<IGravacaoDosDadosCalculados>().GravarAsync(antes.CalculadosAGravar, DateTimeOffset.UtcNow)).Should().BeEmpty();
-            await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().SaveChangesAsync();
-        }
+        (await GravacaoDeDadosCalculadosDeTeste.GravarAsync(fixture.Factory.Services, antes.CalculadosAGravar, DateTimeOffset.UtcNow)).Should().BeTrue();
 
         EntradasDaClassificacao depois = await LerAsync(publicado);
 
