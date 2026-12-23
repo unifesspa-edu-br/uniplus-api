@@ -72,10 +72,15 @@ proposta pela tela de perfis (ou por `POST /api/autorizacao/perfis/{id}/versoes`
 Quem hoje importa as notas do ENEM pelo perfil «Equipe de inscrições» precisa receber o perfil «Intercâmbio de dados com o INEP»
 antes de a versão sem essa permissão entrar em vigor, e continua dependendo de ser designado à banca que consulta o INEP.
 
-Os perfis «Publicação de documentos da fase» e «Banca de avaliação» são perfis novos: o roteiro `criar` os cria como os demais.
+Os perfis «Publicação de documentos da fase», «Banca de avaliação» e «Análise dos convocados» são perfis novos: o roteiro `criar` os cria
+como os demais.
 A «Banca de avaliação» tem permissão pessoal e por isso também exige a aprovação do Representante do controlador. Num ambiente em
 que ela já está em vigor só com a consulta das avaliações, a permissão para emitir o parecer sobre as inscrições na homologação das inscrições entra como versão nova, pelo caminho da tabela
 acima.
+
+A «Análise dos convocados» é o perfil de quem avalia os cadastros dos convocados: permite assumir os cadastros que a banca da etapa recebeu e
+consultar a avaliação deles, só enquanto a pessoa está designada à banca. Assumir um cadastro é permissão sensível, e por isso o perfil também
+exige a aprovação do Representante do controlador.
 
 ## Aprovação pela tela
 

@@ -44,14 +44,16 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     /// <summary>
     /// O processo publicado com a banca da fase e a banca de entrevista da etapa (um titular na presidência, sem suplente) e, se pedido,
     /// a segunda banca da etapa: heteroidentificação, de 2 a 3 titulares, com vice-presidência e um suplente no máximo. Toda banca
-    /// declara explicitamente a modalidade AC; os tipos diferentes dispensam competências distintas entre elas.
+    /// declara explicitamente a modalidade AC; os tipos diferentes dispensam competências distintas entre elas. O cenário que precisa de
+    /// outra declaração na banca de entrevista a faz antes da publicação.
     /// </summary>
     internal static async Task<CenarioDeDesignacaoParaAutorizacao> CriarAsync(Func<UniPlusDbContext> criarContexto, int diasDeVigencia = 10,
-        bool comSegundaBancaDeEtapa = false)
+        bool comSegundaBancaDeEtapa = false, Action<BancaDaEtapa>? declararNaBancaDaEtapa = null)
     {
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme("Designações");
         DeclararModalidadesDaBancaDaFase(processo);
         BancaDaEtapa[] bancas = comSegundaBancaDeEtapa ? [BancaDaEtapaDeAtoIndividual(), BancaDaEtapaDeHeteroidentificacao()] : [BancaDaEtapaDeAtoIndividual()];
+        declararNaBancaDaEtapa?.Invoke(bancas[0]);
         processo.Etapas.Single().DefinirBancas(bancas);
         Result resultado = processo.DefinirEtapas([.. processo.Etapas], ConferenciasComModalidadeAc(bancas.Select(b => b.Chave)));
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);

@@ -116,6 +116,17 @@ public sealed record AtoAutorizadoDaBanca
             .SelectMany(fase => BancasDaHomologacao(vigente.VersaoConfiguracaoId, configuracao, fase, etapas))];
     }
 
+    /// <summary>A banca de etapa que distribui cadastros, ou nulo quando ela não está na fase e na etapa ou não os distribui.</summary>
+    internal static AtoAutorizadoDaBanca? DaAvaliacaoDosCadastros(ConfiguracaoVigente vigente, Guid faseId, Guid etapaId, Guid bancaId)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        ConfiguracaoPublicada configuracao = vigente.Configuracao;
+        return BancaQueAvaliaCadastros.Buscar(configuracao, bancaId) is not null &&
+            BancasResolvidasDaConfiguracao.Das(configuracao).GetValueOrDefault(bancaId) is { } banca &&
+            banca.FaseId == faseId && banca.EtapaId == etapaId
+                ? Montar(vigente.VersaoConfiguracaoId, configuracao, faseId, bancaId, etapaId) : null;
+    }
+
     private static IEnumerable<AtoAutorizadoDaBanca> BancasDaHomologacao(
         Guid versaoId, ConfiguracaoPublicada configuracao, FaseCronograma fase, EtapasDoProcesso etapas)
     {

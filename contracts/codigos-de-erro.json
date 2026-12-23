@@ -4667,6 +4667,21 @@
       "titulo": "O token não identifica quem confirma a política de divulgação"
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.ja_atribuida",
+      "status": 409,
+      "titulo": "Cadastro já atribuído"
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.limite_atingido",
+      "status": 422,
+      "titulo": "Limite de cadastros atingido"
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.nao_encontrada",
+      "status": 404,
+      "titulo": "Cadastro não encontrado"
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao_da_comprovacao.documento_referenciado_mais_de_uma_vez",
       "status": 422,
       "titulo": "A exigência documental aparece em mais de uma regra de comprovação"
@@ -4920,6 +4935,11 @@
       "codigo": "uniplus.selecao.banca.nao_encontrada",
       "status": 404,
       "titulo": "A banca não foi encontrada"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.nao_permite_assumir",
+      "status": 422,
+      "titulo": "A banca não permite assumir cadastros"
     },
     {
       "codigo": "uniplus.selecao.banca.papel_incompativel_com_etapa_de_conferencia",

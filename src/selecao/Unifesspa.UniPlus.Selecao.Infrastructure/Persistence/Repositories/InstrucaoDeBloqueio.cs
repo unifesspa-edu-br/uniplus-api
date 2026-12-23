@@ -32,6 +32,15 @@ internal sealed class InstrucaoDeBloqueio
     public static InstrucaoDeBloqueio BancaExclusiva { get; } =
         new("SELECT 1 FROM selecao.bancas WHERE id = {1} FOR UPDATE");
 
+    /// <summary>As designações de uma pessoa na banca, sem impedir a inserção de linha com chave estrangeira para elas.</summary>
+    public static InstrucaoDeBloqueio DesignacoesDaPessoaNaBanca { get; } =
+        new("SELECT 1 FROM selecao.designacoes_na_banca WHERE banca_id = {1} AND pessoa_emissor = {2} AND pessoa_conta_id = {3} ORDER BY id FOR NO KEY UPDATE");
+
+    /// <summary>A linha da avaliação, se for da banca, sem impedir a inserção de linha com chave estrangeira para ela.</summary>
+    public static InstrucaoDeBloqueio AvaliacaoDaBanca { get; } =
+        new("SELECT 1 FROM selecao.avaliacoes_da_convocacao avaliacao JOIN selecao.encaminhamentos_da_convocacao encaminhamento " +
+            "ON encaminhamento.id = avaliacao.encaminhamento_id WHERE avaliacao.id = {1} AND encaminhamento.banca_id = {2} FOR NO KEY UPDATE OF avaliacao");
+
     /// <summary>A linha do rascunho, exclusiva: quem substitui, exclui ou publica o rascunho.</summary>
     public static InstrucaoDeBloqueio RascunhoExclusivo { get; } =
         new("SELECT 1 FROM selecao.rascunhos_processos_seletivos WHERE id = {1} FOR UPDATE");

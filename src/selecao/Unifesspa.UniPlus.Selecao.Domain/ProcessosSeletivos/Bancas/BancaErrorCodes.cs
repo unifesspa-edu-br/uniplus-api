@@ -6,6 +6,7 @@ public static class BancaErrorCodes
     public const string PapelIncompativelComEtapaDeConferencia = "Banca.PapelIncompativelComEtapaDeConferencia";
     public const string LimiteDeCadastrosInvalido = "Banca.LimiteDeCadastrosInvalido";
     public const string FormaDeAtribuicaoInvalida = "Banca.FormaDeAtribuicaoInvalida";
+    public const string NaoPermiteAssumir = "Banca.NaoPermiteAssumir";
     public const string FormaDaSessaoIncoerente = "Banca.FormaDaSessaoIncoerente";
     public const string LiberacaoDaDeclaracaoIncoerente = "Banca.LiberacaoDaDeclaracaoIncoerente";
     public const string ConsequenciaDaAusenciaInvalida = "Banca.ConsequenciaDaAusenciaInvalida";
