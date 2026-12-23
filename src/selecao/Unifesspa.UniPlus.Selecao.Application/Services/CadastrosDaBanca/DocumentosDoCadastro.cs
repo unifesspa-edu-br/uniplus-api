@@ -56,6 +56,8 @@ public sealed class DocumentosDoCadastro(AcessoAoConteudoDoCadastro acesso, Leit
             Identificacao = apurado.Identificacao,
             Dispensas = apurado.Dispensas,
             DadosLidos = new(apurado.Respostas, apurado.Calculados, apurado.Rotulos, permissoes),
+            ComprovantesDosFormularios = lido.Envios.ComprovantesDaConvocacao.ToDictionary(
+                static comprovante => comprovante.FormularioCodigo!, static comprovante => comprovante.Id, StringComparer.Ordinal),
         };
     }
 

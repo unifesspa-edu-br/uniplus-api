@@ -8,6 +8,9 @@ public static class PreAnaliseErrors
     public static DomainError PrazoEncerrado() =>
         new(PreAnaliseErrorCodes.PrazoEncerrado, "O prazo do formulário terminou, e não é mais possível pedir ou rever reenvio.");
 
+    public static DomainError JaConcluida() =>
+        new(PreAnaliseErrorCodes.JaConcluida, "A pré-análise deste cadastro já foi concluída.");
+
     public static DomainError MotivoNaoInformado() => new(PreAnaliseErrorCodes.MotivoNaoInformado, "Escolha o motivo.");
 
     public static DomainError MotivoNaoSeAplica() =>

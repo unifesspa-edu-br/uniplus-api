@@ -4,6 +4,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 public static class PedidoDeReenvioErrors
 {
+    public static DomainError ListaNaoInformada() => new(CodigosDeValidacao.Obrigatorio,
+        "Informe os pedidos de reenvio. Envie a lista vazia quando não houver pedido.");
+
     public static DomainError ItemDesconhecido() =>
         new(PedidoDeReenvioErrorCodes.ItemDesconhecido, "Este item não faz parte do cadastro.");
 

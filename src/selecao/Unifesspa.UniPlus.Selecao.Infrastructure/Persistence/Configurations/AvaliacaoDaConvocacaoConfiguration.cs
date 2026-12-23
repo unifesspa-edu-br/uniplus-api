@@ -3,9 +3,11 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 public sealed class AvaliacaoDaConvocacaoConfiguration : IEntityTypeConfiguration<AvaliacaoDaConvocacao>
 {
@@ -18,6 +20,8 @@ public sealed class AvaliacaoDaConvocacaoConfiguration : IEntityTypeConfiguratio
         ConfigurarQuemAvalia(builder);
         ConfigurarAtribuicaoVigente(builder);
         ConfigurarParecerVigente(builder);
+        builder.Property(a => a.SituacaoDaPreAnalise).HasMaxLength(9)
+            .HasComment("Situação da pré-análise, vazia enquanto nunca foi concluída e nas bancas que não a fazem.");
         // Concorrência otimista pela coluna de sistema xmin (ADR-0119).
         builder.Property<uint>("Version").IsRowVersion();
     }
@@ -28,6 +32,10 @@ public sealed class AvaliacaoDaConvocacaoConfiguration : IEntityTypeConfiguratio
         {
             tabela.HasComment("Avaliação de cada convocação pela banca que a recebeu.");
             tabela.HasCheckConstraint("ck_avaliacoes_da_convocacao_quem_avalia", "num_nonnulls(designacao_id, atribuicao_vigente_id) IN (0, 2)");
+            tabela.HasCheckConstraint("ck_avaliacoes_da_convocacao_pre_analise",
+                $"situacao_da_pre_analise IN ({SqlDosCodigosDeContrato.Lista<SituacaoDaPreAnalise>()})");
+            tabela.HasCheckConstraint("ck_avaliacoes_da_convocacao_pre_analise_quem_avalia",
+                "situacao_da_pre_analise IS NULL OR (parecer_vigente_id IS NULL AND atribuicao_vigente_id IS NOT NULL)");
         });
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Id).ValueGeneratedNever().ClassificaComo(ClassificacaoDeProtecao.Interno)

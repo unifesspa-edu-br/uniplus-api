@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 
@@ -39,6 +40,32 @@ internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra) : ICifr
         TextoSensivelCifrado.Reidratar(await CifrarAsync(
             new CabecalhoDaDevolucao(conteudo.DevolucaoId),
             conteudo.Justificativa.ParaBytes(), cancellationToken).ConfigureAwait(false));
+
+    public async Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoItemDoPedido conteudo, CancellationToken cancellationToken) =>
+        ConteudoCifradoDoParecer.Reidratar(await CifrarAsync(
+            new CabecalhoDoItemDoPedido(conteudo.ItemDoPedidoId, conteudo.MotivoId),
+            BytesDoTexto(conteudo.Explicacao), cancellationToken).ConfigureAwait(false));
+
+    public async Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoParecerPreliminar conteudo, CancellationToken cancellationToken) =>
+        ConteudoCifradoDoParecer.Reidratar(await CifrarAsync(
+            new CabecalhoDoParecerPreliminar(conteudo.ConclusaoId, conteudo.MotivoId),
+            BytesDoTexto(conteudo.Texto), cancellationToken).ConfigureAwait(false));
+
+    public async Task<ConteudoDoItemDoPedido> DecifrarItemDoPedidoAsync(
+        Guid itemDoPedidoId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken)
+    {
+        (CabecalhoDoItemDoPedido cabecalho, byte[] texto) =
+            await DecifrarAsync<CabecalhoDoItemDoPedido>(itemDoPedidoId, cifrado.ParaBytes(), cancellationToken).ConfigureAwait(false);
+        return new(cabecalho.Id, cabecalho.MotivoId, TextoOuNulo(texto));
+    }
+
+    public async Task<ConteudoDoParecerPreliminar> DecifrarParecerPreliminarAsync(
+        Guid conclusaoId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken)
+    {
+        (CabecalhoDoParecerPreliminar cabecalho, byte[] texto) =
+            await DecifrarAsync<CabecalhoDoParecerPreliminar>(conclusaoId, cifrado.ParaBytes(), cancellationToken).ConfigureAwait(false);
+        return new(cabecalho.Id, cabecalho.MotivoId, TextoOuNulo(texto));
+    }
 
     public async Task<ConteudoCifradoDaConferencia> CifrarAsync(ConteudoDoRascunho conteudo, CancellationToken cancellationToken) =>
         ConteudoCifradoDaConferencia.Reidratar(await CifrarAsync(CabecalhoDoRascunho.De(conteudo), [], cancellationToken)

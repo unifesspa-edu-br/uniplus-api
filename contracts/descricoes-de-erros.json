@@ -29239,6 +29239,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.pre_analise.ja_concluida",
+      "requisitos": [
+        "UNI-REQ-0645"
+      ],
+      "oQueAconteceu": [
+        "A pré-análise deste cadastro já foi concluída, e os pedidos já chegaram à pessoa."
+      ],
+      "comoResolver": [
+        "Para rever um novo envio, reabra a pré-análise."
+      ],
+      "ondeAparece": [
+        "Conclusão da pré-análise e gravação do rascunho da conferência"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.pre_analise.motivo_nao_informado",
       "requisitos": [
         "UNI-REQ-0642"

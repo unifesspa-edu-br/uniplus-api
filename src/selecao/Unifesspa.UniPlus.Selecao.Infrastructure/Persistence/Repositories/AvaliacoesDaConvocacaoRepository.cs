@@ -110,6 +110,12 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
         contexto.DevolucoesDaAvaliacao.Add(devolucao);
     }
 
+    public void AdicionarConclusao(ConclusaoDaPreAnalise conclusao)
+    {
+        ArgumentNullException.ThrowIfNull(conclusao);
+        contexto.ConclusoesDaPreAnalise.Add(conclusao);
+    }
+
     // O índice é o da versão com o processo; a chamada sozinha não tem índice.
     private IQueryable<EncaminhamentoDaConvocacao> EncaminhadosDa(ChamadaAvaliada chamada) =>
         contexto.EncaminhamentosDaConvocacao.Where(encaminhamento =>

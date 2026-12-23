@@ -8802,6 +8802,11 @@
       "titulo": "O valor do prazo de emissão deve ser maior que zero"
     },
     {
+      "codigo": "uniplus.selecao.pre_analise.ja_concluida",
+      "status": 409,
+      "titulo": "A pré-análise já foi concluída"
+    },
+    {
       "codigo": "uniplus.selecao.pre_analise.motivo_nao_informado",
       "status": 422,
       "titulo": "Motivo não informado"

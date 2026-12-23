@@ -29,6 +29,7 @@ internal static class ErrosDaAvaliacaoDaConvocacao
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaPreAnalise() =>
     [
+        new(PreAnaliseErrorCodes.JaConcluida, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.pre_analise.ja_concluida", "A pré-análise já foi concluída")),
         new(PreAnaliseErrorCodes.MotivoNaoInformado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pre_analise.motivo_nao_informado", "Motivo não informado")),
         new(PreAnaliseErrorCodes.MotivoNaoSeAplica, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pre_analise.motivo_nao_se_aplica", "Motivo que não se aplica")),
         new(PedidoDeReenvioErrorCodes.ItemDesconhecido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pedido_de_reenvio.item_desconhecido", "Item que não está em conferência")),

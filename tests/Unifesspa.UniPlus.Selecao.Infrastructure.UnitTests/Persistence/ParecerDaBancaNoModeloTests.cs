@@ -70,7 +70,8 @@ public sealed class ParecerDaBancaNoModeloTests
     [Fact]
     public void ParecerVigente_NaoExigeAtribuicao_QueABancaQueVotaNaoTem() =>
         ModeloDaSelecao.Entidade(typeof(AvaliacaoDaConvocacao)).GetCheckConstraints().Select(static restricao => restricao.Name)
-            .Should().Equal("ck_avaliacoes_da_convocacao_quem_avalia");
+            .Should().Equal("ck_avaliacoes_da_convocacao_pre_analise", "ck_avaliacoes_da_convocacao_pre_analise_quem_avalia",
+                "ck_avaliacoes_da_convocacao_quem_avalia");
 
     [Fact]
     public void ConteudosCifrados_DoParecerSemTeto_EOsDemaisComOTetoDoTipoDeles()
