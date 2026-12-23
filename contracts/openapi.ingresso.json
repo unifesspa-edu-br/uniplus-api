@@ -1485,6 +1485,7 @@
             "format": "date-time"
           },
           "motivo": {
+            "maxLength": 500,
             "type": "string"
           }
         }
