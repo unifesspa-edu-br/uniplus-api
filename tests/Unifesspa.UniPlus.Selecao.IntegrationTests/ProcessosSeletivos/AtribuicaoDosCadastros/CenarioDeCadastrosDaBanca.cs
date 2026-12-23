@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
 /// <summary>O processo publicado com uma banca de etapa que recebe cadastros, com o limite e a forma de atribuição que o teste declara.</summary>
 internal sealed class CenarioDeCadastrosDaBanca(CenarioDeDesignacaoParaAutorizacao designacoes, VinculosDaBanca banca) : IAsyncDisposable
