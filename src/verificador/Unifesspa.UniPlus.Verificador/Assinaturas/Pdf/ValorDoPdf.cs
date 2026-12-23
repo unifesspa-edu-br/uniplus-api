@@ -25,6 +25,12 @@ public abstract record ValorDoPdf
     /// <param name="Bytes">O texto decodificado, escrito entre parênteses ou em hexadecimal.</param>
     public sealed record Texto(ReadOnlyMemory<byte> Bytes) : ValorDoPdf
     {
+        /// <summary>
+        /// Onde está no arquivo o texto escrito em hexadecimal: a posição do <c>&lt;</c> e a seguinte ao <c>&gt;</c>. Nula nas
+        /// outras escritas. Não entra na comparação, que é só dos bytes.
+        /// </summary>
+        public (int Inicio, int Fim)? PosicaoEmHexadecimal { get; init; }
+
         public bool Equals(Texto? other) => other is not null && Bytes.Span.SequenceEqual(other.Bytes.Span);
 
         public override int GetHashCode() => ResumoDosBytes(Bytes);
@@ -35,10 +41,20 @@ public abstract record ValorDoPdf
         public bool Equals(Lista? other) => other is not null && Itens.SequenceEqual(other.Itens);
 
         public override int GetHashCode() => Itens.Aggregate(Itens.Count, HashCode.Combine);
+
+        /// <summary>A mesma lista com mais um item no fim.</summary>
+        public Lista Com(ValorDoPdf item) => new([.. Itens, item]);
     }
 
     public sealed record Dicionario(IReadOnlyDictionary<string, ValorDoPdf> Valores) : ValorDoPdf
     {
+        /// <summary>O valor da chave, de qualquer tipo, ou nulo quando ela não existe.</summary>
+        public ValorDoPdf? this[string chave] => Valores.GetValueOrDefault(chave);
+
+        /// <exception cref="FormatException">Quando o texto não é um dicionário do PDF.</exception>
+        internal static Dicionario De(ReadOnlySpan<byte> escrito) =>
+            ComoTipo<Dicionario>(new LeitorDeValoresDoPdf(escrito.ToArray(), 0).LerValor());
+
         public bool Equals(Dicionario? other) =>
             other is not null
             && Valores.Count == other.Valores.Count
@@ -46,6 +62,11 @@ public abstract record ValorDoPdf
 
         public override int GetHashCode() =>
             Valores.Aggregate(Valores.Count, static (resumo, par) => resumo ^ HashCode.Combine(par.Key, par.Value));
+
+        /// <summary>O mesmo dicionário sem a chave, tenha ele a chave ou não.</summary>
+        public Dicionario Sem(string chave) => new(Valores.Where(par => par.Key != chave).ToDictionary(StringComparer.Ordinal));
+
+        internal bool TemOsValoresDe(Dicionario outro) => outro.Valores.All(par => par.Value == this[par.Key]);
 
         /// <summary>O valor da chave, ou nulo quando ela não existe.</summary>
         /// <exception cref="FormatException">Quando o valor é de outro tipo.</exception>
@@ -82,7 +103,7 @@ public abstract record ValorDoPdf
 
         public override int GetHashCode() => HashCode.Combine(Dados, ResumoDosBytes(Conteudo));
 
-        public bool EDoTipo(string tipo) => Dados.Valores.GetValueOrDefault("Type") == new Nome(tipo);
+        public bool EDoTipo(string tipo) => Dados["Type"] == new Nome(tipo);
     }
 
     private static int ResumoDosBytes(ReadOnlyMemory<byte> bytes)

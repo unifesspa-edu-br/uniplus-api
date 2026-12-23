@@ -79,6 +79,20 @@ public sealed class TabelaDeReferenciasTests
         DeveSerRecusadaPelaAlteracao(revisao => revisao.Com(FormaDasTabelas.SoStream).ComValorNoStream(chave, valor));
     }
 
+    [Theory(DisplayName = "O fim do PDF gerado declara o que a primeira revisão recebe como partida, com e sem Info e ID")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FimDoGerado_DeclaraAPartida(bool comInfoEId)
+    {
+        PdfAssinadoBuilder pdf = new(comInfoEId: comInfoEId);
+        byte[] escrito = pdf.Build();
+        int depoisDaPalavra = escrito.AsSpan().LastIndexOf("trailer"u8) + "trailer".Length;
+
+        ValorDoPdf trailer = new LeitorDeValoresDoPdf(escrito, depoisDaPalavra).LerValor();
+
+        DadosDoTrailer.De((ValorDoPdf.Dicionario)trailer).Should().Be(pdf.Partida.Trailer);
+    }
+
     [Fact(DisplayName = "O PDF que não tinha Info nem ID continua sem eles")]
     public void SemInfoNemId_ContinuaSem()
     {

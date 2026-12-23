@@ -225,12 +225,13 @@ public sealed class LeitorDeValoresDoPdf(ReadOnlyMemory<byte> arquivo, int posic
 
     private ValorDoPdf.Texto LerTextoHexadecimal()
     {
+        int inicio = Posicao;
         ExigirBytes("<"u8);
         ReadOnlySpan<byte> algarismos = LerPalavra();
         ExigirBytes(">"u8);
         Exigir(algarismos.Length <= MaiorTextoHexadecimalEmBytes * 2);
 
-        return new ValorDoPdf.Texto(Convert.FromHexString(algarismos));
+        return new ValorDoPdf.Texto(Convert.FromHexString(algarismos)) { PosicaoEmHexadecimal = (inicio, Posicao) };
     }
 
     private ValorDoPdf.Texto LerTextoEntreParenteses()

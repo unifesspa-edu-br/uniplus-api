@@ -50,6 +50,7 @@ internal sealed class RevisaoEscritaBuilder
     private int[] _larguras = [1, 3, 0];
     private bool _startxrefNoStream;
     private int? _startxref;
+    private int? _numeroDoStream;
     private Func<byte[], byte[]> _mudancaDoConteudo = static bytes => bytes;
     private Func<byte[], byte[]> _mudancaDoCompactado = static bytes => bytes;
     private Func<string, string> _mudancaDaLinha = static linha => linha;
@@ -64,7 +65,7 @@ internal sealed class RevisaoEscritaBuilder
 
     public int PrimeiroNumeroNovo => _anterior.Trailer.Size;
 
-    public int NumeroDoStream => Math.Max(PrimeiroNumeroNovo, _objetos.Select(static objeto => objeto.Numero).DefaultIfEmpty().Max() + 1);
+    public int NumeroDoStream => _numeroDoStream ?? Math.Max(PrimeiroNumeroNovo, _objetos.Select(static objeto => objeto.Numero).DefaultIfEmpty().Max() + 1);
 
     public EstadoDePartida EstadoFinal { get; private set; }
 
@@ -162,6 +163,12 @@ internal sealed class RevisaoEscritaBuilder
     public RevisaoEscritaBuilder ComStreamCompactado(Func<byte[], byte[]> mudanca)
     {
         _mudancaDoCompactado = mudanca;
+        return this;
+    }
+
+    public RevisaoEscritaBuilder ComNumeroDoStream(int numero)
+    {
+        _numeroDoStream = numero;
         return this;
     }
 
@@ -283,9 +290,9 @@ internal sealed class RevisaoEscritaBuilder
     {
         ["Size"] = $"{Size}",
         ["Prev"] = $"{_anterior.Startxref}",
-        ["Root"] = "1 0 R",
-        ["Info"] = _anterior.Trailer.Info is null ? null : "2 0 R",
-        ["ID"] = _anterior.Trailer.PrimeiroId is null ? null : $"[<A1B2><{_posicao:X8}>]",
+        ["Root"] = $"{_anterior.Trailer.Root.NumeroDoObjeto} 0 R",
+        ["Info"] = _anterior.Trailer.Info is { } info ? $"{info.NumeroDoObjeto} 0 R" : null,
+        ["ID"] = _anterior.Trailer.PrimeiroId is { } id ? $"[<{Convert.ToHexString(id.Bytes.Span)}><{_posicao:X8}>]" : null,
     };
 
     private static void Trocar(SortedDictionary<int, EntradaEscrita> entradas, int numero, EntradaEscrita? entrada)

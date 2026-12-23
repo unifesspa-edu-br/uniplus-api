@@ -23,7 +23,8 @@ public sealed class LeitorDasRevisoesTests
         RevisaoDoPdf revisao = pdf.Ler().Revisoes.Should().ContainSingle().Subject;
 
         revisao.Objetos.Select(static objeto => objeto.Numero).Should().Equal(1, 3, 10, 11, 12, 13, 14);
-        revisao.Objetos.Should().OnlyContain(objeto => escrito.IndexOf($"\n{objeto.Numero} 0 obj", StringComparison.Ordinal) == objeto.Inicio - 1);
+        revisao.Objetos.Should().OnlyContain(objeto =>
+            escrito.IndexOf($"\n{objeto.Numero} 0 obj", pdf.TamanhoDoGerado - 1, StringComparison.Ordinal) == objeto.Inicio - 1);
         revisao.Tabelas.Should().HaveCount(2);
         escrito[revisao.Startxref..].Should().StartWith("xref\n");
         revisao.EstadoFinal.Should().Be(new EstadoDePartida(revisao.Startxref, pdf.Partida.Trailer with { Size = 15 }));

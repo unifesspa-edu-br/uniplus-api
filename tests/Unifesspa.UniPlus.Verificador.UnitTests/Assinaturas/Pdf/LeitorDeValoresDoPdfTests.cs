@@ -98,6 +98,16 @@ public sealed class LeitorDeValoresDoPdfTests
         static string ListaCom(int itens) => $"[{string.Concat(Enumerable.Repeat("1 ", itens))}]";
     }
 
+    [Fact(DisplayName = "O texto em hexadecimal guarda onde está no arquivo, sem que isso conte na comparação")]
+    public void TextoHexadecimal_GuardaAPosicao()
+    {
+        ValorDoPdf.Texto texto = (ValorDoPdf.Texto)new LeitorDeValoresDoPdf("ab <4142> "u8.ToArray(), 2).LerValor();
+
+        texto.PosicaoEmHexadecimal.Should().Be((3, 9));
+        texto.Should().Be(Ler("<4142>")).And.Be(Ler("(AB)"));
+        Ler("(AB)").Should().BeOfType<ValorDoPdf.Texto>().Which.PosicaoEmHexadecimal.Should().BeNull();
+    }
+
     [Fact(DisplayName = "O texto hexadecimal decodificado pode ter 128 KB, e não um byte a mais")]
     public void TextoHexadecimal_VaiAte128KB()
     {
