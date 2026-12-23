@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
 /// <summary>A classificação de uma oferta de curso.</summary>
 /// <param name="Participacoes">Por posição e, depois, as pessoas eliminadas por número de inscrição.</param>
 /// <param name="Vagas">Na ordem em que as modalidades são ocupadas.</param>
-/// <param name="Preenchidas">As vagas ocupadas por quem tem o curso como 1ª opção.</param>
+/// <param name="Preenchidas">Primeiro as vagas de quem tem o curso como 1ª opção e, depois, as de quem o tem como 2ª.</param>
 /// <param name="Disputa">A disputa que interrompeu a ocupação; nula quando ela não parou por empate nesta oferta.</param>
 public sealed record ClassificacaoDaOferta(
     Guid OfertaCursoOrigemId,

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasIn
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -11,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public static class ClassificacaoDoProcesso
 {
-    /// <returns>A classificação, ou <see cref="ClassificacaoImpedida"/> quando falta nota ou dado de desempate.</returns>
+    /// <returns>A classificação, ou <see cref="ClassificacaoImpedida"/> quando falta nota, dado de desempate ou o curso em que alguém espera vaga.</returns>
     /// <exception cref="ArgumentException">A mesma inscrição aparece mais de uma vez.</exception>
     /// <exception cref="InvalidOperationException">Uma inscrição escolheu curso que não é do processo, ou a leitura dela está incompleta ou tem mais opções que o processo.</exception>
     public static ResultadoDaClassificacao Calcular(RegrasDaClassificacaoDoProcesso regras, IReadOnlyCollection<PessoaNoCalculo> pessoas)
@@ -69,28 +70,47 @@ public static class ClassificacaoDoProcesso
         DesempateImpedido[] desempates = [.. ofertas
             .Where(static oferta => oferta.Ordem is OrdemImpedida)
             .Select(static oferta => new DesempateImpedido(oferta.Oferta.OfertaCursoOrigemId, ((OrdemImpedida)oferta.Ordem!).Faltas))];
-        return notas.Length + desempates.Length > 0 ? new(notas, desempates) : null;
+        return notas.Length + desempates.Length > 0 ? new(notas, desempates, []) : null;
     }
 
-    private static ClassificacaoCalculada Classificar(RegrasDaClassificacaoDoProcesso regras, IReadOnlyList<OfertaOrdenada> ofertas)
+    private static ResultadoDaClassificacao Classificar(RegrasDaClassificacaoDoProcesso regras, IReadOnlyList<OfertaOrdenada> ofertas)
     {
-        ClassificacaoDaOferta[] classificadas = [.. ofertas.Select(oferta =>
-            ClassificacaoNaOferta.Classificar(regras, oferta.Oferta, oferta.Participacoes, (OrdemCalculada)oferta.Ordem!))];
-        if (!RegrasDoCalculoDaClassificacao.PreencheTodasAsOpcoes(regras.Vagas.OpcoesDeCurso))
-            return new ClassificacaoSemPreenchimentoPelaSegundaOpcao(classificadas);
-        return classificadas.Any(static oferta => oferta.Disputa is not null)
+        OcupacaoApurada[] ocupacoes = PreencherPelaSegundaOpcao(regras, ofertas, [.. ofertas.Select(oferta =>
+            ClassificacaoNaOferta.OcuparPelaPrimeiraOpcao(regras, oferta.Oferta, oferta.Participacoes, (OrdemCalculada)oferta.Ordem!))]);
+        ClassificacaoDaOferta[] classificadas = [.. ofertas.Zip(ocupacoes, (oferta, ocupacao) =>
+            ClassificacaoNaOferta.Classificar(regras, oferta.Oferta, oferta.Participacoes, (OrdemCalculada)oferta.Ordem!, ocupacao))];
+        return ocupacoes.Any(static ocupacao => ocupacao.Disputa is not null)
             ? new ClassificacaoInterrompidaPorEmpate(classificadas)
-            : new ClassificacaoConcluida(classificadas, MontarListasDeEspera(regras, ofertas, classificadas));
+            : ComListasDeEspera(regras, ofertas, classificadas);
+    }
+
+    // Só depois da 1ª opção de todos os cursos, e só se nenhum parou: quem perder a disputa de um curso pode ter outro como 2ª opção. Entre
+    // os cursos a ordem não importa, porque cada pessoa tem uma única 2ª opção.
+    private static OcupacaoApurada[] PreencherPelaSegundaOpcao(
+        RegrasDaClassificacaoDoProcesso regras, IReadOnlyList<OfertaOrdenada> ofertas, IReadOnlyList<OcupacaoApurada> daPrimeira)
+    {
+        HashSet<Guid> comVaga = ComVaga(daPrimeira.SelectMany(static ocupacao => ocupacao.Preenchidas));
+        bool haDisputa = daPrimeira.Any(static ocupacao => ocupacao.Disputa is not null);
+        return [.. ofertas.Zip(daPrimeira, (oferta, ocupacao) =>
+            !ClassificacaoNaOferta.DeSegundaOpcaoSemVaga(oferta.Participacoes, comVaga).Any() ? ocupacao
+            : haDisputa ? ocupacao.ComASobraNaoCalculada()
+            : ClassificacaoNaOferta.OcuparPelaSegundaOpcao(regras, oferta.Oferta, oferta.Participacoes, (OrdemCalculada)oferta.Ordem!, ocupacao, comVaga))];
     }
 
     // Só depois das vagas de todos os cursos: quem tem vaga em qualquer um deles não espera em nenhum.
-    private static ListaDeEsperaMontada[] MontarListasDeEspera(
+    private static ResultadoDaClassificacao ComListasDeEspera(
         RegrasDaClassificacaoDoProcesso regras, IReadOnlyList<OfertaOrdenada> ofertas, IReadOnlyList<ClassificacaoDaOferta> classificadas)
     {
-        HashSet<Guid> comVaga = [.. classificadas.SelectMany(static oferta => oferta.Preenchidas).Select(static vaga => vaga.InscricaoId)];
-        return [.. ofertas.Select(oferta => ClassificacaoNaOferta.MontarListaDeEspera(
+        HashSet<Guid> comVaga = ComVaga(classificadas.SelectMany(static oferta => oferta.Preenchidas));
+        ResultadoDaListaDeEspera[] listas = [.. ofertas.Select(oferta => ClassificacaoNaOferta.MontarListaDeEspera(
             regras, oferta.Oferta.OfertaCursoOrigemId, oferta.Participacoes, (OrdemCalculada)oferta.Ordem!, comVaga))];
+        Guid[] semCurso = [.. listas.OfType<ListaDeEsperaImpedida>().SelectMany(static lista => lista.SemCursoDefinido).Distinct()];
+        return semCurso.Length > 0
+            ? new ClassificacaoImpedida([], [], semCurso)
+            : new ClassificacaoConcluida(classificadas, [.. listas.Cast<ListaDeEsperaMontada>()]);
     }
+
+    private static HashSet<Guid> ComVaga(IEnumerable<VagaPreenchida> preenchidas) => [.. preenchidas.Select(static vaga => vaga.InscricaoId)];
 
     /// <summary>Um curso com as participações dele e a ordem, nula quando falta a nota de alguma pessoa.</summary>
     private sealed record OfertaOrdenada(ConfiguracaoDistribuicaoVagas Oferta, IReadOnlyList<ParticipacaoNaOferta> Participacoes, OrdemDaOferta? Ordem);

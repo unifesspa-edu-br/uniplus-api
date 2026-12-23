@@ -46,13 +46,48 @@ public sealed class ListaDeEsperaDaOfertaTests
         Listas(Montar(Vagas(Quadro), new("AC", ComoPrimeira(OutraOferta)), new("AC", ComoPrimeira(Oferta)), new("AC", ComoSegunda(OutraOferta))))
             .Should().Contain(("AC", "2"));
 
+    [Fact(DisplayName = "A 1ª opção vem antes da 2ª, mesmo com nota menor, e a colocação continua de um grupo para o outro, em cada modalidade")]
+    public void Montar_PrimeiraESegundaOpcao_PrimeiraNaFrente()
+    {
+        ResultadoDaListaDeEspera resultado = Montar(Vagas(Quadro),
+            new("AC LI_EP", ComoSegunda(Oferta)), new("AC", ComoPrimeira(Oferta)), new("AC", ComoSegunda(Oferta)), Esperando("AC LI_EP"));
+
+        Listas(resultado).Should().Equal(("AC", "2 4 1 3"), ("LI_EP", "4 1"), ("LB_EP", ""), ("LI_Q", ""));
+        Colocacoes(resultado, "AC").Select(static colocacao => colocacao.Colocacao).Should().Equal(1, 2, 3, 4);
+    }
+
+    [Fact(DisplayName = "O empate entre quem tem o curso como 1ª e quem o tem como 2ª opção não é marcado: a opção decide antes")]
+    public void Montar_EmpateEntreOpcoes_SemMarca() =>
+        Colocacoes(Montar(Vagas(Quadro), new("AC", ComoSegunda(Oferta), Empate: 4), Esperando("AC") with { Empate = 4 }), "AC").Should().Equal(
+            new ColocacaoNaListaDeEspera(1, Identidade(2), null), new(2, Identidade(1), null));
+
+    [Fact(DisplayName = "O mesmo empate com duas pessoas em cada opção vira dois empates, com números diferentes")]
+    public void Montar_EmpateDentroDeCadaOpcao_DoisNumeros()
+    {
+        PessoaDaOrdem segunda = new("AC", ComoSegunda(Oferta), Empate: 4);
+        PessoaDaOrdem primeira = Esperando("AC") with { Empate = 4 };
+
+        Colocacoes(Montar(Vagas(Quadro), segunda, primeira, segunda, primeira), "AC").Should().Equal(
+            new ColocacaoNaListaDeEspera(1, Identidade(2), 1), new(2, Identidade(4), 1), new(3, Identidade(1), 2), new(4, Identidade(3), 2));
+    }
+
+    [Fact(DisplayName = "O empate com quem já tem vaga, ou só concorre em outra modalidade, não é marcado")]
+    public void Montar_EmpateForaDaLista_SemMarca()
+    {
+        ResultadoDaListaDeEspera resultado = Montar(Vagas(Quadro), Esperando("LI_EP") with { Classificada = true, Empate = 4 },
+            Esperando("AC LI_EP") with { Empate = 4 }, Esperando("AC") with { Empate = 4 });
+
+        Colocacoes(resultado, "LI_EP").Should().Equal(new ColocacaoNaListaDeEspera(1, Identidade(2), null));
+        Colocacoes(resultado, "AC").Select(static colocacao => colocacao.EmpateSemCriterio).Should().Equal(1, 1);
+    }
+
     [Fact(DisplayName = "O empate sem critério acompanha a colocação, que continua sem repetição")]
     public void Montar_PessoasEmpatadas_MantemAMarcaEAColocacaoSeguida()
     {
         ResultadoDaListaDeEspera resultado = Montar(Vagas(Quadro), Esperando("AC"), Esperando("AC") with { Empate = 4 }, Esperando("AC") with { Empate = 4 });
 
-        ((ListaDeEsperaMontada)resultado).Modalidades[0].Colocacoes.Should().Equal(
-            new ColocacaoNaListaDeEspera(1, Identidade(1), null), new(2, Identidade(2), 4), new(3, Identidade(3), 4));
+        Colocacoes(resultado, "AC").Should().Equal(
+            new ColocacaoNaListaDeEspera(1, Identidade(1), null), new(2, Identidade(2), 1), new(3, Identidade(3), 1));
     }
 
     [Fact(DisplayName = "Na simulação de Física, os 110 sem vaga esperam em cada modalidade em que concorrem")]
@@ -87,6 +122,9 @@ public sealed class ListaDeEsperaDaOfertaTests
         Recusar(() => ListaDeEsperaDaOferta.Montar(Vagas(Quadro), Oferta, ordem, new HashSet<Guid>(), Modalidades(["AC"]),
             new Dictionary<Guid, OpcoesDeCursoDaInscricao>()), "*opções de curso*");
     }
+
+    private static IReadOnlyList<ColocacaoNaListaDeEspera> Colocacoes(ResultadoDaListaDeEspera resultado, string modalidade) =>
+        ((ListaDeEsperaMontada)resultado).Modalidades.Single(lista => lista.Modalidade == modalidade).Colocacoes;
 
     private static void Recusar(Func<ResultadoDaListaDeEspera> montar, string mensagem) =>
         montar.Should().Throw<InvalidOperationException>().WithMessage(mensagem);

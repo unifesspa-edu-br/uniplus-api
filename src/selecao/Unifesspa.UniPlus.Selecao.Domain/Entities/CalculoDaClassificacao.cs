@@ -107,8 +107,7 @@ public sealed class CalculoDaClassificacao : IForensicEntity
     {
         ClassificacaoConcluida when resultado.Ofertas.Any(static oferta => oferta.Situacao != SituacaoDaOfertaNoCalculo.Concluida) =>
             throw new ArgumentException("O cálculo concluído tem oferta de curso não concluída.", nameof(resultado)),
-        ClassificacaoConcluida => SituacaoDoCalculo.Concluido,
-        ClassificacaoInterrompidaPorEmpate => SituacaoDoCalculo.InterrompidoPorEmpate,
+        ClassificacaoConcluida or ClassificacaoInterrompidaPorEmpate => resultado.Situacao,
         _ => throw new ArgumentException("Só se registra o cálculo concluído ou interrompido por empate.", nameof(resultado)),
     };
 

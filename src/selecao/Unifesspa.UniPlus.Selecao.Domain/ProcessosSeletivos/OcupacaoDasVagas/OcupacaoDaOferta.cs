@@ -25,6 +25,7 @@ public static class OcupacaoDaOferta
 
     /// <param name="ordem">A ordem das pessoas desta oferta.</param>
     /// <param name="modalidadesPorInscricao">As modalidades da oferta em que cada pessoa da ordem concorre.</param>
+    /// <param name="vagasQueSobraram">As vagas de cada modalidade que uma ocupação anterior deixou sem candidato; nulo ocupa o quadro inteiro.</param>
     /// <exception cref="InvalidOperationException">
     /// A versão publicada cita regra que o cálculo não conhece, a oferta não é dela ou tem modalidade fora da ordem ou do quadro, ou
     /// uma pessoa da ordem não tem modalidade ou tem modalidade que a oferta não oferece.
@@ -33,7 +34,8 @@ public static class OcupacaoDaOferta
         VagasDeclaradas vagas,
         Guid ofertaCursoOrigemId,
         OrdemCalculada ordem,
-        IReadOnlyDictionary<Guid, IReadOnlySet<string>> modalidadesPorInscricao)
+        IReadOnlyDictionary<Guid, IReadOnlySet<string>> modalidadesPorInscricao,
+        IReadOnlyDictionary<string, int>? vagasQueSobraram = null)
     {
         ArgumentNullException.ThrowIfNull(vagas);
         ArgumentNullException.ThrowIfNull(ordem);
@@ -44,9 +46,13 @@ public static class OcupacaoDaOferta
             null => new OcupacaoImpedidaPelaVersao(FaltaNaVersaoPublicada.PreenchimentoDasVagas),
             { RegraDoMomento: null } => new OcupacaoImpedidaPelaVersao(FaltaNaVersaoPublicada.RegraDoMomentoDoRemanejamento),
             { RegraDoMomento: ReferenciaRegra momento } preenchimento => Ocupar(
-                ModalidadesDaOferta.NaOrdemDeOcupacao(vagas, preenchimento, ofertaCursoOrigemId), momento, new(Grupos(ordem), modalidadesPorInscricao)),
+                AOcupar(ModalidadesDaOferta.NaOrdemDeOcupacao(vagas, preenchimento, ofertaCursoOrigemId), vagasQueSobraram), momento,
+                new(Grupos(ordem), modalidadesPorInscricao)),
         };
     }
+
+    private static IReadOnlyList<ModalidadeAOcupar> AOcupar(IReadOnlyList<ModalidadeAOcupar> doQuadro, IReadOnlyDictionary<string, int>? vagasQueSobraram) =>
+        vagasQueSobraram is null ? doQuadro : [.. doQuadro.Select(modalidade => modalidade with { Quantidade = vagasQueSobraram[modalidade.Codigo] })];
 
     private static ResultadoDaOcupacao Ocupar(IReadOnlyList<ModalidadeAOcupar> modalidades, ReferenciaRegra momento, PessoasDaOferta pessoas)
     {

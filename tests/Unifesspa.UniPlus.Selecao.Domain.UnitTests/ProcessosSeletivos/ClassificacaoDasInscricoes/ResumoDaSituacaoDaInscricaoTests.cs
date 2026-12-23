@@ -100,7 +100,7 @@ public sealed class ResumoDaSituacaoDaInscricaoTests
         ListaDeEsperaMontada lista = new(Identidade(1), [new("AC", [new(1, Identidade(Leandro), null)])]);
 
         ResumoDaSituacaoDaInscricao.De(new ClassificacaoConcluida([Oferta], [lista]))[Identidade(Leandro)].Should().Be(De(Oferta));
-        ResumoDaSituacaoDaInscricao.De(new ClassificacaoSemPreenchimentoPelaSegundaOpcao([Oferta]))[Identidade(Leandro)].Should().Be(De(Oferta));
+        ResumoDaSituacaoDaInscricao.De(new ClassificacaoInterrompidaPorEmpate([Oferta]))[Identidade(Leandro)].Should().Be(De(Oferta));
     }
 
     [Fact(DisplayName = "A mesma regra com outro parâmetro muda o resumo, mesmo na casa decimal além das da nota")]

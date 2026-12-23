@@ -78,7 +78,7 @@ public sealed class ResumoDoResultadoTests
         string[] resumos =
         [
             De(Oferta), ResumoDoResultado.De(new ClassificacaoInterrompidaPorEmpate([Oferta])),
-            ResumoDoResultado.De(new ClassificacaoSemPreenchimentoPelaSegundaOpcao([Oferta])), .. CadaDiferenca.Select(De),
+            .. CadaDiferenca.Select(De),
             .. CadaDiferencaNaLista.Select(static lista => De(Oferta, lista)),
         ];
 
