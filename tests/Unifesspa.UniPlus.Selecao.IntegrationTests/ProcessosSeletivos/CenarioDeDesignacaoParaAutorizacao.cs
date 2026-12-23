@@ -48,7 +48,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     /// outra declaração na banca de entrevista a faz antes da publicação.
     /// </summary>
     internal static async Task<CenarioDeDesignacaoParaAutorizacao> CriarAsync(Func<UniPlusDbContext> criarContexto, int diasDeVigencia = 10,
-        bool comSegundaBancaDeEtapa = false, Action<BancaDaEtapa>? declararNaBancaDaEtapa = null)
+        bool comSegundaBancaDeEtapa = false, Action<BancaDaEtapa>? declararNaBancaDaEtapa = null, Action<ProcessoSeletivo>? declararNoProcesso = null)
     {
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme("Designações");
         DeclararModalidadesDaBancaDaFase(processo);
@@ -58,6 +58,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         Result resultado = processo.DefinirEtapas([.. processo.Etapas], ConferenciasComModalidadeAc(bancas.Select(b => b.Chave)));
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         PublicoDasEtapasDeTeste.DeclararBancas(processo);
+        declararNoProcesso?.Invoke(processo);
         ProcessoSeletivoPublicacaoSeeder.Resultado publicado = await ProcessoSeletivoPublicacaoSeeder.PublicarAsync(criarContexto, processo);
         CenarioDeDesignacaoParaAutorizacao cenario = new(criarContexto()) { ProcessoId = publicado.ProcessoId, VersaoId = publicado.VersaoId };
         await cenario.PrepararAsync(diasDeVigencia);
@@ -71,7 +72,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
     }
 
-    private static ConferenciasDasBancasPorChave ConferenciasComModalidadeAc(IEnumerable<ChaveLocal> chaves) =>
+    internal static ConferenciasDasBancasPorChave ConferenciasComModalidadeAc(IEnumerable<ChaveLocal> chaves) =>
         new([.. chaves.Select(chave => new ConferenciaDaBancaDeclarada(chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], []))]);
 
     private static BancaDaEtapa BancaDaEtapaDeAtoIndividual() =>
@@ -109,7 +110,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     internal async Task<VinculosDaBanca> BancaDaEtapaAsync(TipoDeBanca tipo = TipoDeBanca.Entrevista)
     {
         ProcessoSeletivo processo = await CenarioIdentidadeDasBancas.CarregarAsync(Contexto, ProcessoId);
-        EtapaProcesso etapa = processo.Etapas.Single();
+        EtapaProcesso etapa = processo.Etapas.Single(e => e.Bancas.Any(b => b.Tipo.Codigo == tipo));
         VinculosDaBanca banca = VinculosDaBanca.From(Banca.FaseId, etapa.Bancas.Single(b => b.Tipo.Codigo == tipo).Id, etapa.Id).Value!;
         (await Contexto.Set<IdentidadeDaBanca>().AnyAsync(item => item.Id == banca.BancaId && item.ProcessoSeletivoId == ProcessoId)).Should().BeTrue();
         return banca;

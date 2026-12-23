@@ -26,8 +26,8 @@ internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioD
     internal CenarioDeCadastrosDaBanca Cenario => cenario;
 
     internal static async Task<AssuncaoPelaRotaDeTeste> CriarAsync(
-        CascadingFixture fixture, int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR") =>
-        new(fixture, await CenarioDeCadastrosDaBanca.CriarAsync(() => CriarContexto(fixture), limite, forma));
+        CascadingFixture fixture, int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR", bool comPreAnalise = false) =>
+        new(fixture, await CenarioDeCadastrosDaBanca.CriarAsync(() => CriarContexto(fixture), limite, forma, comPreAnalise));
 
     /// <summary>A pessoa designada à banca da etapa e com a permissão de avaliar na unidade da fase.</summary>
     internal async Task<DesignacaoNaBanca> HabilitarPessoaAsync()
