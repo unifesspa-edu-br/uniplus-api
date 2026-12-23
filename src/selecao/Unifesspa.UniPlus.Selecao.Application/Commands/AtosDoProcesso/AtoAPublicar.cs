@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 
+using Domain.Entities;
 using Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Publicacoes.Contracts;
@@ -27,4 +28,7 @@ internal sealed record AtoAPublicar(
     /// fase que o publica.
     /// </summary>
     public string Orgao { get; init; } = Processo.Orgao;
+
+    /// <summary>O cálculo da classificação que o ato corrigido publicou e a correção repete; nulo quando não há o que repetir.</summary>
+    public PublicacaoDoCalculo? CalculoDoAtoCorrigido { get; init; }
 }

@@ -49,11 +49,14 @@ internal sealed class CenarioDaPublicacaoDoCalculo
             new DateTimeOffset(2027, 1, 26, 12, 0, 0, TimeSpan.Zero)).Value!;
     }
 
-    private string InserirCalculo() => $"""
+    private string InserirCalculo() => InserirCalculo(Calculo, Processo, _processo.Versao, _processo.Item);
+
+    /// <summary>Um cálculo concluído do primeiro ciclo do item, sem nenhuma inscrição.</summary>
+    internal static string InserirCalculo(Guid calculo, Guid processo, Guid versao, string item) => $"""
         INSERT INTO selecao.calculos_da_classificacao
             (id, processo_seletivo_id, versao_configuracao_id, item_do_edital, ciclo_do_item, numero_do_calculo, versao_do_calculo,
              situacao, resumo_das_entradas, resumo_do_resultado, calculado_em, calculado_por_conta)
-        VALUES ('{Calculo}', '{Processo}', '{_processo.Versao}', '{_processo.Item}', 1, 1, 1,
+        VALUES ('{calculo}', '{processo}', '{versao}', '{item}', 1, 1, 1,
             'CONCLUIDO', '{new string('b', 64)}', '{new string('c', 64)}', now(), 'conta-ficticia');
         """;
 }

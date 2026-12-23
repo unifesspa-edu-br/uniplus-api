@@ -74,6 +74,7 @@ public sealed class CenarioDaPublicacaoDoAtoAvulso
     public ITipoAtoPublicadoReader Tipos { get; } = Substitute.For<ITipoAtoPublicadoReader>();
     public IRegistroDeAtoNormativo Registro { get; } = ServicosDoCongelamentoDeTeste.RegistroQueAceita();
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
+    public IPublicacoesDoCalculoRepository PublicacoesDoCalculo { get; } = Substitute.For<IPublicacoesDoCalculoRepository>();
 
     public DocumentoAPublicar Principal { get; }
     public DocumentoAPublicar Anexo { get; }
@@ -91,7 +92,7 @@ public sealed class CenarioDaPublicacaoDoAtoAvulso
                     new ConferenciaDosDocumentosDoAto(Documentos, Atos)),
                 new ConferenciaDoTipoDoAtoAvulso(new ConferenciaDoTipoDeAto(Tipos)),
                 new ConferenciaDoAtoCorrigido(Atos, Processos)),
-            new PublicacaoDoAtoDoProcesso(Atos, Prazos, Registro, UnitOfWork), CancellationToken.None);
+            new PublicacaoDoAtoDoProcesso(Atos, Prazos, PublicacoesDoCalculo, Registro, UnitOfWork), CancellationToken.None);
 
     public PublicarAtoAvulsoDoProcessoCommand Comando(
         Guid? principalId = null,

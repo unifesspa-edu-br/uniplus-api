@@ -33,6 +33,7 @@ using Unifesspa.UniPlus.Publicacoes.Contracts;
 public sealed class PublicacaoDoAtoDoProcesso(
     IAtoDoProcessoRepository atoDoProcessoRepository,
     IPrazoDeRecursoRepository prazoDeRecursoRepository,
+    IPublicacoesDoCalculoRepository publicacoesDoCalculo,
     IRegistroDeAtoNormativo registroCentralDeAtos,
     IUnitOfWork unitOfWork)
 {
@@ -108,6 +109,7 @@ public sealed class PublicacaoDoAtoDoProcesso(
         {
             await atoDoProcessoRepository.AdicionarAsync(registrado.Value!, cancellationToken).ConfigureAwait(false);
             AbrirPrazo(ato.Prazo, registrado.Value!);
+            RepetirCalculo(ato.CalculoDoAtoCorrigido, registrado.Value!);
         }
 
         return registrado;
@@ -118,6 +120,14 @@ public sealed class PublicacaoDoAtoDoProcesso(
         if (prazo is not null)
         {
             prazoDeRecursoRepository.Adicionar(PrazoDeRecurso.Abrir(ato, prazo.VersaoConfiguracaoId, prazo.Periodo));
+        }
+    }
+
+    private void RepetirCalculo(PublicacaoDoCalculo? doAtoCorrigido, AtoDoProcesso correcao)
+    {
+        if (doAtoCorrigido is not null)
+        {
+            publicacoesDoCalculo.Adicionar(PublicacaoDoCalculo.Repetir(correcao, doAtoCorrigido));
         }
     }
 
