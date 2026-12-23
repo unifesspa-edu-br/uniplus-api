@@ -183,6 +183,7 @@ internal static class ExcecoesDeAcessoDasAcoes
         Acao(typeof(RecursosDaInscricaoController), nameof(RecursosDaInscricaoController.ObterComprovante)),
         Acao(typeof(RecursosDaInscricaoController), nameof(RecursosDaInscricaoController.Apresentar)),
         Acao(typeof(RecursosDaInscricaoController), nameof(RecursosDaInscricaoController.Alterar)),
+        Acao(typeof(ResultadosDaInscricaoController), nameof(ResultadosDaInscricaoController.Listar)),
     };
 
     internal static string Acao(Type controller, string acao) => $"{controller.FullName}.{acao}";

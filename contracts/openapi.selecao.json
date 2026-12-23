@@ -18102,6 +18102,85 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{id}/inscricao/resultados": {
+      "get": {
+        "tags": [
+          "ResultadosDaInscricao"
+        ],
+        "operationId": "ListarResultadosDaInscricao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.resultados-da-inscricao.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ResultadoDaInscricaoDto"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{processoId}/fases/{faseId}/bancas/{bancaId}/substituicoes": {
       "post": {
         "tags": [
@@ -21501,6 +21580,21 @@
               "$ref": "#/components/schemas/ItemDeConferenciaInput"
             },
             "description": "Itens de confer\u00EAncia da banca, na ordem. Omitir retira os itens; cada item tem chave \u00FAnica na banca e texto de at\u00E9 500 caracteres."
+          }
+        }
+      },
+      "BancaResponsavelPeloResultadoDto": {
+        "required": [
+          "codigo",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
           }
         }
       },
@@ -34660,6 +34754,21 @@
           }
         }
       },
+      "ModalidadeDoResultadoDto": {
+        "required": [
+          "codigo",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
       "ModalidadesDaInscricaoDto": {
         "required": [
           "derivada",
@@ -35055,6 +35164,21 @@
             "additionalProperties": {
               "type": "string"
             }
+          }
+        }
+      },
+      "MotivoDoParecerDto": {
+        "required": [
+          "codigo",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
           }
         }
       },
@@ -36596,6 +36720,31 @@
           }
         }
       },
+      "ParecerDoResultadoDto": {
+        "required": [
+          "motivo",
+          "itensDescumpridos",
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "motivo": {
+            "$ref": "#/components/schemas/MotivoDoParecerDto"
+          },
+          "itensDescumpridos": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "texto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ParecerVigenteDaApuracaoDto": {
         "type": "object",
         "properties": {
@@ -37190,6 +37339,22 @@
             "type": "string",
             "description": "Primeiro instante em que o recurso n\u00E3o \u00E9 mais aceito.",
             "format": "date-time"
+          }
+        }
+      },
+      "PrazoDeRecursoDoResultadoDto": {
+        "required": [
+          "prazoDeRecursoId",
+          "prazo"
+        ],
+        "type": "object",
+        "properties": {
+          "prazoDeRecursoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "prazo": {
+            "$ref": "#/components/schemas/PrazoDeRecursoAbertoDto"
           }
         }
       },
@@ -38387,6 +38552,42 @@
             "items": {
               "$ref": "#/components/schemas/MunicipioDeProvaDto"
             }
+          }
+        }
+      },
+      "PublicacaoDoResultadoDto": {
+        "required": [
+          "atoId",
+          "tipoCodigo",
+          "tipoNome",
+          "ciclo",
+          "publicadoEm",
+          "papel"
+        ],
+        "type": "object",
+        "properties": {
+          "atoId": {
+            "type": "string",
+            "description": "O ato que vale: o da publica\u00E7\u00E3o ou, se houve corre\u00E7\u00E3o, o da \u00FAltima corre\u00E7\u00E3o.",
+            "format": "uuid"
+          },
+          "tipoCodigo": {
+            "type": "string"
+          },
+          "tipoNome": {
+            "type": "string"
+          },
+          "ciclo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publicadoEm": {
+            "type": "string",
+            "description": "Quando o resultado foi publicado pela primeira vez; a corre\u00E7\u00E3o posterior n\u00E3o muda esta data.",
+            "format": "date-time"
+          },
+          "papel": {
+            "$ref": "#/components/schemas/PapelDaPublicacaoPrevista"
           }
         }
       },
@@ -40523,6 +40724,28 @@
           }
         }
       },
+      "ResponsavelPeloResultadoDto": {
+        "required": [
+          "banca",
+          "unidade"
+        ],
+        "type": "object",
+        "properties": {
+          "banca": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BancaResponsavelPeloResultadoDto"
+              }
+            ]
+          },
+          "unidade": {
+            "$ref": "#/components/schemas/UnidadeResponsavelPeloResultadoDto"
+          }
+        }
+      },
       "RestricaoValorDto": {
         "required": [
           "tipo",
@@ -40677,6 +40900,77 @@
         ],
         "type": "string",
         "description": "- \u0060DEFERIDA\u0060: Deferida\n- \u0060INDEFERIDA\u0060: Indeferida"
+      },
+      "ResultadoDaInscricaoDto": {
+        "required": [
+          "publicacao",
+          "situacao",
+          "vaga",
+          "parecer",
+          "responsavel",
+          "prazoDeRecurso"
+        ],
+        "type": "object",
+        "properties": {
+          "publicacao": {
+            "$ref": "#/components/schemas/PublicacaoDoResultadoDto"
+          },
+          "situacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A situa\u00E7\u00E3o da inscri\u00E7\u00E3o neste resultado. Vem nula quando o sistema n\u00E3o tem o c\u00E1lculo ligado a esta publica\u00E7\u00E3o e n\u00E3o sabe informar a situa\u00E7\u00E3o; n\u00E3o significa que a pessoa n\u00E3o participou, e vale o documento publicado.",
+                "$ref": "#/components/schemas/SituacaoNaClassificacao"
+              }
+            ]
+          },
+          "vaga": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "A vaga atribu\u00EDda \u00E0 inscri\u00E7\u00E3o; nula quando n\u00E3o h\u00E1.",
+                "$ref": "#/components/schemas/VagaDoResultadoDto"
+              }
+            ]
+          },
+          "parecer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "O parecer sobre a inscri\u00E7\u00E3o, com o motivo da elimina\u00E7\u00E3o quando ela foi eliminada; nulo quando n\u00E3o h\u00E1.",
+                "$ref": "#/components/schemas/ParecerDoResultadoDto"
+              }
+            ]
+          },
+          "responsavel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Quem responde pelo resultado.",
+                "$ref": "#/components/schemas/ResponsavelPeloResultadoDto"
+              }
+            ]
+          },
+          "prazoDeRecurso": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "O prazo de recurso que a publica\u00E7\u00E3o abriu; nulo quando ela n\u00E3o abriu prazo.",
+                "$ref": "#/components/schemas/PrazoDeRecursoDoResultadoDto"
+              }
+            ]
+          }
+        }
       },
       "ResultadoRecorrivelDto": {
         "required": [
@@ -41259,6 +41553,31 @@
         ],
         "type": "string",
         "description": "- \u0060RASCUNHO\u0060: Rascunho \u2014 A inscri\u00E7\u00E3o est\u00E1 em preenchimento.\n- \u0060ENVIADA\u0060: Enviada \u2014 A inscri\u00E7\u00E3o foi enviada.\n- \u0060CANCELADA\u0060: Cancelada \u2014 A inscri\u00E7\u00E3o enviada foi cancelada."
+      },
+      "SituacaoNaClassificacao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoNaClassificacaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoNaClassificacaoCodigo": {
+        "enum": [
+          "CLASSIFICADA",
+          "LISTA_DE_ESPERA",
+          "ELIMINADA",
+          "NAO_PARTICIPOU"
+        ],
+        "type": "string",
+        "description": "A situa\u00E7\u00E3o da inscri\u00E7\u00E3o no resultado da classifica\u00E7\u00E3o publicado. A resposta vem sem situa\u00E7\u00E3o quando o sistema n\u00E3o tem o c\u00E1lculo ligado \u00E0 publica\u00E7\u00E3o e n\u00E3o sabe inform\u00E1-la: isso n\u00E3o significa que a pessoa n\u00E3o participou, e vale o documento publicado.\n\n- \u0060CLASSIFICADA\u0060: Classificada \u2014 A inscri\u00E7\u00E3o ficou classificada dentro das vagas do resultado publicado.\n- \u0060LISTA_DE_ESPERA\u0060: Lista de espera \u2014 A inscri\u00E7\u00E3o n\u00E3o foi eliminada, n\u00E3o ficou dentro das vagas e est\u00E1 na lista de espera.\n- \u0060ELIMINADA\u0060: Eliminada \u2014 A inscri\u00E7\u00E3o foi eliminada pelas regras do edital; o motivo est\u00E1 no parecer.\n- \u0060NAO_PARTICIPOU\u0060: N\u00E3o participou \u2014 O resultado publicado foi calculado e a inscri\u00E7\u00E3o enviada n\u00E3o entrou nesse c\u00E1lculo."
       },
       "SnapshotVigenteDto": {
         "required": [
@@ -42385,6 +42704,25 @@
           }
         }
       },
+      "UnidadeResponsavelPeloResultadoDto": {
+        "required": [
+          "codigo",
+          "sigla",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "sigla": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
       "UserProfileResponse": {
         "required": [
           "userId",
@@ -42438,6 +42776,22 @@
           "timestamp": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "VagaDoResultadoDto": {
+        "required": [
+          "curso",
+          "modalidade"
+        ],
+        "type": "object",
+        "properties": {
+          "curso": {
+            "type": "string",
+            "description": "A oferta de curso da vaga pelo nome completo: curso, grau, unidade ofertante, cidade e turnos."
+          },
+          "modalidade": {
+            "$ref": "#/components/schemas/ModalidadeDoResultadoDto"
           }
         }
       },
@@ -42811,6 +43165,9 @@
     },
     {
       "name": "RegrasCatalogo"
+    },
+    {
+      "name": "ResultadosDaInscricao"
     },
     {
       "name": "SubstituicoesDaBanca"

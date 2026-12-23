@@ -40,6 +40,9 @@ internal sealed class CadeiasDosProdutosPrevistos
         return new CadeiasDosProdutosPrevistos(originais, CorrecoesDosAtosDoProcesso.De(doProcesso), doProcesso);
     }
 
+    /// <summary>A publicação original de cada ocorrência e ciclo do processo, sem ordem definida.</summary>
+    public IEnumerable<AtoDoProcesso> PublicacoesOriginais() => _publicacoesOriginais.Values.SelectMany(static originais => originais);
+
     public AtoDoProcesso? OriginalDoAto(IdentidadeDoItemDoEdital item, Guid atoId) =>
         _publicacoesOriginais.Where(par => par.Key.ItemDoEdital == item.Chave)
             .SelectMany(static par => par.Value)

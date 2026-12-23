@@ -11,6 +11,7 @@ using Services.InscricaoAdministrativa;
 using Services.Inscricoes;
 using Services.ListagemDeInscricoes;
 using Services.Recursos;
+using Services.Resultados;
 
 public static class RegistroDasInscricoesNaApplication
 {
@@ -28,7 +29,7 @@ public static class RegistroDasInscricoesNaApplication
         AddDescricaoDosRascunhos(services);
         AddAcessoAoCampoEAoDocumentoDaInscricao(services);
         AddConsultaAdministrativaDasInscricoes(services);
-        AddRecursosDaPessoaCandidata(services);
+        AddResultadosERecursosDaPessoaCandidata(services);
         return services;
     }
 
@@ -132,8 +133,11 @@ public static class RegistroDasInscricoesNaApplication
     private static void AddDescricaoDosRascunhos(IServiceCollection services) =>
         services.AddScoped<DescricaoDosRascunhos>();
 
-    private static void AddRecursosDaPessoaCandidata(IServiceCollection services)
+    private static void AddResultadosERecursosDaPessoaCandidata(IServiceCollection services)
     {
+        services.AddScoped<LeituraDasPublicacoesDaClassificacao>();
+        services.AddScoped<MontagemDosDetalhesDoResultado>();
+        services.AddScoped<ListaDosResultadosDaInscricao>();
         services.AddScoped<LeituraDosResultadosRecorriveis>();
         services.AddScoped<ListaDosRecursosDaInscricao>();
         services.AddScoped<ConsultaDoRecursoApresentado>();
