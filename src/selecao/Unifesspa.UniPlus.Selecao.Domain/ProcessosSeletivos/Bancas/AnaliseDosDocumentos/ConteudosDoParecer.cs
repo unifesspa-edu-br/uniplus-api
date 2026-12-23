@@ -6,8 +6,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>O que o parecer guarda cifrado sobre o cadastro inteiro.</summary>
 /// <param name="ParecerId">O registro a que o conteúdo pertence.</param>
 /// <param name="Deferida">Se o parecer defere o cadastro.</param>
-/// <param name="MotivoFavoravelId">O motivo do aceite; nulo quando algum documento não é aceito.</param>
-/// <param name="TextoDoAceite">A justificativa do aceite; nula quando algum documento não é aceito.</param>
+/// <param name="MotivoFavoravelId">O motivo do aceite; nulo quando há exigência não atendida.</param>
+/// <param name="TextoDoAceite">A justificativa do aceite; nula quando há exigência não atendida.</param>
 public sealed record ConteudoDoParecer(Guid ParecerId, bool Deferida, Guid? MotivoFavoravelId, string? TextoDoAceite)
 {
     public override string ToString() => nameof(ConteudoDoParecer);

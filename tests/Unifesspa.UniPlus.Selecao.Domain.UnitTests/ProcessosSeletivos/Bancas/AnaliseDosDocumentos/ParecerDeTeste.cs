@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 
@@ -24,22 +25,13 @@ internal static class ParecerDeTeste
 
     internal static readonly string[] Chaves = [ArquivoLegivel, DocumentoAssinado];
 
-    internal static readonly ItensDaAnalise Analise = ItensDaAnalise.DaEtapa(EtapaDaBancaId, AvaliacaoId,
-    [
-        Exigencia(Guid.Parse("01990000-0000-7000-8000-000000000011")),
-        Exigencia(Guid.Parse("01990000-0000-7000-8000-000000000012")),
-        Exigencia(Guid.Parse("01990000-0000-7000-8000-000000000013")),
-    ]);
+    internal static readonly ItensDaAnalise Analise = ComTresDocumentosObrigatorios();
 
     internal static ItemDaAnalise Primeiro => Analise.ADecidir[0];
 
     internal static ItemDaAnalise Segundo => Analise.ADecidir[1];
 
     internal static ItemDaAnalise Terceiro => Analise.ADecidir[2];
-
-    /// <summary>Uma exigência obrigatória da etapa da banca, com arquivo.</summary>
-    internal static ExigenciaDoCadastro Exigencia(Guid exigenciaId) =>
-        new(exigenciaId, OcorrenciaId: null, EtapaDaBancaId, Obrigatoria: true, Dispensada: false, TemArquivo: true);
 
     internal static DecisaoInformada Aceito(ItemDaAnalise item) => new(item.ItemId, "ACEITO", null, null, null);
 
@@ -57,9 +49,20 @@ internal static class ParecerDeTeste
     internal static Result<ParecerConferido> Conferir(ParecerInformado parecer, params Guid[] itensSemAcesso) =>
         ParecerConferido.Conferir(parecer, Analise, itensSemAcesso, Motivos, Chaves);
 
+    internal static Result<ParecerConferido> Conferir(ItensDaAnalise analise, ParecerInformado parecer) =>
+        ParecerConferido.Conferir(parecer, analise, [], Motivos, Chaves);
+
     /// <summary>O campo e o código de cada recusa, na ordem em que saem.</summary>
     internal static (string? Campo, string Codigo)[] Recusas(Result<ParecerConferido> resultado) =>
         [.. resultado.Errors.Select(static recusa => (recusa.Field, recusa.Error.Code))];
+
+    private static ItensDaAnalise ComTresDocumentosObrigatorios()
+    {
+        DocumentoExigido[] documentos = [AnaliseDeTeste.Documento(), AnaliseDeTeste.Documento(), AnaliseDeTeste.Documento()];
+        return AnaliseDeTeste.Analise(
+            [.. documentos.Select(static documento => AnaliseDeTeste.RegraDe(documento))],
+            [.. documentos.Select(static documento => AnaliseDeTeste.Enviada(documento))]);
+    }
 
     private static MarcacaoInformada[] TodasAtendidas() => [new(ArquivoLegivel, "ATENDIDO"), new(DocumentoAssinado, "ATENDIDO")];
 }

@@ -7,8 +7,4 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosD
 /// <param name="Obrigatoria">Se a exigência é obrigatória.</param>
 /// <param name="Dispensada">Se a pessoa foi dispensada da exigência.</param>
 /// <param name="TemArquivo">Se há arquivo para a exigência, inclusive o que ela aproveita de outra.</param>
-public sealed record ExigenciaDoCadastro(Guid ExigenciaId, string? OcorrenciaId, Guid? EtapaId, bool Obrigatoria, bool Dispensada, bool TemArquivo)
-{
-    /// <summary>Precisa de decisão o documento apresentado, mesmo dispensado, e o obrigatório não dispensado, mesmo sem arquivo.</summary>
-    internal bool PrecisaDeDecisao => TemArquivo || (Obrigatoria && !Dispensada);
-}
+public sealed record ExigenciaDoCadastro(Guid ExigenciaId, string? OcorrenciaId, Guid? EtapaId, bool Obrigatoria, bool Dispensada, bool TemArquivo);

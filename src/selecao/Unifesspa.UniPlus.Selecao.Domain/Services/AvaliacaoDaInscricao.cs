@@ -85,8 +85,9 @@ public static class AvaliacaoDaInscricao
 
     /// <summary>Avalia as regras de comprovação pelo critério de quem chama, com os dados e as ocorrências visíveis do formulário já avaliado.</summary>
     internal static Result<ResultadoDaComprovacao> AvaliarComprovacao(
-        RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, ExigenciaCumprida cumprida) =>
-        AvaliadorDaComprovacao.Resolver(regras, formulario.Dados, cumprida, OcorrenciasVisiveis(formulario));
+        RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, ExigenciaCumprida cumprida,
+        IReadOnlySet<Guid>? exigenciasDeFasePosterior = null) =>
+        AvaliadorDaComprovacao.Resolver(regras, formulario.Dados, cumprida, OcorrenciasVisiveis(formulario), exigenciasDeFasePosterior);
 
     private static Result<ResultadoDaAvaliacaoDaInscricao> ComporSeResolvida(
         ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario,

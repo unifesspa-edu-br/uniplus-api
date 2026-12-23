@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Bancas.A
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
@@ -43,9 +44,9 @@ public sealed class ParecerConferidoTests
         ("itens", ParecerDaBancaErrorCodes.ItemSemDecisao),
         ("itens", ParecerDaBancaErrorCodes.ItemSemAcesso),
         ("motivoFavoravelId", ParecerDaBancaErrorCodes.MotivoInvalido),
-        ("motivoFavoravelId", ParecerDaBancaErrorCodes.AceiteComItemNaoAceito),
+        ("motivoFavoravelId", ParecerDaBancaErrorCodes.AceiteComExigenciaNaoAtendida),
         ("textoDoAceite", CodigosDeValidacao.Tamanho),
-        ("textoDoAceite", ParecerDaBancaErrorCodes.AceiteComItemNaoAceito),
+        ("textoDoAceite", ParecerDaBancaErrorCodes.AceiteComExigenciaNaoAtendida),
         ("marcacoes[0].chave", ConferenciaDaBancaErrorCodes.MarcacaoNaoSeAplica),
         ("marcacoes[0].resposta", ConferenciaDaBancaErrorCodes.RespostaInvalida),
         ("marcacoes[2].chave", ConferenciaDaBancaErrorCodes.MarcacaoRepetida),
@@ -70,7 +71,7 @@ public sealed class ParecerConferidoTests
     }
 
     [Fact]
-    public void Conferir_UmDocumentoNaoAceito_IndefereEGuardaAFundamentacao()
+    public void Conferir_ObrigatorioNaoAceito_IndefereEGuardaAFundamentacao()
     {
         ParecerConferido parecer = Conferir(ComPrimeiroNaoAceito(NaoAceito(Primeiro) with { ItensDoEdital = [" 9.14 ", "10.2"] })).Value!;
 
@@ -112,9 +113,10 @@ public sealed class ParecerConferidoTests
     [Fact]
     public void Conferir_ObrigatorioNaoApresentado_PodeSerAceito()
     {
-        ItensDaAnalise analise = ItensDaAnalise.DaEtapa(EtapaDaBancaId, AvaliacaoId, [Exigencia(Primeiro.ExigenciaId) with { TemArquivo = false }]);
+        DocumentoExigido documento = AnaliseDeTeste.Documento();
+        ItensDaAnalise analise = AnaliseDeTeste.Analise([AnaliseDeTeste.RegraDe(documento)], AnaliseDeTeste.NaoEnviada(documento));
 
-        ParecerConferido parecer = ParecerConferido.Conferir(TudoAceito() with { Itens = [Aceito(Primeiro)] }, analise, [], Motivos, Chaves).Value!;
+        ParecerConferido parecer = Conferir(analise, TudoAceito() with { Itens = [Aceito(analise.ADecidir[0])] }).Value!;
 
         parecer.Itens.Should().ContainSingle().Which.Item.Apresentado.Should().BeFalse();
         parecer.Deferida.Should().BeTrue();
@@ -123,9 +125,9 @@ public sealed class ParecerConferidoTests
     [Fact]
     public void Conferir_CadastroSemDocumentoADecidir_NuncaDefere()
     {
-        ItensDaAnalise semItens = ItensDaAnalise.DaEtapa(EtapaDaBancaId, AvaliacaoId, []);
+        ItensDaAnalise semItens = AnaliseDeTeste.Analise([]);
 
-        Result<ParecerConferido> resultado = ParecerConferido.Conferir(TudoAceito() with { Itens = [] }, semItens, [], Motivos, Chaves);
+        Result<ParecerConferido> resultado = Conferir(semItens, TudoAceito() with { Itens = [] });
 
         resultado.IsFailure.Should().BeTrue();
         Recusas(resultado).Should().Equal((null, AvaliacaoDaConvocacaoErrorCodes.SemItemADecidir));
