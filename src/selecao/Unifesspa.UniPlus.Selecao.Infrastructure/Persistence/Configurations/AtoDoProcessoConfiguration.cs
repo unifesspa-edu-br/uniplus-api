@@ -19,6 +19,8 @@ public sealed class AtoDoProcessoConfiguration : IEntityTypeConfiguration<AtoDoP
 
         builder.ToTable("atos_do_processo", MapearRestricoes);
         builder.HasKey(a => a.Id);
+        // Permite que outra tabela aponte para o ato e o banco confira que é do mesmo processo.
+        builder.HasAlternateKey(a => new { a.Id, a.ProcessoSeletivoId }).HasName("uq_atos_do_processo_id_processo");
 
         MapearIdentificacao(builder);
         MapearDocumentosEPolitica(builder);

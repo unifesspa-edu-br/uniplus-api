@@ -148,6 +148,8 @@ public static class SelecaoDbSets
 
         public DbSet<ItemDescumpridoDoParecer> ItensDescumpridosDosPareceres => contexto.Set<ItemDescumpridoDoParecer>();
 
+        public DbSet<PublicacaoDoCalculo> PublicacoesDoCalculo => contexto.Set<PublicacaoDoCalculo>();
+
         public DbSet<GeracaoDeEnvioAoInep> GeracoesDeEnvioAoInep => contexto.Set<GeracaoDeEnvioAoInep>();
         public DbSet<RecebimentoDeParteDoEnvio> RecebimentosDePartesDoEnvio => contexto.Set<RecebimentoDeParteDoEnvio>();
 

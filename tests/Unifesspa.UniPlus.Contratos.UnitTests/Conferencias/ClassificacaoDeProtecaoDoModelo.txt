@@ -2413,6 +2413,9 @@ selecao.publicacoes_com_contexto.processo_seletivo_id: Interno
 selecao.publicacoes_com_contexto.publicada_por_banca: Interno
 selecao.publicacoes_com_contexto.tipo_de_ato_do_item: Interno
 selecao.publicacoes_com_contexto.versao_configuracao_id: Interno
+selecao.publicacoes_do_calculo.ato_do_processo_id: Interno
+selecao.publicacoes_do_calculo.calculo_id: Interno
+selecao.publicacoes_do_calculo.processo_seletivo_id: Interno
 selecao.publicacoes_previstas_da_etapa.ato_codigo: Interno
 selecao.publicacoes_previstas_da_etapa.banca_responsavel_chave: Interno
 selecao.publicacoes_previstas_da_etapa.banca_responsavel_id: Interno

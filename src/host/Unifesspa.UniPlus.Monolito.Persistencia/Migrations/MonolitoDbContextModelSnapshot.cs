@@ -13484,6 +13484,9 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasKey("Id")
                         .HasName("pk_atos_do_processo");
 
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId")
+                        .HasName("uq_atos_do_processo_id_processo");
+
                     b.HasIndex("AtoCorrigidoId")
                         .IsUnique()
                         .HasDatabaseName("ux_atos_do_processo_ato_corrigido")
@@ -19311,6 +19314,38 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_publicacoes_previstas_da_fase_banca_resolvida", "banca_responsavel_id IS NULL OR banca_responsavel_chave IS NOT NULL");
 
                             t.HasCheckConstraint("ck_publicacoes_previstas_da_fase_papel", "papel IS NULL OR papel IN ('PRELIMINAR', 'DEFINITIVO')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PublicacaoDoCalculo", b =>
+                {
+                    b.Property<Guid>("AtoDoProcessoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ato_do_processo_id")
+                        .HasComment("Ato que publicou o cálculo; cada ato publica no máximo um.");
+
+                    b.Property<Guid>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação publicado pelo ato.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo do ato e do cálculo.");
+
+                    b.HasKey("AtoDoProcessoId")
+                        .HasName("pk_publicacoes_do_calculo");
+
+                    b.HasIndex("AtoDoProcessoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_publicacoes_do_calculo_ato");
+
+                    b.HasIndex("CalculoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_publicacoes_do_calculo_calculo");
+
+                    b.ToTable("publicacoes_do_calculo", "selecao", t =>
+                        {
+                            t.HasComment("Cálculo da classificação que cada ato de resultado publicou, gravado com o ato. Só recebe linhas: a correção do ato repete o cálculo em linha própria.");
                         });
                 });
 
@@ -29564,6 +29599,25 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_publicacoes_previstas_da_fase_fase");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PublicacaoDoCalculo", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AtoDoProcesso", null)
+                        .WithMany()
+                        .HasForeignKey("AtoDoProcessoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_publicacoes_do_calculo_ato");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", null)
+                        .WithMany()
+                        .HasForeignKey("CalculoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_publicacoes_do_calculo_calculo");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.RecebimentoDeParteDoEnvio", b =>
