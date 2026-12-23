@@ -24,6 +24,13 @@ public sealed class PublicacaoDaChamadaPermissaoTests
 {
     private static readonly DomainError NaoEncontrado = new("Processo.NaoEncontrado", "Não encontrado.");
 
+    private static readonly PermissaoIngresso[] DosDados =
+    [
+        PermissaoIngresso.ConvocacoesConsultar,
+        PermissaoIngresso.DadosIdentificadoresConsultar,
+        PermissaoIngresso.DadosSensiveisConsultar,
+    ];
+
     private readonly CenarioDaProposta _cenario = new();
     private readonly IAcessoNaFaseDoProcesso _acessos = Substitute.For<IAcessoNaFaseDoProcesso>();
     private readonly IChamadaRepository _chamadas = Substitute.For<IChamadaRepository>();
@@ -70,11 +77,41 @@ public sealed class PublicacaoDaChamadaPermissaoTests
         NadaFoiLido();
     }
 
-    [Fact(DisplayName = "O acesso é conferido depois da trava do processo")]
-    public async Task Publicar_ComAsDuasPermissoes_ConfereDepoisDaTrava()
+    [Theory(DisplayName = "Quem não pode ver os dados de quem convoca não publica, e a recusa diz qual permissão falta")]
+    [InlineData(PermissaoIngresso.ConvocacoesConsultar, "«Consultar convocados»")]
+    [InlineData(PermissaoIngresso.DadosIdentificadoresConsultar, "«Consultar nome e CPF mascarado dos convocados»")]
+    [InlineData(PermissaoIngresso.DadosSensiveisConsultar, "«Consultar modalidades dos convocados»")]
+    public async Task Publicar_SemPoderVerOsDados_RecusaDizendoOQueFalta(PermissaoIngresso ausente, string nome)
     {
-        Responder(PermissaoIngresso.ChamadasPublicar, ResultadoDoAcesso.Permitido, null);
-        Responder(PermissaoIngresso.ChamadasConsultar, ResultadoDoAcesso.Permitido, null);
+        PermitirTodas();
+        ResponderSemEntregar(ausente, ResultadoDoAcesso.Negado, NaoEncontrado);
+
+        Result<ChamadaPublicadaDto> resultado = await PublicarAsync();
+
+        resultado.Error!.Code.Should().Be(ChamadaErrorCodes.SemPermissaoParaPublicar);
+        resultado.Error.Message.Should().Contain(nome);
+        NadaFoiLido();
+    }
+
+    [Fact(DisplayName = "Das permissões de ver os dados, nenhuma é decidida pelo caminho que registra o acesso permitido")]
+    public async Task Publicar_ComTodas_NaoRegistraAcessoADadoQueNaoEntrega()
+    {
+        PermitirTodas();
+
+        await PublicarAsync();
+
+        foreach (PermissaoIngresso permissao in DosDados)
+        {
+            await _acessos.DidNotReceive().ExigirAsync(permissao.Requisito, Processo, Fase, Arg.Any<CancellationToken>());
+            await _acessos.Received(1).ExigirSemEntregarDadoAsync(
+                permissao.Requisito, Processo, Fase, Arg.Any<CancellationToken>());
+        }
+    }
+
+    [Fact(DisplayName = "O acesso é conferido depois da trava do processo")]
+    public async Task Publicar_ComTodasAsPermissoes_ConfereDepoisDaTrava()
+    {
+        PermitirTodas();
 
         await PublicarAsync();
 
@@ -83,6 +120,9 @@ public sealed class PublicacaoDaChamadaPermissaoTests
             _ = _cenario.Fases.TravarProcessoAsync(Processo, Arg.Any<CancellationToken>());
             _ = _acessos.ExigirAsync(PermissaoIngresso.ChamadasPublicar.Requisito, Processo, Fase, Arg.Any<CancellationToken>());
             _ = _acessos.ExigirAsync(PermissaoIngresso.ChamadasConsultar.Requisito, Processo, Fase, Arg.Any<CancellationToken>());
+            _ = _acessos.ExigirSemEntregarDadoAsync(DosDados[0].Requisito, Processo, Fase, Arg.Any<CancellationToken>());
+            _ = _acessos.ExigirSemEntregarDadoAsync(DosDados[1].Requisito, Processo, Fase, Arg.Any<CancellationToken>());
+            _ = _acessos.ExigirSemEntregarDadoAsync(DosDados[2].Requisito, Processo, Fase, Arg.Any<CancellationToken>());
             _ = _cenario.Fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>());
         });
     }
@@ -90,6 +130,20 @@ public sealed class PublicacaoDaChamadaPermissaoTests
     private void Responder(PermissaoIngresso permissao, ResultadoDoAcesso desfecho, DomainError? recusa) =>
         _acessos.ExigirAsync(permissao.Requisito, Processo, Fase, Arg.Any<CancellationToken>())
             .Returns(new AcessoNaFase(desfecho, recusa));
+
+    private void ResponderSemEntregar(PermissaoIngresso permissao, ResultadoDoAcesso desfecho, DomainError? recusa) =>
+        _acessos.ExigirSemEntregarDadoAsync(permissao.Requisito, Processo, Fase, Arg.Any<CancellationToken>())
+            .Returns(new AcessoNaFase(desfecho, recusa));
+
+    private void PermitirTodas()
+    {
+        Responder(PermissaoIngresso.ChamadasPublicar, ResultadoDoAcesso.Permitido, null);
+        Responder(PermissaoIngresso.ChamadasConsultar, ResultadoDoAcesso.Permitido, null);
+        foreach (PermissaoIngresso permissao in DosDados)
+        {
+            ResponderSemEntregar(permissao, ResultadoDoAcesso.Permitido, null);
+        }
+    }
 
     private void NadaFoiLido()
     {

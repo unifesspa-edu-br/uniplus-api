@@ -10,14 +10,15 @@ using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Ingresso.API.Authorization;
 using Unifesspa.UniPlus.Ingresso.Application.DTOs;
+using Unifesspa.UniPlus.Ingresso.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Ingresso.Application.Permissoes;
 using Unifesspa.UniPlus.Ingresso.Application.Queries.Chamadas;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// As chamadas publicadas e a proposta da que ainda não foi, na visão da unidade que conduz a fase. A permissão vale
-/// nessa unidade, e quem não a tem recebe o mesmo 404 da fase que não existe. Nenhuma resposta traz nome, CPF ou
-/// documento.
+/// nessa unidade, e quem não a tem recebe o mesmo 404 da fase que não existe. Só a lista dos convocados da proposta traz
+/// nome, CPF mascarado e nota. Nenhuma resposta traz documento, protocolo ou CPF completo.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -72,6 +73,36 @@ public sealed class ChamadasConsultaController(IQueryBus consultas, IDomainError
     {
         Result<PropostaDaChamadaDto> resultado = await consultas
             .Send(new ObterPropostaDaChamadaQuery(processoSeletivoId, faseId, numero), cancellationToken)
+            .ConfigureAwait(false);
+
+        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>
+    /// Lista quem a chamada informada convocaria num curso, pela ordem de classificação, para conferir antes de publicar.
+    /// Nome e CPF mascarado, e as modalidades, só vêm para quem tem a permissão de cada um. O resumo da proposta diferente
+    /// do que a consulta dos totais trouxe indica que a lista mudou. Cada inscrição exibida fica no registro de acessos.
+    /// </summary>
+    [HttpGet("proposta/convocados")]
+    [EndpointName("ListarConvocadosDaProposta")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ExigePermissaoNaFase(PermissaoIngresso.ConvocacoesConsultar)]
+    [VendorMediaType(Resource = "convocados-da-proposta", Versions = [1])]
+    [ProducesResponseType(typeof(ConvocadosDaPropostaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> ListarConvocadosDaProposta(
+        Guid processoSeletivoId, Guid faseId, [FromQuery] int numero, [FromQuery] Guid ofertaCursoId,
+        CancellationToken cancellationToken)
+    {
+        Result<ConvocadosDaPropostaDto> resultado = await consultas
+            .Send(new ListarConvocadosDaPropostaQuery(processoSeletivoId, faseId, numero, ofertaCursoId), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);

@@ -11915,6 +11915,21 @@
       ]
     },
     {
+      "codigo": "uniplus.ingresso.chamada.curso_nao_encontrado",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "O curso informado não está entre os cursos da versão do edital que a chamada seguiria."
+      ],
+      "comoResolver": [
+        "Escolha um dos cursos que a consulta da proposta de chamada traz."
+      ],
+      "ondeAparece": [
+        "Na lista dos convocados da proposta de chamada"
+      ]
+    },
+    {
       "codigo": "uniplus.ingresso.chamada.envio_encerrado",
       "requisitos": [
         "UNI-REQ-0344"

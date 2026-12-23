@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Chamadas;
 
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -13,7 +12,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Npgsql;
 
-using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
@@ -22,7 +20,6 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -36,13 +33,23 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// Processo publicado com a fase de habilitação organizada em chamadas, duas inscrições enviadas e uma pessoa com as
-/// permissões de publicar e de consultar chamadas na unidade da fase.
+/// permissões de publicar chamadas e de conferir quem é convocado, na unidade da fase.
 /// </summary>
 internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
 {
     public const string ContaComPermissao = "conta-que-publica-chamadas";
     public const string PrimeiroNumero = "000901";
     public const string SegundoNumero = "000902";
+
+    /// <summary>Tudo o que a publicação exige na unidade da fase, na ordem em que confere.</summary>
+    public static readonly IReadOnlyList<string> PermissoesDePublicar =
+    [
+        "ingresso:chamadas:publicar",
+        "ingresso:chamadas:consultar",
+        "ingresso:convocacoes:consultar",
+        "ingresso:dados-identificadores:consultar",
+        "ingresso:dados-sensiveis:consultar",
+    ];
 
     public static readonly DateTimeOffset Agora = ApoioDaRetificacaoDeFases.Inicio.AddDays(4);
 
@@ -102,9 +109,9 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         CenarioDaPublicacaoDeChamada cenario = new(fixture, publicado, resultado);
         await cenario.LerConfiguracaoAsync();
         cenario.PrimeiraInscricaoId = await cenario.SemearInscricaoAsync(
-            PersonasDeTeste.FernandaDrumond, "conta-fernanda-drumond", Enviada(PrimeiroNumero));
+            PersonasDeTeste.FernandaDrumond, "conta-fernanda-drumond", Enviada(PrimeiroNumero), RespostasDaFernanda());
         cenario.SegundaInscricaoId = await cenario.SemearInscricaoAsync(
-            PersonasDeTeste.KevinCarvalho, "conta-kevin-carvalho", Enviada(SegundoNumero));
+            PersonasDeTeste.KevinCarvalho, "conta-kevin-carvalho", Enviada(SegundoNumero), RespostasDoKevin());
         await cenario.ConcederAsync();
         return cenario;
     }
@@ -113,7 +120,8 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     public Task<Guid> SemearCanceladaAsync(string numero) => SemearInscricaoAsync(
         PersonasDeTeste.ErickIsaacRamos, "conta-erick-ramos",
         EstadoDaInscricao.Reidratar(
-            SituacaoInscricao.Cancelada, numero, CancelamentoDaInscricao.Reidratar(Agora.AddDays(-1), "conta-erick-ramos", "Desistência")));
+            SituacaoInscricao.Cancelada, numero, CancelamentoDaInscricao.Reidratar(Agora.AddDays(-1), "conta-erick-ramos", "Desistência")),
+        []);
 
     public Task<HttpResponseMessage> PublicarAsync(
         object pedido, string? chave = null, string? conta = ContaComPermissao, Guid? faseId = null) =>
@@ -313,41 +321,9 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         _modalidadeCodigo = processo.DistribuicaoVagas.First().Modalidades.First().Codigo;
     }
 
-    private static EstadoDaInscricao Enviada(string numero) =>
-        EstadoDaInscricao.Reidratar(SituacaoInscricao.Enviada, numero, CancelamentoDaInscricao.Reidratar(null, null, null));
-
-    private async Task<Guid> SemearInscricaoAsync(Cpf cpf, string conta, EstadoDaInscricao estado)
-    {
-        Guid versaoId = await VersaoVigenteAsync();
-        Inscricao inscricao = Inscricao(versaoId, cpf, conta, estado);
-        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
-        await escopo.ServiceProvider.GetRequiredService<IInscricaoRepository>().AdicionarAsync(inscricao);
-        await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().SalvarAlteracoesAsync();
-        return inscricao.Id;
-    }
-
-    private Inscricao Inscricao(Guid versaoId, Cpf cpf, string conta, EstadoDaInscricao estado) => Domain.Entities.Inscricao.Reidratar(
-        Guid.CreateVersion7(), Publicado.ProcessoId,
-        TitularDaInscricao.Reidratar(cpf, conta, TestAuthHandler.DefaultIssuer),
-        estado,
-        FormularioDaInscricao.Reidratar(versaoId, Preenchimento(cpf),
-            new Dictionary<string, JsonElement>(StringComparer.Ordinal),
-            new Dictionary<string, DefinicaoDaResposta>(StringComparer.Ordinal)
-            {
-                ["CPF"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: true),
-            },
-            FormulariosDoProcessoDeTeste.Produtores(["CPF"], [])),
-        1, new DatasDeGravacaoDaInscricao(default, null));
-
-    private PreenchimentoDoCandidato Preenchimento(Cpf cpf) => PreenchimentoDoCandidato.Criar(
-        OpcoesDeCursoDaInscricao.Reidratar(_ofertaCursoId, null),
-        new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["CPF"] = JsonSerializer.SerializeToElement(cpf.Valor) },
-        new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []);
-
     private async Task ConcederAsync()
     {
-        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(
-            _host.Services, "ingresso:chamadas:publicar", "ingresso:chamadas:consultar");
+        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(_host.Services, [.. PermissoesDePublicar]);
         // A permissão vale na unidade que conduz a fase.
         await ConcessoesDeTeste.ConcederAsync(
             _host.Services, ContaComPermissao, perfil, EscopoDaConcessao.DaUnidade(_unidadeDaFaseId));

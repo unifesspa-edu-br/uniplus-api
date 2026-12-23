@@ -123,6 +123,7 @@ public static class SelecaoInfrastructureRegistration
     private static void AddLeitoresDasInscricoesConvocadas(this IServiceCollection services)
     {
         services.AddScoped<INumerosDasInscricoes, NumerosDasInscricoesReader>();
+        services.AddScoped<IIdentificacaoDasInscricoes, IdentificacaoDasInscricoesReader>();
     }
 
     private static void AddLeitoresDoAcompanhamentoDoProcesso(this IServiceCollection services)
@@ -210,7 +211,6 @@ public static class SelecaoInfrastructureRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddInterceptorDoHistoricoDasObrigatoriedades();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, ConferenciaDoDtoAdministrativoNaSubida>());
         services.AddProcessoSeletivoEAsLeiturasDaVersaoPublicada();
         services.AddCertameDivulgadoESnapshotDaVersao();
         services.AddRepositoriosDoModulo();

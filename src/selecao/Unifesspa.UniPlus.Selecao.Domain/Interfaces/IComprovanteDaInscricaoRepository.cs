@@ -30,6 +30,14 @@ public interface IComprovanteDaInscricaoRepository
     Task<IReadOnlyDictionary<Guid, CodigosDeModalidadeDaInscricao>> ObterModalidadesDoComprovanteMaisRecenteAsync(
         IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Os códigos das modalidades em que cada inscrição concorria no curso no instante informado: os do último comprovante
+    /// emitido até ele, na opção em que o curso foi escolhido. O comprovante posterior não conta. Lê por projeção, sem
+    /// decifrar, e omite a inscrição que não tinha o curso ou a modalidade derivada.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<string>>> ObterModalidadesDoCursoNoInstanteAsync(
+        IReadOnlyCollection<Guid> inscricoes, Guid ofertaCursoId, DateTimeOffset instante, CancellationToken cancellationToken = default);
+
     /// <summary>Grava o comprovante emitido por <see cref="Inscricao.Submeter"/> — nunca pela navegação do agregado.</summary>
     Task AdicionarComprovanteAsync(ComprovanteInscricao comprovante, CancellationToken cancellationToken = default);
 }

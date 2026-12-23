@@ -5,4 +5,6 @@ namespace Unifesspa.UniPlus.Selecao.Contracts;
 /// <param name="ClassificadosNasVagas">Quem tem vaga, em todos os cursos.</param>
 /// <param name="Vagas">As vagas de cada curso, inclusive do que não classificou ninguém.</param>
 public sealed record ClassificacaoDefinitiva(
-    Guid AtoId, IReadOnlyList<ClassificadoParaAVaga> ClassificadosNasVagas, IReadOnlyList<VagasDoCurso> Vagas);
+    Guid AtoId,
+    IReadOnlyList<ClassificadoParaAVaga> ClassificadosNasVagas,
+    IReadOnlyList<VagasDoCurso> Vagas);

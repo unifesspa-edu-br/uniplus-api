@@ -351,3 +351,25 @@ O registro restrito de acesso guarda também o desfecho da consulta (conta encon
 Nas duas listas, o nome de exibição segue a escolha registrada na inscrição, conforme a ADR-0082: usa-se o nome social quando `DESEJA_NOME_SOCIAL` é sim e existe nome social preenchido; nos demais casos, usa-se o nome civil, se preenchido. O detalhe apresenta as respostas em seus próprios campos, com o nome social apenas quando escolhido. O nome completo recebido no detalhe tem `podeRevelar` igual a `false`. A exceção vale para os dois nomes do candidato fora de grupos repetíveis. Números de documento continuam mascarados nas consultas e saem completos somente no pedido de revelação, com as permissões já exigidas.
 
 **Consequências.** O registro de acesso ao nome usa a inscrição e a decisão de acesso, sem guardar o valor pessoal e sem duplicar o registro do CPF da mesma consulta. Nas listas, há uma entrada por inscrição exibida. No detalhe, a entrada do par dado identificador é compartilhada pelo nome e pelo CPF da mesma classe. As decisões sobre o acesso à inscrição e os demais pares mantêm seus registros próprios. A entrega depende da confirmação do registro. Nome civil e nome social ficam fora de logs, telemetria, mensagens de erro e mensagens de auditoria. A proteção em repouso, as regras de divulgação pública e os contratos publicados continuam regidos pelas decisões vigentes.
+
+## Emenda (2026-12-22) — lista dos convocados da proposta de chamada (proposta, aguarda aprovação)
+
+**Contexto.** A unidade responsável pela fase precisa conferir quem será convocado antes de publicar a chamada. A consulta da proposta só traz totais, e a emenda de 2026-12-21 limita o nome completo a três consultas administrativas da inscrição ([api#2249](https://github.com/unifesspa-edu-br/uniplus-api/issues/2249)).
+
+**Decisão.** A lista dos convocados da proposta de chamada passa a ser a quarta consulta em que o nome da pessoa candidata sai completo, mesmo classificado como `Identificador`. Ela traz um curso por vez e só as pessoas que a chamada vai convocar. A permissão vale na unidade responsável pela fase (ADR-0159):
+
+| Dado | Classe | Permissão |
+|---|---|---|
+| Número da inscrição | `Interno` | `ingresso:convocacoes:consultar` |
+| Nota final, ordem de classificação, ordem de preenchimento da vaga e tipo da convocação | `Pessoal` | `ingresso:convocacoes:consultar` |
+| Se a pessoa tem vínculo ativo com a universidade e se pediu o FADA | `Pessoal` | `ingresso:convocacoes:consultar` |
+| Nome e CPF mascarado | `Identificador` | `ingresso:dados-identificadores:consultar` |
+| Modalidades em que concorreu, modalidade da convocação e modalidade da vaga | `Sensivel` | `ingresso:dados-sensiveis:consultar` |
+
+A lista mostrará o vínculo ativo e o pedido do FADA quando o sistema tiver de onde lê-los. Os dois ficam fora do resumo da proposta e não mudam a publicação.
+
+Sem a permissão da classe, o dado é omitido, sem indicação, e não é lido nem decifrado. O nome segue a ADR-0082: sai o nome social quando a pessoa o prefere, sem indicar a preferência e sem trazer o nome civil. O campo do nome não declara a coluna de origem: `valor_cifrado` é `Sensivel` porque guarda qualquer resposta, a classe do nome é a do próprio dado, e ele sai completo, sem transformação que autorize declarar classe abaixo da coluna. O CPF sai da API já mascarado, e o completo não sai nem se revela nesta consulta. Há um registro de acesso por inscrição, com a classe mais alta que a linha mostra, gravado antes da decifragem; sem o registro, nada é entregue. A resposta leva `Cache-Control: no-store`.
+
+Publicar a chamada passa a exigir também as três permissões da tabela, porque quem publica precisa poder ver os dados de quem convoca. A publicação não entrega esses dados: das três, só a recusa fica no registro de acessos.
+
+**Consequências.** As duas permissões novas ficam no perfil «Conferência da lista de convocados», separado do de publicação, e a concessão passa pelo Representante do controlador (ADRs 0152 e 0162). O servidor garante que quem publica pode ver a lista, não que a abriu. Os testes cobrem a omissão e a ausência de leitura por classe, o registro único por inscrição, a falha do registro e o nome social sem indicação do nome civil.

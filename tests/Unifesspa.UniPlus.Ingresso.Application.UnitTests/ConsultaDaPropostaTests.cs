@@ -2,8 +2,6 @@ namespace Unifesspa.UniPlus.Ingresso.Application.UnitTests;
 
 using AwesomeAssertions;
 
-using Microsoft.Extensions.Time.Testing;
-
 using NSubstitute;
 
 using Unifesspa.UniPlus.Ingresso.Application.DTOs;
@@ -71,8 +69,6 @@ public sealed class ConsultaDaPropostaTests
     }
 
     private Task<Result<PropostaDaChamadaDto>> ObterAsync() =>
-        new ConsultaDaProposta(
-                _cenario.Fases, _chamadas, new MontagemDaProposta(_cenario.Fases, _cenario.Classificacoes),
-                new FakeTimeProvider(Agora))
+        new ConsultaDaProposta(_cenario.Leitura(_chamadas))
             .ObterAsync(new PedidoDaProposta(Processo, Fase, 1), CancellationToken.None);
 }

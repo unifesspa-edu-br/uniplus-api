@@ -22,13 +22,32 @@ internal sealed class ResultadoDefinitivoDeTeste : IClassificacaoDefinitivaPubli
             [.. inscricoes.Select((inscricao, indice) => Classificado(inscricao, ofertaCursoId, modalidade, indice + 1))],
             [new VagasDoCurso(ofertaCursoId, 3, 3 - inscricoes.Length)]));
 
+    /// <summary>Muda o que o resultado publicado traz de cada classificado, no mesmo ato.</summary>
+    public void Mudar(Func<ClassificadoParaAVaga, ClassificadoParaAVaga> mudanca)
+    {
+        ClassificacaoDefinitiva atual = Resposta.Classificacao!;
+        Resposta = Resposta with
+        {
+            Classificacao = atual with { ClassificadosNasVagas = [.. atual.ClassificadosNasVagas.Select(mudanca)] },
+        };
+    }
+
     public Task<DefinitivoPublicado> LerAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default)
     {
         Interlocked.Increment(ref _leituras);
         return Task.FromResult(Resposta);
     }
 
+    /// <summary>Cada classificado do curso concorria só na modalidade pela qual ocupou a vaga.</summary>
+    public Task<IReadOnlyDictionary<Guid, IReadOnlyList<string>>> ModalidadesConcorridasAsync(
+        Guid processoSeletivoId, Guid ofertaCursoId, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<string>>>(Resposta.Classificacao!.ClassificadosNasVagas
+            .Where(classificado => classificado.OfertaCursoId == ofertaCursoId && inscricaoIds.Contains(classificado.InscricaoId))
+            .ToDictionary(
+                static classificado => classificado.InscricaoId,
+                static classificado => (IReadOnlyList<string>)[classificado.ModalidadeUtilizada]));
+
     private static ClassificadoParaAVaga Classificado(Guid inscricao, Guid ofertaCursoId, string modalidade, int ordem) => new(
         inscricao, ofertaCursoId, modalidade, modalidade, ordem,
-        new DesempenhoDoClassificado(ordem, 800.02m, AcrescimoAplicado: null));
+        new DesempenhoDoClassificado(ordem, "800.02", AcrescimoAplicado: null));
 }

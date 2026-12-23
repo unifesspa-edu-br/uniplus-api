@@ -1,7 +1,11 @@
 namespace Unifesspa.UniPlus.Ingresso.Application.UnitTests;
 
+using Microsoft.Extensions.Time.Testing;
+
 using NSubstitute;
 
+using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
+using Unifesspa.UniPlus.Ingresso.Domain.Interfaces;
 using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
 using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
@@ -35,12 +39,16 @@ internal sealed class CenarioDaProposta
 
     public IClassificacaoDefinitivaPublicada Classificacoes { get; } = Substitute.For<IClassificacaoDefinitivaPublicada>();
 
+    /// <summary>Lê a proposta do cenário, com as chamadas informadas como as já publicadas.</summary>
+    public LeituraDaProposta Leitura(IChamadaRepository chamadas) =>
+        new(Fases, chamadas, new MontagemDaProposta(Fases, Classificacoes), new FakeTimeProvider(Agora));
+
     public Guid Versao { get; set; } = Guid.CreateVersion7();
 
     public static ClassificadoParaAVaga Classificado(
         Guid inscricao, Guid curso, string modalidade, int ordem, string? modalidadeDaVaga = null) =>
         new(inscricao, curso, modalidade, modalidadeDaVaga ?? modalidade, ordem,
-            new DesempenhoDoClassificado(ordem, 800.02m, AcrescimoAplicado: null));
+            new DesempenhoDoClassificado(ordem, "800.02", AcrescimoAplicado: null));
 
     /// <summary>
     /// Medicina classifica duas pessoas, a segunda numa vaga remanejada de LB_Q; Engenharia, uma. Os itens chegam fora

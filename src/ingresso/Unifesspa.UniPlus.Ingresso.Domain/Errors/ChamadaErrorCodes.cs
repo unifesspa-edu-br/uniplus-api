@@ -13,6 +13,7 @@ public static class ChamadaErrorCodes
     public const string ClassificacaoSemCalculo = "Chamada.ClassificacaoSemCalculo";
     public const string ListaDeEsperaIndisponivel = "Chamada.ListaDeEsperaIndisponivel";
     public const string PropostaMudou = "Chamada.PropostaMudou";
+    public const string CursoNaoEncontrado = "Chamada.CursoNaoEncontrado";
     public const string FormularioSemPrazo = "Chamada.FormularioSemPrazo";
     public const string NaoEncontrada = "Chamada.NaoEncontrada";
     public const string EnvioEncerrado = "Chamada.EnvioEncerrado";

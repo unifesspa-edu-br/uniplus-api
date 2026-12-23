@@ -47,7 +47,7 @@ public sealed class ConferenciaDoDtoClassificadoTests
 
     private sealed record DerivadoComTransformacao(
         [property: ProtegidoComo(
-            ClassificacaoDeProtecao.Pessoal, Fonte = "selecao.respostas_da_inscricao.valor_cifrado", Transformacao = "mascara-cpf")] string Cpf);
+            ClassificacaoDeProtecao.Pessoal, Fonte = "selecao.respostas_da_inscricao.valor_cifrado", Transformacao = TransformacoesDeProtecao.MascaraDoCpf)] string Cpf);
 
     private sealed record DerivadoSemTransformacao(
         [property: ProtegidoComo(ClassificacaoDeProtecao.Pessoal, Fonte = "selecao.respostas_da_inscricao.valor_cifrado")] string Cpf);
@@ -56,5 +56,5 @@ public sealed class ConferenciaDoDtoClassificadoTests
         [property: ProtegidoComo(ClassificacaoDeProtecao.Pessoal, Fonte = "selecao.nada.coluna")] string Valor);
 
     private sealed record TransformacaoSemFonte(
-        [property: ProtegidoComo(ClassificacaoDeProtecao.Pessoal, Transformacao = "mascara-cpf")] string Valor);
+        [property: ProtegidoComo(ClassificacaoDeProtecao.Pessoal, Transformacao = TransformacoesDeProtecao.MascaraDoCpf)] string Valor);
 }

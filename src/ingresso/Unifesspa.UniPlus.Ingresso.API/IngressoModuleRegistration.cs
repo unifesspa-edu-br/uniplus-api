@@ -6,8 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Ingresso.API.Errors;
 using Unifesspa.UniPlus.Ingresso.Application.Commands.Chamadas;
+using Unifesspa.UniPlus.Ingresso.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Ingresso.Application.Permissoes;
 using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
 using Unifesspa.UniPlus.Ingresso.Infrastructure;
@@ -41,6 +43,8 @@ public static class IngressoModuleRegistration
         // Permissões do módulo (ADR-0151): o enum entra no catálogo da aplicação e é conferido na subida.
         services.AddCatalogoDePermissoes<PermissaoIngresso>();
 
+        services.AddConferenciaDoDtoAdministrativo(typeof(ConvocadoDaPropostaDto).Assembly);
+
         AddServicosDasChamadas(services);
         services.AddIngressoInfrastructure();
 
@@ -54,7 +58,10 @@ public static class IngressoModuleRegistration
         services.AddScoped<ConsultaDasChamadas>();
         services.AddScoped<ConsultaDosConvocados>();
         services.AddScoped<MontagemDaProposta>();
+        services.AddScoped<LeituraDaProposta>();
         services.AddScoped<ConsultaDaProposta>();
+        services.AddScoped<DadosDosConvocados>();
+        services.AddScoped<ConsultaDosConvocadosDaProposta>();
     }
 
     // O documento OpenAPI 3.1 em /openapi/ingresso.json (ADR-0030) e os erros de domínio, que o host registra uma vez.
