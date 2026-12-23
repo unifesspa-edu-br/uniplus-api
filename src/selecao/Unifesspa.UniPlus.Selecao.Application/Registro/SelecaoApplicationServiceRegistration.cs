@@ -273,6 +273,7 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<DatasDeReferenciaDasVersoesDivulgadas>();
         services.AddScoped<ApuracaoPorVersaoDoFormulario>();
+        services.AddScoped<ApuracaoDosDadosAnalisados>();
     }
 
     // A consulta de conformidade recebe a avaliação pronta, sem service location: as portas entram pelo construtor.

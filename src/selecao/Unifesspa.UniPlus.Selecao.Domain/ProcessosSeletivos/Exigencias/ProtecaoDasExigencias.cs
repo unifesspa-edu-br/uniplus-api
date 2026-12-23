@@ -65,7 +65,7 @@ internal static class ProtecaoDasExigencias
         (string Codigo, ClassificacaoDeProtecao Nivel)? maisProtegido = null;
         foreach (string codigo in exigencia.DadosComprovados.Order(StringComparer.Ordinal))
         {
-            if (NivelDoDado(configuracao, protecao, codigo) is { } nivel && (maisProtegido is not { } atual || nivel > atual.Nivel))
+            if (NivelDoDado(configuracao.Coleta.Campos, protecao?.ClassificacaoDosDadosDerivados, codigo) is { } nivel && (maisProtegido is not { } atual || nivel > atual.Nivel))
             {
                 maisProtegido = (codigo, nivel);
             }
@@ -74,25 +74,29 @@ internal static class ProtecaoDasExigencias
         return maisProtegido;
     }
 
-    // O nível que o processo congelou para o dado: o da coleta, ou o do dado derivado; sem nenhum dos dois, o dado não conta.
-    private static ClassificacaoDeProtecao? NivelDoDado(ConfiguracaoDeclarada configuracao, ProtecaoVigenteDasExigencias? protecao, string codigo)
+    /// <summary>O nível que o processo congelou para o dado: o da coleta, ou o do dado derivado; nulo sem nenhum dos dois.</summary>
+    internal static ClassificacaoDeProtecao? NivelDoDado(
+        IReadOnlyList<DadoColetado> campos, IReadOnlyDictionary<string, ClassificacaoDeProtecao>? derivados, string codigo)
     {
         ClassificacaoDeProtecao[] daColeta =
         [
-            .. configuracao.Coleta.Campos.Where(f => string.Equals(f.DadoCodigo, codigo, StringComparison.Ordinal))
+            .. campos.Where(f => string.Equals(f.DadoCodigo, codigo, StringComparison.Ordinal))
                 .Select(static f => ClassificacoesDeProtecao.Analisar(f.ClassificacaoProtecao)),
         ];
 
         return daColeta.Length > 0 ? daColeta.Max()
-            : protecao?.ClassificacaoDosDadosDerivados.TryGetValue(codigo, out ClassificacaoDeProtecao doDerivado) == true ? doDerivado
+            : derivados?.TryGetValue(codigo, out ClassificacaoDeProtecao doDerivado) == true ? doDerivado
             : null;
     }
+
+    /// <summary>Se o documento tem ao menos a proteção do dado; o documento sem classe reconhecida não protege dado nenhum.</summary>
+    internal static bool Protege(ClassificacaoDeProtecao documento, ClassificacaoDeProtecao dado) => Enum.IsDefined(documento) && documento >= dado;
 
     private static FieldError? MenosProtegidaQueODado(
         DocumentoExigido exigencia, int posicao, (string Codigo, ClassificacaoDeProtecao Nivel)? maisProtegido, ProtecaoVigenteDasExigencias? protecao)
     {
         ClassificacaoDeProtecao classificacao = ClassificacaoEfetiva(exigencia, protecao);
-        return maisProtegido is { } decisivo && classificacao < decisivo.Nivel
+        return maisProtegido is { } decisivo && !Protege(classificacao, decisivo.Nivel)
             ? new FieldError(CaminhosDasExigencias.DaExigencia(posicao), new DomainError(
                 ProcessoSeletivoErrorCodes.ExigenciaMenosProtegidaQueDadoComprovado,
                 $"A exigência do tipo de documento {TextoCodigoENome.Descrever(exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome)} é {ClassificacoesDeProtecao.ParaTokenCanonico(classificacao)} "

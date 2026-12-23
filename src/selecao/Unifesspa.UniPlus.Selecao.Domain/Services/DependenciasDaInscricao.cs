@@ -77,7 +77,22 @@ internal static class DependenciasDaInscricao
     internal sealed record CitacoesDosGatilhos(
         IReadOnlyCollection<string> DoCandidato,
         IReadOnlyCollection<(string Grupo, string Dado)> DeMembro,
-        IReadOnlyCollection<string> Repetidos);
+        IReadOnlyCollection<string> Repetidos)
+    {
+        /// <summary>
+        /// A idade e a maioridade citadas passam a ser de cada membro dos grupos que se repetem: não são perguntadas, e sem isso
+        /// contariam como dado do candidato, sem levar à data de nascimento do membro.
+        /// </summary>
+        internal CitacoesDosGatilhos ComAIdadeDeCadaMembro()
+        {
+            string[] idades = [.. DoCandidato.Where(IdadeDoMembro.EhCalculado)];
+            return this with
+            {
+                DoCandidato = [.. DoCandidato.Except(idades, StringComparer.Ordinal)],
+                DeMembro = [.. DeMembro, .. Repetidos.SelectMany(grupo => idades.Select(idade => (grupo, idade)))],
+            };
+        }
+    }
 
     /// <summary>
     /// O que os dados alcançam: as dependências das derivações e, de cada campo e agregado alcançado,

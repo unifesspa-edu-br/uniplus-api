@@ -1,0 +1,184 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+
+using System.Text.Json;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using DocumentoDaVersao = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao.DocumentoCongelado;
+
+/// <summary>
+/// Um processo com as versões que o teste publicar, cada uma com as etapas e as exigências dela, em que a inscrição pergunta o CPF,
+/// a cor ou raça, a deficiência, o CID, a escola e os membros da família, e uma inscrição enviada com as respostas que o teste der.
+/// </summary>
+internal sealed class CenarioDosDadosAnalisados
+{
+    internal const string Cpf = "CPF";
+    internal const string CorOuRaca = "COR_RACA";
+    internal const string Deficiencia = "TIPO_DEFICIENCIA";
+    internal const string Cid = "CID";
+    internal const string Escola = "TIPO_ESCOLA";
+    internal const string Familia = "COMPOSICAO_FAMILIAR";
+    internal const string NomeDoMembro = "NOME_MEMBRO_FAMILIA";
+
+    private const string Esquema = "0.0.1";
+    private static readonly DateTimeOffset Instante = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+
+    private static readonly Dictionary<string, string[]> Opcoes = new(StringComparer.Ordinal)
+    {
+        [CorOuRaca] = ["BRANCA", "PARDA"],
+        [Deficiencia] = ["FISICA", "VISUAL"],
+        [Escola] = ["PRIVADA", "PUBLICA"],
+        [CandidatoComoMembro.DadoParentesco] = ["MAE", "IRMAO"],
+    };
+
+    private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
+    private readonly List<VersaoConfiguracao> _versoes = [];
+    private readonly Dictionary<string, JsonElement> _respostas = new(StringComparer.Ordinal);
+    private readonly List<OcorrenciaDeGrupoInscricao> _membros = [];
+
+    internal CenarioDosDadosAnalisados(Guid? processoId = null, Guid? inscricaoId = null)
+    {
+        ProcessoId = processoId ?? Guid.CreateVersion7();
+        InscricaoId = inscricaoId ?? Guid.CreateVersion7();
+        _codecs.LeAVersao(Esquema).Returns(true);
+        Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => _versoes.ToList());
+        Processos.ObterVersaoDoProcessoAsync(ProcessoId, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => _versoes.SingleOrDefault(versao => versao.Id == chamada.ArgAt<Guid>(1)));
+        Inscricoes.ObterResumosAsync(ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), new(false, false), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<ResumoDaInscricaoDoProcesso>)[.. chamada.Arg<IReadOnlyList<Guid>>().Where(id => id == InscricaoId).Select(Resumo)]);
+        Respostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<RespostasLidasParaOEnquadramento>)[Lida(chamada.Arg<RespostasPedidas>())]);
+    }
+
+    internal Guid ProcessoId { get; }
+
+    internal Guid InscricaoId { get; }
+
+    internal SituacaoInscricao Situacao { get; set; } = SituacaoInscricao.Enviada;
+
+    internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
+
+    internal IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
+
+    internal ILeitorDasRespostasDoEnquadramento Respostas { get; } = Substitute.For<ILeitorDasRespostasDoEnquadramento>();
+
+    internal ConfiguracaoVigenteDoProcesso Configuracoes => new(Processos, _codecs);
+
+    /// <summary>Publica uma versão, que sucede a anterior; a inscrição fica fixada na primeira.</summary>
+    internal Guid Publicar(IReadOnlyList<EtapaProcesso> etapas, params RegraDeComprovacao[] exigencias)
+    {
+        DocumentoDaVersao documento = new([(byte)(_versoes.Count + 1)], Esquema, "canonical-json/sha256@v1", new string('a', 64));
+        VersaoConfiguracao versao = _versoes.Count == 0
+            ? VersaoConfiguracao.Abrir(ProcessoId, documento, Guid.CreateVersion7(), "conta-de-teste", Instante)
+            : VersaoConfiguracao.Suceder(_versoes[^1], documento, Guid.CreateVersion7(), "conta-de-teste", Instante.AddDays(_versoes.Count));
+        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(new(Configuracao(etapas, exigencias),
+            DadosEdital.Criar("001/2027", Instante, Instante.AddDays(30), Guid.CreateVersion7()).Value!, new string('a', 64), "America/Belem", null, null,
+            new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: Valores(), DadosDerivadosCongelados: Calculados()))));
+        _versoes.Add(versao);
+        return versao.Id;
+    }
+
+    internal CenarioDosDadosAnalisados Responder(string dado, string valor)
+    {
+        _respostas[dado] = Texto(valor);
+        return this;
+    }
+
+    internal CenarioDosDadosAnalisados ComMembro(string id, string parentesco, string nascimento)
+    {
+        _membros.Add(new(id, new Dictionary<string, JsonElement>(StringComparer.Ordinal)
+        {
+            [CandidatoComoMembro.DadoParentesco] = Texto(parentesco),
+            [IdadeDoMembro.Nascimento] = Texto(nascimento),
+            [NomeDoMembro] = Texto("Pessoa de teste"),
+        }));
+        return this;
+    }
+
+    internal ApuracaoDosDadosAnalisados Apuracao()
+    {
+        IResolvedorFusoInstitucional fuso = Substitute.For<IResolvedorFusoInstitucional>();
+        fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
+        return new(Inscricoes, new(new(Processos, _codecs), Respostas, new(Processos, _codecs), fuso));
+    }
+
+    internal async Task<DadosAnalisados> ApurarAsync(Guid versaoId, EtapaProcesso etapa, string modalidade = "LB_PPI")
+    {
+        Result<ConfiguracaoVigente> versao = await Configuracoes.LerDaVersaoAsync(ProcessoId, versaoId, CancellationToken.None);
+        return await Apuracao().ApurarAsync(ProcessoId, versao.Value!, etapa, (InscricaoId, modalidade), CancellationToken.None);
+    }
+
+    private static ConfiguracaoPublicada Configuracao(IReadOnlyList<EtapaProcesso> etapas, RegraDeComprovacao[] exigencias)
+    {
+        FaseCronograma inscricao = FormularioDeTeste.FaseDeInscricao(2);
+        FormularioProcesso formulario = FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, inscricao.Id),
+            CronogramaDoProcesso.Do([inscricao]), null, FormularioDeTeste.Paginas()).Value!;
+        ConfiguracaoPublicada comPerguntas = VersoesPublicadasDeTeste.Versao([formulario], Perguntas(formulario), [GrupoDaFamilia(formulario)], [inscricao]);
+        ConfiguracaoPublicada comEtapas = BancasDaChamadaDeTeste.Configuracao(BancasDaChamadaDeTeste.Fase(), etapas, new Dictionary<string, string[]?>(),
+            ConfiguracaoPublicadaDeTeste.ComExigencias(comPerguntas, exigencias));
+        return new(comEtapas.Cronograma, comEtapas.Avaliacao, comEtapas.Vagas, comEtapas.Exigencias, comEtapas.Coleta, comEtapas.DivulgacaoETaxa, null)
+        {
+            DatasDeReferenciaDosDados = [new(IdadeDoMembro.Idade, new DateOnly(2027, 1, 1), null)],
+        };
+    }
+
+    private static DadoColetado[] Perguntas(FormularioProcesso formulario) =>
+    [
+        Pergunta(Cpf, 1, "IDENTIFICADOR", formulario).DeTexto("CPF").Construir(),
+        Pergunta(CorOuRaca, 2, "SENSIVEL", formulario).DoTipo(TipoDeCampo.EscolhaUnica).Construir(),
+        Pergunta(Deficiencia, 3, "SENSIVEL", formulario).DoTipo(TipoDeCampo.EscolhaUnica).Construir(),
+        Pergunta(Cid, 4, "SENSIVEL", formulario).DeTexto("LIVRE").Construir(),
+        Pergunta(Escola, 5, "PESSOAL", formulario).DoTipo(TipoDeCampo.EscolhaUnica).Construir(),
+    ];
+
+    private static DadoColetadoDeTeste Pergunta(string codigo, int ordem, string classe, FormularioProcesso formulario) =>
+        DadoColetadoDeTeste.Coletando(codigo, ordem).ComClassificacao(classe).NaSecao(FormularioDeTeste.Secao).NoFormulario(formulario);
+
+    private static GrupoColetado GrupoDaFamilia(FormularioProcesso formulario) =>
+        GrupoColetadoDeTeste.Agrupando(Familia, 6).NoFormulario(formulario).ComCampos(
+            DadoColetadoDeTeste.Coletando(CandidatoComoMembro.DadoParentesco, 0).ComClassificacao("PESSOAL").DoTipo(TipoDeCampo.EscolhaUnica).Construir(),
+            DadoColetadoDeTeste.Coletando(NomeDoMembro, 1).ComClassificacao("IDENTIFICADOR").DeTexto("LIVRE").Construir(),
+            DadoColetadoDeTeste.Coletando(IdadeDoMembro.Nascimento, 2).ComClassificacao("PESSOAL").DoTipo(TipoDeCampo.Data).Construir()).Construir();
+
+    private static Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> Valores() => Opcoes.ToDictionary(
+        static dado => dado.Key,
+        static dado => (IReadOnlyList<ValorDominioDeclaradoCongelado>?)[.. dado.Value.Select(static (codigo, ordem) => new ValorDominioDeclaradoCongelado(codigo, codigo, ordem))],
+        StringComparer.Ordinal);
+
+    private static Dictionary<string, DadoDerivadoCongelado> Calculados() => new(StringComparer.Ordinal)
+    {
+        [IdadeDoMembro.Idade] = new(IdadeDoMembro.Idade, "Idade", "Idade do membro da família", null, TipoDoDado.Numerico, QuantidadeDeValores.ValorUnico,
+            "PESSOAL", "CUMPRIMENTO_OBRIGACAO_LEGAL", "Finalidade"),
+    };
+
+    private ResumoDaInscricaoDoProcesso Resumo(Guid id) => new(id, null, Situacao, _versoes[0].Id, null, null, null, null, Instante);
+
+    /// <summary>Como a leitura real, só devolve o que se pediu.</summary>
+    private RespostasLidasParaOEnquadramento Lida(RespostasPedidas pedidas)
+    {
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = pedidas.SubitensPorGrupo.TryGetValue(Familia, out IReadOnlySet<string>? subitens)
+            ? new() { [Familia] = [.. _membros.Select(membro => membro with { Respostas = Pedidas(membro.Respostas, subitens) })] }
+            : [];
+        return new(InscricaoId, 1, FormularioDaInscricao.Reidratar(_versoes[0].Id,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), Pedidas(_respostas, pedidas.Dados), grupos, []),
+            new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio, null));
+    }
+
+    private static Dictionary<string, JsonElement> Pedidas(IReadOnlyDictionary<string, JsonElement> respostas, IReadOnlySet<string> pedidas) =>
+        respostas.Where(resposta => pedidas.Contains(resposta.Key)).ToDictionary(StringComparer.Ordinal);
+
+    private static JsonElement Texto(string valor) => JsonSerializer.SerializeToElement(valor);
+}

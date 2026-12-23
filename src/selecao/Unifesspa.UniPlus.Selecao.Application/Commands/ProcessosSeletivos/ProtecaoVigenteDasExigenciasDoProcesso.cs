@@ -97,7 +97,8 @@ internal static class ProtecaoVigenteDasExigenciasDoProcesso
             : null;
     }
 
-    private static Dictionary<string, ClassificacaoDeProtecao> ClassificacaoDosDerivados(IReadOnlyDictionary<string, DadoDerivadoCongelado> derivados)
+    /// <summary>A classe de cada dado derivado congelado; o que não tem classe reconhecida fica fora.</summary>
+    internal static Dictionary<string, ClassificacaoDeProtecao> ClassificacaoDosDerivados(IReadOnlyDictionary<string, DadoDerivadoCongelado> derivados)
     {
         Dictionary<string, ClassificacaoDeProtecao> classificacao = [];
         foreach (DadoDerivadoCongelado derivado in derivados.Values)

@@ -9,8 +9,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.HomologacaoDasInscrico
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Os dados de uma inscrição enviada, prontos para avaliar as condições que os citam, e os calculados que ela ainda não gravou.</summary>
-internal sealed record DadosResolvidosDaInscricao(IReadOnlyDictionary<string, DadoResolvido> Dados, IReadOnlyList<DadoCalculadoAGravar> CalculadosAGravar);
+/// <summary>
+/// Os dados de uma inscrição enviada, prontos para avaliar as condições que os citam, os calculados que ela ainda não gravou e,
+/// o formulário avaliado, com os dados de cada ocorrência dos grupos.
+/// </summary>
+internal sealed record DadosResolvidosDaInscricao(IReadOnlyDictionary<string, DadoResolvido> Dados, IReadOnlyList<DadoCalculadoAGravar> CalculadosAGravar,
+    AvaliacaoFormulario Formulario);
 
 /// <summary>
 /// Resolve os dados que um conjunto de condições cita sobre a inscrição enviada, na versão do formulário que ela fixou e com
@@ -29,10 +33,15 @@ internal sealed class DadosDasCondicoesNaVersaoFixada
     private readonly bool _precisaDoNascimentoDoCandidato;
 
     internal DadosDasCondicoesNaVersaoFixada(ContextoDaVersaoFixada contexto, IEnumerable<PredicadoDnf> condicoes)
+        : this(contexto, new DependenciasDaInscricao.CitacoesDosGatilhos(DadosCitados(condicoes), [], []))
     {
-        string[] citados = DadosCitados(condicoes);
-        _dependencias = AvaliacaoDaInscricao.DependenciasDosDadosCitados(contexto.Configuracao, citados);
-        _derivados = AvaliacaoDaInscricao.DerivadosDoSistemaAlcancados(contexto.Configuracao, citados);
+    }
+
+    internal DadosDasCondicoesNaVersaoFixada(ContextoDaVersaoFixada contexto, DependenciasDaInscricao.CitacoesDosGatilhos citacoes)
+    {
+        _dependencias = AvaliacaoDaInscricao.DependenciasDosDadosCitados(contexto.Configuracao, citacoes);
+        _derivados = AvaliacaoDaInscricao.DerivadosDoSistemaAlcancados(
+            contexto.Configuracao, DependenciasDaInscricao.AlvosDoFechamento(contexto.Configuracao.Definicao, citacoes));
         _subitens = _dependencias.Grupos.ToDictionary(grupo => grupo, grupo => (IReadOnlySet<string>)SubitensPedidos(contexto.Configuracao.Definicao, grupo), StringComparer.Ordinal);
         _precisaDoNascimentoDoCandidato = contexto.Configuracao.Definicao.Paginas.SelectMany(static pagina => pagina.Grupos)
             .Any(grupo => grupo.IncluiCandidato && _subitens.TryGetValue(grupo.Codigo, out IReadOnlySet<string>? pedidos) && pedidos.Contains(IdadeDoMembro.Nascimento));
@@ -76,8 +85,8 @@ internal sealed class DadosDasCondicoesNaVersaoFixada
         IReadOnlyDictionary<string, DadoResolvido> derivados = DerivadosDoSistemaInscricao.DaInscricaoEnviada(lida.Formulario, datas, _derivados);
         Dictionary<string, DadoResolvido> conhecidos = new(derivados, StringComparer.Ordinal);
         foreach ((string dado, DadoResolvido informado) in informados) conhecidos[dado] = informado;
-        return new(AvaliacaoDaInscricaoPorOpcao.AvaliarFormulario(_contexto, Entrada(lida.Formulario, conhecidos, envio)).Dados,
-            DerivadosDoSistemaInscricao.CalculadosSemGravacao(lida, datas, derivados));
+        AvaliacaoFormulario formulario = AvaliacaoDaInscricaoPorOpcao.AvaliarFormulario(_contexto, Entrada(lida.Formulario, conhecidos, envio));
+        return new(formulario.Dados, DerivadosDoSistemaInscricao.CalculadosSemGravacao(lida, datas, derivados), formulario);
     }
 
     private EntradaDaAvaliacaoDaInscricao Entrada(FormularioDaInscricao gravado, IReadOnlyDictionary<string, DadoResolvido> conhecidos, EnvioDasRespostas? envio) =>
