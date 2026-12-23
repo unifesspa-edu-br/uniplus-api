@@ -16,4 +16,23 @@ public enum PermissaoIngresso
         ClassificacaoDeProtecao.Interno,
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     ChamadasPublicar = 1,
+
+    /// <summary>Consultar as chamadas publicadas e os adiamentos, na unidade que conduz a fase.</summary>
+    [Permissao(
+        "ingresso:chamadas:consultar",
+        "Consultar chamadas",
+        "Consultar as chamadas publicadas e os adiamentos, sem as pessoas convocadas",
+        ClassificacaoDeProtecao.Interno,
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
+    ChamadasConsultar = 2,
+
+    /// <summary>Consultar quem foi convocado, na unidade que conduz a fase.</summary>
+    [Permissao(
+        "ingresso:convocacoes:consultar",
+        "Consultar convocados",
+        "Consultar número da inscrição, curso, modalidade, posição e situação de cada convocação",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
+    ConvocacoesConsultar = 3,
 }

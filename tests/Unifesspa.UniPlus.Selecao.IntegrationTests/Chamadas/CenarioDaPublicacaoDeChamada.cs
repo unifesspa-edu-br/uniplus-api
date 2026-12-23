@@ -12,6 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -69,6 +71,8 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     /// <summary>Outra fase do mesmo processo, conduzida pela mesma unidade.</summary>
     public Guid OutraFaseId { get; private set; }
 
+    public Guid UnidadeDaFaseId => _unidadeDaFaseId;
+
     public static async Task<CenarioDaPublicacaoDeChamada> CriarAsync(CascadingFixture fixture, string nome)
     {
         CenarioDaRetificacaoAtomica publicado = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, Opcoes(nome), Agora);
@@ -81,7 +85,7 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     }
 
     /// <summary>Grava a inscrição que foi enviada, recebeu número e depois foi cancelada pela própria pessoa.</summary>
-    public Task SemearCanceladaAsync(string numero) => SemearInscricaoAsync(
+    public Task<Guid> SemearCanceladaAsync(string numero) => SemearInscricaoAsync(
         PersonasDeTeste.ErickIsaacRamos, "conta-erick-ramos",
         EstadoDaInscricao.Reidratar(
             SituacaoInscricao.Cancelada, numero, CancelamentoDaInscricao.Reidratar(Agora.AddDays(-1), "conta-erick-ramos", "Desistência")));
@@ -99,6 +103,23 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     public Task<HttpResponseMessage> ProrrogarAsync(
         Guid chamadaId, object pedido, string? chave = null, string? conta = ContaComPermissao, Guid? faseId = null) =>
         EnviarAsync($"{RotaDasChamadas(faseId ?? FaseId)}/{chamadaId}/prorrogacoes", pedido, chave, conta);
+
+    public Task<HttpResponseMessage> ConsultarAsync(
+        string caminho = "", string conta = ContaComPermissao, Guid? faseId = null) =>
+        ConsultarAsync(_cliente, $"{RotaDasChamadas(faseId ?? FaseId)}{caminho}", conta);
+
+    /// <summary>A consulta num host em que o registro do acesso a uma inscrição não se grava.</summary>
+    public async Task<HttpResponseMessage> ConsultarSemRegistroDasInscricoesAsync(string caminho)
+    {
+        await using WebApplicationFactory<HostAssemblyMarker> comFalha = _host.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(servicos => servicos.TrocarServicoDeTeste(
+                ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroDasInscricoesQueFalha>())));
+        using HttpClient cliente = comFalha.CreateClient();
+        return await ConsultarAsync(cliente, $"{RotaDasChamadas(FaseId)}{caminho}", ContaComPermissao);
+    }
+
+    /// <summary>Segue um endereço devolvido pela própria consulta.</summary>
+    public Task<HttpResponseMessage> SeguirAsync(string endereco) => ConsultarAsync(_cliente, endereco, ContaComPermissao);
 
     /// <summary>
     /// Outra transação segura o processo como quem lê o prazo de uma chamada, até a conexão devolvida ser descartada.
@@ -168,11 +189,23 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         requisicao.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.CreateVersion7().ToString("N"));
         if (conta is not null)
         {
-            requisicao.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
-            requisicao.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+            Autenticar(requisicao, conta);
         }
 
         return await _cliente.SendAsync(requisicao);
+    }
+
+    private static async Task<HttpResponseMessage> ConsultarAsync(HttpClient cliente, string endereco, string conta)
+    {
+        using HttpRequestMessage requisicao = new(HttpMethod.Get, new Uri(endereco, UriKind.RelativeOrAbsolute));
+        Autenticar(requisicao, conta);
+        return await cliente.SendAsync(requisicao);
+    }
+
+    private static void Autenticar(HttpRequestMessage requisicao, string conta)
+    {
+        requisicao.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        requisicao.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
     }
 
     public async Task<List<Chamada>> ChamadasAsync()
@@ -259,12 +292,14 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     private static EstadoDaInscricao Enviada(string numero) =>
         EstadoDaInscricao.Reidratar(SituacaoInscricao.Enviada, numero, CancelamentoDaInscricao.Reidratar(null, null, null));
 
-    private async Task SemearInscricaoAsync(Cpf cpf, string conta, EstadoDaInscricao estado)
+    private async Task<Guid> SemearInscricaoAsync(Cpf cpf, string conta, EstadoDaInscricao estado)
     {
         Guid versaoId = await VersaoVigenteAsync();
+        Inscricao inscricao = Inscricao(versaoId, cpf, conta, estado);
         await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
-        await escopo.ServiceProvider.GetRequiredService<IInscricaoRepository>().AdicionarAsync(Inscricao(versaoId, cpf, conta, estado));
+        await escopo.ServiceProvider.GetRequiredService<IInscricaoRepository>().AdicionarAsync(inscricao);
         await escopo.ServiceProvider.GetRequiredService<IUnitOfWork>().SalvarAlteracoesAsync();
+        return inscricao.Id;
     }
 
     private Inscricao Inscricao(Guid versaoId, Cpf cpf, string conta, EstadoDaInscricao estado) => Domain.Entities.Inscricao.Reidratar(
@@ -291,5 +326,13 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         // A permissão vale na unidade que conduz a fase.
         await ConcessoesDeTeste.ConcederAsync(
             _host.Services, ContaComPermissao, perfil, EscopoDaConcessao.DaUnidade(_unidadeDaFaseId));
+    }
+
+    private sealed class RegistroDasInscricoesQueFalha : IRegistroOperacionalRestrito
+    {
+        public Task RegistrarAsync(IReadOnlyList<RegistroDecisaoAcesso> registros, CancellationToken cancellationToken) =>
+            registros.Any(static registro => registro.InscricaoId is not null)
+                ? throw new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("tópico fora"))
+                : Task.CompletedTask;
     }
 }

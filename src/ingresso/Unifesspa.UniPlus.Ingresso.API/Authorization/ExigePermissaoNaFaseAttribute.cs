@@ -23,18 +23,22 @@ public sealed class ExigePermissaoNaFaseAttribute(PermissaoIngresso permissao)
     public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        // A recusa encerra o pedido antes dos filtros de ação, onde o [ResponseCache] atuaria.
+        context.HttpContext.Response.Headers.CacheControl = "no-store";
 
         IServiceProvider servicos = context.HttpContext.RequestServices;
-        AcessoNaFase acesso = await servicos.GetRequiredService<IAcessoNaFaseDoProcesso>()
-            .ExigirAsync(
-                permissao.Requisito,
-                IdentificadorDaRota.Ler(context.RouteData, "processoSeletivoId"),
-                IdentificadorDaRota.Ler(context.RouteData, "faseId"),
-                context.HttpContext.RequestAborted)
-            .ConfigureAwait(false);
+        AcessoNaFase acesso = await DecidirAsync(context).ConfigureAwait(false);
 
         context.Result = RespostaDoAcesso.Para(
             acesso.Resultado,
             () => Result.Failure(acesso.Recusa!).ToActionResult(servicos.GetRequiredService<IDomainErrorMapper>()));
     }
+
+    private Task<AcessoNaFase> DecidirAsync(AuthorizationFilterContext context) =>
+        context.HttpContext.RequestServices.GetRequiredService<IAcessoNaFaseDoProcesso>()
+            .ExigirAsync(
+                permissao.Requisito,
+                IdentificadorDaRota.Ler(context.RouteData, "processoSeletivoId"),
+                IdentificadorDaRota.Ler(context.RouteData, "faseId"),
+                context.HttpContext.RequestAborted);
 }

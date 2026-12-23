@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Ingresso.API;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Ingresso.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 using Wolverine;
@@ -17,5 +18,7 @@ public static class IngressoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAcessoNaFaseDoProcesso>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IInscricoesAConvocar>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IVerificadorDeAcesso>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<INumerosDasInscricoes>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IChamadasDaFaseReader>();
     }
 }

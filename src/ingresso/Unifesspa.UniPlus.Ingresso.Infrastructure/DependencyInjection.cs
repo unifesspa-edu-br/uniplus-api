@@ -25,6 +25,7 @@ public static class IngressoInfrastructureRegistration
 
         services.AddScoped<IConvocacaoReader, ConvocacaoReader>();
         services.AddScoped<IChamadasPublicadasReader, ChamadasPublicadasReader>();
+        services.AddScoped<IChamadasDaFaseReader, ChamadasDaFaseReader>();
 
         return services;
     }
