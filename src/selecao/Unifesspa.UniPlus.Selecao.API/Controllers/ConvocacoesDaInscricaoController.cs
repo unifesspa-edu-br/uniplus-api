@@ -181,6 +181,29 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
     }
 
     /// <summary>
+    /// Verifica no sistema acadêmico se o dono do token tem vínculo ativo de graduação na Unifesspa, quando algum documento da
+    /// convocação depende disso. A resposta obtida é guardada e vale para a chamada inteira: o pedido repetido devolve a mesma,
+    /// sem consultar de novo. Sem resposta do sistema acadêmico, a situação continua <c>PENDENTE</c> e o pedido pode ser refeito
+    /// no prazo de envio. Não muda o <c>ETag</c> do formulário.
+    /// </summary>
+    [HttpPost("processos-seletivos/{id:guid}/inscricao/convocacoes/{convocacaoId:guid}/consulta-de-vinculo")]
+    [EndpointName("VerificarVinculoNaConvocacao")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "consulta-de-vinculo", Versions = [1])]
+    [ProducesResponseType(typeof(ConsultaDeVinculoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> VerificarVinculo(Guid id, Guid convocacaoId, CancellationToken cancellationToken)
+    {
+        Result<ConsultaDeVinculoDto> resultado = await _commandBus
+            .Send(new VerificarVinculoNaConvocacaoCommand(id, convocacaoId), cancellationToken)
+            .ConfigureAwait(false);
+        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
+    }
+
+    /// <summary>
     /// O comprovante número <paramref name="numero"/> de um formulário enviado por uma convocação do dono do token, pronto
     /// para exibir: o primeiro envio é o comprovante 1 e cada reenvio emite o próximo. O texto é o da versão do edital fixada
     /// na chamada. A resposta traz o CPF completo do dono e não se guarda em cache.

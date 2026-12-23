@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -49,6 +50,8 @@ internal static class ProcessoComHabilitacaoDeTeste
     internal const string DocumentoDaPerguntaFacultativa = "DECLARACAO_DE_PESCADOR";
     internal const string DocumentoDaAtividade = "COMPROVANTE_DE_ATIVIDADE";
 
+    internal const string DocumentoDeQuemTemVinculo = "PEDIDO_DE_CANCELAMENTO";
+
     internal const string DadoDaModalidadeDaConvocacao = "MODALIDADE_CONVOCACAO";
 
     internal static readonly DateTimeOffset InicioDoEnvio = new(2026, 2, 2, 12, 0, 0, TimeSpan.Zero);
@@ -57,10 +60,17 @@ internal static class ProcessoComHabilitacaoDeTeste
     private static readonly DateTimeOffset PublicacaoDaChamada = new(2026, 2, 1, 12, 0, 0, TimeSpan.Zero);
     internal static readonly string[] BaixaRenda = ["LB_EP", "LB_PCD", "LB_PPI", "LB_Q"];
 
-    /// <summary>O catálogo em que a modalidade da convocação é conhecida a partir do resultado final, como no catálogo cadastrado.</summary>
+    /// <summary>
+    /// O catálogo em que a modalidade da convocação é conhecida a partir do resultado final, e o vínculo ativo de graduação, na
+    /// habilitação, como no catálogo cadastrado.
+    /// </summary>
     internal static CatalogoDosDadosCitados CatalogoComAModalidadeDaConvocacao { get; } = CadastrosDeTeste.ComOsDerivadosDoSistema with
     {
-        FaseDoCatalogoPorDado = new Dictionary<string, string>(StringComparer.Ordinal) { [DadoDaModalidadeDaConvocacao] = "RESULTADO_FINAL" },
+        FaseDoCatalogoPorDado = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [DadoDaModalidadeDaConvocacao] = "RESULTADO_FINAL",
+            [ExigenciasDoVinculoAtivo.CodigoDoDado] = "HABILITACAO",
+        },
     };
 
     // A publicação congela todo dado calculado que o catálogo tem; o cenário acrescenta a modalidade da convocação.
@@ -99,6 +109,18 @@ internal static class ProcessoComHabilitacaoDeTeste
         processo.DefinirDocumentosExigidos(
             [RegraDeComprovacao.CriarRegraDeDocumento(indicada, 0).Value!, RegraDeComprovacao.CriarRegraDeDocumento(dependente, 1).Value!])
             .IsSuccess.Should().BeTrue();
+        return processo;
+    }
+
+    /// <summary>A habilitação em que o único documento só se exige de quem tem vínculo ativo de graduação.</summary>
+    internal static ProcessoSeletivo MontarComDocumentoDeQuemTemVinculo(string nome)
+    {
+        ProcessoSeletivo processo = Novo(nome);
+        Guid fase = AcrescentarHabilitacao(processo, ordem: 2);
+        DefinirFormularioDaHabilitacao(processo, fase);
+        DocumentoExigido pedido = Exigencia(
+            fase, DocumentoDeQuemTemVinculo, [Condicao(ExigenciasDoVinculoAtivo.CodigoDoDado, Operador.Igual, true)]);
+        processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(pedido, 0).Value!]).IsSuccess.Should().BeTrue();
         return processo;
     }
 

@@ -41,12 +41,15 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
     private readonly CascadingApiFactory _preparo;
     private readonly WebApplicationFactory<HostAssemblyMarker> _host;
     private readonly bool _comInscricao;
+    private readonly IConsultaDoVinculoAtivo? _vinculo;
 
-    private CenarioDaRetificacaoAtomica(CascadingApiFactory preparo, Guid processoId, Guid documentoDaAbertura, DateTimeOffset? instanteDoRelogio)
+    private CenarioDaRetificacaoAtomica(
+        CascadingApiFactory preparo, Guid processoId, Guid documentoDaAbertura, DateTimeOffset? instanteDoRelogio, IConsultaDoVinculoAtivo? vinculo)
     {
         _preparo = preparo;
         Relogio = instanteDoRelogio is { } instante ? new FakeTimeProvider(instante) : null;
         _comInscricao = instanteDoRelogio is not null;
+        _vinculo = vinculo;
         ProcessoId = processoId;
         DocumentoDaAbertura = documentoDaAbertura;
         _host = preparo.WithWebHostBuilder(ConfigurarOHost);
@@ -91,15 +94,17 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
         PublicadoAsync(fixture, nome, fimDasInscricoes, instanteDoRelogio);
 
     internal static Task<CenarioDaRetificacaoAtomica> PublicadoComOpcoesAsync(
-        CascadingFixture fixture, OpcoesDoProcessoSeletivoPublicavel opcoes, DateTimeOffset instante) =>
-        PublicadoAsync(fixture, opcoes.Nome, opcoes.FimDasInscricoes, instante, opcoes);
+        CascadingFixture fixture, OpcoesDoProcessoSeletivoPublicavel opcoes, DateTimeOffset instante, IConsultaDoVinculoAtivo? vinculo = null) =>
+        PublicadoAsync(fixture, opcoes.Nome, opcoes.FimDasInscricoes, instante, opcoes, vinculo);
 
-    private static async Task<CenarioDaRetificacaoAtomica> PublicadoAsync(CascadingFixture fixture, string nome, DateTimeOffset? fimDasInscricoes, DateTimeOffset? instanteDoRelogio, OpcoesDoProcessoSeletivoPublicavel? opcoes = null)
+    private static async Task<CenarioDaRetificacaoAtomica> PublicadoAsync(
+        CascadingFixture fixture, string nome, DateTimeOffset? fimDasInscricoes, DateTimeOffset? instanteDoRelogio,
+        OpcoesDoProcessoSeletivoPublicavel? opcoes = null, IConsultaDoVinculoAtivo? vinculo = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         await TiposDeAtoSeeder.SemearAsync(fixture.Factory.Services);
         (Guid processoId, Guid documentoId) = await SemearProcessoAsync(fixture.Factory, nome, fimDasInscricoes, opcoes);
-        CenarioDaRetificacaoAtomica cenario = new(fixture.Factory, processoId, documentoId, instanteDoRelogio);
+        CenarioDaRetificacaoAtomica cenario = new(fixture.Factory, processoId, documentoId, instanteDoRelogio, vinculo);
         await cenario.PublicarAAberturaAsync();
 
         return cenario;
@@ -155,6 +160,11 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
             if (_comInscricao)
             {
                 ConfigurarAInscricao(servicos);
+            }
+
+            if (_vinculo is not null)
+            {
+                servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped(_ => _vinculo));
             }
         });
     }

@@ -102,6 +102,9 @@ internal sealed class CenarioDoRascunhoDaConvocacao
 
     internal IPreenchimentoDaConvocacaoRepository Preenchimentos { get; } = Substitute.For<IPreenchimentoDaConvocacaoRepository>();
 
+    /// <summary>As respostas guardadas sobre o vínculo; nenhuma, se o teste não diz.</summary>
+    internal IConsultasDeVinculoRepository Vinculos { get; } = Substitute.For<IConsultasDeVinculoRepository>();
+
     internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
 
     internal IComprovanteDaInscricaoRepository Comprovantes { get; } = Substitute.For<IComprovanteDaInscricaoRepository>();
@@ -203,7 +206,7 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         new(documentos, correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()));
 
     internal AcessoAConvocacao Acesso() =>
-        new(new InscricaoAtivaDoCandidato(new InscricaoDoDono(Consultas, _usuario)), _convocacoes, Processos, _registro);
+        new(new InscricaoAtivaDoCandidato(new InscricaoDoDono(Consultas, _usuario)), _convocacoes, Processos, _registro, Vinculos);
 
     internal AvaliacaoDoFormularioDaConvocacao Avaliacao() => new(Preenchimentos, new DatasDeReferenciaDasVersoesDivulgadas(Processos, _registro));
 

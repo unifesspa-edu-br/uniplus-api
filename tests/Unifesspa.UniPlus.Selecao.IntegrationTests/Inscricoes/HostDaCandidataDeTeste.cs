@@ -13,7 +13,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static CenarioDeInscricaoPublicada;
 
 /// <summary>O host que atende a candidata de teste, com o relógio que o cenário move.</summary>
-internal sealed class HostDaCandidataDeTeste(CascadingFixture fixture) : IAsyncDisposable
+/// <param name="vinculo">Quem responde pelo sistema acadêmico; sem ele, a consulta desligada do host.</param>
+internal sealed class HostDaCandidataDeTeste(CascadingFixture fixture, IConsultaDoVinculoAtivo? vinculo = null) : IAsyncDisposable
 {
     public RelogioControlado Relogio { get; } = new();
 
@@ -26,5 +27,6 @@ internal sealed class HostDaCandidataDeTeste(CascadingFixture fixture) : IAsyncD
         {
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(Relogio));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IConferenciaEnderecoGeo>(GeoQueConfirma()));
+            if (vinculo is not null) servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped(_ => vinculo));
         }));
 }

@@ -23755,7 +23755,8 @@
       "ondeAparece": [
         "Início do envio de documento da inscrição",
         "Gravação do rascunho do formulário de uma convocação",
-        "Envio do formulário de uma convocação"
+        "Envio do formulário de uma convocação",
+        "Verificação do vínculo ativo de graduação em uma convocação"
       ]
     },
     {
@@ -28752,7 +28753,8 @@
         "Prévia dos documentos do formulário de uma convocação, sem gravar",
         "Envio do formulário de uma convocação",
         "Consulta do comprovante do formulário de uma convocação",
-        "Descarte dos arquivos alterados e não enviados do formulário de uma convocação"
+        "Descarte dos arquivos alterados e não enviados do formulário de uma convocação",
+        "Verificação do vínculo ativo de graduação em uma convocação"
       ]
     },
     {
@@ -28821,6 +28823,21 @@
       ],
       "ondeAparece": [
         "Gravação do rascunho do formulário de uma convocação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.vinculo_nao_verificado",
+      "requisitos": [
+        "UNI-REQ-0552"
+      ],
+      "oQueAconteceu": [
+        "Um documento só é exigido de quem tem vínculo ativo de graduação na Unifesspa, e a consulta ao sistema acadêmico ainda não respondeu se você tem esse vínculo. Por isso o formulário não foi enviado."
+      ],
+      "comoResolver": [
+        "Use «Verificar de novo» no formulário e envie depois da verificação, dentro do prazo. As respostas guardadas não se perdem."
+      ],
+      "ondeAparece": [
+        "Envio do formulário de uma convocação"
       ]
     },
     {

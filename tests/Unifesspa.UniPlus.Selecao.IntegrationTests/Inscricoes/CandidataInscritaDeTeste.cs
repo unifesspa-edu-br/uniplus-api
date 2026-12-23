@@ -40,12 +40,13 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     private readonly HttpClient _cliente;
     private readonly HostDaCandidataDeTeste? _hostProprio;
 
-    private CandidataInscritaDeTeste(CascadingFixture fixture, ProcessoSeletivo processo, HostDaCandidataDeTeste? host)
+    private CandidataInscritaDeTeste(
+        CascadingFixture fixture, ProcessoSeletivo processo, HostDaCandidataDeTeste? host, IConsultaDoVinculoAtivo? vinculo)
     {
         _fixture = fixture;
         Processo = processo;
-        _hostProprio = host is null ? new HostDaCandidataDeTeste(fixture) : null;
-        HostDaCandidataDeTeste usado = host ?? _hostProprio!;
+        _hostProprio = host is null || vinculo is not null ? new HostDaCandidataDeTeste(fixture, vinculo) : null;
+        HostDaCandidataDeTeste usado = _hostProprio ?? host!;
         _relogio = usado.Relogio;
         _relogio.ParaNo(NaInscricao);
         _host = usado.Host;
@@ -64,9 +65,11 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     /// <param name="respostas">As respostas às perguntas que o processo acrescenta ao formulário de inscrição.</param>
     /// <param name="dadosCalculados">Os dados calculados que a publicação congela, quando o processo cita um além dos da família.</param>
     /// <param name="host">O host que a classe de testes mantém para todas as candidatas; sem ele, a candidata tem o próprio.</param>
+    /// <param name="vinculo">Quem responde pelo sistema acadêmico, e então a candidata tem o próprio host; sem ele, a consulta desligada.</param>
     public static async Task<CandidataInscritaDeTeste> CriarAsync(
         CascadingFixture fixture, ProcessoSeletivo processo, IReadOnlyDictionary<string, JsonElement>? respostas = null,
-        IReadOnlyDictionary<string, DadoDerivadoCongelado>? dadosCalculados = null, HostDaCandidataDeTeste? host = null)
+        IReadOnlyDictionary<string, DadoDerivadoCongelado>? dadosCalculados = null, HostDaCandidataDeTeste? host = null,
+        IConsultaDoVinculoAtivo? vinculo = null)
     {
         await using (AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope())
         {
@@ -75,7 +78,7 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
                 dadosCalculados: dadosCalculados ?? ProcessoComFamiliaNaHabilitacaoDeTeste.DadosCalculadosComAMaioridade);
         }
 
-        CandidataInscritaDeTeste candidata = new(fixture, processo, host);
+        CandidataInscritaDeTeste candidata = new(fixture, processo, host, vinculo);
         candidata.InscricaoId = await candidata.EnviarInscricaoAsync(respostas ?? new Dictionary<string, JsonElement>());
         candidata._relogio.ParaNo(NaHabilitacao);
         return candidata;
@@ -128,6 +131,10 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         await ProcessoComHabilitacaoDeTeste.GuardarNaPreHabilitacaoAsync(
             escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), InscricaoId, convocacaoId);
     }
+
+    /// <summary>Pede a verificação do vínculo ativo de graduação para a convocação.</summary>
+    public Task<HttpResponseMessage> VerificarVinculoAsync(Guid convocacaoId) => InscricaoPelaBordaDeTeste.EnviarAsync(
+        _cliente, HttpMethod.Post, $"{Rota}/convocacoes/{convocacaoId}/consulta-de-vinculo", "consulta-de-vinculo", null, null, null);
 
     public Task<HttpResponseMessage> ListarAsync() => InscricaoPelaBordaDeTeste.EnviarAsync(
         _cliente, HttpMethod.Get, $"{Rota}/convocacoes", "convocacoes-da-inscricao", null, null, null);

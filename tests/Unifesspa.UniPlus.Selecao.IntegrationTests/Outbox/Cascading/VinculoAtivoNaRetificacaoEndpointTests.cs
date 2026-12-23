@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Migrations.RetratoDeAtualizacao;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -40,6 +41,8 @@ public sealed class VinculoAtivoNaRetificacaoEndpointTests(CascadingFixture fixt
     private const string Chave = "cancelamento_do_vinculo";
     private const string Termo = "TERMO_DA_INSCRICAO";
 
+    private readonly SistemaAcademicoDeTeste _academico = new();
+
     private VersaoTermoEscolhida? _termo;
 
     public Task InitializeAsync() => DefinirProtecaoAsync("PENDENTE");
@@ -47,7 +50,7 @@ public sealed class VinculoAtivoNaRetificacaoEndpointTests(CascadingFixture fixt
     // O banco é o mesmo dos outros testes da coleção: o dado volta aprovado mesmo quando o teste falha.
     public Task DisposeAsync() => DefinirProtecaoAsync("APROVADA");
 
-    [Fact(DisplayName = "A exigência pelo vínculo ativo espera a aprovação da proteção e não muda o rascunho nem a inscrição enviada")]
+    [Fact(DisplayName = "A exigência pelo vínculo ativo espera a aprovação da proteção e não muda as inscrições nem consulta o sistema acadêmico")]
     public async Task Retificar_ExigenciaPeloVinculo_SoDepoisDaAprovacaoESemMudarAsInscricoes()
     {
         await using CenarioDaRetificacaoAtomica cenario = await PublicarAsync();
@@ -61,6 +64,7 @@ public sealed class VinculoAtivoNaRetificacaoEndpointTests(CascadingFixture fixt
         await RetificarComSucessoAsync(cenario, configuracao);
 
         ConferirInscricoes(antes, await LerAsync(cenario));
+        _academico.Consultas.Should().Be(0, "publicar e retificar não dependem do sistema acadêmico");
     }
 
     [Fact(DisplayName = "O rascunho preenchido antes da retificação é enviado na versão nova, sem novo aceite e sem cobrar o documento da habilitação")]
@@ -249,7 +253,7 @@ public sealed class VinculoAtivoNaRetificacaoEndpointTests(CascadingFixture fixt
                 FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("HABILITACAO") with { OrganizadaEmChamadas = true },
                 2, Inicio.AddDays(20), Inicio.AddDays(30))],
             Complementar = ExigirTermoEDocumento,
-        }, Inicio.AddDays(4));
+        }, Inicio.AddDays(4), _academico);
     }
 
     /// <summary>A retificação lê do catálogo a versão do termo que a configuração cita, e por isso ela precisa existir lá.</summary>

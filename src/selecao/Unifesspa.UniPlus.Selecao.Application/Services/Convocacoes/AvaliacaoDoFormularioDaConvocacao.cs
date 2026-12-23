@@ -136,6 +136,12 @@ public sealed class AvaliacaoDoFormularioDaConvocacao(
             JsonSerializer.SerializeToElement(pedido.Convocacao.Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo));
         conhecidos[IdadeNoEnvioDaHabilitacao.Dado] =
             IdadeNoEnvioDaHabilitacao.Calcular(pedido.Inscricao.Formulario.Preenchimento.Respostas, primeiroEnvio);
+        // Sem a verificação o dado não entra: a exigência que depende dele fica sem decisão, e nunca dispensada.
+        if (pedido.Vinculo.Verificado is { } vinculo)
+        {
+            conhecidos[ExigenciasDoVinculoAtivo.CodigoDoDado] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(vinculo.PossuiVinculo));
+        }
+
         return conhecidos;
     }
 
