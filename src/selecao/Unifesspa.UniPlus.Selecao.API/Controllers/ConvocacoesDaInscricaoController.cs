@@ -180,6 +180,29 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
+    /// <summary>
+    /// O comprovante número <paramref name="numero"/> de um formulário enviado por uma convocação do dono do token, pronto
+    /// para exibir: o primeiro envio é o comprovante 1 e cada reenvio emite o próximo. O texto é o da versão do edital fixada
+    /// na chamada. A resposta traz o CPF completo do dono e não se guarda em cache.
+    /// </summary>
+    [HttpGet("processos-seletivos/{id:guid}/inscricao/convocacoes/{convocacaoId:guid}/formularios/{codigo}/comprovantes/{numero:int}")]
+    [EndpointName("ObterComprovanteDaConvocacao")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "comprovante-da-convocacao", Versions = [1])]
+    [ProducesResponseType(typeof(ComprovanteDaConvocacaoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ObterComprovante(
+        Guid id, Guid convocacaoId, string codigo, int numero, CancellationToken cancellationToken)
+    {
+        Result<ComprovanteDaConvocacaoDto> resultado = await _queryBus
+            .Send(new ObterComprovanteDaConvocacaoQuery(id, new(convocacaoId, codigo), numero), cancellationToken)
+            .ConfigureAwait(false);
+        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
+    }
+
     private IActionResult Formulario(Result<FormularioDaConvocacaoDto> resultado)
     {
         if (resultado.IsFailure)
