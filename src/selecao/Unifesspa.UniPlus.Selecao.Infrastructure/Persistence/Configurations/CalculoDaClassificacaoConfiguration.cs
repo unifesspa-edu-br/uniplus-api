@@ -43,6 +43,8 @@ public sealed class CalculoDaClassificacaoConfiguration : IEntityTypeConfigurati
     private static void ConfigurarIdentificacao(EntityTypeBuilder<CalculoDaClassificacao> builder)
     {
         builder.HasKey(c => c.Id).HasName("pk_calculos_da_classificacao");
+        // Permite que outra tabela aponte para o cálculo e o banco confira que é do mesmo processo.
+        builder.HasAlternateKey(c => new { c.Id, c.ProcessoSeletivoId }).HasName("uq_calculos_da_classificacao_id_processo");
         builder.Property(c => c.Id).ValueGeneratedNever().HasComment("Identificador do cálculo.");
         builder.Property(c => c.ProcessoSeletivoId).HasComment("Processo seletivo calculado.");
         builder.Property(c => c.VersaoConfiguracaoId).HasComment("Versão publicada da configuração que o cálculo leu.");
