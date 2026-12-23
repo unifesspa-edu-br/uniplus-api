@@ -106,6 +106,7 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddScoped<IAvaliacoesDaConvocacaoRepository, AvaliacoesDaConvocacaoRepository>();
         services.AddScoped<IDesignacoesDeQuemAvaliaRepository, DesignacoesDeQuemAvaliaRepository>();
+        services.AddScoped<ICadastrosDaBancaReader, CadastrosDaBancaReader>();
     }
 
     private static void AddInscricoesEPrazos(this IServiceCollection services)

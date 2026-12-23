@@ -28,11 +28,27 @@ internal sealed class DesignacoesDeQuemAvaliaRepository(UniPlusDbContext context
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pessoa);
-        IQueryable<DesignacaoNaBanca> designacoes = contexto.Set<DesignacaoNaBanca>().AsNoTracking();
-        IQueryable<DesignacaoNaBanca> daPessoa = designacoes.Where(designacao => designacao.BancaId == bancaId &&
-            designacao.Pessoa.Emissor == pessoa.Emissor && designacao.Pessoa.ContaId == pessoa.ContaId);
-        // O titular que também substitui outro aparece duas vezes entre as designações em exercício; pelo identificador, conta uma só.
-        IQueryable<Guid> emExercicio = DesignacoesEmExercicio.Consultar(contexto, daPessoa, instante).Select(designacao => designacao.Id);
-        return designacoes.SingleOrDefaultAsync(designacao => emExercicio.Contains(designacao.Id), cancellationToken);
+        return EmExercicio(DaBanca(bancaId).Where(designacao =>
+            designacao.Pessoa.Emissor == pessoa.Emissor && designacao.Pessoa.ContaId == pessoa.ContaId), instante).SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<DesignacaoNaBanca>> ListarEmExercicioAsync(
+        Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>
+        await EmExercicio(DaBanca(bancaId), instante).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyDictionary<Guid, string?>> ObterNomesAsync(
+        IReadOnlyCollection<Guid> designacaoIds, Guid bancaId, CancellationToken cancellationToken) =>
+        await DaBanca(bancaId).Where(designacao => designacaoIds.Contains(designacao.Id))
+            .Select(designacao => new { designacao.Id, designacao.Pessoa.Nome })
+            .ToDictionaryAsync(designacao => designacao.Id, designacao => designacao.Nome, cancellationToken).ConfigureAwait(false);
+
+    private IQueryable<DesignacaoNaBanca> DaBanca(Guid bancaId) =>
+        contexto.Set<DesignacaoNaBanca>().AsNoTracking().Where(designacao => designacao.BancaId == bancaId);
+
+    // O titular que também substitui outro aparece duas vezes entre as designações em exercício; pelo identificador, conta uma só.
+    private IQueryable<DesignacaoNaBanca> EmExercicio(IQueryable<DesignacaoNaBanca> designacoes, DateTimeOffset instante)
+    {
+        IQueryable<Guid> emExercicio = DesignacoesEmExercicio.Consultar(contexto, designacoes, instante).Select(designacao => designacao.Id);
+        return contexto.Set<DesignacaoNaBanca>().AsNoTracking().Where(designacao => emExercicio.Contains(designacao.Id));
     }
 }
