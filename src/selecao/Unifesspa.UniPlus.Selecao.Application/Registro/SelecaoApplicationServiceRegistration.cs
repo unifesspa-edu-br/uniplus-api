@@ -86,6 +86,7 @@ public static class SelecaoApplicationServiceRegistration
         AddPreparacaoDosAtos(services);
         AddDadosDasInscricoesEnviadas(services);
         AddPessoasDoCalculo(services);
+        AddSituacaoDoCalculoDoItem(services);
         AddCalculoDaClassificacao(services);
         AddCongelamentoDaVersao(services);
         AddCopiaAoAcervo(services);
@@ -287,6 +288,12 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConsultaDosCalculosDaClassificacao>();
         services.AddScoped<ComparacaoDoCalculoComOsDadosAtuais>();
         services.AddScoped<ConsultaDaSituacaoDoCalculo>();
+    }
+
+    private static void AddSituacaoDoCalculoDoItem(IServiceCollection services)
+    {
+        services.AddScoped<LeituraDaConfirmacaoAEsperaDoCalculo>();
+        services.AddScoped<SituacaoDoCalculoDoItem>();
     }
 
     private static void AddCalculoDaClassificacao(IServiceCollection services)

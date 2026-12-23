@@ -22,8 +22,16 @@ public sealed class ComparacaoDoCalculoComOsDadosAtuais(ConferenciaDoCalculoDaCl
         if (DaVersao(ultimo, vigente) is { } motivo) return Result<CalculoComparado>.Success(new(motivo, null));
         Result<CalculoConferido> conferido = await conferencia.ConferirAsync(processoSeletivoId, produtoId, vigente, instante, cancellationToken).ConfigureAwait(false);
         return conferido.IsSuccess
-            ? Result<CalculoComparado>.Success(ComAsInscricoes(ultimo, vigente, conferido.Value!))
+            ? Result<CalculoComparado>.Success(Comparar(ultimo, vigente, conferido.Value!))
             : Result<CalculoComparado>.Failure(conferido.Error!);
+    }
+
+    /// <summary>Compara com inscrições já conferidas.</summary>
+    internal static CalculoComparado Comparar(UltimoCalculoDaClassificacao ultimo, ConfiguracaoVigente vigente, CalculoConferido conferido)
+    {
+        IReadOnlyList<DomainError> causas = conferido.Impedimentos(vigente.Configuracao.Vagas);
+        if (causas.Count > 0) return new(MotivoDaDesatualizacaoDoCalculo.DadosComPendencia, causas);
+        return new(DaVersao(ultimo, vigente) ?? DosDados(ultimo, vigente, conferido), causas);
     }
 
     /// <summary>Bastam a versão do edital e a da forma de calcular, sem reler dezenas de milhares de inscrições. Nulo não diz que os dados são os mesmos.</summary>
@@ -33,11 +41,10 @@ public sealed class ComparacaoDoCalculoComOsDadosAtuais(ConferenciaDoCalculoDaCl
         return ultimo.VersaoDoCalculo == VersaoDoCalculoDaClassificacao.Atual ? null : MotivoDaDesatualizacaoDoCalculo.FormaDeCalcularAlterada;
     }
 
-    private static CalculoComparado ComAsInscricoes(UltimoCalculoDaClassificacao ultimo, ConfiguracaoVigente vigente, CalculoConferido conferido)
+    private static MotivoDaDesatualizacaoDoCalculo? DosDados(
+        UltimoCalculoDaClassificacao ultimo, ConfiguracaoVigente vigente, CalculoConferido conferido)
     {
-        IReadOnlyList<DomainError> causas = conferido.Impedimentos(vigente.Configuracao.Vagas);
-        if (causas.Count > 0) return new(MotivoDaDesatualizacaoDoCalculo.DadosComPendencia, causas);
         string resumo = ResumoDasEntradas.De(vigente.VersaoConfiguracaoId, conferido.Entradas!.Pessoas);
-        return new(string.Equals(ultimo.ResumoDasEntradas, resumo, StringComparison.Ordinal) ? null : MotivoDaDesatualizacaoDoCalculo.DadosAlterados, causas);
+        return string.Equals(ultimo.ResumoDasEntradas, resumo, StringComparison.Ordinal) ? null : MotivoDaDesatualizacaoDoCalculo.DadosAlterados;
     }
 }

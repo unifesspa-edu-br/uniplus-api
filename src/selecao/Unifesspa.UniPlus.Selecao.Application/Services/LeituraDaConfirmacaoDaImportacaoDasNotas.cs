@@ -3,14 +3,26 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>A etapa cuja importação das notas se confirma e o fim das inscrições do processo.</summary>
+internal sealed record ExigenciaDaConfirmacao(Guid EtapaProcessoId, DateTimeOffset FimDasInscricoes);
 
 /// <summary>Acha a confirmação do fim da importação das notas que ainda vale para uma etapa.</summary>
 /// <remarks>Não autoriza e não trava: quem grava chama sob a trava do processo e a do cálculo da classificação.</remarks>
 public sealed class LeituraDaConfirmacaoDaImportacaoDasNotas(
     IConfirmacoesDaImportacaoDasNotasRepository confirmacoes, ILeitorDosDadosAtuaisDaImportacaoDasNotas dados)
 {
+    /// <returns>Nulo quando não há confirmação a procurar.</returns>
+    // Só há confirmação a procurar em processo com nota do ENEM e que recebe inscrição pelo sistema.
+    internal static ExigenciaDaConfirmacao? ExigidaEm(ConfiguracaoVigente vigente) =>
+        RegrasDoCalculoDaClassificacao.EtapaDoEnem(vigente.Configuracao.Avaliacao) is { } etapa
+            && JanelaDaInscricao.Da(vigente.Configuracao, vigente.Dados) is { IsSuccess: true, Value: { } periodo }
+            ? new(etapa.Id, periodo.Fim)
+            : null;
+
     /// <returns>A última confirmação da etapa, ou nulo quando não há nenhuma ou quando ela deixou de valer.</returns>
     internal async Task<ConfirmacaoDaImportacaoDasNotas?> ObterAQueValeAsync(
         Guid processoSeletivoId, Guid etapaProcessoId, DateTimeOffset fimDasInscricoes, CancellationToken cancellationToken)
