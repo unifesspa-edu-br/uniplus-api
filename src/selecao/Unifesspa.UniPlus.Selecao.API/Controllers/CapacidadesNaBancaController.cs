@@ -34,8 +34,10 @@ public sealed class CapacidadesNaBancaController : ControllerBase
     }
 
     /// <summary>
-    /// Diz, para cada ato do INEP e para a decisão da homologação, se a pessoa pode exercê-lo em ao menos uma banca do processo.
-    /// Lista também as bancas em que a pessoa pode emitir parecer de homologação, com fase, banca e nome.
+    /// Diz, para cada ato do INEP, para a decisão da homologação e para o parecer sobre a classificação, se a pessoa pode
+    /// exercê-lo em ao menos uma banca do processo.
+    /// Lista também as bancas em que a pessoa pode emitir parecer de homologação e as em que pode emitir parecer sobre a
+    /// classificação, com fase, banca e nome. Só afirma que a pessoa pode atuar na banca, não que já há cálculo da classificação.
     /// Lista ainda as bancas de etapa em que ela pode ver os cadastros a avaliar, com fase, etapa, banca e nome, se conduz o trabalho
     /// da banca, o papel e o modo de deliberação.
     /// Não registra acesso e não vale como decisão: cada ato confere o acesso de novo, na edição e na ocorrência que pede.

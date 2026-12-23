@@ -8,6 +8,9 @@ public static class ErrosDeParecerDaInscricao
         ParecerDaInscricaoErrorCodes.FaseAnteriorNaoConcluida,
         "A fase anterior ainda não foi concluída; o parecer só pode ser registrado depois dela.");
 
+    public static readonly DomainError InscricaoNaoDisponivel = new(
+        ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel, "A inscrição não está disponível para este parecer.");
+
     public static Result<DateTimeOffset> ConverterInicioPorRegistro(Result<DateTimeOffset> resultado)
     {
         ArgumentNullException.ThrowIfNull(resultado);

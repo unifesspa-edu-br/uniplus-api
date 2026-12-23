@@ -10,15 +10,18 @@ internal static class SessaoEsperandoBloqueio
     private static readonly TimeSpan Limite = TimeSpan.FromSeconds(10);
 
     /// <summary>Espera até que uma sessão esteja esperando o bloqueio da linha pedida por <paramref name="trechoDoComando"/>.</summary>
-    public static Task AguardarAsync(ProcessoSeletivoDbFixture fixture, string trechoDoComando) =>
-        AguardarAsync(fixture.ConnectionString, trechoDoComando);
+    public static Task AguardarAsync(ProcessoSeletivoDbFixture fixture, string trechoDoComando) => AguardarAsync(fixture.ConnectionString, trechoDoComando);
 
-    public static async Task AguardarAsync(string conexaoDoBanco, string trechoDoComando)
+    /// <inheritdoc cref="AguardarAsync(ProcessoSeletivoDbFixture, string)"/>
+    public static Task AguardarAsync(string conexaoDoBanco, string trechoDoComando) => AguardarVariasAsync(conexaoDoBanco, trechoDoComando, 1);
+
+    /// <summary>Espera até que ao menos <paramref name="quantas"/> sessões estejam esperando o bloqueio pedido por <paramref name="trechoDoComando"/>.</summary>
+    public static async Task AguardarVariasAsync(string conexaoDoBanco, string trechoDoComando, int quantas)
     {
         await using NpgsqlConnection conexao = new(conexaoDoBanco);
         await conexao.OpenAsync();
-        await EsperaPorCondicao.AguardarAsync(_ => HaSessaoEsperandoAsync(conexao, trechoDoComando), Limite,
-            () => Task.FromResult($"Nenhuma sessão esperou o bloqueio de '{trechoDoComando}' dentro de {Limite}."));
+        await EsperaPorCondicao.AguardarAsync(_ => HaSessoesEsperandoAsync(conexao, trechoDoComando, quantas), Limite,
+            () => Task.FromResult($"Menos de {quantas} sessão(ões) esperaram o bloqueio de '{trechoDoComando}' dentro de {Limite}."));
     }
 
     public static async Task AguardarAsync(string conexaoDoBanco, int identificador, int intervaloEmMilissegundos, int? pidBloqueador = null)
@@ -50,9 +53,11 @@ internal static class SessaoEsperandoBloqueio
             () => Task.FromResult($"Nenhuma sessão bloqueada pela {pidBloqueador} pediu '{trechoDoComando}' dentro de {Limite}."));
     }
 
-    private static async Task<bool> HaSessaoEsperandoAsync(NpgsqlConnection conexao, string trechoDoComando)
+    private static async Task<bool> HaSessoesEsperandoAsync(NpgsqlConnection conexao, string trechoDoComando, int quantas)
     {
-        await using NpgsqlCommand comando = CriarComando(conexao, "query LIKE '%' || @trecho || '%'");
+        await using NpgsqlCommand comando = new(
+            "SELECT count(*) >= @quantas FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE '%' || @trecho || '%'", conexao);
+        comando.Parameters.AddWithValue("quantas", quantas);
         comando.Parameters.AddWithValue("trecho", trechoDoComando);
         return await comando.ExecuteScalarAsync() is true;
     }

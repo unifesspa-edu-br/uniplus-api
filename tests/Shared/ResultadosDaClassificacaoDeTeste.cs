@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+namespace Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -44,6 +44,20 @@ internal static class ResultadosDaClassificacaoDeTeste
         return new([oferta], [new(CursoA, [new("AC", [primeira]), new("LI_EP", [primeira]), new("LB_Q", [])])]);
     }
 
+    /// <summary>
+    /// O resultado de <see cref="Concluida"/> com mais pessoas eliminadas: as que vêm depois da sexta têm as mesmas causas dela, menos as
+    /// últimas, que foram eliminadas só pela nota da Redação.
+    /// </summary>
+    internal static ClassificacaoConcluida ComMaisEliminadas(Guid[] inscricoes, int soPelaRedacao = 0)
+    {
+        ClassificacaoConcluida concluida = Concluida(inscricoes[..InscricoesDaConcluida]);
+        ClassificacaoDaOferta oferta = concluida.Ofertas.Single();
+        int primeiraSoPelaRedacao = inscricoes.Length - soPelaRedacao;
+        IEnumerable<ParticipacaoNaClassificacao> eliminadas = inscricoes.Select((inscricao, indice) =>
+            indice < primeiraSoPelaRedacao ? EliminadaPorNotaEFalta(inscricao) : EliminadaSoPelaRedacao(inscricao)).Skip(InscricoesDaConcluida);
+        return new([oferta with { Participacoes = [.. oferta.Participacoes, .. eliminadas] }], concluida.ListasDeEspera);
+    }
+
     /// <summary>No curso A, as duas primeiras pessoas empatam na única vaga da ampla concorrência; no curso B, a terceira tem a vaga dela.</summary>
     internal static ClassificacaoInterrompidaPorEmpate Interrompida(Guid[] inscricoes) => new(
     [
@@ -63,9 +77,14 @@ internal static class ResultadosDaClassificacaoDeTeste
             new(750m, 750m, false), new(3, inscricoes[2], null, null), false);
         yield return ComNota(inscricoes[3], 4, 750m, PelaMatematica) with { Modalidades = ["AC", "LI_EP"] };
         yield return ComNota(inscricoes[4], 5, 750m, PelaIdade) with { Modalidades = ["AC", "LI_EP"] };
-        yield return new(inscricoes[5], 1, ["AC"],
-            new([new(ComResultado(2024, faltouARedacao: true), SemOFator(380m), [Corte, Falta]), new(SemResultado(2025), null, [Falta])], null), null, null, false);
+        yield return EliminadaPorNotaEFalta(inscricoes[5]);
     }
+
+    private static ParticipacaoNaClassificacao EliminadaPorNotaEFalta(Guid inscricao) => new(inscricao, 1, ["AC"],
+        new([new(ComResultado(2024, faltouARedacao: true), SemOFator(380m), [Corte, Falta]), new(SemResultado(2025), null, [Falta])], null), null, null, false);
+
+    private static ParticipacaoNaClassificacao EliminadaSoPelaRedacao(Guid inscricao) =>
+        new(inscricao, 1, ["AC"], new([new(ComResultado(2025), SemOFator(380m), [Corte])], null), null, null, false);
 
     private static ParticipacaoNaClassificacao ComNota(Guid inscricao, int posicao, decimal nota, CriterioQueDesempatou? desempate = null) =>
         new(inscricao, 1, ["AC"], SoUmaValida(Valida(2025, nota)), SemOFator(nota), new(posicao, inscricao, null, desempate), false);

@@ -19,7 +19,7 @@ public sealed class ErrosDoParecerDaInscricaoTests
     [InlineData(ParecerDaInscricaoErrorCodes.TextoNaoAdmitidoNoDeferimento, 422, "Texto complementar não admitido")]
     [InlineData(ParecerDaInscricaoErrorCodes.TextoInvalido, 422, "Texto complementar inválido")]
     [InlineData(ParecerDaInscricaoErrorCodes.MotivoNaoInformado, 422, "Motivo não informado")]
-    [InlineData(ParecerDaInscricaoErrorCodes.MotivoNaoAceito, 422, "Motivo não aceito nesta fase")]
+    [InlineData(ParecerDaInscricaoErrorCodes.MotivoNaoAceito, 422, "Motivo não aceito")]
     [InlineData(ParecerDaInscricaoErrorCodes.MotivoComSentidoIncompativel, 422, "Motivo incompatível com o resultado")]
     [InlineData(ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel, 422, "Inscrição indisponível")]
     [InlineData(ParecerDaInscricaoErrorCodes.DeferimentoSemSugestao, 422, "Deferimento sem sugestão favorável")]

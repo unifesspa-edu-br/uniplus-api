@@ -162,6 +162,10 @@ public static class SelecaoDbSets
 
         public DbSet<PublicacaoDoCalculo> PublicacoesDoCalculo => contexto.Set<PublicacaoDoCalculo>();
 
+        public DbSet<ParecerDaClassificacao> PareceresDaClassificacao => contexto.Set<ParecerDaClassificacao>();
+
+        public DbSet<ItemDescumpridoDoParecer> ItensDescumpridosDosPareceres => contexto.Set<ItemDescumpridoDoParecer>();
+
         public DbSet<GeracaoDeEnvioAoInep> GeracoesDeEnvioAoInep => contexto.Set<GeracaoDeEnvioAoInep>();
         public DbSet<RecebimentoDeParteDoEnvio> RecebimentosDePartesDoEnvio => contexto.Set<RecebimentoDeParteDoEnvio>();
 

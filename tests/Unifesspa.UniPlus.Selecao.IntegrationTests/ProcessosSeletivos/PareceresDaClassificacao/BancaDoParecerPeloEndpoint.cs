@@ -1,0 +1,98 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.PareceresDaClassificacao;
+
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Monolito.Persistencia;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>Os integrantes da banca do cenário, com a permissão e a designação que cada teste pede, e os pedidos deles à rota do parecer.</summary>
+internal sealed class BancaDoParecerPeloEndpoint(CascadingFixture fixture, CenarioDoParecerSobreOCalculo cenario) : IAsyncDisposable
+{
+    internal CenarioDoParecerSobreOCalculo Cenario => cenario;
+
+    internal static async Task<BancaDoParecerPeloEndpoint> CriarAsync(CascadingFixture fixture, DateTimeOffset? inicioDaFase = null) =>
+        new(fixture, await CenarioDoParecerSobreOCalculo.CriarAsync(() => CriarContexto(fixture), inicioDaFase));
+
+    private static MonolitoDbContext CriarContexto(CascadingFixture fixture) => new(new DbContextOptionsBuilder<MonolitoDbContext>()
+        .UseNpgsql(fixture.ConnectionString).UseSnakeCaseNamingConvention()
+        .AddInterceptors(new SoftDeleteInterceptor(TimeProvider.System, userContext: null),
+            new AuditableInterceptor(TimeProvider.System, userContext: null)).Options);
+
+    internal async Task<string> IntegranteAsync(FuncaoNaBanca funcao = FuncaoNaBanca.Integrante)
+    {
+        string conta = await ComPermissaoAsync();
+        await DesignarAsync(conta, funcao);
+        return conta;
+    }
+
+    /// <summary>Uma conta com a permissão na unidade da fase, sem designação em banca nenhuma.</summary>
+    internal async Task<string> ComPermissaoAsync(Guid? unidadeId = null)
+    {
+        string conta = Guid.NewGuid().ToString();
+        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, PermissaoSelecao.InscricoesEmitirParecerDeClassificacao.Codigo);
+        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, conta, perfil, EscopoDaConcessao.DaUnidade(unidadeId ?? UnidadesDeTeste.Ceps.OrigemId));
+        return conta;
+    }
+
+    internal async Task<DesignacaoNaBanca> DesignarAsync(string conta, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante)
+    {
+        DateTimeOffset inicio = CenarioDeDesignacaoParaAutorizacao.Inicio;
+        PessoaDaBanca pessoa = new(TestAuthHandler.DefaultIssuer, conta);
+        PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(cenario.ProcessoId, Guid.NewGuid().ToString("N")[..8]).Value!;
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(cenario.BancaId, pessoa, TitularidadeNaBanca.Titular, funcao, inicio, inicio.AddDays(3650));
+        designacao.Designar(portaria.Id, cenario.VersaoId, pessoa, inicio.AddDays(-1));
+        cenario.Contexto.AddRange(portaria, designacao);
+        await cenario.Contexto.SaveChangesAsync();
+        return designacao;
+    }
+
+    internal Task<HttpResponseMessage> FavoravelAsync(string? conta, CalculoDaClassificacao calculo, params Guid[] inscricoes) =>
+        PostarAsync(conta, new { calculoId = calculo.Id, motivoId = cenario.MotivoFavoravel, inscricaoIds = inscricoes });
+
+    internal Task<HttpResponseMessage> DesfavoravelAsync(string? conta, CalculoDaClassificacao calculo, string? texto, params Guid[] inscricoes) =>
+        PostarAsync(conta, new
+        {
+            calculoId = calculo.Id,
+            motivoId = cenario.MotivoDesfavoravel,
+            inscricaoIds = inscricoes,
+            itensDescumpridos = new[] { "3.8" },
+            textoComplementar = texto,
+        });
+
+    internal Task<HttpResponseMessage> PostarAsync(string? conta, object corpo, string? chave = null) =>
+        EnviarAsync(conta, JsonSerializer.Serialize(corpo), chave ?? Guid.NewGuid().ToString());
+
+    internal async Task<HttpResponseMessage> EnviarAsync(string? conta, string corpo, string? chave, Guid? faseId = null, Guid? bancaId = null, HttpClient? servidor = null)
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(
+            $"/api/selecao/processos-seletivos/{cenario.ProcessoId}/fases/{faseId ?? cenario.FaseId}/bancas/{bancaId ?? cenario.BancaId}/pareceres-da-classificacao",
+            UriKind.Relative));
+        pedido.Content = new StringContent(corpo, Encoding.UTF8, "application/json");
+        if (chave is not null)
+            pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
+        if (conta is not null)
+        {
+            pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+            pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+        }
+        return await (servidor ?? cliente).SendAsync(pedido);
+    }
+
+    public ValueTask DisposeAsync() => cenario.DisposeAsync();
+}

@@ -9,6 +9,6 @@ public static class PublicacaoDoResultadoErrorCodes
     /// <summary>O último cálculo não corresponde mais ao edital, à forma de calcular ou aos dados atuais.</summary>
     public const string CalculoDesatualizado = "uniplus.selecao.classificacao.calculo_defasado";
 
-    /// <summary>O cálculo parou num empate e não chegou ao fim.</summary>
+    /// <summary>O cálculo parou num empate e não chegou ao fim: não se publica nem recebe parecer.</summary>
     public const string CalculoNaoChegouAoFim = "uniplus.selecao.classificacao.calculo_nao_chegou_ao_fim";
 }

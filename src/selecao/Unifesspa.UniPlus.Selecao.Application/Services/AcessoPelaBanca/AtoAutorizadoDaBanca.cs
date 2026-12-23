@@ -135,6 +135,23 @@ public sealed record AtoAutorizadoDaBanca
             .OfType<AtoAutorizadoDaBanca>()];
     }
 
+    /// <summary>
+    /// A banca que avalia a classificação na fase ou numa etapa dela, ou nulo quando ela não existe ali. A fase não precisa ter começado:
+    /// a banca trabalha antes da publicação do resultado.
+    /// </summary>
+    internal static AtoAutorizadoDaBanca? DaClassificacao(ConfiguracaoVigente vigente, Guid faseId, Guid bancaId)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        return ContextosDaClassificacao(vigente).FirstOrDefault(ato => ato.Fase.FaseId == faseId && ato.Vinculos.BancaId == bancaId);
+    }
+
+    /// <summary>As bancas que avaliam a classificação, em qualquer fase, tenha ou não começado.</summary>
+    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaClassificacao(ConfiguracaoVigente vigente)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        return ContextosDaDecisao(vigente, TipoMotivoDeDecisao.Classificacao, static _ => true);
+    }
+
     private static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaDecisao(
         ConfiguracaoVigente vigente, TipoMotivoDeDecisao tipo, Func<FaseCronograma, bool> faseDecide)
     {

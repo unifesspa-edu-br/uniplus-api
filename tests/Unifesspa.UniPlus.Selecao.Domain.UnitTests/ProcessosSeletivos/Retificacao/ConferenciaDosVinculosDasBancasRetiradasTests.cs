@@ -21,13 +21,14 @@ public sealed class ConferenciaDosVinculosDasBancasRetiradasTests
 {
     [Theory]
     [InlineData(0, "decisão da homologação das inscrições")]
-    [InlineData(1, "publicação")]
-    [InlineData(2, "envio ao INEP gerado")]
+    [InlineData(1, "parecer da classificação")]
+    [InlineData(2, "publicação")]
+    [InlineData(3, "envio ao INEP gerado")]
     public void Conferir_TipoDeAto_RecusaBancaCorrespondente(int tipo, string descricao)
     {
         BancaRetirada banca = Retirada("avaliacao");
         HashSet<Guid> ids = [banca.Id];
-        AtosDasBancas atos = new(tipo == 0 ? ids : [], tipo == 1 ? ids : [], tipo == 2 ? ids : [], new HashSet<Guid>());
+        AtosDasBancas atos = new(tipo == 0 ? ids : [], tipo == 1 ? ids : [], tipo == 2 ? ids : [], tipo == 3 ? ids : [], new HashSet<Guid>());
         IReadOnlyList<FieldError> recusas = ConferenciaDosVinculosDasBancasRetiradas.Conferir([banca], Dados(banca.Id, false, false) with { AtosDasBancas = atos });
         recusas.Select(r => (r.Error.Code, r.Field)).Should().Equal((RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai, banca.Ponteiro));
         recusas[0].Error.Message.Should().Contain(descricao);
@@ -101,10 +102,10 @@ public sealed class ConferenciaDosVinculosDasBancasRetiradasTests
         EtapasDoProcesso etapas = Etapa(true, true);
         banca = banca with { Id = etapas.Etapas[0].Bancas.Declaradas[0].Id };
         HashSet<Guid> ids = [banca.Id];
-        AtosDasBancas atos = new(ids, ids, ids, new HashSet<Guid> { etapas.Etapas[0].Id });
+        AtosDasBancas atos = new(ids, ids, ids, ids, new HashSet<Guid> { etapas.Etapas[0].Id });
         IReadOnlyList<FieldError> recusas = ConferenciaDosVinculosDasBancasRetiradas.Conferir([banca], Dados(banca.Id, false, false) with { AtosDasBancas = atos }, Cronograma(false), etapas);
         recusas.Select(r => (r.Error.Code, r.Field)).Should().Equal((RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai, banca.Ponteiro));
-        recusas[0].Error.Message.Should().Be($"A {banca.Citacao} não pode ser retirada, pois já praticou ato: decisão da homologação das inscrições, publicação, envio ao INEP gerado, envio ao INEP ou nota importada na etapa '{etapas.Etapas[0].Nome}'.");
+        recusas[0].Error.Message.Should().Be($"A {banca.Citacao} não pode ser retirada, pois já praticou ato: decisão da homologação das inscrições, parecer da classificação, publicação, envio ao INEP gerado, envio ao INEP ou nota importada na etapa '{etapas.Etapas[0].Nome}'.");
     }
 
     private static CronogramaDoProcesso Cronograma(bool banca) => Fases(new ModeloDeFase("NOTA", 1)
