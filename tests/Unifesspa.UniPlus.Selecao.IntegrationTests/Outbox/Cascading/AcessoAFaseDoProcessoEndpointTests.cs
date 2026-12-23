@@ -78,7 +78,7 @@ public sealed class AcessoAFaseDoProcessoEndpointTests : IAsyncLifetime
     {
         Publicado publicado = await PublicarAsync(nameof(Acao_InscritoNoProcesso_Impedido));
         await ConcederAsync(Caroline, UnidadesDeTeste.Cga.OrigemId);
-        await InscreverAsync(publicado, Caroline);
+        await InscreverAsync(_fixture.Factory.Services, publicado.ProcessoId, publicado.VersaoId, Caroline);
 
         string resultado = await ResultadoAsync(Caroline, publicado.Rota("acao"));
 
@@ -190,14 +190,14 @@ public sealed class AcessoAFaseDoProcessoEndpointTests : IAsyncLifetime
             .Where(v => v.ProcessoSeletivoId == processoId).OrderByDescending(v => v.NumeroVersao).Select(v => v.Id).FirstAsync();
     }
 
-    private async Task InscreverAsync(Publicado publicado, string contaId)
+    internal static async Task InscreverAsync(IServiceProvider servicos, Guid processoId, Guid versaoId, string contaId)
     {
-        await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
+        await using AsyncServiceScope scope = servicos.CreateAsyncScope();
         Cpf cpf = Cpf.Criar(PersonasDeTeste.Candidatas.First(static c => c.Nome.StartsWith("Helena", StringComparison.Ordinal)).Cpf).Value!;
-        Inscricao inscricao = Inscricao.Reidratar(Guid.CreateVersion7(), publicado.ProcessoId,
+        Inscricao inscricao = Inscricao.Reidratar(Guid.CreateVersion7(), processoId,
             TitularDaInscricao.Reidratar(cpf, contaId, TestAuthHandler.DefaultIssuer),
             EstadoDaInscricao.Reidratar(SituacaoInscricao.Enviada, "000002", CancelamentoDaInscricao.Reidratar(null, null, null)),
-            FormularioDaInscricao.Reidratar(publicado.VersaoId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["CPF"] = JsonSerializer.SerializeToElement(cpf.Valor) }, new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []),
+            FormularioDaInscricao.Reidratar(versaoId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["CPF"] = JsonSerializer.SerializeToElement(cpf.Valor) }, new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), []),
                 new Dictionary<string, JsonElement>(StringComparer.Ordinal), new Dictionary<string, DefinicaoDaResposta>(StringComparer.Ordinal) { ["CPF"] = new(TipoDoValorDeResposta.Texto, Multivalorado: false, Identificador: true) }, FormulariosDoProcessoDeTeste.Produtores(["CPF"], [])), 1, new Unifesspa.UniPlus.Selecao.Domain.ValueObjects.DatasDeGravacaoDaInscricao(default, null));
         await scope.ServiceProvider.GetRequiredService<IInscricaoRepository>().AdicionarAsync(inscricao);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SalvarAlteracoesAsync();
@@ -226,7 +226,7 @@ public sealed class AcessoAFaseDoProcessoEndpointTests : IAsyncLifetime
         return await client.SendAsync(Requisicao(contaId, rota));
     }
 
-    private sealed class RegistroQueFalha : IRegistroOperacionalRestrito
+    internal sealed class RegistroQueFalha : IRegistroOperacionalRestrito
     {
         public Task RegistrarAsync(IReadOnlyList<RegistroDecisaoAcesso> registros, CancellationToken cancellationToken) =>
             throw new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("broker fora"));

@@ -92,6 +92,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<IProjecaoDaVersaoPublicada, ProjecaoDaVersaoPublicada>();
         services.AddScoped<LeituraDoInstanteDoComando>();
         services.AddScoped<ConferenciaDoProcessoDivulgado>();
+        services.AddScoped<AcessoAPublicacaoDaFase>();
         services.AddScoped<PublicacaoDoAtoDoProcesso>();
         AddPreparacaoDosAtos(services);
         AddDadosDasInscricoesEnviadas(services);

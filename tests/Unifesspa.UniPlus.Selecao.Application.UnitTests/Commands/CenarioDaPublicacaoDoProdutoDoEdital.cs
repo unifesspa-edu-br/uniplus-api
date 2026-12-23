@@ -7,6 +7,8 @@ using NSubstitute;
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -40,6 +42,9 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
             .Returns(call => ((IReadOnlyCollection<Guid>)call[1]).Where(id => id == Principal.Id).Select(_ => Principal).ToList());
         Codecs.LeAVersao(Versao).Returns(true);
         Usuario.UserId.Returns(ContaId);
+        Fases.DoItemPrevistoAsync(ProcessoId, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(call => ItensDoCronograma.ContainsKey(call.ArgAt<Guid>(1)) ? FaseDoItem : null);
+        Verificador.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
         Tipo(Materia, resultado: true);
         Recursos = new(this);
     }
@@ -64,6 +69,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
 
     public Guid ProcessoId { get; } = Guid.CreateVersion7();
     public Guid VersaoDivulgadaAtoId { get; } = Guid.CreateVersion7();
+    public UnidadeDaFase FaseDoItem { get; } = new(Guid.CreateVersion7(), UnidadesDeTeste.Ceps.OrigemId);
 
     public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
     public ICertameDivulgadoRepository Divulgados { get; } = Substitute.For<ICertameDivulgadoRepository>();
@@ -74,6 +80,8 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public ITipoAtoPublicadoReader Tipos { get; } = Substitute.For<ITipoAtoPublicadoReader>();
     public IRegistroDeAtoNormativo Registro { get; } = ServicosDoCongelamentoDeTeste.RegistroQueAceita();
     public IUserContext Usuario { get; } = Substitute.For<IUserContext>();
+    public IUnidadeDaFaseNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+    public IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
 
     // O que a versão publicada congelou do tipo do item; o catálogo vivo (Tipos) só diz que o tipo existe.
@@ -118,7 +126,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public Task<(Result<AtoPublicadoDto> Resposta, IEnumerable<object> Eventos)> Publicar(
         PublicarProdutoDoEditalCommand comando, TimeProvider? relogio = null, IResolvedorFusoInstitucional? fuso = null) =>
         PublicarProdutoDoEditalCommandHandler.Handle(
-            comando, Processos,
+            comando, Processos, new AcessoAPublicacaoDaFase(Verificador, Fases),
             new PreparacaoDaPublicacaoDoProdutoDoEdital(
                 new ConferenciaDoPedidoDoAto(
                     new ConferenciaDoProcessoDivulgado(Processos, Divulgados),

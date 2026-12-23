@@ -99,7 +99,8 @@ public sealed class ProdutosPrevistosDoProcessoController : ControllerBase
     /// escolhe o item, e o tipo do ato vem dele. Quando o item é resultado, a publicação exige a
     /// confirmação de que o PDF segue a política de divulgação do certame, e a confirmação fica no
     /// registro. A correção de um item publicado, por errata ou retificação do ato, também passa por aqui,
-    /// com o ato corrigido e o motivo, e não esbarra na unicidade da primeira publicação.
+    /// com o ato corrigido e o motivo, e não esbarra na unicidade da primeira publicação. Publica quem tem a
+    /// permissão de publicar os documentos da fase na unidade responsável pela fase do item.
     /// </summary>
     /// <remarks>
     /// Responde 201 com o ato publicado e divulgado: o ato entra no registro central na mesma transação que o grava, e a
@@ -108,7 +109,7 @@ public sealed class ProdutosPrevistosDoProcessoController : ControllerBase
     /// dele foi publicado. A vaga do objeto já ocupada e o ato já retificado respondem 409, com a série, o número e o ano
     /// do ato que a ocupa.
     /// </remarks>
-    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosPublicar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
+    [ExigePublicarItemDaFase]
     [HttpPost("{produtoId:guid}/publicacoes")]
     [EndpointName("PublicarPublicacaoPrevista")]
     [EndpointDescription("Publica um item que o edital vigente declara. O resultado preliminar que admite recurso abre o prazo de recurso na mesma gravação, contado pela versão vigente do edital. Se o calendário de dias úteis dessa versão não cobrir o prazo inteiro, a publicação é recusada, e o edital precisa ser retificado com o calendário atualizado. A correção de um item já publicado não abre nem altera o prazo.")]

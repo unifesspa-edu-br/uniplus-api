@@ -111,7 +111,7 @@ public sealed class CicloNovoDoResultadoPreliminarEndpointTests
         publicaveis.Should().Equal(false, true, false, false, true);
     }
 
-    [Fact(DisplayName = "Sem a permissão de publicar, o pedido é recusado como processo inexistente antes de ler o corpo, e nada muda no ciclo aberto")]
+    [Fact(DisplayName = "Sem a permissão de publicar, o pedido é recusado como publicação prevista inexistente antes de ler o corpo, e nada muda no ciclo aberto")]
     public async Task SemPermissaoDePublicar_RecusaAntesDeLerOCorpoENadaMuda()
     {
         ProcessoComCicloNovoAberto cenario = await CriarAsync(nameof(SemPermissaoDePublicar_RecusaAntesDeLerOCorpoENadaMuda));
@@ -121,8 +121,8 @@ public sealed class CicloNovoDoResultadoPreliminarEndpointTests
 
         using HttpResponseMessage resposta = await PublicarComCorpoIlegivelAsync(cenario, Diogo);
 
-        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, "quem não pode publicar recebe a recusa do processo, e não a do corpo ilegível");
-        (await resposta.Content.ReadAsStringAsync()).Should().Contain("Processo seletivo não encontrado.");
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound, "quem não pode publicar recebe a recusa da publicação prevista, e não a do corpo ilegível");
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain("A publicação prevista não foi encontrada.");
         (await cenario.ItemAsync(cenario.PreliminarDaFase)).Should().BeEquivalentTo(itemAntes);
         (await cenario.AtosAsync()).Should().BeEquivalentTo(atosAntes);
     }

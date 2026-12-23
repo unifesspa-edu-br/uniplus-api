@@ -1,0 +1,262 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json.Nodes;
+
+using AwesomeAssertions;
+
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.PublicarProdutoDoEditalEndpointTests;
+
+/// <summary>
+/// A publicação de um item previsto cabe a quem tem a permissão de publicar os documentos da fase na unidade da fase, de
+/// ponta a ponta contra o host real: a permissão de publicar o edital na unidade dona não basta, e quem não pode publicar
+/// não distingue o item que existe do que não existe.
+/// </summary>
+[Collection(CascadingCollection.Name)]
+[Trait("Category", "OutboxCapability")]
+[Trait("Category", "OutboxCascading")]
+public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetime
+{
+    private const string NaDona = "leandro.viana";
+    private const string NaFase = "betina.neves";
+    private const string Inscrita = "caroline.lima";
+    private const string TipoDaConvocacao = "CONVOCACAO";
+    private const string NaoEncontrada = "uniplus.selecao.ato_do_processo.produto_nao_declarado";
+
+    private readonly CascadingFixture _fixture;
+
+    public PublicacaoDoItemNaUnidadeDaFaseEndpointTests(CascadingFixture fixture) => _fixture = fixture;
+
+    private IServiceProvider Servicos => _fixture.Factory.Services;
+
+    public async Task InitializeAsync()
+    {
+        foreach (string contaId in new[] { NaDona, NaFase, Inscrita })
+        {
+            await ConcessoesDeTeste.RemoverDaPessoaAsync(Servicos, contaId);
+        }
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+
+    [Fact(DisplayName = "O CEPS, dono do processo e responsável pela fase, publica o item da própria fase")]
+    public async Task Ceps_PublicaOItemDaPropriaFase()
+    {
+        ProcessoComResultadosPreliminares processo = await ProcessoComResultadosPreliminares.PublicadoAsync(
+            _fixture, nameof(Ceps_PublicaOItemDaPropriaFase), ajustar: static o => o with { UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId });
+        await ConcederAsync(NaFase, UnidadesDeTeste.Ceps.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
+
+        using HttpResponseMessage resposta = await PublicarComoAsync(processo.Client, NaFase, processo, processo.Itens.PreliminarDaFase);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+    }
+
+    [Fact(DisplayName = "A unidade da fase, que não é a dona, publica o item da fase, o da etapa e a convocação sem papel da habilitação")]
+    public async Task UnidadeDaFase_PublicaOsItensDaFaseEDaEtapa()
+    {
+        ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(UnidadeDaFase_PublicaOsItensDaFaseEDaEtapa));
+        await ConcederAsync(NaFase, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
+        Guid[] itens = [processo.Itens.PreliminarDaFase, processo.Itens.PreliminarDaEtapa, await ConvocacaoAsync(processo)];
+
+        foreach (Guid item in itens)
+        {
+            using HttpResponseMessage resposta = await PublicarComoAsync(processo.Client, NaFase, processo, item);
+            resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        }
+    }
+
+    [Fact(DisplayName = "Quem só publica o edital, na unidade dona, recebe no item existente o mesmo 404 do item e do processo inexistentes")]
+    public async Task SoPublicarOEditalNaDona_MesmaRecusaDoInexistente()
+    {
+        ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(SoPublicarOEditalNaDona_MesmaRecusaDoInexistente));
+        await ConcederAsync(NaDona, await UnidadeDonaAsync(processo.ProcessoId), PermissaoSelecao.ProcessosPublicar);
+        Guid documento = await processo.DocumentoDoItemAsync();
+
+        using HttpResponseMessage existente = await EnviarAsync(processo.Client, NaDona, (processo.ProcessoId, processo.Itens.PreliminarDaFase), documento);
+        using HttpResponseMessage inexistente = await EnviarAsync(processo.Client, NaDona, (processo.ProcessoId, Guid.CreateVersion7()), documento);
+        using HttpResponseMessage semProcesso = await EnviarAsync(processo.Client, NaDona, (Guid.CreateVersion7(), processo.Itens.PreliminarDaFase), documento);
+
+        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(existente, NaoEncontrada, HttpStatusCode.NotFound);
+        string recusa = await CorpoSemOQueVariaPorPedidoAsync(existente);
+        (await CorpoSemOQueVariaPorPedidoAsync(inexistente)).Should().Be(recusa);
+        (await CorpoSemOQueVariaPorPedidoAsync(semProcesso)).Should().Be(recusa);
+    }
+
+    [Fact(DisplayName = "Quem publica na unidade da fase não retifica o edital")]
+    public async Task UnidadeDaFase_NaoRetifica()
+    {
+        ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(UnidadeDaFase_NaoRetifica));
+        await ConcederAsync(NaFase, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
+        using HttpRequestMessage pedido = PedidoDe(NaFase, $"/api/selecao/processos-seletivos/{processo.ProcessoId}/retificacoes");
+        pedido.Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+
+        using HttpResponseMessage resposta = await processo.Client.SendAsync(pedido);
+
+        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(resposta, "uniplus.selecao.processo_seletivo.nao_encontrado", HttpStatusCode.NotFound);
+    }
+
+    [Fact(DisplayName = "Quem tem a permissão na unidade da fase e está inscrito no processo recebe 403")]
+    public async Task InscritaNoProcesso_403()
+    {
+        ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(InscritaNoProcesso_403));
+        await ConcederAsync(Inscrita, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
+        await AcessoAFaseDoProcessoEndpointTests.InscreverAsync(Servicos, processo.ProcessoId, await VersaoAsync(processo.ProcessoId), Inscrita);
+
+        using HttpResponseMessage resposta = await PublicarComoAsync(processo.Client, Inscrita, processo, processo.Itens.PreliminarDaFase);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden, await resposta.Content.ReadAsStringAsync());
+    }
+
+    [Fact(DisplayName = "Com o registro de acesso indisponível, a recusa da publicação do item responde 503")]
+    public async Task RegistroIndisponivel_503()
+    {
+        ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(RegistroIndisponivel_503));
+        await using WebApplicationFactory<HostAssemblyMarker> comFalha = _fixture.Factory.WithWebHostBuilder(static construtor =>
+            construtor.ConfigureServices(static servicos => servicos.TrocarServicoDeTeste(
+                ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, AcessoAFaseDoProcessoEndpointTests.RegistroQueFalha>())));
+        using HttpClient cliente = comFalha.CreateClient();
+
+        using HttpResponseMessage resposta = await PublicarComoAsync(cliente, NaDona, processo, processo.Itens.PreliminarDaFase);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable, await resposta.Content.ReadAsStringAsync());
+    }
+
+    [Fact(DisplayName = "A repetição com a mesma chave depois de revogada a concessão recebe 404, e não a resposta guardada")]
+    public async Task RepeticaoDepoisDaRevogacao_404()
+    {
+        ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(RepeticaoDepoisDaRevogacao_404));
+        await ConcederAsync(NaFase, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
+        (Guid, Guid) alvo = (processo.ProcessoId, processo.Itens.PreliminarDaFase);
+        Guid documento = await processo.DocumentoDoItemAsync();
+        string chave = Guid.CreateVersion7().ToString("N");
+        using HttpResponseMessage primeira = await EnviarAsync(processo.Client, NaFase, alvo, documento, chave);
+        primeira.StatusCode.Should().Be(HttpStatusCode.Created, await primeira.Content.ReadAsStringAsync());
+        await ConcessoesDeTeste.RemoverDaPessoaAsync(Servicos, NaFase);
+
+        using HttpResponseMessage repeticao = await EnviarAsync(processo.Client, NaFase, alvo, documento, chave);
+
+        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(repeticao, NaoEncontrada, HttpStatusCode.NotFound);
+    }
+
+    [Fact(DisplayName = "A concessão revogada enquanto a publicação espera o bloqueio faz a publicação ser recusada, sem gravar o ato")]
+    public async Task ConcessaoRevogadaEnquantoEsperaOBloqueio_Recusa()
+    {
+        await using CenarioDaPublicacaoConcorrenteComARetificacao cenario = await CenarioDaPublicacaoConcorrenteComARetificacao.CriarAsync(
+            _fixture, nameof(ConcessaoRevogadaEnquantoEsperaOBloqueio_Recusa));
+        await ConcederAsync(NaFase, UnidadesDeTeste.Ceps.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
+        (Task<Result> retificacao, int pidDaRetificacao) = await RetificarSegurandoAConfirmacaoAsync(cenario);
+
+        Task<HttpResponseMessage> publicacao = PublicarComoAsync(cenario.Cliente, NaFase, cenario.Processo, cenario.Processo.Itens.PreliminarDaFase);
+        await cenario.AguardarOutraOperacaoEsperandoAsync(pidDaRetificacao);
+        await ConcessoesDeTeste.RemoverDaPessoaAsync(Servicos, NaFase);
+        cenario.RetencaoDaRetificacao.Liberar();
+
+        (await retificacao).IsSuccess.Should().BeTrue();
+        using HttpResponseMessage resposta = await publicacao;
+        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(resposta, NaoEncontrada, HttpStatusCode.NotFound);
+        (await ApoioDasRecusasJuntasDosAtos.ContarAtosDoProcessoAsync(cenario.Processo.Api, cenario.Processo.ProcessoId)).Should().Be(2, "só a abertura e a retificação estão registradas");
+    }
+
+    private static async Task<(Task<Result> Retificacao, int PidDaConexao)> RetificarSegurandoAConfirmacaoAsync(
+        CenarioDaPublicacaoConcorrenteComARetificacao cenario)
+    {
+        Guid documento = await cenario.Processo.NovoDocumentoAsync();
+        cenario.RetencaoDaRetificacao.Armar(cenario.Processo.ProcessoId, ComportamentoNaConfirmacao.Reter);
+        Task<Result> retificacao = cenario.RetificarAsync(documento, declarandoOCicloNovo: false);
+        Task<ConteudoDaTransacaoDaRetificacao> retida = cenario.RetencaoDaRetificacao.AguardarObservadoAsync();
+        await Task.WhenAny(retida, retificacao);
+        retificacao.IsCompleted.Should().BeFalse("a retificação devia parar na confirmação");
+
+        return (retificacao, (await retida).PidDaConexao);
+    }
+
+    /// <summary>O processo cujas fases são da CGA e cuja unidade dona é outra, com a convocação, sem papel, na fase de habilitação.</summary>
+    private async Task<ProcessoComResultadosPreliminares> DaCgaAsync(string nome)
+    {
+        await TiposDeAtoSeeder.SemearTiposAsync(Servicos, [(TipoDaConvocacao, "Convocação", false)]);
+
+        return await ProcessoComResultadosPreliminares.PublicadoAsync(
+            _fixture, nome, ajustar: static o => o with { UnidadeResponsavel = UnidadesDeTeste.Cga, FasesAdicionais = [Habilitacao()] });
+    }
+
+    private static FaseCronograma Habilitacao() => FaseCronograma.Criar(
+        ChaveLocal.Criar("fase_habilitacao").Value!,
+        FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("HABILITACAO"),
+        new DecisoesDeCronogramaDaFase(
+            2, new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 2, 28, 0, 0, 0, TimeSpan.Zero), UnidadesDeTeste.Cga),
+        new PublicacoesDaFase([ProdutoDaFase.Criar(TipoDaConvocacao, papel: null)], RegraRecurso: null),
+        bancasRequeridas: []).Value!;
+
+    private static async Task<Guid> ConvocacaoAsync(ProcessoComResultadosPreliminares processo) =>
+        (await ConsultarItensAsync(processo.Client, processo.ProcessoId)).GetProperty("fases").EnumerateArray()
+            .SelectMany(static fase => fase.GetProperty("produtos").EnumerateArray())
+            .Single(static produto => produto.GetProperty("tipoCodigo").GetString() == TipoDaConvocacao).GetProperty("id").GetGuid();
+
+    private Task<Guid> ConcederAsync(string contaId, Guid unidade, PermissaoSelecao permissao) =>
+        ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(Servicos, contaId, unidade, permissao.Codigo);
+
+    private async Task<Guid> UnidadeDonaAsync(Guid processoId)
+    {
+        await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
+        return await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().ProcessosSeletivos.AsNoTracking()
+            .Where(p => p.Id == processoId).Select(p => p.UnidadeAdministradoraOrigemId).SingleAsync();
+    }
+
+    private async Task<Guid> VersaoAsync(Guid processoId)
+    {
+        await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
+        return await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().VersoesConfiguracao.AsNoTracking()
+            .Where(v => v.ProcessoSeletivoId == processoId).Select(v => v.Id).SingleAsync();
+    }
+
+    private static async Task<HttpResponseMessage> PublicarComoAsync(
+        HttpClient cliente, string contaId, ProcessoComResultadosPreliminares processo, Guid itemId) =>
+        await EnviarAsync(cliente, contaId, (processo.ProcessoId, itemId), await processo.DocumentoDoItemAsync());
+
+    private static async Task<HttpResponseMessage> EnviarAsync(
+        HttpClient cliente, string contaId, (Guid ProcessoId, Guid ItemId) alvo, Guid documento, string? chave = null)
+    {
+        using HttpRequestMessage pedido = PedidoDe(
+            contaId, $"/api/selecao/processos-seletivos/{alvo.ProcessoId}/produtos-previstos/{alvo.ItemId}/publicacoes", chave);
+        pedido.Content = new OpcoesDaPublicacao().Corpo(documento);
+
+        return await cliente.SendAsync(pedido);
+    }
+
+    private static HttpRequestMessage PedidoDe(string contaId, string rota, string? chave = null)
+    {
+        HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(rota, UriKind.Relative));
+        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, contaId);
+        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.CreateVersion7().ToString("N"));
+
+        return pedido;
+    }
+
+    private static async Task<string> CorpoSemOQueVariaPorPedidoAsync(HttpResponseMessage resposta)
+    {
+        JsonObject corpo = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!.AsObject();
+        corpo.Remove("instance");
+        corpo.Remove("traceId");
+
+        return $"{(int)resposta.StatusCode} {corpo.ToJsonString()}";
+    }
+}

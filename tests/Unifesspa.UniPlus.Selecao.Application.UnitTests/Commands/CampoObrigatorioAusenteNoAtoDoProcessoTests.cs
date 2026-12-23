@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// <summary>
 /// A publicação de um item do edital sem a data do ato, sem o documento principal ou com um anexo sem documento: a
 /// recusa é 422 com o código de campo obrigatório, no campo do pedido. Faz parte da forma do pedido, que vem primeiro e
-/// acumula com a recusa de que o processo ou o item não existem, que não dependem dela; o documento ausente não é lido.
+/// acumula com as recusas do estado do processo e do item, que não dependem dela; o documento ausente não é lido.
 /// </summary>
 public sealed class CampoObrigatorioAusenteNoAtoDoProcessoTests
 {
@@ -75,25 +75,27 @@ public sealed class CampoObrigatorioAusenteNoAtoDoProcessoTests
         resposta.Errors.Should().OnlyContain(static e => e.Error.Code == CodigosDeValidacao.Obrigatorio);
     }
 
-    [Fact(DisplayName = "A data ausente acumula com a recusa do item que o edital não declara, e a data vem primeiro")]
-    public async Task DataAusenteEItemNaoDeclarado_Acumulam()
+    [Fact(DisplayName = "A data ausente acumula com a recusa do item já publicado, e a data vem primeiro")]
+    public async Task DataAusenteEItemJaPublicado_Acumulam()
     {
-        _cenario.ParNaMesmaFase();
+        (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
+        _cenario.Publicado(CenarioDaPublicacaoDoProdutoDoEdital.Materia, preliminar.Id);
 
         (Result<AtoPublicadoDto> resposta, _) =
-            await _cenario.Publicar(_cenario.Comando(Guid.CreateVersion7()) with { DataDoAto = null });
+            await _cenario.Publicar(_cenario.Comando(preliminar.Id) with { DataDoAto = null });
 
         Recusa(resposta).Should().Equal(
-            ("dataDoAto", CodigosDeValidacao.Obrigatorio), (null, AtoDoProcessoErrorCodes.ProdutoNaoDeclarado));
+            ("dataDoAto", CodigosDeValidacao.Obrigatorio), (null, AtoDoProcessoErrorCodes.ProdutoJaPublicado));
     }
 
     [Fact(DisplayName = "O processo sem página pública é recusado depois da forma, na mesma resposta, sem campo")]
     public async Task ProcessoSemPaginaPublica_RecusaDepoisDaForma()
     {
+        (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
         _cenario.Divulgados.ObterParaMutacaoAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns((CertameDivulgado?)null);
 
         (Result<AtoPublicadoDto> resposta, _) =
-            await _cenario.Publicar(_cenario.Comando(Guid.CreateVersion7()) with { DataDoAto = null, DocumentoPrincipalId = null });
+            await _cenario.Publicar(_cenario.Comando(preliminar.Id) with { DataDoAto = null, DocumentoPrincipalId = null });
 
         Recusa(resposta).Should().Equal(
             ("dataDoAto", CodigosDeValidacao.Obrigatorio),
