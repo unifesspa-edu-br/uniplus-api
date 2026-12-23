@@ -372,4 +372,38 @@ public enum PermissaoSelecao
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
     NotasEnemResolverConflito = 31,
 
+    /// <summary>Julgar, na banca de recurso, os recursos encaminhados a ela.</summary>
+    [Permissao(
+        "selecao:recursos:julgar",
+        "Julgar recursos",
+        "Julga os recursos encaminhados à banca de recurso, na unidade responsável pela fase, quando a pessoa está designada à banca.",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
+    RecursosJulgar = 32,
+
+    /// <summary>Presidir o julgamento dos recursos na banca de recurso.</summary>
+    [Permissao(
+        "selecao:recursos:presidir-julgamento",
+        "Presidir o julgamento de recursos",
+        "Preside o julgamento dos recursos na banca de recurso, na unidade responsável pela fase, quando a pessoa exerce a presidência da banca, titular ou vice durante a substituição registrada.",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [ExercicioDaPresidenciaDaBancaCheck.NomeDaVerificacao])]
+    RecursosPresidirJulgamento = 33,
+
 }

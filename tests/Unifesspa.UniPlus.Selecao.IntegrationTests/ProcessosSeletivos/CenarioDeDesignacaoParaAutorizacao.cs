@@ -190,10 +190,11 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         }
     }
 
-    internal async Task<SubstituicaoNaBanca> SubstituirAsync(DesignacaoNaBanca substituida, DesignacaoNaBanca substituta)
+    internal async Task<SubstituicaoNaBanca> SubstituirAsync(DesignacaoNaBanca substituida, DesignacaoNaBanca substituta,
+        PeriodoDaSubstituicao? periodo = null)
     {
-        SubstituicaoNaBanca substituicao = SubstituicaoNaBanca.Criar(Banca.BancaId, substituida.Id, substituta.Id,
-            PeriodoDaSubstituicao.Criar(Inicio.AddDays(2), Inicio.AddDays(4)),
+        SubstituicaoNaBanca substituicao = SubstituicaoNaBanca.Criar(substituida.BancaId, substituida.Id, substituta.Id,
+            periodo ?? PeriodoDaSubstituicao.Criar(Inicio.AddDays(2), Inicio.AddDays(4)),
             Presidente, TextoSensivelCifrado.Reidratar([1, 2, 3]), Inicio);
         Contexto.Add(substituicao);
         await Contexto.SaveChangesAsync();

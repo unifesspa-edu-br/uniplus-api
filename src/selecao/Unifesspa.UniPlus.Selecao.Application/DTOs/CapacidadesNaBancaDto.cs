@@ -12,6 +12,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// <param name="ResolverConflitoDoInep">Resolver as divergências do retorno do INEP: permissão de resolver conflito e designação à banca.</param>
 /// <param name="BancasDeHomologacao">Bancas em que a pessoa pode emitir parecer de homologação.</param>
 /// <param name="DecidirHomologacao">Emitir o parecer sobre as inscrições na homologação em alguma banca de homologação.</param>
+/// <param name="BancasDeRecurso">Bancas em que a pessoa julga os recursos encaminhados.</param>
 public sealed record CapacidadesNaBancaDto(
     bool GerarEnvioAoInep,
     bool ImportarRetornoDoInep,
@@ -19,10 +20,18 @@ public sealed record CapacidadesNaBancaDto(
     bool ConsultarEnviosDoInep,
     bool ResolverConflitoDoInep,
     bool DecidirHomologacao,
-    IReadOnlyList<BancaDeHomologacaoDto> BancasDeHomologacao);
+    IReadOnlyList<BancaDeHomologacaoDto> BancasDeHomologacao,
+    IReadOnlyList<BancaDeRecursoDto> BancasDeRecurso);
 
 /// <summary>Uma banca em que a pessoa pode emitir parecer de homologação.</summary>
 /// <param name="FaseId">Identificador da fase.</param>
 /// <param name="BancaId">Identificador da banca.</param>
 /// <param name="Nome">Citação da banca na configuração vigente.</param>
 public sealed record BancaDeHomologacaoDto(Guid FaseId, Guid BancaId, string Nome);
+
+/// <summary>Uma banca em que a pessoa julga recurso.</summary>
+/// <param name="FaseId">Identificador da fase.</param>
+/// <param name="BancaId">Identificador da banca.</param>
+/// <param name="Nome">Citação da banca na configuração vigente.</param>
+/// <param name="PodePresidir">Se a pessoa exerce a presidência do julgamento nessa banca.</param>
+public sealed record BancaDeRecursoDto(Guid FaseId, Guid BancaId, string Nome, bool PodePresidir);

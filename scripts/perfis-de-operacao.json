@@ -150,5 +150,14 @@
       "selecao:avaliacoes:consultar",
       "selecao:inscricoes:emitir-parecer-de-homologacao-inscricao"
     ]
+  },
+  {
+    "nome": "Julgamento de recursos",
+    "descricao": "Julga os recursos encaminhados à banca de recurso, na unidade responsável pela fase, somente para quem está designado à banca; a presidência vem da designação. Não libera dado nem documento: cada um depende da permissão da sua classe.",
+    "alcance": "UNIDADE",
+    "permissoes": [
+      "selecao:recursos:julgar",
+      "selecao:recursos:presidir-julgamento"
+    ]
   }
 ]

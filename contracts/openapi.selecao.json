@@ -21232,6 +21232,31 @@
           }
         }
       },
+      "BancaDeRecursoDto": {
+        "required": [
+          "faseId",
+          "bancaId",
+          "nome",
+          "podePresidir"
+        ],
+        "type": "object",
+        "properties": {
+          "faseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bancaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "podePresidir": {
+            "type": "boolean"
+          }
+        }
+      },
       "BancaRequeridaDto": {
         "required": [
           "id",
@@ -21924,7 +21949,8 @@
           "consultarEnviosDoInep",
           "resolverConflitoDoInep",
           "decidirHomologacao",
-          "bancasDeHomologacao"
+          "bancasDeHomologacao",
+          "bancasDeRecurso"
         ],
         "type": "object",
         "properties": {
@@ -21950,6 +21976,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BancaDeHomologacaoDto"
+            }
+          },
+          "bancasDeRecurso": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BancaDeRecursoDto"
             }
           }
         }
