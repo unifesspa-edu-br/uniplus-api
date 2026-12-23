@@ -1,0 +1,84 @@
+namespace Unifesspa.UniPlus.Ingresso.Application.UnitTests;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
+using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Contracts;
+
+/// <summary>
+/// Uma fase em chamadas com dois cursos e um resultado definitivo montado, com as portas da Seleção substituídas. Cada
+/// teste muda só o que quer provar.
+/// </summary>
+internal sealed class CenarioDaProposta
+{
+    public static readonly DateTimeOffset Agora = new(2027, 1, 29, 12, 0, 0, TimeSpan.Zero);
+    public static readonly Guid Processo = Guid.CreateVersion7();
+    public static readonly Guid Fase = Guid.CreateVersion7();
+    public static readonly Guid Engenharia = Guid.CreateVersion7();
+    public static readonly Guid Medicina = Guid.CreateVersion7();
+    public static readonly Guid PrimeiraInscricao = Guid.CreateVersion7();
+    public static readonly Guid SegundaInscricao = Guid.CreateVersion7();
+    public static readonly Guid TerceiraInscricao = Guid.CreateVersion7();
+    public static readonly ChaveLocal Chave = ChaveLocal.Criar("habilitacao").Value;
+
+    public CenarioDaProposta()
+    {
+        NaFase(organizadaEmChamadas: true);
+        ComReserva(0);
+        ComResultado(Classificacao());
+    }
+
+    public IFaseNaVersaoVigente Fases { get; } = Substitute.For<IFaseNaVersaoVigente>();
+
+    public IClassificacaoDefinitivaPublicada Classificacoes { get; } = Substitute.For<IClassificacaoDefinitivaPublicada>();
+
+    public Guid Versao { get; set; } = Guid.CreateVersion7();
+
+    public static ClassificadoParaAVaga Classificado(
+        Guid inscricao, Guid curso, string modalidade, int ordem, string? modalidadeDaVaga = null) =>
+        new(inscricao, curso, modalidade, modalidadeDaVaga ?? modalidade, ordem,
+            new DesempenhoDoClassificado(ordem, 800.02m, AcrescimoAplicado: null));
+
+    /// <summary>
+    /// Medicina classifica duas pessoas, a segunda numa vaga remanejada de LB_Q; Engenharia, uma. Os itens chegam fora
+    /// da ordem em que a proposta os mostra.
+    /// </summary>
+    public static ClassificacaoDefinitiva Classificacao() => new(
+        Guid.CreateVersion7(),
+        [
+            Classificado(SegundaInscricao, Medicina, "LB_PPI", 2, modalidadeDaVaga: "LB_Q"),
+            Classificado(TerceiraInscricao, Engenharia, "AC", 1),
+            Classificado(PrimeiraInscricao, Medicina, "AC", 1),
+        ],
+        [new VagasDoCurso(Medicina, 40, 38), new VagasDoCurso(Engenharia, 30, 29)]);
+
+    public static FaseNaVersaoVigente FaseLida(Guid versao, bool organizadaEmChamadas = true) =>
+        new(Chave, organizadaEmChamadas, versao, [Oferta(Medicina, "MEDICINA_MARABA"), Oferta(Engenharia, "ENGENHARIA_MARABA")]);
+
+    public void NaFase(bool organizadaEmChamadas) =>
+        Fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>())
+            .Returns(Result<FaseNaVersaoVigente>.Success(FaseLida(Versao, organizadaEmChamadas)));
+
+    public void ComReserva(long pessoasPorVaga) =>
+        Fases.PessoasDaReservaAsync(Processo, Fase, Agora, 1, 1, Arg.Any<CancellationToken>())
+            .Returns(Result<long>.Success(pessoasPorVaga));
+
+    public void ComResultado(ClassificacaoDefinitiva classificacao) =>
+        ComDefinitivo(new DefinitivoPublicado(SituacaoDoDefinitivo.ComCalculo, classificacao));
+
+    public void ComDefinitivo(DefinitivoPublicado definitivo) =>
+        Classificacoes.LerAsync(Processo, Arg.Any<CancellationToken>()).Returns(definitivo);
+
+    public void SemResultado(SituacaoDoDefinitivo situacao) => ComDefinitivo(new DefinitivoPublicado(situacao, null));
+
+    private static OfertaNaVersaoVigente Oferta(Guid id, string codigo) => new(
+        id,
+        CopiaDaOferta(codigo),
+        [new ModalidadeNaOferta("AC", "Ampla concorrência"), new ModalidadeNaOferta("LB_PPI", "Cota PPI"), new ModalidadeNaOferta("LB_Q", "Cota quilombola")]);
+
+    private static CopiaDaOfertaDeCurso CopiaDaOferta(string codigo) =>
+        new CopiaDaOfertaDeCursoDeTeste { Codigo = codigo }.Construir();
+}

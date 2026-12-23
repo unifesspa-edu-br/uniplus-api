@@ -6,4 +6,26 @@ using Unifesspa.UniPlus.Kernel.Results;
 public static class ChamadaErrors
 {
     public static DomainError NaoEncontrada() => new(ChamadaErrorCodes.NaoEncontrada, "Confira a chamada desta fase.");
+
+    public static DomainError FaseSemChamadas() => new(
+        ChamadaErrorCodes.FaseSemChamadas, "Escolha uma fase do edital organizada em chamadas.");
+
+    public static DomainError NumeroJaUsado() => new(
+        ChamadaErrorCodes.NumeroJaUsado, "Confira o número da próxima chamada desta fase.");
+
+    public static DomainError ClassificacaoNaoPublicada() => new(
+        ChamadaErrorCodes.ClassificacaoNaoPublicada,
+        "Publique o resultado definitivo do processo antes de montar a lista de convocados.");
+
+    public static DomainError ClassificacaoSemCalculo() => new(
+        ChamadaErrorCodes.ClassificacaoSemCalculo,
+        "O resultado definitivo publicado não tem o cálculo da classificação ligado a ele, e sem o cálculo não há de onde "
+        + "montar a lista de convocados.");
+
+    public static DomainError ListaDeEsperaIndisponivel() => new(
+        ChamadaErrorCodes.ListaDeEsperaIndisponivel,
+        "Esta chamada depende da lista de espera, e o sistema ainda não monta chamadas com lista de espera.");
+
+    public static DomainError SemClassificadoNasVagas() => new(
+        ChamadaErrorCodes.ListaVazia, "O resultado definitivo publicado não tem ninguém classificado nas vagas.");
 }

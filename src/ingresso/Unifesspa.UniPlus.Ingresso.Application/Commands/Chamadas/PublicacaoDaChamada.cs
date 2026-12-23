@@ -100,6 +100,6 @@ public sealed class PublicacaoDaChamada(
         return Result<ChamadaPublicadaDto>.Success(ChamadaPublicadaDto.De(chamada));
     }
 
-    private static Result<ChamadaPublicadaDto> NumeroJaUsado() => Result<ChamadaPublicadaDto>.Failure(
-        new DomainError(ChamadaErrorCodes.NumeroJaUsado, "Confira o número da próxima chamada desta fase."));
+    private static Result<ChamadaPublicadaDto> NumeroJaUsado() =>
+        Result<ChamadaPublicadaDto>.Failure(ChamadaErrors.NumeroJaUsado());
 }

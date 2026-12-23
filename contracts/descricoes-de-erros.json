@@ -11883,6 +11883,36 @@
       ]
     },
     {
+      "codigo": "uniplus.ingresso.chamada.classificacao_nao_publicada",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "O processo ainda não tem resultado definitivo publicado, e a lista de convocados sai dele."
+      ],
+      "comoResolver": [
+        "Publique o resultado definitivo e consulte a proposta outra vez."
+      ],
+      "ondeAparece": [
+        "Na consulta da proposta de chamada"
+      ]
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.classificacao_sem_calculo",
+      "requisitos": [
+        "UNI-REQ-0344"
+      ],
+      "oQueAconteceu": [
+        "O resultado definitivo está publicado sem o cálculo da classificação ligado a ele, e sem o cálculo o sistema não tem como saber quem ocupa as vagas."
+      ],
+      "comoResolver": [
+        "O sistema não aceita lista digitada nem importada no lugar do cálculo. Procure o suporte do sistema antes do prazo da chamada."
+      ],
+      "ondeAparece": [
+        "Na consulta da proposta de chamada"
+      ]
+    },
+    {
       "codigo": "uniplus.ingresso.chamada.envio_encerrado",
       "requisitos": [
         "UNI-REQ-0344"
@@ -11909,7 +11939,8 @@
         "Escolha uma fase do edital organizada em chamadas."
       ],
       "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
+        "Na publicação de uma chamada com a lista de convocados",
+        "Na consulta da proposta de chamada"
       ]
     },
     {
@@ -11929,18 +11960,35 @@
       ]
     },
     {
+      "codigo": "uniplus.ingresso.chamada.lista_de_espera_indisponivel",
+      "requisitos": [
+        "UNI-REQ-0344",
+        "UNI-REQ-0354"
+      ],
+      "oQueAconteceu": [
+        "A chamada depende da lista de espera, porque é posterior à primeira ou porque o edital prevê cadastro de reserva para ela, e o sistema ainda não monta chamadas com lista de espera."
+      ],
+      "comoResolver": [
+        "Hoje o sistema monta só a primeira chamada sem cadastro de reserva. Confira o número informado."
+      ],
+      "ondeAparece": [
+        "Na consulta da proposta de chamada"
+      ]
+    },
+    {
       "codigo": "uniplus.ingresso.chamada.lista_vazia",
       "requisitos": [
         "UNI-REQ-0344"
       ],
       "oQueAconteceu": [
-        "A chamada foi enviada sem nenhuma pessoa convocada."
+        "A chamada não teria ninguém: ela foi enviada sem pessoas, ou o resultado definitivo publicado não classificou ninguém nas vagas."
       ],
       "comoResolver": [
-        "Informe ao menos uma inscrição convocada."
+        "Na publicação, informe ao menos uma inscrição convocada. Na consulta da proposta, confira o resultado definitivo publicado."
       ],
       "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
+        "Na publicação de uma chamada com a lista de convocados",
+        "Na consulta da proposta de chamada"
       ]
     },
     {
@@ -12000,7 +12048,8 @@
         "Numere as chamadas da fase a partir de 1."
       ],
       "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
+        "Na publicação de uma chamada com a lista de convocados",
+        "Na consulta da proposta de chamada"
       ]
     },
     {
@@ -12015,7 +12064,8 @@
         "Confira o número da próxima chamada desta fase."
       ],
       "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
+        "Na publicação de uma chamada com a lista de convocados",
+        "Na consulta da proposta de chamada"
       ]
     },
     {
