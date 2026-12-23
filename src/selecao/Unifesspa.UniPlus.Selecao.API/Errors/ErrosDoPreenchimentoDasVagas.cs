@@ -23,6 +23,7 @@ internal static class ErrosDoPreenchimentoDasVagas
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDaRegra() =>
     [
+        new(PreenchimentoDasVagasErrorCodes.AlocacaoNaoCombinaComOMomento, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.AlocacaoNaoCombinaComOMomento, "A ordem de alocação e o momento do remanejamento não combinam")),
         new(PreenchimentoDasVagasErrorCodes.LinhaRepetida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.LinhaRepetida, "Modalidade repetida no quadro")),
         new(PreenchimentoDasVagasErrorCodes.DestinoRepetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.DestinoRepetido, "Destino repetido na linha")),
         new(PreenchimentoDasVagasErrorCodes.DestinoIgualAModalidade, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.DestinoIgualAModalidade, "Destino igual à modalidade")),
