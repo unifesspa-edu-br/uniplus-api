@@ -7527,6 +7527,11 @@
       "titulo": "A escala de atendimento precisa de um nível que valha a pontuação inteira"
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.arquivo_depois_da_publicacao",
+      "status": 422,
+      "titulo": "O resultado preliminar já foi publicado"
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.arquivo_fora_do_leiaute",
       "status": 422,
       "titulo": "O arquivo não confere com o leiaute escolhido"
@@ -7580,6 +7585,11 @@
       "codigo": "uniplus.selecao.notas_do_enem.envio_ao_inep_nao_encontrado",
       "status": 404,
       "titulo": "O envio ao INEP não foi encontrado"
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.escolha_da_linha_depois_da_publicacao",
+      "status": 422,
+      "titulo": "A escolha da linha não pode mais mudar"
     },
     {
       "codigo": "uniplus.selecao.notas_do_enem.escolha_repetida",

@@ -48,6 +48,8 @@ internal static class ErrosDasIntegracoesExternas
         new(NotasDoEnemErrorCodes.ArquivoForaDoLeiaute, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.arquivo_fora_do_leiaute", "O arquivo não confere com o leiaute escolhido")),
         new(NotasDoEnemErrorCodes.RetornoNaoCorrespondeAParte, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.retorno_nao_corresponde_a_parte", "O arquivo não corresponde à parte informada")),
         new(NotasDoEnemErrorCodes.RetornoDeEnvioSuperado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.retorno_de_envio_superado", "O envio informado foi substituído por um envio mais recente")),
+        new(NotasDoEnemErrorCodes.ArquivoDepoisDaPublicacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.arquivo_depois_da_publicacao", "O resultado preliminar já foi publicado")),
+        new(NotasDoEnemErrorCodes.EscolhaDaLinhaDepoisDaPublicacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.notas_do_enem.escolha_da_linha_depois_da_publicacao", "A escolha da linha não pode mais mudar")),
         new(NotasDoEnemErrorCodes.ParteDoEnvioNaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.notas_do_enem.parte_do_envio_nao_encontrada", "A parte do envio não foi encontrada")),
     ];
 

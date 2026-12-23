@@ -64,6 +64,22 @@ internal static class ProjecaoDosProdutosPrevistos
             .FirstOrDefault(p => p.Id == produtoId);
     }
 
+    /// <summary>Os itens que publicam o resultado preliminar da classificação, de fase ou de etapa.</summary>
+    internal static IReadOnlyList<IdentidadeDoItemDoEdital> PreliminaresDaClassificacao(ConfiguracaoPublicada configuracaoPublicada)
+    {
+        ArgumentNullException.ThrowIfNull(configuracaoPublicada);
+
+        return
+        [
+            .. configuracaoPublicada.Cronograma.CronogramaFases.SelectMany(static fase => fase.Produtos
+                    .Where(produto => produto.Papel == PapelDaPublicacaoPrevista.Preliminar && PublicacaoDoResultadoDaClassificacao.Decide(fase, produto))
+                    .Select(produto => IdentidadeDoItemDoEdital.DaFase(fase, produto)))
+                .Concat(configuracaoPublicada.Avaliacao.Etapas.SelectMany(static etapa => etapa.Produtos
+                    .Where(produto => produto.Papel == PapelDaPublicacaoPrevista.Preliminar && PublicacaoDoResultadoDaClassificacao.Decide(etapa, produto))
+                    .Select(produto => IdentidadeDoItemDoEdital.DaEtapa(etapa, produto)))),
+        ];
+    }
+
     /// <summary>As identidades dos itens que o cronograma declara publicar.</summary>
     public static IReadOnlyList<IdentidadeDoItemDoEdital> ItensDeclarados(ConfiguracaoPublicada configuracaoPublicada)
     {

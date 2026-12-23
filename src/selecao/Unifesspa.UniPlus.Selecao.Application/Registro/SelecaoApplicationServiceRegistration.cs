@@ -98,6 +98,14 @@ public static class SelecaoApplicationServiceRegistration
         AddAvaliacaoDaConformidade(services);
     }
 
+    private static void AddConferenciasDoRetornoDoInep(IServiceCollection services)
+    {
+        services.AddScoped<PreparacaoDaImportacaoDeNotas>();
+        services.AddScoped<ConferenciaDoPreliminarDaClassificacao>();
+        services.AddScoped<ConferenciaDoArquivoDepoisDaPublicacao>();
+        services.AddScoped<ConferenciaDoRecebimentoDoRetorno>();
+    }
+
     private static void AddNotasDoEnem(IServiceCollection services)
     {
         services.AddScoped<ResolvedorDoEscopoDeNotasDoEnem>();
@@ -105,10 +113,10 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<RegistroDoRecebimentoDoRetorno>();
         services.AddScoped<ResolvedorDoAtoDaBancaDoInep>();
         services.AddScoped<ResolvedorDoAtoDaBancaDaHomologacao>();
-        services.AddScoped<PreparacaoDaImportacaoDeNotas>();
         services.AddScoped<GravacaoDaDecisaoDoConflito>();
         services.AddScoped<OrquestradorDaDecisaoDoConflito>();
         services.AddScoped<ImportacaoDasNotasDoEnem>();
+        AddConferenciasDoRetornoDoInep(services);
         services.AddScoped<RecebimentoDoRetornoDoInep>();
         services.AddScoped<DetalheDoLoteDeNotasMontador>();
         services.AddScoped<AcessoAosIdentificadoresDoInscritoPeloInep>();

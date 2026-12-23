@@ -26,10 +26,10 @@ public sealed class GravacaoDaDecisaoDoConflito(ICifradorDeTextoSensivel cifrado
         Guid ocorrenciaId, Guid ofertaCursoId, bool cursoAtual, LinhaDoConflito? linha,
         TextoSensivel? textoParaComparacao, CancellationToken cancellationToken)
     {
-        if (!cursoAtual || linha is null || textoParaComparacao is null) return (null, false);
+        if (!cursoAtual || linha is null) return (null, false);
         DecisaoDoConflitoDoInep? vigente = await decisoes.ObterVigenteAsync(ocorrenciaId, ofertaCursoId, cancellationToken).ConfigureAwait(false);
         if (vigente is null) return (null, false);
-        bool repetida = vigente.LinhaDoConflitoId == linha.Id &&
+        bool repetida = textoParaComparacao is not null && vigente.LinhaDoConflitoId == linha.Id &&
             await comparacao.MesmoTextoAsync(textoParaComparacao, vigente.Justificativa, cancellationToken).ConfigureAwait(false);
         return (vigente, repetida);
     }

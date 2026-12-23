@@ -10,12 +10,10 @@ using Domain.Services;
 
 using Kernel.Results;
 
-using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
-
 public sealed class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importacao,
     ILoteDeNotasDoEnemRepository lotes, IRecebimentoDeParteDoEnvioRepository recebimentos,
     IGeracaoDeEnvioAoInepRepository geracoes, ResolvedorDoEscopoDeNotasDoEnem escopos,
-    IResolvedorFusoInstitucional fuso, RegistroDoRecebimentoDoRetorno registro)
+    ConferenciaDoRecebimentoDoRetorno conferencia, RegistroDoRecebimentoDoRetorno registro)
 {
     public async Task<Result<DesfechoDoRecebimento>> ConcluirAsync(ImportarNotasDoEnemCommand command,
         ImportacaoDeNotasPreparada preparada, CancellationToken cancellationToken)
@@ -46,27 +44,10 @@ public sealed class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importac
         SituacaoDoArquivoNaParte situacao = lote is null ? SituacaoDoArquivoNaParte.NuncaImportado
             : recebimento is null ? SituacaoDoArquivoNaParte.ImportadoSemRecebimentoNaParte : SituacaoDoArquivoNaParte.JaRecebidoNaParte;
         EfeitoDoRecebimentoDoRetorno efeito = DecisaoDoRecebimentoDoRetorno.Decidir(situacao, envioEhAtual);
-        List<FieldError> recusas = ConferirRecusas(escopo, faseId, agora, efeito);
+        List<FieldError> recusas = await conferencia.ConferirAsync(escopo, faseId, agora, efeito, lote is null, cancellationToken).ConfigureAwait(false);
         EstadoDoRetorno estado = new(lote, recebimento, efeito, envioEhAtual);
         return recusas.Count > 0 ? Result<DesfechoDoRecebimento>.ValidationFailure(recusas)
             : await RegistrarAsync(escopo, preparada, agora, estado, cancellationToken).ConfigureAwait(false);
-    }
-
-    private List<FieldError> ConferirRecusas(EscopoDeNotasDoEnem escopo, Guid faseId, DateTimeOffset agora, EfeitoDoRecebimentoDoRetorno efeito)
-    {
-        List<FieldError> recusas = [];
-        if (ResolvedorDoEscopoDeNotasDoEnem.ConferirPeriodoDaFase(escopo, faseId, agora) is { } periodo)
-            recusas.Add(new FieldError(null, periodo));
-        if (ResolvedorDoEscopoDeNotasDoEnem.ConferirInscricoesEncerradas(escopo, agora, fuso) is { } encerramento)
-        {
-            recusas.Add(new FieldError(null, encerramento));
-        }
-        if (efeito == EfeitoDoRecebimentoDoRetorno.RecusarEnvioSuperado)
-        {
-            recusas.Add(new FieldError(null, new DomainError(NotasDoEnemErrorCodes.RetornoDeEnvioSuperado,
-                "O envio informado foi substituído por um envio mais recente. Importe o retorno do envio atual.")));
-        }
-        return recusas;
     }
 
     private async Task<Result<DesfechoDoRecebimento>> RegistrarAsync(EscopoDeNotasDoEnem escopo,

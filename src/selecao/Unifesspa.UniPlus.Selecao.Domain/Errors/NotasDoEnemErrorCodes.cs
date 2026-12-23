@@ -15,6 +15,8 @@ public static class NotasDoEnemErrorCodes
     public const string ParteDoEnvioNaoInformada = "NotasDoEnem.ParteDoEnvioNaoInformada";
     public const string RetornoNaoCorrespondeAParte = "NotasDoEnem.RetornoNaoCorrespondeAParte";
     public const string RetornoDeEnvioSuperado = "NotasDoEnem.RetornoDeEnvioSuperado";
+    public const string ArquivoDepoisDaPublicacao = "NotasDoEnem.ArquivoDepoisDaPublicacao";
+    public const string EscolhaDaLinhaDepoisDaPublicacao = "NotasDoEnem.EscolhaDaLinhaDepoisDaPublicacao";
     public const string ParteDoEnvioNaoEncontrada = "NotasDoEnem.ParteDoEnvioNaoEncontrada";
 
     public const string EnvioAoInepNaoEncontrado = "NotasDoEnem.EnvioAoInepNaoEncontrado";

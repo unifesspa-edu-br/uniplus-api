@@ -89,10 +89,12 @@ public sealed class RecebimentoDoRetornoDoInepTests
         ResolvedorDoEscopoDeNotasDoEnem escopos = _cenario.Escopos(agora);
         RelogioFixo relogio = new(agora);
         ResolvedorFusoDeTeste fuso = new();
-        PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio, new(_geracoes), _inscritos);
+        ConferenciaDoArquivoDepoisDaPublicacao depoisDaPublicacao = new(_lotes, _cenario.Preliminar());
+        PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio, new(_geracoes), _inscritos, depoisDaPublicacao);
         ImportacaoDasNotasDoEnem importacao = new(_lotes, _inscritos, _usuario);
         RegistroDoRecebimentoDoRetorno registro = new(_recebimentos, _usuario, NullLogger<RecebimentoDoRetornoDoInep>.Instance, new RelogioFixo(agoraNoRecebimento ?? agora));
-        RecebimentoDoRetornoDoInep recebimento = new(importacao, _lotes, _recebimentos, _geracoes, escopos, fuso, registro);
+        RecebimentoDoRetornoDoInep recebimento = new(importacao, _lotes, _recebimentos, _geracoes, escopos,
+            new ConferenciaDoRecebimentoDoRetorno(fuso, depoisDaPublicacao), registro);
         return ImportarNotasDoEnemCommandHandler.Handle(command, preparacao, recebimento, _cenario.Processos, _unitOfWork, registro, CancellationToken.None);
     }
 
@@ -110,6 +112,116 @@ public sealed class RecebimentoDoRetornoDoInepTests
         resultado.IsSuccess.Should().Be(aceito);
         if (!aceito) resultado.Errors.Select(erro => erro.Error.Code).Should().Contain(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase);
         if (!aceito) await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact]
+    public async Task Importar_ArquivoNovoDepoisDoPreliminarDaClassificacao_RecusaSemGravar()
+    {
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Preliminar);
+
+        Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0));
+
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.ArquivoDepoisDaPublicacao);
+        await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+        await _recebimentos.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+        await _unitOfWork.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Importar_MesmoArquivoDepoisDoPreliminarDaClassificacao_AceitaSemNovoLote(bool jaRecebidoNaParte)
+    {
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Preliminar);
+        byte[] arquivo = Arquivo(0);
+        LoteDeNotasDoEnem lote = JaImportado(arquivo);
+        if (jaRecebidoNaParte)
+        {
+            _recebimentos.ObterAsync(_envioId, 1, lote.Id, Arg.Any<CancellationToken>())
+                .Returns(RecebimentoDeParteDoEnvio.Registrar(_envioId, 1, lote.Id, new("teste", null, DateTimeOffset.UtcNow)));
+        }
+
+        Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo);
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        resultado.Value!.Id.Should().Be(lote.Id);
+        await _lotes.DidNotReceiveWithAnyArgs().AdicionarAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Importar_SoODefinitivoDaClassificacaoPublicado_AceitaArquivoNovo()
+    {
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Definitivo);
+
+        Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0));
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+    }
+
+    [Fact]
+    public async Task Importar_ArquivoNovoForaDoPeriodoDepoisDoPreliminar_AcumulaNaOrdem()
+    {
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Preliminar);
+        ImportarNotasDoEnemCommand command = new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao,
+            _cenario.AtoAutorizado(), "INEP_ENEM_RETORNO", "v1", Arquivo(0), new(_envioId.ToString(), "1"));
+        _geracoes.ObterIdDoEnvioAtualAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());
+
+        Result<ImportacaoDeNotasDto> resultado = await Importar(command, CenarioDoEnemDeTeste.DepoisDoEncerramento,
+            CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31));
+
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase,
+            NotasDoEnemErrorCodes.RetornoDeEnvioSuperado, NotasDoEnemErrorCodes.ArquivoDepoisDaPublicacao);
+    }
+
+    [Fact]
+    public async Task Importar_ArquivoNovoComPeriodoJaEncerradoDepoisDoPreliminar_SomaAsDuasRecusas()
+    {
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Preliminar);
+
+        Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0), agora: CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31));
+
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(
+            NotasDoEnemErrorCodes.ForaDoPeriodoDaFase, NotasDoEnemErrorCodes.ArquivoDepoisDaPublicacao);
+    }
+
+    [Fact]
+    public async Task Importar_ArquivoJaImportadoComPeriodoEncerradoDepoisDoPreliminar_RecusaSoOPeriodo()
+    {
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Preliminar);
+        byte[] arquivo = Arquivo(0);
+        JaImportado(arquivo);
+
+        Result<ImportacaoDeNotasDto> resultado = await Importar(arquivo, agora: CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31));
+
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase);
+    }
+
+    [Fact]
+    public async Task Importar_LeiauteInexistenteDepoisDoPreliminar_SomaAsDuasRecusas()
+    {
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Preliminar);
+
+        Result<ImportacaoDeNotasDto> resultado = await Importar(Arquivo(0), leiaute: "invalido");
+
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(
+            NotasDoEnemErrorCodes.LeiauteIndisponivel, NotasDoEnemErrorCodes.ArquivoDepoisDaPublicacao);
+    }
+
+    [Fact]
+    public async Task Importar_ArquivoQueNaoSeLeDepoisDoPreliminar_NaoSomaARecusaDaPublicacao()
+    {
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Preliminar);
+
+        Result<ImportacaoDeNotasDto> resultado = await Importar([]);
+
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.ArquivoVazio);
+    }
+
+    private LoteDeNotasDoEnem JaImportado(byte[] arquivo)
+    {
+        LoteDeNotasDoEnem lote = LoteComHash(Convert.ToHexStringLower(SHA256.HashData(arquivo)), _cenario.ProcessoId, _cenario.EtapaDoEnem.Id);
+        _lotes.ObterImportacaoDoMesmoArquivoAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, Edicao, lote.ArquivoHash, Arg.Any<CancellationToken>()).Returns(lote);
+        return lote;
     }
 
     private LoteDeNotasDoEnem LoteComHash(string hash, Guid processo, Guid etapa, Guid? versao = null) =>

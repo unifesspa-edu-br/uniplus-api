@@ -335,6 +335,83 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         return ocorrencia;
     }
 
+    [Theory]
+    [InlineData(PapelDaPublicacaoPrevista.Preliminar, false)]
+    [InlineData(PapelDaPublicacaoPrevista.Definitivo, true)]
+    public async Task Handle_TrocaDeLinhaDepoisDoResultadoDaClassificacao_SoOPreliminarImpede(PapelDaPublicacaoPrevista papel, bool aceita)
+    {
+        var ocorrencia = Guid.NewGuid();
+        ConfigurarEscolhaVigenteEmOutraLinha(ocorrencia);
+        _cenario.PublicarResultadoDaClassificacao(papel);
+
+        Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Nova", ocorrencia: ocorrencia);
+
+        resultado.IsSuccess.Should().Be(aceita);
+        if (!aceita) resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.EscolhaDaLinhaDepoisDaPublicacao);
+        _decisoes.Received(aceita ? 1 : 0).Adicionar(Arg.Any<DecisaoDoConflitoDoInep>());
+        await _unitOfWork.Received(aceita ? 1 : 0).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_PrimeiraEscolhaDepoisDoPreliminar_Aceita()
+    {
+        var ocorrencia = Guid.NewGuid();
+        ConfigurarConflito(ocorrencia, vigente: true);
+        _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(TextoSensivelCifrado.Reidratar([1, 2, 3]));
+        _usuario.UserId.Returns("conta-ficticia");
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Preliminar);
+
+        Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Primeira", ocorrencia: ocorrencia);
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+    }
+
+    [Fact]
+    public async Task Handle_MesmaLinhaComOutraJustificativaDepoisDoPreliminar_Aceita()
+    {
+        var ocorrencia = Guid.NewGuid();
+        ConfigurarEscolhaVigente(ocorrencia, ConfigurarConflito(ocorrencia, vigente: true));
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Preliminar);
+
+        Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync("Nova", ocorrencia: ocorrencia);
+
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+    }
+
+    [Theory]
+    [InlineData(false, new[] { NotasDoEnemErrorCodes.JustificativaDaEscolhaInvalida, NotasDoEnemErrorCodes.ForaDoPeriodoDaFase })]
+    [InlineData(true, new[] { NotasDoEnemErrorCodes.JustificativaDaEscolhaInvalida, NotasDoEnemErrorCodes.ForaDoPeriodoDaFase, NotasDoEnemErrorCodes.EscolhaDaLinhaDepoisDaPublicacao })]
+    public async Task Handle_JustificativaInvalidaForaDoPeriodoDepoisDoPreliminar_AcumulaATrocaSoQuandoALinhaMuda(bool outraLinha, string[] recusas)
+    {
+        var ocorrencia = Guid.NewGuid();
+        if (outraLinha) ConfigurarEscolhaVigenteEmOutraLinha(ocorrencia);
+        else ConfigurarEscolhaVigente(ocorrencia, ConfigurarConflito(ocorrencia, vigente: true));
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Preliminar);
+
+        Result<DecisaoVigenteDoConflitoDto> resultado = await DecidirAsync(justificativa: null, ocorrencia: ocorrencia,
+            agora: CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31));
+
+        resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(recusas);
+    }
+
+    private void ConfigurarEscolhaVigenteEmOutraLinha(Guid ocorrencia)
+    {
+        ConfigurarConflito(ocorrencia, vigente: true);
+        ConfigurarEscolhaVigente(ocorrencia, AvaliacaoDoConflito.Criar(Guid.NewGuid(), ocorrencia,
+            new(Guid.NewGuid(), 2, _cenario.OfertaTecnologica, "GERAL", new(600m, 1m))));
+    }
+
+    private void ConfigurarEscolhaVigente(Guid ocorrencia, AvaliacaoDoConflito avaliacao)
+    {
+        var cifrado = TextoSensivelCifrado.Reidratar([1, 2, 3]);
+        DecisaoDoConflitoDoInep anterior = DecisaoDoConflitoDoInep.Registrar(avaliacao, Guid.NewGuid(), Guid.NewGuid(), cifrado,
+            new("conta-ficticia", registradoPorNome: null, CenarioDoEnemDeTeste.DepoisDoEncerramento), substituiId: null).Value!;
+        _decisoes.ObterVigenteAsync(ocorrencia, _cenario.OfertaTecnologica, default).Returns(anterior);
+        _cifrador.DecifrarAsync(cifrado, default).Returns(TextoSensivel.Criar("Anterior"));
+        _cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), default).Returns(cifrado);
+        _usuario.UserId.Returns("conta-ficticia");
+    }
+
     private LinhaDoConflito LinhaEliminada(int numero) => new(Guid.NewGuid(), numero, "fictício",
         [new("REDACAO", 100, SituacaoDaProvaNoEnem.Presente)], [new(_cenario.OfertaTecnologica, "GERAL", 600, 1)]);
 
@@ -355,7 +432,7 @@ public sealed class DecidirConflitoDoRetornoDoInepCommandHandlerTests
         _bancaDoAto = command.AtoAutorizado.Vinculos.BancaId;
         GravacaoDaDecisaoDoConflito gravacao = new(_cifrador, new ComparacaoDoParecer(_cifrador), _decisoes, _usuario);
         OrquestradorDaDecisaoDoConflito orquestrador = new(_cenario.Escopos(instante), _leitor,
-            gravacao, _unitOfWork, new RelogioFixo(instante), _verificador);
+            gravacao, _unitOfWork, new RelogioFixo(instante), _verificador, _cenario.Preliminar());
         return DecidirConflitoDoRetornoDoInepCommandHandler.Handle(command, orquestrador, _cenario.Processos, _composicoes, default);
     }
 }

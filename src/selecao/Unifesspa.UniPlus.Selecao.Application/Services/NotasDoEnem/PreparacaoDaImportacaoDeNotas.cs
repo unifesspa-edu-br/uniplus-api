@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.NotasDoEnem;
 
-using System.Security.Cryptography;
-
 using Commands.NotasDoEnem;
 
 using Domain.Errors;
@@ -17,7 +15,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 /// <summary>Confere o escopo e o retorno do INEP e calcula os índices antes do bloqueio do processo.</summary>
 public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEnem escopos,
     IIndiceCegoDoCpf indices, IResolvedorFusoInstitucional fuso, TimeProvider relogio,
-    LeitorDoEnvioDaEdicao leitor, IInscritosDaEdicaoDoEnem inscritos)
+    LeitorDoEnvioDaEdicao leitor, IInscritosDaEdicaoDoEnem inscritos, ConferenciaDoArquivoDepoisDaPublicacao depoisDaPublicacao)
 {
     public async Task<Result<ImportacaoDeNotasPreparada>> PrepararAsync(ImportarNotasDoEnemCommand command, CancellationToken cancellationToken)
     {
@@ -34,7 +32,7 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
         ConferirEncerramento(escopo, command.AtoAutorizado.Fase.FaseId, recusas);
         IReadOnlyList<Guid>? ids = escopo.IsSuccess && parte is not null
             ? await ObterParteAsync(command, parte, recusas, cancellationToken).ConfigureAwait(false) : null;
-        return await PrepararArquivoAsync(command, parte, ids, recusas, cancellationToken).ConfigureAwait(false);
+        return await PrepararArquivoAsync(command, escopo, parte, ids, recusas, cancellationToken).ConfigureAwait(false);
     }
 
     // A configuração mudada vale mais que qualquer outra recusa: o que se conferiu até aqui não vale mais, então nem a parte
@@ -64,22 +62,43 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
     }
 
     private async Task<Result<ImportacaoDeNotasPreparada>> PrepararArquivoAsync(ImportarNotasDoEnemCommand command,
-        ParteInformadaDoRetorno? parte, IReadOnlyList<Guid>? ids, List<FieldError> recusas, CancellationToken cancellationToken)
+        Result<EscopoDeNotasDoEnem> escopo, ParteInformadaDoRetorno? parte, IReadOnlyList<Guid>? ids, List<FieldError> recusas,
+        CancellationToken cancellationToken)
+    {
+        (ILeiauteDeArquivoDoInep? leiaute, Result<ArquivoDeRetornoLido>? lido) = LerArquivo(command, recusas);
+        if (recusas.Count == 0)
+        {
+            Result<ImportacaoDeNotasPreparada> conferida = await ConferirPertencimentoAsync(command.Conteudo,
+                (LeiauteDeRetornoDoInep)leiaute!, lido!.Value!.Linhas, parte!, ids!, cancellationToken).ConfigureAwait(false);
+            if (conferida.IsSuccess)
+            {
+                return conferida;
+            }
+            recusas.AddRange(conferida.Errors);
+        }
+        await SomarARecusaDaPublicacaoAsync(escopo, command.Conteudo, lido, recusas, cancellationToken).ConfigureAwait(false);
+        return Result<ImportacaoDeNotasPreparada>.ValidationFailure(recusas);
+    }
+
+    // Arquivo que não se lê dispensa a recusa pela publicação: o corrigido pode ser um já importado.
+    private async Task SomarARecusaDaPublicacaoAsync(Result<EscopoDeNotasDoEnem> escopo, byte[] conteudo,
+        Result<ArquivoDeRetornoLido>? lido, List<FieldError> recusas, CancellationToken cancellationToken)
+    {
+        if (escopo.IsSuccess && lido is not { IsFailure: true })
+        {
+            AdicionarRecusa(recusas, await depoisDaPublicacao.DoArquivoAsync(escopo.Value!, conteudo, cancellationToken).ConfigureAwait(false));
+        }
+    }
+
+    private static (ILeiauteDeArquivoDoInep? Leiaute, Result<ArquivoDeRetornoLido>? Lido) LerArquivo(
+        ImportarNotasDoEnemCommand command, List<FieldError> recusas)
     {
         Result<ILeiauteDeArquivoDoInep> leiaute = ResolvedorDoEscopoDeNotasDoEnem.ObterLeiaute(
             command.LeiauteCodigo, command.LeiauteVersao, TipoDeLeiauteDoInep.Retorno);
         recusas.AddRange(leiaute.Errors);
         Result<ArquivoDeRetornoLido>? lido = leiaute.IsSuccess ? Ler(command.Conteudo, (LeiauteDeRetornoDoInep)leiaute.Value!) : null;
-        if (lido is not null)
-        {
-            recusas.AddRange(lido.Errors);
-        }
-        if (recusas.Count > 0)
-        {
-            return Result<ImportacaoDeNotasPreparada>.ValidationFailure(recusas);
-        }
-        return await ConferirPertencimentoAsync(command.Conteudo, (LeiauteDeRetornoDoInep)leiaute.Value!,
-            lido!.Value!.Linhas, parte!, ids!, cancellationToken).ConfigureAwait(false);
+        recusas.AddRange(lido?.Errors ?? []);
+        return (leiaute.Value, lido);
     }
 
     private static Result<ArquivoDeRetornoLido> Ler(byte[] conteudo, LeiauteDeRetornoDoInep leiaute)
@@ -117,8 +136,8 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
         {
             return RecusarCorrespondencia($"{quantidade} CPF do arquivo não pertencem à parte informada.");
         }
-        string hash = Convert.ToHexStringLower(SHA256.HashData(conteudo));
-        return Result<ImportacaoDeNotasPreparada>.Success(new(leiaute, hash, linhas, calculados, parte));
+        return Result<ImportacaoDeNotasPreparada>.Success(
+            new(leiaute, ConferenciaDoArquivoDepoisDaPublicacao.HashDe(conteudo), linhas, calculados, parte));
     }
 
     private static Result<ImportacaoDeNotasPreparada> RecusarCorrespondencia(string mensagem) =>

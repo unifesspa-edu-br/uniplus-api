@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Services.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -24,6 +25,7 @@ public sealed class CorrespondenciaDaParteNaPreparacaoTests
     private readonly IGeracaoDeEnvioAoInepRepository _geracoes = Substitute.For<IGeracaoDeEnvioAoInepRepository>();
     private readonly IInscritosDaEdicaoDoEnem _inscritos = Substitute.For<IInscritosDaEdicaoDoEnem>();
     private readonly IIndiceCegoDoCpf _indices = Substitute.For<IIndiceCegoDoCpf>();
+    private readonly ILoteDeNotasDoEnemRepository _lotes = Substitute.For<ILoteDeNotasDoEnemRepository>();
     private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
     private readonly Guid[] _ids = [.. Enumerable.Range(0, 2).Select(_ => Guid.NewGuid()).Order()];
     private readonly GeracaoDeEnvioAoInep _envio;
@@ -48,7 +50,8 @@ public sealed class CorrespondenciaDaParteNaPreparacaoTests
 
     private Task<Result<ImportacaoDeNotasPreparada>> Preparar(ImportarNotasDoEnemCommand comando) =>
         new PreparacaoDaImportacaoDeNotas(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _indices, _fuso,
-            new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(_geracoes), _inscritos).PrepararAsync(comando, CancellationToken.None);
+            new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(_geracoes), _inscritos,
+            new ConferenciaDoArquivoDepoisDaPublicacao(_lotes, _cenario.Preliminar())).PrepararAsync(comando, CancellationToken.None);
 
     [Fact]
     public async Task Preparar_EnvioInexistente_RecusaSemConsultarIndices()
@@ -82,6 +85,7 @@ public sealed class CorrespondenciaDaParteNaPreparacaoTests
         Result<ImportacaoDeNotasPreparada> resultado = await Preparar(Comando(0, 0));
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         resultado.Value!.Parte.Should().Be(new ParteInformadaDoRetorno(_envio.Id, 1));
+        await _lotes.DidNotReceiveWithAnyArgs().ObterImportacaoDoMesmoArquivoAsync(default, default, default!, default!, default);
         await _inscritos.Received(1).ListarIndicesDasInscricoesAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(_ids)), Arg.Any<CancellationToken>());
         await _indices.Received(1).CalcularAsync(Arg.Is<IReadOnlyCollection<string>>(cpfs => cpfs.Count == 1), Arg.Any<CancellationToken>());
     }
@@ -102,6 +106,17 @@ public sealed class CorrespondenciaDaParteNaPreparacaoTests
         resultado.Error!.Code.Should().Be(NotasDoEnemErrorCodes.RetornoNaoCorrespondeAParte);
         resultado.Error.Message.Should().Be("1 CPF do arquivo não pertencem à parte informada.");
         resultado.Error.Message.Should().NotContain(PersonasDeTeste.Candidatas[2].Cpf).And.NotContain("indice:");
+    }
+
+    [Fact]
+    public async Task Preparar_CpfForaDaParteDepoisDoPreliminar_SomaARecusaDaPublicacao()
+    {
+        _cenario.PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista.Preliminar);
+
+        Result<ImportacaoDeNotasPreparada> resultado = await Preparar(Comando(0, 2));
+
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(
+            NotasDoEnemErrorCodes.RetornoNaoCorrespondeAParte, NotasDoEnemErrorCodes.ArquivoDepoisDaPublicacao);
     }
 
     [Fact]

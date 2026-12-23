@@ -5,6 +5,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
@@ -38,6 +39,9 @@ internal sealed class CenarioDoEnemDeTeste
     public IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
 
     public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
+
+    /// <summary>O registro de atos do processo, lido só quando o edital tem resultado preliminar da classificação.</summary>
+    public IAtoDoProcessoRepository Atos { get; } = Substitute.For<IAtoDoProcessoRepository>();
 
     /// <summary>A versão divulgada do certame, a que apura as notas.</summary>
     public Guid VersaoId { get; }
@@ -168,6 +172,34 @@ internal sealed class CenarioDoEnemDeTeste
             QuadroPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Completo(),
             EscalaNotaFinal = 100m,
         }).Value!;
+
+    public ConferenciaDoPreliminarDaClassificacao Preliminar() =>
+        new(new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)));
+
+    /// <summary>Acrescenta ao edital divulgado a fase da classificação, com o resultado do papel dado, e o publica.</summary>
+    public void PublicarResultadoDaClassificacao(PapelDaPublicacaoPrevista papel)
+    {
+        ProdutoDaFase produto = ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", papel);
+        FaseCronograma fase = FaseCronograma.Criar(ChaveLocal.Criar("fase_classificacao").Value!,
+            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "CLASSIFICACAO", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+            new DecisoesDeCronogramaDaFase(101, DepoisDoEncerramento.AddDays(-30), DepoisDoEncerramento.AddDays(30), UnidadesDeTeste.Ceps),
+            new PublicacoesDaFase([produto], null, [TipoMotivoDeDecisao.Classificacao.Codigo()]), []).Value!;
+
+        ConfiguracaoPublicada comClassificacao = new(
+            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [fase, .. _configuracao.Cronograma.CronogramaFases]),
+            _configuracao.Avaliacao, _configuracao.Vagas, _configuracao.Exigencias, _configuracao.Coleta, _configuracao.DivulgacaoETaxa, _configuracao.IdentificadorLegivel);
+        DivulgacaoDeTeste.ConfigurarDivulgada(Processos, Codecs, _versaoDivulgada, comClassificacao);
+        Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([]);
+        Atos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([Publicado(fase, produto)]);
+    }
+
+    private AtoDoProcesso Publicado(FaseCronograma fase, ProdutoDaFase produto) =>
+        AtoDoProcesso.Registrar(
+            new NovoAtoDoProcesso(
+                Guid.CreateVersion7(), ProcessoId, produto.AtoCodigo, "Resultado da classificação", "1/2026", new DateOnly(2026, 1, 20),
+                "Diretor do CEPS", "ceps", "ps-ficticio", Guid.CreateVersion7(), [],
+                PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(IdentidadeDoItemDoEdital.DaFase(fase, produto), PublicacaoDoItemDoEdital.PrimeiroCiclo)),
+            DepoisDoEncerramento).Value!;
 
     /// <summary>O processo vivo não pode ser lido: o escopo é o da versão divulgada.</summary>
     public void ProcessoVivoNaoFoiConsultado() =>

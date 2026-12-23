@@ -51,7 +51,7 @@ public sealed class PeriodoDaFaseDasNotasDoEnemTests
         ResolvedorDoEscopoDeNotasDoEnem.ConferirPeriodoDaFase(Escopo(fase), Guid.NewGuid(), Inicio)!.Code.Should().Be(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase);
     }
 
-    private static EscopoDeNotasDoEnem Escopo(FaseCronograma fase) => new(Guid.NewGuid(), Guid.NewGuid(), "2025", Guid.NewGuid(), Configuracao([fase]), null);
+    private static EscopoDeNotasDoEnem Escopo(FaseCronograma fase) => new(Guid.NewGuid(), Guid.NewGuid(), "2025", Guid.NewGuid(), Configuracao([fase]), null, 1);
 
     private static FaseCronograma CriarFase(DateTimeOffset? inicio, DateTimeOffset? fim) => FaseCronograma.Criar(
         Chave("fase"), OrigensDoTipoDeFaseDeTeste.Da(Guid.NewGuid(), "NOTA_INEP", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
