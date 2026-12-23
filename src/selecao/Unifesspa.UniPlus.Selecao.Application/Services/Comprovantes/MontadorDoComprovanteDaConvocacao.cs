@@ -1,8 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -12,6 +14,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class MontadorDoComprovanteDaConvocacao(IProcessoSeletivoRepository processoSeletivoRepository)
 {
+    // O rótulo do formulário aberto, «Ainda não verificado», não serve ao registro do que já foi enviado.
+    private const string NaoVerificadoAteOEnvio = "Não verificado até o envio";
+
     public async Task<ComprovanteDaConvocacaoDto> MontarAsync(
         FormularioDeUmaConvocacao pedido, ComprovanteNaPosicao posicao, CancellationToken cancellationToken)
     {
@@ -35,6 +40,7 @@ public sealed class MontadorDoComprovanteDaConvocacao(IProcessoSeletivoRepositor
             Inscricao = Inscricao(pedido.Inscricao.Id, posicao),
             Processo = processo,
             Convocacao = Convocacao(pedido.Convocacao, posicao),
+            ConsultaDeVinculo = ConsultaDeVinculo(new(pedido.Vinculo.SeAplica, posicao.Comprovante.Vinculo)),
             Formulario = FormularioDoComprovante.De(
                 lido, DadosDaVersao.DosFormularios(versaoLida, [pedido.Pedido.Formulario]), GruposDaVersao(versaoLida)),
         };
@@ -63,4 +69,10 @@ public sealed class MontadorDoComprovanteDaConvocacao(IProcessoSeletivoRepositor
         daPessoa.NomeDoCurso(),
         posicao.Comprovante.ModalidadeCodigo!,
         posicao.Comprovante.ModalidadeNome!);
+
+    private static ConsultaDeVinculoNoComprovanteDto ConsultaDeVinculo(VinculoNaConvocacao noEnvio) => new(
+        noEnvio.Situacao == SituacaoDoVinculoAtivo.Pendente
+            ? CodigoComRotulo<SituacaoDoVinculoAtivo>.De(noEnvio.Situacao, NaoVerificadoAteOEnvio)
+            : CodigoComRotulo<SituacaoDoVinculoAtivo>.De(noEnvio.Situacao),
+        noEnvio.Verificado?.ConsultadaEm);
 }

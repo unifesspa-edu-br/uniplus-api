@@ -31,6 +31,8 @@ public sealed class MontadorDoComprovanteDaConvocacaoTests
     private static readonly RegraDeComprovacao LaudoDeCadaPessoa = RegraDeComprovacao.CriarRegraDeDocumento(
         DocumentoExigidoDeTeste.Novo().Criar().Value!, 0, grupoDoFormularioParaRepeticao: Familia).Value!;
 
+    private static readonly DateTimeOffset InstanteDoEnvio = CenarioDoRascunhoDaConvocacao.Inicio.AddDays(1);
+
     private readonly CenarioDoRascunhoDaConvocacao _cenario = new(VersaoSimples());
 
     [Fact(DisplayName = "As seções do comprovante da convocação são as do formulário enviado, e não as da inscrição")]
@@ -105,6 +107,60 @@ public sealed class MontadorDoComprovanteDaConvocacaoTests
         emitido.IntegridadeConfere().Should().BeTrue();
     }
 
+    [Theory(DisplayName = "O comprovante mostra a resposta que o envio usou, seja qual for a guardada agora para a chamada")]
+    [InlineData(true, -5, "COM_VINCULO", "Com vínculo")]
+    [InlineData(false, -5, "SEM_VINCULO", "Sem vínculo")]
+    [InlineData(true, 5, "COM_VINCULO", "Com vínculo")]
+    public async Task Montar_EnvioComResposta_MostraADoEnvio(bool possui, int minutosDoEnvio, string codigo, string rotulo)
+    {
+        DateTimeOffset consultadaEm = InstanteDoEnvio.AddMinutes(minutosDoEnvio);
+        ComprovanteInscricao comprovante = await EmitirAsync(_cenario, null, [], new(possui, consultadaEm));
+
+        ConsultaDeVinculoNoComprovanteDto vinculo = await VinculoAsync(comprovante, new(SeAplica: true, new(!possui, InstanteDoEnvio)));
+
+        (vinculo.Situacao.Codigo, vinculo.Situacao.Rotulo, vinculo.ConsultadaEm).Should().Be((codigo, rotulo, consultadaEm));
+    }
+
+    [Theory(DisplayName = "Se o envio não tinha resposta, o comprovante diz que não se verificou, seja qual for o instante da guardada")]
+    [InlineData(null)]
+    [InlineData(-5)]
+    [InlineData(0)]
+    [InlineData(5)]
+    public async Task Montar_EnvioSemResposta_NaoMostraAGuardada(int? minutosDoEnvio)
+    {
+        VinculoVerificado? guardada = minutosDoEnvio is { } minutos ? new(true, InstanteDoEnvio.AddMinutes(minutos)) : null;
+
+        ConsultaDeVinculoNoComprovanteDto vinculo = await VinculoAsync(await EmitirAsync(), new(SeAplica: true, guardada));
+
+        (vinculo.Situacao.Codigo, vinculo.Situacao.Rotulo, vinculo.ConsultadaEm)
+            .Should().Be(("PENDENTE", "Não verificado até o envio", (DateTimeOffset?)null));
+    }
+
+    [Fact(DisplayName = "O documento que aguardava um dado diz isso, sem atribuir a falta às respostas da pessoa")]
+    public async Task Montar_DocumentoQuePodeSerExigido_TextoDaConvocacao()
+    {
+        ComprovanteInscricao comprovante = await EmitirAsync(_cenario, null, [], situacao: "PODE_SER_EXIGIDO");
+
+        (await MontarAsync(new ComprovanteNaPosicao(comprovante, 1, 1))).Formulario.Documentos.Should().ContainSingle()
+            .Which.Situacao.Should().Be("Pode ser exigido; faltava um dado para decidir");
+    }
+
+    [Fact(DisplayName = "Quando nenhum documento depende do vínculo, o comprovante diz que ele não se aplica")]
+    public async Task Montar_VinculoQueNaoSeAplica()
+    {
+        ConsultaDeVinculoNoComprovanteDto vinculo =
+            (await MontarAsync(new ComprovanteNaPosicao(await EmitirAsync(), 1, 1))).ConsultaDeVinculo;
+
+        (vinculo.Situacao.Codigo, vinculo.ConsultadaEm).Should().Be(("NAO_SE_APLICA", (DateTimeOffset?)null));
+    }
+
+    private async Task<ConsultaDeVinculoNoComprovanteDto> VinculoAsync(ComprovanteInscricao comprovante, VinculoNaConvocacao vinculo)
+    {
+        _cenario.Processos.ObterNomeAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns("PSR 2027");
+        return (await new MontadorDoComprovanteDaConvocacao(_cenario.Processos).MontarAsync(
+            await PedidoAsync() with { Vinculo = vinculo }, new(comprovante, 1, 1), CancellationToken.None)).ConsultaDeVinculo;
+    }
+
     private static EnvelopeReidratado VersaoSimples() => FormularioDaInscricaoDeTeste.EnvelopeCom(
         new FormularioDaInscricaoDeTeste(Habilitacao, Obrigatorio: true, [DadoDaHabilitacao], ["VERACIDADE"]),
         new FormularioDaInscricaoDeTeste(FormularioDeTeste.CodigoDaInscricao, Obrigatorio: true, [DadoDaInscricao], []));
@@ -153,20 +209,20 @@ public sealed class MontadorDoComprovanteDaConvocacaoTests
     private Task<ComprovanteInscricao> EmitirAsync() => EmitirAsync(_cenario, null, []);
 
     private static async Task<ComprovanteInscricao> EmitirAsync(CenarioDoRascunhoDaConvocacao cenario, string? pessoa,
-        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos)
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos, VinculoVerificado? vinculo = null, string situacao = "SATISFEITA")
     {
         FormularioDeUmaConvocacao pedido = await PedidoAsync(cenario);
         PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
             OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas(),
             grupos,
             [new AceiteDeTermo(Habilitacao, "VERACIDADE", Guid.CreateVersion7(), new string('a', 64))]);
-        DocumentoDoComprovante documento = new(LaudoDeCadaPessoa.DocumentoExigido!.Id, "LAUDO_MEDICO", "Laudo médico", true, "SATISFEITA", pessoa, null,
+        DocumentoDoComprovante documento = new(LaudoDeCadaPessoa.DocumentoExigido!.Id, "LAUDO_MEDICO", "Laudo médico", true, situacao, pessoa, null,
             [new ArquivoDoComprovante(new string('b', 64), 2048, "PDF")]);
 
-        return ComprovanteInscricao.EmitirDaConvocacao(cenario.InscricaoId, "000123", CenarioDoRascunhoDaConvocacao.Inicio.AddDays(1),
+        return ComprovanteInscricao.EmitirDaConvocacao(cenario.InscricaoId, "000123", InstanteDoEnvio,
             preenchimento, new Dictionary<string, JsonElement>(), [documento],
             new ConvocacaoDoComprovante(pedido.Convocacao.Convocacao.Id, Habilitacao,
-                pedido.Convocacao.Convocacao.VersaoConfiguracaoId, new("LI_EP", "Escola pública"), Vinculo: null));
+                pedido.Convocacao.Convocacao.VersaoConfiguracaoId, new("LI_EP", "Escola pública"), vinculo));
     }
 
     private static Dictionary<string, JsonElement> Respostas() => new(StringComparer.Ordinal)

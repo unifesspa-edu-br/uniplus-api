@@ -32,5 +32,8 @@ internal sealed record EnvioConferidoDaConvocacao(
     /// </summary>
     public ApuracaoDoEnvio Apuracao() => new(
         Avaliacao, DerivadosCalculados.Nenhum.Valores, DerivadosDoSistemaInscricao.DefinicoesDasRespostas, Arquivos.Verificados(),
-        new MunicipiosConferidos(Municipios.Nomes, Entrada.Endereco.Cidades, DerivadosCalculados.Nenhum.Nomes));
+        new MunicipiosConferidos(Municipios.Nomes, Entrada.Endereco.Cidades, DerivadosCalculados.Nenhum.Nomes))
+    {
+        Vinculo = Entrada.Aberto.Pedido.Vinculo.Verificado,
+    };
 }

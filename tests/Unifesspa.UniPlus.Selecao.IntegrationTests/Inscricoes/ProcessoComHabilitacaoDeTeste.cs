@@ -113,13 +113,13 @@ internal static class ProcessoComHabilitacaoDeTeste
     }
 
     /// <summary>A habilitação em que o único documento só se exige de quem tem vínculo ativo de graduação.</summary>
-    internal static ProcessoSeletivo MontarComDocumentoDeQuemTemVinculo(string nome)
+    internal static ProcessoSeletivo MontarComDocumentoDeQuemTemVinculo(string nome, bool obrigatorio = true)
     {
         ProcessoSeletivo processo = Novo(nome);
         Guid fase = AcrescentarHabilitacao(processo, ordem: 2);
         DefinirFormularioDaHabilitacao(processo, fase);
         DocumentoExigido pedido = Exigencia(
-            fase, DocumentoDeQuemTemVinculo, [Condicao(ExigenciasDoVinculoAtivo.CodigoDoDado, Operador.Igual, true)]);
+            fase, DocumentoDeQuemTemVinculo, [Condicao(ExigenciasDoVinculoAtivo.CodigoDoDado, Operador.Igual, true)], obrigatorio);
         processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(pedido, 0).Value!]).IsSuccess.Should().BeTrue();
         return processo;
     }
