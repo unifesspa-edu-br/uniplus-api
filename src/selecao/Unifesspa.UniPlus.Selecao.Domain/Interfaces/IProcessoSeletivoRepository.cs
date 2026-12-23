@@ -83,12 +83,18 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
     /// esperam a retificação, a publicação, a importação das notas e outro cálculo, pelas travas exclusivas, e o envio, a
     /// correção e o cancelamento da inscrição, por <see cref="TravarParaMudarAInscricaoAsync"/>. As leituras vêm depois das duas.
     /// </summary>
+    /// <remarks>
+    /// Todo comando que grava o que o cálculo lê (inscrição, resposta, nota, decisão de conflito do INEP, homologação das inscrições ou
+    /// configuração do processo) toma antes, na mesma transação, <see cref="TravarParaMudarAInscricaoAsync"/> ou um dos bloqueios
+    /// exclusivos do processo; <see cref="TravarParaLeituraAsync"/> sozinho não basta. Sem isso, o cálculo pode ser gravado com dado
+    /// antigo sem recusa: mudar a nota não avança a revisão da inscrição, e só a comparação posterior mostra a diferença.
+    /// </remarks>
     Task TravarParaCalcularAClassificacaoAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Toma as duas travas de quem envia, corrige ou cancela a inscrição, até o fim da transação: a do processo, compartilhada
-    /// (<see cref="TravarParaLeituraAsync"/>), e depois a do cálculo da classificação do processo, também compartilhada. Convive
-    /// com outra inscrição e espera quem calcula a classificação. As leituras vêm depois das duas.
+    /// Toma as duas travas de quem muda um dado que o cálculo lê, como o envio, a correção e o cancelamento da inscrição, até o fim
+    /// da transação: a do processo, compartilhada (<see cref="TravarParaLeituraAsync"/>), e depois a do cálculo da classificação do
+    /// processo, também compartilhada. Convive com outra inscrição e espera quem calcula a classificação. As leituras vêm depois das duas.
     /// </summary>
     Task TravarParaMudarAInscricaoAsync(Guid id, CancellationToken cancellationToken = default);
 

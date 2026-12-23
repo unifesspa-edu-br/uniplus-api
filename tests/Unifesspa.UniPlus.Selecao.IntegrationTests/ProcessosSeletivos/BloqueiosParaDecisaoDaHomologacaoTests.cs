@@ -50,8 +50,8 @@ public sealed class BloqueiosParaDecisaoDaHomologacaoTests(ProcessoSeletivoDbFix
         await bloqueio.WaitAsync(EsperaMaxima);
 
         Task Travar(TransacaoQueRetemBloqueios transacao, bool envio) => envio
-            ? Processos(transacao, EsperaMaxima).TravarParaLeituraAsync(processo.Id)
-            : Processos(transacao, EsperaMaxima).TravarSemImpedirLinhasFilhasAsync(processo.Id);
+            ? Processos(transacao, EsperaMaxima).TravarParaMudarAInscricaoAsync(processo.Id)
+            : Processos(transacao, EsperaMaxima).TravarParaCalcularAClassificacaoAsync(processo.Id);
     }
 
     [Fact]

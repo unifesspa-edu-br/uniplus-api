@@ -2733,13 +2733,15 @@
       "codigo": "uniplus.concorrencia.espera_esgotada",
       "requisitos": [],
       "oQueAconteceu": [
-        "Cada processo seletivo aceita uma operação de alteração por vez. A requisição chegou enquanto outra operação sobre o mesmo processo ainda não havia terminado, esperou pelo tempo máximo previsto e não conseguiu a vez. Por isso o Uni+ a recusou, **sem gravar nada**.",
+        "Algumas operações sobre o mesmo processo seletivo não podem acontecer ao mesmo tempo. A requisição chegou enquanto outra operação que a impede ainda não havia terminado, esperou pelo tempo máximo previsto e a outra não terminou. Por isso o Uni+ a recusou, **sem gravar nada**.",
+        "Enquanto a classificação do processo é calculada, o Uni+ recusa, com este erro, a retificação e a publicação do processo, a importação das notas do ENEM, outro cálculo da classificação e o envio, a correção e o cancelamento de inscrição.",
         "A recusa vale apenas para operações que alteram o processo. Consultas não esperam a outra operação e não recebem este erro.",
         "Esta resposta **não traz prazo de nova tentativa** e **não deve ser repetida automaticamente**. Enquanto esperava, a outra operação pode ter mudado o processo, e reenviar a mesma requisição sem olhar o novo estado poderia produzir um efeito diferente do que a pessoa pretendia. Por isso a orientação é sempre reler o estado antes de enviar de novo.",
         "A mensagem da resposta não informa qual operação ocupava o processo nem quem a executava."
       ],
       "comoResolver": [
         "**Quem usa a tela:** atualize a página e confira o estado atual do processo. Se a alteração que você pretendia ainda não aparece, faça-a de novo em instantes. Nada do que você tinha enviado foi gravado.",
+        "**Se a classificação do processo está sendo calculada:** espere o cálculo terminar e então repita a operação.",
         "**Quem integra:**",
         "1. Não tente de novo automaticamente nem com intervalo fixo.\n2. Releia o estado do processo (consulta) e verifique se a alteração ainda é necessária.\n3. Se for, reenvie a operação:\n   - nas rotas que exigem `Idempotency-Key`, use uma **nova** chave. A recusa fica guardada na chave original: reenviar com a mesma chave devolve o mesmo 503, e a resposta traz o cabeçalho `Idempotency-Replayed`;\n   - nas rotas que não usam `Idempotency-Key` (importação de notas do ENEM, envio ao INEP e remoção de formulário), basta reler o estado e reenviar.",
         "A mensagem da resposta já traz a orientação que vale para a rota chamada: com nova chave de idempotência, nas rotas que a exigem, ou sem menção à chave, nas demais.",
@@ -2752,7 +2754,9 @@
         "Publicação de ato do processo e publicação de produto previsto",
         "Inclusão e retirada de motivo de decisão do processo",
         "Definição, remoção e aplicação de modelo dos formulários do processo",
-        "Importação de notas do ENEM e geração do envio ao INEP"
+        "Importação de notas do ENEM e geração do envio ao INEP",
+        "Cálculo da classificação",
+        "Envio, correção e cancelamento da inscrição"
       ]
     },
     {
