@@ -4,8 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
-using OpenTelemetry.Instrumentation.Http;
-
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Infrastructure.Core.Observability;
 
@@ -22,7 +20,7 @@ public static class ContasPorCpfServiceCollectionExtensions
         services.AddEmissorDasContas();
         RegistrarOpcoes(services);
         RegistrarClientesHttp(services);
-        RegistrarExclusaoDoRastreamento(services);
+        services.IgnorarNoRastreamentoAsRequisicoesMarcadas();
         services.TryAddSingleton<TokenDeServicoDasContas>();
         services.TryAddSingleton<ContasPorCpfNoKeycloak>();
         services.TryAddSingleton<ContasPorCpfDesligada>();
@@ -52,12 +50,6 @@ public static class ContasPorCpfServiceCollectionExtensions
             .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(SemSeguirRedirecionamento);
     }
-
-    // O rastreamento das chamadas de saída é ligado em AdicionarObservabilidade e lê estas opções: as chamadas marcadas
-    // como sem rastreamento não geram registro, e as demais seguem como estavam.
-    private static void RegistrarExclusaoDoRastreamento(IServiceCollection services) =>
-        services.Configure<HttpClientTraceInstrumentationOptions>(static opcoes =>
-            opcoes.FilterHttpRequestMessage = RequisicaoSemRastreamento.DevePermitirRastreamento);
 
     private static void ConfigurarClienteDaConsulta(IServiceProvider provedor, HttpClient cliente)
     {
