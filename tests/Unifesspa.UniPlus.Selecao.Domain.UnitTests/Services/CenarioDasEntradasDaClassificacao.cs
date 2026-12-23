@@ -4,10 +4,12 @@ using System.Text.Json;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.CalculosDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -107,6 +109,25 @@ internal sealed class CenarioDasEntradasDaClassificacao
         IProcessoSeletivoRepository processos = Processos();
         return (await new ConferenciaDoCalculoDaClassificacao(Leitura(processos), notas: null!, new ResolvedorFusoDeTeste())
             .ConferirAsync(_processoId, produtoId, await VigenteAsync(processos), instante, CancellationToken.None)).Value!;
+    }
+
+    /// <summary>Pede o cálculo com o acesso decidido na versão dada. Só serve quando a recusa vem antes da leitura das notas.</summary>
+    internal async Task<Result<RegistroDaClassificacao>> PedirCalculoAsync(Guid versaoAutorizada, Guid produtoId, DateTimeOffset instante)
+    {
+        IProcessoSeletivoRepository processos = Processos();
+        IUserContext usuario = Substitute.For<IUserContext>();
+        usuario.UserId.Returns("conta-ficticia");
+        CalculoDaClassificacaoDoItem calculo = new(new(Leitura(processos), notas: null!, new ResolvedorFusoDeTeste()), ciclos: null!, ultimos: null!, gravacao: null!);
+        Result<RegistroDaClassificacao> resultado = await CalcularClassificacaoCommandHandler.Handle(
+            new(_processoId, new(produtoId, versaoAutorizada, new(Guid.CreateVersion7(), Guid.CreateVersion7()))), processos,
+            new ConfiguracaoVigenteDoProcesso(processos, _codecs), calculo, usuario, new RelogioFixo(instante), CancellationToken.None);
+        await processos.Received(1).TravarSemImpedirLinhasFilhasAsync(_processoId, Arg.Any<CancellationToken>());
+        return resultado;
+    }
+
+    private sealed class RelogioFixo(DateTimeOffset instante) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => instante;
     }
 
     private IProcessoSeletivoRepository Processos()

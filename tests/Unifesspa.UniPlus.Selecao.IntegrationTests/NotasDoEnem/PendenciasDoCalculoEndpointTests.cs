@@ -6,8 +6,6 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using JasperFx.CodeGeneration;
-
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -20,27 +18,17 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Paginacao;
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
-using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.AcessoAosDadosDoProcesso;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-using Wolverine;
-
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
 
 /// <summary>
-/// A consulta de pendências pela rota, com o Postgres e a autorização reais. Do processo publicado, só a configuração lida muda: ganha a
-/// fase do resultado da classificação, conduzida por unidade que não é a dona do processo, e o que o cálculo atende.
+/// A consulta de pendências pela rota, com o Postgres e a autorização reais, na configuração de <see cref="HostComCalculoDeTeste"/>.
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(CascadingCollection.Name)]
@@ -48,21 +36,7 @@ public sealed class PendenciasDoCalculoEndpointTests(CascadingFixture fixture) :
 {
     private const string Leandro = "leandro.pendencias";
     private const string Betina = "betina.pendencias";
-    private static readonly ProdutoDaFase Resultado = ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Preliminar);
-    private static readonly FaseCronograma FaseDoResultado = FaseCronograma.Reidratar(ChaveLocal.Criar("resultado").Value!, Guid.CreateVersion7(),
-        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO", OrigemDataFase.NoEdital, agrupaEtapas: false,
-            permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-        new DecisoesDeCronogramaDaFase(99, DateTimeOffset.UtcNow.AddDays(30), DateTimeOffset.UtcNow.AddDays(31), UnidadesDeTeste.Cga),
-        new PublicacoesDaFase([Resultado], null, ["CLASSIFICACAO"], null), [], null);
-
-    // O código que o Wolverine compila antes, com o Host, já cria o leitor original: aqui ele é gerado de novo, com o leitor trocado.
-    private readonly WebApplicationFactory<HostAssemblyMarker> _host = fixture.Factory.WithWebHostBuilder(static builder => builder.ConfigureTestServices(
-        static services => services.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(static _ => new CodecComCalculo()))
-            .ConfigureWolverine(static opcoes =>
-            {
-                opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
-                opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroCodecsEnvelope>();
-            })));
+    private readonly WebApplicationFactory<HostAssemblyMarker> _host = HostComCalculoDeTeste.Criar(fixture);
 
     public async Task InitializeAsync()
     {
@@ -226,7 +200,7 @@ public sealed class PendenciasDoCalculoEndpointTests(CascadingFixture fixture) :
     }
 
     private static string Rota(Publicado publicado, string causa, Guid? item = null) =>
-        $"/api/selecao/processos-seletivos/{publicado.ProcessoId}/produtos-previstos/{item ?? Resultado.Id}/calculos-da-classificacao/pendencias?causa={causa}";
+        $"/api/selecao/processos-seletivos/{publicado.ProcessoId}/produtos-previstos/{item ?? HostComCalculoDeTeste.Resultado.Id}/calculos-da-classificacao/pendencias?causa={causa}";
 
     private async Task<HttpStatusCode> StatusAsync(string conta, string rota)
     {
@@ -249,21 +223,5 @@ public sealed class PendenciasDoCalculoEndpointTests(CascadingFixture fixture) :
         resposta.StatusCode.Should().Be(esperado, corpo);
         using JsonDocument json = JsonDocument.Parse(corpo);
         return json.RootElement.Clone();
-    }
-
-    private sealed class CodecComCalculo : IRegistroCodecsEnvelope
-    {
-        private readonly EnvelopeCodec _publicado = new();
-
-        public bool LeAVersao(string schemaVersion) => _publicado.LeAVersao(schemaVersion);
-
-        public Result<EnvelopeReidratado> Reidratar(VersaoConfiguracao versao)
-        {
-            Result<EnvelopeReidratado> lido = _publicado.Reidratar(versao);
-            return lido.Value is { } registro
-                ? Result<EnvelopeReidratado>.Success(new(ConfiguracaoComCalculoDeTeste.De(registro.Configuracao, FaseDoResultado), registro.Dados,
-                    registro.HashDocumento, registro.FusoHorario, registro.Retificacao, registro.Conformidade, registro.DadosDeCatalogo))
-                : lido;
-        }
     }
 }
