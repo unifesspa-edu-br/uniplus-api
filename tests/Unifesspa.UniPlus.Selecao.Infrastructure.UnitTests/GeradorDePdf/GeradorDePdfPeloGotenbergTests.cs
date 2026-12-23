@@ -19,7 +19,7 @@ public sealed class GeradorDePdfPeloGotenbergTests
         new("marginLeft", null, "1.5cm"),
         new("marginRight", null, "1.5cm"),
         new("nativeTaggedPdf", null, "true"),
-        new("stages", null, """[{"op":"remediate","profile":"PDF/UA-1","language":"pt-BR"}]"""),
+        new("stages", null, """[{"op":"optimize"},{"op":"remediate","profile":["PDF/A-2b","PDF/UA-1"],"language":"pt-BR"}]"""),
     ];
 
     [Fact]

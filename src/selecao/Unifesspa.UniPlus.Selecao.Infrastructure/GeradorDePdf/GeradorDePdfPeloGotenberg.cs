@@ -17,13 +17,14 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 /// </summary>
 internal sealed partial class GeradorDePdfPeloGotenberg : IGeradorDePdf
 {
-    /// <summary>Quantas regras de acessibilidade o PDF devolvido ainda descumpre; zero quando cumpre todas.</summary>
+    /// <summary>Quantas regras de arquivamento e de acessibilidade o PDF devolvido ainda descumpre; zero quando cumpre todas.</summary>
     private const string CabecalhoDeRegrasDescumpridas = "Gotenberg-Remediation-Residual";
 
     private const string RotaDaConversao = "forms/chromium/convert/html";
 
-    private const string AjusteParaPdfAcessivel =
-        $$"""[{"op":"remediate","profile":"PDF/UA-1","language":"{{PaginaHtmlDoDocumento.Idioma}}"}]""";
+    // A redução de tamanho vem antes: depois dela, o ajuste confere o arquivo que será devolvido.
+    private const string AjusteParaPdfAcessivelEDeArquivamento =
+        $$"""[{"op":"optimize"},{"op":"remediate","profile":["PDF/A-2b","PDF/UA-1"],"language":"{{PaginaHtmlDoDocumento.Idioma}}"}]""";
 
     // O serviço recusa o pedido que traz campo desconhecido: os nomes são os da versão 9.
     private static readonly (string Nome, string Valor)[] CamposDaConversao =
@@ -34,7 +35,7 @@ internal sealed partial class GeradorDePdfPeloGotenberg : IGeradorDePdf
         ("marginLeft", "1.5cm"),
         ("marginRight", "1.5cm"),
         ("nativeTaggedPdf", "true"),
-        ("stages", AjusteParaPdfAcessivel),
+        ("stages", AjusteParaPdfAcessivelEDeArquivamento),
     ];
 
     private readonly HttpClient _cliente;
@@ -184,7 +185,7 @@ internal sealed partial class GeradorDePdfPeloGotenberg : IGeradorDePdf
         }
     }
 
-    // O serviço manda o cabeçalho em toda conversão com ajuste para PDF acessível, inclusive com zero. Sem ele não há
+    // O serviço manda o cabeçalho em toda conversão com ajuste, inclusive com zero. Sem ele não há
     // confirmação de que o PDF cumpre as regras, por isso a ausência também falha.
     private static void ExigirAcessibilidadeConfirmada(HttpResponseMessage resposta)
     {
