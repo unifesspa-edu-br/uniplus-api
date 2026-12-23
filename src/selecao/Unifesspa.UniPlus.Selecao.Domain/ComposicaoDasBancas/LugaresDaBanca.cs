@@ -21,6 +21,7 @@ public sealed class LugaresDaBanca
 {
     private readonly List<DesignacaoNaBanca> _vigentes;
     private readonly List<SubstituicaoNaBanca> _substituicoesEmCurso;
+    private readonly List<SubstituicaoNaBanca> _substituicoesDaPresidenciaPeloVice;
     private readonly Dictionary<Guid, Guid> _lugarPorDesignacao;
     private readonly DesignacaoNaBanca? _quemExerceAPresidencia;
     private readonly List<(PessoaDaBanca Pessoa, LugarDeVoto Lugar)> _quemVota;
@@ -29,6 +30,7 @@ public sealed class LugaresDaBanca
     {
         _vigentes = [.. composicao.Designacoes.Where(d => d.VigenteEm(instante))];
         _substituicoesEmCurso = [.. composicao.Substituicoes.Where(SubstituicaoNaBanca.EmCursoNoInstante(instante).Compile())];
+        _substituicoesDaPresidenciaPeloVice = [.. SubstituicoesDaPresidenciaPeloVice(composicao)];
         _lugarPorDesignacao = IdentificarLugares(composicao.Designacoes);
         _quemExerceAPresidencia = QuemExerceAPresidencia();
         _quemVota = [.. TitularesVigentes.SelectMany(VotoPeloLugarDe)];
@@ -41,6 +43,7 @@ public sealed class LugaresDaBanca
     {
         _vigentes = semOsVotos._vigentes;
         _substituicoesEmCurso = semOsVotos._substituicoesEmCurso;
+        _substituicoesDaPresidenciaPeloVice = semOsVotos._substituicoesDaPresidenciaPeloVice;
         _lugarPorDesignacao = semOsVotos._lugarPorDesignacao;
         _quemExerceAPresidencia = quemExerceAPresidencia;
         _quemVota = quemVota;
@@ -108,6 +111,13 @@ public sealed class LugaresDaBanca
     internal Guid? LugarDeQuemExerceAPresidencia { get; }
 
     /// <summary>
+    /// Se a designação é a do vice que, num instante passado ou no atual, substituía a presidência com a substituição já registrada.
+    /// </summary>
+    internal bool OViceSubstituiaAPresidencia(Guid designacaoId, DateTimeOffset instante) =>
+        _substituicoesDaPresidenciaPeloVice.Where(SubstituicaoNaBanca.EmCursoNoInstante(instante).Compile())
+            .Any(substituicao => substituicao.DesignacaoSubstitutaId == designacaoId && substituicao.RegistradaEm <= instante);
+
+    /// <summary>
     /// Os lugares que têm quem vote por eles no instante. O da presidência fica fora enquanto ela é substituída, salvo quando o
     /// vice vota por ele.
     /// </summary>
@@ -119,6 +129,13 @@ public sealed class LugaresDaBanca
     internal int TitularesQueFaltam(int integrantes) => Math.Max(0, integrantes - TitularesVigentes.Count());
 
     private IEnumerable<DesignacaoNaBanca> TitularesVigentes => _vigentes.Where(EhTitular);
+
+    private static IEnumerable<SubstituicaoNaBanca> SubstituicoesDaPresidenciaPeloVice(ComposicaoDaBanca composicao)
+    {
+        Dictionary<Guid, FuncaoNaBanca> funcoes = composicao.Designacoes.ToDictionary(d => d.Id, d => d.FuncaoNaBanca);
+        return composicao.Substituicoes.Where(s => funcoes.GetValueOrDefault(s.DesignacaoSubstituidaId) == FuncaoNaBanca.Presidencia
+            && funcoes.GetValueOrDefault(s.DesignacaoSubstitutaId) == FuncaoNaBanca.VicePresidencia);
+    }
 
     private DesignacaoNaBanca? QuemExerceAPresidencia()
     {

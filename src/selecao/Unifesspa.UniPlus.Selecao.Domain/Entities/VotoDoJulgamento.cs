@@ -73,6 +73,9 @@ public sealed class VotoDoJulgamento : IForensicEntity
         string.Equals(RegistradoPorEmissor, pessoa.Emissor, StringComparison.Ordinal) &&
         string.Equals(RegistradoPorContaId, pessoa.ContaId, StringComparison.Ordinal);
 
+    internal bool EhDoMesmoLugarEPessoa(VotoDoJulgamento outro) =>
+        LugarId == outro.LugarId && FoiRegistradoPor(new PessoaDaBanca(outro.RegistradoPorEmissor, outro.RegistradoPorContaId));
+
     /// <summary>Prepara a gravação em claro; só o repositório, ao gravar, chama.</summary>
     internal void GuardarEmClaro()
     {

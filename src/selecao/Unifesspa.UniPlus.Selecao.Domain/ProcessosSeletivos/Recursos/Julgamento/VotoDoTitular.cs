@@ -11,4 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// A função do lugar. O vice que substitui a presidência vota como vice-presidência, salvo quando vota pelo lugar da presidência.
 /// </param>
 /// <param name="Sentido">Favorável ou desfavorável à pessoa que recorreu.</param>
-internal sealed record VotoDoTitular(Guid DesignacaoDoTitularId, FuncaoNaBanca Funcao, SentidoDoMotivo Sentido);
+/// <param name="DeQualidade">
+/// Se é o voto de quem primeiro votou exercendo a presidência. Ele desempata ainda que outra pessoa a exerça na contagem.
+/// </param>
+internal sealed record VotoDoTitular(Guid DesignacaoDoTitularId, FuncaoNaBanca Funcao, SentidoDoMotivo Sentido, bool DeQualidade = false);

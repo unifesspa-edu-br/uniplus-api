@@ -8,8 +8,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// votação, por maioria simples ou absoluta, com desempate pelo voto da presidência. A unanimidade e a nova votação não são
 /// atendidas: uma regra que as declara é recusada antes de contar, mesmo que os votos não dependam delas.
 /// <para>
-/// O voto que desempata é o do lugar da presidência, dado pela titular ou pelo vice que a substitui. Sem ele, é o do vice que a
-/// substitui e votou pela própria vice-presidência.
+/// O voto que desempata é o de qualidade: o de quem primeiro votou exercendo a presidência. Sem ele, é o do lugar da presidência
+/// ou, se ninguém votou por esse lugar, o do vice que a substitui, ainda que ele tenha votado antes de assumir.
 /// </para>
 /// </summary>
 internal static class ContagemDosVotos
@@ -123,7 +123,8 @@ internal static class ContagemDosVotos
 
     private static ResultadoDaContagem PeloVotoDeDesempate(IReadOnlyCollection<VotoDoTitular> votos, Guid? exercenteId)
     {
-        VotoDoTitular? voto = votos.SingleOrDefault(EDaPresidencia)
+        VotoDoTitular? voto = votos.SingleOrDefault(static voto => voto.DeQualidade)
+            ?? votos.SingleOrDefault(EDaPresidencia)
             ?? votos.SingleOrDefault(voto => voto.Funcao == FuncaoNaBanca.VicePresidencia && voto.DesignacaoDoTitularId == exercenteId);
 
         return voto is null ? new FaltaVotoDaPresidencia() : new SentidoApurado(voto.Sentido);

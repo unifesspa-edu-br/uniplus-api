@@ -16,8 +16,15 @@ internal sealed class VotosDoJulgamento(Guid propostaId, List<VotoDoJulgamento> 
     internal IReadOnlyList<VotoDoJulgamento> QueContam =>
         [.. registros.GroupBy(voto => voto.LugarId).Select(doLugar => doLugar.MaxBy(voto => voto.NumeroNoLugar)!).Where(voto => !voto.DeixouOLugar)];
 
-    /// <summary>O lugar por onde a pessoa vota, considerados os votos já dados; nulo quando ela não vota.</summary>
-    internal LugarDeVoto? LugarDe(AtuacaoNoJulgamento atuacao) => ComOsVotosDados(atuacao).Lugar;
+    /// <summary>
+    /// O lugar por onde a pessoa vota, considerados os votos já dados; nulo quando ela não vota. O vice que deu o voto de
+    /// qualidade não vota de novo depois que deixa de substituir a presidência.
+    /// </summary>
+    internal LugarDeVoto? LugarDe(AtuacaoNoJulgamento atuacao) =>
+        VotoDeQualidade(atuacao.Lugares) is { FuncaoDoVoto: FuncaoNaBanca.VicePresidencia } voto && voto.FoiRegistradoPor(atuacao.Pessoa)
+            && voto.LugarId != atuacao.Lugares.LugarDeQuemExerceAPresidencia
+                ? null
+                : ComOsVotosDados(atuacao).Lugar;
 
     internal IEnumerable<FieldError> RecusasDoLugar(LugarDeVoto lugar, PessoaDaBanca pessoa, SentidoDoMotivo? sentido)
     {
@@ -40,12 +47,29 @@ internal sealed class VotosDoJulgamento(Guid propostaId, List<VotoDoJulgamento> 
     {
         IReadOnlyList<VotoDoJulgamento> queContam = QueContam;
         AtuacaoNoJulgamento comOsVotos = ComOsVotosDados(atuacao);
+        VotoDoJulgamento? deQualidade = VotoDeQualidade(atuacao.Lugares);
         return ContagemDosVotos.Apurar(
             comOsVotos.Regra,
-            [.. queContam.Select(voto => new VotoDoTitular(voto.LugarId, voto.FuncaoDoVoto, voto.Sentido!.Value))],
+            [.. queContam.Select(voto => new VotoDoTitular(voto.LugarId, voto.FuncaoDoVoto, voto.Sentido!.Value, voto == deQualidade))],
             comOsVotos.Lugares.LugarDeQuemExerceAPresidencia,
             comOsVotos.VotosEsperados(queContam.Select(voto => voto.LugarId)));
     }
+
+    /// <summary>
+    /// O voto que conta de quem primeiro votou exercendo a presidência: pelo lugar dela ou, na substituição, pelo do vice. Mudar o
+    /// voto não muda quem votou primeiro.
+    /// </summary>
+    private VotoDoJulgamento? VotoDeQualidade(LugaresDaBanca lugares)
+    {
+        IReadOnlyList<VotoDoJulgamento> queContam = QueContam;
+        VotoDoJulgamento? primeiro = registros
+            .Where(voto => FoiDadoPelaPresidencia(voto, lugares) && queContam.Any(voto.EhDoMesmoLugarEPessoa))
+            .MinBy(voto => voto.RegistradoEm);
+        return primeiro is null ? null : queContam.Single(primeiro.EhDoMesmoLugarEPessoa);
+    }
+
+    private static bool FoiDadoPelaPresidencia(VotoDoJulgamento voto, LugaresDaBanca lugares) =>
+        voto.FuncaoDoVoto == FuncaoNaBanca.Presidencia || lugares.OViceSubstituiaAPresidencia(voto.DesignacaoDeQuemVotouId, voto.RegistradoEm);
 
     private AtuacaoNoJulgamento ComOsVotosDados(AtuacaoNoJulgamento atuacao) => atuacao with
     {

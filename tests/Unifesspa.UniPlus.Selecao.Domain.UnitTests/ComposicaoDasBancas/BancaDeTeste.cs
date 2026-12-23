@@ -33,9 +33,9 @@ internal sealed class BancaDeTeste
     internal DesignacaoNaBanca TitularEmMontagem(string conta) =>
         EmMontagem(conta, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, (0, null));
 
-    internal void Substituir(DesignacaoNaBanca substituida, DesignacaoNaBanca substituta, int de, int ate) =>
+    internal void Substituir(DesignacaoNaBanca substituida, DesignacaoNaBanca substituta, int de, int ate, int? registradaNoDia = null) =>
         _substituicoes.Add(SubstituicaoNaBanca.Criar(_bancaId, substituida.Id, substituta.Id, PeriodoDaSubstituicao.Criar(Dia(de), Dia(ate)),
-            Autora, TextoSensivelCifrado.Reidratar([1]), Dia(de)));
+            Autora, TextoSensivelCifrado.Reidratar([1]), Dia(registradaNoDia ?? de)));
 
     internal void Revogar(DesignacaoNaBanca designacao, int dia)
     {
