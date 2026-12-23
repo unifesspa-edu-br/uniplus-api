@@ -19,7 +19,8 @@ internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra) : ICifr
 
     public async Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoItemDoParecer conteudo, CancellationToken cancellationToken) =>
         ConteudoCifradoDoParecer.Reidratar(await CifrarAsync(
-            new CabecalhoDoItem(conteudo.ItemDoParecerId, conteudo.Resultado, conteudo.MotivoId, conteudo.ItensDoEdital, conteudo.Arquivos),
+            new CabecalhoDoItem(conteudo.ItemDoParecerId, conteudo.Resultado, conteudo.MotivoId, conteudo.ItensDoEdital, conteudo.Arquivos,
+                DataGravada.De(conteudo.DataDeEmissao), DataGravada.De(conteudo.DataDeVencimento)),
             BytesDoTexto(conteudo.Texto), cancellationToken).ConfigureAwait(false));
 
     public async Task<ConteudoCifradoDasMarcacoes> CifrarAsync(ConteudoDasMarcacoes conteudo, CancellationToken cancellationToken) =>
@@ -45,7 +46,11 @@ internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra) : ICifr
     {
         (CabecalhoDoItem cabecalho, byte[] texto) =
             await DecifrarAsync<CabecalhoDoItem>(itemDoParecerId, cifrado.ParaBytes(), cancellationToken).ConfigureAwait(false);
-        return new(cabecalho.Id, cabecalho.Resultado, cabecalho.MotivoId, cabecalho.ItensDoEdital, TextoOuNulo(texto), cabecalho.Arquivos);
+        return new(cabecalho.Id, cabecalho.Resultado, cabecalho.MotivoId, cabecalho.ItensDoEdital, TextoOuNulo(texto), cabecalho.Arquivos)
+        {
+            DataDeEmissao = DataGravada.Ler(cabecalho.DataDeEmissao),
+            DataDeVencimento = DataGravada.Ler(cabecalho.DataDeVencimento),
+        };
     }
 
     public async Task<ConteudoDasMarcacoes> DecifrarMarcacoesAsync(

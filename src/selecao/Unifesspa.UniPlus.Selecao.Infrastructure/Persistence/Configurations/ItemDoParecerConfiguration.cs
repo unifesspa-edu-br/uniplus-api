@@ -46,7 +46,7 @@ public sealed class ItemDoParecerConfiguration : IEntityTypeConfiguration<ItemDo
         builder.Property(i => i.Conteudo).HasColumnName("conteudo_cifrado").HasColumnType("bytea").IsRequired()
             .HasConversion(conteudo => conteudo.ParaBytes(), bytes => ConteudoCifradoDoParecer.Reidratar(bytes))
             .ClassificaComo(ClassificacaoDeProtecao.Sensivel)
-            .HasComment("Resultado, motivo, itens do edital, texto e quantidade e SHA-256 do conjunto de arquivos analisados, guardados cifrados.");
+            .HasComment("Resultado, motivo, itens do edital, texto, datas de emissão e de vencimento do documento e quantidade e SHA-256 do conjunto de arquivos analisados, guardados cifrados.");
 
     private static void ConfigurarVinculos(EntityTypeBuilder<ItemDoParecer> builder)
     {

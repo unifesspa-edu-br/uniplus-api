@@ -22,6 +22,10 @@ public static class ParecerDaBancaErrors
 
     public static DomainError ItemDoEditalNaoInformado() => new(CodigosDeValidacao.Obrigatorio, "Informe o item do edital ou retire a linha vazia.");
 
+    public static DomainError DataDeEmissaoNaoInformada() => new(CodigosDeValidacao.Obrigatorio, "Informe a data de emissão do documento.");
+
+    public static DomainError DataDeVencimentoNaoInformada() => new(CodigosDeValidacao.Obrigatorio, "Informe a data de vencimento do documento.");
+
     public static DomainError MotivoFavoravelNaoInformado() => new(CodigosDeValidacao.Obrigatorio, "Informe o motivo do aceite.");
 
     public static DomainError TextoDoAceiteNaoInformado() => new(CodigosDeValidacao.Obrigatorio, "Informe a justificativa do aceite.");
@@ -47,6 +51,8 @@ public static class ParecerDaBancaErrors
         new(ParecerDaBancaErrorCodes.ItemAceitoComFundamentacao, "Retire o motivo, o texto e os itens do edital, ou mude o resultado.");
 
     public static DomainError ItemDoEditalRepetido() => new(ParecerDaBancaErrorCodes.ItemDoEditalRepetido, "Informe cada item do edital uma só vez.");
+
+    public static DomainError DataNaoExigida() => new(ParecerDaBancaErrorCodes.DataNaoExigida, "O edital não pede esta data para o documento. Retire a data.");
 
     public static DomainError ItemSemDecisao() => new(ParecerDaBancaErrorCodes.ItemSemDecisao, "Decida todos os documentos antes de registrar o parecer.");
 

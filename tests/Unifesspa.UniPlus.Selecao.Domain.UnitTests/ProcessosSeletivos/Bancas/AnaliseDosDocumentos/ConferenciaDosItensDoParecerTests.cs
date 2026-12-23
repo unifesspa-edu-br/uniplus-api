@@ -12,13 +12,13 @@ public sealed class ConferenciaDosItensDoParecerTests
 {
     [Fact]
     public void Conferir_DecisaoSemDocumento_ExigeODocumento() =>
-        Recusas(Conferir(TudoAceito() with { Itens = [Aceito(Primeiro), Aceito(Segundo), Aceito(Terceiro), new(null, "ACEITO", null, null, null)] }))
+        Recusas(Conferir(TudoAceito() with { Itens = [Aceito(Primeiro), Aceito(Segundo), Aceito(Terceiro), new(null, "ACEITO", null, null, null, null, null)] }))
             .Should().Equal(("itens[3].itemId", CodigosDeValidacao.Obrigatorio));
 
     [Fact]
     public void Conferir_DocumentoForaDoCadastro_RecusaCadaDecisaoSemContarRepeticao()
     {
-        DecisaoInformada desconhecida = new(IdDesconhecido, "ACEITO", null, null, null);
+        DecisaoInformada desconhecida = new(IdDesconhecido, "ACEITO", null, null, null, null, null);
 
         Recusas(Conferir(TudoAceito() with { Itens = [.. TudoAceito().Itens, desconhecida, desconhecida] })).Should().Equal(
             ("itens[3].itemId", ParecerDaBancaErrorCodes.ItemDesconhecido),

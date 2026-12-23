@@ -100,7 +100,7 @@ internal sealed class CadastroComParecerDeTeste
         ItensDaAnalise analise = ItensDaAnalise.DaEtapa(Etapa, avaliacaoId,
             [Exigencia(daPessoaCandidata, null), Exigencia(daFamilia, Membro)], Comprovacao(daPessoaCandidata, daFamilia));
         ParecerInformado informado = new(Motivo, "Os documentos atendem ao edital.",
-            [.. analise.ADecidir.Select(item => new DecisaoInformada(item.ItemId, "ACEITO", null, null, null))],
+            [.. analise.ADecidir.Select(item => new DecisaoInformada(item.ItemId, "ACEITO", null, null, null, null, null))],
             [.. chaves.Select(chave => new MarcacaoInformada(chave, "ATENDIDO"))]);
         return ParecerConferido.Conferir(informado, analise, [], [new(Motivo, SentidoDoMotivo.Favoravel)], chaves).Value!;
     }

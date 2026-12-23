@@ -23,7 +23,11 @@ public sealed class CifradorDoParecerTests
     private static readonly Guid MotivoId = Guid.Parse("01990000-0000-7000-8000-000000000003");
 
     private static readonly ConteudoDoItemDoParecer NaoAceito = new(Id, ResultadoDoItemDoParecer.NaoAceito, MotivoId, ["9.14", "10.2, \"b\""],
-        "A declaração não está assinada.\nFalta a página 2.", ArquivosAnalisados.De([new string('a', 64), new string('b', 64)]));
+        "A declaração não está assinada.\nFalta a página 2.", ArquivosAnalisados.De([new string('a', 64), new string('b', 64)]))
+    {
+        DataDeEmissao = new(2026, 11, 3),
+        DataDeVencimento = new(2036, 11, 3),
+    };
 
     private readonly IUniPlusEncryptionService _cifra = Substitute.For<IUniPlusEncryptionService>();
     private readonly CifradorDoParecer _cifrador;
@@ -59,7 +63,43 @@ public sealed class CifradorDoParecerTests
 
     [Fact]
     public async Task Item_AceitoSemArquivo_VoltaIgual() =>
-        await ConferirItemAsync(new(Id, ResultadoDoItemDoParecer.Aceito, MotivoId: null, [], Texto: null, ArquivosAnalisados.De([])));
+        await ConferirItemAsync(new(Id, ResultadoDoItemDoParecer.Aceito, MotivoId: null, [], Texto: null, ArquivosAnalisados.De([]))
+        {
+            DataDeEmissao = null,
+            DataDeVencimento = null,
+        });
+
+    [Fact]
+    public async Task Item_ComUmaSoData_VoltaComElaNoLugarDela()
+    {
+        await ConferirItemAsync(NaoAceito with { DataDeVencimento = null });
+        await ConferirItemAsync(NaoAceito with { DataDeEmissao = null });
+    }
+
+    // O texto cresce de byte em byte até passar para o segundo bloco: em nenhum comprimento a data muda o tamanho.
+    [Fact]
+    public async Task Item_ComESemDatas_OcupaOMesmoTamanhoComQualquerTexto()
+    {
+        List<int> comDatas = [];
+        List<int> semDatas = [];
+        for (int caracteres = 1; caracteres <= 1_024; caracteres++)
+        {
+            ConteudoDoItemDoParecer item = NaoAceito with { Texto = new('a', caracteres) };
+            comDatas.Add((await _cifrador.CifrarAsync(item, CancellationToken.None)).ParaBytes().Length);
+            semDatas.Add((await _cifrador.CifrarAsync(
+                item with { DataDeEmissao = null, DataDeVencimento = null }, CancellationToken.None)).ParaBytes().Length);
+        }
+
+        semDatas.Should().Equal(comDatas);
+        comDatas.Distinct().Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData("2026-02-30")]
+    [InlineData("")]
+    public void DataGravada_QueNaoExiste_FalhaSemMostrarAData(string gravada) =>
+        FluentActions.Invoking(() => DataGravada.Ler(gravada))
+            .Should().Throw<InvalidOperationException>().WithMessage("O conteúdo cifrado tem uma data que não existe.");
 
     [Fact]
     public async Task Marcacoes_CifradasEDecifradas_VoltamNaMesmaOrdem()
@@ -164,7 +204,8 @@ public sealed class CifradorDoParecerTests
     {
         ConteudoCifradoDoParecer naoAceito = await _cifrador.CifrarAsync(NaoAceito, CancellationToken.None);
         ConteudoCifradoDoParecer aceito = await _cifrador.CifrarAsync(
-            new ConteudoDoItemDoParecer(Id, ResultadoDoItemDoParecer.Aceito, null, [], null, NaoAceito.Arquivos), CancellationToken.None);
+            new ConteudoDoItemDoParecer(Id, ResultadoDoItemDoParecer.Aceito, null, [], null, NaoAceito.Arquivos) { DataDeEmissao = null, DataDeVencimento = null },
+            CancellationToken.None);
 
         aceito.ParaBytes().Should().HaveSameCount(naoAceito.ParaBytes());
     }

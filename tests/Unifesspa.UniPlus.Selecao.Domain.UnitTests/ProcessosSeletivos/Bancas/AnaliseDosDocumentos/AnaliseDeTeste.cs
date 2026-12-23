@@ -30,6 +30,16 @@ internal static class AnaliseDeTeste
     internal static DocumentoExigido DocumentoDaEtapa(Guid? etapaId, bool obrigatorio = true) =>
         Documento(etapaId, new(Aplicabilidade.Geral, []), new(obrigatorio, null, []));
 
+    /// <summary>Um documento obrigatório que tem ou não prazo de emissão e que precisa ou não estar válido.</summary>
+    internal static DocumentoExigido DocumentoComDatas(bool comPrazoDeEmissao = true, bool exigeValido = true)
+    {
+        PrazoDeEmissaoBuilder prazo = new();
+        ValidadeDoDocumentoBuilder validade = new();
+        return new DocumentoExigidoBuilder().ComMomento(new(FaseId, EtapaDaBancaId, FormularioDeTeste.FormularioDaInscricao))
+            .ComPrazoDeEmissao((comPrazoDeEmissao ? prazo : prazo.SemPrazo()).Construir())
+            .ComValidade((exigeValido ? validade : validade.NaoExige()).Construir()).Construir();
+    }
+
     /// <summary>Um documento de que falta uma resposta para saber se ele se aplica à pessoa candidata.</summary>
     internal static DocumentoExigido DocumentoIndeterminado(Guid? etapaId = null) => DocumentoCondicional(DadoNaoInformado, etapaId);
 

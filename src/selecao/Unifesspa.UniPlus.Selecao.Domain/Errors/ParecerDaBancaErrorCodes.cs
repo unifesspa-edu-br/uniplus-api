@@ -12,6 +12,10 @@ public static class ParecerDaBancaErrorCodes
 
     public const string ItemAceitoComFundamentacao = "ParecerDaBanca.ItemAceitoComFundamentacao";
     public const string ItemDoEditalRepetido = "ParecerDaBanca.ItemDoEditalRepetido";
+
+    /// <summary>A data informada é de um prazo ou de uma validade que a exigência não tem.</summary>
+    public const string DataNaoExigida = "ParecerDaBanca.DataNaoExigida";
+
     public const string ItemSemDecisao = "ParecerDaBanca.ItemSemDecisao";
 
     /// <summary>Quem avalia não tem permissão para abrir o documento.</summary>

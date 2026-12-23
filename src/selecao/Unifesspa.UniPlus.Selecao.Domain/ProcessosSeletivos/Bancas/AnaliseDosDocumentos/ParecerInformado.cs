@@ -16,7 +16,16 @@ public sealed record ParecerInformado(
 }
 
 /// <summary>A decisão sobre um documento como foi enviada.</summary>
-public sealed record DecisaoInformada(Guid? ItemId, string? Resultado, Guid? MotivoId, string? Texto, IReadOnlyList<string?>? ItensDoEdital)
+/// <param name="ItemId">O documento decidido.</param>
+/// <param name="Resultado">O código do resultado.</param>
+/// <param name="MotivoId">O motivo de não aceitar.</param>
+/// <param name="Texto">A explicação de não aceitar.</param>
+/// <param name="ItensDoEdital">Os itens do edital que o documento descumpre.</param>
+/// <param name="DataDeEmissao">A data em que o documento foi emitido. Com vários arquivos, a mais antiga.</param>
+/// <param name="DataDeVencimento">A data em que o documento vence. Com vários arquivos, a mais próxima.</param>
+public sealed record DecisaoInformada(
+    Guid? ItemId, string? Resultado, Guid? MotivoId, string? Texto, IReadOnlyList<string?>? ItensDoEdital,
+    DateOnly? DataDeEmissao, DateOnly? DataDeVencimento)
 {
     /// <summary>O resultado, ou nulo quando o código enviado falta ou não existe.</summary>
     internal ResultadoDoItemDoParecer? ResultadoReconhecido =>

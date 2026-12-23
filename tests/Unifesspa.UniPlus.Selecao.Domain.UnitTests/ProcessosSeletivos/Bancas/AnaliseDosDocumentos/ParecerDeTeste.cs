@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 
-/// <summary>Um cadastro fictício com três documentos a decidir, os motivos da banca e a lista de conferência dela.</summary>
+/// <summary>Um cadastro fictício com três documentos a decidir, dos quais o segundo pede as datas, os motivos da banca e a lista de conferência dela.</summary>
 internal static class ParecerDeTeste
 {
     internal const string ArquivoLegivel = "arquivo_legivel";
@@ -16,6 +16,9 @@ internal static class ParecerDeTeste
     internal static readonly Guid MotivoFavoravelId = Guid.Parse("01990000-0000-7000-8000-000000000003");
     internal static readonly Guid MotivoDesfavoravelId = Guid.Parse("01990000-0000-7000-8000-000000000004");
     internal static readonly Guid IdDesconhecido = Guid.Parse("01990000-0000-7000-8000-000000000005");
+
+    internal static readonly DateOnly Emissao = new(2026, 11, 3);
+    internal static readonly DateOnly Vencimento = new(2036, 11, 3);
 
     internal static readonly MotivoDoParecer[] Motivos =
     [
@@ -33,10 +36,12 @@ internal static class ParecerDeTeste
 
     internal static ItemDaAnalise Terceiro => Analise.ADecidir[2];
 
-    internal static DecisaoInformada Aceito(ItemDaAnalise item) => new(item.ItemId, "ACEITO", null, null, null);
+    /// <summary>O aceite do documento, com as datas que a exigência dele pede.</summary>
+    internal static DecisaoInformada Aceito(ItemDaAnalise item) => new(item.ItemId, "ACEITO", null, null, null,
+        item.PedeDataDeEmissao ? Emissao : null, item.PedeDataDeVencimento ? Vencimento : null);
 
     internal static DecisaoInformada NaoAceito(ItemDaAnalise item) =>
-        new(item.ItemId, "NAO_ACEITO", MotivoDesfavoravelId, "A declaração não está assinada.", null);
+        new(item.ItemId, "NAO_ACEITO", MotivoDesfavoravelId, "A declaração não está assinada.", null, null, null);
 
     /// <summary>Um parecer válido em que todos os documentos são aceitos.</summary>
     internal static ParecerInformado TudoAceito() => new(
@@ -58,7 +63,7 @@ internal static class ParecerDeTeste
 
     private static ItensDaAnalise ComTresDocumentosObrigatorios()
     {
-        DocumentoExigido[] documentos = [AnaliseDeTeste.Documento(), AnaliseDeTeste.Documento(), AnaliseDeTeste.Documento()];
+        DocumentoExigido[] documentos = [AnaliseDeTeste.Documento(), AnaliseDeTeste.DocumentoComDatas(), AnaliseDeTeste.Documento()];
         return AnaliseDeTeste.Analise(
             [.. documentos.Select(static documento => AnaliseDeTeste.RegraDe(documento))],
             [.. documentos.Select(static documento => AnaliseDeTeste.Enviada(documento))]);
