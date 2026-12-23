@@ -6192,6 +6192,11 @@
       "titulo": "Exigência não encontrada na versão da inscrição"
     },
     {
+      "codigo": "uniplus.selecao.documento_da_inscricao.exigencia_usa_arquivo_de_outra",
+      "status": 422,
+      "titulo": "Esta exigência usa o arquivo enviado em outra"
+    },
+    {
       "codigo": "uniplus.selecao.documento_da_inscricao.formato_nao_aceito_pela_exigencia",
       "status": 422,
       "titulo": "O formato do arquivo não é aceito pela exigência"

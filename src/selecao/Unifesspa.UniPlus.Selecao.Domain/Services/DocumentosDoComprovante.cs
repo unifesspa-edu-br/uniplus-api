@@ -44,7 +44,7 @@ public static class DocumentosDoComprovante
     }
 
     private static IReadOnlyList<ArquivoDoComprovante> ArquivosDoItem(DocumentoAvaliado avaliado, IReadOnlyList<ArquivoConfirmado> arquivos) =>
-        [.. arquivos.Where(a => a.ExigenciaId == avaliado.Documento.Id && string.Equals(a.OcorrenciaId, avaliado.OcorrenciaId, StringComparison.Ordinal))
+        [.. arquivos.Where(a => a.ExigenciaId == avaliado.QueRecebeOArquivo.Id && string.Equals(a.OcorrenciaId, avaliado.OcorrenciaId, StringComparison.Ordinal))
             .OrderBy(static a => a.ConfirmadoEm).ThenBy(static a => a.ArquivoId)
             .Select(static a => new ArquivoDoComprovante(a.HashSha256, a.TamanhoBytes, a.Formato.Codigo()))];
 

@@ -190,7 +190,11 @@ public sealed record DocumentosDaInscricao(
 /// Um documento obrigatório que falta: a exigência, ou as alternativas de um grupo "um ou outro" de que
 /// nenhuma foi atendida, e a ocorrência do grupo repetível a que a falta se refere.
 /// </summary>
-public sealed record DocumentoAusente(IReadOnlyList<DocumentoExigido> Alternativas, string? OcorrenciaId);
+public sealed record DocumentoAusente(IReadOnlyList<DocumentoExigido> Alternativas, string? OcorrenciaId)
+{
+    /// <summary>Se anexar uma só das alternativas atende o que falta.</summary>
+    public bool UmaBasta { get; init; }
+}
 
 /// <summary>
 /// As modalidades em que o candidato concorre (UNI-REQ-0076). <see cref="Derivada"/> diz se a
@@ -237,7 +241,13 @@ public sealed record DocumentoAvaliado(
     IReadOnlyList<GrupoDeComprovacao> Grupos,
     string? GrupoDoFormularioParaRepeticao,
     int QuantidadeMinima = RegraDeComprovacao.QuantidadeMinimaPadrao,
-    bool DispensadoPeloGrupo = false);
+    bool DispensadoPeloGrupo = false)
+{
+    /// <summary>A exigência cujo arquivo esta usa; nula quando ela recebe o próprio envio.</summary>
+    public DocumentoExigido? ExigenciaDeEnvio { get; init; }
+
+    public DocumentoExigido QueRecebeOArquivo => ExigenciaDeEnvio ?? Documento;
+}
 
 /// <summary>
 /// Grupo que exige todos os itens ou uma quantidade mínima, com repetição e consequência quando declaradas.

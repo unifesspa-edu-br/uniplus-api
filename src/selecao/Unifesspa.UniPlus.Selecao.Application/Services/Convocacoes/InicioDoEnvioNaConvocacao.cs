@@ -90,8 +90,15 @@ public sealed class InicioDoEnvioNaConvocacao(
         ExigenciaDaInscricao.Localizada? localizada = ExigenciaDaInscricao.Localizar(contexto.Configuracao.RegrasAvaliadas, exigenciaId);
         return localizada is not null && localizada.Exigencia.FormularioCodigo == formulario.Codigo
             && localizada.Exigencia.ExigidoNaFaseId == formulario.FaseId
-                ? Result<ExigenciaDaInscricao.Localizada>.Success(localizada)
+                ? QueRecebeEnvio(localizada)
                 : Result<ExigenciaDaInscricao.Localizada>.Failure(new DomainError(
                     DocumentoDaInscricaoErrorCodes.ExigenciaNaoEncontrada, "A exigência não é deste formulário."));
     }
+
+    private static Result<ExigenciaDaInscricao.Localizada> QueRecebeEnvio(ExigenciaDaInscricao.Localizada localizada) =>
+        localizada.Exigencia.ExigenciaDeEnvioChave is null
+            ? Result<ExigenciaDaInscricao.Localizada>.Success(localizada)
+            : Result<ExigenciaDaInscricao.Localizada>.Failure(new DomainError(
+                DocumentoDaInscricaoErrorCodes.ExigenciaUsaArquivoDeOutra,
+                "Este documento usa o arquivo enviado em outro item do formulário. Envie o arquivo nesse outro item."));
 }

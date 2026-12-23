@@ -39,6 +39,7 @@ internal static class ProcessoComHabilitacaoDeTeste
     internal const string GrupoDaFamilia = "FAMILIA_NA_HABILITACAO";
     internal const string DocumentoDeTodos = "RG";
     internal const string DocumentoDaBaixaRenda = "COMPROVANTE_RENDA";
+    internal const string DocumentoDeDuasFinalidades = "HISTORICO_ESCOLAR";
     internal const string DocumentoDoTrabalhadorRural = "DECLARACAO_RURAL";
     internal const string FaseDaPreHabilitacao = "fase_pre_habilitacao";
 
@@ -80,6 +81,24 @@ internal static class ProcessoComHabilitacaoDeTeste
         Guid fase = AcrescentarHabilitacao(processo, ordem: 2);
         DefinirFormularioDaHabilitacao(processo, fase);
         DefinirDocumentos(processo, fase);
+        return processo;
+    }
+
+    /// <summary>
+    /// A habilitação em que o histórico escolar, pedido de todos, também comprova a escola pública de quem é da baixa renda: um
+    /// arquivo só para as duas exigências.
+    /// </summary>
+    internal static ProcessoSeletivo MontarComArquivoUsadoDuasVezes(string nome)
+    {
+        ProcessoSeletivo processo = Novo(nome);
+        Guid fase = AcrescentarHabilitacao(processo, ordem: 2);
+        DefinirFormularioDaHabilitacao(processo, fase);
+        DocumentoExigido indicada = Exigencia(fase, DocumentoDeDuasFinalidades, []);
+        DocumentoExigido dependente = Exigencia(
+            fase, DocumentoDeDuasFinalidades, [Condicao(DadoDaModalidadeDaConvocacao, Operador.AlgumDe, BaixaRenda)], arquivoDe: indicada);
+        processo.DefinirDocumentosExigidos(
+            [RegraDeComprovacao.CriarRegraDeDocumento(indicada, 0).Value!, RegraDeComprovacao.CriarRegraDeDocumento(dependente, 1).Value!])
+            .IsSuccess.Should().BeTrue();
         return processo;
     }
 
@@ -294,13 +313,14 @@ internal static class ProcessoComHabilitacaoDeTeste
     internal static CondicaoGatilho Condicao(string dado, Operador operador, object valor, int clausula = 0) =>
         CondicaoGatilho.Criar(clausula, dado, operador, JsonSerializer.SerializeToElement(valor)).Value!;
 
-    internal static DocumentoExigido Exigencia(Guid fase, string tipo, IReadOnlyList<CondicaoGatilho> gatilho, bool obrigatorio = true) =>
+    internal static DocumentoExigido Exigencia(
+        Guid fase, string tipo, IReadOnlyList<CondicaoGatilho> gatilho, bool obrigatorio = true, DocumentoExigido? arquivoDe = null) =>
         DocumentoExigido.Criar(
-            ChaveLocal.Criar("exigencia_" + tipo.ToLowerInvariant()).Value!,
-            new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), tipo, $"Documento {tipo}", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
+            ChaveLocal.Criar("exigencia_" + tipo.ToLowerInvariant() + (arquivoDe is null ? string.Empty : "_pelo_mesmo_arquivo")).Value!,
+            new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(arquivoDe?.TipoDocumentoOrigemId ?? Guid.CreateVersion7(), tipo, $"Documento {tipo}", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
                 new MomentoDaExigencia(fase, null, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao)),
                 new AplicabilidadeDaExigencia(gatilho.Count == 0 ? Aplicabilidade.Geral : Aplicabilidade.Condicional, [.. gatilho]),
                 new IndeferimentoDoDocumento(obrigatorio, null, [DocumentoExigidoBaseLegal.Criar("Res. Unifesspa 532/2021, art. 12", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!]),
                 RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(true, null).Value!),
-                null)).Value!;
+                null, arquivoDe?.Chave)).Value!;
 }

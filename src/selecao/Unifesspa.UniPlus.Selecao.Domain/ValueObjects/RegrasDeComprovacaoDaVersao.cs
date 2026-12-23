@@ -18,6 +18,10 @@ public sealed record RegrasDeComprovacaoDaVersao
     /// <summary>Regras sem grupo que as contenha.</summary>
     public IReadOnlyList<RegraDeComprovacao> RegrasSemGrupo { get; }
 
+    /// <summary>Todas as exigências destas regras, com as dos grupos.</summary>
+    internal IReadOnlyList<DocumentoExigido> Exigencias() =>
+        [.. RegrasSemGrupo.SelectMany(static regra => regra.EnumerarRegraEItens()).Select(static n => n.DocumentoExigido).OfType<DocumentoExigido>()];
+
     /// <summary>As regras sem grupo que atendem à condição; cada grupo entra ou sai com todos os itens.</summary>
     internal RegrasDeComprovacaoDaVersao Somente(Func<RegraDeComprovacao, bool> condicao) => new([.. RegrasSemGrupo.Where(condicao)]);
 
