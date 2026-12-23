@@ -10,7 +10,7 @@ public static class DivisaoDoAnexo
     /// O limite de linhas de cada arquivo da classificação. A linha dela ocupa mais espaço na página que a da lista de espera, e por isso cada
     /// anexo tem o seu limite.
     /// </summary>
-    public const int LinhasDaClassificacaoPorArquivo = 5000;
+    public const int LinhasDaClassificacaoPorArquivo = 2000;
 
     /// <summary>O limite de linhas de cada arquivo da lista de espera.</summary>
     public const int LinhasDaListaDeEsperaPorArquivo = 5000;
