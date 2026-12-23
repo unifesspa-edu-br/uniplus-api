@@ -34,6 +34,9 @@ internal sealed record PedidoDeDadosDasInscricoes(
 
     /// <summary>Os dados que não vêm das inscrições e valem para todas as do pedido.</summary>
     internal IReadOnlyDictionary<string, DadoResolvido> Informados { get; init; } = FrozenDictionary<string, DadoResolvido>.Empty;
+
+    /// <summary>Devolve também o formulário avaliado de cada inscrição; quem resolve muitas não o pede, para não o reter.</summary>
+    internal bool ComFormularioAvaliado { get; init; }
 }
 
 /// <summary>
@@ -136,6 +139,7 @@ public sealed class ResolucaoDosDadosDasInscricoes(
             DadosResolvidosDaInscricao resolvidos = inscricao.Citados.Dados.Resolver(lida, envio, inscricao.Citados.Datas, pedido.Informados);
             Resolvidos[inscricao.Inscricao.Id] = Result<DadosResolvidosDaInscricao>.Success(resolvidos with
             {
+                FormularioAvaliado = pedido.ComFormularioAvaliado ? resolvidos.FormularioAvaliado : null,
                 RespostasDiretas = lida.Formulario.Preenchimento.Respostas.Where(resposta => pedido.RespostasDiretas.Contains(resposta.Key))
                     .ToDictionary(static resposta => resposta.Key, static resposta => resposta.Value, StringComparer.Ordinal),
             });
