@@ -175,6 +175,16 @@ public abstract class ApiFactoryBase<TEntryPoint> : WebApplicationFactory<TEntry
 
         RemovePeriodicJobs(services);
         RemoveInfraHealthChecks(services);
+        EncerrarUmaVezSo(services);
+    }
+
+    // O teste e o Program resolvem a API deste mesmo registro; as fábricas de WithWebHostBuilder reaplicam a troca.
+    private static void EncerrarUmaVezSo(IServiceCollection services)
+    {
+        ServiceDescriptor original = services.Single(static d => d.ServiceType == typeof(IHost));
+        Func<IServiceProvider, object> criar = original.ImplementationFactory
+            ?? throw new InvalidOperationException("O IHost deixou de ser registrado por fábrica.");
+        services.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IHost>(sp => new ApiComEncerramentoUnico((IHost)criar(sp))));
     }
 
     private static void RemoveWolverineAndMigrations(IServiceCollection services)
