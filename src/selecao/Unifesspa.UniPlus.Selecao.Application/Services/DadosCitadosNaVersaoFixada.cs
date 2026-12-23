@@ -88,10 +88,13 @@ internal sealed class DadosCitadosNaVersaoFixada
         IReadOnlyDictionary<string, DadoResolvido> informados)
     {
         IReadOnlyDictionary<string, DadoResolvido> derivados = DerivadosDoSistemaInscricao.DaInscricaoEnviada(lida.Formulario, datas, _derivados);
-        IReadOnlyDictionary<string, DadoResolvido> dados = AvaliacaoDaInscricaoPorOpcao.AvaliarFormulario(_contexto, Entrada(lida.Formulario, Juntar(derivados, informados), envio)).Dados;
+        AvaliacaoFormulario formulario = AvaliacaoDaInscricaoPorOpcao.AvaliarFormulario(_contexto, Entrada(lida.Formulario, Juntar(derivados, informados), envio));
         return new(_citados.Distinct(StringComparer.Ordinal)
-                .ToDictionary(static dado => dado, dado => dados.GetValueOrDefault(dado) ?? DadoResolvido.Indeterminado(), StringComparer.Ordinal),
-            DerivadosDoSistemaInscricao.CalculadosSemGravacao(lida, datas, derivados));
+                .ToDictionary(static dado => dado, dado => formulario.Dados.GetValueOrDefault(dado) ?? DadoResolvido.Indeterminado(), StringComparer.Ordinal),
+            DerivadosDoSistemaInscricao.CalculadosSemGravacao(lida, datas, derivados))
+        {
+            FormularioAvaliado = formulario,
+        };
     }
 
     private static Dictionary<string, DadoResolvido> Juntar(
