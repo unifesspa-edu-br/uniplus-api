@@ -105,6 +105,7 @@ public sealed class VerificacaoDosArquivosNoHostTests
     public async Task Reconciliacao_EmDuasReplicas_RepublicaUmaVez()
     {
         DateTimeOffset vencido = DateTimeOffset.UtcNow.AddHours(-2);
+        await AdiarAsPublicacoesDosOutrosAsync();
         Guid id = await SemearEmVerificacaoAsync(vencido);
 
         int[] republicados = await Task.WhenAll(Replica(), Replica());
@@ -113,6 +114,16 @@ public sealed class VerificacaoDosArquivosNoHostTests
         ArquivoDaApresentacao arquivo = await LerAsync(id);
         arquivo.ProximaPublicacaoEm.Should().BeAfter(DateTimeOffset.UtcNow);
         (await Replica()).Should().Be(0, "a publicação nova reinicia o prazo");
+    }
+
+    // O banco é comum aos testes e a contagem é de tudo o que venceu: o que outro teste deixou em verificação fica para depois.
+    private async Task AdiarAsPublicacoesDosOutrosAsync()
+    {
+        await using AsyncServiceScope scope = _fixture.Factory.Services.CreateAsyncScope();
+        DateTimeOffset depois = DateTimeOffset.UtcNow.AddDays(1);
+        await scope.ServiceProvider.GetRequiredService<UniPlusDbContext>().Set<ArquivoDaApresentacao>()
+            .Where(a => a.Situacao == SituacaoDoArquivoDoCandidato.EmVerificacao)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(a => a.ProximaPublicacaoEm, depois));
     }
 
     private async Task<int> Replica()

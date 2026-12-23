@@ -182,6 +182,8 @@ internal static class ExcecoesDeAcessoDasAcoes
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.Avaliar)),
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.SalvarRascunho)),
         Acao(typeof(DocumentosDaConvocacaoController), nameof(DocumentosDaConvocacaoController.IniciarEnvio)),
+        Acao(typeof(DocumentosDaConvocacaoController), nameof(DocumentosDaConvocacaoController.ConfirmarEnvio)),
+        Acao(typeof(DocumentosDaConvocacaoController), nameof(DocumentosDaConvocacaoController.RemoverArquivo)),
     };
 
     internal static string Acao(Type controller, string acao) => $"{controller.FullName}.{acao}";

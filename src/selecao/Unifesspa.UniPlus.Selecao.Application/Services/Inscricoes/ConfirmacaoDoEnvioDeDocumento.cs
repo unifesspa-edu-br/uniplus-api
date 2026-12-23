@@ -90,6 +90,11 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
     {
         ArgumentNullException.ThrowIfNull(arquivo);
         ArquivosDaInscricao daInscricao = await enviados.CarregarParaOCandidatoAsync(inscricao, null, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
-        return (Result<ArquivoDaApresentacaoDto>.Success(daInscricao.ParaOCandidato().Single(a => a.ArquivoId == arquivo.Id)), [PedidoDeVerificacao.De(arquivo)]);
+        return Responder(daInscricao, arquivo);
     }
+
+    // A resposta da confirmação e o pedido de verificação, sobre os arquivos relidos por quem confirmou.
+    internal static (Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens) Responder(
+        ArquivosDaInscricao arquivos, ArquivoDaApresentacao arquivo) =>
+        (Result<ArquivoDaApresentacaoDto>.Success(arquivos.ParaOCandidato().Single(a => a.ArquivoId == arquivo.Id)), [PedidoDeVerificacao.De(arquivo)]);
 }
