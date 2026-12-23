@@ -54,12 +54,8 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
             NomeSocialDoLogin = userContext.NomeSocial,
         };
         return new(pedido, contexto with { Admitidas = admitidas }, envio,
-            PreenchimentoDaConvocacao.Abrir(pedido.Inscricao, Convocacao(pedido.Convocacao), formulario, guardado, situacoes, admitidas));
+            PreenchimentoDaConvocacao.Abrir(pedido.Inscricao, pedido.Convocacao.ParaOPreenchimento(), formulario, guardado, situacoes, admitidas));
     }
-
-    private static ConvocacaoDoPreenchimento Convocacao(ConvocacaoDaPessoa convocacao) => new(
-        convocacao.Convocacao.Id, convocacao.Convocacao.VersaoConfiguracaoId, convocacao.Convocacao.FaseChave,
-        new(convocacao.Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, convocacao.Convocacao.GrupoDeVagasDeOrigem.ModalidadeNome));
 
     // O corpo que não se lê, ou a pessoa sem identificador próprio, impede avaliar as respostas; o prazo e o envio, não.
     private async Task<Result<PreenchimentoDaConvocacao>> ConferirAsync(

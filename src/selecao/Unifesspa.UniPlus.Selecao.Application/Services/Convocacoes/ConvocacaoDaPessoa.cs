@@ -15,7 +15,13 @@ public sealed record VersaoDaChamada(VersaoConfiguracao Congelada, EnvelopeReidr
 
 /// <summary>Uma convocação da pessoa, com a versão do edital fixada na chamada e os formulários que ela pede.</summary>
 public sealed record ConvocacaoDaPessoa(
-    ConvocacaoView Convocacao, VersaoDaChamada Versao, IReadOnlyList<FormularioDaChamada> Formularios);
+    ConvocacaoView Convocacao, VersaoDaChamada Versao, IReadOnlyList<FormularioDaChamada> Formularios)
+{
+    /// <summary>O que a chamada fixa no preenchimento de um formulário dela.</summary>
+    public ConvocacaoDoPreenchimento ParaOPreenchimento() => new(
+        Convocacao.Id, Convocacao.VersaoConfiguracaoId, Convocacao.FaseChave,
+        new(Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, Convocacao.GrupoDeVagasDeOrigem.ModalidadeNome));
+}
 
 /// <summary>A inscrição de quem chama e as convocações dela no processo seletivo.</summary>
 public sealed record ConvocacoesDaPessoa(Inscricao Inscricao, IReadOnlyList<ConvocacaoDaPessoa> Convocacoes);
