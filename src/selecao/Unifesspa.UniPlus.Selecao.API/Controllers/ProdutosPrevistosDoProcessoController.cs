@@ -18,7 +18,6 @@ using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
-using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
 /// <summary>
 /// Os itens que o edital vigente declara publicar em cada fase e etapa do cronograma, com a situação
@@ -47,14 +46,17 @@ public sealed class ProdutosPrevistosDoProcessoController : ControllerBase
 
     /// <summary>
     /// Lista os itens previstos no edital vigente, agrupados pela fase do cronograma. Cada item diz
-    /// se está aberto ou publicado e, quando não pode ser publicado agora, o motivo.
+    /// se está aberto ou publicado e, quando não pode ser publicado agora, o motivo. Quem acompanha o processo na
+    /// unidade dona recebe todas as fases; quem publica os documentos de uma fase na unidade dela recebe só essa fase.
     /// </summary>
-    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosAcompanhar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
     [HttpGet]
     [EndpointName("ListarPublicacoesPrevistasDoProcesso")]
     [VendorMediaType(Resource = "produtos-previstos-do-processo", Versions = [1])]
     [ProducesResponseType(typeof(ProdutosPrevistosDoProcessoDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
+            Description = "O processo não existe, ou a pessoa não o acompanha nem publica na unidade de alguma fase dele (uniplus.selecao.processo_seletivo.nao_encontrado).")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Listar(Guid processoSeletivoId, CancellationToken cancellationToken)
@@ -66,12 +68,14 @@ public sealed class ProdutosPrevistosDoProcessoController : ControllerBase
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
-    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosAcompanhar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
     [HttpGet("{produtoId:guid}/chamadas/{chamadaId:guid}/bancas/{bancaId:guid}/ciclos/{ciclo:int}/publicacao")]
     [EndpointName("ObterPublicacaoPrevistaDaBanca")]
     [VendorMediaType(Resource = "publicacao-prevista-do-processo", Versions = [1])]
     [ProducesResponseType(typeof(IReadOnlyList<AtoDoProcessoDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
+            Description = "A publicação não existe, ou a pessoa não acompanha o processo nem publica na unidade da fase do item (uniplus.selecao.ato_do_processo.nao_encontrado); as duas situações respondem igual, inclusive no processo inexistente.")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     public async Task<IActionResult> ObterDaBanca(Guid processoSeletivoId, Guid produtoId, Guid chamadaId, Guid bancaId, int ciclo, CancellationToken cancellationToken)
     {
@@ -80,12 +84,14 @@ public sealed class ProdutosPrevistosDoProcessoController : ControllerBase
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
-    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosAcompanhar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
     [HttpGet("{produtoId:guid}/chamadas/{chamadaId:guid}/ciclos/{ciclo:int}/publicacao")]
     [EndpointName("ObterPublicacaoPrevistaConsolidada")]
     [VendorMediaType(Resource = "publicacao-prevista-do-processo", Versions = [1])]
     [ProducesResponseType(typeof(IReadOnlyList<AtoDoProcessoDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
+            Description = "A publicação não existe, ou a pessoa não acompanha o processo nem publica na unidade da fase do item (uniplus.selecao.ato_do_processo.nao_encontrado); as duas situações respondem igual, inclusive no processo inexistente.")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     public async Task<IActionResult> ObterConsolidada(Guid processoSeletivoId, Guid produtoId, Guid chamadaId, int ciclo, CancellationToken cancellationToken)
     {

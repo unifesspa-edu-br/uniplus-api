@@ -44,9 +44,11 @@ internal sealed class CenarioDosProdutosPrevistos
     internal readonly List<AtoDoProcesso> AtosDoProcesso = [];
     internal readonly Dictionary<string, string> NomesDasCopias = new(StringComparer.Ordinal);
     internal Dictionary<Guid, IdentidadeDoItemDoEdital> ItensDoCronograma = [];
+    internal readonly CenarioDoAcessoAsPublicacoes Acesso;
 
     public CenarioDosProdutosPrevistos()
     {
+        Acesso = new CenarioDoAcessoAsPublicacoes(ProcessoId).QueAcompanhaOProcesso();
         Processos.ExisteAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(true);
         Atos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => AtosDoProcesso.ToList());
         Documentos.ListarDoProcessoAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
@@ -66,6 +68,7 @@ internal sealed class CenarioDosProdutosPrevistos
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2027 — Medicina");
         ItensDoCronograma = IdentidadeDoItemDoEdital.Dos(fases, etapas ?? [.. processo.Etapas]);
+        Acesso.Publicar(fases, etapas ?? [.. processo.Etapas]);
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(
             ProcessoId, new DocumentoCongelado([1], Versao, "canonical-json/sha256@v1", new string('a', 64)),
             Guid.CreateVersion7(), "sub", Agora);
@@ -97,9 +100,12 @@ internal sealed class CenarioDosProdutosPrevistos
         FaseDeOrigem(Guid.CreateVersion7(), codigo, ordem, produtos);
 
     internal static FaseCronograma FaseDeOrigem(Guid origem, string codigo, int ordem, params ProdutoDaFase[] produtos) =>
+        FaseDaUnidade(UnidadesDeTeste.Ceps, origem, codigo, ordem, produtos);
+
+    internal static FaseCronograma FaseDaUnidade(UnidadeResponsavelSnapshot? unidade, Guid origem, string codigo, int ordem, params ProdutoDaFase[] produtos) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(origem, codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-            new DecisoesDeCronogramaDaFase(ordem, Inicio: Agora, Fim: Agora.AddDays(10), UnidadeResponsavel: UnidadesDeTeste.Ceps),
+            new DecisoesDeCronogramaDaFase(ordem, Inicio: Agora, Fim: Agora.AddDays(10), UnidadeResponsavel: unidade),
             new PublicacoesDaFase(Produtos: produtos, RegraRecurso: null),
             bancasRequeridas: []).Value!;
 
@@ -148,7 +154,7 @@ internal sealed class CenarioDosProdutosPrevistos
     internal async Task<Result<ProdutosPrevistosDoProcessoDto>> Consultar() =>
         await new ListarProdutosPrevistosDoProcessoQueryHandler(
             new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), Documentos, Certames, Tipos, new RecursoContraOsItensPrevistos(Prazos, new ConfiguracaoVigenteDoProcesso(Processos, Codecs)), new LeituraDoInstanteDoComando(new RelogioFixo(Agora), _fuso))
-            .Handle(new ListarProdutosPrevistosDoProcessoQuery(ProcessoId), CancellationToken.None);
+            .Handle(new ListarProdutosPrevistosDoProcessoQuery(ProcessoId), Acesso.Servico(), CancellationToken.None);
 
     internal async Task<ProdutoPrevistoDto> ItemDaFase(Guid produtoId)
     {

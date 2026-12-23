@@ -78,7 +78,10 @@ internal sealed class CenarioDosRecursosContraOsItens
             new LeituraDosCiclosDosItens(_publicacao.Atos, new DeclaracoesDeCicloNovoDasVersoes(_publicacao.Processos, _publicacao.Codecs)),
             _publicacao.Documentos, _publicacao.Divulgados, _publicacao.Tipos, RecursoDosItens(),
             new LeituraDoInstanteDoComando(new RelogioFixo(Agora), new ResolvedorFusoDeTeste()))
-            .Handle(new ListarProdutosPrevistosDoProcessoQuery(_publicacao.ProcessoId), CancellationToken.None);
+            .Handle(
+                new ListarProdutosPrevistosDoProcessoQuery(_publicacao.ProcessoId),
+                new CenarioDoAcessoAsPublicacoes(_publicacao.ProcessoId).QueAcompanhaOProcesso().Servico(),
+                CancellationToken.None);
 
     internal async Task<ProdutoPrevistoDto> ItemNaLista(Guid produtoId)
     {
