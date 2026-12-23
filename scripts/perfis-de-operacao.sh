@@ -140,6 +140,8 @@ conceder_perfis_da_instituicao() {
 conceder_perfis_das_unidades() {
     local ceps="$1" crca="$2"
     conceder_perfil betina.neves "Coordenação de processo seletivo" "$ceps"
+    conceder_perfil betina.neves "Publicação de documentos da fase" "$ceps"
+    conceder_perfil breno.novaes "Publicação de documentos da fase" "$crca"
     conceder_perfil isabella.figueiredo "Equipe de inscrições" "$ceps"
     conceder_perfil kevin.carvalho "Equipe de inscrições" "$ceps"
     conceder_perfil kevin.carvalho "Intercâmbio de dados com o INEP" "$ceps"
