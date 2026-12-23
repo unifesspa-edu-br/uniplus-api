@@ -22,6 +22,6 @@ public sealed class PreparacaoDaPublicacaoDoProdutoDoEdital(
         return pedido.Reunir(
             [.. produto.DoItem, .. await recursos.RecusasAsync(pedido, produto, cancellationToken).ConfigureAwait(false)],
             [.. produto.DaPolitica, .. produto.DaCorrecao],
-            () => pedido.Ato(produto.Tipo!, produto.Item, produto.ContaId) with { Prazo = produto.Prazo });
+            () => pedido.Ato(produto.Tipo!, produto.Item, produto.ContaId) with { Prazo = produto.Prazo, Orgao = produto.Orgao! });
     }
 }

@@ -21,4 +21,10 @@ internal sealed record AtoAPublicar(
 {
     /// <summary>O prazo de recurso que a publicação abre; nulo quando o ato não abre prazo.</summary>
     public PrazoAAbrir? Prazo { get; init; }
+
+    /// <summary>
+    /// A sigla do órgão em nome de quem o ato sai: a unidade administradora do processo ou, no item previsto, a unidade da
+    /// fase que o publica.
+    /// </summary>
+    public string Orgao { get; init; } = Processo.Orgao;
 }
