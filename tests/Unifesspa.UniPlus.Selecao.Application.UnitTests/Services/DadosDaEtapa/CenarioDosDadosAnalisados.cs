@@ -21,7 +21,7 @@ using DocumentoDaVersao = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Pu
 
 /// <summary>
 /// Um processo com as versões que o teste publicar, cada uma com as etapas e as exigências dela, em que a inscrição pergunta o CPF,
-/// a cor ou raça, a deficiência, o CID, a escola e os membros da família, e uma inscrição enviada com as respostas que o teste der.
+/// a cor ou raça, a deficiência, o CID, a escola, os membros da família e os dependentes, e uma inscrição enviada com as respostas que o teste der.
 /// </summary>
 internal sealed class CenarioDosDadosAnalisados
 {
@@ -32,6 +32,8 @@ internal sealed class CenarioDosDadosAnalisados
     internal const string Escola = "TIPO_ESCOLA";
     internal const string Familia = "COMPOSICAO_FAMILIAR";
     internal const string NomeDoMembro = "NOME_MEMBRO_FAMILIA";
+    internal const string Dependentes = "DEPENDENTES";
+    internal const string CpfDoDependente = "CPF_DEPENDENTE";
 
     private const string Esquema = "0.0.1";
     private static readonly DateTimeOffset Instante = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
@@ -47,7 +49,7 @@ internal sealed class CenarioDosDadosAnalisados
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
     private readonly List<VersaoConfiguracao> _versoes = [];
     private readonly Dictionary<string, JsonElement> _respostas = new(StringComparer.Ordinal);
-    private readonly List<OcorrenciaDeGrupoInscricao> _membros = [];
+    private readonly List<(string Grupo, OcorrenciaDeGrupoInscricao Pessoa)> _pessoas = [];
 
     internal CenarioDosDadosAnalisados(Guid? processoId = null, Guid? inscricaoId = null)
     {
@@ -97,14 +99,14 @@ internal sealed class CenarioDosDadosAnalisados
         return this;
     }
 
-    internal CenarioDosDadosAnalisados ComMembro(string id, string parentesco, string nascimento)
+    internal CenarioDosDadosAnalisados ComMembro(string id, string parentesco, string nascimento) => ComPessoa(Familia, id,
+        (CandidatoComoMembro.DadoParentesco, parentesco), (IdadeDoMembro.Nascimento, nascimento), (NomeDoMembro, "Pessoa de teste"));
+
+    internal CenarioDosDadosAnalisados ComDependente(string id, string cpf) => ComPessoa(Dependentes, id, (CpfDoDependente, cpf));
+
+    private CenarioDosDadosAnalisados ComPessoa(string grupo, string id, params (string Dado, string Valor)[] respostas)
     {
-        _membros.Add(new(id, new Dictionary<string, JsonElement>(StringComparer.Ordinal)
-        {
-            [CandidatoComoMembro.DadoParentesco] = Texto(parentesco),
-            [IdadeDoMembro.Nascimento] = Texto(nascimento),
-            [NomeDoMembro] = Texto("Pessoa de teste"),
-        }));
+        _pessoas.Add((grupo, new(id, respostas.ToDictionary(static r => r.Dado, static r => Texto(r.Valor), StringComparer.Ordinal))));
         return this;
     }
 
@@ -126,7 +128,7 @@ internal sealed class CenarioDosDadosAnalisados
         FaseCronograma inscricao = FormularioDeTeste.FaseDeInscricao(2);
         FormularioProcesso formulario = FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, inscricao.Id),
             CronogramaDoProcesso.Do([inscricao]), null, FormularioDeTeste.Paginas()).Value!;
-        ConfiguracaoPublicada comPerguntas = VersoesPublicadasDeTeste.Versao([formulario], Perguntas(formulario), [GrupoDaFamilia(formulario)], [inscricao]);
+        ConfiguracaoPublicada comPerguntas = VersoesPublicadasDeTeste.Versao([formulario], Perguntas(formulario), [GrupoDaFamilia(formulario), GrupoDosDependentes(formulario)], [inscricao]);
         ConfiguracaoPublicada comEtapas = BancasDaChamadaDeTeste.Configuracao(BancasDaChamadaDeTeste.Fase(), etapas, new Dictionary<string, string[]?>(),
             ConfiguracaoPublicadaDeTeste.ComExigencias(comPerguntas, exigencias));
         return new(comEtapas.Cronograma, comEtapas.Avaliacao, comEtapas.Vagas, comEtapas.Exigencias, comEtapas.Coleta, comEtapas.DivulgacaoETaxa, null)
@@ -153,6 +155,10 @@ internal sealed class CenarioDosDadosAnalisados
             DadoColetadoDeTeste.Coletando(NomeDoMembro, 1).ComClassificacao("IDENTIFICADOR").DeTexto("LIVRE").Construir(),
             DadoColetadoDeTeste.Coletando(IdadeDoMembro.Nascimento, 2).ComClassificacao("PESSOAL").DoTipo(TipoDeCampo.Data).Construir()).Construir();
 
+    private static GrupoColetado GrupoDosDependentes(FormularioProcesso formulario) =>
+        GrupoColetadoDeTeste.Agrupando(Dependentes, 7).NoFormulario(formulario).ComCampos(
+            DadoColetadoDeTeste.Coletando(CpfDoDependente, 0).ComClassificacao("IDENTIFICADOR").DeTexto("CPF").Construir()).Construir();
+
     private static Dictionary<string, IReadOnlyList<ValorDominioDeclaradoCongelado>?> Valores() => Opcoes.ToDictionary(
         static dado => dado.Key,
         static dado => (IReadOnlyList<ValorDominioDeclaradoCongelado>?)[.. dado.Value.Select(static (codigo, ordem) => new ValorDominioDeclaradoCongelado(codigo, codigo, ordem))],
@@ -169,9 +175,11 @@ internal sealed class CenarioDosDadosAnalisados
     /// <summary>Como a leitura real, só devolve o que se pediu.</summary>
     private RespostasLidas Lida(RespostasPedidas pedidas)
     {
-        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = pedidas.SubitensPorGrupo.TryGetValue(Familia, out IReadOnlySet<string>? subitens)
-            ? new() { [Familia] = [.. _membros.Select(membro => membro with { Respostas = Pedidas(membro.Respostas, subitens) })] }
-            : [];
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = pedidas.SubitensPorGrupo.ToDictionary(
+            static grupo => grupo.Key,
+            grupo => (IReadOnlyList<OcorrenciaDeGrupoInscricao>)[.. _pessoas.Where(pessoa => pessoa.Grupo == grupo.Key)
+                .Select(pessoa => pessoa.Pessoa with { Respostas = Pedidas(pessoa.Pessoa.Respostas, grupo.Value) })],
+            StringComparer.Ordinal);
         return new(InscricaoId, 1, FormularioDaInscricao.Reidratar(_versoes[0].Id,
             PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), Pedidas(_respostas, pedidas.Dados), grupos, []),
             new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio, null));

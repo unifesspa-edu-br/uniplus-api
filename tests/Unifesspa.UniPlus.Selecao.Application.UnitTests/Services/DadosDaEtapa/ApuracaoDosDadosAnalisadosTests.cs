@@ -47,8 +47,8 @@ public sealed class ApuracaoDosDadosAnalisadosTests
 
         analisados.DoCandidato.Should().BeEmpty();
         analisados.PorOcorrencia.Should().HaveCount(2);
-        analisados.PorOcorrencia["mae"].Should().BeEquivalentTo([CandidatoComoMembro.DadoParentesco]);
-        analisados.PorOcorrencia["irmao"].Should().BeEquivalentTo([IdadeDoMembro.Idade]);
+        analisados.PorOcorrencia[(Familia, "mae")].Should().BeEquivalentTo([CandidatoComoMembro.DadoParentesco]);
+        analisados.PorOcorrencia[(Familia, "irmao")].Should().BeEquivalentTo([IdadeDoMembro.Idade]);
         await LeuSoAsync([], CandidatoComoMembro.DadoParentesco, IdadeDoMembro.Nascimento);
     }
 
