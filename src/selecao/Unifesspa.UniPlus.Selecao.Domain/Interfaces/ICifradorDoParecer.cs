@@ -29,6 +29,10 @@ public interface ICifradorDoParecer
 
     Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoItemDoPedido conteudo, CancellationToken cancellationToken);
 
+    /// <summary>Cifra, de cada documento lido, a quantidade e o SHA-256 do conjunto de arquivos; a ordem da entrada é mantida.</summary>
+    Task<IReadOnlyList<DocumentoCifradoDaPreAnalise>> CifrarAsync(
+        IReadOnlyList<DocumentoLidoNaPreAnalise> documentos, CancellationToken cancellationToken);
+
     /// <summary>O resumo do que há num item pedido, que só se compara com outro do mesmo item.</summary>
     Task<byte[]> ResumirAsync(Guid itemDoPedidoId, string? conteudo, CancellationToken cancellationToken);
 

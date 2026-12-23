@@ -13,7 +13,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Conclui a pré-análise sob as travas do cadastro: confere o estado, depois o conteúdo, e grava tudo junto.</summary>
+/// <summary>
+/// Conclui a pré-análise: prepara o conteúdo antes das travas do cadastro e, sob elas, confere o estado, responde o que o
+/// conteúdo recusou e grava tudo junto.
+/// </summary>
 public sealed class ConclusaoDaPreAnaliseDoCadastro(ConferenciaDoEstadoDoCadastro conferencia,
     PreparoDaConclusaoDaPreAnalise preparo, GravacaoDaConclusaoDaPreAnalise gravacao, EnviosDaInscricao envios,
     TravasDoCadastro travas, AutoriaDoAto autoria, IAvaliacoesDaConvocacaoRepository avaliacoes)
@@ -22,14 +25,22 @@ public sealed class ConclusaoDaPreAnaliseDoCadastro(ConferenciaDoEstadoDoCadastr
         ConcluirPreAnaliseCommand command, CadastroLidoAntesDasTravas lido, CancellationToken cancellationToken)
     {
         PessoaDaBanca pessoa = autoria.Autora();
+        Result<ConclusaoPreparada>? preparada = await PrepararAsync(command, lido, cancellationToken).ConfigureAwait(false);
         await travas.TomarAsync(command.AtoAutorizado, command.ProcessoSeletivoId, command.AvaliacaoId, pessoa, cancellationToken)
             .ConfigureAwait(false);
         DateTimeOffset instante = autoria.Agora();
         Result<CadastroLiberado> liberado = await ConferirAsync(command, lido, pessoa, instante, cancellationToken).ConfigureAwait(false);
         return liberado.IsFailure
             ? Result<PreAnaliseConcluidaDto>.ValidationFailure(liberado.Errors)
-            : await GravarAsync(command, lido, (liberado.Value!, instante), cancellationToken).ConfigureAwait(false);
+            : await GravarAsync(lido, preparada!, (liberado.Value!, instante), cancellationToken).ConfigureAwait(false);
     }
+
+    // Sem os documentos do cadastro não há o que preparar, e a conferência do estado recusa a conclusão.
+    private async Task<Result<ConclusaoPreparada>?> PrepararAsync(
+        ConcluirPreAnaliseCommand command, CadastroLidoAntesDasTravas lido, CancellationToken cancellationToken) =>
+        lido.Documentos is null
+            ? null
+            : await preparo.PrepararAsync(command.Conclusao, lido, autoria.Agora(), cancellationToken).ConfigureAwait(false);
 
     private async Task<Result<CadastroLiberado>> ConferirAsync(ConcluirPreAnaliseCommand command, CadastroLidoAntesDasTravas lido,
         PessoaDaBanca pessoa, DateTimeOffset instante, CancellationToken cancellationToken)
@@ -49,22 +60,23 @@ public sealed class ConclusaoDaPreAnaliseDoCadastro(ConferenciaDoEstadoDoCadastr
             : Result<CadastroLiberado>.Failure(ConferenciaDaBancaErrors.AlteradaEmOutraAba());
     }
 
-    private async Task<Result<PreAnaliseConcluidaDto>> GravarAsync(ConcluirPreAnaliseCommand command, CadastroLidoAntesDasTravas lido,
-        (CadastroLiberado Cadastro, DateTimeOffset Instante) ato, CancellationToken cancellationToken)
+    private async Task<Result<PreAnaliseConcluidaDto>> GravarAsync(CadastroLidoAntesDasTravas lido,
+        Result<ConclusaoPreparada> preparada, (CadastroLiberado Cadastro, DateTimeOffset Instante) ato,
+        CancellationToken cancellationToken)
     {
-        // A conferência só libera o cadastro cujos documentos foram lidos.
-        Result<ConclusaoPreparada> preparada = await preparo
-            .PrepararAsync(command.Conclusao, lido, ato.Instante, cancellationToken).ConfigureAwait(false);
-        if (preparada.IsFailure)
+        Result<ConclusaoPreparada> vigente = preparada.IsFailure
+            ? preparada
+            : await preparo.NoInstanteAsync(preparada.Value!, lido, ato.Instante, cancellationToken).ConfigureAwait(false);
+        if (vigente.IsFailure)
         {
-            return Result<PreAnaliseConcluidaDto>.ValidationFailure(preparada.Errors);
+            return Result<PreAnaliseConcluidaDto>.ValidationFailure(vigente.Errors);
         }
 
         Result<ConclusaoDaPreAnalise> gravada = await gravacao
-            .GravarAsync(ato.Cadastro, preparada.Value!, ato.Instante, cancellationToken).ConfigureAwait(false);
+            .GravarAsync(ato.Cadastro, vigente.Value!, ato.Instante, cancellationToken).ConfigureAwait(false);
         return gravada.IsFailure
             ? Result<PreAnaliseConcluidaDto>.ValidationFailure(gravada.Errors)
-            : Result<PreAnaliseConcluidaDto>.Success(Concluida(ato.Cadastro.Avaliacao, gravada.Value!, preparada.Value!, lido));
+            : Result<PreAnaliseConcluidaDto>.Success(Concluida(ato.Cadastro.Avaliacao, gravada.Value!, vigente.Value!, lido));
     }
 
     private PreAnaliseConcluidaDto Concluida(AvaliacaoDaConvocacao avaliacao, ConclusaoDaPreAnalise conclusao,

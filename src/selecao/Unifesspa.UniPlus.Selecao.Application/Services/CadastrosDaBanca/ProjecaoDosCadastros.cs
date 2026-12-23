@@ -2,16 +2,18 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 
 /// <summary>
 /// Monta o que a lista mostra de cada cadastro: o número da inscrição, o nome de exibição, a modalidade, a chamada, a situação e com quem
 /// ele está. O nome é decifrado só das inscrições pedidas; quem chama já decidiu e registrou o acesso a elas.
 /// </summary>
 public sealed class ProjecaoDosCadastros(IDesignacoesDeQuemAvaliaRepository designacoes, INumerosDasInscricoes numeros,
-    IIdentificacaoDasInscricoes identificacao)
+    IIdentificacaoDasInscricoes identificacao, ReservaDosCadastros reservas, TimeProvider relogio)
 {
     internal async Task<IReadOnlyList<CadastroDaBancaDto>> ProjetarAsync(LeitorDosCadastros leitor, IReadOnlyList<CadastroRecebido> cadastros,
         IReadOnlyDictionary<Guid, ConfiguracaoVigente> versoes, CancellationToken cancellationToken)
@@ -40,11 +42,24 @@ public sealed class ProjecaoDosCadastros(IDesignacoesDeQuemAvaliaRepository desi
             return [];
         }
 
-        IReadOnlyDictionary<Guid, string?> avaliadores = await AvaliadoresAsync(leitor, cadastros, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, ReservaDoCadastro> reservados = await reservas.LerAsync(
+            leitor.BancaId, Livres(leitor, cadastros, versoes), relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, string?> avaliadores = await AvaliadoresAsync(
+            leitor, cadastros, reservados.Values, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, string> daInscricao = await numeros
             .LerAsync(cadastros[0].Encaminhamento.ProcessoSeletivoId, InscricoesDe(cadastros), cancellationToken).ConfigureAwait(false);
-        return [.. cadastros.Select(cadastro => Item(leitor, cadastro, versoes[cadastro.Encaminhamento.VersaoConfiguracaoId],
-            daInscricao[cadastro.Encaminhamento.InscricaoId], nomes.GetValueOrDefault(cadastro.Encaminhamento.InscricaoId), avaliadores))];
+        return [.. cadastros.Select(cadastro => ItemComReserva(leitor, cadastro, versoes[cadastro.Encaminhamento.VersaoConfiguracaoId],
+            daInscricao[cadastro.Encaminhamento.InscricaoId], nomes.GetValueOrDefault(cadastro.Encaminhamento.InscricaoId),
+            avaliadores, reservados.GetValueOrDefault(cadastro.Avaliacao.Id)))];
+    }
+
+    private static CadastroDaBancaDto ItemComReserva(LeitorDosCadastros leitor, CadastroRecebido cadastro, ConfiguracaoVigente versao,
+        string numero, string? nome, IReadOnlyDictionary<Guid, string?> avaliadores, ReservaDoCadastro? reserva)
+    {
+        CadastroDaBancaDto item = Item(leitor, cadastro, versao, numero, nome, avaliadores);
+        return leitor.DecidePorVotacao(cadastro.Encaminhamento)
+            ? item with { Reservado = null, ReservadoAMim = null }
+            : ComAReserva(item, leitor, reserva, avaliadores);
     }
 
     private static CadastroDaBancaDto Item(LeitorDosCadastros leitor, CadastroRecebido cadastro, ConfiguracaoVigente versao,
@@ -61,13 +76,30 @@ public sealed class ProjecaoDosCadastros(IDesignacoesDeQuemAvaliaRepository desi
     private static Guid[] InscricoesDe(IReadOnlyList<CadastroRecebido> cadastros) =>
         [.. cadastros.Select(static cadastro => cadastro.Encaminhamento.InscricaoId).Distinct()];
 
-    private async Task<IReadOnlyDictionary<Guid, string?>> AvaliadoresAsync(
-        LeitorDosCadastros leitor, IReadOnlyList<CadastroRecebido> cadastros, CancellationToken cancellationToken)
+    private static CadastroLivre[] Livres(LeitorDosCadastros leitor, IReadOnlyList<CadastroRecebido> cadastros,
+        IReadOnlyDictionary<Guid, ConfiguracaoVigente> versoes) =>
+        [.. cadastros.Where(cadastro => cadastro.Avaliacao.DesignacaoId is null && !leitor.DecidePorVotacao(cadastro.Encaminhamento))
+            .Select(cadastro => new CadastroLivre(cadastro.Avaliacao.Id, cadastro.Encaminhamento.ConvocacaoId,
+                versoes[cadastro.Encaminhamento.VersaoConfiguracaoId].Configuracao))];
+
+    internal static CadastroDaBancaDto ComAReserva(CadastroDaBancaDto cadastro, LeitorDosCadastros leitor, ReservaDoCadastro? reserva,
+        IReadOnlyDictionary<Guid, string?> avaliadores) => reserva is null
+        ? cadastro
+        : cadastro with
+        {
+            Reservado = true,
+            ReservadoAMim = reserva.ReservadoA(leitor.DesignacaoId),
+            ReservadoA = [.. reserva.Designacoes.Select(designacao => new AvaliadorDoCadastroDto(designacao, avaliadores.GetValueOrDefault(designacao)))],
+        };
+
+    private async Task<IReadOnlyDictionary<Guid, string?>> AvaliadoresAsync(LeitorDosCadastros leitor,
+        IReadOnlyList<CadastroRecebido> cadastros, IEnumerable<ReservaDoCadastro> reservados, CancellationToken cancellationToken)
     {
-        Guid[] atribuidas = [.. cadastros.Select(static cadastro => cadastro.Avaliacao.DesignacaoId).OfType<Guid>().Distinct()];
-        return atribuidas.Length == 0
+        Guid[] aNomear = [.. cadastros.Select(static cadastro => cadastro.Avaliacao.DesignacaoId).OfType<Guid>()
+            .Concat(reservados.SelectMany(static reserva => reserva.Designacoes)).Distinct()];
+        return aNomear.Length == 0
             ? new Dictionary<Guid, string?>()
-            : await designacoes.ObterNomesAsync(atribuidas, leitor.BancaId, cancellationToken).ConfigureAwait(false);
+            : await designacoes.ObterNomesAsync(aNomear, leitor.BancaId, cancellationToken).ConfigureAwait(false);
     }
 
     private static AvaliadorDoCadastroDto? AtribuidaA(AvaliacaoDaConvocacao avaliacao, IReadOnlyDictionary<Guid, string?> avaliadores) =>

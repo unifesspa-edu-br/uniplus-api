@@ -8,14 +8,18 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -51,6 +55,124 @@ public sealed class PreAnaliseDaConvocacaoEndpointTests(CascadingFixture fixture
         await ConferirPedidoRepetidoRecusadoAsync(caso, pedido);
         await ConcluirAsync(caso);
         await ConferirSituacaoParaAPessoaAsync(caso, "ABERTO");
+    }
+
+    [Fact]
+    public async Task Concluir_ComOReenvioAntesDeGravar_OReenvioNaoEsperaEAConclusaoEhRecusada()
+    {
+        await using ConvocadaNaPreAnaliseDeTeste caso = await ConvocadaNaPreAnaliseDeTeste.CriarAsync(
+            fixture, nameof(Concluir_ComOReenvioAntesDeGravar_OReenvioNaoEsperaEAConclusaoEhRecusada));
+        object pedido = await PrepararAsync(caso);
+        CifraRetidaDeTeste cifra = new();
+        await using WebApplicationFactory<HostAssemblyMarker> retido = ComACifra(caso, cifra);
+        (JsonElement aberto, string etag) = await LerCadastroAsync(caso);
+        string chave = Guid.CreateVersion7().ToString("N");
+        cifra.Armar();
+
+        Task<HttpResponseMessage> conclusao = PedirAsync(caso, HttpMethod.Post, "/conclusoes", Conclusao(aberto, [pedido]), etag, (retido, chave));
+        await ReenviarComACifraRetidaAsync(caso, cifra, conclusao);
+        await ConferirCadastroAlteradoAsync(conclusao);
+        await ConcluirComAChaveAsync(caso, pedido, chave);
+    }
+
+    [Fact]
+    public async Task Assumir_ConclusaoDaPreAnaliseAindaNaoConfirmada_NaoEsperaPorEla()
+    {
+        await using ConvocadaNaPreAnaliseDeTeste caso = await ConvocadaNaPreAnaliseDeTeste.CriarAsync(
+            fixture, nameof(Assumir_ConclusaoDaPreAnaliseAindaNaoConfirmada_NaoEsperaPorEla), bancaDeAnalise: BancaDeAnalise());
+        object pedido = await PrepararAsync(caso);
+        await using AssuncaoPelaRotaDeTeste analista = await HabilitarAnalistaAsync(caso);
+        Guid daAnalise = await caso.Avaliadora.Cenario.EncaminharTambemAsync(caso.Convocado.Cadastro, analista.Cenario.Banca.BancaId);
+        await using WebApplicationFactory<HostAssemblyMarker> paciente = JaNoAr(EsperaPelaTravaNoHost.Derivar(caso.Candidata.Host));
+
+        await ConcluirEnquantoRetidaAsync(caso, pedido, () => ConferirAssumidaDepoisDoPrazoAsync(caso, analista, daAnalise, paciente));
+    }
+
+    private static BancaDaEtapa BancaDeAnalise()
+    {
+        BancaDaEtapa banca = BancaDaEtapa.Criar(ChaveLocal.Criar("banca_entrevista").Value!,
+            TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista, Guid.CreateVersion7()),
+            RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+                ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!);
+        banca.DeclararDistribuicaoDosCadastros(null, "ESCOLHA_DO_AVALIADOR", "Entrevista").IsSuccess.Should().BeTrue();
+        return banca;
+    }
+
+    private async Task<AssuncaoPelaRotaDeTeste> HabilitarAnalistaAsync(ConvocadaNaPreAnaliseDeTeste caso)
+    {
+        CenarioDeDesignacaoParaAutorizacao designacoes = caso.Avaliadora.Cenario.Designacoes;
+        AssuncaoPelaRotaDeTeste analista = new(fixture, new CenarioDeCadastrosDaBanca(designacoes, await designacoes.BancaDaEtapaAsync()));
+        await analista.HabilitarPessoaAsync();
+        return analista;
+    }
+
+    // A subida aplica os scripts do banco, e depois da conclusão retida esperaria a transação aberta.
+    private static WebApplicationFactory<HostAssemblyMarker> JaNoAr(WebApplicationFactory<HostAssemblyMarker> host)
+    {
+        _ = host.Services;
+        return host;
+    }
+
+    private static async Task ConcluirEnquantoRetidaAsync(ConvocadaNaPreAnaliseDeTeste caso, object pedido, Func<Task> outraOperacao)
+    {
+        RetencaoDaConfirmacaoDeTeste retencao = RetencaoDaConfirmacaoDeTeste.DaConclusao(caso.Convocado.Cadastro);
+        await using WebApplicationFactory<HostAssemblyMarker> retido = JaNoAr(caso.Candidata.HostComPausa(retencao));
+        (JsonElement aberto, string etag) = await LerCadastroAsync(caso);
+        Task<HttpResponseMessage> conclusao = PedirAsync(caso, HttpMethod.Post, "/conclusoes", Conclusao(aberto, [pedido]), etag,
+            (retido, Guid.CreateVersion7().ToString("N")));
+        await retencao.EnquantoRetidoAsync(conclusao, outraOperacao, HttpStatusCode.Created);
+    }
+
+    // A conclusão retida já leu o instante dela, dentro do prazo de envio; a banca de análise assume depois de ele terminar.
+    private static async Task ConferirAssumidaDepoisDoPrazoAsync(ConvocadaNaPreAnaliseDeTeste caso,
+        AssuncaoPelaRotaDeTeste analista, Guid cadastro, WebApplicationFactory<HostAssemblyMarker> host)
+    {
+        caso.Candidata.IrPara(ProcessoComHabilitacaoDeTeste.FimDoEnvio.AddDays(1));
+        using HttpResponseMessage assumida = await analista.AssumirAsync(analista.Rota(cadastro), host: host);
+        assumida.StatusCode.Should().Be(HttpStatusCode.Created, await assumida.Content.ReadAsStringAsync());
+    }
+
+    // O host sobe já aqui: a retenção, armada depois, só pega o que o pedido cifrar.
+    private static WebApplicationFactory<HostAssemblyMarker> ComACifra(ConvocadaNaPreAnaliseDeTeste caso, CifraRetidaDeTeste cifra)
+    {
+        WebApplicationFactory<HostAssemblyMarker> host = caso.Candidata.Host.WithWebHostBuilder(
+            construtor => construtor.ConfigureTestServices(cifra.Instalar));
+        _ = host.Services;
+        return host;
+    }
+
+    private static async Task ReenviarComACifraRetidaAsync(
+        ConvocadaNaPreAnaliseDeTeste caso, CifraRetidaDeTeste cifra, Task<HttpResponseMessage> conclusao)
+    {
+        try
+        {
+            await cifra.AguardarRetidaAsync(conclusao);
+            await EnviarAsync(caso);
+            conclusao.IsCompleted.Should().BeFalse();
+        }
+        finally
+        {
+            cifra.Liberar();
+        }
+    }
+
+    private static async Task ConferirCadastroAlteradoAsync(Task<HttpResponseMessage> conclusao)
+    {
+        using HttpResponseMessage recusada = await conclusao.WaitAsync(CifraRetidaDeTeste.Prazo);
+        string corpo = await recusada.Content.ReadAsStringAsync();
+
+        recusada.StatusCode.Should().Be(HttpStatusCode.PreconditionFailed, corpo);
+        corpo.Should().Contain("uniplus.selecao.avaliacao.precondicao_falhou");
+    }
+
+    // Nada ficou gravado e a chave ficou livre: o mesmo pedido, sobre o cadastro relido, conclui.
+    private static async Task ConcluirComAChaveAsync(ConvocadaNaPreAnaliseDeTeste caso, object pedido, string chave)
+    {
+        (JsonElement aberto, string etag) = await LerCadastroAsync(caso);
+        using HttpResponseMessage concluida = await PedirAsync(
+            caso, HttpMethod.Post, "/conclusoes", Conclusao(aberto, [pedido]), etag, (caso.Candidata.Host, chave));
+
+        concluida.StatusCode.Should().Be(HttpStatusCode.Created, await concluida.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -131,13 +253,6 @@ public sealed class PreAnaliseDaConvocacaoEndpointTests(CascadingFixture fixture
     private static async Task<HttpResponseMessage> EnviarAsync(ConvocadaNaPreAnaliseDeTeste caso, HttpClient cliente) =>
         await caso.Candidata.EnviarFormularioAsync(caso.ConvocacaoId, Habilitacao, new { },
             await ETagAsync(caso.Candidata, caso.ConvocacaoId), cliente: cliente);
-
-    // A subida aplica os scripts do banco, e depois da conclusão retida esperaria a transação aberta.
-    private static WebApplicationFactory<HostAssemblyMarker> JaNoAr(WebApplicationFactory<HostAssemblyMarker> host)
-    {
-        _ = host.Services;
-        return host;
-    }
 
     [Fact]
     public async Task LimiteDeCadastros_NaoContaAPreAnaliseReaberta()
@@ -271,5 +386,59 @@ public sealed class PreAnaliseDaConvocacaoEndpointTests(CascadingFixture fixture
                 {analise}, 1, now()
             FROM selecao.motivos_de_decisao WHERE id = {motivoId}
             """);
+    }
+
+    // Segura a primeira cifra depois de armada; o host dela atende só o pedido que se quer reter.
+    private sealed class CifraRetidaDeTeste
+    {
+        internal static readonly TimeSpan Prazo = TimeSpan.FromSeconds(30);
+
+        private readonly TaskCompletionSource _retida = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _liberada = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _armada;
+
+        internal void Instalar(IServiceCollection servicos)
+        {
+            ServiceDescriptor original = servicos.Last(static servico => servico.ServiceType == typeof(IUniPlusEncryptionService));
+            servicos.AddSingleton<IUniPlusEncryptionService>(provedor => new Cifra(this, (IUniPlusEncryptionService)(
+                original.ImplementationInstance ?? original.ImplementationFactory!(provedor))));
+        }
+
+        internal void Armar() => Volatile.Write(ref _armada, 1);
+
+        internal void Liberar() => _liberada.TrySetResult();
+
+        internal async Task AguardarRetidaAsync(Task<HttpResponseMessage> pedido)
+        {
+            if (await Task.WhenAny(_retida.Task, pedido).WaitAsync(Prazo) == pedido)
+            {
+                using HttpResponseMessage resposta = await pedido;
+                throw new InvalidOperationException(
+                    $"O pedido terminou sem ser retido: {resposta.StatusCode} {await resposta.Content.ReadAsStringAsync()}");
+            }
+        }
+
+        private async Task SegurarAsync(CancellationToken cancellationToken)
+        {
+            if (Interlocked.CompareExchange(ref _armada, 0, 1) != 1)
+            {
+                return;
+            }
+
+            _retida.TrySetResult();
+            await _liberada.Task.WaitAsync(Prazo, cancellationToken);
+        }
+
+        private sealed class Cifra(CifraRetidaDeTeste retencao, IUniPlusEncryptionService interna) : IUniPlusEncryptionService
+        {
+            public async Task<byte[]> EncryptAsync(string keyName, byte[] plaintext, CancellationToken cancellationToken = default)
+            {
+                await retencao.SegurarAsync(cancellationToken);
+                return await interna.EncryptAsync(keyName, plaintext, cancellationToken);
+            }
+
+            public Task<byte[]> DecryptAsync(string keyName, byte[] ciphertext, CancellationToken cancellationToken = default) =>
+                interna.DecryptAsync(keyName, ciphertext, cancellationToken);
+        }
     }
 }

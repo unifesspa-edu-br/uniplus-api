@@ -46,6 +46,10 @@ internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra, IUniPlu
             new CabecalhoDoItemDoPedido(conteudo.ItemDoPedidoId, conteudo.MotivoId),
             BytesDoTexto(conteudo.Explicacao), cancellationToken).ConfigureAwait(false));
 
+    public async Task<IReadOnlyList<DocumentoCifradoDaPreAnalise>> CifrarAsync(
+        IReadOnlyList<DocumentoLidoNaPreAnalise> documentos, CancellationToken cancellationToken) =>
+        await CifraEmParalelo.ExecutarAsync(documentos, CifrarLidoAsync, cancellationToken).ConfigureAwait(false);
+
     public Task<byte[]> ResumirAsync(Guid itemDoPedidoId, string? conteudo, CancellationToken cancellationToken) =>
         resumidor.ComputarAsync(
             SelecaoEncryptionKeys.SensiveisHmac,
@@ -201,6 +205,12 @@ internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra, IUniPlu
     private async Task<DocumentoDecidido> DecifrarDocumentoAsync(Guid avaliacaoId, ItemDoParecer item, CancellationToken cancellationToken) =>
         new(ItemDaAnalise.IdentificadorDe(avaliacaoId, item.ExigenciaId, item.OcorrenciaId), item.ComprovanteId,
             await DecifrarItemAsync(item.Id, item.Conteudo, cancellationToken).ConfigureAwait(false));
+
+    private async Task<DocumentoCifradoDaPreAnalise> CifrarLidoAsync(
+        DocumentoLidoNaPreAnalise documento, CancellationToken cancellationToken) =>
+        new(documento.Id, documento.ExigenciaId, documento.OcorrenciaId, documento.ComprovanteId,
+            ConteudoCifradoDoParecer.Reidratar(await CifrarAsync(
+                new CabecalhoDoDocumentoDaPreAnalise(documento.Id, documento.Arquivos), [], cancellationToken).ConfigureAwait(false)));
 
     private Task<byte[]> CifrarAsync<TCabecalho>(TCabecalho cabecalho, byte[] texto, CancellationToken cancellationToken)
         where TCabecalho : class, ICabecalhoCifrado =>

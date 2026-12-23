@@ -112,6 +112,20 @@ internal sealed class CenarioDeCadastrosDaBanca(
         return (porBanca[banca.BancaId], porBanca[preAnalise.BancaId]);
     }
 
+    /// <summary>Encaminha a outra banca a convocação de um cadastro que já existe e devolve o cadastro dela nessa banca.</summary>
+    internal async Task<Guid> EncaminharTambemAsync(Guid cadastro, Guid bancaId)
+    {
+        Guid encaminhamento = (await CadastroAsync(cadastro)).EncaminhamentoId;
+        EncaminhamentoDaConvocacao atual = await designacoes.Contexto.EncaminhamentosDaConvocacao.AsNoTracking()
+            .SingleAsync(registro => registro.Id == encaminhamento);
+        await EncaminhamentosDeTeste.IncluirDaChamadaAsync(
+            designacoes, designacoes.VersaoId, atual.ChamadaId, new(atual.ConvocacaoId, atual.InscricaoId, "AC"), bancaId);
+        await designacoes.Contexto.SaveChangesAsync();
+        Guid novo = designacoes.Contexto.EncaminhamentosDaConvocacao.Local
+            .Single(registro => registro.ConvocacaoId == atual.ConvocacaoId && registro.BancaId == bancaId).Id;
+        return designacoes.Contexto.AvaliacoesDaConvocacao.Local.Single(avaliacao => avaliacao.EncaminhamentoId == novo).Id;
+    }
+
     /// <summary>Um cadastro que já está com a pessoa designada.</summary>
     internal async Task<Guid> NovoCadastroComAsync(DesignacaoNaBanca designacao, DateTimeOffset? fimDoEnvio = null)
     {

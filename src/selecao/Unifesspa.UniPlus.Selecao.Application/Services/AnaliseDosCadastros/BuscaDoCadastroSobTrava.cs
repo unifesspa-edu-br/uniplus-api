@@ -7,8 +7,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <param name="Lido">O cadastro, para alterar, com a chamada e a convocação dele.</param>
-/// <param name="Banca">A banca dele na versão da configuração que a chamada segue.</param>
-internal sealed record CadastroEncontrado(CadastroNaBanca Lido, BancaDaEtapa Banca)
+/// <param name="Versao">A versão da configuração que a chamada segue.</param>
+/// <param name="Banca">A banca dele nessa versão.</param>
+internal sealed record CadastroEncontrado(CadastroNaBanca Lido, ConfiguracaoPublicada Versao, BancaDaEtapa Banca)
 {
     internal AvaliacaoDaConvocacao Avaliacao => Lido.Avaliacao;
 }
@@ -30,8 +31,8 @@ public sealed class BuscaDoCadastroSobTrava(IAvaliacoesDaConvocacaoRepository av
             return null;
         }
 
-        BancaDaEtapa? banca = await ConfiguracaoDaBancaDoAto.BancaDaChamadaAsync(
-            configuracoes, ato, processoSeletivoId, cadastro.VersaoConfiguracaoId, daBanca, cancellationToken).ConfigureAwait(false);
-        return banca is null ? null : new(cadastro, banca);
+        ConfiguracaoPublicada versao = (await ConfiguracaoDaBancaDoAto.VersaoDaChamadaAsync(
+            configuracoes, processoSeletivoId, cadastro.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false)).Configuracao;
+        return daBanca(versao, ato.Vinculos.BancaId) is { } banca ? new(cadastro, versao, banca) : null;
     }
 }

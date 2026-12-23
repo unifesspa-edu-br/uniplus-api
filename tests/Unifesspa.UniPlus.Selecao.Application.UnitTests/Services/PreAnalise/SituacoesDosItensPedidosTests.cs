@@ -63,7 +63,7 @@ public sealed class SituacoesDosItensPedidosTests
         ItemCifradoDoPedido item = new(Guid.CreateVersion7(), new(_queUsa.Id, null, null), ConteudoCifradoDoParecer.Reidratar([1]),
             Resumo(ArquivosAnalisados.De([new string('a', 64)]).Sha256DoConjunto));
         return avaliacao.ConcluirPreAnalise(designacao,
-            new(Guid.CreateVersion7(), ConteudoCifradoDasMarcacoes.Reidratar([2]), null, [new(Formulario, conferido.Id, [item])]),
+            new(Guid.CreateVersion7(), ConteudoCifradoDasMarcacoes.Reidratar([2]), null, [new(Formulario, conferido.Id, [item])], []),
             [conferido.Id], null, Inicio.AddHours(1)).Value!.Pedidos.Single();
     }
 

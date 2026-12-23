@@ -313,7 +313,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
             },
             Cadastros(), Listagem(), CancellationToken.None);
 
-    private ListagemDosCadastros Listagem() => new(Reader, Processo.Configuracoes, new(Designacoes, Numeros, Identificacao),
+    private ListagemDosCadastros Listagem() => new(Reader, Processo.Configuracoes, Projecao(),
         new VotacaoNaListaDeCadastros(Votacoes, Autoria()), new(Verificador));
 
     /// <summary>Os cadastros que a banca tem dentro dos filtros, entre os quais a busca por nome procura.</summary>
@@ -324,7 +324,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
 
     internal Task<Result<ResultadoDaBuscaNosCadastrosDto>> BuscarAsync(PedidoDeBuscaNosCadastros pedido) =>
         BuscarCadastrosDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, pedido), Cadastros(),
-            new BuscaNosCadastros(Reader, Processo.Configuracoes, new(Designacoes, Numeros, Identificacao),
+            new BuscaNosCadastros(Reader, Processo.Configuracoes, Projecao(),
                 new VotacaoNaListaDeCadastros(Votacoes, Autoria()), new(Verificador), Verificador),
             CancellationToken.None);
 
@@ -341,7 +341,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
         ItensDeConferenciaDoCadastro itens = new(leitura, apuracao, acesso, Escolhas);
         ConteudoLidoPelaBanca conteudos = new(Motivos, itens, new ItensDoCadastroAberto(new(acesso, leitura, apuracao)));
         return ObterCadastroDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId),
-            new AberturaDoCadastro(Cadastros(), new(Designacoes, Numeros, Identificacao), conteudos,
+            new AberturaDoCadastro(Cadastros(), Projecao(), conteudos,
                 new(Avaliacoes, Cifrador, Designacoes, itens), new(Rascunhos, Cifrador, itens), PreAnalise(), new(DoParecer(), DaDevolucao())),
             CancellationToken.None);
     }
@@ -424,6 +424,8 @@ internal sealed partial class CenarioDaConsultaDosCadastros
                     .Where(resposta => envio.PreenchimentoIds.Contains(resposta.Key))
                     .ToDictionary(static _ => CenarioDosDadosAnalisados.RendaDeclarada, static resposta => resposta.Value, StringComparer.Ordinal))));
     }
+
+    private ProjecaoDosCadastros Projecao() => new(Designacoes, Numeros, Identificacao, new(Reader, Designacoes), _relogio);
 
     private QuemLeOsCadastros QuemLe() => new(Verificador, Designacoes, new AutoriaDoAto(_usuario, _relogio));
 }

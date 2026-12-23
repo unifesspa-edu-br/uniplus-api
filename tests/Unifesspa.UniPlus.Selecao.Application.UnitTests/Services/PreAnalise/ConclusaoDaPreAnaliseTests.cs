@@ -34,7 +34,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ConclusaoDaPreAnaliseTests
 {
@@ -51,6 +53,7 @@ public sealed class ConclusaoDaPreAnaliseTests
     private readonly Guid _comprovanteDoFormulario = Guid.CreateVersion7();
     private readonly IComprovanteDaInscricaoRepository _enviosDepoisDaLeitura = Substitute.For<IComprovanteDaInscricaoRepository>();
     private ConclusaoDaPreAnalise? _gravada;
+    private DocumentoDoCadastro[] _documentos = [];
 
     public ConclusaoDaPreAnaliseTests()
     {
@@ -89,9 +92,7 @@ public sealed class ConclusaoDaPreAnaliseTests
     [Fact]
     public async Task Concluir_RascunhoSalvoPorOutraAba_RecusaSemGravar()
     {
-        _cenario.Rascunhos.LerAsync(_cenario.Avaliacao.AtribuicaoVigenteId!.Value, Arg.Any<CancellationToken>()).Returns(new RascunhoLido(
-            RascunhoDaConferencia.Criar(Guid.CreateVersion7(), _cenario.Avaliacao, ConteudoCifradoDaConferencia.Reidratar([9]),
-                CenarioDoParecerDeTeste.Instante), "3"));
+        SalvarRascunhoPorOutraAba();
 
         Result<PreAnaliseConcluidaDto> recusada = await ConcluirAsync(versaoDasMarcacoes: "2");
 
@@ -118,6 +119,74 @@ public sealed class ConclusaoDaPreAnaliseTests
 
         recusada.Errors.Should().ContainSingle().Which.Field.Should().Be("pedidos[0].motivoId");
         _gravada.Should().BeNull();
+        await _cenario.Cifrador.DidNotReceiveWithAnyArgs().CifrarAsync(default(ConteudoDasMarcacoes)!, default);
+    }
+
+    [Fact]
+    public async Task Concluir_ComPedido_CifraTudoAntesDasTravas()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddDays(5));
+        List<string> passos = [];
+        DuranteACifra(() => passos.Add("cifra das marcações"));
+        _cenario.Cifrador.CifrarAsync(Arg.Any<ConteudoDoItemDoPedido>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            passos.Add("cifra do pedido");
+            return ConteudoCifradoDoParecer.Reidratar([4]);
+        });
+        _cenario.Processos.When(processos => processos.TravarParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()))
+            .Do(_ => passos.Add("trava"));
+
+        await ConcluirAsync(Pedido());
+
+        passos.Should().Equal("cifra das marcações", "cifra do pedido", "trava");
+    }
+
+    [Fact]
+    public async Task Concluir_CadastroJaConcluidoEPedidoSemMotivo_RecusaSoPeloEstado()
+    {
+        await ConcluirAsync();
+
+        Result<PreAnaliseConcluidaDto> repetida = await ConcluirAsync(Pedido() with { MotivoId = null });
+
+        repetida.Errors.Select(static erro => erro.Error.Code).Should().Equal(PreAnaliseErrorCodes.JaConcluida);
+    }
+
+    [Theory]
+    [InlineData("envio", AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou)]
+    [InlineData("avaliação", AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou)]
+    [InlineData("rascunho", ConferenciaDaBancaErrorCodes.AlteradaEmOutraAba)]
+    public async Task Concluir_CadastroAlteradoDuranteACifra_RecusaSemGravar(string alterado, string codigo)
+    {
+        DuranteACifra(() => Alterar(alterado));
+
+        Result<PreAnaliseConcluidaDto> recusada = await ConcluirAsync();
+
+        recusada.Error!.Code.Should().Be(codigo);
+        _gravada.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Concluir_PrazoEncerradoDuranteACifra_NaoEntregaOPedido()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddSeconds(-1));
+        RelogioDeInstantes relogio = new(CenarioDoParecerDeTeste.Instante.AddSeconds(-2), CenarioDoParecerDeTeste.Instante);
+
+        PreAnaliseConcluidaDto concluida = (await ConcluirNoRelogioAsync(relogio, Pedido())).Value!;
+
+        concluida.PedidosNaoEntregues.Should().Equal(new PedidoNaoEntregueDto(null, NomeDaMae, null, Formulario, "PRAZO_ENCERRADO"));
+        _gravada!.Pedidos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Concluir_PrazoReabertoDuranteACifra_RecusaSemGravar()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddSeconds(1));
+        RelogioDeInstantes relogio = new(CenarioDoParecerDeTeste.Instante.AddSeconds(2), CenarioDoParecerDeTeste.Instante);
+
+        Result<PreAnaliseConcluidaDto> recusada = await ConcluirNoRelogioAsync(relogio, Pedido());
+
+        recusada.Error!.Code.Should().Be(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou);
+        _gravada.Should().BeNull();
     }
 
     [Fact]
@@ -132,12 +201,74 @@ public sealed class ConclusaoDaPreAnaliseTests
         await _cenario.Rascunhos.DidNotReceiveWithAnyArgs().ApagarDaAvaliacaoAsync(default, default);
     }
 
+    [Fact]
+    public async Task Concluir_PedidoDeDocumento_ResumeOConjuntoRegistradoComoLido()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddDays(5));
+        DocumentoExigido identidade = DocumentoDoFormulario();
+        _documentos = [Entregue(identidade)];
+        IReadOnlyList<DocumentoLidoNaPreAnalise> lidos = [];
+        string? resumido = null;
+        _cenario.Cifrador.CifrarAsync(Arg.Do<IReadOnlyList<DocumentoLidoNaPreAnalise>>(d => lidos = d), Arg.Any<CancellationToken>()).Returns([]);
+        _cenario.Cifrador.ResumirAsync(Arg.Any<Guid>(), Arg.Do<string?>(c => resumido = c), Arg.Any<CancellationToken>()).Returns([5]);
+
+        (await ConcluirAsync(new PedidoInformado(new(identidade.Id, null, null), Motivo, "Ilegível."))).IsSuccess.Should().BeTrue();
+
+        lidos.Should().ContainSingle().Which.Arquivos.Sha256DoConjunto.Should().Be(resumido);
+    }
+
+    private static DocumentoExigido DocumentoDoFormulario() => DocumentoExigidoDeTeste.Novo()
+        .NaFase(Guid.CreateVersion7())
+        .NoFormulario(CodigoDoFormulario.Criar(Formulario).Value!)
+        .Criar().Value!;
+
+    private static DocumentoDoCadastro Entregue(DocumentoExigido exigencia) => new(exigencia, GrupoCodigo: null, OcorrenciaId: null,
+        Dispensada: false, AcessoPermitido: true,
+        [.. "ab".Select(static letra => new ArquivoDoCadastro(Guid.CreateVersion7(), "Arquivo", FormatoPermitido.Pdf, 2048, new(letra, 64)))],
+        new ComprovanteDoEnvio(Guid.CreateVersion7(), Guid.CreateVersion7(), null, Formulario, DateTimeOffset.UnixEpoch, null));
+
     private static PedidoInformado Pedido() => new(new(null, NomeDaMae, null), Motivo, "Nome incompleto.");
+
+    private void DuranteACifra(Action acao) =>
+        _cenario.Cifrador.CifrarAsync(Arg.Any<ConteudoDasMarcacoes>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            acao();
+            return ConteudoCifradoDasMarcacoes.Reidratar([3]);
+        });
+
+    private void Alterar(string alterado)
+    {
+        switch (alterado)
+        {
+            case "envio":
+                _enviosDepoisDaLeitura.ObterEmissoesAsync(default!, default)
+                    .ReturnsForAnyArgs([new EmissaoDoComprovante(_cenario.Encaminhamento.InscricaoId, CenarioDoParecerDeTeste.Instante)]);
+                break;
+            case "avaliação":
+                _cenario.Avaliacoes.ObterVersaoDaLinha(_cenario.Avaliacao).Returns(CenarioDoParecerDeTeste.VersaoDaLinha + 1);
+                break;
+            default:
+                SalvarRascunhoPorOutraAba();
+                break;
+        }
+    }
+
+    private void SalvarRascunhoPorOutraAba() =>
+        _cenario.Rascunhos.LerAsync(_cenario.Avaliacao.AtribuicaoVigenteId!.Value, Arg.Any<CancellationToken>()).Returns(
+            new RascunhoLido(RascunhoDaConferencia.Criar(Guid.CreateVersion7(), _cenario.Avaliacao,
+                ConteudoCifradoDaConferencia.Reidratar([9]), CenarioDoParecerDeTeste.Instante), "3"));
 
     private Task<Result<PreAnaliseConcluidaDto>> ConcluirAsync(params PedidoInformado[] pedidos) => ConcluirAsync(null, pedidos);
 
     private Task<Result<PreAnaliseConcluidaDto>> ConcluirAsync(string? versaoDasMarcacoes, params PedidoInformado[] pedidos) =>
-        Servico().ConcluirAsync(new ConcluirPreAnaliseCommand(_cenario.Encaminhamento.ProcessoSeletivoId, _cenario.Ato,
+        ConcluirAsync(Servico(), versaoDasMarcacoes, pedidos);
+
+    private Task<Result<PreAnaliseConcluidaDto>> ConcluirNoRelogioAsync(TimeProvider relogio, params PedidoInformado[] pedidos) =>
+        ConcluirAsync(Servico(relogio), null, pedidos);
+
+    private Task<Result<PreAnaliseConcluidaDto>> ConcluirAsync(
+        ConclusaoDaPreAnaliseDoCadastro servico, string? versaoDasMarcacoes, PedidoInformado[] pedidos) =>
+        servico.ConcluirAsync(new ConcluirPreAnaliseCommand(_cenario.Encaminhamento.ProcessoSeletivoId, _cenario.Ato,
             _cenario.Avaliacao.Id, PrecondicaoIfMatch.DeTags([_cenario.ETag]), versaoDasMarcacoes, new([], pedidos, null)),
             Lido(), CancellationToken.None);
 
@@ -148,6 +279,7 @@ public sealed class ConclusaoDaPreAnaliseTests
         _cenario.Cifrador.CifrarAsync(Arg.Any<ConteudoDoItemDoPedido>(), Arg.Any<CancellationToken>())
             .Returns(ConteudoCifradoDoParecer.Reidratar([4]));
         _cenario.Cifrador.ResumirAsync(default, default, default).ReturnsForAnyArgs([5]);
+        _cenario.Cifrador.CifrarAsync(Arg.Any<IReadOnlyList<DocumentoLidoNaPreAnalise>>(), Arg.Any<CancellationToken>()).Returns([]);
         _cenario.Cifrador.CifrarAsync(Arg.Any<ConteudoDoRascunho>(), Arg.Any<CancellationToken>())
             .Returns(ConteudoCifradoDaConferencia.Reidratar([9]));
     }
@@ -183,7 +315,7 @@ public sealed class ConclusaoDaPreAnaliseTests
 
     private ItensDoCadastro ComOEnvioDoFormulario(ItensDoCadastro itens) => itens with
     {
-        Lido = itens.Lido with { ComprovantesDosFormularios = new Dictionary<string, Guid> { [Formulario] = _comprovanteDoFormulario } },
+        Lido = itens.Lido with { Documentos = _documentos, ComprovantesDosFormularios = new Dictionary<string, Guid> { [Formulario] = _comprovanteDoFormulario } },
     };
 
     private static DadoAnalisadoDto Dado() => new(NomeDaMae, "Nome da mãe", string.Empty,
@@ -337,12 +469,12 @@ public sealed class ConclusaoDaPreAnaliseTests
             _cenario.Avaliacoes),
         Autoria(), _cenario.Avaliacoes);
 
-    private static AutoriaDoAto Autoria()
+    private static AutoriaDoAto Autoria(TimeProvider? relogio = null)
     {
         IUserContext usuario = Substitute.For<IUserContext>();
         usuario.Issuer.Returns(CenarioDoParecerDeTeste.Pessoa.Emissor);
         usuario.UserId.Returns(CenarioDoParecerDeTeste.Pessoa.ContaId);
-        return new(usuario, DivulgacaoDeTeste.Relogio);
+        return new(usuario, relogio ?? DivulgacaoDeTeste.Relogio);
     }
 
     private static IPreenchimentoDaConvocacaoRepository Preenchimentos()
@@ -355,17 +487,17 @@ public sealed class ConclusaoDaPreAnaliseTests
         return preenchimentos;
     }
 
-    private ConclusaoDaPreAnaliseDoCadastro Servico()
+    private ConclusaoDaPreAnaliseDoCadastro Servico(TimeProvider? relogio = null)
     {
         PreparoDaConclusaoDaPreAnalise preparo = new(
             new ContextoDosPedidosDoCadastro(Formularios(), new PedidosEntreguesDaConvocacao(_cenario.Avaliacoes,
                 Substitute.For<IComprovanteDaInscricaoRepository>(), new(Preenchimentos(), _cenario.Cifrador))),
-            _cenario.Cifrador, Preenchimentos());
+            _cenario.Cifrador, Preenchimentos(), Formularios());
         return new(_cenario.ConferenciaDeMarcacao(), preparo,
             new GravacaoDaConclusaoDaPreAnalise(_cenario.Avaliacoes, _cenario.Rascunhos, _cenario.Unidade),
-            new EnviosDaInscricao(Substitute.For<IComprovanteDaInscricaoRepository>()),
+            new EnviosDaInscricao(_enviosDepoisDaLeitura),
             new TravasDoCadastro(_cenario.Processos, Substitute.For<IComposicaoDaBancaRepository>(), _cenario.Designacoes,
                 _cenario.Avaliacoes),
-            Autoria(), _cenario.Avaliacoes);
+            Autoria(relogio), _cenario.Avaliacoes);
     }
 }

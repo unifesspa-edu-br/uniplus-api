@@ -60,6 +60,7 @@ internal sealed class CenarioDaAssuncaoDeTeste
     internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+    internal ICadastrosDaBancaReader Reader { get; } = Substitute.For<ICadastrosDaBancaReader>();
     internal IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
     internal IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
     internal TimeProvider Relogio { get; } = Substitute.For<TimeProvider>();
@@ -74,7 +75,7 @@ internal sealed class CenarioDaAssuncaoDeTeste
     {
         ConferenciaDaAssuncao conferencia = new(Processos,
             new BuscaDoCadastroSobTrava(Avaliacoes, new ConfiguracaoVigenteDoProcesso(Processos, _codecs)), Avaliacoes,
-            Momento.Conferencia(Processos, _codecs));
+            Momento.Conferencia(Processos, _codecs), new(Reader, Designacoes));
         return AssumirCadastroCommandHandler.Handle(new(_processoId, Ato, Avaliacao.Id), new(Processos, Composicoes, Designacoes, Avaliacoes),
             new(new(Verificador, Designacoes), conferencia, Avaliacoes, Unidade), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
     }

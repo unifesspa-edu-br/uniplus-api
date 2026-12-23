@@ -100,7 +100,7 @@ public sealed class ConclusaoDaPreAnaliseTests
         ItemCifradoDoPedido item = new(
             Guid.CreateVersion7(), new(null, "NOME_DA_MAE", null), ConteudoCifradoDoParecer.Reidratar([1]), [1]);
         ConclusaoCifrada cifrada = new(Guid.CreateVersion7(), ConteudoCifradoDasMarcacoes.Reidratar([2]), null,
-            [new("HABILITACAO", comprovantes.First(), [item])]);
+            [new("HABILITACAO", comprovantes.First(), [item])], []);
         return _avaliacao.ConcluirPreAnalise(designacao, cifrada, comprovantes, ultima, Instante);
     }
 }

@@ -74,6 +74,7 @@ public sealed class ConclusaoDaPreAnaliseConfiguration : IEntityTypeConfiguratio
             .ClassificaComo(ClassificacaoDeProtecao.Sensivel)
             .HasComment("Motivo e texto do parecer preliminar, que não decide, guardados cifrados; vazio quando não houve.");
         builder.Navigation(c => c.Pedidos).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Navigation(c => c.Documentos).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
     // A chave composta impede que alguém conclua por uma atribuição de outra avaliação ou de outra pessoa.

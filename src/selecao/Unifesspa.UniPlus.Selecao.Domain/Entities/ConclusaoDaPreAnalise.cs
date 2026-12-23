@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class ConclusaoDaPreAnalise : IForensicEntity
 {
     private readonly List<PedidoDeReenvio> _pedidos = [];
+    private readonly List<DocumentoDaPreAnalise> _documentos = [];
     private List<Guid> _comprovantesConferidos = [];
 
     public Guid Id { get; private init; }
@@ -37,6 +38,9 @@ public sealed class ConclusaoDaPreAnalise : IForensicEntity
 
     public IReadOnlyCollection<PedidoDeReenvio> Pedidos => _pedidos.AsReadOnly();
 
+    /// <summary>Os documentos que quem concluiu podia abrir.</summary>
+    public IReadOnlyCollection<DocumentoDaPreAnalise> Documentos => _documentos.AsReadOnly();
+
     private ConclusaoDaPreAnalise() { }
 
     public static ConclusaoDaPreAnalise Registrar(AvaliacaoDaConvocacao avaliacao, PessoaDaBanca quemAvalia,
@@ -51,6 +55,7 @@ public sealed class ConclusaoDaPreAnalise : IForensicEntity
         ArgumentOutOfRangeException.ThrowIfZero(comprovantes.Count, nameof(comprovantes));
         ConclusaoDaPreAnalise conclusao = Assinada(avaliacao, quemAvalia, cifrada, comprovantes, instante, numero);
         conclusao._pedidos.AddRange(cifrada.Pedidos.Select(pedido => PedidoDeReenvio.Do(conclusao.Id, pedido)));
+        conclusao._documentos.AddRange(cifrada.Documentos.Select(documento => DocumentoDaPreAnalise.Do(conclusao.Id, documento)));
         return conclusao;
     }
 

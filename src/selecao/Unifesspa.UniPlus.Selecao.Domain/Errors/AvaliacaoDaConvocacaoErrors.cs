@@ -18,6 +18,9 @@ public static class AvaliacaoDaConvocacaoErrors
     public static DomainError JaAtribuida() =>
         new(AvaliacaoDaConvocacaoErrorCodes.JaAtribuida, "Este cadastro já está com uma pessoa avaliadora. Atualize a lista.");
 
+    public static DomainError Reservada() => new(AvaliacaoDaConvocacaoErrorCodes.Reservada,
+        "Este cadastro está reservado a quem fez a pré-análise. Escolha outro ou peça a atribuição à presidência.");
+
     public static DomainError LimiteAtingidoAoAssumir(int limite) =>
         new(AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido, $"Nesta banca cada pessoa fica com no máximo {Quantidade(limite)} em análise.");
 

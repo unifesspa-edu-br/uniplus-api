@@ -21,7 +21,7 @@ public sealed class CadastroAbertoDaBancaEndpointTests(CascadingFixture fixture)
 {
     private const string Tipo = "cadastro-da-banca-aberto";
     private static readonly string[] CamposDeQuemAvalia =
-        ["avaliacaoId", "numeroInscricao", "modalidade", "chamada", "situacao", "atribuidaAMim", "atribuidaA", "motivosDeDecisao", "itensDeConferencia", "itens", "dadosDeclarados",
+        ["avaliacaoId", "numeroInscricao", "modalidade", "chamada", "situacao", "atribuidaAMim", "atribuidaA", "reservado", "reservadoAMim", "motivosDeDecisao", "itensDeConferencia", "itens", "dadosDeclarados",
             "dadosCalculados", "podeRevelarCpf", "podeRegistrarParecer", "impedimentosDoParecer"];
 
     [Fact]

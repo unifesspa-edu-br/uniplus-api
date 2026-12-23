@@ -30,6 +30,12 @@ public interface ICadastrosDaBancaReader
     /// <summary>As versões da configuração que as chamadas da banca seguem, sem repetição.</summary>
     Task<IReadOnlyList<Guid>> ListarVersoesDasChamadasAsync(Guid bancaId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Quem fez a última conclusão de cada pré-análise dessas convocações, nessas bancas. Não traz o conteúdo da conclusão.
+    /// </summary>
+    Task<IReadOnlyList<QuemConcluiuAPreAnalise>> ListarQuemConcluiuAPreAnaliseAsync(
+        IReadOnlyCollection<Guid> convocacaoIds, IReadOnlyCollection<Guid> bancaIds, CancellationToken cancellationToken);
+
     /// <summary>Quantos cadastros em análise estão com cada designação informada; a que não tem nenhum fica fora do resultado.</summary>
     Task<IReadOnlyDictionary<Guid, int>> ContarEmAnaliseAsync(IReadOnlyCollection<Guid> designacaoIds, CancellationToken cancellationToken);
 }
@@ -70,3 +76,5 @@ public sealed record PaginaDeCadastros(IReadOnlyList<CadastroRecebido> Itens, (s
 
 /// <summary>Uma chamada de que a banca recebeu cadastros, com o número dela, a versão da configuração que ela segue e uma modalidade.</summary>
 public sealed record OrigemDosCadastros(Guid ChamadaId, NumeroDaChamada NumeroDaChamada, Guid VersaoConfiguracaoId, string Modalidade);
+
+public sealed record QuemConcluiuAPreAnalise(Guid ConvocacaoId, Guid BancaId, string Emissor, string ContaId);

@@ -162,7 +162,7 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
             ConteudoCifradoDoParecer.Reidratar([1]), Resumo(JsonSerializer.SerializeToElement(Antes).GetRawText()));
         return new(Guid.CreateVersion7(), ConteudoCifradoDasMarcacoes.Reidratar([2]),
             parecer ? ConteudoCifradoDoParecer.Reidratar([3]) : null,
-            [new(CenarioDoRascunhoDaConvocacao.Formulario, null, [item])]);
+            [new(CenarioDoRascunhoDaConvocacao.Formulario, null, [item])], []);
     }
 
     private AvaliacaoDaConvocacao Assumida(DesignacaoNaBanca designacao)
