@@ -46,7 +46,7 @@ internal static class AtoPublicadoPeloProcesso
         ArgumentNullException.ThrowIfNull(ato);
         ArgumentNullException.ThrowIfNull(atoDoProcesso);
 
-        DadosDoAtoCompletos dados = new(ato.Processo.Orgao, ato.Tipo.Codigo, ato.DataDoAto.Year, ato.DataDoAto, atoDoProcesso.Assinante, ato.Tipo.Codigo);
+        DadosDoAtoCompletos dados = new(ato.Orgao, ato.Tipo.Codigo, ato.DataDoAto.Year, ato.DataDoAto, atoDoProcesso.Assinante, ato.Tipo.Codigo);
         string hashDoDocumento = ato.Documentos.Principal.HashSha256!;
 
         return Montar(dados, ato.Tipo, ato.Dados.ProcessoSeletivoId, atoDoProcesso.Id, atoDoProcesso.PublicadoEm, atoDoProcesso.Numero, hashDoDocumento) with

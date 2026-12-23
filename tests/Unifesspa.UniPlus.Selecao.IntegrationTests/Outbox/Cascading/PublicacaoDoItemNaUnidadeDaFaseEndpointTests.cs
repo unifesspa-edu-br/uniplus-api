@@ -11,6 +11,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Autorizacao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
@@ -81,6 +83,34 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
             using HttpResponseMessage resposta = await PublicarComoAsync(processo.Client, NaFase, processo, item);
             resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         }
+    }
+
+    [Fact(DisplayName = "O ato do item da fase e o da etapa saem em nome da unidade da fase, e o documento continua no endereço da unidade do processo")]
+    public async Task AtoDoItem_SaiEmNomeDaUnidadeDaFase()
+    {
+        ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(AtoDoItem_SaiEmNomeDaUnidadeDaFase));
+
+        foreach (Guid item in new[] { processo.Itens.PreliminarDaFase, processo.Itens.PreliminarDaEtapa })
+        {
+            Guid atoId = await processo.PublicarOItemAsync(item);
+            (await AtoNoRegistroCentral.LerAsync(processo.Api, atoId)).Orgao.Should().Be(UnidadesDeTeste.Cga.Sigla);
+            (await EnderecoDaUnidadeNoAcervoAsync(atoId)).Should().Be("ceps");
+        }
+    }
+
+    [Fact(DisplayName = "A decisão é da permissão, e não do nome do perfil: outro perfil que a reúna, na unidade da fase, publica")]
+    public async Task PermissaoPorOutroPerfil_Publica()
+    {
+        const string PerfilDePublicacao = "Publicação de documentos da fase";
+        ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(PermissaoPorOutroPerfil_Publica));
+        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(
+            Servicos, PermissaoSelecao.BancasConsultar.Codigo, PermissaoSelecao.DocumentosDaFasePublicar.Codigo);
+        (await NomeDoPerfilAsync(perfil)).Should().NotBe(PerfilDePublicacao);
+        await ConcessoesDeTeste.ConcederAsync(Servicos, NaFase, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Cga.OrigemId));
+
+        using HttpResponseMessage resposta = await PublicarComoAsync(processo.Client, NaFase, processo, processo.Itens.PreliminarDaFase);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
     }
 
     [Fact(DisplayName = "Quem só publica o edital, na unidade dona, recebe no item existente o mesmo 404 do item e do processo inexistentes")]
@@ -218,6 +248,19 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
         await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
         return await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().ProcessosSeletivos.AsNoTracking()
             .Where(p => p.Id == processoId).Select(p => p.UnidadeAdministradoraOrigemId).SingleAsync();
+    }
+
+    private async Task<string> EnderecoDaUnidadeNoAcervoAsync(Guid atoId)
+    {
+        await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
+        return await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().AtosDoProcesso.AsNoTracking()
+            .Where(a => a.Id == atoId).Select(a => a.IdentificadorNoEnderecoWebDaUnidadeAdministradora).SingleAsync();
+    }
+
+    private async Task<string> NomeDoPerfilAsync(Guid perfilId)
+    {
+        await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
+        return (await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().Perfis.AsNoTracking().SingleAsync(p => p.Id == perfilId)).Nome;
     }
 
     private async Task<Guid> VersaoAsync(Guid processoId)

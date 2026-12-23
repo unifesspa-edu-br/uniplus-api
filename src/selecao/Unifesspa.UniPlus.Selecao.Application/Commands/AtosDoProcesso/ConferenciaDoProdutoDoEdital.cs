@@ -22,10 +22,27 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
 /// <summary>O item declarado pela versão vigente do edital, a configuração em que ele foi lido e o ciclo em que cada item está.</summary>
 internal sealed record ItemDeclaradoPelaVersaoVigente(
-    ConfiguracaoVigente Vigente, ProjecaoDosProdutosPrevistos.Declarado Produto, CiclosDosItensDoEdital Ciclos);
+    ConfiguracaoVigente Vigente, ProjecaoDosProdutosPrevistos.Declarado Produto, CiclosDosItensDoEdital Ciclos)
+{
+    /// <summary>A sigla da unidade que conduz a fase do item na versão vigente; o item de uma etapa segue a fase que a contém.</summary>
+    public string SiglaDaUnidadeDaFase() =>
+        FaseDoItem()?.UnidadeResponsavel?.Sigla
+            ?? throw new InvalidOperationException(
+                "A versão publicada não traz a unidade da fase do item, embora a conferência de acesso, feita com o processo bloqueado, a tenha encontrado.");
+
+    private FaseCronograma? FaseDoItem()
+    {
+        IReadOnlyList<FaseCronograma> fases = Vigente.Configuracao.Cronograma.CronogramaFases;
+        EtapaProcesso? etapa = Vigente.Configuracao.Avaliacao.Etapas.FirstOrDefault(e => e.Produtos.Any(p => p.Id == Produto.Id));
+
+        return fases.FirstOrDefault(f => f.Produtos.Any(p => p.Id == Produto.Id))
+            ?? (etapa is null ? null : fases.FaseDaEtapa(etapa));
+    }
+}
 
 /// <summary>
 /// O que a conferência do item concluiu, em três famílias de causas: as do item, as da política de divulgação e as da
@@ -37,13 +54,15 @@ internal sealed record ItemDeclaradoPelaVersaoVigente(
 /// <param name="Item">O item no cronograma e o ciclo que a publicação abre; nulo quando o item não foi conferido.</param>
 /// <param name="Tipo">O tipo do item; nulo quando o tipo foi recusado ou não foi lido.</param>
 /// <param name="ContaId">Quem confirmou a política de divulgação, quando ela foi exigida.</param>
+/// <param name="Orgao">A sigla da unidade da fase, em nome de quem o ato sai; nula quando o item não foi conferido.</param>
 internal sealed record ProdutoDoEditalConferido(
     IReadOnlyList<FieldError> DoItem,
     IReadOnlyList<FieldError> DaPolitica,
     IReadOnlyList<FieldError> DaCorrecao,
     PublicacaoDoItemDoEdital? Item = null,
     TipoAtoPublicadoView? Tipo = null,
-    string? ContaId = null)
+    string? ContaId = null,
+    string? Orgao = null)
 {
     public static ProdutoDoEditalConferido NaoConsultado { get; } = new([], [], []);
 }
@@ -117,7 +136,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
             ? ConfirmacaoDaPoliticaDeDivulgacao.Conferir(tipo.Value!, command.PoliticaDeDivulgacaoConfirmada, usuario.UserId, grafo)
             : PoliticaConferida.NaoConferida;
 
-        return new([.. tipo.Errors, .. primeiraPublicacao], politica.Recusas, [.. doAtoCorrigido, .. correcaoDoItem], PublicacaoDoItem(item, correcao), tipo.Value, politica.ContaId);
+        return new([.. tipo.Errors, .. primeiraPublicacao], politica.Recusas, [.. doAtoCorrigido, .. correcaoDoItem], PublicacaoDoItem(item, correcao), tipo.Value, politica.ContaId, item.SiglaDaUnidadeDaFase());
     }
 
     /// <summary>O ato corrigido é conferido sem depender do item: a conferência não lê o que o item declara.</summary>

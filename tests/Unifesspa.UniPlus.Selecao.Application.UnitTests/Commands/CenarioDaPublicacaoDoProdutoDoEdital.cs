@@ -83,6 +83,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
 
     public DocumentoAPublicar Principal { get; } = Documento();
     public List<AtoDoProcesso> AtosDoProcesso { get; } = [];
+    public List<EtapaProcesso> EtapasComItens { get; } = [];
     public Dictionary<Guid, IdentidadeDoItemDoEdital> ItensDoCronograma { get; private set; } = [];
 
     public async Task DeveRecusar(PublicarProdutoDoEditalCommand comando, string codigoEsperado)
@@ -141,7 +142,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public void Cronograma(params FaseCronograma[] fases)
     {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2027 — Medicina");
-        ItensDoCronograma = IdentidadeDoItemDoEdital.Dos(fases, [.. processo.Etapas]);
+        ItensDoCronograma = IdentidadeDoItemDoEdital.Dos(fases, [.. processo.Etapas, .. EtapasComItens]);
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(
             ProcessoId, new DocumentoCongelado([1], Versao, "canonical-json/sha256@v1", new string('a', 64)),
             Guid.CreateVersion7(), "sub", Agora);
@@ -152,7 +153,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     private EnvelopeReidratado Envelope(ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases) =>
         new(new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, fases),
-            new AvaliacaoDeclarada([.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
+            new AvaliacaoDeclarada([.. processo.Etapas, .. EtapasComItens], [.. processo.CriteriosDesempate], processo.Classificacao!),
             new VagasDeclaradas([.. processo.DistribuicaoVagas], new(1, false), processo.Fada is not null,
                 processo.Fada, null, processo.AtendimentoEspecializado!, null),
             new ExigenciasDeclaradas([.. processo.DocumentosExigidos], []),
@@ -163,10 +164,13 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
             new string('a', 64), "America/Sao_Paulo", retificacao: null, conformidade: null, dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado>(StringComparer.Ordinal) { [Materia] = Congelado }));
 
     public static FaseCronograma Fase(string codigo, int ordem, params ProdutoDaFase[] produtos) =>
+        Fase(codigo, ordem, UnidadesDeTeste.Ceps, produtos);
+
+    public static FaseCronograma Fase(string codigo, int ordem, UnidadeResponsavelSnapshot unidade, params ProdutoDaFase[] produtos) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-            new DecisoesDeCronogramaDaFase(ordem, Inicio: Agora, Fim: Agora.AddDays(10), UnidadesDeTeste.Ceps),
+            new DecisoesDeCronogramaDaFase(ordem, Inicio: Agora, Fim: Agora.AddDays(10), unidade),
             new PublicacoesDaFase(produtos, RegraRecurso: null),
             bancasRequeridas: []).Value!;
 

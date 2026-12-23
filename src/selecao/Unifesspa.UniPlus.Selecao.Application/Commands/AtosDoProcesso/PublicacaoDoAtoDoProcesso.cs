@@ -24,8 +24,8 @@ using Unifesspa.UniPlus.Publicacoes.Contracts;
 /// requisição e fica no registro do ato.
 /// </para>
 /// <para>
-/// <b>Campos que o documento não declara.</b> O órgão é a sigla da unidade administradora do processo, a
-/// série de numeração é o próprio tipo do ato e o ano é o da data que o documento declara. A unidade e
+/// <b>Campos que o documento não declara.</b> O órgão é a sigla da unidade administradora do processo no documento avulso e a
+/// da unidade da fase no item do edital; a série de numeração é o próprio tipo do ato e o ano é o da data que o documento declara. A unidade e
 /// o identificador do processo na chave do documento no acervo são os da versão divulgada, gravados no
 /// registro porque a chave não muda depois de publicada.
 /// </para>

@@ -17,4 +17,11 @@ internal sealed record AtoAPublicar(
     DocumentosDoAtoConferidos Documentos,
     DateTimeOffset PublicadoEm,
     PublicacaoDoItemDoEdital? PublicacaoDoItem = null,
-    string? PoliticaConfirmadaPorContaId = null);
+    string? PoliticaConfirmadaPorContaId = null)
+{
+    /// <summary>
+    /// A sigla do órgão em nome de quem o ato sai: a unidade administradora do processo ou, no item previsto, a unidade da
+    /// fase que o publica.
+    /// </summary>
+    public string Orgao { get; init; } = Processo.Orgao;
+}
