@@ -7,7 +7,6 @@ using Domain.Interfaces;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
 
@@ -16,14 +15,14 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
     private static readonly string[] OrdemDasAreas = [.. AreaDoEnem.Todas];
 
     private readonly UniPlusDbContext _context;
-    private readonly ValorGravadoDaResposta _valores;
+    private readonly IdentificadoresDasInscricoes _identificadores;
 
     public LoteDeNotasDoEnemRepository(UniPlusDbContext context, ValorGravadoDaResposta valores)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(valores);
         _context = context;
-        _valores = valores;
+        _identificadores = new IdentificadoresDasInscricoes(context, valores);
     }
 
     public async Task AdicionarAsync(LoteDeNotasDoEnem lote, CancellationToken cancellationToken = default)
@@ -122,12 +121,10 @@ public sealed class LoteDeNotasDoEnemRepository : ILoteDeNotasDoEnemRepository
         }
 
         List<InscricaoDoLote> inscricoes = await ListarInscricoesAsync(ids, cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, string> nomes = await new NomeDeExibicaoDaInscricao(_valores)
-            .LerAsync(_context.RespostasDaInscricao, ids, cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, string> cpfs = await CpfDaInscricao
-            .LerAsync(_context.RespostasDaInscricao.Where(r => ids.Contains(r.InscricaoId)), _valores, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, string> nomes = await _identificadores.LerNomesAsync(ids, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, string> cpfs = await _identificadores.LerCpfsMascaradosAsync(ids, cancellationToken).ConfigureAwait(false);
         return inscricoes.ToDictionary(static i => i.Id,
-            i => new IdentificacaoDoInscrito(nomes.GetValueOrDefault(i.Id), Cpf.Mascarar(CpfDaInscricao.Exigir(cpfs, i.Id))));
+            i => new IdentificacaoDoInscrito(nomes.GetValueOrDefault(i.Id), CpfDaInscricao.Exigir(cpfs, i.Id)));
     }
 
     private async Task<IReadOnlyDictionary<Guid, InscritoDoLote>> MontarInscritosAsync(

@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>A lista de convocados que uma chamada teria, tirada do resultado definitivo publicado.</summary>
 /// <param name="Numero">O número da chamada proposta.</param>
@@ -50,9 +51,17 @@ public sealed record CursoDaProposta(
     int VagasSemCandidato,
     IReadOnlyList<ConvocadoNaProposta> Convocados);
 
-/// <summary>Uma pessoa da proposta. A posição é a ordem em que a vaga foi preenchida no curso.</summary>
+/// <summary>
+/// Uma pessoa da proposta. A posição é a ordem em que a vaga foi preenchida no curso. A modalidade da vaga e o desempenho
+/// servem a quem confere a lista: não entram no resumo nem na convocação.
+/// </summary>
 public sealed record ConvocadoNaProposta(
-    Guid InscricaoId, int Posicao, GrupoDeVagasDeOrigem Grupo, TipoDaConvocacao Tipo)
+    Guid InscricaoId,
+    int Posicao,
+    GrupoDeVagasDeOrigem Grupo,
+    TipoDaConvocacao Tipo,
+    string ModalidadeDaVaga,
+    DesempenhoDoClassificado Desempenho)
 {
     // A modalidade da pessoa não pode chegar a log pela representação em texto do registro.
     public override string ToString() => nameof(ConvocadoNaProposta);

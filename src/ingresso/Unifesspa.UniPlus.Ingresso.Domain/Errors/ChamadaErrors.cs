@@ -30,6 +30,9 @@ public static class ChamadaErrors
         ChamadaErrorCodes.ListaDeEsperaIndisponivel,
         "Esta chamada depende da lista de espera, e o sistema ainda não monta chamadas com lista de espera.");
 
+    public static DomainError CursoNaoEncontrado() => new(
+        ChamadaErrorCodes.CursoNaoEncontrado, "Escolha um dos cursos que a proposta da chamada traz.");
+
     public static DomainError PropostaMudou() => new(
         ChamadaErrorCodes.PropostaMudou,
         "A lista de convocados mudou desde a consulta. Consulte a proposta outra vez antes de publicar.");

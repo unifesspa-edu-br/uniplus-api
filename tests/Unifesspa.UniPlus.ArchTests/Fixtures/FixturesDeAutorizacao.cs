@@ -32,6 +32,11 @@ internal static class FixturesDeAutorizacao
             Guid processoSeletivoId, Guid faseId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
+        public Task<Unifesspa.UniPlus.Selecao.Contracts.AcessoNaFase> ExigirSemEntregarDadoAsync(
+            Unifesspa.UniPlus.Authorization.Contracts.PermissionRequirement permissao,
+            Guid processoSeletivoId, Guid faseId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
         public Task<Unifesspa.UniPlus.Authorization.Projecao.DecisoesDaProjecao> DecidirClassesAsync(
             Unifesspa.UniPlus.Authorization.Projecao.IPortaDePermissaoPorPar porta,
             IEnumerable<(Unifesspa.UniPlus.Authorization.Projecao.NaturezaDoItem Natureza,

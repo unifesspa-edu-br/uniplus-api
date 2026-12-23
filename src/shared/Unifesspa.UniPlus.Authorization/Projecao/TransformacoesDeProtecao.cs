@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
+namespace Unifesspa.UniPlus.Authorization.Projecao;
 
 /// <summary>
 /// As transformações que autorizam um valor derivado de uma fonte mais protegida a valer pela classificação própria

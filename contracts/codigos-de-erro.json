@@ -3727,6 +3727,11 @@
       "titulo": "Resultado definitivo sem cálculo da classificação"
     },
     {
+      "codigo": "uniplus.ingresso.chamada.curso_nao_encontrado",
+      "status": 404,
+      "titulo": "Curso não encontrado"
+    },
+    {
       "codigo": "uniplus.ingresso.chamada.envio_encerrado",
       "status": 422,
       "titulo": "O envio desta chamada já terminou"

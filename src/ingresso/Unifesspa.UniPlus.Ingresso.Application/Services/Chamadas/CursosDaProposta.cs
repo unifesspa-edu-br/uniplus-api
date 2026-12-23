@@ -52,6 +52,8 @@ internal static class CursosDaProposta
             classificado.OrdemDoPreenchimento,
             new GrupoDeVagasDeOrigem(
                 oferta.OfertaCursoId, oferta.Oferta, new ModalidadeDaConvocacao(modalidade.Codigo, modalidade.Nome)),
-            TipoDaConvocacao.Vaga);
+            TipoDaConvocacao.Vaga,
+            classificado.ModalidadeDaVaga,
+            classificado.Desempenho);
     }
 }

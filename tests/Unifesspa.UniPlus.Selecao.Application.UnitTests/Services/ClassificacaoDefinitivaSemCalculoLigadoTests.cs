@@ -15,4 +15,10 @@ public sealed class ClassificacaoDefinitivaSemCalculoLigadoTests
 
         definitivo.Should().Be(new DefinitivoPublicado(SituacaoDoDefinitivo.SemDefinitivo, Classificacao: null));
     }
+
+    [Fact(DisplayName = "Sem cálculo ligado, ninguém tem modalidade a informar")]
+    public async Task ModalidadesConcorridas_QualquerInscricao_Vazio() =>
+        (await new ClassificacaoDefinitivaSemCalculoLigado().ModalidadesConcorridasAsync(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), [Guid.CreateVersion7()], CancellationToken.None))
+        .Should().BeEmpty();
 }

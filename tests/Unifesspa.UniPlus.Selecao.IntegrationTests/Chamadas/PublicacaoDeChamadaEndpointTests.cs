@@ -124,19 +124,50 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         (await cenario.ChamadasAsync()).Should().BeEmpty();
     }
 
+    [Theory(DisplayName = "Quem publica precisa poder ver os dados de quem convoca: sem uma das permissões é 403 que diz qual falta")]
+    [InlineData("ingresso:convocacoes:consultar", "«Consultar convocados»")]
+    [InlineData("ingresso:dados-identificadores:consultar", "«Consultar nome e CPF mascarado dos convocados»")]
+    public async Task Post_SemPoderVerOsDados_403(string ausente, string nome)
+    {
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "sem ver os dados");
+        // Os casos dividem a unidade: a conta própria evita que um herde a permissão que o outro tinha.
+        string conta = $"conta-que-nao-ve-os-dados-{Guid.CreateVersion7():N}";
+        await ConcederAsync(cenario, conta, PermissoesDePublicar.Where(permissao => permissao != ausente));
+        int leituras = cenario.Resultado!.Leituras;
+
+        using HttpResponseMessage resposta = await cenario.PublicarAsync(new { numero = "não é número" }, conta: conta);
+
+        await ConferirRecusaAsync(resposta, HttpStatusCode.Forbidden, AcessoNegado);
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain(nome);
+        cenario.Resultado.Leituras.Should().Be(leituras);
+        ConferirNegativaRegistrada(cenario, conta, ausente);
+        (await cenario.ChamadasAsync()).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A publicação não registra acesso permitido a dado de pessoa, porque não entrega nenhum")]
+    public async Task Post_Publicada_NaoRegistraAcessoAosDados()
+    {
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "publicação sem registro de dado");
+
+        await cenario.PublicarConsultadaAsync();
+
+        cenario.Servicos.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados
+            .Where(registro => registro.AtorContaId == ContaComPermissao && PermissoesDePublicar.Skip(2).Contains(registro.Permissao))
+            .Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "Revogada a consulta depois da publicação, a mesma chave responde 403 e não a resposta guardada")]
     public async Task Post_ConsultaRevogadaDepois_MesmaChave403()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "revogada depois");
         const string Conta = "conta-que-perde-a-consulta";
-        await cenario.ConcederNaUnidadeDaFaseAsync(Conta, "ingresso:chamadas:publicar");
-        Guid consulta = await cenario.ConcederNaUnidadeDaFaseAsync(Conta, "ingresso:chamadas:consultar");
+        Dictionary<string, Guid> concessoes = await ConcederAsync(cenario, Conta, PermissoesDePublicar);
         object pedido = Pedido(1, await cenario.ResumoAsync());
         string chave = Guid.CreateVersion7().ToString("N");
         using HttpResponseMessage publicada = await cenario.PublicarAsync(pedido, chave, Conta);
         publicada.StatusCode.Should().Be(HttpStatusCode.Created, await publicada.Content.ReadAsStringAsync());
 
-        await cenario.RevogarAsync(consulta);
+        await cenario.RevogarAsync(concessoes["ingresso:chamadas:consultar"]);
         using HttpResponseMessage repetida = await cenario.PublicarAsync(pedido, chave, Conta);
 
         await ConferirRecusaAsync(repetida, HttpStatusCode.Forbidden, AcessoNegado);
@@ -146,17 +177,19 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [Theory(DisplayName = "A permissão revogada entre o filtro e a trava impede a publicação")]
     [InlineData("ingresso:chamadas:publicar", HttpStatusCode.NotFound, FaseNaoEncontrada)]
     [InlineData("ingresso:chamadas:consultar", HttpStatusCode.Forbidden, AcessoNegado)]
+    [InlineData("ingresso:convocacoes:consultar", HttpStatusCode.Forbidden, AcessoNegado)]
+    [InlineData("ingresso:dados-identificadores:consultar", HttpStatusCode.Forbidden, AcessoNegado)]
     public async Task Post_RevogadaEntreOFiltroEATrava_Recusa(string revogada, HttpStatusCode status, string codigo)
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "revogada na espera");
         string conta = $"conta-que-perde-o-acesso-{Guid.CreateVersion7():N}";
-        Guid[] concessoes = await ConcederAsDuasAsync(cenario, conta);
+        Dictionary<string, Guid> concessoes = await ConcederAsync(cenario, conta, PermissoesDePublicar);
         object pedido = Pedido(1, await cenario.ResumoAsync());
         await using NpgsqlConnection escrita = await cenario.SegurarProcessoParaEscritaAsync();
         Task<HttpResponseMessage> publicacao = cenario.PublicarAsync(pedido, conta: conta);
         await cenario.AguardarEsperaAsync(escrita.ProcessID, "%selecao.processos_seletivos%");
 
-        await cenario.RevogarAsync(concessoes[revogada == "ingresso:chamadas:publicar" ? 0 : 1]);
+        await cenario.RevogarAsync(concessoes[revogada]);
         await LiberarAsync(escrita);
 
         using HttpResponseMessage resposta = await publicacao;
@@ -292,11 +325,18 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         await desfazer.ExecuteNonQueryAsync();
     }
 
-    private static async Task<Guid[]> ConcederAsDuasAsync(CenarioDaPublicacaoDeChamada cenario, string conta) =>
-    [
-        await cenario.ConcederNaUnidadeDaFaseAsync(conta, "ingresso:chamadas:publicar"),
-        await cenario.ConcederNaUnidadeDaFaseAsync(conta, "ingresso:chamadas:consultar"),
-    ];
+    // Cada permissão em concessão própria, para o teste poder retirar uma só.
+    private static async Task<Dictionary<string, Guid>> ConcederAsync(
+        CenarioDaPublicacaoDeChamada cenario, string conta, IEnumerable<string> permissoes)
+    {
+        Dictionary<string, Guid> concessoes = new(StringComparer.Ordinal);
+        foreach (string permissao in permissoes)
+        {
+            concessoes[permissao] = await cenario.ConcederNaUnidadeDaFaseAsync(conta, permissao);
+        }
+
+        return concessoes;
+    }
 
     private static async Task ConferirGravadaAsync(CenarioDaPublicacaoDeChamada cenario, Guid id)
     {

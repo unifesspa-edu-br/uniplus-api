@@ -136,11 +136,21 @@
   },
   {
     "nome": "Publicação de chamadas",
-    "descricao": "Publica as chamadas e adia o fim do envio, na unidade responsável pela fase, mesmo quando ela não é a proprietária do processo. Não libera dado nem documento dos candidatos.",
+    "descricao": "Publica as chamadas e adia o fim do envio, na unidade responsável pela fase, mesmo quando ela não é a proprietária do processo. Não libera dado nem documento dos candidatos: para publicar, a pessoa precisa também do perfil «Conferência da lista de convocados».",
     "alcance": "UNIDADE",
     "permissoes": [
       "ingresso:chamadas:publicar",
       "ingresso:chamadas:consultar"
+    ]
+  },
+  {
+    "nome": "Conferência da lista de convocados",
+    "descricao": "Confere, antes de publicar a chamada, quem será convocado, na unidade responsável pela fase: número da inscrição, nome, CPF mascarado, nota, ordem de classificação e modalidades. Publicar a chamada exige este perfil junto com o de «Publicação de chamadas»; quem só confere recebe apenas este.",
+    "alcance": "UNIDADE",
+    "permissoes": [
+      "ingresso:chamadas:consultar",
+      "ingresso:convocacoes:consultar",
+      "ingresso:dados-identificadores:consultar"
     ]
   },
   {

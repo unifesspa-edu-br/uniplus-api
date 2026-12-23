@@ -34,7 +34,7 @@ public sealed class ResumoDaPropostaTests
 
         string segundo = await ResumoDeAsync(ComCadaClassificado(classificado => classificado with
         {
-            Desempenho = classificado.Desempenho with { NotaFinal = 500m, OrdemDeClassificacao = 90, AcrescimoAplicado = true },
+            Desempenho = classificado.Desempenho with { NotaFinal = "500.00", OrdemDeClassificacao = 90, AcrescimoAplicado = true },
             ModalidadeDaVaga = "AC",
         }));
 
