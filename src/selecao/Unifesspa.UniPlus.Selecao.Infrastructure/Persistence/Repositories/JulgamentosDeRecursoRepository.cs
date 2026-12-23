@@ -6,6 +6,8 @@ using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class JulgamentosDeRecursoRepository(
     UniPlusDbContext context, IUniPlusEncryptionService encryption, IUniPlusBlindIndexService blindIndex) : IJulgamentosDeRecurso
@@ -33,6 +35,32 @@ internal sealed class JulgamentosDeRecursoRepository(
         return julgamento;
     }
 
+    public async Task<IReadOnlyList<DecisaoContestadaNoRecurso>> ListarDecisoesSemJulgamentoAsync(
+        Guid processoSeletivoId, Guid recursoId, CancellationToken cancellationToken = default)
+    {
+        IQueryable<RecursoDoJulgamento> jaReunidas = context.RecursosDoJulgamento;
+        return await context.DecisoesRecorridas
+            .AsNoTracking()
+            .Where(decisao => decisao.RecursoId == recursoId && decisao.ProcessoSeletivoId == processoSeletivoId)
+            .Where(decisao => !jaReunidas.Any(recurso => recurso.DecisaoRecorridaId == decisao.Id))
+            .OrderBy(static decisao => decisao.VersaoEmQueEntrou).ThenBy(static decisao => decisao.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    // Cada julgamento tem no máximo um seguinte, então só o último não é o anterior de nenhum outro.
+    public Task<JulgamentoDeRecurso?> ObterUltimoSemResultadoAsync(
+        Guid processoSeletivoId, Guid inscricaoId, DecisaoContestada contestada, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(contestada);
+        IQueryable<JulgamentoDeRecurso> julgamentos = context.JulgamentosDeRecurso;
+        return DaDecisaoContestada(contestada)
+            .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamento.InscricaoId == inscricaoId)
+            .Where(julgamento => !julgamentos.Any(seguinte => seguinte.AnteriorId == julgamento.Id))
+            .Include(static julgamento => julgamento.Recursos)
+            .Include(static julgamento => julgamento.Decisao)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     public async Task PrepararGravacaoAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(julgamento);
@@ -45,6 +73,17 @@ internal sealed class JulgamentosDeRecursoRepository(
         await _resultado
             .GuardarAsync(julgamento, registro => context.Entry((object)registro).State == EntityState.Added, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    private IQueryable<JulgamentoDeRecurso> DaDecisaoContestada(DecisaoContestada contestada)
+    {
+        (Guid? fase, Guid? etapa) = (contestada.Lugar.TipoFaseOrigemId, contestada.Lugar.EtapaProcessoId);
+        (TipoDeAlvoDoProcedimentoDeRecurso? tipoDoAlvo, string? alvo) = (contestada.Alvo?.Tipo, contestada.Alvo?.Valor);
+        return context.JulgamentosDeRecurso
+            .AsTracking()
+            .Where(julgamento => julgamento.TipoFaseOrigemId == fase && julgamento.EtapaProcessoId == etapa)
+            .Where(julgamento => julgamento.TipoDeDecisao == contestada.TipoDeDecisao && julgamento.ChamadaId == contestada.ChamadaId)
+            .Where(julgamento => julgamento.TipoDoAlvo == tipoDoAlvo && julgamento.Alvo == alvo);
     }
 
     private IQueryable<JulgamentoDeRecurso> Completos() => context.JulgamentosDeRecurso

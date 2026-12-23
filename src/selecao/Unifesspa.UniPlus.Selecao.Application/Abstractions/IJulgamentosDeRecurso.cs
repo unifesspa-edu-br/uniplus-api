@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
 /// <summary>
 /// Grava e lê os julgamentos de recurso. O que revela o resultado se guarda cifrado quando
@@ -44,6 +45,18 @@ public interface IJulgamentosDeRecurso
     /// resultado volta decifrado, chame depois das travas e de conferir a autorização.
     /// </summary>
     Task<JulgamentoDeRecurso?> ObterAsync(Guid processoSeletivoId, Guid julgamentoId, CancellationToken cancellationToken = default);
+
+    /// <summary>As decisões que o recurso contesta e que nenhum julgamento reuniu ainda, na ordem em que entraram no recurso.</summary>
+    Task<IReadOnlyList<DecisaoContestadaNoRecurso>> ListarDecisoesSemJulgamentoAsync(
+        Guid processoSeletivoId, Guid recursoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// O último julgamento da decisão contestada pela inscrição, só com os recursos que ele reúne e a decisão que o conclui, para
+    /// receber outro recurso ou abrir o julgamento seguinte. O resultado não é decifrado, e lê-lo lança exceção. Nulo quando a
+    /// decisão contestada nunca teve julgamento.
+    /// </summary>
+    Task<JulgamentoDeRecurso?> ObterUltimoSemResultadoAsync(
+        Guid processoSeletivoId, Guid inscricaoId, DecisaoContestada contestada, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Dá a forma de gravação ao que se acrescentou ao julgamento obtido. Chame depois do último ato e antes de concluir a

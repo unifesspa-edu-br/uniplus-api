@@ -49,6 +49,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
     internal DesignacaoNaBanca Vice { get; }
     internal DesignacaoNaBanca Integrante { get; }
     internal MotivoDeDecisao Motivo { get; }
+    internal RecursoApresentado Apresentado => _apresentado;
 
     private DateTimeOffset FimDoPrazo => _recurso.Prazo.FimExclusivo;
 
@@ -82,6 +83,22 @@ internal sealed class CenarioDoJulgamentoEmCurso
         await AdicionarAsync(julgamento);
         return julgamento.Id;
     }
+
+    /// <summary>Abre o julgamento e o leva até a decisão, com dois votos favoráveis.</summary>
+    internal async Task<Guid> AbrirEDecidirAsync()
+    {
+        Guid id = await AbrirAsync();
+        await PraticarAsync(id, julgamento => Propor(julgamento, itemMelhora: true));
+        await PraticarAsync(id, julgamento => Votar(julgamento, Presidencia, SentidoDoMotivo.Favoravel));
+        await PraticarAsync(id, julgamento => Votar(julgamento, Integrante, SentidoDoMotivo.Favoravel));
+        await PraticarAsync(id, Encerrar);
+        await PraticarAsync(id, Decidir);
+        return id;
+    }
+
+    /// <summary>A mesma inscrição recorre da mesma decisão em outro prazo.</summary>
+    internal async Task<RecursoApresentado> RecorrerEmOutroPrazoAsync() => await (await _recurso.EmOutroPrazoAsync())
+        .GravarAsync(CenarioDoRecursoGravado.Envio(CenarioDoRecursoGravado.Texto, _apresentado.Decisoes[0].Decisao));
 
     internal async Task AdicionarAsync(JulgamentoDeRecurso julgamento)
     {

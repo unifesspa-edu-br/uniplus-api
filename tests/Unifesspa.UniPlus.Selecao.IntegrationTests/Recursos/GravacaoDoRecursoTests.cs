@@ -27,7 +27,7 @@ public sealed class GravacaoDoRecursoTests(InscricaoDbFixture fixture) : IClassF
         await cenario.GravarAsync();
         EnvioDoRecurso alteracao = CenarioDoRecursoGravado.Envio(OutroTexto, CenarioDoRecursoGravado.Classificacao, CenarioDoRecursoGravado.Homologacao);
 
-        await AcrescentarAsync(cenario, await cenario.LerAsync(), alteracao);
+        await cenario.AcrescentarVersaoAsync(await cenario.LerAsync(), alteracao);
 
         RecursoApresentado lido = await cenario.LerAsync();
         lido.Versoes.OrderBy(static versao => versao.Numero).Select(static versao => versao.Conteudo)
@@ -105,20 +105,12 @@ public sealed class GravacaoDoRecursoTests(InscricaoDbFixture fixture) : IClassF
         await cenario.GravarAsync();
         RecursoApresentado primeiraLeitura = await cenario.LerAsync();
         RecursoApresentado segundaLeitura = await cenario.LerAsync();
-        await AcrescentarAsync(cenario, primeiraLeitura, CenarioDoRecursoGravado.Envio(OutroTexto));
+        await cenario.AcrescentarVersaoAsync(primeiraLeitura, CenarioDoRecursoGravado.Envio(OutroTexto));
 
-        Func<Task> segunda = () => AcrescentarAsync(cenario, segundaLeitura, CenarioDoRecursoGravado.Envio("Outro pedido."));
+        Func<Task> segunda = () => cenario.AcrescentarVersaoAsync(segundaLeitura, CenarioDoRecursoGravado.Envio("Outro pedido."));
 
         await ExigirChaveRepetidaAsync(segunda, IRecursosApresentados.ChaveDoNumeroDaVersao);
         (await cenario.LerAsync()).Versoes.Should().HaveCount(2);
-    }
-
-    private static async Task AcrescentarAsync(CenarioDoRecursoGravado cenario, RecursoApresentado recurso, EnvioDoRecurso envio)
-    {
-        VersaoDoRecurso versao = cenario.Alterar(recurso, envio);
-        await using UniPlusDbContext contexto = cenario.CriarContexto();
-        await cenario.Repositorio(contexto).AcrescentarVersaoAsync(recurso, versao);
-        await contexto.SaveChangesAsync();
     }
 
     private static async Task ExigirChaveRepetidaAsync(Func<Task> gravar, string chave) =>
