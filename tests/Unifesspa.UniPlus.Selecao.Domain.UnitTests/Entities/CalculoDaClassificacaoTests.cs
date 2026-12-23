@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static ApoioDoCalculoDaClassificacao;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ClassificacaoDasInscricoes.PessoasDeTeste;
@@ -87,6 +88,22 @@ public sealed class CalculoDaClassificacaoTests
         edicoes.SelectMany(static e => e.Eliminacoes).Select(static e => (e.EdicaoCodigo, e.PosicaoDaRegra, e.RegraCodigo, e.RegraVersao)).Should().Equal(
             ("2024", 0, "ELIMINACAO_CORTE_EM_AREA", "v1"), ("2024", 1, "ELIMINACAO_FALTA_EM_DIA_DE_PROVA_ENEM", "v1"),
             ("2025", 1, "ELIMINACAO_FALTA_EM_DIA_DE_PROVA_ENEM", "v1"));
+    }
+
+    [Fact(DisplayName = "Cada edição guarda as notas das áreas que deram o valor, também a eliminada; a sem resultado não tem nenhuma")]
+    public void Registrar_CadaEdicao_GuardaAsNotasDasAreas()
+    {
+        ClassificacaoConcluida resultado = Concluida();
+        CalculoDaClassificacao calculo = Registrar(resultado);
+
+        foreach (ParticipacaoNaClassificacao participacao in resultado.Ofertas.Single().Participacoes)
+        {
+            calculo.Ofertas.Single().Participacoes.Single(p => p.InscricaoId == participacao.InscricaoId).Edicoes.Select(static e => (e.EdicaoCodigo, e.NotasDasAreas)).Should().Equal(
+                participacao.Edicoes.Comparadas.Select(static c => (c.Edicao.Edicao.Codigo, c.SemResultadoNoInep ? null : NotasDasAreasDoEnem.De(c.Edicao.Areas))));
+        }
+
+        Participacao(calculo, SemEdicaoValida).Edicoes.Select(static e => e.NotasDasAreas?.SituacaoDaRedacao)
+            .Should().Equal(SituacaoDaProvaNoEnem.Ausente, null);
     }
 
     [Fact(DisplayName = "O cálculo interrompido por empate guarda a disputa da oferta e a outra concluída, sem nenhuma lista de espera")]

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Uma edição do ENEM comparada para dar a nota de uma participação, num cálculo registrado.</summary>
 public sealed class EdicaoComparadaNaNota
@@ -20,6 +21,9 @@ public sealed class EdicaoComparadaNaNota
 
     /// <summary>Existe também na edição eliminada, que não concorre; nulo só na edição sem resultado.</summary>
     public decimal? ValorComparado { get; private init; }
+
+    /// <summary>As notas que deram o valor comparado, inclusive a de quem foi eliminado; nulas só na edição sem resultado.</summary>
+    public NotasDasAreasDoEnem? NotasDasAreas { get; private init; }
 
     /// <summary>Se o zero da Redação vem da ausência nessa prova, e não de uma nota obtida.</summary>
     public bool FaltouARedacao { get; private init; }
@@ -60,6 +64,7 @@ public sealed class EdicaoComparadaNaNota
         EdicaoCodigo = comparada.Edicao.Edicao.Codigo;
         Situacao = SituacaoDe(comparada);
         ValorComparado = comparada.ValorComparado;
+        NotasDasAreas = comparada.SemResultadoNoInep ? null : NotasDasAreasDoEnem.De(comparada.Edicao.Areas);
         FaltouARedacao = comparada.FaltouARedacao;
         Usada = escolha is not null;
         MotivoDaEscolha = escolha?.Motivo;
