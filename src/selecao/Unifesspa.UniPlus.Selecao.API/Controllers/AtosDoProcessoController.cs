@@ -90,13 +90,17 @@ public sealed class AtosDoProcessoController : ControllerBase
 
     /// <summary>
     /// Lista os atos do processo, do mais recente para o mais antigo, com o instante em que cada um foi divulgado.
+    /// Quem acompanha o processo na unidade dona recebe todos; quem publica os documentos de uma fase na unidade dela recebe só
+    /// os atos dessa fase e das etapas dela, e a lista vem vazia quando ainda não há nenhum.
     /// </summary>
-    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosAcompanhar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
     [HttpGet]
     [EndpointName("ListarAtosDoProcesso")]
     [VendorMediaType(Resource = "ato-do-processo", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<AtoDoProcessoDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
+            Description = "O processo não existe, ou a pessoa não o acompanha nem publica na unidade de alguma fase dele (uniplus.selecao.processo_seletivo.nao_encontrado).")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     public async Task<IActionResult> Listar(Guid processoSeletivoId, CancellationToken cancellationToken)
     {
@@ -110,13 +114,14 @@ public sealed class AtosDoProcessoController : ControllerBase
     /// <summary>
     /// Consulta um ato do processo, com os documentos, na mesma forma que a lista dos atos o traz.
     /// </summary>
-    [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosAcompanhar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
     [HttpGet("{atoId:guid}")]
     [EndpointName("ObterAtoDoProcesso")]
     [VendorMediaType(Resource = "ato-do-processo", Versions = [1])]
     [ProducesResponseType(typeof(AtoDoProcessoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
-            Description = "O processo não existe (uniplus.selecao.processo_seletivo.nao_encontrado) ou o ato não existe nele (uniplus.selecao.ato_do_processo.nao_encontrado); o ato de outro processo responde igual ao inexistente.")]
+            Description = "O ato não existe no processo, ou a pessoa não acompanha o processo nem publica na unidade da fase do ato (uniplus.selecao.ato_do_processo.nao_encontrado); as duas situações respondem igual, inclusive no processo inexistente.")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     public async Task<IActionResult> Obter(Guid processoSeletivoId, Guid atoId, CancellationToken cancellationToken)
     {

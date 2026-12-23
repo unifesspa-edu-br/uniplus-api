@@ -71,15 +71,15 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
         return doRecurso.IsFailure
             ? Result<ProdutosPrevistosDoProcessoDto>.Failure(doRecurso.Error!)
             : Result<ProdutosPrevistosDoProcessoDto>.Success(ProjecaoDosProdutosPrevistos.Projetar(
-                await LerOQueSeProjetaAsync(processoId, vigente, ciclos.Value!, doRecurso.Value!, instante.Dia, cancellationToken).ConfigureAwait(false),
+                await LerOQueSeProjetaAsync(processoId, vigente, ciclos.Value!, doRecurso.Value!, instante.Dia, alcance, cancellationToken).ConfigureAwait(false),
                 alcance));
     }
 
     private async Task<LeituraDosProdutosPrevistos> LerOQueSeProjetaAsync(
         Guid processoId, ConfiguracaoVigente vigente, CiclosDosItensDoEdital ciclos,
-        RecursosContraOsPreliminares doRecurso, DateOnly hoje, CancellationToken cancellationToken)
+        RecursosContraOsPreliminares doRecurso, DateOnly hoje, AlcanceDasPublicacoes alcance, CancellationToken cancellationToken)
     {
-        Dictionary<Guid, DocumentoAPublicar> documentosPorId = await LerDocumentosAsync(processoId, vigente.Configuracao, ciclos.Cadeias, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, DocumentoAPublicar> documentosPorId = await LerDocumentosAsync(processoId, vigente.Configuracao, ciclos.Cadeias, alcance, cancellationToken).ConfigureAwait(false);
         IReadOnlySet<string> tipos = await LerTiposVigentesAsync(vigente, hoje, cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, AtoDivulgado> divulgados = await LerDivulgadosAsync(processoId, cancellationToken).ConfigureAwait(false);
         return new(vigente, ciclos, tipos, ato => ProjecaoDosAtosDoProcesso.Projetar(ato, documentosPorId, divulgados), doRecurso);
@@ -97,9 +97,10 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
     }
 
     private async Task<Dictionary<Guid, DocumentoAPublicar>> LerDocumentosAsync(
-        Guid processoId, ConfiguracaoPublicada configuracao, CadeiasDosProdutosPrevistos cadeias, CancellationToken cancellationToken)
+        Guid processoId, ConfiguracaoPublicada configuracao, CadeiasDosProdutosPrevistos cadeias, AlcanceDasPublicacoes alcance,
+        CancellationToken cancellationToken)
     {
-        AtoDoProcesso[] atosDosProdutos = [.. cadeias.AtosDe(ProjecaoDosProdutosPrevistos.ItensDeclarados(configuracao))];
+        AtoDoProcesso[] atosDosProdutos = [.. cadeias.AtosDe(ProjecaoDosProdutosPrevistos.ItensDeclarados(configuracao).Where(item => alcance.AlcancaOItem(item.Chave)))];
         Guid[] ids = [.. atosDosProdutos
             .SelectMany(static a => a.Anexos.Select(static x => x.DocumentoAPublicarId).Append(a.DocumentoPrincipalId)).Distinct()];
         IReadOnlyList<DocumentoAPublicar> encontrados = ids.Length == 0

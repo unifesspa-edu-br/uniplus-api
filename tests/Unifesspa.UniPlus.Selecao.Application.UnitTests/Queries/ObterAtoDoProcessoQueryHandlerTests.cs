@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -23,20 +24,20 @@ public sealed class ObterAtoDoProcessoQueryHandlerTests
     private static readonly DateTimeOffset Agora = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
 
     private readonly Guid _processoId = Guid.CreateVersion7();
-    private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
+    private readonly CenarioDoAcessoAsPublicacoes _acesso;
     private readonly IAtoDoProcessoRepository _atos = Substitute.For<IAtoDoProcessoRepository>();
     private readonly ICertameDivulgadoRepository _divulgacoes = Substitute.For<ICertameDivulgadoRepository>();
     private readonly IDocumentoAPublicarRepository _documentos = Substitute.For<IDocumentoAPublicarRepository>();
 
     public ObterAtoDoProcessoQueryHandlerTests()
     {
-        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(true);
+        _acesso = new CenarioDoAcessoAsPublicacoes(_processoId).QueAcompanhaOProcesso();
         _documentos.ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
     }
 
     private Task<Result<AtoDoProcessoDto>> Consultar(Guid atoId) => ObterAtoDoProcessoQueryHandler.Handle(
         new ObterAtoDoProcessoQuery(_processoId, atoId),
-        _processos,
+        _acesso.Servico(),
         _atos,
         _documentos,
         _divulgacoes,
@@ -102,15 +103,15 @@ public sealed class ObterAtoDoProcessoQueryHandlerTests
         resultado.Error!.Code.Should().Be(AtoDoProcessoErrorCodes.NaoEncontrado);
     }
 
-    [Fact(DisplayName = "O processo inexistente devolve o não encontrado do processo, antes de procurar o ato")]
-    public async Task Handle_ProcessoInexistente_DevolveNaoEncontradoDoProcesso()
+    [Fact(DisplayName = "O processo inexistente devolve a recusa do ato inexistente, sem registro de acesso")]
+    public async Task Handle_ProcessoInexistente_DevolveNaoEncontradoDoAto()
     {
-        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(false);
+        _acesso.Donas.DoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns((Guid?)null);
 
         Result<AtoDoProcessoDto> resultado = await Consultar(Guid.CreateVersion7());
 
-        resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
-        await _atos.DidNotReceiveWithAnyArgs().ObterComAnexosAsync(default, default);
+        resultado.Error.Should().Be(ErrosDeAtoDoProcesso.NaoEncontrado());
+        _acesso.Registrados.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Ato que referencia documento ausente é inconsistência de dado e não é escondido")]
@@ -123,6 +124,7 @@ public sealed class ObterAtoDoProcessoQueryHandlerTests
 
         await consultar.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{ato.Id}*");
     }
+
     [Theory(DisplayName = "A consulta administrativa copia as marcas da divulgação ou devolve nulo quando ela não existe")]
     [InlineData(true)]
     [InlineData(false)]
@@ -158,5 +160,4 @@ public sealed class ObterAtoDoProcessoQueryHandlerTests
         divulgado.AbrirEntradaDoAto(new(substituto, null, "Resultado", "3", null, atoId, new DateOnly(2026, 12, 10)));
         return divulgado;
     }
-
 }

@@ -64,6 +64,24 @@ public sealed class AlcanceNaListaDosProdutosPrevistosTests
         item["ato"]!["id"]!.GetValue<Guid>().Should().Be(_cenario.AtosDoProcesso.Single().Id);
     }
 
+    [Fact(DisplayName = "Quem só publica numa fase lê os documentos da cadeia dela, e não os das publicações das outras")]
+    public async Task UnidadeDaFase_LeSoOsDocumentosDaCadeiaDaFaseDela()
+    {
+        AtoDoProcesso doCeps = _cenario.AtosDoProcesso.Single();
+        AtoDoProcesso correcaoSemItem = _cenario.Publicar(Materia, null, corrige: doCeps.Id);
+        _cenario.Publicar(OutraMateria, _itemDaCga.Id);
+        _cenario.Acesso.QueAcompanhaOProcesso(ResultadoDoAcesso.Negado).QuePublicaNaUnidade(UnidadesDeTeste.Ceps.OrigemId);
+
+        JsonObject item = (await RespostaAsync())["fases"]![0]!["produtos"]![0]!.AsObject();
+
+        item["correcoes"]!.AsArray().Should().ContainSingle().Which!["id"]!.GetValue<Guid>().Should().Be(correcaoSemItem.Id);
+        await _cenario.Documentos.Received(1).ListarDoProcessoAsync(
+            _cenario.ProcessoId,
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Order().SequenceEqual(
+                new[] { doCeps.DocumentoPrincipalId, correcaoSemItem.DocumentoPrincipalId }.Order())),
+            Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Para quem acompanha o processo, publicar numa fase só muda a indicação da permissão naquela fase")]
     public async Task Dona_PublicarNaFaseSoMudaAIndicacao()
     {

@@ -8,26 +8,26 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
-/// Consulta um ato do processo. O ato de outro processo responde como inexistente: a consulta não revela
-/// que o identificador existe fora do processo da rota.
+/// Consulta um ato do processo. O ato de outro processo e o que a pessoa não alcança respondem como inexistente: a consulta
+/// não revela que o identificador existe. O ato é lido antes da decisão, que depende da fase dele; os documentos, só depois.
 /// </summary>
 public static class ObterAtoDoProcessoQueryHandler
 {
     public static async Task<Result<AtoDoProcessoDto>> Handle(
         ObterAtoDoProcessoQuery query,
-        IProcessoSeletivoRepository processoSeletivoRepository,
+        AcessoALeituraDasPublicacoes acesso,
         IAtoDoProcessoRepository atoDoProcessoRepository,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
         ICertameDivulgadoRepository certameDivulgadoRepository,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
+        ArgumentNullException.ThrowIfNull(acesso);
         ArgumentNullException.ThrowIfNull(atoDoProcessoRepository);
         ArgumentNullException.ThrowIfNull(documentoAPublicarRepository);
         ArgumentNullException.ThrowIfNull(certameDivulgadoRepository);
 
-        Result<AtoDoProcesso> ato = await LocalizarAsync(query, processoSeletivoRepository, atoDoProcessoRepository, cancellationToken)
+        Result<AtoDoProcesso> ato = await LocalizarAsync(query, acesso, atoDoProcessoRepository, cancellationToken)
             .ConfigureAwait(false);
 
         return ato.IsFailure
@@ -39,19 +39,18 @@ public static class ObterAtoDoProcessoQueryHandler
 
     private static async Task<Result<AtoDoProcesso>> LocalizarAsync(
         ObterAtoDoProcessoQuery query,
-        IProcessoSeletivoRepository processoSeletivoRepository,
+        AcessoALeituraDasPublicacoes acesso,
         IAtoDoProcessoRepository atoDoProcessoRepository,
         CancellationToken cancellationToken)
     {
-        if (!await processoSeletivoRepository.ExisteAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false))
+        AtoDoProcesso? lido = await atoDoProcessoRepository.ObterComAnexosAsync(query.AtoId, cancellationToken).ConfigureAwait(false);
+        AtoDoProcesso? ato = lido?.ProcessoSeletivoId == query.ProcessoSeletivoId ? lido : null;
+        Result alcance = await acesso.DoAtoAsync(query.ProcessoSeletivoId, ato, cancellationToken).ConfigureAwait(false);
+        if (alcance.IsFailure)
         {
-            return Result<AtoDoProcesso>.Failure(AcessoAoProcesso.NaoEncontrado());
+            return Result<AtoDoProcesso>.Failure(alcance.Error!);
         }
 
-        AtoDoProcesso? ato = await atoDoProcessoRepository.ObterComAnexosAsync(query.AtoId, cancellationToken).ConfigureAwait(false);
-
-        return ato is not null && ato.ProcessoSeletivoId == query.ProcessoSeletivoId
-            ? Result<AtoDoProcesso>.Success(ato)
-            : Result<AtoDoProcesso>.Failure(ErrosDeAtoDoProcesso.NaoEncontrado());
+        return ato is null ? Result<AtoDoProcesso>.Failure(ErrosDeAtoDoProcesso.NaoEncontrado()) : Result<AtoDoProcesso>.Success(ato);
     }
 }
