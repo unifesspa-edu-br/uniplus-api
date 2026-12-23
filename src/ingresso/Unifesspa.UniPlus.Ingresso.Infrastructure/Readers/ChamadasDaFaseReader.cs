@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Ingresso.Infrastructure.Readers;
 
+using System.Linq.Expressions;
+
 using Domain.Entities;
 using Domain.Interfaces;
 
@@ -14,6 +16,20 @@ using Unifesspa.UniPlus.Kernel.Pagination;
 
 public sealed class ChamadasDaFaseReader(UniPlusDbContext contexto) : IChamadasDaFaseReader
 {
+    private static readonly Expression<Func<Convocacao, ConvocadoDaChamada>> ComoConvocado = c => new ConvocadoDaChamada
+    {
+        Id = c.Id,
+        InscricaoId = c.InscricaoId,
+        OfertaCursoId = c.GrupoDeVagasDeOrigem.OfertaCursoOrigemId,
+        CodigoDaOferta = c.GrupoDeVagasDeOrigem.Oferta.Codigo,
+        NomeDoCurso = c.GrupoDeVagasDeOrigem.Oferta.CursoNome,
+        ModalidadeCodigo = c.GrupoDeVagasDeOrigem.Modalidade.Codigo,
+        ModalidadeNome = c.GrupoDeVagasDeOrigem.Modalidade.Nome,
+        Posicao = c.Posicao,
+        Situacao = c.Status,
+        Tipo = c.Tipo,
+    };
+
     public async Task<IReadOnlyList<ResumoDaChamada>> ListarAsync(
         Guid processoSeletivoId, ChaveLocal faseChave, CancellationToken cancellationToken = default) =>
         await Resumos(DaFase(processoSeletivoId, faseChave).OrderBy(c => c.Numero))
@@ -75,16 +91,5 @@ public sealed class ChamadasDaFaseReader(UniPlusDbContext contexto) : IChamadasD
         contexto.Convocacoes
             .AsNoTracking()
             .Where(c => c.ChamadaId == chamadaId)
-            .Select(c => new ConvocadoDaChamada
-            {
-                Id = c.Id,
-                InscricaoId = c.InscricaoId,
-                OfertaCursoId = c.GrupoDeVagasDeOrigem.OfertaCursoOrigemId,
-                CodigoDaOferta = c.GrupoDeVagasDeOrigem.Oferta.Codigo,
-                NomeDoCurso = c.GrupoDeVagasDeOrigem.Oferta.CursoNome,
-                ModalidadeCodigo = c.GrupoDeVagasDeOrigem.Modalidade.Codigo,
-                ModalidadeNome = c.GrupoDeVagasDeOrigem.Modalidade.Nome,
-                Posicao = c.Posicao,
-                Situacao = c.Status,
-            });
+            .Select(ComoConvocado);
 }

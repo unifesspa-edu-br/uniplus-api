@@ -130,6 +130,26 @@ public sealed class ChamadaTests
         chamada.Convocacoes.Should().ContainSingle().Which.Should().BeSameAs(convocacao);
     }
 
+    [Fact(DisplayName = "A chamada guarda o ato do resultado de onde a lista saiu")]
+    public void RegistrarAtoDaClassificacao_AtoInformado_Guarda()
+    {
+        Chamada chamada = new ChamadaDeTeste().Construir();
+        Guid ato = Guid.NewGuid();
+
+        chamada.AtoDaClassificacaoId.Should().BeNull();
+        chamada.RegistrarAtoDaClassificacao(ato);
+
+        chamada.AtoDaClassificacaoId.Should().Be(ato);
+    }
+
+    [Fact]
+    public void RegistrarAtoDaClassificacao_SemIdentificador_LancaArgumentOutOfRangeException()
+    {
+        Action registrar = () => new ChamadaDeTeste().Construir().RegistrarAtoDaClassificacao(Guid.Empty);
+
+        registrar.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("atoDaClassificacaoId");
+    }
+
     [Theory]
     [InlineData("GERAL")]
     [InlineData("RESERVA")]
@@ -233,5 +253,5 @@ public sealed class ChamadaTests
     private static ChaveLocal Fase() => ChaveLocal.Criar("habilitacao").Value;
 
     private static Convocacao Convocar(Chamada chamada, Guid inscricao, GrupoDeVagasDeOrigem grupo) =>
-        chamada.Convocar(inscricao, 1, grupo);
+        chamada.Convocar(inscricao, 1, grupo, TipoDaConvocacao.Vaga);
 }

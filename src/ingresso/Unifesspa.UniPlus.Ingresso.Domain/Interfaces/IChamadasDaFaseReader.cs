@@ -29,6 +29,7 @@ public sealed record ConvocadoDaChamada : IIdentificavel
     public string ModalidadeNome { get; init; } = string.Empty;
     public int Posicao { get; init; }
     public StatusConvocacao Situacao { get; init; }
+    public TipoDaConvocacao Tipo { get; init; }
 }
 
 /// <summary>Uma página de convocações, com os pontos de onde continuar para cada lado.</summary>

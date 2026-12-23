@@ -1060,6 +1060,7 @@ discentes.vinculos_de_discentes.resumo_do_conteudo: Pessoal
 discentes.vinculos_de_discentes.situacao_descricao: Pessoal
 discentes.vinculos_de_discentes.situacao_id: Pessoal
 discentes.vinculos_de_discentes.situacao_vinculo: Pessoal
+ingresso.chamadas.ato_da_classificacao_id: Interno
 ingresso.chamadas.created_at: Interno
 ingresso.chamadas.created_by: Pessoal
 ingresso.chamadas.data_publicacao: Interno
@@ -1097,6 +1098,7 @@ ingresso.convocacoes.oferta_unidade_ofertante_nome: Pessoal
 ingresso.convocacoes.posicao: Pessoal
 ingresso.convocacoes.protocolo: Pessoal
 ingresso.convocacoes.status: Pessoal
+ingresso.convocacoes.tipo: Pessoal
 ingresso.convocacoes.updated_at: Pessoal
 ingresso.documentos_matricula.caminho_storage: Pessoal
 ingresso.documentos_matricula.created_at: Pessoal

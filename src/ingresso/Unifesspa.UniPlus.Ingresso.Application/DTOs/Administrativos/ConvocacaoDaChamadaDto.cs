@@ -23,7 +23,8 @@ public sealed record ConvocacaoDaChamadaDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? ModalidadeNome,
     int Posicao,
-    CodigoComRotulo<StatusConvocacao> Situacao)
+    CodigoComRotulo<StatusConvocacao> Situacao,
+    CodigoComRotulo<TipoDaConvocacao> Tipo)
 {
     internal static ConvocacaoDaChamadaDto De(
         ConvocadoDaChamada convocado, string numeroInscricao, IPermissoesDaProjecao permissoes) => new(
@@ -33,7 +34,8 @@ public sealed record ConvocacaoDaChamadaDto(
         permissoes.PermitePropriedade<ConvocacaoDaChamadaDto>(nameof(ModalidadeCodigo)) ? convocado.ModalidadeCodigo : null,
         permissoes.PermitePropriedade<ConvocacaoDaChamadaDto>(nameof(ModalidadeNome)) ? convocado.ModalidadeNome : null,
         convocado.Posicao,
-        CodigoComRotulo<StatusConvocacao>.De(convocado.Situacao));
+        CodigoComRotulo<StatusConvocacao>.De(convocado.Situacao),
+        CodigoComRotulo<TipoDaConvocacao>.De(convocado.Tipo));
 
     // A modalidade da pessoa não pode chegar a log pela representação em texto do registro.
     public override string ToString() => nameof(ConvocacaoDaChamadaDto);

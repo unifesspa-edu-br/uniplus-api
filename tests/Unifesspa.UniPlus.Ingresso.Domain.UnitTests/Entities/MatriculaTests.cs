@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Microsoft.Extensions.Time.Testing;
 
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
+using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.Events;
 using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
 using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
@@ -19,7 +20,7 @@ public sealed class MatriculaTests
     {
         Guid candidatoId = Guid.NewGuid();
         Convocacao convocacao = new ChamadaDeTeste().Construir().Convocar(Guid.NewGuid(),
-            1, new GrupoDeVagasDeOrigemDeTeste().Construir());
+            1, new GrupoDeVagasDeOrigemDeTeste().Construir(), TipoDaConvocacao.Vaga);
         Matricula matricula = Matricula.Criar(convocacao.Id, candidatoId, convocacao.GrupoDeVagasDeOrigem.Oferta);
         Matricula outra = Matricula.Criar(convocacao.Id, candidatoId, convocacao.GrupoDeVagasDeOrigem.Oferta);
         matricula.OfertaCurso.Should().NotBeSameAs(convocacao.GrupoDeVagasDeOrigem.Oferta).And.NotBeSameAs(outra.OfertaCurso);

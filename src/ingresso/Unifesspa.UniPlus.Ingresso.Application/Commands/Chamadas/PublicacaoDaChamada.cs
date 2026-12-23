@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Ingresso.Application.Commands.Chamadas;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Ingresso.Application.DTOs;
+using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.Ingresso.Domain.Errors;
 using Unifesspa.UniPlus.Ingresso.Domain.Interfaces;
@@ -12,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Contracts;
 /// <summary>Lê o que decide a chamada, grava-a inteira e traduz a disputa pelo mesmo número.</summary>
 public sealed class PublicacaoDaChamada(
     IFaseNaVersaoVigente fases,
-    IInscricoesAConvocar inscricoes,
+    MontagemDaProposta montagem,
     IChamadaRepository chamadas,
     IUnitOfWork unitOfWork,
     TimeProvider relogio)
@@ -50,24 +51,27 @@ public sealed class PublicacaoDaChamada(
     private async Task<Result<Chamada>> ConferirAsync(
         PublicarChamadaCommand command, FaseNaVersaoVigente fase, DateTimeOffset agora, CancellationToken cancellationToken)
     {
-        Result<Chamada> proposta = Chamada.Criar(
+        Result<Chamada> chamada = Chamada.Criar(
             command.ProcessoSeletivoId, fase.Chave, fase.VersaoConfiguracaoId, command.Numero,
             command.InicioDoEnvio, command.FimDoEnvio, agora);
-        IReadOnlyList<FormularioSemPrazoDeEnvio> semPrazo = await FormulariosSemPrazoAsync(command, fase, proposta, agora, cancellationToken)
+        IReadOnlyList<FormularioSemPrazoDeEnvio> semPrazo = await FormulariosSemPrazoAsync(command, fase, chamada, agora, cancellationToken)
             .ConfigureAwait(false);
-        IReadOnlyDictionary<string, InscricaoAConvocar> encontradas = await inscricoes
-            .PorNumerosAsync(command.ProcessoSeletivoId, Numeros(command), cancellationToken)
+        Result<PropostaDaChamada> proposta = await montagem
+            .MontarAsync(Pedido(command), fase, agora, cancellationToken)
             .ConfigureAwait(false);
 
-        return ConferenciaDaChamada.Conferir(command, fase, proposta, semPrazo, encontradas);
+        return ConferenciaDaChamada.Conferir(command.ResumoDaProposta, chamada, semPrazo, proposta);
     }
+
+    private static PedidoDaProposta Pedido(PublicarChamadaCommand command) =>
+        new(command.ProcessoSeletivoId, command.FaseId, command.Numero);
 
     // Sem fase em chamadas ou sem período válido não há prazo a calcular para os formulários.
     private async Task<IReadOnlyList<FormularioSemPrazoDeEnvio>> FormulariosSemPrazoAsync(
-        PublicarChamadaCommand command, FaseNaVersaoVigente fase, Result<Chamada> proposta, DateTimeOffset agora,
+        PublicarChamadaCommand command, FaseNaVersaoVigente fase, Result<Chamada> chamada, DateTimeOffset agora,
         CancellationToken cancellationToken)
     {
-        if (!fase.OrganizadaEmChamadas || proposta.Errors.Any(recusa => recusa.Error.Code == ChamadaErrorCodes.PeriodoInvalido))
+        if (!fase.OrganizadaEmChamadas || chamada.Errors.Any(recusa => recusa.Error.Code == ChamadaErrorCodes.PeriodoInvalido))
         {
             return [];
         }
@@ -80,9 +84,6 @@ public sealed class PublicacaoDaChamada(
         // A fase acabou de ser lida sob a trava: deixar de encontrá-la é erro de programa.
         return lidos.Value ?? throw new InvalidOperationException("A fase da chamada deixou de ser encontrada sob a trava.");
     }
-
-    private static string[] Numeros(PublicarChamadaCommand command) =>
-        [.. command.Convocados.Select(static convocado => convocado.NumeroInscricao).OfType<string>().Distinct(StringComparer.Ordinal)];
 
     private async Task<Result<ChamadaPublicadaDto>> GravarAsync(Chamada chamada, CancellationToken cancellationToken)
     {

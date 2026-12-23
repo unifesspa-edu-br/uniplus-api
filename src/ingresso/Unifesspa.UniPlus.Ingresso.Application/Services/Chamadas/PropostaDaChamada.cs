@@ -3,7 +3,9 @@ namespace Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
 using System.Security.Cryptography;
 using System.Text.Json;
 
+using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 
 /// <summary>A lista de convocados que uma chamada teria, tirada do resultado definitivo publicado.</summary>
@@ -14,9 +16,6 @@ using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 public sealed record PropostaDaChamada(
     int Numero, Guid AtoDaClassificacaoId, Guid VersaoConfiguracaoId, IReadOnlyList<CursoDaProposta> Cursos)
 {
-    // A primeira chamada só convoca para a vaga; o cadastro de reserva depende da lista de espera.
-    private const string ConvocacaoParaAVaga = "VAGA";
-
     public int TotalDeConvocados => Cursos.Sum(static curso => curso.Convocados.Count);
 
     /// <summary>
@@ -38,7 +37,7 @@ public sealed record PropostaDaChamada(
             curso.OfertaCursoId,
             Modalidade = convocado.Grupo.Modalidade.Codigo,
             convocado.Posicao,
-            Tipo = ConvocacaoParaAVaga,
+            Tipo = convocado.Tipo.Codigo(),
         })),
     };
 }
@@ -52,7 +51,8 @@ public sealed record CursoDaProposta(
     IReadOnlyList<ConvocadoNaProposta> Convocados);
 
 /// <summary>Uma pessoa da proposta. A posição é a ordem em que a vaga foi preenchida no curso.</summary>
-public sealed record ConvocadoNaProposta(Guid InscricaoId, int Posicao, GrupoDeVagasDeOrigem Grupo)
+public sealed record ConvocadoNaProposta(
+    Guid InscricaoId, int Posicao, GrupoDeVagasDeOrigem Grupo, TipoDaConvocacao Tipo)
 {
     // A modalidade da pessoa não pode chegar a log pela representação em texto do registro.
     public override string ToString() => nameof(ConvocadoNaProposta);

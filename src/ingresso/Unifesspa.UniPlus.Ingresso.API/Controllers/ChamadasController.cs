@@ -22,10 +22,10 @@ using Unifesspa.UniPlus.Kernel.Results;
 [Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/chamadas")]
 public sealed class ChamadasController(ICommandBus commandBus, IDomainErrorMapper mapper) : ControllerBase
 {
-    /// <summary>Publica a chamada com a lista de convocados, que entra inteira ou não entra.</summary>
+    /// <summary>Publica a chamada com a lista de convocados consultada na proposta, que entra inteira ou não entra.</summary>
     [HttpPost]
     [EndpointName("PublicarChamada")]
-    [ExigePermissaoNaFase(PermissaoIngresso.ChamadasPublicar)]
+    [ExigeAcessoParaPublicarChamada]
     [RequiresIdempotencyKey]
     [VendorMediaType(Resource = "chamada", Versions = [1])]
     [ProducesResponseType(typeof(ChamadaPublicadaDto), StatusCodes.Status201Created)]

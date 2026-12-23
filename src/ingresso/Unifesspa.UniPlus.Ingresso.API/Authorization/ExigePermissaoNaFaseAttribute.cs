@@ -1,12 +1,9 @@
 namespace Unifesspa.UniPlus.Ingresso.API.Authorization;
 
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
-using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Ingresso.Application.Permissoes;
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
@@ -20,25 +17,17 @@ public sealed class ExigePermissaoNaFaseAttribute(PermissaoIngresso permissao)
     /// <summary>A permissão que esta exigência confere.</summary>
     public PermissaoIngresso Permissao => permissao;
 
-    public async Task OnAuthorizationAsync(AuthorizationFilterContext context)
+    public Task OnAuthorizationAsync(AuthorizationFilterContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        // A recusa encerra o pedido antes dos filtros de ação, onde o [ResponseCache] atuaria.
-        context.HttpContext.Response.Headers.CacheControl = "no-store";
-
-        IServiceProvider servicos = context.HttpContext.RequestServices;
-        AcessoNaFase acesso = await DecidirAsync(context).ConfigureAwait(false);
-
-        context.Result = RespostaDoAcesso.Para(
-            acesso.Resultado,
-            () => Result.Failure(acesso.Recusa!).ToActionResult(servicos.GetRequiredService<IDomainErrorMapper>()));
+        return AcessoNaFaseDaRota.ResponderAsync(context, DecidirAsync(context));
     }
 
-    private Task<AcessoNaFase> DecidirAsync(AuthorizationFilterContext context) =>
-        context.HttpContext.RequestServices.GetRequiredService<IAcessoNaFaseDoProcesso>()
-            .ExigirAsync(
-                permissao.Requisito,
-                IdentificadorDaRota.Ler(context.RouteData, "processoSeletivoId"),
-                IdentificadorDaRota.Ler(context.RouteData, "faseId"),
-                context.HttpContext.RequestAborted);
+    private Task<AcessoNaFase> DecidirAsync(AuthorizationFilterContext context)
+    {
+        (Guid processoSeletivoId, Guid faseId) = AcessoNaFaseDaRota.Ids(context);
+
+        return context.HttpContext.RequestServices.GetRequiredService<IAcessoNaFaseDoProcesso>()
+            .ExigirAsync(permissao.Requisito, processoSeletivoId, faseId, context.HttpContext.RequestAborted);
+    }
 }

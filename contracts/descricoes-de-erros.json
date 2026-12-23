@@ -11894,6 +11894,7 @@
         "Publique o resultado definitivo e consulte a proposta outra vez."
       ],
       "ondeAparece": [
+        "Na publicação de uma chamada",
         "Na consulta da proposta de chamada"
       ]
     },
@@ -11909,6 +11910,7 @@
         "O sistema não aceita lista digitada nem importada no lugar do cálculo. Procure o suporte do sistema antes do prazo da chamada."
       ],
       "ondeAparece": [
+        "Na publicação de uma chamada",
         "Na consulta da proposta de chamada"
       ]
     },
@@ -11939,7 +11941,7 @@
         "Escolha uma fase do edital organizada em chamadas."
       ],
       "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados",
+        "Na publicação de uma chamada",
         "Na consulta da proposta de chamada"
       ]
     },
@@ -11956,7 +11958,7 @@
         "Ajuste o período da chamada ou retifique o prazo do formulário no edital. A mensagem diz qual formulário e qual limite impede."
       ],
       "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -11972,6 +11974,7 @@
         "Hoje o sistema monta só a primeira chamada sem cadastro de reserva. Confira o número informado."
       ],
       "ondeAparece": [
+        "Na publicação de uma chamada",
         "Na consulta da proposta de chamada"
       ]
     },
@@ -11981,13 +11984,13 @@
         "UNI-REQ-0344"
       ],
       "oQueAconteceu": [
-        "A chamada não teria ninguém: ela foi enviada sem pessoas, ou o resultado definitivo publicado não classificou ninguém nas vagas."
+        "O resultado definitivo publicado não classificou ninguém nas vagas, e a chamada não teria convocados."
       ],
       "comoResolver": [
-        "Na publicação, informe ao menos uma inscrição convocada. Na consulta da proposta, confira o resultado definitivo publicado."
+        "Confira o resultado definitivo publicado."
       ],
       "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados",
+        "Na publicação de uma chamada",
         "Na consulta da proposta de chamada"
       ]
     },
@@ -12048,7 +12051,7 @@
         "Numere as chamadas da fase a partir de 1."
       ],
       "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados",
+        "Na publicação de uma chamada",
         "Na consulta da proposta de chamada"
       ]
     },
@@ -12064,7 +12067,7 @@
         "Confira o número da próxima chamada desta fase."
       ],
       "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados",
+        "Na publicação de uma chamada",
         "Na consulta da proposta de chamada"
       ]
     },
@@ -12080,97 +12083,22 @@
         "Informe um fim posterior ao início e ao momento da publicação."
       ],
       "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
+        "Na publicação de uma chamada"
       ]
     },
     {
-      "codigo": "uniplus.ingresso.convocacao.inscricao_nao_encontrada",
+      "codigo": "uniplus.ingresso.chamada.proposta_mudou",
       "requisitos": [
         "UNI-REQ-0344"
       ],
       "oQueAconteceu": [
-        "Um número da lista não corresponde a inscrição enviada e ativa neste processo."
+        "A lista que seria publicada não é a que foi consultada: o resultado definitivo ou o edital mudou depois da consulta, ou o pedido não trouxe o resumo da proposta."
       ],
       "comoResolver": [
-        "Confira o número apontado na lista."
+        "Consulte a proposta outra vez, confira os totais e publique com o resumo que ela devolver."
       ],
       "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
-      ]
-    },
-    {
-      "codigo": "uniplus.ingresso.convocacao.inscricao_repetida",
-      "requisitos": [
-        "UNI-REQ-0344"
-      ],
-      "oQueAconteceu": [
-        "A mesma inscrição aparece mais de uma vez na lista."
-      ],
-      "comoResolver": [
-        "Deixe cada inscrição uma só vez na chamada."
-      ],
-      "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
-      ]
-    },
-    {
-      "codigo": "uniplus.ingresso.convocacao.modalidade_fora_da_oferta",
-      "requisitos": [
-        "UNI-REQ-0344"
-      ],
-      "oQueAconteceu": [
-        "O curso não oferta a modalidade indicada no edital vigente."
-      ],
-      "comoResolver": [
-        "Informe uma modalidade declarada para o curso."
-      ],
-      "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
-      ]
-    },
-    {
-      "codigo": "uniplus.ingresso.convocacao.oferta_fora_da_inscricao",
-      "requisitos": [
-        "UNI-REQ-0344"
-      ],
-      "oQueAconteceu": [
-        "A pessoa foi convocada para um curso que não escolheu na inscrição."
-      ],
-      "comoResolver": [
-        "Convoque para a 1ª ou a 2ª opção ou para o curso da lista de espera."
-      ],
-      "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
-      ]
-    },
-    {
-      "codigo": "uniplus.ingresso.convocacao.oferta_fora_do_edital",
-      "requisitos": [
-        "UNI-REQ-0344"
-      ],
-      "oQueAconteceu": [
-        "O curso indicado não está mais no edital vigente."
-      ],
-      "comoResolver": [
-        "Convoque para um curso ofertado no edital vigente que a pessoa tenha escolhido."
-      ],
-      "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
-      ]
-    },
-    {
-      "codigo": "uniplus.ingresso.convocacao.posicao_invalida",
-      "requisitos": [
-        "UNI-REQ-0344"
-      ],
-      "oQueAconteceu": [
-        "A posição informada para a pessoa convocada é menor que 1."
-      ],
-      "comoResolver": [
-        "Numere as posições da lista a partir de 1."
-      ],
-      "ondeAparece": [
-        "Na publicação de uma chamada com a lista de convocados"
+        "Na publicação de uma chamada"
       ]
     },
     {
