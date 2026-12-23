@@ -9,7 +9,8 @@ using Unifesspa.UniPlus.Ingresso.Domain.Errors;
     Justification = "Instanciada via IServiceProvider.AddSingleton<IDomainErrorRegistration, IngressoDomainErrorRegistration>().")]
 internal sealed class IngressoDomainErrorRegistration : IDomainErrorRegistration
 {
-    public IEnumerable<KeyValuePair<string, DomainErrorMapping>> GetMappings() => [.. DaChamada(), .. DoAdiamento(), .. DaConvocacao()];
+    public IEnumerable<KeyValuePair<string, DomainErrorMapping>> GetMappings() =>
+        [.. DaChamada(), .. DaProposta(), .. DoAdiamento(), .. DaConvocacao()];
 
     private static KeyValuePair<string, DomainErrorMapping>[] DaChamada() =>
     [
@@ -25,6 +26,16 @@ internal sealed class IngressoDomainErrorRegistration : IDomainErrorRegistration
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.lista_vazia", "A chamada não tem convocados")),
         new(ChamadaErrorCodes.FormularioSemPrazo, new DomainErrorMapping(
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.formulario_sem_prazo", "Formulário obrigatório sem prazo de envio")),
+    ];
+
+    private static KeyValuePair<string, DomainErrorMapping>[] DaProposta() =>
+    [
+        new(ChamadaErrorCodes.ClassificacaoNaoPublicada, new DomainErrorMapping(
+            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.classificacao_nao_publicada", "Resultado definitivo não publicado")),
+        new(ChamadaErrorCodes.ClassificacaoSemCalculo, new DomainErrorMapping(
+            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.classificacao_sem_calculo", "Resultado definitivo sem cálculo da classificação")),
+        new(ChamadaErrorCodes.ListaDeEsperaIndisponivel, new DomainErrorMapping(
+            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.lista_de_espera_indisponivel", "Chamada com lista de espera indisponível")),
     ];
 
     private static KeyValuePair<string, DomainErrorMapping>[] DoAdiamento() =>

@@ -85,7 +85,8 @@ public sealed class Chamada : SoftDeletableEntity, IAuditableEntity
     private static DateTimeOffset ComoOBancoGuarda(DateTimeOffset instante) =>
         instante.ToUniversalTime().TruncadoEmMicrossegundos();
 
-    private static IEnumerable<FieldError> RecusasDoNumero(int numero) => numero < 1
+    /// <summary>O que há de errado com o número de uma chamada, antes mesmo de ela existir.</summary>
+    public static IEnumerable<FieldError> RecusasDoNumero(int numero) => numero < 1
         ? [new FieldError("numero", new DomainError(ChamadaErrorCodes.NumeroInvalido, "O número da chamada começa em 1."))]
         : [];
 

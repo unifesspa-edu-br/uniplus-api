@@ -16,8 +16,9 @@ using Unifesspa.UniPlus.Ingresso.Application.Queries.Chamadas;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// As chamadas publicadas, na visão da unidade que conduz a fase. A permissão vale nessa unidade, e quem não a tem
-/// recebe o mesmo 404 da fase que não existe. Nenhuma resposta traz nome, CPF ou documento.
+/// As chamadas publicadas e a proposta da que ainda não foi, na visão da unidade que conduz a fase. A permissão vale
+/// nessa unidade, e quem não a tem recebe o mesmo 404 da fase que não existe. Nenhuma resposta traz nome, CPF ou
+/// documento.
 /// </summary>
 [ApiController]
 [Authorize]
@@ -44,6 +45,34 @@ public sealed class ChamadasConsultaController(IQueryBus consultas, IDomainError
     {
         Result<IReadOnlyList<ChamadaDto>> resultado = await consultas
             .Send(new ListarChamadasQuery(processoSeletivoId, faseId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>
+    /// Totais da lista de convocados que a chamada informada teria, por curso e modalidade, tirada do resultado definitivo
+    /// publicado. O resumo da proposta muda quando a lista muda. Nenhuma pessoa aparece.
+    /// </summary>
+    [HttpGet("proposta")]
+    [EndpointName("ObterPropostaDaChamada")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ExigePermissaoNaFase(PermissaoIngresso.ChamadasConsultar)]
+    [VendorMediaType(Resource = "proposta-de-chamada", Versions = [1])]
+    [ProducesResponseType(typeof(PropostaDaChamadaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> ObterProposta(
+        Guid processoSeletivoId, Guid faseId, [FromQuery] int numero, CancellationToken cancellationToken)
+    {
+        Result<PropostaDaChamadaDto> resultado = await consultas
+            .Send(new ObterPropostaDaChamadaQuery(processoSeletivoId, faseId, numero), cancellationToken)
             .ConfigureAwait(false);
 
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
