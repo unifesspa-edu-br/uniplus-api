@@ -43,10 +43,34 @@ public sealed class ResolvedorDoAtoDaBancaDeRecursoTests
         return versao;
     }
 
-    private Task<Result<IReadOnlyList<ContextoDoAtoDaBanca>>> ContextosAsync() =>
-        new ResolvedorDoAtoDaBancaDeRecurso(
-                new ConfiguracaoVigenteDoProcesso(_processos, _codecs), _julgamentos, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo))
-            .ContextosAsync(_processoId, CancellationToken.None);
+    private ResolvedorDoAtoDaBancaDeRecurso Resolvedor() => new(
+        new ConfiguracaoVigenteDoProcesso(_processos, _codecs), _julgamentos, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo));
+
+    private Task<Result<IReadOnlyList<ContextoDoAtoDaBanca>>> ContextosAsync() => Resolvedor().ContextosAsync(_processoId, CancellationToken.None);
+
+    private Task<AtoAutorizadoDaBanca?> ResolverAsync(Guid faseId, Guid bancaId) =>
+        Resolvedor().ResolverAsync(_processoId, faseId, bancaId, CancellationToken.None);
+
+    [Fact(DisplayName = "o ato se resolve só para a banca que julga recurso, na fase dela")]
+    public async Task Resolver_SoABancaDeRecursoNaFaseDela()
+    {
+        Vigente();
+        Guid bancaDeRecurso = Banca(TipoDeBanca.AnaliseDeRecursos);
+
+        ((await ResolverAsync(_fase.Id, bancaDeRecurso))?.Vinculos.BancaId).Should().Be(bancaDeRecurso);
+        (await ResolverAsync(Guid.CreateVersion7(), bancaDeRecurso)).Should().BeNull();
+        (await ResolverAsync(_fase.Id, Banca(TipoDeBanca.HomologacaoDasInscricoes))).Should().BeNull();
+    }
+
+    [Fact(DisplayName = "a banca com recurso pendente resolve o ato mesmo sem a configuração vigente indicá-la")]
+    public async Task Resolver_BancaComRecursoPendente()
+    {
+        Vigente();
+        Guid banca = Banca(TipoDeBanca.HomologacaoDasInscricoes);
+        ComRecursoPendente(banca);
+
+        ((await ResolverAsync(_fase.Id, banca))?.Vinculos.BancaId).Should().Be(banca);
+    }
 
     [Fact(DisplayName = "resolve o ato da banca de recurso na versão vigente no instante do relógio")]
     public async Task BancaQueJulgaRecurso_ResolveOAto()

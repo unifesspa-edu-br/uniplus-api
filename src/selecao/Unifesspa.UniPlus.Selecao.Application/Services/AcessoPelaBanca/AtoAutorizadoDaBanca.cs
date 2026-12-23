@@ -118,6 +118,10 @@ public sealed record AtoAutorizadoDaBanca
             .SelectMany(fase => BancasDaHomologacao(vigente.VersaoConfiguracaoId, configuracao, fase, etapas))];
     }
 
+    internal static AtoAutorizadoDaBanca? DoRecurso(
+        ConfiguracaoVigente vigente, IReadOnlySet<Guid> bancasComRecursoPendente, Guid faseId, Guid bancaId) =>
+        ContextosDoRecurso(vigente, bancasComRecursoPendente).FirstOrDefault(ato => ato.Fase.FaseId == faseId && ato.Vinculos.BancaId == bancaId);
+
     /// <summary>
     /// Os atos de julgamento de recurso: um por banca que julga o recurso de algum item na configuração vigente e um por banca
     /// que ainda tem recurso pendente, mesmo que a configuração vigente já indique outra para os recursos novos. Tudo vem da

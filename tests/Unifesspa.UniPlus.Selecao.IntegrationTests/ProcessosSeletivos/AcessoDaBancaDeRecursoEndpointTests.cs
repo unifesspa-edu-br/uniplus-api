@@ -6,16 +6,10 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using Microsoft.EntityFrameworkCore;
-
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
-using Unifesspa.UniPlus.Monolito.Persistencia;
-using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -40,23 +34,9 @@ public sealed class AcessoDaBancaDeRecursoEndpointTests(CascadingFixture fixture
 
     private static PessoaDaBanca Pessoa(string conta) => new(TestAuthHandler.DefaultIssuer, conta);
 
-    private UniPlusDbContext CriarContexto()
-    {
-        DbContextOptions<MonolitoDbContext> options = new DbContextOptionsBuilder<MonolitoDbContext>()
-            .UseNpgsql(fixture.ConnectionString).UseSnakeCaseNamingConvention()
-            .AddInterceptors(new SoftDeleteInterceptor(TimeProvider.System, userContext: null),
-                new AuditableInterceptor(TimeProvider.System, userContext: null)).Options;
-        return new MonolitoDbContext(options);
-    }
-
-    private Task<CenarioDeDesignacaoParaAutorizacao> CenarioAsync() => CenarioDeDesignacaoParaAutorizacao.CriarAsync(CriarContexto, 3650);
-
-    private static async Task<VinculosDaBanca> BancaDeRecursoAsync(CenarioDeDesignacaoParaAutorizacao cenario)
-    {
-        FaseCronograma fase = await cenario.Contexto.Set<FaseCronograma>().Include(item => item.BancasRequeridas)
-            .SingleAsync(item => item.ProcessoSeletivoId == cenario.ProcessoId);
-        return VinculosDaBanca.From(fase.Id, fase.BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos).Id).Value!;
-    }
+    private Task<CenarioDeDesignacaoParaAutorizacao> CenarioAsync() =>
+        CenarioDeDesignacaoParaAutorizacao.CriarAsync(
+            () => CenarioDeDesignacaoParaAutorizacao.CriarContexto(fixture.ConnectionString), 3650);
 
     private async Task<string> ContaComPermissoesAsync(Guid unidadeId)
     {
@@ -90,7 +70,7 @@ public sealed class AcessoDaBancaDeRecursoEndpointTests(CascadingFixture fixture
     public async Task Titular_Julga(FuncaoNaBanca funcao, bool preside)
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
-        VinculosDaBanca banca = await BancaDeRecursoAsync(cenario);
+        VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
         string conta = await ContaNaUnidadeDaFaseAsync();
         await cenario.DesignarAsync(banca, Pessoa(conta), funcao);
 
@@ -101,7 +81,7 @@ public sealed class AcessoDaBancaDeRecursoEndpointTests(CascadingFixture fixture
     public async Task ViceEmSubstituicao_Preside()
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
-        VinculosDaBanca banca = await BancaDeRecursoAsync(cenario);
+        VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
         string presidencia = await ContaNaUnidadeDaFaseAsync();
         string vice = await ContaNaUnidadeDaFaseAsync();
         await cenario.SubstituirAsync(
@@ -117,7 +97,7 @@ public sealed class AcessoDaBancaDeRecursoEndpointTests(CascadingFixture fixture
     public async Task Suplente_SoJulgaSubstituindo()
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
-        VinculosDaBanca banca = await BancaDeRecursoAsync(cenario);
+        VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
         string conta = await ContaNaUnidadeDaFaseAsync();
         DesignacaoNaBanca suplente = await cenario.DesignarAsync(banca, Pessoa(conta), FuncaoNaBanca.Integrante, TitularidadeNaBanca.Suplente);
         (await BancasDeRecursoAsync(conta, cenario.ProcessoId)).Should().BeEmpty();
@@ -133,7 +113,7 @@ public sealed class AcessoDaBancaDeRecursoEndpointTests(CascadingFixture fixture
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
         string conta = await ContaNaUnidadeDaFaseAsync();
-        await cenario.DesignarAsync(await BancaDeRecursoAsync(cenario), Pessoa(conta), FuncaoNaBanca.Presidencia);
+        await cenario.DesignarAsync(await cenario.BancaDeRecursoAsync(), Pessoa(conta), FuncaoNaBanca.Presidencia);
         await InscreverAsync(cenario, conta);
 
         (await BancasDeRecursoAsync(conta, cenario.ProcessoId)).Should().BeEmpty();
@@ -153,7 +133,7 @@ public sealed class AcessoDaBancaDeRecursoEndpointTests(CascadingFixture fixture
     public async Task BancaQueNaoJulgaRecurso_NaoAparece()
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
-        VinculosDaBanca banca = await BancaDeRecursoAsync(cenario);
+        VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
         string conta = await ContaNaUnidadeDaFaseAsync();
         await cenario.DesignarAsync(cenario.Banca, Pessoa(conta), FuncaoNaBanca.Integrante);
         await cenario.DesignarAsync(banca, Pessoa(conta), FuncaoNaBanca.Integrante);
@@ -182,7 +162,7 @@ public sealed class AcessoDaBancaDeRecursoEndpointTests(CascadingFixture fixture
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
         string conta = await ContaComPermissoesAsync(UnidadesDeTeste.Cga.OrigemId);
-        await cenario.DesignarAsync(await BancaDeRecursoAsync(cenario), Pessoa(conta), FuncaoNaBanca.Presidencia);
+        await cenario.DesignarAsync(await cenario.BancaDeRecursoAsync(), Pessoa(conta), FuncaoNaBanca.Presidencia);
 
         (await BancasDeRecursoAsync(conta, cenario.ProcessoId)).Should().BeEmpty();
     }

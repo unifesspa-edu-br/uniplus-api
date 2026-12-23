@@ -6,9 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
@@ -39,6 +41,16 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     internal static async Task<CenarioDeDesignacaoParaAutorizacao> CriarAsync(ProcessoSeletivoDbFixture fixture, int diasDeVigencia = 10)
     {
         return await CriarAsync(fixture.CreateDbContext, diasDeVigencia);
+    }
+
+    /// <summary>O contexto do banco de um host de teste, com os interceptadores de exclusão lógica e de auditoria.</summary>
+    internal static UniPlusDbContext CriarContexto(string connectionString)
+    {
+        DbContextOptions<MonolitoDbContext> options = new DbContextOptionsBuilder<MonolitoDbContext>()
+            .UseNpgsql(connectionString).UseSnakeCaseNamingConvention()
+            .AddInterceptors(new SoftDeleteInterceptor(TimeProvider.System, userContext: null),
+                new AuditableInterceptor(TimeProvider.System, userContext: null)).Options;
+        return new MonolitoDbContext(options);
     }
 
     /// <summary>
@@ -102,6 +114,14 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(Banca.BancaId, pessoa, TitularidadeNaBanca.Titular, funcao, Inicio, Inicio.AddDays(diasDeVigencia));
         designacao.Designar(portariaId, VersaoId, Presidente, Inicio.AddDays(-1));
         return designacao;
+    }
+
+    internal async Task<VinculosDaBanca> BancaDeRecursoAsync()
+    {
+        FaseCronograma fase = await Contexto.Set<FaseCronograma>().Include(item => item.BancasRequeridas)
+            .SingleAsync(item => item.ProcessoSeletivoId == ProcessoId);
+        return VinculosDaBanca.From(fase.Id, fase.BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos).Id)
+            .ValorEsperado();
     }
 
     internal async Task<VinculosDaBanca> BancaDaEtapaAsync(TipoDeBanca tipo = TipoDeBanca.Entrevista)
