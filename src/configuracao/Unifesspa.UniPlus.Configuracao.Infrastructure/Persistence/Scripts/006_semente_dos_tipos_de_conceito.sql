@@ -4,12 +4,20 @@
 -- administrável: o tipo que já existe, ou cujo código a administração já ocupou, nunca é sobrescrito, e os valores e os
 -- vínculos só são criados junto com o tipo que este script acabou de criar. Assim, o que a administração removeu ou
 -- editou depois não volta na reaplicação.
+-- A linha que já existe fica fora da inserção: a inserção que colide espera a transação que esteja alterando a linha.
 WITH tipos_novos AS (
     INSERT INTO configuracao.tipos_conceito
         (id, codigo, nome, ativo, forma, escala_minima, escala_maxima, casas_decimais, created_at)
-    VALUES
+    SELECT semente.id::uuid, semente.codigo, semente.nome, semente.ativo, semente.forma, semente.escala_minima,
+           semente.escala_maxima, semente.casas_decimais, semente.created_at
+    FROM (VALUES
         ('019fee1f-7000-7000-8000-000000000001', 'NOTA', 'Nota', true, 'NUMERICO', 0, 1000, 2, TIMESTAMPTZ '2026-11-14 00:00:00+00'),
         ('019fee1f-7000-7000-8000-000000000002', 'APTO_INAPTO', 'Apto ou inapto', true, 'POR_OPCOES', NULL, NULL, NULL, TIMESTAMPTZ '2026-11-14 00:00:00+00')
+    ) AS semente (id, codigo, nome, ativo, forma, escala_minima, escala_maxima, casas_decimais, created_at)
+    WHERE NOT EXISTS (
+        SELECT 1
+        FROM configuracao.tipos_conceito existente
+        WHERE existente.codigo = semente.codigo OR existente.id = semente.id::uuid)
     ON CONFLICT DO NOTHING
     RETURNING id, codigo
 ), valores_novos AS (
