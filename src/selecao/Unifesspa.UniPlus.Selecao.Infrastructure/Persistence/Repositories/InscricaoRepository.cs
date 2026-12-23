@@ -293,19 +293,36 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
             .ConfigureAwait(false);
         if (linhasAfetadas == 1)
         {
-            SincronizarRevisaoRastreada(id, revisaoLida + 1);
+            SincronizarRevisoesRastreadas([id], revisaoLida + 1);
         }
         return linhasAfetadas == 1;
     }
 
-    private void SincronizarRevisaoRastreada(Guid id, int revisao)
+    public async Task<bool> TentarAvancarRevisoesAsync(
+        IReadOnlyCollection<Guid> ids, int revisaoLida, CancellationToken cancellationToken = default)
     {
-        InscricaoRecord? record = _dbContext.Inscricoes.Local.FirstOrDefault(i => i.Id == id);
-        if (record is not null)
+        ArgumentNullException.ThrowIfNull(ids);
+        DateTimeOffset agora = _timeProvider.GetUtcNow();
+        int linhasAfetadas = await _dbContext.Inscricoes
+            .Where(r => ids.Contains(r.Id) && r.Revisao == revisaoLida && r.Situacao != SituacaoInscricao.Cancelada)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(r => r.Revisao, revisaoLida + 1).SetProperty(r => r.UpdatedAt, agora),
+                cancellationToken)
+            .ConfigureAwait(false);
+        if (linhasAfetadas != ids.Count) return false;
+        SincronizarRevisoesRastreadas([.. ids], revisaoLida + 1);
+        return true;
+    }
+
+    private void SincronizarRevisoesRastreadas(HashSet<Guid> ids, int revisao)
+    {
+        InscricaoRecord[] rastreadas = [.. _dbContext.Inscricoes.Local.Where(i => ids.Contains(i.Id))];
+        foreach (InscricaoRecord record in rastreadas)
         {
             Microsoft.EntityFrameworkCore.ChangeTracking.PropertyEntry<InscricaoRecord, int> propriedade = _dbContext.Entry(record).Property(i => i.Revisao);
             propriedade.CurrentValue = revisao;
             propriedade.OriginalValue = revisao;
+            propriedade.IsModified = false;
         }
     }
 

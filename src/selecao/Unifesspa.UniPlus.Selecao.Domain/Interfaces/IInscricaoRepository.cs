@@ -74,4 +74,15 @@ public interface IInscricaoRepository
     /// <returns><see langword="true"/> quando a revisão avançou.</returns>
     Task<bool> TentarAvancarRevisaoAsync(
         Guid id, int revisaoLida, bool apenasRascunho, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Avança de uma vez a revisão das inscrições dadas, sem repetição, que ainda estão na <paramref name="revisaoLida"/> e não
+    /// foram canceladas, como <see cref="TentarAvancarRevisaoAsync"/> faz com uma.
+    /// </summary>
+    /// <returns>
+    /// <see langword="true"/> quando a revisão de todas avançou. Com <see langword="false"/>, a de algumas pode ter avançado: quem
+    /// chama precisa desfazer a transação.
+    /// </returns>
+    Task<bool> TentarAvancarRevisoesAsync(
+        IReadOnlyCollection<Guid> ids, int revisaoLida, CancellationToken cancellationToken = default);
 }

@@ -1,0 +1,136 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
+
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+
+using Outbox.Cascading;
+
+using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
+
+/// <summary>
+/// O processo pronto para calcular a classificação, com o envio ao INEP e a importação do retorno feitos pela API, o pedido de cálculo pela
+/// rota e o que ficou gravado.
+/// </summary>
+internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
+{
+    /// <summary>A conta que pede o cálculo.</summary>
+    internal const string Marlene = "marlene.calculo";
+
+    internal async Task<Cenario> PrepararComNotasAsync(bool desempataPorIdoso = false)
+    {
+        Cenario cenario = await PrepararAsync(desempataPorIdoso: desempataPorIdoso);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        byte[] arquivo = ArquivoDoInepSintetico.Bytes([
+            ArquivoDoInepSintetico.Linha(Pessoas[0], 1), ArquivoDoInepSintetico.Linha(Pessoas[1], 2, ["500", "510", "520", "530", "540"])]);
+        using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, arquivo);
+        importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
+        return cenario;
+    }
+
+    internal async Task<Cenario> PrepararAsync(PermissaoSelecao permissao = PermissaoSelecao.ClassificacaoCalcular, bool desempataPorIdoso = false)
+    {
+        Publicado publicado = await SemearEPublicarAsync(fixture, desempataPorIdoso: desempataPorIdoso);
+        Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(fixture, publicado, [0, 1], semSegundaOpcao: [0, 1]);
+        foreach (Guid inscricao in inscricoes.Values) await CompletarAsync(publicado, inscricao);
+        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, permissao.Codigo);
+        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, Marlene, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Cga.OrigemId));
+        return new(publicado, inscricoes, fixture);
+    }
+
+    // A inscrição semeada pela importação não tem nascimento nem comprovante, e é dele que a classificação lê as modalidades.
+    private async Task CompletarAsync(Publicado publicado, Guid inscricao)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        InscricaoRecord gravada = await db.Inscricoes.AsNoTracking().SingleAsync(i => i.Id == inscricao);
+        db.RespostasDaInscricao.Add(Nascimento(inscricao, await db.PreenchimentosDoFormulario.Where(p => p.InscricaoId == inscricao).Select(static p => p.Id).SingleAsync()));
+        db.ComprovantesInscricao.Add(ComprovanteInscricao.Emitir(inscricao, gravada.NumeroInscricao!, gravada.CreatedAt,
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(publicado.OfertaTecnologicaId, null), new Dictionary<string, JsonElement>(),
+                new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+            new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante([new("AC", "Ampla concorrência", 1)], null)));
+        await db.SaveChangesAsync();
+    }
+
+    private static RespostaDaInscricaoRecord Nascimento(Guid inscricao, Guid preenchimento) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        InscricaoId = inscricao,
+        PreenchimentoId = preenchimento,
+        DadoCodigo = "DATA_NASCIMENTO",
+        Origem = OrigemDaResposta.Informada,
+        Tipo = TipoDoValorDeResposta.Data,
+        ValorData = new DateOnly(2001, 2, 3),
+    };
+
+    internal static async Task<HttpResponseMessage> PedirAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, string? chave = null)
+    {
+        using HttpClient cliente = host.CreateClient();
+        using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(
+            $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/produtos-previstos/{HostComCalculoDeTeste.Resultado.Id}/calculos-da-classificacao", UriKind.Relative));
+        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, Marlene);
+        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.NewGuid().ToString());
+        return await cliente.SendAsync(pedido);
+    }
+
+    internal static async Task<JsonElement> CorpoAsync(HttpResponseMessage resposta, HttpStatusCode esperado)
+    {
+        using (resposta)
+        {
+            string corpo = await resposta.Content.ReadAsStringAsync();
+            resposta.StatusCode.Should().Be(esperado, corpo);
+            using JsonDocument json = JsonDocument.Parse(corpo);
+            return json.RootElement.Clone();
+        }
+    }
+
+    internal async Task<T> NoBancoAsync<T>(Func<UniPlusDbContext, Task<T>> ler)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        return await ler(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>());
+    }
+
+    internal Task<List<CalculoDaClassificacao>> GravadosAsync(Cenario cenario) => NoBancoAsync(db => db.CalculosDaClassificacao.AsNoTracking()
+        .Include(static calculo => calculo.Inscricoes).Where(calculo => calculo.ProcessoSeletivoId == cenario.Processo.ProcessoId)
+        .OrderBy(static calculo => calculo.NumeroDoCalculo).ToListAsync());
+
+    internal Task<int> FaixasEtariasAsync(Cenario cenario) => NoBancoAsync(db => db.RespostasDaInscricao
+        .CountAsync(resposta => cenario.Inscricoes.Values.Contains(resposta.InscricaoId) && resposta.DadoCodigo == "FAIXA_ETARIA"));
+
+    internal Task<Dictionary<Guid, int>> RevisoesAsync(Cenario cenario) => NoBancoAsync(db => db.Inscricoes
+        .Where(inscricao => cenario.Inscricoes.Values.Contains(inscricao.Id)).ToDictionaryAsync(static inscricao => inscricao.Id, static inscricao => inscricao.Revisao));
+
+    /// <summary>Avança a revisão noutra transação, já confirmada; se alguém retém a inscrição, falha em vez de esperar.</summary>
+    internal Task<int> AvancarRevisaoSemEsperarAsync(Guid id) => NoBancoAsync(async db =>
+    {
+        await using IDbContextTransaction transacao = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('lock_timeout', '300ms', true)");
+        int alteradas = await db.Inscricoes.Where(inscricao => inscricao.Id == id)
+            .ExecuteUpdateAsync(static s => s.SetProperty(static inscricao => inscricao.Revisao, static inscricao => inscricao.Revisao + 1));
+        await transacao.CommitAsync();
+        return alteradas;
+    });
+}
