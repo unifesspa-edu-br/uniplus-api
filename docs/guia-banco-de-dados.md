@@ -237,11 +237,27 @@ Extensões, funções, gatilhos, exclusion constraints, índices de expressão e
 - `Persistence/Scripts/Pre/NNN_assunto.sql` roda **antes** da migration (o que a migration precisa já existir: extensão, função usada em coluna gerada);
 - `Persistence/Scripts/NNN_assunto.sql` roda **depois** dela (o que referencia tabela: constraint, gatilho, índice de expressão, semente).
 
-Os arquivos são recursos embutidos (`<EmbeddedResource Include="Persistence\Scripts\**\*.sql" />` no `.csproj`), aplicados em ordem ordinal do nome, **cada um numa transação própria**, e **precisam ser idempotentes**: `CREATE ... IF NOT EXISTS`, `CREATE OR REPLACE`, `DROP ... IF EXISTS` antes de `ADD`, `INSERT ... ON CONFLICT DO NOTHING`. Reaplicar é no-op.
+Os arquivos são recursos embutidos (`<EmbeddedResource Include="Persistence\Scripts\**\*.sql" />` no `.csproj`), aplicados em ordem ordinal do nome, **cada um numa transação própria**, e **precisam ser idempotentes**. Os scripts rodam em toda subida, com a versão anterior ainda no ar: reaplicar não pode mudar nada nem esperar quem usa as tabelas.
+
+| Objeto | Como declarar |
+|---|---|
+| função | `CREATE OR REPLACE FUNCTION` |
+| gatilho | `SELECT plataforma.garantir_gatilho('esquema.tabela', 'nome', $definicao$CREATE TRIGGER ...$definicao$)` |
+| restrição | `SELECT plataforma.garantir_restricao('esquema.tabela', 'nome', $definicao$UNIQUE (...)$definicao$)` |
+| índice | `SELECT plataforma.garantir_indice('esquema.tabela', 'nome', $definicao$CREATE INDEX ...$definicao$)` |
+| restrição aposentada | `SELECT plataforma.retirar_restricao('esquema.tabela', 'nome')` |
+| gatilho ou índice aposentado | `DROP TRIGGER IF EXISTS` ou `DROP INDEX IF EXISTS` |
+| semente | `INSERT ... SELECT ... WHERE NOT EXISTS (...) ON CONFLICT DO NOTHING` |
+
+As funções comparam o objeto com o catálogo e só o criam ou trocam se ele faltar, diferir, estiver desabilitado ou inválido. Não use `DROP` seguido de `CREATE` ou `ADD`, nem `CREATE INDEX IF NOT EXISTS`: os dois esperam as transações abertas na tabela mesmo quando nada mudou, e as leituras novas podem parar atrás dessa espera. Na semente, só o `ON CONFLICT` não basta: a inserção que colide espera quem estiver alterando a linha.
+
+**A definição é escrita como o PostgreSQL a devolve** em `pg_get_triggerdef`, `pg_get_constraintdef` ou `pg_get_indexdef`, com os nomes completos (rode a função com `SET search_path = pg_catalog`). Se o texto diferir do que o banco devolve, a subida registra um aviso e o objeto é trocado de novo a cada vez; o teste `ProtecoesDoBancoNaSubidaTests` falha nesse caso.
+
+Cada espera de um script por uma tabela em uso dura no máximo `UniPlus:Migrations:EsperaMaximaPorTabelaEmUso` (padrão `00:00:01`, limite de 5 segundos). Esgotado o prazo, o script inteiro é desfeito e tentado de novo, até cinco vezes, com 2 segundos entre elas. O registro traz o script, o comando e as transações abertas há mais tempo.
 
 Ao mudar o tipo de uma coluna citada em gatilho, remova e recrie o gatilho na própria migration: bancos em uso já têm os gatilhos criados pelos scripts.
 
-Os objetos compartilhados existem **uma vez só**, no conjunto `Infrastructure.Core/Persistence/Scripts/Pre`, que roda primeiro: `btree_gist` e a função `plataforma.normalizar_para_comparacao`. **Script de um módulo não referencia o esquema de outro.** Sementes por código (as que dependem de regra da aplicação) ficam na etapa posterior do módulo (`IContribuicaoDoModulo.ExecutarEtapaPosteriorDaMigrationAsync`), depois dos scripts pós.
+Os objetos compartilhados existem **uma vez só**, no conjunto `Infrastructure.Core/Persistence/Scripts/Pre`, que roda primeiro: `btree_gist`, a função `plataforma.normalizar_para_comparacao` e as funções `plataforma.garantir_*` e `plataforma.retirar_restricao`. **Script de um módulo não referencia o esquema de outro.** Sementes por código (as que dependem de regra da aplicação) ficam na etapa posterior do módulo (`IContribuicaoDoModulo.ExecutarEtapaPosteriorDaMigrationAsync`), depois dos scripts pós.
 
 Para subir um banco de teste por inteiro (scripts `Pre`, migration e scripts pós), as fixtures chamam `UniPlusDbContext.PrepararOBancoAsync()`.
 
@@ -347,8 +363,8 @@ Se precisar de índice especial (parcial, GIN sobre jsonb, de expressão) ou de 
 
 ```sql
 -- Persistence/Scripts/001_busca_por_metadados_do_edital.sql
-CREATE INDEX IF NOT EXISTS ix_editais_metadata_gin
-    ON selecao.editais USING GIN (metadata jsonb_path_ops);
+SELECT plataforma.garantir_indice('selecao.editais', 'ix_editais_metadata_gin',
+    $definicao$CREATE INDEX ix_editais_metadata_gin ON selecao.editais USING gin (metadata jsonb_path_ops)$definicao$);
 ```
 
 A migration somada que muda dado semeado pode usar SQL escrito à mão, localizando a linha pelo código, conforme a Emenda 4 da ADR-0170 (§ 16). A migration que converte dado já gravado também pode usar `migrationBuilder.Sql` escrito à mão, desde que mude só o que a conversão pede, sem apagar nem reescrever outras partes da linha; possa rodar duas vezes sem repetir o efeito, de modo que a segunda execução não mude nada (ADR-0170, Emenda 9).
