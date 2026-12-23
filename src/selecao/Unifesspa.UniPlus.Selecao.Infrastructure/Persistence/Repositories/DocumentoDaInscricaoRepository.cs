@@ -5,6 +5,7 @@ using System.Linq.Expressions;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Interfaces;
+using Domain.ValueObjects;
 
 using Microsoft.EntityFrameworkCore;
 
@@ -44,6 +45,16 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
             .Where(c => c.InscricaoId == inscricaoId && !deConvocacao.Contains(c.PreenchimentoId)).Select(c => c.Id);
         return await _context.ApresentacoesDaCorrecaoPendente.AsNoTracking()
             .Where(d => correcoes.Contains(d.CorrecaoPendenteId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<ApresentacaoDaCorrecaoPendente>> ListarDocumentosPorCorrecoesAsync(
+        CorrecoesDaInscricao correcoes, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(correcoes);
+        Guid[] ids = [.. correcoes.Todas.Select(static c => c.Id)];
+        return await _context.ApresentacoesDaCorrecaoPendente.AsNoTracking()
+            .Where(d => ids.Contains(d.CorrecaoPendenteId))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 

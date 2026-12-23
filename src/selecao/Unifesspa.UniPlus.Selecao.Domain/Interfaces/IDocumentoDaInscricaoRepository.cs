@@ -6,6 +6,8 @@ using Enums;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
 
+using ValueObjects;
+
 /// <summary>
 /// Os documentos que o candidato envia para atender as exigências da inscrição: a apresentação e os
 /// arquivos dela. Implementa também a limpeza dos pendentes vencidos.
@@ -23,6 +25,10 @@ public interface IDocumentoDaInscricaoRepository : IArquivoEnviadoRepository
 
     Task<IReadOnlyList<ApresentacaoDaCorrecaoPendente>> ListarDocumentosDaCorrecaoAsync(
         Guid inscricaoId, CancellationToken cancellationToken = default);
+
+    /// <summary>Os documentos das correções informadas, sejam elas da inscrição ou de convocação, sem rastreamento.</summary>
+    Task<IReadOnlyList<ApresentacaoDaCorrecaoPendente>> ListarDocumentosPorCorrecoesAsync(
+        CorrecoesDaInscricao correcoes, CancellationToken cancellationToken = default);
 
     Task<ApresentacaoDeDocumento?> ObterApresentacaoAsync(Guid id, CancellationToken cancellationToken = default);
 
