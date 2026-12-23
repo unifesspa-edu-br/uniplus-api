@@ -8142,6 +8142,11 @@
       "titulo": "O formulário já foi enviado"
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.alocacao_nao_combina_com_o_momento",
+      "status": 422,
+      "titulo": "A ordem de alocação e o momento do remanejamento não combinam"
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_das_vagas.codigo_de_modalidade_invalido",
       "status": 422,
       "titulo": "Código de modalidade inválido"

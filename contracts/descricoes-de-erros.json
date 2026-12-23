@@ -27194,6 +27194,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_das_vagas.alocacao_nao_combina_com_o_momento",
+      "requisitos": [
+        "UNI-REQ-0045"
+      ],
+      "oQueAconteceu": [
+        "A regra de ordem de alocação da classificação e a regra do momento do remanejamento não valem juntas: as duas dizem quando a vaga que sobra vai à 2ª opção e quando vai a outra modalidade, e a combinação escolhida se contradiz."
+      ],
+      "comoResolver": [
+        "Escolha no catálogo uma versão da regra de ordem de alocação e uma regra do momento do remanejamento que combinem."
+      ],
+      "ondeAparece": [
+        "Configuração do preenchimento das vagas do processo seletivo, na publicação e na retificação."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_das_vagas.codigo_de_modalidade_invalido",
       "requisitos": [],
       "oQueAconteceu": [
