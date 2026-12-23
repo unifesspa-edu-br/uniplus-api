@@ -72,6 +72,24 @@ public sealed class DistribuicaoDosCadastrosDaBancaTests
         Distribuicao(limite, null).RecusaDoLimiteAoAssumir(emAnalise).Should().Be(new DomainError(AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido,
             $"Nesta banca cada pessoa fica com no máximo {quantidade} em análise."));
 
+    [Fact]
+    public void RecusaDoLimiteAoAtribuir_SomaAteOLimiteMenor_NaoRecusa() =>
+        DistribuicaoDosCadastrosDaBanca.RecusaDoLimiteAoAtribuir([Distribuicao(3, null), Distribuicao(9, null), Distribuicao(null, null)], 0)
+            .Should().BeNull();
+
+    [Fact]
+    public void RecusaDoLimiteAoAtribuir_SomaAcimaDoMenorLimite_InformaOMenor() =>
+        DistribuicaoDosCadastrosDaBanca.RecusaDoLimiteAoAtribuir([Distribuicao(9, null), Distribuicao(3, null)], 2).Should().Be(
+            new DomainError(AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido, "Esta atribuição passa do limite de 3 cadastros em análise por pessoa nesta banca."));
+
+    [Fact]
+    public void RecusaDoLimiteAoAtribuir_SemLimiteDeclarado_NaoRecusa() =>
+        DistribuicaoDosCadastrosDaBanca.RecusaDoLimiteAoAtribuir([Distribuicao(null, null)], 1000).Should().BeNull();
+
+    [Fact]
+    public void RecusaDoLimiteAoAtribuir_NenhumCadastroEntrando_NaoRecusa() =>
+        DistribuicaoDosCadastrosDaBanca.RecusaDoLimiteAoAtribuir([], 1000).Should().BeNull();
+
     private static DistribuicaoDosCadastrosDaBanca Distribuicao(int? limite, string? forma) =>
         DistribuicaoDosCadastrosDaBanca.Criar(limite, forma, "Entrevista 1").Value!;
 

@@ -50,10 +50,17 @@ internal sealed class InstrucaoDeBloqueio
     public static InstrucaoDeBloqueio DesignacoesDaPessoaNaBanca { get; } =
         new("SELECT 1 FROM selecao.designacoes_na_banca WHERE banca_id = {1} AND pessoa_emissor = {2} AND pessoa_conta_id = {3} ORDER BY id FOR NO KEY UPDATE");
 
-    /// <summary>A linha da avaliação, se for da banca, sem impedir a inserção de linha com chave estrangeira para ela.</summary>
-    public static InstrucaoDeBloqueio AvaliacaoDaBanca { get; } =
+    /// <summary>Uma designação, se for da banca, sem impedir a inserção de linha com chave estrangeira para ela.</summary>
+    public static InstrucaoDeBloqueio DesignacaoDaBanca { get; } =
+        new("SELECT 1 FROM selecao.designacoes_na_banca WHERE id = {1} AND banca_id = {2} FOR NO KEY UPDATE");
+
+    /// <summary>
+    /// As linhas das avaliações que forem da banca, na ordem do identificador, sem impedir a inserção de linha com chave estrangeira
+    /// para elas.
+    /// </summary>
+    public static InstrucaoDeBloqueio AvaliacoesDaBanca { get; } =
         new("SELECT 1 FROM selecao.avaliacoes_da_convocacao avaliacao JOIN selecao.encaminhamentos_da_convocacao encaminhamento " +
-            "ON encaminhamento.id = avaliacao.encaminhamento_id WHERE avaliacao.id = {1} AND encaminhamento.banca_id = {2} FOR NO KEY UPDATE OF avaliacao");
+            "ON encaminhamento.id = avaliacao.encaminhamento_id WHERE avaliacao.id = ANY({1}) AND encaminhamento.banca_id = {2} ORDER BY avaliacao.id FOR NO KEY UPDATE OF avaliacao");
 
     /// <summary>A linha do rascunho, exclusiva: quem substitui, exclui ou publica o rascunho.</summary>
     public static InstrucaoDeBloqueio RascunhoExclusivo { get; } =

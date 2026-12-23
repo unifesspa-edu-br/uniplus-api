@@ -91,16 +91,6 @@ public sealed class AssuncaoConcorrenteDeCadastrosTests(ProcessoSeletivoDbFixtur
         TransacaoQueRetemBloqueios transacao, CenarioDeCadastrosDaBanca cenario, DesignacaoNaBanca designacao) =>
         RevogarAsync(transacao, cenario.Designacoes, cenario.Banca, designacao.Id, TimeProvider.System);
 
-    private async Task<T> DisputarAsync<T>(Func<TransacaoQueRetemBloqueios, Task> primeira, Func<TransacaoQueRetemBloqueios, Task<T>> segunda)
-    {
-        await using TransacaoQueRetemBloqueios retida = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        await using TransacaoQueRetemBloqueios espera = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        await primeira(retida);
-        Task<T> emEspera = segunda(espera);
-        await AguardarBloqueioAsync(fixture.ConnectionString, espera.Contexto, pidBloqueador: PidDoBackend(retida.Contexto));
-        await retida.ConfirmarAsync();
-        T resultado = await emEspera.WaitAsync(EsperaMaxima);
-        await espera.ConfirmarAsync();
-        return resultado;
-    }
+    private Task<T> DisputarAsync<T>(Func<TransacaoQueRetemBloqueios, Task> primeira, Func<TransacaoQueRetemBloqueios, Task<T>> segunda) =>
+        DisputaDeCadastrosDeTeste.DisputarAsync(fixture, primeira, segunda);
 }

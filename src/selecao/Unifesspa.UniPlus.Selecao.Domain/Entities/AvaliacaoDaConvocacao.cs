@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>A avaliação que a banca faz de uma convocação que recebeu; cada encaminhamento tem uma só.</summary>
 public sealed class AvaliacaoDaConvocacao : IIdentificavel
@@ -41,6 +42,29 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         }
 
         AtribuicaoDaAvaliacao atribuicao = AtribuicaoDaAvaliacao.DeQuemAssume(this, designacao, instante);
+        return TornarVigente(atribuicao);
+    }
+
+    /// <summary>A recusa de passar o cadastro a quem já o tem, ou nula quando ele está livre ou com outra pessoa. Não altera a avaliação.</summary>
+    public DomainError? RecusaParaAtribuir(DesignacaoNaBanca destino)
+    {
+        ArgumentNullException.ThrowIfNull(destino);
+        return DesignacaoId == destino.Id ? AvaliacaoDaConvocacaoErrors.JaComAPessoaEscolhida() : null;
+    }
+
+    /// <summary>
+    /// Quem conduz a banca passa o cadastro, livre ou de outra pessoa, à designação escolhida. Devolve o registro do histórico, que sucede
+    /// o anterior e que quem chama grava junto com a avaliação.
+    /// </summary>
+    /// <remarks>Quem chama confere antes que a designação de destino está em exercício e é da banca do encaminhamento.</remarks>
+    public Result<AtribuicaoDaAvaliacao> Atribuir(DesignacaoNaBanca destino, PessoaDaBanca quemAtribui, TextoSensivelCifrado justificativa,
+        DateTimeOffset instante) =>
+        RecusaParaAtribuir(destino) is { } recusa
+            ? Result<AtribuicaoDaAvaliacao>.Failure(recusa)
+            : TornarVigente(AtribuicaoDaAvaliacao.DeQuemConduz(this, destino, quemAtribui, justificativa, instante));
+
+    private Result<AtribuicaoDaAvaliacao> TornarVigente(AtribuicaoDaAvaliacao atribuicao)
+    {
         DesignacaoId = atribuicao.DesignacaoId;
         AtribuicaoVigenteId = atribuicao.Id;
         return Result<AtribuicaoDaAvaliacao>.Success(atribuicao);

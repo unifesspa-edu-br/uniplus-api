@@ -10,6 +10,20 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// </summary>
     Task TravarAsync(Guid avaliacaoId, Guid bancaId, CancellationToken cancellationToken);
 
+    /// <summary>Bloqueia até o fim da transação as avaliações que forem da banca, sempre na ordem do identificador.</summary>
+    Task TravarAsync(IReadOnlyCollection<Guid> avaliacaoIds, Guid bancaId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A atribuição que vale para cada avaliação da banca, nula na que ninguém recebeu, sem carregar a avaliação para alterar. A que não
+    /// existe ou é de outra banca fica fora do resultado.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, Guid?>> ObterAtribuicoesVigentesAsync(
+        IReadOnlyCollection<Guid> avaliacaoIds, Guid bancaId, CancellationToken cancellationToken);
+
+    /// <summary>Os cadastros para alterar, sem os que não existem ou são de outra banca.</summary>
+    Task<IReadOnlyList<CadastroNaBanca>> ListarNaBancaAsync(
+        IReadOnlyCollection<Guid> avaliacaoIds, Guid bancaId, CancellationToken cancellationToken);
+
     /// <summary>O cadastro para alterar, ou nulo quando ele não existe ou é de outra banca.</summary>
     Task<CadastroNaBanca?> ObterNaBancaAsync(Guid avaliacaoId, Guid bancaId, CancellationToken cancellationToken);
 

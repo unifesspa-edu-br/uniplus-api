@@ -71,6 +71,11 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<TravasDoCadastro>();
         services.AddScoped<ConferenciaDaAssuncao>();
         services.AddScoped<AssuncaoDoCadastro>();
+        services.AddScoped<PreparoDaAtribuicao>();
+        services.AddScoped<ConferenciaDoDestino>();
+        services.AddScoped<ConferenciaDosCadastros>();
+        services.AddScoped<ConferenciaDaAtribuicao>();
+        services.AddScoped<AtribuicaoAPessoaEscolhida>();
     }
 
     private static void AddComposicaoDasBancas(IServiceCollection services)

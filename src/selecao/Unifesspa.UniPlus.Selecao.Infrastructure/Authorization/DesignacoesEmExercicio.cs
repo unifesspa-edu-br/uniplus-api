@@ -35,6 +35,20 @@ internal static class DesignacoesEmExercicio
                 SubstituicoesDaPresidencia(contexto, emCurso)));
     }
 
+    /// <summary>
+    /// A presidência e a vice-presidência titulares que não estão substituídas e quem substitui uma delas. Fora da substituição, as duas
+    /// conduzem ao mesmo tempo. Vale só para o trabalho da banca, não para publicar o resultado nem para os atos do INEP.
+    /// </summary>
+    public static IQueryable<DesignacaoNaBanca> ConsultarNaConducaoDoTrabalho(UniPlusDbContext contexto,
+        IQueryable<DesignacaoNaBanca> designacoes, DateTimeOffset instante)
+    {
+        IQueryable<DesignacaoNaBanca> vigentes = Vigentes(designacoes, instante);
+        IQueryable<SubstituicaoNaBanca> emCurso = SubstituicoesEmCurso(contexto, instante);
+        return TitularesNaoSubstituidos(vigentes, emCurso).Where(designacao =>
+                designacao.FuncaoNaBanca == FuncaoNaBanca.Presidencia || designacao.FuncaoNaBanca == FuncaoNaBanca.VicePresidencia)
+            .Concat(Substitutas(vigentes, SubstituicoesDeQuemConduz(contexto, emCurso)));
+    }
+
     private static IQueryable<DesignacaoNaBanca> Vigentes(IQueryable<DesignacaoNaBanca> designacoes, DateTimeOffset instante) =>
         designacoes.Where(DesignacaoNaBanca.VigenteNoInstante(instante));
 
@@ -61,4 +75,10 @@ internal static class DesignacoesEmExercicio
         substituicoes.Where(substituicao => contexto.Set<DesignacaoNaBanca>().Any(presidencia =>
             presidencia.Id == substituicao.DesignacaoSubstituidaId && presidencia.BancaId == substituicao.BancaId &&
             presidencia.FuncaoNaBanca == FuncaoNaBanca.Presidencia));
+
+    private static IQueryable<SubstituicaoNaBanca> SubstituicoesDeQuemConduz(UniPlusDbContext contexto,
+        IQueryable<SubstituicaoNaBanca> substituicoes) =>
+        substituicoes.Where(substituicao => contexto.Set<DesignacaoNaBanca>().Any(substituida =>
+            substituida.Id == substituicao.DesignacaoSubstituidaId && substituida.BancaId == substituicao.BancaId &&
+            (substituida.FuncaoNaBanca == FuncaoNaBanca.Presidencia || substituida.FuncaoNaBanca == FuncaoNaBanca.VicePresidencia)));
 }
