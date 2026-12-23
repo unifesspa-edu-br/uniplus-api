@@ -13,6 +13,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class ComprovanteDoNumero
 {
+    /// <summary>A recusa do número que não corresponde a nenhum comprovante emitido.</summary>
+    public static DomainError NaoEncontrado { get; } = new(
+        InscricaoErrorCodes.ComprovanteNaoEncontrado, "O comprovante solicitado não foi encontrado.");
+
     public static async Task<Result<ComprovanteDaInscricaoDto>> MontarAsync(
         Inscricao inscricao,
         int numero,
@@ -29,8 +33,7 @@ internal static class ComprovanteDoNumero
             .ObterComprovanteAsync(inscricao.Id, numero, cancellationToken).ConfigureAwait(false);
 
         return posicao is null
-            ? Result<ComprovanteDaInscricaoDto>.Failure(new DomainError(
-                InscricaoErrorCodes.ComprovanteNaoEncontrado, "O comprovante solicitado não foi encontrado."))
+            ? Result<ComprovanteDaInscricaoDto>.Failure(NaoEncontrado)
             : await montador.MontarAsync(inscricao, posicao, visao, cancellationToken).ConfigureAwait(false);
     }
 }

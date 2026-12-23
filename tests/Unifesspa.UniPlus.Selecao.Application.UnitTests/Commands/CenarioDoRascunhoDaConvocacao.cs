@@ -66,6 +66,7 @@ internal sealed class CenarioDoRascunhoDaConvocacao
                 new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []));
         Preenchimentos.ListarSituacoesAsync(_inscricaoId, Arg.Any<CancellationToken>()).Returns(_ => Situacoes());
         Inscricoes.TentarAvancarRevisaoAsync(_inscricaoId, Revisao, false, Arg.Any<CancellationToken>()).Returns(_ => RevisaoAvanca);
+        Comprovantes.ContarComprovantesDasConvocacoesAsync(_inscricaoId, Arg.Any<CancellationToken>()).Returns(_ => Emitidos);
     }
 
     internal const int Revisao = 4;
@@ -84,6 +85,11 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     internal IPreenchimentoDaConvocacaoRepository Preenchimentos { get; } = Substitute.For<IPreenchimentoDaConvocacaoRepository>();
 
     internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
+
+    internal IComprovanteDaInscricaoRepository Comprovantes { get; } = Substitute.For<IComprovanteDaInscricaoRepository>();
+
+    /// <summary>Quantos comprovantes cada formulário emitiu em cada convocação; nenhum, se o teste não diz.</summary>
+    internal IReadOnlyList<ComprovantesDoFormularioNaConvocacao> Emitidos { get; set; } = [];
 
     internal IConsultasDaInscricaoDoDono Consultas => _consultas;
 
@@ -139,7 +145,7 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         IEnderecoNoAcervoPublico acervo = Substitute.For<IEnderecoNoAcervoPublico>();
         Result<FormularioDaConvocacaoDto> salvo = await SalvarRascunhoDaConvocacaoCommandHandler.Handle(
             new(ProcessoId, new(ConvocacaoPedida, FormularioPedido), Recebido, Precondicao),
-            Processos, Acesso(), Salvamento(), new(Preenchimentos, _registro, acervo, SemArquivos()), _usuario, CancellationToken.None);
+            Processos, Acesso(), Salvamento(), new(Preenchimentos, _registro, acervo, SemArquivos(), Comprovantes), _usuario, CancellationToken.None);
         return [.. salvo.Errors.Select(static e => e.Error.Code)];
     }
 
@@ -152,7 +158,13 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     }
 
     internal Task<Result<IReadOnlyList<ConvocacaoDaInscricaoDto>>> ListarAsync() => ListarConvocacoesDaInscricaoQueryHandler.Handle(
-        new(ProcessoId), Acesso(), Preenchimentos, _usuario, new RelogioFixo(Agora), CancellationToken.None);
+        new(ProcessoId), Acesso(), Resumos(SemCorrecoes(), Substitute.For<IDocumentoDaInscricaoRepository>()), _usuario,
+        new RelogioFixo(Agora), CancellationToken.None);
+
+    /// <summary>Os resumos da lista, com as correções e os documentos dados.</summary>
+    internal ResumosDasConvocacoes Resumos(ICorrecaoPendenteRepository correcoes, IDocumentoDaInscricaoRepository documentos) => new(
+        Preenchimentos, Comprovantes, correcoes,
+        new(documentos, correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()));
 
     internal AcessoAConvocacao Acesso() =>
         new(new InscricaoAtivaDoCandidato(new InscricaoDoDono(Consultas, _usuario)), _convocacoes, Processos, _registro);
@@ -162,11 +174,17 @@ internal sealed class CenarioDoRascunhoDaConvocacao
             Preenchimentos, new ConferenciaDoEnderecoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>())),
         Inscricoes, Preenchimentos, UnidadeDeTrabalho);
 
-    private ArquivosDoFormularioDaConvocacao SemArquivos()
+    private ICorrecaoPendenteRepository SemCorrecoes()
     {
         ICorrecaoPendenteRepository correcoes = Substitute.For<ICorrecaoPendenteRepository>();
         correcoes.ObterDaConvocacaoAsync(_inscricaoId, ConvocacaoId, Arg.Any<CancellationToken>())
             .Returns(_ => new CorrecoesDaInscricao(_inscricaoId, new Dictionary<string, Guid>(), []));
+        return correcoes;
+    }
+
+    private ArquivosDoFormularioDaConvocacao SemArquivos()
+    {
+        ICorrecaoPendenteRepository correcoes = SemCorrecoes();
         DocumentosEnviadosDaInscricao enviados = new(Substitute.For<IDocumentoDaInscricaoRepository>(), correcoes,
             new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao());
         return new(enviados, Preenchimentos, correcoes, new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso()));
