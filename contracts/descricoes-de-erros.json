@@ -26862,7 +26862,8 @@
         "O INEP devolveu linhas diferentes para a mesma pessoa, na mesma edição do ENEM, e a banca ainda não decidiu qual delas vale. A mensagem traz o curso, a edição e a quantidade de inscrições."
       ],
       "comoResolver": [
-        "Veja quais são as inscrições na consulta de pendências e registre a decisão da banca sobre cada uma. Depois, peça o cálculo de novo."
+        "Quem calcula a classificação vê quais são as inscrições na consulta de pendências; quem confirma o fim da importação das notas vê os conflitos na tela de notas do ENEM.",
+        "Registre a decisão da banca sobre cada conflito e peça de novo o cálculo ou a confirmação."
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
@@ -26895,7 +26896,8 @@
         "Há inscrições cuja consulta ao INEP ainda não foi gerada ou não foi respondida por inteiro. Sem a resposta, não se sabe se a pessoa tem nota na edição do ENEM que indicou."
       ],
       "comoResolver": [
-        "Veja quais são as inscrições na consulta de pendências. Gere o arquivo de envio que falta ou importe a parte do retorno que ainda não chegou."
+        "Quem calcula a classificação vê quais são as inscrições na consulta de pendências; quem confirma o fim da importação das notas vê, na tela de notas do ENEM, as edições com a consulta incompleta.",
+        "Gere o arquivo de envio que falta ou importe a parte do retorno que ainda não chegou."
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
