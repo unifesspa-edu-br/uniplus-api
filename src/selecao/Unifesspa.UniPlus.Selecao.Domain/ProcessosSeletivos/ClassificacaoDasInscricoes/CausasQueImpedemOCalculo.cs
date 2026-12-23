@@ -19,9 +19,10 @@ internal static class CausasQueImpedemOCalculo
     internal static bool CalculaNoSistema(ConfiguracaoPublicada configuracao) =>
         configuracao.Avaliacao.Classificacao is { } classificacao && !ConferenciasDoCalculoDaNota.EhImportada(classificacao.RegraCalculo);
 
-    internal static IEnumerable<DomainError> DoItem(ConfiguracaoPublicada configuracao, Guid produtoId) =>
-        Se(!DecideAClassificacao(configuracao, produtoId), CalculoDaClassificacaoErrorCodes.ItemSemDecisaoDeClassificacao,
-            "Este item do edital não divulga o resultado da classificação. Escolha o resultado, preliminar ou definitivo, da fase ou etapa que decide a classificação.");
+    internal static IEnumerable<DomainError> DoItem(ConfiguracaoPublicada configuracao, Guid? produtoId) => produtoId is { } item
+        ? Se(!DecideAClassificacao(configuracao, item), CalculoDaClassificacaoErrorCodes.ItemSemDecisaoDeClassificacao,
+            "Este item do edital não divulga o resultado da classificação. Escolha o resultado, preliminar ou definitivo, da fase ou etapa que decide a classificação.")
+        : [ConferenciaDaConfiguracaoDoCalculo.EditalSemPublicacaoDoResultado];
 
     internal static IEnumerable<DomainError> DaClassificacaoImportada(ConfiguracaoPublicada configuracao) =>
         Se(!CalculaNoSistema(configuracao), CalculoDaClassificacaoErrorCodes.CalculoLocalNaoPrevisto,
