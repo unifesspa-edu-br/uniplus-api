@@ -70,11 +70,27 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
 
     /// <summary>
     /// Toma o bloqueio <b>compartilhado</b> da linha raiz do processo (<c>FOR SHARE</c>), sem carregar o agregado: quem decide
-    /// sobre o processo sem mudá-lo, como o envio da inscrição, convive com outro bloqueio compartilhado e espera quem o
-    /// muda (publicação e retificação, <see cref="TravarAsync"/>). Quem obtém o bloqueio primeiro decide primeiro, e a leitura
-    /// que decide vem depois dele, na mesma transação.
+    /// sobre o processo sem mudá-lo convive com outro bloqueio compartilhado, inclusive o de quem calcula a classificação, e
+    /// espera quem o muda (publicação e retificação, <see cref="TravarAsync"/>). Quem obtém o bloqueio primeiro decide primeiro,
+    /// e a leitura que decide vem depois dele, na mesma transação. Quem grava o que o cálculo da classificação lê usa
+    /// <see cref="TravarParaMudarAInscricaoAsync"/> ou um dos bloqueios exclusivos do processo.
     /// </summary>
     Task TravarParaLeituraAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Toma as duas travas de quem calcula a classificação, até o fim da transação: a do processo, compartilhada
+    /// (<see cref="TravarParaLeituraAsync"/>), e depois a do cálculo da classificação do processo, exclusiva. Enquanto durarem,
+    /// esperam a retificação, a publicação, a importação das notas e outro cálculo, pelas travas exclusivas, e o envio, a
+    /// correção e o cancelamento da inscrição, por <see cref="TravarParaMudarAInscricaoAsync"/>. As leituras vêm depois das duas.
+    /// </summary>
+    Task TravarParaCalcularAClassificacaoAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Toma as duas travas de quem envia, corrige ou cancela a inscrição, até o fim da transação: a do processo, compartilhada
+    /// (<see cref="TravarParaLeituraAsync"/>), e depois a do cálculo da classificação do processo, também compartilhada. Convive
+    /// com outra inscrição e espera quem calcula a classificação. As leituras vêm depois das duas.
+    /// </summary>
+    Task TravarParaMudarAInscricaoAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Lista processos paginados por cursor keyset bidirecional (ADR-0026 +

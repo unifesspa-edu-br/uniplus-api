@@ -10,8 +10,8 @@ using Npgsql;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 
 /// <summary>
-/// O bloqueio de uma linha, com espera limitada: esgotado o limite, a operação que esperava é recusada em vez de ficar
-/// presa pelo tempo do driver.
+/// O bloqueio de uma linha ou de um assunto do processo, com espera limitada: esgotado o limite, a operação que esperava é
+/// recusada em vez de ficar presa pelo tempo do driver.
 /// </summary>
 internal sealed class BloqueioDeLinhaComEsperaLimitada(UniPlusDbContext context, TravaDoProcessoOptions opcoes)
 {
@@ -33,9 +33,9 @@ internal sealed class BloqueioDeLinhaComEsperaLimitada(UniPlusDbContext context,
         }
     }
 
-    // O limite vale só enquanto se espera a linha: o último set_config devolve o que a transação já tinha para os bloqueios
+    // O limite vale só enquanto se espera o bloqueio: o último set_config devolve o que a transação já tinha para os bloqueios
     // seguintes, cuja espera esgotada não é convertida. Os comandos vão num só envio ao banco; o limite é {0} e o
-    // identificador da linha é {1}.
+    // identificador do que se bloqueia é {1}.
     private FormattableString BloquearComLimiteDeEspera(InstrucaoDeBloqueio instrucao, object[] identificadores)
     {
         string limite = opcoes.EsperaMaximaEmMilissegundos.ToString(CultureInfo.InvariantCulture);
