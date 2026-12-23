@@ -55,7 +55,7 @@ internal static class RegrasDosAssinantes
             (true, _) => new DomainError(
                 AssinantesErrorCodes.Repetido, $"A posição {posicao} repete uma pessoa já listada nesta fase."),
             (_, null) => new DomainError(
-                AssinantesErrorCodes.NaoCadastrado, $"A pessoa da posição {posicao} não consta do cadastro de assinantes."),
+                AssinantesErrorCodes.NaoCadastrado, $"A pessoa da posição {posicao} ainda não confirmou que aceita ser assinante ou não está no cadastro de assinantes."),
             (_, { Ativa: false }) => new DomainError(
                 AssinantesErrorCodes.Inativo, $"A pessoa da posição {posicao} está inativa no cadastro de assinantes."),
             (_, { AceiteVigente: false }) => new DomainError(

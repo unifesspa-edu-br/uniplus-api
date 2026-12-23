@@ -4459,7 +4459,7 @@
     {
       "codigo": "uniplus.selecao.assinantes.nao_cadastrado",
       "status": 422,
-      "titulo": "Pessoa não cadastrada"
+      "titulo": "Assinante sem aceite confirmado ou fora do cadastro"
     },
     {
       "codigo": "uniplus.selecao.assinantes.repetido",

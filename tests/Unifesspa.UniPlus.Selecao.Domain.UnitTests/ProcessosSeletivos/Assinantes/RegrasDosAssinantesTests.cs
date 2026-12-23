@@ -94,6 +94,11 @@ public sealed class RegrasDosAssinantesTests
     public void PessoaForaDoCadastro_ERecusada() =>
         Conferir(["desconhecida"], Cga).Error!.Code.Should().Be(AssinantesErrorCodes.NaoCadastrado);
 
+    [Fact(DisplayName = "A recusa de quem o cadastro não reconhece cita a falta do aceite antes da falta de cadastro")]
+    public void PessoaNaoReconhecida_MensagemCitaAsDuasCausas() =>
+        Conferir(["betina", "desconhecida"], Cga, Pessoa("betina", "Betina", Cga)).Error!.Message.Should().Be(
+            "A pessoa da posição 2 ainda não confirmou que aceita ser assinante ou não está no cadastro de assinantes.");
+
     [Fact(DisplayName = "Pessoa sem autoridade pela unidade da fase é recusada: Caroline, do CEPS, não assina pela CGA")]
     public void PessoaSemAutoridade_ERecusada() =>
         Conferir(["caroline"], Cga, Pessoa("caroline", "Caroline", Ceps))
