@@ -22,7 +22,7 @@ public sealed class SituacaoDoCadastroNaBancaQueryTests
         string sql = contexto.AvaliacoesDaConvocacao.Where(AvaliacaoDaConvocacao.NaSituacao(situacao)).ToQueryString();
 
         sql[sql.IndexOf("WHERE", StringComparison.Ordinal)..].Should().Contain("parecer_vigente_id IS N");
-        sql.Should().NotContain("situacao", "a situação é calculada e não tem coluna");
+        sql.Should().NotMatchRegex(@"\ba\.situacao\b", "a situação do cadastro é calculada e não tem coluna");
     }
 
     private static Contexto CriarContexto() => new(new DbContextOptionsBuilder<Contexto>()

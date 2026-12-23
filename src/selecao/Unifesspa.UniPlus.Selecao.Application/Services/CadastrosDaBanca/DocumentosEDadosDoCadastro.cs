@@ -39,6 +39,10 @@ internal sealed record DocumentosEDadosDoCadastro(
     /// <summary>O comprovante mais recente de cada envio cujas respostas a leitura usa, mesmo sem documento.</summary>
     internal IReadOnlyList<Guid> ComprovantesDasRespostas { get; init; } = [];
 
+    /// <summary>O último comprovante desta convocação de cada formulário que a pessoa enviou nela.</summary>
+    internal IReadOnlyDictionary<string, Guid> ComprovantesDosFormularios { get; init; } =
+        new Dictionary<string, Guid>(StringComparer.Ordinal);
+
     /// <summary>Tudo de que a leitura saiu: forma a versão do cadastro, para que uma resposta enviada de novo a mude.</summary>
     internal IReadOnlyList<Guid> ComprovantesDaRevisao => [.. ComprovantesVigentes.Union(ComprovantesDasRespostas)];
 

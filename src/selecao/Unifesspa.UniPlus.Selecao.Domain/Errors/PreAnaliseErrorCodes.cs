@@ -6,6 +6,7 @@ public static class PreAnaliseErrorCodes
     /// <summary>Terminou o prazo do formulário em que os documentos foram pedidos.</summary>
     public const string PrazoEncerrado = "PreAnalise.PrazoEncerrado";
 
+    public const string JaConcluida = "PreAnalise.JaConcluida";
     public const string MotivoNaoInformado = "PreAnalise.MotivoNaoInformado";
 
     public const string MotivoNaoSeAplica = "PreAnalise.MotivoNaoSeAplica";

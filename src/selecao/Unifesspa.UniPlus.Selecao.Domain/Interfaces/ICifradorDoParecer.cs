@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 
@@ -25,6 +26,16 @@ public interface ICifradorDoParecer
 
     /// <summary>O resultado da votação encerrada, com o mesmo tamanho haja maioria ou não.</summary>
     Task<TextoSensivelCifrado> CifrarAsync(ConteudoDaVotacao conteudo, CancellationToken cancellationToken);
+
+    Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoItemDoPedido conteudo, CancellationToken cancellationToken);
+
+    Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoParecerPreliminar conteudo, CancellationToken cancellationToken);
+
+    Task<ConteudoDoItemDoPedido> DecifrarItemDoPedidoAsync(
+        Guid itemDoPedidoId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken);
+
+    Task<ConteudoDoParecerPreliminar> DecifrarParecerPreliminarAsync(
+        Guid conclusaoId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken);
 
     /// <summary>O parecer gravado inteiro, com os documentos decifrados em paralelo.</summary>
     Task<ParecerEmClaro> DecifrarAsync(ParecerDaBanca parecer, CancellationToken cancellationToken);

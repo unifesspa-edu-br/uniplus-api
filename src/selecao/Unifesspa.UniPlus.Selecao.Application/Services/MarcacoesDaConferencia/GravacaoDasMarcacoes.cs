@@ -29,14 +29,14 @@ public sealed class GravacaoDasMarcacoes(TravasDoCadastro travas, ConferenciaDoE
         PessoaDaBanca pessoa = autoria.Autora();
         await travas.TomarAsync(command.AtoAutorizado, command.ProcessoSeletivoId, command.AvaliacaoId, pessoa, cancellationToken)
             .ConfigureAwait(false);
-        Result<AvaliacaoDaConvocacao> liberado = await conferencia.ConferirAsync(
+        Result<CadastroLiberado> liberado = await conferencia.ConferirAsync(
             new(command.ProcessoSeletivoId, command.AtoAutorizado, command.AvaliacaoId, command.Precondicao, command.VersaoDasMarcacoes),
             new(lido.Encaminhamento, await lido.RelerAsync(envios, cancellationToken).ConfigureAwait(false), null),
             pessoa, autoria.Agora(), cancellationToken).ConfigureAwait(false);
         // A conferência só libera o cadastro cujos documentos foram lidos, e só esses têm marcações preparadas.
         return liberado.IsFailure
             ? Result<RascunhoGravadoDto>.ValidationFailure(liberado.Errors)
-            : await GravarSobAsTravasAsync(command, liberado.Value!, preparadas!, cancellationToken).ConfigureAwait(false);
+            : await GravarSobAsTravasAsync(command, liberado.Value!.Avaliacao, preparadas!, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<RascunhoGravadoDto>> GravarSobAsTravasAsync(GravarRascunhoDaConferenciaCommand command,

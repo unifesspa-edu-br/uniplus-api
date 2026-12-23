@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 
@@ -14,7 +15,8 @@ using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 public sealed class AvaliacaoDaConvocacao : IIdentificavel
 {
     private static readonly Expression<Func<AvaliacaoDaConvocacao, SituacaoDoCadastroNaBanca>> CalculoDaSituacao = avaliacao =>
-        avaliacao.ParecerVigenteId != null ? SituacaoDoCadastroNaBanca.Concluida
+        avaliacao.ParecerVigenteId != null || avaliacao.SituacaoDaPreAnalise == Enums.SituacaoDaPreAnalise.Concluida
+            ? SituacaoDoCadastroNaBanca.Concluida
         : avaliacao.DesignacaoId == null ? SituacaoDoCadastroNaBanca.Disponivel
         : SituacaoDoCadastroNaBanca.EmAnalise;
 
@@ -35,6 +37,9 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
 
     /// <summary>O parecer que vale; nulo enquanto o cadastro está em análise, inclusive depois de devolvido.</summary>
     public Guid? ParecerVigenteId { get; private set; }
+
+    /// <summary>Nulo enquanto a pré-análise nunca foi concluída, e sempre nas bancas que não a fazem.</summary>
+    public SituacaoDaPreAnalise? SituacaoDaPreAnalise { get; private set; }
 
     public SituacaoDoCadastroNaBanca Situacao => CalcularSituacao(this);
 
@@ -97,6 +102,7 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
     {
         ArgumentNullException.ThrowIfNull(destino);
         return RecusaPorParecerRegistrado()
+            ?? RecusaPorPreAnaliseConcluida()
             ?? (DesignacaoId == destino.Id ? AvaliacaoDaConvocacaoErrors.JaComAPessoaEscolhida() : null);
     }
 
@@ -113,7 +119,24 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
 
     /// <summary>A recusa de quem quer registrar o parecer sem ter o cadastro, ou nula quando o tem. Não altera a avaliação.</summary>
     public DomainError? RecusaParaConcluir(Guid designacaoId) =>
-        DesignacaoId == designacaoId ? null : AvaliacaoDaConvocacaoErrors.NaoAtribuidaAVoce();
+        DesignacaoId == designacaoId ? RecusaPorPreAnaliseConcluida() : AvaliacaoDaConvocacaoErrors.NaoAtribuidaAVoce();
+
+    public Result<ConclusaoDaPreAnalise> ConcluirPreAnalise(DesignacaoNaBanca designacao, ConclusaoCifrada cifrada,
+        IReadOnlyCollection<Guid> comprovantes, DateTimeOffset instante)
+    {
+        ArgumentNullException.ThrowIfNull(designacao);
+        if (RecusaParaConcluir(designacao.Id) is { } recusa)
+        {
+            return Result<ConclusaoDaPreAnalise>.Failure(recusa);
+        }
+
+        ConclusaoDaPreAnalise conclusao = ConclusaoDaPreAnalise.Registrar(this, designacao.Pessoa, cifrada, comprovantes, instante);
+        SituacaoDaPreAnalise = Enums.SituacaoDaPreAnalise.Concluida;
+        return Result<ConclusaoDaPreAnalise>.Success(conclusao);
+    }
+
+    private DomainError? RecusaPorPreAnaliseConcluida() =>
+        SituacaoDaPreAnalise == Enums.SituacaoDaPreAnalise.Concluida ? PreAnaliseErrors.JaConcluida() : null;
 
     /// <summary>
     /// Quem tem o cadastro registra o parecer, que passa a ser o vigente e substitui o último. Devolve o registro, que quem chama grava
