@@ -11,9 +11,16 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
+using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static ProcessoComHabilitacaoDeTeste;
 
@@ -50,6 +57,23 @@ public sealed class ConvocacoesDaInscricaoEndpointTests(CascadingFixture fixture
         lida.GetProperty("modalidadeCodigo").GetString().Should().Be("LB_EP");
         lida.GetProperty("ofertaCursoId").GetGuid().Should().Be(candidata.Processo.DistribuicaoVagas.Single().OfertaCursoOrigemId);
         ConferirResumoSemNadaGuardado(lida.GetProperty("formularios").EnumerateArray().Should().ContainSingle().Subject);
+    }
+
+    [Fact(DisplayName = "Cada convocação traz o curso da oferta dela na versão fixada na chamada, e a versão seguinte não muda o nome")]
+    public async Task Listar_OfertasDiferentes_CadaUmaComONomeDaVersaoDela()
+    {
+        await using CandidataInscritaDeTeste candidata = await InscreverAsync(nameof(Listar_OfertasDiferentes_CadaUmaComONomeDaVersaoDela));
+        Guid primeira = (await candidata.ConvocarAsync("LB_EP", candidata.InscricaoId))[0];
+        Guid daPrimeira = candidata.Processo.DistribuicaoVagas.Single().OfertaCursoOrigemId;
+        Guid daSegunda = Guid.CreateVersion7();
+        ProcessoSeletivo retificado = ComDuasOfertas(
+            nameof(Listar_OfertasDiferentes_CadaUmaComONomeDaVersaoDela), daPrimeira, daSegunda);
+
+        Guid segunda = await candidata.ConvocarNaRetificacaoAsync(retificado, daSegunda);
+
+        JsonElement lista = await LerAsync(candidata.ListarAsync());
+        NomeDoCurso(lista, primeira).Should().Be(Nome(OfertaCursoDeTeste.Medicina));
+        NomeDoCurso(lista, segunda).Should().Be(Nome(OfertaCursoDeTeste.Pedagogia));
     }
 
     [Fact(DisplayName = "Na baixa renda, o formulário abre com a modalidade entre os dados conhecidos, o grupo da família e o comprovante de renda")]
@@ -189,6 +213,38 @@ public sealed class ConvocacoesDaInscricaoEndpointTests(CascadingFixture fixture
         JsonElement previa = await LerAsync(candidata.AvaliarAsync(atual, Habilitacao, new { }));
         Tipos(previa).Should().NotContain(DocumentoDaPerguntaFacultativa);
     }
+
+    // A versão seguinte dá outro nome ao curso da oferta da primeira convocação e acrescenta a segunda oferta.
+    private static ProcessoSeletivo ComDuasOfertas(string nome, Guid daPrimeira, Guid daSegunda)
+    {
+        ProcessoSeletivo retificado = Montar(nome);
+        ConfiguracaoDistribuicaoVagas modelo = retificado.DistribuicaoVagas.Single();
+        CopiaDaOfertaDeCurso renomeada = CopiaDaOfertaDeCurso.Criar("MEDICINA_MARABA", "Medicina Veterinária", "Bacharelado",
+            "Campus Universitário de Marabá", "Marabá", "REGULAR", ["MATUTINO"]).Value!;
+        Result distribuida = retificado.DefinirDistribuicaoVagas(
+            [Oferta(modelo, daPrimeira, renomeada), Oferta(modelo, daSegunda, OfertaCursoDeTeste.Pedagogia)],
+            DadosDeModalidadeDeTeste.DoCatalogo);
+        distribuida.Error.Should().BeNull();
+        return retificado;
+    }
+
+    private static ConfiguracaoDistribuicaoVagas Oferta(
+        ConfiguracaoDistribuicaoVagas modelo, Guid ofertaCursoId, CopiaDaOfertaDeCurso copia)
+    {
+        return ConfiguracaoDistribuicaoVagas.Criar(ofertaCursoId, new DistribuicaoDeVagasDeclarada
+        {
+            VagasOfertadasBase = modelo.VagasOfertadasBase,
+            PercentualDaReservaLegal = modelo.PercentualDaReservaLegal,
+            RegraDeDistribuicao = ReferenciaRegra.De(
+                modelo.RegraDistribuicao.Codigo, modelo.RegraDistribuicao.Versao, modelo.RegraDistribuicao.Hash),
+            Modalidades = ModalidadesDaOferta(),
+        }, new DadosDaOfertaNoCadastro { OfertaCurso = copia }).Value!;
+    }
+
+    private static string Nome(CopiaDaOfertaDeCurso copia) => OfertaDeCursoCertameDto.DaCopia(Guid.Empty, copia).Nome;
+
+    private static string? NomeDoCurso(JsonElement lista, Guid convocacao) => lista.EnumerateArray()
+        .Single(c => c.GetProperty("id").GetGuid() == convocacao).GetProperty("nomeDoCurso").GetString();
 
     private Task<CandidataInscritaDeTeste> InscreverAsync(string nomeDoProcesso) => CandidataInscritaDeTeste.CriarAsync(fixture, nomeDoProcesso);
 

@@ -19,7 +19,8 @@ internal static class ResumoDoFormularioDaConvocacao
         SituacaoDoPreenchimentoDaConvocacao? desta = doFormulario.SingleOrDefault(s => s.ConvocacaoId == convocacaoId);
         bool jaEnviado = doFormulario.Any(static s => s.Situacao == SituacaoDoPreenchimento.Enviado);
         return new(codigo, pedido.Formulario.Titulo, pedido.Prazo.Inicio, pedido.Prazo.Fim,
+            CodigoComRotulo<SituacaoDoPrazoDeEnvio>.De(PrazosDeEnvioDosFormularios.Situacao(pedido.Prazo, agora)),
             desta is null ? null : CodigoComRotulo<SituacaoDoPreenchimento>.De(desta.Situacao),
-            desta?.EnviadoEm, RascunhoDaConvocacao.Aceito(pedido.Prazo, jaEnviado, agora));
+            desta?.EnviadoEm, jaEnviado, RascunhoDaConvocacao.Aceito(pedido.Prazo, jaEnviado, agora));
     }
 }

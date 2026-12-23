@@ -88,6 +88,22 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         return convocacoes[0];
     }
 
+    /// <summary>
+    /// Grava o processo retificado como a versão que sucede a da inscrição e convoca a candidata nela, na segunda chamada,
+    /// pela oferta dada.
+    /// </summary>
+    public async Task<Guid> ConvocarNaRetificacaoAsync(ProcessoSeletivo retificado, Guid ofertaCursoId)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        VersaoConfiguracao versao = await GravarRetificacaoVigenteAPartirDeAsync(db, Processo.Id, retificado, DadosDoEdital(),
+            NaHabilitacao, ProcessoComFamiliaNaHabilitacaoDeTeste.DadosCalculadosComAMaioridade);
+        IReadOnlyList<Guid> convocacoes = await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(db,
+            ProcessoComHabilitacaoDeTeste.NovaChamada(Processo.Id, versao.Id, ProcessoComHabilitacaoDeTeste.FaseDaChamada, numero: 2),
+            () => ProcessoComHabilitacaoDeTeste.Grupo(ofertaCursoId, "LB_EP"), [InscricaoId]);
+        return convocacoes[0];
+    }
+
     public async Task<Guid> ConvocarNaPreHabilitacaoAsync(string modalidade)
     {
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
