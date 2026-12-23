@@ -19,4 +19,16 @@ public interface IPaginadorEmMemoria
     /// <param name="forma">O que a listagem usou para se formar; mudando, a continuação de uma página anterior é recusada.</param>
     PaginaEmMemoria<TLinha> Paginar<TLinha>(IReadOnlyList<TLinha> linhas, PedidoDaPaginaEmMemoria pedido, IReadOnlyList<string?> forma)
         where TLinha : ILinhaDaInscricao;
+
+    /// <summary>
+    /// Separa em páginas uma lista que tem ordem própria. A continuação é a posição da inscrição na lista completa: se ela deixar de
+    /// aparecer entre uma página e outra, ninguém se repete nem se perde.
+    /// </summary>
+    /// <param name="linhasEmOrdem">A lista completa, inclusive o que o filtro esconde, na ordem da resposta e sem repetir inscrição.</param>
+    /// <param name="aparece">O filtro. O total e os pontos de continuação contam só as linhas que passam nele.</param>
+    /// <param name="forma">Como em <see cref="Paginar"/>; inclui o que define a ordem e o filtro.</param>
+    /// <remarks>A continuação de uma inscrição que não está na lista completa é recusada, como a de outra consulta.</remarks>
+    PaginaEmMemoria<TLinha> PaginarNaOrdem<TLinha>(
+        IReadOnlyList<TLinha> linhasEmOrdem, Func<TLinha, bool> aparece, PedidoDaPaginaEmMemoria pedido, IReadOnlyList<string?> forma)
+        where TLinha : ILinhaDaInscricao;
 }
