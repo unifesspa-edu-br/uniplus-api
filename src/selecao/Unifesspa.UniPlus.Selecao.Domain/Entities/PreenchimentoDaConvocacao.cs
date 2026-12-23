@@ -189,7 +189,8 @@ public sealed class PreenchimentoDaConvocacao
             _inscricao.Estado.NumeroInscricao ?? throw new InvalidOperationException($"A inscrição convocada {InscricaoId} não tem número."),
             instante, ConteudoDoComprovanteDaConvocacao.Compor(Conteudo, _inscricao.Formulario, apuracao.Avaliacao),
             new Dictionary<string, JsonElement>(StringComparer.Ordinal), apuracao.DocumentosDoComprovante(),
-            new ConvocacaoDoComprovante(Convocacao.Id, FormularioCodigo, Convocacao.VersaoConfiguracaoId, Convocacao.Modalidade));
+            new ConvocacaoDoComprovante(
+                Convocacao.Id, FormularioCodigo, Convocacao.VersaoConfiguracaoId, Convocacao.Modalidade, apuracao.Vinculo));
 
     private static FormularioDaInscricao ConteudoAdmitido(
         ConvocacaoDoPreenchimento convocacao, PreenchimentoDoCandidato guardado, RespostasAdmitidas admitidas) =>

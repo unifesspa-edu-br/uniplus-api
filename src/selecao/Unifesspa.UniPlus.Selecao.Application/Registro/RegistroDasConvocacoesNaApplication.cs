@@ -23,7 +23,13 @@ public static class RegistroDasConvocacoesNaApplication
         services.AddScoped<MontadorDoComprovanteDaConvocacao>();
         services.AddScoped<ResumosDasConvocacoes>();
         services.AddScoped<PrazosAEncerrarDasConvocacoes>();
-        return services.AddEnvioDaConvocacao();
+        return services.AddVerificacaoDoVinculo().AddEnvioDaConvocacao();
+    }
+
+    private static IServiceCollection AddVerificacaoDoVinculo(this IServiceCollection services)
+    {
+        services.AddScoped<ConsultaDoVinculoPorChamada>();
+        return services;
     }
 
     private static IServiceCollection AddEnvioDaConvocacao(this IServiceCollection services)

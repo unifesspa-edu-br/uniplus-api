@@ -166,7 +166,7 @@ public sealed class MontadorDoComprovanteDaConvocacaoTests
         return ComprovanteInscricao.EmitirDaConvocacao(cenario.InscricaoId, "000123", CenarioDoRascunhoDaConvocacao.Inicio.AddDays(1),
             preenchimento, new Dictionary<string, JsonElement>(), [documento],
             new ConvocacaoDoComprovante(pedido.Convocacao.Convocacao.Id, Habilitacao,
-                pedido.Convocacao.Convocacao.VersaoConfiguracaoId, new("LI_EP", "Escola pública")));
+                pedido.Convocacao.Convocacao.VersaoConfiguracaoId, new("LI_EP", "Escola pública"), Vinculo: null));
     }
 
     private static Dictionary<string, JsonElement> Respostas() => new(StringComparer.Ordinal)

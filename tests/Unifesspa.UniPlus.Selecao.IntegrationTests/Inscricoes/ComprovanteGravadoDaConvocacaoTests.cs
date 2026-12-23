@@ -2,6 +2,10 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
+using Npgsql;
+
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -45,6 +49,40 @@ public sealed class ComprovanteGravadoDaConvocacaoTests(InscricaoDbFixture fixtu
         lido.Comprovante.RespostasSensiveis["IDENTIDADE_GENERO"].GetString().Should().Be("PESSOA_CIS");
         lido.Comprovante.IntegridadeConfere().Should().BeTrue();
         (lido.Numero, lido.Total).Should().Be((1, 1));
+    }
+
+    [Fact(DisplayName = "A resposta sobre o vínculo volta do banco como o envio a usou, e a falta dela também")]
+    public async Task ObterComprovanteDaConvocacao_VoltaComARespostaSobreOVinculo()
+    {
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.KevinCarvalho, Guid.CreateVersion7());
+        ConvocacaoDoComprovante semResposta = Convocacao(Guid.CreateVersion7(), Habilitacao);
+        VinculoVerificado resposta = new(PossuiVinculo: true, Instante.AddMinutes(-5));
+        await _cenario.GravarAsync(inscricao,
+            Emitir(inscricao, semResposta, Instante), Emitir(inscricao, semResposta with { Vinculo = resposta }, Instante.AddHours(1)));
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        ComprovanteDaInscricaoRepository comprovantes = _cenario.Comprovantes(contexto);
+
+        ComprovanteNaPosicao? primeiro = await comprovantes.ObterComprovanteDaConvocacaoAsync(inscricao.Id, semResposta.ConvocacaoId, Habilitacao, 1);
+        ComprovanteNaPosicao? segundo = await comprovantes.ObterComprovanteDaConvocacaoAsync(inscricao.Id, semResposta.ConvocacaoId, Habilitacao, 2);
+
+        (primeiro!.Comprovante.Vinculo, primeiro.Comprovante.IntegridadeConfere()).Should().Be(((VinculoVerificado?)null, true));
+        (segundo!.Comprovante.Vinculo, segundo.Comprovante.IntegridadeConfere()).Should().Be((resposta, true));
+    }
+
+    [Theory(DisplayName = "O banco recusa a resposta sobre o vínculo pela metade ou no comprovante da inscrição")]
+    [InlineData("possui_vinculo = true")]
+    [InlineData("vinculo_consultado_em = now()")]
+    [InlineData("possui_vinculo = true, vinculo_consultado_em = now(), convocacao_id = NULL, formulario_codigo = NULL, versao_configuracao_id = NULL, modalidade_codigo = NULL, modalidade_nome = NULL")]
+    public async Task Gravar_RespostaIncompletaOuSemConvocacao_EhRecusada(string alteracao)
+    {
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.KevinCarvalho, Guid.CreateVersion7());
+        await _cenario.GravarAsync(inscricao, Emitir(inscricao, Convocacao(Guid.CreateVersion7(), Habilitacao), Instante));
+        await using UniPlusDbContext contexto = _cenario.CriarDbContext();
+        string sql = $"UPDATE selecao.comprovantes_inscricao SET {alteracao} WHERE inscricao_id = {{0}}";
+
+        Func<Task> alterar = () => contexto.Database.ExecuteSqlRawAsync(sql, inscricao.Id);
+
+        (await alterar.Should().ThrowAsync<PostgresException>()).Which.ConstraintName.Should().Be("ck_comprovantes_inscricao_vinculo");
     }
 
     [Fact(DisplayName = "A numeração é a do formulário na convocação, na ordem de emissão")]
@@ -129,7 +167,7 @@ public sealed class ComprovanteGravadoDaConvocacaoTests(InscricaoDbFixture fixtu
     }
 
     private static ConvocacaoDoComprovante Convocacao(Guid convocacaoId, string formulario) =>
-        new(convocacaoId, formulario, Guid.CreateVersion7(), new("LB_EP", "Baixa renda e escola pública"));
+        new(convocacaoId, formulario, Guid.CreateVersion7(), new("LB_EP", "Baixa renda e escola pública"), Vinculo: null);
 
     private static ComprovanteInscricao Emitir(Inscricao inscricao, ConvocacaoDoComprovante convocacao, DateTimeOffset instante) =>
         ComprovanteInscricao.EmitirDaConvocacao(inscricao.Id, Numero, instante,

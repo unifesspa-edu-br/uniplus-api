@@ -143,7 +143,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IEnviosDeFormulario, EnviosDeFormulario>();
         services.AddScoped<IConclusoesDeFase, ConclusoesDeFase>();
         services.AddScoped<IInscricaoRepository, InscricaoRepository>();
-        services.AddScoped<IPreenchimentoDaConvocacaoRepository, PreenchimentoDaConvocacaoRepository>();
+        services.AddPreenchimentoDaConvocacao();
         services.AddScoped<ILeituraDaInscricaoComEnvios, InscricaoRepository>();
         services.AddScoped<IConsultasDaInscricaoDoDono, ConsultasDaInscricaoDoDono>();
         services.AddScoped<IHistoricoDaInscricaoRepository, HistoricoDaInscricaoRepository>();
@@ -167,6 +167,13 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<ILeitorDasVagasDoCalculo, LeitorDasVagasDoCalculo>();
         services.AddScoped<IPublicacoesDoCalculoRepository, PublicacoesDoCalculoRepository>();
         services.AddScoped<ILeituraNoMesmoInstante, LeituraNoMesmoInstante>();
+    }
+
+    // O formulário da pessoa convocada e a resposta sobre o vínculo ativo dela, guardada por chamada.
+    private static void AddPreenchimentoDaConvocacao(this IServiceCollection services)
+    {
+        services.AddScoped<IPreenchimentoDaConvocacaoRepository, PreenchimentoDaConvocacaoRepository>();
+        services.AddScoped<IConsultasDeVinculoRepository, ConsultasDeVinculoRepository>();
     }
 
     private static void AddPortasELeitoresDoModulo(this IServiceCollection services)

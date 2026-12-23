@@ -21,5 +21,6 @@ internal sealed class ContextoDeAdulteracao : DbContext
         comprovante.Ignore(c => c.RespostasSensiveis);
         comprovante.Ignore(c => c.Modalidades);
         comprovante.Ignore(c => c.ModalidadesSegundaOpcao);
+        comprovante.OwnsOne(c => c.Vinculo);
     }
 }

@@ -13,8 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// (número, instante em microssegundos UTC, oferta, respostas, derivados, grupos, aceites, documentos e, quando a
 /// versão deriva a modalidade, as modalidades em que o candidato concorre; e, quando a inscrição
 /// declara a 2ª opção de curso, a oferta dela e as modalidades dela; e, no envio para uma convocação, a convocação, o
-/// formulário, a versão do edital da chamada e a modalidade); qualquer um o
-/// recalcula, e não é um código de autenticação.
+/// formulário, a versão do edital da chamada, a modalidade e, quando havia, a resposta sobre o vínculo ativo que o envio
+/// usou); qualquer um o recalcula, e não é um código de autenticação.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -118,6 +118,12 @@ public sealed class ComprovanteInscricao : IForensicEntity
 
     public string? ModalidadeNome { get; private init; }
 
+    /// <summary>
+    /// A resposta sobre o vínculo ativo de graduação que este envio usou; nula quando não havia resposta, mesmo que ela tenha
+    /// chegado depois, e no comprovante da inscrição.
+    /// </summary>
+    public VinculoVerificado? Vinculo { get; private init; }
+
     // Construtor de materialização do EF Core.
     private ComprovanteInscricao() { }
 
@@ -135,6 +141,7 @@ public sealed class ComprovanteInscricao : IForensicEntity
         VersaoConfiguracaoId = convocacao?.VersaoConfiguracaoId;
         ModalidadeCodigo = convocacao?.Modalidade.Codigo;
         ModalidadeNome = convocacao?.Modalidade.Nome;
+        Vinculo = convocacao?.Vinculo;
     }
 
     public static ComprovanteInscricao Emitir(Guid inscricaoId, string numeroInscricao, DateTimeOffset instante,
@@ -244,7 +251,7 @@ public sealed class ComprovanteInscricao : IForensicEntity
         Derivados, Documentos, ModalidadesDoEnvio.DoComprovante(Modalidades, ModalidadesSegundaOpcao), ConvocacaoGravada());
 
     private ConvocacaoDoComprovante? ConvocacaoGravada() => ConvocacaoId is { } convocacaoId
-        ? new(convocacaoId, FormularioCodigo!, VersaoConfiguracaoId!.Value, new(ModalidadeCodigo!, ModalidadeNome!))
+        ? new(convocacaoId, FormularioCodigo!, VersaoConfiguracaoId!.Value, new(ModalidadeCodigo!, ModalidadeNome!), Vinculo)
         : null;
 
     /// <summary>
@@ -343,6 +350,18 @@ public sealed class ComprovanteInscricao : IForensicEntity
             ["versaoConfiguracaoId"] = convocacao.VersaoConfiguracaoId.ToString(),
             ["modalidadeCodigo"] = convocacao.Modalidade.Codigo,
             ["modalidadeNome"] = convocacao.Modalidade.Nome,
+        };
+        AcrescentarVinculo(conteudo, convocacao.Vinculo);
+    }
+
+    // Sem resposta, nada entra: o hash dos comprovantes de convocação já emitidos continua o mesmo.
+    private static void AcrescentarVinculo(JsonObject conteudo, VinculoVerificado? vinculo)
+    {
+        if (vinculo is null) return;
+        conteudo["vinculo"] = new JsonObject
+        {
+            ["possuiVinculo"] = vinculo.PossuiVinculo,
+            ["consultadaEm"] = HashCanonicalComputer.SerializeInstantCanonical(vinculo.ConsultadaEm),
         };
     }
 

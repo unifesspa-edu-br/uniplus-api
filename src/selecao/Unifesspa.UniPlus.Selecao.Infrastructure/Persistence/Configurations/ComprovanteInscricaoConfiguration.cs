@@ -131,6 +131,23 @@ internal sealed class ComprovanteInscricaoConfiguration : IEntityTypeConfigurati
         builder.Property(c => c.VersaoConfiguracaoId).HasComment("Versão da configuração do processo fixada pela chamada; vazio no comprovante da inscrição.");
         builder.Property(c => c.ModalidadeCodigo).ClassificaComo(ClassificacaoDeProtecao.Sensivel).HasMaxLength(60).HasComment("Código da modalidade de vaga em que a pessoa foi convocada, copiado da convocação.");
         builder.Property(c => c.ModalidadeNome).ClassificaComo(ClassificacaoDeProtecao.Sensivel).HasMaxLength(200).HasComment("Nome da modalidade de vaga em que a pessoa foi convocada, copiado da convocação.");
+        ConfigurarVinculo(builder);
+    }
+
+    private static void ConfigurarVinculo(EntityTypeBuilder<ComprovanteInscricao> builder)
+    {
+        builder.ToTable(t => t.HasCheckConstraint("ck_comprovantes_inscricao_vinculo",
+            "num_nulls(possui_vinculo, vinculo_consultado_em) IN (0, 2) AND (possui_vinculo IS NULL OR convocacao_id IS NOT NULL)"));
+        builder.OwnsOne(c => c.Vinculo, vinculo =>
+        {
+            // A chave desta parte é a coluna id do comprovante, que continua interna.
+            vinculo.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
+            vinculo.Property(v => v.PossuiVinculo).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasColumnName("possui_vinculo")
+                .HasComment("Se a pessoa tinha vínculo ativo de graduação, na resposta que este envio usou; vazio quando não havia resposta.");
+            vinculo.Property(v => v.ConsultadaEm).ClassificaComo(ClassificacaoDeProtecao.Pessoal).HasColumnName("vinculo_consultado_em")
+                .HasComment("Quando o sistema acadêmico deu a resposta que este envio usou; vazio quando não havia resposta.");
+        });
+        builder.Navigation(c => c.Vinculo).IsRequired(false);
     }
 
     private static readonly ValueConverter<IReadOnlyDictionary<string, JsonElement>, string> RespostasConverter =
