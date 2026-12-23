@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Ingresso.Infrastructure.Readers;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
@@ -16,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
@@ -40,20 +42,36 @@ internal static class AssuncaoNaTransacaoDeTeste
         DesignacoesDeQuemAvaliaRepository designacoes = new(transacao.Contexto, Espera);
         AvaliacoesDaConvocacaoRepository avaliacoes = new(transacao.Contexto, Espera);
         (_, _, _, IUnitOfWork unidade) = ApoioDoBloqueioDaBanca.Colaboradores(transacao, cenario.Banca);
-        AssumirCadastroCommand comando = new(cenario.ProcessoId, await AtoAsync(configuracoes, cenario), cadastro);
+        AssumirCadastroCommand comando = new(cenario.ProcessoId, await AtoDeAssumirAsync(configuracoes, cenario), cadastro);
         return await AssumirCadastroCommandHandler.Handle(comando,
             new(processos, ApoioDoBloqueioDaBanca.Repositorio(transacao, ApoioDoBloqueioDaBanca.EsperaMaxima), designacoes, avaliacoes),
-            new(new(Verificador(), designacoes), new(processos, new(avaliacoes, configuracoes), avaliacoes, Inicio(transacao, processos)), avaliacoes, unidade),
+            new(new(Verificador(), designacoes), new(processos, new(avaliacoes, configuracoes), avaliacoes, DoMomento(transacao, processos)), avaliacoes, unidade),
             new AutoriaDoAto(Usuario(pessoa), TimeProvider.System), CancellationToken.None);
     }
 
     internal static InicioDaAnaliseDaConvocacao Inicio(TransacaoQueRetemBloqueios transacao, ProcessoSeletivoRepository processos) => new(
         new ChamadasPublicadasReader(transacao.Contexto), processos, ExemploDeProcessoSeletivo.Registro, CenarioDeInscricaoPublicada.Fuso());
 
+    private static ConferenciaDoMomentoDeAssumir DoMomento(TransacaoQueRetemBloqueios transacao, ProcessoSeletivoRepository processos) => new(
+        new ConvocacaoReader(transacao.Contexto, TimeProvider.System), processos, ExemploDeProcessoSeletivo.Registro,
+        Preenchimentos(transacao.Contexto), Inicio(transacao, processos));
+
+    private static PreenchimentoDaConvocacaoRepository Preenchimentos(UniPlusDbContext contexto)
+    {
+        ValorGravadoDaResposta valores = new(ApoioDoBloqueioDaBanca.Cifra(), new RespostasCifradasLidas());
+        return new(contexto, valores, new ArquivosAApagarRepository(contexto),
+            new HistoricoDasRespostasNoEnvio(new HistoricoDaInscricaoRepository(contexto), valores), TimeProvider.System);
+    }
+
+    private static async Task<AtoAutorizadoDaBanca> AtoDeAssumirAsync(ConfiguracaoVigenteDoProcesso configuracoes, CenarioDeCadastrosDaBanca cenario) =>
+        await new ResolvedorDoAtoDaBancaDaEtapa(configuracoes, TimeProvider.System).ResolverDaBancaComCadastrosAsync(
+            cenario.ProcessoId, cenario.Banca.FaseId, cenario.Banca.EtapaId!.Value, cenario.Banca.BancaId, CancellationToken.None)
+        ?? throw new InvalidOperationException("Ninguém assume cadastros na banca do cenário.");
+
     internal static async Task<AtoAutorizadoDaBanca> AtoAsync(ConfiguracaoVigenteDoProcesso configuracoes, CenarioDeCadastrosDaBanca cenario) =>
         await new ResolvedorDoAtoDaBancaDaEtapa(configuracoes, TimeProvider.System).ResolverAsync(
             cenario.ProcessoId, cenario.Banca.FaseId, cenario.Banca.EtapaId!.Value, cenario.Banca.BancaId, CancellationToken.None)
-        ?? throw new InvalidOperationException("A banca do cenário não distribui cadastros.");
+        ?? throw new InvalidOperationException("A banca do cenário não avalia cadastros.");
 
     private static IVerificadorDeAcesso Verificador()
     {

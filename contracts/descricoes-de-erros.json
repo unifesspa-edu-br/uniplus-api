@@ -15859,16 +15859,17 @@
       "codigo": "uniplus.selecao.avaliacao.sem_envio",
       "requisitos": [],
       "oQueAconteceu": [
-        "A pessoa convocada não enviou os documentos, e não há o que analisar neste cadastro. O parecer não foi registrado."
+        "A pessoa convocada não enviou os documentos que a banca confere, e não há o que analisar neste cadastro."
       ],
       "comoResolver": [
-        "Não há parecer a registrar. Escolha outro cadastro."
+        "Escolha outro cadastro. Na pré-análise, este poderá ser assumido depois que a pessoa enviar os documentos, enquanto o prazo do formulário estiver aberto."
       ],
       "ondeAparece": [
         "Registro do parecer da banca sobre os documentos de um cadastro",
         "Registro do voto em um cadastro da banca que decide por votação",
         "Encerramento da votação de um cadastro",
-        "Registro do parecer da votação de um cadastro"
+        "Registro do parecer da votação de um cadastro",
+        "Assunção de um cadastro da banca por quem avalia"
       ]
     },
     {
@@ -29145,6 +29146,22 @@
       ],
       "ondeAparece": [
         "Definição dos documentos exigidos do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.pre_analise.prazo_encerrado",
+      "requisitos": [
+        "UNI-REQ-0643"
+      ],
+      "oQueAconteceu": [
+        "O prazo de envio do formulário em que os documentos foram pedidos terminou. A banca que confere e pede reenvio só trabalha enquanto a pessoa convocada ainda pode reenviar."
+      ],
+      "comoResolver": [
+        "Não é mais possível assumir este cadastro para conferência. A análise segue com o que a pessoa enviou.",
+        "Se o prazo do formulário foi prorrogado antes de terminar, atualize a lista e repita."
+      ],
+      "ondeAparece": [
+        "Assunção de um cadastro da banca por quem avalia"
       ]
     },
     {

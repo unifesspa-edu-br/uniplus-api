@@ -15,6 +15,7 @@ internal static class ErrosDaAvaliacaoDaConvocacao
         new(AvaliacaoDaConvocacaoErrorCodes.JaAtribuida, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.avaliacao.ja_atribuida", "Cadastro já atribuído")),
         new(AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.avaliacao.limite_atingido", "Limite de cadastros atingido")),
         new(FiltroPedidoDeCadastros.SituacaoInvalida, new DomainErrorMapping(StatusCodes.Status400BadRequest, "uniplus.selecao.avaliacao.filtro_de_situacao_invalido", "Situação do filtro inválida")),
+        new(PreAnaliseErrorCodes.PrazoEncerrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pre_analise.prazo_encerrado", "Prazo de envio encerrado")),
         .. DoPedidoDeAtribuicao(),
         .. DaBusca(),
     ];

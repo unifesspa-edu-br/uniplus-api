@@ -54,6 +54,15 @@ public sealed class InicioDaAnaliseDaConvocacaoTests
         (inicio.Recusa()?.Code).Should().Be(recusa ? AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento : null);
     }
 
+    [Fact]
+    public async Task RecusaPara_DuranteOEnvio_SoABancaQueConfereEPedeReenvioFicaDeFora()
+    {
+        InicioDaAnalise inicio = await LerAsync(Chamar(Publicar(Versao())), Inicio);
+
+        (inicio.RecusaPara(BancaQueAvaliaCadastrosDeTeste.Criar())?.Code).Should().Be(AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento);
+        inicio.RecusaPara(BancaQueAvaliaCadastrosDeTeste.QueConfereEPedeReenvio()).Should().BeNull();
+    }
+
     [Theory]
     [InlineData("2026-02-13T18:00:00", "2026-02-14")]
     [InlineData("2026-02-08T18:00:00", "2026-02-11")]

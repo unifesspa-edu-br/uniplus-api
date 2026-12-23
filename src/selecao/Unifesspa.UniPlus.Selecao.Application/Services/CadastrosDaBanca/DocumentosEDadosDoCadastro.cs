@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -48,11 +49,13 @@ internal sealed record DocumentosEDadosDoCadastro(
     internal required bool PublicoIndefinido { get; init; }
 
     /// <summary>
-    /// Os documentos que cabe à banca decidir. Enquanto não se sabe se a pessoa passa pela etapa, nenhum arquivo se abre e nenhum
-    /// documento se decide.
+    /// Os documentos que cabe à banca decidir. Quem confere e pede reenvio não decide documento. Enquanto não se sabe se a pessoa passa
+    /// pela etapa, nenhum arquivo se abre e nenhum documento se decide.
     /// </summary>
-    internal ItensDaAnalise ParaAAnalise(Guid etapaId, Guid avaliacaoId) => ItensDaAnalise.DaEtapa(etapaId, avaliacaoId,
-        PublicoIndefinido ? [] : [.. Documentos.Select(static documento => documento.ParaAAnalise())], Comprovacao);
+    internal ItensDaAnalise ParaAAnalise(BancaDaEtapa banca, Guid avaliacaoId) => ItensDaAnalise.DaEtapa(banca.EtapaProcessoId, avaliacaoId,
+        PublicoIndefinido || banca.Tipo.Papel != PapelDaBanca.AvaliaOMerito
+            ? []
+            : [.. Documentos.Select(static documento => documento.ParaAAnalise())], Comprovacao);
 }
 
 /// <summary>Um documento da pessoa candidata ou de um membro, tenha sido entregue ou não.</summary>

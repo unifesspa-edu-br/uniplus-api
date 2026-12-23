@@ -13,8 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 /// impede agora quem consulta de registrar o parecer ou de devolver o cadastro.
 /// </summary>
 public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadastros projecao, ConteudoLidoPelaBanca conteudos,
-    LeituraDaAnaliseDoCadastro analises, ImpedimentosDoParecer impedimentosDoParecer,
-    ImpedimentosDaDevolucao impedimentosDaDevolucao)
+    LeituraDaAnaliseDoCadastro analises, ImpedimentosDoCadastro impedimentos)
 {
     internal async Task<Result<CadastroAbertoDto>> AbrirAsync(ObterCadastroDaBancaQuery query, CancellationToken cancellationToken)
     {
@@ -36,25 +35,22 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             .LerAsync(daLista.AvaliacaoId, cadastro.NaVersao, leitor, cancellationToken).ConfigureAwait(false);
         return conteudo.IsFailure
             ? Result<CadastroAbertoDto>.Failure(conteudo.Error!)
-            : await CompletarAsync(ato, leitor, cadastro, daLista, conteudo.Value!, cancellationToken).ConfigureAwait(false);
+            : await CompletarAsync(ato, cadastro, daLista, conteudo.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<CadastroAbertoDto>> CompletarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor, CadastroPermitido cadastro,
+    private async Task<Result<CadastroAbertoDto>> CompletarAsync(AtoAutorizadoDaBanca ato, CadastroPermitido cadastro,
         CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, CancellationToken cancellationToken)
     {
-        Result<IReadOnlyList<ImpedimentoDoParecerDto>?> parecer = await impedimentosDoParecer
-            .ListarAsync(ato, leitor, cadastro.Recebido, conteudo, cancellationToken).ConfigureAwait(false);
-        Result<IReadOnlyList<ImpedimentoDoAtoDto>?> devolucao = await impedimentosDaDevolucao
-            .ListarAsync(ato, leitor, cadastro.Recebido, cancellationToken).ConfigureAwait(false);
-        return (parecer.Error ?? devolucao.Error) is { } falha
-            ? Result<CadastroAbertoDto>.Failure(falha)
-            : await ComAAnaliseAsync(ato, cadastro, daLista, conteudo, (parecer.Value, devolucao.Value), cancellationToken)
-                .ConfigureAwait(false);
+        Result<(IReadOnlyList<ImpedimentoDoParecerDto>? DoParecer, IReadOnlyList<ImpedimentoDoAtoDto>? DaDevolucao)> lidos =
+            await impedimentos.ListarAsync(ato, cadastro, conteudo, cancellationToken).ConfigureAwait(false);
+        return lidos.IsFailure
+            ? Result<CadastroAbertoDto>.Failure(lidos.Error!)
+            : await ComAAnaliseAsync(ato, cadastro, daLista, conteudo, lidos.Value, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<CadastroAbertoDto>> ComAAnaliseAsync(AtoAutorizadoDaBanca ato, CadastroPermitido cadastro,
         CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo,
-        (IReadOnlyList<ImpedimentoDoParecerDto>? DoParecer, IReadOnlyList<ImpedimentoDoAtoDto>? DaDevolucao) impedimentos,
+        (IReadOnlyList<ImpedimentoDoParecerDto>? DoParecer, IReadOnlyList<ImpedimentoDoAtoDto>? DaDevolucao) lidos,
         CancellationToken cancellationToken)
     {
         Result<AnaliseLida> analise = await analises.LerAsync(
@@ -64,7 +60,7 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             return Result<CadastroAbertoDto>.Failure(analise.Error!);
         }
 
-        CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise.Value!, Versao(cadastro, conteudo), impedimentos);
+        CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise.Value!, Versao(cadastro, conteudo), lidos);
         return Result<CadastroAbertoDto>.Success(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao,
             await PodeRevelarCpfAsync(ato, cadastro.NaVersao, cancellationToken).ConfigureAwait(false)));
     }

@@ -34,9 +34,7 @@ internal sealed class CenarioDeCadastrosDaBanca(
     internal static async Task<CenarioDeCadastrosDaBanca> CriarAsync(
         Func<UniPlusDbContext> criarContexto, int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR", bool comPreAnalise = false)
     {
-        CenarioDeDesignacaoParaAutorizacao designacoes = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(criarContexto, DiasDeVigencia,
-            declararNaBancaDaEtapa: banca => banca.DeclararDistribuicaoDosCadastros(limite, forma, "Entrevista").IsSuccess.Should().BeTrue(),
-            declararNoProcesso: comPreAnalise ? PreAnaliseDeTeste.Declarar : null);
+        CenarioDeDesignacaoParaAutorizacao designacoes = await PublicarAsync(criarContexto, limite, forma, comPreAnalise);
         return new(designacoes, await designacoes.BancaDaEtapaAsync());
     }
 
@@ -55,6 +53,27 @@ internal sealed class CenarioDeCadastrosDaBanca(
         Guid cadastrada = await ApoioDoCadastroDasBancas.CadastrarAoLadoAsync(designacoes.Contexto, banca.BancaId);
         return new(designacoes, VinculosDaBanca.From(banca.FaseId, cadastrada, banca.EtapaId).Value!, banca.BancaId);
     }
+
+    /// <summary>O mesmo processo com as duas bancas, em que os cadastros do teste são os da banca de pré-análise.</summary>
+    internal static async Task<CenarioDeCadastrosDaBanca> CriarNaPreAnaliseAsync(Func<UniPlusDbContext> criarContexto)
+    {
+        CenarioDeDesignacaoParaAutorizacao designacoes = await PublicarAsync(criarContexto, limite: null, "ESCOLHA_DO_AVALIADOR", comPreAnalise: true);
+        return new(designacoes, await designacoes.BancaDaEtapaAsync(TipoDeBanca.PreAnaliseDocumental));
+    }
+
+    /// <summary>Os cadastros da banca de pré-análise de um processo que outro apoio já publicou.</summary>
+    internal static async Task<CenarioDeCadastrosDaBanca> NaPreAnaliseDoPublicadoAsync(UniPlusDbContext contexto, Guid processoId)
+    {
+        CenarioDeDesignacaoParaAutorizacao designacoes =
+            await CenarioDeDesignacaoParaAutorizacao.SobrePublicadoAsync(contexto, processoId, DiasDeVigencia);
+        return new(designacoes, await designacoes.BancaDaEtapaAsync(TipoDeBanca.PreAnaliseDocumental));
+    }
+
+    private static Task<CenarioDeDesignacaoParaAutorizacao> PublicarAsync(
+        Func<UniPlusDbContext> criarContexto, int? limite, string? forma, bool comPreAnalise) =>
+        CenarioDeDesignacaoParaAutorizacao.CriarAsync(criarContexto, DiasDeVigencia,
+            declararNaBancaDaEtapa: banca => banca.DeclararDistribuicaoDosCadastros(limite, forma, "Entrevista").IsSuccess.Should().BeTrue(),
+            declararNoProcesso: comPreAnalise ? PreAnaliseDeTeste.Declarar : null);
 
     internal Task<DesignacaoNaBanca> DesignarAsync(PessoaDaBanca pessoa, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante,
         TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular) =>

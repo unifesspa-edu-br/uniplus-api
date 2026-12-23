@@ -34,6 +34,7 @@ internal static class RegistroDasBancasNaApplication
         AddAtribuicaoDosCadastros(services);
         AddVotacaoDasBancas(services);
         services.AddAgendaDasBancas();
+        AddConsultaDosCadastros(services);
     }
 
     private static void AddCadastroDasBancas(IServiceCollection services)
@@ -79,6 +80,7 @@ internal static class RegistroDasBancasNaApplication
     {
         services.AddScoped<ResolvedorDoAtoDaBancaDaEtapa>();
         services.AddScoped<TravasDoCadastro>();
+        services.AddScoped<ConferenciaDoMomentoDeAssumir>();
         services.AddScoped<DesignacaoDeQuemAvaliaSobTrava>();
         services.AddScoped<ConferenciaDaAssuncao>();
         services.AddScoped<AssuncaoDoCadastro>();
@@ -90,7 +92,6 @@ internal static class RegistroDasBancasNaApplication
         AddAnaliseDosCadastros(services);
         AddParecerDaBanca(services);
         AddDevolucaoDoCadastro(services);
-        AddConsultaDosCadastros(services);
     }
 
     private static void AddVotacaoDasBancas(IServiceCollection services)
@@ -168,6 +169,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<LeituraDaAnaliseDoCadastro>();
         services.AddScoped<ImpedimentosDoParecer>();
         services.AddScoped<ImpedimentosDaDevolucao>();
+        services.AddScoped<ImpedimentosDoCadastro>();
         services.AddScoped<AberturaDoArquivoDoCadastro>();
         services.AddScoped<RevelacaoDoCpfDoCadastro>();
     }
