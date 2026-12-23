@@ -21,12 +21,13 @@ internal sealed class GravacaoDoRascunhoDaConvocacao(
         List<PreenchimentoDoFormularioRecord> deConvocacoes = await DeConvocacoesAsync(preenchimento.InscricaoId, cancellationToken).ConfigureAwait(false);
         PreenchimentoDoFormularioRecord? existente = deConvocacoes.Find(
             p => p.ConvocacaoId == preenchimento.Convocacao.Id && p.FormularioCodigo == preenchimento.FormularioCodigo);
-        PreenchimentoDoFormularioRecord proprio = existente ?? Novo(preenchimento, agora);
+        PreenchimentoDoFormularioRecord proprio = existente ?? RegistroDoPreenchimentoDaConvocacao.Novo(
+            preenchimento.InscricaoId, preenchimento.Convocacao.Id, preenchimento.FormularioCodigo, agora);
         LinhasDaInscricao desejadas = await DesejadasAsync(preenchimento, proprio, cancellationToken).ConfigureAwait(false);
         LinhasDaInscricao guardadas = await LinhasDaInscricao
             .CarregarParaGravarAsync(contexto, preenchimento.InscricaoId, deConvocacoes, cancellationToken).ConfigureAwait(false);
 
-        Registrar(proprio, novo: existente is null, preenchimento.Convocacao, agora);
+        RegistroDoPreenchimentoDaConvocacao.Registrar(contexto, proprio, preenchimento.Convocacao, agora);
         await SincronizarAsync(new(guardadas, desejadas, preenchimento), desejadas, agora, cancellationToken).ConfigureAwait(false);
     }
 
@@ -50,31 +51,6 @@ internal sealed class GravacaoDoRascunhoDaConvocacao(
     {
         await new SincronizacaoDasLinhasDaInscricao(contexto, documentos)
             .SincronizarAsync(daConvocacao.Selecionar(), desejadas, agora, cancellationToken).ConfigureAwait(false);
-    }
-
-    private static PreenchimentoDoFormularioRecord Novo(PreenchimentoDaConvocacao preenchimento, DateTimeOffset agora) => new()
-    {
-        Id = Guid.CreateVersion7(),
-        InscricaoId = preenchimento.InscricaoId,
-        FormularioCodigo = preenchimento.FormularioCodigo,
-        Motivo = MotivoDoPreenchimento.Formulario,
-        ConvocacaoId = preenchimento.Convocacao.Id,
-        Situacao = SituacaoDoPreenchimento.Rascunho,
-        CreatedAt = agora,
-    };
-
-    private void Registrar(PreenchimentoDoFormularioRecord registro, bool novo, ConvocacaoDoPreenchimento convocacao, DateTimeOffset agora)
-    {
-        if (novo)
-        {
-            contexto.PreenchimentosDoFormulario.Add(registro);
-        }
-
-        registro.FaseChave = convocacao.FaseChave;
-        registro.VersaoConfiguracaoId = convocacao.VersaoConfiguracaoId;
-        registro.ModalidadeCodigo = convocacao.Modalidade.Codigo;
-        registro.ModalidadeNome = convocacao.Modalidade.Nome;
-        registro.UpdatedAt = agora;
     }
 
     // Cada dado é perguntado por um só formulário. Se a inscrição já guarda um dos que esta gravação leva, a configuração
