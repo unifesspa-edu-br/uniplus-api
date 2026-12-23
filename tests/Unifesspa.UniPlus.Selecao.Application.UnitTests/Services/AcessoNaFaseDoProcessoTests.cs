@@ -76,6 +76,34 @@ public sealed class AcessoNaFaseDoProcessoTests
         _verificador.ReceivedCalls().Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "O ato que não entrega o dado não registra o acesso permitido")]
+    public async Task ExigirSemEntregar_Permitido_NaoRegistra()
+    {
+        Decidindo(DecisaoDeAcessoDeTeste.Permitida(Permissao));
+
+        AcessoNaFase acesso = await ExigirSemEntregarAsync();
+
+        acesso.Should().Be(new AcessoNaFase(ResultadoDoAcesso.Permitido, null));
+        await _verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
+    }
+
+    [Theory(DisplayName = "O ato que não entrega o dado registra a recusa")]
+    [InlineData(ResultadoDoAcesso.Negado, "ProcessoSeletivo.NaoEncontrado")]
+    [InlineData(ResultadoDoAcesso.Impedido, "ProcessoSeletivo.ImpedidoPorInscricaoNoProcesso")]
+    public async Task ExigirSemEntregar_NaoPermitido_RegistraARecusa(ResultadoDoAcesso resultado, string codigo)
+    {
+        DecisaoDeAcesso negada = DecisaoDeAcessoDeTeste.Tomada(resultado, Permissao);
+        Decidindo(negada);
+
+        AcessoNaFase acesso = await ExigirSemEntregarAsync();
+
+        acesso.Resultado.Should().Be(resultado);
+        acesso.Recusa!.Code.Should().Be(codigo);
+        await _verificador.Received(1).RegistrarDesfechoAsync(
+            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(decisoes => decisoes.Single() == negada),
+            IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "As classes são decididas na unidade da fase, sem registro, e guardadas para a resposta")]
     public async Task DecidirClasses_SoUmaPermitida_GuardaSemRegistrar()
     {
@@ -119,6 +147,9 @@ public sealed class AcessoNaFaseDoProcessoTests
         .Returns(decisao);
 
     private AcessoNaFaseDoProcesso Acesso() => new(_verificador, _fases, new ProjetorDeItens(_verificador, _requisicao));
+
+    private Task<AcessoNaFase> ExigirSemEntregarAsync() =>
+        Acesso().ExigirSemEntregarDadoAsync(Permissao, Processo, Fase, CancellationToken.None);
 
     private Task<DecisoesDaProjecao> DecidirClassesAsync() => Acesso().DecidirClassesAsync(
         _porta,

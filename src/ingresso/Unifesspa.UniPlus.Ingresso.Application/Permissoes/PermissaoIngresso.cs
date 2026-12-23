@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Ingresso.Application.Permissoes;
 
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Authorization.Decisao;
+using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>Permissões do módulo Ingresso (ADR-0078, ADR-0151).</summary>
@@ -35,4 +36,15 @@ public enum PermissaoIngresso
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     ConvocacoesConsultar = 3,
+
+    /// <summary>Consultar o nome e o CPF mascarado de quem é convocado, na unidade que conduz a fase.</summary>
+    [Permissao(
+        "ingresso:dados-identificadores:consultar",
+        "Consultar nome e CPF mascarado dos convocados",
+        "Ver o nome e o CPF mascarado de quem a chamada convoca. Exige também consultar os convocados.",
+        ClassificacaoDeProtecao.Identificador,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        Natureza = NaturezaDoItem.Dado,
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
+    DadosIdentificadoresConsultar = 4,
 }

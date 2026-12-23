@@ -216,7 +216,7 @@ public sealed class PublicacaoDaChamadaTests
     // O resumo vem da própria consulta: é o caminho que quem publica percorre.
     private async Task<string> ResumoConsultadoAsync()
     {
-        ConsultaDaProposta consulta = new(_cenario.Fases, _chamadas, Montagem(), Relogio());
+        ConsultaDaProposta consulta = new(_cenario.Leitura(_chamadas));
         Result<PropostaDaChamadaDto> proposta = await consulta.ObterAsync(
             new PedidoDaProposta(Processo, Fase, 1), CancellationToken.None);
 

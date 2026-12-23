@@ -11,6 +11,13 @@ public interface IAcessoNaFaseDoProcesso
         PermissionRequirement permissao, Guid processoSeletivoId, Guid faseId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Decide como <see cref="ExigirAsync"/>, mas só a recusa fica no registro de acessos: serve ao ato que exige de quem o
+    /// pratica poder ver um dado e não o entrega, e por isso não teve acesso a registrar.
+    /// </summary>
+    Task<AcessoNaFase> ExigirSemEntregarDadoAsync(
+        PermissionRequirement permissao, Guid processoSeletivoId, Guid faseId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Decide, sem registrar, que classes de dado das inscrições a pessoa pode ver na unidade da fase, pela permissão que a
     /// porta de quem chama dá a cada par. Numa fase que não existe, nenhuma.
     /// </summary>

@@ -42,6 +42,8 @@ internal sealed class IngressoDomainErrorRegistration : IDomainErrorRegistration
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.classificacao_sem_calculo", "Resultado definitivo sem cálculo da classificação")),
         new(ChamadaErrorCodes.ListaDeEsperaIndisponivel, new DomainErrorMapping(
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.lista_de_espera_indisponivel", "Chamada com lista de espera indisponível")),
+        new(ChamadaErrorCodes.CursoNaoEncontrado, new DomainErrorMapping(
+            StatusCodes.Status404NotFound, "uniplus.ingresso.chamada.curso_nao_encontrado", "Curso não encontrado")),
         new(ChamadaErrorCodes.PropostaMudou, new DomainErrorMapping(
             StatusCodes.Status409Conflict, "uniplus.ingresso.chamada.proposta_mudou", "A lista de convocados mudou")),
     ];

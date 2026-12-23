@@ -21,6 +21,18 @@ internal sealed class AcessoNaFaseDoProcesso(
         return Acesso(resultado);
     }
 
+    public async Task<AcessoNaFase> ExigirSemEntregarDadoAsync(
+        PermissionRequirement permissao, Guid processoSeletivoId, Guid faseId, CancellationToken cancellationToken = default)
+    {
+        UnidadeDaFase? fase = await fases.DaFaseAsync(processoSeletivoId, faseId, cancellationToken).ConfigureAwait(false);
+
+        return Acesso(fase is null
+            ? ResultadoDoAcesso.Negado
+            : await ExigirRegistrandoSoARecusaAsync(
+                    permissao, AcessoAoProcesso.ResourceDaFase(fase, processoSeletivoId), cancellationToken)
+                .ConfigureAwait(false));
+    }
+
     public async Task<DecisoesDaProjecao> DecidirClassesAsync(
         IPortaDePermissaoPorPar porta,
         IEnumerable<(NaturezaDoItem Natureza, ClassificacaoDeProtecao Classificacao)> pares,
@@ -56,6 +68,18 @@ internal sealed class AcessoNaFaseDoProcesso(
                     inscricaoIds,
                     cancellationToken)
                 .ConfigureAwait(false);
+    }
+
+    private async Task<ResultadoDoAcesso> ExigirRegistrandoSoARecusaAsync(
+        PermissionRequirement permissao, ResourceContext resource, CancellationToken cancellationToken)
+    {
+        DecisaoDeAcesso decisao = await verificador.AvaliarAsync(permissao, resource, cancellationToken).ConfigureAwait(false);
+        if (decisao is not DecisaoPermitida)
+        {
+            await verificador.RegistrarDesfechoAsync([decisao], IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
+        }
+
+        return decisao.Resultado;
     }
 
     private async Task<AcessoNaFase> RegistrarNaUnidadeAsync(

@@ -90,9 +90,9 @@ internal sealed partial class CenarioDaPublicacaoDeChamada
             TipoDaConvocacao.Vaga);
     }
 
-    /// <summary>Concede à conta, na unidade da fase, um perfil só com a permissão, e devolve a concessão.</summary>
-    public Task<Guid> ConcederNaUnidadeDaFaseAsync(string conta, string permissao) =>
-        ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(Servicos, conta, _unidadeDaFaseId, permissao);
+    /// <summary>Concede à conta, na unidade da fase, um perfil só com as permissões, e devolve a concessão.</summary>
+    public Task<Guid> ConcederNaUnidadeDaFaseAsync(string conta, params string[] permissoes) =>
+        ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(Servicos, conta, _unidadeDaFaseId, permissoes);
 
     public async Task RevogarAsync(Guid concessaoId)
     {
