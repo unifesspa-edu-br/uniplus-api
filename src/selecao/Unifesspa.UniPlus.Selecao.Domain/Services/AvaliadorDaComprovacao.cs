@@ -50,7 +50,7 @@ public sealed class AvaliadorDaComprovacao
         ArgumentNullException.ThrowIfNull(apresentacoesPorExigenciaId);
         return Resolver(regras, dadosResolvidos,
             (regra, ocorrenciaId, aplicavel) => aplicavel == Ternario.Verdadeiro
-                && CumpridaPeloEnvio(regra, apresentacoesPorExigenciaId.GetValueOrDefault(regra.DocumentoExigido!.Id, []), ocorrenciaId),
+                && regra.AtendidaPor(apresentacoesPorExigenciaId.GetValueOrDefault(regra.DocumentoExigido!.Id, []), ocorrenciaId),
             ocorrenciasPorGrupo, exigenciasQueAguardamDados);
     }
 
@@ -68,13 +68,6 @@ public sealed class AvaliadorDaComprovacao
         return recusa is not null ? Result<ResultadoDaComprovacao>.Failure(recusa)
             : Result<ResultadoDaComprovacao>.Success(new AvaliadorDaComprovacao(
                 dadosResolvidos, cumprida, ocorrencias, exigenciasQueAguardamDados ?? new HashSet<Guid>()).Avaliar(regras));
-    }
-
-    private static bool CumpridaPeloEnvio(RegraDeComprovacao regra, IReadOnlyList<ApresentacaoDocumento> apresentacoes, string? ocorrenciaId)
-    {
-        int quantidade = regra.QuantidadeMinima ?? RegraDeComprovacao.QuantidadeMinimaPadrao;
-        List<ApresentacaoDocumento> distintas = [.. apresentacoes.Where(a => ocorrenciaId is null || a.OcorrenciaId == ocorrenciaId).DistinctBy(static a => a.Id)];
-        return regra.Distincao?.AtendidaPor(distintas, quantidade) ?? distintas.Count >= quantidade;
     }
 
     private static DomainError? RecusaDasRegras(RegrasDeComprovacaoDaVersao regras)

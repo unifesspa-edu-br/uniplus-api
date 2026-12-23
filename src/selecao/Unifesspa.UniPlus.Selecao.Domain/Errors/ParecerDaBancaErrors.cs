@@ -53,6 +53,6 @@ public static class ParecerDaBancaErrors
     public static DomainError ItemSemAcesso() =>
         new(ParecerDaBancaErrorCodes.ItemSemAcesso, "Quem não pode abrir o documento não pode decidir sobre ele.");
 
-    public static DomainError AceiteComItemNaoAceito() =>
-        new(ParecerDaBancaErrorCodes.AceiteComItemNaoAceito, "Há documento não aceito. Retire o motivo e o texto do aceite.");
+    public static DomainError AceiteComExigenciaNaoAtendida() =>
+        new(ParecerDaBancaErrorCodes.AceiteComExigenciaNaoAtendida, "Há exigência não atendida. Retire o motivo e o texto do aceite.");
 }

@@ -234,6 +234,17 @@ public sealed class RegraDeComprovacao : EntityBase, IParteDoProcesso
         return itens.Skip(1).All(item => item.TentarFormularioComum(out CodigoDoFormulario? doItem) && doItem == comum);
     }
 
+    /// <summary>
+    /// Se as apresentações do documento alcançam a quantidade e a distinção pedidas, só entre as da ocorrência quando ela é informada.
+    /// Não diz se a exigência se aplica à pessoa candidata.
+    /// </summary>
+    internal bool AtendidaPor(IReadOnlyList<ApresentacaoDocumento> apresentacoes, string? ocorrenciaId)
+    {
+        int quantidade = QuantidadeMinima ?? QuantidadeMinimaPadrao;
+        List<ApresentacaoDocumento> distintas = [.. apresentacoes.Where(a => ocorrenciaId is null || a.OcorrenciaId == ocorrenciaId).DistinctBy(static a => a.Id)];
+        return Distincao?.AtendidaPor(distintas, quantidade) ?? distintas.Count >= quantidade;
+    }
+
     public bool DeterminaResultado() => Forma == FormaDeComprovacao.QuantidadeMinimaDeItens && ConsequenciaDoDescumprimento is { } c && c.MudaOResultado();
 
     public IEnumerable<BaseLegalDaComprovacao> BasesLegaisResolvidas() => _basesLegais.Where(static b => b.Situacao == StatusBaseLegal.Resolvido);

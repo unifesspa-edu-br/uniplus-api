@@ -19,9 +19,12 @@ public sealed class ParecerForaDoLogTests
         [
             informado, informado.Itens[0], informado.Marcacoes[0],
             conferido, conferido.Itens[0], conferido.Marcacoes[0],
-            TextoDoParecer.DaExplicacao(Texto),
+            TextoDoParecer.DaExplicacao(Texto), Analise.Comprovacao,
         ];
 
         carregam.Select(static valor => $"{valor}").Should().Equal(carregam.Select(static valor => valor.GetType().Name));
     }
+
+    [Fact]
+    public void ToString_DosItensDaAnalise_NaoMostraAComprovacao() => $"{Analise}".Should().NotContain(nameof(ComprovacaoDoCadastro));
 }

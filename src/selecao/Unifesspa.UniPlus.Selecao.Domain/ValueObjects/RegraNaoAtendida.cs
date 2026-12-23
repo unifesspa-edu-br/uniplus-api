@@ -24,4 +24,22 @@ public sealed record RegraNaoAtendida(
             ? consequencia.MudaOResultado() : AlternativasNaoAtendidas.Any(static documento => documento.Obrigatorio),
         _ => false,
     };
+
+    /// <summary>
+    /// Se a falta desta exigência é a que muda o resultado. No grupo com consequência declarada, é a de cada alternativa que falta; sem
+    /// declaração, só a das obrigatórias.
+    /// </summary>
+    internal bool Cobra(Guid exigenciaId, string? ocorrenciaId) => ContaParaOResultado() && NaOcorrencia(ocorrenciaId)
+        && (Regra.DocumentoExigidoId == exigenciaId || AlternativasNaoAtendidas.Any(alternativa => alternativa.Id == exigenciaId
+            && (alternativa.Obrigatorio || Regra.ConsequenciaDoDescumprimento is not null)));
+
+    /// <summary>
+    /// Se o documento é o da regra ou uma das alternativas que faltam. No grupo que não se repete e tem item repetido, a falta pode ser de
+    /// outra ocorrência: quem pergunta confere também se o documento desta foi aceito.
+    /// </summary>
+    internal bool IncluiAFaltaDe(Guid exigenciaId, string? ocorrenciaId) => NaOcorrencia(ocorrenciaId)
+        && (Regra.DocumentoExigidoId == exigenciaId || AlternativasNaoAtendidas.Any(alternativa => alternativa.Id == exigenciaId));
+
+    // O grupo que não se repete reúne as exigências de todas as ocorrências dos itens dele.
+    private bool NaOcorrencia(string? ocorrenciaId) => OcorrenciaId is null || OcorrenciaId == ocorrenciaId;
 }

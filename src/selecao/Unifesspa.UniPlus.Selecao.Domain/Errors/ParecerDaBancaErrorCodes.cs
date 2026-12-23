@@ -17,5 +17,5 @@ public static class ParecerDaBancaErrorCodes
     /// <summary>Quem avalia não tem permissão para abrir o documento.</summary>
     public const string ItemSemAcesso = "ParecerDaBanca.ItemSemAcesso";
 
-    public const string AceiteComItemNaoAceito = "ParecerDaBanca.AceiteComItemNaoAceito";
+    public const string AceiteComExigenciaNaoAtendida = "ParecerDaBanca.AceiteComExigenciaNaoAtendida";
 }

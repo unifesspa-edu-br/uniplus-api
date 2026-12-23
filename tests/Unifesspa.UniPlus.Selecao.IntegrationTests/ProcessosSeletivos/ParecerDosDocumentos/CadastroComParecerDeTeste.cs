@@ -2,6 +2,10 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerD
 
 using Microsoft.EntityFrameworkCore;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -17,6 +21,8 @@ internal sealed class CadastroComParecerDeTeste
     private static readonly Guid Etapa = Guid.CreateVersion7();
     private static readonly Guid Motivo = Guid.CreateVersion7();
     private static readonly string[] Chaves = ["arquivo_legivel", "documento_assinado"];
+    private const string Familia = "FAMILIA";
+    private const string Membro = "membro-1";
 
     private CadastroComParecerDeTeste(CenarioDeDesignacaoParaAutorizacao designacoes, AvaliacaoDaConvocacao avaliacao, Guid comprovante)
     {
@@ -89,15 +95,50 @@ internal sealed class CadastroComParecerDeTeste
     // Um documento da própria pessoa candidata e outro de uma pessoa da família, para gravar a referência vazia e a preenchida.
     private static ParecerConferido Conferir(Guid avaliacaoId, IReadOnlyList<string> chaves)
     {
-        ItensDaAnalise analise = ItensDaAnalise.DaEtapa(Etapa, avaliacaoId, [Exigencia(null), Exigencia("membro-1")]);
+        DocumentoExigido daPessoaCandidata = Documento("exigencia_da_pessoa");
+        DocumentoExigido daFamilia = Documento("exigencia_da_familia");
+        ItensDaAnalise analise = ItensDaAnalise.DaEtapa(Etapa, avaliacaoId,
+            [Exigencia(daPessoaCandidata, null), Exigencia(daFamilia, Membro)], Comprovacao(daPessoaCandidata, daFamilia));
         ParecerInformado informado = new(Motivo, "Os documentos atendem ao edital.",
             [.. analise.ADecidir.Select(item => new DecisaoInformada(item.ItemId, "ACEITO", null, null, null))],
             [.. chaves.Select(chave => new MarcacaoInformada(chave, "ATENDIDO"))]);
         return ParecerConferido.Conferir(informado, analise, [], [new(Motivo, SentidoDoMotivo.Favoravel)], chaves).Value!;
     }
 
-    private static ExigenciaDoCadastro Exigencia(string? ocorrencia) =>
-        new(Guid.CreateVersion7(), ocorrencia, Etapa, Obrigatoria: true, Dispensada: false, TemArquivo: true);
+    private static ExigenciaDoCadastro Exigencia(DocumentoExigido documento, string? ocorrencia) =>
+        new(documento.Id, ocorrencia, Etapa, Obrigatoria: true, Dispensada: false, TemArquivo: true);
+
+    private static DocumentoExigido Documento(string chave) => DocumentoExigido.Criar(ChaveLocal.Criar(chave).Value!, new DocumentoExigidoDeclarado(
+        new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), "RG", "Documento de identidade", "IDENTIFICACAO", ProtecaoDoDocumentoDeTeste.Pessoal),
+        new MomentoDaExigencia(Guid.CreateVersion7(), Etapa, FormularioDeTeste.FormularioDaInscricao),
+        new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []),
+        new IndeferimentoDoDocumento(true, null, []),
+        RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(true, null).Value!),
+        null)).Value!;
+
+    private static ComprovacaoDoCadastro Comprovacao(DocumentoExigido daPessoaCandidata, DocumentoExigido daFamilia)
+    {
+        RegraDeComprovacao[] regras =
+        [
+            RegraDeComprovacao.CriarRegraDeDocumento(daPessoaCandidata, 0).Value!,
+            RegraDeComprovacao.CriarRegraDeDocumento(daFamilia, 1, grupoDoFormularioParaRepeticao: Familia).Value!,
+        ];
+        Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> enviados = new()
+        {
+            [daPessoaCandidata.Id] = [new ApresentacaoDocumento(Guid.CreateVersion7())],
+            [daFamilia.Id] = [new ApresentacaoDocumento(Guid.CreateVersion7(), OcorrenciaId: Membro)],
+        };
+        return ComprovacaoDoCadastro.De(RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(regras), FormularioComUmMembro(), enviados).Value!;
+    }
+
+    private static AvaliacaoFormulario FormularioComUmMembro()
+    {
+        Dictionary<string, DadoResolvido> semDados = new(StringComparer.Ordinal);
+        AvaliacaoOcorrencia membro = new(Membro, [], semDados, EstadoDado.Resolvido);
+        AvaliacaoGrupo familia = new(Familia, "PAGINA", Ternario.Verdadeiro, Ternario.Falso, EstadoDado.Resolvido,
+            ContagemValida: true, OcorrenciaDoCandidatoValida: true, [membro]);
+        return new(semDados, [], [], [familia], []);
+    }
 
     private ParecerCifrado Cifrar(ParecerConferido conferido) => new(
         Guid.CreateVersion7(),

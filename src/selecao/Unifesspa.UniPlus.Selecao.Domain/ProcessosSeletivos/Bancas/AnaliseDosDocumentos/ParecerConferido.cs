@@ -18,12 +18,14 @@ public sealed record MarcacaoConferida(string Chave, RespostaDaConferencia Respo
 }
 
 /// <summary>
-/// O parecer que passou por todas as conferências. O resultado é calculado das decisões por documento, e nunca informado por quem avalia.
+/// O parecer que passou por todas as conferências. O resultado é calculado das decisões por documento e das exigências, e nunca informado por quem avalia.
 /// </summary>
 public sealed record ParecerConferido
 {
-    private ParecerConferido(ParecerInformado parecer, IReadOnlyList<ItemDaAnalise> itens, IReadOnlyList<string> chavesDeConferencia)
+    private ParecerConferido(ParecerInformado parecer, IReadOnlyList<ItemDaAnalise> itens, ResultadoDasExigencias resultado,
+        IReadOnlyList<string> chavesDeConferencia)
     {
+        Deferida = resultado is ResultadoDasExigencias.TodasAtendidas;
         MotivoFavoravelId = parecer.MotivoFavoravelId;
         TextoDoAceite = TextoOuNulo(parecer.TextoDoAceite);
         Itens = [.. itens.Select(item => Decidido(item, parecer.Itens.Single(decisao => decisao.ItemId == item.ItemId)))];
@@ -42,10 +44,10 @@ public sealed record ParecerConferido
     public IReadOnlyList<MarcacaoConferida> Marcacoes { get; }
 
     /// <summary>
-    /// Deferida quando todos os documentos são aceitos, e indeferida quando algum não é. As marcações da lista de conferência não mudam
-    /// o resultado.
+    /// Deferida quando todas as exigências que contam para o resultado são atendidas, mesmo com documento não aceito, e indeferida quando
+    /// alguma não é. As marcações da lista de conferência não mudam o resultado.
     /// </summary>
-    public bool Deferida => Itens.All(static decisao => decisao.Resultado is ResultadoDoItemDoParecer.Aceito);
+    public bool Deferida { get; }
 
     /// <summary>Confere o parecer inteiro e reúne as recusas na ordem: documentos, aceite e lista de conferência.</summary>
     /// <param name="parecer">O parecer como foi enviado.</param>
@@ -69,28 +71,37 @@ public sealed record ParecerConferido
         ArgumentNullException.ThrowIfNull(itensSemAcesso);
         ArgumentNullException.ThrowIfNull(motivos);
         ArgumentNullException.ThrowIfNull(chavesDeConferencia);
-        if (analise.ADecidir.Count == 0)
-        {
-            return Result<ParecerConferido>.Failure(AvaliacaoDaConvocacaoErrors.SemItemADecidir());
-        }
-
-        IReadOnlyList<FieldError> recusas = RecusasDoConteudo(parecer, analise.ADecidir, itensSemAcesso, motivos, chavesDeConferencia);
-        return recusas.Count > 0
-            ? Result<ParecerConferido>.ValidationFailure(recusas)
-            : Result<ParecerConferido>.Success(new(parecer, analise.ADecidir, chavesDeConferencia));
+        return analise.ADecidir.Count == 0
+            ? Result<ParecerConferido>.Failure(AvaliacaoDaConvocacaoErrors.SemItemADecidir())
+            : ConferirConteudo(parecer, analise, itensSemAcesso, motivos, chavesDeConferencia);
     }
 
     public override string ToString() => nameof(ParecerConferido);
 
+    private static Result<ParecerConferido> ConferirConteudo(
+        ParecerInformado parecer,
+        ItensDaAnalise analise,
+        IReadOnlyCollection<Guid> itensSemAcesso,
+        IReadOnlyCollection<MotivoDoParecer> motivos,
+        IReadOnlyList<string> chavesDeConferencia)
+    {
+        ResultadoDasExigencias resultado = CalculoDoResultadoDasExigencias.Calcular(analise, parecer.Itens);
+        IReadOnlyList<FieldError> recusas = RecusasDoConteudo(parecer, analise.ADecidir, resultado, itensSemAcesso, motivos, chavesDeConferencia);
+        return recusas.Count > 0
+            ? Result<ParecerConferido>.ValidationFailure(recusas)
+            : Result<ParecerConferido>.Success(new(parecer, analise.ADecidir, resultado, chavesDeConferencia));
+    }
+
     private static IReadOnlyList<FieldError> RecusasDoConteudo(
         ParecerInformado parecer,
         IReadOnlyList<ItemDaAnalise> itens,
+        ResultadoDasExigencias resultado,
         IReadOnlyCollection<Guid> itensSemAcesso,
         IReadOnlyCollection<MotivoDoParecer> motivos,
         IReadOnlyList<string> chavesDeConferencia) =>
     [
         .. ConferenciaDosItensDoParecer.Conferir(parecer.Itens, itens, itensSemAcesso, motivos),
-        .. ConferenciaDoAceite.Conferir(parecer, itens, motivos),
+        .. ConferenciaDoAceite.Conferir(parecer, resultado, motivos),
         .. ConferenciaDasMarcacoes.Conferir(parecer.Marcacoes, chavesDeConferencia),
     ];
 

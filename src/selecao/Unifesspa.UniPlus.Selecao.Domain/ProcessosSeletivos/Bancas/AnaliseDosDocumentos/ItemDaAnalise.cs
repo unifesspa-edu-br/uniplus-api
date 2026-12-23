@@ -9,7 +9,7 @@ using System.Text;
 /// <param name="ItemId">O identificador do item, calculado por <see cref="IdentificadorDe"/>.</param>
 /// <param name="ExigenciaId">A exigência de documento.</param>
 /// <param name="OcorrenciaId">A referência da pessoa da família no formulário; nula quando a exigência é da própria pessoa candidata.</param>
-/// <param name="Apresentado">Se há arquivo para analisar. O documento obrigatório que não foi apresentado também precisa de decisão.</param>
+/// <param name="Apresentado">Se há arquivo para analisar. O que não foi apresentado também precisa de decisão quando é obrigatório ou muda o resultado.</param>
 public sealed record ItemDaAnalise(Guid ItemId, Guid ExigenciaId, string? OcorrenciaId, bool Apresentado)
 {
     private const int TamanhoDoIdentificador = 16;

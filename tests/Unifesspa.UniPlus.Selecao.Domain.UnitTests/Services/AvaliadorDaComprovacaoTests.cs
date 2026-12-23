@@ -164,6 +164,18 @@ public sealed class AvaliadorDaComprovacaoTests
         resultado.Value!.SituacoesPorRegra[regraSemGrupo.Id].Should().Be(SituacaoDaComprovacao.AguardandoDados);
     }
 
+    [Fact(DisplayName = "No envio, o documento apresentado continua aguardando dados enquanto não se sabe se a exigência se aplica")]
+    public void RegraQueAguardaDados_ComDocumentoApresentado_ContinuaAguardando()
+    {
+        DocumentoExigido indeterminada = DocumentoCondicional("DADO_X");
+        RegraDeComprovacao regraSemGrupo = RegraDeComprovacao.CriarRegraDeDocumento(indeterminada, 0).Value!;
+
+        ResultadoDaComprovacao resultado = Resolver(Regras(regraSemGrupo), apresentacoes: Apresenta(indeterminada)).Value!;
+
+        resultado.SituacoesPorRegra[regraSemGrupo.Id].Should().Be(SituacaoDaComprovacao.AguardandoDados);
+        resultado.SituacoesPorExigencia[indeterminada.Id].Should().Be(StatusResolucaoExigencia.AguardandoDados);
+    }
+
     [Fact(DisplayName = "Dado ausente e dado não aplicável produzem situações distintas")]
     public void RegraDeDocumento_DadoAusenteVersusNaoAplicavel_EstadosOpostos()
     {
