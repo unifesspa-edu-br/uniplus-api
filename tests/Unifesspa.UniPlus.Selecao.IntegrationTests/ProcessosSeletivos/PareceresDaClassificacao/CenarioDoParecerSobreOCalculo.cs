@@ -6,6 +6,7 @@ using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -176,6 +177,23 @@ internal sealed class CenarioDoParecerSobreOCalculo(UniPlusDbContext contexto) :
         return pareceres.AsNoTracking().Include(static parecer => parecer.ItensDescumpridos)
             .Where(parecer => parecer.ProcessoSeletivoId == ProcessoId).OrderBy(static parecer => parecer.DecididoEm).ToListAsync();
     }
+
+    /// <summary>Grava a publicação do item do cálculo, sem a ligação do ato com o cálculo.</summary>
+    internal async Task PublicarAsync(CalculoDaClassificacao calculo)
+    {
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(ProcessoId, FinalidadeDoDocumento.DocumentoDeAto, "lista-ficticia.pdf",
+            TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+        new DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(2048, new string('c', 64), TimeProvider.System).IsSuccess.Should().BeTrue();
+        Contexto.Add(documento);
+        Contexto.Add(AtoQuePublica(calculo, documento.Id));
+        await Contexto.SaveChangesAsync();
+        Contexto.ChangeTracker.Clear();
+    }
+
+    private AtoDoProcesso AtoQuePublica(CalculoDaClassificacao calculo, Guid documentoId) => AtoDoProcesso.Registrar(new NovoAtoDoProcesso(
+        Guid.CreateVersion7(), ProcessoId, "RESULTADO", "Resultado", "1/2027", new DateOnly(2027, 1, 20), "Responsável fictício", "ceps", "processo",
+        documentoId, [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(
+            IdentidadeDoItemDoEdital.DaChaveGravada(calculo.ItemDoEdital), calculo.CicloDoItem, null)), DateTimeOffset.UtcNow).Value!;
 
     public ValueTask DisposeAsync() => Contexto.DisposeAsync();
 }

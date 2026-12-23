@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.PareceresDaClassificacao;
@@ -25,6 +26,8 @@ using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using DocumentoCongelado = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao.DocumentoCongelado;
 
 /// <summary>
 /// Um processo publicado em que a fase e a etapa dela decidem a classificação, com uma banca avaliadora na fase, e um cálculo concluído de
@@ -185,6 +188,23 @@ internal sealed class CenarioDoParecerDaClassificacao
         new(new(Inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>()));
 
     internal ConferenciaDoCalculoDaBanca ConferenciaDoCalculoDaBanca() => new(Calculos, Ultimos);
+
+    internal LeituraDaOcorrenciaDoItem Ocorrencias() => new(
+        new LeituraDosCiclosDosItens(_produtos.Atos, new DeclaracoesDeCicloNovoDasVersoes(_produtos.Processos, _produtos.Codecs)));
+
+    internal void Publicar(string item) => _produtos.Publicar("RESULTADO_CLASSIFICACAO", null, publicacao:
+        PublicacaoDoItemDoEdital.Original(IdentidadeDoItemDoEdital.DaChaveGravada(item), 1, null));
+
+    /// <summary>Acrescenta às versões do processo uma que não se decodifica, sem mudar a versão que o ato da banca confere.</summary>
+    internal void TornarAPublicacaoIlegivel()
+    {
+        VersaoConfiguracao ilegivel = VersaoConfiguracao.Abrir(ProcessoId,
+            new DocumentoCongelado([2], CenarioDosProdutosPrevistos.Versao, "canonical-json/sha256@v1", new string('b', 64)),
+            Guid.CreateVersion7(), "conta-ficticia", Instante);
+        Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([ilegivel]);
+        _produtos.Codecs.Reidratar(ilegivel).Returns(
+            Result<EnvelopeReidratado>.Failure(new DomainError(ErrosCodecEnvelope.IntegridadeViolada, "Hash diferente.")));
+    }
 
     internal ConferenciaDoCalculoDoParecer ConferenciaDoCalculo() => new(ConferenciaDoCalculoDaBanca());
 

@@ -4522,6 +4522,11 @@
       "titulo": "Erro já apontado"
     },
     {
+      "codigo": "uniplus.selecao.apontamento_da_classificacao.resultado_ja_publicado",
+      "status": 409,
+      "titulo": "Resultado já publicado"
+    },
+    {
       "codigo": "uniplus.selecao.apontamento_da_classificacao.texto_invalido",
       "status": 422,
       "titulo": "Texto do erro inválido"
