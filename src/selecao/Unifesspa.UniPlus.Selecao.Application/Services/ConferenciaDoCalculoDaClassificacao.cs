@@ -75,18 +75,13 @@ public sealed class ConferenciaDoCalculoDaClassificacao(LeituraDasEntradasDaClas
         return Result<CalculoConferido>.Success(await ComAConfirmacaoAsync(processoSeletivoId, vigente, conferido, cancellationToken).ConfigureAwait(false));
     }
 
-    // Só há confirmação a procurar em processo com nota do ENEM e que recebe inscrição pelo sistema.
     private async Task<CalculoConferido> ComAConfirmacaoAsync(
         Guid processoSeletivoId, ConfiguracaoVigente vigente, CalculoConferido conferido, CancellationToken cancellationToken)
     {
-        if (RegrasDoCalculoDaClassificacao.EtapaDoEnem(vigente.Configuracao.Avaliacao) is not { } etapa
-            || JanelaDaInscricao.Da(vigente.Configuracao, vigente.Dados) is not { IsSuccess: true, Value: { } periodo })
-        {
+        if (LeituraDaConfirmacaoDaImportacaoDasNotas.ExigidaEm(vigente) is not { } exigencia)
             return conferido;
-        }
-
         ConfirmacaoDaImportacaoDasNotas? confirmacao = await confirmacoes.ObterAQueValeAsync(
-            processoSeletivoId, etapa.Id, periodo.Fim, cancellationToken).ConfigureAwait(false);
+            processoSeletivoId, exigencia.EtapaProcessoId, exigencia.FimDasInscricoes, cancellationToken).ConfigureAwait(false);
         return conferido with { ConfirmacaoQueVale = confirmacao };
     }
 

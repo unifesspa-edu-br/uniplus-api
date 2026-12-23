@@ -21,6 +21,14 @@ public enum SituacaoDaClassificacaoDoItem
     /// <summary>Não há cálculo, e o pedido seria recusado.</summary>
     [CodigoDeContrato("CALCULO_IMPEDIDO", "Classificação não calculada: há pendências")]
     CalculoImpedido,
+
+    /// <summary>A importação das notas foi confirmada há menos de cinco minutos, e o cálculo que ela inicia ainda não foi gravado.</summary>
+    [CodigoDeContrato("EM_ANDAMENTO", "Classificação em cálculo")]
+    EmAndamento,
+
+    /// <summary>Passaram cinco minutos da confirmação, e o cálculo que ela inicia não foi gravado. A unidade responsável pode pedi-lo de novo.</summary>
+    [CodigoDeContrato("NAO_CONCLUIDA", "Cálculo não concluído")]
+    NaoConcluida,
 }
 
 /// <summary>Por que o cálculo registrado deixou de corresponder ao que se calcularia agora.</summary>

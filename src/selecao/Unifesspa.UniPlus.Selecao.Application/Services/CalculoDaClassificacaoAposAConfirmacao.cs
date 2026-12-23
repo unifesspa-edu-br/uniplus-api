@@ -41,22 +41,17 @@ public sealed class CalculoDaClassificacaoAposAConfirmacao(IConfirmacoesDaImport
         DateTimeOffset instante = relogio.GetUtcNow().TruncadoEmMicrossegundos();
         Result<ConfiguracaoVigente> vigente = await configuracoes.LerAsync(mensagem.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
         if (vigente.IsFailure) return Result<DesfechoDoCalculoAposAConfirmacao>.Failure(vigente.Error!);
-        Result<bool> vale = await AindaValeAsync(confirmacao, vigente.Value!, cancellationToken).ConfigureAwait(false);
-        if (vale.IsFailure) return Result<DesfechoDoCalculoAposAConfirmacao>.Failure(vale.Error!);
-        return vale.Value
+        return await AindaValeAsync(confirmacao, vigente.Value!, cancellationToken).ConfigureAwait(false)
             ? await CalcularDoPrimeiroResultadoAsync(confirmacao, vigente.Value!, instante, cancellationToken).ConfigureAwait(false)
             : SemValor();
     }
 
-    private async Task<Result<bool>> AindaValeAsync(
-        ConfirmacaoDaImportacaoDasNotas confirmacao, ConfiguracaoVigente vigente, CancellationToken cancellationToken)
-    {
-        Result<JanelaDaInscricao> periodo = JanelaDaInscricao.Da(vigente.Configuracao, vigente.Dados);
-        if (periodo.IsFailure) return Result<bool>.Failure(periodo.Error!);
-        ConfirmacaoDaImportacaoDasNotas? queVale = await validade.ObterAQueValeAsync(
-            confirmacao.ProcessoSeletivoId, confirmacao.EtapaProcessoId, periodo.Value!.Fim, cancellationToken).ConfigureAwait(false);
-        return Result<bool>.Success(queVale?.Id == confirmacao.Id);
-    }
+    private async Task<bool> AindaValeAsync(
+        ConfirmacaoDaImportacaoDasNotas confirmacao, ConfiguracaoVigente vigente, CancellationToken cancellationToken) =>
+        LeituraDaConfirmacaoDaImportacaoDasNotas.ExigidaEm(vigente) is { } exigencia
+            && exigencia.EtapaProcessoId == confirmacao.EtapaProcessoId
+            && (await validade.ObterAQueValeAsync(confirmacao.ProcessoSeletivoId, exigencia.EtapaProcessoId,
+                exigencia.FimDasInscricoes, cancellationToken).ConfigureAwait(false))?.Id == confirmacao.Id;
 
     private async Task<Result<DesfechoDoCalculoAposAConfirmacao>> CalcularDoPrimeiroResultadoAsync(
         ConfirmacaoDaImportacaoDasNotas confirmacao, ConfiguracaoVigente vigente, DateTimeOffset instante, CancellationToken cancellationToken)

@@ -74,7 +74,7 @@ internal sealed class SituacaoDosResultadosDaBanca(LeituraDaOcorrenciaDoItem oco
 
     // Sem conferir as inscrições não se sabe se algo impede calcular.
     private static SituacaoDaClassificacaoDoItem Situacao(UltimoCalculoDaClassificacao? ultimo) =>
-        ultimo is null ? SituacaoDaClassificacaoDoItem.NaoCalculada : ConsultaDaSituacaoDoCalculo.Situacao(ultimo.Situacao);
+        ultimo is null ? SituacaoDaClassificacaoDoItem.NaoCalculada : DecisaoDaSituacaoDoCalculo.Do(ultimo);
 
     private sealed record ResultadoDaFase(Guid ProdutoId, PapelDaPublicacaoPrevista Papel, LugarDaDecisao Lugar)
     {

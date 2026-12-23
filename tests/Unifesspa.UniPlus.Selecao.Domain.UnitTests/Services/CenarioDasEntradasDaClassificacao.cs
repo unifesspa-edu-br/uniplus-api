@@ -39,7 +39,7 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Class
 /// Um processo do ENEM com Fator de Atenuação e dois cursos, cujas versões publicadas o teste declara pelos dados que o
 /// formulário coleta, e as inscrições enviadas nele, com a versão que cada uma fixou.
 /// </summary>
-internal sealed class CenarioDasEntradasDaClassificacao
+internal sealed partial class CenarioDasEntradasDaClassificacao
 {
     internal const string Fator = "SOLICITA_FATOR_ATENUACAO";
     internal static readonly Guid CursoA = Guid.CreateVersion7();

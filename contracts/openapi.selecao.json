@@ -52621,10 +52621,12 @@
           "CALCULADA",
           "INTERROMPIDA_POR_EMPATE",
           "NAO_CALCULADA",
-          "CALCULO_IMPEDIDO"
+          "CALCULO_IMPEDIDO",
+          "EM_ANDAMENTO",
+          "NAO_CONCLUIDA"
         ],
         "type": "string",
-        "description": "- \u0060CALCULADA\u0060: Classifica\u00E7\u00E3o calculada\n- \u0060INTERROMPIDA_POR_EMPATE\u0060: Classifica\u00E7\u00E3o interrompida por empate na \u00FAltima vaga\n- \u0060NAO_CALCULADA\u0060: Classifica\u00E7\u00E3o ainda n\u00E3o calculada\n- \u0060CALCULO_IMPEDIDO\u0060: Classifica\u00E7\u00E3o n\u00E3o calculada: h\u00E1 pend\u00EAncias"
+        "description": "- \u0060CALCULADA\u0060: Classifica\u00E7\u00E3o calculada\n- \u0060INTERROMPIDA_POR_EMPATE\u0060: Classifica\u00E7\u00E3o interrompida por empate na \u00FAltima vaga\n- \u0060NAO_CALCULADA\u0060: Classifica\u00E7\u00E3o ainda n\u00E3o calculada\n- \u0060CALCULO_IMPEDIDO\u0060: Classifica\u00E7\u00E3o n\u00E3o calculada: h\u00E1 pend\u00EAncias\n- \u0060EM_ANDAMENTO\u0060: Classifica\u00E7\u00E3o em c\u00E1lculo\n- \u0060NAO_CONCLUIDA\u0060: C\u00E1lculo n\u00E3o conclu\u00EDdo"
       },
       "SituacaoDaClassificacaoDoItemDto": {
         "required": [

@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <Compile Include="../Shared/BancasDaChamadaDeTeste.cs" Link="BancasDaChamadaDeTeste.cs" />
+    <Compile Include="../../src/selecao/Unifesspa.UniPlus.Selecao.API/ReentregaDoCalculoDaClassificacao.cs" Link="ReentregaDoCalculoDaClassificacao.cs" />
     <Compile Include="../Shared/RegrasDoPreenchimentoDeTeste.cs" Link="RegrasDoPreenchimentoDeTeste.cs" />
     <Compile Include="../Shared/DocumentoAPublicarConfirmadoDeTeste.cs" Link="DocumentoAPublicarConfirmadoDeTeste.cs" />
     <Compile Include="../Shared/CondicaoDeHomologacaoComDefeitoDeTeste.cs" Link="CondicaoDeHomologacaoComDefeitoDeTeste.cs" />
