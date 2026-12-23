@@ -392,4 +392,21 @@ public enum PermissaoSelecao
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId, "processoId"])]
     ClassificacaoCalcular = 33,
 
+    /// <summary>Avaliar os cadastros que a banca recebeu.</summary>
+    [Permissao(
+        "selecao:avaliacoes:avaliar",
+        "Avaliar os cadastros da banca",
+        "Assume os cadastros que a banca recebeu, na unidade responsável pela fase, quando a pessoa está designada à banca da etapa.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.EtapaId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
+    AvaliacoesAvaliar = 35,
 }

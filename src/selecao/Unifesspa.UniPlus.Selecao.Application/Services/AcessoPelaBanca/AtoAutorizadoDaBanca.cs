@@ -114,6 +114,17 @@ public sealed record AtoAutorizadoDaBanca
         return ContextosDaDecisao(vigente, TipoMotivoDeDecisao.HomologacaoDasInscricoes, static fase => fase.RegraDeHomologacao is not null);
     }
 
+    /// <summary>A banca de etapa que distribui cadastros, ou nulo quando ela não está na fase e na etapa ou não os distribui.</summary>
+    internal static AtoAutorizadoDaBanca? DaAvaliacaoDosCadastros(ConfiguracaoVigente vigente, Guid faseId, Guid etapaId, Guid bancaId)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        ConfiguracaoPublicada configuracao = vigente.Configuracao;
+        return BancaQueAvaliaCadastros.Buscar(configuracao, bancaId) is not null &&
+            BancasResolvidasDaConfiguracao.Das(configuracao).Buscar(bancaId) is { } banca &&
+            banca.FaseId == faseId && banca.EtapaId == etapaId
+                ? Montar(vigente.VersaoConfiguracaoId, configuracao, faseId, bancaId, etapaId) : null;
+    }
+
     private static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaDecisao(
         ConfiguracaoVigente vigente, TipoMotivoDeDecisao tipo, Func<FaseCronograma, bool> faseDecide)
     {

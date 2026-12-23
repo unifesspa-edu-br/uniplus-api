@@ -73,6 +73,26 @@ public sealed class AvaliacaoDaConvocacaoTests
     }
 
     [Fact]
+    public void RecusaParaAssumir_CadastroSemAvaliador_NaoRecusaNemAltera()
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+
+        avaliacao.RecusaParaAssumir().Should().BeNull();
+
+        avaliacao.DesignacaoId.Should().BeNull();
+    }
+
+    [Fact]
+    public void RecusaParaAssumir_CadastroComAvaliador_OrientaAAtualizarALista()
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+        avaliacao.Assumir(Designacao("avaliadora"), Instante);
+
+        avaliacao.RecusaParaAssumir().Should().Be(new DomainError(AvaliacaoDaConvocacaoErrorCodes.JaAtribuida,
+            "Este cadastro já está com uma pessoa avaliadora. Atualize a lista."));
+    }
+
+    [Fact]
     public void Assumir_InstanteEmOutroFuso_GuardaEmUtcComAPrecisaoDoBanco()
     {
         DateTimeOffset local = new DateTimeOffset(2027, 2, 2, 9, 0, 0, TimeSpan.FromHours(-3)).AddTicks(7);

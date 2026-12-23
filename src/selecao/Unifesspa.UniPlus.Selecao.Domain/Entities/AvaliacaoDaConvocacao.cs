@@ -24,6 +24,9 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         return new() { Id = Guid.CreateVersion7(), EncaminhamentoId = encaminhamento.Id };
     }
 
+    /// <summary>A recusa de quem quer assumir o cadastro que já tem avaliador, ou nula quando ele está livre. Não altera a avaliação.</summary>
+    public DomainError? RecusaParaAssumir() => AtribuicaoVigenteId is null ? null : AvaliacaoDaConvocacaoErrors.JaAtribuida();
+
     /// <summary>
     /// A pessoa designada toma para si o cadastro que ainda não tem avaliador. Devolve o registro do histórico, que quem chama grava
     /// junto com a avaliação.
@@ -32,10 +35,9 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
     public Result<AtribuicaoDaAvaliacao> Assumir(DesignacaoNaBanca designacao, DateTimeOffset instante)
     {
         ArgumentNullException.ThrowIfNull(designacao);
-        if (AtribuicaoVigenteId is not null)
+        if (RecusaParaAssumir() is { } recusa)
         {
-            return Result<AtribuicaoDaAvaliacao>.Failure(new DomainError(AvaliacaoDaConvocacaoErrorCodes.JaAtribuida,
-                "Este cadastro já está com uma pessoa avaliadora. Atualize a lista."));
+            return Result<AtribuicaoDaAvaliacao>.Failure(recusa);
         }
 
         AtribuicaoDaAvaliacao atribuicao = AtribuicaoDaAvaliacao.DeQuemAssume(this, designacao, instante);
