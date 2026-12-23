@@ -8,45 +8,73 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+/// <summary>
+/// Decide se a exigência da regra de documento está cumprida, na ocorrência do grupo do formulário quando a regra se repete.
+/// Não é consultada para a exigência que não se aplica; <paramref name="aplicavel"/> é indeterminado enquanto falta dado para saber se ela se aplica.
+/// </summary>
+internal delegate bool ExigenciaCumprida(RegraDeComprovacao regra, string? ocorrenciaId, Ternario aplicavel);
+
 /// <summary>Avalia as regras de comprovação e suas consequências para um candidato.</summary>
 public sealed class AvaliadorDaComprovacao
 {
     private readonly IReadOnlyDictionary<string, DadoResolvido> _dados;
-    private readonly IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> _apresentacoes;
+    private readonly ExigenciaCumprida _cumprida;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> _ocorrenciasPorGrupo;
     private readonly IReadOnlySet<Guid> _exigenciasQueAguardamDados;
+    private readonly string? _ocorrenciaId;
     private readonly Dictionary<Guid, SituacaoDaComprovacao> _situacoesPorRegra = [];
     private readonly Dictionary<Guid, StatusResolucaoExigencia> _situacoesPorExigencia = [];
     private readonly Dictionary<Guid, List<OcorrenciaAvaliada>> _resolvidas = [];
     private readonly HashSet<Guid> _regrasComConsequenciaAdiada = [];
-    private readonly List<ConsequenciaAplicavel> _consequencias = [];
+    private readonly List<RegraNaoAtendida> _regrasNaoAtendidas = [];
     private readonly List<PendenciaDeOrientacao> _pendencias = [];
 
     private AvaliadorDaComprovacao(
         IReadOnlyDictionary<string, DadoResolvido> dados,
-        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes,
-        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias, IReadOnlySet<Guid> exigenciasQueAguardamDados)
+        ExigenciaCumprida cumprida,
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias, IReadOnlySet<Guid> exigenciasQueAguardamDados, string? ocorrenciaId = null)
     {
         _dados = dados;
-        _apresentacoes = apresentacoes;
+        _cumprida = cumprida;
         _ocorrenciasPorGrupo = ocorrencias;
         _exigenciasQueAguardamDados = exigenciasQueAguardamDados;
+        _ocorrenciaId = ocorrenciaId;
     }
 
+    /// <summary>Avalia pelo que foi enviado: a exigência está cumprida quando se aplica com certeza e as apresentações alcançam a quantidade e a distinção pedidas.</summary>
     public static Result<ResultadoDaComprovacao> Resolver(
         RegrasDeComprovacaoDaVersao regras, IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos,
         IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoesPorExigenciaId,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrenciasPorGrupo = null, IReadOnlySet<Guid>? exigenciasQueAguardamDados = null)
     {
+        ArgumentNullException.ThrowIfNull(apresentacoesPorExigenciaId);
+        return Resolver(regras, dadosResolvidos,
+            (regra, ocorrenciaId, aplicavel) => aplicavel == Ternario.Verdadeiro
+                && CumpridaPeloEnvio(regra, apresentacoesPorExigenciaId.GetValueOrDefault(regra.DocumentoExigido!.Id, []), ocorrenciaId),
+            ocorrenciasPorGrupo, exigenciasQueAguardamDados);
+    }
+
+    /// <summary>Avalia pelo critério de quem chama. A quantidade e a distinção das apresentações não são conferidas de novo.</summary>
+    internal static Result<ResultadoDaComprovacao> Resolver(
+        RegrasDeComprovacaoDaVersao regras, IReadOnlyDictionary<string, DadoResolvido> dadosResolvidos, ExigenciaCumprida cumprida,
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>? ocorrenciasPorGrupo = null, IReadOnlySet<Guid>? exigenciasQueAguardamDados = null)
+    {
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(dadosResolvidos);
-        ArgumentNullException.ThrowIfNull(apresentacoesPorExigenciaId);
+        ArgumentNullException.ThrowIfNull(cumprida);
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias = ocorrenciasPorGrupo
             ?? new Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>>(StringComparer.Ordinal);
         DomainError? recusa = RecusaDasRegras(regras) ?? RecusaDasOcorrencias(ocorrencias);
         return recusa is not null ? Result<ResultadoDaComprovacao>.Failure(recusa)
             : Result<ResultadoDaComprovacao>.Success(new AvaliadorDaComprovacao(
-                dadosResolvidos, apresentacoesPorExigenciaId, ocorrencias, exigenciasQueAguardamDados ?? new HashSet<Guid>()).Avaliar(regras!));
+                dadosResolvidos, cumprida, ocorrencias, exigenciasQueAguardamDados ?? new HashSet<Guid>()).Avaliar(regras));
+    }
+
+    private static bool CumpridaPeloEnvio(RegraDeComprovacao regra, IReadOnlyList<ApresentacaoDocumento> apresentacoes, string? ocorrenciaId)
+    {
+        int quantidade = regra.QuantidadeMinima ?? RegraDeComprovacao.QuantidadeMinimaPadrao;
+        List<ApresentacaoDocumento> distintas = [.. apresentacoes.Where(a => ocorrenciaId is null || a.OcorrenciaId == ocorrenciaId).DistinctBy(static a => a.Id)];
+        return regra.Distincao?.AtendidaPor(distintas, quantidade) ?? distintas.Count >= quantidade;
     }
 
     private static DomainError? RecusaDasRegras(RegrasDeComprovacaoDaVersao regras)
@@ -90,9 +118,21 @@ public sealed class AvaliadorDaComprovacao
         {
             SituacaoDaComprovacao situacao = ResolverRegra(regraSemGrupo);
             IdentificarConsequenciasQueAguardamDados(regraSemGrupo, _situacoesPorRegra, _exigenciasQueAguardamDados, _regrasComConsequenciaAdiada);
-            DeterminarConsequenciasAplicaveis(regraSemGrupo, situacao);
+            RegistrarRegrasNaoAtendidas(regraSemGrupo, situacao);
         }
-        return new(_situacoesPorRegra, _situacoesPorExigencia, _consequencias, _pendencias, SituacoesDeExigenciaPorOcorrencia(), SituacoesDeRegraPorOcorrencia(), _regrasComConsequenciaAdiada);
+        return new(_situacoesPorRegra, _situacoesPorExigencia, ConsequenciasVigentes(), _pendencias, SituacoesDeExigenciaPorOcorrencia(), SituacoesDeRegraPorOcorrencia(), _regrasComConsequenciaAdiada)
+        {
+            RegrasNaoAtendidas = _regrasNaoAtendidas,
+        };
+    }
+
+    private List<ConsequenciaAplicavel> ConsequenciasVigentes() => [.. _regrasNaoAtendidas.Select(ConsequenciaDa).OfType<ConsequenciaAplicavel>()];
+
+    private static ConsequenciaAplicavel? ConsequenciaDa(RegraNaoAtendida naoAtendida)
+    {
+        RegraDeComprovacao regra = naoAtendida.Regra;
+        ConsequenciaDoDescumprimento? declarada = regra.Forma == FormaDeComprovacao.Documento ? regra.DocumentoExigido!.ConsequenciaDoDescumprimento : regra.ConsequenciaDoDescumprimento;
+        return declarada is { } consequencia && consequencia.MudaOResultado() ? new(regra.Id, regra.Forma, consequencia.Codigo(), naoAtendida.OcorrenciaId) : null;
     }
 
     private List<SituacaoDaExigenciaPorOcorrencia> SituacoesDeExigenciaPorOcorrencia() => [.. _resolvidas.Values.SelectMany(static r => r)
@@ -119,8 +159,7 @@ public sealed class AvaliadorDaComprovacao
 
     private OcorrenciaAvaliada AvaliarOcorrencia(RegraDeComprovacao regra, OcorrenciaDoGrupo ocorrencia)
     {
-        AvaliadorDaComprovacao resolvedor = new(MesclarDadosDaOcorrencia(_dados, ocorrencia.Atributos),
-            FiltrarApresentacoesDaOcorrencia(_apresentacoes, ocorrencia.OcorrenciaId), _ocorrenciasPorGrupo, _exigenciasQueAguardamDados);
+        AvaliadorDaComprovacao resolvedor = new(MesclarDadosDaOcorrencia(_dados, ocorrencia.Atributos), _cumprida, _ocorrenciasPorGrupo, _exigenciasQueAguardamDados, ocorrencia.OcorrenciaId);
         SituacaoDaComprovacao situacao = resolvedor.ResolverRegraSemRepeticao(regra);
         resolvedor._situacoesPorRegra[regra.Id] = situacao;
         IdentificarConsequenciasQueAguardamDados(regra, resolvedor._situacoesPorRegra, _exigenciasQueAguardamDados, resolvedor._regrasComConsequenciaAdiada, naOcorrencia: true);
@@ -138,31 +177,26 @@ public sealed class AvaliadorDaComprovacao
         return mesclados;
     }
 
-    private static Dictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> FiltrarApresentacoesDaOcorrencia(
-        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, string ocorrenciaId) => apresentacoes
-        .Select(par => (par.Key, DaOcorrencia: (IReadOnlyList<ApresentacaoDocumento>)par.Value.Where(a => a.OcorrenciaId == ocorrenciaId).ToList()))
-        .Where(static par => par.DaOcorrencia.Count > 0).ToDictionary(static par => par.Key, static par => par.DaOcorrencia);
-
     private SituacaoDaComprovacao ResolverRegraDeDocumento(RegraDeComprovacao regra)
     {
         DocumentoExigido documento = regra.DocumentoExigido!;
         Ternario aplicavel = _exigenciasQueAguardamDados.Contains(documento.Id) ? Ternario.Indeterminado : documento.AplicavelPara(_dados);
-        if (aplicavel != Ternario.Verdadeiro)
-        {
-            return RegistrarInaplicabilidade(documento.Id, aplicavel);
-        }
-        int quantidade = regra.QuantidadeMinima ?? RegraDeComprovacao.QuantidadeMinimaPadrao;
-        List<ApresentacaoDocumento> distintas = [.. _apresentacoes.GetValueOrDefault(documento.Id, []).DistinctBy(static a => a.Id)];
-        bool cumprida = regra.Distincao?.AtendidaPor(distintas, quantidade) ?? distintas.Count >= quantidade;
-        _situacoesPorExigencia[documento.Id] = cumprida ? StatusResolucaoExigencia.Cumprida : StatusResolucaoExigencia.PendenteDeComprovacao;
-        return cumprida ? SituacaoDaComprovacao.Cumprida : SituacaoDaComprovacao.PendenteDeComprovacao;
+        (_situacoesPorExigencia[documento.Id], SituacaoDaComprovacao situacao) = SituacaoDoDocumento(regra, aplicavel);
+        return situacao;
     }
 
-    private SituacaoDaComprovacao RegistrarInaplicabilidade(Guid documentoId, Ternario aplicavel)
+    private (StatusResolucaoExigencia DaExigencia, SituacaoDaComprovacao DaRegra) SituacaoDoDocumento(RegraDeComprovacao regra, Ternario aplicavel)
     {
-        _situacoesPorExigencia[documentoId] = aplicavel == Ternario.Indeterminado
-            ? StatusResolucaoExigencia.AguardandoDados : StatusResolucaoExigencia.NaoExigida;
-        return aplicavel == Ternario.Indeterminado ? SituacaoDaComprovacao.AguardandoDados : SituacaoDaComprovacao.NaoExigida;
+        if (aplicavel == Ternario.Falso)
+        {
+            return (StatusResolucaoExigencia.NaoExigida, SituacaoDaComprovacao.NaoExigida);
+        }
+        if (_cumprida(regra, _ocorrenciaId, aplicavel))
+        {
+            return (StatusResolucaoExigencia.Cumprida, SituacaoDaComprovacao.Cumprida);
+        }
+        return aplicavel == Ternario.Indeterminado ? (StatusResolucaoExigencia.AguardandoDados, SituacaoDaComprovacao.AguardandoDados)
+            : (StatusResolucaoExigencia.PendenteDeComprovacao, SituacaoDaComprovacao.PendenteDeComprovacao);
     }
 
     private SituacaoDaComprovacao ResolverGrupo(RegraDeComprovacao regra)
@@ -238,7 +272,7 @@ public sealed class AvaliadorDaComprovacao
         return situacoesPorRegra[regra.Id] is SituacaoDaComprovacao.PendenteDeComprovacao or SituacaoDaComprovacao.AguardandoDados && decisivos.Count > 0 && decisivos.All(static b => b);
     }
 
-    private void DeterminarConsequenciasAplicaveis(RegraDeComprovacao regra, SituacaoDaComprovacao situacao)
+    private void RegistrarRegrasNaoAtendidas(RegraDeComprovacao regra, SituacaoDaComprovacao situacao)
     {
         if (!RequerAvaliacaoDeConsequencia(situacao) || _regrasComConsequenciaAdiada.Contains(regra.Id))
         {
@@ -248,89 +282,66 @@ public sealed class AvaliadorDaComprovacao
         {
             foreach (OcorrenciaAvaliada ocorrencia in _resolvidas.GetValueOrDefault(regra.Id, []))
             {
-                DeterminarConsequenciasDaOcorrencia(regra, ocorrencia);
+                RegistrarRegrasNaoAtendidasDaOcorrencia(regra, ocorrencia);
             }
             return;
         }
-        DeterminarConsequenciasAplicaveisParaRegra(regra, _situacoesPorRegra, _regrasComConsequenciaAdiada, _consequencias, _pendencias);
+        RegistrarConformeAForma(regra, _situacoesPorRegra, _regrasComConsequenciaAdiada, ocorrenciaId: null);
     }
 
-    private void DeterminarConsequenciasDaOcorrencia(RegraDeComprovacao regra, OcorrenciaAvaliada ocorrencia)
+    private void RegistrarRegrasNaoAtendidasDaOcorrencia(RegraDeComprovacao regra, OcorrenciaAvaliada ocorrencia)
     {
-        if (!RequerAvaliacaoDeConsequencia(ocorrencia.Situacao) || ocorrencia.RegrasComConsequenciaAdiada.Contains(regra.Id))
+        if (NaoAtendidaNaOcorrencia(regra, ocorrencia))
         {
+            RegistrarConformeAForma(regra, ocorrencia.SituacoesDasRegras, ocorrencia.RegrasComConsequenciaAdiada, ocorrencia.OcorrenciaId);
+        }
+    }
+
+    private void RegistrarConformeAForma(RegraDeComprovacao regra, IReadOnlyDictionary<Guid, SituacaoDaComprovacao> situacoesPorRegra,
+        IReadOnlySet<Guid> regrasComConsequenciaAdiada, string? ocorrenciaId)
+    {
+        if (regra.Forma == FormaDeComprovacao.TodosOsItens)
+        {
+            RegistrarItensNaoAtendidos(regra, situacoesPorRegra, regrasComConsequenciaAdiada, ocorrenciaId);
             return;
         }
-        List<ConsequenciaAplicavel> consequencias = [];
-        List<PendenciaDeOrientacao> pendencias = [];
-        DeterminarConsequenciasAplicaveisParaRegra(regra, ocorrencia.SituacoesDasRegras, ocorrencia.RegrasComConsequenciaAdiada, consequencias, pendencias);
-        _consequencias.AddRange(consequencias.Select(c => c with { OcorrenciaId = ocorrencia.OcorrenciaId }));
-        _pendencias.AddRange(pendencias.Select(p => p with { OcorrenciaId = ocorrencia.OcorrenciaId }));
+        _regrasNaoAtendidas.Add(new(regra, situacoesPorRegra[regra.Id], ocorrenciaId, [.. AlternativasNaoAtendidas(regra, situacoesPorRegra, regrasComConsequenciaAdiada).Distinct()]));
+        _pendencias.AddRange(ItensNaoAtendidosSemAdiamento(regra, situacoesPorRegra, regrasComConsequenciaAdiada).Select(item => new PendenciaDeOrientacao(item.Id, ocorrenciaId)));
     }
 
-    private void DeterminarConsequenciasAplicaveisParaRegra(RegraDeComprovacao regra, IReadOnlyDictionary<Guid, SituacaoDaComprovacao> situacoesPorRegra,
-        IReadOnlySet<Guid> regrasComConsequenciaAdiada, List<ConsequenciaAplicavel> consequencias, List<PendenciaDeOrientacao> pendencias)
-    {
-        switch (regra.Forma)
-        {
-            case FormaDeComprovacao.Documento:
-                DeterminarConsequenciaDoDocumento(regra, consequencias);
-                break;
-            case FormaDeComprovacao.QuantidadeMinimaDeItens:
-                DeterminarConsequenciaDoGrupo(regra, situacoesPorRegra, regrasComConsequenciaAdiada, consequencias, pendencias);
-                break;
-            case FormaDeComprovacao.TodosOsItens:
-                DeterminarConsequenciasDosItensObrigatorios(regra, situacoesPorRegra, regrasComConsequenciaAdiada, consequencias, pendencias);
-                break;
-        }
-    }
+    private IEnumerable<DocumentoExigido> AlternativasNaoAtendidas(RegraDeComprovacao grupo, IReadOnlyDictionary<Guid, SituacaoDaComprovacao> situacoesPorRegra,
+        IReadOnlySet<Guid> regrasComConsequenciaAdiada) =>
+        ItensNaoAtendidosSemAdiamento(grupo, situacoesPorRegra, regrasComConsequenciaAdiada).SelectMany(item => item.GrupoDoFormularioParaRepeticao is null
+            ? DocumentosNaoAtendidos(item, situacoesPorRegra, regrasComConsequenciaAdiada)
+            : _resolvidas.GetValueOrDefault(item.Id, []).Where(ocorrencia => NaoAtendidaNaOcorrencia(item, ocorrencia))
+                .SelectMany(ocorrencia => DocumentosNaoAtendidos(item, ocorrencia.SituacoesDasRegras, ocorrencia.RegrasComConsequenciaAdiada)));
 
-    private static void DeterminarConsequenciaDoDocumento(RegraDeComprovacao regra, List<ConsequenciaAplicavel> consequencias)
-    {
-        if (regra.DocumentoExigido!.ConsequenciaDoDescumprimento is { } consequencia && consequencia.MudaOResultado())
-        {
-            consequencias.Add(new(regra.Id, FormaDeComprovacao.Documento, consequencia.Codigo()));
-        }
-    }
+    private IEnumerable<DocumentoExigido> DocumentosNaoAtendidos(RegraDeComprovacao regraNaoAtendida, IReadOnlyDictionary<Guid, SituacaoDaComprovacao> situacoesPorRegra,
+        IReadOnlySet<Guid> regrasComConsequenciaAdiada) => regraNaoAtendida.Forma == FormaDeComprovacao.Documento
+        ? [regraNaoAtendida.DocumentoExigido!] : AlternativasNaoAtendidas(regraNaoAtendida, situacoesPorRegra, regrasComConsequenciaAdiada);
 
-    private void DeterminarConsequenciasDosItensObrigatorios(RegraDeComprovacao regra, IReadOnlyDictionary<Guid, SituacaoDaComprovacao> situacoesPorRegra,
-        IReadOnlySet<Guid> regrasComConsequenciaAdiada, List<ConsequenciaAplicavel> consequencias, List<PendenciaDeOrientacao> pendencias)
+    private static bool NaoAtendidaNaOcorrencia(RegraDeComprovacao regra, OcorrenciaAvaliada ocorrencia) =>
+        RequerAvaliacaoDeConsequencia(ocorrencia.Situacao) && !ocorrencia.RegrasComConsequenciaAdiada.Contains(regra.Id);
+
+    private void RegistrarItensNaoAtendidos(RegraDeComprovacao regra, IReadOnlyDictionary<Guid, SituacaoDaComprovacao> situacoesPorRegra,
+        IReadOnlySet<Guid> regrasComConsequenciaAdiada, string? ocorrenciaId)
     {
-        foreach (RegraDeComprovacao item in regra.Itens.Where(f => RequerAvaliacaoDeConsequencia(situacoesPorRegra[f.Id])))
+        foreach (RegraDeComprovacao item in ItensNaoAtendidosSemAdiamento(regra, situacoesPorRegra, regrasComConsequenciaAdiada))
         {
-            DeterminarConsequenciasDoItem(item, situacoesPorRegra, regrasComConsequenciaAdiada, consequencias, pendencias);
+            if (item.GrupoDoFormularioParaRepeticao is not null)
+            {
+                RegistrarRegrasNaoAtendidas(item, situacoesPorRegra[item.Id]);
+            }
+            else
+            {
+                RegistrarConformeAForma(item, situacoesPorRegra, regrasComConsequenciaAdiada, ocorrenciaId);
+            }
         }
     }
 
-    private static void DeterminarConsequenciaDoGrupo(RegraDeComprovacao regra, IReadOnlyDictionary<Guid, SituacaoDaComprovacao> situacoesPorRegra,
-        IReadOnlySet<Guid> regrasComConsequenciaAdiada, List<ConsequenciaAplicavel> consequencias, List<PendenciaDeOrientacao> pendencias)
-    {
-        if (regra.ConsequenciaDoDescumprimento is { } consequencia && consequencia.MudaOResultado())
-        {
-            consequencias.Add(new(regra.Id, FormaDeComprovacao.QuantidadeMinimaDeItens, consequencia.Codigo()));
-        }
-        foreach (RegraDeComprovacao item in regra.Itens.Where(f => RequerAvaliacaoDeConsequencia(situacoesPorRegra[f.Id]) && !regrasComConsequenciaAdiada.Contains(f.Id)))
-        {
-            pendencias.Add(new(item.Id));
-        }
-    }
-
-    private void DeterminarConsequenciasDoItem(RegraDeComprovacao item, IReadOnlyDictionary<Guid, SituacaoDaComprovacao> situacoesPorRegra,
-        IReadOnlySet<Guid> regrasComConsequenciaAdiada, List<ConsequenciaAplicavel> consequencias, List<PendenciaDeOrientacao> pendencias)
-    {
-        if (regrasComConsequenciaAdiada.Contains(item.Id))
-        {
-            return;
-        }
-        if (item.GrupoDoFormularioParaRepeticao is not null)
-        {
-            DeterminarConsequenciasAplicaveis(item, situacoesPorRegra[item.Id]);
-        }
-        else
-        {
-            DeterminarConsequenciasAplicaveisParaRegra(item, situacoesPorRegra, regrasComConsequenciaAdiada, consequencias, pendencias);
-        }
-    }
+    private static IEnumerable<RegraDeComprovacao> ItensNaoAtendidosSemAdiamento(RegraDeComprovacao regra, IReadOnlyDictionary<Guid, SituacaoDaComprovacao> situacoesPorRegra,
+        IReadOnlySet<Guid> regrasComConsequenciaAdiada) =>
+        regra.Itens.Where(item => RequerAvaliacaoDeConsequencia(situacoesPorRegra[item.Id]) && !regrasComConsequenciaAdiada.Contains(item.Id));
 
     private static bool RequerAvaliacaoDeConsequencia(SituacaoDaComprovacao situacao) => situacao is SituacaoDaComprovacao.PendenteDeComprovacao or SituacaoDaComprovacao.AguardandoDados or SituacaoDaComprovacao.SemPossibilidadeDeCumprimento;
 
