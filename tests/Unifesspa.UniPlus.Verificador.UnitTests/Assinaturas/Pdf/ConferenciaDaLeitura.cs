@@ -36,6 +36,6 @@ internal static class ConferenciaDaLeitura
     {
         (resultado.Recusa, resultado.PosicaoDaRecusada, resultado.TipoDaExcecao).Should().Be((recusa, posicao, tipoDaExcecao));
         resultado.ForamLidas.Should().BeFalse();
-        resultado.Revisoes.Should().BeEmpty();
+        resultado.Revisoes.Should().HaveCount(posicao - 1);
     }
 }

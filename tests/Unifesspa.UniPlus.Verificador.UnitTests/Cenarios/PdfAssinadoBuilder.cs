@@ -12,10 +12,12 @@ internal sealed class PdfAssinadoBuilder
 
     public PdfAssinadoBuilder(string depoisDoEofDoGerado = "\n", bool comInfoEId = true)
     {
-        _escrito.Append(Gerado(comInfoEId ? "/Info 2 0 R/ID[<A1B2><A1B2>]" : string.Empty)).Append(depoisDoEofDoGerado);
+        PdfGeradoBuilder montado = comInfoEId ? new PdfGeradoBuilder() : new PdfGeradoBuilder().ComFinal("/Root 1 0 R");
+        string gerado = Encoding.Latin1.GetString(montado.Build());
+        _escrito.Append(gerado.TrimEnd()).Append(depoisDoEofDoGerado);
         TamanhoDoGerado = _escrito.Length;
         _estado = new EstadoDePartida(
-            Startxref: 9,
+            Startxref: gerado.IndexOf("xref", StringComparison.Ordinal),
             new DadosDoTrailer(
                 Size: 10,
                 new ValorDoPdf.Referencia(1, 0),
@@ -24,15 +26,30 @@ internal sealed class PdfAssinadoBuilder
         Partida = _estado;
     }
 
+    /// <summary>Parte de um PDF gerado inteiro, com o que o fim dele declara.</summary>
+    public PdfAssinadoBuilder(byte[] gerado, EstadoDePartida partida)
+    {
+        _escrito.Append(Encoding.Latin1.GetString(gerado));
+        TamanhoDoGerado = gerado.Length;
+        _estado = partida;
+        Partida = partida;
+    }
+
     public int TamanhoDoGerado { get; }
 
     public EstadoDePartida Partida { get; }
 
-    public PdfAssinadoBuilder ComRevisao(Action<RevisaoEscritaBuilder>? diferencas = null)
+    public int Tamanho => _escrito.Length;
+
+    /// <param name="diferencas">O que muda na revisão.</param>
+    /// <param name="acabamento">Troca, na revisão já escrita, o que depende das posições, sem mudar o tamanho dela.</param>
+    public PdfAssinadoBuilder ComRevisao(
+        Action<RevisaoEscritaBuilder>? diferencas = null, Func<string, string>? acabamento = null)
     {
         RevisaoEscritaBuilder revisao = new(_escrito.Length, _estado);
         diferencas?.Invoke(revisao);
-        _escrito.Append(revisao.Build());
+        string escrita = revisao.Build();
+        _escrito.Append(acabamento?.Invoke(escrita) ?? escrita);
         _estado = revisao.EstadoFinal;
 
         return this;
@@ -58,7 +75,4 @@ internal sealed class PdfAssinadoBuilder
 
     public ResultadoDaLeituraDasRevisoes Ler(int assinaturasEsperadas = 3) =>
         LeitorDasRevisoes.Ler(Build(), TamanhoDoGerado, Partida, assinaturasEsperadas);
-
-    private static string Gerado(string infoEId) =>
-        $"%PDF-1.7\nxref\n0 1\n0000000000 65535 f \ntrailer\n<</Size 10/Root 1 0 R{infoEId}>>\nstartxref\n9\n%%EOF";
 }

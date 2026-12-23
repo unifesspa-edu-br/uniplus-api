@@ -31,8 +31,7 @@ public static class LeitorDasRevisoes
         }
         catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
         {
-            return ResultadoDaLeituraDasRevisoes.Recusada(
-                RecusaDaRevisao.FormatoNaoReconhecido, revisoes.Count + 1, ex.GetType().Name);
+            return ResultadoDaLeituraDasRevisoes.Recusada(RecusaDaRevisao.FormatoNaoReconhecido, revisoes, ex.GetType().Name);
         }
     }
 
@@ -44,7 +43,7 @@ public static class LeitorDasRevisoes
             RevisaoDoPdf revisao = LerRevisao(arquivo, inicio);
             if (!revisao.CorrespondeAsTabelas(partida))
             {
-                return ResultadoDaLeituraDasRevisoes.Recusada(RecusaDaRevisao.AlteracaoAlemDaAssinatura, revisoes.Count + 1);
+                return ResultadoDaLeituraDasRevisoes.Recusada(RecusaDaRevisao.AlteracaoAlemDaAssinatura, revisoes);
             }
 
             revisoes.Add(revisao);
