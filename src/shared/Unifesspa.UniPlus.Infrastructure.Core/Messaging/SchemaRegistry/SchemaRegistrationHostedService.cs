@@ -17,7 +17,8 @@ using Microsoft.Extensions.Logging;
 /// <b>Fail-graceful seletivo:</b> apenas falhas transientes inspecionadas via
 /// <see cref="HttpRequestException.HttpRequestError"/> (<c>ConnectionError</c> =
 /// Apicurio offline / connection refused; <c>NameResolutionError</c> = DNS
-/// resolução falhou) + <see cref="SocketException"/> + timeout
+/// resolução falhou; <c>ResponseEnded</c> = conexão encerrada antes do fim da
+/// resposta, como na reinicialização do Apicurio) + <see cref="SocketException"/> + timeout
 /// (<see cref="TaskCanceledException"/> com <see cref="TimeoutException"/> inner)
 /// são silenciadas — host segue subindo, Confluent serdes retenta em runtime
 /// quando o Registry voltar.
