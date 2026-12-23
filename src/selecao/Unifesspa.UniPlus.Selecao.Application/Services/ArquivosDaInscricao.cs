@@ -21,11 +21,11 @@ public sealed class ArquivosDaInscricao
     private readonly HashSet<Guid> _retirados;
     private readonly Dictionary<Guid, Guid> _preenchimentosDasCorrecoes;
     private readonly IReadOnlyDictionary<Guid, string> _formularios;
-    private readonly PermissaoParaAlterarArquivos? _permissao;
+    private readonly IPermissaoParaAlterarArquivos? _permissao;
 
-    public PermissaoParaAlterarArquivos Permissao => _permissao ?? throw new InvalidOperationException("A permissão para alterar arquivos não foi carregada.");
+    public IPermissaoParaAlterarArquivos Permissao => _permissao ?? throw new InvalidOperationException("A permissão para alterar arquivos não foi carregada.");
 
-    private ArquivosDaInscricao(IReadOnlyDictionary<Guid, IDocumentoDaInscricao> apresentacoes, IReadOnlyList<ArquivoDaApresentacao> arquivos, CorrecoesDaInscricao? correcoes, IReadOnlyDictionary<Guid, string> formularios, PermissaoParaAlterarArquivos? permissao)
+    private ArquivosDaInscricao(IReadOnlyDictionary<Guid, IDocumentoDaInscricao> apresentacoes, IReadOnlyList<ArquivoDaApresentacao> arquivos, CorrecoesDaInscricao? correcoes, IReadOnlyDictionary<Guid, string> formularios, IPermissaoParaAlterarArquivos? permissao)
     {
         _apresentacoes = apresentacoes;
         IReadOnlyCollection<CorrecaoPendente> todas = correcoes?.Todas ?? [];
@@ -50,7 +50,7 @@ public sealed class ArquivosDaInscricao
     public IReadOnlyList<ArquivoDaApresentacao> Arquivos { get; }
 
     internal static ArquivosDaInscricao Criar(
-        IReadOnlyDictionary<Guid, IDocumentoDaInscricao> apresentacoes, IReadOnlyList<ArquivoDaApresentacao> arquivos, CorrecoesDaInscricao? correcoes, IReadOnlyDictionary<Guid, string> formularios, PermissaoParaAlterarArquivos? permissao) =>
+        IReadOnlyDictionary<Guid, IDocumentoDaInscricao> apresentacoes, IReadOnlyList<ArquivoDaApresentacao> arquivos, CorrecoesDaInscricao? correcoes, IReadOnlyDictionary<Guid, string> formularios, IPermissaoParaAlterarArquivos? permissao) =>
         new(apresentacoes, arquivos, correcoes, formularios, permissao);
 
     /// <summary>Nenhum arquivo, e nenhuma alteração permitida: para mostrar os documentos exigidos onde ainda não se envia.</summary>

@@ -44,7 +44,7 @@ public sealed record AvaliacaoDaInscricaoDto(
         ResultadoDaAvaliacaoDaInscricao resultado,
         IEnumerable<FaseCronograma> fases,
         IReadOnlyList<ArquivoDaApresentacaoDto> arquivos,
-        ContextoDaVersaoFixada contexto, IEnderecoNoAcervoPublico endereco, PermissaoParaAlterarArquivos permissao)
+        ContextoDaVersaoFixada contexto, IEnderecoNoAcervoPublico endereco, IPermissaoParaAlterarArquivos permissao)
     {
         ArgumentNullException.ThrowIfNull(resultado);
         ArgumentNullException.ThrowIfNull(fases);
@@ -58,7 +58,7 @@ public sealed record AvaliacaoDaInscricaoDto(
 
     private static DocumentosDaInscricaoDto ProjetarDocumentos(
         DocumentosDaInscricao documentos, IEnumerable<FaseCronograma> fases,
-        IReadOnlyList<ArquivoDaApresentacaoDto> arquivos, ContextoDaVersaoFixada contexto, IEnderecoNoAcervoPublico endereco, PermissaoParaAlterarArquivos permissao)
+        IReadOnlyList<ArquivoDaApresentacaoDto> arquivos, ContextoDaVersaoFixada contexto, IEnderecoNoAcervoPublico endereco, IPermissaoParaAlterarArquivos permissao)
     {
         ILookup<Guid, DocumentoAvaliado> porFase = documentos.Itens
             .Where(static d => d.Situacao != SituacaoDoDocumento.NaoExigido)
@@ -80,7 +80,7 @@ public sealed record AvaliacaoDaInscricaoDto(
     private static PendenciaDaAvaliacaoDto Pendencia(PendenciaDaAvaliacao pendencia) =>
         new(pendencia.DadoCodigo, pendencia.Rotulo, pendencia.SecaoCodigo);
 
-    private static DocumentoDaInscricaoDto Documento(DocumentoAvaliado avaliado, FaseCronograma fase, IReadOnlyList<ArquivoDaApresentacaoDto> arquivos, ContextoDaVersaoFixada contexto, IEnderecoNoAcervoPublico endereco, PermissaoParaAlterarArquivos permissao)
+    private static DocumentoDaInscricaoDto Documento(DocumentoAvaliado avaliado, FaseCronograma fase, IReadOnlyList<ArquivoDaApresentacaoDto> arquivos, ContextoDaVersaoFixada contexto, IEnderecoNoAcervoPublico endereco, IPermissaoParaAlterarArquivos permissao)
     {
         DocumentoExigido documento = avaliado.Documento;
         return new DocumentoDaInscricaoDto(
@@ -95,13 +95,12 @@ public sealed record AvaliacaoDaInscricaoDto(
             [.. arquivos.Where(a => a.ExigenciaId == documento.Id && a.OcorrenciaId == avaliado.OcorrenciaId)], AcoesDoDocumento(avaliado, fase, contexto, permissao));
     }
 
-    private static AcoesDoDocumentoDto AcoesDoDocumento(DocumentoAvaliado avaliado, FaseCronograma fase, ContextoDaVersaoFixada contexto, PermissaoParaAlterarArquivos permissao)
+    private static AcoesDoDocumentoDto AcoesDoDocumento(DocumentoAvaliado avaliado, FaseCronograma fase, ContextoDaVersaoFixada contexto, IPermissaoParaAlterarArquivos permissao)
     {
         DocumentoExigido documento = avaliado.Documento;
         string formulario = (documento.FormularioCodigo ?? throw new InvalidOperationException("A exigência não tem formulário.")).Valor;
         string? grupoRepetido = ExigenciaDaInscricao.Localizar(contexto.Configuracao.RegrasDeComprovacao, documento.Id)?.GrupoRepetido;
-        return new(documento.ExigidoNaFaseDeInscricao(fase)
-            && contexto.GrupoEhDaInscricao(grupoRepetido)
+        return new(permissao.RecebeArquivoNaFase(documento, grupoRepetido, fase, contexto)
             && permissao.RecusaDaOcorrencia(formulario, grupoRepetido, avaliado.OcorrenciaId) is null
             && permissao.RecusaDaAlteracao(formulario) is null);
     }
