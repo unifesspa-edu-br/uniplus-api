@@ -32,14 +32,18 @@ public sealed class LancamentosDeNotaReader : ILancamentosDeNotaReader
         return await ConsultarVigentes(etapaProcessoId, ids, edicoes).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    // O filtro é sobre a presença, embora a junção já iguale as duas inscrições: assim o banco lê só as presenças
+    // das inscrições pedidas, em vez de calcular a vigência de todas.
+    // A etapa se filtra pela importação, que a chave estrangeira garante ser a mesma: filtrada no lançamento, um banco sem
+    // estatísticas relê a importação inteira a cada inscrição.
     private IQueryable<LancamentoVigente> ConsultarVigentes(
         Guid etapaProcessoId, Guid[] ids, IQueryable<RespostaDaInscricaoRecord> edicoes) =>
         from lancamento in _context.LancamentosDeNota.AsNoTracking()
         join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
             on new { lancamento.LoteId, lancamento.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
         join lote in _context.LotesDeNotasDoEnem on lancamento.LoteId equals lote.Id
-        where lancamento.EtapaProcessoId == etapaProcessoId
-            && ids.Contains(lancamento.InscricaoId)
+        where lote.EtapaProcessoId == etapaProcessoId
+            && ids.Contains(presenca.InscricaoId)
             && edicoes.Any(r => r.InscricaoId == lancamento.InscricaoId
                 && r.ValorCodigo == lote.EdicaoCodigo)
         select new LancamentoVigente(
