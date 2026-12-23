@@ -80,8 +80,9 @@ public sealed class ChamadasConsultaController(IQueryBus consultas, IDomainError
 
     /// <summary>
     /// Lista quem a chamada informada convocaria num curso, pela ordem de classificação, para conferir antes de publicar.
-    /// Nome e CPF mascarado só vêm para quem tem a permissão desses dados. O resumo da proposta diferente do que a consulta dos
-    /// totais trouxe indica que a lista mudou. Cada inscrição exibida fica no registro de acessos.
+    /// Nome e CPF mascarado só vêm para quem tem a permissão desses dados, e o pedido do FADA, para quem tem a dos dados
+    /// sensíveis. O resumo da proposta diferente do que a consulta dos totais trouxe indica que a lista mudou. Cada inscrição
+    /// exibida fica no registro de acessos.
     /// </summary>
     [HttpGet("proposta/convocados")]
     [EndpointName("ListarConvocadosDaProposta")]

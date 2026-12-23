@@ -127,6 +127,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [Theory(DisplayName = "Quem publica precisa poder ver os dados de quem convoca: sem uma das permissões é 403 que diz qual falta")]
     [InlineData("ingresso:convocacoes:consultar", "«Consultar convocados»")]
     [InlineData("ingresso:dados-identificadores:consultar", "«Consultar nome e CPF mascarado dos convocados»")]
+    [InlineData("ingresso:dados-sensiveis:consultar", "«Consultar pedido do FADA dos convocados»")]
     public async Task Post_SemPoderVerOsDados_403(string ausente, string nome)
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "sem ver os dados");
@@ -179,6 +180,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [InlineData("ingresso:chamadas:consultar", HttpStatusCode.Forbidden, AcessoNegado)]
     [InlineData("ingresso:convocacoes:consultar", HttpStatusCode.Forbidden, AcessoNegado)]
     [InlineData("ingresso:dados-identificadores:consultar", HttpStatusCode.Forbidden, AcessoNegado)]
+    [InlineData("ingresso:dados-sensiveis:consultar", HttpStatusCode.Forbidden, AcessoNegado)]
     public async Task Post_RevogadaEntreOFiltroEATrava_Recusa(string revogada, HttpStatusCode status, string codigo)
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "revogada na espera");

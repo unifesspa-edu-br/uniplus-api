@@ -19,6 +19,7 @@ public static class AcessoParaPublicarChamada
         new(PermissaoIngresso.ChamadasConsultar),
         new(PermissaoIngresso.ConvocacoesConsultar, RegistraSoARecusa: true),
         new(PermissaoIngresso.DadosIdentificadoresConsultar, RegistraSoARecusa: true),
+        new(PermissaoIngresso.DadosSensiveisConsultar, RegistraSoARecusa: true),
     ];
 
     public static async Task<AcessoNaFase> ExigirAsync(

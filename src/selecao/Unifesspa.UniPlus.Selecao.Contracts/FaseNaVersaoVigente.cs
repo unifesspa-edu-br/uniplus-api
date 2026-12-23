@@ -7,8 +7,12 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// <param name="OrganizadaEmChamadas">Se a fase publica chamadas.</param>
 /// <param name="VersaoConfiguracaoId">A versão lida.</param>
 /// <param name="Ofertas">As ofertas de curso da versão.</param>
+/// <param name="DadoDeElegibilidadeDoFada">
+/// O código do dado que decide quem recebe o FADA na versão; nulo quando o processo não tem o acréscimo ou não cita o dado.
+/// </param>
 public sealed record FaseNaVersaoVigente(
     ChaveLocal Chave,
     bool OrganizadaEmChamadas,
     Guid VersaoConfiguracaoId,
-    IReadOnlyList<OfertaNaVersaoVigente> Ofertas);
+    IReadOnlyList<OfertaNaVersaoVigente> Ofertas,
+    string? DadoDeElegibilidadeDoFada);

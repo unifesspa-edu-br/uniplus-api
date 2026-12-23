@@ -1333,6 +1333,12 @@
           },
           "tipo": {
             "$ref": "#/components/schemas/TipoDaConvocacao"
+          },
+          "solicitouFada": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },

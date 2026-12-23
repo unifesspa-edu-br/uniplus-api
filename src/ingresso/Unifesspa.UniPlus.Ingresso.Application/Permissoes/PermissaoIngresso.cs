@@ -47,4 +47,15 @@ public enum PermissaoIngresso
         Natureza = NaturezaDoItem.Dado,
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     DadosIdentificadoresConsultar = 4,
+
+    /// <summary>Consultar se quem é convocado pediu o FADA, na unidade que conduz a fase.</summary>
+    [Permissao(
+        "ingresso:dados-sensiveis:consultar",
+        "Consultar pedido do FADA dos convocados",
+        "Ver se quem a chamada convoca pediu o Fator de Atenuação das Desigualdades de Acesso (FADA). Exige também consultar os convocados.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        Natureza = NaturezaDoItem.Dado,
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
+    DadosSensiveisConsultar = 5,
 }

@@ -131,10 +131,13 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
             FormularioDaInscricao.Reidratar(versaoId, PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(primeira, segunda), new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
                 new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio), 1, new DatasDeGravacaoDaInscricao(default, null));
 
-    internal static EnvelopeReidratado EnvelopeComOfertas(params ConfiguracaoDistribuicaoVagas[] distribuicao)
-    {
-        ProcessoSeletivo processoBase = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Lista");
-        return new EnvelopeReidratado(
+    internal static EnvelopeReidratado EnvelopeComOfertas(params ConfiguracaoDistribuicaoVagas[] distribuicao) =>
+        EnvelopeDoProcesso(ProcessoSeletivoConformeBuilder.Criar("PS 2026 — Lista"), distribuicao);
+
+    /// <summary>A configuração publicada do processo informado, com as ofertas dadas.</summary>
+    internal static EnvelopeReidratado EnvelopeDoProcesso(
+        ProcessoSeletivo processoBase, params ConfiguracaoDistribuicaoVagas[] distribuicao) =>
+        new(
             new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. processoBase.CronogramaFases]),
             new AvaliacaoDeclarada([.. processoBase.Etapas], [.. processoBase.CriteriosDesempate], processoBase.Classificacao!),
@@ -147,7 +150,6 @@ internal sealed class ApoioDaListaDeInscricoes(TimeProvider relogio)
             DadosEdital.Criar(
                 "001/2026", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), Guid.CreateVersion7()).Value!,
             new string('a', 64), "America/Belem", retificacao: null, conformidade: null, new DadosDeCatalogoDaConfiguracaoPublicada());
-    }
 
     internal static VersaoConfiguracao NovaVersao(Guid processoId, string schemaVersion = SchemaVersion) =>
         VersaoConfiguracao.Abrir(

@@ -74,8 +74,8 @@ antes de a versão sem essa permissão entrar em vigor, e continua dependendo de
 
 Os perfis «Publicação de chamadas», «Conferência da lista de convocados», «Publicação de documentos da fase» e «Banca de avaliação» são perfis novos: o roteiro `criar` os cria como os demais.
 Quem publica chamadas precisa dos dois primeiros perfis, na unidade responsável pela fase: sem o de conferência, a publicação é recusada
-e a resposta diz qual permissão falta. Quem só confere a lista recebe apenas o de conferência. Ele libera nome e CPF
-mascarado, e por isso o perfil e cada concessão dele exigem também a aprovação do Representante do controlador.
+e a resposta diz qual permissão falta. Quem só confere a lista recebe apenas o de conferência. Ele libera nome, CPF mascarado
+e o pedido do FADA, que é dado sensível, e por isso o perfil e cada concessão dele exigem também a aprovação do Representante do controlador.
 A «Banca de avaliação» tem permissão pessoal e por isso também exige a aprovação do Representante do controlador. Num ambiente em
 que ela já está em vigor só com a consulta das avaliações, a permissão para emitir o parecer sobre as inscrições na homologação das inscrições entra como versão nova, pelo caminho da tabela
 acima.

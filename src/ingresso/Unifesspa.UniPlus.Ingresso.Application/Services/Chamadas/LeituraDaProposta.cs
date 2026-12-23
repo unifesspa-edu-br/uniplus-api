@@ -40,9 +40,10 @@ public sealed class LeituraDaProposta(
 
         return proposta.IsFailure
             ? Result<PropostaLida>.ValidationFailure(proposta.Errors)
-            : Result<PropostaLida>.Success(new PropostaLida(fase.Ofertas, proposta.Value!));
+            : Result<PropostaLida>.Success(new PropostaLida(fase.Ofertas, fase.DadoDeElegibilidadeDoFada, proposta.Value!));
     }
 }
 
-/// <summary>A proposta e os cursos da versão do edital de onde ela saiu.</summary>
-public sealed record PropostaLida(IReadOnlyList<OfertaNaVersaoVigente> Ofertas, PropostaDaChamada Proposta);
+/// <summary>A proposta e o que a versão do edital de onde ela saiu diz dos cursos e do FADA.</summary>
+public sealed record PropostaLida(
+    IReadOnlyList<OfertaNaVersaoVigente> Ofertas, string? DadoDeElegibilidadeDoFada, PropostaDaChamada Proposta);

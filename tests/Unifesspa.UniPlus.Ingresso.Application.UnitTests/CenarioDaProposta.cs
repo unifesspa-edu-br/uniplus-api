@@ -63,12 +63,18 @@ internal sealed class CenarioDaProposta
         ],
         [new VagasDoCurso(Medicina, 40, 38), new VagasDoCurso(Engenharia, 30, 29)]);
 
-    public static FaseNaVersaoVigente FaseLida(Guid versao, bool organizadaEmChamadas = true) =>
-        new(Chave, organizadaEmChamadas, versao, [Oferta(Medicina, "MEDICINA_MARABA"), Oferta(Engenharia, "ENGENHARIA_MARABA")]);
+    public static FaseNaVersaoVigente FaseLida(Guid versao, bool organizadaEmChamadas = true, string? dadoDoFada = null) =>
+        new(Chave, organizadaEmChamadas, versao, [Oferta(Medicina, "MEDICINA_MARABA"), Oferta(Engenharia, "ENGENHARIA_MARABA")],
+            dadoDoFada);
 
     public void NaFase(bool organizadaEmChamadas) =>
         Fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>())
             .Returns(Result<FaseNaVersaoVigente>.Success(FaseLida(Versao, organizadaEmChamadas)));
+
+    /// <summary>A versão do edital aplica o FADA e cita o dado que decide quem o recebe.</summary>
+    public void ComFada(string dadoDeElegibilidade) =>
+        Fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>())
+            .Returns(Result<FaseNaVersaoVigente>.Success(FaseLida(Versao, dadoDoFada: dadoDeElegibilidade)));
 
     public void ComReserva(long pessoasPorVaga) =>
         Fases.PessoasDaReservaAsync(Processo, Fase, Agora, 1, 1, Arg.Any<CancellationToken>())

@@ -49,7 +49,7 @@ public sealed class ConsultaDosConvocadosTests
     public ConsultaDosConvocadosTests()
     {
         _fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>()).Returns(Result<FaseNaVersaoVigente>.Success(
-            new FaseNaVersaoVigente(Chave, true, Guid.CreateVersion7(), [])));
+            new FaseNaVersaoVigente(Chave, true, Guid.CreateVersion7(), [], null)));
         _leitor.ObterAsync(Chamada, Processo, Chave, Arg.Any<CancellationToken>())
             .Returns(new ResumoDaChamada(Chamada, 1, Agora, Agora.AddDays(1), Agora.AddDays(5), 1));
         _leitor.ListarConvocadosAsync(Chamada, null, null, 20, PaginationDirection.Next, Arg.Any<CancellationToken>())
@@ -97,13 +97,14 @@ public sealed class ConsultaDosConvocadosTests
     [Theory(DisplayName = "Cada classe de dado do convocado tem a permissão que o módulo prevê")]
     [InlineData(ClassificacaoDeProtecao.Interno, "ingresso:convocacoes:consultar")]
     [InlineData(ClassificacaoDeProtecao.Pessoal, "ingresso:convocacoes:consultar")]
+    [InlineData(ClassificacaoDeProtecao.Identificador, "ingresso:dados-identificadores:consultar")]
+    [InlineData(ClassificacaoDeProtecao.Sensivel, "ingresso:dados-sensiveis:consultar")]
     public void Porta_CadaClasse_TemASuaPermissao(ClassificacaoDeProtecao classe, string permissao)
     {
         PortaDosDadosDosConvocados porta = new();
 
         porta.Requisito(NaturezaDoItem.Dado, classe)!.Permissao.ToString().Should().Be(permissao);
         porta.Requisito(NaturezaDoItem.Arquivo, classe).Should().BeNull();
-        porta.Requisito(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Sensivel).Should().BeNull();
     }
 
     [Fact(DisplayName = "A representação em texto da convocação não traz a modalidade")]
