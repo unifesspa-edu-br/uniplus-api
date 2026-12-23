@@ -20351,6 +20351,45 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.ConsultaDeVinculoRecord", b =>
+                {
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição da pessoa a quem a resposta se refere.");
+
+                    b.Property<string>("FaseChave")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fase_chave")
+                        .HasComment("Nome-chave da fase da chamada no documento de configuração.");
+
+                    b.Property<int>("NumeroDaChamada")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_chamada")
+                        .HasComment("Número da chamada dentro da fase.");
+
+                    b.Property<DateTimeOffset>("ConsultadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consultada_em")
+                        .HasComment("Data e hora em que o sistema acadêmico respondeu. A resposta vale para a chamada inteira e não muda.");
+
+                    b.Property<bool>("PossuiVinculo")
+                        .HasColumnType("boolean")
+                        .HasColumnName("possui_vinculo")
+                        .HasComment("Se a pessoa tem vínculo ativo de graduação, conforme a resposta do sistema acadêmico.");
+
+                    b.HasKey("InscricaoId", "FaseChave", "NumeroDaChamada")
+                        .HasName("pk_consultas_de_vinculo");
+
+                    b.ToTable("consultas_de_vinculo", "selecao", t =>
+                        {
+                            t.HasComment("Guarda, por inscrição e chamada, se a pessoa tem vínculo ativo de graduação na universidade. Só existe registro quando o sistema acadêmico respondeu.");
+
+                            t.HasCheckConstraint("ck_consultas_de_vinculo_numero_da_chamada", "numero_da_chamada > 0");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.CorrecaoPendenteRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -29165,6 +29204,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("fk_conclusoes_de_fase_versao_configuracao");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.ConsultaDeVinculoRecord", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_consultas_de_vinculo_inscricoes");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.CorrecaoPendenteRecord", b =>

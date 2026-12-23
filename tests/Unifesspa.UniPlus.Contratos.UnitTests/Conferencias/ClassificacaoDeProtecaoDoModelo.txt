@@ -1677,6 +1677,11 @@ selecao.configuracoes_taxa_inscricao.id: Interno
 selecao.configuracoes_taxa_inscricao.processo_seletivo_id: Interno
 selecao.configuracoes_taxa_inscricao.updated_at: Interno
 selecao.configuracoes_taxa_inscricao.valor: Interno
+selecao.consultas_de_vinculo.consultada_em: Pessoal
+selecao.consultas_de_vinculo.fase_chave: Interno
+selecao.consultas_de_vinculo.inscricao_id: Interno
+selecao.consultas_de_vinculo.numero_da_chamada: Interno
+selecao.consultas_de_vinculo.possui_vinculo: Pessoal
 selecao.correcoes_pendentes_inscricao.conteudo_cifrado: Sensivel
 selecao.correcoes_pendentes_inscricao.created_at: Interno
 selecao.correcoes_pendentes_inscricao.id: Interno
