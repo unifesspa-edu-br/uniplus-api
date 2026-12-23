@@ -122,10 +122,9 @@ internal sealed class CenarioDoEnvioNaConvocacao
     /// <summary>O arquivo verificado que se acrescentou depois do envio, numa correção pendente desta convocação.</summary>
     internal ArquivoDaApresentacao ArquivoAcrescentado(DocumentoExigido exigencia, Guid? correcaoDeOutraConvocacao = null)
     {
-        Guardada ??= CorrecaoPendente.Criar(Convocacao.InscricaoId, PreenchimentoProprio, FormularioDaInscricao.Inicial(
-            Guid.CreateVersion7(), PersonasDeTeste.FernandaDrumond));
+        CorrecaoPendente guardada = CorrecaoGuardada();
         ApresentacaoDaCorrecaoPendente documento = ApresentacaoDaCorrecaoPendente.Criar(
-            correcaoDeOutraConvocacao ?? Guardada.Id, exigencia, null);
+            correcaoDeOutraConvocacao ?? guardada.Id, exigencia, null);
         ArquivoDaApresentacao arquivo = Iniciado(DocumentoDoArquivo.DaCorrecaoPendente(documento.Id), Convocacao.InscricaoId, exigencia);
         RelogioFixo relogio = new(Convocacao.Agora);
         arquivo.Confirmar("\"etag-do-put\"", relogio);
@@ -133,6 +132,23 @@ internal sealed class CenarioDoEnvioNaConvocacao
         _documentos.Add(documento);
         Registrar(arquivo);
         return arquivo;
+    }
+
+    /// <summary>A retirada de um arquivo enviado, já guardada na correção pendente desta convocação.</summary>
+    internal void RetiradaGuardada(ArquivoDaApresentacao arquivo) => CorrecaoGuardada().MarcarRetirada(arquivo.Id);
+
+    private CorrecaoPendente CorrecaoGuardada() => Guardada ??= CorrecaoPendente.Criar(
+        Convocacao.InscricaoId, PreenchimentoProprio,
+        FormularioDaInscricao.Inicial(Guid.CreateVersion7(), PersonasDeTeste.FernandaDrumond));
+
+    /// <summary>O resumo do formulário como a lista das convocações o mostra.</summary>
+    internal async Task<FormularioDaConvocacaoResumoDto> ResumoNaListaAsync()
+    {
+        Result<ConvocacoesDaPessoa> daPessoa = await Convocacao.Acesso().ListarAsync(
+            Convocacao.ProcessoId, Convocacao.Usuario, "ler as convocações", CancellationToken.None);
+        IReadOnlyList<ConvocacaoDaInscricaoDto> lidas = await Convocacao.Resumos(Correcoes, Documentos)
+            .LerAsync(daPessoa.Value!, Convocacao.Agora, CancellationToken.None);
+        return lidas.Single().Formularios.Single();
     }
 
     /// <summary>A prévia do formulário com o que está guardado, sem nada a mais na tela.</summary>

@@ -23230,13 +23230,16 @@
         "UNI-REQ-0216"
       ],
       "oQueAconteceu": [
-        "O pedido trouxe um número de comprovante que a inscrição não tem. Os comprovantes\nsão numerados na ordem em que foram emitidos, a partir de 1: o primeiro envio é o\ncomprovante 1 e cada correção emite o seguinte. Zero, número negativo e número\nmaior que a quantidade emitida não correspondem a nenhum comprovante."
+        "O pedido trouxe um número de comprovante que a inscrição não tem. Os comprovantes\nsão numerados na ordem em que foram emitidos, a partir de 1: o primeiro envio é o\ncomprovante 1 e cada correção emite o seguinte. Zero, número negativo e número\nmaior que a quantidade emitida não correspondem a nenhum comprovante.",
+        "No formulário de uma convocação, a numeração é própria de cada formulário em cada convocação: o primeiro envio é o comprovante 1 e cada novo envio emite o seguinte."
       ],
       "comoResolver": [
-        "Abra o comprovante pela lista de comprovantes da inscrição em \"Minhas\ninscrições\", que traz o número de cada um. O comprovante que vale é o de maior\nnúmero; ele indica o anterior, e os anteriores indicam o seguinte, para navegar\nentre eles."
+        "Abra o comprovante pela lista de comprovantes da inscrição em \"Minhas\ninscrições\", que traz o número de cada um. O comprovante que vale é o de maior\nnúmero; ele indica o anterior, e os anteriores indicam o seguinte, para navegar\nentre eles.",
+        "No formulário de uma convocação, o número do último comprovante vem na lista das convocações e na abertura do formulário."
       ],
       "ondeAparece": [
-        "Consulta de um comprovante da inscrição por um número que a inscrição não emitiu"
+        "Consulta de um comprovante da inscrição por um número que a inscrição não emitiu",
+        "Consulta de um comprovante do formulário de uma convocação por um número que ela não emitiu"
       ]
     },
     {
@@ -26618,7 +26621,8 @@
         "Abertura do formulário de uma convocação",
         "Gravação do rascunho do formulário de uma convocação",
         "Prévia dos documentos do formulário de uma convocação, sem gravar",
-        "Envio do formulário de uma convocação"
+        "Envio do formulário de uma convocação",
+        "Consulta do comprovante do formulário de uma convocação"
       ]
     },
     {
@@ -26669,7 +26673,8 @@
         "Abertura do formulário de uma convocação",
         "Gravação do rascunho do formulário de uma convocação",
         "Prévia dos documentos do formulário de uma convocação, sem gravar",
-        "Envio do formulário de uma convocação"
+        "Envio do formulário de uma convocação",
+        "Consulta do comprovante do formulário de uma convocação"
       ]
     },
     {

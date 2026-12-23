@@ -20,7 +20,8 @@ public sealed class AberturaDoFormularioDaConvocacao(
     IPreenchimentoDaConvocacaoRepository preenchimentos,
     IRegistroCodecsEnvelope registroCodecs,
     IEnderecoNoAcervoPublico acervo,
-    ArquivosDoFormularioDaConvocacao arquivosDoFormulario)
+    ArquivosDoFormularioDaConvocacao arquivosDoFormulario,
+    IComprovanteDaInscricaoRepository comprovantes)
 {
     public async Task<Result<FormularioDaConvocacaoDto>> AbrirAsync(
         FormularioDeUmaConvocacao pedido, CancellationToken cancellationToken)
@@ -46,8 +47,18 @@ public sealed class AberturaDoFormularioDaConvocacao(
             .AvaliarAsync(pedido, emPreenchimento, preenchimentos, cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<FormularioDaConvocacaoDto>.Failure(avaliacao.Error!)
-            : Montar(pedido, guardado, avaliacao.Value!, lidos.Arquivos, ResumoDoFormularioDaConvocacao.De(
-                pedido.Convocacao.Convocacao.Id, pedido.Pedido, lidos.Preenchimento.Situacoes, lidos.Instante));
+            : Montar(pedido, guardado, avaliacao.Value!, lidos.Arquivos,
+                await ResumoAsync(pedido, lidos, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<FormularioDaConvocacaoResumoDto> ResumoAsync(
+        FormularioDeUmaConvocacao pedido, ArquivosLidosDaConvocacao lidos, CancellationToken cancellationToken)
+    {
+        EnviosNoResumo envios = new(
+            lidos.Preenchimento.Situacoes,
+            await comprovantes.ContarComprovantesDasConvocacoesAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false),
+            lidos.Arquivos.FormulariosComArquivoAlterado());
+        return ResumoDoFormularioDaConvocacao.De(pedido.Convocacao.Convocacao.Id, pedido.Pedido, envios, lidos.Instante);
     }
 
     private Result<FormularioDaConvocacaoDto> Montar(

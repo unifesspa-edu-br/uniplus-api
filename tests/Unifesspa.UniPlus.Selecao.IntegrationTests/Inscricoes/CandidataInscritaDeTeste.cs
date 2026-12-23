@@ -148,6 +148,10 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         return await _cliente.SendAsync(pedido);
     }
 
+    public Task<HttpResponseMessage> ComprovanteAsync(Guid convocacaoId, string formulario, int numero) => InscricaoPelaBordaDeTeste.EnviarAsync(
+        _cliente, HttpMethod.Get, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/comprovantes/{numero}",
+        "comprovante-da-convocacao", null, null, null);
+
     private string RotaDoEnvio(Guid convocacaoId, string formulario) => $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/envio";
 
     /// <summary>Inicia o envio de um documento do formulário da chamada; sem cliente, usa o do host da candidata.</summary>

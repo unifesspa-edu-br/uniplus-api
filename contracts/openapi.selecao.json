@@ -2948,6 +2948,118 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/comprovantes/{numero}": {
+      "get": {
+        "tags": [
+          "ConvocacoesDaInscricao"
+        ],
+        "operationId": "ObterComprovanteDaConvocacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "convocacaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "codigo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "numero",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.comprovante-da-convocacao.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComprovanteDaConvocacaoDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/decisoes-da-homologacao": {
       "post": {
         "tags": [
@@ -22864,6 +22976,33 @@
         "type": "string",
         "description": "- \u0060RESTANTE_DAS_VAGAS_OFERTADAS\u0060: Restante das vagas ofertadas \u2014 Vagas restantes ap\u00F3s as reservas.\n- \u0060DENTRO_DA_RESERVA_LEGAL\u0060: Dentro da reserva legal \u2014 Vagas inclu\u00EDdas na reserva legal.\n- \u0060RETIRADA_DE_OUTRA_MODALIDADE\u0060: Retirada de outra modalidade \u2014 Vagas retiradas de outra modalidade.\n- \u0060SUPLEMENTAR_AO_TOTAL\u0060: Suplementar ao total \u2014 Vagas adicionais ao total ofertado."
       },
+      "ComprovanteDaConvocacaoDto": {
+        "required": [
+          "candidato",
+          "inscricao",
+          "processo",
+          "convocacao",
+          "formulario"
+        ],
+        "type": "object",
+        "properties": {
+          "candidato": {
+            "$ref": "#/components/schemas/CandidatoDoComprovanteDto"
+          },
+          "inscricao": {
+            "$ref": "#/components/schemas/InscricaoNoComprovanteDaConvocacaoDto"
+          },
+          "processo": {
+            "$ref": "#/components/schemas/ProcessoNoComprovanteDto"
+          },
+          "convocacao": {
+            "$ref": "#/components/schemas/ConvocacaoNoComprovanteDto"
+          },
+          "formulario": {
+            "$ref": "#/components/schemas/FormularioNoComprovanteDto"
+          }
+        }
+      },
       "ComprovanteDaInscricaoDto": {
         "required": [
           "candidato",
@@ -23885,6 +24024,39 @@
             "items": {
               "$ref": "#/components/schemas/FormularioDaConvocacaoResumoDto"
             }
+          }
+        }
+      },
+      "ConvocacaoNoComprovanteDto": {
+        "required": [
+          "convocacaoId",
+          "faseChave",
+          "ofertaCursoId",
+          "nomeDoCurso",
+          "modalidadeCodigo",
+          "modalidadeNome"
+        ],
+        "type": "object",
+        "properties": {
+          "convocacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "faseChave": {
+            "type": "string"
+          },
+          "ofertaCursoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nomeDoCurso": {
+            "type": "string"
+          },
+          "modalidadeCodigo": {
+            "type": "string"
+          },
+          "modalidadeNome": {
+            "type": "string"
           }
         }
       },
@@ -32307,7 +32479,9 @@
           "situacao",
           "enviadoEm",
           "jaEnviado",
-          "aceitaRascunho"
+          "aceitaRascunho",
+          "numeroDoUltimoComprovante",
+          "alteracaoNaoEnviada"
         ],
         "type": "object",
         "properties": {
@@ -32358,6 +32532,16 @@
             "type": "boolean"
           },
           "aceitaRascunho": {
+            "type": "boolean"
+          },
+          "numeroDoUltimoComprovante": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "alteracaoNaoEnviada": {
             "type": "boolean"
           }
         }
@@ -33862,6 +34046,50 @@
                 "$ref": "#/components/schemas/PrazoDaCorrecaoDto"
               }
             ]
+          }
+        }
+      },
+      "InscricaoNoComprovanteDaConvocacaoDto": {
+        "required": [
+          "inscricaoId",
+          "numero",
+          "total",
+          "vale",
+          "envio"
+        ],
+        "type": "object",
+        "properties": {
+          "inscricaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vale": {
+            "type": "boolean"
+          },
+          "numeroAnterior": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "numeroSeguinte": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "envio": {
+            "$ref": "#/components/schemas/EnvioDoComprovanteDto"
           }
         }
       },

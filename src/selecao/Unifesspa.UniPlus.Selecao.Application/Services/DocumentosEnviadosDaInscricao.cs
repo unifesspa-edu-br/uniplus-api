@@ -37,11 +37,29 @@ public sealed class DocumentosEnviadosDaInscricao(
         Guid inscricaoId, CorrecoesDaInscricao pendentes, IPermissaoParaAlterarArquivos permissao, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pendentes);
+        IEnumerable<IDocumentoDaInscricao> abrangidos = await DasConvocacoesAsync(inscricaoId, pendentes, cancellationToken).ConfigureAwait(false);
+        return await CarregarArquivosAsync(inscricaoId, abrangidos, pendentes, permissao, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Os formulários com arquivo acrescentado ou retirado depois do envio, nas correções de uma convocação.</summary>
+    public async Task<IReadOnlySet<string>> FormulariosComArquivoAlteradoAsync(
+        Guid inscricaoId, CorrecoesDaInscricao pendentes, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pendentes);
+        if (pendentes.Todas.Count == 0) return new HashSet<string>(StringComparer.Ordinal);
+        IEnumerable<IDocumentoDaInscricao> abrangidos = await DasConvocacoesAsync(inscricaoId, pendentes, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, string> formularios = await repositorio.ListarFormulariosDosPreenchimentosAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        ArquivosDaInscricao arquivos = await MontarAsync(inscricaoId, abrangidos, pendentes, formularios, null, cancellationToken).ConfigureAwait(false);
+        return arquivos.FormulariosComArquivoAlterado();
+    }
+
+    // Os documentos em correção que entram são só os das correções informadas.
+    private async Task<IEnumerable<IDocumentoDaInscricao>> DasConvocacoesAsync(
+        Guid inscricaoId, CorrecoesDaInscricao pendentes, CancellationToken cancellationToken)
+    {
         IReadOnlyList<IDocumentoDaInscricao> documentos = await repositorio.ListarDocumentosDasConvocacoesAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
         HashSet<Guid> lidas = [.. pendentes.Todas.Select(static correcao => correcao.Id)];
-        IEnumerable<IDocumentoDaInscricao> abrangidos = documentos
-            .Where(d => d is not ApresentacaoDaCorrecaoPendente emCorrecao || lidas.Contains(emCorrecao.CorrecaoPendenteId));
-        return await CarregarArquivosAsync(inscricaoId, abrangidos, pendentes, permissao, cancellationToken).ConfigureAwait(false);
+        return documentos.Where(d => d is not ApresentacaoDaCorrecaoPendente emCorrecao || lidas.Contains(emCorrecao.CorrecaoPendenteId));
     }
 
     public async Task<string?> NomeParaDownloadAsync(Guid inscricaoId, Guid arquivoId, CancellationToken cancellationToken)
@@ -69,11 +87,18 @@ public sealed class DocumentosEnviadosDaInscricao(
     private async Task<ArquivosDaInscricao> CarregarArquivosAsync(Guid inscricaoId, IEnumerable<IDocumentoDaInscricao> documentos,
         CorrecoesDaInscricao? pendentes, IPermissaoParaAlterarArquivos? permissao, CancellationToken cancellationToken)
     {
+        IReadOnlyDictionary<Guid, string> formularios = permissao is null ? new Dictionary<Guid, string>()
+            : await repositorio.ListarFormulariosDosPreenchimentosAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        return await MontarAsync(inscricaoId, documentos, pendentes, formularios, permissao, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ArquivosDaInscricao> MontarAsync(Guid inscricaoId, IEnumerable<IDocumentoDaInscricao> documentos,
+        CorrecoesDaInscricao? pendentes, IReadOnlyDictionary<Guid, string> formularios, IPermissaoParaAlterarArquivos? permissao,
+        CancellationToken cancellationToken)
+    {
         Dictionary<Guid, IDocumentoDaInscricao> apresentacoes = documentos.ToDictionary(static documento => documento.Id);
         ArquivoDaApresentacao[] arquivos = [.. (await repositorio.ListarArquivosDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false))
             .Where(a => (a.ApresentacaoId ?? a.ApresentacaoDaCorrecaoPendenteId) is { } id && apresentacoes.ContainsKey(id))];
-        IReadOnlyDictionary<Guid, string> formularios = permissao is null ? new Dictionary<Guid, string>()
-            : await repositorio.ListarFormulariosDosPreenchimentosAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
         return ArquivosDaInscricao.Criar(apresentacoes, arquivos, pendentes, formularios, permissao);
     }
 }

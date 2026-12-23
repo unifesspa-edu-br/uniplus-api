@@ -35,6 +35,12 @@ public sealed record ConvocacaoDaInscricaoDto(
 /// <param name="EnviadoEm">O instante do envio nesta convocação; nulo se não houve.</param>
 /// <param name="JaEnviado">Se o formulário já foi enviado, nesta convocação ou em outra da inscrição.</param>
 /// <param name="AceitaRascunho">Se as respostas podem ser guardadas agora sem enviar.</param>
+/// <param name="NumeroDoUltimoComprovante">
+/// O número do último comprovante do formulário nesta convocação; nulo se ela nunca o enviou.
+/// </param>
+/// <param name="AlteracaoNaoEnviada">
+/// Se há arquivo acrescentado ou retirado depois do último envio nesta convocação, que só vale no próximo.
+/// </param>
 public sealed record FormularioDaConvocacaoResumoDto(
     string Codigo,
     string? Titulo,
@@ -44,4 +50,6 @@ public sealed record FormularioDaConvocacaoResumoDto(
     CodigoComRotulo<SituacaoDoPreenchimento>? Situacao,
     DateTimeOffset? EnviadoEm,
     bool JaEnviado,
-    bool AceitaRascunho);
+    bool AceitaRascunho,
+    int? NumeroDoUltimoComprovante,
+    bool AlteracaoNaoEnviada);
