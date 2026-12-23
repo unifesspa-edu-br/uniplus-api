@@ -2,8 +2,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>As recusas de quem quer assumir um cadastro da banca, com o texto que a pessoa lê.</summary>
+/// <summary>As recusas de quem quer assumir ou atribuir cadastros da banca, com o texto que a pessoa lê.</summary>
 public static class AvaliacaoDaConvocacaoErrors
 {
     public static DomainError NaoEncontrada() =>
@@ -16,5 +17,31 @@ public static class AvaliacaoDaConvocacaoErrors
         new(AvaliacaoDaConvocacaoErrorCodes.JaAtribuida, "Este cadastro já está com uma pessoa avaliadora. Atualize a lista.");
 
     public static DomainError LimiteAtingidoAoAssumir(int limite) =>
-        new(AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido, $"Nesta banca cada pessoa fica com no máximo {limite} {(limite == 1 ? "cadastro" : "cadastros")} em análise.");
+        new(AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido, $"Nesta banca cada pessoa fica com no máximo {Quantidade(limite)} em análise.");
+
+    public static DomainError NenhumaInformada() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.NenhumaInformada, "Informe ao menos um cadastro.");
+
+    public static DomainError QuantidadeAcimaDoLimite(int maximo) =>
+        new(AvaliacaoDaConvocacaoErrorCodes.QuantidadeAcimaDoLimite, $"Informe no máximo {Quantidade(maximo)} por vez.");
+
+    public static DomainError Repetida() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.Repetida, "Este cadastro aparece mais de uma vez no pedido.");
+
+    public static DomainError JustificativaInvalida() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.JustificativaInvalida, $"Informe a justificativa, com no máximo {TextoSensivel.TamanhoMaximoEmCaracteres} caracteres.");
+
+    public static DomainError DestinoIndisponivel() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.DestinoIndisponivel, "A pessoa escolhida não está em exercício nesta banca. Escolha outra.");
+
+    public static DomainError AtribuicaoMudou() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.AtribuicaoMudou, "A atribuição deste cadastro mudou durante a operação. Atualize a lista e repita.");
+
+    public static DomainError JaComAPessoaEscolhida() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.JaAtribuida, "Este cadastro já está com a pessoa escolhida.");
+
+    public static DomainError LimiteAtingidoAoAtribuir(int limite) =>
+        new(AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido, $"Esta atribuição passa do limite de {Quantidade(limite)} em análise por pessoa nesta banca.");
+
+    private static string Quantidade(int cadastros) => cadastros == 1 ? "1 cadastro" : $"{cadastros} cadastros";
 }

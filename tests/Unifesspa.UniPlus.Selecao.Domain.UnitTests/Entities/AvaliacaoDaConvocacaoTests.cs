@@ -13,6 +13,9 @@ public sealed class AvaliacaoDaConvocacaoTests
 {
     private static readonly DateTimeOffset Instante = new(2027, 2, 2, 12, 0, 0, TimeSpan.Zero);
 
+    private static readonly PessoaDaBanca Presidencia = new("emissor-da-presidencia", "presidencia");
+    private static readonly TextoSensivelCifrado Justificativa = TextoSensivelCifrado.Reidratar([1, 2, 3]);
+
     private static AvaliacaoDaConvocacao Avaliacao() => AvaliacaoDaConvocacao.Do(EncaminhamentoDaConvocacao.Criar(
         new(Guid.CreateVersion7(), NumeroDaChamada.Criar(1).Value!, Guid.CreateVersion7(), Guid.CreateVersion7()),
         new(Guid.CreateVersion7(), Guid.CreateVersion7(), "LB_Q"), Guid.CreateVersion7(), Guid.CreateVersion7(), Instante));
@@ -106,4 +109,45 @@ public sealed class AvaliacaoDaConvocacaoTests
     public void Assumir_SemInstante_Recusa() =>
         FluentActions.Invoking(() => Avaliacao().Assumir(Designacao("avaliadora"), default))
             .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("instante");
+
+    [Fact]
+    public void Atribuir_CadastroSemAvaliador_RegistraQuemAtribuiuEAJustificativa()
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+        DesignacaoNaBanca destino = Designacao("avaliadora");
+
+        AtribuicaoDaAvaliacao atribuicao = avaliacao.Atribuir(destino, Presidencia, Justificativa, Instante).Value!;
+
+        avaliacao.Should().BeEquivalentTo(new { DesignacaoId = destino.Id, AtribuicaoVigenteId = atribuicao.Id });
+        atribuicao.Should().BeEquivalentTo(new { AvaliacaoId = avaliacao.Id, DesignacaoId = destino.Id, AtribuidaEm = Instante });
+        atribuicao.Should().BeEquivalentTo(new { AtribuidaPorEmissor = "emissor-da-presidencia", AtribuidaPorContaId = "presidencia" });
+        atribuicao.AtribuicaoAnteriorId.Should().BeNull();
+        atribuicao.Justificativa.Should().BeSameAs(Justificativa);
+    }
+
+    [Fact]
+    public void Atribuir_CadastroDeOutraPessoa_SucedeAAtribuicaoAnterior()
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+        Guid anterior = avaliacao.Assumir(Designacao("primeira"), Instante).Value!.Id;
+        DesignacaoNaBanca destino = Designacao("segunda");
+
+        AtribuicaoDaAvaliacao atribuicao = avaliacao.Atribuir(destino, Presidencia, Justificativa, Instante.AddMinutes(1)).Value!;
+
+        atribuicao.AtribuicaoAnteriorId.Should().Be(anterior);
+        avaliacao.Should().BeEquivalentTo(new { DesignacaoId = destino.Id, AtribuicaoVigenteId = atribuicao.Id });
+    }
+
+    [Fact]
+    public void Atribuir_AQuemJaTemOCadastro_RecusaEConservaAAtribuicao()
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+        DesignacaoNaBanca destino = Designacao("avaliadora");
+        Guid vigente = avaliacao.Assumir(destino, Instante).Value!.Id;
+
+        Result<AtribuicaoDaAvaliacao> recusa = avaliacao.Atribuir(destino, Presidencia, Justificativa, Instante);
+
+        recusa.Error.Should().Be(new DomainError(AvaliacaoDaConvocacaoErrorCodes.JaAtribuida, "Este cadastro já está com a pessoa escolhida."));
+        avaliacao.AtribuicaoVigenteId.Should().Be(vigente);
+    }
 }

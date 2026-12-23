@@ -11,4 +11,22 @@ public static class AvaliacaoDaConvocacaoErrorCodes
 
     /// <summary>A pessoa já tem a quantidade de cadastros que a banca permite.</summary>
     public const string LimiteAtingido = "AvaliacaoDaConvocacao.LimiteAtingido";
+
+    /// <summary>O pedido não traz nenhum cadastro.</summary>
+    public const string NenhumaInformada = "AvaliacaoDaConvocacao.NenhumaInformada";
+
+    /// <summary>O pedido traz mais cadastros do que aceita por vez.</summary>
+    public const string QuantidadeAcimaDoLimite = "AvaliacaoDaConvocacao.QuantidadeAcimaDoLimite";
+
+    /// <summary>O mesmo cadastro aparece mais de uma vez no pedido.</summary>
+    public const string Repetida = "AvaliacaoDaConvocacao.Repetida";
+
+    /// <summary>A justificativa de quem atribui falta ou passa do tamanho.</summary>
+    public const string JustificativaInvalida = "AvaliacaoDaConvocacao.JustificativaInvalida";
+
+    /// <summary>A pessoa escolhida para receber os cadastros não está em exercício na banca.</summary>
+    public const string DestinoIndisponivel = "AvaliacaoDaConvocacao.DestinoIndisponivel";
+
+    /// <summary>O cadastro passou a outra pessoa enquanto o pedido esperava.</summary>
+    public const string AtribuicaoMudou = "AvaliacaoDaConvocacao.AtribuicaoMudou";
 }
