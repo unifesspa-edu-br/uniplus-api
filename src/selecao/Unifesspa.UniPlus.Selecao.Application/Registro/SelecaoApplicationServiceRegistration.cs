@@ -222,14 +222,19 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoPedidoDoAto>();
         services.AddScoped<PreparacaoDaPublicacaoDoAtoAvulso>();
         services.AddScoped<ConfiguracaoVigenteDoProcesso>();
-        services.AddScoped<IAcessoNaFaseDoProcesso, AcessoNaFaseDoProcesso>();
-        services.AddScoped<IFaseNaVersaoVigente, FaseNaVersaoVigenteDoProcesso>();
-        services.AddScoped<ConferenciaDoProdutoDoEdital>();
-        services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
+        AddPublicacaoPelaFase(services);
         services.AddScoped<ConfirmacaoDoConflitoPendente>();
         services.AddScoped<ConsultaDosConflitosDoInep>();
         AddCiclosEPrazosDeRecurso(services);
         AddApuracaoDaHomologacao(services);
+    }
+
+    private static void AddPublicacaoPelaFase(IServiceCollection services)
+    {
+        services.AddScoped<IAcessoNaFaseDoProcesso, AcessoNaFaseDoProcesso>();
+        services.AddScoped<IFaseNaVersaoVigente, FaseNaVersaoVigenteDoProcesso>();
+        services.AddScoped<ConferenciaDoProdutoDoEdital>();
+        services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
     }
 
     private static void AddCiclosEPrazosDeRecurso(IServiceCollection services)
