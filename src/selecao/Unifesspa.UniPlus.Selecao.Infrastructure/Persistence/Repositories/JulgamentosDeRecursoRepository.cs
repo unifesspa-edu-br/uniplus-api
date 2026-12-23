@@ -38,12 +38,26 @@ internal sealed class JulgamentosDeRecursoRepository(
     public async Task<IReadOnlyList<DecisaoContestadaNoRecurso>> ListarDecisoesSemJulgamentoAsync(
         Guid processoSeletivoId, Guid recursoId, CancellationToken cancellationToken = default)
     {
-        IQueryable<RecursoDoJulgamento> jaReunidas = context.RecursosDoJulgamento;
-        return await context.DecisoesRecorridas
-            .AsNoTracking()
+        return await DecisoesForaDeJulgamento()
             .Where(decisao => decisao.RecursoId == recursoId && decisao.ProcessoSeletivoId == processoSeletivoId)
-            .Where(decisao => !jaReunidas.Any(recurso => recurso.DecisaoRecorridaId == decisao.Id))
             .OrderBy(static decisao => decisao.VersaoEmQueEntrou).ThenBy(static decisao => decisao.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<RecursoSemJulgamento>> ListarRecursosSemJulgamentoAsync(
+        DateTimeOffset recebidosAntesDe, int limite, CancellationToken cancellationToken = default)
+    {
+        var porRecurso =
+            from decisao in DecisoesForaDeJulgamento()
+            join versao in context.VersoesDoRecurso
+                on new { decisao.RecursoId, Numero = decisao.VersaoEmQueEntrou } equals new { versao.RecursoId, versao.Numero }
+            where versao.ApresentadaEm < recebidosAntesDe
+            group versao.ApresentadaEm by new { decisao.ProcessoSeletivoId, decisao.RecursoId } into doRecurso
+            select new { doRecurso.Key.ProcessoSeletivoId, doRecurso.Key.RecursoId, RecebidoEm = doRecurso.Min() };
+        return await porRecurso
+            .OrderBy(static recurso => recurso.RecebidoEm).ThenBy(static recurso => recurso.RecursoId)
+            .Take(limite)
+            .Select(static recurso => new RecursoSemJulgamento(recurso.ProcessoSeletivoId, recurso.RecursoId, recurso.RecebidoEm))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -88,6 +102,15 @@ internal sealed class JulgamentosDeRecursoRepository(
         await _resultado
             .GuardarAsync(julgamento, registro => context.Entry((object)registro).State == EntityState.Added, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    // Uma só regra diz o que ainda está fora de julgamento, para a abertura e para a procura dos recursos esquecidos.
+    private IQueryable<DecisaoContestadaNoRecurso> DecisoesForaDeJulgamento()
+    {
+        IQueryable<RecursoDoJulgamento> jaReunidas = context.RecursosDoJulgamento;
+        return context.DecisoesRecorridas
+            .AsNoTracking()
+            .Where(decisao => !jaReunidas.Any(recurso => recurso.DecisaoRecorridaId == decisao.Id));
     }
 
     private IQueryable<JulgamentoDeRecurso> DaDecisaoContestada(DecisaoContestada contestada)

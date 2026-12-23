@@ -51,6 +51,13 @@ public interface IJulgamentosDeRecurso
         Guid processoSeletivoId, Guid recursoId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Os recursos, de todos os processos, com decisão contestada que nenhum julgamento reuniu e que entrou no recurso antes do
+    /// instante informado. Uma linha por recurso, do mais antigo ao mais novo, sem decifrar nada.
+    /// </summary>
+    Task<IReadOnlyList<RecursoSemJulgamento>> ListarRecursosSemJulgamentoAsync(
+        DateTimeOffset recebidosAntesDe, int limite, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// O último julgamento da decisão contestada pela inscrição, só com os recursos que ele reúne, os encaminhamentos e a decisão
     /// que o conclui, para receber outro recurso, encaminhá-lo ou abrir o julgamento seguinte. As propostas não são lidas. O
     /// resultado não é decifrado, e lê-lo lança exceção. Nulo quando a decisão contestada nunca teve julgamento.
