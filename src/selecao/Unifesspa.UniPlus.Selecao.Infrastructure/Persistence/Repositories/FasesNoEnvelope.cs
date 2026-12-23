@@ -24,6 +24,62 @@ internal static class FasesNoEnvelope
         return codigo is null ? null : Unidade(leitura.Fases.FirstOrDefault(f => string.Equals(f.Codigo, codigo, StringComparison.Ordinal)));
     }
 
+    /// <summary>A unidade da fase que declara a publicação prevista, ou da fase que contém a etapa que a declara.</summary>
+    internal static UnidadeDaFase? DoItemPrevisto(string? congelado, Guid itemPrevistoId)
+    {
+        if (congelado is null)
+        {
+            return null;
+        }
+
+        (Guid? fase, Guid? etapa) = QuemDeclara(congelado, itemPrevistoId);
+
+        return fase is { } faseId ? DaFase(congelado, faseId)
+            : etapa is { } etapaId ? DaEtapa(congelado, etapaId)
+            : null;
+    }
+
+    private static (Guid? Fase, Guid? Etapa) QuemDeclara(string congelado, Guid itemPrevistoId)
+    {
+        LeitorEnvelope leitor = new();
+        JsonObject versao = LerObjetoRaiz(leitor, congelado);
+        JsonArray etapas = leitor.Array(versao, "etapas", "$");
+        JsonObject cronograma = leitor.Objeto(versao, "cronogramaFases", "$");
+        JsonArray fases = leitor.Array(cronograma, "fases", "cronogramaFases");
+        Guid? fase = QuemDeclara(leitor, fases, "cronogramaFases.fases", itemPrevistoId);
+        Guid? etapa = QuemDeclara(leitor, etapas, "etapas", itemPrevistoId);
+        ExigirLeituraSemFalha(leitor);
+
+        return (fase, etapa);
+    }
+
+    private static Guid? QuemDeclara(LeitorEnvelope leitor, JsonArray lugares, string caminho, Guid itemPrevistoId)
+    {
+        for (int i = 0; !leitor.Falhou && i < lugares.Count; i++)
+        {
+            JsonObject lugar = leitor.ItemObjeto(lugares, i, caminho);
+            if (Declara(leitor, lugar, $"{caminho}[{i}]", itemPrevistoId))
+            {
+                return leitor.Identificador(lugar, "id", $"{caminho}[{i}]");
+            }
+        }
+
+        return null;
+    }
+
+    private static bool Declara(LeitorEnvelope leitor, JsonObject lugar, string caminho, Guid itemPrevistoId)
+    {
+        JsonArray publicacoes = leitor.Array(lugar, "publicacoesPrevistas", caminho);
+        bool declara = false;
+        for (int i = 0; !leitor.Falhou && !declara && i < publicacoes.Count; i++)
+        {
+            JsonObject publicacao = leitor.ItemObjeto(publicacoes, i, $"{caminho}.publicacoesPrevistas");
+            declara = leitor.Identificador(publicacao, "id", $"{caminho}.publicacoesPrevistas[{i}]") == itemPrevistoId;
+        }
+
+        return declara && !leitor.Falhou;
+    }
+
     private static UnidadeDaFase? Unidade(FaseDaVersaoPublicada? fase) =>
         fase?.UnidadeResponsavelOrigemId is { } unidade ? new UnidadeDaFase(fase.Id, unidade) : null;
 
@@ -46,12 +102,17 @@ internal static class FasesNoEnvelope
         JsonObject cronograma = leitor.Objeto(envelope, "cronogramaFases", "$");
         JsonArray fasesArray = leitor.Array(cronograma, "fases", "cronogramaFases");
         List<FaseDaVersaoPublicada> fases = LerFases(leitor, fasesArray, etapas);
+        ExigirLeituraSemFalha(leitor);
+
+        return (fases, etapas);
+    }
+
+    private static void ExigirLeituraSemFalha(LeitorEnvelope leitor)
+    {
         if (leitor.Falhou)
         {
             throw new PayloadForaDoPerfilCanonicoException(leitor.Erro.Message);
         }
-
-        return (fases, etapas);
     }
 
     private static JsonObject LerObjetoRaiz(LeitorEnvelope leitor, string texto)
