@@ -144,8 +144,8 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         new(new InscricaoAtivaDoCandidato(new InscricaoDoDono(Consultas, _usuario)), _convocacoes, Processos, _registro);
 
     private SalvamentoDoRascunhoDaConvocacao Salvamento() => new(
-        new ConferenciaDoRascunhoDaConvocacao(Preenchimentos,
-            new ConferenciaDoEnderecoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>()), new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso())),
+        new ConferenciaDoRascunhoDaConvocacao(new AberturaDoPreenchimentoDaConvocacao(Preenchimentos, new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso())),
+            Preenchimentos, new ConferenciaDoEnderecoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>())),
         Inscricoes, Preenchimentos, UnidadeDeTrabalho);
 
     private ArquivosDoFormularioDaConvocacao SemArquivos() => new(

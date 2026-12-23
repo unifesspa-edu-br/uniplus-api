@@ -159,15 +159,18 @@ public sealed record DocumentosDaInscricao(
         Itens.Where(d => CodigosDosFormulariosAvaliados.Contains(d.Documento.FormularioCodigo));
 
     /// <summary>Cada ausência obrigatória recusa o envio; arquivo ainda em verificação pede espera (UNI-REQ-0028).</summary>
-    public IEnumerable<FieldError> RecusasDosAusentes(IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? emVerificacao = null) =>
-        Ausentes.Select(ausente => RecusaDoAusente(ausente, emVerificacao));
+    /// <param name="oQueSeEnvia">Completa o pedido de espera: o que a pessoa está tentando enviar.</param>
+    public IEnumerable<FieldError> RecusasDosAusentes(
+        IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? emVerificacao = null, string oQueSeEnvia = "a inscrição") =>
+        Ausentes.Select(ausente => RecusaDoAusente(ausente, emVerificacao, oQueSeEnvia));
 
-    private static FieldError RecusaDoAusente(DocumentoAusente ausente, IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? emVerificacao)
+    private static FieldError RecusaDoAusente(
+        DocumentoAusente ausente, IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? emVerificacao, string oQueSeEnvia)
     {
         string campo = $"documentos.{ausente.Alternativas[0].Id}" + (ausente.OcorrenciaId is { } ocorrencia ? $".{ocorrencia}" : string.Empty);
         return new FieldError(campo, emVerificacao is not null && ausente.Alternativas.Any(d => emVerificacao.Contains((d.Id, ausente.OcorrenciaId)))
             ? new DomainError(InscricaoErrorCodes.DocumentoObrigatorioEmVerificacao,
-                "Aguarde a verificação completa dos documentos obrigatórios para enviar a inscrição.")
+                $"Aguarde a verificação completa dos documentos obrigatórios para enviar {oQueSeEnvia}.")
             : RecusaDaFalta(ausente));
     }
 

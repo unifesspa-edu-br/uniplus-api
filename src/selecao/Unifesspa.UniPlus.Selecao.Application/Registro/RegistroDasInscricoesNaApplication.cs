@@ -61,6 +61,7 @@ public static class RegistroDasInscricoesNaApplication
     {
         services.AddScoped<ConferenciaDoEnderecoDaInscricao>();
         services.AddScoped<ConferenciaDosMunicipiosDaInscricao>();
+        services.AddScoped<ConferenciaDasRespostasDoEnvio>();
         services.AddScoped<PreparacaoDoEnvioDaInscricao>();
         services.AddScoped<ConferenciaDoEnvioDaInscricao>();
         services.AddScoped<RegistroDoEnvioDaInscricao>();
