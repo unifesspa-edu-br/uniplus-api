@@ -4,5 +4,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public interface IAplicacaoDaCorrecaoNoEnvio
 {
-    Task AplicarAsync(Guid inscricaoId, CorrecoesDaInscricao selecionadas, IReadOnlySet<Guid> arquivosAceitos, DateTimeOffset agora, CancellationToken ct);
+    Task AplicarAsync(Guid inscricaoId, CorrecoesDaInscricao selecionadas, IReadOnlySet<Guid> arquivosAceitos,
+        ConfiguracaoAvaliavel configuracaoDaVersao, DateTimeOffset agora, CancellationToken ct);
 }

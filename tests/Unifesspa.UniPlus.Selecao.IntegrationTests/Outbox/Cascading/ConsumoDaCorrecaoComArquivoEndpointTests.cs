@@ -11,11 +11,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.InstantesEmMicrossegundos;
 
 [Collection(ColecaoInstantesEmResiduo.Name)]
@@ -40,9 +43,18 @@ public sealed class ConsumoDaCorrecaoComArquivoEndpointTests(InstantesEmResiduoF
         Guid inscricao = db.Inscricoes.Single(i => i.ProcessoSeletivoId == processo).Id;
         ICorrecaoPendenteRepository repositorio = escopo.ServiceProvider.GetRequiredService<ICorrecaoPendenteRepository>();
         CorrecoesDaInscricao correcoes = await repositorio.ObterDaInscricaoAsync(inscricao, CancellationToken.None);
+        ConfiguracaoAvaliavel configuracao = await ConfiguracaoDaInscricaoAsync(escopo.ServiceProvider, db, inscricao);
         await escopo.ServiceProvider.GetRequiredService<IAplicacaoDaCorrecaoNoEnvio>()
-            .AplicarAsync(inscricao, correcoes, new HashSet<Guid>(), fixture.Factory.Relogio.GetUtcNow(), CancellationToken.None);
+            .AplicarAsync(inscricao, correcoes, new HashSet<Guid>(), configuracao, fixture.Factory.Relogio.GetUtcNow(), CancellationToken.None);
         await db.SaveChangesAsync();
+    }
+
+    private static async Task<ConfiguracaoAvaliavel> ConfiguracaoDaInscricaoAsync(IServiceProvider servicos, UniPlusDbContext db, Guid inscricaoId)
+    {
+        InscricaoRecord inscricao = db.Inscricoes.AsNoTracking().Single(i => i.Id == inscricaoId);
+        Result<ContextoDaVersaoFixada> versao = await servicos.GetRequiredService<ContextoDaVersaoFixadaResolver>().ResolverAsync(
+            inscricao.VersaoFormularioId, inscricao.ProcessoSeletivoId, inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId, CancellationToken.None);
+        return versao.Value!.Configuracao;
     }
 
     private void ConferirArquivoNaoIntegrado(Guid processo, Guid novo)
