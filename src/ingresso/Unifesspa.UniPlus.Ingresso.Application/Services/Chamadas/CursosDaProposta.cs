@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
 
+using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
@@ -45,10 +46,12 @@ internal static class CursosDaProposta
         ModalidadeNaOferta modalidade = oferta.Modalidades.Single(
             item => string.Equals(item.Codigo, classificado.ModalidadeUtilizada, StringComparison.Ordinal));
 
+        // O resultado só traz quem ocupa vaga; o cadastro de reserva depende da lista de espera.
         return new ConvocadoNaProposta(
             classificado.InscricaoId,
             classificado.OrdemDoPreenchimento,
             new GrupoDeVagasDeOrigem(
-                oferta.OfertaCursoId, oferta.Oferta, new ModalidadeDaConvocacao(modalidade.Codigo, modalidade.Nome)));
+                oferta.OfertaCursoId, oferta.Oferta, new ModalidadeDaConvocacao(modalidade.Codigo, modalidade.Nome)),
+            TipoDaConvocacao.Vaga);
     }
 }

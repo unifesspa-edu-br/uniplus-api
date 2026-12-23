@@ -14,6 +14,7 @@ public sealed class Convocacao : SoftDeletableEntity
     public StatusConvocacao Status { get; private set; }
     public int Posicao { get; private set; }
     public GrupoDeVagasDeOrigem GrupoDeVagasDeOrigem { get; private set; } = null!;
+    public TipoDaConvocacao Tipo { get; private set; }
     public DateTimeOffset? DataManifestacao { get; private set; }
 
     private Convocacao() { }
@@ -23,7 +24,8 @@ public sealed class Convocacao : SoftDeletableEntity
         Guid inscricaoId,
         ProtocoloConvocacao protocolo,
         int posicao,
-        GrupoDeVagasDeOrigem grupoDeVagasDeOrigem)
+        GrupoDeVagasDeOrigem grupoDeVagasDeOrigem,
+        TipoDaConvocacao tipo)
     {
         ChamadaId = chamadaId;
         InscricaoId = inscricaoId;
@@ -31,15 +33,18 @@ public sealed class Convocacao : SoftDeletableEntity
         Status = StatusConvocacao.Pendente;
         Posicao = posicao;
         GrupoDeVagasDeOrigem = grupoDeVagasDeOrigem.ParaNovoDono();
+        Tipo = tipo;
     }
 
-    internal static Convocacao Criar(Guid chamadaId, Guid inscricaoId, ProtocoloConvocacao protocolo, int posicao, GrupoDeVagasDeOrigem grupoDeVagasDeOrigem)
+    internal static Convocacao Criar(
+        Guid chamadaId, Guid inscricaoId, ProtocoloConvocacao protocolo, int posicao,
+        GrupoDeVagasDeOrigem grupoDeVagasDeOrigem, TipoDaConvocacao tipo)
     {
         ArgumentNullException.ThrowIfNull(protocolo);
         ArgumentNullException.ThrowIfNull(grupoDeVagasDeOrigem);
         ArgumentOutOfRangeException.ThrowIfLessThan(posicao, 1);
 
-        return new Convocacao(chamadaId, inscricaoId, protocolo, posicao, grupoDeVagasDeOrigem);
+        return new Convocacao(chamadaId, inscricaoId, protocolo, posicao, grupoDeVagasDeOrigem, tipo);
     }
 
     public void Aceitar(TimeProvider clock)

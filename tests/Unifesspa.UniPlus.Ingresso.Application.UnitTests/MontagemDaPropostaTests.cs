@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
+using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Contracts;
@@ -24,6 +25,7 @@ public sealed class MontagemDaPropostaTests
             .Should().Equal((Engenharia, 30, 29), (Medicina, 40, 38));
         proposta.Cursos[1].Convocados.Select(convocado => (convocado.InscricaoId, convocado.Posicao))
             .Should().Equal((PrimeiraInscricao, 1), (SegundaInscricao, 2));
+        proposta.Cursos.SelectMany(curso => curso.Convocados).Should().OnlyContain(convocado => convocado.Tipo == TipoDaConvocacao.Vaga);
         proposta.TotalDeConvocados.Should().Be(3);
         proposta.VersaoConfiguracaoId.Should().Be(_cenario.Versao);
     }

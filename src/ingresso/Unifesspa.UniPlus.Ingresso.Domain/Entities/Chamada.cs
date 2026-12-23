@@ -17,6 +17,12 @@ public sealed class Chamada : SoftDeletableEntity, IAuditableEntity
     public Guid ProcessoSeletivoId { get; private set; }
     public ChaveLocal FaseChave { get; private set; }
     public Guid VersaoConfiguracaoId { get; private set; }
+
+    /// <summary>
+    /// O ato do resultado de onde a lista de convocados saiu. Vazio nas chamadas publicadas quando a lista ainda era
+    /// informada por quem publicava.
+    /// </summary>
+    public Guid? AtoDaClassificacaoId { get; private set; }
     public int Numero { get; private set; }
     public StatusChamada Status { get; private set; }
     public DateTimeOffset DataPublicacao { get; private set; }
@@ -68,16 +74,24 @@ public sealed class Chamada : SoftDeletableEntity, IAuditableEntity
             : Result<Chamada>.Success(new Chamada(processoSeletivoId, faseChave, versaoConfiguracaoId, numero, periodo.Value!, publicacao));
     }
 
-    public Convocacao Convocar(Guid inscricaoId, int posicao, GrupoDeVagasDeOrigem grupoDeVagasDeOrigem)
+    /// <summary>Guarda o ato do resultado de onde a lista de convocados saiu.</summary>
+    public void RegistrarAtoDaClassificacao(Guid atoDaClassificacaoId)
     {
-        // A lista de convocados recusa a repetição antes: chegar aqui com ela é erro de programa.
+        ArgumentOutOfRangeException.ThrowIfEqual(atoDaClassificacaoId, Guid.Empty);
+        AtoDaClassificacaoId = atoDaClassificacaoId;
+    }
+
+    public Convocacao Convocar(
+        Guid inscricaoId, int posicao, GrupoDeVagasDeOrigem grupoDeVagasDeOrigem, TipoDaConvocacao tipo)
+    {
+        // O resultado dá no máximo uma vaga por inscrição no processo: chegar aqui com repetição é erro de programa.
         if (_convocacoes.Any(item => item.InscricaoId == inscricaoId && !item.IsDeleted))
         {
             throw new InvalidOperationException("Cada inscrição aparece uma só vez na chamada.");
         }
 
         ProtocoloConvocacao protocolo = ProtocoloConvocacao.Gerar(Id, Numero, _convocacoes.Count + 1, DataPublicacao);
-        Convocacao convocacao = Convocacao.Criar(Id, inscricaoId, protocolo, posicao, grupoDeVagasDeOrigem);
+        Convocacao convocacao = Convocacao.Criar(Id, inscricaoId, protocolo, posicao, grupoDeVagasDeOrigem, tipo);
         _convocacoes.Add(convocacao);
         return convocacao;
     }

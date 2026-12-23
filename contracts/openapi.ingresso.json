@@ -1095,7 +1095,8 @@
           "modalidadeCodigo",
           "modalidadeNome",
           "posicao",
-          "situacao"
+          "situacao",
+          "tipo"
         ],
         "type": "object",
         "properties": {
@@ -1121,31 +1122,9 @@
           },
           "situacao": {
             "$ref": "#/components/schemas/StatusConvocacao"
-          }
-        }
-      },
-      "ConvocadoRequest": {
-        "required": [
-          "numeroInscricao",
-          "ofertaCursoId",
-          "modalidadeCodigo",
-          "posicao"
-        ],
-        "type": "object",
-        "properties": {
-          "numeroInscricao": {
-            "type": "string"
           },
-          "ofertaCursoId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "modalidadeCodigo": {
-            "type": "string"
-          },
-          "posicao": {
-            "type": "integer",
-            "format": "int32"
+          "tipo": {
+            "$ref": "#/components/schemas/TipoDaConvocacao"
           }
         }
       },
@@ -1491,7 +1470,7 @@
           "numero",
           "inicioDoEnvio",
           "fimDoEnvio",
-          "convocados"
+          "resumoDaProposta"
         ],
         "type": "object",
         "properties": {
@@ -1507,11 +1486,8 @@
             "type": "string",
             "format": "date-time"
           },
-          "convocados": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ConvocadoRequest"
-            }
+          "resumoDaProposta": {
+            "type": "string"
           }
         }
       },
@@ -1540,6 +1516,29 @@
         ],
         "type": "string",
         "description": "A situa\u00E7\u00E3o de uma convoca\u00E7\u00E3o: pendente at\u00E9 o candidato se manifestar, aceita, recusada, n\u00E3o comparecida ou expirada.\n\n- \u0060PENDENTE\u0060: Pendente \u2014 O candidato foi convocado e ainda n\u00E3o se manifestou.\n- \u0060ACEITA\u0060: Aceita \u2014 O candidato aceitou a convoca\u00E7\u00E3o.\n- \u0060RECUSADA\u0060: Recusada \u2014 O candidato recusou a convoca\u00E7\u00E3o.\n- \u0060NAO_COMPARECEU\u0060: N\u00E3o compareceu \u2014 O candidato n\u00E3o compareceu no prazo da convoca\u00E7\u00E3o.\n- \u0060EXPIRADA\u0060: Expirada \u2014 O prazo da convoca\u00E7\u00E3o terminou sem manifesta\u00E7\u00E3o."
+      },
+      "TipoDaConvocacao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/TipoDaConvocacaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "TipoDaConvocacaoCodigo": {
+        "enum": [
+          "VAGA",
+          "CADASTRO_DE_RESERVA"
+        ],
+        "type": "string",
+        "description": "Para que uma pessoa foi convocada: para ocupar uma vaga ou para o cadastro de reserva.\n\n- \u0060VAGA\u0060: Vaga \u2014 A pessoa foi convocada para ocupar uma vaga.\n- \u0060CADASTRO_DE_RESERVA\u0060: Cadastro de reserva \u2014 A pessoa foi convocada para o cadastro de reserva."
       },
       "TipoDeEscopo": {
         "required": [

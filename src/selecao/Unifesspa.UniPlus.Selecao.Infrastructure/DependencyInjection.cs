@@ -122,7 +122,6 @@ public static class SelecaoInfrastructureRegistration
     // O que o módulo das chamadas pergunta sobre as inscrições do processo.
     private static void AddLeitoresDasInscricoesConvocadas(this IServiceCollection services)
     {
-        services.AddScoped<IInscricoesAConvocar, InscricoesAConvocarReader>();
         services.AddScoped<INumerosDasInscricoes, NumerosDasInscricoesReader>();
     }
 

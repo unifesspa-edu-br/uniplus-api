@@ -55,6 +55,8 @@ public sealed class ChamadaConfiguration : IEntityTypeConfiguration<Chamada>
         builder.Property(c => c.FaseChave).HasConversion<ChaveLocalValueConverter>().HasMaxLength(ChaveLocal.ComprimentoMaximo)
             .HasComment("Nome-chave da fase do processo que se organiza em chamadas.").IsRequired();
         builder.Property(c => c.VersaoConfiguracaoId).HasComment("Identificador da versão do edital que a chamada segue.");
+        builder.Property(c => c.AtoDaClassificacaoId)
+            .HasComment("Identificador do ato do resultado de onde a lista de convocados saiu.");
         builder.Property(c => c.Numero).IsRequired();
         builder.HasIndex(c => new { c.ProcessoSeletivoId, c.FaseChave, c.Numero }).IsUnique().HasDatabaseName(IndiceDoNumero);
     }

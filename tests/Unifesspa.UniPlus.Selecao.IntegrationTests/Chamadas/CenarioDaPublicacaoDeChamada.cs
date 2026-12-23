@@ -35,10 +35,10 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// Processo publicado com a fase de habilitação organizada em chamadas, duas inscrições enviadas e uma pessoa com a
-/// permissão de publicar chamadas.
+/// Processo publicado com a fase de habilitação organizada em chamadas, duas inscrições enviadas e uma pessoa com as
+/// permissões de publicar e de consultar chamadas na unidade da fase.
 /// </summary>
-internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
+internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
 {
     public const string ContaComPermissao = "conta-que-publica-chamadas";
     public const string PrimeiroNumero = "000901";
@@ -81,6 +81,13 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
 
     public Guid UnidadeDaFaseId => _unidadeDaFaseId;
 
+    public Guid PrimeiraInscricaoId { get; private set; }
+
+    public Guid SegundaInscricaoId { get; private set; }
+
+    /// <summary>O resultado montado pelo teste; nulo quando o host lê o de produção.</summary>
+    public ResultadoDefinitivoDeTeste? Resultado { get; private set; }
+
     public Guid OfertaCursoId => _ofertaCursoId;
 
     public string ModalidadeCodigo => _modalidadeCodigo;
@@ -94,8 +101,10 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
             fixture, Opcoes(nome, pessoasDaReservaPorVaga), Agora);
         CenarioDaPublicacaoDeChamada cenario = new(fixture, publicado, resultado);
         await cenario.LerConfiguracaoAsync();
-        await cenario.SemearInscricaoAsync(PersonasDeTeste.FernandaDrumond, "conta-fernanda-drumond", Enviada(PrimeiroNumero));
-        await cenario.SemearInscricaoAsync(PersonasDeTeste.KevinCarvalho, "conta-kevin-carvalho", Enviada(SegundoNumero));
+        cenario.PrimeiraInscricaoId = await cenario.SemearInscricaoAsync(
+            PersonasDeTeste.FernandaDrumond, "conta-fernanda-drumond", Enviada(PrimeiroNumero));
+        cenario.SegundaInscricaoId = await cenario.SemearInscricaoAsync(
+            PersonasDeTeste.KevinCarvalho, "conta-kevin-carvalho", Enviada(SegundoNumero));
         await cenario.ConcederAsync();
         return cenario;
     }
@@ -105,12 +114,6 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         PersonasDeTeste.ErickIsaacRamos, "conta-erick-ramos",
         EstadoDaInscricao.Reidratar(
             SituacaoInscricao.Cancelada, numero, CancelamentoDaInscricao.Reidratar(Agora.AddDays(-1), "conta-erick-ramos", "Desistência")));
-
-    public object Convocado(string numeroInscricao, int posicao) =>
-        new { numeroInscricao, ofertaCursoId = _ofertaCursoId, modalidadeCodigo = _modalidadeCodigo, posicao };
-
-    public static object Pedido(int numero, params object[] convocados) =>
-        new { numero, inicioDoEnvio = Agora.AddDays(20), fimDoEnvio = Agora.AddDays(25), convocados };
 
     public Task<HttpResponseMessage> PublicarAsync(
         object pedido, string? chave = null, string? conta = ContaComPermissao, Guid? faseId = null) =>
@@ -343,7 +346,8 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
 
     private async Task ConcederAsync()
     {
-        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(_host.Services, "ingresso:chamadas:publicar");
+        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(
+            _host.Services, "ingresso:chamadas:publicar", "ingresso:chamadas:consultar");
         // A permissão vale na unidade que conduz a fase.
         await ConcessoesDeTeste.ConcederAsync(
             _host.Services, ContaComPermissao, perfil, EscopoDaConcessao.DaUnidade(_unidadeDaFaseId));

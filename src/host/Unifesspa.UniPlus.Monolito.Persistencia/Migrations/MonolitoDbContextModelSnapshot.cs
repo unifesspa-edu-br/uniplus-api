@@ -11712,6 +11712,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AtoDaClassificacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ato_da_classificacao_id")
+                        .HasComment("Identificador do ato do resultado de onde a lista de convocados saiu.");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
@@ -11853,6 +11858,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("status")
                         .HasComment("Situação da convocação. Códigos: PENDENTE, ACEITA, RECUSADA, NAO_COMPARECEU, EXPIRADA.");
 
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("tipo")
+                        .HasComment("Para que a pessoa foi convocada: vaga ou cadastro de reserva. Códigos: VAGA, CADASTRO_DE_RESERVA.");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at")
@@ -11873,6 +11885,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_convocacoes_oferta_curso_codigo_formato", "oferta_curso_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
                             t.HasCheckConstraint("ck_convocacoes_status", "status IN ('PENDENTE', 'ACEITA', 'RECUSADA', 'NAO_COMPARECEU', 'EXPIRADA')");
+
+                            t.HasCheckConstraint("ck_convocacoes_tipo", "tipo IN ('VAGA', 'CADASTRO_DE_RESERVA')");
                         });
                 });
 

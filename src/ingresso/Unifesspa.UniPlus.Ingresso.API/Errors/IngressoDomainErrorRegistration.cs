@@ -10,7 +10,13 @@ using Unifesspa.UniPlus.Ingresso.Domain.Errors;
 internal sealed class IngressoDomainErrorRegistration : IDomainErrorRegistration
 {
     public IEnumerable<KeyValuePair<string, DomainErrorMapping>> GetMappings() =>
-        [.. DaChamada(), .. DaProposta(), .. DoAdiamento(), .. DaConvocacao()];
+        [.. DoAcesso(), .. DaChamada(), .. DaProposta(), .. DoAdiamento()];
+
+    private static KeyValuePair<string, DomainErrorMapping>[] DoAcesso() =>
+    [
+        new(ChamadaErrorCodes.SemPermissaoParaPublicar, new DomainErrorMapping(
+            StatusCodes.Status403Forbidden, "uniplus.auth.forbidden", "Acesso negado")),
+    ];
 
     private static KeyValuePair<string, DomainErrorMapping>[] DaChamada() =>
     [
@@ -36,6 +42,8 @@ internal sealed class IngressoDomainErrorRegistration : IDomainErrorRegistration
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.classificacao_sem_calculo", "Resultado definitivo sem cálculo da classificação")),
         new(ChamadaErrorCodes.ListaDeEsperaIndisponivel, new DomainErrorMapping(
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.lista_de_espera_indisponivel", "Chamada com lista de espera indisponível")),
+        new(ChamadaErrorCodes.PropostaMudou, new DomainErrorMapping(
+            StatusCodes.Status409Conflict, "uniplus.ingresso.chamada.proposta_mudou", "A lista de convocados mudou")),
     ];
 
     private static KeyValuePair<string, DomainErrorMapping>[] DoAdiamento() =>
@@ -48,21 +56,5 @@ internal sealed class IngressoDomainErrorRegistration : IDomainErrorRegistration
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.novo_fim_invalido", "Novo fim do envio inválido")),
         new(ChamadaErrorCodes.MotivoDaProrrogacaoInvalido, new DomainErrorMapping(
             StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.chamada.motivo_da_prorrogacao_invalido", "Motivo do adiamento inválido")),
-    ];
-
-    private static KeyValuePair<string, DomainErrorMapping>[] DaConvocacao() =>
-    [
-        new(ConvocacaoErrorCodes.InscricaoNaoEncontrada, new DomainErrorMapping(
-            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.convocacao.inscricao_nao_encontrada", "Inscrição não encontrada")),
-        new(ConvocacaoErrorCodes.InscricaoRepetida, new DomainErrorMapping(
-            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.convocacao.inscricao_repetida", "Inscrição repetida na lista")),
-        new(ConvocacaoErrorCodes.PosicaoInvalida, new DomainErrorMapping(
-            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.convocacao.posicao_invalida", "Posição inválida na lista")),
-        new(ConvocacaoErrorCodes.OfertaForaDaInscricao, new DomainErrorMapping(
-            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.convocacao.oferta_fora_da_inscricao", "Curso não escolhido na inscrição")),
-        new(ConvocacaoErrorCodes.OfertaForaDoEdital, new DomainErrorMapping(
-            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.convocacao.oferta_fora_do_edital", "Curso fora do edital vigente")),
-        new(ConvocacaoErrorCodes.ModalidadeForaDaOferta, new DomainErrorMapping(
-            StatusCodes.Status422UnprocessableEntity, "uniplus.ingresso.convocacao.modalidade_fora_da_oferta", "Modalidade não ofertada no curso")),
     ];
 }

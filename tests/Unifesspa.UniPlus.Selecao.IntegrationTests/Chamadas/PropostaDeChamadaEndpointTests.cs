@@ -42,7 +42,7 @@ public sealed class PropostaDeChamadaEndpointTests(CascadingFixture fixture)
         ResultadoDefinitivoDeTeste resultado = new();
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("proposta com resultado", resultado);
         Guid ato = Guid.CreateVersion7();
-        resultado.Publicar(ato, cenario.OfertaCursoId, cenario.ModalidadeCodigo);
+        resultado.Publicar(ato, cenario.OfertaCursoId, cenario.ModalidadeCodigo, cenario.PrimeiraInscricaoId, cenario.SegundaInscricaoId);
 
         using HttpResponseMessage resposta = await ConsultarAsync(cenario, 1);
         JsonElement proposta = await LerAsync(resposta);
@@ -60,11 +60,13 @@ public sealed class PropostaDeChamadaEndpointTests(CascadingFixture fixture)
     {
         ResultadoDefinitivoDeTeste resultado = new();
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("resumo da proposta", resultado);
-        resultado.Publicar(Guid.CreateVersion7(), cenario.OfertaCursoId, cenario.ModalidadeCodigo);
+        resultado.Publicar(
+            Guid.CreateVersion7(), cenario.OfertaCursoId, cenario.ModalidadeCodigo, cenario.PrimeiraInscricaoId, cenario.SegundaInscricaoId);
 
         string primeiro = await ResumoAsync(cenario);
         string segundo = await ResumoAsync(cenario);
-        resultado.Publicar(Guid.CreateVersion7(), cenario.OfertaCursoId, cenario.ModalidadeCodigo);
+        resultado.Publicar(
+            Guid.CreateVersion7(), cenario.OfertaCursoId, cenario.ModalidadeCodigo, cenario.PrimeiraInscricaoId, cenario.SegundaInscricaoId);
         string republicado = await ResumoAsync(cenario);
 
         segundo.Should().Be(primeiro);
@@ -86,7 +88,8 @@ public sealed class PropostaDeChamadaEndpointTests(CascadingFixture fixture)
     {
         ResultadoDefinitivoDeTeste resultado = new();
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("proposta com reserva", resultado, 1);
-        resultado.Publicar(Guid.CreateVersion7(), cenario.OfertaCursoId, cenario.ModalidadeCodigo);
+        resultado.Publicar(
+            Guid.CreateVersion7(), cenario.OfertaCursoId, cenario.ModalidadeCodigo, cenario.PrimeiraInscricaoId, cenario.SegundaInscricaoId);
 
         using HttpResponseMessage resposta = await ConsultarAsync(cenario, 1);
 
@@ -108,9 +111,11 @@ public sealed class PropostaDeChamadaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "A chamada já publicada não tem proposta")]
     public async Task Get_ChamadaJaPublicada_409()
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("proposta de chamada publicada");
-        using HttpResponseMessage publicada = await cenario.PublicarAsync(Pedido(1, cenario.Convocado(PrimeiroNumero, 1)));
-        publicada.StatusCode.Should().Be(HttpStatusCode.Created, await publicada.Content.ReadAsStringAsync());
+        ResultadoDefinitivoDeTeste resultado = new();
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("proposta de chamada publicada", resultado);
+        resultado.Publicar(
+            Guid.CreateVersion7(), cenario.OfertaCursoId, cenario.ModalidadeCodigo, cenario.PrimeiraInscricaoId);
+        await cenario.PublicarConsultadaAsync();
 
         using HttpResponseMessage resposta = await ConsultarAsync(cenario, 1);
 

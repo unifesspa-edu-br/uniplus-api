@@ -1,61 +1,58 @@
 namespace Unifesspa.UniPlus.Ingresso.Application.Commands.Chamadas;
 
+using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.Ingresso.Domain.Errors;
-using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
-/// Soma as recusas da chamada, na ordem da fase, da chamada, dos formulários e da lista, e só então convoca. Não lê
-/// nem grava. As mensagens apontam a posição na lista e nunca repetem o número da inscrição.
+/// Soma as recusas na ordem da fase, da chamada, dos formulários e do resultado. Só a lista que passou por todas é
+/// comparada com a que foi consultada, e só a igual é convocada. Não lê nem grava.
 /// </summary>
 internal static class ConferenciaDaChamada
 {
     public static Result<Chamada> Conferir(
-        PublicarChamadaCommand command,
-        FaseNaVersaoVigente fase,
-        Result<Chamada> proposta,
+        string? resumoConsultado,
+        Result<Chamada> chamada,
         IReadOnlyList<FormularioSemPrazoDeEnvio> semPrazo,
-        IReadOnlyDictionary<string, InscricaoAConvocar> inscricoes)
+        Result<PropostaDaChamada> proposta)
     {
-        ItemDaLista[] itens = [.. command.Convocados.Select((convocado, indice) =>
-            ItemDaLista.Conferir(convocado, indice, fase, inscricoes))];
         List<FieldError> recusas =
         [
-            .. RecusasDaFase(fase),
-            .. proposta.Errors,
+            .. proposta.Errors.Where(EhDaFase),
+            .. chamada.Errors,
             .. semPrazo.Select(RecusaDoFormulario),
-            .. RecusasDaLista(command.Convocados, itens),
+            .. proposta.Errors.Where(EhDoResultado),
         ];
 
         return recusas.Count > 0
             ? Result<Chamada>.ValidationFailure(recusas)
-            : Result<Chamada>.Success(Convocar(proposta.Value!, itens));
+            : ConvocarSeForAConsultada(resumoConsultado, chamada.Value!, proposta.Value!);
     }
 
-    private static IEnumerable<FieldError> RecusasDaLista(IReadOnlyList<ConvocadoInformado> convocados, ItemDaLista[] itens) =>
-    [
-        .. itens.Select(static item => item.SemInscricao).OfType<FieldError>(),
-        .. ListaDeConvocados.Criar(convocados).Errors,
-        .. itens.Select(static item => item.ForaDaInscricao).OfType<FieldError>(),
-        .. itens.Select(static item => item.CursoForaDoEdital).OfType<FieldError>(),
-        .. itens.Select(static item => item.ModalidadeForaDaOferta).OfType<FieldError>(),
-    ];
+    private static bool EhDaFase(FieldError recusa) => recusa.Error.Code == ChamadaErrorCodes.FaseSemChamadas;
 
-    private static Chamada Convocar(Chamada chamada, IEnumerable<ItemDaLista> itens)
+    // O número inválido vem também na proposta; vale o que a própria chamada recusou.
+    private static bool EhDoResultado(FieldError recusa) =>
+        !EhDaFase(recusa) && recusa.Error.Code != ChamadaErrorCodes.NumeroInvalido;
+
+    private static Result<Chamada> ConvocarSeForAConsultada(
+        string? resumoConsultado, Chamada chamada, PropostaDaChamada proposta) =>
+        string.Equals(resumoConsultado, proposta.CalcularResumo(), StringComparison.Ordinal)
+            ? Result<Chamada>.Success(Convocar(chamada, proposta))
+            : Result<Chamada>.Failure(ChamadaErrors.PropostaMudou());
+
+    private static Chamada Convocar(Chamada chamada, PropostaDaChamada proposta)
     {
-        foreach (ItemDaLista item in itens)
+        chamada.RegistrarAtoDaClassificacao(proposta.AtoDaClassificacaoId);
+        foreach (ConvocadoNaProposta convocado in proposta.Cursos.SelectMany(static curso => curso.Convocados))
         {
-            chamada.Convocar(item.Inscricao!.Id, item.Posicao, item.Grupo!);
+            chamada.Convocar(convocado.InscricaoId, convocado.Posicao, convocado.Grupo, convocado.Tipo);
         }
 
         return chamada;
     }
-
-    private static IEnumerable<FieldError> RecusasDaFase(FaseNaVersaoVigente fase) => fase.OrganizadaEmChamadas
-        ? []
-        : [new FieldError(null, ChamadaErrors.FaseSemChamadas())];
 
     private static FieldError RecusaDoFormulario(FormularioSemPrazoDeEnvio formulario) =>
         formulario.LimiteQueImpede == LimiteDoEnvio.Fim

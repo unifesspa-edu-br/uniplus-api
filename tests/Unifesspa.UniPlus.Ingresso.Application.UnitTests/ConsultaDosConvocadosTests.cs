@@ -32,6 +32,7 @@ public sealed class ConsultaDosConvocadosTests
         InscricaoId = Guid.CreateVersion7(),
         Posicao = 1,
         Situacao = StatusConvocacao.Pendente,
+        Tipo = TipoDaConvocacao.Vaga,
     };
 
     private readonly IFaseNaVersaoVigente _fases = Substitute.For<IFaseNaVersaoVigente>();

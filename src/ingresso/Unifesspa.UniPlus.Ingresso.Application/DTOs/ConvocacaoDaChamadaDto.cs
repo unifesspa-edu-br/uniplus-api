@@ -12,7 +12,8 @@ public sealed record ConvocacaoDaChamadaDto(
     string ModalidadeCodigo,
     string ModalidadeNome,
     int Posicao,
-    CodigoComRotulo<StatusConvocacao> Situacao)
+    CodigoComRotulo<StatusConvocacao> Situacao,
+    CodigoComRotulo<TipoDaConvocacao> Tipo)
 {
     internal static ConvocacaoDaChamadaDto De(ConvocadoDaChamada convocado, string numeroInscricao) => new(
         convocado.Id,
@@ -21,7 +22,8 @@ public sealed record ConvocacaoDaChamadaDto(
         convocado.ModalidadeCodigo,
         convocado.ModalidadeNome,
         convocado.Posicao,
-        CodigoComRotulo<StatusConvocacao>.De(convocado.Situacao));
+        CodigoComRotulo<StatusConvocacao>.De(convocado.Situacao),
+        CodigoComRotulo<TipoDaConvocacao>.De(convocado.Tipo));
 }
 
 /// <summary>O curso da convocação, como o edital que a chamada segue o publicou.</summary>

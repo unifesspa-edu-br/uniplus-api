@@ -29,6 +29,7 @@ public sealed class ConvocacaoConfiguration : IEntityTypeConfiguration<Convocaca
 
         ConfigurarProtocolo(builder);
         ConfigurarSituacao(builder);
+        ConfigurarTipo(builder);
         builder.Property(c => c.Posicao).IsRequired();
         ConfigurarUnicidadeDaInscricao(builder);
         ConfigurarGrupoDeVagasDeOrigem(builder);
@@ -38,6 +39,12 @@ public sealed class ConvocacaoConfiguration : IEntityTypeConfiguration<Convocaca
         builder.Property(c => c.Status)
             .HasMaxLength(CodigoDeContratoMaxLength)
             .HasComment("Situação da convocação.")
+            .IsRequired();
+
+    private static void ConfigurarTipo(EntityTypeBuilder<Convocacao> builder) =>
+        builder.Property(c => c.Tipo)
+            .HasMaxLength(CodigoDeContratoMaxLength)
+            .HasComment("Para que a pessoa foi convocada: vaga ou cadastro de reserva.")
             .IsRequired();
 
     private static void ConfigurarUnicidadeDaInscricao(EntityTypeBuilder<Convocacao> builder) =>
@@ -85,6 +92,7 @@ public sealed class ConvocacaoConfiguration : IEntityTypeConfiguration<Convocaca
         {
             tabela.HasComment("Convocações de candidatos para chamadas.");
             tabela.HasCheckConstraint("ck_convocacoes_status", $"status IN ({SqlDosCodigosDeContrato.Lista<StatusConvocacao>()})");
+            tabela.HasCheckConstraint("ck_convocacoes_tipo", $"tipo IN ({SqlDosCodigosDeContrato.Lista<TipoDaConvocacao>()})");
             CopiaDaOfertaDeCursoOwnedConfiguration.ConfigurarRestricao(tabela, "convocacoes");
         });
     }

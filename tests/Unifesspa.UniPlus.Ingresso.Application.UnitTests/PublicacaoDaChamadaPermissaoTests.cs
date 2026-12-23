@@ -1,0 +1,116 @@
+namespace Unifesspa.UniPlus.Ingresso.Application.UnitTests;
+
+using AwesomeAssertions;
+
+using Microsoft.Extensions.Time.Testing;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Ingresso.Application.Commands.Chamadas;
+using Unifesspa.UniPlus.Ingresso.Application.DTOs;
+using Unifesspa.UniPlus.Ingresso.Application.Permissoes;
+using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
+using Unifesspa.UniPlus.Ingresso.Domain.Errors;
+using Unifesspa.UniPlus.Ingresso.Domain.Interfaces;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Contracts;
+
+using static CenarioDaProposta;
+
+/// <summary>As permissões que a publicação confere sob a trava, antes de ler qualquer dado da chamada.</summary>
+public sealed class PublicacaoDaChamadaPermissaoTests
+{
+    private static readonly DomainError NaoEncontrado = new("Processo.NaoEncontrado", "Não encontrado.");
+
+    private readonly CenarioDaProposta _cenario = new();
+    private readonly IAcessoNaFaseDoProcesso _acessos = Substitute.For<IAcessoNaFaseDoProcesso>();
+    private readonly IChamadaRepository _chamadas = Substitute.For<IChamadaRepository>();
+
+    [Fact(DisplayName = "Sem permissão de publicar, a recusa é a de fase não encontrada e a de consultar nem é perguntada")]
+    public async Task Publicar_SemPublicar_RecusaESeEncerra()
+    {
+        Responder(PermissaoIngresso.ChamadasPublicar, ResultadoDoAcesso.Negado, NaoEncontrado);
+
+        Result<ChamadaPublicadaDto> resultado = await PublicarAsync();
+
+        resultado.Error.Should().Be(NaoEncontrado);
+        await _acessos.DidNotReceive().ExigirAsync(
+            PermissaoIngresso.ChamadasConsultar.Requisito, Processo, Fase, Arg.Any<CancellationToken>());
+        NadaFoiLido();
+    }
+
+    [Fact(DisplayName = "Com publicar e sem consultar, a recusa diz qual permissão falta e nada é lido")]
+    public async Task Publicar_SemConsultar_RecusaDizendoOQueFalta()
+    {
+        Responder(PermissaoIngresso.ChamadasPublicar, ResultadoDoAcesso.Permitido, null);
+        Responder(PermissaoIngresso.ChamadasConsultar, ResultadoDoAcesso.Negado, NaoEncontrado);
+
+        Result<ChamadaPublicadaDto> resultado = await PublicarAsync();
+
+        resultado.Error!.Code.Should().Be(ChamadaErrorCodes.SemPermissaoParaPublicar);
+        resultado.Error.Message.Should().Contain("«Consultar chamadas»");
+        NadaFoiLido();
+    }
+
+    [Theory(DisplayName = "Recusa que não é falta de permissão mantém a resposta própria")]
+    [InlineData(ResultadoDoAcesso.IdentidadeIncompleta)]
+    [InlineData(ResultadoDoAcesso.Impedido)]
+    [InlineData(ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente)]
+    public async Task Publicar_OutraRecusaNaSegunda_MantemAResposta(ResultadoDoAcesso desfecho)
+    {
+        DomainError propria = new("Acesso.Proprio", "Recusa própria.");
+        Responder(PermissaoIngresso.ChamadasPublicar, ResultadoDoAcesso.Permitido, null);
+        Responder(PermissaoIngresso.ChamadasConsultar, desfecho, propria);
+
+        Result<ChamadaPublicadaDto> resultado = await PublicarAsync();
+
+        resultado.Error.Should().Be(propria);
+        NadaFoiLido();
+    }
+
+    [Fact(DisplayName = "O acesso é conferido depois da trava do processo")]
+    public async Task Publicar_ComAsDuasPermissoes_ConfereDepoisDaTrava()
+    {
+        Responder(PermissaoIngresso.ChamadasPublicar, ResultadoDoAcesso.Permitido, null);
+        Responder(PermissaoIngresso.ChamadasConsultar, ResultadoDoAcesso.Permitido, null);
+
+        await PublicarAsync();
+
+        Received.InOrder(() =>
+        {
+            _ = _cenario.Fases.TravarProcessoAsync(Processo, Arg.Any<CancellationToken>());
+            _ = _acessos.ExigirAsync(PermissaoIngresso.ChamadasPublicar.Requisito, Processo, Fase, Arg.Any<CancellationToken>());
+            _ = _acessos.ExigirAsync(PermissaoIngresso.ChamadasConsultar.Requisito, Processo, Fase, Arg.Any<CancellationToken>());
+            _ = _cenario.Fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>());
+        });
+    }
+
+    private void Responder(PermissaoIngresso permissao, ResultadoDoAcesso desfecho, DomainError? recusa) =>
+        _acessos.ExigirAsync(permissao.Requisito, Processo, Fase, Arg.Any<CancellationToken>())
+            .Returns(new AcessoNaFase(desfecho, recusa));
+
+    private void NadaFoiLido()
+    {
+        _cenario.Fases.ReceivedCalls().Should().ContainSingle(
+            chamada => chamada.GetMethodInfo().Name == nameof(IFaseNaVersaoVigente.TravarProcessoAsync));
+        _cenario.Classificacoes.ReceivedCalls().Should().BeEmpty();
+        _chamadas.ReceivedCalls().Should().BeEmpty();
+    }
+
+    // Só o que se confere é o acesso: a publicação em si tem os seus testes.
+    private Task<Result<ChamadaPublicadaDto>> PublicarAsync()
+    {
+        _cenario.Fases.FormulariosSemPrazoDeEnvioAsync(default, default, default, default, default)
+            .ReturnsForAnyArgs(Result<IReadOnlyList<FormularioSemPrazoDeEnvio>>.Success([]));
+        _cenario.Fases.ClearReceivedCalls();
+        PublicacaoDaChamada publicacao = new(
+            _cenario.Fases, new MontagemDaProposta(_cenario.Fases, _cenario.Classificacoes), _chamadas,
+            Substitute.For<IUnitOfWork>(), new FakeTimeProvider(Agora));
+
+        return PublicarChamadaCommandHandler.Handle(
+            new PublicarChamadaCommand(Processo, Fase, 1, Agora.AddDays(3), Agora.AddDays(8), null),
+            _cenario.Fases, _acessos, publicacao, CancellationToken.None);
+    }
+}
