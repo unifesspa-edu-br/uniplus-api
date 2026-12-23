@@ -47,7 +47,8 @@ internal sealed class JulgamentosDeRecursoRepository(
             .ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    // Cada julgamento tem no máximo um seguinte, então só o último não é o anterior de nenhum outro.
+    // Cada julgamento tem no máximo um seguinte, então só o último não é o anterior de nenhum outro. Uma só consulta traz os
+    // recursos e os encaminhamentos do mesmo instante: em duas, outro recurso poderia gravar os seus entre uma e outra.
     public Task<JulgamentoDeRecurso?> ObterUltimoSemResultadoAsync(
         Guid processoSeletivoId, Guid inscricaoId, DecisaoContestada contestada, CancellationToken cancellationToken = default)
     {
@@ -57,7 +58,9 @@ internal sealed class JulgamentosDeRecursoRepository(
             .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamento.InscricaoId == inscricaoId)
             .Where(julgamento => !julgamentos.Any(seguinte => seguinte.AnteriorId == julgamento.Id))
             .Include(static julgamento => julgamento.Recursos)
+            .Include(static julgamento => julgamento.Encaminhamentos)
             .Include(static julgamento => julgamento.Decisao)
+            .AsSingleQuery()
             .SingleOrDefaultAsync(cancellationToken);
     }
 

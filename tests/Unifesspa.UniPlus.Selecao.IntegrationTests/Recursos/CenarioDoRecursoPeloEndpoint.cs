@@ -17,12 +17,10 @@ using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
-using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
@@ -52,7 +50,13 @@ internal sealed class CenarioDoRecursoPeloEndpoint : IAsyncDisposable
 
     internal Guid ProcessoId { get; private set; }
 
+    /// <summary>A banca de recursos do resultado final no edital deste processo.</summary>
+    internal Guid BancaDeRecursosId { get; } = Guid.CreateVersion7();
+
     internal Guid PrazoId => Preparado.Prazo.Id;
+
+    /// <summary>A versão do edital que abriu o prazo.</summary>
+    internal Guid VersaoDoPrazoId => Preparado.Prazo.VersaoConfiguracaoId;
 
     internal string Conexao { get; private set; } = string.Empty;
 
@@ -94,12 +98,9 @@ internal sealed class CenarioDoRecursoPeloEndpoint : IAsyncDisposable
     /// <summary>Grava o recurso sem passar pela API, e por isso sem publicar a mensagem que abre o julgamento.</summary>
     internal async Task<RecursoApresentado> GravarSemPublicarAsync(string texto = CenarioDoRecursoGravado.Texto)
     {
-        Guid fase = RecursoContraAClassificacaoDoPsr.Classificacao.TipoFaseOrigemId
-            ?? throw new InvalidOperationException("A classificação do PSR de teste é decidida em uma fase.");
-        DecisaoContestada classificacao = DecisaoContestada.Criar(
-            LugarDaDecisao.DaFase(fase), TipoMotivoDeDecisao.Classificacao, alvo: null, chamadaId: null);
         RecursoApresentado recurso = RecursoApresentado.Criar(
-            Preparado.Prazo, Preparado.Inscricao, CenarioDoRecursoGravado.Envio(texto, classificacao), Relogio.GetUtcNow());
+            Preparado.Prazo, Preparado.Inscricao,
+            CenarioDoRecursoGravado.Envio(texto, RecursoContraAClassificacaoDoPsr.DecisaoDaClassificacao), Relogio.GetUtcNow());
         await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
         await escopo.ServiceProvider.GetRequiredService<IRecursosApresentados>().AdicionarAsync(recurso);
         await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().SaveChangesAsync();
@@ -143,23 +144,24 @@ internal sealed class CenarioDoRecursoPeloEndpoint : IAsyncDisposable
         await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Conexao = banco.Database.GetConnectionString()!;
-        await using (NpgsqlConnection conexao = new(Conexao))
-        {
-            await conexao.OpenAsync();
-            await processo.PrepararOProcessoAsync(conexao);
-        }
-
+        await GravarOProcessoComABancaAsync(processo);
         PrazoDeRecurso prazo = PublicarOPreliminar(banco, processo);
         _preparado = (prazo, await EnviarAInscricaoAsync(escopo.ServiceProvider));
         await banco.SaveChangesAsync();
     }
 
-    private static PrazoDeRecurso PublicarOPreliminar(UniPlusDbContext banco, CenarioDasPublicacoesComContexto processo)
+    private async Task GravarOProcessoComABancaAsync(CenarioDasPublicacoesComContexto processo)
     {
-        byte[] publicado = File.ReadAllBytes(Path.Join(
-            AppContext.BaseDirectory, "Canonicalization", "Fixtures", "historicos-prd", "psr-publicado-em-producao.envelope.json"));
-        VersaoConfiguracao edital = RecursoContraAClassificacaoDoPsr.Edital(
-            processo.Processo, RecursoContraAClassificacaoDoPsr.SemHomologacao(publicado));
+        await using NpgsqlConnection conexao = new(Conexao);
+        await conexao.OpenAsync();
+        await processo.PrepararOProcessoAsync(conexao);
+        await CenarioDasPublicacoesComContexto.ExecutarAsync(conexao, processo.InserirBancaRetirada(BancaDeRecursosId));
+    }
+
+    private PrazoDeRecurso PublicarOPreliminar(UniPlusDbContext banco, CenarioDasPublicacoesComContexto processo)
+    {
+        VersaoConfiguracao edital = RecursoContraAClassificacaoDoPsr.Edital(processo.Processo, RecursoContraAClassificacaoDoPsr
+            .ComBancasDeRecurso(RecursoContraAClassificacaoDoPsr.SemHomologacao(EditalEmVigorDeTeste.PublicadoEmProducao()), BancaDeRecursosId));
         AtoDoProcesso ato = RecursoContraAClassificacaoDoPsr.ResultadoPreliminar(edital, processo.Documento);
         PrazoDeRecurso prazo = RecursoContraAClassificacaoDoPsr.Prazo(ato, edital);
         banco.AddRange(edital, ato, prazo);

@@ -1,0 +1,88 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
+
+using Microsoft.Extensions.Time.Testing;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Events.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Events;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>Os recursos contra a classificação de um processo, com o edital que o teste põe em vigor e o prazo de cada recurso.</summary>
+internal sealed class CenarioDoEncaminhamento
+{
+    private readonly Dictionary<Guid, PrazoDaDecisaoRecorrida> _prazoDasDecisoes = [];
+    private readonly IPrazoDeRecursoRepository _prazos = Substitute.For<IPrazoDeRecursoRepository>();
+    private readonly EncaminhamentoDosRecursos _encaminhamento;
+
+    internal CenarioDoEncaminhamento()
+    {
+        _prazos.ObterPrazosDasDecisoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(_prazoDasDecisoes);
+        _encaminhamento = new(Julgamentos, _prazos, new ConfiguracaoVigenteDoProcesso(Processos, new EnvelopeCodec()), Relogio, Logger);
+    }
+
+    internal FakeTimeProvider Relogio { get; } = new(RecursoContraAClassificacaoDoPsr.Fim);
+
+    internal IJulgamentosDeRecurso Julgamentos { get; } = Substitute.For<IJulgamentosDeRecurso>();
+
+    internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
+
+    internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
+
+    internal LoggerCapturadoDeTeste<EncaminhamentoDosRecursos> Logger { get; } = new();
+
+    internal JulgamentoDeRecurso Aberto() => JulgamentoDeRecurso.Abrir(
+        Guid.CreateVersion7(), Guid.CreateVersion7(), RecursoContraAClassificacaoDoPsr.DecisaoDaClassificacao, Relogio.GetUtcNow());
+
+    /// <summary>Um julgamento aberto que a leitura do banco devolve como o último da decisão.</summary>
+    internal JulgamentoDeRecurso AbertoNoBanco()
+    {
+        JulgamentoDeRecurso julgamento = Aberto();
+        Julgamentos.ObterUltimoSemResultadoAsync(
+            julgamento.ProcessoSeletivoId, julgamento.InscricaoId, julgamento.Contestada, Arg.Any<CancellationToken>()).Returns(julgamento);
+        return julgamento;
+    }
+
+    /// <summary>Reúne ao julgamento um recurso do prazo que termina em <paramref name="fim"/>, aberto pela versão informada.</summary>
+    internal void Recorrer(JulgamentoDeRecurso julgamento, DateTimeOffset fim, Guid versaoDoPrazo) =>
+        julgamento.Receber(NoPrazo(julgamento, fim, versaoDoPrazo));
+
+    /// <summary>A decisão recorrida em um recurso daquele prazo, ainda fora do julgamento.</summary>
+    internal DecisaoContestadaNoRecurso NoPrazo(JulgamentoDeRecurso julgamento, DateTimeOffset fim, Guid versaoDoPrazo)
+    {
+        DecisaoContestadaNoRecurso recorrida = DecisaoRecorridaDeTeste.Do(julgamento);
+        _prazoDasDecisoes[recorrida.Id] = new(fim, versaoDoPrazo);
+        return recorrida;
+    }
+
+    /// <summary>Põe o edital em vigor no processo do julgamento, no instante atual do cenário.</summary>
+    internal VersaoConfiguracao Vigora(JulgamentoDeRecurso julgamento, byte[] edital)
+    {
+        VersaoConfiguracao versao = RecursoContraAClassificacaoDoPsr.Edital(julgamento.ProcessoSeletivoId, edital);
+        Processos.ObterVersaoVigenteAsync(julgamento.ProcessoSeletivoId, Relogio.GetUtcNow(), Arg.Any<CancellationToken>()).Returns(versao);
+        return versao;
+    }
+
+    internal Task EncaminharAsync(JulgamentoDeRecurso julgamento) =>
+        _encaminhamento.EncaminharAsync(julgamento.ProcessoSeletivoId, [julgamento], autoria: null, CancellationToken.None);
+
+    /// <summary>Entrega ao consumidor a mensagem do recurso que contesta as decisões informadas.</summary>
+    internal Task ConsumirAsync(Guid processoId, params DecisaoContestadaNoRecurso[] semJulgamento)
+    {
+        Guid recursoId = Guid.CreateVersion7();
+        Julgamentos.ListarDecisoesSemJulgamentoAsync(processoId, recursoId, Arg.Any<CancellationToken>()).Returns(semJulgamento);
+        return RecursoApresentadoHandler.Handle(
+            new RecursoApresentadoEvent(processoId, recursoId, Relogio.GetUtcNow()), Processos, new AberturaDoJulgamento(Julgamentos, Relogio),
+            _encaminhamento, UnidadeDeTrabalho, CancellationToken.None);
+    }
+}

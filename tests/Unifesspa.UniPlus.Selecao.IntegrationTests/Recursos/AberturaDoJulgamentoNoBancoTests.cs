@@ -115,11 +115,12 @@ public sealed class AberturaDoJulgamentoNoBancoTests(InscricaoDbFixture fixture)
         await consumo.ConfirmarAsync();
     }
 
+    // O edital do PSR não declara as fases destas decisões, e os julgamentos ficam abertos sem banca.
     private Task<ConsumoDoRecursoApresentado> IniciarAsync()
     {
         UniPlusDbContext contexto = fixture.CreateDbContext();
         return ConsumoDoRecursoApresentado.IniciarAsync(
-            contexto, new JulgamentosDeRecursoRepository(contexto, fixture.Encryption, fixture.BlindIndex));
+            contexto, new JulgamentosDeRecursoRepository(contexto, fixture.Encryption, fixture.BlindIndex), EditalEmVigorDeTeste.Psr());
     }
 
     private async Task<IReadOnlyList<JulgamentoDeRecurso>> JulgamentosAsync(RecursoApresentado recurso)

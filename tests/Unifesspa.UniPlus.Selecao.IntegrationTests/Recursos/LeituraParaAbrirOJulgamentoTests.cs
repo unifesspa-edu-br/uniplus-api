@@ -35,7 +35,7 @@ public sealed class LeituraParaAbrirOJulgamentoTests(InscricaoDbFixture fixture)
         (await cenario.Repositorio(contexto).ListarDecisoesSemJulgamentoAsync(Guid.CreateVersion7(), cenario.Apresentado.Id)).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O último julgamento é o seguinte ao decidido, e o decidido volta sem o resultado decifrado")]
+    [Fact(DisplayName = "O último julgamento é o seguinte ao decidido, e o decidido volta com o encaminhamento e sem o resultado decifrado")]
     public async Task UltimoJulgamento_EOSeguinteAoDecidido()
     {
         CenarioDoJulgamentoEmCurso cenario = await CenarioDoJulgamentoEmCurso.CriarAsync(fixture, TipoMotivoDeDecisao.AnaliseDocumental);
@@ -48,7 +48,7 @@ public sealed class LeituraParaAbrirOJulgamentoTests(InscricaoDbFixture fixture)
         await cenario.AdicionarAsync(seguinte);
 
         decidido.Id.Should().Be(decididoId);
-        decidido.Recursos.Should().ContainSingle();
+        (decidido.Recursos.Count, decidido.Encaminhamentos.Count).Should().Be((1, 1));
         Assert.NotNull(decidido.Decisao);
         decidido.Decisao.Invoking(static decisao => decisao.Sentido).Should().Throw<InvalidOperationException>();
         ((await UltimoAsync(cenario))?.Id).Should().Be(seguinte.Id);

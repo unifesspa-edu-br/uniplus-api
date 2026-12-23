@@ -125,8 +125,11 @@ internal sealed class CenarioDoRecurso
 
     private RecebimentoDoRecurso Recebimento() => new(Conferencia(), Recursos, _comprovantes);
 
-    private static VersaoConfiguracao EditalPublicado(string edital) => RecursoContraAClassificacaoDoPsr.Edital(
-        ProcessoId, File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "historicos-prd", $"{edital}-publicado-em-producao.envelope.json")));
+    /// <summary>Os bytes do edital como publicados em produção.</summary>
+    internal static byte[] BytesDoEdital(string edital) =>
+        File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "historicos-prd", $"{edital}-publicado-em-producao.envelope.json"));
+
+    private static VersaoConfiguracao EditalPublicado(string edital) => RecursoContraAClassificacaoDoPsr.Edital(ProcessoId, BytesDoEdital(edital));
 
     private void Preparar(VersaoConfiguracao versao, AtoDoProcesso ato)
     {

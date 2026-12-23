@@ -9,18 +9,23 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// </summary>
 public sealed class AberturaDoJulgamento(IJulgamentosDeRecurso julgamentos, TimeProvider relogio)
 {
-    public async Task AbrirAsync(Guid processoSeletivoId, Guid recursoId, CancellationToken cancellationToken)
+    /// <returns>Os julgamentos em curso que receberam as decisões deste recurso, abertos agora ou antes.</returns>
+    public async Task<IReadOnlyList<JulgamentoDeRecurso>> AbrirAsync(Guid processoSeletivoId, Guid recursoId, CancellationToken cancellationToken)
     {
         DateTimeOffset instante = relogio.GetUtcNow();
         IReadOnlyList<DecisaoContestadaNoRecurso> semJulgamento = await julgamentos
             .ListarDecisoesSemJulgamentoAsync(processoSeletivoId, recursoId, cancellationToken).ConfigureAwait(false);
+        List<JulgamentoDeRecurso> emCurso = [];
         foreach (DecisaoContestadaNoRecurso recorrida in semJulgamento)
         {
-            await LevarAJulgamentoAsync(recorrida, instante, cancellationToken).ConfigureAwait(false);
+            emCurso.Add(await LevarAJulgamentoAsync(recorrida, instante, cancellationToken).ConfigureAwait(false));
         }
+
+        return emCurso;
     }
 
-    private async Task LevarAJulgamentoAsync(DecisaoContestadaNoRecurso recorrida, DateTimeOffset instante, CancellationToken cancellationToken)
+    private async Task<JulgamentoDeRecurso> LevarAJulgamentoAsync(
+        DecisaoContestadaNoRecurso recorrida, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         JulgamentoDeRecurso? ultimo = await julgamentos
             .ObterUltimoSemResultadoAsync(recorrida.ProcessoSeletivoId, recorrida.InscricaoId, recorrida.Decisao, cancellationToken).ConfigureAwait(false);
@@ -28,12 +33,13 @@ public sealed class AberturaDoJulgamento(IJulgamentosDeRecurso julgamentos, Time
         {
             ultimo.Receber(recorrida);
             await julgamentos.PrepararGravacaoAsync(ultimo, cancellationToken).ConfigureAwait(false);
-            return;
+            return ultimo;
         }
 
         JulgamentoDeRecurso novo = ultimo?.AbrirSeguinte(instante)
             ?? JulgamentoDeRecurso.Abrir(recorrida.ProcessoSeletivoId, recorrida.InscricaoId, recorrida.Decisao, instante);
         novo.Receber(recorrida);
         await julgamentos.AdicionarAsync(novo, cancellationToken).ConfigureAwait(false);
+        return novo;
     }
 }

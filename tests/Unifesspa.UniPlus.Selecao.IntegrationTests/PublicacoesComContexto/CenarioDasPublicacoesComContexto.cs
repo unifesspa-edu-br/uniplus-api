@@ -54,6 +54,12 @@ internal sealed class CenarioDasPublicacoesComContexto
             VALUES ('{Banca}', '{Processo}', 'banca', 'FASE', false);
             """;
 
+    /// <summary>Uma banca do processo sem a declaração dela na fase, que o banco completo só aceita já retirada.</summary>
+    internal string InserirBancaRetirada(Guid banca) => $"""
+            INSERT INTO selecao.bancas (id, processo_seletivo_id, chave_local, lugar, filtro_de_modalidades_declarado, retirada_na_versao)
+            VALUES ('{banca}', '{Processo}', 'banca_de_recurso', 'FASE', false, 1);
+            """;
+
     internal string InserirAto(Guid ato) => $"""
         INSERT INTO selecao.atos_do_processo
             (id, processo_seletivo_id, tipo_codigo, tipo_nome, assinante, data_do_ato, publicado_em,

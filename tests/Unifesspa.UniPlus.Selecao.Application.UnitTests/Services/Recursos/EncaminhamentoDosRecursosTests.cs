@@ -1,0 +1,200 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
+
+using AwesomeAssertions;
+
+using Microsoft.Extensions.Logging;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Testes.Compartilhado.RecursoContraAClassificacaoDoPsr;
+
+/// <summary>O julgamento em curso vai à única banca que o edital em vigor permite, fica com ela depois, e aguarda quando não há uma só.</summary>
+public sealed class EncaminhamentoDosRecursosTests
+{
+    private static readonly byte[] Psr = CenarioDoRecurso.BytesDoEdital(CenarioDoRecurso.Psr);
+    private static readonly Guid VersaoDoPrazo = Guid.CreateVersion7();
+    private static readonly Guid Banca = Guid.CreateVersion7();
+    private static readonly Guid OutraBanca = Guid.CreateVersion7();
+
+    private readonly CenarioDoEncaminhamento _cenario = new();
+
+    [Theory(DisplayName = "Com o edital publicado, o recurso contra a classificação vai à banca de recursos do resultado final")]
+    [InlineData(CenarioDoRecurso.Psr)]
+    [InlineData(CenarioDoRecurso.Medicina)]
+    public async Task EditalPublicado_VaiABancaDoResultadoFinal(string edital)
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        VersaoConfiguracao vigente = _cenario.Vigora(julgamento, CenarioDoRecurso.BytesDoEdital(edital));
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        EncaminhamentoDoRecurso encaminhamento = julgamento.Encaminhamentos.Should().ContainSingle().Subject;
+        encaminhamento.BancaId.Should().Be(BancaDoResultadoFinal(vigente));
+        encaminhamento.VersaoRegenteId.Should().Be(VersaoDoPrazo).And.NotBe(vigente.Id);
+        (encaminhamento.Numero, encaminhamento.EncaminhadoPor, encaminhamento.EncaminhadoEm).Should().Be((1, null, _cenario.Relogio.GetUtcNow()));
+        await _cenario.Julgamentos.Received(1).PrepararGravacaoAsync(julgamento, Arg.Any<CancellationToken>());
+        _cenario.Logger.Registros.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Repetir o encaminhamento não cria outro")]
+    public async Task Repetido_NaoCriaOutro()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Vigora(julgamento, Psr);
+        await _cenario.EncaminharAsync(julgamento);
+        EncaminhamentoDoRecurso? primeiro = julgamento.EncaminhamentoAtual;
+        _cenario.Relogio.Advance(TimeSpan.FromHours(1));
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Should().ContainSingle().Which.Should().BeSameAs(primeiro);
+    }
+
+    [Fact(DisplayName = "O julgamento encaminhado fica com a banca depois da retificação que acrescenta outra, e o recurso de prazo novo só muda a versão")]
+    public async Task JaEncaminhado_MantemABancaDepoisDaRetificacao()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, Banca));
+        await _cenario.EncaminharAsync(julgamento);
+        Guid versaoDoPrazoNovo = Guid.CreateVersion7();
+        _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, Banca, OutraBanca));
+        _cenario.Recorrer(julgamento, Fim.AddDays(5), versaoDoPrazoNovo);
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Select(static encaminhamento => (encaminhamento.Numero, encaminhamento.BancaId, encaminhamento.VersaoRegenteId))
+            .Should().Equal((1, Banca, VersaoDoPrazo), (2, Banca, versaoDoPrazoNovo));
+        _cenario.Logger.Registros.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O julgamento seguinte ao decidido vai à banca que o edital indica agora, e não à do anterior")]
+    public async Task JulgamentoSeguinte_VaiABancaDoEditalEmVigor()
+    {
+        JulgamentoDeRecurso decidido = JulgamentoDecididoDeTeste.Da(DecisaoDaClassificacao);
+        JulgamentoDeRecurso seguinte = decidido.AbrirSeguinte(_cenario.Relogio.GetUtcNow());
+        _cenario.Recorrer(seguinte, Fim, VersaoDoPrazo);
+        _cenario.Vigora(seguinte, ComBancasDeRecurso(Psr, OutraBanca));
+
+        await _cenario.EncaminharAsync(seguinte);
+
+        seguinte.Encaminhamentos.Should().ContainSingle().Which.BancaId.Should().Be(OutraBanca);
+        decidido.EncaminhamentoAtual?.BancaId.Should().NotBe(OutraBanca);
+    }
+
+    [Fact(DisplayName = "A versão que rege é a do último prazo reunido, em qualquer ordem de chegada; com o mesmo fim, a mais nova")]
+    public async Task VersaoRegente_EADoUltimoPrazo()
+    {
+        (Guid antiga, Guid nova) = (Guid.CreateVersion7(Fim), Guid.CreateVersion7(Fim.AddDays(1)));
+        JulgamentoDeRecurso julgamento = _cenario.Aberto();
+        _cenario.Recorrer(julgamento, Fim.AddDays(5), nova);
+        _cenario.Recorrer(julgamento, Fim.AddDays(5), antiga);
+        _cenario.Recorrer(julgamento, Fim, Guid.CreateVersion7(Fim.AddDays(9)));
+        _cenario.Vigora(julgamento, Psr);
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.EncaminhamentoAtual?.VersaoRegenteId.Should().Be(nova);
+    }
+
+    [Theory(DisplayName = "Sem banca, ou com duas, o julgamento aguarda sem erro, e o aviso traz só o processo, o julgamento e o motivo")]
+    [InlineData(0, "nenhuma banca apta")]
+    [InlineData(2, "mais de uma banca apta")]
+    public async Task SemUmaBancaSo_AguardaComAviso(int bancas, string motivo)
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, [.. new[] { Banca, OutraBanca }.Take(bancas)]));
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Should().BeEmpty();
+        ExigirAviso(julgamento, motivo);
+    }
+
+    [Fact(DisplayName = "Sem edital em vigor, o julgamento aguarda sem erro")]
+    public async Task SemEditalEmVigor_Aguarda()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Processos.ExisteAsync(julgamento.ProcessoSeletivoId, Arg.Any<CancellationToken>()).Returns(true);
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Should().BeEmpty();
+        ExigirAviso(julgamento, "nenhuma banca apta");
+    }
+
+    [Fact(DisplayName = "O edital em vigor que não pode ser lido é erro, para a mensagem se repetir")]
+    public async Task EditalIlegivel_Falha()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        VersaoConfiguracao ilegivel = VersaoConfiguracao.Abrir(
+            julgamento.ProcessoSeletivoId, new([1], "versão que não existe", PerfilCanonicoV1.Instancia.Algoritmo, new string('a', 64)),
+            Guid.CreateVersion7(), "usuario-ficticio", PublicadoEm);
+        _cenario.Processos.ObterVersaoVigenteAsync(julgamento.ProcessoSeletivoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(ilegivel);
+
+        await _cenario.Awaiting(cenario => cenario.EncaminharAsync(julgamento)).Should().ThrowAsync<InvalidOperationException>();
+
+        julgamento.Encaminhamentos.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A mensagem do recurso trava o processo antes de ler, abre o julgamento, encaminha e só então grava")]
+    public async Task Mensagem_AbreEncaminhaEGravaNoFim()
+    {
+        JulgamentoDeRecurso emCurso = _cenario.AbertoNoBanco();
+        Guid processo = emCurso.ProcessoSeletivoId;
+        _cenario.Vigora(emCurso, Psr);
+        int encaminhadosAoGravar = 0;
+        _cenario.UnidadeDeTrabalho.SalvarAlteracoesAsync(Arg.Any<CancellationToken>())
+            .Returns(1).AndDoes(_ => encaminhadosAoGravar = emCurso.Encaminhamentos.Count);
+
+        await _cenario.ConsumirAsync(processo, _cenario.NoPrazo(emCurso, Fim, VersaoDoPrazo));
+
+        encaminhadosAoGravar.Should().Be(1);
+        Received.InOrder(() => ChamadasEmOrdem(processo));
+    }
+
+    [Fact(DisplayName = "A mensagem repetida, sem decisão pendente, termina sem ler o edital")]
+    public async Task MensagemRepetida_NaoLeOEdital()
+    {
+        await _cenario.ConsumirAsync(Guid.CreateVersion7());
+
+        await _cenario.Processos.DidNotReceive().ObterVersaoVigenteAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        _cenario.Logger.Registros.Should().BeEmpty();
+    }
+
+    private void ChamadasEmOrdem(Guid processo)
+    {
+        _ = _cenario.Processos.TravarParaLeituraAsync(processo, Arg.Any<CancellationToken>());
+        _ = _cenario.Julgamentos.ListarDecisoesSemJulgamentoAsync(processo, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+        _ = _cenario.Processos.ObterVersaoVigenteAsync(processo, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        _ = _cenario.UnidadeDeTrabalho.SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    private JulgamentoDeRecurso ComRecurso()
+    {
+        JulgamentoDeRecurso julgamento = _cenario.Aberto();
+        _cenario.Recorrer(julgamento, Fim, VersaoDoPrazo);
+        return julgamento;
+    }
+
+    private void ExigirAviso(JulgamentoDeRecurso julgamento, string motivo)
+    {
+        RegistroDeLog aviso = _cenario.Logger.Registros.Should().ContainSingle().Subject;
+        aviso.Nivel.Should().Be(LogLevel.Warning);
+        aviso.Propriedades.Where(static propriedade => propriedade.Key != "{OriginalFormat}").Should().BeEquivalentTo(new Dictionary<string, object?>
+        {
+            ["ProcessoSeletivoId"] = julgamento.ProcessoSeletivoId,
+            ["JulgamentoId"] = julgamento.Id,
+            ["Motivo"] = motivo,
+        });
+    }
+
+    private static Guid BancaDoResultadoFinal(VersaoConfiguracao versao) => new EnvelopeCodec().Reidratar(versao).ValorEsperado().Configuracao
+        .Cronograma.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas)
+        .Single(static banca => banca.Chave.Valor == ChaveDaBancaDeRecursos).Id;
+}

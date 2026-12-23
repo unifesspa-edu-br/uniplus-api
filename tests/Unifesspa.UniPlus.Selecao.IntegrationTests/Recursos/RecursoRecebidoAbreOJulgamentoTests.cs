@@ -21,15 +21,15 @@ using Wolverine.Tracking;
 
 using static Unifesspa.UniPlus.Testes.Compartilhado.RecursoContraAClassificacaoDoPsr;
 
-/// <summary>Do recurso recebido pela API ao julgamento aberto pelo consumidor, no servidor e no banco reais.</summary>
+/// <summary>Do recurso recebido pela API ao julgamento que o consumidor abre e encaminha, no servidor e no banco reais.</summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
 public sealed class RecursoRecebidoAbreOJulgamentoTests(CascadingFixture fixture)
 {
     private const string OutroTexto = "Peço também a revisão do peso da prova de matemática.";
 
-    [Fact(DisplayName = "O recurso apresentado pela API abre o julgamento da decisão contestada")]
-    public async Task RecursoApresentado_AbreOJulgamento()
+    [Fact(DisplayName = "O recurso apresentado pela API abre o julgamento da decisão contestada e o encaminha à banca que o edital indica")]
+    public async Task RecursoApresentado_AbreOJulgamentoEEncaminha()
     {
         await using CenarioDoRecursoPeloEndpoint cenario = await CenarioDoRecursoPeloEndpoint.CriarAsync(fixture);
 
@@ -39,6 +39,9 @@ public sealed class RecursoRecebidoAbreOJulgamentoTests(CascadingFixture fixture
         JulgamentoDeRecurso julgamento = await EsperarOJulgamentoAsync(cenario.ProcessoId);
         julgamento.Contestada.Lugar.TipoFaseOrigemId.Should().Be(Classificacao.TipoFaseOrigemId);
         julgamento.Recursos.Should().ContainSingle();
+        EncaminhamentoDoRecurso encaminhamento = julgamento.Encaminhamentos.Should().ContainSingle().Subject;
+        (encaminhamento.BancaId, encaminhamento.VersaoRegenteId, encaminhamento.EncaminhadoPor)
+            .Should().Be((cenario.BancaDeRecursosId, cenario.VersaoDoPrazoId, null));
     }
 
     [Fact(DisplayName = "O envio do recurso não espera o consumidor que ainda não confirmou, e a mensagem do envio abre o julgamento que ele desfez")]
@@ -47,8 +50,7 @@ public sealed class RecursoRecebidoAbreOJulgamentoTests(CascadingFixture fixture
         await using CenarioDoRecursoPeloEndpoint cenario = await CenarioDoRecursoPeloEndpoint.CriarAsync(fixture);
         RecursoApresentado recurso = await cenario.GravarSemPublicarAsync();
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
-        await using (ConsumoDoRecursoApresentado consumo = await ConsumoDoRecursoApresentado.IniciarAsync(
-            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), escopo.ServiceProvider.GetRequiredService<IJulgamentosDeRecurso>()))
+        await using (ConsumoDoRecursoApresentado consumo = await IniciarConsumoAsync(escopo.ServiceProvider))
         {
             await consumo.ConsumirAsync(recurso);
 
@@ -60,7 +62,7 @@ public sealed class RecursoRecebidoAbreOJulgamentoTests(CascadingFixture fixture
         (await EsperarOJulgamentoAsync(cenario.ProcessoId)).Recursos.Should().ContainSingle();
     }
 
-    [Fact(DisplayName = "A mesma mensagem duas vezes na fila termina com um só julgamento, e as duas são concluídas")]
+    [Fact(DisplayName = "A mesma mensagem duas vezes na fila termina com um só julgamento e um só encaminhamento, e as duas são concluídas")]
     public async Task MensagemRepetidaNaFila_AbreUmJulgamento()
     {
         RecursoApresentado recurso;
@@ -76,8 +78,17 @@ public sealed class RecursoRecebidoAbreOJulgamentoTests(CascadingFixture fixture
             .ExecuteAndWaitAsync((IMessageContext bus) => Task.WhenAll(bus.PublishAsync(mensagem).AsTask(), bus.PublishAsync(mensagem).AsTask()));
 
         duas.IsCompleted().Should().BeTrue();
-        (await JulgamentosAsync(recurso.ProcessoSeletivoId)).Should().ContainSingle().Which.Recursos.Should().ContainSingle();
+        ExigirUmRecursoEUmEncaminhamento((await JulgamentosAsync(recurso.ProcessoSeletivoId)).Should().ContainSingle().Subject);
     }
+
+    private static void ExigirUmRecursoEUmEncaminhamento(JulgamentoDeRecurso julgamento)
+    {
+        julgamento.Recursos.Should().ContainSingle();
+        julgamento.Encaminhamentos.Should().ContainSingle();
+    }
+
+    private static Task<ConsumoDoRecursoApresentado> IniciarConsumoAsync(IServiceProvider servicos) => ConsumoDoRecursoApresentado.IniciarAsync(
+        servicos.GetRequiredService<UniPlusDbContext>(), servicos.GetRequiredService<IJulgamentosDeRecurso>(), servicos.GetRequiredService<IRegistroCodecsEnvelope>());
 
     private async Task<JulgamentoDeRecurso> EsperarOJulgamentoAsync(Guid processoId)
     {
@@ -91,7 +102,8 @@ public sealed class RecursoRecebidoAbreOJulgamentoTests(CascadingFixture fixture
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         return await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().JulgamentosDeRecurso.AsNoTracking()
-            .Include(static julgamento => julgamento.Recursos).Where(julgamento => julgamento.ProcessoSeletivoId == processoId).ToListAsync();
+            .Include(static julgamento => julgamento.Recursos).Include(static julgamento => julgamento.Encaminhamentos).AsSplitQuery()
+            .Where(julgamento => julgamento.ProcessoSeletivoId == processoId).ToListAsync();
     }
 
     private sealed class MensagensConcluidas(Guid recursoId, int esperadas) : ITrackedCondition

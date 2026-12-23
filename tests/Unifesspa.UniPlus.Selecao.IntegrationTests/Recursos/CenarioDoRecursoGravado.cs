@@ -104,6 +104,14 @@ internal sealed class CenarioDoRecursoGravado
         return (await Repositorio(contexto).ObterAsync(Inscricao.Id, Prazo.Id))!;
     }
 
+    /// <summary>Grava uma banca no processo, para o encaminhamento poder apontar para ela.</summary>
+    internal async Task<Guid> GravarBancaAsync()
+    {
+        Guid banca = Guid.CreateVersion7();
+        await ExecutarAsync(_processo.InserirBancaRetirada(banca));
+        return banca;
+    }
+
     internal async Task ExecutarAsync(string sql)
     {
         await using NpgsqlConnection conexao = await AbrirAsync(_fixture);

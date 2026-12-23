@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using Npgsql;
@@ -9,6 +10,7 @@ using Npgsql;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Events.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
@@ -23,21 +25,32 @@ internal sealed class ConsumoDoRecursoApresentado : IAsyncDisposable
 {
     private readonly UniPlusDbContext _contexto;
     private readonly IJulgamentosDeRecurso _julgamentos;
+    private readonly IRegistroCodecsEnvelope _editais;
     private readonly IDbContextTransaction _transacao;
 
-    private ConsumoDoRecursoApresentado(UniPlusDbContext contexto, IJulgamentosDeRecurso julgamentos, IDbContextTransaction transacao)
+    private ConsumoDoRecursoApresentado(
+        UniPlusDbContext contexto, IJulgamentosDeRecurso julgamentos, IRegistroCodecsEnvelope editais, IDbContextTransaction transacao)
     {
-        (_contexto, _julgamentos, _transacao) = (contexto, julgamentos, transacao);
+        (_contexto, _julgamentos, _editais, _transacao) = (contexto, julgamentos, editais, transacao);
     }
 
     /// <summary>Abre a transação no contexto, que passa a ser descartado por este consumo.</summary>
-    internal static async Task<ConsumoDoRecursoApresentado> IniciarAsync(UniPlusDbContext contexto, IJulgamentosDeRecurso julgamentos) =>
-        new(contexto, julgamentos, await contexto.Database.BeginTransactionAsync());
+    /// <param name="editais">Quem lê o edital da versão em vigor.</param>
+    internal static async Task<ConsumoDoRecursoApresentado> IniciarAsync(
+        UniPlusDbContext contexto, IJulgamentosDeRecurso julgamentos, IRegistroCodecsEnvelope editais) =>
+        new(contexto, julgamentos, editais, await contexto.Database.BeginTransactionAsync());
 
-    internal Task ConsumirAsync(RecursoApresentado recurso) => RecursoApresentadoHandler.Handle(
-        new RecursoApresentadoEvent(recurso.ProcessoSeletivoId, recurso.Id, recurso.ApresentadoEm),
-        new ProcessoSeletivoRepository(_contexto, TimeProvider.System, Options.Create(new TravaDoProcessoOptions())),
-        new AberturaDoJulgamento(_julgamentos, TimeProvider.System), _contexto, CancellationToken.None);
+    internal Task ConsumirAsync(RecursoApresentado recurso)
+    {
+        ProcessoSeletivoRepository processos = new(_contexto, TimeProvider.System, Options.Create(new TravaDoProcessoOptions()));
+        return RecursoApresentadoHandler.Handle(
+            new RecursoApresentadoEvent(recurso.ProcessoSeletivoId, recurso.Id, recurso.ApresentadoEm), processos,
+            new AberturaDoJulgamento(_julgamentos, TimeProvider.System), Encaminhamento(processos), _contexto, CancellationToken.None);
+    }
+
+    private EncaminhamentoDosRecursos Encaminhamento(ProcessoSeletivoRepository processos) => new(
+        _julgamentos, new PrazoDeRecursoRepository(_contexto), new ConfiguracaoVigenteDoProcesso(processos, _editais),
+        TimeProvider.System, NullLogger<EncaminhamentoDosRecursos>.Instance);
 
     internal Task ConfirmarAsync() => _transacao.CommitAsync();
 
