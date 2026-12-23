@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Eliminacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Confere se há cálculo para tudo o que a versão publicada declara sobre a classificação.</summary>
@@ -16,6 +17,7 @@ public static class RegrasDoCalculoDaClassificacao
 {
     private const decimal EscalaDoEnem = 1000m;
     private const string NoCalculo = "na regra de cálculo da classificação";
+    private const string NaAlocacao = "na regra de ordem de alocação da classificação";
 
     // Cada regra é escrita aqui com a versão, para que uma versão nova pare o cálculo até alguém conferir que ela tem o mesmo sentido.
     private static readonly FrozenSet<(string Codigo, string Versao)> RegrasDaNota = new[]
@@ -24,6 +26,7 @@ public static class RegrasDoCalculoDaClassificacao
         (RegraDeArredondamentoDaNota.Truncar.Codigo(), VersoesDasRegrasDoCatalogo.Primeira),
         (RegraDeArredondamentoDaNota.ArredondarAPartirDeCinco.Codigo(), VersoesDasRegrasDoCatalogo.Primeira),
         (RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), VersoesDasRegrasDoCatalogo.Primeira),
+        (RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), VersoesDasRegrasDoCatalogo.Segunda),
     }.ToFrozenSet();
 
     /// <summary>
@@ -44,14 +47,20 @@ public static class RegrasDoCalculoDaClassificacao
             .. classificacao.RegrasEliminacao.SelectMany((regra, indice) => DaEliminacao(regra, etapaId, vagas.Fada, $"na {indice + 1}ª regra de eliminação")),
             .. avaliacao.CriteriosDesempate.OrderBy(static criterio => criterio.Ordem).SelectMany((criterio, indice) => DoDesempate(criterio, etapaId, vagas.Fada, $"no {indice + 1}º critério de desempate")),
             .. DoPreenchimento(vagas.Preenchimento),
+            .. DaCombinacao(classificacao.RegraOrdemAlocacao, vagas.Preenchimento?.RegraDoMomento),
         ];
     }
 
-    /// <summary>Se o cálculo preenche as vagas por todas as opções de curso do processo: hoje, só quando há uma única opção.</summary>
-    public static bool PreencheTodasAsOpcoes(OpcoesDeCursoDoProcesso opcoes)
+    /// <summary>
+    /// Se a ordem de alocação publicada serve ao número de opções de curso. A versão 1 remaneja a vaga que sobra antes de oferecê-la à 2ª
+    /// opção: com uma opção só isso não muda nada, e com duas muda quem a recebe.
+    /// </summary>
+    public static bool PreencheTodasAsOpcoes(ReferenciaRegra alocacao, OpcoesDeCursoDoProcesso opcoes)
     {
+        ArgumentNullException.ThrowIfNull(alocacao);
         ArgumentNullException.ThrowIfNull(opcoes);
-        return opcoes.Numero == 1;
+        return opcoes.Numero == 1
+            || (alocacao.Codigo, alocacao.Versao) != (RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), VersoesDasRegrasDoCatalogo.Primeira);
     }
 
     /// <summary>A etapa do ENEM quando é a única com nota no processo; nula nos demais casos.</summary>
@@ -65,7 +74,7 @@ public static class RegrasDoCalculoDaClassificacao
         [
             (calculo, NoCalculo),
             (classificacao.RegraArredondamento, "na regra de arredondamento da classificação"),
-            (classificacao.RegraOrdemAlocacao, "na regra de ordem de alocação da classificação"),
+            (classificacao.RegraOrdemAlocacao, NaAlocacao),
         ];
         foreach ((ReferenciaRegra? citada, string local) in citadas)
             if (citada is not null && !RegrasDaNota.Contains((citada.Codigo, citada.Versao)))
@@ -114,6 +123,13 @@ public static class RegrasDoCalculoDaClassificacao
             if (citada is not null && !OcupacaoDaOferta.Possui(citada.Codigo, citada.Versao))
                 yield return Sem(citada, MotivoDaFaltaDeCalculo.RegraDesconhecida, local);
     }
+
+    // Só se julga entre regras que têm cálculo: a desconhecida já saiu com o motivo dela.
+    private static RegraSemCalculo[] DaCombinacao(ReferenciaRegra alocacao, ReferenciaRegra? momento) =>
+        momento is not null && RegrasDaNota.Contains((alocacao.Codigo, alocacao.Versao)) && OcupacaoDaOferta.Possui(momento.Codigo, momento.Versao)
+            && !CombinacaoDaAlocacaoComOMomento.Aceita(alocacao, momento)
+            ? [Sem(alocacao, MotivoDaFaltaDeCalculo.MomentoNaoCombina, NaAlocacao)]
+            : [];
 
     private static RegraSemCalculo Sem(ReferenciaRegra regra, MotivoDaFaltaDeCalculo motivo, string local) => new(regra.Codigo, regra.Versao, motivo, local);
 }

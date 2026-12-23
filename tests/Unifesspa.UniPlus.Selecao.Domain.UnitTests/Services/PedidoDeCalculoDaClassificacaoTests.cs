@@ -29,6 +29,7 @@ public sealed class PedidoDeCalculoDaClassificacaoTests
     [Fact(DisplayName = "As causas da configuração e do período voltam todas na mesma recusa, na ordem da conferência")]
     public async Task Handle_ComRecusas_DevolveTodas()
     {
+        _cenario.RemanejaAntesDaSegundaOpcao = true;
         Guid vigente = _cenario.Publicar(Coletados);
 
         Result<RegistroDaClassificacao> resultado = await _cenario.PedirCalculoAsync(

@@ -48,6 +48,9 @@ internal sealed class CenarioDasEntradasDaClassificacao
     /// <summary>Quantas opções de curso a próxima versão publicada admite.</summary>
     internal int OpcoesDeCurso { get; set; } = 2;
 
+    /// <summary>Se a próxima versão publicada remaneja a vaga que sobra antes de oferecê-la à 2ª opção, ordem sem cálculo quando há duas.</summary>
+    internal bool RemanejaAntesDaSegundaOpcao { get; set; }
+
     internal ILeitorDasInscricoesParticipantes Participantes { get; } = Substitute.For<ILeitorDasInscricoesParticipantes>();
 
     /// <summary>Publica a versão seguinte, com os dados coletados e os critérios de desempate dados; a última publicada é a vigente.</summary>
@@ -57,7 +60,7 @@ internal sealed class CenarioDasEntradasDaClassificacao
     {
         VersaoConfiguracao versao = NovaVersao();
         _codecs.LeAVersao(versao.SchemaVersion).Returns(true);
-        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(new(Configuracao(coletados, homologa, OpcoesDeCurso, criterios), Edital,
+        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(new(Configuracao(coletados, homologa, criterios), Edital,
             new string('a', 64), "America/Belem", null, null, new DadosDeCatalogoDaConfiguracaoPublicada(
                 TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado>(), DadosDerivadosCongelados: new Dictionary<string, DadoDerivadoCongelado>()))));
         return versao.Id;
@@ -185,15 +188,16 @@ internal sealed class CenarioDasEntradasDaClassificacao
         return versao;
     }
 
-    private static ConfiguracaoPublicada Configuracao(string[] coletados, bool homologa, int opcoesDeCurso, CriterioDesempate[] criterios)
+    private ConfiguracaoPublicada Configuracao(string[] coletados, bool homologa, CriterioDesempate[] criterios)
     {
+        VagasDeclaradas vagas = Vagas();
         FaseCronograma inscricao = FormularioDeTeste.FaseDeInscricao(1);
         FormularioProcesso formulario = FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, inscricao.Id),
             CronogramaDoProcesso.Do([inscricao]), null, FormularioDeTeste.Paginas()).Value!;
         return new(
             new(ConfiguracaoPublicadaDeTeste.Localidade, null, homologa ? [inscricao, FaseQueHomologa()] : [inscricao]),
-            Avaliacao(Declaracao, [EtapaDoEnem], criterios),
-            ComFator(Cursos(opcoesDeCurso, [new Linha("AC", 1)], CursoA, CursoB)),
+            Avaliacao(Declaracao, [EtapaDoEnem], criterios).Para(vagas),
+            vagas,
             new([], []),
             new([.. coletados.Select((dado, ordem) => DadoColetadoDeTeste.Coletando(dado, ordem).DoTipo(dado == "DATA_NASCIMENTO" ? TipoDeCampo.Data : TipoDeCampo.SimOuNao)
                 .NaSecao(FormularioDeTeste.Secao).NoFormulario(formulario).Construir())], [], [formulario], [], [], [], null),
@@ -201,6 +205,13 @@ internal sealed class CenarioDasEntradasDaClassificacao
         {
             DatasDeReferenciaDosDados = [new("FAIXA_ETARIA", DataDaFaixaEtaria, null)],
         };
+    }
+
+    // O número de opções fica à parte: a regra do momento é a de quem tem uma só quando se remaneja antes.
+    private VagasDeclaradas Vagas()
+    {
+        VagasDeclaradas cursos = Cursos(RemanejaAntesDaSegundaOpcao ? 1 : OpcoesDeCurso, [new Linha("AC", 1)], CursoA, CursoB);
+        return ComFator(new(cursos.DistribuicaoVagas, new(OpcoesDeCurso, false), cursos.AplicaFada, cursos.Fada, null, null, cursos.Preenchimento));
     }
 
     internal static FaseCronograma FaseQueHomologa() => FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("homologacao").Value!,

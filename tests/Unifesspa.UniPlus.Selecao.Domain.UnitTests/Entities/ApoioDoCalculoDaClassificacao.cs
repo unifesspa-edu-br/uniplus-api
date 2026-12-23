@@ -52,5 +52,5 @@ internal static class ApoioDoCalculoDaClassificacao
     }
 
     private static ResultadoDaClassificacao Calcular(VagasDeclaradas vagas, params PessoaNoCalculo[] pessoas) =>
-        ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(Corte, Falta), vagas), pessoas);
+        ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(Corte, Falta).Para(vagas), vagas), pessoas);
 }

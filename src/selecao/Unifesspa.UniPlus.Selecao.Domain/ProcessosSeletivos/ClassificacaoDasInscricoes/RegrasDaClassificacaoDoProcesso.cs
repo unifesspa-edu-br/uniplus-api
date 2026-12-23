@@ -16,6 +16,9 @@ public sealed record RegrasDaClassificacaoDoProcesso
     public VagasDeclaradas Vagas { get; }
     public IReadOnlyList<CriterioDesempate> CriteriosDesempate { get; }
 
+    /// <summary>Falso quando a ordem de alocação publicada não serve ao número de opções de curso: dá para conferir as inscrições, não para distribuir as vagas.</summary>
+    internal bool PreencheTodasAsOpcoes { get; private init; }
+
     /// <summary>
     /// Os dados do candidato de que o cálculo depende, sem repetição: o que decide o direito ao Fator de Atenuação das
     /// Desigualdades de Acesso, quando o processo o aplica, e os que os critérios de desempate comparam.
@@ -37,7 +40,10 @@ public sealed record RegrasDaClassificacaoDoProcesso
             throw new InvalidOperationException($"Não há cálculo para o que a versão publicada declara: {string.Join("; ", semCalculo)}.");
         if (vagas.Preenchimento?.RegraDoMomento is null)
             throw new InvalidOperationException("A versão publicada não declara o preenchimento das vagas ou a regra do momento do remanejamento.");
-        return new(EscolhaDe(avaliacao, vagas.Fada), vagas, avaliacao.CriteriosDesempate);
+        return new(EscolhaDe(avaliacao, vagas.Fada), vagas, avaliacao.CriteriosDesempate)
+        {
+            PreencheTodasAsOpcoes = RegrasDoCalculoDaClassificacao.PreencheTodasAsOpcoes(avaliacao.Classificacao!.RegraOrdemAlocacao, vagas.OpcoesDeCurso),
+        };
     }
 
     private static RegrasDaEscolhaDaEdicao EscolhaDe(AvaliacaoDeclarada avaliacao, ConfiguracaoDoFada? fada) => new(

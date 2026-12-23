@@ -18,7 +18,7 @@ internal static class ApoioDoCalculoComDuasOpcoes
     private static IReadOnlyList<ClassificacaoDaOferta> Calcular(RegraEliminacao[] eliminacoes, PessoaNoCalculo[] pessoas)
     {
         VagasDeclaradas vagas = Cursos(2, [new("AC", 1)], ApoioDoCalculoDaClassificacao.CursoA, ApoioDoCalculoDaClassificacao.CursoB);
-        RegrasDaClassificacaoDoProcesso regras = RegrasDaClassificacaoDoProcesso.Da(Avaliacao(eliminacoes), vagas);
+        RegrasDaClassificacaoDoProcesso regras = RegrasDaClassificacaoDoProcesso.Da(Avaliacao(eliminacoes).Para(vagas), vagas);
         return ClassificacaoDoProcesso.Calcular(regras, pessoas).Should().BeAssignableTo<ClassificacaoCalculada>().Which.Ofertas;
     }
 

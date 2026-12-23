@@ -16,6 +16,7 @@ public sealed class ConferenciaDoCalculoDaClassificacaoTests
     [InlineData(31, false)]
     public async Task ConferirAsync_ItemQueNaoServe_RecusaSemLerInscricoes(int diasDepoisDoInicio, bool inscricoesAbertas)
     {
+        _cenario.RemanejaAntesDaSegundaOpcao = true;
         _cenario.Publicar(["DATA_NASCIMENTO", CenarioDasEntradasDaClassificacao.Fator]);
 
         CalculoConferido conferido = await _cenario.ConferirAntesDasNotasAsync(Guid.CreateVersion7(), CenarioDasEntradasDaClassificacao.Envio.AddDays(diasDepoisDoInicio));

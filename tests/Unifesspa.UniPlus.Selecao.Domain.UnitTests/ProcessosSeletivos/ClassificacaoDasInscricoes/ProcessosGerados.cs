@@ -5,6 +5,7 @@ using FsCheck.Fluent;
 
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static PessoasDeTeste;
 using static ProcessosDeTeste;
@@ -57,8 +58,11 @@ internal static class ProcessosGerados
 
         internal ClassificacaoCalculada Classificar() => Classificar(NoCalculo);
 
-        internal ClassificacaoCalculada Classificar(PessoaNoCalculo[] pessoas) => (ClassificacaoCalculada)ClassificacaoDoProcesso.Calcular(
-            RegrasDaClassificacaoDoProcesso.Da(Avaliacao(Corte, Falta), ComFator(ProcessosDeTeste.Cursos(Opcoes, Linhas, Cursos))), pessoas);
+        internal ClassificacaoCalculada Classificar(PessoaNoCalculo[] pessoas)
+        {
+            VagasDeclaradas vagas = ComFator(ProcessosDeTeste.Cursos(Opcoes, Linhas, Cursos));
+            return (ClassificacaoCalculada)ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(Corte, Falta).Para(vagas), vagas), pessoas);
+        }
 
         public override string ToString() => $"{Opcoes} :: {string.Join(" | ", Linhas.Select(static linha => $"{linha.Modalidade}={linha.Vagas}>{string.Join(',', linha.Destinos)}"))}"
             + $" :: {string.Join(" | ", Pessoas.AsEnumerable())}";

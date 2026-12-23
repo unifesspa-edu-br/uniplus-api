@@ -112,12 +112,14 @@ public sealed class RegrasDoCalculoDaClassificacaoTests
         semCalculo.Should().OnlyContain(static regra => regra.Versao == "v9" && regra.Motivo == MotivoDaFaltaDeCalculo.RegraDesconhecida);
     }
 
-    [Theory(DisplayName = "Só com uma opção de curso o cálculo preenche as vagas por todas as opções")]
-    [InlineData(1, true)]
-    [InlineData(2, false)]
-    [InlineData(null, false)]
-    public void PreencheTodasAsOpcoes_SoComUma(int? numero, bool esperado) =>
-        RegrasDoCalculoDaClassificacao.PreencheTodasAsOpcoes(new(numero, IndicaCursoDaListaDeEspera: false)).Should().Be(esperado);
+    [Theory(DisplayName = "O cálculo preenche as vagas por todas as opções, menos pela versão 1 da ordem de alocação quando não há uma opção só")]
+    [InlineData("v1", 1, true)]
+    [InlineData("v1", 2, false)]
+    [InlineData("v1", null, false)]
+    [InlineData("v2", 1, true)]
+    [InlineData("v2", 2, true)]
+    public void PreencheTodasAsOpcoes_PelaVersaoDaOrdem(string versao, int? numero, bool esperado) =>
+        RegrasDoCalculoDaClassificacao.PreencheTodasAsOpcoes(Regra(Declaracao.RegraOrdemAlocacao.Codigo, versao), new(numero, IndicaCursoDaListaDeEspera: false)).Should().Be(esperado);
 
     private static CriterioDesempate PelaNotaDa(EtapaProcesso etapa) => CandidatosDeTeste.Criterio(1, new ParametrosDesempateMaiorNotaEtapa(etapa.Id));
 

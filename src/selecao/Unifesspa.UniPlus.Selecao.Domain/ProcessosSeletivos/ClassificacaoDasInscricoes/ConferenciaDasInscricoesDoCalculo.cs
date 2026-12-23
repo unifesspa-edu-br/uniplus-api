@@ -19,7 +19,8 @@ public static class ConferenciaDasInscricoesDoCalculo
         Dictionary<Guid, DadosDaInscricaoNoCalculo> porId = inscricoes.ToDictionary(static inscricao => inscricao.InscricaoId);
         List<Falta> faltas = [.. SemModalidade(inscricoes), .. DasNotas(dasNotas, porId)];
         RegrasDaClassificacaoDoProcesso regras = RegrasDaClassificacaoDoProcesso.Da(configuracao.Avaliacao, configuracao.Vagas);
-        ResultadoDaClassificacao? resultado = faltas.Count == 0 ? ClassificacaoDoProcesso.Calcular(regras, pessoas) : ClassificacaoDoProcesso.ProcurarImpedimento(regras, pessoas);
+        ResultadoDaClassificacao? resultado = faltas.Count == 0 && regras.PreencheTodasAsOpcoes
+            ? ClassificacaoDoProcesso.Calcular(regras, pessoas) : ClassificacaoDoProcesso.ProcurarImpedimento(regras, pessoas);
         if (resultado is ClassificacaoCalculada calculada) return new([], calculada);
         if (resultado is ClassificacaoImpedida impedida) faltas.AddRange(DoCalculo(impedida, faltas, porId));
         return new(EmOrdem(faltas, configuracao.Vagas, porId), null);

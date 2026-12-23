@@ -211,5 +211,8 @@ public sealed class PreenchimentoPelaSegundaOpcaoTests
     private static ResultadoDaClassificacao Calcular(Linha[] linhas, params PessoaNoCalculo[] pessoas) => Calcular([Corte, Falta], linhas, pessoas);
 
     private static ResultadoDaClassificacao Calcular(RegraEliminacao[] eliminacoes, Linha[] linhas, params PessoaNoCalculo[] pessoas) =>
-        ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(eliminacoes), Cursos(2, linhas, CursoA, CursoB, CursoC)), pessoas);
+        Calcular(eliminacoes, Cursos(2, linhas, CursoA, CursoB, CursoC), pessoas);
+
+    private static ResultadoDaClassificacao Calcular(RegraEliminacao[] eliminacoes, VagasDeclaradas vagas, params PessoaNoCalculo[] pessoas) =>
+        ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(eliminacoes).Para(vagas), vagas), pessoas);
 }

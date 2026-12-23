@@ -18,26 +18,47 @@ internal static class ClassificacaoNaOferta
 
     /// <param name="ordem">A ordem que <see cref="Ordenar"/> devolveu para as mesmas participações.</param>
     internal static OcupacaoApurada OcuparPelaPrimeiraOpcao(
-        RegrasDaClassificacaoDoProcesso regras, ConfiguracaoDistribuicaoVagas oferta, IReadOnlyList<ParticipacaoNaOferta> participacoes, OrdemCalculada ordem) =>
-        Ocupar(regras, oferta, participacoes.Where(static participacao => participacao.NumeroDaOpcao == 1), ordem, vagasQueSobraram: null);
+        RegrasDaClassificacaoDoProcesso regras, ConfiguracaoDistribuicaoVagas oferta, IReadOnlyList<ParticipacaoNaOferta> participacoes, OrdemCalculada ordem)
+    {
+        (OrdemCalculada soDosConcorrentes, Dictionary<Guid, IReadOnlySet<string>> modalidades) =
+            Concorrentes(participacoes.Where(static participacao => participacao.NumeroDaOpcao == 1), ordem);
+        return OcupacaoApurada.De(OcupacaoDaOferta.Ocupar(regras.Vagas, oferta.OfertaCursoOrigemId, soDosConcorrentes, modalidades));
+    }
 
-    /// <summary>
-    /// Oferece as vagas que sobraram a quem tem o curso como 2ª opção e está sem vaga. A vaga continua na modalidade dela, com a mesma ordem
-    /// de ocupação e o mesmo quadro de remanejamento.
-    /// </summary>
-    /// <param name="daPrimeira">A ocupação pela 1ª opção, sem disputa.</param>
-    internal static OcupacaoApurada OcuparPelaSegundaOpcao(
+    /// <summary>Oferece as vagas que sobraram a quem está sem vaga, como a regra do momento ocupou as da 1ª opção.</summary>
+    /// <param name="semVaga">As pessoas de <see cref="SemVagaNaOpcao"/>.</param>
+    /// <param name="anterior">A ocupação feita até aqui, sem disputa.</param>
+    internal static OcupacaoApurada OcuparASobra(
         RegrasDaClassificacaoDoProcesso regras,
         ConfiguracaoDistribuicaoVagas oferta,
-        IReadOnlyList<ParticipacaoNaOferta> participacoes,
+        IReadOnlyList<ParticipacaoNaOferta> semVaga,
         OrdemCalculada ordem,
-        OcupacaoApurada daPrimeira,
-        IReadOnlySet<Guid> comVaga) =>
-        daPrimeira.SeguidaDe(Ocupar(regras, oferta, DeSegundaOpcaoSemVaga(participacoes, comVaga), ordem, daPrimeira.SemCandidato));
+        OcupacaoApurada anterior)
+    {
+        (OrdemCalculada soDosConcorrentes, Dictionary<Guid, IReadOnlySet<string>> modalidades) = Concorrentes(semVaga, ordem);
+        return anterior.SeguidaDe(OcupacaoApurada.De(
+            OcupacaoDaOferta.Ocupar(regras.Vagas, oferta.OfertaCursoOrigemId, soDosConcorrentes, modalidades, anterior.SemCandidato)));
+    }
+
+    /// <summary>Oferece as vagas que sobraram também a quem concorre nas modalidades de destino do quadro de remanejamento.</summary>
+    /// <inheritdoc cref="OcuparASobra"/>
+    internal static OcupacaoApurada RemanejarASobra(
+        RegrasDaClassificacaoDoProcesso regras,
+        ConfiguracaoDistribuicaoVagas oferta,
+        IReadOnlyList<ParticipacaoNaOferta> semVaga,
+        OrdemCalculada ordem,
+        OcupacaoApurada anterior)
+    {
+        (OrdemCalculada soDosConcorrentes, Dictionary<Guid, IReadOnlySet<string>> modalidades) = Concorrentes(semVaga, ordem);
+        return anterior.SeguidaDe(OcupacaoApurada.De(
+            OcupacaoDaOferta.RemanejarASobra(regras.Vagas, oferta.OfertaCursoOrigemId, soDosConcorrentes, modalidades, anterior.SemCandidato)));
+    }
 
     /// <param name="comVaga">Quem tem vaga em qualquer oferta do processo.</param>
-    internal static IEnumerable<ParticipacaoNaOferta> DeSegundaOpcaoSemVaga(IReadOnlyList<ParticipacaoNaOferta> participacoes, IReadOnlySet<Guid> comVaga) =>
-        participacoes.Where(participacao => participacao is { NumeroDaOpcao: 2, Nota: not null } && !comVaga.Contains(participacao.Inscricao.InscricaoId));
+    internal static IReadOnlyList<ParticipacaoNaOferta> SemVagaNaOpcao(
+        IReadOnlyList<ParticipacaoNaOferta> participacoes, int numeroDaOpcao, IReadOnlySet<Guid> comVaga) =>
+        [.. participacoes.Where(participacao => participacao.NumeroDaOpcao == numeroDaOpcao && participacao.Nota is not null
+            && !comVaga.Contains(participacao.Inscricao.InscricaoId))];
 
     /// <param name="ordem">A ordem que <see cref="Ordenar"/> devolveu para as mesmas participações.</param>
     internal static ClassificacaoDaOferta Classificar(
@@ -75,17 +96,12 @@ internal static class ClassificacaoNaOferta
         participacao.Inscricao.Dados);
 
     // As posições continuam as da ordem única: a ocupação usa só a sequência e os empates.
-    private static OcupacaoApurada Ocupar(
-        RegrasDaClassificacaoDoProcesso regras,
-        ConfiguracaoDistribuicaoVagas oferta,
-        IEnumerable<ParticipacaoNaOferta> concorrentes,
-        OrdemCalculada ordem,
-        IReadOnlyDictionary<string, int>? vagasQueSobraram)
+    private static (OrdemCalculada Ordem, Dictionary<Guid, IReadOnlySet<string>> Modalidades) Concorrentes(
+        IEnumerable<ParticipacaoNaOferta> concorrentes, OrdemCalculada ordem)
     {
         Dictionary<Guid, IReadOnlySet<string>> modalidades = concorrentes
             .ToDictionary(static participacao => participacao.Inscricao.InscricaoId, ModalidadesNa);
-        OrdemCalculada soDosConcorrentes = new([.. ordem.Posicoes.Where(posicao => modalidades.ContainsKey(posicao.InscricaoId))]);
-        return OcupacaoApurada.De(OcupacaoDaOferta.Ocupar(regras.Vagas, oferta.OfertaCursoOrigemId, soDosConcorrentes, modalidades, vagasQueSobraram));
+        return (new([.. ordem.Posicoes.Where(posicao => modalidades.ContainsKey(posicao.InscricaoId))]), modalidades);
     }
 
     private static IReadOnlySet<string> ModalidadesNa(ParticipacaoNaOferta participacao) =>
