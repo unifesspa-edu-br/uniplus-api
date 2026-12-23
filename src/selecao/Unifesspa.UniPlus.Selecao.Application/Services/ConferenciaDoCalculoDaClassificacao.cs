@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -11,7 +12,18 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 /// <param name="Inscricoes">
 /// Nula quando as recusas não deixaram conferir as inscrições. Com mais de uma opção de curso há recusa, e as inscrições vêm conferidas.
 /// </param>
-internal sealed record CalculoConferido(IReadOnlyList<DomainError> Recusas, InscricoesConferidasParaOCalculo? Inscricoes);
+internal sealed record CalculoConferido(IReadOnlyList<DomainError> Recusas, InscricoesConferidasParaOCalculo? Inscricoes)
+{
+    /// <summary>De onde saiu a classificação; nulo quando falta alguma nota, e então não há classificação.</summary>
+    internal EntradasDoCalculo? Entradas { get; init; }
+}
+
+/// <summary>O que quem registra o cálculo precisa além do resultado. É dado pessoal: a representação em texto só diz quantas pessoas são.</summary>
+/// <param name="CalculadosAGravar">Os dados calculados que o cálculo usou e que as inscrições ainda não tinham (ADR-0181).</param>
+internal sealed record EntradasDoCalculo(IReadOnlyList<PessoaNoCalculo> Pessoas, IReadOnlyList<DadoCalculadoAGravar> CalculadosAGravar)
+{
+    public override string ToString() => $"{nameof(EntradasDoCalculo)}: {Pessoas.Count} pessoas";
+}
 
 /// <summary>
 /// Confere se a classificação de um item do edital pode ser calculada e, podendo, já a calcula. O pedido de cálculo e a consulta de
@@ -51,6 +63,9 @@ public sealed class ConferenciaDoCalculoDaClassificacao(
         if (lidas.IsFailure) return new([.. recusas, lidas.Error!], null);
         ResultadoDaConferenciaDasNotas comNotas = await notas.LerAsync(
             processoSeletivoId, vigente.Configuracao, periodo, instante, lidas.Value!.Inscricoes, cancellationToken).ConfigureAwait(false);
-        return new(recusas, ConferenciaDasInscricoesDoCalculo.Conferir(vigente.Configuracao, lidas.Value.Inscricoes, comNotas));
+        return new(recusas, ConferenciaDasInscricoesDoCalculo.Conferir(vigente.Configuracao, lidas.Value.Inscricoes, comNotas))
+        {
+            Entradas = comNotas is NotasCompletas completas ? new(completas.Pessoas, lidas.Value.CalculadosAGravar) : null,
+        };
     }
 }
