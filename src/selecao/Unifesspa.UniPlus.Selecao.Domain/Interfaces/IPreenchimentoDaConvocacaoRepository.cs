@@ -22,4 +22,11 @@ public interface IPreenchimentoDaConvocacaoRepository
     /// linhas atuais só se leem depois.
     /// </summary>
     Task GravarRascunhoAsync(PreenchimentoDaConvocacao preenchimento, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// O identificador do preenchimento do formulário nesta convocação, criado sem respostas quando ainda não existe. Quem chama
+    /// já avançou a revisão da inscrição, como em <see cref="GravarRascunhoAsync"/>.
+    /// </summary>
+    Task<Guid> ObterOuCriarAsync(
+        Guid inscricaoId, ConvocacaoDoPreenchimento convocacao, string formularioCodigo, CancellationToken cancellationToken);
 }
