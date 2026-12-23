@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using System.Net;
 using System.Text.Json;
 
+using Application.Abstractions;
 using Application.Commands.ProcessosSeletivos;
 
 using AwesomeAssertions;
@@ -19,6 +20,8 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Wolverine;
+using Wolverine.ErrorHandling;
+using Wolverine.Runtime.Handlers;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.PublicacaoPeloEndpointDeTeste;
 
@@ -30,6 +33,9 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.Publica
 [Collection(CascadingCollection.Name)]
 public sealed class DivulgacaoNoCommitDaPublicacaoTests
 {
+    // O evento da publicação também leva o número do ato e continua na tabela depois de processado: só o tipo separa a cópia.
+    private static readonly string TipoDaMensagemDaCopia = typeof(CopiarDocumentosDoAtoAoAcervo).FullName!;
+
     private readonly CascadingFixture _fixture;
 
     public DivulgacaoNoCommitDaPublicacaoTests(CascadingFixture fixture)
@@ -120,6 +126,33 @@ public sealed class DivulgacaoNoCommitDaPublicacaoTests
         await CopiarAoAcervoAsync(api, publicado.ProcessoId, publicado.AtoId);
 
         await ConferirSoAAberturaCopiadaAsync(api, publicado);
+    }
+
+    [Fact(DisplayName = "Com o processo ocupado, a cópia fica agendada para depois; liberado o processo, a nova tentativa grava o endereço")]
+    public async Task ProcessoOcupado_CopiaFicaAgendada_EnderecoChegaDepois()
+    {
+        CascadingApiFactory api = _fixture.Factory;
+        using ProcessoPublicado publicado = await PublicarComOProcessoOcupadoDuranteACopiaAsync(api);
+
+        await ConferirEntradaSemEnderecoAsync(api, publicado);
+        await AnteciparATentativaAgendadaAsync(api, publicado.AtoId);
+
+        await AguardarAsync(async () => (await LerDivulgacaoAsync(api, publicado.ProcessoId)).CopiouOsDocumentosDoAto(publicado.AtoId),
+            "a tentativa agendada deveria ter gravado o endereço do documento");
+        (await MensagensDaCopiaNaFilaMortaAsync(api, publicado.AtoId)).Should().Be(0);
+    }
+
+    [Fact(DisplayName = "Só o processo ocupado, a área pública fora do ar e a configuração ainda ilegível esperam minutos; as outras falhas são tentadas em segundos")]
+    public void RegrasDeNovaTentativa_SoAsFalhasDemoradasEsperamMinutos()
+    {
+        string[] emMinutos = ["Schedule Retry in 60 seconds", "Schedule Retry in 300 seconds", "Schedule Retry in 900 seconds", "Move to error queue"];
+
+        AcoesDiante(new EsperaPelaTravaEsgotadaException(new TimeoutException())).Should().Equal(emMinutos);
+        AcoesDiante(new AcervoPublicoIndisponivelException("fora do ar", new IOException())).Should().Equal(emMinutos);
+        AcoesDiante(new EnvelopeAindaNaoLegivelException("ilegível")).Should().Equal(emMinutos);
+        AcoesDiante(new InvalidOperationException()).Should().Equal(
+            "Retry inline with a delay of 00:00:00.2000000", "Retry inline with a delay of 00:00:01",
+            "Retry inline with a delay of 00:00:05", "Move to error queue");
     }
 
     private static AcervoPublicoEmMemoria AcervoDaFabrica(CascadingApiFactory api) =>
@@ -280,16 +313,50 @@ public sealed class DivulgacaoNoCommitDaPublicacaoTests
                  + (SELECT count(*) FROM wolverine.wolverine_incoming_envelopes WHERE position(convert_to({processoId.ToString("D")}, 'UTF8') in body) > 0) AS "Value"
             """).SingleAsync());
 
+    // A mensagem está em uma destas tabelas: na fila, em processamento ou agendada para nova tentativa.
     private static Task<int> MensagensDaCopiaNaFilaAsync(CascadingApiFactory api, Guid atoId) =>
         ConsultarAsync(api, db => db.Database.SqlQuery<int>($"""
-            SELECT (SELECT count(*) FROM wolverine.wolverine_incoming_envelopes WHERE position(convert_to({atoId.ToString("D")}, 'UTF8') in body) > 0)
-                 + (SELECT count(*) FROM wolverine_queues.wolverine_queue_selecao_copia_ao_acervo WHERE position(convert_to({atoId.ToString("D")}, 'UTF8') in body) > 0) AS "Value"
+            SELECT (SELECT count(*) FROM wolverine.wolverine_incoming_envelopes WHERE message_type = {TipoDaMensagemDaCopia} AND position(convert_to({atoId.ToString("D")}, 'UTF8') in body) > 0)
+                 + (SELECT count(*) FROM wolverine_queues.wolverine_queue_selecao_copia_ao_acervo WHERE position(convert_to({atoId.ToString("D")}, 'UTF8') in body) > 0)
+                 + (SELECT count(*) FROM wolverine_queues.wolverine_queue_selecao_copia_ao_acervo_scheduled WHERE position(convert_to({atoId.ToString("D")}, 'UTF8') in body) > 0) AS "Value"
             """).SingleAsync());
 
     private static Task<int> MensagensDaCopiaNaFilaMortaAsync(CascadingApiFactory api, Guid atoId) =>
         ConsultarAsync(api, db => db.Database.SqlQuery<int>(
-            $"SELECT count(*)::int AS \"Value\" FROM wolverine.wolverine_dead_letters WHERE position(convert_to({atoId.ToString("D")}, 'UTF8') in body) > 0")
+            $"SELECT count(*)::int AS \"Value\" FROM wolverine.wolverine_dead_letters WHERE message_type = {TipoDaMensagemDaCopia} AND position(convert_to({atoId.ToString("D")}, 'UTF8') in body) > 0")
             .SingleAsync());
+
+    /// <summary>A primeira regra que casa com a falha é a que vale.</summary>
+    private string[] AcoesDiante(Exception falha) =>
+        [.. _fixture.Factory.Services.GetRequiredService<HandlerGraph>().ChainFor<CopiarDocumentosDoAtoAoAcervo>()!
+            .Failures.First(regra => regra.Match.Matches(falha)).Select(static acao => acao.Describe())];
+
+    private static async Task<ProcessoPublicado> PublicarComOProcessoOcupadoDuranteACopiaAsync(CascadingApiFactory api)
+    {
+        using CopiaEmEspera copia = CopiaEmEspera.Iniciar(api);
+        ProcessoPublicado publicado = await PublicarNovoProcessoAsync(api);
+        await using ConexaoQueTravaOProcesso outraOperacao = await ConexaoQueTravaOProcesso.TravarAsync(api.Services, publicado.ProcessoId);
+        copia.Liberar();
+        await AguardarAsync(async () => await TentativasAgendadasAsync(api, publicado.AtoId) == 1,
+            "com o processo ocupado, a cópia deveria ter ficado agendada");
+
+        return publicado;
+    }
+
+    // A primeira nova tentativa é em um minuto: a margem separa a mensagem agendada da que é tentada de novo em segundos.
+    private static Task<int> TentativasAgendadasAsync(CascadingApiFactory api, Guid atoId) =>
+        ConsultarAsync(api, db => db.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM wolverine_queues.wolverine_queue_selecao_copia_ao_acervo_scheduled
+            WHERE execution_time > now() + interval '30 seconds'
+              AND position(convert_to({atoId.ToString("D")}, 'UTF8') in body) > 0
+            """).SingleAsync());
+
+    /// <summary>Traz a hora da tentativa para agora: quem a executa continua sendo o agendador da aplicação.</summary>
+    private static async Task AnteciparATentativaAgendadaAsync(CascadingApiFactory api, Guid atoId) =>
+        (await ConsultarAsync(api, db => db.Database.ExecuteSqlAsync($"""
+            UPDATE wolverine_queues.wolverine_queue_selecao_copia_ao_acervo_scheduled SET execution_time = now()
+            WHERE position(convert_to({atoId.ToString("D")}, 'UTF8') in body) > 0
+            """))).Should().Be(1, "a tentativa agendada é uma só");
 
     private static async Task<T> ConsultarAsync<T>(CascadingApiFactory api, Func<UniPlusDbContext, Task<T>> consulta)
     {
@@ -322,5 +389,30 @@ public sealed class DivulgacaoNoCommitDaPublicacaoTests
         public void Restabelecer() => _acervo.Indisponivel = false;
 
         public void Dispose() => _acervo.Indisponivel = false;
+    }
+
+    /// <summary>Segura a cópia na entrada do acervo até ser liberada, para outra operação ocupar o processo antes dela.</summary>
+    private sealed class CopiaEmEspera : IDisposable
+    {
+        private readonly AcervoPublicoEmMemoria _acervo;
+        private readonly TaskCompletionSource _liberada = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        private CopiaEmEspera(AcervoPublicoEmMemoria acervo) => _acervo = acervo;
+
+        public static CopiaEmEspera Iniciar(CascadingApiFactory api)
+        {
+            CopiaEmEspera espera = new(AcervoDaFabrica(api));
+            espera._acervo.AntesDeGuardar = espera._liberada.Task;
+
+            return espera;
+        }
+
+        public void Liberar() => _liberada.TrySetResult();
+
+        public void Dispose()
+        {
+            Liberar();
+            _acervo.AntesDeGuardar = Task.CompletedTask;
+        }
     }
 }

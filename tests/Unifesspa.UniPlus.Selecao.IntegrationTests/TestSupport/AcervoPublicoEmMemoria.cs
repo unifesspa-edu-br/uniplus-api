@@ -23,13 +23,16 @@ internal sealed class AcervoPublicoEmMemoria : IAcervoPublico
         set => _indisponivel = value;
     }
 
+    /// <summary>O que a cópia espera antes de guardar o documento: o cenário prepara o que ela vai encontrar depois.</summary>
+    public Task AntesDeGuardar { get; set; } = Task.CompletedTask;
+
     /// <summary>Quantas cópias do ato falharam por indisponibilidade.</summary>
     public int FalhasDoAto(Guid atoId) => _falhasPorAto.GetValueOrDefault(atoId);
 
     /// <summary>As chaves no acervo, com o documento que cada uma recebeu.</summary>
     public IReadOnlyDictionary<string, DocumentoNoAcervo> Copiados => _copiados;
 
-    public Task CopiarAsync(
+    public async Task CopiarAsync(
         string chavePrivada,
         string chaveNoAcervo,
         DocumentoNoAcervo documento,
@@ -42,7 +45,7 @@ internal sealed class AcervoPublicoEmMemoria : IAcervoPublico
                 "O acervo público de teste está indisponível.", new IOException("armazenamento fora do ar"));
         }
 
+        await AntesDeGuardar.WaitAsync(cancellationToken);
         _copiados.TryAdd(chaveNoAcervo, documento);
-        return Task.CompletedTask;
     }
 }
