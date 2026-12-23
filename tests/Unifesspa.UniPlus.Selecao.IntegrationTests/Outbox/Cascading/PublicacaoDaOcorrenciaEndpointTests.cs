@@ -67,12 +67,11 @@ public sealed class PublicacaoDaOcorrenciaEndpointTests(CascadingFixture fixture
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Consultar_ProcessoInexistente_RecusaDoFiltroDoProcesso(bool porBanca)
+    public async Task Consultar_ProcessoInexistente_MesmaRecusaDaPublicacaoInexistente(bool porBanca)
     {
         Cenario cenario = await PrepararAsync(porBanca);
         using HttpResponseMessage processo = await ConsultarAsync(cenario.Processo, cenario.Chamada, cenario.Banca, processoId: Guid.NewGuid());
-        processo.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await processo.Content.ReadAsStringAsync()).Should().Contain("Processo seletivo não encontrado.");
+        await ExigirPublicacaoNaoEncontradaAsync(processo);
     }
 
     private static async Task ConferirMesmaRecusaAsync(HttpResponseMessage esperada, HttpResponseMessage resposta)
@@ -93,9 +92,24 @@ public sealed class PublicacaoDaOcorrenciaEndpointTests(CascadingFixture fixture
         Cenario cenario = await PrepararAsync(porBanca);
         await ConcessoesDeTeste.RemoverDaPessoaAsync(fixture.Factory.Services, Conta);
         using HttpResponseMessage resposta = await ConsultarAsync(cenario.Processo, cenario.Chamada, cenario.Banca, Conta, ciclo: 0);
-        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
-        (await resposta.Content.ReadAsStringAsync()).Should().Contain("Processo seletivo não encontrado.");
+        await ExigirPublicacaoNaoEncontradaAsync(resposta);
     }
+
+    [Theory(DisplayName = "Quem só publica na unidade da fase do item lê a publicação dele")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Consultar_PelaUnidadeDaFase_DevolveAPublicacao(bool porBanca)
+    {
+        Cenario cenario = await PrepararAsync(porBanca);
+        await ConcessoesDeTeste.RemoverDaPessoaAsync(fixture.Factory.Services, Conta);
+        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(
+            fixture.Factory.Services, Conta, UnidadesDeTeste.Ceps.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar.Codigo);
+        using HttpResponseMessage resposta = await ConsultarAsync(cenario.Processo, cenario.Chamada, cenario.Banca, Conta);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+    }
+
+    private static Task ExigirPublicacaoNaoEncontradaAsync(HttpResponseMessage resposta) =>
+        PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(resposta, "uniplus.selecao.ato_do_processo.nao_encontrado", HttpStatusCode.NotFound);
 
     [Theory]
     [InlineData(false)]

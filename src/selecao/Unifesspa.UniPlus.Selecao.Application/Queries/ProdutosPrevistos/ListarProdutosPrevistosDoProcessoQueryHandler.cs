@@ -17,10 +17,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <remarks>
 /// As declarações vêm da versão congelada; a situação vem do registro do ato do processo, que
 /// reconhece o item pela identidade estável dele, e não pelo <c>Id</c> do produto na versão. A configuração em rascunho não entra: uma
-/// retificação em curso só passa a valer quando publicada.
+/// retificação em curso só passa a valer quando publicada. O acesso se decide antes de qualquer leitura da configuração, dos
+/// atos e dos documentos.
 /// </remarks>
 public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
-    ConfiguracaoVigenteDoProcesso grafos,
+    ConfiguracaoVigenteDoProcesso configuracoes,
     LeituraDosCiclosDosItens leituraDosCiclos,
     IDocumentoAPublicarRepository documentos,
     ICertameDivulgadoRepository certames,
@@ -29,11 +30,23 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
     TimeProvider relogio)
 {
     public async Task<Result<ProdutosPrevistosDoProcessoDto>> Handle(
-        ListarProdutosPrevistosDoProcessoQuery query, CancellationToken cancellationToken)
+        ListarProdutosPrevistosDoProcessoQuery query, AcessoALeituraDasPublicacoes acesso, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(acesso);
+
+        Result<AlcanceDasPublicacoes> alcance = await acesso.DoProcessoAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+
+        return alcance.IsFailure
+            ? Result<ProdutosPrevistosDoProcessoDto>.Failure(alcance.Error!)
+            : await ListarAsync(query.ProcessoSeletivoId, alcance.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<ProdutosPrevistosDoProcessoDto>> ListarAsync(
+        Guid processoId, AlcanceDasPublicacoes alcance, CancellationToken cancellationToken)
+    {
         DateTimeOffset agora = relogio.GetUtcNow();
-        Result<ConfiguracaoVigente> vigente = await grafos.LerAsync(query.ProcessoSeletivoId, agora, cancellationToken).ConfigureAwait(false);
+        Result<ConfiguracaoVigente> vigente = await configuracoes.LerAsync(processoId, agora, cancellationToken).ConfigureAwait(false);
         if (vigente.IsFailure)
         {
             return Result<ProdutosPrevistosDoProcessoDto>.Failure(vigente.Error!);
@@ -41,11 +54,11 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
         Result<TimeZoneInfo> fuso = fusos.Resolver();
         return fuso.IsFailure
             ? Result<ProdutosPrevistosDoProcessoDto>.Failure(fuso.Error!)
-            : await ProjetarAsync(query.ProcessoSeletivoId, vigente.Value!, fuso.Value!, cancellationToken).ConfigureAwait(false);
+            : await ProjetarAsync(processoId, vigente.Value!, fuso.Value!, alcance, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ProdutosPrevistosDoProcessoDto>> ProjetarAsync(
-        Guid processoId, ConfiguracaoVigente vigente, TimeZoneInfo fuso, CancellationToken cancellationToken)
+        Guid processoId, ConfiguracaoVigente vigente, TimeZoneInfo fuso, AlcanceDasPublicacoes alcance, CancellationToken cancellationToken)
     {
         Result<CiclosDosItensDoEdital> ciclos = await leituraDosCiclos.LerAsync(processoId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
         if (ciclos.IsFailure)
@@ -60,7 +73,7 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
         return Result<ProdutosPrevistosDoProcessoDto>.Success(ProjecaoDosProdutosPrevistos.Projetar(
             vigente, ciclos.Value!,
             tipos,
-            ato => ProjecaoDosAtosDoProcesso.Projetar(ato, documentosPorId, divulgados)));
+            ato => ProjecaoDosAtosDoProcesso.Projetar(ato, documentosPorId, divulgados), alcance));
     }
 
     private async Task<IReadOnlySet<string>> LerTiposVigentesAsync(ConfiguracaoVigente vigente, TimeZoneInfo fuso, CancellationToken cancellationToken)
@@ -72,9 +85,9 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
     }
 
     private async Task<Dictionary<Guid, DocumentoAPublicar>> LerDocumentosAsync(
-        Guid processoId, Domain.ValueObjects.ConfiguracaoPublicada grafo, CadeiasDosProdutosPrevistos cadeias, CancellationToken cancellationToken)
+        Guid processoId, ConfiguracaoPublicada configuracao, CadeiasDosProdutosPrevistos cadeias, CancellationToken cancellationToken)
     {
-        AtoDoProcesso[] atosDosProdutos = [.. cadeias.AtosDe(ProjecaoDosProdutosPrevistos.ItensDeclarados(grafo))];
+        AtoDoProcesso[] atosDosProdutos = [.. cadeias.AtosDe(ProjecaoDosProdutosPrevistos.ItensDeclarados(configuracao))];
         Guid[] ids = [.. atosDosProdutos
             .SelectMany(static a => a.Anexos.Select(static x => x.DocumentoAPublicarId).Append(a.DocumentoPrincipalId)).Distinct()];
         IReadOnlyList<DocumentoAPublicar> encontrados = ids.Length == 0

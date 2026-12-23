@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
+using AwesomeAssertions;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Kernel.Results;
@@ -14,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed class CenarioDaConsultaDaOcorrencia
 {
     private readonly CenarioDosProdutosPrevistos _cenario = new();
+    internal CenarioDoAcessoAsPublicacoes Acesso => _cenario.Acesso;
     internal Guid ChamadaId { get; } = Guid.NewGuid();
     internal Guid BancaId { get; } = Guid.NewGuid();
     internal ProdutoDaFase Produto { get; }
@@ -54,12 +57,24 @@ internal sealed class CenarioDaConsultaDaOcorrencia
 
     internal async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> Consultar(Guid? banca, Guid? chamada = null, int ciclo = 1)
     {
-        ObterPublicacaoDaOcorrenciaQueryHandler handler = new(new(_cenario.Processos, _cenario.Codecs),
-            _cenario.Atos, _cenario.Documentos, _cenario.Certames, new RelogioFixo(CenarioDosProdutosPrevistos.Agora));
-        Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await handler.Handle(
-            new(_cenario.ProcessoId, Produto.Id, chamada ?? ChamadaId, banca, ciclo), CancellationToken.None);
+        Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await Handler().Handle(
+            new(_cenario.ProcessoId, Produto.Id, chamada ?? ChamadaId, banca, ciclo), Acesso.Servico(), CancellationToken.None);
         await _cenario.Atos.Received().ListarPublicacaoDaOcorrenciaAsync(_cenario.ProcessoId, _cenario.ItensDoCronograma[Produto.Id],
             chamada ?? ChamadaId, banca, ciclo, CancellationToken.None);
         return resultado;
     }
+
+    /// <summary>Consulta como quem o acesso recusa, e confere que nada da configuração nem dos atos foi lido.</summary>
+    internal async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> ConsultarSemAlcance(Guid? produto = null)
+    {
+        Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await Handler().Handle(
+            new(_cenario.ProcessoId, produto ?? Produto.Id, ChamadaId, BancaId, 1), Acesso.Servico(), CancellationToken.None);
+        _cenario.Processos.ReceivedCalls().Should().BeEmpty();
+        _cenario.Atos.ReceivedCalls().Should().BeEmpty();
+        _cenario.Documentos.ReceivedCalls().Should().BeEmpty();
+        return resultado;
+    }
+
+    private ObterPublicacaoDaOcorrenciaQueryHandler Handler() => new(new(_cenario.Processos, _cenario.Codecs),
+        _cenario.Atos, _cenario.Documentos, _cenario.Certames, new RelogioFixo(CenarioDosProdutosPrevistos.Agora));
 }

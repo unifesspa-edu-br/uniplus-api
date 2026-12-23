@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -91,6 +92,21 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
         UnidadeDaFase? doItem = await new UnidadeDaFaseNaVersaoVigente(context, TimeProvider.System).DoItemPrevistoAsync(processoId, fase.Produtos.First().Id);
 
         doItem!.UnidadeId.Should().Be(UnidadesDeTeste.Cga.OrigemId);
+    }
+
+    [Fact(DisplayName = "As fases do processo são as da versão vigente, com a unidade trocada pela retificação; sem processo, nenhuma")]
+    public async Task DoProcesso_FasesDaVersaoVigente()
+    {
+        (Guid processoId, FaseCronograma fase, EtapaProcesso etapa) = await _cenario.PublicadoAsync("PS fases do processo");
+        await _apoio.SucederAsync(processoId, DateTimeOffset.UtcNow, f => f["unidadeResponsavel"]!["origemId"] = UnidadesDeTeste.Cga.OrigemId);
+        await using UniPlusDbContext context = _fixture.CreateDbContext();
+        UnidadeDaFaseNaVersaoVigente leitor = new(context, TimeProvider.System);
+
+        FaseDaVersaoPublicada publicada = (await leitor.DoProcessoAsync(processoId)).Should().ContainSingle(f => f.Id == fase.Id).Subject;
+
+        UnidadeDaFase.Da(publicada).Should().Be(new UnidadeDaFase(fase.Id, UnidadesDeTeste.Cga.OrigemId));
+        publicada.Etapas.Should().Contain(e => e.Id == etapa.Id);
+        (await leitor.DoProcessoAsync(Guid.CreateVersion7())).Should().BeEmpty("o processo não existe");
     }
 
     [Fact(DisplayName = "A fase só começa a contar como iniciada quando a janela publicada começou")]

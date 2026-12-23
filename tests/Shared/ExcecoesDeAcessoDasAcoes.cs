@@ -26,6 +26,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Rascunhos;
 
 internal static class ExcecoesDeAcessoDasAcoes
@@ -75,6 +76,11 @@ internal static class ExcecoesDeAcessoDasAcoes
         // A autorização dos indicadores depende do estado e da unidade do processo carregado no handler.
         [Acao(typeof(IndicadoresDoProcessoController), nameof(IndicadoresDoProcessoController.Obter))] = typeof(ObterIndicadoresDoProcessoQuery),
         [Acao(typeof(DistribuicoesDoProcessoController), nameof(DistribuicoesDoProcessoController.Obter))] = typeof(ObterDistribuicoesDoProcessoQuery),
+        // A leitura das publicações previstas aceita quem acompanha o processo na unidade dona ou quem publica na unidade de uma
+        // fase, e o que se entrega depende das fases que a pessoa alcança na versão vigente.
+        [Acao(typeof(ProdutosPrevistosDoProcessoController), nameof(ProdutosPrevistosDoProcessoController.Listar))] = typeof(ListarProdutosPrevistosDoProcessoQuery),
+        [Acao(typeof(ProdutosPrevistosDoProcessoController), nameof(ProdutosPrevistosDoProcessoController.ObterDaBanca))] = typeof(ObterPublicacaoDaOcorrenciaQuery),
+        [Acao(typeof(ProdutosPrevistosDoProcessoController), nameof(ProdutosPrevistosDoProcessoController.ObterConsolidada))] = typeof(ObterPublicacaoDaOcorrenciaQuery),
         // A consulta de capacidades pergunta uma permissão por ato em cada banca do processo, o que só o handler conhece pela versão
         // vigente; quem não pode recebe tudo falso, e a pergunta não registra acesso.
         [Acao(typeof(CapacidadesNaBancaController), nameof(CapacidadesNaBancaController.Obter))] = typeof(ObterCapacidadesNaBancaQuery),

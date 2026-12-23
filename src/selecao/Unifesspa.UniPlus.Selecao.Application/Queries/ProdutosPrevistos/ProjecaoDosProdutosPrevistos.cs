@@ -82,20 +82,22 @@ internal static class ProjecaoDosProdutosPrevistos
         ConfiguracaoVigente vigente,
         CiclosDosItensDoEdital ciclos,
         IReadOnlySet<string> tiposVigentes,
-        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto)
+        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto,
+        AlcanceDasPublicacoes alcance)
     {
         ArgumentNullException.ThrowIfNull(vigente);
         ArgumentNullException.ThrowIfNull(ciclos);
         ArgumentNullException.ThrowIfNull(tiposVigentes);
         ArgumentNullException.ThrowIfNull(projetarAto);
+        ArgumentNullException.ThrowIfNull(alcance);
 
         IReadOnlySet<IdentidadeDoItemDoEdital> preliminaresComCicloAberto = ConferenciaDoCicloNovoDaRetificacao.PreliminaresComCicloAberto(
             vigente.Configuracao.Cronograma.CronogramaFases, vigente.Configuracao.Avaliacao.Etapas, ciclos.Cadeias.ItensPublicados(vigente.Configuracao));
         return new ProdutosPrevistosDoProcessoDto(
             vigente.NumeroDaVersao,
             PoliticaDeDivulgacaoDaVersao(vigente.Configuracao),
-            [.. vigente.Configuracao.Cronograma.CronogramaFases.OrderBy(static f => f.Ordem).Select(f => Fase(f, vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto))],
-            EtapasDaFase(null, vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto));
+            [.. vigente.Configuracao.Cronograma.CronogramaFases.Where(f => alcance.AlcancaAFase(f.Id)).OrderBy(static f => f.Ordem).Select(f => Fase(f, vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto, alcance))],
+            alcance.AlcancaOProcessoInteiro ? EtapasDaFase(null, vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto) : []);
     }
 
     private static List<EtapaComProdutosPrevistosDto> EtapasDaFase(string? faseCodigo, ConfiguracaoVigente vigente,
@@ -111,9 +113,10 @@ internal static class ProjecaoDosProdutosPrevistos
 
     private static FaseComProdutosPrevistosDto Fase(FaseCronograma fase, ConfiguracaoVigente vigente,
         CiclosDosItensDoEdital ciclos, IReadOnlySet<string> tiposVigentes,
-        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto, IReadOnlySet<IdentidadeDoItemDoEdital> preliminaresComCicloAberto) => new(fase.Id, fase.Codigo, fase.Ordem,
+        Func<AtoDoProcesso, AtoDoProcessoDto> projetarAto, IReadOnlySet<IdentidadeDoItemDoEdital> preliminaresComCicloAberto, AlcanceDasPublicacoes alcance) => new(fase.Id, fase.Codigo, fase.Ordem,
         Produtos([.. fase.Produtos.Select(p => DeclaradoDaFase(fase, p))], vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto),
-        EtapasDaFase(fase.Codigo, vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto));
+        EtapasDaFase(fase.Codigo, vigente, ciclos, tiposVigentes, projetarAto, preliminaresComCicloAberto),
+        ProjecaoDaFaseDoCronograma.ProjetarUnidadeResponsavel(fase.UnidadeResponsavel), alcance.PodePublicarNaFase(fase.Id));
 
     /// <summary>
     /// A política de divulgação do certame como a versão congelou, e não como o cadastro está hoje.

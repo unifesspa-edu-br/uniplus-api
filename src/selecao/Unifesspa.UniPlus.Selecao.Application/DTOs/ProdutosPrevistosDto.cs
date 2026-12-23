@@ -61,7 +61,7 @@ public sealed record CicloNovoNaRetificacaoDto(
 /// <param name="Id">Identificador congelado do produto na versão vigente.</param>
 /// <param name="TipoCodigo">Código do tipo do ato que o item publica.</param>
 /// <param name="TipoNome">Nome do tipo do ato; nulo quando o catálogo não o tem vigente e nenhum ato o registrou.</param>
-/// <param name="Papel">Token canônico (<c>PRELIMINAR</c> abre o prazo de recurso, <c>DEFINITIVO</c> o encerra); nulo quando o ato não é resultado.</param>
+/// <param name="Papel">Código do papel (<c>PRELIMINAR</c> abre o prazo de recurso, <c>DEFINITIVO</c> o encerra); nulo quando o ato não é resultado.</param>
 /// <param name="Situacao">Aberto ou publicado, no ciclo vigente.</param>
 /// <param name="Ciclo">O ciclo vigente do item: 1 até a retificação exigir novo resultado, depois o ciclo seguinte.</param>
 /// <param name="Ato">A publicação original do ciclo vigente; nula enquanto o ciclo está aberto.</param>
@@ -93,15 +93,27 @@ public sealed record EtapaComProdutosPrevistosDto(
     IReadOnlyList<ProdutoPrevistoDto> Produtos);
 
 /// <summary>Os itens previstos de uma fase do cronograma e os das etapas dela.</summary>
+/// <param name="Id">Identificador da fase na versão vigente.</param>
+/// <param name="Codigo">Código da fase.</param>
+/// <param name="Ordem">A posição da fase no cronograma.</param>
+/// <param name="Produtos">Os itens que a própria fase publica.</param>
+/// <param name="Etapas">As etapas da fase, com os itens de cada uma.</param>
+/// <param name="UnidadeResponsavel">A unidade que responde pela fase na versão vigente; nula quando a versão não a declara.</param>
+/// <param name="TemPermissaoParaPublicar">Se quem consulta tem a permissão de publicar os itens da fase e das etapas dela.</param>
 public sealed record FaseComProdutosPrevistosDto(
     Guid Id,
     string Codigo,
     int Ordem,
     IReadOnlyList<ProdutoPrevistoDto> Produtos,
-    IReadOnlyList<EtapaComProdutosPrevistosDto> Etapas);
+    IReadOnlyList<EtapaComProdutosPrevistosDto> Etapas,
+    [property: Description("Unidade responsável pela fase na versão publicada vigente. Nula quando a versão não a declara.")]
+    UnidadeResponsavelDto? UnidadeResponsavel,
+    [property: Description("Se quem consulta tem a permissão de publicar os itens desta fase e das etapas dela. Se cada item pode ser publicado agora está em podePublicar.")]
+    bool TemPermissaoParaPublicar);
 
 /// <summary>
-/// Os itens que a versão vigente do edital declara publicar, agrupados pela fase do cronograma.
+/// Os itens que a versão vigente do edital declara publicar, agrupados pela fase do cronograma. Quem só publica em algumas
+/// fases recebe apenas essas fases.
 /// </summary>
 /// <param name="NumeroDaVersao">Número da versão vigente de onde vêm as declarações.</param>
 /// <param name="PoliticaDeDivulgacao">
@@ -109,7 +121,7 @@ public sealed record FaseComProdutosPrevistosDto(
 /// antes de publicar um resultado.
 /// </param>
 /// <param name="Fases">As fases do cronograma, em ordem.</param>
-/// <param name="EtapasSemFase">As etapas que não declaram fase, quando o edital as tem.</param>
+/// <param name="EtapasSemFase">As etapas que não declaram fase, quando o edital as tem; vazia para quem não acompanha o processo inteiro.</param>
 public sealed record ProdutosPrevistosDoProcessoDto(
     int NumeroDaVersao,
     ConfiguracaoDivulgacaoDto PoliticaDeDivulgacao,
