@@ -44,6 +44,35 @@ public sealed class ValorGravadoDaRespostaTests
         await cifra.Received(1).EncryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "A decifragem antecipada decifra as respostas ao mesmo tempo, e a leitura de cada uma não decifra de novo")]
+    public async Task DecifrarAntecipadamente_VariasRespostas_DecifraEmParaleloUmaVezCada()
+    {
+        IUniPlusEncryptionService cifra = CifraQueSoRespondeComDuasDecifragensAbertas();
+        ValorGravadoDaResposta valores = new(cifra, new RespostasCifradasLidas());
+        RespostaDaInscricaoRecord[] linhas = [Linha(), Linha()];
+
+        await valores.DecifrarAntecipadamenteAsync(linhas, CancellationToken.None);
+        JsonElement primeira = await valores.LerAsync(linhas[0], CancellationToken.None);
+        await valores.LerAsync(linhas[1], CancellationToken.None);
+
+        primeira.GetString().Should().Be("valor ficticio");
+        await cifra.Received(2).DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>());
+    }
+
+    private static IUniPlusEncryptionService CifraQueSoRespondeComDuasDecifragensAbertas()
+    {
+        TaskCompletionSource asDuasComecaram = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        int comecadas = 0;
+        IUniPlusEncryptionService cifra = Substitute.For<IUniPlusEncryptionService>();
+        cifra.DecryptAsync(Arg.Any<string>(), Arg.Any<byte[]>(), Arg.Any<CancellationToken>()).Returns(async _ =>
+        {
+            if (Interlocked.Increment(ref comecadas) == 2) asDuasComecaram.SetResult();
+            await asDuasComecaram.Task.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+            return Encoding.UTF8.GetBytes("\"valor ficticio\"");
+        });
+        return cifra;
+    }
+
     private static RespostaDaInscricaoRecord Linha(Guid? inscricao = null) => new()
     {
         InscricaoId = inscricao ?? Guid.NewGuid(),

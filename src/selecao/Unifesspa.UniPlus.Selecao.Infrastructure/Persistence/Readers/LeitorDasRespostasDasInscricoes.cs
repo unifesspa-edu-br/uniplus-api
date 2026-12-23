@@ -23,13 +23,23 @@ internal sealed class LeitorDasRespostasDasInscricoes(
         Guid[] ids = [.. inscricaoIds.Distinct()];
         List<InscricaoRecord> inscricoes = await dbContext.Inscricoes.AsNoTracking().Where(r => ids.Contains(r.Id))
             .OrderBy(static r => r.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<Guid, LinhasDaInscricao> linhas = (await LinhasPedidasAsync(ids, pedidas, cancellationToken).ConfigureAwait(false)).PorInscricao(ids);
-        TraducaoDaInscricao traducao = new(new ValorGravadoDaResposta(encryption, cifrasLidas));
+        LinhasDaInscricao linhas = await LinhasPedidasAsync(ids, pedidas, cancellationToken).ConfigureAwait(false);
+        return await TraduzirAsync(inscricoes, linhas, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Decifra as respostas de todas as inscrições antes de traduzir, para a decifragem não correr uma a uma.</summary>
+    private async Task<IReadOnlyList<RespostasLidas>> TraduzirAsync(
+        List<InscricaoRecord> inscricoes, LinhasDaInscricao linhas, CancellationToken cancellationToken)
+    {
+        ValorGravadoDaResposta valores = new(encryption, cifrasLidas);
+        await valores.DecifrarAntecipadamenteAsync(linhas.Respostas, cancellationToken).ConfigureAwait(false);
+        TraducaoDaInscricao traducao = new(valores);
+        IReadOnlyDictionary<Guid, LinhasDaInscricao> porInscricao = linhas.PorInscricao([.. inscricoes.Select(static inscricao => inscricao.Id)]);
         List<RespostasLidas> lidas = [];
         foreach (InscricaoRecord inscricao in inscricoes)
         {
             lidas.Add(new(inscricao.Id, inscricao.Revisao,
-                await traducao.FormularioAsync(inscricao, linhas[inscricao.Id], cancellationToken).ConfigureAwait(false)));
+                await traducao.FormularioAsync(inscricao, porInscricao[inscricao.Id], cancellationToken).ConfigureAwait(false)));
         }
         return lidas;
     }
