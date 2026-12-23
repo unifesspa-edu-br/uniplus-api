@@ -105,7 +105,7 @@ internal static class CodigosCitadosNoDocumento
     internal static CodigosCitadosPorCadastro NasInclusoes(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, bool mudamAsExigencias = true, IReadOnlyList<MotivoNoDocumento>? publicados = null)
     {
         PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
-        DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas };
+        DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas, Classificacao = SoAOrdemDeAlocacao(declaracoes.Classificacao) };
         CodigosDaAvaliacaoCitados avaliacao = CodigosCitadosNaAvaliacao.Em(partes);
         CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), avaliacao, CodigosCitadosNasVagasENasExigencias.Em(partes with { Vagas = new(null, []) { Preenchimento = declaracoes.Vagas?.Preenchimento } }));
         citados = CitadosPelasBancasDasInclusoes(novas, citados);
@@ -119,6 +119,10 @@ internal static class CodigosCitadosNoDocumento
             Motivos = MotivosEm(declaracoes with { MotivosDeDecisao = MudancaNosMotivos.Separar(publicados ?? [], declaracoes.MotivosDeDecisao).Incluidos }),
         };
     }
+
+    // Da classificação, a retificação só troca a versão da ordem de alocação.
+    private static ClassificacaoNoDocumento? SoAOrdemDeAlocacao(ClassificacaoNoDocumento? classificacao) =>
+        classificacao is null ? null : new(null, null, null, null, classificacao.RegraOrdemAlocacao, null, null);
 
     private static CodigosCitadosPorCadastro CitadosPelasBancasDasInclusoes(PartesNovasDaRetificacao novas, CodigosCitadosPorCadastro citados)
     {

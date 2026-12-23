@@ -16,6 +16,9 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
     /// <summary>Preenchimento das vagas declarado na retificação.</summary>
     public PreenchimentoDasVagas? Preenchimento { get; init; }
 
+    /// <summary>Versão da regra de ordem de alocação declarada na retificação; nulo mantém a do processo.</summary>
+    public ReferenciaRegra? OrdemDeAlocacao { get; init; }
+
     /// <summary>Regras lidas das bancas que permanecem no processo.</summary>
     public BancasMantidasLidas? BancasMantidas { get; init; }
 

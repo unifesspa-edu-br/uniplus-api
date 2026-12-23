@@ -31476,7 +31476,7 @@
         "UNI-REQ-0211"
       ],
       "oQueAconteceu": [
-        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de nova fase e de nova etapa com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista e troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado.",
+        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de nova fase e de nova etapa com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista e troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado e da versão da regra de ordem de alocação enquanto nenhum resultado da classificação tiver sido publicado.",
         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
       ],
       "comoResolver": [
@@ -31710,6 +31710,20 @@
       ],
       "comoResolver": [
         "Devolva ao documento a lista de assinantes da versão publicada. A lista só muda enquanto nenhum item atingido por ela tiver sido publicado nem tiver emissão registrada do documento, em qualquer situação da fase. Hoje só a publicação é conferida; a emissão registrada passa a valer quando for entregue."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.retificacao.ordem_de_alocacao_com_resultado_da_classificacao_nao_muda",
+      "requisitos": [
+        "UNI-REQ-0045",
+        "UNI-REQ-0106",
+        "UNI-REQ-0211"
+      ],
+      "oQueAconteceu": [
+        "A retificação troca a versão da regra de ordem de alocação, mas o resultado da classificação, preliminar ou definitivo, já foi publicado. A recusa é 422 e aponta a versão da regra no documento. As demais causas da retificação vêm juntas."
+      ],
+      "comoResolver": [
+        "Devolva ao documento a versão da regra que está na versão publicada. Enquanto nenhum resultado da classificação estiver publicado, a troca é aceita."
       ]
     },
     {

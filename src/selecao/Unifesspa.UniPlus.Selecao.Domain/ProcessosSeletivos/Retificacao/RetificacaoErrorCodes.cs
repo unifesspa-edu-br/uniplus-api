@@ -6,6 +6,9 @@ public static class RetificacaoErrorCodes
     /// <summary>O preenchimento publicado mudou depois da publicação de resultado da classificação.</summary>
     public const string PreenchimentoDasVagasComResultadoDaClassificacaoNaoMuda = "Retificacao.PreenchimentoDasVagasComResultadoDaClassificacaoNaoMuda";
 
+    /// <summary>A versão da regra de ordem de alocação mudou depois da publicação de resultado da classificação.</summary>
+    public const string OrdemDeAlocacaoComResultadoDaClassificacaoNaoMuda = "Retificacao.OrdemDeAlocacaoComResultadoDaClassificacaoNaoMuda";
+
     /// <summary>A linha de remanejamento diverge da publicada.</summary>
     public const string RemanejamentoPublicadoAlterado = "Retificacao.RemanejamentoPublicadoAlterado";
 
