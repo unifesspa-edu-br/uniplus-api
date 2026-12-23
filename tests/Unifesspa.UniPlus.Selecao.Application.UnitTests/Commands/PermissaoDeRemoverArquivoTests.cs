@@ -167,7 +167,7 @@ public sealed class PermissaoDeRemoverArquivoTests
     {
         RelogioFixo relogio = new(agora);
         return RemoverArquivoDaInscricaoCommandHandler.Handle(new(_cenario.ProcessoId, arquivo.Id), _cenario.Acesso(relogio: relogio),
-            new RemocaoDoArquivoDaInscricao(_cenario.Inscricoes, _cenario.Documentos, _cenario.Correcoes, Leitura(), relogio),
+            new RemocaoDoArquivoDaInscricao(_cenario.Inscricoes, _cenario.Documentos, _cenario.ArquivosAApagar, _cenario.Correcoes, Leitura(), relogio),
             _cenario.UnidadeDeTrabalho, CancellationToken.None);
     }
 }

@@ -64,6 +64,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
     public IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
     public ICorrecaoPendenteRepository Correcoes { get; } = Substitute.For<ICorrecaoPendenteRepository>();
     public IDocumentoDaInscricaoRepository Documentos { get; } = Substitute.For<IDocumentoDaInscricaoRepository>();
+    public IArquivosAApagarRepository ArquivosAApagar { get; } = Substitute.For<IArquivosAApagarRepository>();
     public IArquivoDoCandidatoStorage Armazenamento { get; } = Substitute.For<IArquivoDoCandidatoStorage>();
     public IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
 
@@ -221,7 +222,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
 
     public Task<Result> Remover(Guid arquivoId, IUserContext? usuario = null) =>
         RemoverArquivoDaInscricaoCommandHandler.Handle(new RemoverArquivoDaInscricaoCommand(ProcessoId, arquivoId), Acesso(usuario),
-            new RemocaoDoArquivoDaInscricao(Inscricoes, Documentos, Correcoes, new DocumentosEnviadosDaInscricao(Documentos, Correcoes, ResolverPermissao()), DivulgacaoDeTeste.Relogio), UnidadeDeTrabalho, CancellationToken.None);
+            new RemocaoDoArquivoDaInscricao(Inscricoes, Documentos, ArquivosAApagar, Correcoes, new DocumentosEnviadosDaInscricao(Documentos, Correcoes, ResolverPermissao()), DivulgacaoDeTeste.Relogio), UnidadeDeTrabalho, CancellationToken.None);
 
     public ArquivoDaApresentacao ArquivoPendente(Inscricao inscricao, TimeProvider? relogio = null)
     {

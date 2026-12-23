@@ -22,6 +22,6 @@ public sealed class RemocaoDeArquivoDeFormularioNaoEnviadoTests
         arquivos.ParaOCandidato().Single().Acoes.PodeRemover.Should().BeTrue();
         (await cenario.Remover(arquivo.Id)).IsSuccess.Should().BeTrue();
         await cenario.Documentos.Received(1).RemoverArquivoAsync(arquivo, Arg.Any<CancellationToken>());
-        await cenario.Documentos.Received(1).AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await cenario.ArquivosAApagar.Received(1).AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }
 }

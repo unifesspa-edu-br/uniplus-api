@@ -100,7 +100,7 @@ public sealed class PreenchimentoDaConvocacaoPorArquivoTests(InscricaoDbFixture 
     private PreenchimentoDaConvocacaoRepository Repositorio(UniPlusDbContext db)
     {
         ValorGravadoDaResposta valores = new(_cenario.Encryption, new RespostasCifradasLidas());
-        return new(db, valores, new DocumentoDaInscricaoRepository(db),
+        return new(db, valores, new ArquivosAApagarRepository(db),
             new HistoricoDasRespostasNoEnvio(new HistoricoDaInscricaoRepository(db), valores), _relogio);
     }
 

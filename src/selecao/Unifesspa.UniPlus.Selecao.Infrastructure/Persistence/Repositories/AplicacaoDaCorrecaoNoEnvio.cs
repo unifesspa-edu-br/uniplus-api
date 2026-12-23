@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class AplicacaoDaCorrecaoNoEnvio(
-    UniPlusDbContext contexto, IDocumentoDaInscricaoRepository documentos,
+    UniPlusDbContext contexto, IDocumentoDaInscricaoRepository documentos, IArquivosAApagarRepository arquivosAApagar,
     ICorrecaoPendenteRepository repositorio) : IAplicacaoDaCorrecaoNoEnvio
 {
     public async Task AplicarAsync(Guid inscricaoId, CorrecoesDaInscricao selecionadas, IReadOnlySet<Guid> arquivosAceitos,
@@ -70,7 +70,7 @@ internal sealed class AplicacaoDaCorrecaoNoEnvio(
             if (arquivo.JaFoiApresentado) arquivo.Retirar(apresentacao);
             else
             {
-                await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(documentos, arquivo, agora, ct).ConfigureAwait(false);
+                await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(arquivosAApagar, arquivo, agora, ct).ConfigureAwait(false);
                 contexto.ArquivosDaApresentacao.Remove(arquivo);
             }
         }

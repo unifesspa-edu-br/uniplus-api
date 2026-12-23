@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 /// atualizando no lugar o que outra convocação já tenha guardado: a pessoa e o valor valem para a inscrição.
 /// </summary>
 internal sealed class GravacaoDoPreenchimentoDaConvocacao(
-    UniPlusDbContext contexto, TraducaoDaInscricao traducao, IDocumentoDaInscricaoRepository documentos)
+    UniPlusDbContext contexto, TraducaoDaInscricao traducao, IArquivosAApagarRepository arquivosAApagar)
 {
     public async Task<PreenchimentoGravadoDaConvocacao> GravarAsync(
         PreenchimentoDaConvocacao preenchimento, DateTimeOffset agora, CancellationToken cancellationToken)
@@ -29,7 +29,7 @@ internal sealed class GravacaoDoPreenchimentoDaConvocacao(
         PreenchimentoGravadoDaConvocacao gravado = new(proprio, atuais, desejadas);
 
         RegistroDoPreenchimentoDaConvocacao.Registrar(contexto, proprio, preenchimento.Convocacao, agora);
-        await new SincronizacaoDasLinhasDaInscricao(contexto, documentos)
+        await new SincronizacaoDasLinhasDaInscricao(contexto, arquivosAApagar)
             .SincronizarAsync(atuais, desejadas, agora, cancellationToken).ConfigureAwait(false);
         return gravado;
     }

@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 public sealed partial class RemocaoDosArquivosAApagar(
-    IDocumentoDaInscricaoRepository documentosDaInscricao,
+    IArquivosAApagarRepository arquivosAApagar,
     IArquivoDoCandidatoStorage armazenamentoDoCandidato,
     TimeProvider clock,
     ILogger<RemocaoDosArquivosAApagar> logger)
@@ -18,7 +18,7 @@ public sealed partial class RemocaoDosArquivosAApagar(
         DateTimeOffset agora = clock.GetUtcNow();
         while (true)
         {
-            IReadOnlyList<ArquivoAApagar> lote = await documentosDaInscricao
+            IReadOnlyList<ArquivoAApagar> lote = await arquivosAApagar
                 .ListarChavesVencidasAsync(agora, RemocaoDeEnviosPendentesVencidos.TamanhoDoLote, cancellationToken)
                 .ConfigureAwait(false);
             bool houveFalha = !await LimparLoteDeChavesAsync(lote, cancellationToken).ConfigureAwait(false);
@@ -37,7 +37,7 @@ public sealed partial class RemocaoDosArquivosAApagar(
         {
             if (await RemoverChaveAgendadaAsync(chave, cancellationToken).ConfigureAwait(false))
             {
-                await documentosDaInscricao.RemoverChaveAgendadaAsync(chave.Id, cancellationToken).ConfigureAwait(false);
+                await arquivosAApagar.RemoverChaveAgendadaAsync(chave.Id, cancellationToken).ConfigureAwait(false);
             }
             else
             {

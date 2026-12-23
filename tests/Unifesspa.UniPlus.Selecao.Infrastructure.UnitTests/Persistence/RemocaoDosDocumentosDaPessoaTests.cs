@@ -32,7 +32,7 @@ public sealed class RemocaoDosDocumentosDaPessoaTests
         ApresentacaoDeDocumento documento = Documento(pessoa);
         ArquivoDaApresentacao arquivo = Arquivo(documento);
         contexto.AttachRange(pessoa, documento, arquivo);
-        await new RemocaoDosDocumentosDaPessoa(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).RemoverAsync([documento], [arquivo], Agora, CancellationToken.None);
+        await new RemocaoDosDocumentosDaPessoa(contexto, Substitute.For<IArquivosAApagarRepository>()).RemoverAsync([documento], [arquivo], Agora, CancellationToken.None);
         contexto.Remove(pessoa);
         IUpdateAdapter adaptador = contexto.GetService<IUpdateAdapterFactory>().Create();
         IEnumerable<ModificationCommandBatch> comandos = contexto.GetService<ICommandBatchPreparer>().BatchCommands(adaptador.GetEntriesToSave(), adaptador);
@@ -50,7 +50,7 @@ public sealed class RemocaoDosDocumentosDaPessoaTests
         ApresentacaoDeDocumento documento = Documento(Pessoa());
         ArquivoDaApresentacao arquivo = Arquivo(documento, situacao);
         contexto.AttachRange(documento, arquivo);
-        IDocumentoDaInscricaoRepository repositorio = Substitute.For<IDocumentoDaInscricaoRepository>();
+        IArquivosAApagarRepository repositorio = Substitute.For<IArquivosAApagarRepository>();
         await new RemocaoDosDocumentosDaPessoa(contexto, repositorio).RemoverAsync([documento], [arquivo], Agora, CancellationToken.None);
         int chamadas = situacao == SituacaoDoArquivoDoCandidato.Pendente ? 0 : 1;
         DateTimeOffset prazo = situacao == SituacaoDoArquivoDoCandidato.Verificado ? Agora : arquivo.ExpiraEm + RemocaoDeEnviosPendentesVencidos.Tolerancia;
@@ -65,7 +65,7 @@ public sealed class RemocaoDosDocumentosDaPessoaTests
         ArquivoDaApresentacao arquivo = Arquivo(documento, SituacaoDoArquivoDoCandidato.Verificado);
         contexto.AttachRange(documento, arquivo);
         contexto.Entry(arquivo).Property(a => a.ApresentadoEm).CurrentValue = Agora;
-        IDocumentoDaInscricaoRepository repositorio = Substitute.For<IDocumentoDaInscricaoRepository>();
+        IArquivosAApagarRepository repositorio = Substitute.For<IArquivosAApagarRepository>();
         await new RemocaoDosDocumentosDaPessoa(contexto, repositorio).RemoverAsync([documento], [arquivo], Agora, CancellationToken.None);
         arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Retirado);
         contexto.Entry(arquivo).State.Should().Be(EntityState.Modified);

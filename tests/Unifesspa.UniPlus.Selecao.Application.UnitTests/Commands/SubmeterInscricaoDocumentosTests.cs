@@ -78,23 +78,21 @@ public sealed class SubmeterInscricaoDocumentosTests
     }
 
     [Fact]
-    public async Task Handle_ExigenciaDeixaDeSeAplicar_ConservaArquivoSemAgendarLimpeza()
+    public async Task Handle_ExigenciaDeixaDeSeAplicar_ConservaArquivo()
     {
         (Result<ReciboDaInscricaoDto> resultado, IDocumentoDaInscricaoRepository documentos, _, ArquivoDaApresentacao arquivo, _) = await EnviarAsync(comLaudo: true);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Verificado);
         await documentos.DidNotReceive().RemoverArquivoAsync(arquivo, Arg.Any<CancellationToken>());
-        await documentos.DidNotReceiveWithAnyArgs().AgendarLimpezaAsync(default!, default, default);
     }
 
     [Fact]
-    public async Task Handle_ExigenciaAplicavel_ConservaArquivoSemAgendarLimpeza()
+    public async Task Handle_ExigenciaAplicavel_ConservaArquivo()
     {
         (Result<ReciboDaInscricaoDto> resultado, IDocumentoDaInscricaoRepository documentos, ArquivoDaApresentacao arquivo, _, _) = await EnviarAsync(comLaudo: true);
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Verificado);
         await documentos.DidNotReceive().RemoverArquivoAsync(arquivo, Arg.Any<CancellationToken>());
-        await documentos.DidNotReceiveWithAnyArgs().AgendarLimpezaAsync(default!, default, default);
     }
 
     private (IReadOnlyList<DocumentoExigido>, IReadOnlyList<RegraDeComprovacao>) Exigencias(ProcessoSeletivo processo)

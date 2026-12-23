@@ -103,7 +103,7 @@ public sealed class ArquivoDoFormularioDaConvocacaoCommandHandlerTests
         (await _cenario.RemoverAsync(arquivo.Id)).IsSuccess.Should().BeTrue();
 
         await _cenario.Documentos.Received(1).RemoverArquivoAsync(arquivo, Arg.Any<CancellationToken>());
-        await _cenario.Documentos.ReceivedWithAnyArgs().AgendarLimpezaAsync(default!, default, default);
+        await _cenario.ArquivosAApagar.ReceivedWithAnyArgs().AgendarLimpezaAsync(default!, default, default);
         await _cenario.Convocacao.Inscricoes.Received(1).TentarAvancarRevisaoAsync(
             _cenario.Convocacao.InscricaoId, Revisao, false, Arg.Any<CancellationToken>());
         await _cenario.Convocacao.UnidadeDeTrabalho.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());

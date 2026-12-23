@@ -8,7 +8,7 @@ using Kernel.Results;
 
 /// <summary>Retira o arquivo ou agenda sua limpeza conforme o estado do formulário.</summary>
 public sealed class RemocaoDoArquivoDaInscricao(
-    IInscricaoRepository inscricoes, IDocumentoDaInscricaoRepository documentos,
+    IInscricaoRepository inscricoes, IDocumentoDaInscricaoRepository documentos, IArquivosAApagarRepository arquivosAApagar,
     ICorrecaoPendenteRepository repositorioDeCorrecoes, DocumentosEnviadosDaInscricao enviados, TimeProvider timeProvider)
 {
     public async Task<Result> RemoverAsync(Inscricao inscricao, ArquivoDaApresentacao arquivo, CancellationToken cancellationToken)
@@ -41,7 +41,7 @@ public sealed class RemocaoDoArquivoDaInscricao(
         else
         {
             await documentos.RemoverArquivoAsync(arquivo, cancellationToken).ConfigureAwait(false);
-            await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(documentos, arquivo, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+            await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(arquivosAApagar, arquivo, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         }
         if (enviado) await repositorioDeCorrecoes.GravarAsync(correcoes, cancellationToken).ConfigureAwait(false);
         return Result.Success();

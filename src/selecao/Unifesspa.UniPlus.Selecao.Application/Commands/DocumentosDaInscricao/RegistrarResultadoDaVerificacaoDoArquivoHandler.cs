@@ -21,25 +21,27 @@ using Unifesspa.UniPlus.Verificador.Contratos;
 public static partial class RegistrarResultadoDaVerificacaoDoArquivoHandler
 {
     public static async Task Handle(ResultadoDaVerificacaoDeArquivo resultado,
-        IDocumentoDaInscricaoRepository documentoRepository, IUnitOfWork unitOfWork, TimeProvider clock,
-        ILogger logger, CancellationToken cancellationToken)
+        IDocumentoDaInscricaoRepository documentoRepository, IArquivosAApagarRepository arquivosAApagar, IUnitOfWork unitOfWork,
+        TimeProvider clock, ILogger logger, CancellationToken cancellationToken)
     {
-        ValidarEntrada(resultado, documentoRepository, unitOfWork, clock, logger);
+        ValidarEntrada(resultado, documentoRepository, arquivosAApagar, unitOfWork, clock, logger);
 
         // Perder a transição significa que outro resultado acabou de gravar o arquivo. Reaplicar sobre o que ficou
         // gravado mantém a limpeza do objeto promovido quando o vencedor foi uma recusa ou um pedido de reenvio.
-        if (!await TentarRegistrarAsync(resultado, documentoRepository, unitOfWork, clock, logger, cancellationToken).ConfigureAwait(false))
+        if (!await TentarRegistrarAsync(resultado, documentoRepository, arquivosAApagar, unitOfWork, clock, logger, cancellationToken).ConfigureAwait(false))
         {
             unitOfWork.DescartarAlteracoesNaoSalvas();
-            await TentarRegistrarAsync(resultado, documentoRepository, unitOfWork, clock, logger, cancellationToken).ConfigureAwait(false);
+            await TentarRegistrarAsync(resultado, documentoRepository, arquivosAApagar, unitOfWork, clock, logger, cancellationToken).ConfigureAwait(false);
         }
     }
 
     private static void ValidarEntrada(ResultadoDaVerificacaoDeArquivo resultado,
-        IDocumentoDaInscricaoRepository documentoRepository, IUnitOfWork unitOfWork, TimeProvider clock, ILogger logger)
+        IDocumentoDaInscricaoRepository documentoRepository, IArquivosAApagarRepository arquivosAApagar, IUnitOfWork unitOfWork,
+        TimeProvider clock, ILogger logger)
     {
         ArgumentNullException.ThrowIfNull(resultado);
         ArgumentNullException.ThrowIfNull(documentoRepository);
+        ArgumentNullException.ThrowIfNull(arquivosAApagar);
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(logger);
@@ -48,22 +50,22 @@ public static partial class RegistrarResultadoDaVerificacaoDoArquivoHandler
     }
 
     private static async Task<bool> TentarRegistrarAsync(ResultadoDaVerificacaoDeArquivo resultado,
-        IDocumentoDaInscricaoRepository documentoRepository, IUnitOfWork unitOfWork, TimeProvider clock,
-        ILogger logger, CancellationToken cancellationToken)
+        IDocumentoDaInscricaoRepository documentoRepository, IArquivosAApagarRepository arquivosAApagar, IUnitOfWork unitOfWork,
+        TimeProvider clock, ILogger logger, CancellationToken cancellationToken)
     {
         ArquivoDaApresentacao? arquivo = await documentoRepository.ObterArquivoAsync(resultado.ArquivoId, cancellationToken).ConfigureAwait(false);
         (bool alterou, bool promovidoSemDono) = AplicarOuRegistrarAusencia(resultado, arquivo, logger);
-        await AgendarLimpezaSeNecessariaAsync(resultado, promovidoSemDono, documentoRepository, clock, cancellationToken).ConfigureAwait(false);
+        await AgendarLimpezaSeNecessariaAsync(resultado, promovidoSemDono, arquivosAApagar, clock, cancellationToken).ConfigureAwait(false);
         return await ConcluirAsync(resultado, arquivo, alterou, promovidoSemDono, documentoRepository, unitOfWork, cancellationToken)
             .ConfigureAwait(false);
     }
 
     private static async Task AgendarLimpezaSeNecessariaAsync(ResultadoDaVerificacaoDeArquivo resultado,
-        bool promovidoSemDono, IDocumentoDaInscricaoRepository repository, TimeProvider clock, CancellationToken cancellationToken)
+        bool promovidoSemDono, IArquivosAApagarRepository arquivosAApagar, TimeProvider clock, CancellationToken cancellationToken)
     {
         if (promovidoSemDono)
         {
-            await repository.AgendarLimpezaAsync(ArquivoDaApresentacao.ChaveDefinitivaDe(resultado.ArquivoId),
+            await arquivosAApagar.AgendarLimpezaAsync(ArquivoDaApresentacao.ChaveDefinitivaDe(resultado.ArquivoId),
                 clock.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         }
     }

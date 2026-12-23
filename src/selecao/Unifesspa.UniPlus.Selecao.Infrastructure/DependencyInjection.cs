@@ -192,6 +192,7 @@ public static class SelecaoInfrastructureRegistration
                 StorageServiceCollectionExtensions.CriarStorageComCredencialPropria(sp, candidato.AccessKey, candidato.SecretKey));
         });
         services.AddScoped<IArquivoDoCandidatoStorage, ArquivoDoCandidatoStorageService>();
+        services.AddScoped<IArquivosAApagarRepository, ArquivosAApagarRepository>();
     }
 
     private static void AddOpcoesDoModulo(this IServiceCollection services)

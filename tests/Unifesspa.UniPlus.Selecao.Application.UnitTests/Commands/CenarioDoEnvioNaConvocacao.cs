@@ -76,6 +76,7 @@ internal sealed class CenarioDoEnvioNaConvocacao
     internal Guid PreenchimentoProprio { get; } = Guid.CreateVersion7();
 
     internal IDocumentoDaInscricaoRepository Documentos { get; } = Substitute.For<IDocumentoDaInscricaoRepository>();
+    internal IArquivosAApagarRepository ArquivosAApagar { get; } = Substitute.For<IArquivosAApagarRepository>();
 
     internal ICorrecaoPendenteRepository Correcoes { get; } = Substitute.For<ICorrecaoPendenteRepository>();
 
@@ -195,7 +196,7 @@ internal sealed class CenarioDoEnvioNaConvocacao
         Documentos.ListarDocumentosPorCorrecoesAsync(Arg.Any<CorrecoesDaInscricao>(), Arg.Any<CancellationToken>())
             .Returns(chamada => (IReadOnlyList<ApresentacaoDaCorrecaoPendente>)[.. _documentos.OfType<ApresentacaoDaCorrecaoPendente>()
                 .Where(d => chamada.Arg<CorrecoesDaInscricao>().Todas.Any(c => c.Id == d.CorrecaoPendenteId))]);
-        DescarteDaCorrecaoPendente descarte = new(Convocacao.Inscricoes, Correcoes, Documentos, new RelogioFixo(Convocacao.Agora));
+        DescarteDaCorrecaoPendente descarte = new(Convocacao.Inscricoes, Correcoes, Documentos, ArquivosAApagar, new RelogioFixo(Convocacao.Agora));
         DescartarCorrecaoPendenteDaConvocacaoCommand pedido = new(
             Convocacao.ProcessoId, new(Convocacao.ConvocacaoId, CenarioDoRascunhoDaConvocacao.Formulario));
         return DescartarCorrecaoPendenteDaConvocacaoCommandHandler.Handle(pedido, Convocacao.Acesso(), Correcoes, descarte,
@@ -208,7 +209,7 @@ internal sealed class CenarioDoEnvioNaConvocacao
         DocumentosEnviadosDaInscricao enviados = Enviados();
         return new(Acesso(relogio), enviados, ArquivosDoFormulario(enviados, relogio),
             new ConfirmacaoDoEnvioDeDocumento(Convocacao.Inscricoes, Documentos, enviados, Options.Create(new ReconciliacaoDaVerificacaoOptions()), relogio),
-            new RemocaoDoArquivoDaInscricao(Convocacao.Inscricoes, Documentos, Correcoes, enviados, relogio));
+            new RemocaoDoArquivoDaInscricao(Convocacao.Inscricoes, Documentos, ArquivosAApagar, Correcoes, enviados, relogio));
     }
 
     private AcessoAoDocumentoDaInscricao Acesso(RelogioFixo relogio) => new(Convocacao.Consultas, Documentos, Convocacao.Usuario,

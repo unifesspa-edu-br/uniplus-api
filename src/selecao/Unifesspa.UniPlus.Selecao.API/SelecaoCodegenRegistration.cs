@@ -41,6 +41,7 @@ public static class SelecaoCodegenRegistration
         OptInDosCadastrosDaBanca(opts);
         OptInDasPortasDeUnidadeConcessaoERespostas(opts);
         OptInDasPortasDoEnvioDoFormulario(opts);
+        OptInDaAgendaDeLimpezaDeArquivos(opts);
     }
 
     // O que o envio de um formulário grava junto: a correção que estava pendente, o vínculo dos documentos e o histórico deles.
@@ -58,6 +59,9 @@ public static class SelecaoCodegenRegistration
         // A leitura e a gravação compartilham a memória do escopo com as demais dependências.
         opts.CodeGeneration.AlwaysUseServiceLocationFor<RespostasCifradasLidas>();
     }
+
+    private static void OptInDaAgendaDeLimpezaDeArquivos(WolverineOptions opts) =>
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IArquivosAApagarRepository>();
 
     private static void OptInDaConsultaDaComposicao(WolverineOptions opts)
     {

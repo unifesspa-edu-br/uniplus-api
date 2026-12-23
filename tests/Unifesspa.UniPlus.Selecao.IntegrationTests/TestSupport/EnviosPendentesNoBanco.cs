@@ -48,7 +48,7 @@ internal sealed class EnviosPendentesNoBanco(ProcessoSeletivoDbFixture banco)
             new DocumentoAPublicarRepository(context),
             inscricoes,
             new RemocaoDeEnviosPendentesVencidos(TimeProvider.System, NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
-            new RemocaoDosArquivosAApagar(inscricoes, Substitute.For<IArquivoDoCandidatoStorage>(), TimeProvider.System,
+            new RemocaoDosArquivosAApagar(new ArquivosAApagarRepository(context), Substitute.For<IArquivoDoCandidatoStorage>(), TimeProvider.System,
                 NullLogger<RemocaoDosArquivosAApagar>.Instance));
         await remocao.ExecutarAsync(CancellationToken.None);
     }
