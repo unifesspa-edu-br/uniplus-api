@@ -25,23 +25,19 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEnemPublicadoDeTeste;
 
-/// <summary>
-/// O processo pronto para calcular a classificação, com o envio ao INEP e a importação do retorno feitos pela API, o pedido de cálculo pela
-/// rota e o que ficou gravado.
-/// </summary>
-internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
+/// <summary>Prepara, pela API e pelo banco reais, o processo em que os testes pedem e consultam o cálculo da classificação.</summary>
+internal static class CalculoPelaRotaDeTeste
 {
-    /// <summary>A conta que pede o cálculo.</summary>
-    internal const string Marlene = "marlene.calculo";
-
-    internal async Task<Cenario> PrepararComNotasAsync(bool desempataPorIdoso = false)
+    internal static async Task<Cenario> PrepararComNotasAsync(
+        CascadingFixture fixture, string conta, bool desempataPorIdoso = false, PermissaoSelecao? tambem = null)
     {
-        Cenario cenario = await PrepararAsync(desempataPorIdoso: desempataPorIdoso);
+        Cenario cenario = await PrepararAsync(fixture, conta, PermissaoSelecao.ClassificacaoCalcular, desempataPorIdoso, tambem);
         using HttpClient cliente = fixture.Factory.CreateClient();
         byte[] arquivo = ArquivoDoInepSintetico.Bytes([
             ArquivoDoInepSintetico.Linha(Pessoas[0], 1), ArquivoDoInepSintetico.Linha(Pessoas[1], 2, ["500", "510", "520", "530", "540"])]);
@@ -50,18 +46,21 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         return cenario;
     }
 
-    internal async Task<Cenario> PrepararAsync(PermissaoSelecao permissao = PermissaoSelecao.ClassificacaoCalcular, bool desempataPorIdoso = false)
+    /// <summary>Um processo encerrado com duas inscrições de uma opção só, sem notas, e a conta com a permissão na unidade da fase.</summary>
+    internal static async Task<Cenario> PrepararAsync(CascadingFixture fixture, string conta,
+        PermissaoSelecao? permissao = null, bool desempataPorIdoso = false, PermissaoSelecao? tambem = null)
     {
         Publicado publicado = await SemearEPublicarAsync(fixture, desempataPorIdoso: desempataPorIdoso);
         Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(fixture, publicado, [0, 1], semSegundaOpcao: [0, 1]);
-        foreach (Guid inscricao in inscricoes.Values) await CompletarAsync(publicado, inscricao);
-        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, permissao.Codigo);
-        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, Marlene, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Cga.OrigemId));
+        foreach (Guid inscricao in inscricoes.Values) await CompletarAsync(fixture, publicado, inscricao);
+        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services,
+            [.. new[] { permissao ?? PermissaoSelecao.ClassificacaoCalcular, tambem }.OfType<PermissaoSelecao>().Select(static item => item.Codigo)]);
+        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, conta, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Cga.OrigemId));
         return new(publicado, inscricoes, fixture);
     }
 
     // A inscrição semeada pela importação não tem nascimento nem comprovante, e é dele que a classificação lê as modalidades.
-    private async Task CompletarAsync(Publicado publicado, Guid inscricao)
+    private static async Task CompletarAsync(CascadingFixture fixture, Publicado publicado, Guid inscricao)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -85,14 +84,24 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         ValorData = new DateOnly(2001, 2, 3),
     };
 
-    internal static async Task<HttpResponseMessage> PedirAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, string? chave = null)
+    internal static string RotaDosCalculos(Cenario cenario) =>
+        $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/produtos-previstos/{HostComCalculoDeTeste.Resultado.Id}/calculos-da-classificacao";
+
+    internal static Task<HttpResponseMessage> PedirAsync(
+        WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, string conta, string? chave = null) =>
+        EnviarAsync(host, HttpMethod.Post, RotaDosCalculos(cenario), conta, chave ?? Guid.NewGuid().ToString());
+
+    internal static Task<HttpResponseMessage> ConsultarAsync(WebApplicationFactory<HostAssemblyMarker> host, string rota, string conta) =>
+        EnviarAsync(host, HttpMethod.Get, rota, conta, chave: null);
+
+    private static async Task<HttpResponseMessage> EnviarAsync(
+        WebApplicationFactory<HostAssemblyMarker> host, HttpMethod metodo, string rota, string conta, string? chave)
     {
         using HttpClient cliente = host.CreateClient();
-        using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(
-            $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/produtos-previstos/{HostComCalculoDeTeste.Resultado.Id}/calculos-da-classificacao", UriKind.Relative));
+        using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.RelativeOrAbsolute));
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
-        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, Marlene);
-        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.NewGuid().ToString());
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+        if (chave is not null) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
         return await cliente.SendAsync(pedido);
     }
 
@@ -107,24 +116,31 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         }
     }
 
-    internal async Task<T> NoBancoAsync<T>(Func<UniPlusDbContext, Task<T>> ler)
+    internal static async Task<T> NoBancoAsync<T>(CascadingFixture fixture, Func<UniPlusDbContext, Task<T>> ler)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         return await ler(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>());
     }
 
-    internal Task<List<CalculoDaClassificacao>> GravadosAsync(Cenario cenario) => NoBancoAsync(db => db.CalculosDaClassificacao.AsNoTracking()
+    internal static Task<string> RenumerarAsync(CascadingFixture fixture, Guid id, string numero) => NoBancoAsync(fixture, async db =>
+    {
+        string anterior = await db.Inscricoes.Where(inscricao => inscricao.Id == id).Select(static inscricao => inscricao.NumeroInscricao!).SingleAsync();
+        await db.Inscricoes.Where(inscricao => inscricao.Id == id).ExecuteUpdateAsync(s => s.SetProperty(static inscricao => inscricao.NumeroInscricao, numero));
+        return anterior;
+    });
+
+    internal static Task<List<CalculoDaClassificacao>> GravadosAsync(CascadingFixture fixture, Cenario cenario) => NoBancoAsync(fixture, db => db.CalculosDaClassificacao.AsNoTracking()
         .Include(static calculo => calculo.Inscricoes).Where(calculo => calculo.ProcessoSeletivoId == cenario.Processo.ProcessoId)
         .OrderBy(static calculo => calculo.NumeroDoCalculo).ToListAsync());
 
-    internal Task<int> FaixasEtariasAsync(Cenario cenario) => NoBancoAsync(db => db.RespostasDaInscricao
+    internal static Task<int> FaixasEtariasAsync(CascadingFixture fixture, Cenario cenario) => NoBancoAsync(fixture, db => db.RespostasDaInscricao
         .CountAsync(resposta => cenario.Inscricoes.Values.Contains(resposta.InscricaoId) && resposta.DadoCodigo == "FAIXA_ETARIA"));
 
-    internal Task<Dictionary<Guid, int>> RevisoesAsync(Cenario cenario) => NoBancoAsync(db => db.Inscricoes
+    internal static Task<Dictionary<Guid, int>> RevisoesAsync(CascadingFixture fixture, Cenario cenario) => NoBancoAsync(fixture, db => db.Inscricoes
         .Where(inscricao => cenario.Inscricoes.Values.Contains(inscricao.Id)).ToDictionaryAsync(static inscricao => inscricao.Id, static inscricao => inscricao.Revisao));
 
     /// <summary>Avança a revisão noutra transação, já confirmada; se alguém retém a inscrição, falha em vez de esperar.</summary>
-    internal Task<int> AvancarRevisaoSemEsperarAsync(Guid id) => NoBancoAsync(async db =>
+    internal static Task<int> AvancarRevisaoSemEsperarAsync(CascadingFixture fixture, Guid id) => NoBancoAsync(fixture, async db =>
     {
         await using IDbContextTransaction transacao = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT set_config('lock_timeout', '300ms', true)");

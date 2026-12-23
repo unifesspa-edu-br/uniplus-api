@@ -26,9 +26,9 @@ internal sealed class CalculoParadoDeTeste : IAsyncDisposable
         _host = HostComCalculoDeTeste.Criar(fixture, umaOpcao: true, antesDeGravar: _ => PararAsync());
 
     /// <summary>Pede o cálculo e espera ele parar.</summary>
-    internal async Task PedirAsync(Cenario cenario)
+    internal async Task PedirAsync(Cenario cenario, string conta)
     {
-        _pedido = ApoioDoCalculoPelaRota.PedirAsync(_host, cenario);
+        _pedido = CalculoPelaRotaDeTeste.PedirAsync(_host, cenario, conta);
         Task primeiro = await Task.WhenAny(_parou.Task, _pedido).WaitAsync(Limite);
         ReferenceEquals(primeiro, _parou.Task).Should().BeTrue("o cálculo precisa chegar à gravação antes de responder");
     }

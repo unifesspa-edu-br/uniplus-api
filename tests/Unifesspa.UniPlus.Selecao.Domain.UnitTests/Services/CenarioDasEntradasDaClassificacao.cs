@@ -118,7 +118,7 @@ internal sealed class CenarioDasEntradasDaClassificacao
         IProcessoSeletivoRepository processos = Processos();
         IUserContext usuario = Substitute.For<IUserContext>();
         usuario.UserId.Returns("conta-ficticia");
-        CalculoDaClassificacaoDoItem calculo = new(new(Leitura(processos), notas: null!, Fuso()), ciclos: null!, ultimos: null!, gravacao: null!);
+        CalculoDaClassificacaoDoItem calculo = new(new(Leitura(processos), notas: null!, Fuso()), ocorrencias: null!, ultimos: null!, gravacao: null!);
         Result<RegistroDaClassificacao> resultado = await CalcularClassificacaoCommandHandler.Handle(
             new(_processoId, new(produtoId, versaoAutorizada, new(Guid.CreateVersion7(), Guid.CreateVersion7()))), processos,
             new ConfiguracaoVigenteDoProcesso(processos, _codecs), calculo, usuario, new RelogioFixo(instante), CancellationToken.None);

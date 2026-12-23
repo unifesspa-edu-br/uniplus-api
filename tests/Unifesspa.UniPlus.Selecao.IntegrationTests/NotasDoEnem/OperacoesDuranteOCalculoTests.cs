@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
-using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalculoPelaRota;
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.CalculoPelaRotaDeTeste;
 
 /// <summary>
 /// O que pode e o que não pode acontecer no processo enquanto a classificação é calculada: quem só decide sobre o processo sem mudá-lo
@@ -31,8 +31,8 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalcu
 [Collection(CascadingCollection.Name)]
 public sealed class OperacoesDuranteOCalculoTests(CascadingFixture fixture) : IAsyncLifetime
 {
+    private const string Marlene = "marlene.calculo";
     private readonly WebApplicationFactory<HostAssemblyMarker> _host = HostComCalculoDeTeste.Criar(fixture, umaOpcao: true);
-    private readonly ApoioDoCalculoPelaRota _apoio = new(fixture);
 
     public Task InitializeAsync() => ConcessoesDeTeste.RemoverDaPessoaAsync(fixture.Factory.Services, Marlene);
 
@@ -41,9 +41,9 @@ public sealed class OperacoesDuranteOCalculoTests(CascadingFixture fixture) : IA
     [Fact(DisplayName = "Quem decide sobre o processo sem mudá-lo não espera o cálculo, nem com uma retificação já na fila")]
     public async Task TravarParaLeitura_CalculoEmAndamento_NaoEspera()
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await PrepararComNotasAsync(fixture, Marlene);
         await using CalculoParadoDeTeste calculo = new(fixture);
-        await calculo.PedirAsync(cenario);
+        await calculo.PedirAsync(cenario, Marlene);
         await TravarParaLeituraSemEsperarAsync(cenario);
         await using TransacaoDoRepositorio retificacao = await TransacaoDoRepositorio.IniciarAsync(fixture.Factory.Services, EsperaPelaTravaNoHost.EsperaLonga);
         Task<ProcessoSeletivo?> naFila = retificacao.Processos.ObterParaRetificacaoAsync(cenario.Processo.ProcessoId);
@@ -58,20 +58,20 @@ public sealed class OperacoesDuranteOCalculoTests(CascadingFixture fixture) : IA
     [Fact(DisplayName = "Durante o cálculo, outro cálculo, a importação de notas e a retificação são recusados, e só o primeiro cálculo fica gravado")]
     public async Task OutrasOperacoes_CalculoEmAndamento_SaoRecusadas()
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await PrepararComNotasAsync(fixture, Marlene);
         Guid documento = await PublicacaoPeloEndpointDeTeste.SemearDocumentoConfirmadoAsync(fixture.Factory, cenario.Processo.ProcessoId);
         using HttpClient cliente = fixture.Factory.CreateClient();
         // Antes do cálculo: a aplicação recria gatilhos ao subir e esperaria a transação dele.
         _host.CreateClient().Dispose();
         await using CalculoParadoDeTeste calculo = new(fixture);
-        await calculo.PedirAsync(cenario);
+        await calculo.PedirAsync(cenario, Marlene);
 
-        await DeveSerEsperaEsgotadaAsync(await PedirAsync(_host, cenario));
+        await DeveSerEsperaEsgotadaAsync(await PedirAsync(_host, cenario, Marlene));
         await DeveSerEsperaEsgotadaAsync(await ImportarAsync(cliente, cenario, ArquivoDoInepSintetico.Bytes([ArquivoDoInepSintetico.Linha(Pessoas[0], 1)])));
         await DeveSerEsperaEsgotadaAsync(await PublicacaoPeloEndpointDeTeste.RetificarAsync(cliente, cenario.Processo.ProcessoId, documento));
 
         await CorpoAsync(await calculo.ConcluirAsync(), HttpStatusCode.Created);
-        (await _apoio.GravadosAsync(cenario)).Should().ContainSingle();
+        (await GravadosAsync(fixture, cenario)).Should().ContainSingle();
         (await QuantidadeDeLotesAsync(cliente, cenario)).Should().Be(1);
         (await RetificacaoDeProcessoPublicadoDeTeste.VersoesAsync(fixture, cenario.Processo.ProcessoId)).Should().Be(1);
     }
@@ -83,20 +83,20 @@ public sealed class OperacoesDuranteOCalculoTests(CascadingFixture fixture) : IA
     [InlineData(SituacaoInscricao.Enviada, SituacaoInscricao.Cancelada, false)]
     public async Task Calcular_MudancaDaInscricaoEmAndamento_EsperaPorEla(SituacaoInscricao antes, SituacaoInscricao depois, bool entraNoCalculo)
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await PrepararComNotasAsync(fixture, Marlene);
         (Guid outra, Guid mudada) = (cenario.Inscricoes[0], cenario.Inscricoes[1]);
-        await _apoio.NoBancoAsync(banco => MudarAsync(banco, mudada, antes));
+        await NoBancoAsync(fixture, banco => MudarAsync(banco, mudada, antes));
         await using TransacaoDoRepositorio mudanca = await TransacaoDoRepositorio.IniciarAsync(fixture.Factory.Services);
         await mudanca.Processos.TravarParaMudarAInscricaoAsync(cenario.Processo.ProcessoId);
         await MudarAsync(mudanca.Banco, mudada, depois);
 
-        Task<HttpResponseMessage> pedido = PedirAsync(EsperaPelaTravaNoHost.Derivar(_host), cenario);
+        Task<HttpResponseMessage> pedido = PedirAsync(EsperaPelaTravaNoHost.Derivar(_host), cenario, Marlene);
         await AguardarCalculoEsperandoAsync(mudanca.Pid);
         await mudanca.ConfirmarAsync();
 
         await CorpoAsync(await pedido.WaitAsync(EsperaPelaTravaNoHost.EsperaLonga), HttpStatusCode.Created);
         Guid[] esperadas = entraNoCalculo ? [outra, mudada] : [outra];
-        (await _apoio.GravadosAsync(cenario)).Should().ContainSingle().Which.Inscricoes.Select(static i => i.InscricaoId).Should().BeEquivalentTo(esperadas);
+        (await GravadosAsync(fixture, cenario)).Should().ContainSingle().Which.Inscricoes.Select(static i => i.InscricaoId).Should().BeEquivalentTo(esperadas);
     }
 
     private async Task TravarParaLeituraSemEsperarAsync(Cenario cenario)
