@@ -62,18 +62,36 @@ public sealed class DevolucaoEDecisaoDoJulgamentoEndpointTests(CascadingFixture 
         depois.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("DECIDIDO");
     }
 
-    [Fact(DisplayName = "A proposta aprovada que não melhora o resultado não se defere, e a banca a devolve")]
+    [Fact(DisplayName = "A proposta aprovada que não melhora o resultado não se defere, nada se grava, e devolvida ela outra se registra")]
     public async Task FavoravelSemMelhora()
     {
         await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture);
-        Guid proposta = await cenario.ProporEAprovarAsync(itemMelhora: false);
+        Guid proposta = await cenario.PropostaRegistradaAsync(cenario.Presidencia);
+        await cenario.AprovarAsync(proposta);
         Guid motivo = await cenario.EscolherMotivoAsync();
 
         JsonElement recusa = await LerAsync(cenario.DecidirAsync(cenario.Presidencia, proposta, motivo), HttpStatusCode.UnprocessableEntity);
 
         recusa.GetProperty("code").GetString().Should().Be(JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora);
-        recusa.GetProperty("detail").GetString().Should().NotContainEquivalentOf("nota");
-        await LerAsync(cenario.DevolverAsync(cenario.Presidencia, proposta), HttpStatusCode.Created);
+        recusa.GetProperty("detail").GetString().Should().Be(JulgamentoDeRecursoErrors.DeferimentoSemMelhora().Message);
+        await ExigirSoAVotacaoAsync(cenario, proposta);
+        await ExigirOutraPropostaDepoisDaDevolucaoAsync(cenario, proposta);
+    }
+
+    private static async Task ExigirSoAVotacaoAsync(CenarioDaVotacaoPelaApi cenario, Guid proposta)
+    {
+        JulgamentoDeRecurso gravado = await cenario.JulgamentoGravadoAsync();
+        PropostaDoJulgamento atual = gravado.PropostaAtual!;
+        gravado.Decisao.Should().BeNull();
+        (atual.Id, atual.Votos.Count, atual.Votacao is not null).Should().Be((proposta, 2, true));
+    }
+
+    private static async Task ExigirOutraPropostaDepoisDaDevolucaoAsync(CenarioDaVotacaoPelaApi cenario, Guid devolvida)
+    {
+        await LerAsync(cenario.DevolverAsync(cenario.Presidencia, devolvida), HttpStatusCode.Created);
+        Guid outra = await cenario.PropostaRegistradaAsync(cenario.Presidencia);
+        PropostaDoJulgamento nova = await cenario.PropostaGravadaAsync();
+        (nova.Id, nova.Numero).Should().Be((outra, 2));
     }
 
     [Fact(DisplayName = "As recusas independentes da decisão e da devolução saem todas na mesma resposta")]

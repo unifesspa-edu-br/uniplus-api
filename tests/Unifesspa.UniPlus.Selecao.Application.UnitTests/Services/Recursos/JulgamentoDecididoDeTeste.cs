@@ -37,14 +37,21 @@ internal static class JulgamentoDecididoDeTeste
         return julgamento;
     }
 
+    /// <summary>A presidência de uma banca de teste registra uma proposta que melhora o resultado.</summary>
+    internal static void Propor(JulgamentoDeRecurso julgamento)
+    {
+        BancaDeTeste banca = new();
+        julgamento.Propor(Atuacao(banca, banca.Titular("presidencia", FuncaoNaBanca.Presidencia)), itemMelhora: true).ValorEsperado();
+    }
+
     private static (AtuacaoNoJulgamento Presidencia, Guid Proposta) VotarEEncerrar(JulgamentoDeRecurso julgamento)
     {
         BancaDeTeste banca = new();
         DesignacaoNaBanca presidente = banca.Titular("presidencia", FuncaoNaBanca.Presidencia);
         banca.Titular("vice", FuncaoNaBanca.VicePresidencia);
         DesignacaoNaBanca integrante = banca.Titular("integrante");
-        Guid proposta = julgamento.Propor(itemMelhora: true, new AutoriaDoRegistro("conta-de-teste", "Pessoa de Teste", FimDoPrazo)).ValorEsperado().Id;
         AtuacaoNoJulgamento presidencia = Atuacao(banca, presidente);
+        Guid proposta = julgamento.Propor(presidencia, itemMelhora: true).ValorEsperado().Id;
         julgamento.Votar(presidencia, proposta, SentidoDoMotivo.Favoravel).IsSuccess.Should().BeTrue();
         julgamento.Votar(Atuacao(banca, integrante), proposta, SentidoDoMotivo.Favoravel).IsSuccess.Should().BeTrue();
         julgamento.Encerrar(presidencia, proposta).IsSuccess.Should().BeTrue();
@@ -54,7 +61,7 @@ internal static class JulgamentoDecididoDeTeste
     private static AtuacaoNoJulgamento Atuacao(BancaDeTeste banca, DesignacaoNaBanca quem) =>
         new(quem.Pessoa, banca.LugaresNoDia(2), Regra(), FimDoPrazo, Impedida: false, BancaDeTeste.Dia(2));
 
-    private static RegraDeDeliberacao Regra() => RegraDeDeliberacao.Criar(new(
+    internal static RegraDeDeliberacao Regra() => RegraDeDeliberacao.Criar(new(
         ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), Integrantes: 3, Suplentes: 0,
         new(2, CriterioDeVotacao.MaioriaSimples.Codigo(), DesempateDaVotacao.VotoDaPresidencia.Codigo(), EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null),
         TemVicePresidente: true)).ValorEsperado();

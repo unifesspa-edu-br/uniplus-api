@@ -29781,10 +29781,11 @@
         "UNI-REQ-0385"
       ],
       "oQueAconteceu": [
-        "A votação foi favorável, mas a proposta não melhora o resultado que a pessoa contestou. O sistema não registra um deferimento que nada mudaria. Nada foi registrado."
+        "A votação foi favorável, mas o sistema ainda não registra a melhora do resultado. O sistema não grava um deferimento que nada mudaria.",
+        "A decisão não foi gravada: o recurso continua aberto e a votação continua registrada."
       ],
       "comoResolver": [
-        "Devolva a proposta, com a justificativa, para que se registre outra e se vote de novo."
+        "- **Para dar razão ao recurso:** deixe o julgamento aberto. Será preciso registrar uma nova proposta, com a correção, e votar de novo, quando o sistema passar a aceitar essa correção. Antes de registrar a nova proposta, devolva a que foi votada.\n- **Se a banca mudou de entendimento e quer indeferir:** devolva a proposta, registre outra e vote de novo."
       ],
       "ondeAparece": [
         "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
@@ -29821,6 +29822,7 @@
         "Avise a equipe técnica do Uni+, informando o processo seletivo e a banca. Repetir a operação não resolve."
       ],
       "ondeAparece": [
+        "Registro da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas`)",
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
         "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
         "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
@@ -29871,6 +29873,7 @@
         "Avise quem conduz a banca, para que outra pessoa atue neste julgamento."
       ],
       "ondeAparece": [
+        "Registro da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas`)",
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
         "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
         "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
@@ -29902,6 +29905,7 @@
         "Consulte o julgamento. Não há nada a repetir."
       ],
       "ondeAparece": [
+        "Registro da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas`)",
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
         "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
         "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
@@ -29919,6 +29923,7 @@
       ],
       "ondeAparece": [
         "Consulta de um julgamento pela banca (`GET /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}`)",
+        "Registro da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas`)",
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
         "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
         "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
@@ -30042,6 +30047,7 @@
         "Consulte o julgamento, confira o fim do prazo e repita a operação a partir dele."
       ],
       "ondeAparece": [
+        "Registro da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas`)",
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
         "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
         "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
@@ -30277,9 +30283,10 @@
         "A votação desta proposta já foi encerrada, por quem conduz o julgamento ou pelo último voto esperado. Nada foi registrado."
       ],
       "comoResolver": [
-        "Consulte o julgamento para ver o resultado da votação. Não há voto a dar nem votação a encerrar nesta proposta. A proposta já votada também não se devolve, salvo quando a votação foi favorável e a proposta não melhora o resultado."
+        "Consulte o julgamento para ver o resultado da votação. Não há voto a dar nem votação a encerrar nesta proposta. Com a votação desfavorável, resta decidir o recurso. A proposta já votada só se devolve quando a votação foi favorável e a proposta não registra melhora do resultado, e só depois da devolução se registra outra."
       ],
       "ondeAparece": [
+        "Registro da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas`)",
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
         "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
         "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)"

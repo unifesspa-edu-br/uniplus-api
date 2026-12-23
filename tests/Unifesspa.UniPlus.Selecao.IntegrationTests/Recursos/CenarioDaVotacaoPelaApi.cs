@@ -15,9 +15,11 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
@@ -80,24 +82,42 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     internal Task SubstituirOIntegranteAsync(DesignacaoNaBanca suplente) => Processo.SubstituirAsync(
         Integrante, suplente, PeriodoDaSubstituicao.Criar(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(1)));
 
-    /// <summary>Registra a proposta direto no banco.</summary>
-    internal async Task<Guid> ProporAsync(bool itemMelhora = true) => (await GravarAsync(julgamento => julgamento
-        .Propor(itemMelhora, new AutoriaDoRegistro("conta-de-teste", "Pessoa de Teste", DateTimeOffset.UtcNow)).ValorEsperado())).Id;
-
-    /// <summary>Uma proposta votada favoravelmente por dois integrantes, com a votação encerrada.</summary>
-    internal async Task<Guid> ProporEAprovarAsync(bool itemMelhora = true)
+    /// <summary>
+    /// Registra direto no banco uma proposta que melhora o resultado, o que a rota ainda não faz. O prazo de recurso se dá por
+    /// encerrado, para que os testes das recusas tenham uma proposta antes do fim dele.
+    /// </summary>
+    internal async Task<Guid> ProporAsync()
     {
-        Guid proposta = await ProporAsync(itemMelhora);
-        await LerAsync(VotarAsync(Presidencia, proposta, "FAVORAVEL"), HttpStatusCode.Created);
-        await LerAsync(VotarAsync(Integrante, proposta, "FAVORAVEL"), HttpStatusCode.Created);
-        await LerAsync(EncerrarAsync(Presidencia, proposta), HttpStatusCode.Created);
+        DateTimeOffset agora = DateTimeOffset.UtcNow;
+        AtuacaoNoJulgamento atuacao = new(Presidencia.Pessoa, LugaresDaBanca.Em(new(Banca.BancaId, [Presidencia], []), agora),
+            CenarioDoJulgamentoEmCurso.Regra(), FimDoPrazo: agora, Impedida: false, agora);
+        return (await GravarAsync(julgamento => julgamento.Propor(atuacao, itemMelhora: true).ValorEsperado())).Id;
+    }
+
+    /// <summary>Registra a proposta pela rota e devolve o identificador dela.</summary>
+    internal async Task<Guid> PropostaRegistradaAsync(DesignacaoNaBanca quem) =>
+        (await LerAsync(RegistrarPropostaAsync(quem), HttpStatusCode.Created)).GetProperty("id").GetGuid();
+
+    /// <summary>Uma proposta que melhora o resultado, aprovada com a votação encerrada.</summary>
+    internal async Task<Guid> ProporEAprovarAsync()
+    {
+        Guid proposta = await ProporAsync();
+        await AprovarAsync(proposta);
         return proposta;
     }
 
-    /// <summary>O processo escolhe um motivo favorável para a decisão contestada; devolve o identificador dele no cadastro.</summary>
-    internal async Task<Guid> EscolherMotivoAsync()
+    /// <summary>Dois integrantes votam a favor, e a presidência encerra a votação.</summary>
+    internal async Task AprovarAsync(Guid propostaId)
     {
-        MotivoDeDecisao motivo = MotivoFicticioDeTeste.Novo(Julgamento.TipoDeDecisao);
+        await LerAsync(VotarAsync(Presidencia, propostaId, "FAVORAVEL"), HttpStatusCode.Created);
+        await LerAsync(VotarAsync(Integrante, propostaId, "FAVORAVEL"), HttpStatusCode.Created);
+        await LerAsync(EncerrarAsync(Presidencia, propostaId), HttpStatusCode.Created);
+    }
+
+    /// <summary>O processo escolhe um motivo para a decisão contestada; devolve o identificador dele no cadastro.</summary>
+    internal async Task<Guid> EscolherMotivoAsync(SentidoDoMotivo sentido = SentidoDoMotivo.Favoravel)
+    {
+        MotivoDeDecisao motivo = MotivoFicticioDeTeste.Novo(Julgamento.TipoDeDecisao, sentido);
         MotivoDeDecisaoDoProcesso escolhido = MotivoFicticioDeTeste.EscolhidoPara(Julgamento, motivo);
         await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
@@ -135,6 +155,9 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     }
 
     internal Task<HttpResponseMessage> ConsultarAsync(DesignacaoNaBanca quem) => EnviarAsync(HttpMethod.Get, Rota, quem);
+
+    internal Task<HttpResponseMessage> RegistrarPropostaAsync(DesignacaoNaBanca quem, object? corpo = null, string? chave = null) =>
+        EnviarAsync(HttpMethod.Post, $"{Rota}/propostas", quem, corpo ?? new { }, chave);
 
     internal Task<HttpResponseMessage> VotarAsync(DesignacaoNaBanca quem, Guid propostaId, string sentido, string? chave = null) =>
         EnviarAsync(HttpMethod.Post, $"{Rota}/propostas/{propostaId}/votos", quem, new { sentido }, chave);

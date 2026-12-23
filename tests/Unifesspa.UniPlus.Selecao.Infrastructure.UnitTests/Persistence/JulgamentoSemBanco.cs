@@ -7,12 +7,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.TestSupport;
@@ -34,11 +36,13 @@ internal sealed class JulgamentoSemBanco : IDisposable
         Julgamento = JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(),
             DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), tipo, null, null), Instante);
         Julgamento.Encaminhar(Guid.CreateVersion7(), Guid.CreateVersion7(), null, Instante);
-        Proposta = Julgamento.Propor(itemMelhora, Autoria).Value!;
+        Proposta = Julgamento.Propor(Presidencia, itemMelhora).Value!;
         Repositorio = new(Contexto, Cifra, Indice);
     }
 
-    internal static AutoriaDoRegistro Autoria => new("conta-de-teste", "Pessoa de Teste", Instante);
+    /// <summary>De quem registra a proposta, ela guarda a pessoa e o instante; a banca e a regra não entram.</summary>
+    internal static AtuacaoNoJulgamento Presidencia => new(Pessoa, LugaresDaBanca.Em(new(Guid.CreateVersion7(), [], []), Instante),
+        Regra(), Instante, Impedida: false, Instante);
 
     internal UniPlusDbContext Contexto { get; } = ModeloDaSelecao.ContextoSemBanco();
     internal JulgamentosDeRecursoRepository Repositorio { get; }
@@ -90,6 +94,11 @@ internal sealed class JulgamentoSemBanco : IDisposable
 
         return outroContexto.ChangeTracker.Entries<JulgamentoDeRecurso>().Single().Entity;
     }
+
+    private static RegraDeDeliberacao Regra() => RegraDeDeliberacao.Criar(new(
+        ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), Integrantes: 3, Suplentes: 0,
+        new(2, CriterioDeVotacao.MaioriaSimples.Codigo(), DesempateDaVotacao.VotoDaPresidencia.Codigo(), EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null),
+        TemVicePresidente: true)).Value!;
 
     private TRegistro Incluir<TRegistro>(TRegistro registro)
         where TRegistro : class

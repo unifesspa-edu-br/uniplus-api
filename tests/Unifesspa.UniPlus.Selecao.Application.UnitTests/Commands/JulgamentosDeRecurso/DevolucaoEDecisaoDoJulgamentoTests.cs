@@ -55,10 +55,13 @@ public sealed class DevolucaoEDecisaoDoJulgamentoTests
         _cenario.Escolher(motivo);
         PropostaDoJulgamento proposta = await _cenario.VotarPropostaAsync(SentidoDoMotivo.Favoravel, itemMelhora: false);
 
+        _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
+
         DomainError recusa = (await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId)).Errors.Should().ContainSingle().Subject.Error;
 
-        recusa.Code.Should().Be(JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora);
-        recusa.Message.Should().NotContainEquivalentOf("nota");
+        (recusa.Code, recusa.Message).Should().Be((JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora, DetalheSemMelhora));
+        ConferirNadaCifradoNemGravado();
+        (_cenario.Julgamento.PropostaAtual, _cenario.Julgamento.Decisao, proposta.Votos.Count).Should().Be((proposta, null, 2));
         (await _cenario.DevolverAsync()).IsSuccess.Should().BeTrue();
         proposta.Devolucao.Should().NotBeNull();
     }
@@ -205,6 +208,13 @@ public sealed class DevolucaoEDecisaoDoJulgamentoTests
 
         $"{devolucao} {decisao}".Should().NotContain(CenarioDaBancaQueJulga.Justificativa).And.NotContain(motivo.ToString());
     }
+
+    private const string DetalheSemMelhora =
+        "A votação foi favorável, mas o sistema ainda não registra a melhora do resultado. A decisão não foi gravada: o recurso continua "
+        + "aberto e a votação continua registrada. Para dar razão ao recurso, deixe o julgamento aberto: quando o sistema "
+        + "passar a aceitar a correção, devolva a proposta, registre outra, com a correção, e vote de novo. "
+        + "Se a banca mudou de entendimento e quer indeferir, "
+        + "devolva a proposta, registre outra e vote de novo.";
 
     private static IEnumerable<(string? Campo, string Codigo)> Recusas(IReadOnlyList<FieldError> recusas) =>
         recusas.Select(static recusa => (recusa.Field, recusa.Error.Code));

@@ -27,7 +27,11 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError JulgamentoConcluido() => new(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido, "Este julgamento já tem decisão.");
     public static DomainError VotacaoEmCurso() => new(JulgamentoDeRecursoErrorCodes.VotacaoEmCurso, "A decisão só pode ser registrada depois do encerramento da votação.");
     public static DomainError DeferimentoSemMelhora() => new(JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora,
-        "A votação foi favorável, mas a proposta não melhora o resultado. Devolva a proposta.");
+        "A votação foi favorável, mas o sistema ainda não registra a melhora do resultado. A decisão não foi gravada: o recurso continua "
+        + "aberto e a votação continua registrada. Para dar razão ao recurso, deixe o julgamento aberto: quando o sistema "
+        + "passar a aceitar a correção, devolva a proposta, registre outra, com a correção, e vote de novo. "
+        + "Se a banca mudou de entendimento e quer indeferir, "
+        + "devolva a proposta, registre outra e vote de novo.");
     public static DomainError MotivoNaoInformado() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, "Informe o motivo da decisão.");
     public static DomainError MotivoNaoAceito() => new(JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, "O motivo não está na lista do edital para esta decisão.");
     public static DomainError MotivoIncoerente() => new(JulgamentoDeRecursoErrorCodes.MotivoIncoerente, "O motivo não corresponde ao resultado da votação.");

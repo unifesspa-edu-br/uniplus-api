@@ -133,7 +133,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
         Aceito(julgamento.Encaminhar(BancaId, _recurso.Prazo.VersaoConfiguracaoId, null, FimDoPrazo));
 
     internal void Propor(JulgamentoDeRecurso julgamento, bool itemMelhora) =>
-        Aceito(julgamento.Propor(itemMelhora, new AutoriaDoRegistro("conta-de-teste", "Pessoa de Teste", FimDoPrazo)));
+        Aceito(julgamento.Propor(Atuacao(Presidencia), itemMelhora));
 
     internal void Votar(JulgamentoDeRecurso julgamento, DesignacaoNaBanca quem, SentidoDoMotivo sentido) =>
         Aceito(julgamento.Votar(Atuacao(quem), julgamento.PropostaAtual!.Id, sentido));
@@ -171,7 +171,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
         return new(quem.Pessoa, LugaresDaBanca.Em(composicao, FimDoPrazo), Regra(), FimDoPrazo, Impedida: false, FimDoPrazo);
     }
 
-    private static RegraDeDeliberacao Regra() => RegraDeDeliberacao.Criar(new(
+    internal static RegraDeDeliberacao Regra() => RegraDeDeliberacao.Criar(new(
         ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), Integrantes: 3, Suplentes: 0,
         new(2, CriterioDeVotacao.MaioriaSimples.Codigo(), DesempateDaVotacao.VotoDaPresidencia.Codigo(), EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null),
         TemVicePresidente: true)).Value!;

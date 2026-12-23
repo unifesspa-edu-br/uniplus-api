@@ -56,9 +56,13 @@ public sealed class JulgamentoDeRecursoTests
     }
 
     [Fact]
-    public void Propor_SemEncaminhamento_Recusa() =>
-        JulgamentoDeTeste.Aberto().Propor(true, JulgamentoDeTeste.Autoria).Errors.Select(erro => erro.Error.Code)
+    public void Propor_SemEncaminhamento_Recusa()
+    {
+        JulgamentoDeTeste teste = new();
+
+        JulgamentoDeTeste.Aberto().Propor(teste.Atuacao(teste.Presidencia), itemMelhora: true).Errors.Select(erro => erro.Error.Code)
             .Should().Equal(JulgamentoDeRecursoErrorCodes.SemEncaminhamento);
+    }
 
     [Fact]
     public void Propor_VotacaoEncerrada_Recusa()
@@ -69,7 +73,7 @@ public sealed class JulgamentoDeRecursoTests
         teste.Votar(teste.Integrante, Favoravel);
         teste.Encerrar(teste.Presidencia).IsSuccess.Should().BeTrue();
 
-        teste.Julgamento.Propor(true, JulgamentoDeTeste.Autoria).Errors.Select(erro => erro.Error.Code)
+        teste.RegistrarProposta().Errors.Select(erro => erro.Error.Code)
             .Should().Equal(JulgamentoDeRecursoErrorCodes.VotacaoEncerrada);
     }
 

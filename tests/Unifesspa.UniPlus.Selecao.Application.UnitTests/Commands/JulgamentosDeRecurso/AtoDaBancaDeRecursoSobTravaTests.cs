@@ -126,7 +126,8 @@ public sealed class AtoDaBancaDeRecursoSobTravaTests
         cenario.Propor();
 
         List<IReadOnlyList<FieldError>> recusas = [(await cenario.VotarAsync("FAVORAVEL")).Errors, (await cenario.EncerrarAsync()).Errors,
-            (await cenario.DevolverAsync()).Errors, (await cenario.DecidirAsync(Guid.CreateVersion7())).Errors];
+            (await cenario.DevolverAsync()).Errors, (await cenario.DecidirAsync(Guid.CreateVersion7())).Errors,
+            (await cenario.RegistrarPropostaAsync()).Errors];
 
         recusas.Should().AllSatisfy(erros => erros.Should().ContainSingle().Which.Error.Code.Should().Be(codigo));
         cenario.Julgamentos.ReceivedCalls().Should().BeEmpty();

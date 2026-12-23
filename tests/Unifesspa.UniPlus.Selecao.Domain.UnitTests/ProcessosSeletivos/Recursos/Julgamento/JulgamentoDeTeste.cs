@@ -62,7 +62,11 @@ internal sealed class JulgamentoDeTeste
     internal static JulgamentoDeRecurso Aberto() => JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(),
         DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), TipoMotivoDeDecisao.Classificacao, null, null), BancaDeTeste.Dia(0));
 
-    internal PropostaDoJulgamento Propor(bool itemMelhora = true) => Julgamento.Propor(itemMelhora, Autoria).Value!;
+    internal PropostaDoJulgamento Propor(bool itemMelhora = true) => RegistrarProposta(itemMelhora: itemMelhora).Value!;
+
+    /// <summary>A presidência registra a proposta; sem dia informado, no instante em que o prazo de recurso termina.</summary>
+    internal Result<PropostaDoJulgamento> RegistrarProposta(int dia = FimDoPrazo, bool impedida = false, bool itemMelhora = true) =>
+        Julgamento.Propor(Atuacao(Presidencia, dia, impedida), itemMelhora);
 
     /// <summary>A presidência e o integrante votam no mesmo sentido, e a presidência encerra.</summary>
     internal void EncerrarVotacao(SentidoDoMotivo sentido)
@@ -112,7 +116,7 @@ internal sealed class JulgamentoDeTeste
     internal IEnumerable<(Guid LugarId, string Conta, SentidoDoMotivo? Sentido)> VotosQueContam =>
         Julgamento.PropostaAtual!.VotosRegistrados.QueContam.Select(voto => (voto.LugarId, voto.RegistradoPorContaId, voto.Sentido));
 
-    private AtuacaoNoJulgamento Atuacao(DesignacaoNaBanca quem, int dia, bool impedida) =>
+    internal AtuacaoNoJulgamento Atuacao(DesignacaoNaBanca quem, int dia = FimDoPrazo, bool impedida = false) =>
         new(quem.Pessoa, Banca.LugaresNoDia(dia), _regra, BancaDeTeste.Dia(FimDoPrazo), impedida, BancaDeTeste.Dia(dia));
 
     private static RegraDeDeliberacao Regra(int quorum, EncerramentoDaVotacao encerramento) => RegrasEVotosDeTeste.Criar(

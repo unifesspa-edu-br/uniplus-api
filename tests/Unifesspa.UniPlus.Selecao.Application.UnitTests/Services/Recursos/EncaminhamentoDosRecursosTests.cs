@@ -76,7 +76,7 @@ public sealed class EncaminhamentoDosRecursosTests
         JulgamentoDeRecurso julgamento = ComRecurso();
         _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, Banca));
         await _cenario.EncaminharAsync(julgamento);
-        julgamento.Propor(itemMelhora: true, new("conta-de-teste", "Pessoa de Teste", Fim)).IsSuccess.Should().BeTrue();
+        JulgamentoDecididoDeTeste.Propor(julgamento);
         _cenario.Recorrer(julgamento, Fim, VersaoDoPrazo);
 
         await _cenario.EncaminharAsync(julgamento);

@@ -155,7 +155,7 @@ public sealed class DecisaoDeRecursoTests
 
         CodigosDe(_teste.Julgamento.Encaminhar(atual.BancaId, atual.VersaoRegenteId, null, BancaDeTeste.Dia(3)))
             .Should().Equal(Codigos.JulgamentoConcluido);
-        CodigosDe(_teste.Julgamento.Propor(true, JulgamentoDeTeste.Autoria)).Should().Equal(Codigos.JulgamentoConcluido, Codigos.VotacaoEncerrada);
+        CodigosDe(_teste.RegistrarProposta()).Should().Equal(Codigos.JulgamentoConcluido, Codigos.VotacaoEncerrada);
     }
 
     [Fact]

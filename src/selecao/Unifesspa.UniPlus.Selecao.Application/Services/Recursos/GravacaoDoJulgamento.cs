@@ -29,8 +29,9 @@ public sealed class GravacaoDoJulgamento(IJulgamentosDeRecurso julgamentos, IUni
     }
 
     private static bool OutroAtoGravouAntes(Exception excecao) => ConstraintVioladaNaGravacao.NomeDaConstraintDeUnicidadeViolada(excecao)
-        is IJulgamentosDeRecurso.ChaveDoLugarDoVoto or IJulgamentosDeRecurso.ChaveDaVotacaoDaProposta
-            or IJulgamentosDeRecurso.ChaveDaDevolucaoDaProposta or IJulgamentosDeRecurso.ChaveDaDecisaoDoJulgamento;
+        is IJulgamentosDeRecurso.ChaveDoNumeroDaProposta or IJulgamentosDeRecurso.ChaveDoLugarDoVoto
+            or IJulgamentosDeRecurso.ChaveDaVotacaoDaProposta or IJulgamentosDeRecurso.ChaveDaDevolucaoDaProposta
+            or IJulgamentosDeRecurso.ChaveDaDecisaoDoJulgamento;
 
     private static DomainError Conflito() =>
         new("uniplus.concorrencia.conflito", "O julgamento mudou antes de a operação ser registrada. Repita a operação.");

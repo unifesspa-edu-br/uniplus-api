@@ -107,6 +107,36 @@ public sealed class VotacaoSimultaneaEndpointTests(CascadingFixture fixture)
         (await cenario.JulgamentoGravadoAsync()).Decisao.Should().NotBeNull();
     }
 
+    [Fact(DisplayName = "A proposta registrada junto com um voto substitui a votada, e o voto é dado antes dela ou recusado")]
+    public async Task PropostaEVotoJuntos()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture);
+        Guid proposta = await cenario.PropostaRegistradaAsync(cenario.Presidencia);
+
+        (HttpStatusCode Status, string Corpo)[] respostas = await JuntosAsync(cenario,
+            () => cenario.VotarAsync(cenario.Integrante, proposta, "FAVORAVEL"),
+            () => cenario.RegistrarPropostaAsync(cenario.Presidencia));
+
+        respostas[1].Status.Should().Be(HttpStatusCode.Created, respostas[1].Corpo);
+        bool votou = respostas[0].Status == HttpStatusCode.Created;
+        respostas[0].Corpo.Should().Contain(votou ? "votacaoEncerrada" : JulgamentoDeRecursoErrorCodes.PropostaMudou);
+        PropostaDoJulgamento atual = await cenario.PropostaGravadaAsync();
+        (atual.Numero, atual.Votos.Count).Should().Be((2, 0));
+    }
+
+    [Fact(DisplayName = "Duas propostas ao mesmo tempo são gravadas uma depois da outra, cada uma com o próprio número")]
+    public async Task DuasPropostasJuntas()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture);
+
+        (HttpStatusCode Status, string Corpo)[] respostas = await JuntosAsync(cenario,
+            () => cenario.RegistrarPropostaAsync(cenario.Presidencia),
+            () => cenario.RegistrarPropostaAsync(cenario.Vice));
+
+        respostas.Should().AllSatisfy(static resposta => resposta.Status.Should().Be(HttpStatusCode.Created, resposta.Corpo));
+        (await cenario.JulgamentoGravadoAsync()).Propostas.Select(static gravada => gravada.Numero).Should().BeEquivalentTo([1, 2]);
+    }
+
     /// <summary>Envia os pedidos com o processo travado e solta a trava quando todos esperam por ela. As respostas vêm na ordem dos pedidos.</summary>
     private async Task<(HttpStatusCode Status, string Corpo)[]> JuntosAsync(CenarioDaVotacaoPelaApi cenario, params Func<Task<HttpResponseMessage>>[] pedidos)
     {

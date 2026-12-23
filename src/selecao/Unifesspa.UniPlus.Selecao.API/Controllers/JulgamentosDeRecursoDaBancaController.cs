@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
 
-/// <summary>Os julgamentos de recurso da banca: a consulta, o voto, o encerramento, a devolução da proposta e a decisão.</summary>
+/// <summary>Os julgamentos de recurso da banca: a consulta, a proposta, o voto, o encerramento, a devolução e a decisão.</summary>
 [ApiController]
 [Authorize]
 [Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/bancas/{bancaId:guid}")]
@@ -82,6 +82,43 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
             new ObterJulgamentoDeRecursoDaBancaQuery(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId),
             cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>
+    /// Registra a proposta que a banca vai votar, ainda sem correção de notas, e por isso sem melhora do resultado. A nova
+    /// substitui a anterior, cujos votos deixam de valer. Cabe a quem conduz o julgamento.
+    /// </summary>
+    /// <param name="processoSeletivoId">O processo seletivo.</param>
+    /// <param name="faseId">A fase da banca.</param>
+    /// <param name="bancaId">A banca que julga o recurso.</param>
+    /// <param name="julgamentoId">O julgamento.</param>
+    /// <param name="request">Um objeto vazio.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    [HttpPost("julgamentos-de-recurso/{julgamentoId:guid}/propostas")]
+    [EndpointName("RegistrarPropostaDoJulgamentoDeRecurso")]
+    [ExigeAtoDaBancaDeRecurso(PermissaoSelecao.RecursosPresidirJulgamento)]
+    [RequiresIdempotencyKey]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "recibo-da-proposta-do-julgamento", Versions = [1])]
+    [ProducesResponseType(typeof(ReciboDaPropostaDoJulgamentoDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Propor(Guid processoSeletivoId, Guid faseId, Guid bancaId, Guid julgamentoId,
+        [FromBody] RegistrarPropostaDoJulgamentoRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Result<ReciboDaPropostaDoJulgamentoDto> resultado = await commandBus.Send(
+            new RegistrarPropostaDoJulgamentoCommand(new(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId)),
+            cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess
+            ? CreatedAtAction(nameof(Obter), new { processoSeletivoId, faseId, bancaId, julgamentoId }, resultado.Value)
+            : resultado.ToActionResult(mapper);
     }
 
     /// <summary>

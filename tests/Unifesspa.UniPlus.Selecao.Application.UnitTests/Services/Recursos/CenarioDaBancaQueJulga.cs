@@ -92,8 +92,13 @@ internal sealed class CenarioDaBancaQueJulga
         Julgamento.Receber(recorrida);
     }
 
-    internal PropostaDoJulgamento Propor(bool itemMelhora = true) =>
-        Julgamento.Propor(itemMelhora, new AutoriaDoRegistro("conta-de-teste", "Pessoa de Teste", BancaDeTeste.Dia(2))).ValorEsperado();
+    /// <summary>Registra a proposta direto no julgamento, inclusive a que melhora o resultado, o que o comando ainda não faz.</summary>
+    internal PropostaDoJulgamento Propor(bool itemMelhora = true) => Julgamento.Propor(
+        new(Presidencia.Pessoa, Banca.LugaresNoDia(2), JulgamentoDecididoDeTeste.Regra(), FimDoPrazo, Impedida: false, BancaDeTeste.Dia(2)),
+        itemMelhora).ValorEsperado();
+
+    internal Task<Result<ReciboDaPropostaDoJulgamentoDto>> RegistrarPropostaAsync() => RegistrarPropostaDoJulgamentoCommandHandler.Handle(
+        new(Alvo(julgamentoId: null)), SobTrava(), Gravacao(), CancellationToken.None);
 
     /// <summary>A proposta votada pela presidência e pelo integrante no mesmo sentido, com a votação encerrada.</summary>
     internal async Task<PropostaDoJulgamento> VotarPropostaAsync(SentidoDoMotivo sentido, bool itemMelhora = true)
@@ -121,6 +126,7 @@ internal sealed class CenarioDaBancaQueJulga
     {
         Usuario.Issuer.Returns(quem.Pessoa.Emissor);
         Usuario.UserId.Returns(quem.Pessoa.ContaId);
+        Usuario.NomeCompleto.Returns($"Pessoa de Teste {quem.Pessoa.ContaId}");
     }
 
     internal void Permitir(ResultadoDoAcesso resultado)

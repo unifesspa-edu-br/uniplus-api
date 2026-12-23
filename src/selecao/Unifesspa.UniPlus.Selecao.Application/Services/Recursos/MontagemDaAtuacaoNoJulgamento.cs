@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -26,7 +25,7 @@ public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso 
         ConfiguracaoVigente regente = await LerRegenteAsync(julgamento.ProcessoSeletivoId, encaminhamento.VersaoRegenteId, cancellationToken).ConfigureAwait(false);
         DateTimeOffset fimDoPrazo = await LerFimDoPrazoAsync(julgamento, cancellationToken).ConfigureAwait(false);
         AtuacaoNoJulgamento? atuacao = RegraAtendida(regente.Configuracao, encaminhamento.BancaId) is { } regra
-            ? new(GravacaoDaComposicao.Autor(usuario), await LerLugaresAsync(encaminhamento.BancaId, instante, cancellationToken).ConfigureAwait(false),
+            ? new(new PessoaDaBanca(usuario.Issuer!, usuario.UserId!, usuario.NomeCompleto), await LerLugaresAsync(encaminhamento.BancaId, instante, cancellationToken).ConfigureAwait(false),
                 regra, fimDoPrazo, Impedida: false, instante)
             : null;
         return new(regente.NumeroDaVersao, fimDoPrazo, atuacao);
