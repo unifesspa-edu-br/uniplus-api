@@ -175,19 +175,22 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         return contexto;
     }
 
+    private ArquivoDoPedidoDeEnvio ArquivoDoPedido(TimeProvider relogio) =>
+        new(Armazenamento, relogio, new DocumentoDoArquivoNovo(Documentos, Correcoes));
+
     public Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> Iniciar(
         DocumentoExigido exigencia, string? ocorrenciaId = null, Guid? apresentacaoId = null, DateTimeOffset? agora = null) =>
         IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, exigencia.Id, ocorrenciaId, apresentacaoId, "application/pdf", 2048),
             Acesso(relogio: new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo)),
             new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(Processos, Codecs),
-                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Armazenamento, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo), ResolverPermissao(), new DocumentoDoArquivoNovo(Documentos, Correcoes, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo))),
+                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo), ResolverPermissao(), ArquivoDoPedido(new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo))),
             Correcoes, UnidadeDeTrabalho, CancellationToken.None);
 
     public Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarComo(IUserContext usuario) =>
         IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, Laudo.Id, null, null, "application/pdf", 2048),
             Acesso(usuario), new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(Processos, Codecs),
-                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Armazenamento, DivulgacaoDeTeste.Relogio,
-                ResolverPermissao(), new DocumentoDoArquivoNovo(Documentos, Correcoes, DivulgacaoDeTeste.Relogio)),
+                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, DivulgacaoDeTeste.Relogio,
+                ResolverPermissao(), ArquivoDoPedido(DivulgacaoDeTeste.Relogio)),
             Correcoes, UnidadeDeTrabalho, CancellationToken.None);
 
     /// <summary>O início do envio com a exigência e o tamanho do pedido tais como informados, inclusive ausentes.</summary>
@@ -196,7 +199,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         IniciarEnvioDeDocumentoDaInscricaoCommandHandler.Handle(new IniciarEnvioDeDocumentoDaInscricaoCommand(ProcessoId, exigenciaId, ocorrenciaId, apresentacaoId, tipoDeMidia, tamanhoBytes),
             Acesso(relogio: new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
             new InicioDoEnvioDeDocumento(new VersaoDaInscricaoResolver(Processos, Codecs),
-                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Armazenamento, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo), ResolverPermissao(), new DocumentoDoArquivoNovo(Documentos, Correcoes, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo))),
+                new ContextoDaVersaoFixadaResolver(Processos, Codecs), Inscricoes, Documentos, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo), ResolverPermissao(), ArquivoDoPedido(new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo))),
             Correcoes, UnidadeDeTrabalho, CancellationToken.None);
 
     public Task<(Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens)> Confirmar(
