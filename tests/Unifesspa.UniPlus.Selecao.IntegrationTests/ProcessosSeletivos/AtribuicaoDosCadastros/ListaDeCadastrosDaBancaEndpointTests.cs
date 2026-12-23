@@ -23,7 +23,7 @@ public sealed class ListaDeCadastrosDaBancaEndpointTests(CascadingFixture fixtur
 {
     private const string Tipo = "cadastro-da-banca";
     private static readonly string[] CamposDoCadastroLivre =
-        ["avaliacaoId", "numeroInscricao", "modalidade", "chamada", "situacao", "atribuidaAMim"];
+        ["avaliacaoId", "numeroInscricao", "modalidade", "chamada", "situacao", "atribuidaAMim", "reservado", "reservadoAMim"];
 
     [Fact]
     public async Task Listar_QuemAvalia_VeTodosOsDaBancaComONumeroEComQuemEstao()

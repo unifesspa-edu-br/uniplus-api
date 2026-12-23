@@ -156,6 +156,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<QuemLeOsCadastros>();
         services.AddScoped<BancasEmQueAPessoaAvalia>();
         services.AddScoped<ProjecaoDosCadastros>();
+        services.AddScoped<ReservaDosCadastros>();
         services.AddScoped<ListagemDosCadastros>();
         services.AddScoped<BuscaNosCadastros>();
         services.AddScoped<ResumoDosCadastros>();
@@ -174,11 +175,16 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<AcessoAoCadastro>();
         services.AddScoped<AberturaDoCadastro>();
         services.AddScoped<LeituraDaAnaliseDoCadastro>();
+        services.AddScoped<AberturaDoArquivoDoCadastro>();
+        services.AddScoped<RevelacaoDoCpfDoCadastro>();
+        AddImpedimentosDoCadastro(services);
+    }
+
+    private static void AddImpedimentosDoCadastro(IServiceCollection services)
+    {
         services.AddScoped<ImpedimentosDoParecer>();
         services.AddScoped<ImpedimentosDaDevolucao>();
         services.AddScoped<ImpedimentosDoCadastro>();
-        services.AddScoped<AberturaDoArquivoDoCadastro>();
-        services.AddScoped<RevelacaoDoCpfDoCadastro>();
     }
 
     private static void AddPreAnalise(IServiceCollection services)

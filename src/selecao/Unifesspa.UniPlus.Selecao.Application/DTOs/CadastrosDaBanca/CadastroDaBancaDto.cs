@@ -29,6 +29,18 @@ public sealed record CadastroDaBancaDto(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public VotacaoNaListaDto? Votacao { get; init; }
 
+    /// <summary>Se o cadastro está reservado a quem concluiu a pré-análise; ausente quando a banca decide por votação, em que ninguém assume o cadastro.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Reservado { get; init; } = false;
+
+    /// <summary>Se a reserva é de quem consulta; ausente quando a banca decide por votação, em que ninguém assume o cadastro.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ReservadoAMim { get; init; } = false;
+
+    /// <summary>A quem o cadastro está reservado; ausente quando ele não está reservado.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<AvaliadorDoCadastroDto>? ReservadoA { get; init; }
+
     // A impressão padrão do registro levaria o nome aos logs.
     public override string ToString() => nameof(CadastroDaBancaDto);
 }

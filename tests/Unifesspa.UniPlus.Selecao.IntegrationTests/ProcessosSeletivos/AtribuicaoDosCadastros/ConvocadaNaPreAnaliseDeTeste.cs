@@ -22,9 +22,13 @@ internal sealed record ConvocadaNaPreAnaliseDeTeste(
 {
     internal Guid ConvocacaoId => Convocado.Convocacao.Id;
 
-    internal static async Task<ConvocadaNaPreAnaliseDeTeste> CriarAsync(CascadingFixture fixture, string nomeDoProcesso)
+    /// <param name="permiteEnviarEmAnalise">O que o formulário da habilitação declara; nulo quando nada declara.</param>
+    /// <param name="bancaDeAnalise">A banca que a etapa de análise recebe antes da publicação; nula quando o teste não precisa dela.</param>
+    internal static async Task<ConvocadaNaPreAnaliseDeTeste> CriarAsync(
+        CascadingFixture fixture, string nomeDoProcesso, bool? permiteEnviarEmAnalise = null, BancaDaEtapa? bancaDeAnalise = null)
     {
-        CandidataInscritaDeTeste candidata = await InscreverAsync(fixture, nomeDoProcesso);
+        ProcessoSeletivo processo = Montar(nomeDoProcesso, permiteEnviarEmAnalise, bancaDeAnalise);
+        CandidataInscritaDeTeste candidata = await CandidataInscritaDeTeste.CriarAsync(fixture, processo);
         AssuncaoPelaRotaDeTeste avaliadora = await AssuncaoPelaRotaDeTeste.SobrePublicadoAsync(fixture, candidata.Processo.Id);
         DesignacaoNaBanca designacao = await avaliadora.HabilitarPessoaAsync();
         Guid convocacao = (await candidata.ConvocarAsync("AC", candidata.InscricaoId))[0];
@@ -44,12 +48,15 @@ internal sealed record ConvocadaNaPreAnaliseDeTeste(
         await Candidata.DisposeAsync();
     }
 
-    private static Task<CandidataInscritaDeTeste> InscreverAsync(CascadingFixture fixture, string nomeDoProcesso)
+    private static ProcessoSeletivo Montar(string nomeDoProcesso, bool? permiteEnviarEmAnalise, BancaDaEtapa? bancaDeAnalise)
     {
         ProcessoSeletivo processo = ProcessoComHabilitacaoDeTeste.Montar(nomeDoProcesso);
+        processo.Formularios.Single(static formulario => formulario.Codigo.Valor == Habilitacao)
+            .DeclararEnvioComOCadastroEmAnalise(permiteEnviarEmAnalise);
+        if (bancaDeAnalise is not null) processo.Etapas.Single().DefinirBancas([bancaDeAnalise]);
         PreAnaliseDeTeste.DeclararSobreAFase(processo, ProcessoComHabilitacaoDeTeste.FaseDaChamada);
         // O processo com habilitação tem cotas: cada banca precisa atender todas as modalidades para o edital publicar.
         PublicoDasEtapasDeTeste.DeclararBancas(processo, substituir: true);
-        return CandidataInscritaDeTeste.CriarAsync(fixture, processo);
+        return processo;
     }
 }

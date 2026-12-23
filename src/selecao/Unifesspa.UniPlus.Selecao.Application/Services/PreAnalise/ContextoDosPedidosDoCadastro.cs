@@ -46,7 +46,7 @@ public sealed class ContextoDosPedidosDoCadastro(FormulariosDaBancaNaConvocacao 
         Montar(conteudo, preAnalise, Abertos(daBanca, instante), aguardando);
 
     // O que veio de formulário que a convocação não pede não se corrige por ela: conta como prazo encerrado.
-    private static HashSet<string> Abertos(IReadOnlyList<FormularioDaChamada> daBanca, DateTimeOffset instante) =>
+    internal static HashSet<string> Abertos(IReadOnlyList<FormularioDaChamada> daBanca, DateTimeOffset instante) =>
         [.. daBanca.Where(formulario => formulario.Prazo.PosicaoDe(instante) != PosicaoNaJanela.Depois)
             .Select(static formulario => formulario.Formulario.Codigo.Valor)];
 

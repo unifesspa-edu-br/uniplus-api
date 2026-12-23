@@ -15839,6 +15839,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.reservada",
+      "requisitos": [
+        "UNI-REQ-0644"
+      ],
+      "oQueAconteceu": [
+        "O cadastro está reservado a quem concluiu a pré-análise dele e continua integrando a banca de análise. Outra pessoa não o assume."
+      ],
+      "comoResolver": [
+        "Escolha outro cadastro, ou peça a quem conduz a banca que atribua este a você, com justificativa."
+      ],
+      "ondeAparece": [
+        "Assunção de um cadastro da banca de análise por quem avalia"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao.resultado_publicado",
       "requisitos": [],
       "oQueAconteceu": [

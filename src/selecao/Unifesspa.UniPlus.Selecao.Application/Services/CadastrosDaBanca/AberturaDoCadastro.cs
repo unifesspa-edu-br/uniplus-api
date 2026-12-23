@@ -64,8 +64,8 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
         CadastroAbertoDto aberto = await preAnalise.CompletarAsync(
             Aberto(daLista, conteudo, (analise.Value!, salvas.Value), Versao(cadastro, conteudo), lidos), conteudo,
             new(cadastro.Recebido, cadastro.NaVersao.Banca, cadastro.Leitor), salvas.Value, cancellationToken).ConfigureAwait(false);
-        return Result<CadastroAbertoDto>.Success(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao,
-            await PodeRevelarCpfAsync(ato, cadastro.NaVersao, cancellationToken).ConfigureAwait(false)));
+        return Result<CadastroAbertoDto>.Success(ComAReserva(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao,
+            await PodeRevelarCpfAsync(ato, cadastro.NaVersao, cancellationToken).ConfigureAwait(false)), daLista));
     }
 
     private static string Versao(CadastroPermitido cadastro, ConteudoDoCadastro conteudo) => RevisaoDoCadastro.ETagDe(
@@ -80,7 +80,9 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
     private static CadastroAbertoDto ComQuemEAPessoa(CadastroAbertoDto aberto, IdentificacaoNoCadastro pessoa, bool? podeRevelarCpf) =>
         aberto with { NomeCivil = pessoa.NomeCivil, NomeSocial = pessoa.NomeSocial, Cpf = pessoa.Cpf, PodeRevelarCpf = podeRevelarCpf };
 
-    // O rascunho é mais novo que o parecer: quando há os dois, as respostas são as dele.
+    private static CadastroAbertoDto ComAReserva(CadastroAbertoDto aberto, CadastroDaBancaDto daLista) =>
+        aberto with { Reservado = daLista.Reservado, ReservadoAMim = daLista.ReservadoAMim, ReservadoA = daLista.ReservadoA };
+
     private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo,
         (AnaliseLida Analise, MarcacoesSalvas? Salvas) lidas, string versao,
         (IReadOnlyList<ImpedimentoDoParecerDto>? DoParecer, IReadOnlyList<ImpedimentoDoAtoDto>? DaDevolucao) impedimentos) =>
@@ -88,8 +90,7 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             daLista.AtribuidaAMim, daLista.AtribuidaA, versao)
         {
             MotivosDeDecisao = conteudo.Motivos,
-            ItensDeConferencia = lidas.Salvas?.Responder(conteudo.ItensDeConferencia, conteudo.Documentos.EnviadoEm)
-                ?? lidas.Analise.Responder(conteudo.ItensDeConferencia),
+            ItensDeConferencia = Respondidos(conteudo, lidas),
             ParecerVigente = lidas.Analise.Parecer?.ParaQuemLe(conteudo),
             UltimaDevolucao = lidas.Analise.UltimaDevolucao,
             Itens = conteudo.Documentos.Itens,
@@ -100,4 +101,9 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             DadosCalculados = conteudo.DadosCalculados,
             RespostasQueDispensaram = conteudo.Documentos.RespostasQueDispensaram,
         };
+
+    // O rascunho é mais novo que o parecer: quando há os dois, as respostas são as dele.
+    private static IReadOnlyList<ItemAConferirDto> Respondidos(ConteudoDoCadastro conteudo, (AnaliseLida Analise, MarcacoesSalvas? Salvas) lidas) =>
+        lidas.Salvas?.Responder(conteudo.ItensDeConferencia, conteudo.Documentos.EnviadoEm)
+            ?? lidas.Analise.Responder(conteudo.ItensDeConferencia);
 }

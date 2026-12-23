@@ -59,6 +59,31 @@ public sealed class ConclusaoConferidaTests
         recusada.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ParecerDaBancaErrorCodes.ItemSemAcesso);
     }
 
+    [Fact]
+    public void ComOsPrazosDe_UmFormularioEncerraDepois_SoOPedidoDeleDeixaDeSerEntregue()
+    {
+        ConclusaoConferida conferida = DoisPedidos(dadoComPrazoEncerrado: false);
+
+        ConclusaoConferida vigente = conferida.ComOsPrazosDe(new HashSet<string> { "HABILITACAO" }).Value!;
+
+        vigente.Pedidos.Select(static pedido => pedido.Item).Should().Equal(Documento);
+        vigente.NaoEntregues.Select(static pedido => pedido.Item).Should().Equal(Dado);
+    }
+
+    [Fact]
+    public void ComOsPrazosDe_FormularioEncerradoReabre_Recusa()
+    {
+        ConclusaoConferida conferida = DoisPedidos(dadoComPrazoEncerrado: true);
+
+        Result<ConclusaoConferida> recusada = conferida.ComOsPrazosDe(new HashSet<string> { "HABILITACAO", "INSCRICAO" });
+
+        recusada.Error!.Code.Should().Be(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou);
+    }
+
+    private static ConclusaoConferida DoisPedidos(bool dadoComPrazoEncerrado) => Conferir(
+        new([new(Legivel, "ATENDIDO")], [new(Documento, Motivo, null), new(Dado, Motivo, null)], null),
+        Contexto(dadoComPrazoEncerrado)).Value!;
+
     private static ContextoDosPedidos Contexto(bool dadoComPrazoEncerrado = false) => new(
         [new(Documento, "HABILITACAO", PrazoEncerrado: false, AguardandoCorrecao: false),
             new(Dado, "INSCRICAO", dadoComPrazoEncerrado, AguardandoCorrecao: false)],

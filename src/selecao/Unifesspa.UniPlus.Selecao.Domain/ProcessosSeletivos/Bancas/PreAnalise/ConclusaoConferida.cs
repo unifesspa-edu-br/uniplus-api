@@ -32,6 +32,23 @@ public sealed record ConclusaoConferida(IReadOnlyList<MarcacaoConferida> Marcaco
             : Result<ConclusaoConferida>.Success(Aceita(informada, contexto.Itens));
     }
 
+    /// <summary>
+    /// A conclusão com os formulários abertos noutro instante: o pedido do formulário que encerrou passa a não chegar à pessoa.
+    /// O que já não chegava e cujo formulário reabriu não se entrega sem conferir de novo.
+    /// </summary>
+    public Result<ConclusaoConferida> ComOsPrazosDe(IReadOnlySet<string> abertos)
+    {
+        ArgumentNullException.ThrowIfNull(abertos);
+        if (NaoEntregues.Any(pedido => abertos.Contains(pedido.FormularioCodigo)))
+        {
+            return Result<ConclusaoConferida>.Failure(AvaliacaoDaConvocacaoErrors.PrecondicaoFalhou());
+        }
+
+        ILookup<bool, PedidoDoRascunho> porPrazo = Pedidos.ToLookup(pedido => abertos.Contains(pedido.FormularioCodigo));
+        return Result<ConclusaoConferida>.Success(
+            this with { Pedidos = [.. porPrazo[true]], NaoEntregues = [.. NaoEntregues, .. porPrazo[false]] });
+    }
+
     public override string ToString() => nameof(ConclusaoConferida);
 
     private static IReadOnlyList<FieldError> Recusas(

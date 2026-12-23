@@ -190,7 +190,7 @@ public sealed class LeituraDaBancaDepoisDaConclusaoTests
     {
         ItemCifradoDoPedido item = new(Guid.CreateVersion7(), new(null, NomeDaMae, null), ConteudoCifradoDoParecer.Reidratar([1]), [1]);
         ConclusaoCifrada cifrada = new(Guid.CreateVersion7(), ConteudoCifradoDasMarcacoes.Reidratar([2]),
-            ConteudoCifradoDoParecer.Reidratar([3]), [new(Formulario, null, [item])]);
+            ConteudoCifradoDoParecer.Reidratar([3]), [new(Formulario, null, [item])], []);
         ConclusaoDaPreAnalise conclusao = _cenario.Avaliacao
             .ConcluirPreAnalise(_cenario.Designacao, cifrada, [_cenario.ComprovanteId], null, CenarioDoParecerDeTeste.Instante).Value!;
         Registrar(conclusao, item.Id, bancaId ?? _banca.Id);

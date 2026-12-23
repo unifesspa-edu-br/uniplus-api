@@ -82,6 +82,8 @@ internal sealed record ResultadoGravado(int Sentido, int Forma, int Favoraveis, 
         : throw new InvalidOperationException("O conteúdo cifrado tem um resultado de votação que não existe.");
 }
 
+internal sealed record CabecalhoDoDocumentoDaPreAnalise(Guid Id, ArquivosAnalisados Arquivos) : ICabecalhoCifrado;
+
 internal sealed record CabecalhoDoItemDoPedido(Guid Id, Guid MotivoId) : ICabecalhoCifrado;
 
 internal sealed record CabecalhoDoParecerPreliminar(Guid Id, Guid MotivoId) : ICabecalhoCifrado;

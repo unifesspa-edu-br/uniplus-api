@@ -6,6 +6,9 @@ public static class AvaliacaoDaConvocacaoErrorCodes
     /// <summary>O cadastro já está com uma pessoa avaliadora.</summary>
     public const string JaAtribuida = "AvaliacaoDaConvocacao.JaAtribuida";
 
+    /// <summary>O cadastro está reservado a quem concluiu a pré-análise dele.</summary>
+    public const string Reservada = "AvaliacaoDaConvocacao.Reservada";
+
     /// <summary>O cadastro não existe ou não é da banca informada.</summary>
     public const string NaoEncontrada = "AvaliacaoDaConvocacao.NaoEncontrada";
 

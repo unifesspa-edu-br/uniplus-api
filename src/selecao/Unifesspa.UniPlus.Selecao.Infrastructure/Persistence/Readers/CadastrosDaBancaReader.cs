@@ -70,6 +70,20 @@ public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastr
         return await OrigensSemRepeticao(visiveisNaBanca).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<QuemConcluiuAPreAnalise>> ListarQuemConcluiuAPreAnaliseAsync(
+        IReadOnlyCollection<Guid> convocacaoIds, IReadOnlyCollection<Guid> bancaIds, CancellationToken cancellationToken)
+    {
+        IQueryable<ConclusaoDaPreAnalise> conclusoes = contexto.ConclusoesDaPreAnalise;
+        return await (from encaminhamento in contexto.EncaminhamentosDaConvocacao
+                      join avaliacao in contexto.AvaliacoesDaConvocacao on encaminhamento.Id equals avaliacao.EncaminhamentoId
+                      join conclusao in conclusoes on avaliacao.Id equals conclusao.AvaliacaoId
+                      where convocacaoIds.Contains(encaminhamento.ConvocacaoId) && bancaIds.Contains(encaminhamento.BancaId)
+                          && !conclusoes.Any(outra => outra.AvaliacaoId == avaliacao.Id && outra.Numero > conclusao.Numero)
+                      select new QuemConcluiuAPreAnalise(encaminhamento.ConvocacaoId, encaminhamento.BancaId,
+                          conclusao.RegistradaPorEmissor, conclusao.RegistradaPorContaId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     private static IQueryable<OrigemDosCadastros> OrigensSemRepeticao(IQueryable<EncaminhamentoDaConvocacao> encaminhamentos) =>
         encaminhamentos
             .Select(encaminhamento => new

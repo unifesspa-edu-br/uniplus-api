@@ -18,7 +18,9 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Services.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
@@ -45,7 +47,8 @@ internal static class AssuncaoNaTransacaoDeTeste
         AssumirCadastroCommand comando = new(cenario.ProcessoId, await AtoDeAssumirAsync(configuracoes, cenario), cadastro);
         return await AssumirCadastroCommandHandler.Handle(comando,
             new(processos, ApoioDoBloqueioDaBanca.Repositorio(transacao, ApoioDoBloqueioDaBanca.EsperaMaxima), designacoes, avaliacoes),
-            new(new(Verificador(), designacoes), new(processos, new(avaliacoes, configuracoes), avaliacoes, DoMomento(transacao, processos)), avaliacoes, unidade),
+            new(new(Verificador(), designacoes), new(processos, new(avaliacoes, configuracoes), avaliacoes, DoMomento(transacao, processos),
+                new(new CadastrosDaBancaReader(transacao.Contexto), designacoes)), avaliacoes, unidade),
             new AutoriaDoAto(Usuario(pessoa), TimeProvider.System), CancellationToken.None);
     }
 

@@ -42,7 +42,7 @@ internal static class ConfiguracaoDaBancaDoAto
 
     /// <summary>A versão que a chamada segue.</summary>
     /// <exception cref="InvalidOperationException">A versão não pôde ser lida.</exception>
-    private static async Task<ConfiguracaoVigente> VersaoDaChamadaAsync(
+    internal static async Task<ConfiguracaoVigente> VersaoDaChamadaAsync(
         ConfiguracaoVigenteDoProcesso configuracoes, Guid processoId, Guid versaoId, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoVigente> versao = await configuracoes.LerDaVersaoAsync(processoId, versaoId, cancellationToken).ConfigureAwait(false);
