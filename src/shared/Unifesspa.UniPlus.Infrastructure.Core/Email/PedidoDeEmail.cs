@@ -19,6 +19,7 @@ public enum SituacaoDoPedidoDeEmail
 
 public sealed class PedidoDeEmail
 {
+    [ChaveDoVault(UsoDaChaveDoVault.CifrarEDecifrar)]
     public const string NomeDaChaveDeCifra = "uniplus-email-aesgcm";
 
     public Guid Id { get; set; }

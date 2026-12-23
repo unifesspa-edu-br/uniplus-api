@@ -19,23 +19,22 @@ internal abstract class VaultConnectedCryptographyServiceBase : IDisposable
     private readonly string? _role;
     private readonly string? _vaultToken;
     private readonly bool _useKubernetesAuth;
+    private readonly TimeSpan? _tempoLimite;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
     private volatile ClienteDoVault? _cliente;
 
-    protected VaultConnectedCryptographyServiceBase(EncryptionOptions opts)
+    /// <param name="opts">Endereço e credencial do Vault.</param>
+    /// <param name="tempoLimite">Tempo limite de cada chamada ao Vault; sem ele, vale o padrão do cliente HTTP.</param>
+    protected VaultConnectedCryptographyServiceBase(EncryptionOptions opts, TimeSpan? tempoLimite = null)
     {
         ArgumentNullException.ThrowIfNull(opts);
         _vaultAddress = ExigirEndereco(opts.VaultAddress);
-
-        bool hasRole = !string.IsNullOrWhiteSpace(opts.KubernetesRole);
-        bool hasToken = !string.IsNullOrWhiteSpace(opts.VaultToken);
-        RecusarRoleComToken(hasRole, hasToken);
-        ExigirRoleOuToken(hasRole, hasToken);
+        _useKubernetesAuth = UsaKubernetes(opts);
 
         _jwtPath = opts.KubernetesJwtPath;
         _role = opts.KubernetesRole;
         _vaultToken = opts.VaultToken;
-        _useKubernetesAuth = hasRole;
+        _tempoLimite = tempoLimite;
 
         _cliente = CreateVaultClient();
     }
@@ -69,6 +68,15 @@ internal abstract class VaultConnectedCryptographyServiceBase : IDisposable
     private static string ExigirEndereco(string? vaultAddress) => string.IsNullOrWhiteSpace(vaultAddress)
         ? throw new InvalidOperationException("UniPlus:Encryption:VaultAddress é obrigatório quando Provider = 'vault'.")
         : vaultAddress;
+
+    private static bool UsaKubernetes(EncryptionOptions opts)
+    {
+        bool hasRole = !string.IsNullOrWhiteSpace(opts.KubernetesRole);
+        bool hasToken = !string.IsNullOrWhiteSpace(opts.VaultToken);
+        RecusarRoleComToken(hasRole, hasToken);
+        ExigirRoleOuToken(hasRole, hasToken);
+        return hasRole;
+    }
 
     // EncryptionOptionsValidator já enforça exatamente um dos dois quando Provider=vault.
     // Esta guarda e a de ExigirRoleOuToken cobrem o fluxo de testes que instancia o serviço
@@ -106,7 +114,7 @@ internal abstract class VaultConnectedCryptographyServiceBase : IDisposable
             ? new KubernetesAuthMethodInfo(_role, ReadJwtOrThrow())
             : new TokenAuthMethodInfo(_vaultToken!);
 
-        VaultClient vault = new(new VaultClientSettings(_vaultAddress, authMethod));
+        VaultClient vault = new(new VaultClientSettings(_vaultAddress, authMethod) { VaultServiceTimeout = _tempoLimite });
         return new ClienteDoVault(vault, _useKubernetesAuth ? vault.V1.Auth.PerformImmediateLogin : () => Task.CompletedTask);
     }
 

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Infrastructure.Core.UnitTests.Cryptography;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
@@ -39,6 +40,10 @@ internal sealed class CifraLigadaAoVaultSimulado : IAsyncDisposable
     public Task<byte[]> OperarAsync(ServicoDoVault servico) => servico == ServicoDoVault.Cifra
         ? _provedor.GetRequiredService<IUniPlusEncryptionService>().EncryptAsync("chave-de-teste", [1, 2, 3])
         : _provedor.GetRequiredService<IUniPlusBlindIndexService>().ComputarAsync("chave-de-indice", new byte[] { 1 });
+
+    /// <summary>A consulta das chaves, com a mesma credencial dos serviços e o próprio cliente.</summary>
+    public ConsultaDasChavesNoVault CriarConsultaDasChaves() =>
+        new(_provedor.GetRequiredService<IOptions<EncryptionOptions>>(), TimeSpan.FromSeconds(30));
 
     public void DevolverJwt() => File.WriteAllText(_arquivoDoJwt, Jwt);
 

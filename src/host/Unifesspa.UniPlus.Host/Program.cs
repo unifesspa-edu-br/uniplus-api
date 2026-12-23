@@ -120,6 +120,7 @@ builder.Services.AddDiscentesModule(builder.Configuration);
 // Health checks: os 7 módulos compartilham o banco `uniplus`, então um
 // único check de banco + infra (Redis/MinIO/Kafka/OIDC) cobre o processo.
 builder.Services.AddUniPlusHealthChecks(builder.Configuration, connectionStringName: "UniPlusDb");
+builder.Services.AddVerificacaoDasChavesDoVault(builder.Configuration, typeof(Program).Assembly);
 
 // --- Wolverine consolidado: UMA instância, outbox no banco `uniplus`
 // (schema `wolverine`), compondo o discovery de handlers dos módulos. A migration

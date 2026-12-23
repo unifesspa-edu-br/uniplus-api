@@ -39,6 +39,7 @@
 
   <ItemGroup>
     <Compile Include="../Shared/RegraDeNomeDeTabela.cs" Link="RegraDeNomeDeTabela.cs" />
+    <Compile Include="../Shared/RelogioControlado.cs" Link="RelogioControlado.cs" />
     <Using Include="Xunit" />
   </ItemGroup>
 

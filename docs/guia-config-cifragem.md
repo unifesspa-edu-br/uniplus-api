@@ -85,9 +85,46 @@ O cadastro de assinantes usa estas três chaves:
 - `uniplus-configuracao-identificadores-hmac`: cria o índice que localiza o CPF sem decifrá-lo.
 - `uniplus-configuracao-contatos-aesgcm`: cifra o e-mail e o telefone.
 
-A API sobe sem conferir a existência das chaves no cofre. Se uma delas faltar ou a política não permitir seu uso, o erro aparece no primeiro cadastro de assinante ou aceite de convite. Antes de subir a versão nova, siga o [roteiro de conferência das chaves do cofre](../scripts/implantacao/conferencia-das-chaves-do-cofre/roteiro.md).
+A API sobe mesmo que falte uma chave no cofre ou que a política não permita usá-la. A falta aparece em `/health` (ver [Verificação das chaves do Vault](#verificação-das-chaves-do-vault)), e a operação que depende da chave falha: no cadastro de assinantes, o cadastro ou o aceite de convite. Antes de subir a versão nova, siga o [roteiro de conferência das chaves do cofre](../scripts/implantacao/conferencia-das-chaves-do-cofre/roteiro.md).
 
 Enquanto o Transit não está disponível em um environment, o provider default `local` permanece adequado para dev/CI desde que a chave esteja presente.
+
+## Verificação das chaves do Vault
+
+Com `Provider=vault`, `/health` traz a verificação `chaves-do-vault`, que usa cada chave da API na operação para a qual ela existe: cifrar e decifrar, ou calcular o HMAC na versão fixa. O valor usado é fixo e sem dado pessoal, nada é gravado e a chave que falta não é criada. Com `Provider=local`, a verificação não existe.
+
+- **Estado:** a falta de uma chave, a falta de permissão ou o Vault fora do ar deixam a verificação `Degraded`. `/health/ready` e `/health/live` não mudam.
+- **Onde ver a chave que falhou:** a resposta pública traz só o nome da verificação e o estado. O registro da aplicação, em nível `Warning`, traz o nome da chave, o uso e o motivo.
+- **Tempo:** cada chave tem 2 segundos para responder, e o resultado, bom ou ruim, é reaproveitado por 60 segundos. Criada a chave ou corrigida a política, a verificação volta a `Healthy` depois desse intervalo, sem reiniciar a API.
+
+| Motivo no registro | Causa provável |
+|---|---|
+| `ausente ou sem permissão` | O Vault respondeu 403. Com a política da API, que só permite usar as chaves, a chave que não existe e a chave fora da política dão a mesma resposta: conferir as duas coisas. |
+| `não encontrada` | A chave não existe no mount configurado. |
+| `sem resposta no prazo` | O Vault não respondeu em 2 segundos. |
+| `sem conexão com o Vault` | Endereço errado, rede ou Vault fora do ar. |
+| `credencial de acesso ao Vault não lida` | O arquivo do JWT do ServiceAccount não pôde ser lido. |
+| `resposta inválida` | A resposta não é a do Transit engine, ou o valor decifrado não é o que foi cifrado. |
+| `falha HTTP nnn` | Outra recusa do Vault, como a versão da chave HMAC que não existe (400) ou o Vault selado (503). |
+
+### Declarar uma chave nova
+
+A verificação reúne as constantes marcadas com `[ChaveDoVault]` em todos os projetos que a API alcança; não há lista à parte. Ao criar uma chave:
+
+1. Declare a constante numa classe com nome terminado em `EncryptionKeys` ou, fora dela, com um destes nomes: `NomeDaChave`, `NomeDaChaveDeCifra` ou `EncryptionKeyName`. É por esses nomes que o teste de arquitetura `ChavesDoVaultMarcadasTests` acusa a constante sem a marca.
+2. Marque a constante com o uso:
+
+   ```csharp
+   [ChaveDoVault(UsoDaChaveDoVault.CifrarEDecifrar)]
+   public const string ContatosAesGcm = "uniplus-configuracao-contatos-aesgcm";
+
+   [ChaveDoVault(UsoDaChaveDoVault.CalcularHmac)]
+   public const string IdentificadoresHmac = "uniplus-configuracao-identificadores-hmac";
+   ```
+
+3. Acrescente a chave à lista esperada em `ChavesDoVaultVerificadasNoHostTests` e peça à infraestrutura a criação da chave e a permissão na política.
+
+A chave do cursor de paginação é configurável (`UniPlus:Pagination:Cursor:KeyName`): a verificação usa o nome em uso, sem marca na constante padrão.
 
 ## Índice cego (`IUniPlusBlindIndexService`)
 

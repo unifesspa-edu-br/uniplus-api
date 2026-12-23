@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Kernel.Extensions;
 
 /// <summary>
@@ -19,6 +20,7 @@ public sealed record IdempotencyOptions
     /// role <c>uniplus-api</c> só permite update em encrypt/decrypt desta chave
     /// específica — qualquer nome diferente retorna 403 permission denied.
     /// </summary>
+    [ChaveDoVault(UsoDaChaveDoVault.CifrarEDecifrar)]
     public const string EncryptionKeyName = "uniplus-idempotency-aesgcm";
 
     /// <summary>
