@@ -13,6 +13,8 @@ using Confluent.SchemaRegistry;
 
 using Microsoft.Extensions.Logging;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Authentication;
+
 /// <summary>
 /// <see cref="IAuthenticationHeaderValueProvider"/> que obtém um access_token via OAuth
 /// <c>client_credentials</c> contra o Keycloak realm <c>uniplus</c> e injeta como
@@ -46,8 +48,7 @@ public sealed partial class OAuthBearerAuthenticationHeaderValueProvider
     private readonly TimeProvider _timeProvider;
     private readonly SemaphoreSlim _refreshLock = new(initialCount: 1, maxCount: 1);
 
-    private string? _cachedToken;
-    private DateTimeOffset _cachedTokenExpiresAt;
+    private TokenGuardado? _cachedToken;
     private bool _disposed;
 
     /// <summary>
@@ -97,7 +98,7 @@ public sealed partial class OAuthBearerAuthenticationHeaderValueProvider
         return new AuthenticationHeaderValue("Bearer", token);
     }
 
-    private async Task<string> GetOrRefreshTokenAsync(CancellationToken cancellationToken)
+    internal async Task<string> GetOrRefreshTokenAsync(CancellationToken cancellationToken)
         => TryGetValidCachedToken()
             ?? await RenewWithExclusiveAccessAsync(cancellationToken).ConfigureAwait(false);
 
@@ -119,10 +120,13 @@ public sealed partial class OAuthBearerAuthenticationHeaderValueProvider
     private string? TryGetValidCachedToken()
     {
         DateTimeOffset now = _timeProvider.GetUtcNow();
+
+        // Leitura fora do lock: token e validade vêm do mesmo registro, publicado de uma vez só.
+        TokenGuardado? cached = Volatile.Read(ref _cachedToken);
         TimeSpan skew = TimeSpan.FromSeconds(_settings.RefreshSkewSeconds);
 
-        return _cachedToken is not null && now < _cachedTokenExpiresAt - skew
-            ? _cachedToken
+        return cached is not null && now < cached.ExpiraEm - skew
+            ? cached.Valor
             : null;
     }
 
@@ -130,8 +134,9 @@ public sealed partial class OAuthBearerAuthenticationHeaderValueProvider
     {
         TokenEndpointResponse response = await RequestTokenAsync(cancellationToken).ConfigureAwait(false);
 
-        _cachedToken = response.AccessToken;
-        _cachedTokenExpiresAt = _timeProvider.GetUtcNow().AddSeconds(response.ExpiresInSeconds);
+        Volatile.Write(
+            ref _cachedToken,
+            new TokenGuardado(response.AccessToken, _timeProvider.GetUtcNow().AddSeconds(response.ExpiresInSeconds)));
 
         LogTokenRefreshed(_logger, _settings.ClientId, response.ExpiresInSeconds);
 

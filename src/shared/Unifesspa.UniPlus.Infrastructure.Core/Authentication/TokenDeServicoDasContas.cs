@@ -146,12 +146,6 @@ internal sealed partial class TokenDeServicoDasContas : IDisposable
     [LoggerMessage(Level = LogLevel.Error, Message = "O Keycloak respondeu à autenticação do cliente de serviço da consulta de contas sem um token válido.")]
     private static partial void LogTokenInvalido(ILogger logger);
 
-    /// <summary>O token guardado para reaproveitar; o texto do objeto não imprime o valor.</summary>
-    internal sealed record TokenGuardado(string Valor, DateTimeOffset ExpiraEm)
-    {
-        public override string ToString() => nameof(TokenGuardado);
-    }
-
     /// <summary>A resposta do pedido de token; o texto do objeto não imprime o token.</summary>
     internal sealed record RespostaDoToken
     {
