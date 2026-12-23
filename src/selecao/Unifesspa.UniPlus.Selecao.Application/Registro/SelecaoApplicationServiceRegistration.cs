@@ -241,6 +241,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<CalculoDoPrazoDeRecurso>();
         services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
         services.AddScoped<LeituraDosCiclosDosItens>();
+        services.AddScoped<LeituraDoResultadoPublicado>();
         services.AddScoped<ConferenciaDoPreliminarDaClassificacao>();
         services.AddScoped<RecursoContraOsItensPrevistos>();
         services.AddScoped<ConferenciaDosRecursosAntesDoDefinitivo>();
