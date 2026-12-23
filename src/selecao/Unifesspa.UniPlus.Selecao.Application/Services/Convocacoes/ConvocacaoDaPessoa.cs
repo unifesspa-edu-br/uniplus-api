@@ -21,6 +21,18 @@ public sealed record ConvocacaoDaPessoa(
     public ConvocacaoDoPreenchimento ParaOPreenchimento() => new(
         Convocacao.Id, Convocacao.VersaoConfiguracaoId, Convocacao.FaseChave,
         new(Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, Convocacao.GrupoDeVagasDeOrigem.ModalidadeNome));
+
+    /// <summary>
+    /// O curso pelo qual a pessoa foi convocada, como a versão fixada na chamada o nomeia: a mudança de nome numa versão
+    /// posterior não alcança quem já foi convocado.
+    /// </summary>
+    public string NomeDoCurso()
+    {
+        Guid oferta = Convocacao.GrupoDeVagasDeOrigem.OfertaCursoId;
+        return ContextoDaVersaoFixadaResolver.OfertasDaVersao(Versao.Lida.Configuracao)
+            .FirstOrDefault(o => o.OfertaCursoOrigemId == oferta)?.Nome
+            ?? throw new InvalidOperationException($"A versão fixada na convocação {Convocacao.Id} não tem a oferta {oferta}.");
+    }
 }
 
 /// <summary>A inscrição de quem chama e as convocações dela no processo seletivo.</summary>
