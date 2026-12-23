@@ -14,13 +14,15 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 
 /// <summary>
 /// Dá ao administrador anônimo dos testes de endpoint a concessão que o acesso ao processo exige, do jeito que a
 /// produção dá: grava a concessão de um perfil, com escopo na unidade do processo da requisição. O token dos testes só
 /// identifica a pessoa, e as permissões do processo valem por unidade — sem isto, cada teste que opera um processo
-/// precisaria conceder à mão o perfil na unidade que o seu semeador sorteou.
+/// precisaria conceder à mão o perfil na unidade que o seu semeador sorteou. Na publicação de um item previsto, dá também a
+/// permissão de publicar os documentos da fase, na unidade da fase do item, que é a única que a decide.
 /// </summary>
 /// <remarks>
 /// Só vale para a requisição que traz o papel <c>plataforma-admin</c> e nenhuma identidade nomeada: as personas dos
@@ -42,10 +44,22 @@ internal static partial class AdministradorDeProcessosDeTeste
     [GeneratedRegex(@"/processos-seletivos(?:/(?<id>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}))?(?:/|$)")]
     private static partial Regex RotaDoProcesso();
 
+    [GeneratedRegex(@"/processos-seletivos/(?<processo>[0-9a-fA-F-]{36})/produtos-previstos/(?<item>[0-9a-fA-F-]{36})/publicacoes$")]
+    private static partial Regex RotaDaPublicacaoDoItem();
+
     private sealed class PerfilDoAdministrador
     {
         private readonly Lock _trava = new();
         private Task<Guid>? _perfilId;
+        private Task<Guid>? _perfilDaFaseId;
+
+        public Task<Guid> ObterDaFaseAsync(IServiceProvider services)
+        {
+            lock (_trava)
+            {
+                return _perfilDaFaseId ??= ConcessoesDeTeste.CriarPerfilAsync(services, PermissaoSelecao.DocumentosDaFasePublicar.Codigo);
+            }
+        }
 
         public Task<Guid> ObterAsync(IServiceProvider services)
         {
@@ -73,16 +87,46 @@ internal static partial class AdministradorDeProcessosDeTeste
             {
                 if (EhOAdministradorAnonimo(contexto.Request) && await UnidadeDaRequisicaoAsync(contexto) is { } unidade)
                 {
-                    Guid perfil = await contexto.RequestServices.GetRequiredService<PerfilDoAdministrador>()
-                        .ObterAsync(contexto.RequestServices);
-                    await ConcessoesDeTeste.ConcederAsync(
-                        contexto.RequestServices, ContaIdDoAdministradorAnonimo, perfil, EscopoDaConcessao.DaUnidade(unidade));
+                    await ConcederNasUnidadesAsync(contexto, unidade);
                 }
 
                 await proximo();
             });
             next(app);
         };
+
+        private static async Task ConcederNasUnidadesAsync(HttpContext contexto, Guid unidadeDona)
+        {
+            Guid perfil = await contexto.RequestServices.GetRequiredService<PerfilDoAdministrador>().ObterAsync(contexto.RequestServices);
+            await ConcessoesDeTeste.ConcederAsync(
+                contexto.RequestServices, ContaIdDoAdministradorAnonimo, perfil, EscopoDaConcessao.DaUnidade(unidadeDona));
+            await ConcederNaUnidadeDaFaseAsync(contexto);
+        }
+
+        private static async Task ConcederNaUnidadeDaFaseAsync(HttpContext contexto)
+        {
+            if (await FaseDoItemPublicadoAsync(contexto) is not { } fase)
+            {
+                return;
+            }
+
+            Guid perfil = await contexto.RequestServices.GetRequiredService<PerfilDoAdministrador>().ObterDaFaseAsync(contexto.RequestServices);
+            await ConcessoesDeTeste.ConcederAsync(
+                contexto.RequestServices, ContaIdDoAdministradorAnonimo, perfil, EscopoDaConcessao.DaUnidade(fase.UnidadeId));
+        }
+
+        private static async Task<UnidadeDaFase?> FaseDoItemPublicadoAsync(HttpContext contexto)
+        {
+            Match rota = RotaDaPublicacaoDoItem().Match(contexto.Request.Path.Value ?? string.Empty);
+            if (!Guid.TryParse(rota.Groups["processo"].Value, out Guid processoId) || !Guid.TryParse(rota.Groups["item"].Value, out Guid itemId))
+            {
+                return null;
+            }
+
+            await using AsyncServiceScope escopo = contexto.RequestServices.CreateAsyncScope();
+            return await escopo.ServiceProvider.GetRequiredService<IUnidadeDaFaseNaVersaoVigente>()
+                .DoItemPrevistoAsync(processoId, itemId, contexto.RequestAborted);
+        }
 
         private static bool EhOAdministradorAnonimo(HttpRequest requisicao) =>
             !requisicao.Headers.ContainsKey(TestAuthHandler.UserIdHeader)

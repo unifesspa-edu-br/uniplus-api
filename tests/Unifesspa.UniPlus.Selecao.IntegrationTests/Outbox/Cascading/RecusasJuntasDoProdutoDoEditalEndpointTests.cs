@@ -24,15 +24,16 @@ public sealed class RecusasJuntasDoProdutoDoEditalEndpointTests
         _fixture = fixture;
     }
 
-    [Fact(DisplayName = "O item não declarado e o documento inexistente saem na mesma resposta 422, o do documento com o campo dele")]
-    public async Task ItemNaoDeclaradoEDocumentoInexistente_SaemJuntos()
+    [Fact(DisplayName = "O item não declarado responde 404 sozinho, sem conferir o documento inexistente do mesmo pedido")]
+    public async Task ItemNaoDeclaradoEDocumentoInexistente_SoONaoEncontrado()
     {
         (CascadingApiFactory api, HttpClient client, Guid processoId, _) = await PrepararAsync();
 
         using HttpResponseMessage resposta = await EnviarAsync(
             client, Rota(processoId, Guid.CreateVersion7()), CamposDoItem(Guid.CreateVersion7()));
 
-        await ExigirCausasAsync(resposta, ["uniplus.selecao.ato_do_processo.produto_nao_declarado", DocumentoNaoEncontrado], null, "documentoPrincipalId");
+        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(resposta, "uniplus.selecao.ato_do_processo.produto_nao_declarado", HttpStatusCode.NotFound);
+        (await resposta.Content.ReadAsStringAsync()).Should().NotContain("documentoPrincipalId");
         (await ContarAtosDoProcessoAsync(api, processoId)).Should().Be(1, "só o edital de abertura está registrado");
     }
 
@@ -73,8 +74,8 @@ public sealed class RecusasJuntasDoProdutoDoEditalEndpointTests
         await ExigirCausasAsync(resposta, [Obrigatorio], "assinante");
     }
 
-    [Fact(DisplayName = "O assinante ausente sai junto do item não declarado, forma primeiro")]
-    public async Task AssinanteAusenteEItemNaoDeclarado_SaemJuntos()
+    [Fact(DisplayName = "O item não declarado responde 404 sozinho, sem apontar o assinante ausente do mesmo pedido")]
+    public async Task AssinanteAusenteEItemNaoDeclarado_SoONaoEncontrado()
     {
         (CascadingApiFactory api, HttpClient client, Guid processoId, _) = await PrepararAsync();
         Dictionary<string, object?> campos = CamposDoItem(await DocumentoAsync(api, processoId));
@@ -82,7 +83,8 @@ public sealed class RecusasJuntasDoProdutoDoEditalEndpointTests
 
         using HttpResponseMessage resposta = await EnviarAsync(client, Rota(processoId, Guid.CreateVersion7()), campos);
 
-        await ExigirCausasAsync(resposta, [Obrigatorio, "uniplus.selecao.ato_do_processo.produto_nao_declarado"], "assinante", null);
+        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(resposta, "uniplus.selecao.ato_do_processo.produto_nao_declarado", HttpStatusCode.NotFound);
+        (await resposta.Content.ReadAsStringAsync()).Should().NotContain("assinante");
     }
 
     [Fact(DisplayName = "A pessoa sem permissão recebe 404 antes de qualquer causa, mesmo com todas as recusas no pedido")]
@@ -95,7 +97,7 @@ public sealed class RecusasJuntasDoProdutoDoEditalEndpointTests
         using HttpResponseMessage resposta = await EnviarSemPermissaoAsync(client, Rota(processoId, Guid.CreateVersion7()), campos);
 
         await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(
-            resposta, "uniplus.selecao.processo_seletivo.nao_encontrado", HttpStatusCode.NotFound);
+            resposta, "uniplus.selecao.ato_do_processo.produto_nao_declarado", HttpStatusCode.NotFound);
         (await resposta.Content.ReadAsStringAsync()).Should().NotContain("assinante").And.NotContain("documentoPrincipalId");
     }
 

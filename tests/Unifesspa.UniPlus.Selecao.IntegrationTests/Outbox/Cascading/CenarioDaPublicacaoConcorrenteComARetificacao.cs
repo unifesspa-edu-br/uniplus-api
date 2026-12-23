@@ -53,12 +53,13 @@ internal sealed class CenarioDaPublicacaoConcorrenteComARetificacao : IAsyncDisp
     internal static async Task<CenarioDaPublicacaoConcorrenteComARetificacao> CriarAsync(CascadingFixture fixture, string nome, bool comPreenchimentoAlteravel = false) =>
         new(await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nome, comPreenchimentoAlteravel: comPreenchimentoAlteravel));
 
-    /// <summary>Retifica pelo comando real, prorrogando a fase, com ou sem o ciclo novo do preliminar da fase declarado.</summary>
-    internal async Task<Result> RetificarAsync(Guid documentoId, bool declarandoOCicloNovo, string numero = "001/2026-R1")
+    /// <summary>Retifica pelo comando real, prorrogando a fase ou com a mudança dada, com ou sem o ciclo novo do preliminar da fase declarado.</summary>
+    internal async Task<Result> RetificarAsync(
+        Guid documentoId, bool declarandoOCicloNovo, string numero = "001/2026-R1", Action<JsonObject>? alterarODocumento = null)
     {
         Conexoes.Marcar(documentoId);
         RetificarProcessoSeletivoCommand comando = await RetificacaoPeloBarramentoDeTeste.ComandoAsync(
-            Servicos, Processo.ProcessoId, "Prorrogação do prazo da fase", numero, documentoId, DadosDoAtoDeTeste.Retificacao, ProrrogarAPrimeiraFase);
+            Servicos, Processo.ProcessoId, "Prorrogação do prazo da fase", numero, documentoId, DadosDoAtoDeTeste.Retificacao, alterarODocumento ?? ProrrogarAPrimeiraFase);
         await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
 
         return await RetificacaoPeloBarramentoDeTeste.InvocarAsync(

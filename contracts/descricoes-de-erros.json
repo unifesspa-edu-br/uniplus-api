@@ -15303,13 +15303,17 @@
     {
       "codigo": "uniplus.selecao.ato_do_processo.produto_nao_declarado",
       "requisitos": [
-        "UNI-REQ-0157"
+        "UNI-REQ-0157",
+        "UNI-REQ-0335",
+        "UNI-REQ-0381"
       ],
       "oQueAconteceu": [
-        "A publicação indicou um item que a versão atual do processo não declara. O edital\ndiz, em cada fase e em cada etapa, quais atos serão publicados; o sistema publica somente\nesses itens, cada um com o tipo de ato que o edital lhe deu. O identificador informado pode\nser de um item que nunca existiu, de outro processo seletivo ou de um item que a versão atual do processo\njá não declara, por exemplo porque uma retificação o retirou."
+        "O sistema não encontrou, para quem fez o pedido, a publicação prevista que se quis publicar. O edital\ndiz, em cada fase e em cada etapa, quais atos serão publicados, e cada publicação cabe à unidade\nresponsável pela fase.",
+        "A resposta é a mesma em várias situações, para não revelar a quem não pode publicar o que o processo\ndeclara: o processo não existe; a versão atual do edital não declara a publicação, por exemplo porque\numa retificação a retirou; a publicação não pertence a uma fase com unidade responsável; ou a pessoa\nnão tem a permissão de publicar os documentos da fase na unidade responsável por ela. A permissão de\npublicar o edital, na unidade responsável pelo processo, não vale para as publicações da fase."
       ],
       "comoResolver": [
-        "Consulte os itens previstos do processo e escolha, na lista, o item que se quer publicar.\nSe o ato que se quer publicar não está na lista, o edital precisa declará-lo: retifique o\nedital para incluir o item na fase ou na etapa certa e, com a retificação publicada, publique\no item. Para um aviso, um comunicado ou uma errata que o edital não prevê, use a publicação de\ndocumento avulso, que não depende de item declarado."
+        "Consulte as publicações previstas do processo e escolha, na lista, a que se quer publicar.\nSe o ato não está na lista, o edital precisa declará-lo: retifique o edital para incluí-lo na fase ou\nna etapa certa e, com a retificação publicada, publique-o.",
+        "Se a publicação está na lista, peça à gestão de acessos a permissão de publicar os documentos da fase\nna unidade responsável por ela, ou peça a publicação a quem já tem essa permissão."
       ],
       "ondeAparece": [
         "Publicação de item do edital"

@@ -17,7 +17,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.CenarioDaPublicacaoDoProdutoDoEdital;
 
 /// <summary>
-/// A ordem única das recusas da publicação de um item do edital: o instante, que sozinho encerra a resposta quando
+/// A ordem única das recusas da publicação de um item do edital: o acesso à publicação prevista, que sozinho encerra a
+/// resposta; o instante, que sozinho encerra a resposta quando
 /// falha; a forma do pedido, o estado do processo, o item, os documentos, a política de divulgação e o ato corrigido, e o
 /// que uma recusa impede de consultar.
 /// </summary>
@@ -27,18 +28,19 @@ public sealed class OrdemDaPreparacaoDoProdutoDoEditalTests
 
     private readonly CenarioDaPublicacaoDoProdutoDoEdital _cenario = new();
 
-    [Fact(DisplayName = "O item não declarado e o documento inexistente saem juntos, e o tipo do item não é consultado")]
-    public async Task ItemNaoDeclaradoEDocumentoAusente_SaemJuntosSemConsultarOTipo()
+    [Fact(DisplayName = "O item não declarado é a única causa da resposta, e nada mais do pedido é conferido")]
+    public async Task ItemNaoDeclarado_EAUnicaCausaENadaMaisEConferido()
     {
-        _cenario.ParNaMesmaFase();
+        (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
+        AtoDoProcesso original = _cenario.Publicado(Materia, preliminar.Id);
 
         IReadOnlyList<FieldError> recusas = await _cenario.Recusas(
-            _cenario.Comando(Guid.CreateVersion7()) with { DocumentoPrincipalId = Guid.CreateVersion7() });
+            _cenario.Comando(Guid.CreateVersion7(), corrige: original.Id) with { Assinante = null, DocumentoPrincipalId = Guid.CreateVersion7() });
 
-        recusas.Select(r => (r.Field, r.Error.Code)).Should().Equal(
-            (null, AtoDoProcessoErrorCodes.ProdutoNaoDeclarado),
-            ("documentoPrincipalId", AtoDoProcessoErrorCodes.DocumentoNaoEncontrado));
+        recusas.Select(r => (r.Field, r.Error.Code)).Should().Equal((null, AtoDoProcessoErrorCodes.ProdutoNaoDeclarado));
         await _cenario.Tipos.DidNotReceive().ObterVigenteAsync(Arg.Any<string>(), Arg.Any<DateOnly>(), Arg.Any<CancellationToken>());
+        await _cenario.Documentos.DidNotReceive().ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        await _cenario.Atos.DidNotReceive().ObterProcessoDoAtoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "O tipo sem versão vigente é recusado sem campo, e a política não é julgada, porque lê o tipo")]
@@ -129,41 +131,30 @@ public sealed class OrdemDaPreparacaoDoProdutoDoEditalTests
         recusas.Select(r => (r.Field, r.Error.Code)).Should().Equal(("assinante", Obrigatorio));
     }
 
-    [Fact(DisplayName = "O assinante ausente sai junto do item não declarado, forma primeiro")]
-    public async Task AssinanteAusenteEItemNaoDeclarado_SaemJuntos()
+    [Fact(DisplayName = "O assinante ausente sai junto do item já publicado, forma primeiro")]
+    public async Task AssinanteAusenteEItemJaPublicado_SaemJuntos()
     {
-        _cenario.ParNaMesmaFase();
+        (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
+        _cenario.Publicado(Materia, preliminar.Id);
 
-        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(Guid.CreateVersion7()) with { Assinante = null });
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(preliminar.Id) with { Assinante = null });
 
-        recusas.Select(r => r.Error.Code).Should().Equal(Obrigatorio, AtoDoProcessoErrorCodes.ProdutoNaoDeclarado);
+        recusas.Select(r => r.Error.Code).Should().Equal(Obrigatorio, AtoDoProcessoErrorCodes.ProdutoJaPublicado);
     }
 
     [Fact(DisplayName = "Mais de 20 anexos é recusado no campo dos anexos: os documentos não são lidos, mas o item continua conferido")]
     public async Task AnexosAlemDoLimite_NaoLeDocumentosEConferePorItem()
     {
-        _cenario.ParNaMesmaFase();
+        (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
+        _cenario.Publicado(Materia, preliminar.Id);
         AnexoSolicitadoDoAto[] anexos = [.. Enumerable.Range(0, 21).Select(i => new AnexoSolicitadoDoAto(Guid.CreateVersion7(), $"anexo {i}"))];
 
-        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(Guid.CreateVersion7()) with { Anexos = anexos });
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(preliminar.Id) with { Anexos = anexos });
 
         recusas.Select(r => (r.Field, r.Error.Code)).Should().Equal(
             ("anexos", AtoDoProcessoErrorCodes.QuantidadeDeAnexosExcedida),
-            (null, AtoDoProcessoErrorCodes.ProdutoNaoDeclarado));
+            (null, AtoDoProcessoErrorCodes.ProdutoJaPublicado));
         await _cenario.Documentos.DidNotReceive().ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact(DisplayName = "A correção de item não declarado confere o ato corrigido, mas não confere se ele é do item")]
-    public async Task CorrecaoDeItemNaoDeclarado_NaoConfereSeOAtoEDoItem()
-    {
-        (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
-        AtoDoProcesso original = _cenario.Publicado(Materia, preliminar.Id);
-
-        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(Guid.CreateVersion7(), corrige: original.Id));
-
-        recusas.Should().ContainSingle().Which.Error.Code.Should().Be(AtoDoProcessoErrorCodes.ProdutoNaoDeclarado);
-        await _cenario.Atos.Received().ObterProcessoDoAtoAsync(original.Id, Arg.Any<CancellationToken>());
-        await _cenario.Atos.DidNotReceive().ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "O ato corrigido recusado aponta o campo dele, e não se confere se é do item nem se o preliminar está fechado")]
@@ -212,22 +203,33 @@ public sealed class OrdemDaPreparacaoDoProdutoDoEditalTests
         await _cenario.Atos.DidNotReceive().ObterProcessoDoAtoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "O documento principal ausente vem antes do item não declarado, e os documentos não são lidos")]
-    public async Task DocumentoPrincipalAusenteEItemNaoDeclarado_FormaPrimeiro()
+    [Fact(DisplayName = "O documento principal ausente vem antes do item já publicado, e os documentos não são lidos")]
+    public async Task DocumentoPrincipalAusenteEItemJaPublicado_FormaPrimeiro()
     {
-        _cenario.ParNaMesmaFase();
+        (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
+        _cenario.Publicado(Materia, preliminar.Id);
 
-        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(Guid.CreateVersion7()) with { DocumentoPrincipalId = null });
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(preliminar.Id) with { DocumentoPrincipalId = null });
 
         recusas.Select(r => (r.Field, r.Error.Code)).Should().Equal(
-            ("documentoPrincipalId", Obrigatorio), (null, AtoDoProcessoErrorCodes.ProdutoNaoDeclarado));
+            ("documentoPrincipalId", Obrigatorio), (null, AtoDoProcessoErrorCodes.ProdutoJaPublicado));
         await _cenario.Documentos.DidNotReceive().ListarDoProcessoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "A forma sai na ordem do pedido: data, assinante, documento principal, anexo e, por fim, a correção")]
     public async Task FormaRecusada_SaiNaOrdemDoPedido()
     {
-        PublicarProdutoDoEditalCommand comando = _cenario.Comando(Guid.CreateVersion7(), corrige: Guid.CreateVersion7()) with
+        (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
+
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(CorrecaoSemNenhumCampoObrigatorio(preliminar.Id));
+
+        recusas.Take(5).Select(r => r.Field).Should().Equal(
+            "dataDoAto", "assinante", "documentoPrincipalId", "anexos[0].documentoId", "motivoDaCorrecao");
+        recusas.Take(4).Should().OnlyContain(r => r.Error.Code == Obrigatorio);
+    }
+
+    private PublicarProdutoDoEditalCommand CorrecaoSemNenhumCampoObrigatorio(Guid itemId) =>
+        _cenario.Comando(itemId, corrige: Guid.CreateVersion7()) with
         {
             MotivoDaCorrecao = null,
             DataDoAto = null,
@@ -236,18 +238,11 @@ public sealed class OrdemDaPreparacaoDoProdutoDoEditalTests
             Anexos = [new(null, "A")],
         };
 
-        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(comando);
-
-        recusas.Take(5).Select(r => r.Field).Should().Equal(
-            "dataDoAto", "assinante", "documentoPrincipalId", "anexos[0].documentoId", "motivoDaCorrecao");
-        recusas.Take(4).Should().OnlyContain(r => r.Error.Code == Obrigatorio);
-    }
-
     [Fact(DisplayName = "O instante que falha é a única causa da resposta, sem campo, e nada é lido")]
     public async Task InstanteQueFalha_EAUnicaCausaEDescartaAForma()
     {
-        _cenario.ParNaMesmaFase();
-        PublicarProdutoDoEditalCommand comando = _cenario.Comando(Guid.CreateVersion7()) with { Assinante = null, DataDoAto = null };
+        (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
+        PublicarProdutoDoEditalCommand comando = _cenario.Comando(preliminar.Id) with { Assinante = null, DataDoAto = null };
 
         (Result<AtoPublicadoDto> resposta, _) = await _cenario.Publicar(comando, fuso: new ResolvedorFusoIndisponivelDeTeste());
 
@@ -263,22 +258,23 @@ public sealed class OrdemDaPreparacaoDoProdutoDoEditalTests
     {
         (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
         TravamentoDoProcessoDeTeste travamento = TravamentoDoProcessoDeTeste.Observar(
-            _cenario.Processos, _cenario.Divulgados, _cenario.Atos, _cenario.Documentos, _cenario.Tipos, _cenario.Codecs, _cenario.Registro);
+            _cenario.Processos, _cenario.Divulgados, _cenario.Atos, _cenario.Documentos, _cenario.Tipos, _cenario.Codecs, _cenario.Registro,
+            _cenario.Fases, _cenario.Verificador);
 
         (Result<AtoPublicadoDto> resposta, _) = await _cenario.Publicar(_cenario.Comando(preliminar.Id));
 
         resposta.IsSuccess.Should().BeTrue();
         travamento.Travou.Should().BeTrue();
-        travamento.LeiturasAntes.Should().BeEmpty("nenhuma fonte (processo, divulgação, atos, documentos ou catálogo de tipos) é lida antes do travamento");
+        travamento.LeiturasAntes.Should().BeEmpty("nenhuma fonte (acesso, processo, divulgação, atos, documentos ou catálogo de tipos) é lida antes do travamento");
         await _cenario.UnitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "A forma recusada também é conferida depois de travar o processo")]
     public async Task FormaRecusada_TravaOProcessoAntes()
     {
-        _cenario.ParNaMesmaFase();
+        (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
 
-        await _cenario.Recusas(_cenario.Comando(Guid.CreateVersion7(), corrige: Guid.CreateVersion7()) with { MotivoDaCorrecao = null });
+        await _cenario.Recusas(_cenario.Comando(preliminar.Id, corrige: Guid.CreateVersion7()) with { MotivoDaCorrecao = null });
 
         await _cenario.Processos.Received(1).TravarAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>());
     }

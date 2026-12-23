@@ -4728,8 +4728,8 @@
     },
     {
       "codigo": "uniplus.selecao.ato_do_processo.produto_nao_declarado",
-      "status": 422,
-      "titulo": "O item não consta na versão atual do processo"
+      "status": 404,
+      "titulo": "Publicação prevista não encontrada"
     },
     {
       "codigo": "uniplus.selecao.ato_do_processo.quantidade_de_anexos_excedida",
