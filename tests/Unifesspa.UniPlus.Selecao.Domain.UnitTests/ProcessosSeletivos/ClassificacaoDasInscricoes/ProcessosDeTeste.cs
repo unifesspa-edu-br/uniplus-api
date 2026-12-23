@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Classifi
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -11,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.NotaDaOferta
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OrdemDosCandidatos;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Vagas;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -21,6 +23,9 @@ internal static class ProcessosDeTeste
 
     internal static readonly RegraEliminacao Corte = Eliminacao(new ParametrosEliminacaoPorCorteEmAreaDoEnem(AreaDoEnem.Redacao, 400m));
     internal static readonly RegraEliminacao Falta = Eliminacao(new ParametrosEliminacaoPorFaltaEmDiaDeProvaDoEnem());
+
+    /// <summary>A avaliação cuja classificação vem de fora do sistema.</summary>
+    internal static readonly AvaliacaoDeclarada Importada = Avaliacao(ApoioDaConfiguracaoClassificacao.DeclaracaoImportada(), []);
 
     internal static DeclaracaoDaClassificacao Declaracao => ApoioDaConfiguracaoClassificacao.DeclaracaoEnemLocal() with { EscalaNotaFinal = 1000m };
 
@@ -41,6 +46,19 @@ internal static class ProcessosDeTeste
             OfertaCursoDeTeste.Medicina, linhas.Sum(static linha => linha.Vagas)))],
         new(opcoes, false), false, null, null, null, OfertasDeTeste.Preenchimento(linhas, OfertasDeTeste.NaOrdemDeclarada, OfertasDeTeste.NaHora));
 
+    /// <summary>A versão publicada que declara só a avaliação, as vagas e as fases dadas.</summary>
+    internal static ConfiguracaoPublicada Configuracao(AvaliacaoDeclarada avaliacao, VagasDeclaradas vagas, params FaseCronograma[] fases) =>
+        new(new(ConfiguracaoPublicadaDeTeste.Localidade, null, fases), avaliacao, vagas,
+            new([], []), new([], [], [], [], [], [], null), new(null, null), null);
+
+    /// <summary>A fase que divulga o resultado no papel dado e toma a decisão dada; sem papel, o item não é preliminar nem definitivo.</summary>
+    internal static FaseCronograma FaseDoResultado(PapelDaPublicacaoPrevista? papel, TipoMotivoDeDecisao decisao) => FaseCronograma.Reidratar(
+        ChaveLocal.Criar("resultado").Value!, Guid.CreateVersion7(),
+        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO", OrigemDataFase.NoEdital, agrupaEtapas: false,
+            permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+        new DecisoesDeCronogramaDaFase(1, CenarioDasEntradasDaClassificacao.Envio, CenarioDasEntradasDaClassificacao.Envio.AddDays(1), UnidadesDeTeste.Ceps),
+        new PublicacoesDaFase([ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", papel)], null, [decisao.Codigo()], null), [], null);
+
     internal static EtapaProcesso Etapa(string tipo, bool doEnem) => EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(Nome: "Etapa de teste", Carater: CaraterEtapa.Classificatoria,
             TipoEtapa: TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), tipo, "Etapa de teste", admitePontuacao: true, admiteEliminacao: true, notaDeOrigemNoEnem: doEnem, exigeCorrecaoIndependente: false).Value!,
@@ -50,6 +68,9 @@ internal static class ProcessosDeTeste
 
     internal static RegraEliminacao Eliminacao(ParametrosRegraEliminacao parametros, string versao = "v1") =>
         RegraEliminacao.Criar(Regra(parametros.RegraCorrespondente().Codigo(), versao), parametros).Value!;
+
+    /// <summary>A eliminação por zero numa área do ENEM; versão que não existe no catálogo é regra que o sistema não calcula.</summary>
+    internal static RegraEliminacao ZeroNaVersao(string versao) => Eliminacao(new ParametrosEliminacaoPorZeroEmAreaDoEnem(), versao);
 
     internal static ReferenciaRegra Regra(string codigo, string versao = "v1") => ReferenciaRegra.De(codigo, versao, new string('a', 64));
 }

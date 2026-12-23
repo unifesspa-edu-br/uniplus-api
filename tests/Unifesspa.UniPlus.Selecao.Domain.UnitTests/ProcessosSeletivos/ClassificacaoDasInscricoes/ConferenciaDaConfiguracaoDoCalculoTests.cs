@@ -3,18 +3,14 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Classifi
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
-using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static ProcessosDeTeste;
 
@@ -23,8 +19,7 @@ public sealed class ConferenciaDaConfiguracaoDoCalculoTests
     private static readonly Linha[] Linhas = [new("AC", 1)];
     private static readonly VagasDeclaradas Vagas = OfertasDeTeste.Vagas(Linhas);
     private static readonly VagasDeclaradas DuasOpcoes = Cursos(2, Linhas, Guid.CreateVersion7());
-    private static readonly FaseCronograma DoResultado = Fase(PapelDaPublicacaoPrevista.Preliminar, TipoMotivoDeDecisao.Classificacao);
-    private static readonly AvaliacaoDeclarada Importada = Avaliacao(ApoioDaConfiguracaoClassificacao.DeclaracaoImportada(), []);
+    private static readonly FaseCronograma DoResultado = FaseDoResultado(PapelDaPublicacaoPrevista.Preliminar, TipoMotivoDeDecisao.Classificacao);
 
     [Fact(DisplayName = "O processo do ENEM com uma opção de curso, no item do resultado, não tem recusa")]
     public void Conferir_ProcessoDoEnem_SemRecusa()
@@ -91,7 +86,7 @@ public sealed class ConferenciaDaConfiguracaoDoCalculoTests
     [InlineData(PapelDaPublicacaoPrevista.Definitivo, TipoMotivoDeDecisao.IsencaoDaTaxa, false)]
     public void Conferir_ItemDaFase_SoOResultado(PapelDaPublicacaoPrevista? papel, TipoMotivoDeDecisao decisao, bool serve)
     {
-        FaseCronograma fase = Fase(papel, decisao);
+        FaseCronograma fase = FaseDoResultado(papel, decisao);
 
         Conferir(Avaliacao(), Vagas, fase.Produtos.Single().Id, fase).Recusas.Should().HaveCount(serve ? 0 : 1);
     }
@@ -117,19 +112,9 @@ public sealed class ConferenciaDaConfiguracaoDoCalculoTests
         Conferir(avaliacao, Vagas).Recusas.Should().ContainSingle().Which.Message.Should().NotContain("v9").And.NotContain("_").And.NotContain(nameof(MotivoDaFaltaDeCalculo.RegraDesconhecida));
     }
 
-    private static RegraEliminacao ZeroNaVersao(string versao) => Eliminacao(new ParametrosEliminacaoPorZeroEmAreaDoEnem(), versao);
-
-    private static FaseCronograma Fase(PapelDaPublicacaoPrevista? papel, TipoMotivoDeDecisao decisao) => FaseCronograma.Reidratar(
-        ChaveLocal.Criar("resultado").Value!, Guid.CreateVersion7(),
-        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO", OrigemDataFase.NoEdital, agrupaEtapas: false,
-            permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-        new DecisoesDeCronogramaDaFase(1, CenarioDasEntradasDaClassificacao.Envio, CenarioDasEntradasDaClassificacao.Envio.AddDays(1), UnidadesDeTeste.Ceps),
-        new PublicacoesDaFase([ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", papel)], null, [decisao.Codigo()], null), [], null);
-
     private static ConfiguracaoConferidaParaOCalculo Conferir(AvaliacaoDeclarada avaliacao, VagasDeclaradas vagas) =>
         Conferir(avaliacao, vagas, DoResultado.Produtos.Single().Id, DoResultado);
 
     private static ConfiguracaoConferidaParaOCalculo Conferir(AvaliacaoDeclarada avaliacao, VagasDeclaradas vagas, Guid item, params FaseCronograma[] fases) =>
-        ConferenciaDaConfiguracaoDoCalculo.Conferir(new(new(ConfiguracaoPublicadaDeTeste.Localidade, null, fases), avaliacao, vagas,
-            new([], []), new([], [], [], [], [], [], null), new(null, null), null), item);
+        ConferenciaDaConfiguracaoDoCalculo.Conferir(Configuracao(avaliacao, vagas, fases), item);
 }
