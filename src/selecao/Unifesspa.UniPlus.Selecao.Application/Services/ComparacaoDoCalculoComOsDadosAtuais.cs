@@ -1,0 +1,43 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Services;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+
+/// <summary>O que a comparação de um cálculo com os dados atuais concluiu.</summary>
+/// <param name="Motivo">Por que o cálculo está desatualizado; nulo quando está atualizado.</param>
+/// <param name="Causas">O que faria um novo pedido de cálculo ser recusado; nula quando as inscrições não foram conferidas.</param>
+internal sealed record CalculoComparado(MotivoDaDesatualizacaoDoCalculo? Motivo, IReadOnlyList<DomainError>? Causas);
+
+/// <summary>Diz se um cálculo registrado ainda corresponde ao que se calcularia agora, com a mesma conferência do pedido de cálculo.</summary>
+/// <remarks>
+/// Não autoriza, não trava e não abre transação: quem só consulta chama no mesmo instante do banco, e quem grava, sob a trava do processo.
+/// </remarks>
+public sealed class ComparacaoDoCalculoComOsDadosAtuais(ConferenciaDoCalculoDaClassificacao conferencia)
+{
+    internal async Task<Result<CalculoComparado>> CompararAsync(Guid processoSeletivoId, Guid produtoId, ConfiguracaoVigente vigente,
+        UltimoCalculoDaClassificacao ultimo, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        if (SemConferirAsInscricoes(ultimo, vigente) is { } motivo) return Result<CalculoComparado>.Success(new(motivo, null));
+        Result<CalculoConferido> conferido = await conferencia.ConferirAsync(processoSeletivoId, produtoId, vigente, instante, cancellationToken).ConfigureAwait(false);
+        return conferido.IsSuccess
+            ? Result<CalculoComparado>.Success(ComAsInscricoes(ultimo, vigente, conferido.Value!))
+            : Result<CalculoComparado>.Failure(conferido.Error!);
+    }
+
+    // Bastam a versão do edital e a da forma de calcular, sem reler dezenas de milhares de inscrições.
+    private static MotivoDaDesatualizacaoDoCalculo? SemConferirAsInscricoes(UltimoCalculoDaClassificacao ultimo, ConfiguracaoVigente vigente)
+    {
+        if (ultimo.VersaoConfiguracaoId != vigente.VersaoConfiguracaoId) return MotivoDaDesatualizacaoDoCalculo.EditalRetificado;
+        return ultimo.VersaoDoCalculo == VersaoDoCalculoDaClassificacao.Atual ? null : MotivoDaDesatualizacaoDoCalculo.FormaDeCalcularAlterada;
+    }
+
+    private static CalculoComparado ComAsInscricoes(UltimoCalculoDaClassificacao ultimo, ConfiguracaoVigente vigente, CalculoConferido conferido)
+    {
+        IReadOnlyList<DomainError> causas = conferido.Impedimentos(vigente.Configuracao.Vagas);
+        if (causas.Count > 0) return new(MotivoDaDesatualizacaoDoCalculo.DadosComPendencia, causas);
+        string resumo = ResumoDasEntradas.De(vigente.VersaoConfiguracaoId, conferido.Entradas!.Pessoas);
+        return new(string.Equals(ultimo.ResumoDasEntradas, resumo, StringComparison.Ordinal) ? null : MotivoDaDesatualizacaoDoCalculo.DadosAlterados, causas);
+    }
+}

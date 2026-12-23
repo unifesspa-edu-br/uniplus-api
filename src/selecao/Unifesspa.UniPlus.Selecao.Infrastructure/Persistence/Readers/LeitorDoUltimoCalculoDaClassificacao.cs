@@ -16,7 +16,7 @@ public sealed class LeitorDoUltimoCalculoDaClassificacao(UniPlusDbContext dbCont
             .Where(c => c.ProcessoSeletivoId == item.ProcessoSeletivoId && c.ItemDoEdital == item.ItemDoEdital && c.CicloDoItem == item.CicloDoItem)
             .OrderByDescending(static c => c.NumeroDoCalculo)
             .Select(static c => new UltimoCalculoDaClassificacao(
-                c.Id, c.NumeroDoCalculo, c.Situacao, c.ResumoDasEntradas, c.ResumoDoResultado, c.CalculadoEm))
+                c.Id, c.NumeroDoCalculo, c.VersaoConfiguracaoId, c.Situacao, c.ResumoDasEntradas, c.ResumoDoResultado, c.CalculadoEm, c.VersaoDoCalculo))
             .FirstOrDefaultAsync(cancellationToken);
     }
 }

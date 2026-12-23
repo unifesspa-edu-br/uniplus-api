@@ -42,12 +42,18 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     internal async Task<Cenario> PrepararComNotasAsync(bool desempataPorIdoso = false)
     {
         Cenario cenario = await PrepararAsync(desempataPorIdoso: desempataPorIdoso);
-        using HttpClient cliente = fixture.Factory.CreateClient();
-        byte[] arquivo = ArquivoDoInepSintetico.Bytes([
-            ArquivoDoInepSintetico.Linha(Pessoas[0], 1), ArquivoDoInepSintetico.Linha(Pessoas[1], 2, ["500", "510", "520", "530", "540"])]);
-        using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, arquivo);
-        importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
+        await ImportarLinhasAsync(cenario, ArquivoDoInepSintetico.Linha(Pessoas[0], 1), LinhaDaSegundaPessoa());
         return cenario;
+    }
+
+    internal static string LinhaDaSegundaPessoa(string notaDeRedacao = "540") =>
+        ArquivoDoInepSintetico.Linha(Pessoas[1], 2, ["500", "510", "520", "530", notaDeRedacao]);
+
+    internal async Task ImportarLinhasAsync(Cenario cenario, params string[] linhas)
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, ArquivoDoInepSintetico.Bytes(linhas));
+        importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
     }
 
     internal async Task<Cenario> PrepararAsync(PermissaoSelecao permissao = PermissaoSelecao.ClassificacaoCalcular, bool desempataPorIdoso = false)
@@ -125,6 +131,14 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         return await ler(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>());
     }
+
+    /// <returns>O número que a inscrição tinha.</returns>
+    internal Task<string> RenumerarAsync(Guid id, string numero) => NoBancoAsync(async db =>
+    {
+        string anterior = await db.Inscricoes.Where(inscricao => inscricao.Id == id).Select(static inscricao => inscricao.NumeroInscricao!).SingleAsync();
+        await db.Inscricoes.Where(inscricao => inscricao.Id == id).ExecuteUpdateAsync(s => s.SetProperty(static inscricao => inscricao.NumeroInscricao, numero));
+        return anterior;
+    });
 
     internal Task<List<CalculoDaClassificacao>> GravadosAsync(Cenario cenario) => NoBancoAsync(db => db.CalculosDaClassificacao.AsNoTracking()
         .Include(static calculo => calculo.Inscricoes).Where(calculo => calculo.ProcessoSeletivoId == cenario.Processo.ProcessoId)

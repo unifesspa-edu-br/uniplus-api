@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.CalculosDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
@@ -112,6 +113,16 @@ internal sealed class CenarioDasEntradasDaClassificacao
         IProcessoSeletivoRepository processos = Processos();
         return (await new ConferenciaDoCalculoDaClassificacao(Leitura(processos), notas: null!, new ResolvedorFusoDeTeste())
             .ConferirAsync(_processoId, produtoId, await VigenteAsync(processos), instante, CancellationToken.None)).Value!;
+    }
+
+    /// <summary>Compara com a versão vigente um cálculo que leu a versão dada. Só serve quando a resposta vem antes da leitura das notas.</summary>
+    internal async Task<CalculoComparado> CompararAntesDasNotasAsync(Guid versaoLida, int versaoDoCalculo, DateTimeOffset instante)
+    {
+        IProcessoSeletivoRepository processos = Processos();
+        UltimoCalculoDaClassificacao ultimo = new(Guid.CreateVersion7(), 1, versaoLida, SituacaoDoCalculo.Concluido,
+            new string('a', 64), new string('b', 64), Envio.AddDays(31), versaoDoCalculo);
+        return (await new ComparacaoDoCalculoComOsDadosAtuais(new(Leitura(processos), notas: null!, new ResolvedorFusoDeTeste())).CompararAsync(
+            _processoId, Guid.CreateVersion7(), await VigenteAsync(processos), ultimo, instante, CancellationToken.None)).Value!;
     }
 
     /// <summary>Pede o cálculo com o acesso decidido na versão dada. Só serve quando a recusa vem antes da leitura das notas.</summary>
