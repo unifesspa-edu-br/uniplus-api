@@ -1,8 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// O bloqueio de linha que o banco aplica, escolhido entre os que o módulo conhece. O texto é fixo e o identificador da
-/// linha entra sempre como parâmetro, na posição <c>{1}</c>: nada que chega de fora compõe o comando.
+/// O bloqueio que o banco aplica, de uma linha ou de um assunto do processo, escolhido entre os que o módulo conhece. O texto é
+/// fixo e o identificador entra sempre como parâmetro, na posição <c>{1}</c>: nada que chega de fora compõe o comando.
 /// </summary>
 internal sealed class InstrucaoDeBloqueio
 {
@@ -19,6 +19,20 @@ internal sealed class InstrucaoDeBloqueio
     /// <summary>A linha do processo, compartilhada: quem decide sobre o processo sem mudá-lo (inscrição). Convive com outra compartilhada e espera a exclusiva.</summary>
     public static InstrucaoDeBloqueio ProcessoCompartilhado { get; } =
         new("SELECT 1 FROM selecao.processos_seletivos WHERE id = {1} FOR SHARE");
+
+    /// <summary>
+    /// O cálculo da classificação do processo, exclusivo: quem calcula. Não é de linha: quem só toma a do processo não a espera.
+    /// O bloqueio termina ao fim da transação.
+    /// </summary>
+    public static InstrucaoDeBloqueio CalculoDaClassificacaoExclusivo { get; } =
+        new("SELECT pg_advisory_xact_lock(hashtextextended('selecao.calculo_da_classificacao:' || {1}::text, 0))");
+
+    /// <summary>
+    /// O cálculo da classificação do processo, compartilhado: quem muda a inscrição que o cálculo lê. Convive com outro
+    /// compartilhado e espera quem calcula.
+    /// </summary>
+    public static InstrucaoDeBloqueio CalculoDaClassificacaoCompartilhado { get; } =
+        new("SELECT pg_advisory_xact_lock_shared(hashtextextended('selecao.calculo_da_classificacao:' || {1}::text, 0))");
 
     /// <summary>A linha da banca, compartilhada: quem altera sua composição em montagem.</summary>
     public static InstrucaoDeBloqueio BancaCompartilhada { get; } =
