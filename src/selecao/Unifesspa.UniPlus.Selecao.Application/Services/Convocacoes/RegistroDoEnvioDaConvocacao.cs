@@ -7,11 +7,12 @@ using Domain.ValueObjects;
 using Kernel.Results;
 
 /// <summary>
-/// Grava o formulário enviado, os documentos que passam a pertencer a ele e o comprovante, sem confirmar a transação. Quem
+/// Grava o formulário enviado, os documentos que passam a pertencer a ele, o histórico do que mudou e o comprovante, sem confirmar a transação. Quem
 /// chama já avançou a revisão da inscrição, e por isso o número do comprovante não se repete.
 /// </summary>
 public sealed class RegistroDoEnvioDaConvocacao(
-    IPreenchimentoDaConvocacaoRepository preenchimentos, IVinculoDosDocumentosNoEnvio vinculo, IComprovanteDaInscricaoRepository comprovantes)
+    IPreenchimentoDaConvocacaoRepository preenchimentos, IVinculoDosDocumentosNoEnvio vinculo,
+    IHistoricoDosDocumentosNoEnvio historicoDosDocumentos, IComprovanteDaInscricaoRepository comprovantes)
 {
     internal async Task<Result<EnvioRegistrado>> RegistrarAsync(EnvioConferidoDaConvocacao envio, CancellationToken cancellationToken)
     {
@@ -33,6 +34,7 @@ public sealed class RegistroDoEnvioDaConvocacao(
             new DocumentosDoEnvio(preenchimento, preenchimentoId, envio.Correcoes,
                 envio.Arquivos.Verificados().Select(static a => a.ArquivoId).ToHashSet(), envio.Entrada.Aberto.Contexto.Configuracao),
             cancellationToken).ConfigureAwait(false);
+        await historicoDosDocumentos.RegistrarAsync(preenchimento.Autoria, comprovante.Documentos, cancellationToken).ConfigureAwait(false);
         await comprovantes.AdicionarComprovanteAsync(comprovante, cancellationToken).ConfigureAwait(false);
         RevisaoDoPreenchimentoDaConvocacao lida = envio.Entrada.Aberto.Pedido.Revisao;
         return new(lida with { Revisao = lida.Revisao + 1 }, comprovante.NumeroInscricao, emitidos + 1, comprovante.Instante);

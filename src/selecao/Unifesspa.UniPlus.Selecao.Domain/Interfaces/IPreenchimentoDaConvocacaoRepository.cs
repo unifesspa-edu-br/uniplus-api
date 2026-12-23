@@ -25,7 +25,7 @@ public interface IPreenchimentoDaConvocacaoRepository
 
     /// <summary>
     /// Leva ao banco o formulário enviado e o marca como enviado. A primeira vez guarda quando e por quem; o novo envio só muda o
-    /// conteúdo. Vale a mesma ordem de <see cref="GravarRascunhoAsync"/>.
+    /// conteúdo. O que mudou nas respostas vai para o histórico (ADR-0141). Vale a mesma ordem de <see cref="GravarRascunhoAsync"/>.
     /// </summary>
     /// <returns>O identificador do preenchimento.</returns>
     Task<Guid> GravarEnvioAsync(PreenchimentoDaConvocacao preenchimento, CancellationToken cancellationToken);

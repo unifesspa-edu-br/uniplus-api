@@ -75,7 +75,7 @@ public sealed class EnviarFormularioDaConvocacaoCommandHandlerTests
             .Should().Equal(FormularioProcessoErrorCodes.EnvioForaDoPrazo, InscricaoErrorCodes.GrupoIdDuplicado);
     }
 
-    [Fact(DisplayName = "Trava o processo, avança a revisão, grava o envio, vincula os documentos e emite o comprovante, nesta ordem")]
+    [Fact(DisplayName = "Trava o processo, avança a revisão, grava o envio, vincula os documentos, registra o histórico deles e emite o comprovante, nesta ordem")]
     public async Task Handle_PedidoCorreto_GravaNaOrdem()
     {
         Result<EnvioRegistrado> enviado = await _cenario.EnviarAsync();
@@ -97,9 +97,22 @@ public sealed class EnviarFormularioDaConvocacaoCommandHandlerTests
             && p.Conteudo.Preenchimento.Respostas[Dado].GetString() == "Pescadora"), Arg.Any<CancellationToken>());
         _ = _cenario.Vinculo.VincularAsync(Arg.Is<DocumentosDoEnvio>(d => d.PreenchimentoId == _cenario.Preenchimento
             && !d.Correcoes.RecebeCorrecao(Formulario)), Arg.Any<CancellationToken>());
+        _ = _cenario.HistoricoDosDocumentos.RegistrarAsync(new AutoriaDoEnvio(Convocacao.InscricaoId, "conta-1", Convocacao.Agora),
+            Arg.Any<IReadOnlyList<DocumentoDoComprovante>>(), Arg.Any<CancellationToken>());
         _ = _cenario.Comprovantes.AdicionarComprovanteAsync(
             Arg.Is<ComprovanteInscricao>(c => c.ConvocacaoId == Convocacao.ConvocacaoId), Arg.Any<CancellationToken>());
         _ = Convocacao.UnidadeDeTrabalho.SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Se o histórico dos documentos falha, o envio não é confirmado")]
+    public async Task Handle_HistoricoFalha_NaoConfirma()
+    {
+        _cenario.HistoricoDosDocumentos.RegistrarAsync(default!, default!, default).ThrowsAsyncForAnyArgs(new InvalidOperationException("histórico"));
+
+        await FluentActions.Awaiting(_cenario.EnviarAsync).Should().ThrowAsync<InvalidOperationException>().WithMessage("histórico");
+
+        await _cenario.Comprovantes.DidNotReceiveWithAnyArgs().AdicionarComprovanteAsync(default!, default);
+        await Convocacao.UnidadeDeTrabalho.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
     }
 
     [Fact(DisplayName = "O reenvio é aceito e devolve o número do comprovante contado entre os do formulário nesta convocação, com a revisão nova")]

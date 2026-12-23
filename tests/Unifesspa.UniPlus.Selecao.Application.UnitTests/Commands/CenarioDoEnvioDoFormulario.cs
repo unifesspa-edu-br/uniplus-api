@@ -48,6 +48,8 @@ internal sealed class CenarioDoEnvioDoFormulario
 
     internal IVinculoDosDocumentosNoEnvio Vinculo { get; } = Substitute.For<IVinculoDosDocumentosNoEnvio>();
 
+    internal IHistoricoDosDocumentosNoEnvio HistoricoDosDocumentos { get; } = Substitute.For<IHistoricoDosDocumentosNoEnvio>();
+
     internal IComprovanteDaInscricaoRepository Comprovantes { get; } = Substitute.For<IComprovanteDaInscricaoRepository>();
 
     internal IReadOnlyList<ComprovantesDoFormularioNaConvocacao> Emitidos { get; set; } = [];
@@ -82,7 +84,7 @@ internal sealed class CenarioDoEnvioDoFormulario
         ConferenciaDoEnvioDaConvocacao conferencia = new(new AberturaDoPreenchimentoDaConvocacao(Convocacao.Preenchimentos, relogio),
             new ConferenciaDasRespostasDoEnvio(new ConferenciaDoEnderecoDaInscricao(Geo), new ConferenciaDosMunicipiosDaInscricao(Geo)),
             new ArquivosDoFormularioDaConvocacao(enviados, Convocacao.Preenchimentos, _correcoes, relogio), Convocacao.Preenchimentos);
-        return new(conferencia, Convocacao.Inscricoes, new RegistroDoEnvioDaConvocacao(Convocacao.Preenchimentos, Vinculo, Comprovantes));
+        return new(conferencia, Convocacao.Inscricoes, new RegistroDoEnvioDaConvocacao(Convocacao.Preenchimentos, Vinculo, HistoricoDosDocumentos, Comprovantes));
     }
 
     private void ConfigurarArquivos()

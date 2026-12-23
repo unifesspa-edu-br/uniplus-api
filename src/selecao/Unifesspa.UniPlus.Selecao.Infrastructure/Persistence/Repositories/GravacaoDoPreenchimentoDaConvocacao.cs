@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 internal sealed class GravacaoDoPreenchimentoDaConvocacao(
     UniPlusDbContext contexto, TraducaoDaInscricao traducao, IDocumentoDaInscricaoRepository documentos)
 {
-    public async Task<PreenchimentoDoFormularioRecord> GravarAsync(
+    public async Task<PreenchimentoGravadoDaConvocacao> GravarAsync(
         PreenchimentoDaConvocacao preenchimento, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         List<PreenchimentoDoFormularioRecord> deConvocacoes = await DeConvocacoesAsync(preenchimento.InscricaoId, cancellationToken).ConfigureAwait(false);
@@ -25,18 +25,28 @@ internal sealed class GravacaoDoPreenchimentoDaConvocacao(
         PreenchimentoDoFormularioRecord proprio = existente ?? RegistroDoPreenchimentoDaConvocacao.Novo(
             preenchimento.InscricaoId, preenchimento.Convocacao.Id, preenchimento.FormularioCodigo, agora);
         LinhasDaInscricao desejadas = await DesejadasAsync(preenchimento, proprio, cancellationToken).ConfigureAwait(false);
-        LinhasDaInscricao guardadas = await LinhasDaInscricao
-            .CarregarParaGravarAsync(contexto, preenchimento.InscricaoId, deConvocacoes, cancellationToken).ConfigureAwait(false);
+        LinhasDaInscricao atuais = await AtuaisAsync(preenchimento, deConvocacoes, desejadas, cancellationToken).ConfigureAwait(false);
+        PreenchimentoGravadoDaConvocacao gravado = new(proprio, atuais, desejadas);
 
         RegistroDoPreenchimentoDaConvocacao.Registrar(contexto, proprio, preenchimento.Convocacao, agora);
-        await SincronizarAsync(new(guardadas, desejadas, preenchimento), desejadas, agora, cancellationToken).ConfigureAwait(false);
-        return proprio;
+        await new SincronizacaoDasLinhasDaInscricao(contexto, documentos)
+            .SincronizarAsync(atuais, desejadas, agora, cancellationToken).ConfigureAwait(false);
+        return gravado;
     }
 
     private Task<List<PreenchimentoDoFormularioRecord>> DeConvocacoesAsync(Guid inscricaoId, CancellationToken cancellationToken) =>
         contexto.PreenchimentosDoFormulario
             .Where(p => p.InscricaoId == inscricaoId && p.ConvocacaoId != null && p.RecursoId == null)
             .ToListAsync(cancellationToken);
+
+    /// <summary>As linhas do banco que esta gravação pode alterar ou apagar.</summary>
+    private async Task<LinhasDaInscricao> AtuaisAsync(PreenchimentoDaConvocacao preenchimento,
+        List<PreenchimentoDoFormularioRecord> deConvocacoes, LinhasDaInscricao desejadas, CancellationToken cancellationToken)
+    {
+        LinhasDaInscricao guardadas = await LinhasDaInscricao
+            .CarregarParaGravarAsync(contexto, preenchimento.InscricaoId, deConvocacoes, cancellationToken).ConfigureAwait(false);
+        return new LinhasAtuaisDaConvocacao(guardadas, desejadas, preenchimento).Selecionar();
+    }
 
     // A cifra pode falhar, e por isso acontece antes de alterar qualquer linha rastreada.
     private async Task<LinhasDaInscricao> DesejadasAsync(
@@ -46,13 +56,6 @@ internal sealed class GravacaoDoPreenchimentoDaConvocacao(
             ConteudoParaGravar.Da(preenchimento), [proprio], cancellationToken).ConfigureAwait(false);
         await RecusarLinhaDaInscricaoAsync(preenchimento.InscricaoId, desejadas, cancellationToken).ConfigureAwait(false);
         return desejadas;
-    }
-
-    private async Task SincronizarAsync(
-        LinhasAtuaisDaConvocacao daConvocacao, LinhasDaInscricao desejadas, DateTimeOffset agora, CancellationToken cancellationToken)
-    {
-        await new SincronizacaoDasLinhasDaInscricao(contexto, documentos)
-            .SincronizarAsync(daConvocacao.Selecionar(), desejadas, agora, cancellationToken).ConfigureAwait(false);
     }
 
     // Cada dado é perguntado por um só formulário. Se a inscrição já guarda um dos que esta gravação leva, a configuração
