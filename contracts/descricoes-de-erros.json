@@ -15439,7 +15439,9 @@
     },
     {
       "codigo": "uniplus.selecao.avaliacao.filtro_de_situacao_invalido",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0646"
+      ],
       "oQueAconteceu": [
         "A situação escolhida para filtrar a lista de cadastros da banca não é uma das situações que o sistema conhece."
       ],
