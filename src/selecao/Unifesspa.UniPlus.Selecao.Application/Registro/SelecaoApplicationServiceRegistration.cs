@@ -282,6 +282,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ResolvedorDoItemDaClassificacao>();
         services.AddScoped<ConferenciaDoCalculoDaClassificacao>();
         services.AddScoped<ConsultaDasPendenciasDoCalculo>();
+        services.AddScoped<LeituraDaOcorrenciaDoItem>();
         services.AddScoped<GravacaoDoCalculoDaClassificacao>();
         services.AddScoped<CalculoDaClassificacaoDoItem>();
     }

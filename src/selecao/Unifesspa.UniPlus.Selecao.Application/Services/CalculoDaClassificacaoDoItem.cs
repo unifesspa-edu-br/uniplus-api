@@ -4,7 +4,6 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
-using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
@@ -23,7 +22,7 @@ public sealed record RegistroDaClassificacao(CalculoDaClassificacaoDto Calculo, 
 /// transação: quem chama precisa desfazê-la, e não só devolver a falha. Quem chama também não pode ter alteração própria pendente no
 /// contexto, que é esvaziado depois de salvar.
 /// </remarks>
-public sealed class CalculoDaClassificacaoDoItem(ConferenciaDoCalculoDaClassificacao conferencia, LeituraDosCiclosDosItens ciclos,
+public sealed class CalculoDaClassificacaoDoItem(ConferenciaDoCalculoDaClassificacao conferencia, LeituraDaOcorrenciaDoItem ocorrencias,
     ILeitorDoUltimoCalculoDaClassificacao ultimos, GravacaoDoCalculoDaClassificacao gravacao)
 {
     /// <param name="produtoId">O item do edital, na versão dada.</param>
@@ -35,25 +34,12 @@ public sealed class CalculoDaClassificacaoDoItem(ConferenciaDoCalculoDaClassific
         Result<CalculoConferido> conferido = await conferencia.ConferirAsync(
             processoSeletivoId, produtoId, vigente, autoria.RegistradoEm, cancellationToken).ConfigureAwait(false);
         if (conferido.IsFailure) return Result<RegistroDaClassificacao>.Failure(conferido.Error!);
-        DomainError[] recusas = Recusas(conferido.Value!, vigente.Configuracao.Vagas);
-        if (recusas.Length > 0) return Result<RegistroDaClassificacao>.ValidationFailure([.. recusas.Select(static recusa => new FieldError(null, recusa))]);
-        Result<OcorrenciaDoItemDoEdital> item = await ItemAsync(processoSeletivoId, produtoId, vigente, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<DomainError> recusas = conferido.Value!.Impedimentos(vigente.Configuracao.Vagas);
+        if (recusas.Count > 0) return Result<RegistroDaClassificacao>.ValidationFailure([.. recusas.Select(static recusa => new FieldError(null, recusa))]);
+        Result<OcorrenciaDoItemDoEdital> item = await ocorrencias.LerAsync(processoSeletivoId, produtoId, vigente, cancellationToken).ConfigureAwait(false);
         return item.IsSuccess
             ? await RegistrarAsync(item.Value!, vigente, conferido.Value!, autoria, cancellationToken).ConfigureAwait(false)
             : Result<RegistroDaClassificacao>.Failure(item.Error!);
-    }
-
-    private static DomainError[] Recusas(CalculoConferido conferido, VagasDeclaradas vagas) =>
-        [.. conferido.Recusas, .. RecusasDasPendenciasDoCalculo.Agrupar(conferido.Inscricoes?.Pendencias ?? [], vagas)];
-
-    private async Task<Result<OcorrenciaDoItemDoEdital>> ItemAsync(
-        Guid processoSeletivoId, Guid produtoId, ConfiguracaoVigente vigente, CancellationToken cancellationToken)
-    {
-        Result<CiclosDosItensDoEdital> lidos = await ciclos.LerAsync(processoSeletivoId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
-        if (lidos.IsFailure) return Result<OcorrenciaDoItemDoEdital>.Failure(lidos.Error!);
-        string item = IdentidadeDoItemDoEdital.Dos(vigente.Configuracao.Cronograma.CronogramaFases, vigente.Configuracao.Avaliacao.Etapas)[produtoId].Chave;
-        return Result<OcorrenciaDoItemDoEdital>.Success(OcorrenciaDoItemDoEdital.Criar(
-            processoSeletivoId, item, lidos.Value!.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(item)).Numero));
     }
 
     private async Task<Result<RegistroDaClassificacao>> RegistrarAsync(OcorrenciaDoItemDoEdital item, ConfiguracaoVigente vigente,

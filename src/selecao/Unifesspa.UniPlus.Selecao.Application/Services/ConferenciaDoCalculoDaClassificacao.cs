@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Tudo o que se conferiu para calcular a classificação de um item do edital.</summary>
 /// <param name="Recusas">O que a configuração, o período ou o formulário das inscrições impede, na ordem em que é informado.</param>
@@ -16,6 +17,9 @@ internal sealed record CalculoConferido(IReadOnlyList<DomainError> Recusas, Insc
 {
     /// <summary>De onde saiu a classificação; nulo quando falta alguma nota, e então não há classificação.</summary>
     internal EntradasDoCalculo? Entradas { get; init; }
+
+    /// <summary>Tudo o que impede o cálculo, na ordem em que é informado; vazio quando nada impede.</summary>
+    internal IReadOnlyList<DomainError> Impedimentos(VagasDeclaradas vagas) => [.. Recusas, .. RecusasDasPendenciasDoCalculo.Agrupar(Inscricoes?.Pendencias ?? [], vagas)];
 }
 
 /// <summary>O que quem registra o cálculo precisa além do resultado. É dado pessoal: a representação em texto só diz quantas pessoas são.</summary>
