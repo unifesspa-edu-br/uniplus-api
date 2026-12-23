@@ -83,6 +83,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public IUnidadeDaFaseNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
     public IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
+    public IPublicacoesDoCalculoRepository PublicacoesDoCalculo { get; } = Substitute.For<IPublicacoesDoCalculoRepository>();
 
     // O que a versão publicada congelou do tipo do item; o catálogo vivo (Tipos) só diz que o tipo existe.
     public TipoDeAtoCongelado Congelado { get; set; } = new(Materia, Nome: "Nome do ato", UnicoPorObjeto: false, EhResultado: true, CongelaConfiguracao: false);
@@ -134,8 +135,8 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
                     new LeituraDoInstanteDoComando(relogio ?? new RelogioFixo(Agora), fuso ?? new ResolvedorFusoDeTeste()),
                     new ConferenciaDosDocumentosDoAto(Documentos, Atos)),
                 Conferencia(),
-                new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens())),
-            new PublicacaoDoAtoDoProcesso(Atos, Prazos, Registro, UnitOfWork), CancellationToken.None);
+                new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens()), PublicacoesDoCalculo),
+            new PublicacaoDoAtoDoProcesso(Atos, Prazos, PublicacoesDoCalculo, Registro, UnitOfWork), CancellationToken.None);
 
     public ConferenciaDoProdutoDoEdital Conferencia() =>
         new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new ConferenciaDoTipoDeAto(Tipos),
