@@ -189,6 +189,7 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddScoped<IIndicadoresDoProcessoReader, IndicadoresDoProcessoReader>();
         services.AddScoped<IDistribuicoesDoProcessoReader, DistribuicoesDoProcessoReader>();
+        services.AddScoped<ILeitorDosDadosAtuaisDaImportacaoDasNotas, LeitorDosDadosAtuaisDaImportacaoDasNotas>();
     }
 
     private static void AddPortasDasNotasDoEnem(this IServiceCollection services)
