@@ -10,19 +10,26 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O cenário dos handlers do documento a publicar: as portas como doubles, o dono (rascunho ou processo) escolhido pelo
-/// teste e o documento pendente do processo do cenário.
+/// teste, as fases da versão publicada vigente (nenhuma, até o teste declarar) e o documento pendente do processo do cenário.
 /// </summary>
 internal sealed class CenarioDoDocumentoAPublicar
 {
+    public CenarioDoDocumentoAPublicar() => ComFasesPublicadas();
+
     public Guid ProcessoId { get; } = Guid.CreateVersion7();
+
+    public Guid UnidadeDona { get; } = Guid.CreateVersion7();
 
     public IUnidadeDonaDoProcesso Donos { get; } = Substitute.For<IUnidadeDonaDoProcesso>();
 
@@ -38,21 +45,57 @@ internal sealed class CenarioDoDocumentoAPublicar
 
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
 
-    public BloqueioCompartilhadoDoProcessoSeletivo Bloqueio => new(Rascunhos, Processos);
+    public IUnidadeDaFaseNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+
+    public DecisoesDeAcessoDeTeste Decisoes { get; } =
+        new("publicadora", PermissaoSelecao.ProcessosPublicar, PermissaoSelecao.DocumentosDaFasePublicar);
+
+    public AlcanceDosDocumentosAPublicar Alcances =>
+        new(Donos, Fases, new AcessoAPublicacaoDaFase(Decisoes.Verificador, Fases), Decisoes.Verificador);
+
+    public BloqueioDoProcessoSeletivo Bloqueio => new(Rascunhos, Processos);
 
     public CenarioDoDocumentoAPublicar ComRascunhoComoDono()
     {
-        Donos.DoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());
+        Donos.DoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(UnidadeDona);
         Rascunhos.BloquearCompartilhadoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(true);
         return this;
     }
 
     public CenarioDoDocumentoAPublicar ComProcessoPublicadoComoDono()
     {
-        Donos.DoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());
+        Donos.DoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(UnidadeDona);
         Processos.ExisteAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(true);
         return this;
     }
+
+    public CenarioDoDocumentoAPublicar ComFasesPublicadas(params FaseDaVersaoPublicada[] fases)
+    {
+        Fases.DoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(fases);
+        return this;
+    }
+
+    /// <summary>A fase que a rota dela resolve na versão publicada vigente.</summary>
+    public CenarioDoDocumentoAPublicar ComFaseDaRota(Guid faseId, Guid? unidade = null)
+    {
+        Fases.DaFaseAsync(ProcessoId, faseId, Arg.Any<CancellationToken>()).Returns(UnidadeDaFase.Da(Fase(faseId, unidade ?? UnidadeDona)));
+        return this;
+    }
+
+    public static FaseDaVersaoPublicada Fase(Guid faseId, Guid? unidade) => new()
+    {
+        Id = faseId,
+        TipoFaseOrigemId = Guid.CreateVersion7(),
+        Codigo = "RESULTADO",
+        TipoFaseNome = "Resultado",
+        UnidadeResponsavelOrigemId = unidade,
+        Periodo = new JanelaDeTempo(null, null),
+        Posicao = new PosicaoDaFaseNoCronograma(1, NoMesmoMomentoDaAnterior: false),
+    };
+
+    public static DocumentoAPublicar PendenteDaFase(Guid processoId, Guid faseId) =>
+        DocumentoAPublicar.IniciarPendenteDaFase(
+            processoId, faseId, "resultado", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
 
     public static DocumentoAPublicar Pendente(Guid processoId, string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf) =>
         DocumentoAPublicar.IniciarPendente(
@@ -70,12 +113,12 @@ internal sealed class CenarioDoDocumentoAPublicar
     /// <summary>O documento pendente já gravado, com o objeto enviado ao armazenamento.</summary>
     public async Task<Result<DocumentoAPublicarDto>> ConfirmarAsync(Guid documentoId) =>
         (await ConfirmarEnvioDoDocumentoAPublicarCommandHandler.Handle(
-            new ConfirmarEnvioDoDocumentoAPublicarCommand(ProcessoId, documentoId, "etag"),
-            Bloqueio, Documentos, UnitOfWork, CancellationToken.None)).Resposta;
+            new ConfirmarEnvioDoDocumentoAPublicarCommand(ProcessoId, documentoId, "etag", FaseId: null),
+            Bloqueio, Alcances, Documentos, UnitOfWork, CancellationToken.None)).Resposta;
 
     public Task<Result<IniciarEnvioDoDocumentoAPublicarDto>> IniciarAsync(string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf) =>
         IniciarEnvioDoDocumentoAPublicarCommandHandler.Handle(
-            new IniciarEnvioDoDocumentoAPublicarCommand(ProcessoId, FinalidadeDoDocumento.AnexoDoEdital.Codigo(), "Anexo I", tipoDeMidia),
+            new IniciarEnvioDoDocumentoAPublicarCommand(ProcessoId, FinalidadeDoDocumento.AnexoDoEdital.Codigo(), "Anexo I", tipoDeMidia, FaseId: null),
             Donos, Documentos, Verificados, UnitOfWork, TimeProvider.System, CancellationToken.None);
 
 }

@@ -15121,14 +15121,17 @@
         "UNI-REQ-0155"
       ],
       "oQueAconteceu": [
-        "O documento principal ou um dos anexos do ato indica um documento que não existe ou que pertence a outro processo seletivo. A recusa aponta o campo do pedido (`documentoPrincipalId` ou `anexos[n].documentoId`); a mensagem não repete o identificador do documento.",
+        "O documento principal ou um dos anexos do ato indica um documento que não existe, que pertence a outro processo seletivo ou que não pode ser usado neste ato. A recusa aponta o campo do pedido (`documentoPrincipalId` ou `anexos[n].documentoId`); a mensagem não repete o identificador do documento.",
+        "O arquivo enviado para uma fase só serve aos atos dessa fase. No ato de uma fase, o arquivo enviado pela unidade dona do processo só serve a quem também tem a permissão de publicar o processo nessa unidade. A resposta é a mesma do documento que não existe.",
         "A conferência acontece antes de qualquer gravação: o ato é registrado e divulgado na mesma operação, e a recusa não deixa nada gravado."
       ],
       "comoResolver": [
-        "Liste os documentos do processo e use o identificador de um documento enviado com a\nfinalidade `DOCUMENTO_DE_ATO` neste processo. Se o arquivo ainda não foi enviado, faça o envio\ne a confirmação antes e repita a publicação."
+        "Liste os documentos do processo e use o identificador de um documento enviado com a\nfinalidade `DOCUMENTO_DE_ATO` neste processo. Se o arquivo ainda não foi enviado, faça o envio\ne a confirmação antes e repita a publicação.",
+        "No ato de uma fase, envie o arquivo pela própria fase (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/documentos-a-publicar`), confirme e use o novo identificador."
       ],
       "ondeAparece": [
-        "Publicação de documento avulso do processo"
+        "Publicação de documento avulso do processo",
+        "Publicação de um item previsto no edital"
       ]
     },
     {
@@ -20902,14 +20905,17 @@
         "UNI-REQ-0154"
       ],
       "oQueAconteceu": [
-        "O identificador do documento não corresponde a nenhum documento deste processo seletivo. A\nAPI dá a mesma resposta para o documento que não existe e para o documento de outro\nprocesso: a rota de um processo não confirma a existência de documento alheio."
+        "O identificador do documento não corresponde a nenhum documento deste processo seletivo. A\nAPI dá a mesma resposta para o documento que não existe e para o documento de outro\nprocesso: a rota de um processo não confirma a existência de documento alheio.",
+        "Na rota de uma fase, a resposta também é esta para o arquivo enviado pela unidade dona do processo e para o arquivo de outra fase.",
+        "Na rota do processo, a resposta também é esta para o arquivo de uma fase que outra unidade conduz, de uma fase sem unidade responsável ou de uma fase que a versão atual do edital não declara."
       ],
       "comoResolver": [
         "Liste os documentos do processo e use o identificador de um deles. Se o documento ainda não\nfoi enviado, inicie o envio: a resposta traz o identificador que as demais operações usam."
       ],
       "ondeAparece": [
         "Confirmação do envio de documento a publicar",
-        "Acesso ao documento a publicar"
+        "Acesso ao documento a publicar",
+        "Remoção de documento a publicar"
       ]
     },
     {

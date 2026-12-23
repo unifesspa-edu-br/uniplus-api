@@ -19,32 +19,35 @@ public static class ListarDocumentosAPublicarQueryHandler
 {
     public static async Task<Result<ListarDocumentosAPublicarResult>> Handle(
         ListarDocumentosAPublicarQuery query,
-        IUnidadeDonaDoProcesso donos,
+        AlcanceDosDocumentosAPublicar alcances,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        ArgumentNullException.ThrowIfNull(donos);
+        ArgumentNullException.ThrowIfNull(alcances);
         ArgumentNullException.ThrowIfNull(documentoAPublicarRepository);
 
         // O dono é conferido antes de qualquer documento ser lido, e não deduzido de haver documento. A porta lê pelo
         // filtro global: o processo excluído logicamente não tem dono e é recusado como inexistente, mesmo com a linha
         // e os documentos preservados. O documento de rascunho é apagado de dado com ele, e não sobra para ler.
-        return await donos.DoProcessoAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false) is null
-            ? Result<ListarDocumentosAPublicarResult>.Failure(AcessoAoProcesso.NaoEncontrado())
-            : await ListarAsync(query, documentoAPublicarRepository, cancellationToken).ConfigureAwait(false);
+        AlcanceDaRota alcance = await alcances.DaRotaAsync(query.ProcessoSeletivoId, query.FaseId, cancellationToken).ConfigureAwait(false);
+
+        return alcance.ProcessoExiste
+            ? await ListarAsync(query, alcance, documentoAPublicarRepository, cancellationToken).ConfigureAwait(false)
+            : Result<ListarDocumentosAPublicarResult>.Failure(AcessoAoProcesso.NaoEncontrado());
     }
 
     private static async Task<Result<ListarDocumentosAPublicarResult>> ListarAsync(
         ListarDocumentosAPublicarQuery query,
+        AlcanceDaRota alcance,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
         CancellationToken cancellationToken)
     {
         IReadOnlyList<DocumentoAPublicar> documentos = await documentoAPublicarRepository
-            .ListarPorProcessoAsync(query.ProcessoSeletivoId, query.Finalidade, cancellationToken)
+            .ListarPorProcessoAsync(query.ProcessoSeletivoId, query.Finalidade, query.FaseId, cancellationToken)
             .ConfigureAwait(false);
 
-        DocumentoAPublicarDto[] items = [.. documentos.Select(DocumentoAPublicarMapping.ToDto)];
+        DocumentoAPublicarDto[] items = [.. documentos.Where(alcance.Alcanca).Select(DocumentoAPublicarMapping.ToDto)];
 
         return Result<ListarDocumentosAPublicarResult>.Success(new ListarDocumentosAPublicarResult(items));
     }

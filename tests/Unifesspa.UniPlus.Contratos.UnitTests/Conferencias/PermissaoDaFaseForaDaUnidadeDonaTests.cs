@@ -37,6 +37,16 @@ public sealed class PermissaoDaFaseForaDaUnidadeDonaTests
         metadados.OfType<ExigePermissaoNoProcessoAttribute>().Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Todo o envio do arquivo da fase é decidido só pelo filtro da fase")]
+    public void DocumentosDaFase_UsamSoOFiltroDaFase()
+    {
+        ControllerActionDescriptor[] acoes = [.. Acoes().Where(static a => a.ControllerTypeInfo.AsType() == typeof(DocumentosDaFaseAPublicarController))];
+
+        acoes.Should().HaveCount(5);
+        acoes.Should().OnlyContain(static a => a.EndpointMetadata.OfType<ExigePublicarDocumentosDaFaseAttribute>().Count() == 1);
+        acoes.SelectMany(static a => a.EndpointMetadata.OfType<ExigePermissaoNoProcessoAttribute>()).Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "A conferência reconhece a permissão da fase pedida ao filtro da unidade dona")]
     public void PermissaoDaFaseNoFiltroDoProcesso_EReconhecida()
     {

@@ -27,14 +27,15 @@ public sealed class DocumentoAPublicarIdempotencyTtlSentinelTests : IClassFixtur
 
     public DocumentoAPublicarIdempotencyTtlSentinelTests(SelecaoApiFactory factory) => _factory = factory;
 
-    [Fact(DisplayName = "IniciarEnvio tem TTL de idempotência igual ao TTL da URL pre-assinada")]
-    public void IniciarEnvio_TtlIdempotenciaIgualAoTtlDaUrl()
+    [Theory(DisplayName = "IniciarEnvio tem TTL de idempotência igual ao TTL da URL pre-assinada")]
+    [InlineData(typeof(DocumentosAPublicarController), nameof(DocumentosAPublicarController.IniciarEnvio))]
+    [InlineData(typeof(DocumentosDaFaseAPublicarController), nameof(DocumentosDaFaseAPublicarController.IniciarEnvio))]
+    public void IniciarEnvio_TtlIdempotenciaIgualAoTtlDaUrl(Type controller, string acao)
     {
         using HttpClient _ = _factory.CreateClient();
         EndpointDataSource dataSource = _factory.Services.GetRequiredService<EndpointDataSource>();
 
-        RequiresIdempotencyKeyAttribute atributo = ObterIdempotencia(
-            dataSource, nameof(DocumentosAPublicarController.IniciarEnvio));
+        RequiresIdempotencyKeyAttribute atributo = ObterIdempotencia(dataSource, controller, acao);
 
         atributo.Should().NotBeNull();
         atributo.TtlSeconds.Should().Be(
@@ -42,22 +43,23 @@ public sealed class DocumentoAPublicarIdempotencyTtlSentinelTests : IClassFixtur
             because: "um replay de idempotência depois da URL expirar devolveria uma URL inutilizável");
     }
 
-    [Fact(DisplayName = "ConfirmarEnvio usa o TTL default de idempotência (24h) — resposta não carrega artedado com expiração própria")]
-    public void ConfirmarEnvio_UsaTtlDefault()
+    [Theory(DisplayName = "ConfirmarEnvio usa o TTL default de idempotência (24h) — resposta não carrega artedado com expiração própria")]
+    [InlineData(typeof(DocumentosAPublicarController), nameof(DocumentosAPublicarController.ConfirmarEnvio))]
+    [InlineData(typeof(DocumentosDaFaseAPublicarController), nameof(DocumentosDaFaseAPublicarController.ConfirmarEnvio))]
+    public void ConfirmarEnvio_UsaTtlDefault(Type controller, string acao)
     {
         using HttpClient _ = _factory.CreateClient();
         EndpointDataSource dataSource = _factory.Services.GetRequiredService<EndpointDataSource>();
 
-        RequiresIdempotencyKeyAttribute atributo = ObterIdempotencia(
-            dataSource, nameof(DocumentosAPublicarController.ConfirmarEnvio));
+        RequiresIdempotencyKeyAttribute atributo = ObterIdempotencia(dataSource, controller, acao);
 
         atributo.Should().NotBeNull();
         atributo.TtlSeconds.Should().Be(-1, because: "sem override, usa IdempotencyOptions.Ttl");
     }
 
-    private static RequiresIdempotencyKeyAttribute ObterIdempotencia(EndpointDataSource dataSource, string acao) =>
+    private static RequiresIdempotencyKeyAttribute ObterIdempotencia(EndpointDataSource dataSource, Type controller, string acao) =>
         AcoesDosControllers.Obter(dataSource)
-            .Where(descriptor => descriptor.ControllerTypeInfo == typeof(DocumentosAPublicarController) && descriptor.ActionName == acao)
+            .Where(descriptor => descriptor.ControllerTypeInfo == controller && descriptor.ActionName == acao)
             .Should().ContainSingle(because: "o endpoint deve estar registrado pelo MVC")
             .Subject.EndpointMetadata.OfType<RequiresIdempotencyKeyAttribute>().Single();
 }

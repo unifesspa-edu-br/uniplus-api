@@ -31,14 +31,14 @@ public sealed class AcessoAPublicacaoDaFaseTests
     public AcessoAPublicacaoDaFaseTests() =>
         _fases.DoItemPrevistoAsync(_processoId, _itemId, Arg.Any<CancellationToken>()).Returns(_fase);
 
-    [Fact(DisplayName = "A decisão é da permissão de publicar os documentos da fase, sobre a fase do item, na unidade dela e no processo")]
+    [Fact(DisplayName = "A decisão é da permissão de publicar os documentos da fase, sobre a fase do item, na unidade dela e no processo, e devolve a fase decidida")]
     public async Task Item_DecideNaUnidadeDaFase()
     {
         Decide(ResultadoDoAcesso.Permitido);
 
-        Result resultado = await ExigirAsync(_itemId);
+        Result<UnidadeDaFase> resultado = await ExigirAsync(_itemId);
 
-        resultado.IsSuccess.Should().BeTrue();
+        resultado.Value.Should().Be(_fase);
         await _verificador.Received(1).ExigirAsync(
             Publicar,
             Arg.Is<ResourceContext?>(r => r!.UnidadeProprietariaId == _fase.UnidadeId && r.ProcessoId == _processoId && r.ResourceId == _fase.FaseId),
@@ -50,7 +50,7 @@ public sealed class AcessoAPublicacaoDaFaseTests
     {
         DecisoesDeAcessoDeTeste decisoes = new("betina.neves", PermissaoSelecao.ProcessosPublicar);
 
-        Result resultado = await new AcessoAPublicacaoDaFase(decisoes.Verificador, _fases).ExigirAsync(_processoId, _itemId, CancellationToken.None);
+        Result<UnidadeDaFase> resultado = await new AcessoAPublicacaoDaFase(decisoes.Verificador, _fases).ExigirAsync(_processoId, _itemId, CancellationToken.None);
 
         resultado.Error.Should().Be(AcessoAPublicacaoDaFase.PublicacaoPrevistaNaoEncontrada);
     }
@@ -60,8 +60,8 @@ public sealed class AcessoAPublicacaoDaFaseTests
     {
         Decide(ResultadoDoAcesso.Negado);
 
-        Result semPermissao = await ExigirAsync(_itemId);
-        Result inexistente = await ExigirAsync(Guid.CreateVersion7());
+        Result<UnidadeDaFase> semPermissao = await ExigirAsync(_itemId);
+        Result<UnidadeDaFase> inexistente = await ExigirAsync(Guid.CreateVersion7());
 
         semPermissao.Error.Should().Be(inexistente.Error);
         semPermissao.Error!.Code.Should().Be(AtoDoProcessoErrorCodes.ProdutoNaoDeclarado);
@@ -127,7 +127,7 @@ public sealed class AcessoAPublicacaoDaFaseTests
 
     private AcessoAPublicacaoDaFase Acesso() => new(_verificador, _fases);
 
-    private Task<Result> ExigirAsync(Guid itemId) => Acesso().ExigirAsync(_processoId, itemId, CancellationToken.None);
+    private Task<Result<UnidadeDaFase>> ExigirAsync(Guid itemId) => Acesso().ExigirAsync(_processoId, itemId, CancellationToken.None);
 
     private void Decide(ResultadoDoAcesso resultado) => _verificador.ExigirAsync(default!, default, default).ReturnsForAnyArgs(resultado);
 }

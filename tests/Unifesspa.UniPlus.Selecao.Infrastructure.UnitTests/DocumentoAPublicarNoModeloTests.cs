@@ -28,6 +28,20 @@ public sealed class DocumentoAPublicarNoModeloTests
             .Be("situacao IN ('PENDENTE', 'CONFIRMADO', 'EM_VERIFICACAO', 'RECUSADO', 'REENVIO_NECESSARIO')");
     }
 
+    [Fact(DisplayName = "A fase é opcional, só acompanha documento de ato e não tem chave estrangeira")]
+    public void Documento_Fase_DeclaraContrato()
+    {
+        using Contexto contexto = new(new DbContextOptionsBuilder<Contexto>()
+            .UseNpgsql("Host=localhost;Database=modelo;Username=x;Password=x").UseSnakeCaseNamingConvention().Options);
+        IEntityType tipo = contexto.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(DocumentoAPublicar))!;
+        IProperty fase = tipo.FindProperty("FaseId")!;
+
+        fase.IsNullable.Should().BeTrue();
+        fase.IsForeignKey().Should().BeFalse();
+        tipo.GetCheckConstraints().Single(c => c.Name == "ck_documentos_a_publicar_fase").Sql.Should()
+            .Be("fase_id IS NULL OR finalidade = 'DOCUMENTO_DE_ATO'");
+    }
+
     private sealed class Contexto(DbContextOptions<Contexto> options) : UniPlusDbContext(options)
     {
         protected override IReadOnlyList<IContribuicaoDoModulo> Contribuicoes { get; } = [new SelecaoContribuicao()];

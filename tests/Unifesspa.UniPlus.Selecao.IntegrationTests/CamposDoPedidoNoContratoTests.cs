@@ -64,6 +64,7 @@ public sealed class CamposDoPedidoNoContratoTests
         ["IndeferimentoDoDocumentoInput"] = ["obrigatorio"],
         ["IniciarEnvioDeDocumentoDaInscricaoRequest"] = ["tipoDeMidia"],
         ["IniciarEnvioDoDocumentoAPublicarRequest"] = ["finalidade", "nomeArquivo", "tipoDeMidia"],
+        ["IniciarEnvioDoDocumentoDaFaseRequest"] = ["nomeArquivo", "tipoDeMidia"],
         ["ItemDocumentoExigidoInput"] = ["aplicabilidade", "indeferimento", "momento", "requisitos", "tipoDocumento"],
         ["MunicipioDeProvaInformado"] = ["codigoIbge", "uf"],
         ["NivelDeAtendimentoInput"] = ["fracao"],

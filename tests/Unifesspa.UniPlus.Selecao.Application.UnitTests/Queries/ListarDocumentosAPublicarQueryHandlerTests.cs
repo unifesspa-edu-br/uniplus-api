@@ -5,9 +5,12 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosAPublicar;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -24,6 +27,10 @@ public sealed class ListarDocumentosAPublicarQueryHandlerTests
 
     private readonly IUnidadeDonaDoProcesso _donos = Substitute.For<IUnidadeDonaDoProcesso>();
     private readonly IDocumentoAPublicarRepository _documentos = Substitute.For<IDocumentoAPublicarRepository>();
+    private readonly IUnidadeDaFaseNaVersaoVigente _fases = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+
+    private AlcanceDosDocumentosAPublicar Alcances =>
+        new(_donos, _fases, new AcessoAPublicacaoDaFase(Substitute.For<IVerificadorDeAcesso>(), _fases), Substitute.For<IVerificadorDeAcesso>());
 
     private static DocumentoAPublicar NovoPendente(Guid processoSeletivoId) =>
         DocumentoAPublicar.IniciarPendente(processoSeletivoId, FinalidadeDoDocumento.DocumentoDoEdital, "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
@@ -39,11 +46,11 @@ public sealed class ListarDocumentosAPublicarQueryHandlerTests
         Guid processoSeletivoId, Guid? unidadeDona, params DocumentoAPublicar[] documentosDoRepositorio)
     {
         _donos.DoProcessoAsync(processoSeletivoId, Arg.Any<CancellationToken>()).Returns(unidadeDona);
-        _documentos.ListarPorProcessoAsync(processoSeletivoId, Arg.Any<FinalidadeDoDocumento?>(), Arg.Any<CancellationToken>())
+        _documentos.ListarPorProcessoAsync(processoSeletivoId, Arg.Any<FinalidadeDoDocumento?>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(documentosDoRepositorio);
 
         return ListarDocumentosAPublicarQueryHandler.Handle(
-            new ListarDocumentosAPublicarQuery(processoSeletivoId), _donos, _documentos, CancellationToken.None);
+            new ListarDocumentosAPublicarQuery(processoSeletivoId, Finalidade: null, FaseId: null), Alcances, _documentos, CancellationToken.None);
     }
 
     private static void ConferirProjecaoDoPendente(DocumentoAPublicarDto item, DocumentoAPublicar pendente)
@@ -80,6 +87,38 @@ public sealed class ListarDocumentosAPublicarQueryHandlerTests
         ConferirProjecaoDoConfirmado(items[1], confirmado);
     }
 
+    [Fact(DisplayName = "A rota da fase pede só os documentos enviados para ela, e a resposta diz a fase de cada um")]
+    public async Task Handle_ComFase_ListaSoOsDaFase()
+    {
+        Guid processoSeletivoId = Guid.CreateVersion7();
+        Guid faseId = Guid.CreateVersion7();
+        DocumentoAPublicar daFase = DocumentoAPublicar.IniciarPendenteDaFase(
+            processoSeletivoId, faseId, "resultado.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
+        _donos.DoProcessoAsync(processoSeletivoId, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());
+        _documentos.ListarPorProcessoAsync(processoSeletivoId, null, faseId, Arg.Any<CancellationToken>()).Returns([daFase]);
+
+        Result<ListarDocumentosAPublicarResult> resultado = await ListarDocumentosAPublicarQueryHandler.Handle(
+            new ListarDocumentosAPublicarQuery(processoSeletivoId, Finalidade: null, FaseId: faseId), Alcances, _documentos, CancellationToken.None);
+
+        resultado.Value!.Items.Should().ContainSingle().Which.FaseId.Should().Be(faseId);
+    }
+
+    [Fact(DisplayName = "A lista da unidade dona traz os documentos sem fase e os das fases que ela conduz, e não os das demais")]
+    public async Task Handle_RotaDaDona_NaoListaOsDasFasesAlheias()
+    {
+        (Guid processoId, Guid dona, Guid daDona, Guid deOutra) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        _fases.DoProcessoAsync(processoId, Arg.Any<CancellationToken>())
+            .Returns([CenarioDoDocumentoAPublicar.Fase(daDona, dona), CenarioDoDocumentoAPublicar.Fase(deOutra, Guid.CreateVersion7())]);
+        DocumentoAPublicar semFase = NovoPendente(processoId);
+        DocumentoAPublicar daFaseDela = CenarioDoDocumentoAPublicar.PendenteDaFase(processoId, daDona);
+
+        Result<ListarDocumentosAPublicarResult> resultado = await ListarAsync(
+            processoId, dona, semFase, daFaseDela, CenarioDoDocumentoAPublicar.PendenteDaFase(processoId, deOutra),
+            CenarioDoDocumentoAPublicar.PendenteDaFase(processoId, Guid.CreateVersion7()));
+
+        resultado.Value!.Items.Select(static i => i.Id).Should().Equal(semFase.Id, daFaseDela.Id);
+    }
+
     [Fact(DisplayName = "Processo existente sem documento devolve lista vazia, não 404")]
     public async Task Handle_ProcessoExistenteSemDocumento_DevolveListaVazia()
     {
@@ -97,7 +136,7 @@ public sealed class ListarDocumentosAPublicarQueryHandlerTests
         resultado.IsSuccess.Should().BeFalse();
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
         await _documentos.DidNotReceive().ListarPorProcessoAsync(
-            Arg.Any<Guid>(), Arg.Any<FinalidadeDoDocumento?>(), Arg.Any<CancellationToken>());
+            Arg.Any<Guid>(), Arg.Any<FinalidadeDoDocumento?>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Processo fora de alcance recusa mesmo tendo documento — o documento sobrevive à exclusão lógica do processo")]

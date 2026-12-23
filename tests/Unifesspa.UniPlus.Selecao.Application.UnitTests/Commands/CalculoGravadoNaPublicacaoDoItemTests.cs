@@ -21,7 +21,7 @@ public sealed class CalculoGravadoNaPublicacaoDoItemTests
     {
         CalculoAPublicar calculo = new(Guid.CreateVersion7(), OcorrenciaDoItemDoEdital.Criar(
             _cenario.ProcessoId, _cenario.ItensDoCronograma[_preliminar.Id].Chave, PublicacaoDoItemDoEdital.PrimeiroCiclo));
-        AtoAPublicar ato = (await _cenario.Preparacao().PrepararAsync(_cenario.Comando(_preliminar.Id), CancellationToken.None)).Value!;
+        AtoAPublicar ato = (await _cenario.Preparacao().PrepararAsync(_cenario.Comando(_preliminar.Id), _cenario.FaseDoItem.FaseId, CancellationToken.None)).Value!;
 
         (await _cenario.Publicacao().PublicarAsync(ato with { Calculo = calculo }, CancellationToken.None)).Resposta.IsSuccess.Should().BeTrue();
 

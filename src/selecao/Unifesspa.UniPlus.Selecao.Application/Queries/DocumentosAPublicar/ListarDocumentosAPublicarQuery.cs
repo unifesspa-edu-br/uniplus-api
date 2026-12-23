@@ -18,6 +18,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// </remarks>
 /// <param name="ProcessoSeletivoId">O processo.</param>
 /// <param name="Finalidade">Só os documentos enviados para esta finalidade; nulo lista todos.</param>
+/// <param name="FaseId">
+/// Só os documentos enviados para esta fase; nulo, na rota da unidade dona, lista os que não são de fase e os das fases que ela
+/// conduz na versão publicada vigente.
+/// </param>
 public sealed record ListarDocumentosAPublicarQuery(
     Guid ProcessoSeletivoId,
-    FinalidadeDoDocumento? Finalidade = null) : IQuery<Result<ListarDocumentosAPublicarResult>>;
+    FinalidadeDoDocumento? Finalidade,
+    Guid? FaseId) : IQuery<Result<ListarDocumentosAPublicarResult>>;

@@ -16,8 +16,8 @@ public sealed class ConfirmarEnvioDoDocumentoAPublicarCommandHandlerTests
     private readonly CenarioDoDocumentoAPublicar _cenario = new CenarioDoDocumentoAPublicar().ComRascunhoComoDono();
 
     private Task<(Result<DocumentoAPublicarDto> Resposta, IEnumerable<object> Mensagens)> Confirmar(Guid id, string? etag) =>
-        ConfirmarEnvioDoDocumentoAPublicarCommandHandler.Handle(new(_cenario.ProcessoId, id, etag),
-            _cenario.Bloqueio, _cenario.Documentos, _cenario.UnitOfWork, CancellationToken.None);
+        ConfirmarEnvioDoDocumentoAPublicarCommandHandler.Handle(new(_cenario.ProcessoId, id, etag, FaseId: null),
+            _cenario.Bloqueio, _cenario.Alcances, _cenario.Documentos, _cenario.UnitOfWork, CancellationToken.None);
 
     [Fact]
     public async Task Handle_DocumentoInexistente_RecusaSemMensagens()

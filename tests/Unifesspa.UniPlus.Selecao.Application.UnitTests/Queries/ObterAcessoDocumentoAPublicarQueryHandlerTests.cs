@@ -6,10 +6,12 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosAPublicar;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -38,7 +40,10 @@ public sealed class ObterAcessoDocumentoAPublicarQueryHandlerTests
 
     private Task<Result<AcessoDocumentoAPublicarDto>> AcessarAsync(Guid processoId, Guid documentoId) =>
         ObterAcessoDocumentoAPublicarQueryHandler.Handle(
-            new ObterAcessoDocumentoAPublicarQuery(processoId, documentoId), _donos, _documentos, _storage, _clock, CancellationToken.None);
+            new ObterAcessoDocumentoAPublicarQuery(processoId, documentoId, FaseId: null),
+            new AlcanceDosDocumentosAPublicar(_donos, Substitute.For<IUnidadeDaFaseNaVersaoVigente>(),
+                new AcessoAPublicacaoDaFase(Substitute.For<IVerificadorDeAcesso>(), Substitute.For<IUnidadeDaFaseNaVersaoVigente>()), Substitute.For<IVerificadorDeAcesso>()), _documentos, _storage, _clock,
+            CancellationToken.None);
 
     private void ProcessoComDono(Guid processoId) =>
         _donos.DoProcessoAsync(processoId, Arg.Any<CancellationToken>()).Returns(Guid.CreateVersion7());

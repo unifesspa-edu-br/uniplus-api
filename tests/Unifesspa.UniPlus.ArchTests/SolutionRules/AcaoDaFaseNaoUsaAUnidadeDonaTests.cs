@@ -17,10 +17,13 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 /// </summary>
 public sealed class AcaoDaFaseNaoUsaAUnidadeDonaTests
 {
-    [Fact(DisplayName = "O serviço e o filtro da publicação do item da fase não dependem da unidade dona do processo")]
+    [Fact(DisplayName = "O serviço e os filtros da publicação do item e do envio dos arquivos da fase não dependem da unidade dona do processo")]
     public void AcaoDaFase_NaoDependeDaUnidadeDona()
     {
-        foreach (Type tipo in new[] { typeof(AcessoAPublicacaoDaFase), typeof(ExigePublicarItemDaFaseAttribute) })
+        foreach (Type tipo in new[]
+        {
+            typeof(AcessoAPublicacaoDaFase), typeof(ExigePublicarItemDaFaseAttribute), typeof(ExigePublicarDocumentosDaFaseAttribute),
+        })
         {
             Types().That().Are(tipo).GetObjects(ArquiteturaDasTravas.Produto)
                 .Should().ContainSingle($"sem {tipo.Name} carregado, a conferência passaria vazia");

@@ -5,6 +5,8 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
+using Npgsql;
+
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -16,7 +18,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
-/// O que o repositório do documento a publicar garante sobre o Postgres real, sem armazenamento: o envio para verificação, a transação ambiente do comando e a leitura restrita ao processo e à finalidade.
+/// O que o repositório do documento a publicar garante sobre o Postgres real, sem armazenamento: o envio para verificação, a transação ambiente do comando e a leitura restrita ao processo, à finalidade e à fase.
 /// </summary>
 public sealed class DocumentoAPublicarNoBancoIntegrationTests : IClassFixture<ProcessoSeletivoDbFixture>
 {
@@ -54,13 +56,42 @@ public sealed class DocumentoAPublicarNoBancoIntegrationTests : IClassFixture<Pr
         await using UniPlusDbContext leitura = _dbFixture.CreateDbContext();
         DocumentoAPublicarRepository repositorio = new(leitura);
 
-        IReadOnlyList<DocumentoAPublicar> editais = await repositorio.ListarPorProcessoAsync(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital);
-        IReadOnlyList<DocumentoAPublicar> anexos = await repositorio.ListarPorProcessoAsync(processo.Id, FinalidadeDoDocumento.AnexoDoEdital);
+        IReadOnlyList<DocumentoAPublicar> editais = await repositorio.ListarPorProcessoAsync(processo.Id, FinalidadeDoDocumento.DocumentoDoEdital, faseId: null);
+        IReadOnlyList<DocumentoAPublicar> anexos = await repositorio.ListarPorProcessoAsync(processo.Id, FinalidadeDoDocumento.AnexoDoEdital, faseId: null);
 
         editais.Select(static d => d.Id).Should().Equal(edital.Id);
         anexos.Select(static d => d.Id).Should().BeEquivalentTo([anexoPdf.Id, anexoDocx.Id]);
-        (await repositorio.ListarPorProcessoAsync(processo.Id, null)).Should().HaveCount(3);
-        (await repositorio.ListarPorProcessoAsync(processo.Id, FinalidadeDoDocumento.DocumentoDeAto)).Should().BeEmpty();
+        (await repositorio.ListarPorProcessoAsync(processo.Id, null, faseId: null)).Should().HaveCount(3);
+        (await repositorio.ListarPorProcessoAsync(processo.Id, FinalidadeDoDocumento.DocumentoDeAto, faseId: null)).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A fase fica gravada e a listagem filtra por ela, sem o documento da unidade dona nem o de outra fase")]
+    public async Task Listar_FiltraPelaFaseGravada()
+    {
+        await using UniPlusDbContext context = _dbFixture.CreateDbContext();
+        ProcessoSeletivo processo = await ProcessoSeletivoDeTeste.GravarAsync(context, NomeDoProcesso);
+        await GravarPendenteAsync(context, processo.Id, FinalidadeDoDocumento.DocumentoDeAto, "aviso.pdf");
+        DocumentoAPublicar daFase = DaFase(processo.Id);
+        context.DocumentosAPublicar.AddRange(daFase, DaFase(processo.Id));
+        await context.SaveChangesAsync();
+        await using UniPlusDbContext leitura = _dbFixture.CreateDbContext();
+        DocumentoAPublicarRepository repositorio = new(leitura);
+
+        (await repositorio.ListarPorProcessoAsync(processo.Id, null, daFase.FaseId)).Select(static d => d.Id).Should().Equal(daFase.Id);
+        (await repositorio.ListarPorProcessoAsync(processo.Id, null, faseId: null)).Should().HaveCount(3, "sem fase, a listagem traz todos os do processo");
+    }
+
+    [Fact(DisplayName = "O banco recusa fase em documento que não é de ato")]
+    public async Task Fase_EmDocumentoDoEdital_RecusadaPeloBanco()
+    {
+        await using UniPlusDbContext context = _dbFixture.CreateDbContext();
+        ProcessoSeletivo processo = await ProcessoSeletivoDeTeste.GravarAsync(context, NomeDoProcesso);
+        DocumentoAPublicar edital = await GravarPendenteAsync(context, processo.Id);
+
+        Func<Task> marcarAFase = () => context.Database.ExecuteSqlAsync(
+            $"UPDATE selecao.documentos_a_publicar SET fase_id = {Guid.CreateVersion7()} WHERE id = {edital.Id}");
+
+        (await marcarAFase.Should().ThrowAsync<PostgresException>()).Which.ConstraintName.Should().Be("ck_documentos_a_publicar_fase");
     }
 
     [Fact(DisplayName = "ListarDoProcessoAsync só devolve documento do processo pedido, mesmo com o id de outro processo")]
@@ -100,6 +131,9 @@ public sealed class DocumentoAPublicarNoBancoIntegrationTests : IClassFixture<Pr
         await using UniPlusDbContext independente = _dbFixture.CreateDbContext();
         (await independente.DocumentosAPublicar.FirstAsync(d => d.Id == documento.Id)).Situacao.Should().Be(StatusArquivoEnviado.Pendente);
     }
+
+    private static DocumentoAPublicar DaFase(Guid processoId) => DocumentoAPublicar.IniciarPendenteDaFase(
+        processoId, Guid.CreateVersion7(), "resultado.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
 
     private static async Task<DocumentoAPublicar> GravarPendenteAsync(
         UniPlusDbContext context,

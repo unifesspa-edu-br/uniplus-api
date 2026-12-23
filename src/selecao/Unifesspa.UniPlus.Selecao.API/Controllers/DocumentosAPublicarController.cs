@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.API.Controllers;
 
 using System.ComponentModel;
-using System.Diagnostics.CodeAnalysis;
 
 using Application.Commands.DocumentosAPublicar;
 using Application.DTOs;
@@ -30,16 +29,13 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 /// Envio direto do documento que o processo vai publicar (PDF, DOCX ou ODT) por URL pré-assinada do
 /// armazenamento privado — o arquivo nunca trafega pela API. Fluxo em 3 passos: iniciar (aqui) → PUT
 /// direto ao armazenamento (fora da API) → confirmar (aqui). O documento confirmado é o que o edital,
-/// o anexo ou o ato referencia.
+/// o anexo ou o ato referencia. A unidade dona alcança os documentos que não são de fase e os das fases que ela conduz
+/// na versão publicada vigente; o das demais fases responde como inexistente.
 /// </summary>
 [ApiController]
 [Route("processos-seletivos/{processoSeletivoId:guid}/documentos-a-publicar")]
 [Authorize]
 [ExigePermissaoNoProcesso(PermissaoSelecao.ProcessosPublicar, ParametroDaRota = RotaDoProcesso.ParametroAninhado)]
-[SuppressMessage(
-    "Performance",
-    "CA1515:Consider making public types internal",
-    Justification = "ASP.NET Core ControllerFeatureProvider só descobre controllers public; sem isso o MVC ignora a classe e nenhum endpoint é registrado.")]
 public sealed class DocumentosAPublicarController : ControllerBase
 {
     private readonly ICommandBus _commandBus;
@@ -54,7 +50,8 @@ public sealed class DocumentosAPublicarController : ControllerBase
     }
 
     /// <summary>
-    /// Lista os documentos do processo, do mais recente para o mais antigo, com
+    /// Lista, do mais recente para o mais antigo, os documentos do processo que não são de fase e os das
+    /// fases que a unidade dona conduz na versão publicada vigente, com
     /// o pendente e o confirmado lado a lado — é por aqui que o editor retoma um
     /// rascunho depois de um refresh, em vez de reenviar o arquivo que já subiu.
     /// Devolve apenas metadados: nenhum endereço de storage e nenhuma URL
@@ -77,11 +74,9 @@ public sealed class DocumentosAPublicarController : ControllerBase
             return filtro.ToActionResult(_mapper);
         }
 
-        Result<ListarDocumentosAPublicarResult> resultado = await _queryBus
-            .Send(new ListarDocumentosAPublicarQuery(processoSeletivoId, filtro.Value), cancellationToken)
-            .ConfigureAwait(false);
-
-        return resultado.IsSuccess ? Ok(resultado.Value!.Items) : resultado.ToActionResult(_mapper);
+        return this.ResponderLista(
+            await _queryBus.Send(new ListarDocumentosAPublicarQuery(processoSeletivoId, filtro.Value, FaseId: null), cancellationToken).ConfigureAwait(false),
+            _mapper);
     }
 
     /// <summary>
@@ -102,9 +97,11 @@ public sealed class DocumentosAPublicarController : ControllerBase
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        Result<IniciarEnvioDoDocumentoAPublicarDto> resultado = await _commandBus.Send(
-            new IniciarEnvioDoDocumentoAPublicarCommand(processoSeletivoId, request.Finalidade, request.NomeArquivo, request.TipoDeMidia), cancellationToken);
-        return resultado.IsSuccess ? StatusCode(StatusCodes.Status201Created, resultado.Value) : resultado.ToActionResult(_mapper);
+        return this.ResponderEnvioIniciado(
+            await _commandBus.Send(
+                new IniciarEnvioDoDocumentoAPublicarCommand(processoSeletivoId, request.Finalidade, request.NomeArquivo, request.TipoDeMidia, FaseId: null),
+                cancellationToken).ConfigureAwait(false),
+            _mapper);
     }
 
     [HttpPost("{documentoAPublicarId:guid}/confirmacao")]
@@ -118,9 +115,11 @@ public sealed class DocumentosAPublicarController : ControllerBase
         Guid processoSeletivoId, Guid documentoAPublicarId, [FromBody] ConfirmacaoDoDocumentoAPublicar request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        Result<DocumentoAPublicarDto> resultado = await _commandBus.Send(
-            new ConfirmarEnvioDoDocumentoAPublicarCommand(processoSeletivoId, documentoAPublicarId, request.Etag), cancellationToken);
-        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
+        return this.ResponderEnvioConfirmado(
+            await _commandBus.Send(
+                new ConfirmarEnvioDoDocumentoAPublicarCommand(processoSeletivoId, documentoAPublicarId, request.Etag, FaseId: null),
+                cancellationToken).ConfigureAwait(false),
+            _mapper);
     }
 
     /// <summary>Remove um documento que ainda não foi publicado em ato.</summary>
@@ -132,8 +131,9 @@ public sealed class DocumentosAPublicarController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Remover(Guid processoSeletivoId, Guid documentoAPublicarId, CancellationToken cancellationToken)
     {
-        Result resultado = await _commandBus.Send(new RemoverDocumentoAPublicarCommand(processoSeletivoId, documentoAPublicarId), cancellationToken);
-        return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
+        return this.ResponderRemocao(
+            await _commandBus.Send(new RemoverDocumentoAPublicarCommand(processoSeletivoId, documentoAPublicarId, FaseId: null), cancellationToken).ConfigureAwait(false),
+            _mapper);
     }
 
     /// <summary>
@@ -156,15 +156,9 @@ public sealed class DocumentosAPublicarController : ControllerBase
     public async Task<IActionResult> Acesso(
         Guid processoSeletivoId, Guid documentoAPublicarId, CancellationToken cancellationToken)
     {
-        Result<AcessoDocumentoAPublicarDto> resultado = await _queryBus
-            .Send(new ObterAcessoDocumentoAPublicarQuery(processoSeletivoId, documentoAPublicarId), cancellationToken)
-            .ConfigureAwait(false);
-
-        if (!resultado.IsSuccess)
-            return resultado.ToActionResult(_mapper);
-
-        Response.Headers.CacheControl = "no-store";
-        return Ok(resultado.Value);
+        return this.ResponderAcesso(
+            await _queryBus.Send(new ObterAcessoDocumentoAPublicarQuery(processoSeletivoId, documentoAPublicarId, FaseId: null), cancellationToken).ConfigureAwait(false),
+            _mapper);
     }
 }
 

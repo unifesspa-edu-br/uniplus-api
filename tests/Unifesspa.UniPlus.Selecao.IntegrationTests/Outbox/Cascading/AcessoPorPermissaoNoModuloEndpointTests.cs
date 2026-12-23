@@ -126,6 +126,22 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
         semLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [Theory(DisplayName = "Documentos da fase: sem login responde 401 em todas as rotas")]
+    [InlineData("GET", "")]
+    [InlineData("POST", "")]
+    [InlineData("POST", "/0199a000-0000-7000-8000-0000000000d1/confirmacao")]
+    [InlineData("DELETE", "/0199a000-0000-7000-8000-0000000000d1")]
+    [InlineData("GET", "/0199a000-0000-7000-8000-0000000000d1/acesso")]
+    public async Task DocumentosDaFase_SemLogin_401(string metodo, string caminho)
+    {
+        (Guid processo, _) = await SemearAsync();
+        string rota = $"/api/selecao/processos-seletivos/{processo}/fases/{Guid.CreateVersion7()}/documentos-a-publicar{caminho}";
+
+        using HttpResponseMessage semLogin = await EnviarAsync(null, metodo, rota);
+
+        semLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
     [Theory(DisplayName = "Recurso do processo: sem login responde 401")]
     [MemberData(nameof(RecursosDoProcesso))]
     public async Task Processo_SemLogin_401(string recurso, string metodo, string rota, PermissaoSelecao permissao)

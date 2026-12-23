@@ -7,8 +7,12 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 
+using NSubstitute;
+
 using Unifesspa.UniPlus.Application.Abstractions.Storage;
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -57,9 +61,27 @@ internal sealed class EnvioDoDocumentoAPublicar : IAsyncDisposable
     public DocumentoAPublicarRepository Documentos { get; }
 
     /// <summary>O bloqueio do dono que a confirmação adquire, com espera suficiente para aguardar quem a retém.</summary>
-    public BloqueioCompartilhadoDoProcessoSeletivo Bloqueio => new(
+    public BloqueioDoProcessoSeletivo Bloqueio => new(
         new RascunhoDeProcessoSeletivoRepository(Context, Options.Create(new TravaDoProcessoOptions { EsperaMaxima = EsperaPeloBloqueio })),
         _processos);
+
+    private AlcanceDosDocumentosAPublicar Alcances
+    {
+        get
+        {
+            IVerificadorDeAcesso verificador = QuemPublica();
+            UnidadeDaFaseNaVersaoVigente fases = new(Context, TimeProvider.System);
+            return new(new UnidadeDonaDoProcesso(Context), fases, new AcessoAPublicacaoDaFase(verificador, fases), verificador);
+        }
+    }
+
+    // A permissão de quem chama é assunto dos testes das rotas; aqui o que se prova é o envio contra o banco.
+    private static IVerificadorDeAcesso QuemPublica()
+    {
+        IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
+        verificador.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
+        return verificador;
+    }
 
     public static async Task<EnvioDoDocumentoAPublicar> NovoAsync(ProcessoSeletivoDbFixture db, IArmazenamentoDosArquivosVerificados storage)
     {
@@ -115,7 +137,7 @@ internal sealed class EnvioDoDocumentoAPublicar : IAsyncDisposable
         string nomeArquivo = "edital.pdf",
         string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf) =>
         IniciarEnvioDoDocumentoAPublicarCommandHandler.Handle(
-            new IniciarEnvioDoDocumentoAPublicarCommand(ProcessoId, finalidade.Codigo(), nomeArquivo, tipoDeMidia),
+            new IniciarEnvioDoDocumentoAPublicarCommand(ProcessoId, finalidade.Codigo(), nomeArquivo, tipoDeMidia, FaseId: null),
             new UnidadeDonaDoProcesso(Context), Documentos, _storage, Context, TimeProvider.System, CancellationToken.None);
 
     public async Task<IniciarEnvioDoDocumentoAPublicarDto> IniciarAsync(
@@ -142,8 +164,8 @@ internal sealed class EnvioDoDocumentoAPublicar : IAsyncDisposable
     public async Task<Result<DocumentoAPublicarDto>> ConfirmarAsync(Guid documentoId, string? etag = null)
     {
         (Result<DocumentoAPublicarDto> resposta, _) = await ConfirmarEnvioDoDocumentoAPublicarCommandHandler.Handle(
-            new ConfirmarEnvioDoDocumentoAPublicarCommand(ProcessoId, documentoId, etag ?? _etags.GetValueOrDefault(documentoId)),
-            Bloqueio, Documentos, Context, CancellationToken.None);
+            new ConfirmarEnvioDoDocumentoAPublicarCommand(ProcessoId, documentoId, etag ?? _etags.GetValueOrDefault(documentoId), FaseId: null),
+            Bloqueio, Alcances, Documentos, Context, CancellationToken.None);
         return resposta;
     }
 
@@ -175,12 +197,12 @@ internal sealed class EnvioDoDocumentoAPublicar : IAsyncDisposable
 
     public Task<Result<ListarDocumentosAPublicarResult>> ListarAsync() =>
         ListarDocumentosAPublicarQueryHandler.Handle(
-            new ListarDocumentosAPublicarQuery(ProcessoId), new UnidadeDonaDoProcesso(Context), Documentos, CancellationToken.None);
+            new ListarDocumentosAPublicarQuery(ProcessoId, Finalidade: null, FaseId: null), Alcances, Documentos, CancellationToken.None);
 
     public Task<Result<AcessoDocumentoAPublicarDto>> AcessarAsync(Guid documentoId) =>
         ObterAcessoDocumentoAPublicarQueryHandler.Handle(
-            new ObterAcessoDocumentoAPublicarQuery(ProcessoId, documentoId),
-            new UnidadeDonaDoProcesso(Context), Documentos, _storage, TimeProvider.System, CancellationToken.None);
+            new ObterAcessoDocumentoAPublicarQuery(ProcessoId, documentoId, FaseId: null),
+            Alcances, Documentos, _storage, TimeProvider.System, CancellationToken.None);
 
     public ValueTask DisposeAsync() => Context.DisposeAsync();
 }

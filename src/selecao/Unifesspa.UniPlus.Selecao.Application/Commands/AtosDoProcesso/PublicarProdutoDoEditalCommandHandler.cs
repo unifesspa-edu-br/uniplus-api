@@ -27,19 +27,20 @@ public static class PublicarProdutoDoEditalCommandHandler
         await processos.TravarAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
 
         // Entre a decisão da rota e o bloqueio do processo, a concessão pode ter sido revogada ou a versão publicada, mudado.
-        Result permitido = await acesso.ExigirAsync(command.ProcessoSeletivoId, command.ProdutoDoEditalId, cancellationToken).ConfigureAwait(false);
-        return permitido.IsFailure
-            ? (Result<AtoPublicadoDto>.Failure(permitido.Error!), [])
-            : await PublicarAsync(command, preparacao, publicacao, cancellationToken).ConfigureAwait(false);
+        Result<UnidadeDaFase> fase = await acesso.ExigirAsync(command.ProcessoSeletivoId, command.ProdutoDoEditalId, cancellationToken).ConfigureAwait(false);
+        return fase.IsFailure
+            ? (Result<AtoPublicadoDto>.Failure(fase.Error!), [])
+            : await PublicarAsync(command, fase.Value!.FaseId, preparacao, publicacao, cancellationToken).ConfigureAwait(false);
     }
 
     private static async Task<(Result<AtoPublicadoDto> Resposta, IEnumerable<object> Eventos)> PublicarAsync(
         PublicarProdutoDoEditalCommand command,
+        Guid faseDoItem,
         PreparacaoDaPublicacaoDoProdutoDoEdital preparacao,
         PublicacaoDoAtoDoProcesso publicacao,
         CancellationToken cancellationToken)
     {
-        Result<AtoAPublicar> ato = await preparacao.PrepararAsync(command, cancellationToken).ConfigureAwait(false);
+        Result<AtoAPublicar> ato = await preparacao.PrepararAsync(command, faseDoItem, cancellationToken).ConfigureAwait(false);
         return ato.IsFailure
             ? (Result<AtoPublicadoDto>.ValidationFailure(ato.Errors), [])
             : await publicacao.PublicarAsync(ato.Value!, cancellationToken).ConfigureAwait(false);

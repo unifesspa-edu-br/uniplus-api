@@ -71,7 +71,7 @@ public sealed class DocumentoAPublicarSemLinhaDeProcessoIntegrationTests
 
         await using UniPlusDbContext leitura = _db.CreateDbContext();
 
-        (await new DocumentoAPublicarRepository(leitura).ListarPorProcessoAsync(documento.ProcessoSeletivoId, null)).Should().ContainSingle()
+        (await new DocumentoAPublicarRepository(leitura).ListarPorProcessoAsync(documento.ProcessoSeletivoId, null, faseId: null)).Should().ContainSingle()
             .Which.Id.Should().Be(documento.Id);
     }
 

@@ -6,12 +6,14 @@ using Domain.Errors;
 using Domain.Interfaces;
 using Domain.Services;
 
+using Services;
+
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// Confere os documentos que o ato referencia: cada um é do processo, está confirmado, foi
+/// Confere os documentos que o ato referencia: cada um é do processo e pode ser usado no ato, está confirmado, foi
 /// enviado para um ato e não foi usado em outro; o principal é PDF e os anexos têm nomes distintos. Cada documento
 /// recusado dá a sua causa, no campo dele, e os demais seguem conferidos.
 /// </summary>
@@ -21,14 +23,20 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// arquivo publicado tenha um único ato por trás; a finalidade já separa o documento do ato do
 /// documento e dos anexos do edital. Um documento recusado no envio não segue para as etapas seguintes, e as causas saem
 /// agrupadas por etapa — envio, formato, nomes, uso — e, dentro dela, pela posição no pedido. O uso em outro ato depende só do identificador do
-/// documento: confere todo documento que o envio aceitou, mesmo com o formato ou o nome recusados.
+/// documento: confere todo documento que o envio aceitou, mesmo com o formato ou o nome recusados. O documento que quem
+/// publica não pode usar no ato recebe a recusa do que não existe, para a resposta não revelar que ele existe.
 /// </remarks>
 public sealed class ConferenciaDosDocumentosDoAto(
     IDocumentoAPublicarRepository documentoRepository,
-    IAtoDoProcessoRepository atoDoProcessoRepository)
+    IAtoDoProcessoRepository atoDoProcessoRepository,
+    DocumentosUtilizaveisNoAto utilizaveis)
 {
+    /// <param name="processoSeletivoId">O processo do ato.</param>
+    /// <param name="faseDoAto">A fase do ato; nula no ato avulso.</param>
+    /// <param name="pedido">Os documentos que o pedido cita.</param>
+    /// <param name="cancellationToken">Cancela a conferência.</param>
     internal async Task<ResultadoDosDocumentos> ConferirAsync(
-        Guid processoSeletivoId, PedidoDosDocumentosDoAto pedido, CancellationToken cancellationToken)
+        Guid processoSeletivoId, Guid? faseDoAto, PedidoDosDocumentosDoAto pedido, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pedido);
 
@@ -37,7 +45,7 @@ public sealed class ConferenciaDosDocumentosDoAto(
             return ResultadoDosDocumentos.NaoLido;
         }
 
-        Dictionary<Guid, DocumentoAPublicar> encontrados = await LerAsync(processoSeletivoId, pedido.ALer, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, DocumentoAPublicar> encontrados = await LerAsync(processoSeletivoId, faseDoAto, pedido.ALer, cancellationToken).ConfigureAwait(false);
         EtapaDosDocumentos envios = Conferir(pedido.ALer, documento => ConferirEnvio(documento, encontrados.GetValueOrDefault(documento.Id)));
         EtapaDosDocumentos formato = Conferir(envios.Aprovados, ConferirFormatoDoPrincipal);
         EtapaDosDocumentos nomes = ConferirNomes(formato.Aprovados);
@@ -47,12 +55,15 @@ public sealed class ConferenciaDosDocumentosDoAto(
     }
 
     private async Task<Dictionary<Guid, DocumentoAPublicar>> LerAsync(
-        Guid processoId, IReadOnlyList<DocumentoDoPedido> documentos, CancellationToken cancellationToken)
+        Guid processoId, Guid? faseDoAto, IReadOnlyList<DocumentoDoPedido> documentos, CancellationToken cancellationToken)
     {
         IReadOnlyList<DocumentoAPublicar> encontrados = await documentoRepository
             .ListarDoProcessoAsync(processoId, [.. documentos.Select(static d => d.Id)], cancellationToken).ConfigureAwait(false);
 
-        return encontrados.ToDictionary(static d => d.Id);
+        IReadOnlyList<DocumentoAPublicar> utilizaveisNoAto = await utilizaveis
+            .SelecionarAsync(processoId, faseDoAto, encontrados, cancellationToken).ConfigureAwait(false);
+
+        return utilizaveisNoAto.ToDictionary(static d => d.Id);
     }
 
     private static EtapaDosDocumentos Conferir<TEntrada>(

@@ -44,12 +44,14 @@ public sealed class DocumentoAPublicarRepository : IDocumentoAPublicarRepository
     public async Task<IReadOnlyList<DocumentoAPublicar>> ListarPorProcessoAsync(
         Guid processoSeletivoId,
         FinalidadeDoDocumento? finalidade,
+        Guid? faseId,
         CancellationToken cancellationToken = default)
     {
         return await _context.DocumentosAPublicar
             .AsNoTracking()
             .Where(d => d.ProcessoSeletivoId == processoSeletivoId)
             .Where(d => finalidade == null || d.Finalidade == finalidade)
+            .Where(d => faseId == null || d.FaseId == faseId)
             .OrderByDescending(d => d.CreatedAt)
             .ThenByDescending(d => d.Id)
             .ToListAsync(cancellationToken)

@@ -17,9 +17,13 @@ public sealed class PreparacaoDaPublicacaoDoProdutoDoEdital(
     ConferenciaDosRecursosAntesDoDefinitivo recursos,
     IPublicacoesDoCalculoRepository publicacoesDoCalculo)
 {
-    internal async Task<Result<AtoAPublicar>> PrepararAsync(PublicarProdutoDoEditalCommand command, CancellationToken cancellationToken)
+    /// <param name="command">O pedido.</param>
+    /// <param name="faseDoItem">A fase em que o acesso foi decidido, com o processo bloqueado.</param>
+    /// <param name="cancellationToken">Cancela a preparação.</param>
+    internal async Task<Result<AtoAPublicar>> PrepararAsync(
+        PublicarProdutoDoEditalCommand command, Guid faseDoItem, CancellationToken cancellationToken)
     {
-        PedidoDoAtoConferido pedido = await pedidos.ConferirAsync(command, [], cancellationToken).ConfigureAwait(false);
+        PedidoDoAtoConferido pedido = await pedidos.ConferirAsync(command, [], faseDoItem, cancellationToken).ConfigureAwait(false);
         ProdutoDoEditalConferido produto = await ProdutoAsync(command, pedido, cancellationToken).ConfigureAwait(false);
         CalculoNaPublicacaoConferido calculo = await calculos.ConferirAsync(pedido, produto, cancellationToken).ConfigureAwait(false);
         PublicacaoDoCalculo? doAtoCorrigido = await CalculoDoAtoCorrigidoAsync(pedido.Pedido.Correcao, produto, cancellationToken).ConfigureAwait(false);

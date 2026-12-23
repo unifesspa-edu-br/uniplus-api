@@ -156,6 +156,36 @@ public sealed class DocumentoAPublicarTests
         ]);
     }
 
+    [Fact(DisplayName = "O documento enviado para uma fase guarda a fase e é sempre documento de ato")]
+    public void IniciarPendenteDaFase_GuardaAFaseEAFinalidadeDeAto()
+    {
+        Guid faseId = Guid.CreateVersion7();
+
+        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendenteDaFase(
+            ProcessoSeletivoId, faseId, "resultado", TiposDeMidiaDeArquivo.Pdf, Relogio, TimeSpan.FromMinutes(15)).Value!;
+
+        documento.FaseId.Should().Be(faseId);
+        documento.Finalidade.Should().Be(FinalidadeDoDocumento.DocumentoDeAto);
+        documento.ProcessoSeletivoId.Should().Be(ProcessoSeletivoId);
+        documento.Situacao.Should().Be(StatusArquivoEnviado.Pendente);
+    }
+
+    [Fact(DisplayName = "O documento enviado pela unidade dona não tem fase")]
+    public void IniciarPendente_NaoTemFase() => Pendente(TiposDeMidiaDeArquivo.Pdf).FaseId.Should().BeNull();
+
+    [Fact(DisplayName = "No envio para uma fase, o tipo de mídia e o nome inválidos são recusados juntos")]
+    public void IniciarPendenteDaFase_TipoENomeInvalidos_SomaAsRecusas()
+    {
+        Result<DocumentoAPublicar> resultado = DocumentoAPublicar.IniciarPendenteDaFase(
+            ProcessoSeletivoId, Guid.CreateVersion7(), " ", "image/png", Relogio, TimeSpan.FromMinutes(15));
+
+        resultado.Errors.Select(static e => (e.Field, e.Error.Code)).Should().BeEquivalentTo(
+        [
+            ("tipoDeMidia", DocumentoAPublicarErrorCodes.TipoDeMidiaNaoAceito),
+            ("nomeArquivo", DocumentoAPublicarErrorCodes.NomeArquivoInvalido),
+        ]);
+    }
+
     [Fact(DisplayName = "O resultado da verificação confirma o documento")]
     public void RegistrarVerificado_EmVerificacao_Finaliza()
     {
