@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.DocumentosDoResultado;
 
+using System.Text;
+
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -20,10 +22,10 @@ public sealed class ResumoDoDocumentoTests
 
     private static readonly NomeGravado[] Nomes =
     [
-        new(Fernanda, "NOME", "Fernanda Laura Nicole Drumond"),
-        new(Fernanda, "NOME_SOCIAL", "Ariel Drumond"),
-        new(Fernanda, "PREFERE_NOME_SOCIAL", "false"),
-        new(Helena, "NOME", "Helena Bianca Sueli Rezende"),
+        new(Fernanda, "NOME", "\"Fernanda Laura Nicole Drumond\"", Cifrado: false),
+        new(Fernanda, "NOME_SOCIAL", "\"Ariel Drumond\"", Cifrado: false),
+        new(Fernanda, "PREFERE_NOME_SOCIAL", "false", Cifrado: false),
+        new(Helena, "NOME", "\"Helena Bianca Sueli Rezende\"", Cifrado: false),
     ];
 
     private static readonly CalculoDaClassificacao Calculo = ApoioDoCalculoDaClassificacao.Registrar(ApoioDoCalculoDaClassificacao.Concluida());
@@ -92,13 +94,21 @@ public sealed class ResumoDoDocumentoTests
         string[] resumos =
         [
             Base,
-            Resumo(nomes: [Nomes[0] with { Valor = "Fernanda Drumond" }, .. Nomes[1..]]),
+            Resumo(nomes: [Nomes[0] with { Valor = "\"Fernanda Drumond\"" }, .. Nomes[1..]]),
             Resumo(nomes: [Nomes[0] with { DadoCodigo = "NOME_DA_MAE" }, .. Nomes[1..]]),
             Resumo(nomes: [Nomes[0] with { InscricaoId = Helena }, .. Nomes[1..]]),
             Resumo(nomes: Nomes[1..]),
         ];
 
         resumos.Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact(DisplayName = "O mesmo nome, que passa de não cifrado a cifrado, muda o resumo")]
+    public void De_NomePassaACifrado_MudaOResumo()
+    {
+        string cifra = Convert.ToBase64String(Encoding.UTF8.GetBytes(Nomes[0].Valor));
+
+        Resumo(nomes: [Nomes[0] with { Valor = cifra, Cifrado = true }, .. Nomes[1..]]).Should().NotBe(Base);
     }
 
     [Fact(DisplayName = "O texto do nome gravado mostra só a inscrição")]

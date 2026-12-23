@@ -56,6 +56,11 @@ public sealed class ContratoDoDocumentoDoResultadoTests
     [InlineData(SituacaoNoDocumento.Eliminada, "Eliminado")]
     public void De_Situacao_Texto(SituacaoNoDocumento situacao, string texto) => TextosDaSituacaoNoDocumento.De(situacao).Should().Be(texto);
 
+    [Fact(DisplayName = "Cada anexo tem o seu título")]
+    public void TextosDosAnexos_Titulos() =>
+        new[] { TextosDosAnexosDoResultado.TituloDaClassificacao, TextosDosAnexosDoResultado.TituloDaListaDeEspera }
+            .Should().Equal("Anexo I – Classificação", "Anexo II – Lista de espera");
+
     [Fact(DisplayName = "Situação que não existe é recusada")]
     public void De_SituacaoDesconhecida_Recusa() =>
         FluentActions.Invoking(static () => TextosDaSituacaoNoDocumento.De(default)).Should().Throw<ArgumentOutOfRangeException>();

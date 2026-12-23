@@ -24,7 +24,7 @@ public static class ResumoDoDocumento
         return HashCanonicalComputer.ComputeSha256Hex(HashCanonicalComputer.ComputeSnapshotBytes(Conteudo(calculo, pareceres, formaDoNome, nomes)));
     }
 
-    // A versão da configuração entra porque dela saem os nomes de curso, de modalidade e de motivo.
+    // A versão da configuração entra porque dela saem os nomes de curso, de modalidade e de motivo e as casas da nota.
     private static JsonObject Conteudo(
         CalculoDaClassificacao calculo, IReadOnlyCollection<Guid> pareceres, FormaDoNomePublico formaDoNome, IReadOnlyCollection<NomeGravado> nomes) => new()
         {
