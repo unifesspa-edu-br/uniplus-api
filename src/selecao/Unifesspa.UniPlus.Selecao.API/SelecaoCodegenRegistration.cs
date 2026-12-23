@@ -38,6 +38,14 @@ public static class SelecaoCodegenRegistration
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDaConsultaDaComposicao(opts);
         OptInDasPortasDeUnidadeConcessaoERespostas(opts);
+        OptInDaManifestacaoDeInteresse(opts);
+    }
+
+    // Os concretos são internal à Infrastructure do Seleção, e o codegen roda em Selecao.API.
+    private static void OptInDaManifestacaoDeInteresse(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IPrazosDaManifestacaoDeInteresseRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IManifestacoesDeInteresseRepository>();
     }
 
     private static void OptInDasPortasDeUnidadeConcessaoERespostas(WolverineOptions opts)

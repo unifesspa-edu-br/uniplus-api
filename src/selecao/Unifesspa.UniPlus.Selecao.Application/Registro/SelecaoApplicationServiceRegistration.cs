@@ -12,6 +12,7 @@ using Services.ConsultaDaApuracao;
 using Services.DecisaoDaHomologacao;
 using Services.DocumentoDaConfiguracao;
 using Services.ExportacaoDaVersaoPublicada;
+using Services.ManifestacoesDeInteresse;
 using Services.NotasDoEnem;
 using Services.Rascunhos;
 using Services.Rascunhos.Descricoes;
@@ -23,6 +24,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ConflitosDoInep;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ManifestacoesDeInteresse;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ObrigatoriedadesLegais;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -42,7 +44,7 @@ public static class SelecaoApplicationServiceRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddValidatorsFromAssembly(typeof(SelecaoApplicationServiceRegistration).Assembly);
-        services.AddScoped<AcessoAoAcompanhamentoDoProcesso>();
+        AddConducaoDoProcesso(services);
         AddConfiguracaoDoProcesso(services);
         AddConferenciaDaObrigatoriedadeLegal(services);
         AddPublicacaoDoProcesso(services);
@@ -95,6 +97,18 @@ public static class SelecaoApplicationServiceRegistration
         AddCongelamentoDaVersao(services);
         AddCopiaAoAcervo(services);
         AddAvaliacaoDaConformidade(services);
+    }
+
+    private static void AddConducaoDoProcesso(IServiceCollection services)
+    {
+        services.AddScoped<AcessoAoAcompanhamentoDoProcesso>();
+        services.AddScoped<DefinicaoDoPrazoDaManifestacao>();
+        services.AddScoped<LeituraDaManifestacaoDoCandidato>();
+        services.AddScoped<ConfirmacaoDeInteresse>();
+        services.AddScoped<ApresentacaoDaManifestacaoDoCandidato>();
+        services.AddScoped<ConferenciaDaChamadaConsultada>();
+        services.AddScoped<AcessoAsManifestacoesDaChamada>();
+        services.AddScoped<LinhasDasManifestacoesDaChamada>();
     }
 
     private static void AddNotasDoEnem(IServiceCollection services)

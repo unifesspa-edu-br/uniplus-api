@@ -143,6 +143,17 @@
     ]
   },
   {
+    "nome": "Manifestação de interesse na lista de espera",
+    "descricao": "Define, em cada chamada, o prazo da manifestação de interesse na lista de espera e consulta quem confirmou, na unidade responsável pela fase, mesmo quando ela não é a proprietária do processo. Mostra só os dados públicos e internos da inscrição, sem nome nem identificadores.",
+    "alcance": "UNIDADE",
+    "permissoes": [
+      "selecao:dados-internos:consultar",
+      "selecao:dados-publicos:consultar",
+      "selecao:manifestacoes-de-interesse:consultar",
+      "selecao:manifestacoes-de-interesse:definir-prazo"
+    ]
+  },
+  {
     "nome": "Banca de avaliação",
     "descricao": "Alcança a avaliação de uma inscrição numa etapa, na unidade responsável pela fase, somente para quem está designado à banca da etapa ou da fase. Não libera dado nem documento: cada um depende da permissão da sua classe. A banca designada emite o parecer sobre as inscrições na homologação.",
     "alcance": "UNIDADE",

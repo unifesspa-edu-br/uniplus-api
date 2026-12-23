@@ -17422,6 +17422,66 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ManifestacaoDeInteresseRecebida", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da confirmação, mostrado no comprovante.");
+
+                    b.Property<DateTimeOffset>("ConfirmadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmada_em")
+                        .HasComment("Data e hora em que o sistema recebeu a confirmação.");
+
+                    b.Property<string>("ConfirmadaPor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("confirmada_por_conta")
+                        .HasComment("Conta que confirmou o interesse.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição que confirmou o interesse.");
+
+                    b.Property<int>("NumeroDaChamada")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_chamada")
+                        .HasComment("Número da chamada em que o interesse foi confirmado, a partir de 1.");
+
+                    b.Property<Guid>("PrazoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("prazo_id")
+                        .HasComment("Prazo que valia no instante da confirmação.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da inscrição.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_manifestacoes_de_interesse");
+
+                    b.HasIndex("InscricaoId", "NumeroDaChamada")
+                        .IsUnique()
+                        .HasDatabaseName("ux_manifestacoes_de_interesse_inscricao_chamada");
+
+                    b.HasIndex("PrazoId", "ProcessoSeletivoId", "NumeroDaChamada")
+                        .HasDatabaseName("ix_manifestacoes_de_interesse_prazo");
+
+                    b.HasIndex("ProcessoSeletivoId", "NumeroDaChamada", "Id")
+                        .HasDatabaseName("ix_manifestacoes_de_interesse_processo_chamada");
+
+                    b.ToTable("manifestacoes_de_interesse", "selecao", t =>
+                        {
+                            t.HasComment("Confirmações de interesse nas vagas remanescentes, no máximo uma por inscrição em cada chamada. Uma linha nunca muda nem é apagada.");
+
+                            t.HasCheckConstraint("ck_manifestacoes_de_interesse_chamada", "numero_da_chamada >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ModalidadeSelecionada", b =>
                 {
                     b.Property<Guid>("Id")
@@ -18334,6 +18394,89 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Registro de posição na ordem de ocupação.");
 
                             t.HasCheckConstraint("ck_posicoes_da_ordem_de_ocupacao_positiva", "posicao >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PrazoDaManifestacaoDeInteresse", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do prazo.");
+
+                    b.Property<DateTimeOffset>("DefinidoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("definido_em")
+                        .HasComment("Data e hora em que o prazo foi registrado.");
+
+                    b.Property<string>("DefinidoPor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("definido_por_conta")
+                        .HasComment("Conta de quem definiu ou alterou o prazo.");
+
+                    b.Property<DateTimeOffset>("Fim")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fim")
+                        .HasComment("Data e hora em que o prazo termina. A confirmação feita nesse instante ainda vale.");
+
+                    b.Property<DateTimeOffset>("Inicio")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inicio")
+                        .HasComment("Data e hora em que o prazo começa. A confirmação feita nesse instante já vale.");
+
+                    b.Property<int>("NumeroDaChamada")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_da_chamada")
+                        .HasComment("Número da chamada que recebe as confirmações, a partir de 1.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da chamada.");
+
+                    b.Property<Guid?>("SubstituiId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("substitui_id")
+                        .HasComment("Prazo anterior da mesma chamada que este substitui. Vazio no primeiro prazo da chamada.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão da configuração do processo que valia quando a chamada teve o primeiro prazo. A alteração do prazo conserva a mesma versão.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prazos_manifestacao_interesse");
+
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId", "NumeroDaChamada")
+                        .HasName("uq_prazos_manifestacao_interesse_chamada");
+
+                    b.HasIndex("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_prazos_manifestacao_interesse_versao_processo");
+
+                    b.HasIndex("SubstituiId", "ProcessoSeletivoId", "NumeroDaChamada")
+                        .IsUnique()
+                        .HasDatabaseName("ux_prazos_manifestacao_interesse_substitui")
+                        .HasFilter("substitui_id IS NOT NULL");
+
+                    b.HasIndex(new[] { "ProcessoSeletivoId", "NumeroDaChamada" }, "PrazosDaChamada")
+                        .HasDatabaseName("ix_prazos_manifestacao_interesse_processo_chamada");
+
+                    b.HasIndex(new[] { "ProcessoSeletivoId", "NumeroDaChamada" }, "PrimeiroPrazo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_prazos_manifestacao_interesse_primeiro")
+                        .HasFilter("substitui_id IS NULL");
+
+                    b.ToTable("prazos_manifestacao_interesse", "selecao", t =>
+                        {
+                            t.HasComment("Prazos em que a pessoa confirma o interesse nas vagas remanescentes, por chamada do processo seletivo. Uma linha nunca muda nem é apagada: a alteração do prazo grava outra linha.");
+
+                            t.HasCheckConstraint("ck_prazos_manifestacao_interesse_chamada", "numero_da_chamada >= 1");
+
+                            t.HasCheckConstraint("ck_prazos_manifestacao_interesse_periodo", "fim > inicio");
+
+                            t.HasCheckConstraint("ck_prazos_manifestacao_interesse_substitui", "substitui_id <> id");
                         });
                 });
 
@@ -27631,6 +27774,31 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_importacoes_de_notas_do_enem_versao_configuracao");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ManifestacaoDeInteresseRecebida", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_manifestacoes_de_interesse_inscricao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany()
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_manifestacoes_de_interesse_processo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PrazoDaManifestacaoDeInteresse", null)
+                        .WithMany()
+                        .HasForeignKey("PrazoId", "ProcessoSeletivoId", "NumeroDaChamada")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId", "NumeroDaChamada")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_manifestacoes_de_interesse_prazo");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ModalidadeSelecionada", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoDistribuicaoVagas", null)
@@ -27784,6 +27952,31 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_posicoes_da_ordem_de_ocupacao_preenchimento");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PrazoDaManifestacaoDeInteresse", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany()
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prazos_manifestacao_interesse_processo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prazos_manifestacao_interesse_versao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PrazoDaManifestacaoDeInteresse", null)
+                        .WithMany()
+                        .HasForeignKey("SubstituiId", "ProcessoSeletivoId", "NumeroDaChamada")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId", "NumeroDaChamada")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_prazos_manifestacao_interesse_anterior");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", b =>

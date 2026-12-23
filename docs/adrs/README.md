@@ -226,6 +226,7 @@ npx markdownlint-cli2 'docs/adrs/**/*.md'
 | [0194](0194-consulta-restrita-de-conta-pelo-cpf-para-designar-na-banca.md) | A conta de uma pessoa é consultada pelo CPF completo e exato por operação própria e restrita do Keycloak, com o CPF no corpo de um POST; sem tabela local de contas | accepted | 2026-12-17 |
 | [0195](0195-limite-de-consultas-de-conta-por-pessoa.md) | O limite de consultas de conta por pessoa é um contador próprio no PostgreSQL, reservado antes da busca, com 429 por excesso | accepted | 2026-12-17 |
 | [0196](0196-o-calculo-da-classificacao-e-feito-por-processo-inteiro-e-fica-registrado-sem-mudar.md) | O cálculo da classificação é feito por processo inteiro, sobre a versão publicada, e fica registrado como lista que não muda; emendada em 2026-12-19: lugar de publicação do resultado da classificação | accepted | 2026-12-18 |
+| [0197](0197-a-selecao-recebe-a-manifestacao-de-interesse-na-lista-de-espera.md) | A Seleção recebe a manifestação de interesse na lista de espera, com o prazo de cada chamada registrado pela equipe | accepted | 2026-12-22 |
 
 > **Nota de numeração:** a sequência de `0001` a `0167` está completa. O número `0168` (migration inicial por módulo) foi usado e não se reaproveita; ao adicionar uma ADR nova, use o próximo número livre depois da maior da tabela.
 

@@ -64,6 +64,22 @@ public sealed class InscricoesDaApuracaoTests
         resultado.Recusas.Should().ContainSingle();
     }
 
+    [Fact(DisplayName = "A inscrição cancelada não entra na apuração, nem na lista inteira nem pelo identificador")]
+    public async Task Selecionar_InscricaoCancelada_FicaForaDaApuracao()
+    {
+        ResumoDaInscricaoDoProcesso cancelada = Resumo(_segunda) with { Situacao = SituacaoInscricao.Cancelada };
+        _repositorio.ListarEnviadasDoProcessoAsync(_processo, null, null, 100, PaginationDirection.Next, new(false, false), CancellationToken.None)
+            .Returns(((IReadOnlyList<ResumoDaInscricaoDoProcesso>)[Resumo(_primeira), cancelada], null, null));
+        Resumos(cancelada);
+        InscricoesDaApuracao apuracao = new(_repositorio);
+
+        Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>> inteira = await apuracao.SelecionarAsync(_processo, null, CancellationToken.None);
+        Result<IReadOnlyList<ResumoDaInscricaoDoProcesso>> porId = await apuracao.SelecionarAsync(_processo, [_segunda], CancellationToken.None);
+
+        inteira.Value!.Select(static resumo => resumo.Id).Should().Equal(_primeira);
+        porId.Errors.Select(static erro => erro.Error.Code).Should().Equal(InscricaoErrorCodes.NaoEnviada);
+    }
+
     private void Resumos(params ResumoDaInscricaoDoProcesso[] resumos) =>
         _repositorio.ObterResumosAsync(_processo, Arg.Any<IReadOnlyList<Guid>>(), new(false, false), CancellationToken.None).Returns(resumos);
 
