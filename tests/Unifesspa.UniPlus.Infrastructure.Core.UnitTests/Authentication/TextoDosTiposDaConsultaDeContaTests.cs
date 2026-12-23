@@ -34,9 +34,9 @@ public sealed class TextoDosTiposDaConsultaDeContaTests
     [Fact(DisplayName = "O texto do token guardado não imprime o valor do token")]
     public void TokenGuardado_ToString_NaoImprimeOToken()
     {
-        TokenDeServicoDasContas.TokenGuardado guardado = new(TokenFicticio, DateTimeOffset.UnixEpoch);
+        TokenGuardado guardado = new(TokenFicticio, DateTimeOffset.UnixEpoch);
 
-        guardado.ToString().Should().Be(nameof(TokenDeServicoDasContas.TokenGuardado)).And.NotContain(TokenFicticio);
+        guardado.ToString().Should().Be(nameof(TokenGuardado)).And.NotContain(TokenFicticio);
     }
 
     [Fact(DisplayName = "O texto da resposta do pedido de token não imprime o token")]

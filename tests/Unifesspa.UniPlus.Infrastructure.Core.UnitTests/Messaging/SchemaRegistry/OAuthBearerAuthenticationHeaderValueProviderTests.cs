@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 using AwesomeAssertions;
@@ -16,6 +17,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Messaging.SchemaRegistry;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// Cobertura de <see cref="OAuthBearerAuthenticationHeaderValueProvider"/>:
@@ -55,7 +57,8 @@ public sealed class OAuthBearerAuthenticationHeaderValueProviderTests
     private static OAuthBearerAuthenticationHeaderValueProvider CreateProvider(
         StubHttpMessageHandler handler,
         OAuthBearerSettings? settings = null,
-        ILogger<OAuthBearerAuthenticationHeaderValueProvider>? logger = null)
+        ILogger<OAuthBearerAuthenticationHeaderValueProvider>? logger = null,
+        TimeProvider? timeProvider = null)
     {
         HttpClient httpClient = new(handler);
         return new OAuthBearerAuthenticationHeaderValueProvider(
@@ -63,7 +66,7 @@ public sealed class OAuthBearerAuthenticationHeaderValueProviderTests
             ownsHttpClient: true,
             settings ?? DefaultSettings(),
             logger ?? NullLogger<OAuthBearerAuthenticationHeaderValueProvider>.Instance,
-            TimeProvider.System);
+            timeProvider ?? TimeProvider.System);
     }
 
     [Fact(DisplayName = "200 OK retorna Bearer header com access_token + cacheia o token")]
@@ -196,6 +199,28 @@ public sealed class OAuthBearerAuthenticationHeaderValueProviderTests
         results.Should().AllSatisfy(h => h.Parameter.Should().Be("jwt-shared"));
         handler.CallCount.Should().Be(1,
             because: "SemaphoreSlim serializa renovações; threads pós-refresh reutilizam o token recém-obtido.");
+    }
+
+    [Fact(DisplayName = "Pedido que chega enquanto o token novo é guardado espera por ele, sem ler token sem validade")]
+    public async Task PedidoDuranteAGravacaoDoToken_AguardaEReaproveita()
+    {
+        RelogioComAcaoNaConsulta relogio = new();
+        using StubHttpMessageHandler handler = new();
+        using OAuthBearerAuthenticationHeaderValueProvider sut = CreateProvider(handler, timeProvider: relogio);
+        Task<string>? simultaneo = null;
+        handler.EnqueueResponse(_ =>
+        {
+            // A próxima consulta da hora é a que calcula a validade do token recebido.
+            relogio.NaProximaConsulta(() => simultaneo = sut.GetOrRefreshTokenAsync(CancellationToken.None));
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(TokenResponseJson("jwt-1", 300)) };
+        });
+
+        string renovado = await sut.GetOrRefreshTokenAsync(CancellationToken.None);
+
+        renovado.Should().Be("jwt-1");
+        simultaneo.Should().NotBeNull();
+        (await simultaneo!).Should().Be("jwt-1");
+        handler.CallCount.Should().Be(1);
     }
 
     [Fact(DisplayName = "Dispose com ownsHttpClient=true libera SemaphoreSlim — uso subsequente lança")]
