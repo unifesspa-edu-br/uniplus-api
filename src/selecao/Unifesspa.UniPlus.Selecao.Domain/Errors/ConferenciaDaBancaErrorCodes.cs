@@ -4,6 +4,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 public static class ConferenciaDaBancaErrorCodes
 {
     public const string MarcacaoNaoSeAplica = "ConferenciaDaBanca.MarcacaoNaoSeAplica";
+    public const string SomenteNaPreAnalise = "ConferenciaDaBanca.SomenteNaPreAnalise";
+
     public const string MarcacaoRepetida = "ConferenciaDaBanca.MarcacaoRepetida";
     public const string RespostaInvalida = "ConferenciaDaBanca.RespostaInvalida";
     public const string ItemSemMarcacao = "ConferenciaDaBanca.ItemSemMarcacao";

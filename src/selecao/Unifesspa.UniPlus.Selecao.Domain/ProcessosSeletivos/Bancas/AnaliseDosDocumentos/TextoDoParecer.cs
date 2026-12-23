@@ -13,7 +13,9 @@ public sealed record TextoDoParecer
     /// <summary>O máximo de caracteres do texto do documento não aceito e do texto do aceite.</summary>
     public const int ComprimentoMaximo = 2_000;
 
-    private TextoDoParecer(string? texto)
+    public const int ComprimentoMaximoDaExplicacaoDoPedido = 500;
+
+    private TextoDoParecer(string? texto, int comprimentoMaximo)
     {
         string aparado = (texto ?? string.Empty).Trim();
         bool normalizavel = TextoNormalizavel.TentarNormalizar(aparado, out string normalizado);
@@ -23,10 +25,12 @@ public sealed record TextoDoParecer
         bool temCaractereRecusado = !normalizavel || TextoNormalizavel.TemCaractereRecusadoEmVariasLinhas(texto ?? string.Empty);
         Recusas =
         [
-            .. RecusarSe(Valor.Length > ComprimentoMaximo, ParecerDaBancaErrors.TextoAcimaDoLimite()),
+            .. RecusarSe(Valor.Length > comprimentoMaximo, ParecerDaBancaErrors.TextoAcimaDoLimite()),
             .. RecusarSe(temCaractereRecusado, ParecerDaBancaErrors.CaractereNaoAceito()),
         ];
     }
+
+    private TextoDoParecer(string valor, IReadOnlyList<DomainError> recusas) => (Valor, Recusas) = (valor, recusas);
 
     public string Valor { get; }
 
@@ -37,7 +41,14 @@ public sealed record TextoDoParecer
     public IReadOnlyList<DomainError> Recusas { get; }
 
     /// <summary>A explicação de um documento não aceito ou a justificativa do aceite.</summary>
-    public static TextoDoParecer DaExplicacao(string? texto) => new(texto);
+    public static TextoDoParecer DaExplicacao(string? texto) => new(texto, ComprimentoMaximo);
+
+    /// <summary>A explicação de um pedido de reenvio: o tamanho e o caractere recusado dão a mesma recusa.</summary>
+    public static TextoDoParecer DaExplicacaoDoPedido(string? texto)
+    {
+        TextoDoParecer lido = new(texto, ComprimentoMaximoDaExplicacaoDoPedido);
+        return lido.Recusas.Count == 0 ? lido : new(lido.Valor, [PedidoDeReenvioErrors.TextoInvalido()]);
+    }
 
     public override string ToString() => nameof(TextoDoParecer);
 

@@ -42,6 +42,7 @@ internal static class ErrosDoParecerDaBanca
     [
         new(ConferenciaDaBancaErrorCodes.ListaAcimaDoLimite, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.conferencia_da_banca.lista_acima_do_limite", "Lista de conferência com itens demais")),
         new(ConferenciaDaBancaErrorCodes.MarcacaoNaoSeAplica, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.conferencia_da_banca.marcacao_nao_se_aplica", "Item de conferência que não cabe a este cadastro")),
+        new(ConferenciaDaBancaErrorCodes.SomenteNaPreAnalise, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.conferencia_da_banca.somente_na_pre_analise", "Só a pré-análise faz este registro")),
         new(ConferenciaDaBancaErrorCodes.MarcacaoRepetida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.conferencia_da_banca.marcacao_repetida", "Item de conferência marcado mais de uma vez")),
         new(ConferenciaDaBancaErrorCodes.RespostaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.conferencia_da_banca.resposta_invalida", "Resposta da conferência inválida")),
         new(ConferenciaDaBancaErrorCodes.ItemSemMarcacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.conferencia_da_banca.item_sem_marcacao", "Falta marcar um item de conferência")),

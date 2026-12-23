@@ -14,6 +14,8 @@ public interface ICifradorDoParecer
     Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoItemDoParecer conteudo, CancellationToken cancellationToken);
     Task<ConteudoCifradoDasMarcacoes> CifrarAsync(ConteudoDasMarcacoes conteudo, CancellationToken cancellationToken);
     Task<TextoSensivelCifrado> CifrarAsync(ConteudoDaDevolucao conteudo, CancellationToken cancellationToken);
+    Task<ConteudoCifradoDaConferencia> CifrarAsync(ConteudoDoRascunho conteudo, CancellationToken cancellationToken);
+    Task<ConteudoDoRascunho> DecifrarRascunhoAsync(Guid rascunhoId, ConteudoCifradoDaConferencia cifrado, CancellationToken cancellationToken);
 
     /// <summary>O parecer inteiro, com os documentos cifrados em paralelo. A falha de uma cifra falha o parecer todo.</summary>
     Task<ParecerCifrado> CifrarAsync(ParecerEmClaro parecer, CancellationToken cancellationToken);

@@ -40,6 +40,18 @@ internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra) : ICifr
             new CabecalhoDaDevolucao(conteudo.DevolucaoId),
             conteudo.Justificativa.ParaBytes(), cancellationToken).ConfigureAwait(false));
 
+    public async Task<ConteudoCifradoDaConferencia> CifrarAsync(ConteudoDoRascunho conteudo, CancellationToken cancellationToken) =>
+        ConteudoCifradoDaConferencia.Reidratar(await CifrarAsync(CabecalhoDoRascunho.De(conteudo), [], cancellationToken)
+            .ConfigureAwait(false));
+
+    public async Task<ConteudoDoRascunho> DecifrarRascunhoAsync(
+        Guid rascunhoId, ConteudoCifradoDaConferencia cifrado, CancellationToken cancellationToken)
+    {
+        (CabecalhoDoRascunho cabecalho, _) =
+            await DecifrarAsync<CabecalhoDoRascunho>(rascunhoId, cifrado.ParaBytes(), cancellationToken).ConfigureAwait(false);
+        return cabecalho.Ler();
+    }
+
     public async Task<ParecerCifrado> CifrarAsync(ParecerEmClaro parecer, CancellationToken cancellationToken)
     {
         Task<ConteudoCifradoDoParecer> conteudo = CifrarAsync(parecer.Conteudo, cancellationToken);

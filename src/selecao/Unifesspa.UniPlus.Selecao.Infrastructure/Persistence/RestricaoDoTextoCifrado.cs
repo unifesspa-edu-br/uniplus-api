@@ -16,4 +16,6 @@ public static class RestricaoDoTextoCifrado
     public static string TamanhoDasMarcacoes(string coluna) => Tamanho(coluna, ConteudoCifradoDasMarcacoes.TamanhoMaximoEmBytes);
 
     public static string TamanhoDoLink(string coluna) => Tamanho(coluna, LinkDaSalaCifrado.TamanhoMaximoEmBytes);
+
+    public static string TamanhoDaConferencia(string coluna) => Tamanho(coluna, ConteudoCifradoDaConferencia.TamanhoMaximoEmBytes);
 }

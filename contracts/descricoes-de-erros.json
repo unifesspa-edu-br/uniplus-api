@@ -18527,6 +18527,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.conferencia_da_banca.somente_na_pre_analise",
+      "requisitos": [
+        "UNI-REQ-0642"
+      ],
+      "oQueAconteceu": [
+        "A banca de análise tentou registrar pedido de reenvio ou parecer preliminar, que só a pré-análise registra."
+      ],
+      "comoResolver": [
+        "Na banca de análise, envie só as marcações da conferência."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da conferência"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.conferencia_endereco_geo.cep_nao_resolve",
       "requisitos": [
         "UNI-REQ-0214"
@@ -29083,6 +29098,81 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.pedido_de_reenvio.item_desconhecido",
+      "requisitos": [
+        "UNI-REQ-0642"
+      ],
+      "oQueAconteceu": [
+        "O pedido de reenvio aponta um documento ou um dado que não faz parte deste cadastro."
+      ],
+      "comoResolver": [
+        "Recarregue o cadastro e peça o reenvio só dos itens que ele mostra."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da conferência e conclusão da pré-análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.pedido_de_reenvio.item_repetido",
+      "requisitos": [
+        "UNI-REQ-0642"
+      ],
+      "oQueAconteceu": [
+        "O mesmo documento ou dado veio em mais de um pedido de reenvio."
+      ],
+      "comoResolver": [
+        "Deixe um só pedido para cada item, com o motivo e o texto que o explicam."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da conferência e conclusão da pré-análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.pedido_de_reenvio.ja_registrado",
+      "requisitos": [
+        "UNI-REQ-0642"
+      ],
+      "oQueAconteceu": [
+        "O reenvio deste item já foi pedido numa conclusão anterior, e a pessoa ainda não o corrigiu."
+      ],
+      "comoResolver": [
+        "Retire o pedido deste item. O anterior continua valendo até o novo envio da pessoa."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da conferência e conclusão da pré-análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.pedido_de_reenvio.quantidade_acima_do_limite",
+      "requisitos": [
+        "UNI-REQ-0642"
+      ],
+      "oQueAconteceu": [
+        "A conclusão traz mais pedidos de reenvio do que o sistema aceita de uma vez."
+      ],
+      "comoResolver": [
+        "Reduza a quantidade de pedidos ao limite informado na recusa."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da conferência e conclusão da pré-análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.pedido_de_reenvio.texto_invalido",
+      "requisitos": [
+        "UNI-REQ-0642"
+      ],
+      "oQueAconteceu": [
+        "A explicação do pedido tem mais de 500 caracteres ou caracteres de controle."
+      ],
+      "comoResolver": [
+        "Escreva a explicação em texto simples, com até 500 caracteres."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da conferência e conclusão da pré-análise"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.prazo_de_emissao.detalhes_sem_prazo",
       "requisitos": [],
       "oQueAconteceu": [
@@ -29146,6 +29236,36 @@
       ],
       "ondeAparece": [
         "Definição dos documentos exigidos do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.pre_analise.motivo_nao_informado",
+      "requisitos": [
+        "UNI-REQ-0642"
+      ],
+      "oQueAconteceu": [
+        "O pedido de reenvio ou o parecer preliminar veio sem motivo."
+      ],
+      "comoResolver": [
+        "Escolha o motivo na lista que o cadastro oferece."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da conferência e conclusão da pré-análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.pre_analise.motivo_nao_se_aplica",
+      "requisitos": [
+        "UNI-REQ-0642"
+      ],
+      "oQueAconteceu": [
+        "O motivo escolhido não está entre os que a pré-análise deste edital oferece."
+      ],
+      "comoResolver": [
+        "Recarregue o cadastro e escolha um motivo da lista."
+      ],
+      "ondeAparece": [
+        "Gravação do rascunho da conferência e conclusão da pré-análise"
       ]
     },
     {

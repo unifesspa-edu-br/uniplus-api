@@ -60,11 +60,11 @@ public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTra
         }
 
         // A banca que, na versão da chamada, não distribui cadastros não tem este cadastro.
-        AvaliacaoDaConvocacao? avaliacao = (await busca.EncontrarAsync(
-            pedido.AtoAutorizado, pedido.ProcessoSeletivoId, pedido.AvaliacaoId, cancellationToken).ConfigureAwait(false))?.Avaliacao;
-        return avaliacao is null
+        CadastroEncontrado? cadastro = await busca.EncontrarAsync(pedido.AtoAutorizado, pedido.ProcessoSeletivoId,
+            pedido.AvaliacaoId, BancaQueAnalisaCadastros.QueDistribui, cancellationToken).ConfigureAwait(false);
+        return cadastro is null
             ? Result<CadastroLiberado>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada())
-            : await ConferirCadastroAsync(pedido, relido, new(avaliacao, designacao), instante, cancellationToken).ConfigureAwait(false);
+            : await ConferirCadastroAsync(pedido, relido, new(cadastro.Avaliacao, designacao), instante, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<CadastroLiberado>> ConferirCadastroAsync(PedidoSobreOCadastro pedido, CadastroRelido relido,

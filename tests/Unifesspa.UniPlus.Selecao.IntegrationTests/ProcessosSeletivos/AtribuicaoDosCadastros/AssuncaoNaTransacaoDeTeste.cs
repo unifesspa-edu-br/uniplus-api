@@ -53,7 +53,7 @@ internal static class AssuncaoNaTransacaoDeTeste
         new ChamadasPublicadasReader(transacao.Contexto), processos, ExemploDeProcessoSeletivo.Registro, CenarioDeInscricaoPublicada.Fuso());
 
     private static ConferenciaDoMomentoDeAssumir DoMomento(TransacaoQueRetemBloqueios transacao, ProcessoSeletivoRepository processos) => new(
-        new ConvocacaoReader(transacao.Contexto, TimeProvider.System), processos, ExemploDeProcessoSeletivo.Registro,
+        new(new ConvocacaoReader(transacao.Contexto, TimeProvider.System), processos, ExemploDeProcessoSeletivo.Registro),
         Preenchimentos(transacao.Contexto), Inicio(transacao, processos));
 
     private static PreenchimentoDaConvocacaoRepository Preenchimentos(UniPlusDbContext contexto)
@@ -64,7 +64,7 @@ internal static class AssuncaoNaTransacaoDeTeste
     }
 
     private static async Task<AtoAutorizadoDaBanca> AtoDeAssumirAsync(ConfiguracaoVigenteDoProcesso configuracoes, CenarioDeCadastrosDaBanca cenario) =>
-        await new ResolvedorDoAtoDaBancaDaEtapa(configuracoes, TimeProvider.System).ResolverDaBancaComCadastrosAsync(
+        await new ResolvedorDoAtoDaBancaDaEtapa(configuracoes, TimeProvider.System).ResolverParaAssumirAsync(
             cenario.ProcessoId, cenario.Banca.FaseId, cenario.Banca.EtapaId!.Value, cenario.Banca.BancaId, CancellationToken.None)
         ?? throw new InvalidOperationException("Ninguém assume cadastros na banca do cenário.");
 

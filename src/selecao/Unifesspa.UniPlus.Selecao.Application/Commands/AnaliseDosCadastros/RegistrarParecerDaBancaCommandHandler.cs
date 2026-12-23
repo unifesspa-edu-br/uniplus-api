@@ -6,6 +6,7 @@ using DTOs.AnaliseDosCadastros;
 
 using Kernel.Results;
 
+using Services.AcessoPelaBanca;
 using Services.AnaliseDosCadastros;
 
 /// <summary>
@@ -15,12 +16,13 @@ using Services.AnaliseDosCadastros;
 public static class RegistrarParecerDaBancaCommandHandler
 {
     public static async Task<Result<ParecerRegistradoDto>> Handle(RegistrarParecerDaBancaCommand command,
-        LeituraDoCadastroParaOParecer leitura, ConclusaoDoParecer conclusao, CancellationToken cancellationToken)
+        LeituraDoCadastroAntesDasTravas leitura, ConclusaoDoParecer conclusao, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(leitura);
         ArgumentNullException.ThrowIfNull(conclusao);
-        Result<CadastroLidoAntesDasTravas> lido = await leitura.LerAsync(command, cancellationToken).ConfigureAwait(false);
+        Result<CadastroLidoAntesDasTravas> lido = await leitura.LerAsync(
+            command.AtoAutorizado, command.ProcessoSeletivoId, command.AvaliacaoId, BancaQueAnalisaCadastros.QueDistribui, cancellationToken).ConfigureAwait(false);
         return lido.IsFailure
             ? Result<ParecerRegistradoDto>.ValidationFailure(lido.Errors)
             : await conclusao.ConcluirAsync(command, lido.Value!, cancellationToken).ConfigureAwait(false);

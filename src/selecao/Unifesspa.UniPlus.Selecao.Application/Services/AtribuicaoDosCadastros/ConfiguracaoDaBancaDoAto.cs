@@ -17,20 +17,14 @@ internal static class ConfiguracaoDaBancaDoAto
         return ato.RecusaPorConfiguracaoAlterada(vigente?.Id ?? Guid.Empty);
     }
 
-    /// <summary>A banca na versão que a chamada segue, ou nula quando, nessa versão, ela não avalia cadastros.</summary>
+    /// <summary>A banca na versão que a chamada segue, ou nula quando, nessa versão, a operação não existe nela.</summary>
     /// <exception cref="InvalidOperationException">A versão que a chamada segue não pôde ser lida.</exception>
     internal static async Task<BancaDaEtapa?> BancaDaChamadaAsync(ConfiguracaoVigenteDoProcesso configuracoes, AtoAutorizadoDaBanca ato,
-        Guid processoId, Guid versaoDaChamadaId, CancellationToken cancellationToken)
+        Guid processoId, Guid versaoDaChamadaId, BancaDoCadastro daBanca, CancellationToken cancellationToken)
     {
         ConfiguracaoVigente versao = await VersaoDaChamadaAsync(configuracoes, processoId, versaoDaChamadaId, cancellationToken).ConfigureAwait(false);
-        return BancaQueAnalisaCadastros.QueDistribui(versao.Configuracao, ato.Vinculos.BancaId);
+        return daBanca(versao.Configuracao, ato.Vinculos.BancaId);
     }
-
-    /// <summary>A banca na versão que a chamada segue, ou nula quando, nessa versão, ninguém assume cadastros nela.</summary>
-    /// <exception cref="InvalidOperationException">A versão que a chamada segue não pôde ser lida.</exception>
-    internal static async Task<BancaDaEtapa?> BancaDaChamadaParaAssumirAsync(ConfiguracaoVigenteDoProcesso configuracoes, AtoAutorizadoDaBanca ato,
-        Guid processoId, Guid versaoDaChamadaId, CancellationToken cancellationToken) => BancaEmQueSeAssumeCadastro.Buscar(
-            (await VersaoDaChamadaAsync(configuracoes, processoId, versaoDaChamadaId, cancellationToken).ConfigureAwait(false)).Configuracao, ato.Vinculos.BancaId);
 
     /// <summary>As versões que as chamadas seguem, por identificador, cada uma lida uma só vez.</summary>
     /// <exception cref="InvalidOperationException">Uma das versões não pôde ser lida.</exception>

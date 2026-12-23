@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -64,8 +65,8 @@ public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso config
         Dictionary<Guid, DistribuicaoDosCadastrosDaBanca> distribuicoes = [];
         foreach (Guid versao in versoes)
         {
-            BancaDaEtapa? banca = await ConfiguracaoDaBancaDoAto.BancaDaChamadaAsync(
-                configuracoes, command.AtoAutorizado, command.ProcessoSeletivoId, versao, cancellationToken).ConfigureAwait(false);
+            BancaDaEtapa? banca = await ConfiguracaoDaBancaDoAto.BancaDaChamadaAsync(configuracoes, command.AtoAutorizado,
+                command.ProcessoSeletivoId, versao, BancaQueAnalisaCadastros.QueDistribui, cancellationToken).ConfigureAwait(false);
             if (banca is not null) distribuicoes.Add(versao, banca.Distribuicao);
         }
 

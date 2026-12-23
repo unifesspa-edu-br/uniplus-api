@@ -18,12 +18,24 @@ internal static class ErrosDaAvaliacaoDaConvocacao
         new(PreAnaliseErrorCodes.PrazoEncerrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pre_analise.prazo_encerrado", "Prazo de envio encerrado")),
         .. DoPedidoDeAtribuicao(),
         .. DaBusca(),
+        .. DaPreAnalise(),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaBusca() =>
     [
         new(AvaliacaoDaConvocacaoErrorCodes.TermoDaBuscaInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.avaliacao.termo_da_busca_invalido", "Texto da busca inválido")),
         new(FiltroPedidoDeCadastros.SituacaoDaBuscaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.avaliacao.situacao_da_busca_invalida", "Situação da busca inválida")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaPreAnalise() =>
+    [
+        new(PreAnaliseErrorCodes.MotivoNaoInformado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pre_analise.motivo_nao_informado", "Motivo não informado")),
+        new(PreAnaliseErrorCodes.MotivoNaoSeAplica, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pre_analise.motivo_nao_se_aplica", "Motivo que não se aplica")),
+        new(PedidoDeReenvioErrorCodes.ItemDesconhecido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pedido_de_reenvio.item_desconhecido", "Item que não está em conferência")),
+        new(PedidoDeReenvioErrorCodes.ItemRepetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pedido_de_reenvio.item_repetido", "Item informado mais de uma vez")),
+        new(PedidoDeReenvioErrorCodes.TextoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pedido_de_reenvio.texto_invalido", "Texto do pedido inválido")),
+        new(PedidoDeReenvioErrorCodes.JaRegistrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pedido_de_reenvio.ja_registrado", "O reenvio deste item já foi pedido")),
+        new(PedidoDeReenvioErrorCodes.QuantidadeAcimaDoLimite, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.pedido_de_reenvio.quantidade_acima_do_limite", "Pedidos demais")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoPedidoDeAtribuicao() =>

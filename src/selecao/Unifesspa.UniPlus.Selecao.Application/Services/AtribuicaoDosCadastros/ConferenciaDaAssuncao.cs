@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -23,8 +24,8 @@ public sealed class ConferenciaDaAssuncao(IProcessoSeletivoRepository processos,
     {
         DomainError? daVersao = await ConfiguracaoDaBancaDoAto.RecusaDaVersaoAsync(
             processos, pedido.AtoAutorizado, pedido.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
-        CadastroEncontrado? cadastro = await busca.EncontrarParaAssumirAsync(
-            pedido.AtoAutorizado, pedido.ProcessoSeletivoId, pedido.AvaliacaoId, cancellationToken).ConfigureAwait(false);
+        CadastroEncontrado? cadastro = await busca.EncontrarAsync(pedido.AtoAutorizado, pedido.ProcessoSeletivoId,
+            pedido.AvaliacaoId, BancaEmQueSeAssumeCadastro.Buscar, cancellationToken).ConfigureAwait(false);
         IEnumerable<DomainError?> doCadastro = cadastro is null
             ? [AvaliacaoDaConvocacaoErrors.NaoEncontrada()]
             : await RecusasDoCadastroAsync(pedido.ProcessoSeletivoId, cadastro, designacao, instante, cancellationToken).ConfigureAwait(false);

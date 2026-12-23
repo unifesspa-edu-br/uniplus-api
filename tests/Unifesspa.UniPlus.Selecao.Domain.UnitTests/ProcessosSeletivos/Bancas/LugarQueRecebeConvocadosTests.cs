@@ -133,7 +133,7 @@ public sealed class LugarQueRecebeConvocadosTests
     public void EnvioConcluido_PreAnalise_TodosOsObrigatoriosDaFase()
     {
         FaseCronograma fase = Fase();
-        LugarQueRecebeConvocados lugar = Lugar(fase, PreAnalise(1, new(null, "produtora", null), Banca("banca", TipoDeBanca.AnaliseDocumental, PapelDaBanca.ConfereEPedeReenvio)),
+        LugarQueRecebeConvocados lugar = Lugar(fase, BancasDaChamadaDeTeste.PreAnalise(1, new(null, "produtora", null), Banca("banca", TipoDeBanca.AnaliseDocumental, PapelDaBanca.ConfereEPedeReenvio)),
             Formulario("CONFERIDO", fase, produtora: "produtora"), Formulario("OUTRO", fase));
 
         lugar.EnvioConcluido(Enviados("CONFERIDO")).Should().BeFalse();

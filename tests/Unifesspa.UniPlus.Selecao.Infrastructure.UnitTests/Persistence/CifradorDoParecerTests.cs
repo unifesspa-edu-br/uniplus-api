@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 
@@ -256,6 +257,88 @@ public sealed class CifradorDoParecerTests
     [InlineData(ConteudoCifradoDasMarcacoes.MaximoDeRespostas)]
     public async Task Marcacoes_ListaGrandeComAsMaioresChaves_CabeNaColuna(int quantidade) =>
         await ConferirMarcacoesAsync(new(Id, EscolhaId, ListaComAsMaioresChaves(quantidade, RespostaDaConferencia.NaoSeAplica)));
+
+    [Fact]
+    public async Task Rascunho_CifradoEDecifrado_VoltaComOInstanteEOEnvioDeCadaMarcacao()
+    {
+        DateTimeOffset marcadaEm = new(2027, 1, 20, 9, 15, 30, TimeSpan.Zero);
+        Guid[] envio = [Guid.CreateVersion7()];
+        ConteudoDoRascunho original = new(Id, EscolhaId,
+        [
+            new("arquivo_legivel", RespostaDaConferencia.Atendido, marcadaEm, envio),
+            new("documento_assinado", RespostaDaConferencia.NaoAtendido, marcadaEm.AddMinutes(1), [Guid.CreateVersion7(), envio[0]]),
+            new("foto_recente", RespostaDaConferencia.NaoSeAplica, marcadaEm.AddMinutes(2), envio),
+        ]);
+
+        ConteudoCifradoDaConferencia cifrado = await _cifrador.CifrarAsync(original, CancellationToken.None);
+
+        (await _cifrador.DecifrarRascunhoAsync(Id, cifrado, CancellationToken.None))
+            .Should().BeEquivalentTo(original, static opcoes => opcoes.WithStrictOrdering());
+    }
+
+    [Fact]
+    public async Task Rascunho_ComPedidosEParecerPreliminar_VoltaComEles()
+    {
+        ConteudoDoRascunho original = new(Id, EscolhaDaListaId: null, [])
+        {
+            Pedidos =
+            [
+                new(new(Guid.CreateVersion7(), null, "2"), "documentos", MotivoId, "A foto está ilegível."),
+                new(new(null, "NOME_DA_MAE", null), "cadastro", MotivoId, null),
+            ],
+            ParecerPreliminar = new(MotivoId, "Conferir a certidão na análise."),
+        };
+
+        ConteudoDoRascunho lido = await IrEVoltarAsync(original);
+
+        lido.Pedidos.Should().BeEquivalentTo(original.Pedidos, static opcoes => opcoes.WithStrictOrdering());
+        lido.ParecerPreliminar.Should().Be(original.ParecerPreliminar);
+    }
+
+    // Cada caractere fora do plano básico é escrito com seis bytes, o maior que um texto aceito ocupa.
+    [Fact]
+    public async Task Rascunho_ComOMaximoDePedidos_CabeNaColuna()
+    {
+        ConteudoDoRascunho maior = ComOMaximoDePedidos();
+
+        ConteudoCifradoDaConferencia cifrado = await _cifrador.CifrarAsync(maior, CancellationToken.None);
+
+        cifrado.ParaBytes().Length.Should().BeLessThanOrEqualTo(ConteudoCifradoDaConferencia.TamanhoMaximoEmBytes);
+    }
+
+    private async Task<ConteudoDoRascunho> IrEVoltarAsync(ConteudoDoRascunho original) => await _cifrador.DecifrarRascunhoAsync(
+        Id, await _cifrador.CifrarAsync(original, CancellationToken.None), CancellationToken.None);
+
+    private static ConteudoDoRascunho ComOMaximoDePedidos()
+    {
+        string explicacao = string.Concat(Enumerable.Repeat("\U0001F4C4", TextoDoParecer.ComprimentoMaximoDaExplicacaoDoPedido / 2));
+        return new(Id, EscolhaId,
+        [
+            .. ListaComAsMaioresChaves(ConteudoCifradoDasMarcacoes.MaximoDeRespostas, RespostaDaConferencia.NaoSeAplica).Select(static marcacao =>
+                new MarcacaoDoRascunho(marcacao.Chave, marcacao.Resposta, new(2027, 1, 20, 9, 0, 0, TimeSpan.Zero), [Guid.CreateVersion7()])),
+        ])
+        {
+            Pedidos = [.. Enumerable.Range(0, ConferenciaDosPedidos.MaximoDePedidos).Select(posicao => new PedidoDoRascunho(
+                new(null, new string('D', 100), new string('9', 36)), new string('f', 100), MotivoId, explicacao))],
+            ParecerPreliminar = new(MotivoId, string.Concat(Enumerable.Repeat("\U0001F4C4", TextoDoParecer.ComprimentoMaximo / 2))),
+        };
+    }
+
+    // O máximo de marcações que a gravação aceita, com as maiores chaves, ao longo de cem envios: muito acima do que a pessoa envia.
+    [Fact]
+    public async Task Rascunho_ComOMaximoDeMarcacoes_CabeNaColuna()
+    {
+        Guid[][] envios = [.. Enumerable.Range(0, 100).Select(static _ => Enumerable.Range(0, 6).Select(static _ => Guid.CreateVersion7()).ToArray())];
+        ConteudoDoRascunho maior = new(Id, EscolhaId,
+        [
+            .. ListaComAsMaioresChaves(ConteudoCifradoDasMarcacoes.MaximoDeRespostas, RespostaDaConferencia.NaoSeAplica).Select((marcacao, posicao) =>
+                new MarcacaoDoRascunho(marcacao.Chave, marcacao.Resposta, new(2027, 1, 20, 9, 0, 0, TimeSpan.Zero), envios[posicao % envios.Length])),
+        ]);
+
+        ConteudoCifradoDaConferencia cifrado = await _cifrador.CifrarAsync(maior, CancellationToken.None);
+
+        cifrado.ParaBytes().Length.Should().BeLessThanOrEqualTo(ConteudoCifradoDaConferencia.TamanhoMaximoEmBytes);
+    }
 
     [Fact]
     public async Task Marcacoes_RespostasDiferentes_OcupamOMesmoTamanho()

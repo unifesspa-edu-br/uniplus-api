@@ -1,9 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 
-using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -18,8 +16,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// fim do período de envio.
 /// </summary>
 /// <remarks>Quem chama já tomou os bloqueios do cadastro: o instante e todas as leituras daqui vêm depois deles.</remarks>
-public sealed class ConferenciaDoMomentoDeAssumir(IConvocacaoReader convocacoes, IProcessoSeletivoRepository processos,
-    IRegistroCodecsEnvelope registroCodecs, IPreenchimentoDaConvocacaoRepository preenchimentos,
+public sealed class ConferenciaDoMomentoDeAssumir(
+    FormulariosDaBancaNaConvocacao formularios, IPreenchimentoDaConvocacaoRepository preenchimentos,
     InicioDaAnaliseDaConvocacao inicioDaAnalise)
 {
     /// <summary>
@@ -47,7 +45,8 @@ public sealed class ConferenciaDoMomentoDeAssumir(IConvocacaoReader convocacoes,
     private async Task<IReadOnlyList<DomainError>> DeQuemPedeReenvioAsync(Guid processoId, BancaDaEtapa banca, CadastroNaBanca cadastro,
         DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        IReadOnlyList<FormularioDaChamada> conferidos = await FormulariosQueABancaConfereAsync(processoId, banca, cadastro, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FormularioDaChamada> conferidos = await formularios
+            .ListarAsync(processoId, banca, cadastro.InscricaoId, cadastro.ConvocacaoId, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> situacoes = await preenchimentos
             .ListarSituacoesAsync(cadastro.InscricaoId, cancellationToken).ConfigureAwait(false);
         HashSet<string> enviados = [.. situacoes
@@ -70,30 +69,5 @@ public sealed class ConferenciaDoMomentoDeAssumir(IConvocacaoReader convocacoes,
 
         if (enviados.Count == 0) recusas.Add(AvaliacaoDaConvocacaoErrors.SemEnvio());
         return recusas;
-    }
-
-    // A convocação que o Ingresso não devolve, por estar excluída ou por a chamada ainda não ter sido publicada, não pede formulário algum.
-    private async Task<IReadOnlyList<FormularioDaChamada>> FormulariosQueABancaConfereAsync(Guid processoId, BancaDaEtapa banca, CadastroNaBanca cadastro,
-        CancellationToken cancellationToken)
-    {
-        IReadOnlyList<ConvocacaoView> daInscricao = await convocacoes.DaInscricaoAsync(cadastro.InscricaoId, cancellationToken).ConfigureAwait(false);
-        if (daInscricao.FirstOrDefault(convocacao => convocacao.Id == cadastro.ConvocacaoId) is not { } convocacao)
-        {
-            return [];
-        }
-
-        VersoesDoProcessoLidas versoes = await VersoesDoProcessoLidas
-            .DoProcessoAsync(processos, registroCodecs, processoId, cancellationToken).ConfigureAwait(false);
-        Result<ConvocacaoDaPessoa> lida = FormulariosDaConvocacao.De(convocacao, versoes);
-        return lida.IsSuccess
-            ? DaProdutora(lida.Value!, banca)
-            : throw new InvalidOperationException($"O prazo dos formulários da convocação não pôde ser lido ({lida.Error!.Code}).");
-    }
-
-    private static FormularioDaChamada[] DaProdutora(ConvocacaoDaPessoa convocacao, BancaDaEtapa banca)
-    {
-        EtapaProcesso etapa = convocacao.Versao.Lida.Configuracao.Avaliacao.Etapas.Single(etapa => etapa.Bancas.Any(daEtapa => daEtapa.Id == banca.Id));
-        return [.. convocacao.Formularios.Where(formulario =>
-            etapa.Vinculos.LigamAoFormulario(convocacao.Convocacao.FaseChave, formulario.Formulario.EtapaProdutoraChave))];
     }
 }

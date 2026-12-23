@@ -9,7 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>Grava o parecer preparado no cadastro que passou pelas conferências sob os bloqueios.</summary>
-public sealed class GravacaoDoParecer(IAvaliacoesDaConvocacaoRepository avaliacoes, IUnitOfWork unidade)
+public sealed class GravacaoDoParecer(
+    IAvaliacoesDaConvocacaoRepository avaliacoes, IRascunhosDaConferenciaRepository rascunhos, IUnitOfWork unidade)
 {
     private const string NumeroJaUsado = "ux_pareceres_da_banca_avaliacao_numero";
     private const string ParecerJaSubstituido = "ux_pareceres_da_banca_substituido";
@@ -32,6 +33,10 @@ public sealed class GravacaoDoParecer(IAvaliacoesDaConvocacaoRepository avaliaco
         return concluido.IsFailure ? concluido : await SalvarAsync(concluido.Value!, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>A versão das marcações salvas de quem está com o cadastro; nula quando não há marcação salva.</summary>
+    internal async Task<string?> VersaoDasMarcacoesAsync(Guid? atribuicaoId, CancellationToken cancellationToken) =>
+        atribuicaoId is { } atribuicao ? (await rascunhos.LerAsync(atribuicao, cancellationToken).ConfigureAwait(false))?.Versao : null;
+
     // A rota tem chave de idempotência: o conflito vira recusa aqui, e o que não se salvou é descartado para a gravação
     // automática não o repetir (ADR-0119).
     internal async Task<Result<ParecerDaBanca>> SalvarAsync(ParecerDaBanca parecer, CancellationToken cancellationToken)
@@ -40,6 +45,8 @@ public sealed class GravacaoDoParecer(IAvaliacoesDaConvocacaoRepository avaliaco
         try
         {
             await unidade.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
+            // O parecer passa a ser o registro das marcações: o que foi salvo aos poucos deixa de existir na mesma transação.
+            await rascunhos.ApagarDaAvaliacaoAsync(parecer.AvaliacaoId, cancellationToken).ConfigureAwait(false);
             return Result<ParecerDaBanca>.Success(parecer);
         }
         catch (Exception excecao) when (AlteradoAoMesmoTempo(excecao))
