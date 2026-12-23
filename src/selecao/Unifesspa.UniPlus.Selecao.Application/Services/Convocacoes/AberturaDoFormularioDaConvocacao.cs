@@ -5,6 +5,7 @@ using System.Text.Json;
 using Abstractions;
 
 using Domain.Entities;
+using Domain.Enums;
 using Domain.Interfaces;
 using Domain.ValueObjects;
 
@@ -12,6 +13,7 @@ using DTOs;
 
 using Kernel.Results;
 
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 
@@ -23,6 +25,8 @@ public sealed class AberturaDoFormularioDaConvocacao(
     ArquivosDoFormularioDaConvocacao arquivosDoFormulario,
     IComprovanteDaInscricaoRepository comprovantes)
 {
+    private static readonly CodigoComRotulo<SituacaoDoPrazoDeEnvio> PrazoAberto = CodigoComRotulo<SituacaoDoPrazoDeEnvio>.De(SituacaoDoPrazoDeEnvio.Aberto);
+
     public async Task<Result<FormularioDaConvocacaoDto>> AbrirAsync(
         FormularioDeUmaConvocacao pedido, CancellationToken cancellationToken)
     {
@@ -75,7 +79,8 @@ public sealed class AberturaDoFormularioDaConvocacao(
 
         return Result<FormularioDaConvocacaoDto>.Success(new FormularioDaConvocacaoDto(
             apresentado.Value!, resumo, guardado.Respostas, Pessoas(guardado), Aceites(guardado),
-            DadosConhecidos(pedido, avaliacao), documentos.Value!, pedido.Revisao.ETag));
+            DadosConhecidos(pedido, avaliacao), documentos.Value!, pedido.Revisao.ETag,
+            pedido.Vinculo.ParaResposta(prazoAberto: resumo.SituacaoDoPrazo == PrazoAberto)));
     }
 
     private static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricaoInput>> Pessoas(PreenchimentoDoCandidato guardado) =>

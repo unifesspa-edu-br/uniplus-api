@@ -17,7 +17,8 @@ public sealed class Stage1ArchitectureRulesTests
     /// build-time, zero acoplamento a <c>IMessageBus</c>/dispatch (confirmado por reflection:
     /// <c>NonTransactionalAttribute</c> deriva só de <c>System.Attribute</c>). Necessário para
     /// as consultas que registram o acesso no Kafka e não devem segurar a conexão numa transação
-    /// ambiente (ex.: <c>ListarInscricoesDoProcessoQueryHandler</c>) — <c>[NonTransactional]</c> é o
+    /// ambiente (ex.: <c>ListarInscricoesDoProcessoQueryHandler</c>) e para o comando que verifica o vínculo ativo de graduação,
+    /// que espera o sistema acadêmico — <c>[NonTransactional]</c> é o
     /// único mecanismo que o Wolverine expõe para excusar o handler do detector de transação
     /// (<c>AutoApplyTransactions</c>, ADR-0004); não há alternativa fluente registrável fora do atributo. O resto de <c>Wolverine.*</c> (bus,
     /// runtime, EF Core middleware) continua proibido.

@@ -27,6 +27,7 @@ public static class RegistroDasConvocacoesNaApplication
     private static IServiceCollection AddVerificacaoDoVinculo(this IServiceCollection services)
     {
         services.AddScoped<ConsultaDoVinculoPorChamada>();
+        services.AddScoped<VerificacaoDoVinculoNaConvocacao>();
         return services;
     }
 

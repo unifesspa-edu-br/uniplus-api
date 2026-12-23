@@ -95,6 +95,12 @@ internal static class AvaliacaoDoFormularioDaConvocacao
             StringComparer.Ordinal);
         conhecidos[AvaliacaoDaInscricao.DadoDaModalidadeDaConvocacao] = DadoResolvido.Resolvido(
             JsonSerializer.SerializeToElement(pedido.Convocacao.Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo));
+        // Sem a verificação o dado não entra: a exigência que depende dele fica sem decisão, e nunca dispensada.
+        if (pedido.Vinculo.Verificado is { } vinculo)
+        {
+            conhecidos[ExigenciasDoVinculoAtivo.CodigoDoDado] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(vinculo.PossuiVinculo));
+        }
+
         return conhecidos;
     }
 

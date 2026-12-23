@@ -15,5 +15,6 @@ internal static class ErrosDoPreenchimentoDaConvocacao
         new(PreenchimentoDaConvocacaoErrorCodes.RascunhoSoAntesDoEnvio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.preenchimento_da_convocacao.rascunho_so_antes_do_envio", "O formulário já foi enviado")),
         new(PreenchimentoDaConvocacaoErrorCodes.EnviadoEmOutraConvocacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.preenchimento_da_convocacao.enviado_em_outra_convocacao", "O formulário foi enviado em outra convocação")),
         new(PreenchimentoDaConvocacaoErrorCodes.ExigenciaSemDecisao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.preenchimento_da_convocacao.exigencia_sem_decisao", "Falta um dado para saber se o documento é exigido")),
+        new(PreenchimentoDaConvocacaoErrorCodes.VinculoNaoVerificado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.preenchimento_da_convocacao.vinculo_nao_verificado", "Vínculo de graduação ainda não verificado")),
     ];
 }

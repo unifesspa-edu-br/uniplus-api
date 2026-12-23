@@ -183,6 +183,7 @@ internal static class ExcecoesDeAcessoDasAcoes
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.SalvarRascunho)),
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.Enviar)),
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.ObterComprovante)),
+        Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.VerificarVinculo)),
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.DescartarCorrecaoPendente)),
         Acao(typeof(DocumentosDaConvocacaoController), nameof(DocumentosDaConvocacaoController.IniciarEnvio)),
         Acao(typeof(DocumentosDaConvocacaoController), nameof(DocumentosDaConvocacaoController.ConfirmarEnvio)),

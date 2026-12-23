@@ -21,7 +21,8 @@ public static class ExigenciasSemDecisao
     /// <summary>
     /// Fora de grupo de quantidade mínima, uma recusa por documento obrigatório e pessoa. No grupo, uma só, quando algum
     /// documento dele, obrigatório ou não, espera um dado e algum obrigatório ainda não foi atendido. Não se recusa pelo que
-    /// depende de fase posterior nem pelo que espera um dado já explicado por outra causa.
+    /// depende de fase posterior nem pelo que espera um dado já explicado por outra causa. A verificação do vínculo que falta é
+    /// uma recusa à parte, por último: o documento que só espera por ela não ganha a recusa própria.
     /// </summary>
     /// <param name="outrasRecusas">
     /// As recusas já apuradas no envio: não se recusa de novo o campo já recusado nem o grupo com documento já apontado.
@@ -33,15 +34,27 @@ public static class ExigenciasSemDecisao
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(avaliacao);
         ArgumentNullException.ThrowIfNull(outrasRecusas);
-        OutrasCausas causas = new(configuracao,
+        EsperaPeloVinculoAtivo vinculo = new(avaliacao.Formulario);
+        OutrasCausas causas = new(configuracao, vinculo,
             outrasRecusas.Select(static r => r.Field).OfType<string>().ToHashSet(StringComparer.Ordinal));
         HashSet<Guid> foraDaContagem = ExigenciasForaDaContagem(configuracao);
-        return [.. avaliacao.Documentos.DosFormulariosAvaliados
+        IReadOnlyList<DocumentosAConferir> aConferir = AConferir(avaliacao);
+        IEnumerable<FieldError> semDecisao = aConferir.Select(d => RecusaDe(d, causas, foraDaContagem)).OfType<FieldError>();
+        return aConferir.Any(d => vinculo.Impede(d.Documentos, d.SaoDeGrupo, foraDaContagem))
+            ? [.. semDecisao, EsperaPeloVinculoAtivo.Recusa]
+            : [.. semDecisao];
+    }
+
+    private static List<DocumentosAConferir> AConferir(ResultadoDaAvaliacaoDaInscricao avaliacao) =>
+        [.. avaliacao.Documentos.DosFormulariosAvaliados
             .Where(static d => !d.DispensadoPeloGrupo)
             .GroupBy(ChaveDaRecusa)
-            .Select(g => g.Key.EhGrupo ? RecusaDoGrupo([.. g], g.Key.OcorrenciaId, causas, foraDaContagem) : RecusaDoDocumento(g.First(), causas))
-            .OfType<FieldError>()];
-    }
+            .Select(static g => new DocumentosAConferir([.. g], g.Key.OcorrenciaId, g.Key.EhGrupo))];
+
+    private static FieldError? RecusaDe(DocumentosAConferir aConferir, OutrasCausas causas, HashSet<Guid> foraDaContagem) =>
+        aConferir.SaoDeGrupo
+            ? RecusaDoGrupo(aConferir.Documentos, aConferir.OcorrenciaId, causas, foraDaContagem)
+            : RecusaDoDocumento(aConferir.Documentos[0], causas);
 
     // Como na lista de ausentes, não se pede o documento cujas apresentações a contagem não confere.
     private static HashSet<Guid> ExigenciasForaDaContagem(ConfiguracaoAvaliavel configuracao) =>
@@ -110,8 +123,12 @@ public static class ExigenciasSemDecisao
         DocumentosDaInscricao.CampoDoDocumento(documento.Documento.Id, ocorrenciaId),
         new DomainError(PreenchimentoDaConvocacaoErrorCodes.ExigenciaSemDecisao, mensagem));
 
-    // Outra explicação para o que falta: um campo ou um documento já recusado.
-    private sealed class OutrasCausas(ConfiguracaoAvaliavel configuracao, IReadOnlySet<string> camposRecusados)
+    // Os documentos que têm uma recusa só: um documento e pessoa, ou os de um grupo de quantidade mínima.
+    private sealed record DocumentosAConferir(DocumentoAvaliado[] Documentos, string? OcorrenciaId, bool SaoDeGrupo);
+
+    // Outra explicação para o que falta: um campo ou um documento já recusado, ou o vínculo que ainda não foi verificado.
+    private sealed class OutrasCausas(
+        ConfiguracaoAvaliavel configuracao, EsperaPeloVinculoAtivo vinculo, IReadOnlySet<string> camposRecusados)
     {
         internal bool ApontamPara(DocumentoAvaliado[] grupo, string? ocorrenciaDoGrupo) => grupo.Any(d =>
             camposRecusados.Contains(DocumentosDaInscricao.CampoDoDocumento(d.Documento.Id, d.OcorrenciaId))
@@ -121,7 +138,7 @@ public static class ExigenciasSemDecisao
         {
             DependenciasDaInscricao.CitacoesDosGatilhos citacoes = new ColetorDeCitacoes(configuracao.Definicao, id => id == documento.Documento.Id)
                 .Coletar(configuracao.RegrasAvaliadas.RegrasSemGrupo);
-            return EsperaCampoRecusado(documento, citacoes);
+            return vinculo.EhOUnicoDadoQueFalta(documento) || EsperaCampoRecusado(documento, citacoes);
         }
 
         private bool EsperaCampoRecusado(DocumentoAvaliado documento, DependenciasDaInscricao.CitacoesDosGatilhos citacoes)

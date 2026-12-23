@@ -40,12 +40,12 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     private readonly WebApplicationFactory<HostAssemblyMarker> _host;
     private readonly HttpClient _cliente;
 
-    private CandidataInscritaDeTeste(CascadingFixture fixture, ProcessoSeletivo processo)
+    private CandidataInscritaDeTeste(CascadingFixture fixture, ProcessoSeletivo processo, IConsultaDoVinculoAtivo? vinculo)
     {
         _fixture = fixture;
         Processo = processo;
         _relogio.ParaNo(NaInscricao);
-        _host = CriarHost(fixture, _relogio);
+        _host = CriarHost(fixture, _relogio, vinculo);
         _cliente = _host.CreateClient();
     }
 
@@ -58,7 +58,9 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     public static Task<CandidataInscritaDeTeste> CriarAsync(CascadingFixture fixture, string nomeDoProcesso) =>
         CriarAsync(fixture, ProcessoComHabilitacaoDeTeste.Montar(nomeDoProcesso));
 
-    public static async Task<CandidataInscritaDeTeste> CriarAsync(CascadingFixture fixture, ProcessoSeletivo processo)
+    /// <param name="vinculo">Quem responde pelo sistema acadêmico; sem ele, a consulta desligada do host.</param>
+    public static async Task<CandidataInscritaDeTeste> CriarAsync(
+        CascadingFixture fixture, ProcessoSeletivo processo, IConsultaDoVinculoAtivo? vinculo = null)
     {
         await using (AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope())
         {
@@ -67,7 +69,7 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
                 dadosCalculados: ProcessoComFamiliaNaHabilitacaoDeTeste.DadosCalculadosComAMaioridade);
         }
 
-        CandidataInscritaDeTeste candidata = new(fixture, processo);
+        CandidataInscritaDeTeste candidata = new(fixture, processo, vinculo);
         candidata.InscricaoId = await candidata.EnviarInscricaoAsync();
         candidata._relogio.ParaNo(NaHabilitacao);
         return candidata;
@@ -120,6 +122,10 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         await ProcessoComHabilitacaoDeTeste.GuardarNaPreHabilitacaoAsync(
             escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), InscricaoId, convocacaoId);
     }
+
+    /// <summary>Pede a verificação do vínculo ativo de graduação para a convocação.</summary>
+    public Task<HttpResponseMessage> VerificarVinculoAsync(Guid convocacaoId) => InscricaoPelaBordaDeTeste.EnviarAsync(
+        _cliente, HttpMethod.Post, $"{Rota}/convocacoes/{convocacaoId}/consulta-de-vinculo", "consulta-de-vinculo", null, null, null);
 
     public Task<HttpResponseMessage> ListarAsync() => InscricaoPelaBordaDeTeste.EnviarAsync(
         _cliente, HttpMethod.Get, $"{Rota}/convocacoes", "convocacoes-da-inscricao", null, null, null);
@@ -245,10 +251,15 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         return Processo.GruposColetados.Any(static g => g.Codigo == "COMPOSICAO_FAMILIAR") ? completo : completo with { Grupos = null };
     }
 
-    private static WebApplicationFactory<HostAssemblyMarker> CriarHost(CascadingFixture fixture, TimeProvider relogio) =>
+    private static WebApplicationFactory<HostAssemblyMarker> CriarHost(
+        CascadingFixture fixture, TimeProvider relogio, IConsultaDoVinculoAtivo? vinculo) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(relogio));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IConferenciaEnderecoGeo>(GeoQueConfirma()));
+            if (vinculo is not null)
+            {
+                servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped(_ => vinculo));
+            }
         }));
 }

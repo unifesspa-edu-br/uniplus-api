@@ -2948,6 +2948,101 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/consulta-de-vinculo": {
+      "post": {
+        "tags": [
+          "ConvocacoesDaInscricao"
+        ],
+        "operationId": "VerificarVinculoNaConvocacao",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "convocacaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.consulta-de-vinculo.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultaDeVinculoDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Requisi\u00E7\u00E3o n\u00E3o autenticada \u2014 token ausente ou inv\u00E1lido (a rota exige autentica\u00E7\u00E3o). Tamb\u00E9m emitido quando o principal \u00E9 exigido e n\u00E3o est\u00E1 presente (uniplus.idempotency.principal_requerido).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/comprovantes/{numero}": {
       "get": {
         "tags": [
@@ -24011,6 +24106,29 @@
           }
         }
       },
+      "ConsultaDeVinculoDto": {
+        "required": [
+          "situacao",
+          "consultadaEm",
+          "podeVerificar"
+        ],
+        "type": "object",
+        "properties": {
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoVinculoAtivo"
+          },
+          "consultadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "podeVerificar": {
+            "type": "boolean"
+          }
+        }
+      },
       "ContaParaDesignacaoDto": {
         "required": [
           "contaId",
@@ -32526,7 +32644,8 @@
           "aceites",
           "dadosConhecidos",
           "documentos",
-          "eTag"
+          "eTag",
+          "consultaDeVinculo"
         ],
         "type": "object",
         "properties": {
@@ -32562,6 +32681,9 @@
           },
           "eTag": {
             "type": "string"
+          },
+          "consultaDeVinculo": {
+            "$ref": "#/components/schemas/ConsultaDeVinculoDto"
           }
         }
       },
@@ -41604,7 +41726,7 @@
           "SATISFEITA"
         ],
         "type": "string",
-        "description": "- \u0060NAO_EXIGIDO\u0060: N\u00E3o exigido \u2014 A exig\u00EAncia n\u00E3o se aplica.\n- \u0060PENDENTE\u0060: Pendente \u2014 A exig\u00EAncia ainda n\u00E3o foi atendida.\n- \u0060PODE_SER_EXIGIDO\u0060: Pode ser exigido \u2014 Uma resposta pendente decide a exig\u00EAncia.\n- \u0060DEPENDE_DE_FASE_POSTERIOR\u0060: Depende de fase posterior \u2014 A exig\u00EAncia depende de uma fase posterior.\n- \u0060SATISFEITA\u0060: Satisfeita \u2014 A exig\u00EAncia foi atendida."
+        "description": "- \u0060NAO_EXIGIDO\u0060: N\u00E3o exigido \u2014 A exig\u00EAncia n\u00E3o se aplica.\n- \u0060PENDENTE\u0060: Pendente \u2014 A exig\u00EAncia ainda n\u00E3o foi atendida.\n- \u0060PODE_SER_EXIGIDO\u0060: Pode ser exigido \u2014 Falta um dado para saber se o documento \u00E9 exigido.\n- \u0060DEPENDE_DE_FASE_POSTERIOR\u0060: Depende de fase posterior \u2014 A exig\u00EAncia depende de uma fase posterior.\n- \u0060SATISFEITA\u0060: Satisfeita \u2014 A exig\u00EAncia foi atendida."
       },
       "SituacaoDoParecerNaApuracao": {
         "required": [
@@ -41723,6 +41845,31 @@
         ],
         "type": "string",
         "description": "- \u0060ABERTO\u0060: Aberta \u2014 A publica\u00E7\u00E3o prevista ainda n\u00E3o foi realizada no ciclo vigente.\n- \u0060PUBLICADO\u0060: Publicada \u2014 A publica\u00E7\u00E3o prevista foi realizada no ciclo vigente."
+      },
+      "SituacaoDoVinculoAtivo": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDoVinculoAtivoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDoVinculoAtivoCodigo": {
+        "enum": [
+          "NAO_SE_APLICA",
+          "PENDENTE",
+          "COM_VINCULO",
+          "SEM_VINCULO"
+        ],
+        "type": "string",
+        "description": "- \u0060NAO_SE_APLICA\u0060: N\u00E3o se aplica\n- \u0060PENDENTE\u0060: Ainda n\u00E3o verificado\n- \u0060COM_VINCULO\u0060: Com v\u00EDnculo\n- \u0060SEM_VINCULO\u0060: Sem v\u00EDnculo"
       },
       "SituacaoInscricao": {
         "required": [

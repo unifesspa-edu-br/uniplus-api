@@ -148,12 +148,14 @@ public static class SelecaoCodegenRegistration
     }
 
     // Portas registradas por fábrica, opacas ao codegen (ADR-0098): o acervo público adia a resolução do storage
-    // até o uso, o armazenamento do candidato deriva credencial própria das opções, e a porta de impedimento
-    // nasce de uma implementação do host que o módulo dono substitui.
+    // até o uso, o armazenamento do candidato deriva credencial própria das opções, a porta de impedimento
+    // nasce de uma implementação do host que o módulo dono substitui, e a consulta do vínculo ativo depende de haver
+    // endereço do sistema acadêmico na configuração.
     private static void OptInDasPortasRegistradasPorFabrica(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAcervoPublico>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ArmazenamentoDoCandidato>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IInscricaoDoSujeitoNoProcesso>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IConsultaDoVinculoAtivo>();
     }
 }

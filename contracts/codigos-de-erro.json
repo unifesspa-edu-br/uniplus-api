@@ -7982,6 +7982,11 @@
       "titulo": "O formulário já foi enviado"
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.vinculo_nao_verificado",
+      "status": 422,
+      "titulo": "Vínculo de graduação ainda não verificado"
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_das_vagas.codigo_de_modalidade_invalido",
       "status": 422,
       "titulo": "Código de modalidade inválido"

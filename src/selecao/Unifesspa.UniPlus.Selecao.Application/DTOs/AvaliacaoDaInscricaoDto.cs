@@ -140,7 +140,7 @@ public sealed record FaseDosDocumentosDto(
 /// <param name="EtapaId">A etapa da fase em que o documento é exigido; nula quando vale a fase inteira.</param>
 /// <param name="Situacao">
 /// <c>PENDENTE</c> — se aplica e falta enviar —, <c>SATISFEITA</c> — se aplica e os documentos enviados a atendem —,
-/// <c>PODE_SER_EXIGIDO</c> — uma resposta que ainda falta decide — ou
+/// <c>PODE_SER_EXIGIDO</c> — falta um dado para saber se é exigido — ou
 /// <c>DEPENDE_DE_FASE_POSTERIOR</c> — decide um dado que só se conhece depois da inscrição.
 /// </param>
 /// <param name="GrupoCodigo">O grupo de membros a que a exigência se liga, uma vez por membro; nulo fora de repetição.</param>

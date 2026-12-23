@@ -5,6 +5,7 @@ using Abstractions;
 using Domain.Entities;
 using Domain.Errors;
 using Domain.Interfaces;
+using Domain.ValueObjects;
 
 using Kernel.Results;
 
@@ -19,7 +20,8 @@ public sealed class AcessoAConvocacao(
     InscricaoAtivaDoCandidato inscricoes,
     IConvocacaoReader convocacoes,
     IProcessoSeletivoRepository processos,
-    IRegistroCodecsEnvelope registroCodecs)
+    IRegistroCodecsEnvelope registroCodecs,
+    IConsultasDeVinculoRepository vinculos)
 {
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="userContext">O token de quem chama.</param>
@@ -41,31 +43,61 @@ public sealed class AcessoAConvocacao(
             daInscricao.Where(c => c.ProcessoSeletivoId == processoSeletivoId), new VersoesDoProcessoLidas(versoes, registroCodecs));
     }
 
-    /// <summary>Um formulário que uma convocação de quem chama pede.</summary>
+    /// <summary>Uma convocação de quem chama.</summary>
+    /// <param name="processoSeletivoId">O processo seletivo.</param>
+    /// <param name="convocacaoId">A convocação pedida.</param>
+    /// <param name="userContext">O token de quem chama.</param>
+    /// <param name="acao">O que a pessoa tenta fazer, para a recusa de quem chega sem CPF orientar.</param>
+    /// <param name="cancellationToken">O token de cancelamento.</param>
+    public async Task<Result<ConvocacaoDeQuemChama>> ObterConvocacaoAsync(
+        Guid processoSeletivoId, Guid convocacaoId, IUserContext userContext, string acao, CancellationToken cancellationToken)
+    {
+        Result<ConvocacoesDaPessoa> daPessoa = await ListarAsync(processoSeletivoId, userContext, acao, cancellationToken).ConfigureAwait(false);
+        if (daPessoa.IsFailure)
+        {
+            return Result<ConvocacaoDeQuemChama>.Failure(daPessoa.Error!);
+        }
+
+        return daPessoa.Value!.Convocacoes.FirstOrDefault(c => c.Convocacao.Id == convocacaoId) is { } convocacao
+            ? Result<ConvocacaoDeQuemChama>.Success(new ConvocacaoDeQuemChama(daPessoa.Value.Inscricao, convocacao))
+            : Result<ConvocacaoDeQuemChama>.Failure(new DomainError(
+                PreenchimentoDaConvocacaoErrorCodes.ConvocacaoNaoEncontrada, "Esta convocação não é da sua inscrição neste processo seletivo."));
+    }
+
+    /// <summary>
+    /// Um formulário que uma convocação de quem chama pede, com a verificação guardada do vínculo quando algum documento dele
+    /// depende dela.
+    /// </summary>
     public async Task<Result<FormularioDeUmaConvocacao>> ObterFormularioAsync(
         Guid processoSeletivoId, FormularioPedido pedido, IUserContext userContext, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pedido);
 
-        Result<ConvocacoesDaPessoa> daPessoa = await ListarAsync(processoSeletivoId, userContext, "abrir o formulário da convocação", cancellationToken)
-            .ConfigureAwait(false);
-        return daPessoa.IsFailure
-            ? Result<FormularioDeUmaConvocacao>.Failure(daPessoa.Error!)
-            : Localizar(daPessoa.Value!, pedido);
-    }
-
-    private static Result<FormularioDeUmaConvocacao> Localizar(ConvocacoesDaPessoa daPessoa, FormularioPedido pedido)
-    {
-        if (daPessoa.Convocacoes.FirstOrDefault(c => c.Convocacao.Id == pedido.ConvocacaoId) is not { } convocacao)
+        Result<ConvocacaoDeQuemChama> convocacao = await ObterConvocacaoAsync(
+            processoSeletivoId, pedido.ConvocacaoId, userContext, "abrir o formulário da convocação", cancellationToken).ConfigureAwait(false);
+        if (convocacao.IsFailure)
         {
-            return Result<FormularioDeUmaConvocacao>.Failure(new DomainError(
-                PreenchimentoDaConvocacaoErrorCodes.ConvocacaoNaoEncontrada, "Esta convocação não é da sua inscrição neste processo seletivo."));
+            return Result<FormularioDeUmaConvocacao>.Failure(convocacao.Error!);
         }
 
-        return convocacao.Formularios.FirstOrDefault(f => f.Formulario.Codigo.Valor == pedido.FormularioCodigo) is { } formulario
-            ? Result<FormularioDeUmaConvocacao>.Success(new FormularioDeUmaConvocacao(daPessoa.Inscricao, convocacao, formulario))
+        return convocacao.Value!.Convocacao.Formularios.FirstOrDefault(f => f.Formulario.Codigo.Valor == pedido.FormularioCodigo) is { } formulario
+            ? Result<FormularioDeUmaConvocacao>.Success(await ComOVinculoAsync(convocacao.Value, formulario, cancellationToken).ConfigureAwait(false))
             : Result<FormularioDeUmaConvocacao>.Failure(new DomainError(
                 PreenchimentoDaConvocacaoErrorCodes.FormularioNaoEncontrado, "A convocação não pede este formulário."));
+    }
+
+    private async Task<FormularioDeUmaConvocacao> ComOVinculoAsync(
+        ConvocacaoDeQuemChama pedido, FormularioDaChamada formulario, CancellationToken cancellationToken)
+    {
+        FormularioDeUmaConvocacao aberto = new(pedido.Inscricao, pedido.Convocacao, formulario);
+        if (!pedido.Convocacao.FormulariosQueDependemDoVinculo().Contains(formulario))
+        {
+            return aberto;
+        }
+
+        IReadOnlyDictionary<Guid, VinculoVerificado> guardado = await vinculos
+            .ObterAsync(pedido.Convocacao.Chamada, [pedido.Inscricao.Id], cancellationToken).ConfigureAwait(false);
+        return aberto with { Vinculo = new(SeAplica: true, guardado.GetValueOrDefault(pedido.Inscricao.Id)) };
     }
 
     private async Task<Result<Inscricao>> InscricaoAsync(

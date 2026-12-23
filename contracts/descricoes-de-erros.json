@@ -26699,6 +26699,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.vinculo_nao_verificado",
+      "requisitos": [
+        "UNI-REQ-0552"
+      ],
+      "oQueAconteceu": [
+        "Um documento só é exigido de quem tem vínculo ativo de graduação na Unifesspa, e a consulta ao sistema acadêmico ainda não respondeu se você tem esse vínculo. Por isso o formulário não foi enviado."
+      ],
+      "comoResolver": [
+        "Use «Verificar de novo» no formulário e envie depois da verificação, dentro do prazo. As respostas guardadas não se perdem."
+      ],
+      "ondeAparece": [
+        "Envio do formulário de uma convocação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_das_vagas.codigo_de_modalidade_invalido",
       "requisitos": [],
       "oQueAconteceu": [

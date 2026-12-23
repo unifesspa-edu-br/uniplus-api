@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Abstractions;
 
 using Domain.Entities;
+using Domain.ProcessosSeletivos.Formularios;
+using Domain.Services;
 using Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Ingresso.Contracts;
@@ -22,6 +24,17 @@ public sealed record ConvocacaoDaPessoa(
         Convocacao.Id, Convocacao.VersaoConfiguracaoId, Convocacao.FaseChave,
         new(Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, Convocacao.GrupoDeVagasDeOrigem.ModalidadeNome));
 
+    /// <summary>A chamada para a qual se verifica o vínculo ativo de graduação da pessoa.</summary>
+    public ChamadaDaVerificacao Chamada => new(Convocacao.FaseChave, Convocacao.NumeroDaChamada);
+
+    /// <summary>Dos formulários pedidos, os que têm documento que depende do vínculo ativo de graduação, na versão fixada.</summary>
+    public IReadOnlyList<FormularioDaChamada> FormulariosQueDependemDoVinculo()
+    {
+        IReadOnlyList<CodigoDoFormulario> queCitam = ExigenciasDoVinculoAtivo.FormulariosQueCitam(
+            Versao.Lida.Configuracao.Exigencias.DocumentosExigidos, Formularios.Select(static f => f.Formulario.Codigo));
+        return [.. Formularios.Where(f => queCitam.Contains(f.Formulario.Codigo))];
+    }
+
     /// <summary>
     /// O curso pelo qual a pessoa foi convocada, como a versão fixada na chamada o nomeia: a mudança de nome numa versão
     /// posterior não alcança quem já foi convocado.
@@ -38,6 +51,9 @@ public sealed record ConvocacaoDaPessoa(
 /// <summary>A inscrição de quem chama e as convocações dela no processo seletivo.</summary>
 public sealed record ConvocacoesDaPessoa(Inscricao Inscricao, IReadOnlyList<ConvocacaoDaPessoa> Convocacoes);
 
+/// <summary>Uma convocação de quem chama, com a inscrição dela.</summary>
+public sealed record ConvocacaoDeQuemChama(Inscricao Inscricao, ConvocacaoDaPessoa Convocacao);
+
 /// <summary>Qual formulário de qual convocação se pede.</summary>
 public sealed record FormularioPedido(Guid ConvocacaoId, string FormularioCodigo);
 
@@ -47,4 +63,7 @@ public sealed record FormularioDeUmaConvocacao(Inscricao Inscricao, ConvocacaoDa
     /// <summary>O estado em que se lê o formulário; depois de gravar, o que a gravação deixou.</summary>
     public RevisaoDoPreenchimentoDaConvocacao Revisao { get; init; } =
         new(Inscricao.Id, Inscricao.Revisao, Convocacao.Convocacao.Id, Pedido.Formulario.Codigo.Valor);
+
+    /// <summary>O vínculo ativo de graduação da pessoa diante dos documentos deste formulário.</summary>
+    public VinculoNaConvocacao Vinculo { get; init; } = VinculoNaConvocacao.SemAplicacao;
 }

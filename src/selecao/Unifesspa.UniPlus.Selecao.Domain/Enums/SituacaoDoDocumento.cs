@@ -17,8 +17,8 @@ public enum SituacaoDoDocumento
     [CodigoDeContrato("PENDENTE", "Pendente", Descricao = "A exigência ainda não foi atendida.")]
     Pendente = 2,
 
-    /// <summary>Uma resposta que ainda falta decide se a exigência se aplica.</summary>
-    [CodigoDeContrato("PODE_SER_EXIGIDO", "Pode ser exigido", Descricao = "Uma resposta pendente decide a exigência.")]
+    /// <summary>Falta um dado para saber se a exigência se aplica: uma resposta da pessoa ou o que se consulta em outro sistema.</summary>
+    [CodigoDeContrato("PODE_SER_EXIGIDO", "Pode ser exigido", Descricao = "Falta um dado para saber se o documento é exigido.")]
     PodeSerExigido = 3,
 
     /// <summary>A exigência depende de um dado que só se conhece numa fase posterior à da inscrição.</summary>
