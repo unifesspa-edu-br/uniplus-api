@@ -64,6 +64,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<SubstituicaoComDesignacaoExistente>();
         services.AddScoped<AcessoDaConsultaDeConta>();
         services.AddScoped<LugarDaBancaNaVersao>();
+        services.AddScoped<ResolvedorDoAtoDaBancaDeRecurso>();
     }
 
     private static void AddRemocaoDeArquivosPendentesVencidos(IServiceCollection services)

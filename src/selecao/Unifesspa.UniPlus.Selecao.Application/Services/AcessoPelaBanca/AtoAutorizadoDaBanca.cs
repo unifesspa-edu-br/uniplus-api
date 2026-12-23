@@ -5,15 +5,17 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O contexto em que a banca atua no ato do INEP: a versão da configuração que o rege, a fase com a unidade que a conduz
+/// O contexto em que a banca atua no ato: a versão da configuração que o rege, a fase com a unidade que a conduz
 /// nessa versão e os vínculos da banca. A decisão de acesso e o ato leem a mesma versão, e quem grava a confronta com a
 /// versão vigente depois de bloquear o processo.
 /// </summary>
@@ -114,6 +116,37 @@ public sealed record AtoAutorizadoDaBanca
         EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas);
         return [.. configuracao.Cronograma.CronogramaFases.Where(static fase => fase.RegraDeHomologacao is not null)
             .SelectMany(fase => BancasDaHomologacao(vigente.VersaoConfiguracaoId, configuracao, fase, etapas))];
+    }
+
+    /// <summary>O ato da banca de recurso na fase, ou nulo quando a banca não julga recurso nela ou a fase não tem unidade.</summary>
+    internal static AtoAutorizadoDaBanca? DoRecurso(ConfiguracaoVigente vigente, Guid faseId, Guid bancaId)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        return ContextosDoRecurso(vigente).FirstOrDefault(ato => ato.Fase.FaseId == faseId && ato.Vinculos.BancaId == bancaId);
+    }
+
+    /// <summary>Os atos de julgamento de recurso, um por banca da configuração que julga o recurso de algum item.</summary>
+    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDoRecurso(ConfiguracaoVigente vigente)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        ConfiguracaoPublicada configuracao = vigente.Configuracao;
+        IReadOnlyDictionary<Guid, AtuacaoEmBancaParalela.BancaResolvida> resolvidas = BancasResolvidasDaConfiguracao.Das(configuracao);
+        return [.. IdsDasBancasQueJulgamRecurso(configuracao).Select(id => resolvidas.GetValueOrDefault(id))
+            .OfType<AtuacaoEmBancaParalela.BancaResolvida>()
+            .Select(banca => Montar(vigente.VersaoConfiguracaoId, configuracao, banca.FaseId, banca.BancaId, banca.EtapaId))
+            .OfType<AtoAutorizadoDaBanca>()];
+    }
+
+    private static IEnumerable<Guid> IdsDasBancasQueJulgamRecurso(ConfiguracaoPublicada configuracao)
+    {
+        IReadOnlyList<FaseCronograma> fases = configuracao.Cronograma.CronogramaFases;
+        IReadOnlyList<QuemJulgaORecurso.ItemJulgado> itens = QuemJulgaORecurso.Itens(
+            CronogramaDoProcesso.Do(fases), EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas));
+        HashSet<ChaveLocal> chaves = QuemJulgaORecurso.BancasQueJulgam(itens).Select(static banca => banca.Chave).ToHashSet();
+        return fases.SelectMany(static fase => fase.BancasRequeridas).Where(banca => chaves.Contains(banca.Chave)).Select(static banca => banca.Id)
+            .Concat(configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.Bancas)
+                .Where(banca => chaves.Contains(banca.Chave)).Select(static banca => banca.Id))
+            .Distinct();
     }
 
     private static IEnumerable<AtoAutorizadoDaBanca> BancasDaHomologacao(
