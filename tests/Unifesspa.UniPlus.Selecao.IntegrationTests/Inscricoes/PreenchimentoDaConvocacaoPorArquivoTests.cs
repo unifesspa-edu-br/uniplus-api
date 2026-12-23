@@ -97,8 +97,12 @@ public sealed class PreenchimentoDaConvocacaoPorArquivoTests(InscricaoDbFixture 
         return inscricao;
     }
 
-    private PreenchimentoDaConvocacaoRepository Repositorio(UniPlusDbContext db) =>
-        new(db, _cenario.Encryption, new RespostasCifradasLidas(), new DocumentoDaInscricaoRepository(db), _relogio);
+    private PreenchimentoDaConvocacaoRepository Repositorio(UniPlusDbContext db)
+    {
+        ValorGravadoDaResposta valores = new(_cenario.Encryption, new RespostasCifradasLidas());
+        return new(db, valores, new DocumentoDaInscricaoRepository(db),
+            new HistoricoDasRespostasNoEnvio(new HistoricoDaInscricaoRepository(db), valores), _relogio);
+    }
 
     private async Task<Guid> ObterOuCriarAsync(Guid inscricaoId, ConvocacaoDoPreenchimento convocacao)
     {

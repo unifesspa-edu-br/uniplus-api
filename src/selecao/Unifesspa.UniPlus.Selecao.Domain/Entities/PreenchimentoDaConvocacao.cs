@@ -46,6 +46,10 @@ public sealed class PreenchimentoDaConvocacao
     /// <summary>O instante do envio aceito nesta chamada; nulo enquanto só se preenche.</summary>
     public DateTimeOffset? EnviadoEm { get; private set; }
 
+    /// <summary>Quem enviou e quando, para o histórico; só existe depois do envio aceito.</summary>
+    public AutoriaDoEnvio Autoria => new(InscricaoId, ContaId,
+        EnviadoEm ?? throw new InvalidOperationException("O formulário da convocação ainda não foi enviado."));
+
     /// <param name="inscricao">A inscrição convocada.</param>
     /// <param name="convocacao">A convocação que pede o formulário.</param>
     /// <param name="formularioCodigo">O formulário.</param>
