@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -132,6 +133,22 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     /// <summary>Guarda o rascunho do formulário; sem ETag, o pedido vai sem a precondição.</summary>
     public Task<HttpResponseMessage> SalvarAsync(Guid convocacaoId, string formulario, object rascunho, string? etag) => InscricaoPelaBordaDeTeste.EnviarAsync(
         _cliente, HttpMethod.Put, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}", "formulario-da-convocacao", rascunho, etag, null);
+
+    /// <summary>Envia o formulário da convocação; sem ETag, o pedido vai sem a precondição.</summary>
+    public Task<HttpResponseMessage> EnviarFormularioAsync(
+        Guid convocacaoId, string formulario, object corpo, string? etag, string? chave = null) => InscricaoPelaBordaDeTeste.EnviarAsync(
+        _cliente, HttpMethod.Post, RotaDoEnvio(convocacaoId, formulario), "recibo-da-convocacao", corpo, etag, chave);
+
+    public async Task<HttpResponseMessage> EnviarFormularioSemChaveAsync(Guid convocacaoId, string formulario, string etag)
+    {
+        using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(RotaDoEnvio(convocacaoId, formulario), UriKind.Relative));
+        InscricaoPelaBordaDeTeste.PrepararRequest(pedido, "recibo-da-convocacao");
+        pedido.Content = JsonContent.Create(new { });
+        pedido.Headers.TryAddWithoutValidation("If-Match", etag);
+        return await _cliente.SendAsync(pedido);
+    }
+
+    private string RotaDoEnvio(Guid convocacaoId, string formulario) => $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/envio";
 
     /// <summary>Inicia o envio de um documento do formulário da chamada; sem cliente, usa o do host da candidata.</summary>
     public Task<HttpResponseMessage> IniciarEnvioAsync(Guid convocacaoId, string formulario, object corpo, HttpClient? cliente = null) =>

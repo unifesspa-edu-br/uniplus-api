@@ -4,10 +4,6 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using Microsoft.EntityFrameworkCore;
-
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using static DocumentosDaConvocacaoPelaBordaDeTeste;
@@ -118,14 +114,6 @@ public sealed class LeituraDosArquivosNaConvocacaoEndpointTests(CascadingFixture
         await ConfirmarAsync(candidata, convocacao, arquivo);
         await VerificarAsync(candidata, arquivo);
     }
-
-    // O verificador de arquivos não roda neste cenário: o resultado dele se grava direto no banco.
-    private static Task<int> VerificarAsync(CandidataInscritaDeTeste candidata, Guid arquivoId) => candidata.ConsultarAsync(async db =>
-    {
-        ArquivoDaApresentacao arquivo = await db.Set<ArquivoDaApresentacao>().SingleAsync(a => a.Id == arquivoId);
-        arquivo.RegistrarVerificado(2048, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
-        return await db.SaveChangesAsync();
-    });
 
     private Task<CandidataInscritaDeTeste> InscreverAsync(string nomeDoProcesso) =>
         CandidataInscritaDeTeste.CriarAsync(fixture, nomeDoProcesso);

@@ -134,7 +134,7 @@ public sealed class CorrecaoPendenteNaConvocacaoEndpointTests(CascadingFixture f
         resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
     }
 
-    // Ainda não há rota de envio: o preenchimento da convocação passa a enviado direto no banco.
+    // Estes testes tratam do que vem depois do envio: ele se grava direto no banco, sem cobrar o que o envio exige.
     private static async Task MarcarEnviadoAsync(CandidataInscritaDeTeste candidata, Guid convocacao) =>
         (await candidata.ConsultarAsync(db => db.PreenchimentosDoFormulario
             .Where(p => p.InscricaoId == candidata.InscricaoId && p.ConvocacaoId == convocacao)
@@ -145,9 +145,6 @@ public sealed class CorrecaoPendenteNaConvocacaoEndpointTests(CascadingFixture f
 
     private static Task<Guid?> ApresentacaoDoArquivoAsync(CandidataInscritaDeTeste candidata, Guid arquivo) =>
         candidata.ConsultarAsync(db => db.ArquivosDaApresentacao.Where(a => a.Id == arquivo).Select(static a => a.ApresentacaoId).SingleAsync());
-
-    private static Task<int> ContarCorrecoesAsync(CandidataInscritaDeTeste candidata) =>
-        candidata.ConsultarAsync(db => db.CorrecoesPendentes.CountAsync(c => c.InscricaoId == candidata.InscricaoId));
 
     private Task<CandidataInscritaDeTeste> InscreverAsync(string nomeDoProcesso) =>
         CandidataInscritaDeTeste.CriarAsync(fixture, nomeDoProcesso);

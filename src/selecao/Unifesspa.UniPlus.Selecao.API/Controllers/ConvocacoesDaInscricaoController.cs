@@ -2,7 +2,9 @@ namespace Unifesspa.UniPlus.Selecao.API.Controllers;
 
 using Application.Commands.Convocacoes;
 using Application.DTOs;
+using Application.DTOs.Comprovantes;
 using Application.Queries.Convocacoes;
+using Application.Services.Convocacoes;
 
 using Http;
 
@@ -13,6 +15,7 @@ using Microsoft.AspNetCore.Routing;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
+using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -116,6 +119,43 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
     }
 
     /// <summary>
+    /// Envia ou reenvia um formulário da convocação no prazo de envio, com o que está no corpo e o que está guardado: exige
+    /// os obrigatórios, os termos e os documentos, e emite o comprovante. Exige <c>If-Match</c> com o <c>ETag</c> da abertura
+    /// e <c>Idempotency-Key</c>: a repetição da mesma chave devolve o mesmo recibo, sem emitir outro comprovante. O
+    /// <c>ETag</c> novo vem no cabeçalho.
+    /// </summary>
+    [HttpPost("processos-seletivos/{id:guid}/inscricao/convocacoes/{convocacaoId:guid}/formularios/{codigo}/envio")]
+    [EndpointName("EnviarFormularioDaConvocacao")]
+    [RequiresIdempotencyKey]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "recibo-da-convocacao", Versions = [1])]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [ProducesResponseType(typeof(ReciboDaConvocacaoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    public async Task<IActionResult> Enviar(
+        Guid id, Guid convocacaoId, string codigo, [FromBody] RascunhoDaConvocacaoRequest request,
+        [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Result<PrecondicaoIfMatch> precondicao = IfMatchHeader.Analisar(ifMatch);
+        if (precondicao.IsFailure)
+        {
+            return precondicao.ToActionResult(_mapper);
+        }
+
+        return Recibo(await _commandBus
+            .Send(new EnviarFormularioDaConvocacaoCommand(id, new(convocacaoId, codigo), request, precondicao.Value!), cancellationToken)
+            .ConfigureAwait(false));
+    }
+
+    /// <summary>
     /// Avalia, sem gravar nada, o que o dono do token tem na tela de um formulário da convocação: os documentos que o
     /// edital exige na fase da chamada, na modalidade em que a pessoa foi convocada. É prévia: não confere o prazo nem a
     /// obrigatoriedade.
@@ -149,5 +189,18 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
 
         Response.Headers.ETag = resultado.Value!.ETag;
         return Ok(resultado.Value);
+    }
+
+    private IActionResult Recibo(Result<EnvioRegistrado> resultado)
+    {
+        if (resultado.IsFailure)
+        {
+            return resultado.ToActionResult(_mapper);
+        }
+
+        EnvioRegistrado envio = resultado.Value!;
+        Response.Headers.ETag = envio.Revisao.ETag;
+        return Ok(new ReciboDaConvocacaoDto(
+            envio.Revisao.ConvocacaoId, envio.Revisao.FormularioCodigo, envio.NumeroInscricao, envio.NumeroDoComprovante, envio.Instante));
     }
 }
