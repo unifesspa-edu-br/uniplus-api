@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
@@ -29,26 +30,34 @@ public sealed class EnvioDeArquivoDoIntegranteNovoEndpointTests(InstantesEmResid
     private const string Novo = "membro-novo";
     private readonly ApoioDaInscricaoEnviadaNoEndpoint _apoio = new(fixture);
 
+    // Membros do primeiro envio: nulo deixa o grupo fora do pedido, e a lista vazia o manda sem ninguém.
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Enviar_ArquivoPreparadoParaIntegranteNovo_IntegraSomenteSeIntegranteForEnviado(bool incluirNovo)
+    [InlineData(new[] { "membro-1" }, true)]
+    [InlineData(new[] { "membro-1" }, false)]
+    [InlineData(new string[0], true)]
+    [InlineData(new string[0], false)]
+    [InlineData(null, true)]
+    [InlineData(null, false)]
+    public async Task Enviar_ArquivoPreparadoParaIntegranteNovo_IntegraSomenteSeIntegranteForEnviado(string[]? membros, bool incluirNovo)
     {
-        (Guid processo, Guid exigencia) = await PrepararAsync();
+        (Guid processo, Guid exigencia) = await PrepararAsync(membros);
+        string[] comONovo = [.. membros ?? [], Novo];
+        await ConferirQueAAvaliacaoPermiteOArquivoAsync(processo, exigencia, comONovo);
         Guid arquivo = await PrepararArquivoAsync(processo, exigencia);
-        using HttpResponseMessage envio = await EnviarAsync(processo, incluirNovo);
+        using HttpResponseMessage envio = await EnviarAsync(processo, incluirNovo ? comONovo : membros);
         envio.StatusCode.Should().Be(HttpStatusCode.OK, await envio.Content.ReadAsStringAsync());
         ConferirArquivoEComprovante(processo, exigencia, arquivo, incluirNovo);
+        ConferirOcorrenciaDoNovoIntegrante(processo, arquivo, incluirNovo);
     }
 
-    private async Task<(Guid Processo, Guid Exigencia)> PrepararAsync()
+    private async Task<(Guid Processo, Guid Exigencia)> PrepararAsync(string[]? membros)
     {
         Guid exigencia = Guid.Empty;
         (Guid processo, _, _) = await _apoio.Processo.PrepararAsync(new DateTimeOffset(2027, 3, 20, 23, 59, 0, TimeSpan.Zero),
             complementar: p => exigencia = ConfigurarFamilia(p));
         fixture.Factory.Relogio.ParaNo(new DateTimeOffset(2027, 3, 5, 12, 0, 0, TimeSpan.Zero));
         await _apoio.PrepararDocumentoObrigatorioAsync(processo);
-        using HttpResponseMessage envio = await EnviarAsync(processo, false);
+        using HttpResponseMessage envio = await EnviarAsync(processo, membros);
         envio.StatusCode.Should().Be(HttpStatusCode.OK, await envio.Content.ReadAsStringAsync());
         fixture.Factory.Relogio.ParaNo(new DateTimeOffset(2027, 3, 5, 12, 0, 1, TimeSpan.Zero));
         return (processo, exigencia);
@@ -80,6 +89,29 @@ public sealed class EnvioDeArquivoDoIntegranteNovoEndpointTests(InstantesEmResid
         processo.DefinirItens([rg], grupos: [grupo]).IsSuccess.Should().BeTrue();
     }
 
+    private async Task ConferirQueAAvaliacaoPermiteOArquivoAsync(Guid processo, Guid exigencia, string[] membros)
+    {
+        using HttpResponseMessage avaliacao = await AvaliarAsync(processo, membros);
+        string corpo = await avaliacao.Content.ReadAsStringAsync();
+        avaliacao.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
+        using JsonDocument json = JsonDocument.Parse(corpo);
+        JsonElement documento = json.RootElement.GetProperty("documentos").GetProperty("fases").EnumerateArray()
+            .SelectMany(f => f.GetProperty("documentos").EnumerateArray())
+            .Single(d => d.GetProperty("exigenciaId").GetGuid() == exigencia && d.GetProperty("ocorrenciaId").GetString() == Novo);
+        documento.GetProperty("acoes").GetProperty("podeEnviarArquivo").GetBoolean().Should().BeTrue();
+    }
+
+    private async Task<HttpResponseMessage> AvaliarAsync(Guid processo, string[] membros)
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri($"/api/selecao/processos-seletivos/{processo}/inscricao/avaliacoes", UriKind.Relative));
+        ApoioDoProcessoParaEnvioDeDocumento.PrepararHeaders(pedido, true, "");
+        pedido.Headers.Remove("Accept");
+        pedido.Headers.TryAddWithoutValidation("Accept", "application/vnd.uniplus.avaliacao-da-inscricao.v1+json");
+        pedido.Content = System.Net.Http.Json.JsonContent.Create(new { grupos = Grupos(membros) });
+        return await cliente.SendAsync(pedido);
+    }
+
     private async Task<Guid> PrepararArquivoAsync(Guid processo, Guid exigencia)
     {
         using HttpResponseMessage inicio = await _apoio.Processo.EnviarComoCandidatoAsync(HttpMethod.Post, processo,
@@ -95,22 +127,25 @@ public sealed class EnvioDeArquivoDoIntegranteNovoEndpointTests(InstantesEmResid
         return arquivo;
     }
 
-    private async Task<HttpResponseMessage> EnviarAsync(Guid processo, bool incluirNovo)
+    private async Task<HttpResponseMessage> EnviarAsync(Guid processo, string[]? membros)
     {
         using HttpResponseMessage leitura = await _apoio.Processo.EnviarComoCandidatoAsync(HttpMethod.Get, processo, null, true);
         using JsonDocument json = JsonDocument.Parse(await leitura.Content.ReadAsStringAsync());
-        object pedido = Pedido(json.RootElement, incluirNovo);
+        object pedido = Pedido(json.RootElement, membros);
         await using WebApplicationFactory<HostAssemblyMarker> host = _apoio.HostComGeoQueConfirma();
         return await _apoio.Processo.EnviarComoCandidatoAsync(HttpMethod.Post, processo, pedido, true, leitura.Headers.ETag!.Tag, "/envio", host);
     }
 
-    private static object Pedido(JsonElement inscricao, bool incluirNovo) => new
+    private static object Pedido(JsonElement inscricao, string[]? membros) => new
     {
         ofertaCursoId = inscricao.GetProperty("escolhasDeCurso").GetProperty("ofertas")[0].GetProperty("ofertaCursoOrigemId").GetGuid(),
         respostas = InscricaoPelaBordaDeTeste.RespostasDoEnvio(),
-        grupos = new Dictionary<string, object[]> { [Grupo] = incluirNovo ? [Membro("membro-1"), Membro(Novo)] : [Membro("membro-1")] },
+        grupos = Grupos(membros),
         aceites = Array.Empty<object>(),
     };
+
+    private static Dictionary<string, object[]> Grupos(string[]? membros) =>
+        membros is null ? [] : new() { [Grupo] = [.. membros.Select(Membro)] };
 
     private static object Membro(string id) => new { id, respostas = new Dictionary<string, object> { ["NOME_MEMBRO_FAMILIA"] = "Pessoa fictícia" } };
 
@@ -128,5 +163,25 @@ public sealed class EnvioDeArquivoDoIntegranteNovoEndpointTests(InstantesEmResid
         List<ComprovanteInscricao> comprovantes = db.ComprovantesInscricao.AsNoTracking().Where(c => c.InscricaoId == inscricao).OrderBy(c => c.Instante).ThenBy(c => c.Id).ToList();
         comprovantes.Should().HaveCount(2);
         comprovantes[1].Documentos.SelectMany(d => d.Arquivos).Select(a => a.HashSha256).Contains(ApoioDaInscricaoEnviadaNoEndpoint.HashDoArquivo(arquivoId)).Should().Be(incluido);
+    }
+
+    private void ConferirOcorrenciaDoNovoIntegrante(Guid processo, Guid arquivoId, bool incluido)
+    {
+        using IServiceScope escopo = fixture.Factory.Services.CreateScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        Guid inscricao = db.Inscricoes.Single(i => i.ProcessoSeletivoId == processo).Id;
+        db.OcorrenciasDeGrupoDaInscricao.Any(o => o.InscricaoId == inscricao && o.MembroId == Novo).Should().Be(incluido);
+        if (incluido)
+            ConferirPreenchimentoDaOcorrencia(db, inscricao, arquivoId);
+    }
+
+    private static void ConferirPreenchimentoDaOcorrencia(UniPlusDbContext db, Guid inscricao, Guid arquivoId)
+    {
+        Guid preenchimento = db.PreenchimentosDoFormulario.Single(p => p.InscricaoId == inscricao && p.RecursoId == null
+            && p.Motivo == MotivoDoPreenchimento.Formulario && p.FormularioCodigo == FormulariosDoProcessoDeTeste.Inscricao).Id;
+        db.OcorrenciasDeGrupoDaInscricao.Single(o => o.InscricaoId == inscricao && o.GrupoCodigo == Grupo && o.MembroId == Novo)
+            .PreenchimentoId.Should().Be(preenchimento);
+        Guid apresentacao = db.ArquivosDaApresentacao.AsNoTracking().Single(a => a.Id == arquivoId).ApresentacaoId!.Value;
+        db.ApresentacoesDeDocumento.Single(a => a.Id == apresentacao).PreenchimentoId.Should().Be(preenchimento);
     }
 }
