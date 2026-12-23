@@ -38,6 +38,23 @@ public sealed class CondicoesDosItensNoEnvelopeTests
         banca["itensDeConferencia"]![1]!["condicoes"]!.AsArray().Should().BeEmpty();
     }
 
+    // O limite vale para quem configura: a versão publicada com uma lista maior continua legível.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Bancas_VersaoPublicadaComListaAcimaDoLimite_ContinuaSendoLida(bool etapa)
+    {
+        JsonObject documento = etapa ? Etapas([], BancaDaEtapa.Criar(Chave(), Tipo())) : Fase([], BancaRequerida.Criar(Chave(), Tipo(), []));
+        Banca(documento, etapa)["itensDeConferencia"] = new JsonArray([.. Enumerable.Range(1, ItensDeConferenciaDaBanca.MaximoDeItens + 1)
+            .Select(static numero => new JsonObject { ["chave"] = $"item_{numero}", ["texto"] = "Verificar.", ["condicoes"] = null })]);
+        LeitorEnvelope leitor = new();
+
+        IReadOnlyList<ItemDeConferencia> itens = Ler(leitor, documento, etapa);
+
+        leitor.Falhou.Should().BeFalse();
+        itens.Should().HaveCount(ItensDeConferenciaDaBanca.MaximoDeItens + 1);
+    }
+
     [Fact]
     public void Item_SemCondicoesNaVersaoAtual_EhRecusado()
     {

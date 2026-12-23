@@ -40,6 +40,28 @@ public sealed class ItensDeConferenciaDaBancaTests
         erro.Error.Code.Should().Be(DocumentoDaConfiguracaoErrorCodes.AcimaDoLimite);
     }
 
+    [Fact(DisplayName = "A lista com 200 itens é aceita e a com 201 é recusada no campo da lista")]
+    public void Quantidade_NoLimiteEAcima()
+    {
+        Resolver(Lista(200)).IsSuccess.Should().BeTrue();
+
+        FieldError erro = Resolver(Lista(201)).Errors.Should().ContainSingle().Subject;
+
+        erro.Field.Should().Be("etapas[0].bancas[1].itensDeConferencia");
+        erro.Error.Should().Be(new DomainError(DocumentoDaConfiguracaoErrorCodes.AcimaDoLimite, "A lista de conferência tem até 200 itens."));
+    }
+
+    [Fact(DisplayName = "A recusa da quantidade se soma às recusas dos itens")]
+    public void Quantidade_SomaAsRecusasDosItens() =>
+        Resolver([.. Lista(199), Item("A-b"), Item("item_1", " ")]).Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            ("etapas[0].bancas[1].itensDeConferencia", DocumentoDaConfiguracaoErrorCodes.AcimaDoLimite),
+            ("etapas[0].bancas[1].itensDeConferencia[199].chave", DocumentoDaConfiguracaoErrorCodes.ValorInvalido),
+            ("etapas[0].bancas[1].itensDeConferencia[200].chave", DocumentoDaConfiguracaoErrorCodes.ChaveRepetida),
+            ("etapas[0].bancas[1].itensDeConferencia[200].texto", DocumentoDaConfiguracaoErrorCodes.ValorInvalido));
+
+    private static ItemDeConferenciaDeclarado[] Lista(int quantidade) =>
+        [.. Enumerable.Range(1, quantidade).Select(static numero => Item($"item_{numero}"))];
+
     [Theory(DisplayName = "Texto ausente ou em branco é recusado como valor inválido")]
     [InlineData(null)]
     [InlineData("  ")]
