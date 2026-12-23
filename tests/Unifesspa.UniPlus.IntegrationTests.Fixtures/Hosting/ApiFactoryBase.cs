@@ -135,6 +135,7 @@ public abstract class ApiFactoryBase<TEntryPoint> : WebApplicationFactory<TEntry
         try
         {
             ConferirTrocas(host.Services);
+            RegistroDoEncerramentoDasFilas.Acompanhar(host);
             return host;
         }
         catch
