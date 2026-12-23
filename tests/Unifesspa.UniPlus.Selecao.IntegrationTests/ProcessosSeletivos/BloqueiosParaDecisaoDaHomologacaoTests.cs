@@ -33,6 +33,27 @@ public sealed class BloqueiosParaDecisaoDaHomologacaoTests(ProcessoSeletivoDbFix
         await bloqueio.WaitAsync(EsperaMaxima);
     }
 
+    [Theory(DisplayName = "O envio da inscrição e o cálculo da classificação esperam um pelo outro, em qualquer ordem")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TravasDoProcesso_EnvioECalculo_EsperamUmPeloOutro(bool envioPrimeiro)
+    {
+        ProcessoSeletivo processo = await CenarioDeDesignacaoEmBanca.SemearAsync(fixture);
+        await using TransacaoQueRetemBloqueios retida = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        await using TransacaoQueRetemBloqueios espera = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        await Travar(retida, envioPrimeiro);
+
+        Task bloqueio = Travar(espera, !envioPrimeiro);
+
+        await AguardarBloqueioAsync(fixture.ConnectionString, espera.Contexto);
+        await retida.ConfirmarAsync();
+        await bloqueio.WaitAsync(EsperaMaxima);
+
+        Task Travar(TransacaoQueRetemBloqueios transacao, bool envio) => envio
+            ? Processos(transacao, EsperaMaxima).TravarParaLeituraAsync(processo.Id)
+            : Processos(transacao, EsperaMaxima).TravarSemImpedirLinhasFilhasAsync(processo.Id);
+    }
+
     [Fact]
     public async Task TravarSemImpedirLinhasFilhas_ProcessoBloqueado_PermiteGravarPortaria()
     {
