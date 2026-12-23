@@ -23,8 +23,8 @@ public sealed class LeitorDoUltimoCalculoDaClassificacaoTests(ProcessoSeletivoDb
 
         UltimoCalculoDaClassificacao? lido = await LerAsync(cenario.ProcessoId, Item, 1);
 
-        lido.Should().Be(new UltimoCalculoDaClassificacao(maisRecente.Id, 10, maisRecente.Situacao,
-            maisRecente.ResumoDasEntradas, maisRecente.ResumoDoResultado, maisRecente.CalculadoEm));
+        lido.Should().Be(new UltimoCalculoDaClassificacao(maisRecente.Id, 10, cenario.VersaoId, maisRecente.Situacao,
+            maisRecente.ResumoDasEntradas, maisRecente.ResumoDoResultado, maisRecente.CalculadoEm, maisRecente.VersaoDoCalculo));
     }
 
     [Fact(DisplayName = "O cálculo de outro processo, de outro item ou de outro ciclo não é lido")]

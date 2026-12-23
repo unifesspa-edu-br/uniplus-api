@@ -56,9 +56,9 @@ public sealed class CalcularClassificacaoEndpointTests(CascadingFixture fixture)
     {
         Cenario cenario = await _apoio.PrepararComNotasAsync();
         await CorpoAsync(await PedirAsync(_host, cenario), HttpStatusCode.Created);
-        string original = await RenumerarAsync(cenario.Inscricoes[0], "UNI-99999999");
+        string original = await _apoio.RenumerarAsync(cenario.Inscricoes[0], "UNI-99999999");
         await CorpoAsync(await PedirAsync(_host, cenario), HttpStatusCode.Created);
-        await RenumerarAsync(cenario.Inscricoes[0], original);
+        await _apoio.RenumerarAsync(cenario.Inscricoes[0], original);
 
         JsonElement terceiro = await CorpoAsync(await PedirAsync(_host, cenario), HttpStatusCode.Created);
 
@@ -110,7 +110,7 @@ public sealed class CalcularClassificacaoEndpointTests(CascadingFixture fixture)
         Cenario cenario = await _apoio.PrepararComNotasAsync();
         string chave = Guid.NewGuid().ToString();
         JsonElement primeiro = await CorpoAsync(await PedirAsync(_host, cenario, chave), HttpStatusCode.Created);
-        await RenumerarAsync(cenario.Inscricoes[0], "UNI-99999998");
+        await _apoio.RenumerarAsync(cenario.Inscricoes[0], "UNI-99999998");
 
         JsonElement repetido = await CorpoAsync(await PedirAsync(_host, cenario, chave), HttpStatusCode.Created);
 
@@ -183,11 +183,4 @@ public sealed class CalcularClassificacaoEndpointTests(CascadingFixture fixture)
         (await _apoio.FaixasEtariasAsync(cenario)).Should().Be(0);
         (await _apoio.RevisoesAsync(cenario)).Should().BeEquivalentTo(cenario.Inscricoes.Values.ToDictionary(static id => id, id => id == alterada ? 2 : 1));
     }
-
-    private Task<string> RenumerarAsync(Guid id, string numero) => _apoio.NoBancoAsync(async db =>
-    {
-        string anterior = await db.Inscricoes.Where(inscricao => inscricao.Id == id).Select(static inscricao => inscricao.NumeroInscricao!).SingleAsync();
-        await db.Inscricoes.Where(inscricao => inscricao.Id == id).ExecuteUpdateAsync(s => s.SetProperty(static inscricao => inscricao.NumeroInscricao, numero));
-        return anterior;
-    });
 }

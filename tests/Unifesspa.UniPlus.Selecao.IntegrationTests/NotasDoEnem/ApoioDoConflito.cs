@@ -23,18 +23,24 @@ internal static class ApoioDoConflito
         byte[] arquivo = Bytes([comEliminacao ? Linha(Pessoas[0], 1, ["100", "100", "100", "100", "100"]) : Linha(Pessoas[0], 1), Linha(Pessoas[0], 1, [.. Enumerable.Repeat(notaDaSegundaLinha, 5)])]);
         using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, arquivo);
         importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
+        return (cenario, await OcorrenciaAsync(cliente, cenario));
+    }
+
+    /// <summary>A única ocorrência de linhas em conflito do retorno importado.</summary>
+    internal static async Task<Guid> OcorrenciaAsync(HttpClient cliente, Cenario cenario)
+    {
         using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, Rota(cenario));
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         using JsonDocument documento = await LerAsync(resposta);
-        return (cenario, documento.RootElement.EnumerateArray().Single().GetProperty("ocorrenciaId").GetGuid());
+        return documento.RootElement.EnumerateArray().Single().GetProperty("ocorrenciaId").GetGuid();
     }
 
-    /// <summary>Decide, pela primeira linha, o conflito no curso dado.</summary>
-    internal static async Task<HttpResponseMessage> DecidirAsync(HttpClient cliente, Cenario cenario, Guid ocorrencia, Guid curso, string justificativa)
+    /// <summary>Decide pela linha dada o conflito no curso dado.</summary>
+    internal static async Task<HttpResponseMessage> DecidirAsync(HttpClient cliente, Cenario cenario, Guid ocorrencia, Guid curso, string justificativa, int linha = 1)
     {
         string rota = $"{Rota(cenario)}/{ocorrencia}/cursos/{curso}/decisoes";
-        using HttpRequestMessage pedido = Requisicao(HttpMethod.Post, rota, JsonContent.Create(new { numeroDaLinha = 1, justificativa }));
+        using HttpRequestMessage pedido = Requisicao(HttpMethod.Post, rota, JsonContent.Create(new { numeroDaLinha = linha, justificativa }));
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
         return await cliente.SendAsync(pedido);
     }
