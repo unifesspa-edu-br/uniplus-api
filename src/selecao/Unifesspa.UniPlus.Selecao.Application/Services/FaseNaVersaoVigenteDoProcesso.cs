@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -45,6 +46,24 @@ internal sealed class FaseNaVersaoVigenteDoProcesso(
             ? Result<IReadOnlyList<FormularioSemPrazoDeEnvio>>.Failure(lida.Error!)
             : Result<IReadOnlyList<FormularioSemPrazoDeEnvio>>.Success(SemPrazo(
                 lida.Value.Vigente.Configuracao, faseId, new JanelaDeTempo(inicioDoEnvio, fimDoEnvio), publicacao));
+    }
+
+    public async Task<Result<long>> PessoasDaReservaAsync(
+        Guid processoSeletivoId,
+        Guid faseId,
+        DateTimeOffset instante,
+        int numeroDaChamada,
+        int vagas,
+        CancellationToken cancellationToken = default)
+    {
+        NumeroDaChamada chamada = NumeroDaChamada.Criar(numeroDaChamada).Value
+            ?? throw new ArgumentOutOfRangeException(nameof(numeroDaChamada), "O número da chamada começa em 1.");
+        Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)> lida = await LerFaseAsync(processoSeletivoId, faseId, instante, cancellationToken)
+            .ConfigureAwait(false);
+
+        return lida.IsFailure
+            ? Result<long>.Failure(lida.Error!)
+            : Result<long>.Success(lida.Value.Vigente.Configuracao.CadastroDeReserva.PessoasDaReservaConvocadas(chamada, vagas));
     }
 
     private static List<FormularioSemPrazoDeEnvio> SemPrazo(

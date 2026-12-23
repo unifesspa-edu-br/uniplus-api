@@ -214,15 +214,26 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoPedidoDoAto>();
         services.AddScoped<PreparacaoDaPublicacaoDoAtoAvulso>();
         services.AddScoped<ConfiguracaoVigenteDoProcesso>();
+        AddContratosDoProcessoParaOutrosModulos(services);
+        AddPublicacaoDosItensDoEdital(services);
+        services.AddScoped<ConfirmacaoDoConflitoPendente>();
+        services.AddScoped<ConsultaDosConflitosDoInep>();
+        AddApuracaoDaHomologacao(services);
+    }
+
+    private static void AddContratosDoProcessoParaOutrosModulos(IServiceCollection services)
+    {
         services.AddScoped<IAcessoNaFaseDoProcesso, AcessoNaFaseDoProcesso>();
         services.AddScoped<IFaseNaVersaoVigente, FaseNaVersaoVigenteDoProcesso>();
+        services.AddScoped<IClassificacaoDefinitivaPublicada, ClassificacaoDefinitivaSemCalculoLigado>();
+    }
+
+    private static void AddPublicacaoDosItensDoEdital(IServiceCollection services)
+    {
         services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
         services.AddScoped<LeituraDosCiclosDosItens>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
-        services.AddScoped<ConfirmacaoDoConflitoPendente>();
-        services.AddScoped<ConsultaDosConflitosDoInep>();
-        AddApuracaoDaHomologacao(services);
     }
 
     private static void AddApuracaoDaHomologacao(IServiceCollection services)
