@@ -17,6 +17,8 @@ internal sealed record NotasDaInscricaoNaEdicao(
     Guid InscricaoId, EdicaoDoEnemDaNota Edicao, EvidenciaDoRetornoDoInep Retorno, IReadOnlyDictionary<Guid, AvaliacaoVigente?> NotaPorOferta,
     IReadOnlyCollection<Guid> SemLinhaConcorrente)
 {
+    internal bool SemResultado => Retorno.Forma == FormaDaEvidenciaDoInep.SemResultado;
+
     private bool TemResultado => Retorno.Forma is FormaDaEvidenciaDoInep.ComResultado or FormaDaEvidenciaDoInep.ConflitoPendente;
 
     /// <exception cref="InvalidOperationException">

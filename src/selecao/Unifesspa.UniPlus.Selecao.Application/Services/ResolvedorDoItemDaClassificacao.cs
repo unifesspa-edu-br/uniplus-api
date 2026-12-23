@@ -20,10 +20,13 @@ public sealed class ResolvedorDoItemDaClassificacao(ConfiguracaoVigenteDoProcess
     public async Task<ItemDaClassificacao?> ResolverAsync(Guid processoSeletivoId, Guid produtoId, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoVigente> lida = await configuracoes.LerAsync(processoSeletivoId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
-        return lida is { IsSuccess: true, Value: { } vigente }
-            && vigente.Configuracao.Cronograma.CronogramaFases.FaseDoItem(vigente.Configuracao.Avaliacao.Etapas, produtoId)
-                is { UnidadeResponsavel.OrigemId: { } unidade } fase
+        return lida is { IsSuccess: true, Value: { } vigente } ? Em(vigente, produtoId) : null;
+    }
+
+    /// <returns>O item na versão dada, ou nulo quando ele, a fase ou a unidade não existem nela.</returns>
+    internal static ItemDaClassificacao? Em(ConfiguracaoVigente vigente, Guid produtoId) =>
+        vigente.Configuracao.Cronograma.CronogramaFases.FaseDoItem(vigente.Configuracao.Avaliacao.Etapas, produtoId)
+            is { UnidadeResponsavel.OrigemId: { } unidade } fase
             ? new(produtoId, vigente.VersaoConfiguracaoId, new(fase.Id, unidade))
             : null;
-    }
 }

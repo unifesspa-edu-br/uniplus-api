@@ -107,6 +107,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<DetalheDoLoteDeNotasMontador>();
         services.AddScoped<AcessoAsInscricoesExibidas>();
         AddEnvioAoInep(services);
+        AddConsultasDaImportacaoDasNotas(services);
     }
 
     private static void AddEnvioAoInep(IServiceCollection services)
@@ -294,6 +295,14 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<LeituraDaConfirmacaoAEsperaDoCalculo>();
         services.AddScoped<SituacaoDoCalculoDoItem>();
+    }
+
+    private static void AddConsultasDaImportacaoDasNotas(IServiceCollection services)
+    {
+        services.AddScoped<LeituraDoResumoDaImportacaoDasNotas>();
+        services.AddScoped<LeituraDaSituacaoDaImportacaoDasNotas>();
+        services.AddScoped<ConsultaDaSituacaoDaImportacaoDasNotas>();
+        services.AddScoped<ConsultaDoAndamentoDoCalculo>();
     }
 
     private static void AddCalculoDaClassificacao(IServiceCollection services)

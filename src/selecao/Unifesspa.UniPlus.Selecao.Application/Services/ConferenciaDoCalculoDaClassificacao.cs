@@ -10,6 +10,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscri
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+/// <summary>O que a conferência contou das inscrições, para quem confirma o fim da importação.</summary>
+internal sealed record InscricoesNaImportacao(int Total, int SemResultadoEmNenhumaEdicao);
+
 /// <summary>Tudo o que se conferiu para calcular a classificação de um item do edital.</summary>
 /// <param name="Recusas">O que a configuração, o período ou o formulário das inscrições impede, na ordem em que é informado.</param>
 /// <param name="Inscricoes">
@@ -21,6 +24,9 @@ internal sealed record CalculoConferido(IReadOnlyList<DomainError> Recusas, Insc
 {
     /// <summary>De onde saiu a classificação; nulo quando falta alguma nota, e então não há classificação.</summary>
     internal EntradasDoCalculo? Entradas { get; init; }
+
+    /// <summary>Nulo quando as inscrições não foram conferidas.</summary>
+    internal InscricoesNaImportacao? Contagem { get; init; }
 
     /// <summary>A confirmação do fim da importação das notas que ainda vale; nula quando não há.</summary>
     internal ConfirmacaoDaImportacaoDasNotas? ConfirmacaoQueVale { get; init; }
@@ -36,9 +42,19 @@ internal sealed record CalculoConferido(IReadOnlyList<DomainError> Recusas, Insc
     /// </summary>
     internal IReadOnlyList<DomainError> ImpedimentosDaConfirmacao(VagasDeclaradas vagas) => Inscricoes is null
         ? MotivosDeNaoConferirAsInscricoes
-        : RecusasDasPendenciasDoCalculo.Agrupar([.. Inscricoes.Pendencias.Where(static pendencia =>
-            pendencia.Causa is CausaDaPendenciaDoCalculo.ConflitoDoInep or CausaDaPendenciaDoCalculo.ConsultaAoInepIncompleta)], vagas,
-            indicaAConsulta: false);
+        : RecusasDasPendenciasDoCalculo.Agrupar([.. Inscricoes.Pendencias.Where(ImpedeConfirmar)], vagas, indicaAConsulta: false);
+
+    /// <summary>
+    /// O que impede o cálculo e não impede confirmar, sem a falta da própria confirmação; nulo quando as inscrições não foram conferidas,
+    /// porque então não se sabe o que falta. Como nos impedimentos, a mensagem não indica a consulta de pendências.
+    /// </summary>
+    internal IReadOnlyList<DomainError>? AvisosDaConfirmacao(VagasDeclaradas vagas) => Inscricoes is null
+        ? null
+        : [.. Recusas, .. RecusasDasPendenciasDoCalculo.Agrupar(
+            [.. Inscricoes.Pendencias.Where(static pendencia => !ImpedeConfirmar(pendencia))], vagas, indicaAConsulta: false)];
+
+    private static bool ImpedeConfirmar(PendenciaDoCalculo pendencia) =>
+        pendencia.Causa is CausaDaPendenciaDoCalculo.ConflitoDoInep or CausaDaPendenciaDoCalculo.ConsultaAoInepIncompleta;
 }
 
 /// <summary>O que quem registra o cálculo precisa além do resultado. É dado pessoal: a representação em texto só diz quantas pessoas são.</summary>
@@ -107,6 +123,7 @@ public sealed class ConferenciaDoCalculoDaClassificacao(LeituraDasEntradasDaClas
         return new(recusas, ConferenciaDasInscricoesDoCalculo.Conferir(vigente.Configuracao, lidas.Value.Inscricoes, comNotas), [])
         {
             Entradas = comNotas is NotasCompletas completas ? new(completas.Pessoas, lidas.Value.CalculadosAGravar) : null,
+            Contagem = new(lidas.Value.Inscricoes.Count, comNotas.SemResultadoEmNenhumaEdicao),
         };
     }
 }

@@ -276,13 +276,17 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(Cascadi
         }
     }
 
-    private async Task<string> ContaComPermissaoAsync()
+    private async Task<string> ContaComPermissaoAsync(PermissaoSelecao? permissao = null)
     {
         string conta = $"banca.confirmacao.{Guid.NewGuid():N}";
-        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, [PermissaoSelecao.NotasEnemImportar.Codigo]);
-        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, conta, perfil,
-            EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Ceps.OrigemId));
+        await ConcederAsync(conta, permissao ?? PermissaoSelecao.NotasEnemImportar, UnidadesDeTeste.Ceps.OrigemId);
         return conta;
+    }
+
+    private async Task ConcederAsync(string conta, PermissaoSelecao permissao, Guid unidade)
+    {
+        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, [permissao.Codigo]);
+        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, conta, perfil, EscopoDaConcessao.DaUnidade(unidade));
     }
 
     private async Task RetificarAsync(Cenario cenario, DateTimeOffset? inscricoesAte)
