@@ -203,6 +203,26 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
 
+    /// <summary>
+    /// Descarta os arquivos acrescentados e as retiradas que ainda não foram enviados, de um formulário que esta convocação
+    /// enviou: os arquivos voltam ao que consta do último envio. Vale também depois do prazo de envio.
+    /// </summary>
+    [HttpDelete("processos-seletivos/{id:guid}/inscricao/convocacoes/{convocacaoId:guid}/formularios/{codigo}/correcao-pendente")]
+    [EndpointName("DescartarCorrecaoPendenteDaConvocacao")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> DescartarCorrecaoPendente(
+        Guid id, Guid convocacaoId, string codigo, CancellationToken cancellationToken)
+    {
+        Result resultado = await _commandBus
+            .Send(new DescartarCorrecaoPendenteDaConvocacaoCommand(id, new(convocacaoId, codigo)), cancellationToken)
+            .ConfigureAwait(false);
+        return resultado.IsSuccess ? NoContent() : resultado.ToActionResult(_mapper);
+    }
+
     private IActionResult Formulario(Result<FormularioDaConvocacaoDto> resultado)
     {
         if (resultado.IsFailure)
