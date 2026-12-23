@@ -40,6 +40,10 @@ public sealed record ContextoDaVersaoFixada(
 {
     internal Dictionary<string, DateOnly> ReferenciasPorDado() =>
         DatasDeReferenciaDosDados.ToDictionary(static d => d.Dado, static d => d.Data, StringComparer.Ordinal);
+
+    // Responde pela versão, e não pelo que está gravado: o grupo sem ninguém também é da inscrição.
+    internal bool GrupoEhDaInscricao(string? grupoRepetido) =>
+        grupoRepetido is null || Admitidas.SubitensPorGrupo.ContainsKey(grupoRepetido);
 }
 
 public sealed class ContextoDaVersaoFixadaResolver(

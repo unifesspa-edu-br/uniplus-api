@@ -101,6 +101,7 @@ public sealed record AvaliacaoDaInscricaoDto(
         string formulario = (documento.FormularioCodigo ?? throw new InvalidOperationException("A exigência não tem formulário.")).Valor;
         string? grupoRepetido = ExigenciaDaInscricao.Localizar(contexto.Configuracao.RegrasDeComprovacao, documento.Id)?.GrupoRepetido;
         return new(documento.ExigidoNaFaseDeInscricao(fase)
+            && contexto.GrupoEhDaInscricao(grupoRepetido)
             && permissao.RecusaDaOcorrencia(formulario, grupoRepetido, avaliado.OcorrenciaId) is null
             && permissao.RecusaDaAlteracao(formulario) is null);
     }

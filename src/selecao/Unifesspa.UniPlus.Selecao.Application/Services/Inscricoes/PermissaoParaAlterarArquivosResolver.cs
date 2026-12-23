@@ -51,9 +51,9 @@ public sealed class PermissaoParaAlterarArquivos
 
     public DomainError? RecusaDaAlteracao(string formulario) => _cancelada ?? _periodo ?? RecusaDoPrazo(formulario);
 
+    // Na correção, a pessoa pode ser nova, ainda sem gravação. Se o grupo é da inscrição, quem chama confere na versão dela.
     public DomainError? RecusaDaOcorrencia(string formulario, string? grupoRepetido, string? ocorrenciaId) =>
         grupoRepetido is not null && _correcoes.RecebeCorrecao(formulario)
-            && _inscricao.Formulario.FormulariosDasRespostas.FormularioDoGrupo(grupoRepetido) is not null
             && !string.IsNullOrWhiteSpace(ocorrenciaId)
                 ? null : ExigenciaDaInscricao.RecusaDaOcorrencia(_inscricao, grupoRepetido, ocorrenciaId);
 

@@ -35,16 +35,15 @@ public sealed class OcorrenciaEmFormularioDiferenteTests
     }
 
     [Theory]
-    [InlineData(null, Grupo)]
-    [InlineData(" ", Grupo)]
-    [InlineData(Ocorrencia, "GRUPO_INEXISTENTE")]
-    public async Task RecusaDaOcorrencia_CorrecaoComChaveOuGrupoInvalido_Recusa(string? ocorrencia, string grupo)
+    [InlineData(null)]
+    [InlineData(" ")]
+    public async Task RecusaDaOcorrencia_CorrecaoComOcorrenciaEmBranco_Recusa(string? ocorrencia)
     {
         CenarioDosDocumentosDaInscricaoDeTeste cenario = new();
         Inscricao inscricao = InscricaoOriginal(cenario, false);
         PermissaoParaAlterarArquivos permissao = await cenario.ResolverPermissao().ResolverAsync(
             inscricao, Correcoes(inscricao, true), DivulgacaoDeTeste.DentroDoPeriodo, CancellationToken.None);
-        permissao.RecusaDaOcorrencia(FormularioDoDocumento, grupo, ocorrencia)!.Code.Should().Be(DocumentoDaInscricaoErrorCodes.OcorrenciaInvalida);
+        permissao.RecusaDaOcorrencia(FormularioDoDocumento, Grupo, ocorrencia)!.Code.Should().Be(DocumentoDaInscricaoErrorCodes.OcorrenciaInvalida);
     }
 
     private static Inscricao InscricaoOriginal(CenarioDosDocumentosDaInscricaoDeTeste cenario, bool comOcorrencia)

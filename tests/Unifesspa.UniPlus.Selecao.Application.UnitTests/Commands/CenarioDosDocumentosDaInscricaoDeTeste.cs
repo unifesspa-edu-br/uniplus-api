@@ -116,12 +116,49 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
         novaColeta.Formularios.Single(f => f.Codigo == codigo).DeclararPrazoDeEnvio(new JanelaDeTempo(null, fim));
         ConfiguracaoPublicada nova = new(Configuracao.Cronograma, Configuracao.Avaliacao, Configuracao.Vagas,
             Configuracao.Exigencias, novaColeta, Configuracao.DivulgacaoETaxa, Configuracao.IdentificadorLegivel);
+        return Divulgar(nova);
+    }
+
+    /// <summary>A inscrição continua na versão dela, e o processo passa a ter como atual uma nova, com esta configuração.</summary>
+    public VersaoConfiguracao Divulgar(ConfiguracaoPublicada nova)
+    {
         DocumentoCongelado documento = new(Versao.ConfiguracaoCongeladaCanonica, Versao.SchemaVersion, Versao.AlgoritmoHash, Versao.AtoCriadorHash);
         VersaoConfiguracao retificada = VersaoConfiguracao.Suceder(Versao, documento, Guid.NewGuid(), "conta-1", Versao.VigenteAPartirDe.AddSeconds(1));
         DivulgacaoDeTeste.ConfigurarDivulgada(Processos, Codecs, retificada, nova);
         Processos.ObterVersaoAtualAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(retificada);
         Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([Versao, retificada]);
         return retificada;
+    }
+
+    public void TirarOGrupoDaInscricaoNaVersaoDela() =>
+        DivulgacaoDeTeste.ConfigurarVersao(Processos, Codecs, Versao, ConfiguracaoComOGrupoForaDaInscricao());
+
+    /// <summary>A versão continua com o grupo, mas num formulário de fase que não coleta inscrição.</summary>
+    public ConfiguracaoPublicada ConfiguracaoComOGrupoForaDaInscricao()
+    {
+        ColetaDeclarada coleta = Configuracao.Coleta;
+        FormularioProcesso daOutraFase = FormularioDaOutraFase();
+        GrupoColetado[] grupos = [.. coleta.GruposColetados.Where(static g => g.Codigo != Grupo), GrupoDeDependentes(daOutraFase)];
+        ColetaDeclarada comOGrupoFora = new(ConfiguracaoPublicadaDeTeste.CamposDaColeta(coleta.Itens, grupos), grupos,
+            [.. coleta.Formularios, daOutraFase], coleta.TermosExigidos, coleta.OpcoesDeclaradas, coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados);
+        return new(Configuracao.Cronograma, Configuracao.Avaliacao, Configuracao.Vagas,
+            Configuracao.Exigencias, comOGrupoFora, Configuracao.DivulgacaoETaxa, Configuracao.IdentificadorLegivel);
+    }
+
+    private FormularioProcesso FormularioDaOutraFase()
+    {
+        FormularioProcesso daInscricao = Configuracao.Coleta.Formularios.Single(f => f.Codigo == Certidao.FormularioCodigo);
+        Guid outraFase = Configuracao.Cronograma.CronogramaFases.Single(static f => !f.ColetaInscricao).Id;
+        return FormularioProcesso.Criar(
+            new FormularioDeclarado(CodigoDoFormulario.Criar("HABILITACAO").Value!, outraFase, daInscricao.Obrigatorio),
+            CronogramaDoProcesso.Do(Configuracao.Cronograma.CronogramaFases), daInscricao.Titulo, daInscricao.Paginas,
+            daInscricao.ModeloDeOrigem).Value!;
+    }
+
+    private static GrupoColetado GrupoDeDependentes(FormularioProcesso formulario)
+    {
+        DadoColetado campo = DadoColetadoDeTeste.Coletando("DADO_DEPENDENTE", 0).NoFormulario(formulario).Construir();
+        return GrupoColetadoDeTeste.Agrupando(Grupo, 100).ComCampos(campo).Construir();
     }
 
     private static FormularioProcesso CopiarFormulario(FormularioProcesso formulario, ConfiguracaoPublicada configuracao) =>
@@ -226,9 +263,7 @@ internal sealed class CenarioDosDocumentosDaInscricaoDeTeste
     private GrupoColetado[] GruposDaInscricao(ConfiguracaoPublicada conforme)
     {
         FormularioProcesso formulario = conforme.Coleta.Formularios.Single(f => f.Codigo == Certidao.FormularioCodigo);
-        DadoColetado campo = DadoColetadoDeTeste.Coletando("DADO_DEPENDENTE", 0).NoFormulario(formulario).Construir();
-        GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando(Grupo, 100).ComCampos(campo).Construir();
-        return [.. conforme.Coleta.GruposColetados, grupo];
+        return [.. conforme.Coleta.GruposColetados, GrupoDeDependentes(formulario)];
     }
 
     private void ConfigurarRepositorios()
