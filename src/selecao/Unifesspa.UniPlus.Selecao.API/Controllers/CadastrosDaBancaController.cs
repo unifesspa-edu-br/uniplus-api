@@ -1,0 +1,107 @@
+namespace Unifesspa.UniPlus.Selecao.API.Controllers;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
+using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+
+/// <summary>Consulta dos cadastros que uma banca de etapa recebeu para avaliar.</summary>
+[ApiController]
+[Authorize]
+[Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/etapas/{etapaId:guid}/bancas/{bancaId:guid}")]
+public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorMapper mapper) : ControllerBase
+{
+    /// <summary>Lista os cadastros: quem avalia vê os disponíveis e os seus, e quem conduz a banca vê todos.</summary>
+    [HttpGet("avaliacoes")]
+    [EndpointName("ListarCadastrosDaBanca")]
+    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "cadastro-da-banca", Versions = [1])]
+    [ProducesResponseType(typeof(IEnumerable<CadastroDaBancaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status410Gone)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Listar(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId,
+        [FromCursor("cadastros-da-banca", "processoSeletivoId", "faseId", "etapaId", "bancaId", RequireUserBinding = true)] PageRequest page,
+        [FromQuery] PedidoDosCadastros pedido, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(pedido);
+        Result<FiltroDeCadastros> filtro = FiltroPedidoDeCadastros.Resolver(pedido.Situacao, pedido.Modalidade, pedido.ChamadaId);
+        if (filtro.IsFailure) return filtro.ToActionResult(mapper);
+        PaginaPedida pagina = new(page.AfterSortKey, page.AfterId, page.Limit, page.Direction, pedido.IncluirTotal);
+        Result<ListaDeCadastrosDaBanca> lista = await queryBus.Send(new ListarCadastrosDaBancaQuery(
+            processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), filtro.Value!, pagina), cancellationToken).ConfigureAwait(false);
+        return lista.IsFailure
+            ? lista.ToActionResult(mapper)
+            : await this.OkPaginatedAsync(lista.Value!.Itens, lista.Value.Anterior, lista.Value.Proximo, page,
+                total: lista.Value.Total, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Resume os cadastros que a pessoa vê, sem depender de filtro nem de página.</summary>
+    [HttpGet("resumo-das-avaliacoes")]
+    [EndpointName("ObterResumoDosCadastrosDaBanca")]
+    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "resumo-dos-cadastros-da-banca", Versions = [1])]
+    [ProducesResponseType(typeof(ResumoDosCadastrosDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Resumir(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, CancellationToken cancellationToken)
+    {
+        Result<ResumoDosCadastrosDto> resumo = await queryBus.Send(
+            new ObterResumoDosCadastrosQuery(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext)), cancellationToken).ConfigureAwait(false);
+        return resumo.IsSuccess ? Ok(resumo.Value) : resumo.ToActionResult(mapper);
+    }
+
+    /// <summary>Lista as pessoas em exercício na banca e quantos cadastros em análise estão com cada uma; só para quem conduz a banca.</summary>
+    [HttpGet("designacoes-em-exercicio")]
+    [EndpointName("ListarDesignacoesEmExercicioDaBanca")]
+    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesConduzir)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "designacao-em-exercicio-na-banca", Versions = [1])]
+    [ProducesResponseType(typeof(IEnumerable<DesignacaoEmExercicioDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> ListarDesignacoes(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, CancellationToken cancellationToken) =>
+        Ok(await queryBus.Send(new ListarDesignacoesEmExercicioQuery(AtoDaBancaNaRequisicao.Ato(HttpContext)), cancellationToken).ConfigureAwait(false));
+
+    /// <summary>Abre um cadastro, para quem o avalia ou para quem conduz a banca.</summary>
+    [HttpGet("avaliacoes/{avaliacaoId:guid}")]
+    [EndpointName("ObterCadastroDaBanca")]
+    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "cadastro-da-banca-aberto", Versions = [1])]
+    [ProducesResponseType(typeof(CadastroAbertoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Obter(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, Guid avaliacaoId, CancellationToken cancellationToken)
+    {
+        Result<CadastroAbertoDto> cadastro = await queryBus.Send(
+            new ObterCadastroDaBancaQuery(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), avaliacaoId), cancellationToken).ConfigureAwait(false);
+        return cadastro.IsSuccess ? Ok(cadastro.Value) : cadastro.ToActionResult(mapper);
+    }
+}

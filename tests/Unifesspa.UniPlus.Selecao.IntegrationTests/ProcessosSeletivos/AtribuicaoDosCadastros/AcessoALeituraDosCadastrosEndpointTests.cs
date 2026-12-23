@@ -1,0 +1,145 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
+
+using System.Net;
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+
+using static LeituraPelaRotaDeTeste;
+
+[Collection(CascadingCollection.Name)]
+public sealed class AcessoALeituraDosCadastrosEndpointTests(CascadingFixture fixture)
+{
+    private const string Aberto = "aberto";
+    private static readonly string[] CamposDoTexto = ["type", "title", "detail", "code"];
+
+    public static TheoryData<string> Rotas => new() { Lista, Resumo, Designacoes, Aberto };
+
+    [Theory]
+    [MemberData(nameof(Rotas))]
+    public async Task Ler_ComAsPermissoesDoPerfilDaInstalacao_Responde200AQuemConduz(string rota)
+    {
+        await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
+        await leitura.Pessoa.ConcederAsync(PerfisDeOperacaoDoRepositorio.PermissoesDo("Análise dos convocados"));
+        await leitura.Pessoa.DesignarAsync(FuncaoNaBanca.Presidencia);
+
+        using HttpResponseMessage resposta = await leitura.ObterAsync(await CaminhoAsync(leitura, rota));
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
+    [MemberData(nameof(Rotas))]
+    public async Task Ler_SemIdentidade_Responde401(string rota)
+    {
+        await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
+
+        using HttpResponseMessage resposta = await leitura.EnviarAsync(leitura.Rota(await CaminhoAsync(leitura, rota)), autenticada: false);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory]
+    [MemberData(nameof(Rotas))]
+    public async Task Ler_SoComPermissaoOuSoComDesignacao_RespondeComoProcessoInexistente(string rota)
+    {
+        await using LeituraPelaRotaDeTeste semDesignacao = await CriarAsync(fixture);
+        await semDesignacao.Pessoa.ConcederAsync(PerfisDeOperacaoDoRepositorio.PermissoesDo("Análise dos convocados"));
+        await using LeituraPelaRotaDeTeste semPermissao = await CriarAsync(fixture);
+        await semPermissao.Pessoa.DesignarAsync(FuncaoNaBanca.Presidencia);
+
+        await ConferirProcessoNaoEncontradoAsync(semDesignacao, semDesignacao.Rota(await CaminhoAsync(semDesignacao, rota)));
+        await ConferirProcessoNaoEncontradoAsync(semPermissao, semPermissao.Rota(await CaminhoAsync(semPermissao, rota)));
+    }
+
+    [Fact]
+    public async Task ListarDesignacoes_QuemSoAvalia_RespondeComoProcessoInexistente()
+    {
+        await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
+        await leitura.HabilitarAsync();
+
+        await ConferirProcessoNaoEncontradoAsync(leitura, leitura.Rota(Designacoes));
+    }
+
+    [Fact]
+    public async Task Abrir_SemAPermissaoDeConsultarAAvaliacao_RespondeComoCadastroInexistente()
+    {
+        await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
+        await leitura.Pessoa.ConcederAsync(PermissaoSelecao.AvaliacoesAvaliar.Codigo);
+        Guid cadastro = await leitura.Cenario.NovoCadastroComAsync(await leitura.Pessoa.DesignarAsync());
+
+        using HttpResponseMessage resposta = await leitura.EnviarAsync(leitura.Rota(Cadastro(cadastro)));
+        using HttpResponseMessage inexistente = await leitura.EnviarAsync(leitura.Rota(Cadastro(Guid.NewGuid())));
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        TextoDaRecusa(await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta))
+            .Should().Equal(TextoDaRecusa(await AssuncaoPelaRotaDeTeste.CorpoAsync(inexistente)));
+    }
+
+    [Theory]
+    [InlineData("processo")]
+    [InlineData("fase")]
+    [InlineData("etapa")]
+    [InlineData("banca")]
+    [InlineData("banca da fase")]
+    public async Task Listar_LugarInexistente_RespondeComoProcessoInexistente(string ausente)
+    {
+        await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
+        await leitura.HabilitarAsync(FuncaoNaBanca.Presidencia);
+
+        await ConferirProcessoNaoEncontradoAsync(leitura, RotaSem(ausente, leitura.Cenario));
+    }
+
+    [Theory]
+    [MemberData(nameof(Rotas))]
+    public async Task Ler_PessoaInscritaNoProcesso_Responde403(string rota)
+    {
+        await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
+        await leitura.HabilitarAsync(FuncaoNaBanca.Presidencia);
+        string caminho = await CaminhoAsync(leitura, rota);
+        await InscreverAsync(leitura);
+
+        using HttpResponseMessage resposta = await leitura.ObterAsync(caminho);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta)).GetProperty("code").GetString().Should().Be("uniplus.auth.impedido_por_inscricao_no_processo");
+    }
+
+    private static async Task<string> CaminhoAsync(LeituraPelaRotaDeTeste leitura, string rota) =>
+        rota == Aberto ? Cadastro(await leitura.Cenario.NovoCadastroAsync()) : rota;
+
+    private static async Task InscreverAsync(LeituraPelaRotaDeTeste leitura)
+    {
+        InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(leitura.Cenario.ProcessoId, DateTimeOffset.UtcNow);
+        inscricao.EmissorToken = TestAuthHandler.DefaultIssuer;
+        inscricao.ContaId = leitura.Pessoa.Conta;
+        leitura.Cenario.Designacoes.Contexto.Add(inscricao);
+        await leitura.Cenario.Designacoes.Contexto.SaveChangesAsync();
+    }
+
+    private static string RotaSem(string ausente, CenarioDeCadastrosDaBanca cenario) => RotaDe(
+        ausente == "processo" ? Guid.NewGuid() : cenario.ProcessoId,
+        ausente == "fase" ? Guid.NewGuid() : cenario.Banca.FaseId,
+        ausente == "etapa" ? Guid.NewGuid() : cenario.Banca.EtapaId!.Value,
+        ausente switch { "banca" => Guid.NewGuid(), "banca da fase" => cenario.Designacoes.Banca.BancaId, _ => cenario.Banca.BancaId },
+        Lista);
+
+    // Compara com a resposta do processo que não existe, para que nada na recusa diga a quem não tem acesso que a banca existe.
+    private static async Task ConferirProcessoNaoEncontradoAsync(LeituraPelaRotaDeTeste leitura, string rota)
+    {
+        using HttpResponseMessage resposta = await leitura.EnviarAsync(rota);
+        using HttpResponseMessage inexistente = await leitura.EnviarAsync(RotaSem("processo", leitura.Cenario));
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        TextoDaRecusa(await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta))
+            .Should().Equal(TextoDaRecusa(await AssuncaoPelaRotaDeTeste.CorpoAsync(inexistente)));
+    }
+
+    private static string?[] TextoDaRecusa(JsonElement corpo) => [.. CamposDoTexto.Select(campo => corpo.GetProperty(campo).GetString())];
+}

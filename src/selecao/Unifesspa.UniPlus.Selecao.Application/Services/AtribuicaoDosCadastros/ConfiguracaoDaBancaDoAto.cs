@@ -21,9 +21,30 @@ internal static class ConfiguracaoDaBancaDoAto
     internal static async Task<BancaDaEtapa?> BancaDaChamadaAsync(ConfiguracaoVigenteDoProcesso configuracoes, AtoAutorizadoDaBanca ato,
         Guid processoId, Guid versaoDaChamadaId, CancellationToken cancellationToken)
     {
-        Result<ConfiguracaoVigente> versao = await configuracoes.LerDaVersaoAsync(processoId, versaoDaChamadaId, cancellationToken).ConfigureAwait(false);
+        ConfiguracaoVigente versao = await VersaoDaChamadaAsync(configuracoes, processoId, versaoDaChamadaId, cancellationToken).ConfigureAwait(false);
+        return BancaQueAvaliaCadastros.Buscar(versao.Configuracao, ato.Vinculos.BancaId);
+    }
+
+    /// <summary>As versões que as chamadas seguem, por identificador, cada uma lida uma só vez.</summary>
+    /// <exception cref="InvalidOperationException">Uma das versões não pôde ser lida.</exception>
+    internal static async Task<IReadOnlyDictionary<Guid, ConfiguracaoVigente>> VersoesDasChamadasAsync(
+        ConfiguracaoVigenteDoProcesso configuracoes, Guid processoId, IEnumerable<Guid> versaoIds, CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, ConfiguracaoVigente> versoes = [];
+        foreach (Guid versaoId in versaoIds.Distinct())
+        {
+            versoes[versaoId] = await VersaoDaChamadaAsync(configuracoes, processoId, versaoId, cancellationToken).ConfigureAwait(false);
+        }
+
+        return versoes;
+    }
+
+    private static async Task<ConfiguracaoVigente> VersaoDaChamadaAsync(
+        ConfiguracaoVigenteDoProcesso configuracoes, Guid processoId, Guid versaoId, CancellationToken cancellationToken)
+    {
+        Result<ConfiguracaoVigente> versao = await configuracoes.LerDaVersaoAsync(processoId, versaoId, cancellationToken).ConfigureAwait(false);
         return versao.IsSuccess
-            ? BancaQueAvaliaCadastros.Buscar(versao.Value!.Configuracao, ato.Vinculos.BancaId)
+            ? versao.Value!
             : throw new InvalidOperationException($"A configuração que a chamada segue não pôde ser lida ({versao.Error!.Code}).");
     }
 }
