@@ -40,4 +40,25 @@ public sealed class PreenchimentoDaConvocacaoRepository(
         return new GravacaoDoRascunhoDaConvocacao(contexto, _traducao, documentos)
             .GravarAsync(preenchimento, relogio.GetUtcNow(), cancellationToken);
     }
+
+    public async Task<Guid> ObterOuCriarAsync(
+        Guid inscricaoId, ConvocacaoDoPreenchimento convocacao, string formularioCodigo, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(convocacao);
+
+        Guid? existente = await contexto.PreenchimentosDoFormulario
+            .Where(p => p.InscricaoId == inscricaoId && p.ConvocacaoId == convocacao.Id
+                && p.FormularioCodigo == formularioCodigo && p.RecursoId == null)
+            .Select(static p => (Guid?)p.Id)
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        return existente ?? Criar(inscricaoId, convocacao, formularioCodigo);
+    }
+
+    private Guid Criar(Guid inscricaoId, ConvocacaoDoPreenchimento convocacao, string formularioCodigo)
+    {
+        DateTimeOffset agora = relogio.GetUtcNow();
+        PreenchimentoDoFormularioRecord novo = RegistroDoPreenchimentoDaConvocacao.Novo(inscricaoId, convocacao.Id, formularioCodigo, agora);
+        RegistroDoPreenchimentoDaConvocacao.Registrar(contexto, novo, convocacao, agora);
+        return novo.Id;
+    }
 }
