@@ -17,9 +17,14 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 internal static class PublicacaoDeAtosDeTeste
 {
     internal static async Task<(Guid ProcessoId, Guid EditalAtoId)> PublicarAsync(
-        CascadingApiFactory api, HttpClient client, IReadOnlyList<ProdutoDaFase>? produtosDaFase, DateTimeOffset? fimDasInscricoes)
+        CascadingApiFactory api, HttpClient client, IReadOnlyList<ProdutoDaFase>? produtosDaFase, DateTimeOffset? fimDasInscricoes) =>
+        await PublicarAsync(api, client, new OpcoesDoProcessoSeletivoPublicavel
+        { Nome = $"Atos avulsos {Guid.CreateVersion7()}", ProdutosDaFase = produtosDaFase, FimDasInscricoes = fimDasInscricoes });
+
+    internal static async Task<(Guid ProcessoId, Guid EditalAtoId)> PublicarAsync(
+        CascadingApiFactory api, HttpClient client, OpcoesDoProcessoSeletivoPublicavel opcoes)
     {
-        (Guid processoId, Guid documentoEdital) = await SemearProcessoAsync(api, produtosDaFase, fimDasInscricoes);
+        (Guid processoId, Guid documentoEdital) = await SemearProcessoAsync(api, opcoes);
         using HttpRequestMessage pedido = PedidoDePublicacao(processoId, documentoEdital);
         using HttpResponseMessage publicacao = await client.SendAsync(pedido);
         publicacao.StatusCode.Should().Be(HttpStatusCode.NoContent, await publicacao.Content.ReadAsStringAsync());
@@ -30,12 +35,11 @@ internal static class PublicacaoDeAtosDeTeste
     }
 
     private static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearProcessoAsync(
-        CascadingApiFactory api, IReadOnlyList<ProdutoDaFase>? produtosDaFase, DateTimeOffset? fimDasInscricoes)
+        CascadingApiFactory api, OpcoesDoProcessoSeletivoPublicavel opcoes)
     {
         await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
         (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(
-            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), new OpcoesDoProcessoSeletivoPublicavel
-            { Nome = $"Atos avulsos {Guid.CreateVersion7()}", ProdutosDaFase = produtosDaFase, FimDasInscricoes = fimDasInscricoes });
+            escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), opcoes);
         return (processo.Id, documento.Id);
     }
 

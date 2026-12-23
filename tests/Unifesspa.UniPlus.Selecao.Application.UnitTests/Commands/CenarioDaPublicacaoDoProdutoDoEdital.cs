@@ -187,14 +187,14 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     }
 
     /// <summary>O preliminar com recurso de dois dias úteis, contados do dia seguinte, com calendário completo até a data informada.</summary>
-    public (ProdutoDaFase Preliminar, ProdutoDaFase Definitivo) ParComRecurso(DateOnly fimDaCobertura)
+    public (ProdutoDaFase Preliminar, ProdutoDaFase Definitivo) ParComRecurso(DateOnly fimDaCobertura, string codigoDaFase = CenarioDosRecursosContraOsItens.CodigoDaHomologacao)
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
         Convencao = ReferenciaRegra.De(ConvencaoDeContagemDoPrazo.ExcluiDiaInicial.Codigo(), "v1", new string('c', 64));
         Calendario = CalendarioDiasUteisCongelado.Criar(
             Guid.CreateVersion7(), "1", CoberturaDoCalendarioCongelada.Criar(new DateOnly(2027, 1, 1), fimDaCobertura).Value!,
             [DiaNaoUtilCongelado.Criar(new DateOnly(2027, 1, 1), "NACIONAL", null, null, null).Value!]).Value!;
-        Cronograma(Recursos.FaseComRecurso(preliminar, definitivo));
+        Cronograma(Recursos.FaseComRecurso(preliminar, definitivo, codigoDaFase));
         return (preliminar, definitivo);
     }
 
