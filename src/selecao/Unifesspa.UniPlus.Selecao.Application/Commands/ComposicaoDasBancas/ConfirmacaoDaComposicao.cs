@@ -40,7 +40,7 @@ public sealed class ConfirmacaoDaComposicaoHandler(IVerificadorDeAcesso acesso, 
         DateTimeOffset instante = autoria.Agora();
         Result<BancasPublicadas?> publicadas = await leitura.BancasPublicadasAsync(comando.ProcessoId, cancellationToken).ConfigureAwait(false);
         if (publicadas.IsFailure) { return Result.Failure(publicadas.Error!); }
-        BancaResolvida? banca = publicadas.Value?.Da(comando.BancaId) is { Composicao: not null } publicada ? publicada : null;
+        BancaResolvida? banca = publicadas.Value?.Bancas.Buscar(comando.BancaId) is { Composicao: not null } publicada ? publicada : null;
         Result<PortariaDeDesignacao> portaria = PortariaDeDesignacao.Criar(comando.ProcessoId, comando.NumeroDaPortaria);
         FatosDaConfirmacao fatos = await FatosAsync(comando, composicao, publicadas.Value, banca, cancellationToken).ConfigureAwait(false);
         List<FieldError> erros = [.. ErrosDoEstadoEDaPortaria(banca, portaria), .. composicao.ConferirConfirmacao(fatos, instante)];

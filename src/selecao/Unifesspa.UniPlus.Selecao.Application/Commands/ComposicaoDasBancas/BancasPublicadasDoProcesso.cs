@@ -14,11 +14,9 @@ using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.Atua
 /// </summary>
 internal sealed record BancasPublicadas(
     Guid VersaoConfiguracaoId,
-    IReadOnlyDictionary<Guid, BancaResolvida> Bancas,
+    BancasResolvidasDaConfiguracao Bancas,
     IReadOnlyDictionary<Guid, UnidadeDaFase> UnidadesDasFases)
 {
-    internal BancaResolvida? Da(Guid bancaId) => Bancas.GetValueOrDefault(bancaId);
-
     /// <summary>A fase da banca e a unidade que a conduz, ou nulo quando a fase não tem unidade na versão.</summary>
     internal UnidadeDaFase? DaBanca(BancaResolvida banca)
     {

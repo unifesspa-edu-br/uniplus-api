@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Atuacao = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.Atuacao;
 using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
 using Contexto = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.Contexto;
 
@@ -34,7 +35,8 @@ public sealed class AtuacoesDaSubstitutaNasBancas(IProcessoSeletivoRepository pr
     {
         Result<BancasPublicadas?> publicadas = await BancasPublicadasDoProcesso.LerAsync(processos, codecs, comando.ProcessoId, cancellationToken).ConfigureAwait(false);
         if (publicadas.IsFailure) { return Result<Contexto?>.Failure(publicadas.Error!); }
-        BancaResolvida? atual = publicadas.Value?.Da(comando.BancaId);
-        return Result<Contexto?>.Success(atual is null ? null : new Contexto(atual, BancasResolvidasDaConfiguracao.AtuacoesDas(lidas, publicadas.Value!.Bancas)));
+        BancaResolvida? atual = publicadas.Value?.Bancas.Buscar(comando.BancaId);
+        return Result<Contexto?>.Success(atual is null ? null :
+            new Contexto(atual, [.. lidas.Select(publicadas.Value!.Bancas.AtuacaoNaBanca).OfType<Atuacao>()]));
     }
 }

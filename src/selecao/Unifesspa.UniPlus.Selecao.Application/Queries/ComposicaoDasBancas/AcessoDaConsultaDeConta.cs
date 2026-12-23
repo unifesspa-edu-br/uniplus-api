@@ -49,7 +49,7 @@ public sealed class AcessoDaConsultaDeConta(
 
     // A banca só vale no lugar em que a versão publicada a declara, a fase ou a etapa do endereço, e a unidade vem dessa mesma versão.
     private static UnidadeDaFase? FaseDaBanca(BancasPublicadas? publicadas, ConsultarContaParaDesignacaoQuery consulta) =>
-        publicadas?.Da(consulta.BancaId) is { } banca && banca.FaseId == consulta.FaseId && banca.EtapaId == consulta.EtapaId
+        publicadas?.Bancas.Buscar(consulta.BancaId) is { } banca && banca.FaseId == consulta.FaseId && banca.EtapaId == consulta.EtapaId
             ? publicadas.DaBanca(banca)
             : null;
 

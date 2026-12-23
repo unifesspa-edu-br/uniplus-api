@@ -26,8 +26,8 @@ public sealed class UnidadeDaFaseDaBancaPublicadaTests
 
         BancasPublicadas publicadas = (await Ler(c)).Value!;
 
-        publicadas.DaBanca(publicadas.Da(c.Primeira.Banca)!).Should().Be(new UnidadeDaFase(c.Primeira.Fase, UnidadesDeTeste.Ceps.OrigemId));
-        publicadas.DaBanca(publicadas.Da(c.Segunda.Banca)!).Should().Be(new UnidadeDaFase(c.Segunda.Fase, UnidadesDeTeste.Ceps.OrigemId));
+        publicadas.DaBanca(publicadas.Bancas.Buscar(c.Primeira.Banca)!).Should().Be(new UnidadeDaFase(c.Primeira.Fase, UnidadesDeTeste.Ceps.OrigemId));
+        publicadas.DaBanca(publicadas.Bancas.Buscar(c.Segunda.Banca)!).Should().Be(new UnidadeDaFase(c.Segunda.Fase, UnidadesDeTeste.Ceps.OrigemId));
     }
 
     [Fact]
@@ -43,8 +43,10 @@ public sealed class UnidadeDaFaseDaBancaPublicadaTests
 
         daPrimeira.UnidadesDasFases.Values.Should().OnlyContain(unidade => unidade.UnidadeId == UnidadesDeTeste.Ceps.OrigemId);
         daSegunda.UnidadesDasFases.Values.Should().OnlyContain(unidade => unidade.UnidadeId == UnidadesDeTeste.Cga.OrigemId);
-        daSegunda.Da(c.Primeira.Banca).Should().BeNull();
-        daPrimeira.Bancas.Keys.Should().NotIntersectWith(daSegunda.Bancas.Keys);
+        daPrimeira.Bancas.Buscar(c.Primeira.Banca).Should().NotBeNull();
+        daPrimeira.Bancas.Buscar(c.Segunda.Banca).Should().NotBeNull();
+        daSegunda.Bancas.Buscar(c.Primeira.Banca).Should().BeNull();
+        daSegunda.Bancas.Buscar(c.Segunda.Banca).Should().BeNull();
     }
 
     [Fact]

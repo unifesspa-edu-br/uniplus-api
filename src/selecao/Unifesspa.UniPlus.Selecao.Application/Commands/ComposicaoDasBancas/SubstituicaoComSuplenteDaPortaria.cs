@@ -46,7 +46,7 @@ public sealed class SubstituicaoComSuplenteDaPortaria(IComposicaoDaBancaReposito
         List<FieldError> erros, CancellationToken cancellationToken)
     {
         SuplenteDaPortaria novo = comando.Substituta.SuplenteDaPortaria!;
-        BancaResolvida? banca = publicadas?.Da(comando.BancaId) is { Composicao: not null } publicada ? publicada : null;
+        BancaResolvida? banca = publicadas?.Bancas.Buscar(comando.BancaId) is { Composicao: not null } publicada ? publicada : null;
         Result<PortariaDeDesignacao> portaria = await PortariaAsync(comando, novo, cancellationToken).ConfigureAwait(false);
         PessoaDaBanca? pessoa = PessoaDe(novo);
         erros.AddRange(ErrosDaEntrada(novo, banca, portaria));

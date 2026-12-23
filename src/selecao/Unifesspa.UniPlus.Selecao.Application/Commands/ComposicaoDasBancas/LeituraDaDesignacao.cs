@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using Atuacao = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.Atuacao;
 using AtuacaoDeTitular = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.AtuacaoDeTitular;
 using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
 using Contexto = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.Contexto;
@@ -45,8 +46,9 @@ public sealed class LeituraDaDesignacao(IProcessoSeletivoRepository processos, I
     {
         IReadOnlyList<AtuacaoDeTitularEmBanca> lidas = linhas.Count == 0 ? [] : await atuacoes.ObterTitularesEmOutrasBancasAsync(
             processoId, bancaId, [.. linhas.Select(l => l.Pessoa)], cancellationToken).ConfigureAwait(false);
-        return new(publicadas.Bancas[bancaId], [.. lidas.Where(t => publicadas.Bancas.ContainsKey(t.Atuacao.BancaId)).Select(t =>
-            new AtuacaoDeTitular(t.Pessoa, new(publicadas.Bancas[t.Atuacao.BancaId], t.Atuacao.Inicio, t.Atuacao.Fim)))]);
+        return new(publicadas.Bancas.Buscar(bancaId)!, [.. lidas
+            .Select(t => publicadas.Bancas.AtuacaoNaBanca(t.Atuacao) is { } atuacao ? new AtuacaoDeTitular(t.Pessoa, atuacao) : null)
+            .OfType<AtuacaoDeTitular>()]);
     }
 
     /// <summary>O que a pessoa substituta faz em outras bancas no período; nulo quando não atua em nenhuma.</summary>
@@ -55,6 +57,7 @@ public sealed class LeituraDaDesignacao(IProcessoSeletivoRepository processos, I
     {
         IReadOnlyList<AtuacaoDaPessoaEmBanca> lidas = await atuacoes.ObterEmOutrasBancasAsync(processoId, bancaId,
             substituta.Pessoa, substituta.Periodo, cancellationToken).ConfigureAwait(false);
-        return lidas.Count == 0 ? null : new Contexto(publicadas.Bancas[bancaId], BancasResolvidasDaConfiguracao.AtuacoesDas(lidas, publicadas.Bancas));
+        return lidas.Count == 0 ? null :
+            new Contexto(publicadas.Bancas.Buscar(bancaId)!, [.. lidas.Select(publicadas.Bancas.AtuacaoNaBanca).OfType<Atuacao>()]);
     }
 }
