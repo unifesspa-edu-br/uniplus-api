@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -20,10 +21,11 @@ internal sealed class CenarioDeCadastrosDaBanca(CenarioDeDesignacaoParaAutorizac
     internal VinculosDaBanca Banca => banca;
 
     internal static async Task<CenarioDeCadastrosDaBanca> CriarAsync(
-        Func<UniPlusDbContext> criarContexto, int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR")
+        Func<UniPlusDbContext> criarContexto, int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR", bool comPreAnalise = false)
     {
         CenarioDeDesignacaoParaAutorizacao designacoes = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(criarContexto, DiasDeVigencia,
-            declararNaBancaDaEtapa: banca => banca.DeclararDistribuicaoDosCadastros(limite, forma, "Entrevista").IsSuccess.Should().BeTrue());
+            declararNaBancaDaEtapa: banca => banca.DeclararDistribuicaoDosCadastros(limite, forma, "Entrevista").IsSuccess.Should().BeTrue(),
+            declararNoProcesso: comPreAnalise ? PreAnaliseDeTeste.Declarar : null);
         return new(designacoes, await designacoes.BancaDaEtapaAsync());
     }
 
@@ -32,6 +34,21 @@ internal sealed class CenarioDeCadastrosDaBanca(CenarioDeDesignacaoParaAutorizac
 
     /// <summary>Encaminha à banca a convocação de uma nova inscrição e devolve o cadastro, ainda sem avaliador.</summary>
     internal async Task<Guid> NovoCadastroAsync() => (await EncaminhamentosDeTeste.GravarUmAsync(designacoes, banca.BancaId)).Id;
+
+    /// <summary>Encaminha a mesma convocação à banca da etapa e à de pré-análise e devolve o cadastro de cada uma.</summary>
+    internal async Task<(Guid DaAnalise, Guid DaPreAnalise)> NovaConvocacaoNasDuasBancasAsync()
+    {
+        VinculosDaBanca preAnalise = await designacoes.BancaDaEtapaAsync(TipoDeBanca.PreAnaliseDocumental);
+        ConvocacaoDaChamada convocacao = await EncaminhamentosDeTeste.ConvocarAsync(designacoes);
+        await EncaminhamentosDeTeste.IncluirAsync(designacoes, designacoes.VersaoId, convocacao, banca.BancaId, preAnalise.BancaId);
+        await designacoes.Contexto.SaveChangesAsync();
+        Dictionary<Guid, Guid> porBanca = await (
+            from avaliacao in designacoes.Contexto.AvaliacoesDaConvocacao
+            join encaminhamento in designacoes.Contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
+            where encaminhamento.ConvocacaoId == convocacao.Id
+            select new { encaminhamento.BancaId, avaliacao.Id }).ToDictionaryAsync(par => par.BancaId, par => par.Id);
+        return (porBanca[banca.BancaId], porBanca[preAnalise.BancaId]);
+    }
 
     /// <summary>Um cadastro que já está com a pessoa designada.</summary>
     internal async Task<Guid> NovoCadastroComAsync(DesignacaoNaBanca designacao)
