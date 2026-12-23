@@ -133,10 +133,10 @@ public sealed partial class PaginaHtmlDoDocumentoTests
 
     private static IEnumerable<string> ElementosDe(XElement parte) => parte.DescendantsAndSelf().Select(e => e.Name.LocalName);
 
-    // Sem os elementos meta, que não se fecham em HTML, a página é XML bem formado.
+    // Sem os elementos meta e wbr, que não se fecham em HTML nem têm texto, a página é XML bem formado.
     private static XElement Ler(string pagina) =>
-        XDocument.Parse(ElementoMeta().Replace(pagina, string.Empty), LoadOptions.PreserveWhitespace).Root!;
+        XDocument.Parse(ElementoSemFechamento().Replace(pagina, string.Empty), LoadOptions.PreserveWhitespace).Root!;
 
-    [GeneratedRegex("<meta [^>]*>")]
-    private static partial Regex ElementoMeta();
+    [GeneratedRegex("<meta [^>]*>|<wbr>")]
+    private static partial Regex ElementoSemFechamento();
 }

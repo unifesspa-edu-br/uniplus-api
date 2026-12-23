@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.GeradorDePdf;
 
+using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
@@ -8,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
 /// <summary>
 /// Monta a página HTML que vira o PDF. É o único lugar em que o texto do documento entra na página, e todo ele passa por
-/// <see cref="Escapar"/>, porque nome e motivo são escritos por pessoas.
+/// <see cref="Escapar"/> ou por <see cref="EscaparNaCelula"/>, porque nome e motivo são escritos por pessoas.
 /// </summary>
 internal static class PaginaHtmlDoDocumento
 {
@@ -27,6 +28,7 @@ internal static class PaginaHtmlDoDocumento
         """;
 
     // A política de conteúdo proíbe qualquer busca: mesmo que um texto escapasse como marcação, nada seria carregado.
+    // A tabela foi conferida com até oito colunas, em página deitada: com a nona, confira no PDF se nada passa da borda direita.
     private const string InicioDoCabecalho = $$"""
         <!DOCTYPE html>
         <html lang="{{Idioma}}">
@@ -36,16 +38,22 @@ internal static class PaginaHtmlDoDocumento
         <style>
         body { margin: 0; font-family: sans-serif; font-size: 10pt; color: #000; background: #fff; }
         h1 { font-size: 16pt; }
-        h2 { font-size: 13pt; break-after: avoid; }
+        h2 { font-size: 13pt; break-inside: avoid; break-after: avoid; }
         table { width: 100%; margin-bottom: 12pt; border-collapse: collapse; }
-        caption { padding-bottom: 4pt; font-weight: bold; text-align: left; break-after: avoid; }
+        caption { padding-bottom: 4pt; font-weight: bold; text-align: left; break-inside: avoid; break-after: avoid; }
         thead { display: table-header-group; }
         tr { break-inside: avoid; }
-        th, td { padding: 3pt 4pt; border: 1px solid #595959; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+        th, td { padding: 3pt 4pt; border: 1px solid #595959; text-align: left; vertical-align: top; overflow-wrap: break-word; }
         th { background: #e6e6e6; }
         </style>
 
         """;
+
+    // Só a palavra mais longa que isto ganha pontos em que pode mudar de linha: as comuns nunca saem cortadas.
+    private const int LetrasEntrePontosDeQuebra = 20;
+
+    // O elemento só permite a quebra: não acrescenta espaço nem hífen ao texto que se copia do PDF ou que o leitor de tela lê.
+    private const string PontoDeQuebra = "<wbr>";
 
     private static readonly HtmlEncoder Codificador = HtmlEncoder.Create(UnicodeRanges.All);
 
@@ -104,7 +112,7 @@ internal static class PaginaHtmlDoDocumento
         foreach (string celula in celulas)
         {
             pagina.Append('<').Append(elemento).Append(atributos).Append('>')
-                .Append(Escapar(celula))
+                .Append(EscaparNaCelula(celula))
                 .Append("</").Append(elemento).Append('>');
         }
 
@@ -116,7 +124,28 @@ internal static class PaginaHtmlDoDocumento
             .Append(Escapar(texto))
             .Append("</").Append(elemento).Append(">\n");
 
-    private static string Escapar(string texto)
+    private static string Escapar(string texto) => Codificador.Encode(SoOsCaracteresQueAparecem(texto));
+
+    // Sem os pontos de quebra, a palavra longa alargaria a coluna, e a tabela passaria da borda da página.
+    private static string EscaparNaCelula(string texto) =>
+        string.Join(' ', SoOsCaracteresQueAparecem(texto).Split(' ').Select(EscaparPalavra));
+
+    // Cada parte é escapada depois do corte, que fica entre letras inteiras: nunca dentro de um caractere especial já trocado, de um par
+    // substituto ou de uma letra com o acento combinado.
+    private static string EscaparPalavra(string palavra) => palavra.Length <= LetrasEntrePontosDeQuebra
+        ? Codificador.Encode(palavra)
+        : string.Join(PontoDeQuebra, Letras(palavra).Chunk(LetrasEntrePontosDeQuebra).Select(static parte => Codificador.Encode(string.Concat(parte))));
+
+    private static IEnumerable<string> Letras(string palavra)
+    {
+        TextElementEnumerator letras = StringInfo.GetTextElementEnumerator(palavra);
+        while (letras.MoveNext())
+        {
+            yield return letras.GetTextElement();
+        }
+    }
+
+    private static string SoOsCaracteresQueAparecem(string texto)
     {
         StringBuilder visivel = new(texto.Length);
 
@@ -125,7 +154,7 @@ internal static class PaginaHtmlDoDocumento
             visivel.Append(Rune.IsWhiteSpace(caractere) ? " " : caractere.ToString());
         }
 
-        return Codificador.Encode(visivel.ToString());
+        return visivel.ToString();
     }
 
     // Quebra de linha e tabulação também são caracteres de controle, mas viram espaço para não juntar palavras.
