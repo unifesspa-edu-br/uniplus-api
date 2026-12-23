@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Queries.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
@@ -90,6 +91,12 @@ internal sealed class CenarioDoRascunhoDaConvocacao
 
     internal Guid ConvocacaoId { get; } = Guid.CreateVersion7();
 
+    /// <summary>A oferta pela qual a candidata foi convocada, como a versão lida a descreve.</summary>
+    internal OfertaDeCursoCertameDto Oferta => ContextoDaVersaoFixadaResolver.OfertasDaVersao(_versaoLida.Configuracao)[0];
+
+    /// <summary>Troca a oferta da convocação por uma dada; sem troca, é a primeira da versão.</summary>
+    internal Guid? OfertaConvocada { get; set; }
+
     internal SituacaoInscricao Situacao { get; set; } = SituacaoInscricao.Enviada;
 
     internal bool JaEnviado { get; set; }
@@ -130,6 +137,9 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         return await Salvamento().SalvarAsync(pedido.Value!, Recebido, Precondicao, _usuario, CancellationToken.None);
     }
 
+    internal Task<Result<IReadOnlyList<ConvocacaoDaInscricaoDto>>> ListarAsync() => ListarConvocacoesDaInscricaoQueryHandler.Handle(
+        new(ProcessoId), Acesso(), Preenchimentos, _usuario, new RelogioFixo(Agora), CancellationToken.None);
+
     internal AcessoAConvocacao Acesso() =>
         new(new InscricaoAtivaDoCandidato(new InscricaoDoDono(Consultas, _usuario)), _convocacoes, Processos, _registro);
 
@@ -158,7 +168,7 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         FormularioProcesso formulario = _versaoLida.Configuracao.Coleta.Formularios[0];
         string fase = _versaoLida.Configuracao.Cronograma.CronogramaFases.Single(f => f.Id == formulario.FaseId).Chave.Valor;
         return new ConvocacaoView(ConvocacaoId, 1, ProcessoId, fase, _versao.Id,
-            new PeriodoDeEnvioView(Inicio, Fim), new GrupoDeVagasDeOrigemView(Guid.CreateVersion7(), "LB_EP", "Baixa renda e escola pública"));
+            new PeriodoDeEnvioView(Inicio, Fim), new GrupoDeVagasDeOrigemView(OfertaConvocada ?? Oferta.OfertaCursoOrigemId, "LB_EP", "Baixa renda e escola pública"));
     }
 
     private IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> Situacoes() =>

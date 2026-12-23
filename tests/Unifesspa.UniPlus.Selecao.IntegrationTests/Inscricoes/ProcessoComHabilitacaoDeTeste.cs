@@ -94,7 +94,9 @@ internal static class ProcessoComHabilitacaoDeTeste
     }
 
     internal static ProcessoSeletivo Novo(string nome) =>
-        NovoProcessoDeInscricao(nome, modalidades: [Ampla(), .. BaixaRenda.Select(Reservada)]);
+        NovoProcessoDeInscricao(nome, modalidades: ModalidadesDaOferta());
+
+    internal static ModalidadeSelecionada[] ModalidadesDaOferta() => [Ampla(), .. BaixaRenda.Select(Reservada)];
 
     /// <summary>A resposta afirmativa ao trabalho rural, guardada como enviada na convocação da pré-habilitação.</summary>
     internal static async Task GuardarNaPreHabilitacaoAsync(UniPlusDbContext db, Guid inscricaoId, Guid convocacaoId)
@@ -139,10 +141,21 @@ internal static class ProcessoComHabilitacaoDeTeste
         string faseChave = FaseDaChamada, int numero = 1)
     {
         Guid versao = await db.Set<VersaoConfiguracao>().Where(v => v.ProcessoSeletivoId == processo.Id).Select(static v => v.Id).SingleAsync();
-        Chamada chamada = Chamada.Criar(processo.Id, ChaveLocal.Criar(faseChave).Value!, versao, numero,
+        Guid oferta = processo.DistribuicaoVagas.Single().OfertaCursoOrigemId;
+        return await GravarChamadaAsync(
+            db, NovaChamada(processo.Id, versao, faseChave, numero), () => Grupo(oferta, modalidade), inscricoes);
+    }
+
+    internal static Chamada NovaChamada(Guid processoId, Guid versaoId, string faseChave, int numero) =>
+        Chamada.Criar(processoId, ChaveLocal.Criar(faseChave).Value!, versaoId, numero,
             PeriodoDeEnvio.Criar(InicioDoEnvio, FimDoEnvio).Value!, PublicacaoDaChamada).Value!;
+
+    /// <summary>Grava a chamada com uma convocação por inscrição, cada uma com o seu grupo de origem.</summary>
+    internal static async Task<IReadOnlyList<Guid>> GravarChamadaAsync(
+        UniPlusDbContext db, Chamada chamada, Func<GrupoDeVagasDeOrigem> grupo, IReadOnlyList<Guid> inscricoes)
+    {
         List<Guid> convocacoes = [.. inscricoes.Select((inscricao, indice) =>
-            chamada.Convocar(inscricao, Protocolo(numero), indice + 1, Grupo(processo, modalidade)).Value!.Id)];
+            chamada.Convocar(inscricao, Protocolo(chamada.Numero), indice + 1, grupo()).Value!.Id)];
         db.Set<Chamada>().Add(chamada);
         await db.SaveChangesAsync();
         return convocacoes;
@@ -151,8 +164,8 @@ internal static class ProcessoComHabilitacaoDeTeste
     private static ProtocoloConvocacao Protocolo(int numeroDaChamada) =>
         ProtocoloConvocacao.Gerar(numeroDaChamada, Interlocked.Increment(ref _protocolos), new RelogioFixo(PublicacaoDaChamada));
 
-    private static GrupoDeVagasDeOrigem Grupo(ProcessoSeletivo processo, string modalidade) => new(
-        processo.DistribuicaoVagas.Single().OfertaCursoOrigemId,
+    internal static GrupoDeVagasDeOrigem Grupo(Guid ofertaCursoId, string modalidade) => new(
+        ofertaCursoId,
         OfertaCursoDeTeste.Medicina,
         new ModalidadeDaConvocacao(modalidade, $"Modalidade {modalidade}"));
 

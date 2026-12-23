@@ -23646,6 +23646,7 @@
           "numeroDaChamada",
           "faseChave",
           "ofertaCursoId",
+          "nomeDoCurso",
           "modalidadeCodigo",
           "modalidadeNome",
           "formularios"
@@ -23666,6 +23667,9 @@
           "ofertaCursoId": {
             "type": "string",
             "format": "uuid"
+          },
+          "nomeDoCurso": {
+            "type": "string"
           },
           "modalidadeCodigo": {
             "type": "string"
@@ -32096,8 +32100,10 @@
           "titulo",
           "inicioDoEnvio",
           "fimDoEnvio",
+          "situacaoDoPrazo",
           "situacao",
           "enviadoEm",
+          "jaEnviado",
           "aceitaRascunho"
         ],
         "type": "object",
@@ -32125,6 +32131,9 @@
             ],
             "format": "date-time"
           },
+          "situacaoDoPrazo": {
+            "$ref": "#/components/schemas/SituacaoDoPrazoDeEnvio"
+          },
           "situacao": {
             "oneOf": [
               {
@@ -32141,6 +32150,9 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "jaEnviado": {
+            "type": "boolean"
           },
           "aceitaRascunho": {
             "type": "boolean"
@@ -41059,6 +41071,30 @@
         ],
         "type": "string",
         "description": "- \u0060SEM_PARECER\u0060: Sem parecer\n- \u0060COM_PARECER\u0060: Com parecer"
+      },
+      "SituacaoDoPrazoDeEnvio": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDoPrazoDeEnvioCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDoPrazoDeEnvioCodigo": {
+        "enum": [
+          "NAO_ABERTO",
+          "ABERTO",
+          "ENCERRADO"
+        ],
+        "type": "string",
+        "description": "- \u0060NAO_ABERTO\u0060: N\u00E3o aberto\n- \u0060ABERTO\u0060: Aberto\n- \u0060ENCERRADO\u0060: Encerrado"
       },
       "SituacaoDoPreenchimento": {
         "required": [
