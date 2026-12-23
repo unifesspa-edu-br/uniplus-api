@@ -10,12 +10,10 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Host;
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
+using static DocumentosDaConvocacaoPelaBordaDeTeste;
 using static ProcessoComHabilitacaoDeTeste;
 
 /// <summary>Iniciar pela borda o envio dos documentos do formulário de uma convocação. Pessoas fictícias.</summary>
@@ -23,7 +21,6 @@ using static ProcessoComHabilitacaoDeTeste;
 [Trait("Category", "Integration")]
 public sealed class InicioDoEnvioNaConvocacaoEndpointTests(CascadingFixture fixture)
 {
-    private const string Habilitacao = FormulariosDoProcessoDeTeste.Habilitacao;
     private const string CpfDoMembro = "CPF_DO_MEMBRO";
     private const string Documentos = "uniplus.selecao.documento_da_inscricao.";
     private const string ForaDoPrazo = "uniplus.selecao.formulario_processo.envio_fora_do_prazo";
@@ -31,11 +28,6 @@ public sealed class InicioDoEnvioNaConvocacaoEndpointTests(CascadingFixture fixt
     private const string TipoNuncaAceito = "application/vnd.ms-excel";
 
     private static readonly TimeSpan PrazoDaConcorrencia = TimeSpan.FromSeconds(30);
-
-    private static readonly object Candidata = Pessoa("candidata", CandidatoComoMembro.ProprioCandidato, "2000-01-01");
-    private static readonly object Mae = Pessoa("mae", "PAI_OU_MAE", "1975-05-12");
-    private static readonly object Filho = Pessoa("filho", "FILHO", "2020-03-03");
-    private static readonly object Irmao = Pessoa("irmao", "IRMAO", "2014-08-20");
 
     [Fact(DisplayName = "Fora do prazo, o que falta e o que o arquivo tem de errado saem juntos, e cada correção leva à seguinte")]
     public async Task IniciarEnvio_TudoErrado_SomaAsRecusasEEncadeia()
@@ -179,67 +171,19 @@ public sealed class InicioDoEnvioNaConvocacaoEndpointTests(CascadingFixture fixt
         tamanhoBytes = 100_000_000,
     };
 
-    private static object Pedido(Guid exigencia, string? pessoa = null, Guid? apresentacao = null) => new
-    {
-        exigenciaId = exigencia,
-        ocorrenciaId = pessoa,
-        apresentacaoId = apresentacao,
-        tipoDeMidia = "application/pdf",
-        tamanhoBytes = 2048,
-    };
-
-    private static async Task ConferirRecusaAsync(
-        CandidataInscritaDeTeste candidata, Guid convocacao, object pedido, HttpStatusCode status, params (string?, string)[] esperadas)
-    {
-        using HttpResponseMessage resposta = await candidata.IniciarEnvioAsync(convocacao, Habilitacao, pedido);
-        JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        resposta.StatusCode.Should().Be(status, corpo.ToString());
-        corpo.GetProperty("errors").EnumerateArray()
-            .Select(static e => (e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, e.GetProperty("code").GetString()!))
-            .Should().Equal(esperadas);
-    }
+    private static Task ConferirRecusaAsync(
+        CandidataInscritaDeTeste candidata, Guid convocacao, object pedido, HttpStatusCode status, params (string?, string)[] esperadas) =>
+        ConferirRecusasAsync(candidata.IniciarEnvioAsync(convocacao, Habilitacao, pedido), status, esperadas);
 
     /// <summary>Inicia o envio, confere o 201 e devolve a apresentação que o recebeu.</summary>
-    private static async Task<Guid> IniciarAsync(CandidataInscritaDeTeste candidata, Guid convocacao, object pedido)
-    {
-        using HttpResponseMessage resposta = await candidata.IniciarEnvioAsync(convocacao, Habilitacao, pedido);
-        JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        resposta.StatusCode.Should().Be(HttpStatusCode.Created, corpo.ToString());
-        return corpo.GetProperty("apresentacaoId").GetGuid();
-    }
+    private static async Task<Guid> IniciarAsync(CandidataInscritaDeTeste candidata, Guid convocacao, object pedido) =>
+        (await DocumentosDaConvocacaoPelaBordaDeTeste.IniciarAsync(candidata, convocacao, pedido)).Apresentacao;
 
     private static async Task ConferirRascunhoAsync(CandidataInscritaDeTeste candidata, Guid convocacao, string etag, HttpStatusCode status)
     {
         using HttpResponseMessage salvo = await candidata.SalvarAsync(convocacao, Habilitacao, new { }, etag);
         salvo.StatusCode.Should().Be(status, await salvo.Content.ReadAsStringAsync());
     }
-
-    private static async Task GuardarFamiliaAsync(CandidataInscritaDeTeste candidata, Guid convocacao, params object[] familia)
-    {
-        object rascunho = new { grupos = new Dictionary<string, object[]> { [GrupoDaFamilia] = familia } };
-        using HttpResponseMessage salvo = await candidata.SalvarAsync(convocacao, Habilitacao, rascunho, await ETagAsync(candidata, convocacao));
-        salvo.StatusCode.Should().Be(HttpStatusCode.OK, await salvo.Content.ReadAsStringAsync());
-    }
-
-    private static async Task<JsonElement> AbrirAsync(CandidataInscritaDeTeste candidata, Guid convocacao)
-    {
-        using HttpResponseMessage aberto = await candidata.AbrirAsync(convocacao, Habilitacao);
-        JsonElement corpo = await aberto.Content.ReadFromJsonAsync<JsonElement>();
-        aberto.StatusCode.Should().Be(HttpStatusCode.OK, corpo.ToString());
-        return corpo;
-    }
-
-    private static async Task<string> ETagAsync(CandidataInscritaDeTeste candidata, Guid convocacao) =>
-        (await AbrirAsync(candidata, convocacao)).GetProperty("eTag").GetString()!;
-
-    private static async Task<Guid> ExigenciaAsync(CandidataInscritaDeTeste candidata, Guid convocacao, string documento, string? pessoa = null) =>
-        (await AbrirAsync(candidata, convocacao)).GetProperty("documentos").GetProperty("fases").EnumerateArray()
-            .SelectMany(static fase => fase.GetProperty("documentos").EnumerateArray())
-            .First(d => d.GetProperty("tipoDocumentoCodigo").GetString() == documento && d.GetProperty("ocorrenciaId").GetString() == pessoa)
-            .GetProperty("exigenciaId").GetGuid();
-
-    private static Task<int> ContarApresentacoesAsync(CandidataInscritaDeTeste candidata) =>
-        candidata.ConsultarAsync(db => db.ApresentacoesDeDocumento.CountAsync(a => a.InscricaoId == candidata.InscricaoId));
 
     // A convocação do preenchimento em que o documento está.
     private static Task<Guid?> ConvocacaoDoDocumentoAsync(CandidataInscritaDeTeste candidata, Guid apresentacao) =>
@@ -254,17 +198,4 @@ public sealed class InicioDoEnvioNaConvocacaoEndpointTests(CascadingFixture fixt
 
     private Task<CandidataInscritaDeTeste> InscreverComFamiliaAsync(string nomeDoProcesso) =>
         CandidataInscritaDeTeste.CriarAsync(fixture, ProcessoComFamiliaNaHabilitacaoDeTeste.Montar(nomeDoProcesso));
-
-    private static async Task<Guid> ConvocarAsync(CandidataInscritaDeTeste candidata) =>
-        (await candidata.ConvocarAsync("LB_EP", candidata.InscricaoId))[0];
-
-    private static object Pessoa(string id, string parentesco, string nascimento) => new
-    {
-        id,
-        respostas = new Dictionary<string, string>
-        {
-            [ProcessoComFamiliaNaHabilitacaoDeTeste.Parentesco] = parentesco,
-            [IdadeDoMembro.Nascimento] = nascimento,
-        },
-    };
 }
