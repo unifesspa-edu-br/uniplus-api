@@ -14001,6 +14001,118 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do cálculo.");
+
+                    b.Property<DateTimeOffset>("CalculadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("calculado_em")
+                        .HasComment("Instante do cálculo.");
+
+                    b.Property<string>("CalculadoPorConta")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("calculado_por_conta")
+                        .HasComment("Conta de quem pediu o cálculo.");
+
+                    b.Property<string>("CalculadoPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("calculado_por_nome")
+                        .HasComment("Nome de quem pediu o cálculo, no momento do pedido.");
+
+                    b.Property<int>("CicloDoItem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ciclo_do_item")
+                        .HasComment("Ciclo de divulgação do item do edital, a partir de 1.");
+
+                    b.Property<string>("ItemDoEdital")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("item_do_edital")
+                        .HasComment("Chave do item do edital que publicará o resultado, estável entre as versões.");
+
+                    b.Property<int>("NumeroDoCalculo")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero_do_calculo")
+                        .HasComment("Número do cálculo no mesmo item e ciclo, a partir de 1; o maior é o mais recente.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo calculado.");
+
+                    b.Property<string>("ResumoDasEntradas")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("resumo_das_entradas")
+                        .HasComment("SHA-256, em hexadecimal, dos dados que o cálculo leu.");
+
+                    b.Property<string>("ResumoDoResultado")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("resumo_do_resultado")
+                        .HasComment("SHA-256, em hexadecimal, do resultado; igual em dois cálculos com o mesmo resultado.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("situacao")
+                        .HasComment("Como o cálculo terminou. Códigos: CONCLUIDO, INTERROMPIDO_POR_EMPATE.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão publicada da configuração que o cálculo leu.");
+
+                    b.Property<int>("VersaoDoCalculo")
+                        .HasColumnType("integer")
+                        .HasColumnName("versao_do_calculo")
+                        .HasComment("Versão da forma de calcular usada pelo sistema, a partir de 1.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_calculos_da_classificacao");
+
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId")
+                        .HasName("uq_calculos_da_classificacao_id_processo");
+
+                    b.HasAlternateKey("Id", "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
+                        .HasName("uq_calculos_da_classificacao_id_processo_item_ciclo");
+
+                    b.HasIndex("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_calculos_da_classificacao_versao");
+
+                    b.HasIndex("ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem", "NumeroDoCalculo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_calculos_da_classificacao_numero");
+
+                    b.ToTable("calculos_da_classificacao", "selecao", t =>
+                        {
+                            t.HasComment("Cálculos da classificação do processo inteiro, cada um para um item do edital. Só recebe linhas: calcular de novo cria outro cálculo.");
+
+                            t.HasCheckConstraint("ck_calculos_da_classificacao_ciclo", "ciclo_do_item >= 1");
+
+                            t.HasCheckConstraint("ck_calculos_da_classificacao_numero", "numero_do_calculo >= 1");
+
+                            t.HasCheckConstraint("ck_calculos_da_classificacao_resumo_das_entradas", "resumo_das_entradas ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_calculos_da_classificacao_resumo_do_resultado", "resumo_do_resultado ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_calculos_da_classificacao_situacao", "situacao IN ('CONCLUIDO', 'INTERROMPIDO_POR_EMPATE')");
+
+                            t.HasCheckConstraint("ck_calculos_da_classificacao_versao_do_calculo", "versao_do_calculo >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CategoriaJulgada", b =>
                 {
                     b.Property<Guid>("Id")
@@ -14171,6 +14283,109 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ix_certames_divulgados_nome_ordenacao");
 
                     b.ToTable("certames_divulgados", "selecao");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ClassificadoNaVaga", b =>
+                {
+                    b.Property<Guid>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição que ocupou a vaga.");
+
+                    b.Property<string>("ModalidadeDaVaga")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("modalidade_da_vaga")
+                        .HasComment("Modalidade a que a vaga pertence no quadro de vagas.");
+
+                    b.Property<string>("ModalidadeUtilizada")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("modalidade_utilizada")
+                        .HasComment("Modalidade pela qual a pessoa ocupou a vaga; difere da modalidade da vaga quando ela foi remanejada.");
+
+                    b.Property<Guid>("OfertaCursoOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_origem_id")
+                        .HasComment("Oferta de curso da vaga.");
+
+                    b.Property<int>("OrdemDoPreenchimento")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem_do_preenchimento")
+                        .HasComment("Ordem em que a vaga foi preenchida na oferta, a partir de 1.");
+
+                    b.HasKey("CalculoId", "InscricaoId")
+                        .HasName("pk_classificados_nas_vagas");
+
+                    b.HasIndex("CalculoId", "InscricaoId", "OfertaCursoOrigemId")
+                        .HasDatabaseName("ix_classificados_nas_vagas_participacao");
+
+                    b.HasIndex("CalculoId", "OfertaCursoOrigemId", "ModalidadeDaVaga")
+                        .HasDatabaseName("ix_classificados_nas_vagas_vaga");
+
+                    b.HasIndex("CalculoId", "OfertaCursoOrigemId", "ModalidadeUtilizada")
+                        .HasDatabaseName("ix_classificados_nas_vagas_utilizada");
+
+                    b.HasIndex("CalculoId", "OfertaCursoOrigemId", "OrdemDoPreenchimento")
+                        .IsUnique()
+                        .HasDatabaseName("ux_classificados_nas_vagas_ordem");
+
+                    b.ToTable("classificados_nas_vagas", "selecao", t =>
+                        {
+                            t.HasComment("As vagas ocupadas em um cálculo da classificação, no máximo uma por inscrição. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_classificados_nas_vagas_ordem", "ordem_do_preenchimento >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ColocacaoNaListaDoCalculo", b =>
+                {
+                    b.Property<Guid>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação.");
+
+                    b.Property<Guid>("OfertaCursoOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_origem_id")
+                        .HasComment("Oferta de curso em que a pessoa espera vaga.");
+
+                    b.Property<string>("Modalidade")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("modalidade")
+                        .HasComment("Modalidade em que a pessoa espera vaga.");
+
+                    b.Property<int>("Colocacao")
+                        .HasColumnType("integer")
+                        .HasColumnName("colocacao")
+                        .HasComment("Colocação na lista da modalidade, a partir de 1, sem repetição, inclusive entre pessoas empatadas.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição que espera vaga.");
+
+                    b.HasKey("CalculoId", "OfertaCursoOrigemId", "Modalidade", "Colocacao")
+                        .HasName("pk_colocacoes_na_lista_de_espera");
+
+                    b.HasIndex("CalculoId", "InscricaoId", "OfertaCursoOrigemId", "Modalidade")
+                        .IsUnique()
+                        .HasDatabaseName("ux_colocacoes_na_lista_de_espera_inscricao");
+
+                    b.ToTable("colocacoes_na_lista_de_espera", "selecao", t =>
+                        {
+                            t.HasComment("As colocações na lista de espera de cada modalidade da oferta, em um cálculo da classificação. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_colocacoes_na_lista_de_espera_colocacao", "colocacao >= 1");
+                        });
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ComprovanteInscricao", b =>
@@ -15962,6 +16177,163 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_documentos_exigidos_base_legal_abrangencia", "abrangencia IN ('FEDERAL', 'ESTADUAL', 'MUNICIPAL', 'INTERNA_NORMA', 'INTERNA_EDITAL')");
 
                             t.HasCheckConstraint("ck_documentos_exigidos_base_legal_situacao", "situacao IN ('PENDENTE', 'RESOLVIDO')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EdicaoComparadaNaNota", b =>
+                {
+                    b.Property<Guid>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição que indicou a edição.");
+
+                    b.Property<Guid>("OfertaCursoOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_origem_id")
+                        .HasComment("Oferta de curso cujos pesos deram a nota.");
+
+                    b.Property<Guid>("EtapaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("etapa_id")
+                        .HasComment("Etapa do ENEM na versão publicada, guardada por valor.");
+
+                    b.Property<string>("EdicaoCodigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("edicao_codigo")
+                        .HasComment("Código da edição do ENEM.");
+
+                    b.Property<string>("AreaDoDesempate")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("area_do_desempate")
+                        .HasComment("Área do ENEM que decidiu a escolha; vazia quando o motivo não é o desempate por área.");
+
+                    b.Property<bool>("FaltouARedacao")
+                        .HasColumnType("boolean")
+                        .HasColumnName("faltou_a_redacao")
+                        .HasComment("Se o zero da Redação vem da ausência nessa prova, e não de uma nota obtida.");
+
+                    b.Property<string>("MotivoDaEscolha")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("motivo_da_escolha")
+                        .HasComment("Por que a edição foi a usada; vazio nas demais. Códigos: SO_UMA_EDICAO_VALIDA, MAIOR_NOTA, DESEMPATE_POR_AREA, EDICAO_MAIS_RECENTE.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("situacao")
+                        .HasComment("O que o cálculo apurou da edição. Códigos: VALIDA, ELIMINADA, SEM_RESULTADO.");
+
+                    b.Property<bool>("Usada")
+                        .HasColumnType("boolean")
+                        .HasColumnName("usada")
+                        .HasComment("Se a nota da participação é a desta edição.");
+
+                    b.Property<decimal?>("ValorComparado")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("valor_comparado")
+                        .HasComment("Valor usado para comparar as edições entre si; vazio só na edição sem resultado.");
+
+                    b.HasKey("CalculoId", "InscricaoId", "OfertaCursoOrigemId", "EtapaId", "EdicaoCodigo")
+                        .HasName("pk_edicoes_comparadas_na_nota");
+
+                    b.HasIndex("CalculoId", "InscricaoId", "OfertaCursoOrigemId", "EtapaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_edicoes_comparadas_na_nota_usada")
+                        .HasFilter("usada");
+
+                    b.ToTable("edicoes_comparadas_na_nota", "selecao", t =>
+                        {
+                            t.HasComment("As edições do ENEM comparadas para dar a nota de cada participação, em um cálculo da classificação. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_edicoes_comparadas_na_nota_area", "(area_do_desempate IS NOT NULL) = (motivo_da_escolha IS NOT DISTINCT FROM 'DESEMPATE_POR_AREA')");
+
+                            t.HasCheckConstraint("ck_edicoes_comparadas_na_nota_areas", "num_nonnulls(nota_redacao, situacao_redacao, nota_ciencias_da_natureza, situacao_ciencias_da_natureza, nota_ciencias_humanas, situacao_ciencias_humanas, nota_linguagens, situacao_linguagens, nota_matematica, situacao_matematica) = CASE WHEN situacao = 'SEM_RESULTADO' THEN 0 ELSE 10 END");
+
+                            t.HasCheckConstraint("ck_edicoes_comparadas_na_nota_motivo", "motivo_da_escolha IN ('SO_UMA_EDICAO_VALIDA', 'MAIOR_NOTA', 'DESEMPATE_POR_AREA', 'EDICAO_MAIS_RECENTE')");
+
+                            t.HasCheckConstraint("ck_edicoes_comparadas_na_nota_motivo_da_usada", "usada = (motivo_da_escolha IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_edicoes_comparadas_na_nota_notas_das_areas", "nota_redacao BETWEEN 0 AND 1000 AND nota_ciencias_da_natureza BETWEEN 0 AND 1000 AND nota_ciencias_humanas BETWEEN 0 AND 1000 AND nota_linguagens BETWEEN 0 AND 1000 AND nota_matematica BETWEEN 0 AND 1000");
+
+                            t.HasCheckConstraint("ck_edicoes_comparadas_na_nota_redacao", "faltou_a_redacao = (situacao_redacao IS NOT DISTINCT FROM 'AUSENTE')");
+
+                            t.HasCheckConstraint("ck_edicoes_comparadas_na_nota_situacao", "situacao IN ('VALIDA', 'ELIMINADA', 'SEM_RESULTADO')");
+
+                            t.HasCheckConstraint("ck_edicoes_comparadas_na_nota_situacoes_das_areas", "situacao_redacao IN ('PRESENTE', 'AUSENTE') AND situacao_ciencias_da_natureza IN ('PRESENTE', 'AUSENTE') AND situacao_ciencias_humanas IN ('PRESENTE', 'AUSENTE') AND situacao_linguagens IN ('PRESENTE', 'AUSENTE') AND situacao_matematica IN ('PRESENTE', 'AUSENTE')");
+
+                            t.HasCheckConstraint("ck_edicoes_comparadas_na_nota_usada", "NOT usada OR situacao = 'VALIDA'");
+
+                            t.HasCheckConstraint("ck_edicoes_comparadas_na_nota_valor", "valor_comparado >= 0");
+
+                            t.HasCheckConstraint("ck_edicoes_comparadas_na_nota_valor_ausente", "(situacao = 'SEM_RESULTADO') = (valor_comparado IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EliminacaoNaEdicaoComparada", b =>
+                {
+                    b.Property<Guid>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição que indicou a edição.");
+
+                    b.Property<Guid>("OfertaCursoOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_origem_id")
+                        .HasComment("Oferta de curso.");
+
+                    b.Property<Guid>("EtapaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("etapa_id")
+                        .HasComment("Etapa do ENEM na versão publicada, guardada por valor.");
+
+                    b.Property<string>("EdicaoCodigo")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("edicao_codigo")
+                        .HasComment("Código da edição do ENEM eliminada.");
+
+                    b.Property<short>("PosicaoDaRegra")
+                        .HasColumnType("smallint")
+                        .HasColumnName("posicao_da_regra")
+                        .HasComment("Posição da regra na lista de eliminações do processo, a partir de zero.");
+
+                    b.Property<string>("RegraCodigo")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("regra_codigo")
+                        .HasComment("Código da regra de eliminação.");
+
+                    b.Property<string>("RegraVersao")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("regra_versao")
+                        .HasComment("Versão da regra de eliminação.");
+
+                    b.HasKey("CalculoId", "InscricaoId", "OfertaCursoOrigemId", "EtapaId", "EdicaoCodigo", "PosicaoDaRegra")
+                        .HasName("pk_eliminacoes_da_classificacao");
+
+                    b.ToTable("eliminacoes_da_classificacao", "selecao", t =>
+                        {
+                            t.HasComment("As regras do edital que eliminam cada edição do ENEM comparada, em um cálculo da classificação. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_eliminacoes_da_classificacao_posicao", "posicao_da_regra >= 0");
                         });
                 });
 
@@ -18092,6 +18464,36 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OfertaDoCalculo", b =>
+                {
+                    b.Property<Guid>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação.");
+
+                    b.Property<Guid>("OfertaCursoOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_origem_id")
+                        .HasComment("Oferta de curso, guardada por valor: ela pertence à versão publicada.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("situacao")
+                        .HasComment("Até onde as vagas da oferta foram preenchidas. Códigos: CONCLUIDA, INTERROMPIDA_POR_EMPATE, DEPENDE_DE_OUTRA_OFERTA.");
+
+                    b.HasKey("CalculoId", "OfertaCursoOrigemId")
+                        .HasName("pk_ofertas_do_calculo");
+
+                    b.ToTable("ofertas_do_calculo", "selecao", t =>
+                        {
+                            t.HasComment("Ofertas de curso de um cálculo da classificação, inclusive as que ninguém escolheu. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_ofertas_do_calculo_situacao", "situacao IN ('CONCLUIDA', 'INTERROMPIDA_POR_EMPATE', 'DEPENDE_DE_OUTRA_OFERTA')");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OpcaoDoDado", b =>
                 {
                     b.Property<Guid>("Id")
@@ -18233,6 +18635,115 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_paginas_do_formulario_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
                             t.HasCheckConstraint("ck_paginas_do_formulario_tipo", "tipo IN ('SECAO', 'BLOCO')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipacaoNoCalculo", b =>
+                {
+                    b.Property<Guid>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição que participa da classificação.");
+
+                    b.Property<Guid>("OfertaCursoOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_origem_id")
+                        .HasComment("Oferta de curso que a pessoa escolheu.");
+
+                    b.Property<bool?>("AcrescimoAplicado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("acrescimo_aplicado")
+                        .HasComment("Se a nota final tem o acréscimo do Fator de Atenuação das Desigualdades de Acesso; vazio para quem foi eliminado.");
+
+                    b.Property<bool>("EmDisputaPelaUltimaVaga")
+                        .HasColumnType("boolean")
+                        .HasColumnName("em_disputa_pela_ultima_vaga")
+                        .HasComment("Se a pessoa disputa a última vaga com quem empatou. Junto da modalidade em disputa, revela a cota da pessoa.");
+
+                    b.Property<int?>("EmpateSemCriterio")
+                        .HasColumnType("integer")
+                        .HasColumnName("empate_sem_criterio")
+                        .HasComment("Número do empate que nenhum critério do edital resolve, igual para todas as pessoas empatadas; vazio sem empate.");
+
+                    b.PrimitiveCollection<string[]>("Modalidades")
+                        .IsRequired()
+                        .HasColumnType("character varying(60)[]")
+                        .HasColumnName("modalidades")
+                        .HasComment("Códigos das modalidades em que a pessoa concorria na oferta quando o cálculo foi feito, em ordem alfabética.");
+
+                    b.Property<decimal?>("NotaFinal")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("nota_final")
+                        .HasComment("Nota final, já com o acréscimo e na precisão do edital; vazia para quem foi eliminado.");
+
+                    b.Property<decimal?>("NotaSemAcrescimo")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("nota_sem_acrescimo")
+                        .HasComment("Nota final sem o acréscimo do Fator de Atenuação das Desigualdades de Acesso; vazia para quem foi eliminado.");
+
+                    b.Property<short>("NumeroDaOpcao")
+                        .HasColumnType("smallint")
+                        .HasColumnName("numero_da_opcao")
+                        .HasComment("Ordem da opção de curso na inscrição: 1 para a primeira, 2 para a segunda.");
+
+                    b.Property<int?>("Posicao")
+                        .HasColumnType("integer")
+                        .HasColumnName("posicao")
+                        .HasComment("Posição na oferta, com a primeira e a segunda opção numeradas juntas. Não indica vaga. Vazia para quem foi eliminado.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("situacao")
+                        .HasComment("Se a pessoa concorre na oferta ou foi eliminada nela. Códigos: CLASSIFICAVEL, ELIMINADA.");
+
+                    b.HasKey("CalculoId", "InscricaoId", "OfertaCursoOrigemId")
+                        .HasName("pk_participacoes_na_classificacao");
+
+                    b.HasIndex("InscricaoId")
+                        .HasDatabaseName("ix_participacoes_na_classificacao_inscricao");
+
+                    b.HasIndex("CalculoId", "InscricaoId", "NumeroDaOpcao")
+                        .IsUnique()
+                        .HasDatabaseName("ux_participacoes_na_classificacao_opcao");
+
+                    b.HasIndex("CalculoId", "OfertaCursoOrigemId", "InscricaoId")
+                        .HasDatabaseName("ix_participacoes_na_classificacao_eliminadas")
+                        .HasFilter("situacao = 'ELIMINADA'");
+
+                    b.HasIndex("CalculoId", "OfertaCursoOrigemId", "Posicao")
+                        .IsUnique()
+                        .HasDatabaseName("ux_participacoes_na_classificacao_posicao");
+
+                    b.ToTable("participacoes_na_classificacao", "selecao", t =>
+                        {
+                            t.HasComment("O resultado de cada inscrição em cada oferta de curso que escolheu, em um cálculo da classificação. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_participacoes_na_classificacao_classificavel", "situacao <> 'CLASSIFICAVEL' OR num_nulls(nota_final, nota_sem_acrescimo, acrescimo_aplicado, posicao) = 0");
+
+                            t.HasCheckConstraint("ck_participacoes_na_classificacao_disputa", "NOT em_disputa_pela_ultima_vaga OR empate_sem_criterio IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_participacoes_na_classificacao_eliminada", "situacao <> 'ELIMINADA' OR (num_nonnulls(nota_final, nota_sem_acrescimo, acrescimo_aplicado, posicao, empate_sem_criterio) = 0 AND NOT em_disputa_pela_ultima_vaga)");
+
+                            t.HasCheckConstraint("ck_participacoes_na_classificacao_empate", "empate_sem_criterio >= 1");
+
+                            t.HasCheckConstraint("ck_participacoes_na_classificacao_modalidades", "cardinality(modalidades) >= 1");
+
+                            t.HasCheckConstraint("ck_participacoes_na_classificacao_notas", "nota_final >= 0 AND nota_sem_acrescimo >= 0");
+
+                            t.HasCheckConstraint("ck_participacoes_na_classificacao_opcao", "numero_da_opcao >= 1");
+
+                            t.HasCheckConstraint("ck_participacoes_na_classificacao_posicao", "posicao >= 1");
+
+                            t.HasCheckConstraint("ck_participacoes_na_classificacao_situacao", "situacao IN ('CLASSIFICAVEL', 'ELIMINADA')");
                         });
                 });
 
@@ -20079,6 +20590,74 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasDatabaseName("ux_vagas_ofertadas_configuracao_modalidade");
 
                     b.ToTable("vagas_ofertadas", "selecao");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.VagasDaOfertaNoCalculo", b =>
+                {
+                    b.Property<Guid>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação.");
+
+                    b.Property<Guid>("OfertaCursoOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_origem_id")
+                        .HasComment("Oferta de curso.");
+
+                    b.Property<string>("Modalidade")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("modalidade")
+                        .HasComment("Código da modalidade a que as vagas pertencem.");
+
+                    b.Property<int>("EmDisputa")
+                        .HasColumnType("integer")
+                        .HasColumnName("em_disputa")
+                        .HasComment("Vagas disputadas por pessoas empatadas sem critério que as separe.");
+
+                    b.Property<string>("ModalidadeUtilizadaNaDisputa")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("modalidade_utilizada_na_disputa")
+                        .HasComment("Modalidade pela qual as pessoas empatadas concorrem às vagas em disputa; vazia sem disputa.");
+
+                    b.Property<int>("NaoCalculadas")
+                        .HasColumnType("integer")
+                        .HasColumnName("nao_calculadas")
+                        .HasComment("Vagas que dependem de uma disputa ainda sem decisão, neste curso ou em outro.");
+
+                    b.Property<int>("Ofertadas")
+                        .HasColumnType("integer")
+                        .HasColumnName("ofertadas")
+                        .HasComment("Vagas ofertadas na modalidade: a soma das outras quatro quantidades.");
+
+                    b.Property<int>("Preenchidas")
+                        .HasColumnType("integer")
+                        .HasColumnName("preenchidas")
+                        .HasComment("Vagas da modalidade ocupadas, inclusive por quem concorre em outra.");
+
+                    b.Property<int>("SemCandidato")
+                        .HasColumnType("integer")
+                        .HasColumnName("sem_candidato")
+                        .HasComment("Vagas que ninguém ocupou, depois do remanejamento.");
+
+                    b.HasKey("CalculoId", "OfertaCursoOrigemId", "Modalidade")
+                        .HasName("pk_vagas_da_oferta_no_calculo");
+
+                    b.ToTable("vagas_da_oferta_no_calculo", "selecao", t =>
+                        {
+                            t.HasComment("O que aconteceu com as vagas de cada modalidade da oferta em um cálculo da classificação. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_vagas_da_oferta_no_calculo_em_disputa", "em_disputa = 0 OR (sem_candidato = 0 AND nao_calculadas = 0)");
+
+                            t.HasCheckConstraint("ck_vagas_da_oferta_no_calculo_modalidade_da_disputa", "(em_disputa > 0) = (modalidade_utilizada_na_disputa IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_vagas_da_oferta_no_calculo_nao_calculadas", "nao_calculadas = 0 OR (sem_candidato = 0 AND em_disputa = 0)");
+
+                            t.HasCheckConstraint("ck_vagas_da_oferta_no_calculo_quantidades", "ofertadas >= 0 AND preenchidas >= 0 AND sem_candidato >= 0 AND em_disputa >= 0 AND nao_calculadas >= 0");
+
+                            t.HasCheckConstraint("ck_vagas_da_oferta_no_calculo_soma", "ofertadas = preenchidas + sem_candidato + em_disputa + nao_calculadas");
+                        });
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", b =>
@@ -25784,6 +26363,24 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_bases_legais_da_comprovacao_regra");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany()
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_calculos_da_classificacao_processo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_calculos_da_classificacao_versao");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CategoriaJulgada", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.BancaRequerida", null)
@@ -25792,6 +26389,47 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_categorias_julgadas_bancas_requeridas_banca_requerida_id");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ClassificadoNaVaga", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipacaoNoCalculo", null)
+                        .WithOne("Vaga")
+                        .HasForeignKey("Unifesspa.UniPlus.Selecao.Domain.Entities.ClassificadoNaVaga", "CalculoId", "InscricaoId", "OfertaCursoOrigemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_classificados_nas_vagas_participacao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VagasDaOfertaNoCalculo", null)
+                        .WithMany()
+                        .HasForeignKey("CalculoId", "OfertaCursoOrigemId", "ModalidadeDaVaga")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_classificados_nas_vagas_vaga");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VagasDaOfertaNoCalculo", null)
+                        .WithMany()
+                        .HasForeignKey("CalculoId", "OfertaCursoOrigemId", "ModalidadeUtilizada")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_classificados_nas_vagas_utilizada");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ColocacaoNaListaDoCalculo", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipacaoNoCalculo", null)
+                        .WithMany("Colocacoes")
+                        .HasForeignKey("CalculoId", "InscricaoId", "OfertaCursoOrigemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_colocacoes_na_lista_de_espera_participacao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VagasDaOfertaNoCalculo", null)
+                        .WithMany()
+                        .HasForeignKey("CalculoId", "OfertaCursoOrigemId", "Modalidade")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_colocacoes_na_lista_de_espera_vaga");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ComprovanteInscricao", b =>
@@ -26833,6 +27471,124 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_documentos_exigidos_base_legal_documento_exigido");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EdicaoComparadaNaNota", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipacaoNoCalculo", null)
+                        .WithMany("Edicoes")
+                        .HasForeignKey("CalculoId", "InscricaoId", "OfertaCursoOrigemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_edicoes_comparadas_na_nota_participacao");
+
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.NotasDasAreasDoEnem", "NotasDasAreas", b1 =>
+                        {
+                            b1.Property<Guid>("EdicaoComparadaNaNotaCalculoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("calculo_id");
+
+                            b1.Property<Guid>("EdicaoComparadaNaNotaInscricaoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("inscricao_id");
+
+                            b1.Property<Guid>("EdicaoComparadaNaNotaOfertaCursoOrigemId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("oferta_curso_origem_id");
+
+                            b1.Property<Guid>("EdicaoComparadaNaNotaEtapaId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("etapa_id");
+
+                            b1.Property<string>("EdicaoComparadaNaNotaEdicaoCodigo")
+                                .HasColumnType("character varying(60)")
+                                .HasColumnName("edicao_codigo");
+
+                            b1.Property<decimal>("CienciasDaNatureza")
+                                .HasPrecision(7, 3)
+                                .HasColumnType("numeric(7,3)")
+                                .HasColumnName("nota_ciencias_da_natureza")
+                                .HasComment("Nota de Ciências da Natureza usada no cálculo; vazia só na edição sem resultado.");
+
+                            b1.Property<decimal>("CienciasHumanas")
+                                .HasPrecision(7, 3)
+                                .HasColumnType("numeric(7,3)")
+                                .HasColumnName("nota_ciencias_humanas")
+                                .HasComment("Nota de Ciências Humanas usada no cálculo; vazia só na edição sem resultado.");
+
+                            b1.Property<decimal>("Linguagens")
+                                .HasPrecision(7, 3)
+                                .HasColumnType("numeric(7,3)")
+                                .HasColumnName("nota_linguagens")
+                                .HasComment("Nota de Linguagens usada no cálculo; vazia só na edição sem resultado.");
+
+                            b1.Property<decimal>("Matematica")
+                                .HasPrecision(7, 3)
+                                .HasColumnType("numeric(7,3)")
+                                .HasColumnName("nota_matematica")
+                                .HasComment("Nota de Matemática usada no cálculo; vazia só na edição sem resultado.");
+
+                            b1.Property<decimal>("Redacao")
+                                .HasPrecision(7, 3)
+                                .HasColumnType("numeric(7,3)")
+                                .HasColumnName("nota_redacao")
+                                .HasComment("Nota de Redação usada no cálculo; vazia só na edição sem resultado.");
+
+                            b1.Property<string>("SituacaoDaRedacao")
+                                .IsRequired()
+                                .HasMaxLength(8)
+                                .HasColumnType("character varying(8)")
+                                .HasColumnName("situacao_redacao")
+                                .HasComment("Se a pessoa fez a prova de Redação; vazia só na edição sem resultado. Códigos: PRESENTE, AUSENTE.");
+
+                            b1.Property<string>("SituacaoDeCienciasDaNatureza")
+                                .IsRequired()
+                                .HasMaxLength(8)
+                                .HasColumnType("character varying(8)")
+                                .HasColumnName("situacao_ciencias_da_natureza")
+                                .HasComment("Se a pessoa fez a prova de Ciências da Natureza; vazia só na edição sem resultado. Códigos: PRESENTE, AUSENTE.");
+
+                            b1.Property<string>("SituacaoDeCienciasHumanas")
+                                .IsRequired()
+                                .HasMaxLength(8)
+                                .HasColumnType("character varying(8)")
+                                .HasColumnName("situacao_ciencias_humanas")
+                                .HasComment("Se a pessoa fez a prova de Ciências Humanas; vazia só na edição sem resultado. Códigos: PRESENTE, AUSENTE.");
+
+                            b1.Property<string>("SituacaoDeLinguagens")
+                                .IsRequired()
+                                .HasMaxLength(8)
+                                .HasColumnType("character varying(8)")
+                                .HasColumnName("situacao_linguagens")
+                                .HasComment("Se a pessoa fez a prova de Linguagens; vazia só na edição sem resultado. Códigos: PRESENTE, AUSENTE.");
+
+                            b1.Property<string>("SituacaoDeMatematica")
+                                .IsRequired()
+                                .HasMaxLength(8)
+                                .HasColumnType("character varying(8)")
+                                .HasColumnName("situacao_matematica")
+                                .HasComment("Se a pessoa fez a prova de Matemática; vazia só na edição sem resultado. Códigos: PRESENTE, AUSENTE.");
+
+                            b1.HasKey("EdicaoComparadaNaNotaCalculoId", "EdicaoComparadaNaNotaInscricaoId", "EdicaoComparadaNaNotaOfertaCursoOrigemId", "EdicaoComparadaNaNotaEtapaId", "EdicaoComparadaNaNotaEdicaoCodigo");
+
+                            b1.ToTable("edicoes_comparadas_na_nota", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EdicaoComparadaNaNotaCalculoId", "EdicaoComparadaNaNotaInscricaoId", "EdicaoComparadaNaNotaOfertaCursoOrigemId", "EdicaoComparadaNaNotaEtapaId", "EdicaoComparadaNaNotaEdicaoCodigo")
+                                .HasConstraintName("fk_edicoes_comparadas_na_nota_edicoes_comparadas_na_nota_calcu");
+                        });
+
+                    b.Navigation("NotasDasAreas");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EliminacaoNaEdicaoComparada", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.EdicaoComparadaNaNota", null)
+                        .WithMany("Eliminacoes")
+                        .HasForeignKey("CalculoId", "InscricaoId", "OfertaCursoOrigemId", "EtapaId", "EdicaoCodigo")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_eliminacoes_da_classificacao_edicao");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
@@ -27740,6 +28496,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_ocorrencias_da_importacao_importacao_de_notas_do_enem");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OfertaDoCalculo", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", null)
+                        .WithMany("Ofertas")
+                        .HasForeignKey("CalculoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_ofertas_do_calculo_calculo");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OpcaoDoDado", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
@@ -27758,6 +28524,23 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_paginas_do_formulario_formulario_processo");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipacaoNoCalculo", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records.InscricaoRecord", null)
+                        .WithMany()
+                        .HasForeignKey("InscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_participacoes_na_classificacao_inscricao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.OfertaDoCalculo", null)
+                        .WithMany("Participacoes")
+                        .HasForeignKey("CalculoId", "OfertaCursoOrigemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_participacoes_na_classificacao_oferta");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", b =>
@@ -29012,6 +29795,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_vagas_ofertadas_configuracao_de_vagas");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.VagasDaOfertaNoCalculo", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.OfertaDoCalculo", null)
+                        .WithMany("Vagas")
+                        .HasForeignKey("CalculoId", "OfertaCursoOrigemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_vagas_da_oferta_no_calculo_oferta");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
@@ -29291,6 +30084,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("CandidatosAtendidos");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", b =>
+                {
+                    b.Navigation("Ofertas");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfiguracaoCascataRemanejamento", b =>
                 {
                     b.Navigation("Destinos");
@@ -29330,6 +30128,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("BasesLegais");
 
                     b.Navigation("Condicoes");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EdicaoComparadaNaNota", b =>
+                {
+                    b.Navigation("Eliminacoes");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", b =>
@@ -29398,6 +30201,22 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OcorrenciaDoLoteDeNotas", b =>
                 {
                     b.Navigation("LinhasDoConflito");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OfertaDoCalculo", b =>
+                {
+                    b.Navigation("Participacoes");
+
+                    b.Navigation("Vagas");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipacaoNoCalculo", b =>
+                {
+                    b.Navigation("Colocacoes");
+
+                    b.Navigation("Edicoes");
+
+                    b.Navigation("Vaga");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", b =>
