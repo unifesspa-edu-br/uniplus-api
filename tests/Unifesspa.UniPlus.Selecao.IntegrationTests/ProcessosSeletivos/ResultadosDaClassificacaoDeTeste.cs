@@ -1,0 +1,82 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+
+using Unifesspa.UniPlus.Regras.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Eliminacao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>Resultados da classificação que os testes gravam, com inscrições que já existem no banco.</summary>
+internal static class ResultadosDaClassificacaoDeTeste
+{
+    internal const int InscricoesDaConcluida = 6;
+    internal const int InscricoesDaInterrompida = 3;
+
+    private static readonly Guid CursoA = new("0193d7c0-0000-7000-8000-000000003930");
+    private static readonly Guid CursoB = new("0193d7c0-0000-7000-8000-000000003931");
+    internal static readonly EliminacaoAtingida Corte = new(0, ReferenciaRegra.De("ELIMINACAO_CORTE_EM_AREA", "v1", new string('a', 64)));
+    internal static readonly EliminacaoAtingida Falta = new(1, ReferenciaRegra.De("ELIMINACAO_FALTA_EM_DIA_DE_PROVA_ENEM", "v1", new string('a', 64)));
+
+    /// <summary>
+    /// Quatro pessoas com vaga, a última em vaga remanejada; a quinta na lista de espera; e a sexta eliminada, sem resultado do INEP numa
+    /// edição e ausente à Redação na outra. A primeira tem o Fator, a segunda uma edição eliminada, e a terceira desempata as edições pela área.
+    /// </summary>
+    internal static ClassificacaoConcluida Concluida(Guid[] inscricoes)
+    {
+        ClassificacaoDaOferta oferta = new(CursoA, [.. ParticipacoesDaConcluida(inscricoes)],
+            [new("AC", 2, 2, 0, 0, 0, null), new("LI_EP", 1, 1, 0, 0, 0, null), new("LB_Q", 1, 1, 0, 0, 0, null)],
+            [new(1, inscricoes[0], "AC", "AC"), new(2, inscricoes[1], "AC", "AC"), new(3, inscricoes[2], "LI_EP", "LI_EP"), new(4, inscricoes[3], "LB_Q", "LI_EP")],
+            null);
+        ColocacaoNaListaDeEspera primeira = new(1, inscricoes[4], null);
+        return new([oferta], [new(CursoA, [new("AC", [primeira]), new("LI_EP", [primeira]), new("LB_Q", [])])]);
+    }
+
+    /// <summary>No curso A, as duas primeiras pessoas empatam na única vaga da ampla concorrência; no curso B, a terceira tem a vaga dela.</summary>
+    internal static ClassificacaoInterrompidaPorEmpate Interrompida(Guid[] inscricoes) => new(
+    [
+        new(CursoA, [EmDisputa(inscricoes[0], 1), EmDisputa(inscricoes[1], 2)],
+            [new("AC", 1, 0, 0, 1, 0, "AC"), new("LI_EP", 1, 0, 0, 0, 1, null)], [], new VagasEmDisputa("AC", "AC", 1, [inscricoes[0], inscricoes[1]])),
+        new(CursoB, [ComNota(inscricoes[2], 1, 600m)], [new("AC", 1, 1, 0, 0, 0, null)], [new(1, inscricoes[2], "AC", "AC")], null),
+    ]);
+
+    private static IEnumerable<ParticipacaoNaClassificacao> ParticipacoesDaConcluida(Guid[] inscricoes)
+    {
+        EdicaoDoEnemComparada desempatada = Valida(2025, 750m);
+        yield return new(inscricoes[0], 1, ["AC"], SoUmaValida(Valida(2025, 805m)), new(805m, 700m, true), new(1, inscricoes[0], null), false);
+        yield return new(inscricoes[1], 1, ["AC", "LI_EP"], SoUmaValida(Valida(2025, 800m), new EdicaoDoEnemComparada(ComResultado(2024), 796.1234m, [Corte])),
+            new(800m, 800m, false), new(2, inscricoes[1], null), false);
+        yield return new(inscricoes[2], 1, ["AC", "LI_EP"],
+            new([Valida(2024, 750m), desempatada], new(desempatada, MotivoDaEscolhaDaEdicao.DesempatePorArea, AreaDoEnem.Redacao)),
+            new(750m, 750m, false), new(3, inscricoes[2], null), false);
+        yield return ComNota(inscricoes[3], 4, 720m) with { Modalidades = ["AC", "LI_EP"] };
+        yield return ComNota(inscricoes[4], 5, 650m) with { Modalidades = ["AC", "LI_EP"] };
+        yield return new(inscricoes[5], 1, ["AC"],
+            new([new(ComResultado(2024, faltouARedacao: true), 380m, [Corte, Falta]), new(SemResultado(2025), null, [Falta])], null), null, null, false);
+    }
+
+    private static ParticipacaoNaClassificacao ComNota(Guid inscricao, int posicao, decimal nota) =>
+        new(inscricao, 1, ["AC"], SoUmaValida(Valida(2025, nota)), new(nota, nota, false), new(posicao, inscricao, null), false);
+
+    private static ParticipacaoNaClassificacao EmDisputa(Guid inscricao, int posicao) =>
+        new(inscricao, 1, ["AC"], SoUmaValida(Valida(2025, 700m)), new(700m, 700m, false), new(posicao, inscricao, 1), true);
+
+    internal static ResultadoDaEscolhaDaEdicao SoUmaValida(EdicaoDoEnemComparada usada, params EdicaoDoEnemComparada[] demais) =>
+        new([.. demais, usada], new(usada, MotivoDaEscolhaDaEdicao.SoUmaEdicaoValida, null));
+
+    internal static EdicaoDoEnemComparada Valida(int ano, decimal valor) => new(ComResultado(ano), valor, []);
+
+    internal static EdicaoDoEnemNaOferta ComResultado(int ano, bool faltouARedacao = false) => new(
+        EdicaoDoEnemDaNota.De($"{ano}"), EvidenciaDoRetornoDoInep.ComResultado(ano), new MediaPonderada(6000m, 10m),
+        [.. AreaDoEnem.Todas.Select(area => faltouARedacao && area == AreaDoEnem.Redacao
+            ? new AreaDaAvaliacao(area, 0m, SituacaoDaProvaNoEnem.Ausente)
+            : new AreaDaAvaliacao(area, 600m, SituacaoDaProvaNoEnem.Presente))]);
+
+    internal static EdicaoDoEnemNaOferta SemResultado(int ano) =>
+        new(EdicaoDoEnemDaNota.De($"{ano}"), EvidenciaDoRetornoDoInep.SemResultado(ano), null, []);
+}
