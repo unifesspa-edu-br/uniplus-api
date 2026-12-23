@@ -207,16 +207,7 @@ public static class AcessoAoProcesso
     /// dona e sem consultar o ponto de decisão, como no processo inexistente. A ação que por natureza não tem fase
     /// decide na dona, por <see cref="VerificarAsync"/>.
     /// </summary>
-    public static Task<ResultadoDoAcesso> ExigirNaFaseAsync(
-        IVerificadorDeAcesso verificador,
-        IUnidadeDaFaseNaVersaoVigente fases,
-        Guid processoId,
-        Guid faseId,
-        PermissaoSelecao permissao,
-        CancellationToken cancellationToken) =>
-        ExigirNaFaseAsync(verificador, fases, processoId, faseId, permissao.Requisito, cancellationToken);
-
-    /// <summary>A mesma decisão para a permissão do catálogo de outro módulo, que a pede por <c>Selecao.Contracts</c>.</summary>
+    /// <remarks>Recebe o requisito porque a permissão pode ser do catálogo de outro módulo, que a pede por <c>Selecao.Contracts</c>.</remarks>
     public static async Task<ResultadoDoAcesso> ExigirNaFaseAsync(
         IVerificadorDeAcesso verificador,
         IUnidadeDaFaseNaVersaoVigente fases,
