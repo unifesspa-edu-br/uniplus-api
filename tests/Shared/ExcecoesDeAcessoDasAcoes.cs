@@ -209,6 +209,7 @@ internal static class ExcecoesDeAcessoDasAcoes
         Acao(typeof(DocumentosDaInscricaoController), nameof(DocumentosDaInscricaoController.RemoverArquivo)),
         // As convocações se leem e se preenchem pela inscrição de quem chama; a de outra pessoa responde como inexistente.
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.Listar)),
+        Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.ListarPedidosDeReenvio)),
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.ObterFormulario)),
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.Avaliar)),
         Acao(typeof(ConvocacoesDaInscricaoController), nameof(ConvocacoesDaInscricaoController.SalvarRascunho)),

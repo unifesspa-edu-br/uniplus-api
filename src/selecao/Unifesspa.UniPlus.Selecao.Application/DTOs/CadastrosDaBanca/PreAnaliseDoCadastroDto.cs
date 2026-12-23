@@ -6,7 +6,20 @@ using System.Text.Json.Serialization;
 /// <param name="Formularios">Os que a banca confere e a pessoa já enviou nesta convocação.</param>
 /// <param name="Motivos">Os motivos a escolher no pedido e no parecer preliminar; vazio quando o edital não traz nenhum.</param>
 public sealed record PreAnaliseDoCadastroDto(
-    IReadOnlyList<FormularioDaPreAnaliseDto> Formularios, IReadOnlyList<MotivoDaPreAnaliseDto> Motivos);
+    IReadOnlyList<FormularioDaPreAnaliseDto> Formularios, IReadOnlyList<MotivoDaPreAnaliseDto> Motivos)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? ConcluidaEm { get; init; }
+
+    /// <summary>A pessoa enviou de novo um formulário da banca depois da conclusão.</summary>
+    public bool TemReenvioParaRever { get; init; }
+
+    public IReadOnlyList<ImpedimentoDaConclusaoDto> ImpedimentosDaConclusao { get; init; } = [];
+
+    public bool PodeConcluir => ImpedimentosDaConclusao.Count == 0;
+}
+
+public sealed record ImpedimentoDaConclusaoDto(string Codigo, string Mensagem);
 
 public sealed record FormularioDaPreAnaliseDto(
     string FormularioCodigo,

@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
@@ -60,13 +61,9 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
         Result<MarcacoesSalvas?> salvas = await marcacoes.LerAsync(paraLer, cancellationToken).ConfigureAwait(false);
         if (salvas.IsFailure) return Result<CadastroAbertoDto>.Failure(salvas.Error!);
 
-        PreAnaliseLida daPreAnalise = await preAnalise
-            .LerAsync(conteudo, cadastro.Recebido.Encaminhamento, salvas.Value, cancellationToken).ConfigureAwait(false);
-        CadastroAbertoDto aberto = Aberto(daLista, conteudo, (analise.Value!, salvas.Value), Versao(cadastro, conteudo), lidos) with
-        {
-            PreAnalise = daPreAnalise.PreAnalise,
-            RascunhoDaConferencia = daPreAnalise.Rascunho,
-        };
+        CadastroAbertoDto aberto = await preAnalise.CompletarAsync(
+            Aberto(daLista, conteudo, (analise.Value!, salvas.Value), Versao(cadastro, conteudo), lidos), conteudo,
+            new(cadastro.Recebido, cadastro.NaVersao.Banca, cadastro.Leitor), salvas.Value, cancellationToken).ConfigureAwait(false);
         return Result<CadastroAbertoDto>.Success(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao,
             await PodeRevelarCpfAsync(ato, cadastro.NaVersao, cancellationToken).ConfigureAwait(false)));
     }

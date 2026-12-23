@@ -121,6 +121,13 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
     public DomainError? RecusaParaConcluir(Guid designacaoId) =>
         DesignacaoId == designacaoId ? RecusaPorPreAnaliseConcluida() : AvaliacaoDaConvocacaoErrors.NaoAtribuidaAVoce();
 
+    /// <summary>As recusas de concluir a pré-análise, na ordem em que o ato as dá e a leitura as mostra.</summary>
+    public IReadOnlyList<DomainError> RecusasParaConcluirPreAnalise(Guid designacaoId, bool semEnvio)
+    {
+        DomainError?[] recusas = [RecusaParaConcluir(designacaoId), semEnvio ? AvaliacaoDaConvocacaoErrors.SemEnvio() : null];
+        return [.. recusas.OfType<DomainError>()];
+    }
+
     public Result<ConclusaoDaPreAnalise> ConcluirPreAnalise(DesignacaoNaBanca designacao, ConclusaoCifrada cifrada,
         IReadOnlyCollection<Guid> comprovantes, DateTimeOffset instante)
     {

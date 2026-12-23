@@ -79,6 +79,13 @@ public sealed record ItemDoCadastroDto
     /// <summary>O envio de onde o documento veio; ausente quando ele não foi entregue ou quem consulta não pode abri-lo.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public EnvioDoItemDto? Envio { get; init; }
+
+    /// <summary>
+    /// Os pedidos de reenvio entregues à pessoa sobre o documento, do mais recente ao mais antigo. Só os da própria pré-análise ou da que o
+    /// edital liga a esta análise.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<PedidoDeReenvioDoItemDto>? PedidosDeReenvio { get; init; }
 }
 
 /// <param name="Id">O identificador da exigência.</param>
@@ -117,3 +124,14 @@ public sealed record ArquivoDoItemDto(Guid ArquivoId, string Rotulo, CodigoComRo
 /// Quando foi o último envio do formulário que trouxe o documento, que pode ser o da inscrição ou o de uma convocação anterior.
 /// </param>
 public sealed record EnvioDoItemDto(DateTimeOffset EnviadoEm);
+
+public sealed record PedidoDeReenvioDoItemDto(
+    Guid ItemDoPedidoId,
+    MotivoEntregueDto Motivo,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Explicacao,
+    DateTimeOffset PedidoEm,
+    CodigoComRotulo<SituacaoDoPedidoDeReenvio> Situacao)
+{
+    // O motivo e a explicação são dado protegido: a impressão padrão do registro os levaria aos logs.
+    public override string ToString() => nameof(PedidoDeReenvioDoItemDto);
+}

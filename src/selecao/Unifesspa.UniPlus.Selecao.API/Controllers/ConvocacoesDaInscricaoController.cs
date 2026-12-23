@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
 using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -56,6 +57,32 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
     {
         Result<IReadOnlyList<ConvocacaoDaInscricaoDto>> resultado = await _queryBus
             .Send(new ListarConvocacoesDaInscricaoQuery(id), cancellationToken)
+            .ConfigureAwait(false);
+        return resultado.IsSuccess
+            ? Ok(resultado.Value!.Select(convocacao => convocacao with
+            {
+                Formularios = [.. convocacao.Formularios.Select(formulario => formulario.ComCodigosPublicos(_mapper))],
+            }))
+            : resultado.ToActionResult(_mapper);
+    }
+
+    /// <summary>
+    /// O que as análises concluídas entregaram ao dono do token nesta convocação: os itens a reenviar, com o motivo e a
+    /// situação de cada um, e os pareceres preliminares. As listas são vazias quando nada foi entregue.
+    /// </summary>
+    [HttpGet("processos-seletivos/{id:guid}/inscricao/convocacoes/{convocacaoId:guid}/pedidos-de-reenvio")]
+    [EndpointName("ListarPedidosDeReenvioDaConvocacao")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "pedidos-de-reenvio-da-convocacao", Versions = [1])]
+    [ProducesResponseType(typeof(PedidosDeReenvioDaConvocacaoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> ListarPedidosDeReenvio(Guid id, Guid convocacaoId, CancellationToken cancellationToken)
+    {
+        Result<PedidosDeReenvioDaConvocacaoDto> resultado = await _queryBus
+            .Send(new ListarPedidosDeReenvioDaConvocacaoQuery(id, convocacaoId), cancellationToken)
             .ConfigureAwait(false);
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(_mapper);
     }
@@ -254,7 +281,7 @@ public sealed class ConvocacoesDaInscricaoController : ControllerBase
         }
 
         Response.Headers.ETag = resultado.Value!.ETag;
-        return Ok(resultado.Value);
+        return Ok(resultado.Value with { Resumo = resultado.Value.Resumo.ComCodigosPublicos(_mapper) });
     }
 
     private IActionResult Recibo(Result<EnvioRegistrado> resultado)

@@ -72,6 +72,10 @@ public interface IAvaliacoesDaConvocacaoRepository
 
     void AdicionarConclusao(ConclusaoDaPreAnalise conclusao);
 
+    /// <summary>As conclusões da pré-análise dos cadastros de uma convocação, com os pedidos, da mais antiga à mais recente.</summary>
+    Task<IReadOnlyList<ConclusaoDaConvocacao>> ListarConclusoesDaConvocacaoAsync(
+        Guid inscricaoId, Guid convocacaoId, CancellationToken cancellationToken);
+
     /// <summary>
     /// A versão da linha da avaliação no banco, a do controle de concorrência, como foi lida ou gravada por último. Só vale para a
     /// avaliação carregada para alterar.
@@ -84,3 +88,6 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// </summary>
     void RenovarVersaoDaLinha(AvaliacaoDaConvocacao avaliacao);
 }
+
+/// <param name="BancaId">A banca de pré-análise que concluiu.</param>
+public sealed record ConclusaoDaConvocacao(ConclusaoDaPreAnalise Conclusao, Guid BancaId);

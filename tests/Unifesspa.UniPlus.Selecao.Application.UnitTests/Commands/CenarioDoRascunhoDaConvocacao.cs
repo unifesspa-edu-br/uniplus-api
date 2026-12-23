@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -194,16 +195,21 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         ProcessoId, new(ConvocacaoId, Formulario), _usuario, CancellationToken.None)).Value!;
 
     private AberturaDoFormularioDaConvocacao Abertura() =>
-        new(Preenchimentos, _registro, Substitute.For<IEnderecoNoAcervoPublico>(), SemArquivos(), Comprovantes, Avaliacao());
+        new(Preenchimentos, _registro, Substitute.For<IEnderecoNoAcervoPublico>(), SemArquivos(), Comprovantes, Avaliacao(), Entregues());
 
     internal Task<Result<IReadOnlyList<ConvocacaoDaInscricaoDto>>> ListarAsync() => ListarConvocacoesDaInscricaoQueryHandler.Handle(
         new(ProcessoId), Acesso(), Resumos(SemCorrecoes(), Substitute.For<IDocumentoDaInscricaoRepository>()), _usuario,
-        new RelogioFixo(Agora), CancellationToken.None);
+        new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso()), CancellationToken.None);
 
     /// <summary>Os resumos da lista, com as correções e os documentos dados.</summary>
     internal ResumosDasConvocacoes Resumos(ICorrecaoPendenteRepository correcoes, IDocumentoDaInscricaoRepository documentos) => new(
         Preenchimentos, Comprovantes, correcoes,
-        new(documentos, correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()));
+        new(documentos, correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()), Entregues());
+
+    /// <summary>O que as pré-análises entregaram à pessoa; sem conclusão registrada, nada.</summary>
+    internal PedidosEntreguesDaConvocacao Entregues() => new(Avaliacoes, Comprovantes);
+
+    internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
 
     internal AcessoAConvocacao Acesso() =>
         new(new InscricaoAtivaDoCandidato(new InscricaoDoDono(Consultas, _usuario)), _convocacoes, Processos, _registro, Vinculos);

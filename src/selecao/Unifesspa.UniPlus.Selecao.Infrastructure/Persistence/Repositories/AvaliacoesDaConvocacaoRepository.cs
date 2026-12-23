@@ -42,6 +42,23 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
                    encaminhamento.ConvocacaoId, encaminhamento.InscricaoId))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<ConclusaoDaConvocacao>> ListarConclusoesDaConvocacaoAsync(
+        Guid inscricaoId, Guid convocacaoId, CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, Guid> daConvocacao = await (from encaminhamento in contexto.EncaminhamentosDaConvocacao
+                                                     join avaliacao in contexto.AvaliacoesDaConvocacao on encaminhamento.Id equals avaliacao.EncaminhamentoId
+                                                     join conclusao in contexto.ConclusoesDaPreAnalise on avaliacao.Id equals conclusao.AvaliacaoId
+                                                     where encaminhamento.InscricaoId == inscricaoId && encaminhamento.ConvocacaoId == convocacaoId
+                                                     select new { conclusao.Id, encaminhamento.BancaId })
+            .ToDictionaryAsync(static linha => linha.Id, static linha => linha.BancaId, cancellationToken).ConfigureAwait(false);
+        List<ConclusaoDaPreAnalise> conclusoes = daConvocacao.Count == 0 ? [] : await contexto.ConclusoesDaPreAnalise.AsNoTracking()
+            .Include(static conclusao => conclusao.Pedidos).ThenInclude(static pedido => pedido.Itens)
+            .Where(conclusao => daConvocacao.Keys.Contains(conclusao.Id))
+            .OrderBy(static conclusao => conclusao.ConcluidaEm).ThenBy(static conclusao => conclusao.Id)
+            .AsSplitQuery().ToListAsync(cancellationToken).ConfigureAwait(false);
+        return [.. conclusoes.Select(conclusao => new ConclusaoDaConvocacao(conclusao, daConvocacao[conclusao.Id]))];
+    }
+
     public Task<int> ContarDaDesignacaoAsync(Guid designacaoId, CancellationToken cancellationToken) =>
         contexto.AvaliacoesDaConvocacao
             .Where(AvaliacaoDaConvocacao.NaSituacao(SituacaoDoCadastroNaBanca.EmAnalise))

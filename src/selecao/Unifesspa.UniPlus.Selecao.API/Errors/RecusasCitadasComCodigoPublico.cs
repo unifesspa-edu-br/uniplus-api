@@ -24,6 +24,17 @@ public static class RecusasCitadasComCodigoPublico
                 ? [.. doParecer.Select(impedimento => impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })]
                 : null,
             ImpedimentosDaDevolucao = cadastro.ImpedimentosDaDevolucao is { } daDevolucao ? Publicos(daDevolucao, mapper) : null,
+            PreAnalise = cadastro.PreAnalise?.ComCodigosPublicos(mapper),
+        };
+    }
+
+    public static PreAnaliseDoCadastroDto ComCodigosPublicos(this PreAnaliseDoCadastroDto preAnalise, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(preAnalise);
+        return preAnalise with
+        {
+            ImpedimentosDaConclusao = [.. preAnalise.ImpedimentosDaConclusao.Select(impedimento =>
+                impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })],
         };
     }
 
@@ -104,6 +115,16 @@ public static class RecusasCitadasComCodigoPublico
     private static CausaDoImpedimentoDaPublicacaoDto[] Publicas(
         IReadOnlyList<CausaDoImpedimentoDaPublicacaoDto> causas, IDomainErrorMapper mapper) =>
         [.. causas.Select(causa => causa with { Codigo = Publico(causa.Codigo, mapper) })];
+
+    public static FormularioDaConvocacaoResumoDto ComCodigosPublicos(this FormularioDaConvocacaoResumoDto formulario, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(formulario);
+        return formulario with
+        {
+            ImpedimentosDoEnvio = [.. formulario.ImpedimentosDoEnvio.Select(impedimento =>
+                impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })],
+        };
+    }
 
     public static RecursoDaInscricaoDto ComCodigosPublicos(this RecursoDaInscricaoDto recurso, IDomainErrorMapper mapper)
     {
