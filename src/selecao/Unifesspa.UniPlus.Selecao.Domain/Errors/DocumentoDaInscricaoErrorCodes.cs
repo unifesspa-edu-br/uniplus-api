@@ -5,6 +5,7 @@ public static class DocumentoDaInscricaoErrorCodes
 {
     public const string ExigenciaNaoEncontrada = "DocumentoDaInscricao.ExigenciaNaoEncontrada";
     public const string OcorrenciaInvalida = "DocumentoDaInscricao.OcorrenciaInvalida";
+    public const string ExigenciaUsaArquivoDeOutra = "DocumentoDaInscricao.ExigenciaUsaArquivoDeOutra";
     public const string ApresentacaoNaoEncontrada = "DocumentoDaInscricao.ApresentacaoNaoEncontrada";
     public const string ArquivoNaoEncontrado = "DocumentoDaInscricao.ArquivoNaoEncontrado";
     public const string FormatoNaoAceitoPelaExigencia = "DocumentoDaInscricao.FormatoNaoAceitoPelaExigencia";

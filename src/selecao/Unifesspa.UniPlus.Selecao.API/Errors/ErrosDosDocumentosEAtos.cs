@@ -52,6 +52,7 @@ internal static class ErrosDosDocumentosEAtos
         new(DocumentoDaInscricaoErrorCodes.ApresentacaoNaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.documento_da_inscricao.apresentacao_nao_encontrada", "Apresentação não encontrada para a exigência")),
         new(DocumentoDaInscricaoErrorCodes.ArquivoNaoEncontrado, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.documento_da_inscricao.arquivo_nao_encontrado", "Arquivo não encontrado na inscrição")),
         new(DocumentoDaInscricaoErrorCodes.OcorrenciaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_da_inscricao.ocorrencia_invalida", "A ocorrência não confere com a exigência")),
+        new(DocumentoDaInscricaoErrorCodes.ExigenciaUsaArquivoDeOutra, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.documento_da_inscricao.exigencia_usa_arquivo_de_outra", "Esta exigência usa o arquivo enviado em outra")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaConferenciaDoDocumentoDaInscricao() =>

@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 using ValueObjects;
@@ -58,7 +59,8 @@ public static class AvaliacaoDaInscricao
             ? ExigenciasDeFasePosterior.Na(configuracao, entrada.DadosConhecidos)
             : new HashSet<Guid>();
         Result<ResultadoDaComprovacao> resultadoDaComprovacao = AvaliadorDaComprovacao.Resolver(
-            configuracao.RegrasAvaliadas, formulario.Dados, entrada.Apresentacoes, OcorrenciasVisiveis(formulario), deFasePosterior);
+            configuracao.RegrasAvaliadas, formulario.Dados, EnvioDasExigencias.ApresentacoesDeCadaExigencia(configuracao.RegrasAvaliadas.Exigencias(), entrada.Apresentacoes),
+            OcorrenciasVisiveis(formulario), deFasePosterior);
         return ComporSeResolvida(configuracao, formulario, resultadoDaComprovacao, deFasePosterior);
     }
 

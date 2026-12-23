@@ -51,6 +51,17 @@ public sealed class DocumentosDoComprovanteTests
         item.ConsequenciaDoDescumprimento.Should().Be("Sem o documento Laudo médico, o acréscimo do Fator de Atenuação das Desigualdades de Acesso não será concedido.");
     }
 
+    [Fact(DisplayName = "A exigência que usa o arquivo de outra sai no comprovante com o mesmo arquivo")]
+    public void Compor_ArquivoDeOutra_SaiNasDuas()
+    {
+        DocumentoExigido historico = Documento("Historico"), escola = Documento("Escola publica");
+        DocumentosDaInscricao avaliacao = Avaliacao((historico, SituacaoDoDocumento.Satisfeita, null), (escola, SituacaoDoDocumento.Satisfeita, null));
+        avaliacao = avaliacao with { Itens = [avaliacao.Itens[0], avaliacao.Itens[1] with { ExigenciaDeEnvio = historico }] };
+
+        DocumentosDoComprovante.Compor(avaliacao, [Arquivo(historico, "aaa")])
+            .Select(static item => item.Arquivos.Should().ContainSingle().Which.HashSha256).Should().Equal("aaa", "aaa");
+    }
+
     [Theory(DisplayName = "Cada consequência declarada tem texto próprio; sem consequência declarada, não há texto")]
     [InlineData("ELIMINA_DO_PROCESSO", "eliminado")]
     [InlineData("RETIRA_A_MODALIDADE", "modalidade")]

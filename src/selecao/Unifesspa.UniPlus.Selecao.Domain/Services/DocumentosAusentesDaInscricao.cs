@@ -4,6 +4,8 @@ using Entities;
 
 using Enums;
 
+using ProcessosSeletivos.Exigencias;
+
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 using ValueObjects;
@@ -25,7 +27,22 @@ public static class DocumentosAusentesDaInscricao
         {
             Percorrer(regraSemGrupo, null, resultado, porOcorrencia, ausentes);
         }
-        return SomenteDosFormularios(ausentes, formulariosAvaliados);
+        return NaExigenciaQueRecebe(SomenteDosFormularios(ausentes, formulariosAvaliados), regras.Exigencias());
+    }
+
+    // A falta se aponta onde o arquivo entra, e duas finalidades do mesmo arquivo dão uma falta só.
+    private static List<DocumentoAusente> NaExigenciaQueRecebe(List<DocumentoAusente> ausentes, IReadOnlyList<DocumentoExigido> exigencias) =>
+        SemAsJaCobertas([.. ausentes
+            .Select(ausente => ausente with { Alternativas = [.. ausente.Alternativas.Select(d => EnvioDasExigencias.QueRecebeOArquivoDe(exigencias, d)).DistinctBy(static d => d.Id)] })
+            .DistinctBy(static ausente => (string.Join('|', ausente.Alternativas.Select(static d => d.Id)), ausente.OcorrenciaId))]);
+
+    // Quem anexa o documento cobrado sozinho também atende a escolha de um só que o oferece: ela não se cobra à parte.
+    private static List<DocumentoAusente> SemAsJaCobertas(List<DocumentoAusente> ausentes)
+    {
+        HashSet<(Guid, string?)> cobradosSozinhos =
+            [.. ausentes.Where(static a => a.Alternativas.Count == 1).Select(static a => (a.Alternativas[0].Id, a.OcorrenciaId))];
+        return [.. ausentes.Where(a => a.Alternativas.Count == 1 || !a.UmaBasta
+            || !a.Alternativas.Any(d => cobradosSozinhos.Contains((d.Id, a.OcorrenciaId))))];
     }
 
     private static List<DocumentoAusente> SomenteDosFormularios(List<DocumentoAusente> ausentes, IReadOnlyCollection<CodigoDoFormulario> formularios) =>
@@ -84,9 +101,12 @@ public static class DocumentosAusentesDaInscricao
             .Where(static d => d.Obrigatorio)];
         if (faltantes.Length > 0)
         {
-            ausentes.Add(new DocumentoAusente(faltantes, ocorrenciaId));
+            ausentes.Add(new DocumentoAusente(faltantes, ocorrenciaId) { UmaBasta = UmDocumentoAtende(regra) });
         }
     }
+
+    private static bool UmDocumentoAtende(RegraDeComprovacao regra) =>
+        regra.QuantidadeMinima == 1 && regra.Itens.All(static i => i.Forma == FormaDeComprovacao.Documento);
 
     private static SituacaoDaComprovacao SituacaoDe(RegraDeComprovacao regra, string? ocorrenciaId, ResultadoDaComprovacao resultado,
         Dictionary<(Guid RegraId, string OcorrenciaId), SituacaoDaComprovacao> porOcorrencia) => ocorrenciaId is null

@@ -86,13 +86,14 @@ public sealed record AvaliacaoDaInscricaoDto(
         return new DocumentoDaInscricaoDto(
             documento.Id, documento.TipoDocumentoCodigo, documento.TipoDocumentoNome, documento.Obrigatorio,
             documento.FormularioCodigo?.Valor,
-            documento.ExigidoNaEtapaId, Formatos(documento), ModeloDocumental(contexto.ModelosDasExigencias?.GetValueOrDefault(documento.Id), endereco),
+            documento.ExigidoNaEtapaId, Formatos(avaliado.QueRecebeOArquivo), ModeloDocumental(contexto.ModelosDasExigencias?.GetValueOrDefault(documento.Id), endereco),
             CodigoComRotulo<SituacaoDoDocumento>.De(avaliado.Situacao), avaliado.GrupoCodigo, avaliado.OcorrenciaId,
             [.. avaliado.Grupos.Select(static g => new GrupoDeComprovacaoDto(g.GrupoId, CodigoComRotulo<FormaDeComprovacao>.De(g.Forma), g.Minimo, g.GrupoDoFormularioParaRepeticao))],
             avaliado.GrupoDoFormularioParaRepeticao,
-            [.. ArquivoDaApresentacao.FormatosAceitosPor(documento).Select(CodigoComRotulo<FormatoPermitido>.De)],
-            ArquivoDaApresentacao.LimiteAnunciadoDe(documento), avaliado.QuantidadeMinima,
-            [.. arquivos.Where(a => a.ExigenciaId == documento.Id && a.OcorrenciaId == avaliado.OcorrenciaId)], AcoesDoDocumento(avaliado, fase, contexto, permissao));
+            [.. ArquivoDaApresentacao.FormatosAceitosPor(avaliado.QueRecebeOArquivo).Select(CodigoComRotulo<FormatoPermitido>.De)],
+            ArquivoDaApresentacao.LimiteAnunciadoDe(avaliado.QueRecebeOArquivo), avaliado.QuantidadeMinima,
+            [.. arquivos.Where(a => a.ExigenciaId == documento.Id && a.OcorrenciaId == avaliado.OcorrenciaId)], AcoesDoDocumento(avaliado, fase, contexto, permissao))
+        { ExigenciaDeEnvioId = avaliado.ExigenciaDeEnvio?.Id };
     }
 
     private static AcoesDoDocumentoDto AcoesDoDocumento(DocumentoAvaliado avaliado, FaseCronograma fase, ContextoDaVersaoFixada contexto, IPermissaoParaAlterarArquivos permissao)
@@ -100,7 +101,8 @@ public sealed record AvaliacaoDaInscricaoDto(
         DocumentoExigido documento = avaliado.Documento;
         string formulario = (documento.FormularioCodigo ?? throw new InvalidOperationException("A exigência não tem formulário.")).Valor;
         string? grupoRepetido = ExigenciaDaInscricao.Localizar(contexto.Configuracao.RegrasDeComprovacao, documento.Id)?.GrupoRepetido;
-        return new(permissao.RecebeArquivoNaFase(documento, grupoRepetido, fase, contexto)
+        return new(avaliado.ExigenciaDeEnvio is null
+            && permissao.RecebeArquivoNaFase(documento, grupoRepetido, fase, contexto)
             && permissao.RecusaDaOcorrencia(formulario, grupoRepetido, avaliado.OcorrenciaId) is null
             && permissao.RecusaDaAlteracao(formulario) is null);
     }
@@ -175,7 +177,14 @@ public sealed record DocumentoDaInscricaoDto(
     long TamanhoMaximoBytes,
     int QuantidadeMinima,
     IReadOnlyList<ArquivoDaApresentacaoDto> Arquivos,
-    AcoesDoDocumentoDto Acoes);
+    AcoesDoDocumentoDto Acoes)
+{
+    /// <summary>
+    /// A exigência cujo arquivo esta usa; nulo quando ela recebe o próprio arquivo. O arquivo se envia e se remove só lá, e os
+    /// formatos e o tamanho máximo anunciados aqui são os dela (UNI-REQ-0665).
+    /// </summary>
+    public Guid? ExigenciaDeEnvioId { get; init; }
+}
 
 public sealed record AcoesDoDocumentoDto(bool PodeEnviarArquivo);
 

@@ -20564,6 +20564,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.documento_da_inscricao.exigencia_usa_arquivo_de_outra",
+      "requisitos": [
+        "UNI-REQ-0665"
+      ],
+      "oQueAconteceu": [
+        "O edital pode dizer que um documento usa o arquivo enviado em outro item do mesmo formulário: um arquivo só atende às duas\nfinalidades.",
+        "O candidato tentou iniciar o envio de um arquivo pelo item que usa o arquivo do outro. O arquivo se envia e se remove só no item\nque o recebe."
+      ],
+      "comoResolver": [
+        "Envie o arquivo no item que o formulário indica como origem deste documento.",
+        "Para quem integra: o documento com `exigenciaDeEnvioId` preenchido vem com `acoes.podeEnviarArquivo` falso; inicie o envio pela\nexigência desse identificador."
+      ],
+      "ondeAparece": [
+        "Início do envio de documento no formulário de uma convocação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.documento_da_inscricao.formato_nao_aceito_pela_exigencia",
       "requisitos": [
         "UNI-REQ-0027"

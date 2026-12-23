@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -261,6 +262,30 @@ public sealed class ExigenciasSemDecisaoTests
         Recusas(ComRegrasSemGrupo([UmDosDois(ForaDaContagem(anexado), Regra(aguardando))]), Respostas(), apresentacoes: Enviados(anexado))
             .Should().BeEmpty();
     }
+
+    [Fact(DisplayName = "O anexo que destrava o grupo é pedido na exigência que recebe o arquivo")]
+    public void Recusa_QueUsaOArquivoDeOutra_ApontaAQueRecebe()
+    {
+        DocumentoExigido historico = Exigencia("Histórico", obrigatorio: false);
+        DocumentoExigido escola = EscolaQueUsaOArquivoDe(historico);
+        DocumentoExigido declaracao = Exigencia("Declaração", obrigatorio: true, BaixaRenda);
+        ConfiguracaoAvaliavel configuracao = ComRegrasSemGrupo(
+        [
+            Regra(historico),
+            RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 2, null), 1, [], [Regra(escola), Regra(declaracao)]).Value!,
+        ]);
+
+        Recusas(configuracao, Respostas()).Should().ContainSingle().Which.Field.Should().Be($"documentos.{historico.Id}");
+        Recusas(configuracao, Respostas(), recusados: [$"documentos.{historico.Id}"]).Should().BeEmpty();
+    }
+
+    private static DocumentoExigido EscolaQueUsaOArquivoDe(DocumentoExigido historico) =>
+        DocumentoExigido.Criar(ChaveLocal.Criar("escola_publica").Value!, new DocumentoExigidoDeclarado(
+            new CopiaDoTipoDeDocumento(historico.TipoDocumentoOrigemId, "DOCUMENTO", "Escola pública", "CAT", ProtecaoDoDocumentoDeTeste.Pessoal),
+            new MomentoDaExigencia(FaseDaHabilitacao.Id, null, FormularioDeTeste.FormularioDaInscricao),
+            new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []),
+            new IndeferimentoDoDocumento(true, null, []),
+            new RequisitosDoDocumento(Qualquer, null, null, null), null, historico.Chave)).Value!;
 
     private static IReadOnlyList<FieldError> Recusas(
         ConfiguracaoAvaliavel configuracao,

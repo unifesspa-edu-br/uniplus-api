@@ -4,6 +4,8 @@ using Entities;
 
 using Enums;
 
+using ProcessosSeletivos.Exigencias;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
@@ -23,7 +25,14 @@ internal sealed class ColetorDeDocumentosAvaliados(
             ColetarRegra(regraSemGrupo, [], null);
         }
 
-        return _documentos;
+        IReadOnlyList<DocumentoExigido> exigencias = regras.Exigencias();
+        return [.. _documentos.Select(avaliado => ComOEnvio(avaliado, exigencias))];
+    }
+
+    private static DocumentoAvaliado ComOEnvio(DocumentoAvaliado avaliado, IReadOnlyList<DocumentoExigido> exigencias)
+    {
+        DocumentoExigido recebe = EnvioDasExigencias.QueRecebeOArquivoDe(exigencias, avaliado.Documento);
+        return recebe.Id == avaliado.Documento.Id ? avaliado : avaliado with { ExigenciaDeEnvio = recebe };
     }
 
     private bool GrupoAtendido(Guid grupoId, string? ocorrenciaId) =>

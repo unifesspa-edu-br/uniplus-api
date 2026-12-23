@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Services;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
@@ -129,6 +130,67 @@ public sealed class DocumentosAusentesDaInscricaoTests
         falta.OcorrenciaId.Should().Be("m2");
         falta.Alternativas.Should().BeEquivalentTo([rg, cnh]);
     }
+
+    [Fact(DisplayName = "Duas finalidades do mesmo arquivo dão uma falta só, na exigência que o recebe")]
+    public void ArquivoDeOutra_SemArquivo_UmaFaltaNaQueRecebe()
+    {
+        DocumentoExigido historico = Documento("Historico");
+        DocumentoExigido escola = PeloArquivoDe(historico, "escola_publica"), conclusao = PeloArquivoDe(historico, "conclusao");
+
+        Ausentes([.. new[] { historico, escola, conclusao }.Select(static (d, i) => RegraDeComprovacao.CriarRegraDeDocumento(d, i).Value!)])
+            .Should().ContainSingle().Which.Alternativas.Should().ContainSingle().Which.Should().BeSameAs(historico);
+    }
+
+    [Fact(DisplayName = "A falta da exigência obrigatória se aponta na que recebe o arquivo, ainda que esta seja facultativa")]
+    public void ArquivoDeOutra_QueRecebeFacultativa_FaltaNela()
+    {
+        DocumentoExigido historico = Documento("Historico", obrigatorio: false);
+        DocumentoExigido escola = PeloArquivoDe(historico, "escola_publica");
+
+        Ausentes([RegraDeComprovacao.CriarRegraDeDocumento(historico, 0).Value!, RegraDeComprovacao.CriarRegraDeDocumento(escola, 1).Value!])
+            .Should().ContainSingle().Which.Alternativas.Should().ContainSingle().Which.Should().BeSameAs(historico);
+    }
+
+    [Fact(DisplayName = "No grupo em que basta um, a alternativa que usa o arquivo de outra oferece a que o recebe")]
+    public void ArquivoDeOutra_EmGrupo_OfereceAQueRecebe()
+    {
+        DocumentoExigido historico = Documento("Historico", obrigatorio: false), diploma = Documento("Diploma");
+        DocumentoExigido escola = PeloArquivoDe(historico, "escola_publica");
+
+        Ausentes([RegraDeComprovacao.CriarRegraDeDocumento(historico, 0).Value!, QuantidadeMinimaDeItens(1, escola, diploma)])
+            .Should().ContainSingle().Which.Alternativas.Should().BeEquivalentTo([historico, diploma]);
+    }
+
+    [Fact(DisplayName = "A escolha que oferece um documento já cobrado sozinho não gera segunda falta")]
+    public void ArquivoDeOutra_QueRecebeJaCobrada_NaoRepeteNaEscolha()
+    {
+        DocumentoExigido historico = Documento("Historico"), diploma = Documento("Diploma");
+        DocumentoExigido escola = PeloArquivoDe(historico, "escola_publica");
+
+        Ausentes([RegraDeComprovacao.CriarRegraDeDocumento(historico, 0).Value!, QuantidadeMinimaDeItens(1, escola, diploma)])
+            .Should().ContainSingle().Which.Alternativas.Should().ContainSingle().Which.Should().BeSameAs(historico);
+    }
+
+    [Fact(DisplayName = "A escolha que pede dois documentos continua cobrada junto do que é exigido sozinho")]
+    public void ArquivoDeOutra_EscolhaDeDois_ContinuaCobrada()
+    {
+        DocumentoExigido historico = Documento("Historico"), diploma = Documento("Diploma"), certificado = Documento("Certificado");
+        DocumentoExigido escola = PeloArquivoDe(historico, "escola_publica");
+
+        RegraDeComprovacao doisDeTres = RegraDeComprovacao.CriarGrupo(
+            new(FormaDeComprovacao.QuantidadeMinimaDeItens, 2, null), 1, [],
+            [.. new[] { escola, diploma, certificado }.Select((d, i) => RegraDeComprovacao.CriarRegraDeDocumento(d, i).Value!)]).Value!;
+
+        Ausentes([RegraDeComprovacao.CriarRegraDeDocumento(historico, 0).Value!, doisDeTres]).Should().HaveCount(2);
+    }
+
+    private static DocumentoExigido PeloArquivoDe(DocumentoExigido origem, string nome) =>
+        DocumentoExigido.Criar(ChaveLocal.Criar(nome).Value!, new DocumentoExigidoDeclarado(
+            new CopiaDoTipoDeDocumento(origem.TipoDocumentoOrigemId, origem.TipoDocumentoCodigo, nome, "CAT", ProtecaoDoDocumentoDeTeste.Pessoal),
+            new MomentoDaExigencia(Fase, null, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Inscricao)),
+            new AplicabilidadeDaExigencia(Aplicabilidade.Geral, []),
+            new IndeferimentoDoDocumento(true, null, []),
+            new RequisitosDoDocumento(Qualquer, null, null, null), null, origem.Chave)).Value!;
 
     private static DocumentoExigido Documento(string nome, bool obrigatorio = true, PapelDoFormularioDeTeste papel = PapelDoFormularioDeTeste.Inscricao, bool gatilhoFalso = false) =>
         new Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios.DocumentoExigidoBuilder()

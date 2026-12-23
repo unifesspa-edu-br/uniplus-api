@@ -66,7 +66,7 @@ public static class ExigenciasSemDecisao
 
     private static FieldError? RecusaDoDocumento(DocumentoAvaliado documento, OutrasCausas causas) =>
         GrupoQueAguardaDado.EhObrigatorioSemDecisao(documento) && !causas.Explicam(documento)
-            ? Recusa(documento, documento.OcorrenciaId, MensagemDeSemDecisao([documento]))
+            ? Recusa(documento.Documento.Id, documento.OcorrenciaId, MensagemDeSemDecisao([documento]))
             : null;
 
     private static FieldError? RecusaDoGrupo(
@@ -85,7 +85,7 @@ public static class ExigenciasSemDecisao
 
     private static FieldError RecusaDoImpedimento(ImpedimentoDoGrupo impedimento, string? ocorrenciaId) =>
         impedimento.ObrigatoriosSemAnexo is [var primeiro, ..]
-            ? Recusa(primeiro, ocorrenciaId,
+            ? Recusa(primeiro.QueRecebeOArquivo.Id, ocorrenciaId,
                 $"Falta documento neste grupo. Anexe {EntreAspas(impedimento.ObrigatoriosSemAnexo)} e aguarde a verificação, ou informe o dado que decide se {EntreAspas(impedimento.SemDecisao)} é exigido.")
             : RecusaDoSemDecisao(impedimento.SemDecisao, ocorrenciaId);
 
@@ -94,7 +94,7 @@ public static class ExigenciasSemDecisao
     {
         DocumentoAvaliado[] obrigatorios = [.. semDecisao.Where(GrupoQueAguardaDado.EhObrigatorioSemDecisao)];
         IReadOnlyList<DocumentoAvaliado> citados = obrigatorios.Length > 0 ? obrigatorios : semDecisao;
-        return Recusa(citados[0], ocorrenciaId, MensagemDeSemDecisao(citados));
+        return Recusa(citados[0].Documento.Id, ocorrenciaId, MensagemDeSemDecisao(citados));
     }
 
     private static string[] Nomes(IReadOnlyList<DocumentoAvaliado> documentos) =>
@@ -106,16 +106,20 @@ public static class ExigenciasSemDecisao
         ? $"Não é possível saber se o documento '{unico}' é exigido, porque falta um dado."
         : $"Não é possível saber quais destes documentos são exigidos, porque falta um dado: {string.Join(" ou ", Nomes(documentos))}.";
 
-    private static FieldError Recusa(DocumentoAvaliado documento, string? ocorrenciaId, string mensagem) => new(
-        DocumentosDaInscricao.CampoDoDocumento(documento.Documento.Id, ocorrenciaId),
+    private static FieldError Recusa(Guid exigenciaId, string? ocorrenciaId, string mensagem) => new(
+        DocumentosDaInscricao.CampoDoDocumento(exigenciaId, ocorrenciaId),
         new DomainError(PreenchimentoDaConvocacaoErrorCodes.ExigenciaSemDecisao, mensagem));
 
     // Outra explicação para o que falta: um campo ou um documento já recusado.
     private sealed class OutrasCausas(ConfiguracaoAvaliavel configuracao, IReadOnlySet<string> camposRecusados)
     {
+        // A falta de quem usa o arquivo de outra é apontada na que o recebe, e por isso as duas contam.
         internal bool ApontamPara(DocumentoAvaliado[] grupo, string? ocorrenciaDoGrupo) => grupo.Any(d =>
-            camposRecusados.Contains(DocumentosDaInscricao.CampoDoDocumento(d.Documento.Id, d.OcorrenciaId))
-            || camposRecusados.Contains(DocumentosDaInscricao.CampoDoDocumento(d.Documento.Id, ocorrenciaDoGrupo)));
+            Aponta(d.Documento.Id, d, ocorrenciaDoGrupo) || Aponta(d.QueRecebeOArquivo.Id, d, ocorrenciaDoGrupo));
+
+        private bool Aponta(Guid exigenciaId, DocumentoAvaliado documento, string? ocorrenciaDoGrupo) =>
+            camposRecusados.Contains(DocumentosDaInscricao.CampoDoDocumento(exigenciaId, documento.OcorrenciaId))
+            || camposRecusados.Contains(DocumentosDaInscricao.CampoDoDocumento(exigenciaId, ocorrenciaDoGrupo));
 
         internal bool Explicam(DocumentoAvaliado documento)
         {
