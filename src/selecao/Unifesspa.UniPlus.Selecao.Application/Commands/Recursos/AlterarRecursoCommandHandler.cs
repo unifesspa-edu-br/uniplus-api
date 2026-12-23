@@ -8,11 +8,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
 /// Trava a linha do processo em modo compartilhado antes de qualquer leitura (UNI-REQ-0382) e confirma o recebimento na mesma
-/// transação.
+/// transação, junto com o aviso que abre o julgamento.
 /// </summary>
 public static class AlterarRecursoCommandHandler
 {
-    public static async Task<Result<RecursoRecebidoDto>> Handle(
+    public static async Task<(Result<RecursoRecebidoDto> Resposta, IEnumerable<object> Eventos)> Handle(
         AlterarRecursoCommand command,
         IProcessoSeletivoRepository processos,
         ConferenciaDoRecurso conferencia,
@@ -32,6 +32,6 @@ public static class AlterarRecursoCommandHandler
             ? Result<VersaoRecebida>.ValidationFailure(pedido.Errors)
             : await recebimento.AlterarAsync(pedido.Value!, command.Precondicao, cancellationToken).ConfigureAwait(false);
 
-        return await ConfirmacaoDoRecurso.ConfirmarAsync(recebida, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return await ConfirmacaoDoRecurso.ConfirmarAsync(command.ProcessoSeletivoId, recebida, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
 }
