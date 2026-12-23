@@ -130,6 +130,8 @@ public static class SelecaoDbSets
 
         public DbSet<DecisaoDaHomologacaoDaInscricao> DecisoesDaHomologacao => contexto.Set<DecisaoDaHomologacaoDaInscricao>();
 
+        public DbSet<ConfirmacaoDaImportacaoDasNotas> ConfirmacoesDaImportacaoDasNotas => contexto.Set<ConfirmacaoDaImportacaoDasNotas>();
+
         public DbSet<CalculoDaClassificacao> CalculosDaClassificacao => contexto.Set<CalculoDaClassificacao>();
 
         public DbSet<OfertaDoCalculo> OfertasDoCalculo => contexto.Set<OfertaDoCalculo>();

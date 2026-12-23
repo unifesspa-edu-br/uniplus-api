@@ -203,6 +203,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<ILoteDeNotasDoEnemRepository, LoteDeNotasDoEnemRepository>();
         services.AddScoped<IGeracaoDeEnvioAoInepRepository, GeracaoDeEnvioAoInepRepository>();
         services.AddScoped<IRecebimentoDeParteDoEnvioRepository, RecebimentoDeParteDoEnvioRepository>();
+        services.AddScoped<IConfirmacoesDaImportacaoDasNotasRepository, ConfirmacoesDaImportacaoDasNotasRepository>();
     }
 
     private static void AddArmazenamentoDosArquivos(this IServiceCollection services)

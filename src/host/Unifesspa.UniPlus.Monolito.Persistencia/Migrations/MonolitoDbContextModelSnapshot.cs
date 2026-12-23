@@ -15432,6 +15432,84 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfirmacaoDaImportacaoDasNotas", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da confirmação.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Identidade permanente da banca cuja presidência confirmou.");
+
+                    b.Property<DateTimeOffset>("ConfirmadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmada_em")
+                        .HasComment("Instante da confirmação.");
+
+                    b.Property<string>("ConfirmadaPorConta")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("confirmada_por_conta")
+                        .HasComment("Conta de quem confirmou.");
+
+                    b.Property<string>("ConfirmadaPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("confirmada_por_nome")
+                        .HasComment("Nome de quem confirmou, no momento da confirmação.");
+
+                    b.Property<Guid>("EtapaProcessoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("etapa_processo_id")
+                        .HasComment("A etapa de nota do ENEM, guardada por valor e sem chave estrangeira: pertence à configuração do processo, que a retificação recria.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo da importação confirmada.");
+
+                    b.Property<string>("ResumoDasEntradas")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("resumo_das_entradas")
+                        .HasComment("SHA-256, em hexadecimal, dos dados que o cálculo leria na confirmação; vazio quando algo impedia o cálculo.");
+
+                    b.Property<Guid>("TipoFaseOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tipo_fase_origem_id")
+                        .HasComment("Tipo da fase do cronograma em que a banca atuou.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão da configuração em que o acesso à confirmação foi decidido.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_confirmacoes_das_notas_do_enem");
+
+                    b.HasIndex("BancaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_confirmacoes_das_notas_do_enem_banca");
+
+                    b.HasIndex("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_confirmacoes_das_notas_do_enem_versao");
+
+                    b.HasIndex("ProcessoSeletivoId", "EtapaProcessoId", "ConfirmadaEm")
+                        .IsUnique()
+                        .IsDescending(false, false, true)
+                        .HasDatabaseName("ux_confirmacoes_das_notas_do_enem_etapa");
+
+                    b.ToTable("confirmacoes_das_notas_do_enem", "selecao", t =>
+                        {
+                            t.HasComment("Confirmações de que a importação das notas do ENEM de uma etapa terminou. Só recebe linhas: confirmar de novo cria outra.");
+
+                            t.HasCheckConstraint("ck_confirmacoes_das_notas_do_enem_resumo", "resumo_das_entradas ~ '^[0-9a-f]{64}$'");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CriterioDesempate", b =>
                 {
                     b.Property<Guid>("Id")
@@ -28542,6 +28620,32 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_configuracoes_taxa_inscricao_processo_seletivo");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ConfirmacaoDaImportacaoDasNotas", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany()
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_confirmacoes_das_notas_do_enem_processo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_confirmacoes_das_notas_do_enem_banca");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_confirmacoes_das_notas_do_enem_versao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.CriterioDesempate", b =>

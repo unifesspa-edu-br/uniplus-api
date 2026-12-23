@@ -1725,6 +1725,16 @@ selecao.configuracoes_taxa_inscricao.id: Interno
 selecao.configuracoes_taxa_inscricao.processo_seletivo_id: Interno
 selecao.configuracoes_taxa_inscricao.updated_at: Interno
 selecao.configuracoes_taxa_inscricao.valor: Interno
+selecao.confirmacoes_das_notas_do_enem.banca_id: Interno
+selecao.confirmacoes_das_notas_do_enem.confirmada_em: Interno
+selecao.confirmacoes_das_notas_do_enem.confirmada_por_conta: Pessoal
+selecao.confirmacoes_das_notas_do_enem.confirmada_por_nome: Pessoal
+selecao.confirmacoes_das_notas_do_enem.etapa_processo_id: Interno
+selecao.confirmacoes_das_notas_do_enem.id: Interno
+selecao.confirmacoes_das_notas_do_enem.processo_seletivo_id: Interno
+selecao.confirmacoes_das_notas_do_enem.resumo_das_entradas: Pessoal
+selecao.confirmacoes_das_notas_do_enem.tipo_fase_origem_id: Interno
+selecao.confirmacoes_das_notas_do_enem.versao_configuracao_id: Interno
 selecao.correcoes_pendentes_inscricao.conteudo_cifrado: Sensivel
 selecao.correcoes_pendentes_inscricao.created_at: Interno
 selecao.correcoes_pendentes_inscricao.id: Interno
