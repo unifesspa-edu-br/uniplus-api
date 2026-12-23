@@ -52,7 +52,7 @@ public sealed class EnvioDeDocumentoNaCorrecaoTests
         CorrecoesDaInscricao correcoes = ConfigurarCorrecoes(inscricao);
         CorrecaoPendente correcao = correcoes.DoFormulario(_cenario.Laudo.FormularioCodigo.Valor, inscricao.Formulario);
         ApresentacaoDaCorrecaoPendente documento = ApresentacaoDaCorrecaoPendente.Criar(correcao.Id, _cenario.Laudo, null);
-        _cenario.Documentos.ListarDocumentosDaCorrecaoAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns([documento]);
+        _cenario.Documentos.ListarDocumentosPorCorrecoesAsync(correcoes, Arg.Any<CancellationToken>()).Returns([documento]);
         _cenario.Documentos.ObterDocumentoDaCorrecaoAsync(correcao.Id, _cenario.Laudo.Id, null, Arg.Any<CancellationToken>()).Returns(documento);
         Result<IniciarEnvioDeDocumentoDaInscricaoDto> resultado = await _cenario.Iniciar(_cenario.Laudo, membro, documento.Id);
         resultado.IsSuccess.Should().BeTrue();

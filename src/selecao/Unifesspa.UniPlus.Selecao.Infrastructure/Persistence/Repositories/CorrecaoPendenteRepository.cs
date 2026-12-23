@@ -18,18 +18,20 @@ public sealed class CorrecaoPendenteRepository(UniPlusDbContext contexto, IUniPl
         Dictionary<string, Guid> preenchimentos = await EnviosDeFormulario.Enviados(contexto.PreenchimentosDoFormulario.AsNoTracking())
             .Where(p => p.InscricaoId == inscricaoId)
             .ToDictionaryAsync(p => p.FormularioCodigo!, p => p.Id, StringComparer.Ordinal, cancellationToken).ConfigureAwait(false);
-        List<CorrecaoPendenteRecord> registros = await DaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        return await LerDosPreenchimentosAsync(inscricaoId, preenchimentos, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<CorrecoesDaInscricao> LerDosPreenchimentosAsync(
+        Guid inscricaoId, Dictionary<string, Guid> preenchimentos, CancellationToken cancellationToken)
+    {
+        Guid[] ids = [.. preenchimentos.Values];
+        List<CorrecaoPendenteRecord> registros = await contexto.CorrecoesPendentes.AsNoTracking()
+            .Where(p => p.InscricaoId == inscricaoId && ids.Contains(p.PreenchimentoId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
         List<CorrecaoPendente> correcoes = [];
         foreach (CorrecaoPendenteRecord registro in registros)
             correcoes.Add(await _conteudo.LerAsync(registro, cancellationToken).ConfigureAwait(false));
         return new CorrecoesDaInscricao(inscricaoId, preenchimentos, correcoes);
-    }
-
-    private Task<List<CorrecaoPendenteRecord>> DaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken)
-    {
-        IQueryable<Guid> deConvocacao = contexto.PreenchimentosDoFormulario.IdsDeConvocacao();
-        return contexto.CorrecoesPendentes.AsNoTracking()
-            .Where(p => p.InscricaoId == inscricaoId && !deConvocacao.Contains(p.PreenchimentoId)).ToListAsync(cancellationToken);
     }
 
     public async Task GravarAsync(CorrecoesDaInscricao correcoes, CancellationToken cancellationToken = default)
