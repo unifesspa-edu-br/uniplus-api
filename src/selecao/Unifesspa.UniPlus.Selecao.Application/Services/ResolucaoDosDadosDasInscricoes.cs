@@ -8,14 +8,27 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Uma inscrição enviada com o que escolhe a configuração em que ela é avaliada: a versão que ela fixou e as opções de curso.</summary>
 internal sealed record InscricaoNaVersaoFixada(Guid Id, Guid VersaoFormularioId, Guid? OfertaCursoId, Guid? OfertaCursoSegundaOpcaoId, DateTimeOffset? EnviadaEm);
 
 /// <param name="NumeroDaVersaoQueRege">A versão cujas regras citam os dados: nenhuma data de referência posterior a ela vale.</param>
+/// <param name="Citacoes">
+/// Os dados que as regras citam, da pessoa candidata e de cada membro, sobre o formulário da versão que a inscrição fixou.
+/// </param>
 internal sealed record PedidoDeDadosDasInscricoes(
-    Guid ProcessoSeletivoId, int NumeroDaVersaoQueRege, IReadOnlyCollection<string> DadosCitados, IReadOnlyList<InscricaoNaVersaoFixada> Inscricoes)
+    Guid ProcessoSeletivoId, int NumeroDaVersaoQueRege,
+    Func<DefinicaoFormulario, DependenciasDaInscricao.CitacoesDosGatilhos> Citacoes, IReadOnlyList<InscricaoNaVersaoFixada> Inscricoes)
 {
+    /// <summary>O pedido de quem só cita dados da pessoa candidata, os mesmos em qualquer versão.</summary>
+    internal PedidoDeDadosDasInscricoes(Guid processoSeletivoId, int numeroDaVersaoQueRege,
+        IReadOnlyCollection<string> dadosCitados, IReadOnlyList<InscricaoNaVersaoFixada> inscricoes)
+        : this(processoSeletivoId, numeroDaVersaoQueRege, _ => new(dadosCitados, [], []), inscricoes)
+    {
+    }
+
     /// <summary>As respostas lidas como foram gravadas, sem avaliar o formulário, na mesma leitura das de que os dados citados dependem.</summary>
     internal IReadOnlySet<string> RespostasDiretas { get; init; } = FrozenSet<string>.Empty;
 
@@ -72,7 +85,7 @@ public sealed class ResolucaoDosDadosDasInscricoes(
         Result<ContextoDaVersaoFixada> contexto = ContextoDaVersaoFixadaResolver.ParaAsOpcoes(
             versao, inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId, FormulariosDaInscricaoNaVersao.De(versao.Configuracao));
         if (contexto.IsFailure) return Result<CitadosComDatas>.Failure(contexto.Error!);
-        DadosCitadosNaVersaoFixada citados = new(contexto.Value!, emCurso.Pedido.DadosCitados);
+        DadosCitadosNaVersaoFixada citados = new(contexto.Value!, emCurso.Pedido.Citacoes(contexto.Value!.Configuracao.Definicao));
         if (!citados.CalculaDadoDeData) return Result<CitadosComDatas>.Success(new(citados, []));
         Result<IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>> datas = await emCurso.DatasAsync(inscricao.VersaoFormularioId, cancellationToken).ConfigureAwait(false);
         return datas.IsFailure ? Result<CitadosComDatas>.Failure(datas.Error!) : Result<CitadosComDatas>.Success(new(citados, datas.Value!));

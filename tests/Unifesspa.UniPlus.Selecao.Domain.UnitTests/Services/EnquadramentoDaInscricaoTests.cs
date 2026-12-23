@@ -221,7 +221,7 @@ public sealed class EnquadramentoDaInscricaoTests
         EnquadramentoDaInscricao.De(Regra(condicao), DadosCitados(contexto, condicao).Resolver(lida, envio: null, datas ?? [], new Dictionary<string, DadoResolvido>()));
 
     private static DadosCitadosNaVersaoFixada DadosCitados(ContextoDaVersaoFixada contexto, CondicaoDeHomologacao condicao) =>
-        new(contexto, EnquadramentoDaInscricao.DadosCitados(Regra(condicao)));
+        new(contexto, new(EnquadramentoDaInscricao.DadosCitados(Regra(condicao)), [], []));
 
     private static RegraDeHomologacaoDasInscricoes Regra(CondicaoDeHomologacao condicao) =>
         RegraDeHomologacaoDasInscricoes.Declarar(null, [AlternativaDeCondicoes.Declarar([condicao]).Value!]);

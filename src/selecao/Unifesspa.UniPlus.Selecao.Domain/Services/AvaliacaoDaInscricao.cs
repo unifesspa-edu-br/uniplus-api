@@ -220,8 +220,18 @@ public static class AvaliacaoDaInscricao
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(citados);
 
-        IReadOnlySet<string> alvos = DependenciasDaInscricao.AlvosComAsOpcoesDeCurso(configuracao.Definicao, citados);
-        return DependenciasDaInscricao.DependenciasDe(configuracao, new DependenciasDaInscricao.CitacoesDosGatilhos(alvos, [], []));
+        return DependenciasDosDadosCitados(configuracao, new DependenciasDaInscricao.CitacoesDosGatilhos(citados, [], []));
+    }
+
+    /// <summary>
+    /// O mesmo para as citações que incluem dados de membro: também se leem os subitens citados e o que decide se os grupos aparecem.
+    /// </summary>
+    internal static DependenciasDaAvaliacao DependenciasDosDadosCitados(
+        ConfiguracaoAvaliavel configuracao, DependenciasDaInscricao.CitacoesDosGatilhos citacoes)
+    {
+        IReadOnlySet<string> alvos = DependenciasDaInscricao.AlvosComAsOpcoesDeCurso(
+            configuracao.Definicao, DependenciasDaInscricao.AlvosDoFechamento(configuracao.Definicao, citacoes));
+        return DependenciasDaInscricao.DependenciasDe(configuracao, citacoes with { DoCandidato = alvos });
     }
 
     /// <summary>
