@@ -14,9 +14,11 @@ internal static class BancaQueAvaliaCadastrosDeTeste
 {
     internal const string Fase = "ANALISE";
 
-    internal static BancaDaEtapa Criar(int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR", TipoDeBanca tipo = TipoDeBanca.Entrevista)
+    internal static BancaDaEtapa Criar(int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR", TipoDeBanca tipo = TipoDeBanca.Entrevista,
+        ModoDeDeliberacao modo = ModoDeDeliberacao.AtoIndividual)
     {
-        BancaDaEtapa banca = BancaDaEtapa.Criar(Chave("banca_da_etapa"), TiposDeBancaCopiadosDeTeste.De(tipo), AtoIndividual());
+        BancaDaEtapa banca = BancaDaEtapa.Criar(Chave("banca_da_etapa"), TiposDeBancaCopiadosDeTeste.De(tipo),
+            modo == ModoDeDeliberacao.AtoIndividual ? AtoIndividual() : Colegiada());
         return banca.DeclararDistribuicaoDosCadastros(limite, forma, "Entrevista 1").IsSuccess
             ? banca : throw new InvalidOperationException("A distribuição de teste é inválida.");
     }
@@ -24,6 +26,10 @@ internal static class BancaQueAvaliaCadastrosDeTeste
     internal static ConfiguracaoPublicada Configuracao(params BancaDaEtapa[] bancas) =>
         ConfiguracaoComConsultaAoInepDeTeste.Configuracao([FaseSemHomologacao(Fase, BancaDeHomologacao("banca_da_fase"))],
             Etapa("entrevista", "ENTREVISTA", notaDeOrigemNoEnem: false, Fase, bancas));
+
+    private static RegraDeDeliberacao Colegiada() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+        ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), 3, 1, new(2, CriterioDeVotacao.MaioriaSimples.Codigo(),
+            DesempateDaVotacao.VotoDaPresidencia.Codigo(), EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null))).Value!;
 
     private static RegraDeDeliberacao AtoIndividual() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
         ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
