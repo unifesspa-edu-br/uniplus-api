@@ -31825,10 +31825,11 @@
           "PRELIMINAR_NAO_PUBLICADO",
           "TIPO_DE_ATO_NAO_VIGENTE",
           "PRAZO_DE_RECURSO_NAO_REGISTRADO",
-          "PRAZO_DE_RECURSO_ABERTO"
+          "PRAZO_DE_RECURSO_ABERTO",
+          "CHAMADA_NAO_INDICADA"
         ],
         "type": "string",
-        "description": "- \u0060JA_PUBLICADO\u0060: J\u00E1 publicada \u2014 A publica\u00E7\u00E3o prevista j\u00E1 foi realizada.\n- \u0060PRELIMINAR_NAO_PUBLICADO\u0060: Preliminar n\u00E3o publicado \u2014 O resultado preliminar ainda n\u00E3o foi publicado.\n- \u0060TIPO_DE_ATO_NAO_VIGENTE\u0060: Tipo de ato n\u00E3o vigente \u2014 O tipo de ato n\u00E3o tem vers\u00E3o vigente.\n- \u0060PRAZO_DE_RECURSO_NAO_REGISTRADO\u0060: Prazo de recurso n\u00E3o registrado \u2014 O prazo de recurso contra o resultado preliminar n\u00E3o foi registrado.\n- \u0060PRAZO_DE_RECURSO_ABERTO\u0060: Prazo de recurso aberto \u2014 O prazo de recurso contra o resultado preliminar ainda n\u00E3o terminou."
+        "description": "- \u0060JA_PUBLICADO\u0060: J\u00E1 publicada \u2014 A publica\u00E7\u00E3o prevista j\u00E1 foi realizada.\n- \u0060PRELIMINAR_NAO_PUBLICADO\u0060: Preliminar n\u00E3o publicado \u2014 O resultado preliminar ainda n\u00E3o foi publicado.\n- \u0060TIPO_DE_ATO_NAO_VIGENTE\u0060: Tipo de ato n\u00E3o vigente \u2014 O tipo de ato n\u00E3o tem vers\u00E3o vigente.\n- \u0060PRAZO_DE_RECURSO_NAO_REGISTRADO\u0060: Prazo de recurso n\u00E3o registrado \u2014 O prazo de recurso contra o resultado preliminar n\u00E3o foi registrado.\n- \u0060PRAZO_DE_RECURSO_ABERTO\u0060: Prazo de recurso aberto \u2014 O prazo de recurso contra o resultado preliminar ainda n\u00E3o terminou.\n- \u0060CHAMADA_NAO_INDICADA\u0060: Chamada n\u00E3o indicada \u2014 O resultado \u00E9 publicado para cada chamada da fase, e \u00E9 preciso indicar a chamada."
       },
       "ImpedimentoDoProdutoDto": {
         "type": "object",

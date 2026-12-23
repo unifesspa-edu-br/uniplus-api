@@ -27,6 +27,8 @@ internal sealed class CenarioDosRecursosContraOsItens
     private readonly Guid _origemDaHomologacao = Guid.CreateVersion7();
     private readonly List<PrazoDeRecurso> _prazosGravados = [];
 
+    internal const string CodigoDaHomologacao = "HOMOLOGACAO_INSCRICOES";
+
     internal CenarioDosRecursosContraOsItens(CenarioDaPublicacaoDoProdutoDoEdital publicacao)
     {
         _publicacao = publicacao;
@@ -35,19 +37,19 @@ internal sealed class CenarioDosRecursosContraOsItens
             .Returns([new TipoAtoPublicadoView(Materia, "Resultado da homologação", false, false, false, true)]);
     }
 
-    /// <summary>A fase da homologação com recurso contra o preliminar, sempre da mesma origem: o item é o mesmo entre versões.</summary>
-    internal FaseCronograma FaseComRecurso(ProdutoDaFase preliminar, ProdutoDaFase definitivo) =>
-        FaseDaHomologacao(
-            _origemDaHomologacao,
+    /// <summary>A fase com recurso contra o preliminar, sempre da mesma origem: o item é o mesmo entre versões.</summary>
+    internal FaseCronograma FaseComRecurso(ProdutoDaFase preliminar, ProdutoDaFase definitivo, string codigoDaFase = CodigoDaHomologacao) =>
+        FaseDe(
+            codigoDaFase, _origemDaHomologacao,
             RegraRecursoFase.Criar(
                 RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis), preliminar.Id).Value!,
             preliminar, definitivo);
 
     internal FaseCronograma FaseSemRecurso(ProdutoDaFase preliminar, ProdutoDaFase definitivo) =>
-        FaseDaHomologacao(_origemDaHomologacao, null, preliminar, definitivo);
+        FaseDe(CodigoDaHomologacao, _origemDaHomologacao, null, preliminar, definitivo);
 
     internal static FaseCronograma FaseDeOutraOrigem(ProdutoDaFase preliminar, ProdutoDaFase definitivo) =>
-        FaseDaHomologacao(Guid.CreateVersion7(), null, preliminar, definitivo);
+        FaseDe(CodigoDaHomologacao, Guid.CreateVersion7(), null, preliminar, definitivo);
 
     /// <summary>A versão que vigorava quando o ato foi publicado, diferente da vigente hoje.</summary>
     internal VersaoConfiguracao VersaoNaDataDe(AtoDoProcesso ato, FaseCronograma fase)
@@ -88,6 +90,6 @@ internal sealed class CenarioDosRecursosContraOsItens
     internal RecursoContraOsItensPrevistos RecursoDosItens() =>
         new(_publicacao.Prazos, new ConfiguracaoVigenteDoProcesso(_publicacao.Processos, _publicacao.Codecs));
 
-    private static FaseCronograma FaseDaHomologacao(Guid origem, RegraRecursoFase? recurso, params ProdutoDaFase[] produtos) =>
-        FaseDaOrigem(origem, "HOMOLOGACAO_INSCRICOES", 1, recurso, produtos);
+    private static FaseCronograma FaseDe(string codigo, Guid origem, RegraRecursoFase? recurso, params ProdutoDaFase[] produtos) =>
+        FaseDaOrigem(origem, codigo, 1, recurso, produtos);
 }

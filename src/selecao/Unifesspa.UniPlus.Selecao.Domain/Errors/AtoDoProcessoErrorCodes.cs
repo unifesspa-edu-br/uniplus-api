@@ -35,6 +35,7 @@ public static class AtoDoProcessoErrorCodes
     public const string PreliminarNaoPublicado = "AtoDoProcesso.PreliminarNaoPublicado";
     public const string PrazoDeRecursoNaoRegistrado = "AtoDoProcesso.PrazoDeRecursoNaoRegistrado";
     public const string PrazoDeRecursoAberto = "AtoDoProcesso.PrazoDeRecursoAberto";
+    public const string ChamadaNaoIndicada = "AtoDoProcesso.ChamadaNaoIndicada";
     public const string PoliticaDeDivulgacaoNaoConfirmada = "AtoDoProcesso.PoliticaDeDivulgacaoNaoConfirmada";
     public const string UsuarioNaoIdentificado = "AtoDoProcesso.UsuarioNaoIdentificado";
     public const string AtoCorrigidoNaoEhDoProduto = "AtoDoProcesso.AtoCorrigidoNaoEhDoProduto";

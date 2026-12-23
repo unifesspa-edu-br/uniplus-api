@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -33,6 +34,9 @@ internal static class ProjecaoDosProdutosPrevistos
 {
     /// <summary>Por que o item não tem uma segunda publicação original no mesmo ciclo: a correção é outro ato.</summary>
     internal const string MensagemDoItemJaPublicado = "O item já foi publicado neste ciclo. Para corrigi-lo, publique uma errata ou retificação do ato.";
+
+    /// <summary>Por que o resultado de uma fase organizada em chamadas não se publica pelo processo inteiro.</summary>
+    internal const string MensagemDoResultadoSemChamada = "O resultado de uma fase organizada em chamadas é publicado para cada chamada, e esta publicação não indica a chamada a que ele se refere.";
 
     /// <param name="Id">O <c>Id</c> do produto na versão lida; muda entre versões e só serve dentro dela.</param>
     /// <param name="AtoCodigo">O tipo de ato do item.</param>
@@ -188,12 +192,26 @@ internal static class ProjecaoDosProdutosPrevistos
             return new(ImpedimentoDoProduto.JaPublicado, MensagemDoItemJaPublicado);
         }
 
-        if (produto.Papel == PapelDaPublicacaoPrevista.Definitivo && ImpedimentoDoPreliminar(produto, configuracaoPublicada, ciclos) is { } doPreliminar)
-        {
-            return doPreliminar;
-        }
+        return EhResultadoPorChamada(produto, configuracaoPublicada)
+            ? new(ImpedimentoDoProduto.ChamadaNaoIndicada, MensagemDoResultadoSemChamada)
+            : ImpedimentoDoDefinitivo(produto, configuracaoPublicada, ciclos);
+    }
 
-        return null;
+    private static ImpedimentoDoProdutoDto? ImpedimentoDoDefinitivo(
+        Declarado produto, ConfiguracaoPublicada configuracaoPublicada, CiclosDosItensDoEdital ciclos) =>
+        produto.Papel == PapelDaPublicacaoPrevista.Definitivo ? ImpedimentoDoPreliminar(produto, configuracaoPublicada, ciclos) : null;
+
+    /// <summary>Se o item é resultado de uma fase organizada em chamadas; o item de uma etapa segue a fase que a contém.</summary>
+    private static bool EhResultadoPorChamada(Declarado produto, ConfiguracaoPublicada configuracaoPublicada) =>
+        produto.Papel is not null && FaseDoItem(produto, configuracaoPublicada) is { OrganizadaEmChamadas: true };
+
+    private static FaseCronograma? FaseDoItem(Declarado produto, ConfiguracaoPublicada configuracaoPublicada)
+    {
+        IReadOnlyList<FaseCronograma> fases = configuracaoPublicada.Cronograma.CronogramaFases;
+
+        return produto.EtapaChave is null
+            ? fases.Single(f => f.Produtos.Any(p => p.Id == produto.Id))
+            : fases.FaseDaEtapa(configuracaoPublicada.Avaliacao.Etapas.Single(e => e.Produtos.Any(p => p.Id == produto.Id)));
     }
 
     // A lista mostra um impedimento só: o do item, o do tipo e, por último, o primeiro dos recursos.

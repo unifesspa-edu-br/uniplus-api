@@ -22,5 +22,6 @@ public sealed class CodigosDasPublicacoesPrevistasTests
                 (ImpedimentoDoProduto.PreliminarNaoPublicado, "PRELIMINAR_NAO_PUBLICADO"),
                 (ImpedimentoDoProduto.TipoDeAtoNaoVigente, "TIPO_DE_ATO_NAO_VIGENTE"),
                 (ImpedimentoDoProduto.PrazoDeRecursoNaoRegistrado, "PRAZO_DE_RECURSO_NAO_REGISTRADO"),
-                (ImpedimentoDoProduto.PrazoDeRecursoAberto, "PRAZO_DE_RECURSO_ABERTO"));
+                (ImpedimentoDoProduto.PrazoDeRecursoAberto, "PRAZO_DE_RECURSO_ABERTO"),
+                (ImpedimentoDoProduto.ChamadaNaoIndicada, "CHAMADA_NAO_INDICADA"));
 }

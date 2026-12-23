@@ -296,6 +296,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
             ImpedimentoDoProduto.TipoDeAtoNaoVigente => "ProcessoSeletivo.TipoDeAtoSemVersaoVigente",
             ImpedimentoDoProduto.PrazoDeRecursoNaoRegistrado => AtoDoProcessoErrorCodes.PrazoDeRecursoNaoRegistrado,
             ImpedimentoDoProduto.PrazoDeRecursoAberto => AtoDoProcessoErrorCodes.PrazoDeRecursoAberto,
+            ImpedimentoDoProduto.ChamadaNaoIndicada => AtoDoProcessoErrorCodes.ChamadaNaoIndicada,
             _ => throw new ArgumentOutOfRangeException(nameof(motivo), motivo, "Impedimento do item sem código de erro."),
         };
 }

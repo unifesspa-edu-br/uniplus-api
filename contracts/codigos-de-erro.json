@@ -4657,6 +4657,11 @@
       "titulo": "O processo ainda não tem página pública para receber o ato"
     },
     {
+      "codigo": "uniplus.selecao.ato_do_processo.chamada_nao_indicada",
+      "status": 422,
+      "titulo": "O resultado precisa indicar a chamada a que se refere"
+    },
+    {
       "codigo": "uniplus.selecao.ato_do_processo.documento_ja_usado_em_outro_ato",
       "status": 422,
       "titulo": "O documento já foi usado em outro ato do processo"
