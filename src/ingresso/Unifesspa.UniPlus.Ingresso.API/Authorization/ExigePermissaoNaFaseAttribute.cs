@@ -28,8 +28,8 @@ public sealed class ExigePermissaoNaFaseAttribute(PermissaoIngresso permissao)
         AcessoNaFase acesso = await servicos.GetRequiredService<IAcessoNaFaseDoProcesso>()
             .ExigirAsync(
                 permissao.Requisito,
-                IdDaRota(context, "processoSeletivoId"),
-                IdDaRota(context, "faseId"),
+                IdentificadorDaRota.Ler(context.RouteData, "processoSeletivoId"),
+                IdentificadorDaRota.Ler(context.RouteData, "faseId"),
                 context.HttpContext.RequestAborted)
             .ConfigureAwait(false);
 
@@ -37,10 +37,4 @@ public sealed class ExigePermissaoNaFaseAttribute(PermissaoIngresso permissao)
             acesso.Resultado,
             () => Result.Failure(acesso.Recusa!).ToActionResult(servicos.GetRequiredService<IDomainErrorMapper>()));
     }
-
-    // A rota exige o guid; o que faltar vira o identificador vazio, que não existe e cai na recusa.
-    private static Guid IdDaRota(AuthorizationFilterContext context, string parametro) =>
-        context.RouteData.Values.TryGetValue(parametro, out object? valor) && Guid.TryParse(valor?.ToString(), out Guid id)
-            ? id
-            : Guid.Empty;
 }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -17,11 +18,8 @@ internal static class RotaDoProcesso
     /// <summary>Nome do parâmetro de rota dos recursos aninhados do processo.</summary>
     public const string ParametroAninhado = "processoSeletivoId";
 
-    // A rota exige o parâmetro como guid ({id:guid} ou {processoSeletivoId:guid}): um valor que não seja Guid nem chega ao filtro. Guid.Empty nunca existe, e cai na recusa.
     public static Guid Id(AuthorizationFilterContext context, string parametro = ParametroPadrao) =>
-        context.RouteData.Values.TryGetValue(parametro, out object? id) && Guid.TryParse(id?.ToString(), out Guid processoId)
-            ? processoId
-            : Guid.Empty;
+        IdentificadorDaRota.Ler(context.RouteData, parametro);
 
     /// <summary>Nome do parâmetro de rota que traz a etapa da nota nos atos de uma edição do exame.</summary>
     public const string ParametroDaEtapa = "etapaId";
