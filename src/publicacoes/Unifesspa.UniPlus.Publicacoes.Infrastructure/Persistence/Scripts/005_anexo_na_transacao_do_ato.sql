@@ -41,8 +41,5 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_anexos_do_ato_na_transacao_do_ato ON publicacoes.anexos_do_ato;
-CREATE TRIGGER trg_anexos_do_ato_na_transacao_do_ato
-    BEFORE INSERT ON publicacoes.anexos_do_ato
-    FOR EACH ROW
-    EXECUTE FUNCTION publicacoes.fn_anexos_do_ato_na_transacao_do_ato();
+SELECT plataforma.garantir_gatilho('publicacoes.anexos_do_ato', 'trg_anexos_do_ato_na_transacao_do_ato',
+    $definicao$CREATE TRIGGER trg_anexos_do_ato_na_transacao_do_ato BEFORE INSERT ON publicacoes.anexos_do_ato FOR EACH ROW EXECUTE FUNCTION publicacoes.fn_anexos_do_ato_na_transacao_do_ato()$definicao$);

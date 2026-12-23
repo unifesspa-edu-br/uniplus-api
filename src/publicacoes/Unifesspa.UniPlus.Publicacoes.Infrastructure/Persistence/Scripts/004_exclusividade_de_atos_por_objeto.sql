@@ -86,16 +86,8 @@ $$;
 
 -- DEFERRABLE INITIALLY DEFERRED nos dois: o ato, o vínculo e a exclusividade de atos entram na mesma transação, e a
 -- ordem em que o EF emite os INSERTs não é contratual. No fim da transação, ambas as pontas já existem.
-DROP TRIGGER IF EXISTS trg_exclusividades_de_atos_coerente_com_ato ON publicacoes.exclusividades_de_atos;
-CREATE CONSTRAINT TRIGGER trg_exclusividades_de_atos_coerente_com_ato
-    AFTER INSERT ON publicacoes.exclusividades_de_atos
-    DEFERRABLE INITIALLY DEFERRED
-    FOR EACH ROW
-    EXECUTE FUNCTION publicacoes.fn_exclusividades_de_atos_coerente_com_ato();
+SELECT plataforma.garantir_gatilho('publicacoes.exclusividades_de_atos', 'trg_exclusividades_de_atos_coerente_com_ato',
+    $definicao$CREATE CONSTRAINT TRIGGER trg_exclusividades_de_atos_coerente_com_ato AFTER INSERT ON publicacoes.exclusividades_de_atos DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION publicacoes.fn_exclusividades_de_atos_coerente_com_ato()$definicao$);
 
-DROP TRIGGER IF EXISTS trg_vinculo_exige_exclusividade_de_atos ON publicacoes.vinculos_do_ato_com_entidade;
-CREATE CONSTRAINT TRIGGER trg_vinculo_exige_exclusividade_de_atos
-    AFTER INSERT ON publicacoes.vinculos_do_ato_com_entidade
-    DEFERRABLE INITIALLY DEFERRED
-    FOR EACH ROW
-    EXECUTE FUNCTION publicacoes.fn_vinculo_exige_exclusividade_de_atos();
+SELECT plataforma.garantir_gatilho('publicacoes.vinculos_do_ato_com_entidade', 'trg_vinculo_exige_exclusividade_de_atos',
+    $definicao$CREATE CONSTRAINT TRIGGER trg_vinculo_exige_exclusividade_de_atos AFTER INSERT ON publicacoes.vinculos_do_ato_com_entidade DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION publicacoes.fn_vinculo_exige_exclusividade_de_atos()$definicao$);
