@@ -25,7 +25,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 
 /// <summary>O item declarado pela versão vigente do edital, a configuração em que ele foi lido e o ciclo em que cada item está.</summary>
 internal sealed record ItemDeclaradoPelaVersaoVigente(
-    ConfiguracaoVigente Vigente, ProjecaoDosProdutosPrevistos.Declarado Produto, CiclosDosItensDoEdital Ciclos);
+    ConfiguracaoVigente Vigente, ProjecaoDosProdutosPrevistos.Declarado Produto, CiclosDosItensDoEdital Ciclos)
+{
+    /// <summary>A sigla da unidade que conduz a fase do item na versão vigente; o item de uma etapa segue a fase que a contém.</summary>
+    public string SiglaDaUnidadeDaFase() =>
+        ProjecaoDosProdutosPrevistos.FaseDoItem(Produto, Vigente.Configuracao)?.UnidadeResponsavel?.Sigla
+            ?? throw new InvalidOperationException(
+                "A versão publicada não traz a unidade da fase do item, embora a conferência de acesso, feita com o processo bloqueado, a tenha encontrado.");
+}
 
 /// <summary>
 /// O que a conferência do item concluiu, em três famílias de causas: as do item, as da política de divulgação e as da
@@ -38,6 +45,7 @@ internal sealed record ItemDeclaradoPelaVersaoVigente(
 /// <param name="Tipo">O tipo do item; nulo quando o tipo foi recusado ou não foi lido.</param>
 /// <param name="ContaId">Quem confirmou a política de divulgação, quando ela foi exigida.</param>
 /// <param name="Prazo">O prazo de recurso que a publicação abre; nulo quando não abre nenhum.</param>
+/// <param name="Orgao">A sigla da unidade da fase, em nome de quem o ato sai; nula quando o item não foi conferido.</param>
 internal sealed record ProdutoDoEditalConferido(
     IReadOnlyList<FieldError> DoItem,
     IReadOnlyList<FieldError> DaPolitica,
@@ -45,7 +53,8 @@ internal sealed record ProdutoDoEditalConferido(
     PublicacaoDoItemDoEdital? Item = null,
     TipoAtoPublicadoView? Tipo = null,
     string? ContaId = null,
-    PrazoAAbrir? Prazo = null)
+    PrazoAAbrir? Prazo = null,
+    string? Orgao = null)
 {
     public static ProdutoDoEditalConferido NaoConsultado { get; } = new([], [], []);
 
@@ -127,7 +136,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
 
         return new(
             [.. tipo.Errors, .. primeiraPublicacao, .. prazo.Errors], politica.Recusas, [.. doAtoCorrigido, .. correcaoDoItem],
-            PublicacaoDoItem(item, correcao), tipo.Value, politica.ContaId, prazo.Value)
+            PublicacaoDoItem(item, correcao), tipo.Value, politica.ContaId, prazo.Value, item.SiglaDaUnidadeDaFase())
         { Declarado = item };
     }
 

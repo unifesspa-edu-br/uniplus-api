@@ -205,7 +205,8 @@ internal static class ProjecaoDosProdutosPrevistos
     private static bool EhResultadoPorChamada(Declarado produto, ConfiguracaoPublicada configuracaoPublicada) =>
         produto.Papel is not null && FaseDoItem(produto, configuracaoPublicada) is { OrganizadaEmChamadas: true };
 
-    private static FaseCronograma? FaseDoItem(Declarado produto, ConfiguracaoPublicada configuracaoPublicada)
+    /// <summary>A fase do item na versão lida: a que o declara ou, no item de etapa, a que contém a etapa.</summary>
+    internal static FaseCronograma? FaseDoItem(Declarado produto, ConfiguracaoPublicada configuracaoPublicada)
     {
         IReadOnlyList<FaseCronograma> fases = configuracaoPublicada.Cronograma.CronogramaFases;
 
