@@ -1,0 +1,31 @@
+namespace Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+
+using System.Text.Json.Serialization;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
+/// <summary>Um cadastro que a banca recebeu para avaliar.</summary>
+/// <param name="AvaliacaoId">O identificador do cadastro na banca.</param>
+/// <param name="Modalidade">A modalidade em que a pessoa candidata foi convocada.</param>
+/// <param name="Chamada">A chamada da convocação.</param>
+/// <param name="Situacao">O código da situação do cadastro.</param>
+/// <param name="AtribuidaAMim">Se o cadastro está com quem consulta.</param>
+/// <param name="AtribuidaA">Com quem o cadastro está; só vai a quem conduz a banca, e só quando alguém está com ele.</param>
+public sealed record CadastroDaBancaDto(
+    Guid AvaliacaoId,
+    ModalidadeDoCadastroDto Modalidade,
+    ChamadaDoCadastroDto Chamada,
+    [property: AceitaCodigosDe<SituacaoDoCadastroNaBanca>] string Situacao,
+    bool AtribuidaAMim,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AvaliadorDoCadastroDto? AtribuidaA);
+
+/// <param name="Codigo">O código da modalidade.</param>
+/// <param name="Nome">O nome dela no edital que a chamada segue.</param>
+public sealed record ModalidadeDoCadastroDto(string Codigo, string Nome);
+
+public sealed record ChamadaDoCadastroDto(Guid Id);
+
+/// <param name="DesignacaoId">A designação da pessoa na banca.</param>
+/// <param name="Nome">O nome informado pela unidade; nulo quando ela não o informou.</param>
+public sealed record AvaliadorDoCadastroDto(Guid DesignacaoId, string? Nome);

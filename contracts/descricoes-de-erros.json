@@ -15432,6 +15432,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.filtro_de_situacao_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A situação escolhida para filtrar a lista de cadastros da banca não é uma das situações que o sistema conhece."
+      ],
+      "comoResolver": [
+        "Use um dos códigos publicados para a situação do cadastro, como DISPONIVEL ou EM_ANALISE, ou retire o filtro."
+      ],
+      "ondeAparece": [
+        "Lista dos cadastros da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao.ja_atribuida",
       "requisitos": [],
       "oQueAconteceu": [
@@ -15480,12 +15493,15 @@
       "codigo": "uniplus.selecao.avaliacao.nao_encontrada",
       "requisitos": [],
       "oQueAconteceu": [
-        "O cadastro informado não existe ou não foi encaminhado a esta banca."
+        "O cadastro informado não existe ou não foi encaminhado a esta banca.",
+        "Na consulta de um cadastro, ele também pode não estar com você: quem avalia só abre os cadastros que assumiu ou recebeu."
       ],
       "comoResolver": [
-        "Atualize a lista de cadastros da banca e escolha um deles."
+        "Atualize a lista de cadastros da banca e escolha um deles.",
+        "Para abrir um cadastro disponível, assuma-o antes."
       ],
       "ondeAparece": [
+        "Consulta de um cadastro da banca",
         "Assunção de um cadastro da banca por quem avalia",
         "Atribuição e redistribuição de cadastros da banca por quem a conduz"
       ]

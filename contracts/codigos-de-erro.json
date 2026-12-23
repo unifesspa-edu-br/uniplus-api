@@ -4767,6 +4767,11 @@
       "titulo": "Pessoa escolhida indisponível"
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.filtro_de_situacao_invalido",
+      "status": 400,
+      "titulo": "Situação do filtro inválida"
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao.ja_atribuida",
       "status": 409,
       "titulo": "Cadastro já atribuído"

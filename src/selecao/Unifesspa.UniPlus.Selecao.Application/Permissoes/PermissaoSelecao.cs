@@ -414,7 +414,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:avaliacoes:conduzir",
         "Conduzir a avaliação dos cadastros da banca",
-        "Atribui e redistribui os cadastros que a banca recebeu, com justificativa, na unidade responsável pela fase, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas.",
+        "Consulta todos os cadastros que a banca recebeu, com quem cada um está, e os atribui e redistribui com justificativa, na unidade responsável pela fase, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoContextoObrigatorio =
