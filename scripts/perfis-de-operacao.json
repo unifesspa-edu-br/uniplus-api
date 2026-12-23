@@ -145,12 +145,13 @@
   },
   {
     "nome": "Conferência da lista de convocados",
-    "descricao": "Confere, antes de publicar a chamada, quem será convocado, na unidade responsável pela fase: número da inscrição, nome, CPF mascarado, nota, ordem de classificação e modalidades. Publicar a chamada exige este perfil junto com o de «Publicação de chamadas»; quem só confere recebe apenas este.",
+    "descricao": "Confere, antes de publicar a chamada, quem será convocado, na unidade responsável pela fase: número da inscrição, nome, CPF mascarado, nota, ordem de classificação, modalidades e se pediu o FADA. Publicar a chamada exige este perfil junto com o de «Publicação de chamadas»; quem só confere recebe apenas este.",
     "alcance": "UNIDADE",
     "permissoes": [
       "ingresso:chamadas:consultar",
       "ingresso:convocacoes:consultar",
-      "ingresso:dados-identificadores:consultar"
+      "ingresso:dados-identificadores:consultar",
+      "ingresso:dados-sensiveis:consultar"
     ]
   },
   {

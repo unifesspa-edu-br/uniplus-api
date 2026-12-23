@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Ingresso.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Ingresso.Application.Permissoes;
 using Unifesspa.UniPlus.Ingresso.Domain.Errors;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
@@ -28,32 +29,44 @@ public sealed class ConsultaDosConvocadosDaProposta(
         OfertaNaVersaoVigente? oferta = lida.Value!.Ofertas.SingleOrDefault(item => item.OfertaCursoId == ofertaCursoId);
         return oferta is null
             ? Result<ConvocadosDaPropostaDto>.Failure(ChamadaErrors.CursoNaoEncontrado())
-            : await RegistrarEEntregarAsync(pedido, lida.Value.Proposta, oferta, cancellationToken).ConfigureAwait(false);
+            : await RegistrarEEntregarAsync(pedido, lida.Value, oferta, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ConvocadosDaPropostaDto>> RegistrarEEntregarAsync(
-        PedidoDaProposta pedido, PropostaDaChamada proposta, OfertaNaVersaoVigente oferta, CancellationToken cancellationToken)
+        PedidoDaProposta pedido, PropostaLida lida, OfertaNaVersaoVigente oferta, CancellationToken cancellationToken)
     {
-        ConvocadoNaProposta[] convocados = PelaClassificacao(proposta, oferta.OfertaCursoId);
-        DecisoesDaProjecao decisoes = await DecidirClassesAsync(pedido, cancellationToken).ConfigureAwait(false);
+        ConvocadoNaProposta[] convocados = PelaClassificacao(lida.Proposta, oferta.OfertaCursoId);
+        DecisoesDaProjecao decisoes = await DecidirClassesAsync(pedido, lida, cancellationToken).ConfigureAwait(false);
         AcessoNaFase acesso = await RegistrarAsync(pedido, convocados, decisoes, cancellationToken).ConfigureAwait(false);
 
-        if (acesso.Resultado != ResultadoDoAcesso.Permitido)
-        {
-            return Result<ConvocadosDaPropostaDto>.Failure(acesso.Recusa!);
-        }
-
-        DadosLidosDosConvocados lidos = await dados
-            .LerAsync(pedido.ProcessoSeletivoId, oferta.OfertaCursoId, Ids(convocados), decisoes, cancellationToken)
-            .ConfigureAwait(false);
-        return Result<ConvocadosDaPropostaDto>.Success(new ConvocadosDaPropostaDto(
-            proposta.CalcularResumo(), MontagemDosConvocados.Montar(convocados, oferta, lidos)));
+        return acesso.Resultado != ResultadoDoAcesso.Permitido
+            ? Result<ConvocadosDaPropostaDto>.Failure(acesso.Recusa!)
+            : await EntregarAsync(pedido, lida, oferta, convocados, decisoes, cancellationToken).ConfigureAwait(false);
     }
 
-    private Task<DecisoesDaProjecao> DecidirClassesAsync(PedidoDaProposta pedido, CancellationToken cancellationToken) =>
+    private async Task<Result<ConvocadosDaPropostaDto>> EntregarAsync(
+        PedidoDaProposta pedido, PropostaLida lida, OfertaNaVersaoVigente oferta, ConvocadoNaProposta[] convocados,
+        DecisoesDaProjecao decisoes, CancellationToken cancellationToken)
+    {
+        DadosLidosDosConvocados lidos = await dados
+            .LerAsync(
+                pedido.ProcessoSeletivoId, oferta.OfertaCursoId, lida.DadoDeElegibilidadeDoFada, Ids(convocados), decisoes,
+                cancellationToken)
+            .ConfigureAwait(false);
+        return Result<ConvocadosDaPropostaDto>.Success(new ConvocadosDaPropostaDto(
+            lida.Proposta.CalcularResumo(), MontagemDosConvocados.Montar(convocados, oferta, lidos)));
+    }
+
+    private Task<DecisoesDaProjecao> DecidirClassesAsync(
+        PedidoDaProposta pedido, PropostaLida lida, CancellationToken cancellationToken) =>
         acessos.DecidirClassesAsync(
-            new PortaDosDadosDosConvocados(), ProtecaoDeclaradaNoDto.Pares<ConvocadoDaPropostaDto>(),
-            pedido.ProcessoSeletivoId, pedido.FaseId, cancellationToken);
+            new PortaDosDadosDosConvocados(), ClassesDaLista(lida), pedido.ProcessoSeletivoId, pedido.FaseId, cancellationToken);
+
+    // O pedido do FADA é o único dado sensível da lista: no processo sem o acréscimo ele não sai, e a permissão dele não é
+    // exercida nem registrada.
+    private static IEnumerable<(NaturezaDoItem Natureza, ClassificacaoDeProtecao Classificacao)> ClassesDaLista(PropostaLida lida) =>
+        ProtecaoDeclaradaNoDto.Pares<ConvocadoDaPropostaDto>()
+            .Where(par => lida.DadoDeElegibilidadeDoFada is not null || par.Classificacao != ClassificacaoDeProtecao.Sensivel);
 
     // Cada inscrição tem um registro só, com a classe mais alta que a linha mostra.
     private Task<AcessoNaFase> RegistrarAsync(

@@ -24,6 +24,7 @@ public sealed class ConvocadosDaPropostaEndpointTests(CascadingFixture fixture)
     private readonly string _conta = $"conta-que-confere-a-lista-{Guid.CreateVersion7():N}";
     private const string Convocados = "ingresso:convocacoes:consultar";
     private const string Identificadores = "ingresso:dados-identificadores:consultar";
+    private const string Sensiveis = "ingresso:dados-sensiveis:consultar";
 
     private static readonly string[] CamposDaConsulta =
     [
@@ -33,11 +34,11 @@ public sealed class ConvocadosDaPropostaEndpointTests(CascadingFixture fixture)
 
     private static readonly string[] CamposIdentificadores = ["nome", "cpfMascarado"];
 
-    [Fact(DisplayName = "Com as duas permissões, a lista vem pela ordem de classificação, com nome, CPF mascarado, nota e modalidades")]
+    [Fact(DisplayName = "Com todas as permissões, a lista vem pela ordem de classificação, com nome, CPF mascarado, nota e modalidades")]
     public async Task Get_TodasAsPermissoes_ListaCompleta()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComClassificacaoInvertidaAsync("lista completa");
-        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, Convocados, Identificadores);
+        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, Convocados, Identificadores, Sensiveis);
 
         using HttpResponseMessage resposta = await ConsultarAsync(cenario);
 
@@ -56,7 +57,7 @@ public sealed class ConvocadosDaPropostaEndpointTests(CascadingFixture fixture)
     public async Task Get_TodasAsPermissoes_SemCpfCompletoNemNomeCivil()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComClassificacaoInvertidaAsync("lista sem nome civil");
-        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, Convocados, Identificadores);
+        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, Convocados, Identificadores, Sensiveis);
 
         using HttpResponseMessage resposta = await ConsultarAsync(cenario);
 
@@ -70,18 +71,48 @@ public sealed class ConvocadosDaPropostaEndpointTests(CascadingFixture fixture)
             .Should().Be(await cenario.ResumoAsync());
     }
 
-    [Theory(DisplayName = "Nome e CPF só vêm com a permissão deles, a modalidade vem sempre, e o registro guarda a classe mais alta que a linha mostra")]
-    [InlineData(false, Convocados)]
-    [InlineData(true, Identificadores)]
-    public async Task Get_ComOuSemIdentificadores_OmiteERegistra(bool identificadores, string registrada)
+    [Theory(DisplayName = "Nome, CPF e pedido do FADA só vêm com a permissão de cada um, e o registro guarda a classe mais alta que a linha mostra")]
+    [InlineData(false, false, Convocados)]
+    [InlineData(true, false, Identificadores)]
+    [InlineData(false, true, Sensiveis)]
+    [InlineData(true, true, Sensiveis)]
+    public async Task Get_ProcessoComFada_OmiteOQueFaltaERegistra(bool identificadores, bool sensiveis, string registrada)
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarComClassificacaoInvertidaAsync("lista por permissão");
-        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, identificadores ? [Convocados, Identificadores] : [Convocados]);
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComFadaAsync("lista por permissão");
+        string[] permissoes = [Convocados, identificadores ? Identificadores : Convocados, sensiveis ? Sensiveis : Convocados];
+        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, [.. permissoes.Distinct()]);
 
         using HttpResponseMessage resposta = await ConsultarAsync(cenario);
 
-        ConferirCampos(await LerListaAsync(resposta), CamposEsperados(identificadores));
+        ConferirCampos(await LerListaAsync(resposta), CamposEsperados(identificadores, sensiveis));
+        cenario.Resultado!.LeiturasDoFada.Should().Be(sensiveis ? 1 : 0);
         ConferirUmRegistroPorInscricao(cenario, registrada);
+    }
+
+    [Fact(DisplayName = "No processo com FADA, cada pessoa mostra se pediu o acréscimo")]
+    public async Task Get_ProcessoComFada_MostraQuemPediu()
+    {
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComFadaAsync("lista com fada");
+        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, Convocados, Sensiveis);
+
+        using HttpResponseMessage resposta = await ConsultarAsync(cenario);
+
+        (await LerListaAsync(resposta))
+            .Select(item => (Texto(item, "numeroInscricao"), item.GetProperty("solicitouFada").GetBoolean()))
+            .Should().Equal((SegundoNumero, false), (PrimeiroNumero, true));
+    }
+
+    [Fact(DisplayName = "No processo sem FADA, o pedido não vem nem é lido, e a permissão dos dados sensíveis não é registrada")]
+    public async Task Get_ProcessoSemFada_NaoRegistraASensivel()
+    {
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComClassificacaoInvertidaAsync("lista sem fada");
+        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, Convocados, Identificadores, Sensiveis);
+
+        using HttpResponseMessage resposta = await ConsultarAsync(cenario);
+
+        ConferirCampos(await LerListaAsync(resposta), CamposEsperados(identificadores: true, sensiveis: false));
+        cenario.Resultado!.LeiturasDoFada.Should().Be(0);
+        ConferirUmRegistroPorInscricao(cenario, Identificadores);
     }
 
     [Fact(DisplayName = "O registro de acesso que não se grava devolve 503, sem dado de pessoa alguma")]
@@ -100,7 +131,7 @@ public sealed class ConvocadosDaPropostaEndpointTests(CascadingFixture fixture)
     public async Task Get_CursoForaDoEdital_404()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "curso fora do edital");
-        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, Convocados, Identificadores);
+        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, Convocados, Identificadores, Sensiveis);
 
         using HttpResponseMessage resposta = await cenario.ConsultarAsync(Caminho(Guid.CreateVersion7()), _conta);
 
@@ -112,7 +143,7 @@ public sealed class ConvocadosDaPropostaEndpointTests(CascadingFixture fixture)
     public async Task Get_SemConsultarConvocados_404SemLeitura()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "lista sem alcance");
-        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, "ingresso:chamadas:consultar", Identificadores);
+        await cenario.ConcederNaUnidadeDaFaseAsync(_conta, "ingresso:chamadas:consultar", Identificadores, Sensiveis);
 
         using HttpResponseMessage resposta = await ConsultarAsync(cenario);
 
@@ -146,6 +177,14 @@ public sealed class ConvocadosDaPropostaEndpointTests(CascadingFixture fixture)
         return cenario;
     }
 
+    private async Task<CenarioDaPublicacaoDeChamada> CriarComFadaAsync(string nome)
+    {
+        CenarioDaPublicacaoDeChamada cenario = await CriarComClassificacaoInvertidaAsync(nome);
+        cenario.Fada.Dado = "SOLICITA_FADA";
+        cenario.Resultado!.PediramOFada = [cenario.PrimeiraInscricaoId];
+        return cenario;
+    }
+
     private static string Caminho(Guid ofertaCursoId) => $"/proposta/convocados?numero=1&ofertaCursoId={ofertaCursoId}";
 
     private Task<HttpResponseMessage> ConsultarAsync(CenarioDaPublicacaoDeChamada cenario) =>
@@ -169,10 +208,11 @@ public sealed class ConvocadosDaPropostaEndpointTests(CascadingFixture fixture)
         }
     }
 
-    private static string[] CamposEsperados(bool identificadores) =>
+    private static string[] CamposEsperados(bool identificadores, bool sensiveis) =>
     [
         .. CamposDaConsulta,
         .. CamposIdentificadores.Where(_ => identificadores),
+        .. sensiveis ? ["solicitouFada"] : Array.Empty<string>(),
     ];
 
     private void ConferirUmRegistroPorInscricao(CenarioDaPublicacaoDeChamada cenario, string permissao)

@@ -48,6 +48,7 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         "ingresso:chamadas:consultar",
         "ingresso:convocacoes:consultar",
         "ingresso:dados-identificadores:consultar",
+        "ingresso:dados-sensiveis:consultar",
     ];
 
     public static readonly DateTimeOffset Agora = ApoioDaRetificacaoDeFases.Inicio.AddDays(4);
@@ -66,6 +67,7 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         {
             servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(Retencao));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(publicado.Relogio!));
+            servicos.TrocarServicoDeTeste(Fada.SobreALeituraDeProducao(servicos));
             if (resultado is not null)
             {
                 servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(resultado));
@@ -77,6 +79,9 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     public CenarioDaRetificacaoAtomica Publicado { get; }
 
     public RetencaoAposGravarAChamada Retencao { get; } = new();
+
+    /// <summary>O dado do FADA que a versão lida do edital cita; sem ele, vale o edital publicado, que não tem o acréscimo.</summary>
+    public FadaNaVersaoDeTeste Fada { get; } = new();
 
     public IServiceProvider Servicos => _host.Services;
 

@@ -22,11 +22,19 @@ using static CenarioDaProposta;
 /// <summary>A lista dos convocados de um curso da proposta: o que sai, o que é registrado e o que não é lido.</summary>
 public sealed class ConsultaDosConvocadosDaPropostaTests
 {
+    private const string DadoDoFada = "SOLICITA_FATOR_ATENUACAO";
+
     private readonly CenarioDaProposta _cenario = new();
     private readonly IChamadaRepository _chamadas = Substitute.For<IChamadaRepository>();
     private readonly IAcessoNaFaseDoProcesso _acessos = Substitute.For<IAcessoNaFaseDoProcesso>();
     private readonly INumerosDasInscricoes _numeros = Substitute.For<INumerosDasInscricoes>();
     private readonly IIdentificacaoDasInscricoes _identificacoes = Substitute.For<IIdentificacaoDasInscricoes>();
+
+    private ClassificacaoDeProtecao[] _permitidas =
+    [
+        ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Pessoal, ClassificacaoDeProtecao.Identificador,
+        ClassificacaoDeProtecao.Sensivel,
+    ];
 
     public ConsultaDosConvocadosDaPropostaTests()
     {
@@ -40,7 +48,7 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
                 Classificado(TerceiraInscricao, Engenharia, "AC", 1),
             ],
         });
-        Permitindo(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Pessoal, ClassificacaoDeProtecao.Identificador);
+        DecidindoSoOQueSePede();
         Registrando(new AcessoNaFase(ResultadoDoAcesso.Permitido, null));
         ComOsDadosDasPessoas();
     }
@@ -74,6 +82,37 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
             new ModalidadeDaPropostaDto("AC", "Ampla concorrência"), new ModalidadeDaPropostaDto("LB_PPI", "Cota PPI"));
     }
 
+    [Fact(DisplayName = "No processo com FADA, cada pessoa mostra se pediu o acréscimo, pelo dado que a versão do edital cita")]
+    public async Task Listar_ProcessoComFada_MostraQuemPediu()
+    {
+        _cenario.ComFada(DadoDoFada);
+
+        ConvocadosDaPropostaDto lista = (await ListarAsync(Medicina)).Value!;
+
+        lista.Convocados.Select(c => (c.NumeroInscricao, c.SolicitouFada)).Should().Equal(("000902", false), ("000901", true));
+    }
+
+    [Fact(DisplayName = "No processo sem FADA, o campo do pedido não vem e nada é lido sobre ele")]
+    public async Task Listar_ProcessoSemFada_OmiteSemLer()
+    {
+        ConvocadosDaPropostaDto lista = (await ListarAsync(Medicina)).Value!;
+
+        lista.Convocados.Should().HaveCount(2).And.OnlyContain(c => c.SolicitouFada == null);
+        await _cenario.Classificacoes.DidNotReceiveWithAnyArgs().SolicitacoesDoFadaAsync(default, default!, default!, default);
+    }
+
+    [Fact(DisplayName = "A pessoa sem a leitura do pedido do FADA é erro de programa, e a mensagem não a identifica")]
+    public async Task Listar_ConvocadoSemRespostaDoFada_LancaSemIdentificar()
+    {
+        _cenario.ComFada(DadoDoFada);
+        _cenario.Classificacoes
+            .SolicitacoesDoFadaAsync(Processo, DadoDoFada, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, bool> { [SegundaInscricao] = false });
+
+        (await FluentActions.Awaiting(() => ListarAsync(Medicina)).Should().ThrowAsync<InvalidOperationException>())
+            .Which.Message.Should().Be("Há convocado na proposta sem a resposta sobre o FADA.");
+    }
+
     [Fact(DisplayName = "Sem a permissão dos dados identificadores, nome e CPF não saem nem são lidos")]
     public async Task Listar_SemIdentificadores_OmiteSemLer()
     {
@@ -96,25 +135,46 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
             .Should().Equal(("LB_PPI", "LB_Q", 2), ("AC", "AC", 1));
     }
 
+    [Fact(DisplayName = "Sem a permissão dos dados sensíveis, o pedido do FADA não sai nem é lido, e a modalidade continua a vir")]
+    public async Task Listar_SemSensiveis_OmiteOFadaSemLer()
+    {
+        _cenario.ComFada(DadoDoFada);
+        Permitindo(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Pessoal, ClassificacaoDeProtecao.Identificador);
+
+        ConvocadosDaPropostaDto lista = (await ListarAsync(Medicina)).Value!;
+
+        lista.Convocados.Should().HaveCount(2).And.OnlyContain(c => c.SolicitouFada == null);
+        lista.Convocados.Should().OnlyContain(c => c.Nome != null && c.ModalidadeDaConvocacao != null);
+        await _cenario.Classificacoes.DidNotReceiveWithAnyArgs().SolicitacoesDoFadaAsync(default, default!, default!, default);
+    }
+
     [Theory(DisplayName = "Cada inscrição do curso é registrada uma vez, com a classe mais alta que a linha mostra")]
     [InlineData(ClassificacaoDeProtecao.Pessoal, PermissaoIngresso.ConvocacoesConsultar)]
     [InlineData(ClassificacaoDeProtecao.Identificador, PermissaoIngresso.DadosIdentificadoresConsultar)]
+    [InlineData(ClassificacaoDeProtecao.Sensivel, PermissaoIngresso.DadosSensiveisConsultar)]
     public async Task Listar_Permitido_RegistraAClasseMaisAlta(ClassificacaoDeProtecao maisAlta, PermissaoIngresso registrada)
     {
+        _cenario.ComFada(DadoDoFada);
         Permitindo([.. Enum.GetValues<ClassificacaoDeProtecao>().Where(c => c >= ClassificacaoDeProtecao.Interno && c <= maisAlta)]);
 
         await ListarAsync(Medicina);
 
-        await _acessos.ReceivedWithAnyArgs(1).RegistrarInscricoesExibidasAsync(default!, default, default, default!, default);
-        await _acessos.Received(1).RegistrarInscricoesExibidasAsync(
-            registrada.Requisito, Processo, Fase,
-            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { SegundaInscricao, PrimeiraInscricao })),
-            Arg.Any<CancellationToken>());
+        await ConferirRegistroUnicoAsync(registrada);
+    }
+
+    [Fact(DisplayName = "No processo sem FADA, quem tem a permissão dos dados sensíveis não a exerce, e ela não é registrada")]
+    public async Task Listar_ProcessoSemFada_NaoRegistraASensivel()
+    {
+        await ListarAsync(Medicina);
+
+        await ConferirRegistroUnicoAsync(PermissaoIngresso.DadosIdentificadoresConsultar);
     }
 
     [Fact(DisplayName = "O acesso é registrado antes de ler qualquer dado das pessoas")]
     public async Task Listar_Permitido_RegistraAntesDeLer()
     {
+        _cenario.ComFada(DadoDoFada);
+
         await ListarAsync(Medicina);
 
         Received.InOrder(() =>
@@ -124,6 +184,8 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
             _ = _numeros.LerAsync(Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
             _ = _identificacoes.LerNomesAsync(Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
             _ = _identificacoes.LerCpfsMascaradosAsync(Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+            _ = _cenario.Classificacoes.SolicitacoesDoFadaAsync(
+                Processo, DadoDoFada, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
         });
     }
 
@@ -213,8 +275,8 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
                 (ClassificacaoDeProtecao.Interno, "ingresso:convocacoes:consultar"),
                 (ClassificacaoDeProtecao.Pessoal, "ingresso:convocacoes:consultar"),
                 (ClassificacaoDeProtecao.Identificador, "ingresso:dados-identificadores:consultar"),
+                (ClassificacaoDeProtecao.Sensivel, "ingresso:dados-sensiveis:consultar"),
             ]);
-        porta.Requisito(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Sensivel).Should().BeNull();
         porta.Requisito(NaturezaDoItem.Arquivo, ClassificacaoDeProtecao.Pessoal).Should().BeNull();
     }
 
@@ -225,13 +287,27 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
                 _cenario.Leitura(_chamadas), _acessos, new DadosDosConvocados(_numeros, _identificacoes, _cenario.Classificacoes))
             .ListarAsync(Pedido(), ofertaCursoId, CancellationToken.None);
 
-    private void Permitindo(params ClassificacaoDeProtecao[] classes)
+    private void Permitindo(params ClassificacaoDeProtecao[] classes) => _permitidas = classes;
+
+    // Como em produção, só há decisão sobre a classe que a consulta pede.
+    private void DecidindoSoOQueSePede()
     {
         PortaDosDadosDosConvocados porta = new();
-        DecisoesDaProjecao decisoes = new(classes.ToDictionary(
-            classe => (NaturezaDoItem.Dado, classe),
-            classe => DecisaoDeAcessoDeTeste.Permitida(porta.Requisito(NaturezaDoItem.Dado, classe)!)));
-        _acessos.DecidirClassesAsync(default!, default!, default, default, default).ReturnsForAnyArgs(decisoes);
+        _acessos.DecidirClassesAsync(default!, default!, default, default, default).ReturnsForAnyArgs(chamada =>
+            new DecisoesDaProjecao(chamada.Arg<IEnumerable<(NaturezaDoItem Natureza, ClassificacaoDeProtecao Classificacao)>>()
+                .Where(par => _permitidas.Contains(par.Classificacao))
+                .ToDictionary(
+                    static par => par,
+                    par => DecisaoDeAcessoDeTeste.Permitida(porta.Requisito(par.Natureza, par.Classificacao)!))));
+    }
+
+    private async Task ConferirRegistroUnicoAsync(PermissaoIngresso registrada)
+    {
+        await _acessos.ReceivedWithAnyArgs(1).RegistrarInscricoesExibidasAsync(default!, default, default, default!, default);
+        await _acessos.Received(1).RegistrarInscricoesExibidasAsync(
+            registrada.Requisito, Processo, Fase,
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { SegundaInscricao, PrimeiraInscricao })),
+            Arg.Any<CancellationToken>());
     }
 
     private void Registrando(AcessoNaFase acesso) =>
@@ -248,6 +324,9 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
         _cenario.Classificacoes
             .ModalidadesConcorridasAsync(Processo, Medicina, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, IReadOnlyList<string>> { [PrimeiraInscricao] = ["AC"], [SegundaInscricao] = ["AC", "LB_PPI"] });
+        _cenario.Classificacoes
+            .SolicitacoesDoFadaAsync(Processo, DadoDoFada, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, bool> { [PrimeiraInscricao] = true, [SegundaInscricao] = false });
     }
 
     private void NenhumDadoFoiLido()
@@ -255,5 +334,6 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
         _numeros.ReceivedCalls().Should().BeEmpty();
         _identificacoes.ReceivedCalls().Should().BeEmpty();
         _ = _cenario.Classificacoes.DidNotReceiveWithAnyArgs().ModalidadesConcorridasAsync(default, default, default!, default);
+        _ = _cenario.Classificacoes.DidNotReceiveWithAnyArgs().SolicitacoesDoFadaAsync(default, default!, default!, default);
     }
 }

@@ -6,10 +6,17 @@ using Unifesspa.UniPlus.Selecao.Contracts;
 internal sealed class ResultadoDefinitivoDeTeste : IClassificacaoDefinitivaPublicada
 {
     private int _leituras;
+    private int _leiturasDoFada;
 
     public DefinitivoPublicado Resposta { get; private set; } = new(SituacaoDoDefinitivo.SemDefinitivo, null);
 
     public int Leituras => Volatile.Read(ref _leituras);
+
+    /// <summary>Quantas vezes se leu quem pediu o FADA.</summary>
+    public int LeiturasDoFada => Volatile.Read(ref _leiturasDoFada);
+
+    /// <summary>As inscrições que pediram o FADA; as demais classificadas não pediram.</summary>
+    public IReadOnlyCollection<Guid> PediramOFada { get; set; } = [];
 
     /// <summary>
     /// Publica um resultado em que as inscrições informadas ocupam vaga do curso, pela modalidade informada, na ordem em
@@ -46,6 +53,18 @@ internal sealed class ResultadoDefinitivoDeTeste : IClassificacaoDefinitivaPubli
             .ToDictionary(
                 static classificado => classificado.InscricaoId,
                 static classificado => (IReadOnlyList<string>)[classificado.ModalidadeUtilizada]));
+
+    public Task<IReadOnlyDictionary<Guid, bool>> SolicitacoesDoFadaAsync(
+        Guid processoSeletivoId, string dadoDeElegibilidade, IReadOnlyCollection<Guid> inscricaoIds,
+        CancellationToken cancellationToken = default)
+    {
+        Interlocked.Increment(ref _leiturasDoFada);
+        return Task.FromResult<IReadOnlyDictionary<Guid, bool>>(Resposta.Classificacao!.ClassificadosNasVagas
+            .Where(classificado => inscricaoIds.Contains(classificado.InscricaoId))
+            .ToDictionary(
+                static classificado => classificado.InscricaoId,
+                classificado => PediramOFada.Contains(classificado.InscricaoId)));
+    }
 
     private static ClassificadoParaAVaga Classificado(Guid inscricao, Guid ofertaCursoId, string modalidade, int ordem) => new(
         inscricao, ofertaCursoId, modalidade, modalidade, ordem,

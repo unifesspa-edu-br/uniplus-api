@@ -28,6 +28,7 @@ public sealed class PublicacaoDaChamadaPermissaoTests
     [
         PermissaoIngresso.ConvocacoesConsultar,
         PermissaoIngresso.DadosIdentificadoresConsultar,
+        PermissaoIngresso.DadosSensiveisConsultar,
     ];
 
     private readonly CenarioDaProposta _cenario = new();
@@ -79,6 +80,7 @@ public sealed class PublicacaoDaChamadaPermissaoTests
     [Theory(DisplayName = "Quem não pode ver os dados de quem convoca não publica, e a recusa diz qual permissão falta")]
     [InlineData(PermissaoIngresso.ConvocacoesConsultar, "«Consultar convocados»")]
     [InlineData(PermissaoIngresso.DadosIdentificadoresConsultar, "«Consultar nome e CPF mascarado dos convocados»")]
+    [InlineData(PermissaoIngresso.DadosSensiveisConsultar, "«Consultar pedido do FADA dos convocados»")]
     public async Task Publicar_SemPoderVerOsDados_RecusaDizendoOQueFalta(PermissaoIngresso ausente, string nome)
     {
         PermitirTodas();
@@ -120,6 +122,7 @@ public sealed class PublicacaoDaChamadaPermissaoTests
             _ = _acessos.ExigirAsync(PermissaoIngresso.ChamadasConsultar.Requisito, Processo, Fase, Arg.Any<CancellationToken>());
             _ = _acessos.ExigirSemEntregarDadoAsync(DosDados[0].Requisito, Processo, Fase, Arg.Any<CancellationToken>());
             _ = _acessos.ExigirSemEntregarDadoAsync(DosDados[1].Requisito, Processo, Fase, Arg.Any<CancellationToken>());
+            _ = _acessos.ExigirSemEntregarDadoAsync(DosDados[2].Requisito, Processo, Fase, Arg.Any<CancellationToken>());
             _ = _cenario.Fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>());
         });
     }

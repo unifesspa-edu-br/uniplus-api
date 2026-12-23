@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 
 /// <summary>
 /// A permissão que libera cada classe de dado de quem é convocado. Quem consulta os convocados alcança o dado interno,
-/// que inclui a modalidade, e o pessoal; o nome e o CPF mascarado dependem de permissão própria.
+/// que inclui a modalidade, e o pessoal; o nome e o CPF mascarado dependem de uma permissão, e o pedido do FADA, de outra.
 /// </summary>
 public sealed class PortaDosDadosDosConvocados : IPortaDePermissaoPorPar
 {
@@ -17,6 +17,7 @@ public sealed class PortaDosDadosDosConvocados : IPortaDePermissaoPorPar
                 PermissaoIngresso.ConvocacoesConsultar.Requisito,
             (NaturezaDoItem.Dado, ClassificacaoDeProtecao.Identificador) =>
                 PermissaoIngresso.DadosIdentificadoresConsultar.Requisito,
+            (NaturezaDoItem.Dado, ClassificacaoDeProtecao.Sensivel) => PermissaoIngresso.DadosSensiveisConsultar.Requisito,
             _ => null,
         };
 }

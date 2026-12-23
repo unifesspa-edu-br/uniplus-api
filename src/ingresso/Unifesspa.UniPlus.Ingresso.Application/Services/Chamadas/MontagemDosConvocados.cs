@@ -31,6 +31,9 @@ internal static class MontagemDosConvocados
         OrdemDeClassificacao = convocado.Desempenho.OrdemDeClassificacao,
         OrdemDePreenchimento = convocado.Posicao,
         Tipo = CodigoComRotulo<TipoDaConvocacao>.De(convocado.Tipo),
+        SolicitouFada = dados.SolicitacoesDoFada is null
+            ? null
+            : Exigir(dados.SolicitacoesDoFada, convocado.InscricaoId, "a resposta sobre o FADA"),
     };
 
     // As três modalidades têm a mesma classe: ou saem todas, ou nenhuma.
@@ -55,7 +58,8 @@ internal static class MontagemDosConvocados
         ?? throw new InvalidOperationException("Há convocado com modalidade que o curso não oferta na versão do edital.");
 
     private static T Exigir<T>(IReadOnlyDictionary<Guid, T> lidos, Guid inscricaoId, string dado)
-        where T : class =>
-        lidos.GetValueOrDefault(inscricaoId)
-        ?? throw new InvalidOperationException($"Há convocado na proposta sem {dado}.");
+        where T : notnull =>
+        lidos.TryGetValue(inscricaoId, out T? valor)
+            ? valor
+            : throw new InvalidOperationException($"Há convocado na proposta sem {dado}.");
 }
