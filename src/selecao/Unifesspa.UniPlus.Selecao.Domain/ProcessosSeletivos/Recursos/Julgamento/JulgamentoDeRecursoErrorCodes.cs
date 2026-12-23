@@ -23,4 +23,11 @@ public static class JulgamentoDeRecursoErrorCodes
     public const string MotivoNaoAceito = "uniplus.selecao.recurso.motivo_nao_aceito";
     public const string MotivoIncoerente = "uniplus.selecao.recurso.motivo_incoerente";
     public const string JustificativaInvalida = "uniplus.selecao.recurso.justificativa_invalida";
+    public const string PropostaNaoAceitaNota = "uniplus.selecao.recurso.proposta_nao_aceita_nota";
+    public const string NotaDeEdicaoNaoIndicada = "uniplus.selecao.recurso.nota_de_edicao_nao_indicada";
+    public const string NotaDeAreaInvalida = "uniplus.selecao.recurso.nota_de_area_invalida";
+    public const string NotaInvalida = "uniplus.selecao.recurso.nota_invalida";
+    public const string NotaComSituacaoInvalida = "uniplus.selecao.recurso.nota_com_situacao_invalida";
+    public const string NotaDeProvaAusente = "uniplus.selecao.recurso.nota_de_prova_ausente";
+    public const string NotaRepetida = "uniplus.selecao.recurso.nota_repetida";
 }

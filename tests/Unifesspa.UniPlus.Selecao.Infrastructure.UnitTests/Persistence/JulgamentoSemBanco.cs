@@ -36,7 +36,7 @@ internal sealed class JulgamentoSemBanco : IDisposable
         Julgamento = JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(),
             DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), tipo, null, null), Instante);
         Julgamento.Encaminhar(Guid.CreateVersion7(), Guid.CreateVersion7(), null, Instante);
-        Proposta = Julgamento.Propor(Atuacao, new(itemMelhora)).Value!;
+        Proposta = Julgamento.Propor(Atuacao, new(itemMelhora, []), []).Value!;
         Repositorio = new(Contexto, Cifra, Indice);
     }
 

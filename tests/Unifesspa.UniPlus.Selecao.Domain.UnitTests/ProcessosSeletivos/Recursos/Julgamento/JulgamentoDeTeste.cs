@@ -65,7 +65,7 @@ internal sealed class JulgamentoDeTeste
     internal PropostaDoJulgamento Propor(bool itemMelhora = true) => ProporNoDia(itemMelhora: itemMelhora).Value!;
 
     internal Result<PropostaDoJulgamento> ProporNoDia(int dia = 2, bool impedida = false, bool itemMelhora = true) =>
-        Julgamento.Propor(Atuacao(Presidencia, dia, impedida), new(itemMelhora));
+        Julgamento.Propor(Atuacao(Presidencia, dia, impedida), new(itemMelhora, []), []);
 
     /// <summary>A presidência e o integrante votam no mesmo sentido, e a presidência encerra.</summary>
     internal void EncerrarVotacao(SentidoDoMotivo sentido)

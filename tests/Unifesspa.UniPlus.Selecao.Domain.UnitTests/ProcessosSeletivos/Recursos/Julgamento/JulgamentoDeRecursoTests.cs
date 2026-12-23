@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
 
@@ -60,7 +62,7 @@ public sealed class JulgamentoDeRecursoTests
     {
         JulgamentoDeTeste teste = new();
 
-        JulgamentoDeTeste.Aberto().Propor(teste.Atuacao(teste.Presidencia), new(ItemMelhora: true)).Errors.Select(erro => erro.Error.Code)
+        JulgamentoDeTeste.Aberto().Propor(teste.Atuacao(teste.Presidencia), new(ItemMelhora: true, []), []).Errors.Select(erro => erro.Error.Code)
             .Should().Equal(JulgamentoDeRecursoErrorCodes.SemEncaminhamento);
     }
 
@@ -95,7 +97,7 @@ public sealed class JulgamentoDeRecursoTests
             Instante = BancaDeTeste.Dia(JulgamentoDeTeste.FimDoPrazo).AddTicks(-1),
         };
 
-        teste.Julgamento.Propor(atuacao, new(ItemMelhora: true)).Errors.Select(erro => erro.Error.Code)
+        teste.Julgamento.Propor(atuacao, new(ItemMelhora: true, []), []).Errors.Select(erro => erro.Error.Code)
             .Should().Equal(JulgamentoDeRecursoErrorCodes.PrazoEmCurso);
     }
 
@@ -108,7 +110,7 @@ public sealed class JulgamentoDeRecursoTests
             Pessoa = new("emissor", "quem-propoe", "Pessoa de Teste"),
         };
 
-        PropostaDoJulgamento proposta = teste.Julgamento.Propor(atuacao, new(ItemMelhora: false)).Value!;
+        PropostaDoJulgamento proposta = teste.Julgamento.Propor(atuacao, new(ItemMelhora: false, []), []).Value!;
 
         (proposta.RegistradaPor, proposta.RegistradaPorNome, proposta.RegistradaEm, proposta.ItemMelhora)
             .Should().Be(("quem-propoe", "Pessoa de Teste", BancaDeTeste.Dia(JulgamentoDeTeste.FimDoPrazo), false));
@@ -120,7 +122,7 @@ public sealed class JulgamentoDeRecursoTests
         JulgamentoDeTeste teste = new();
         AtuacaoNoJulgamento atuacao = teste.Atuacao(teste.Presidencia, dia: 0, impedida: true);
 
-        JulgamentoDeTeste.Aberto().Propor(atuacao, new(ItemMelhora: true)).Errors.Select(erro => erro.Error.Code).Should().Equal(
+        JulgamentoDeTeste.Aberto().Propor(atuacao, new(ItemMelhora: true, []), []).Errors.Select(erro => erro.Error.Code).Should().Equal(
             JulgamentoDeRecursoErrorCodes.ImpedidoDeJulgar, JulgamentoDeRecursoErrorCodes.PrazoEmCurso,
             JulgamentoDeRecursoErrorCodes.SemEncaminhamento);
     }
@@ -137,9 +139,43 @@ public sealed class JulgamentoDeRecursoTests
         teste.Julgamento.Propostas.Should().ContainSingle();
     }
 
-    [Fact(DisplayName = "O texto do pedido de proposta não mostra se ela melhora o contestado, que revela o resultado")]
-    public void Pedido_EmTexto_NaoMostraSeOItemMelhora() =>
-        new PedidoDeProposta(ItemMelhora: true).ToString().Should().Be(new PedidoDeProposta(ItemMelhora: false).ToString());
+    [Fact]
+    public void Propor_DentroDoPrazoEConcluidoComNotaInvalida_TodasAsRecusasSaemNaOrdem()
+    {
+        JulgamentoDeTeste teste = new();
+        teste.Concluir();
+        NotaInformadaNaProposta nota = new("2025", "MATEMATICA", 1001, SituacaoDaProvaNoEnem.Presente);
+
+        teste.Julgamento.Propor(teste.Atuacao(teste.Presidencia, dia: 0, impedida: true), new(ItemMelhora: true, [nota]),
+            [EdicaoDoEnemDaNota.De("2025")]).Errors.Select(erro => erro.Error.Code).Should().Equal(
+                JulgamentoDeRecursoErrorCodes.ImpedidoDeJulgar, JulgamentoDeRecursoErrorCodes.PrazoEmCurso,
+                JulgamentoDeRecursoErrorCodes.JulgamentoConcluido, JulgamentoDeRecursoErrorCodes.VotacaoEncerrada,
+                JulgamentoDeRecursoErrorCodes.NotaInvalida);
+        teste.Julgamento.Propostas.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(1001, false)]
+    [InlineData(1000, true)]
+    public void Propor_ComNota_RegistraSomenteQuandoElaEValida(int valor, bool registra)
+    {
+        JulgamentoDeTeste teste = new();
+        NotaInformadaNaProposta nota = new("2025", "MATEMATICA", valor, SituacaoDaProvaNoEnem.Presente);
+
+        teste.Julgamento.Propor(teste.Atuacao(teste.Presidencia), new(ItemMelhora: true, [nota]), [EdicaoDoEnemDaNota.De("2025")])
+            .IsSuccess.Should().Be(registra);
+        teste.Julgamento.Propostas.Should().HaveCount(registra ? 1 : 0);
+    }
+
+    [Fact(DisplayName = "O texto do pedido de proposta mostra só a quantidade de notas, sem revelar resultado nem nota")]
+    public void Pedido_EmTexto_MostraSoAQuantidadeDeNotas()
+    {
+        NotaInformadaNaProposta nota = new("2025", "MATEMATICA", 731.5m, SituacaoDaProvaNoEnem.Presente);
+
+        new PedidoDeProposta(ItemMelhora: true, [nota]).ToString().Should()
+            .Be(new PedidoDeProposta(ItemMelhora: false, [nota]).ToString()).And.Contain("Notas = 1").And.NotContain("731");
+        nota.ToString().Should().Contain("2025").And.Contain("MATEMATICA").And.NotContain("731").And.NotContain("Presente");
+    }
 
     [Fact]
     public void Propor_ComVotacaoEmCurso_AbreVotacaoNovaSemOsVotosAntigos()

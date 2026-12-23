@@ -30,4 +30,15 @@ public static class JulgamentoDeRecursoErrors
     public static DomainError MotivoIncoerente() => new(JulgamentoDeRecursoErrorCodes.MotivoIncoerente, "O motivo não corresponde ao resultado da votação.");
     public static DomainError JustificativaInvalida() => new(JulgamentoDeRecursoErrorCodes.JustificativaInvalida,
         "A justificativa é obrigatória e deve ter no máximo 2.000 caracteres.");
+    public static DomainError PropostaNaoAceitaNota() => new(JulgamentoDeRecursoErrorCodes.PropostaNaoAceitaNota,
+        "As notas só podem ser informadas no recurso contra a classificação.");
+    public static DomainError NotaDeEdicaoNaoIndicada() => new(JulgamentoDeRecursoErrorCodes.NotaDeEdicaoNaoIndicada,
+        "Informe uma edição do ENEM indicada na inscrição.");
+    public static DomainError NotaDeAreaInvalida() => new(JulgamentoDeRecursoErrorCodes.NotaDeAreaInvalida, "Informe uma das cinco áreas do ENEM.");
+    public static DomainError NotaInvalida() => new(JulgamentoDeRecursoErrorCodes.NotaInvalida,
+        "Informe uma nota de 0 a 1000, com no máximo 3 casas decimais.");
+    public static DomainError NotaComSituacaoInvalida() => new(JulgamentoDeRecursoErrorCodes.NotaComSituacaoInvalida,
+        "Informe se a pessoa fez a prova ou faltou.");
+    public static DomainError NotaDeProvaAusente() => new(JulgamentoDeRecursoErrorCodes.NotaDeProvaAusente, "A nota de prova com falta deve ser zero.");
+    public static DomainError NotaRepetida() => new(JulgamentoDeRecursoErrorCodes.NotaRepetida, "A nota desta área e edição já foi informada.");
 }

@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -124,11 +125,15 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     }
 
     /// <summary>Registra a proposta que a banca vai votar. A nova substitui a anterior, cujos votos não valem para ela.</summary>
-    public Result<PropostaDoJulgamento> Propor(AtuacaoNoJulgamento atuacao, PedidoDeProposta pedido)
+    /// <param name="atuacao">A pessoa que propõe, no instante do ato.</param>
+    /// <param name="pedido">O resultado que se propõe.</param>
+    /// <param name="edicoesIndicadas">As edições do ENEM indicadas na inscrição, as únicas de que se corrige nota.</param>
+    public Result<PropostaDoJulgamento> Propor(
+        AtuacaoNoJulgamento atuacao, PedidoDeProposta pedido, IReadOnlyList<EdicaoDoEnemDaNota> edicoesIndicadas)
     {
         ArgumentNullException.ThrowIfNull(atuacao);
         ArgumentNullException.ThrowIfNull(pedido);
-        List<FieldError> recusas = [.. atuacao.RecusasDoImpedimentoEDoPrazo(), .. RecusasDaConclusao(), .. RecusasDaPropostaNova()];
+        List<FieldError> recusas = RecusasDePropor(atuacao, pedido, edicoesIndicadas);
         if (recusas.Count > 0) { return Result<PropostaDoJulgamento>.ValidationFailure(recusas); }
         PropostaDoJulgamento proposta = PropostaDoJulgamento.Criar(
             Id, EncaminhamentoAtual!.Id, _propostas.Count + 1, pedido, atuacao.Pessoa, atuacao.Instante);
@@ -223,6 +228,15 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             Id, PropostaAtual!.Votacao!, pedido.MotivoId!.Value, cifrada, atuacao.Pessoa, atuacao.Instante);
         return Result<DecisaoDeRecurso>.Success(Decisao);
     }
+
+    private List<FieldError> RecusasDePropor(
+        AtuacaoNoJulgamento atuacao, PedidoDeProposta pedido, IReadOnlyList<EdicaoDoEnemDaNota> edicoesIndicadas) =>
+    [
+        .. atuacao.RecusasDoImpedimentoEDoPrazo(),
+        .. RecusasDaConclusao(),
+        .. RecusasDaPropostaNova(),
+        .. ConferenciaDasNotasDaProposta.Recusas(TipoDeDecisao, pedido.Notas, edicoesIndicadas),
+    ];
 
     private bool EhDesteJulgamento(DecisaoContestadaNoRecurso recorrida) =>
         recorrida.ProcessoSeletivoId == ProcessoSeletivoId && recorrida.InscricaoId == InscricaoId && recorrida.Decisao == Contestada;
