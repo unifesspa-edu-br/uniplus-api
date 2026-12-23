@@ -49,6 +49,35 @@ public sealed class ApontamentosPeloEndpointTests(CascadingFixture fixture)
         (await banca.Cenario.Contexto.ErrosApontadosNoCalculo.CountAsync(a => a.CalculoId == calculo.Id)).Should().Be(0);
     }
 
+    [Fact(DisplayName = "Publicado o resultado do item, o apontamento é recusado com 409 e nada é registrado")]
+    public async Task Apontar_ResultadoPublicado_Recusa()
+    {
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarAsync(fixture);
+        Guid[] pessoas = await banca.Cenario.InscreverAsync(6);
+        CalculoDaClassificacao calculo = await banca.Cenario.CalcularAsync(pessoas);
+        await banca.Cenario.PublicarAsync(calculo);
+
+        using HttpResponseMessage resposta = await banca.ApontarAsync(await banca.IntegranteAsync(), DaPessoa(calculo, pessoas[0]));
+
+        await ExigirResultadoPublicadoAsync(resposta);
+        (await banca.Cenario.Contexto.ErrosApontadosNoCalculo.CountAsync(a => a.CalculoId == calculo.Id)).Should().Be(0);
+    }
+
+    [Fact(DisplayName = "O apontamento que espera a publicação em curso do item a enxerga e é recusado")]
+    public async Task Apontar_DuranteAPublicacao_Recusa()
+    {
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarAsync(fixture);
+        Guid[] pessoas = await banca.Cenario.InscreverAsync(6);
+        CalculoDaClassificacao calculo = await banca.Cenario.CalcularAsync(pessoas);
+        string conta = await banca.IntegranteAsync();
+
+        using HttpResponseMessage resposta = await PedirDuranteAPublicacaoAsync(
+            banca, calculo, () => banca.ApontarAsync(conta, DaPessoa(calculo, pessoas[0])));
+
+        await ExigirResultadoPublicadoAsync(resposta);
+        (await banca.Cenario.Contexto.ErrosApontadosNoCalculo.CountAsync(a => a.CalculoId == calculo.Id)).Should().Be(0);
+    }
+
     [Fact(DisplayName = "A pessoa fora do cálculo é recusada, e o mesmo erro sobre a mesma pessoa não se registra duas vezes")]
     public async Task Apontar_PessoaForaERepeticao_Recusa()
     {
@@ -100,6 +129,34 @@ public sealed class ApontamentosPeloEndpointTests(CascadingFixture fixture)
             HttpMethod.Post, banca.Rota(Recurso), conta, ("{", Guid.NewGuid().ToString()));
 
         resposta.StatusCode.Should().Be(esperado, await resposta.Content.ReadAsStringAsync());
+    }
+
+    // A recusa única e sem campo vem na raiz do problema, sem a lista de erros.
+    private static async Task ExigirResultadoPublicadoAsync(HttpResponseMessage resposta)
+    {
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict, corpo);
+        using JsonDocument problema = JsonDocument.Parse(corpo);
+        problema.RootElement.GetProperty("code").GetString().Should().EndWith(".resultado_ja_publicado");
+    }
+
+    // O teste segura o processo com a trava que a publicação usa, grava a publicação e só a confirma com o pedido à espera.
+    private async Task<HttpResponseMessage> PedirDuranteAPublicacaoAsync(
+        BancaDoParecerPeloEndpoint banca, CalculoDaClassificacao calculo, Func<Task<HttpResponseMessage>> pedir)
+    {
+        Guid processo = banca.Cenario.ProcessoId;
+        Task<HttpResponseMessage> pedido;
+        await using (IDbContextTransaction transacao = await banca.Cenario.Contexto.Database.BeginTransactionAsync())
+        {
+            await banca.Cenario.Contexto.Database.ExecuteSqlAsync($"SELECT 1 FROM selecao.processos_seletivos WHERE id = {processo} FOR UPDATE");
+            await banca.Cenario.PublicarAsync(calculo);
+            pedido = pedir();
+            await SessaoEsperandoBloqueio.AguardarBloqueadaPorAsync(
+                fixture.ConnectionString, ApoioDoBloqueioDaBanca.PidDoBackend(banca.Cenario.Contexto), "selecao.processos_seletivos");
+            await transacao.CommitAsync();
+        }
+
+        return await pedido;
     }
 
     private static async Task<HttpStatusCode> SituacaoAsync(Task<HttpResponseMessage> pedido)

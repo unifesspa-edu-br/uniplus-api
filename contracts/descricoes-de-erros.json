@@ -14648,6 +14648,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.apontamento_da_classificacao.resultado_ja_publicado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O resultado do item a que o cálculo pertence já foi publicado. O apontamento não foi registrado."
+      ],
+      "comoResolver": [
+        "Não há o que reenviar: depois de publicado o resultado, o cálculo dele não recebe apontamento."
+      ],
+      "ondeAparece": [
+        "Apontamento de erro da banca sobre a classificação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.apontamento_da_classificacao.texto_invalido",
       "requisitos": [],
       "oQueAconteceu": [

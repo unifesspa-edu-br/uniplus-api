@@ -46,7 +46,7 @@ internal sealed class CenarioDoApontamento
         usuario.UserId.Returns("conta-da-banca");
         usuario.NomeCompleto.Returns("Avaliadora de Teste");
         ConferenciaDoApontamento conferencia = new(Banca.Disponibilidade(), Banca.ConferenciaDoCalculoDaBanca(), Apontamentos,
-            new ComparacaoDoParecer(Banca.Cifrador));
+            new ComparacaoDoParecer(Banca.Cifrador), Banca.Ocorrencias());
         return new(Banca.ConferenciaDaVersao(), conferencia, Banca.Acesso, new(Banca.Cifrador, Apontamentos, usuario));
     }
 
