@@ -60,6 +60,17 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             ? ultima
             : null;
 
+    /// <summary>
+    /// A situação no instante informado. O fim do prazo é exclusivo: no próprio instante dele o prazo já terminou.
+    /// </summary>
+    /// <param name="fimDoPrazo">O maior fim de prazo entre os recursos que o julgamento reúne.</param>
+    /// <param name="instante">O momento da consulta.</param>
+    public SituacaoDoJulgamento SituacaoEm(DateTimeOffset fimDoPrazo, DateTimeOffset instante)
+    {
+        if (Decisao is not null) { return SituacaoDoJulgamento.Decidido; }
+        return instante < fimDoPrazo ? SituacaoDoJulgamento.AguardandoFimDoPrazo : SituacaoDoJulgamento.ProntoParaJulgar;
+    }
+
     private JulgamentoDeRecurso() { }
 
     private JulgamentoDeRecurso(DecisaoContestada contestada)
