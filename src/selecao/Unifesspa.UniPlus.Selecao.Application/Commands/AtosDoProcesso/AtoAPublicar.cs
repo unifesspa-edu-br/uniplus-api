@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 
+using Domain.Entities;
 using Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Publicacoes.Contracts;
@@ -17,4 +18,8 @@ internal sealed record AtoAPublicar(
     DocumentosDoAtoConferidos Documentos,
     DateTimeOffset PublicadoEm,
     PublicacaoDoItemDoEdital? PublicacaoDoItem = null,
-    string? PoliticaConfirmadaPorContaId = null);
+    string? PoliticaConfirmadaPorContaId = null)
+{
+    /// <summary>O cálculo da classificação que o ato corrigido publicou e a correção repete; nulo quando não há o que repetir.</summary>
+    public PublicacaoDoCalculo? CalculoDoAtoCorrigido { get; init; }
+}
