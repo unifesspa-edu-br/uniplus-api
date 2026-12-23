@@ -86,22 +86,24 @@ internal static class ProjecaoDosProdutosPrevistos
     private static Declarado DeclaradoDaEtapa(EtapaProcesso etapa, ProdutoDaEtapa produto) =>
         new(produto.Id, produto.AtoCodigo, produto.Papel, IdentidadeDoItemDoEdital.DaEtapa(etapa, produto), null, etapa.Chave.Valor);
 
-    internal static ProdutosPrevistosDoProcessoDto Projetar(LeituraDosProdutosPrevistos leitura)
+    internal static ProdutosPrevistosDoProcessoDto Projetar(LeituraDosProdutosPrevistos leitura, AlcanceDasPublicacoes alcance)
     {
         ArgumentNullException.ThrowIfNull(leitura);
+        ArgumentNullException.ThrowIfNull(alcance);
         ConfiguracaoPublicada configuracao = leitura.Vigente.Configuracao;
         Contexto contexto = new(leitura, ConferenciaDoCicloNovoDaRetificacao.PreliminaresComCicloAberto(
-            configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, leitura.Ciclos.Cadeias.ItensPublicados(configuracao)));
+            configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, leitura.Ciclos.Cadeias.ItensPublicados(configuracao)), alcance);
 
         return new ProdutosPrevistosDoProcessoDto(
             leitura.Vigente.NumeroDaVersao,
             PoliticaDeDivulgacaoDaVersao(configuracao),
-            [.. configuracao.Cronograma.CronogramaFases.OrderBy(static f => f.Ordem).Select(f => Fase(f, contexto))],
-            EtapasDaFase(null, contexto));
+            [.. configuracao.Cronograma.CronogramaFases.Where(f => alcance.AlcancaAFase(f.Id)).OrderBy(static f => f.Ordem).Select(f => Fase(f, contexto))],
+            alcance.AlcancaOProcessoInteiro ? EtapasDaFase(null, contexto) : []);
     }
 
-    /// <summary>O que foi lido para projetar e os preliminares que aceitam ciclo novo.</summary>
-    private sealed record Contexto(LeituraDosProdutosPrevistos Leitura, IReadOnlySet<IdentidadeDoItemDoEdital> PreliminaresComCicloAberto);
+    /// <summary>O que foi lido para projetar, os preliminares que aceitam ciclo novo e o que a pessoa alcança.</summary>
+    private sealed record Contexto(
+        LeituraDosProdutosPrevistos Leitura, IReadOnlySet<IdentidadeDoItemDoEdital> PreliminaresComCicloAberto, AlcanceDasPublicacoes Alcance);
 
     private static List<EtapaComProdutosPrevistosDto> EtapasDaFase(string? faseCodigo, Contexto contexto) =>
         [.. contexto.Leitura.Vigente.Configuracao.Avaliacao.Etapas.Where(e => string.Equals(e.FaseCodigo, faseCodigo, StringComparison.Ordinal))
@@ -114,7 +116,8 @@ internal static class ProjecaoDosProdutosPrevistos
     private static FaseComProdutosPrevistosDto Fase(FaseCronograma fase, Contexto contexto) =>
         new(fase.Id, fase.Codigo, fase.Ordem,
             [.. fase.Produtos.Select(p => Produto(DeclaradoDaFase(fase, p), contexto))],
-            EtapasDaFase(fase.Codigo, contexto));
+            EtapasDaFase(fase.Codigo, contexto),
+            ProjecaoDaFaseDoCronograma.ProjetarUnidadeResponsavel(fase.UnidadeResponsavel), contexto.Alcance.PodePublicarNaFase(fase.Id));
 
     /// <summary>
     /// A política de divulgação do certame como a versão congelou, e não como o cadastro está hoje.

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 
 /// <summary>
 /// Lê a unidade da fase na configuração congelada da versão vigente do processo (<see cref="VersoesVigentes"/>). A
@@ -28,6 +29,9 @@ internal sealed class UnidadeDaFaseNaVersaoVigente : IUnidadeDaFaseNaVersaoVigen
 
     public async Task<UnidadeDaFase?> DoItemPrevistoAsync(Guid processoId, Guid itemPrevistoId, CancellationToken cancellationToken = default) =>
         FasesNoEnvelope.DoItemPrevisto(await EnvelopeVigenteAsync(processoId, cancellationToken).ConfigureAwait(false), itemPrevistoId);
+
+    public async Task<IReadOnlyList<FaseDaVersaoPublicada>> DoProcessoAsync(Guid processoId, CancellationToken cancellationToken = default) =>
+        FasesNoEnvelope.Das(await EnvelopeVigenteAsync(processoId, cancellationToken).ConfigureAwait(false));
 
     private Task<string?> EnvelopeVigenteAsync(Guid processoId, CancellationToken cancellationToken) =>
         _context.Vigentes(processoId, _timeProvider.GetUtcNow())

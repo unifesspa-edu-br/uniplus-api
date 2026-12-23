@@ -16,9 +16,20 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandler(
     TimeProvider relogio)
 {
     public async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> Handle(
-        ObterPublicacaoDaOcorrenciaQuery query, CancellationToken cancellationToken)
+        ObterPublicacaoDaOcorrenciaQuery query, AcessoALeituraDasPublicacoes acesso, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(acesso);
+
+        Result alcance = await acesso.DoItemPrevistoAsync(query.ProcessoSeletivoId, query.ProdutoId, cancellationToken).ConfigureAwait(false);
+
+        return alcance.IsFailure
+            ? Result<IReadOnlyList<AtoDoProcessoDto>>.Failure(alcance.Error!)
+            : await ObterAsync(query, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> ObterAsync(ObterPublicacaoDaOcorrenciaQuery query, CancellationToken cancellationToken)
+    {
         Result<ConfiguracaoVigente> vigente = await configuracoes.LerAsync(query.ProcessoSeletivoId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         if (vigente.IsFailure)
         {

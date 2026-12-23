@@ -1,9 +1,20 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+
 /// <summary>
 /// A fase de uma ação e a unidade que a conduz, lidas na versão publicada vigente do processo.
 /// </summary>
-public sealed record UnidadeDaFase(Guid FaseId, Guid UnidadeId);
+public sealed record UnidadeDaFase(Guid FaseId, Guid UnidadeId)
+{
+    /// <summary>A unidade que a versão publicada registrou para a fase; nula quando a fase não tem unidade.</summary>
+    public static UnidadeDaFase? Da(FaseDaVersaoPublicada fase)
+    {
+        ArgumentNullException.ThrowIfNull(fase);
+
+        return fase.UnidadeResponsavelOrigemId is { } unidade ? new UnidadeDaFase(fase.Id, unidade) : null;
+    }
+}
 
 /// <summary>
 /// Lê a unidade responsável por uma fase na <b>versão publicada vigente</b> do processo, e nunca nas entidades vivas:
@@ -24,4 +35,10 @@ public interface IUnidadeDaFaseNaVersaoVigente
     /// publicação não se resolve numa fase do processo.
     /// </summary>
     Task<UnidadeDaFase?> DoItemPrevistoAsync(Guid processoId, Guid itemPrevistoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// As fases que a versão publicada vigente declara, com as etapas e a unidade de cada uma; vazia quando o processo não
+    /// existe ou não tem versão vigente.
+    /// </summary>
+    Task<IReadOnlyList<FaseDaVersaoPublicada>> DoProcessoAsync(Guid processoId, CancellationToken cancellationToken = default);
 }

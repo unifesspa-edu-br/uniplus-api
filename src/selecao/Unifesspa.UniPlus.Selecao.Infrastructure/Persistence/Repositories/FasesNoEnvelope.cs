@@ -82,7 +82,7 @@ internal static class FasesNoEnvelope
     }
 
     private static UnidadeDaFase? Unidade(FaseDaVersaoPublicada? fase) =>
-        fase?.UnidadeResponsavelOrigemId is { } unidade ? new UnidadeDaFase(fase.Id, unidade) : null;
+        fase is null ? null : UnidadeDaFase.Da(fase);
 
     private static (List<FaseDaVersaoPublicada> Fases, List<(EtapaDaVersaoPublicada Etapa, string? FaseCodigo)> Etapas) Ler(string? texto)
     {

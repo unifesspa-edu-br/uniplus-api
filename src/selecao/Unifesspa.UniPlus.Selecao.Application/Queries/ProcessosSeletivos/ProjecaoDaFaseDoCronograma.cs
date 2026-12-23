@@ -58,7 +58,7 @@ internal static class ProjecaoDaFaseDoCronograma
         Fim: fase.Fim,
         UnidadeResponsavel: ProjetarUnidadeResponsavel(fase.UnidadeResponsavel));
 
-    private static UnidadeResponsavelDto? ProjetarUnidadeResponsavel(UnidadeResponsavelSnapshot? unidade) =>
+    internal static UnidadeResponsavelDto? ProjetarUnidadeResponsavel(UnidadeResponsavelSnapshot? unidade) =>
         unidade is null ? null : new UnidadeResponsavelDto(unidade.OrigemId, unidade.Sigla, unidade.Nome);
 
     private static PublicacoesDaFaseDto ProjetarPublicacoes(FaseCronograma fase, QuantidadesDosDadosCitados quantidades) => new(

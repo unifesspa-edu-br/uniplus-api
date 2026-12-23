@@ -2,10 +2,12 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ObterPublicacaoDaOcorrenciaQueryHandlerTests
 {
@@ -102,5 +104,29 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandlerTests
 
         outraChamada.Error!.Code.Should().Be(AtoDoProcessoErrorCodes.NaoEncontrado);
         outraBanca.Error.Should().BeEquivalentTo(outraChamada.Error);
+    }
+
+    [Fact(DisplayName = "Quem só publica na unidade da fase do item recebe a publicação dele")]
+    public async Task Handle_UnidadeDaFaseDoItem_DevolvePublicacao()
+    {
+        CenarioDaConsultaDaOcorrencia cenario = new();
+        cenario.Acesso.QueAcompanhaOProcesso(ResultadoDoAcesso.Negado).QuePublicaNaUnidade(UnidadesDeTeste.Ceps.OrigemId);
+        AtoDoProcesso original = cenario.Publicar(cenario.BancaId);
+        cenario.ConfigurarPublicacao(cenario.BancaId, 1, original);
+
+        (await cenario.Consultar(cenario.BancaId)).Value!.Single().Id.Should().Be(original.Id);
+    }
+
+    [Fact(DisplayName = "Quem não alcança a fase do item recebe a mesma recusa do item inexistente, sem leitura da publicação e com a negativa registrada")]
+    public async Task Handle_SemAlcance_MesmaRecusaDoInexistente()
+    {
+        CenarioDaConsultaDaOcorrencia cenario = new();
+        cenario.Acesso.QueAcompanhaOProcesso(ResultadoDoAcesso.Negado).QuePublicaNaUnidade(UnidadesDeTeste.Cga.OrigemId);
+
+        Result<IReadOnlyList<AtoDoProcessoDto>> deOutraFase = await cenario.ConsultarSemAlcance();
+        Result<IReadOnlyList<AtoDoProcessoDto>> inexistente = await cenario.ConsultarSemAlcance(Guid.CreateVersion7());
+
+        deOutraFase.Error.Should().Be(ErrosDeAtoDoProcesso.NaoEncontrado()).And.Be(inexistente.Error);
+        cenario.Acesso.Registrados.Should().HaveCount(3).And.OnlyContain(static r => !r.Permitido);
     }
 }
