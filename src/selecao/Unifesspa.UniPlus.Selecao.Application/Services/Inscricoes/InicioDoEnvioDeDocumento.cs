@@ -25,11 +25,12 @@ public sealed class InicioDoEnvioDeDocumento(
 
         PreenchimentoDaInscricaoQueRecebeArquivo preenchimento = new(inscricao, correcoes, documentos, permissoes, timeProvider);
         // Os campos que faltam são recusados antes de adotar a versão e de avançar a revisão: a recusa não altera a inscrição.
-        Result<PedidoDeEnvioCompleto> completo = PedidoDeEnvioCompleto.Conferir(command);
+        PedidoDeEnvioRecebido recebido = new(command.ExigenciaId, command.OcorrenciaId, command.ApresentacaoId, command.TipoDeMidia, command.TamanhoBytes);
+        Result<PedidoDeEnvioCompleto> completo = PedidoDeEnvioCompleto.Conferir(recebido);
         return completo.IsFailure
             ? Result<IniciarEnvioDeDocumentoDaInscricaoDto>.ValidationFailure(
-                await AcrescentarRecusasIndependentesAsync(preenchimento, command, completo.Errors, cancellationToken).ConfigureAwait(false))
-            : await IniciarDoPedidoAsync(preenchimento, completo.Value!, cancellationToken).ConfigureAwait(false);
+                await AcrescentarRecusasIndependentesAsync(preenchimento, recebido, completo.Errors, cancellationToken).ConfigureAwait(false))
+            : await IniciarDoPedidoAsync(preenchimento, completo.Value!, recebido, cancellationToken).ConfigureAwait(false);
     }
 
     // As recusas que não dependem do campo que falta saem junto das ausências: com a exigência informada, a inexistência dela, a
@@ -37,35 +38,34 @@ public sealed class InicioDoEnvioDeDocumento(
     // API nunca aceita e o tamanho vazio ou acima do teto absoluto. A leitura da exigência não adota a versão nem avança a revisão;
     // com a versão ilegível, elas são conferidas quando o pedido vier completo.
     private async Task<IReadOnlyList<FieldError>> AcrescentarRecusasIndependentesAsync(
-        PreenchimentoDaInscricaoQueRecebeArquivo preenchimento, IniciarEnvioDeDocumentoDaInscricaoCommand command, IReadOnlyList<FieldError> ausencias, CancellationToken cancellationToken)
+        PreenchimentoDaInscricaoQueRecebeArquivo preenchimento, PedidoDeEnvioRecebido recebido, IReadOnlyList<FieldError> ausencias, CancellationToken cancellationToken)
     {
-        ArquivoDoPedidoDeEnvio.PedidoParcial pedido = new(command.ExigenciaId, command.OcorrenciaId, command.ApresentacaoId, command.TipoDeMidia, command.TamanhoBytes);
-        Result<ExigenciaDaInscricao.Localizada>? busca = await BuscarExigenciaInformadaAsync(preenchimento.Inscricao, command, cancellationToken).ConfigureAwait(false);
-        return [.. ausencias, .. await RecusasDoPedidoAsync(preenchimento, pedido, busca, cancellationToken).ConfigureAwait(false)];
+        Result<ExigenciaDaInscricao.Localizada>? busca = await BuscarExigenciaInformadaAsync(preenchimento.Inscricao, recebido.ExigenciaId, cancellationToken).ConfigureAwait(false);
+        return [.. ausencias, .. await RecusasDoPedidoAsync(preenchimento, recebido, busca, cancellationToken).ConfigureAwait(false)];
     }
 
     // Todas as recusas que independem umas das outras, na ordem do pedido: exigência ou prazo, e as do arquivo pedido.
     private async Task<IReadOnlyList<FieldError>> RecusasDoPedidoAsync(
-        PreenchimentoDaInscricaoQueRecebeArquivo preenchimento, ArquivoDoPedidoDeEnvio.PedidoParcial pedido,
+        PreenchimentoDaInscricaoQueRecebeArquivo preenchimento, PedidoDeEnvioRecebido recebido,
         Result<ExigenciaDaInscricao.Localizada>? busca, CancellationToken cancellationToken)
     {
         if (busca is not { IsSuccess: true })
         {
-            return ArquivoDoPedidoDeEnvio.RecusasSemExigencia(pedido, busca);
+            return ArquivoDoPedidoDeEnvio.RecusasSemExigencia(recebido, busca);
         }
 
         ExigenciaDaInscricao.Localizada localizada = busca.Value!;
         IPermissaoParaAlterarArquivos permissao = await preenchimento.PermissaoAsync(cancellationToken).ConfigureAwait(false);
         DomainError? prazo = permissao.RecusaDaAlteracao(localizada.Exigencia.FormularioCodigo.Valor);
         return [.. prazo is null ? [] : new[] { new FieldError("exigenciaId", prazo) },
-            .. await arquivoDoPedido.RecusasDaExigenciaAsync(preenchimento, permissao, localizada, pedido, cancellationToken).ConfigureAwait(false)];
+            .. await arquivoDoPedido.RecusasDaExigenciaAsync(preenchimento, permissao, localizada, recebido, cancellationToken).ConfigureAwait(false)];
     }
 
     // Nulo quando não há como conferir: exigência não informada ou versão da inscrição ilegível.
     private async Task<Result<ExigenciaDaInscricao.Localizada>?> BuscarExigenciaInformadaAsync(
-        Inscricao inscricao, IniciarEnvioDeDocumentoDaInscricaoCommand command, CancellationToken cancellationToken)
+        Inscricao inscricao, Guid? exigenciaInformada, CancellationToken cancellationToken)
     {
-        if (command.ExigenciaId is not { } exigenciaId)
+        if (exigenciaInformada is not { } exigenciaId)
         {
             return null;
         }
@@ -76,45 +76,43 @@ public sealed class InicioDoEnvioDeDocumento(
             return null;
         }
 
-        Result<ContextoDaVersaoFixada> contexto = await ContextoAsync(inscricao, vigente.Value!.Id, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        Result<ContextoDaVersaoFixada> contexto = await ContextoAsync(inscricao, vigente.Value!.Id, cancellationToken).ConfigureAwait(false);
         return contexto.IsFailure ? null : LocalizarNaVersao(exigenciaId, contexto.Value!);
     }
 
-    private Task<Result<ContextoDaVersaoFixada>> ContextoAsync(
-        Inscricao inscricao, Guid versaoFormularioId, Guid processoSeletivoId, CancellationToken cancellationToken) =>
-        contextos.ResolverAsync(versaoFormularioId, processoSeletivoId,
+    private Task<Result<ContextoDaVersaoFixada>> ContextoAsync(Inscricao inscricao, Guid versaoFormularioId, CancellationToken cancellationToken) =>
+        contextos.ResolverAsync(versaoFormularioId, inscricao.ProcessoSeletivoId,
             inscricao.Formulario.Preenchimento.Opcoes.Primeira, inscricao.Formulario.Preenchimento.Opcoes.Segunda, cancellationToken);
 
     private async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarDoPedidoAsync(
-        PreenchimentoDaInscricaoQueRecebeArquivo preenchimento, PedidoDeEnvioCompleto pedido, CancellationToken cancellationToken)
+        PreenchimentoDaInscricaoQueRecebeArquivo preenchimento, PedidoDeEnvioCompleto pedido, PedidoDeEnvioRecebido recebido, CancellationToken cancellationToken)
     {
         Result adotada = await versao.AdotarAsync(preenchimento.Inscricao, cancellationToken).ConfigureAwait(false);
         if (adotada.IsFailure)
         {
             return Result<IniciarEnvioDeDocumentoDaInscricaoDto>.Failure(adotada.Error!);
         }
-        return await ResolverExigenciaAsync(preenchimento, pedido, cancellationToken).ConfigureAwait(false);
+        return await ResolverExigenciaAsync(preenchimento, pedido, recebido, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> ResolverExigenciaAsync(
-        PreenchimentoDaInscricaoQueRecebeArquivo preenchimento, PedidoDeEnvioCompleto pedido, CancellationToken cancellationToken)
+        PreenchimentoDaInscricaoQueRecebeArquivo preenchimento, PedidoDeEnvioCompleto pedido, PedidoDeEnvioRecebido recebido, CancellationToken cancellationToken)
     {
         Inscricao inscricao = preenchimento.Inscricao;
-        Result<ContextoDaVersaoFixada> contexto = await ContextoAsync(
-            inscricao, inscricao.Formulario.VersaoFormularioId, pedido.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        Result<ContextoDaVersaoFixada> contexto = await ContextoAsync(inscricao, inscricao.Formulario.VersaoFormularioId, cancellationToken).ConfigureAwait(false);
         if (contexto.IsFailure)
         {
             return Result<IniciarEnvioDeDocumentoDaInscricaoDto>.Failure(contexto.Error!);
         }
-        return await ConferirPedidoAsync(preenchimento, pedido, contexto.Value!, cancellationToken).ConfigureAwait(false);
+        return await ConferirPedidoAsync(preenchimento, pedido, recebido, contexto.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> ConferirPedidoAsync(
-        PreenchimentoDaInscricaoQueRecebeArquivo preenchimento, PedidoDeEnvioCompleto pedido, ContextoDaVersaoFixada contexto, CancellationToken cancellationToken)
+        PreenchimentoDaInscricaoQueRecebeArquivo preenchimento, PedidoDeEnvioCompleto pedido, PedidoDeEnvioRecebido recebido,
+        ContextoDaVersaoFixada contexto, CancellationToken cancellationToken)
     {
         Result<ExigenciaDaInscricao.Localizada> encontrada = LocalizarNaVersao(pedido.ExigenciaId, contexto);
-        IReadOnlyList<FieldError> recusas = await RecusasDoPedidoAsync(
-            preenchimento, ArquivoDoPedidoDeEnvio.PedidoParcial.De(pedido), encontrada, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FieldError> recusas = await RecusasDoPedidoAsync(preenchimento, recebido, encontrada, cancellationToken).ConfigureAwait(false);
 
         if (recusas.Count > 0)
         {

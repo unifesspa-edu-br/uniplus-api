@@ -18,20 +18,20 @@ using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 public sealed class ArquivoDoPedidoDeEnvio(IArquivoDoCandidatoStorage storage, TimeProvider timeProvider, DocumentoDoArquivoNovo documentoNovo)
 {
     // A busca é nula quando não há como conferir a exigência (não informada ou versão ilegível).
-    internal static IReadOnlyList<FieldError> RecusasSemExigencia(PedidoParcial pedido, Result<ExigenciaDaInscricao.Localizada>? busca) =>
+    internal static IReadOnlyList<FieldError> RecusasSemExigencia(PedidoDeEnvioRecebido recebido, Result<ExigenciaDaInscricao.Localizada>? busca) =>
         [.. busca is null ? [] : new[] { new FieldError("exigenciaId", busca.Error!) },
-            .. ArquivoDaApresentacao.RecusasDoTipoDeMidiaNuncaAceito(pedido.TipoDeMidia),
-            .. ArquivoDaApresentacao.RecusasDoTamanhoSemExigencia(pedido.TamanhoBytes)];
+            .. ArquivoDaApresentacao.RecusasDoTipoDeMidiaNuncaAceito(recebido.TipoDeMidia),
+            .. ArquivoDaApresentacao.RecusasDoTamanhoSemExigencia(recebido.TamanhoBytes)];
 
     // As recusas independentes de uma exigência localizada, na ordem do pedido: ocorrência, apresentação, formato e tamanho.
     internal async Task<IReadOnlyList<FieldError>> RecusasDaExigenciaAsync(
         IPreenchimentoQueRecebeArquivo preenchimento, IPermissaoParaAlterarArquivos permissao,
-        ExigenciaDaInscricao.Localizada localizada, PedidoParcial pedido, CancellationToken cancellationToken)
+        ExigenciaDaInscricao.Localizada localizada, PedidoDeEnvioRecebido recebido, CancellationToken cancellationToken)
     {
-        DomainError? ocorrencia = permissao.RecusaDaOcorrencia(localizada.Exigencia.FormularioCodigo.Valor, localizada.GrupoRepetido, pedido.OcorrenciaId);
-        IReadOnlyList<FieldError> daApresentacao = await RecusasDaApresentacaoAsync(preenchimento, localizada, pedido, cancellationToken).ConfigureAwait(false);
+        DomainError? ocorrencia = permissao.RecusaDaOcorrencia(localizada.Exigencia.FormularioCodigo.Valor, localizada.GrupoRepetido, recebido.OcorrenciaId);
+        IReadOnlyList<FieldError> daApresentacao = await RecusasDaApresentacaoAsync(preenchimento, localizada, recebido, cancellationToken).ConfigureAwait(false);
         return [.. ocorrencia is null ? [] : new[] { new FieldError("ocorrenciaId", ocorrencia) }, .. daApresentacao,
-            .. ArquivoDaApresentacao.RecusasDoArquivo(localizada.Exigencia, pedido.TipoDeMidia, pedido.TamanhoBytes)];
+            .. ArquivoDaApresentacao.RecusasDoArquivo(localizada.Exigencia, recebido.TipoDeMidia, recebido.TamanhoBytes)];
     }
 
     internal async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarAsync(
@@ -48,14 +48,14 @@ public sealed class ArquivoDoPedidoDeEnvio(IArquivoDoCandidatoStorage storage, T
     }
 
     private async Task<IReadOnlyList<FieldError>> RecusasDaApresentacaoAsync(
-        IPreenchimentoQueRecebeArquivo preenchimento, ExigenciaDaInscricao.Localizada localizada, PedidoParcial pedido, CancellationToken cancellationToken)
+        IPreenchimentoQueRecebeArquivo preenchimento, ExigenciaDaInscricao.Localizada localizada, PedidoDeEnvioRecebido recebido, CancellationToken cancellationToken)
     {
-        if (pedido is not { ExigenciaId: not null, ApresentacaoId: { } apresentacaoId })
+        if (recebido is not { ExigenciaId: not null, ApresentacaoId: { } apresentacaoId })
         {
             return [];
         }
 
-        Result conferida = await documentoNovo.ConferirPedidoAsync(preenchimento, localizada, pedido.OcorrenciaId, apresentacaoId, cancellationToken).ConfigureAwait(false);
+        Result conferida = await documentoNovo.ConferirPedidoAsync(preenchimento, localizada, recebido.OcorrenciaId, apresentacaoId, cancellationToken).ConfigureAwait(false);
         return conferida.IsFailure ? [new FieldError("apresentacaoId", conferida.Error!)] : [];
     }
 
@@ -68,10 +68,4 @@ public sealed class ArquivoDoPedidoDeEnvio(IArquivoDoCandidatoStorage storage, T
             arquivo.Id, (documento.ApresentacaoId ?? documento.ApresentacaoDaCorrecaoId)!.Value, new Uri(url, UriKind.Absolute), arquivo.TipoDeMidia, arquivo.ExpiraEm));
     }
 
-    // O que o pedido traz de cada campo, completo ou não: a conferência das recusas independentes é a mesma nos dois casos.
-    internal sealed record PedidoParcial(Guid? ExigenciaId, string? OcorrenciaId, Guid? ApresentacaoId, string? TipoDeMidia, long? TamanhoBytes)
-    {
-        internal static PedidoParcial De(PedidoDeEnvioCompleto pedido) =>
-            new(pedido.ExigenciaId, pedido.OcorrenciaId, pedido.ApresentacaoId, pedido.TipoDeMidia, pedido.TamanhoBytes);
-    }
 }
