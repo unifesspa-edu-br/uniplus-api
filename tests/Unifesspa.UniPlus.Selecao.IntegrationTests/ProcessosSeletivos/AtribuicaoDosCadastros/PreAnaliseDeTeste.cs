@@ -14,6 +14,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>Acrescenta ao processo de teste a etapa de conferência, com a banca de pré-análise, e faz a etapa de análise apontar para ela.</summary>
 internal static class PreAnaliseDeTeste
 {
+    private const int LimitePorPessoa = 5;
+
     internal static void Declarar(ProcessoSeletivo processo)
     {
         EtapaProcesso analise = processo.Etapas.Single();
@@ -37,10 +39,17 @@ internal static class PreAnaliseDeTeste
             new IdentificacaoDaEtapa("Conferência documental", CaraterEtapa.Conferencia, tipo, 2, faseCodigo,
                 new VinculosDaPreAnalise("fase", null, null)),
             new DeclaracaoDaAvaliacaoDaEtapa(null, null, null, null, null, null, null)).Value!;
-        conferencia.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca_pre_analise").Value!,
+        conferencia.DefinirBancas([BancaDePreAnalise()]);
+        return conferencia;
+    }
+
+    private static BancaDaEtapa BancaDePreAnalise()
+    {
+        BancaDaEtapa banca = BancaDaEtapa.Criar(ChaveLocal.Criar("banca_pre_analise").Value!,
             TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.PreAnaliseDocumental, PapelDaBanca.ConfereEPedeReenvio, Guid.CreateVersion7()),
             RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
-                ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!)]);
-        return conferencia;
+                ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!);
+        banca.DeclararDistribuicaoDosCadastros(LimitePorPessoa, "ESCOLHA_DO_AVALIADOR", "Conferência documental").IsSuccess.Should().BeTrue();
+        return banca;
     }
 }

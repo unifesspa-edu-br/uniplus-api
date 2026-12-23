@@ -81,10 +81,11 @@ internal sealed class CenarioDaAtribuicaoDeTeste
     internal AvaliacaoDaConvocacao NovoCadastro(DesignacaoNaBanca? com = null, VersaoConfiguracao? versao = null)
     {
         Guid versaoId = (versao ?? VersaoDaChamada).Id;
-        AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(EncaminhamentoDaConvocacao.Criar(
-            new(Guid.CreateVersion7(), ProcessoId, versaoId), new(Guid.CreateVersion7(), Guid.CreateVersion7(), 1, "AC"), _banca.Id, Instante));
+        EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(
+            new(Guid.CreateVersion7(), ProcessoId, versaoId), new(Guid.CreateVersion7(), Guid.CreateVersion7(), 1, "AC"), _banca.Id, Instante);
+        AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(encaminhamento);
         if (com is not null) avaliacao.Assumir(com, Instante);
-        _cadastros.Add(new(avaliacao, versaoId));
+        _cadastros.Add(new(avaliacao, versaoId, encaminhamento.ConvocacaoId, encaminhamento.InscricaoId));
         return avaliacao;
     }
 

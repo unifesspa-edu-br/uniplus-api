@@ -14,7 +14,6 @@ using Unifesspa.UniPlus.Selecao.API.Authorization;
 using Unifesspa.UniPlus.Selecao.API.Http;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AtribuicaoDosCadastros;
-using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
 /// <summary>Cadastros que uma banca de etapa recebeu para avaliar.</summary>
 [ApiController]
@@ -26,7 +25,7 @@ public sealed class AvaliacoesDaBancaController(ICommandBus commandBus, IDomainE
     /// <summary>Passa a quem faz o pedido um cadastro da banca que ainda não tem pessoa avaliadora.</summary>
     [HttpPost("{avaliacaoId:guid}/assuncao")]
     [EndpointName("AssumirCadastroDaBanca")]
-    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ExigeAtoDeAssumirCadastro]
     [RequiresIdempotencyKey]
     [VendorMediaType(Resource = "cadastro-assumido", Versions = [1])]
     [ProducesResponseType(typeof(CadastroAssumidoDto), StatusCodes.Status201Created)]

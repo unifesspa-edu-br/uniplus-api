@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -18,7 +19,7 @@ public sealed class PreenchimentoDaConvocacaoRepository(
     public async Task<IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao>> ListarSituacoesAsync(
         Guid inscricaoId, CancellationToken cancellationToken) =>
         await contexto.PreenchimentosDoFormulario.AsNoTracking()
-            .Where(p => p.InscricaoId == inscricaoId && p.ConvocacaoId != null)
+            .Where(p => p.InscricaoId == inscricaoId && p.ConvocacaoId != null && p.Motivo == MotivoDoPreenchimento.Formulario)
             .Select(static p => new SituacaoDoPreenchimentoDaConvocacao(p.ConvocacaoId!.Value, p.FormularioCodigo!, p.Situacao, p.EnviadoEm))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 

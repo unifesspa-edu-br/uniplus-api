@@ -4712,6 +4712,11 @@
       "titulo": "Cadastro repetido"
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.sem_envio",
+      "status": 409,
+      "titulo": "O convocado não enviou os documentos"
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao_da_comprovacao.documento_referenciado_mais_de_uma_vez",
       "status": 422,
       "titulo": "A exigência documental aparece em mais de uma regra de comprovação"
@@ -7990,6 +7995,11 @@
       "codigo": "uniplus.selecao.prazo_de_emissao.valor_invalido",
       "status": 422,
       "titulo": "O valor do prazo de emissão deve ser maior que zero"
+    },
+    {
+      "codigo": "uniplus.selecao.pre_analise.prazo_encerrado",
+      "status": 422,
+      "titulo": "Prazo de envio encerrado"
     },
     {
       "codigo": "uniplus.selecao.precondicao_falhou",

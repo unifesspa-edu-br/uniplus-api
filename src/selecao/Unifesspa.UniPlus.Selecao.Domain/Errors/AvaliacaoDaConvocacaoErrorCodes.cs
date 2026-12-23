@@ -9,6 +9,9 @@ public static class AvaliacaoDaConvocacaoErrorCodes
     /// <summary>O cadastro não existe ou não é da banca informada.</summary>
     public const string NaoEncontrada = "AvaliacaoDaConvocacao.NaoEncontrada";
 
+    /// <summary>A pessoa convocada não enviou nada para conferir.</summary>
+    public const string SemEnvio = "AvaliacaoDaConvocacao.SemEnvio";
+
     /// <summary>A pessoa já tem a quantidade de cadastros que a banca permite.</summary>
     public const string LimiteAtingido = "AvaliacaoDaConvocacao.LimiteAtingido";
 

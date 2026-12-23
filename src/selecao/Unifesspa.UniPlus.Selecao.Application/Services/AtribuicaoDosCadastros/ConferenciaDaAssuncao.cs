@@ -13,7 +13,7 @@ internal sealed record AssuncaoConferida(AvaliacaoDaConvocacao? Avaliacao, IRead
 /// que a chamada segue, e não os da versão vigente. Só o cadastro não encontrado impede as conferências que dependem dele.
 /// </summary>
 public sealed class ConferenciaDaAssuncao(IProcessoSeletivoRepository processos, ConfiguracaoVigenteDoProcesso configuracoes,
-    IAvaliacoesDaConvocacaoRepository avaliacoes)
+    IAvaliacoesDaConvocacaoRepository avaliacoes, ConferenciaDoMomentoDeAssumir doMomento)
 {
     internal async Task<AssuncaoConferida> ConferirAsync(AssumirCadastroCommand pedido, DesignacaoNaBanca designacao,
         DateTimeOffset instante, CancellationToken cancellationToken)
@@ -24,21 +24,24 @@ public sealed class ConferenciaDaAssuncao(IProcessoSeletivoRepository processos,
             .ObterNaBancaAsync(pedido.AvaliacaoId, pedido.AtoAutorizado.Vinculos.BancaId, cancellationToken).ConfigureAwait(false);
         IEnumerable<DomainError?> doCadastro = cadastro is null
             ? [AvaliacaoDaConvocacaoErrors.NaoEncontrada()]
-            : await RecusasDoCadastroAsync(pedido, cadastro, designacao, cancellationToken).ConfigureAwait(false);
+            : await RecusasDoCadastroAsync(pedido, cadastro, designacao, instante, cancellationToken).ConfigureAwait(false);
         return new(cadastro?.Avaliacao, [.. doCadastro.Prepend(daVersao).OfType<DomainError>().Select(static recusa => new FieldError(null, recusa))]);
     }
 
     private async Task<IEnumerable<DomainError?>> RecusasDoCadastroAsync(AssumirCadastroCommand pedido, CadastroNaBanca cadastro,
-        DesignacaoNaBanca designacao, CancellationToken cancellationToken)
+        DesignacaoNaBanca designacao, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        BancaDaEtapa? banca = await ConfiguracaoDaBancaDoAto.BancaDaChamadaAsync(
+        BancaDaEtapa? banca = await ConfiguracaoDaBancaDoAto.BancaDaChamadaParaAssumirAsync(
             configuracoes, pedido.AtoAutorizado, pedido.ProcessoSeletivoId, cadastro.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
         if (banca is null)
         {
             return [AvaliacaoDaConvocacaoErrors.NaoEncontrada()];
         }
 
+        IReadOnlyList<DomainError> recusasDoMomento = await doMomento
+            .ConferirAsync(pedido.ProcessoSeletivoId, banca, cadastro, instante, cancellationToken).ConfigureAwait(false);
         int emAnalise = await avaliacoes.ContarDaDesignacaoAsync(designacao.Id, cancellationToken).ConfigureAwait(false);
-        return [banca.Distribuicao.RecusaDaFormaAoAssumir(), cadastro.Avaliacao.RecusaParaAssumir(), banca.Distribuicao.RecusaDoLimiteAoAssumir(emAnalise)];
+        return [.. recusasDoMomento, banca.Distribuicao.RecusaDaFormaAoAssumir(), cadastro.Avaliacao.RecusaParaAssumir(),
+            banca.Distribuicao.RecusaDoLimiteAoAssumir(emAnalise)];
     }
 }

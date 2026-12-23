@@ -48,13 +48,9 @@ public static class ConferenciaDasCondicoesDosItensDasBancas
     {
         if (etapa.Vinculos.RecusaDeProdutorasSimultaneas() is not null) return [];
         if (etapa.EtapaProdutoraChave is { } chave && !configuracao.Avaliacao.Etapas.Any(e => string.Equals(e.Chave.Valor, chave, StringComparison.Ordinal))) return [];
-        FaseCronograma? produtora = configuracao.Cronograma.CronogramaFases
-            .FirstOrDefault(fase => string.Equals(fase.Chave.Valor, etapa.FaseProdutoraChave, StringComparison.Ordinal));
-        return configuracao.Coleta.Formularios.Where(formulario =>
-            (produtora is not null && formulario.FaseId == produtora.Id)
-            || (etapa.EtapaProdutoraChave is not null && string.Equals(formulario.EtapaProdutoraChave, etapa.EtapaProdutoraChave, StringComparison.Ordinal)))
-            .SelectMany(formulario => configuracao.Cronograma.CronogramaFases.Where(fase => fase.Id == formulario.FaseId)
-                .Select(fase => new PontoDeUso(fase, formulario.Declarado)));
+        return configuracao.Coleta.Formularios.SelectMany(formulario => configuracao.Cronograma.CronogramaFases
+            .Where(fase => fase.Id == formulario.FaseId && etapa.Vinculos.LigamAoFormulario(fase.Chave.Valor, formulario.EtapaProdutoraChave))
+            .Select(fase => new PontoDeUso(fase, formulario.Declarado)));
     }
 
     private static IEnumerable<FieldError> DaBanca(ConferenciaDaBancaDeclarada? banca, PontoDeUso ponto, string campo, ConhecimentoDosDados conhecimento, IReadOnlySet<string> catalogo, ConfiguracaoDeclarada configuracao, EtapaProcesso? etapa) =>

@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 /// do <i>model binding</i>.
 /// </summary>
 /// <remarks>
-/// O processo ou a banca que não existe, a banca que não distribui cadastros e o acesso negado respondem o mesmo <c>404</c> do processo
+/// O processo ou a banca que não existe, a banca que não avalia cadastros e o acesso negado respondem o mesmo <c>404</c> do processo
 /// inexistente. O impedimento por inscrição no processo responde <c>403</c>.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]

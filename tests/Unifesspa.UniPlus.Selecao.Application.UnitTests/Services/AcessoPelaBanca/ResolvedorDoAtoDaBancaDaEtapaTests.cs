@@ -61,6 +61,51 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapaTests
         (await ResolverAsync(Vigente(banca), banca.Id)).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResolverParaAssumir_BancaDePreAnaliseOuDeAvaliacao_ResolveOLugarNaVersaoVigente(bool preAnalise)
+    {
+        BancaDaEtapa banca = preAnalise ? BancaDePreAnaliseDeTeste.Criar() : BancaQueAvaliaCadastrosDeTeste.Criar();
+        ConfiguracaoPublicada configuracao = Vigente(banca);
+
+        AtoAutorizadoDaBanca ato = (await ResolverParaAssumirAsync(configuracao, banca.Id))!;
+
+        ato.VersaoConfiguracaoId.Should().Be(_versao.Id);
+        ato.Vinculos.Should().BeEquivalentTo(new { FaseId = FaseDe(configuracao), EtapaId = (Guid?)EtapaDe(configuracao), BancaId = banca.Id });
+    }
+
+    [Fact]
+    public async Task Resolver_BancaDePreAnalise_NaoTemAtoDeAtribuirNemDeDecidir()
+    {
+        BancaDaEtapa banca = BancaDePreAnaliseDeTeste.Criar();
+
+        (await ResolverAsync(Vigente(banca), banca.Id)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(TipoDeBanca.AnaliseDeRecursos)]
+    [InlineData(TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia)]
+    [InlineData(TipoDeBanca.ImportacaoDasNotasDoInep)]
+    [InlineData(TipoDeBanca.ImportacaoDeCandidatos)]
+    public async Task ResolverParaAssumir_BancaDeOutroPapel_NaoTemAto(TipoDeBanca tipo)
+    {
+        BancaDaEtapa banca = BancaQueAvaliaCadastrosDeTeste.Criar(tipo: tipo);
+
+        (await ResolverParaAssumirAsync(Vigente(banca), banca.Id)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResolverParaAssumir_BancaQueDecidePorVotacao_NaoTemAto(bool preAnalise)
+    {
+        BancaDaEtapa banca = preAnalise
+            ? BancaDePreAnaliseDeTeste.Criar(deliberacao: BancasDeTeste.Regra()) : BancasDeTeste.DaEtapa(TipoDeBanca.Entrevista);
+
+        (await ResolverParaAssumirAsync(Vigente(banca), banca.Id)).Should().BeNull();
+    }
+
     [Fact]
     public async Task Resolver_BancaDaFase_NaoTemAto()
     {
@@ -108,6 +153,9 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapaTests
 
     private Task<AtoAutorizadoDaBanca?> ResolverAsync(ConfiguracaoPublicada configuracao, Guid bancaId) =>
         Resolvedor().ResolverAsync(_processoId, FaseDe(configuracao), EtapaDe(configuracao), bancaId, CancellationToken.None);
+
+    private Task<AtoAutorizadoDaBanca?> ResolverParaAssumirAsync(ConfiguracaoPublicada configuracao, Guid bancaId) =>
+        Resolvedor().ResolverParaAssumirAsync(_processoId, FaseDe(configuracao), EtapaDe(configuracao), bancaId, CancellationToken.None);
 
     private ConfiguracaoPublicada Vigente(BancaDaEtapa banca)
     {

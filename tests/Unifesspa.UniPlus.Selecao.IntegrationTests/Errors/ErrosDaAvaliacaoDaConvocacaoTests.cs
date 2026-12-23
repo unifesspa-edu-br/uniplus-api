@@ -15,6 +15,8 @@ public sealed class ErrosDaAvaliacaoDaConvocacaoTests
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.NaoEncontrada, 404, "uniplus.selecao.avaliacao.nao_encontrada", "Cadastro não encontrado")]
     [InlineData(BancaErrorCodes.NaoPermiteAssumir, 422, "uniplus.selecao.banca.nao_permite_assumir", "A banca não permite assumir cadastros")]
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.JaAtribuida, 409, "uniplus.selecao.avaliacao.ja_atribuida", "Cadastro já atribuído")]
+    [InlineData(AvaliacaoDaConvocacaoErrorCodes.SemEnvio, 409, "uniplus.selecao.avaliacao.sem_envio", "O convocado não enviou os documentos")]
+    [InlineData(PreAnaliseErrorCodes.PrazoEncerrado, 422, "uniplus.selecao.pre_analise.prazo_encerrado", "Prazo de envio encerrado")]
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido, 422, "uniplus.selecao.avaliacao.limite_atingido", "Limite de cadastros atingido")]
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.NenhumaInformada, 422, "uniplus.selecao.avaliacao.nenhuma_informada", "Nenhum cadastro informado")]
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.QuantidadeAcimaDoLimite, 422, "uniplus.selecao.avaliacao.quantidade_acima_do_limite", "Cadastros demais no pedido")]

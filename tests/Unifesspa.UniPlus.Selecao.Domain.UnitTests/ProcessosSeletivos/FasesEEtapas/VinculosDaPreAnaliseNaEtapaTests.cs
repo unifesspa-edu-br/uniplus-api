@@ -46,6 +46,18 @@ public sealed class VinculosDaPreAnaliseNaEtapaTests
         recusas.Select(static r => r.Error.Code).Should().OnlyContain(codigo => codigo == ChaveLocal.CodigoDeErro);
     }
 
+    [Theory]
+    [InlineData("fase", null, "fase", null, true)]
+    [InlineData("fase", null, "fase", "etapa", true)]
+    [InlineData("fase", null, "outra_fase", null, false)]
+    [InlineData(null, "etapa", "fase", "etapa", true)]
+    [InlineData(null, "etapa", "fase", "outra_etapa", false)]
+    [InlineData(null, "etapa", "fase", null, false)]
+    [InlineData(null, null, "fase", null, false)]
+    public void LigamAoFormulario_FaseOuEtapaProdutora_SoOFormularioDaProdutoraDeclarada(
+        string? faseProdutora, string? etapaProdutora, string faseDoFormulario, string? produtoraDoFormulario, bool esperado) =>
+        new VinculosDaPreAnalise(faseProdutora, etapaProdutora, null).LigamAoFormulario(faseDoFormulario, produtoraDoFormulario).Should().Be(esperado);
+
     [Fact]
     public void Criar_ProdutorasSimultaneasENomeVazio_AcumulaAsRecusasDaDeclaracao()
     {

@@ -68,6 +68,7 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<ResolvedorDoAtoDaBancaDaEtapa>();
         services.AddScoped<TravasDoCadastro>();
+        services.AddScoped<ConferenciaDoMomentoDeAssumir>();
         services.AddScoped<ConferenciaDaAssuncao>();
         services.AddScoped<AssuncaoDoCadastro>();
         services.AddScoped<PreparoDaAtribuicao>();

@@ -15238,6 +15238,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.sem_envio",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A pessoa convocada ainda não enviou, para esta convocação, nenhum dos formulários que a banca confere."
+      ],
+      "comoResolver": [
+        "Escolha outro cadastro. Este poderá ser assumido depois que a pessoa enviar os documentos, enquanto o prazo do formulário estiver aberto."
+      ],
+      "ondeAparece": [
+        "Assunção de um cadastro da banca por quem avalia"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao_da_comprovacao.documento_referenciado_mais_de_uma_vez",
       "requisitos": [],
       "oQueAconteceu": [
@@ -26679,6 +26692,22 @@
       ],
       "ondeAparece": [
         "Definição dos documentos exigidos do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.pre_analise.prazo_encerrado",
+      "requisitos": [
+        "UNI-REQ-0643"
+      ],
+      "oQueAconteceu": [
+        "O prazo de envio do formulário em que os documentos foram pedidos terminou. A banca que confere e pede reenvio só trabalha enquanto a pessoa convocada ainda pode reenviar."
+      ],
+      "comoResolver": [
+        "Não é mais possível assumir este cadastro para conferência. A análise segue com o que a pessoa enviou.",
+        "Se o prazo do formulário foi prorrogado antes de terminar, atualize a lista e repita."
+      ],
+      "ondeAparece": [
+        "Assunção de um cadastro da banca por quem avalia"
       ]
     },
     {

@@ -1,0 +1,8 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
+
+/// <summary>Códigos de erro próprios da banca que confere os documentos e pede o reenvio, sem decidir.</summary>
+public static class PreAnaliseErrorCodes
+{
+    /// <summary>Terminou o prazo do formulário em que os documentos foram pedidos.</summary>
+    public const string PrazoEncerrado = "PreAnalise.PrazoEncerrado";
+}

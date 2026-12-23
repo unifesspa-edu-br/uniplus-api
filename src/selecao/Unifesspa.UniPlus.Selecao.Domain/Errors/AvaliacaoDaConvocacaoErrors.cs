@@ -10,6 +10,9 @@ public static class AvaliacaoDaConvocacaoErrors
     public static DomainError NaoEncontrada() =>
         new(AvaliacaoDaConvocacaoErrorCodes.NaoEncontrada, "O cadastro informado não foi encontrado nesta banca.");
 
+    public static DomainError SemEnvio() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.SemEnvio, "Não há documentos enviados neste cadastro.");
+
     public static DomainError BancaNaoPermiteAssumir() =>
         new(BancaErrorCodes.NaoPermiteAssumir, "Nesta banca quem avalia não escolhe os cadastros. Peça a atribuição à presidência.");
 

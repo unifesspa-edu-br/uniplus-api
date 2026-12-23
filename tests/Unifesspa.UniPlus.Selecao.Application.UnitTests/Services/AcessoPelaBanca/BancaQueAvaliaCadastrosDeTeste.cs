@@ -25,6 +25,6 @@ internal static class BancaQueAvaliaCadastrosDeTeste
         ConfiguracaoComConsultaAoInepDeTeste.Configuracao([FaseSemHomologacao(Fase, BancaDeHomologacao("banca_da_fase"))],
             Etapa("entrevista", "ENTREVISTA", notaDeOrigemNoEnem: false, Fase, bancas));
 
-    private static RegraDeDeliberacao AtoIndividual() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+    internal static RegraDeDeliberacao AtoIndividual() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
         ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
 }
