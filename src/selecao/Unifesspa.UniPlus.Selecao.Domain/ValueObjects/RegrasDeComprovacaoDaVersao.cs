@@ -26,12 +26,13 @@ public sealed record RegrasDeComprovacaoDaVersao
     internal RegrasDeComprovacaoDaVersao Somente(Func<RegraDeComprovacao, bool> condicao) => new([.. RegrasSemGrupo.Where(condicao)]);
 
     /// <summary>
-    /// Constrói as regras sem grupo que as contenha a partir da configuração reidratada da versão publicada.
+    /// Constrói, a partir da configuração reidratada da versão publicada, as regras sem grupo que as contenha; a que está num grupo
+    /// entra por ele.
     /// </summary>
-    public static RegrasDeComprovacaoDaVersao DaConfiguracaoPublicada(IReadOnlyList<RegraDeComprovacao> regrasSemGrupo)
+    public static RegrasDeComprovacaoDaVersao DaConfiguracaoPublicada(IReadOnlyList<RegraDeComprovacao> regras)
     {
-        ArgumentNullException.ThrowIfNull(regrasSemGrupo);
-        return new RegrasDeComprovacaoDaVersao([.. regrasSemGrupo]);
+        ArgumentNullException.ThrowIfNull(regras);
+        return new RegrasDeComprovacaoDaVersao([.. regras.Where(static regra => regra.RegraQueContemId is null)]);
     }
 
     /// <summary>

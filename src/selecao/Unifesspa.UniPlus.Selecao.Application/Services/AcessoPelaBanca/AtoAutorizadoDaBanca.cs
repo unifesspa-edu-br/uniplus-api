@@ -13,6 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Etapas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
+
 /// <summary>
 /// O contexto em que a banca atua num ato: a versão da configuração que o rege, a fase com a unidade que a conduz
 /// nessa versão e os vínculos da banca. A decisão de acesso e o ato leem a mesma versão, e quem grava a confronta com a
@@ -118,11 +120,19 @@ public sealed record AtoAutorizadoDaBanca
     internal static AtoAutorizadoDaBanca? DaAvaliacaoDosCadastros(ConfiguracaoVigente vigente, Guid faseId, Guid etapaId, Guid bancaId)
     {
         ArgumentNullException.ThrowIfNull(vigente);
+        return ContextosDaAvaliacaoDosCadastros(vigente).FirstOrDefault(ato =>
+            ato.Fase.FaseId == faseId && ato.Vinculos.EtapaId == etapaId && ato.Vinculos.BancaId == bancaId);
+    }
+
+    /// <summary>Os atos das bancas de etapa que distribuem cadastros, um por banca.</summary>
+    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaAvaliacaoDosCadastros(ConfiguracaoVigente vigente)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
         ConfiguracaoPublicada configuracao = vigente.Configuracao;
-        return BancaQueAnalisaCadastros.QueDistribui(configuracao, bancaId) is not null &&
-            BancasResolvidasDaConfiguracao.Das(configuracao).Buscar(bancaId) is { } banca &&
-            banca.FaseId == faseId && banca.EtapaId == etapaId
-                ? Montar(vigente.VersaoConfiguracaoId, configuracao, faseId, bancaId, etapaId) : null;
+        BancasResolvidasDaConfiguracao bancas = BancasResolvidasDaConfiguracao.Das(configuracao);
+        return [.. BancaQueAnalisaCadastros.QueDistribuem(configuracao).Select(banca => bancas.Buscar(banca.Id)).OfType<BancaResolvida>()
+            .Select(banca => Montar(vigente.VersaoConfiguracaoId, configuracao, banca.FaseId, banca.BancaId, banca.EtapaId))
+            .OfType<AtoAutorizadoDaBanca>()];
     }
 
     private static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaDecisao(

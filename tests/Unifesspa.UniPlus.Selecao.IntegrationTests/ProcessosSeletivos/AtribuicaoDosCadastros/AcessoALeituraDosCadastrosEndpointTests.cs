@@ -5,10 +5,8 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using static LeituraPelaRotaDeTeste;
@@ -17,9 +15,13 @@ using static LeituraPelaRotaDeTeste;
 public sealed class AcessoALeituraDosCadastrosEndpointTests(CascadingFixture fixture)
 {
     private const string Aberto = "aberto";
+    private const string Arquivo = "arquivo";
     private static readonly string[] CamposDoTexto = ["type", "title", "detail", "code"];
 
     public static TheoryData<string> Rotas => new() { Lista, Resumo, Designacoes, Aberto };
+
+    /// <summary>As mesmas rotas e a do arquivo, para as recusas que se decidem antes de procurar o arquivo.</summary>
+    public static TheoryData<string> RotasQueRecusam => new() { Lista, Resumo, Designacoes, Aberto, Arquivo };
 
     [Theory]
     [MemberData(nameof(Rotas))]
@@ -35,7 +37,7 @@ public sealed class AcessoALeituraDosCadastrosEndpointTests(CascadingFixture fix
     }
 
     [Theory]
-    [MemberData(nameof(Rotas))]
+    [MemberData(nameof(RotasQueRecusam))]
     public async Task Ler_SemIdentidade_Responde401(string rota)
     {
         await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
@@ -46,7 +48,7 @@ public sealed class AcessoALeituraDosCadastrosEndpointTests(CascadingFixture fix
     }
 
     [Theory]
-    [MemberData(nameof(Rotas))]
+    [MemberData(nameof(RotasQueRecusam))]
     public async Task Ler_SoComPermissaoOuSoComDesignacao_RespondeComoProcessoInexistente(string rota)
     {
         await using LeituraPelaRotaDeTeste semDesignacao = await CriarAsync(fixture);
@@ -67,15 +69,18 @@ public sealed class AcessoALeituraDosCadastrosEndpointTests(CascadingFixture fix
         await ConferirProcessoNaoEncontradoAsync(leitura, leitura.Rota(Designacoes));
     }
 
-    [Fact]
-    public async Task Abrir_SemAPermissaoDeConsultarAAvaliacao_RespondeComoCadastroInexistente()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Abrir_SemAPermissaoDeConsultarAAvaliacao_RespondeComoCadastroInexistente(bool oArquivo)
     {
         await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
         await leitura.Pessoa.ConcederAsync(PermissaoSelecao.AvaliacoesAvaliar.Codigo);
         Guid cadastro = await leitura.Cenario.NovoCadastroComAsync(await leitura.Pessoa.DesignarAsync());
 
-        using HttpResponseMessage resposta = await leitura.EnviarAsync(leitura.Rota(Cadastro(cadastro)));
-        using HttpResponseMessage inexistente = await leitura.EnviarAsync(leitura.Rota(Cadastro(Guid.NewGuid())));
+        Func<Guid, string> caminho = oArquivo ? static qual => ArquivosDoCadastroDeTeste.Caminho(qual, Guid.NewGuid()) : Cadastro;
+        using HttpResponseMessage resposta = await leitura.EnviarAsync(leitura.Rota(caminho(cadastro)));
+        using HttpResponseMessage inexistente = await leitura.EnviarAsync(leitura.Rota(caminho(Guid.NewGuid())));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.NotFound);
         TextoDaRecusa(await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta))
@@ -97,13 +102,13 @@ public sealed class AcessoALeituraDosCadastrosEndpointTests(CascadingFixture fix
     }
 
     [Theory]
-    [MemberData(nameof(Rotas))]
+    [MemberData(nameof(RotasQueRecusam))]
     public async Task Ler_PessoaInscritaNoProcesso_Responde403(string rota)
     {
         await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
         await leitura.HabilitarAsync(FuncaoNaBanca.Presidencia);
         string caminho = await CaminhoAsync(leitura, rota);
-        await InscreverAsync(leitura);
+        await leitura.InscreverPessoaAsync();
 
         using HttpResponseMessage resposta = await leitura.ObterAsync(caminho);
 
@@ -111,17 +116,12 @@ public sealed class AcessoALeituraDosCadastrosEndpointTests(CascadingFixture fix
         (await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta)).GetProperty("code").GetString().Should().Be("uniplus.auth.impedido_por_inscricao_no_processo");
     }
 
-    private static async Task<string> CaminhoAsync(LeituraPelaRotaDeTeste leitura, string rota) =>
-        rota == Aberto ? Cadastro(await leitura.Cenario.NovoCadastroAsync()) : rota;
-
-    private static async Task InscreverAsync(LeituraPelaRotaDeTeste leitura)
+    private static async Task<string> CaminhoAsync(LeituraPelaRotaDeTeste leitura, string rota) => rota switch
     {
-        InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(leitura.Cenario.ProcessoId, DateTimeOffset.UtcNow);
-        inscricao.EmissorToken = TestAuthHandler.DefaultIssuer;
-        inscricao.ContaId = leitura.Pessoa.Conta;
-        leitura.Cenario.Designacoes.Contexto.Add(inscricao);
-        await leitura.Cenario.Designacoes.Contexto.SaveChangesAsync();
-    }
+        Aberto => Cadastro(await leitura.Cenario.NovoCadastroConvocadoAsync()),
+        Arquivo => ArquivosDoCadastroDeTeste.Caminho(await leitura.Cenario.NovoCadastroConvocadoAsync(), Guid.NewGuid()),
+        _ => rota,
+    };
 
     private static string RotaSem(string ausente, CenarioDeCadastrosDaBanca cenario) => RotaDe(
         ausente == "processo" ? Guid.NewGuid() : cenario.ProcessoId,

@@ -93,7 +93,7 @@ internal static class AvaliacaoDoFormularioDaConvocacao
             DerivadosDoSistemaInscricao.DaInscricaoEnviada(pedido.Inscricao.Formulario, contexto.DatasDeReferenciaDosDados,
                 DerivadosDoSistema.Dependencias.Keys.ToHashSet(StringComparer.Ordinal)),
             StringComparer.Ordinal);
-        conhecidos[AvaliacaoDaInscricao.DadoDaModalidadeDaConvocacao] = DadoResolvido.Resolvido(
+        conhecidos[ModalidadeDoCandidato.DadoDaConvocacao] = DadoResolvido.Resolvido(
             JsonSerializer.SerializeToElement(pedido.Convocacao.Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo));
         return conhecidos;
     }

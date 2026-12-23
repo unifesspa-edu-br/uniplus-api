@@ -13,7 +13,20 @@ public interface ILeitorDasRespostasDasInscricoes
     /// <returns>Uma leitura por inscrição pedida que existe, na ordem dos identificadores.</returns>
     Task<IReadOnlyList<RespostasLidas>> LerAsync(
         IReadOnlyCollection<Guid> inscricaoIds, RespostasPedidas pedidas, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// As respostas pedidas, só dos envios informados em cada pedido. A mesma inscrição pode estar em mais de um pedido, com envios diferentes.
+    /// </summary>
+    /// <returns>As respostas de cada pedido cuja inscrição existe, pela chave dele.</returns>
+    Task<IReadOnlyDictionary<Guid, RespostasLidas>> LerDosEnviosAsync(
+        IReadOnlyCollection<RespostasDeEnvios> envios, RespostasPedidas pedidas, CancellationToken cancellationToken);
 }
+
+/// <summary>De que envios de uma inscrição ler as respostas.</summary>
+/// <param name="Chave">Identifica o pedido no resultado.</param>
+/// <param name="InscricaoId">A inscrição dos envios.</param>
+/// <param name="PreenchimentoIds">Os formulários enviados cujas respostas se leem.</param>
+public sealed record RespostasDeEnvios(Guid Chave, Guid InscricaoId, IReadOnlySet<Guid> PreenchimentoIds);
 
 /// <summary>
 /// O que ler de cada inscrição: os dados do candidato, pelo código, e, de cada grupo pedido, todas as ocorrências com só os

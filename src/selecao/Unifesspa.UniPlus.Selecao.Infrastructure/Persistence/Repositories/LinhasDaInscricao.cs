@@ -31,6 +31,12 @@ internal sealed record LinhasDaInscricao(
             [.. respostas[id]], [.. enderecos[id]], [.. ocorrencias[id]], [.. aceites[id]], [.. preenchimentos[id]]));
     }
 
+    /// <summary>Só as linhas dos preenchimentos informados, com os registros deles.</summary>
+    public LinhasDaInscricao DosPreenchimentos(IReadOnlySet<Guid> preenchimentos) => new(
+        [.. Respostas.Where(r => preenchimentos.Contains(r.PreenchimentoId))], [.. Enderecos.Where(e => preenchimentos.Contains(e.PreenchimentoId))],
+        [.. Ocorrencias.Where(o => preenchimentos.Contains(o.PreenchimentoId))], [.. Aceites.Where(a => preenchimentos.Contains(a.PreenchimentoId))],
+        [.. Preenchimentos.Where(p => preenchimentos.Contains(p.Id))]);
+
     public static async Task<LinhasDaInscricao> LerInscricoesAsync(
         UniPlusDbContext dbContext, IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken, IReadOnlyCollection<string>? codigosDeRespostaOmitidos = null)
     {

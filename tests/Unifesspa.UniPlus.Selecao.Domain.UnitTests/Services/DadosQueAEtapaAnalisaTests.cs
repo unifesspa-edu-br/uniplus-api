@@ -18,8 +18,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Testes.Compartilhado.ExigenciaDaEtapaDeTeste;
 
 /// <summary>
-/// Os dados que a etapa analisa: os do público dela e os das exigências dela que se aplicam, estes conforme a classe do documento
-/// da mesma exigência, da pessoa candidata e de cada membro da família.
+/// Os dados que a etapa analisa: os do público dela e os das condições das exigências dela que se aplicam, da pessoa candidata e de
+/// cada membro da família.
 /// </summary>
 public sealed class DadosQueAEtapaAnalisaTests
 {
@@ -49,7 +49,7 @@ public sealed class DadosQueAEtapaAnalisaTests
         [IdadeDoMembro.Idade] = ClassificacaoDeProtecao.Pessoal,
     };
 
-    [Fact(DisplayName = "A condição do público abre os dados dela, sem comparar a classe com a de documento nenhum")]
+    [Fact(DisplayName = "A condição do público abre os dados dela")]
     public void Publico_AbreOsDadosDaCondicao()
     {
         PredicadoDnf publico = ExibicaoDeTeste.QuandoTodas((CorOuRaca, Operador.Igual, "PARDA"), (Escola, Operador.Igual, "PUBLICA"));
@@ -69,44 +69,24 @@ public sealed class DadosQueAEtapaAnalisaTests
             etapa => [Exigir(etapa, ClassificacaoDeProtecao.Sensivel, (Escola, "PUBLICA"))], dados).Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "A exigência abre o dado só quando o documento dela tem classe igual ou maior que a do dado")]
-    [InlineData(ClassificacaoDeProtecao.Publico, false)]
-    [InlineData(ClassificacaoDeProtecao.Pessoal, true)]
-    [InlineData(ClassificacaoDeProtecao.Sensivel, true)]
-    public void Exigencia_ComparaAClasse(ClassificacaoDeProtecao documento, bool abre) =>
-        DaPessoa(null, etapa => [Exigir(etapa, documento, (Escola, "PUBLICA"))], (Escola, "PUBLICA")).Contains(Escola).Should().Be(abre);
+    [Theory(DisplayName = "A exigência que se aplica abre o dado da condição, seja qual for a classe do documento")]
+    [InlineData(ClassificacaoDeProtecao.Publico)]
+    [InlineData(ClassificacaoDeProtecao.Pessoal)]
+    [InlineData(ClassificacaoDeProtecao.Sensivel)]
+    public void Exigencia_AbreSejaQualForAClasse(ClassificacaoDeProtecao documento) =>
+        DaPessoa(null, etapa => [Exigir(etapa, documento, (Renda, "SIM"), (CorOuRaca, "PARDA"))], (Renda, "SIM"), (CorOuRaca, "PARDA"))
+            .Should().BeEquivalentTo([Renda, CorOuRaca]);
 
-    [Fact(DisplayName = "O documento mais protegido de outra exigência da etapa não libera o dado")]
-    public void Exigencia_NaoUsaAClasseDeOutra() =>
-        DaPessoa(null,
-                etapa => [Exigir(etapa, ClassificacaoDeProtecao.Pessoal, (Deficiencia, "FISICA")), Exigir(etapa, ClassificacaoDeProtecao.Sensivel, (Escola, "PUBLICA"))],
-                (Deficiencia, "FISICA"), (Escola, "PUBLICA"))
-            .Should().BeEquivalentTo([Escola]);
-
-    [Fact(DisplayName = "Basta uma das exigências que citam o dado ter documento com a proteção dele")]
-    public void Exigencia_BastaUmaQueProtejaODado() =>
-        DaPessoa(null,
-                etapa => [Exigir(etapa, ClassificacaoDeProtecao.Pessoal, (Deficiencia, "FISICA")), Exigir(etapa, ClassificacaoDeProtecao.Sensivel, (Deficiencia, "FISICA"))],
-                (Deficiencia, "FISICA"))
-            .Should().BeEquivalentTo([Deficiencia]);
-
-    [Theory(DisplayName = "O documento sem classe reconhecida não abre dado nenhum")]
-    [InlineData(0)]
-    [InlineData(99)]
-    public void DocumentoSemClasse_NaoProtegeDado(int classe) =>
-        Enum.GetValues<ClassificacaoDeProtecao>().Should().NotContain(dado => ProtecaoDasExigencias.Protege((ClassificacaoDeProtecao)classe, dado));
-
-    [Fact(DisplayName = "O dado calculado usa a classe congelada na versão")]
-    public void Exigencia_DadoCalculado()
+    [Fact(DisplayName = "O dado que a versão não classifica também é aberto, e conta como sensível")]
+    public void Exigencia_DadoSemClasse_Abre()
     {
-        DaPessoa(null, etapa => [Exigir(etapa, ClassificacaoDeProtecao.Identificador, (Renda, "SIM"))], (Renda, "SIM")).Should().BeEmpty();
-        DaPessoa(null, etapa => [Exigir(etapa, ClassificacaoDeProtecao.Sensivel, (Renda, "SIM"))], (Renda, "SIM")).Should().BeEquivalentTo([Renda]);
-    }
+        DaPessoa(null, etapa => [Exigir(etapa, ClassificacaoDeProtecao.Publico, ("DADO_SEM_CLASSE", "SIM"))], ("DADO_SEM_CLASSE", "SIM"))
+            .Should().BeEquivalentTo(["DADO_SEM_CLASSE"]);
 
-    [Fact(DisplayName = "O dado sem classe não abre, nem pelo documento mais protegido")]
-    public void Exigencia_DadoSemClasse_NaoAbre() =>
-        DaPessoa(null, etapa => [Exigir(etapa, ClassificacaoDeProtecao.Sensivel, ("DADO_SEM_CLASSE", "SIM"))], ("DADO_SEM_CLASSE", "SIM"))
-            .Should().BeEmpty();
+        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null);
+        Regra(etapa, Exigir(etapa.Id, ClassificacaoDeProtecao.Publico, ("DADO_SEM_CLASSE", "SIM"))).ClassesDosDados()
+            .Should().Equal(ClassificacaoDeProtecao.Sensivel);
+    }
 
     [Fact(DisplayName = "A exigência sem etapa e a de outra etapa não abrem dado")]
     public void Exigencia_ForaDaEtapa_NaoAbre() =>
@@ -230,7 +210,7 @@ public sealed class DadosQueAEtapaAnalisaTests
 
         DependenciasDaInscricao.CitacoesDosGatilhos citacoes = Regra(etapa,
             PorMembro(Familia, etapa.Id, ClassificacaoDeProtecao.Pessoal, (IdadeDoMembro.Idade, 18), (Escola, "PUBLICA")),
-            Exigir(null, ClassificacaoDeProtecao.Pessoal, (Deficiencia, "FISICA"))).Citacoes(formulario);
+            Exigir(null, ClassificacaoDeProtecao.Pessoal, (Deficiencia, "FISICA"))).CitacoesDosDocumentos(formulario);
 
         citacoes.DoCandidato.Should().BeEquivalentTo([CorOuRaca, Escola]);
         citacoes.DeMembro.Should().BeEquivalentTo([(Familia, IdadeDoMembro.Idade)]);
@@ -267,8 +247,11 @@ public sealed class DadosQueAEtapaAnalisaTests
     private static RegraDeComprovacao TodosPorMembro(string grupo, params RegraDeComprovacao[] itens) =>
         RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.TodosOsItens, null, null), 0, [], itens, grupo).Value!;
 
-    private static DadosQueAEtapaAnalisa Regra(EtapaProcesso etapa, params RegraDeComprovacao[] exigencias) =>
-        new(etapa, ConfiguracaoPublicadaDeTeste.ComExigencias(VersoesPublicadasDeTeste.Versao([], Campos), exigencias), Derivados);
+    private static DadosQueAEtapaAnalisa Regra(EtapaProcesso etapa, params RegraDeComprovacao[] exigencias)
+    {
+        ConfiguracaoPublicada configuracao = ConfiguracaoPublicadaDeTeste.ComExigencias(VersoesPublicadasDeTeste.Versao([], Campos), exigencias);
+        return new(etapa.CondicaoDoPublico, ExigenciasDaBanca.SoDaEtapa(configuracao, etapa.Id), configuracao, Derivados);
+    }
 
     private static Dictionary<string, DadoResolvido> Resolvidos(params (string Dado, object Valor)[] dados) =>
         dados.ToDictionary(static dado => dado.Dado, static dado => DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(dado.Valor)), StringComparer.Ordinal);

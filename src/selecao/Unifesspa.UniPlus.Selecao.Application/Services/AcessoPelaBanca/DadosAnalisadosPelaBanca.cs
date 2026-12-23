@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Se o campo pedido é um dos dados que a etapa da banca analisa para aquela pessoa, na versão da configuração fixada no cadastro
+/// Se o campo pedido é um dos dados que a banca analisa para aquela pessoa, na versão da configuração fixada no cadastro
 /// que a banca recebeu da convocação pedida. Lê respostas da pessoa: só se consulta por quem já pode consultar a avaliação.
 /// </summary>
 public sealed class DadosAnalisadosPelaBanca(
@@ -26,13 +26,13 @@ public sealed class DadosAnalisadosPelaBanca(
     {
         Result<ConfiguracaoVigente> versao = await configuracoes
             .LerDaVersaoAsync(alvo.ProcessoId, cadastro.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
-        EtapaProcesso? etapa = versao.IsSuccess
-            ? versao.Value!.Configuracao.Avaliacao.Etapas.SingleOrDefault(e => e.Id == alvo.EtapaId && e.Bancas.Any(banca => banca.Id == alvo.BancaId))
+        BancaDaEtapa? banca = versao.IsSuccess
+            ? versao.Value!.Configuracao.Avaliacao.Etapas.SingleOrDefault(e => e.Id == alvo.EtapaId)?.Bancas.SingleOrDefault(b => b.Id == alvo.BancaId)
             : null;
 
-        return etapa is null
+        return banca is null
             ? DadosAnalisados.Nenhum
-            : await apuracao.ApurarAsync(alvo.ProcessoId, versao.Value!, etapa, (alvo.InscricaoId, cadastro.ModalidadeDeOrigem), cancellationToken)
+            : await apuracao.ApurarAsync(alvo.ProcessoId, versao.Value!, banca, (alvo.InscricaoId, cadastro.ModalidadeDeOrigem), cancellationToken)
                 .ConfigureAwait(false);
     }
 }

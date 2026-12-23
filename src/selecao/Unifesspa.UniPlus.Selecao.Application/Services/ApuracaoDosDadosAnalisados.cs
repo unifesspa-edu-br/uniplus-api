@@ -10,18 +10,19 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Apura quais dados de uma inscrição uma etapa analisa, na versão da configuração informada. Lê só as respostas que o público e as
-/// exigências da etapa citam, não autoriza nem grava: quem chama já decidiu a permissão.
+/// Apura quais dados de uma inscrição uma banca de etapa analisa, na versão da configuração informada. Lê só as respostas que o público
+/// da etapa e as exigências que a banca abre citam, não autoriza nem grava: quem chama já decidiu a permissão.
 /// </summary>
 public sealed class ApuracaoDosDadosAnalisados(IInscricaoRepository inscricoes, ResolucaoDosDadosDasInscricoes resolucao)
 {
     /// <returns>Nenhum dado quando a inscrição não foi enviada ou quando não há como avaliar as respostas dela.</returns>
-    internal async Task<DadosAnalisados> ApurarAsync(Guid processoSeletivoId, ConfiguracaoVigente versao, EtapaProcesso etapa,
+    internal async Task<DadosAnalisados> ApurarAsync(Guid processoSeletivoId, ConfiguracaoVigente versao, BancaDaEtapa banca,
         (Guid InscricaoId, string Modalidade) convocado, CancellationToken cancellationToken)
     {
-        DadosQueAEtapaAnalisa daEtapa = new(
-            etapa, versao.Configuracao, ProtecaoVigenteDasExigenciasDoProcesso.ClassificacaoDosDerivados(versao.DadosDerivados));
-        PedidoDeDadosDasInscricoes pedido = new(processoSeletivoId, versao.NumeroDaVersao, daEtapa.Citacoes,
+        EtapaProcesso etapa = versao.Configuracao.Avaliacao.Etapas.Single(candidata => candidata.Id == banca.EtapaProcessoId);
+        DadosQueAEtapaAnalisa daEtapa = new(etapa.CondicaoDoPublico, ExigenciasDaBanca.De(versao.Configuracao, banca),
+            versao.Configuracao, ProtecaoVigenteDasExigenciasDoProcesso.ClassificacaoDosDerivados(versao.DadosDerivados));
+        PedidoDeDadosDasInscricoes pedido = new(processoSeletivoId, versao.NumeroDaVersao, daEtapa.CitacoesDosDocumentos,
             await EnviadaAsync(processoSeletivoId, convocado.InscricaoId, cancellationToken).ConfigureAwait(false))
         {
             Informados = ModalidadeDoCandidato.SoAModalidade(convocado.Modalidade),

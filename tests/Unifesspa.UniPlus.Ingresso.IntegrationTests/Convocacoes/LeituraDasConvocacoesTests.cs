@@ -98,6 +98,24 @@ public sealed class LeituraDasConvocacoesTests(MonolitoPostgresFixture fixture)
         (await LerAsync(leitor => leitor.DaChamadaAsync(comConvocacaoExcluida.Id, CancellationToken.None))).Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task OfertasDeCurso_DevolveADeCadaConvocacaoPedida()
+    {
+        Guid inscricaoId = Guid.NewGuid();
+        Chamada chamada = new ChamadaDeTeste().Construir();
+        Convocacao pedida = Convocar(chamada, inscricaoId, new GrupoDeVagasDeOrigemDeTeste().Construir());
+        Convocar(chamada, Guid.NewGuid(), new GrupoDeVagasDeOrigemDeTeste().Construir());
+        Convocacao excluida = Convocar(chamada, Guid.NewGuid(), new GrupoDeVagasDeOrigemDeTeste().Construir());
+        excluida.MarkAsDeleted("teste", ChamadaDeTeste.Publicacao);
+        await GravarAsync(chamada);
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+
+        IReadOnlyDictionary<Guid, Guid> ofertas = await escopo.ServiceProvider.GetRequiredService<IConvocacaoReader>()
+            .OfertasDeCursoAsync([pedida.Id, excluida.Id, Guid.NewGuid()], CancellationToken.None);
+
+        ofertas.Should().BeEquivalentTo(new Dictionary<Guid, Guid> { [pedida.Id] = pedida.GrupoDeVagasDeOrigem.OfertaCursoOrigemId });
+    }
+
     private static ConvocacaoView Esperada(Chamada chamada, Convocacao convocacao) => new(
         convocacao.Id,
         chamada.Id,

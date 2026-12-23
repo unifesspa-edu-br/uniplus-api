@@ -89,14 +89,11 @@ internal static class ProtecaoDasExigencias
             : null;
     }
 
-    /// <summary>Se o documento tem ao menos a proteção do dado; o documento sem classe reconhecida não protege dado nenhum.</summary>
-    internal static bool Protege(ClassificacaoDeProtecao documento, ClassificacaoDeProtecao dado) => Enum.IsDefined(documento) && documento >= dado;
-
     private static FieldError? MenosProtegidaQueODado(
         DocumentoExigido exigencia, int posicao, (string Codigo, ClassificacaoDeProtecao Nivel)? maisProtegido, ProtecaoVigenteDasExigencias? protecao)
     {
         ClassificacaoDeProtecao classificacao = ClassificacaoEfetiva(exigencia, protecao);
-        return maisProtegido is { } decisivo && !Protege(classificacao, decisivo.Nivel)
+        return maisProtegido is { } decisivo && classificacao < decisivo.Nivel
             ? new FieldError(CaminhosDasExigencias.DaExigencia(posicao), new DomainError(
                 ProcessoSeletivoErrorCodes.ExigenciaMenosProtegidaQueDadoComprovado,
                 $"A exigência do tipo de documento {TextoCodigoENome.Descrever(exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome)} é {ClassificacoesDeProtecao.ParaTokenCanonico(classificacao)} "

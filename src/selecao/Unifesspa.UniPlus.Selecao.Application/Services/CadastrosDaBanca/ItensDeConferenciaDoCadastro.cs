@@ -11,39 +11,41 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Os itens que a banca confere num cadastro: os do edital da chamada que valem para a pessoa candidata e que quem consulta pode ver
-/// (UNI-REQ-0652). O item sobre dado sem permissão nem chega a ser avaliado, e a resposta não diz que ele existe.
+/// (UNI-REQ-0652). O item sobre dado que a versão não classifica nem chega a ser avaliado, e a resposta não diz que ele existe.
 /// </summary>
-public sealed class ItensDeConferenciaDoCadastro(IInscricaoRepository inscricoes, ResolucaoDosDadosDasInscricoes resolucao,
-    ProjetorDeItens projetor, IPortaDePermissaoPorPar porta)
+public sealed class ItensDeConferenciaDoCadastro(
+    LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao, AcessoAoConteudoDoCadastro acesso)
 {
     /// <summary>Os itens na ordem do edital. Quem chama já decidiu a consulta da avaliação e já conferiu quem pode abrir o cadastro.</summary>
     /// <returns>A falha da apuração: a lista sem os itens que dependem de resposta pareceria completa.</returns>
-    internal async Task<Result<IReadOnlyList<ItemAConferirDto>>> ListarAsync(CadastroNaVersao cadastro, CancellationToken cancellationToken)
+    internal async Task<Result<IReadOnlyList<ItemAConferirDto>>> ListarAsync(
+        Guid avaliacaoId, CadastroNaVersao cadastro, LeitorDosCadastros leitor, CancellationToken cancellationToken)
     {
         ItemDeConferencia[] declarados = [.. (cadastro.Versao.Configuracao.Avaliacao.ConferenciasDasBancas.Buscar(cadastro.Banca.Chave)?.Itens ?? [])
             .OrderBy(static item => item.Posicao)];
         ItemDeConferencia[] comCondicao = await VisiveisAsync(
-            cadastro, [.. declarados.Where(static item => item.Predicado is not null)], cancellationToken).ConfigureAwait(false);
-        Result<IReadOnlySet<ChaveLocal>> queValem = await QueValemAsync(cadastro, comCondicao, cancellationToken).ConfigureAwait(false);
+            cadastro, leitor, [.. declarados.Where(static item => item.Predicado is not null)], cancellationToken).ConfigureAwait(false);
+        Result<IReadOnlySet<ChaveLocal>> queValem = await QueValemAsync(avaliacaoId, cadastro, comCondicao, cancellationToken).ConfigureAwait(false);
         return queValem.IsFailure
             ? Result<IReadOnlyList<ItemAConferirDto>>.Failure(queValem.Error!)
             : Result<IReadOnlyList<ItemAConferirDto>>.Success([.. declarados.Where(item => item.Predicado is null || queValem.Value!.Contains(item.Chave))
                 .Select(static item => new ItemAConferirDto(item.Chave.Valor, item.Texto))]);
     }
 
-    private async Task<ItemDeConferencia[]> VisiveisAsync(CadastroNaVersao cadastro, ItemDeConferencia[] comCondicao, CancellationToken cancellationToken)
+    private async Task<ItemDeConferencia[]> VisiveisAsync(
+        CadastroNaVersao cadastro, LeitorDosCadastros leitor, ItemDeConferencia[] comCondicao, CancellationToken cancellationToken)
     {
+        if (comCondicao.Length == 0) return [];
         Dictionary<string, ClassificacaoDeProtecao?> classes = ClassesDosDados(cadastro.Versao, comCondicao);
-        DecisoesDaProjecao decisoes = await projetor.DecidirAsync(porta, cadastro.Recurso,
+        IPermissoesDaProjecao decisoes = await acesso.DecidirAsync(leitor, [cadastro.Encaminhamento.InscricaoId],
             classes.Values.OfType<ClassificacaoDeProtecao>().Select(static classe => (NaturezaDoItem.Dado, classe)), cancellationToken).ConfigureAwait(false);
-        await projetor.RegistrarAsync(decisoes, cancellationToken).ConfigureAwait(false);
         return [.. comCondicao.Where(item => DadosDaPessoa(item).All(dado =>
             classes[dado] is { } classe && decisoes.Permite(NaturezaDoItem.Dado, classe)))];
     }
@@ -60,46 +62,21 @@ public sealed class ItensDeConferenciaDoCadastro(IInscricaoRepository inscricoes
             dado => ProtecaoDasExigencias.NivelDoDado(versao.Configuracao.Coleta.Campos, derivados, dado), StringComparer.Ordinal);
     }
 
-    private async Task<Result<IReadOnlySet<ChaveLocal>>> QueValemAsync(CadastroNaVersao cadastro, ItemDeConferencia[] comCondicao, CancellationToken cancellationToken)
+    private async Task<Result<IReadOnlySet<ChaveLocal>>> QueValemAsync(
+        Guid avaliacaoId, CadastroNaVersao cadastro, ItemDeConferencia[] comCondicao, CancellationToken cancellationToken)
     {
-        if (comCondicao.Length == 0)
-        {
-            return Result<IReadOnlySet<ChaveLocal>>.Success(new HashSet<ChaveLocal>());
-        }
+        if (comCondicao.Length == 0) return Result<IReadOnlySet<ChaveLocal>>.Success(new HashSet<ChaveLocal>());
+        CadastroALer pedido = new(avaliacaoId, cadastro, ExigenciasDaBanca.Nenhuma);
+        CadastroLido lido = (await leitura.LerSemDocumentosAsync([pedido], cancellationToken).ConfigureAwait(false))[0];
+        // A inscrição que não está enviada não tem resposta que valha: nenhum item com condição vale para ela.
+        if (lido.Inscricao.Situacao != SituacaoInscricao.Enviada) return Result<IReadOnlySet<ChaveLocal>>.Success(new HashSet<ChaveLocal>());
 
-        EncaminhamentoDaConvocacao encaminhamento = cadastro.Encaminhamento;
-        Result<Dictionary<Guid, Result<DadosResolvidosDaInscricao>>> resolvidos = await resolucao
-            .ResolverAsync(await PedidoAsync(cadastro, comCondicao, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
-        return resolvidos.IsFailure
-            ? Result<IReadOnlySet<ChaveLocal>>.Failure(resolvidos.Error!)
-            : DaInscricao(resolvidos.Value!, encaminhamento.InscricaoId, comCondicao);
-    }
-
-    private async Task<PedidoDeDadosDasInscricoes> PedidoAsync(CadastroNaVersao cadastro, ItemDeConferencia[] comCondicao, CancellationToken cancellationToken)
-    {
-        EncaminhamentoDaConvocacao encaminhamento = cadastro.Encaminhamento;
-        IReadOnlyList<ResumoDaInscricaoDoProcesso> resumos = await inscricoes.ObterResumosAsync(
-            encaminhamento.ProcessoSeletivoId, [encaminhamento.InscricaoId], new(false, false), cancellationToken).ConfigureAwait(false);
         string[] citados = [.. comCondicao.SelectMany(static item => item.Predicado!.DadosCitados).Distinct(StringComparer.Ordinal)];
-        return new(encaminhamento.ProcessoSeletivoId, cadastro.Versao.NumeroDaVersao, citados,
-            [.. resumos.Where(static resumo => resumo.Situacao == SituacaoInscricao.Enviada).Select(InscricaoNaVersaoFixada.De)])
-        {
-            Informados = ModalidadeDoCandidato.SoAModalidade(encaminhamento.ModalidadeDeOrigemCodigo),
-        };
-    }
-
-    // A inscrição que não está entre as enviadas não tem resposta: nenhum item com condição vale para ela.
-    private static Result<IReadOnlySet<ChaveLocal>> DaInscricao(
-        Dictionary<Guid, Result<DadosResolvidosDaInscricao>> resolvidos, Guid inscricaoId, ItemDeConferencia[] comCondicao)
-    {
-        if (!resolvidos.TryGetValue(inscricaoId, out Result<DadosResolvidosDaInscricao>? daInscricao))
-        {
-            return Result<IReadOnlySet<ChaveLocal>>.Success(new HashSet<ChaveLocal>());
-        }
-
-        return daInscricao.IsFailure
-            ? Result<IReadOnlySet<ChaveLocal>>.Failure(daInscricao.Error!)
-            : Result<IReadOnlySet<ChaveLocal>>.Success(QueSeCumprem(comCondicao, daInscricao.Value!.Dados));
+        Result<IReadOnlyDictionary<string, DadoResolvido>> dados = await apuracao
+            .ResolverDadosAsync(cadastro.Versao, citados, lido, cancellationToken).ConfigureAwait(false);
+        return dados.IsFailure
+            ? Result<IReadOnlySet<ChaveLocal>>.Failure(dados.Error!)
+            : Result<IReadOnlySet<ChaveLocal>>.Success(QueSeCumprem(comCondicao, dados.Value!));
     }
 
     // A condição falsa e a que ainda não se pode determinar não valem.

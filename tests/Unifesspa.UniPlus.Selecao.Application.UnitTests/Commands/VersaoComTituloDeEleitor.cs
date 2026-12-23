@@ -5,6 +5,7 @@ using System.Text.Json;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -46,7 +47,7 @@ internal sealed class VersaoComTituloDeEleitor
             CronogramaDoProcesso.Do(fases), null, FormularioDeTeste.Paginas(PapelDoFormularioDeTeste.Habilitacao)).Value!;
         DaCandidata = Exigencia(habilitacao, "TITULO_ELEITOR", Condicao(Nacionalidade, Operador.Diferente, "ESTRANGEIRO"), Condicao(Idade, Operador.MaiorIgual, 18));
         DoMembro = Exigencia(habilitacao, "TITULO_ELEITOR_DO_MEMBRO",
-            Condicao(AvaliacaoDaInscricao.DadoDaModalidadeDaConvocacao, Operador.AlgumDe, BaixaRenda),
+            Condicao(ModalidadeDoCandidato.DadoDaConvocacao, Operador.AlgumDe, BaixaRenda),
             Condicao(IdadeDoMembro.Maioridade, Operador.Igual, true),
             Condicao(Parentesco, Operador.Diferente, CandidatoComoMembro.ProprioCandidato));
         Lida = new EnvelopeReidratado(Configuracao(simples.Configuracao, fases, habilitacao), simples.Dados, simples.HashDocumento, simples.FusoHorario,

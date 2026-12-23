@@ -54,11 +54,11 @@ public sealed class CampoAnalisadoPelaBancaTests
         _cadastros = new(_cenario);
     }
 
-    [Theory(DisplayName = "A análise documental revela só o que as exigências dela protegem: cor ou raça, deficiência e CID não saem")]
+    [Theory(DisplayName = "A análise documental revela só o que as condições das exigências dela citam: cor ou raça e CID, de exigência que a banca não abre, não saem")]
     [InlineData(Escola, true)]
     [InlineData(CorOuRaca, false)]
     [InlineData(Cid, false)]
-    [InlineData(Deficiencia, false)]
+    [InlineData(Deficiencia, true)]
     [InlineData(Cpf, false)]
     public async Task AnaliseDocumental(string dado, bool revela)
     {
@@ -111,6 +111,21 @@ public sealed class CampoAnalisadoPelaBancaTests
             PorMembro(Familia, etapa.Id, ClassificacaoDeProtecao.Pessoal, (CandidatoComoMembro.DadoParentesco, "MAE"))));
 
         await ConferirAsync(etapa, dado, ocorrencia, revela);
+    }
+
+    [Theory(DisplayName = "O dado que explica um documento aberto só para conferir também se revela")]
+    [InlineData(Deficiencia, true)]
+    [InlineData(Cid, false)]
+    public async Task DocumentoSoParaConferir(string dado, bool revela)
+    {
+        EtapaProcesso preAnalise = EtapasComPreAnaliseDeTeste.PreAnalise(2);
+        EtapaProcesso analise = BancasDaChamadaDeTeste.Etapa(1, Convocada, _banca);
+        EtapasComPreAnaliseDeTeste.LigarAPreAnalise(analise, preAnalise);
+        EtapaProcesso biopsicossocial = EtapasComPreAnaliseDeTeste.ComBanca(TipoDeBanca.AvaliacaoBiopsicossocial, 3, preAnalise);
+        Receber(_cenario.Publicar([analise, preAnalise, biopsicossocial],
+            Exigir(biopsicossocial.Id, ClassificacaoDeProtecao.Sensivel, (Deficiencia, "FISICA"))));
+
+        await ConferirAsync(analise, dado, null, revela);
     }
 
     [Fact(DisplayName = "Sem cadastro na banca, nada se revela e nenhuma resposta é lida")]

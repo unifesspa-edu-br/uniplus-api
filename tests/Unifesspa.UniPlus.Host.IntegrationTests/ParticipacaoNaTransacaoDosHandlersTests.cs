@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Host.IntegrationTests.Infrastructure;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ObrigatoriedadesLegais;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CampoDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
@@ -24,7 +25,7 @@ using Wolverine.Runtime.Handlers;
 /// chain deles agora tem a transação ambiente (ADR-0004), como a de todo handler que grava.
 /// </summary>
 /// <remarks>
-/// Os cinco handlers de consulta que registram o acesso continuam fora de propósito: o registro é publicado de forma
+/// Os seis handlers de consulta que registram o acesso continuam fora de propósito: o registro é publicado de forma
 /// síncrona no Kafka, e a transação ambiente seguraria a conexão aberta até o broker confirmar, sem nada a gravar
 /// atomicamente.
 /// </remarks>
@@ -53,6 +54,7 @@ public sealed class ParticipacaoNaTransacaoDosHandlersTests
         typeof(EmitirComprovanteDaInscricaoQuery),
         typeof(RevelarCampoDaInscricaoQuery),
         typeof(ObterAcessoAoDocumentoDaInscricaoQuery),
+        typeof(ObterAcessoAoArquivoDaAvaliacaoQuery),
     ];
 
     private readonly MonolitoPostgresFixture _fixture;

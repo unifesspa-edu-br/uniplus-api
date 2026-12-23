@@ -4,90 +4,176 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Diz quais dados uma etapa analisa, na versão da configuração informada: os da condição do público dela, que a própria etapa
-/// declara, e os das condições das exigências dela que se aplicam à pessoa, estes só quando o documento da mesma exigência tem ao
-/// menos a proteção do dado. O que não se resolve não abre nada, e o dado de que outro se calcula não entra por causa dele.
+/// Diz quais documentos e dados uma etapa analisa, na versão da configuração informada. Os dados são os da condição do público dela, que
+/// a própria etapa declara, e os das condições das exigências dela que se aplicam à pessoa. O que não se resolve não abre nada, e o dado
+/// de que outro se calcula não entra por causa dele. O documento que a banca só confere abre também o dado da condição dele.
 /// </summary>
 internal sealed class DadosQueAEtapaAnalisa
 {
     private readonly PredicadoDnf? _publico;
-    private readonly Dictionary<Guid, DocumentoExigido> _exigencias;
+    private readonly ExigenciasDaBanca _exigencias;
+    private readonly DocumentoExigido[] _documentos;
     private readonly RegrasDeComprovacaoDaVersao _regras;
     private readonly IReadOnlyList<DadoColetado> _campos;
     private readonly IReadOnlyDictionary<string, ClassificacaoDeProtecao> _derivados;
 
-    /// <param name="etapa">A etapa da versão informada; dela saem o público e as exigências.</param>
+    /// <param name="publico">A condição que diz quem passa pela etapa; nula quando todos passam.</param>
+    /// <param name="exigencias">As exigências cujos documentos se veem, com as que só se conferem à parte.</param>
     /// <param name="configuracao">A configuração publicada na versão.</param>
     /// <param name="derivados">A classe, congelada na versão, de cada dado que o sistema calcula.</param>
-    internal DadosQueAEtapaAnalisa(
-        EtapaProcesso etapa, ConfiguracaoPublicada configuracao, IReadOnlyDictionary<string, ClassificacaoDeProtecao> derivados)
+    internal DadosQueAEtapaAnalisa(PredicadoDnf? publico, ExigenciasDaBanca exigencias,
+        ConfiguracaoPublicada configuracao, IReadOnlyDictionary<string, ClassificacaoDeProtecao> derivados)
     {
-        _publico = etapa.CondicaoDoPublico;
-        _regras = RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(
-            [.. configuracao.Exigencias.RegrasDeComprovacao.Where(static regra => regra.RegraQueContemId is null)]);
-        _exigencias = _regras.RegrasSemGrupo.SelectMany(static regra => regra.EnumerarRegraEItens())
-            .Select(static regra => regra.DocumentoExigido).OfType<DocumentoExigido>()
-            .Where(exigencia => exigencia.ExigidoNaEtapaId == etapa.Id)
-            .DistinctBy(static exigencia => exigencia.Id).ToDictionary(static exigencia => exigencia.Id);
+        _publico = publico;
+        _exigencias = exigencias;
+        _regras = RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(configuracao.Exigencias.RegrasDeComprovacao);
+        _documentos = [.. _regras.Exigencias().Where(exigencia => exigencias.Abre(exigencia.Id)).DistinctBy(static exigencia => exigencia.Id)];
         _campos = configuracao.Coleta.Campos;
         _derivados = derivados;
     }
 
-    /// <summary>O que o público e as exigências da etapa citam, da pessoa candidata e de cada membro: só isso precisa ser lido.</summary>
-    internal DependenciasDaInscricao.CitacoesDosGatilhos Citacoes(DefinicaoFormulario formulario)
+    /// <summary>
+    /// As exigências cujos documentos a etapa analisa. A etapa de conferência que tem produtora confere tudo o que os formulários dela
+    /// pedem, menos os de recurso; as demais analisam as exigências que a versão liga a elas.
+    /// </summary>
+    internal static HashSet<Guid> ExigenciasDaEtapa(ConfiguracaoPublicada configuracao, Guid etapaId)
     {
-        DependenciasDaInscricao.CitacoesDosGatilhos dasExigencias =
-            new ColetorDeCitacoes(formulario, _exigencias.ContainsKey).Coletar(_regras.RegrasSemGrupo).ComAIdadeDeCadaMembro();
+        EtapaProcesso? conferencia = configuracao.Avaliacao.Etapas.FirstOrDefault(etapa => etapa.Id == etapaId && etapa.Vinculos.TemProdutora);
+        Func<DocumentoExigido, bool> analisa = conferencia is null
+            ? exigencia => exigencia.ExigidoNaEtapaId == etapaId
+            : PedidaPelaProdutora(configuracao, conferencia);
+        return [.. configuracao.Exigencias.DocumentosExigidos.Where(analisa).Select(static exigencia => exigencia.Id)];
+    }
+
+    /// <summary>Se a exigência é pedida por um formulário de recurso, que não entra no que a etapa confere.</summary>
+    internal static Func<DocumentoExigido, bool> PedidaEmRecurso(ConfiguracaoPublicada configuracao)
+    {
+        IReadOnlySet<CodigoDoFormulario> deRecurso = FormulariosDosRecursos.Codigos(
+            configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas);
+        return exigencia => deRecurso.Contains(exigencia.FormularioCodigo);
+    }
+
+    private static Func<DocumentoExigido, bool> PedidaPelaProdutora(ConfiguracaoPublicada configuracao, EtapaProcesso conferencia)
+    {
+        Func<DocumentoExigido, bool> emRecurso = PedidaEmRecurso(configuracao);
+        HashSet<CodigoDoFormulario> conferidos = [.. FormulariosDaProdutora.De(conferencia.Vinculos, configuracao.Coleta, configuracao.Cronograma)
+            .Select(static par => par.Formulario.Codigo)];
+        return exigencia => conferidos.Contains(exigencia.FormularioCodigo) && !emRecurso(exigencia);
+    }
+
+    /// <summary>
+    /// O que o público e as exigências dos documentos que a banca abre citam, da pessoa candidata e de cada membro, com o que citam as
+    /// demais dos grupos em que basta parte dos documentos: sem avaliá-las não se sabe se um documento aparece nem se está dispensado.
+    /// </summary>
+    internal DependenciasDaInscricao.CitacoesDosGatilhos CitacoesDosDocumentos(DefinicaoFormulario formulario)
+    {
+        DependenciasDaInscricao.CitacoesDosGatilhos dasExigencias = new ColetorDeCitacoes(formulario, ExigenciasQueDecidemADispensa().Contains)
+            .Coletar(_regras.RegrasSemGrupo).ComAIdadeDeCadaMembro();
         return dasExigencias with { DoCandidato = [.. dasExigencias.DoCandidato.Union(_publico?.DadosCitados ?? [], StringComparer.Ordinal)] };
     }
 
+    /// <summary>
+    /// A classe de cada dado da pessoa que a avaliação dos documentos cita, inclusive o que só se lê para saber se a exigência se aplica e
+    /// não é mostrado; o que a versão não classifica conta como sensível. A modalidade da convocação fica fora: ela já está no próprio
+    /// cadastro.
+    /// </summary>
+    internal IEnumerable<ClassificacaoDeProtecao> ClassesDosDados()
+    {
+        HashSet<Guid> avaliadas = ExigenciasQueDecidemADispensa();
+        return _regras.Exigencias().Where(exigencia => avaliadas.Contains(exigencia.Id))
+            .SelectMany(static exigencia => exigencia.Condicoes).Select(static condicao => condicao.Dado)
+            .Concat(_publico?.DadosCitados ?? []).Except([ModalidadeDoCandidato.DadoDaConvocacao], StringComparer.Ordinal)
+            .Select(dado => ClassificacoesDeProtecao.Resolvida(ProtecaoDasExigencias.NivelDoDado(_campos, _derivados, dado))).Distinct();
+    }
+
+    /// <summary>A classe dos documentos que se veem, com os que só se conferem.</summary>
+    internal IEnumerable<ClassificacaoDeProtecao> ClassesDosDocumentos() =>
+        _documentos.Select(static exigencia => exigencia.ClassificacaoProtecao).Distinct();
+
     /// <param name="formulario">O formulário avaliado da inscrição, com os dados da pessoa candidata e os de cada membro.</param>
+    /// <returns>Nenhum dado quando não há como avaliar as exigências.</returns>
     internal DadosAnalisados Apurar(AvaliacaoFormulario formulario)
     {
-        if (_publico is not null && _publico.Avaliar(formulario.Dados) != Ternario.Verdadeiro) return DadosAnalisados.Nenhum;
-
-        Result<IReadOnlyList<DocumentoAvaliado>> documentos = AvaliacaoDaInscricao.AvaliarDocumentos(
-            _regras, formulario, EntradaDaAvaliacaoDaInscricao.SemApresentacoes);
-        if (documentos.IsFailure) return DadosAnalisados.Nenhum;
-
-        return Reunir(formulario.Dados, [
-            .. (_publico?.DadosCitados ?? []).Select(static dado => (Dado: dado, Membro: (MembroDoGrupo?)null)),
-            .. DadosDosDocumentos(documentos.Value!, Membros(formulario)),
-        ]);
+        Result<DocumentosDaEtapa> apurados = ApurarComDocumentos(formulario, EntradaDaAvaliacaoDaInscricao.SemApresentacoes);
+        return apurados.IsSuccess ? apurados.Value!.Dados : DadosAnalisados.Nenhum;
     }
+
+    /// <summary>
+    /// Os documentos exigidos da pessoa, com a situação de cada um diante do que ela apresentou, e os dados analisados. O que ainda não se
+    /// sabe se é exigido vem indicado, sem dado. Quem não é do público da etapa não tem documento nem dado.
+    /// </summary>
+    /// <param name="formulario">O formulário avaliado da inscrição, com os dados da pessoa candidata e os de cada membro.</param>
+    /// <param name="apresentacoes">O que a pessoa apresentou em cada exigência.</param>
+    /// <returns>A falha da avaliação: a lista sem ela pareceria completa.</returns>
+    internal Result<DocumentosDaEtapa> ApurarComDocumentos(
+        AvaliacaoFormulario formulario, IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes)
+    {
+        Result<ComprovacaoDoCadastro> comprovacao = ComprovacaoDoCadastro.De(_regras, formulario, apresentacoes);
+        if (comprovacao.IsFailure) return Result<DocumentosDaEtapa>.Failure(comprovacao.Error!);
+        Result<IReadOnlyList<DocumentoAvaliado>> avaliados = AvaliacaoDaInscricao.AvaliarDocumentos(_regras, formulario, apresentacoes);
+        return avaliados.IsFailure
+            ? Result<DocumentosDaEtapa>.Failure(avaliados.Error!)
+            : Result<DocumentosDaEtapa>.Success(ConformeOPublico(formulario, avaliados.Value!, comprovacao.Value!));
+    }
+
+    private DocumentosDaEtapa ConformeOPublico(
+        AvaliacaoFormulario formulario, IReadOnlyList<DocumentoAvaliado> avaliados, ComprovacaoDoCadastro comprovacao)
+    {
+        Ternario publico = _publico?.Avaliar(formulario.Dados) ?? Ternario.Verdadeiro;
+        if (publico == Ternario.Falso) return DocumentosDaEtapa.Nenhum(comprovacao);
+
+        DocumentoAvaliado[] vistos = [.. avaliados.Where(documento =>
+            _exigencias.Abre(documento.Documento.Id) && documento.Situacao != SituacaoDoDocumento.NaoExigido)];
+        return publico == Ternario.Verdadeiro
+            ? new(vistos, DadosDe(formulario, vistos), PublicoIndefinido: false, comprovacao)
+            : new(vistos, DadosAnalisados.Nenhum, PublicoIndefinido: true, comprovacao);
+    }
+
+    private DadosAnalisados DadosDe(AvaliacaoFormulario formulario, DocumentoAvaliado[] vistos) => Reunir(formulario.Dados, [
+        .. (_publico?.DadosCitados ?? []).Select(static dado => (Dado: dado, Membro: (MembroDoGrupo?)null)),
+        .. DadosDosDocumentos([.. vistos.Where(DocumentosDaEtapa.SeAplica)], Membros(formulario)),
+    ]);
+
+    // As que se veem e, no grupo que se cumpre com parte dos documentos, as que estão com elas, ainda que a banca não as veja.
+    private HashSet<Guid> ExigenciasQueDecidemADispensa() =>
+    [
+        .. _documentos.Select(static exigencia => exigencia.Id),
+        .. _regras.RegrasSemGrupo.SelectMany(static regra => regra.EnumerarRegraEItens())
+            .Where(static regra => regra.Forma == FormaDeComprovacao.QuantidadeMinimaDeItens)
+            .Select(static grupo => DocumentosDe(grupo).Select(static exigencia => exigencia.Id).ToArray())
+            .Where(grupo => grupo.Any(_exigencias.Abre)).SelectMany(static grupo => grupo),
+    ];
+
+    private static IEnumerable<DocumentoExigido> DocumentosDe(RegraDeComprovacao regra) =>
+        regra.EnumerarRegraEItens().Select(static item => item.DocumentoExigido).OfType<DocumentoExigido>();
 
     private static Dictionary<(string Grupo, string Ocorrencia), OcorrenciaDoGrupo> Membros(AvaliacaoFormulario formulario) =>
         AvaliacaoDaInscricao.OcorrenciasVisiveis(formulario)
             .SelectMany(static grupo => grupo.Value.Select(membro => (Grupo: grupo.Key, Membro: membro)))
             .ToDictionary(static item => (item.Grupo, item.Membro.OcorrenciaId), static item => item.Membro);
 
-    private IEnumerable<(string Dado, MembroDoGrupo? Membro)> DadosDosDocumentos(
+    private static IEnumerable<(string Dado, MembroDoGrupo? Membro)> DadosDosDocumentos(
         IReadOnlyList<DocumentoAvaliado> documentos, Dictionary<(string Grupo, string Ocorrencia), OcorrenciaDoGrupo> membros) =>
-        documentos.Where(static documento => SeAplica(documento.Situacao)).SelectMany(documento => DadosDaExigencia(
-            documento.Documento.Id,
+        documentos.SelectMany(documento => DadosDaExigencia(
+            documento.Documento,
             documento is { GrupoCodigo: { } grupo, OcorrenciaId: { } ocorrencia }
                 ? new MembroDoGrupo((grupo, ocorrencia), membros[(grupo, ocorrencia)].Atributos)
                 : null));
 
-    private static bool SeAplica(SituacaoDoDocumento situacao) =>
-        situacao is SituacaoDoDocumento.Satisfeita or SituacaoDoDocumento.Pendente;
-
-    private IEnumerable<(string Dado, MembroDoGrupo? Membro)> DadosDaExigencia(Guid exigenciaId, MembroDoGrupo? membro) =>
-        _exigencias.TryGetValue(exigenciaId, out DocumentoExigido? exigencia)
-            ? exigencia.Condicoes.Select(static condicao => condicao.Dado).Where(dado => DocumentoProtege(exigencia, dado))
-                .Select(dado => (dado, membro is not null && membro.Dados.ContainsKey(dado) ? membro : null))
-            : [];
-
-    private bool DocumentoProtege(DocumentoExigido exigencia, string dado) =>
-        ProtecaoDasExigencias.NivelDoDado(_campos, _derivados, dado) is { } nivel
-        && ProtecaoDasExigencias.Protege(exigencia.ClassificacaoProtecao, nivel);
+    private static IEnumerable<(string Dado, MembroDoGrupo? Membro)> DadosDaExigencia(DocumentoExigido exigencia, MembroDoGrupo? membro) =>
+        exigencia.Condicoes.Select(static condicao => condicao.Dado)
+            .Select(dado => (dado, membro is not null && membro.Dados.ContainsKey(dado) ? membro : null));
 
     private static DadosAnalisados Reunir(
         IReadOnlyDictionary<string, DadoResolvido> dados, IReadOnlyList<(string Dado, MembroDoGrupo? Membro)> citados)

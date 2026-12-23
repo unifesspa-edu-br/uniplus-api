@@ -30,6 +30,6 @@ public sealed class ModalidadesDaVersaoTests
         ConfiguracaoPublicada comVagas = new(semVagas.Cronograma, semVagas.Avaliacao, new VagasDeclaradas([oferta], new(null, false), false, null, null,
             AtendimentoEspecializado.Criar([], [], []).Value!, null),
             semVagas.Exigencias, semVagas.Coleta, semVagas.DivulgacaoETaxa, null);
-        return new(Guid.CreateVersion7(), 1, comVagas, null!, new Dictionary<string, TipoDeAtoCongelado>(), null, new Dictionary<string, DadoDerivadoCongelado>());
+        return new(Guid.CreateVersion7(), 1, comVagas, null!, new Dictionary<string, TipoDeAtoCongelado>(), new Dictionary<string, DadoDerivadoCongelado>(), null!);
     }
 }

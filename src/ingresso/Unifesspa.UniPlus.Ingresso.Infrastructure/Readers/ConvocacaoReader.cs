@@ -42,6 +42,14 @@ public sealed class ConvocacaoReader(UniPlusDbContext contexto, TimeProvider rel
         return [.. lidas.OrderBy(static lida => lida.DataPublicacao).ThenBy(static lida => lida.NumeroDaChamada).Select(ParaView)];
     }
 
+    public async Task<IReadOnlyDictionary<Guid, Guid>> OfertasDeCursoAsync(IReadOnlyCollection<Guid> convocacaoIds, CancellationToken cancellationToken)
+    {
+        List<ConvocacaoLida> lidas = await LerAsync(static _ => true, convocacao => convocacaoIds.Contains(convocacao.Id), cancellationToken)
+            .ConfigureAwait(false);
+
+        return lidas.ToDictionary(static lida => lida.Id, static lida => lida.OfertaCursoOrigemId);
+    }
+
     public async Task<IReadOnlyList<ConvocacaoView>> DaChamadaAsync(Guid chamadaId, CancellationToken cancellationToken)
     {
         List<ConvocacaoLida> lidas = await LerAsync(static _ => true, convocacao => convocacao.ChamadaId == chamadaId, cancellationToken)

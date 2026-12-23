@@ -27,7 +27,7 @@ public sealed class ApuracaoDosDadosAnalisadosTests
     public async Task Publico_AbreModalidadeEResposta()
     {
         EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, ExibicaoDeTeste.QuandoTodas(
-            (BancasDaChamadaDeTeste.ModalidadeDaConvocacao, Operador.Igual, "LB_PPI"), (CorOuRaca, Operador.Igual, "PARDA")));
+            (BancasDaChamadaDeTeste.ModalidadeDaConvocacao, Operador.Igual, "LB_PPI"), (CorOuRaca, Operador.Igual, "PARDA")), BancasDaChamadaDeTeste.Banca("banca", TipoDeBanca.Heteroidentificacao));
 
         DadosAnalisados analisados = await _cenario.ApurarAsync(_cenario.Publicar([etapa]), etapa);
 
@@ -38,7 +38,7 @@ public sealed class ApuracaoDosDadosAnalisadosTests
     [Fact(DisplayName = "De cada membro da família, abrem o parentesco e a idade citados, e nunca o nome ou a data de nascimento")]
     public async Task Membro_AbreOCitado_SemADataDeNascimento()
     {
-        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null);
+        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null, BancasDaChamadaDeTeste.Banca("banca", TipoDeBanca.Heteroidentificacao));
         Guid versao = _cenario.Publicar([etapa],
             PorMembro(Familia, etapa.Id, ClassificacaoDeProtecao.Pessoal, (CandidatoComoMembro.DadoParentesco, "MAE")),
             PorMembro(Familia, etapa.Id, ClassificacaoDeProtecao.Pessoal, (IdadeDoMembro.Idade, 11)));
@@ -49,24 +49,24 @@ public sealed class ApuracaoDosDadosAnalisadosTests
         analisados.PorOcorrencia.Should().HaveCount(2);
         analisados.PorOcorrencia[(Familia, "mae")].Should().BeEquivalentTo([CandidatoComoMembro.DadoParentesco]);
         analisados.PorOcorrencia[(Familia, "irmao")].Should().BeEquivalentTo([IdadeDoMembro.Idade]);
-        await LeuSoAsync([], CandidatoComoMembro.DadoParentesco, IdadeDoMembro.Nascimento);
+        await LeuSoAsync([], CandidatoComoMembro.DadoParentesco, IdadeDoMembro.Nascimento, IdadeDoMembro.Idade);
     }
 
-    [Fact(DisplayName = "As exigências e a classe do documento são as da versão informada, e não as da versão em que a inscrição foi feita")]
+    [Fact(DisplayName = "As exigências são as da versão informada, e não as da versão em que a inscrição foi feita")]
     public async Task Versao_Informada_DecideAsExigencias()
     {
-        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null);
+        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null, BancasDaChamadaDeTeste.Banca("banca", TipoDeBanca.Heteroidentificacao));
         Guid primeira = _cenario.Publicar([etapa], Exigir(etapa.Id, ClassificacaoDeProtecao.Sensivel, (Deficiencia, "FISICA")));
         Guid segunda = _cenario.Publicar([etapa], Exigir(etapa.Id, ClassificacaoDeProtecao.Pessoal, (Deficiencia, "FISICA"), (Escola, "PUBLICA")));
 
         (await _cenario.ApurarAsync(primeira, etapa)).DoCandidato.Should().BeEquivalentTo([Deficiencia]);
-        (await _cenario.ApurarAsync(segunda, etapa)).DoCandidato.Should().BeEquivalentTo([Escola]);
+        (await _cenario.ApurarAsync(segunda, etapa)).DoCandidato.Should().BeEquivalentTo([Deficiencia, Escola]);
     }
 
     [Fact(DisplayName = "Da inscrição que não está enviada não se lê resposta e nenhum dado é analisado")]
     public async Task InscricaoNaoEnviada_NadaSeLe()
     {
-        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, ExibicaoDeTeste.Quando(Escola, Operador.Igual, "PUBLICA"));
+        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, ExibicaoDeTeste.Quando(Escola, Operador.Igual, "PUBLICA"), BancasDaChamadaDeTeste.Banca("banca", TipoDeBanca.Heteroidentificacao));
         _cenario.Situacao = SituacaoInscricao.Cancelada;
 
         (await _cenario.ApurarAsync(_cenario.Publicar([etapa]), etapa)).Should().BeSameAs(DadosAnalisados.Nenhum);

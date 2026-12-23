@@ -6,6 +6,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
@@ -20,13 +21,14 @@ public sealed class CadastroAbertoDaBancaEndpointTests(CascadingFixture fixture)
 {
     private const string Tipo = "cadastro-da-banca-aberto";
     private static readonly string[] CamposDeQuemAvalia =
-        ["avaliacaoId", "modalidade", "chamada", "situacao", "atribuidaAMim", "motivosDeDecisao", "itensDeConferencia"];
+        ["avaliacaoId", "modalidade", "chamada", "situacao", "atribuidaAMim", "motivosDeDecisao", "itensDeConferencia", "itens", "dadosDeclarados",
+            "dadosCalculados"];
 
     [Fact]
     public async Task Abrir_CadastroQueEstaComAPessoa_TrazSoOsCamposDoContrato()
     {
         await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
-        Guid cadastro = await leitura.Cenario.NovoCadastroComAsync(await leitura.HabilitarAsync());
+        Guid cadastro = await leitura.Cenario.NovoCadastroConvocadoAsync(await leitura.HabilitarAsync());
 
         JsonElement aberto = await leitura.CorpoAsync(Cadastro(cadastro), Tipo);
 
@@ -36,6 +38,28 @@ public sealed class CadastroAbertoDaBancaEndpointTests(CascadingFixture fixture)
         aberto.GetProperty("chamada").GetProperty("numero").GetInt32().Should().Be(EncaminhamentosDeTeste.NumeroDaChamadaDeTeste.Valor);
         aberto.GetProperty("motivosDeDecisao").GetArrayLength().Should().Be(0);
         aberto.GetProperty("itensDeConferencia").GetArrayLength().Should().Be(0);
+        aberto.GetProperty("dadosDeclarados").GetArrayLength().Should().Be(0);
+        // O público da etapa cita a modalidade em que a pessoa concorre, que o sistema calcula.
+        CodigosDosCalculados(aberto).Should().Equal("MODALIDADE");
+    }
+
+    [Fact(DisplayName = "O cadastro aberto traz a resposta que a exigência da etapa cita, e não traz nem indica a que ela não cita")]
+    public async Task Abrir_CadastroComRespostas_TrazSoOQueAEtapaAnalisa()
+    {
+        await using ArquivosDoCadastroDeTeste cenario = await ArquivosDoCadastroDeTeste.CriarAsync(fixture, DeQuemEEstrangeiro());
+        CadastroComArquivos cadastro = await cenario.NovoAsync(await cenario.Leitura.HabilitarAsync(), SituacaoDoArquivoDoCandidato.Verificado);
+        await cenario.ResponderAsync(cadastro, "NACIONALIDADE", "ESTRANGEIRO");
+        await cenario.ResponderAsync(cadastro, "ESTADO_CIVIL", "SOLTEIRO");
+
+        JsonElement declarados = (await cenario.Leitura.CorpoAsync(Cadastro(cadastro.CadastroId), Tipo)).GetProperty("dadosDeclarados");
+
+        JsonElement secao = declarados.EnumerateArray().Should().ContainSingle().Subject;
+        secao.GetProperty("formularioCodigo").GetString().Should().Be("INSCRICAO");
+        JsonElement dado = secao.GetProperty("itens").EnumerateArray().Should().ContainSingle().Subject;
+        Campos(dado).Should().BeEquivalentTo("dadoCodigo", "rotulo", "descricao", "tipo", "componente", "semAcesso", "valor");
+        dado.GetProperty("dadoCodigo").GetString().Should().Be("NACIONALIDADE");
+        dado.GetProperty("valor").GetProperty("codigo").GetString().Should().Be("ESTRANGEIRO");
+        declarados.GetRawText().Should().NotContain("ESTADO_CIVIL").And.NotContain("SOLTEIRO");
     }
 
     [Fact]
@@ -45,7 +69,7 @@ public sealed class CadastroAbertoDaBancaEndpointTests(CascadingFixture fixture)
             () => AssuncaoPelaRotaDeTeste.CriarContexto(fixture), diasDeVigencia: 3650, declararNoProcesso: DeclararItens);
         await using LeituraPelaRotaDeTeste leitura = new(fixture,
             new AssuncaoPelaRotaDeTeste(fixture, new CenarioDeCadastrosDaBanca(designacoes, await designacoes.BancaDaEtapaAsync())));
-        Guid cadastro = await leitura.Cenario.NovoCadastroComAsync(await leitura.HabilitarAsync());
+        Guid cadastro = await leitura.Cenario.NovoCadastroConvocadoAsync(await leitura.HabilitarAsync());
 
         JsonElement aberto = await leitura.CorpoAsync(Cadastro(cadastro), Tipo);
 
@@ -103,11 +127,14 @@ public sealed class CadastroAbertoDaBancaEndpointTests(CascadingFixture fixture)
 
     private static async Task<Guid> CadastroAsync(LeituraPelaRotaDeTeste leitura, string qual) => qual switch
     {
-        "disponivel" => await leitura.Cenario.NovoCadastroAsync(),
-        "de outra pessoa" => await leitura.Cenario.NovoCadastroComAsync(await leitura.DesignarOutraAsync()),
+        "disponivel" => await leitura.Cenario.NovoCadastroConvocadoAsync(),
+        "de outra pessoa" => await leitura.Cenario.NovoCadastroConvocadoAsync(await leitura.DesignarOutraAsync()),
         "de outra banca" => (await EncaminhamentosDeTeste.GravarUmAsync(leitura.Cenario.Designacoes)).Id,
         _ => Guid.NewGuid(),
     };
+
+    private static CondicaoGatilho DeQuemEEstrangeiro() =>
+        CondicaoGatilho.Criar(0, "NACIONALIDADE", Operador.Igual, JsonSerializer.SerializeToElement("ESTRANGEIRO")).Value!;
 
     private static void DeclararItens(ProcessoSeletivo processo)
     {
@@ -119,4 +146,8 @@ public sealed class CadastroAbertoDaBancaEndpointTests(CascadingFixture fixture)
     }
 
     private static ItemDeConferencia Item(string chave, string texto, int posicao) => ItemDeConferencia.Criar(ChaveLocal.Criar(chave).Value, texto, posicao);
+
+    private static IEnumerable<string?> CodigosDosCalculados(JsonElement aberto) =>
+        aberto.GetProperty("dadosCalculados").EnumerateArray().SelectMany(static daPessoa => daPessoa.GetProperty("itens").EnumerateArray())
+            .Select(static item => item.GetProperty("dadoCodigo").GetString());
 }

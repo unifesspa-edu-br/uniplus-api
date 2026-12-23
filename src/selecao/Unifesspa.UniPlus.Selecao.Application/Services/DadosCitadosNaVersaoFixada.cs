@@ -65,16 +65,20 @@ internal sealed class DadosCitadosNaVersaoFixada
         DefinicaoGrupo? definicao = formulario.Paginas.SelectMany(static pagina => pagina.Grupos).FirstOrDefault(g => g.Codigo == grupo);
         IReadOnlyList<DefinicaoItem> subitens = definicao?.Subitens ?? [];
         Queue<string> pendentes = new(_dependencias.Dados.Where(dado => dado.StartsWith(grupo + ".", StringComparison.Ordinal))
-            .Select(dado => dado[(grupo.Length + 1)..]).SelectMany(DerivadosDoSistema.DependenciasDoMembro));
+            .Select(dado => dado[(grupo.Length + 1)..]).SelectMany(ComOQueSeLe));
         if (definicao?.IncluiCandidato == true) pendentes.Enqueue(CandidatoComoMembro.DadoParentesco);
         HashSet<string> pedidos = new(StringComparer.Ordinal);
         while (pendentes.TryDequeue(out string? subitem))
         {
             if (!pedidos.Add(subitem)) continue;
-            foreach (string citado in subitens.Where(s => s.DadoCodigo == subitem).SelectMany(static s => s.DadosCitados).SelectMany(DerivadosDoSistema.DependenciasDoMembro)) pendentes.Enqueue(citado);
+            foreach (string citado in subitens.Where(s => s.DadoCodigo == subitem).SelectMany(static s => s.DadosCitados).SelectMany(ComOQueSeLe)) pendentes.Enqueue(citado);
         }
         return pedidos;
     }
+
+    // A idade e a maioridade gravadas no envio prevalecem sobre o recálculo, cuja data de referência muda com a versão.
+    private static IEnumerable<string> ComOQueSeLe(string dado) =>
+        IdadeDoMembro.EhCalculado(dado) ? DerivadosDoSistema.DependenciasDoMembro(dado).Prepend(dado) : DerivadosDoSistema.DependenciasDoMembro(dado);
 
     /// <param name="datas">As datas de referência das versões divulgadas que introduziram cada dado para a inscrição.</param>
     /// <param name="informados">

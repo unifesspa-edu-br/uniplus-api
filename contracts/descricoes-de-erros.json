@@ -15511,7 +15511,7 @@
       ],
       "oQueAconteceu": [
         "O cadastro informado não existe ou não foi encaminhado a esta banca.",
-        "Na consulta de um cadastro, ele também pode não estar com você: quem avalia só abre os cadastros que assumiu ou recebeu."
+        "Na consulta de um cadastro e na abertura de um arquivo dele, ele também pode não estar com você: quem avalia só abre os cadastros que assumiu ou recebeu."
       ],
       "comoResolver": [
         "Atualize a lista de cadastros da banca e escolha um deles.",
@@ -15519,6 +15519,7 @@
       ],
       "ondeAparece": [
         "Consulta de um cadastro da banca",
+        "Abertura de um arquivo do cadastro pela banca",
         "Assunção de um cadastro da banca por quem avalia",
         "Atribuição e redistribuição de cadastros da banca por quem a conduz"
       ]
@@ -20887,16 +20888,17 @@
       ],
       "oQueAconteceu": [
         "O arquivo citado não foi encontrado para quem o pediu. A resposta é propositalmente a mesma\nquando o arquivo não existe e quando ele existe, mas pertence a outra inscrição ou a outro\nprocesso, ou o solicitante não pode acessá-lo: assim o sistema não revela a existência de\narquivo de terceiros. A resposta não diz qual desses casos ocorreu, e esta página também não.",
-        "O erro aparece na confirmação e na remoção do arquivo, no acesso do candidato ao próprio\narquivo e na consulta administrativa a documento da inscrição. O acesso ao documento é\nrestrito: o candidato vê os arquivos que enviou. A consulta administrativa só alcança arquivo\nde inscrição já enviada (o de inscrição em rascunho é recusado) e exige duas permissões\ncumulativas: a de consultar inscrições na unidade dona do processo e a que a classificação de\nproteção do arquivo, congelada com a exigência, pede."
+        "O erro aparece na confirmação e na remoção do arquivo, no acesso do candidato ao próprio\narquivo, na consulta administrativa a documento da inscrição e na abertura, pela banca, de um\narquivo do cadastro. O acesso ao documento é\nrestrito: o candidato vê os arquivos que enviou. A consulta administrativa só alcança arquivo\nde inscrição já enviada (o de inscrição em rascunho é recusado) e exige duas permissões\ncumulativas: a de consultar inscrições na unidade dona do processo e a que a classificação de\nproteção do arquivo, congelada com a exigência, pede. A banca só abre os arquivos que a consulta\ndo cadastro mostra."
       ],
       "comoResolver": [
-        "Confira o identificador do arquivo e a inscrição em que ele foi enviado. O candidato deve\nconsultar os arquivos da própria inscrição. Quem consulta pela área administrativa deve\nconferir o identificador, se a inscrição já foi enviada, se tem a permissão de consultar\ninscrições na unidade dona do processo e se tem a permissão que a classificação de proteção do\narquivo pede; a gestão de acessos concede as permissões que faltarem."
+        "Confira o identificador do arquivo e a inscrição em que ele foi enviado. O candidato deve\nconsultar os arquivos da própria inscrição. Quem consulta pela área administrativa deve\nconferir o identificador, se a inscrição já foi enviada, se tem a permissão de consultar\ninscrições na unidade dona do processo e se tem a permissão que a classificação de proteção do\narquivo pede; a gestão de acessos concede as permissões que faltarem. Quem avalia ou\nconduz a banca deve consultar o cadastro de novo e abrir um dos arquivos que ele mostra."
       ],
       "ondeAparece": [
         "Confirmação do envio de documento da inscrição",
         "Remoção de arquivo do rascunho da inscrição",
         "Acesso do candidato ao próprio arquivo da inscrição",
-        "Acesso administrativo a documento da inscrição"
+        "Acesso administrativo a documento da inscrição",
+        "Abertura de um arquivo do cadastro pela banca"
       ]
     },
     {
