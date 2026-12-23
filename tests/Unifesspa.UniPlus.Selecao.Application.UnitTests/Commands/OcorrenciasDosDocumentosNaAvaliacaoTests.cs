@@ -46,19 +46,26 @@ public sealed class OcorrenciasDosDocumentosNaAvaliacaoTests
     }
 
     [Fact]
-    public async Task Avaliar_MembroNovoDepoisDoEnvio_HabilitaAnexo()
+    public async Task Avaliar_MembroNovoEmGrupoVazioDepoisDoEnvio_HabilitaAnexo()
     {
         Inscricao enviada = _cenario.ComFormularioEnviado();
-        string codigo = _cenario.Certidao.FormularioCodigo.Valor;
-        FormularioDaInscricao original = enviada.Formulario;
-        FormulariosDasRespostas formularios = new([], [new(Grupo, codigo)], [new(codigo, "INSCRICAO")]);
-        FormularioDaInscricao formulario = FormularioDaInscricao.Reidratar(original.VersaoFormularioId, original.Preenchimento,
-            original.Derivados, original.DefinicoesDasRespostas, formularios);
-        Inscricao inscricao = Inscricao.Reidratar(enviada.Id, enviada.ProcessoSeletivoId, enviada.Titular, enviada.Estado,
-            formulario, enviada.Revisao, new DatasDeGravacaoDaInscricao(default, null));
-        CorrecoesDaInscricao correcoes = new(inscricao.Id, new Dictionary<string, Guid> { [codigo] = Guid.NewGuid() }, []);
-        DocumentoDaInscricaoDto documento = await Avaliar(inscricao, correcoes, Pessoa);
+
+        DocumentoDaInscricaoDto documento = await Avaliar(enviada, CorrecoesDoFormularioDaCertidao(enviada), Pessoa);
+
         documento.Acoes.PodeEnviarArquivo.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Avaliar_GrupoForaDosFormulariosDaVersao_NaoPermiteEnviarArquivo()
+    {
+        Inscricao enviada = _cenario.ComFormularioEnviado();
+        _cenario.TirarOGrupoDaInscricaoNaVersaoDela();
+
+        DocumentoDaInscricaoDto documento = await Avaliar(enviada, CorrecoesDoFormularioDaCertidao(enviada), Pessoa);
+
+        documento.Acoes.PodeEnviarArquivo.Should().BeFalse();
+        (await _cenario.Iniciar(_cenario.Certidao, Pessoa)).Errors.Select(e => e.Error.Code)
+            .Should().Equal(DocumentoDaInscricaoErrorCodes.ExigenciaNaoEncontrada);
     }
 
     private async Task<DocumentoDaInscricaoDto> Avaliar(Inscricao inscricao, CorrecoesDaInscricao correcoes, string ocorrencia)
@@ -80,4 +87,6 @@ public sealed class OcorrenciasDosDocumentosNaAvaliacaoTests
     private static CorrecoesDaInscricao CorrecoesVazias(Inscricao inscricao) =>
         new(inscricao.Id, new Dictionary<string, Guid>(StringComparer.Ordinal), []);
 
+    private CorrecoesDaInscricao CorrecoesDoFormularioDaCertidao(Inscricao inscricao) =>
+        new(inscricao.Id, new Dictionary<string, Guid>(StringComparer.Ordinal) { [_cenario.Certidao.FormularioCodigo.Valor] = Guid.NewGuid() }, []);
 }
