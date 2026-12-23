@@ -12,7 +12,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Uma inscrição enviada com o que escolhe a configuração em que ela é avaliada: a versão que ela fixou e as opções de curso.</summary>
-internal sealed record InscricaoNaVersaoFixada(Guid Id, Guid VersaoFormularioId, Guid? OfertaCursoId, Guid? OfertaCursoSegundaOpcaoId, DateTimeOffset? EnviadaEm);
+internal sealed record InscricaoNaVersaoFixada(Guid Id, Guid VersaoFormularioId, Guid? OfertaCursoId, Guid? OfertaCursoSegundaOpcaoId, DateTimeOffset? EnviadaEm)
+{
+    internal static InscricaoNaVersaoFixada De(ResumoDaInscricaoDoProcesso inscricao) =>
+        new(inscricao.Id, inscricao.VersaoFormularioId, inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId, inscricao.EnviadaEm);
+}
 
 /// <param name="NumeroDaVersaoQueRege">A versão cujas regras citam os dados: nenhuma data de referência posterior a ela vale.</param>
 /// <param name="Citacoes">

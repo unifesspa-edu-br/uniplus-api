@@ -23,6 +23,11 @@ internal static class ConfiguracaoPublicadaDeTeste
         cronograma, configuracao.Avaliacao, configuracao.Vagas, configuracao.Exigencias,
         configuracao.Coleta, configuracao.DivulgacaoETaxa, configuracao.IdentificadorLegivel);
 
+    internal static ConfiguracaoPublicada ComExigencias(ConfiguracaoPublicada configuracao, IReadOnlyList<RegraDeComprovacao> regras) => new(
+        configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas,
+        new ExigenciasDeclaradas([.. regras.SelectMany(static regra => regra.EnumerarRegraEItens()).Select(static regra => regra.DocumentoExigido).OfType<DocumentoExigido>()], regras),
+        configuracao.Coleta, configuracao.DivulgacaoETaxa, configuracao.IdentificadorLegivel);
+
     internal static ConfiguracaoPublicada ComColeta(ConfiguracaoPublicada configuracao, ColetaDeclarada coleta) => new(
         configuracao.Cronograma, configuracao.Avaliacao, configuracao.Vagas, configuracao.Exigencias,
         coleta, configuracao.DivulgacaoETaxa, configuracao.IdentificadorLegivel);
