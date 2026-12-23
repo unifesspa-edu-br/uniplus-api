@@ -11,17 +11,17 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 /// </summary>
 internal static class CandidatoDoComprovante
 {
-    public static CandidatoDoComprovanteDto De(InsumosDoComprovante insumos)
+    public static CandidatoDoComprovanteDto De(ComprovanteLido lido)
     {
-        IReadOnlyDictionary<string, JsonElement> respostas = insumos.Respostas;
+        IReadOnlyDictionary<string, JsonElement> respostas = lido.Respostas;
         bool usaNomeSocial = PreferenciaDoNome.DesejaNomeSocial(respostas);
 
         return new CandidatoDoComprovanteDto(
             PreferenciaDoNome.NomeCivil(respostas) ?? string.Empty,
             usaNomeSocial ? PreferenciaDoNome.NomeSocial(respostas) : null,
             usaNomeSocial,
-            insumos.Inscricao.Titular.Cpf.Mascarado,
-            insumos.Visao == VisaoDoComprovante.Titular ? insumos.Inscricao.Titular.Cpf.Valor : null);
+            lido.Inscricao.Titular.Cpf.Mascarado,
+            lido.Visao == VisaoDoComprovante.Titular ? lido.Inscricao.Titular.Cpf.Valor : null);
     }
 
     /// <summary>As respostas sem os dados do nome, que o cartão do titular já mostra.</summary>

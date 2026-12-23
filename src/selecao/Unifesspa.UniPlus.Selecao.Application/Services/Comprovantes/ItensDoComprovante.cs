@@ -9,18 +9,18 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 /// </summary>
 internal static class ItensDoComprovante
 {
-    public static IReadOnlyList<SecaoDoComprovanteDto> Secoes(InsumosDoComprovante insumos, DadosDaVersao dados)
+    public static IReadOnlyList<SecaoDoComprovanteDto> Secoes(ComprovanteLido lido, DadosDaVersao dados)
     {
-        Dictionary<string, string> titulos = TitulosDasOcorrencias.Dos(dados.Grupos, insumos.Comprovante.Grupos);
+        Dictionary<string, string> titulos = TitulosDasOcorrencias.Dos(dados.Grupos, lido.Comprovante.Grupos);
         IReadOnlyList<SecaoDaInscricaoDto> secoes = ItensDaInscricao.Secoes(
-            CandidatoDoComprovante.SemOsDadosDoNome(insumos.Respostas), insumos.Comprovante.Grupos, dados, podeRevelar: false,
-            insumos.Visao == VisaoDoComprovante.Titular ? FormaDoIdentificador.Completo : FormaDoIdentificador.Mascarado);
+            CandidatoDoComprovante.SemOsDadosDoNome(lido.Respostas), lido.Comprovante.Grupos, dados, podeRevelar: false,
+            lido.Visao == VisaoDoComprovante.Titular ? FormaDoIdentificador.Completo : FormaDoIdentificador.Mascarado);
 
         return [.. secoes.Select(s => new SecaoDoComprovanteDto(s.Codigo, s.Titulo, Itens(s.Itens), [.. s.Grupos.Select(g => Grupo(g, titulos))]))];
     }
 
-    public static IReadOnlyList<ItemDoComprovanteDto> Derivados(InsumosDoComprovante insumos, DadosDaVersao dados) =>
-        Itens(ItensDaInscricao.Derivados(insumos.Comprovante.Derivados, dados));
+    public static IReadOnlyList<ItemDoComprovanteDto> Derivados(ComprovanteLido lido, DadosDaVersao dados) =>
+        Itens(ItensDaInscricao.Derivados(lido.Comprovante.Derivados, dados));
 
     private static GrupoDoComprovanteDto Grupo(GrupoDaInscricaoDto grupo, Dictionary<string, string> titulos) =>
         new(
