@@ -55,8 +55,7 @@ internal static class ConferenciaDaChamada
 
     private static IEnumerable<FieldError> RecusasDaFase(FaseNaVersaoVigente fase) => fase.OrganizadaEmChamadas
         ? []
-        : [new FieldError(null, new DomainError(
-            ChamadaErrorCodes.FaseSemChamadas, "Escolha uma fase do edital organizada em chamadas."))];
+        : [new FieldError(null, ChamadaErrors.FaseSemChamadas())];
 
     private static FieldError RecusaDoFormulario(FormularioSemPrazoDeEnvio formulario) =>
         formulario.LimiteQueImpede == LimiteDoEnvio.Fim

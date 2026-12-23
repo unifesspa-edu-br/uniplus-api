@@ -3717,6 +3717,16 @@
       "titulo": "Request com a mesma Idempotency-Key ainda em processamento; tentar novamente em alguns segundos"
     },
     {
+      "codigo": "uniplus.ingresso.chamada.classificacao_nao_publicada",
+      "status": 422,
+      "titulo": "Resultado definitivo não publicado"
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.classificacao_sem_calculo",
+      "status": 422,
+      "titulo": "Resultado definitivo sem cálculo da classificação"
+    },
+    {
       "codigo": "uniplus.ingresso.chamada.envio_encerrado",
       "status": 422,
       "titulo": "O envio desta chamada já terminou"
@@ -3730,6 +3740,11 @@
       "codigo": "uniplus.ingresso.chamada.formulario_sem_prazo",
       "status": 422,
       "titulo": "Formulário obrigatório sem prazo de envio"
+    },
+    {
+      "codigo": "uniplus.ingresso.chamada.lista_de_espera_indisponivel",
+      "status": 422,
+      "titulo": "Chamada com lista de espera indisponível"
     },
     {
       "codigo": "uniplus.ingresso.chamada.lista_vazia",

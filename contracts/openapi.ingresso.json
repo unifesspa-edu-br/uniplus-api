@@ -316,6 +316,139 @@
         "x-uniplus-idempotent": true
       }
     },
+    "/api/ingresso/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/proposta": {
+      "get": {
+        "tags": [
+          "Chamadas"
+        ],
+        "operationId": "ObterPropostaDaChamada",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "numero",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.proposta-de-chamada.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/PropostaDaChamadaDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/ingresso/processos-seletivos/{processoSeletivoId}/fases/{faseId}/chamadas/{chamadaId}": {
       "get": {
         "tags": [
@@ -1016,6 +1149,26 @@
           }
         }
       },
+      "ConvocadosNaModalidadeDto": {
+        "required": [
+          "modalidadeCodigo",
+          "modalidadeNome",
+          "quantidade"
+        ],
+        "type": "object",
+        "properties": {
+          "modalidadeCodigo": {
+            "type": "string"
+          },
+          "modalidadeNome": {
+            "type": "string"
+          },
+          "quantidade": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "CursoDaConvocacaoDto": {
         "required": [
           "ofertaCursoId",
@@ -1032,6 +1185,70 @@
             "type": "string"
           },
           "nome": {
+            "type": "string"
+          }
+        }
+      },
+      "CursoDaPropostaDto": {
+        "required": [
+          "curso",
+          "vagasOfertadas",
+          "vagasSemCandidato",
+          "convocados"
+        ],
+        "type": "object",
+        "properties": {
+          "curso": {
+            "$ref": "#/components/schemas/OfertaDaPropostaDto"
+          },
+          "vagasOfertadas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vagasSemCandidato": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "convocados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConvocadosNaModalidadeDto"
+            }
+          }
+        }
+      },
+      "OfertaDaPropostaDto": {
+        "required": [
+          "ofertaCursoId",
+          "codigo",
+          "nome",
+          "grau",
+          "unidadeOfertante",
+          "cidade",
+          "regimeDeTurno"
+        ],
+        "type": "object",
+        "properties": {
+          "ofertaCursoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "grau": {
+            "type": "string"
+          },
+          "unidadeOfertante": {
+            "type": "string"
+          },
+          "cidade": {
+            "type": "string"
+          },
+          "regimeDeTurno": {
             "type": "string"
           }
         }
@@ -1211,6 +1428,44 @@
               }
             },
             "description": "Uma entrada por viola\u00E7\u00E3o, quando a resposta re\u00FAne mais de uma ou quando alguma aponta um campo. A primeira \u00E9 a que descreve a resposta inteira."
+          }
+        }
+      },
+      "PropostaDaChamadaDto": {
+        "required": [
+          "numero",
+          "atoDaClassificacaoId",
+          "versaoConfiguracaoId",
+          "resumoDaProposta",
+          "totalDeConvocados",
+          "cursos"
+        ],
+        "type": "object",
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "atoDaClassificacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versaoConfiguracaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resumoDaProposta": {
+            "type": "string"
+          },
+          "totalDeConvocados": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cursos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CursoDaPropostaDto"
+            }
           }
         }
       },

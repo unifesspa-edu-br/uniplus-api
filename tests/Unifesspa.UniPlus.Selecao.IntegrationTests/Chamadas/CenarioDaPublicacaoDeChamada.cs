@@ -4,6 +4,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
+using AwesomeAssertions;
+
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +24,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Monolito.Persistencia;
+using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -49,13 +52,18 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     private Guid _unidadeDaFaseId;
     private string _modalidadeCodigo = string.Empty;
 
-    private CenarioDaPublicacaoDeChamada(CascadingFixture fixture, CenarioDaRetificacaoAtomica publicado)
+    private CenarioDaPublicacaoDeChamada(
+        CascadingFixture fixture, CenarioDaRetificacaoAtomica publicado, IClassificacaoDefinitivaPublicada? resultado)
     {
         Publicado = publicado;
         _host = fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
             servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(Retencao));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(publicado.Relogio!));
+            if (resultado is not null)
+            {
+                servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton(resultado));
+            }
         }));
         _cliente = _host.CreateClient();
     }
@@ -73,10 +81,18 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
 
     public Guid UnidadeDaFaseId => _unidadeDaFaseId;
 
-    public static async Task<CenarioDaPublicacaoDeChamada> CriarAsync(CascadingFixture fixture, string nome)
+    public Guid OfertaCursoId => _ofertaCursoId;
+
+    public string ModalidadeCodigo => _modalidadeCodigo;
+
+    /// <param name="resultado">O resultado definitivo que o host lê; sem ele, vale a leitura de produção.</param>
+    /// <param name="pessoasDaReservaPorVaga">O cadastro de reserva da 1ª chamada; zero deixa o processo sem reserva.</param>
+    public static async Task<CenarioDaPublicacaoDeChamada> CriarAsync(
+        CascadingFixture fixture, string nome, IClassificacaoDefinitivaPublicada? resultado = null, int pessoasDaReservaPorVaga = 0)
     {
-        CenarioDaRetificacaoAtomica publicado = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(fixture, Opcoes(nome), Agora);
-        CenarioDaPublicacaoDeChamada cenario = new(fixture, publicado);
+        CenarioDaRetificacaoAtomica publicado = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(
+            fixture, Opcoes(nome, pessoasDaReservaPorVaga), Agora);
+        CenarioDaPublicacaoDeChamada cenario = new(fixture, publicado, resultado);
         await cenario.LerConfiguracaoAsync();
         await cenario.SemearInscricaoAsync(PersonasDeTeste.FernandaDrumond, "conta-fernanda-drumond", Enviada(PrimeiroNumero));
         await cenario.SemearInscricaoAsync(PersonasDeTeste.KevinCarvalho, "conta-kevin-carvalho", Enviada(SegundoNumero));
@@ -252,7 +268,7 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         return (lidas.Fases, fase);
     }
 
-    private static OpcoesDoProcessoSeletivoPublicavel Opcoes(string nome) => new()
+    private static OpcoesDoProcessoSeletivoPublicavel Opcoes(string nome, int pessoasDaReservaPorVaga) => new()
     {
         Nome = $"Chamada {nome} {Guid.CreateVersion7()}",
         InicioDaFaseDeResultado = ApoioDaRetificacaoDeFases.Inicio,
@@ -261,8 +277,20 @@ internal sealed class CenarioDaPublicacaoDeChamada : IAsyncDisposable
             FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("HABILITACAO") with { OrganizadaEmChamadas = true },
             2, ApoioDaRetificacaoDeFases.Inicio.AddDays(20), ApoioDaRetificacaoDeFases.Inicio.AddDays(30))],
         // A fase organizada em chamadas só se publica com um formulário obrigatório ligado a ela.
-        Complementar = processo => FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao),
+        Complementar = processo =>
+        {
+            FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
+            DeclararReserva(processo, pessoasDaReservaPorVaga);
+        },
     };
+
+    private static void DeclararReserva(ProcessoSeletivo processo, int pessoasPorVaga)
+    {
+        if (pessoasPorVaga > 0)
+        {
+            processo.DefinirCadastroDeReserva([new(1, pessoasPorVaga, "ANTECIPA_A_HABILITACAO")]).IsSuccess.Should().BeTrue();
+        }
+    }
 
     private async Task LerConfiguracaoAsync()
     {
