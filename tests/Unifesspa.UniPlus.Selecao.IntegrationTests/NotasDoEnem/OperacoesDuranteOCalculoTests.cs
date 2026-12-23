@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
 using System.Net;
-using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -17,7 +16,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
@@ -44,12 +42,12 @@ public sealed class OperacoesDuranteOCalculoTests(CascadingFixture fixture) : IA
         Cenario cenario = await _apoio.PrepararComNotasAsync();
         await using CalculoParadoDeTeste calculo = new(fixture);
         await calculo.PedirAsync(cenario);
-        await TravarParaLeituraSemEsperarAsync(cenario);
+        await _apoio.TravarParaLeituraSemEsperarAsync(cenario);
         await using TransacaoDoRepositorio retificacao = await TransacaoDoRepositorio.IniciarAsync(fixture.Factory.Services, EsperaPelaTravaNoHost.EsperaLonga);
         Task<ProcessoSeletivo?> naFila = retificacao.Processos.ObterParaRetificacaoAsync(cenario.Processo.ProcessoId);
         await ApoioDoBloqueioDaBanca.AguardarBloqueioAsync(fixture.ConnectionString, retificacao.Banco);
 
-        await TravarParaLeituraSemEsperarAsync(cenario);
+        await _apoio.TravarParaLeituraSemEsperarAsync(cenario);
 
         await CorpoAsync(await calculo.ConcluirAsync(), HttpStatusCode.Created);
         (await naFila.WaitAsync(EsperaPelaTravaNoHost.EsperaLonga)).Should().NotBeNull("a retificação segue quando o cálculo termina");
@@ -97,18 +95,6 @@ public sealed class OperacoesDuranteOCalculoTests(CascadingFixture fixture) : IA
         await CorpoAsync(await pedido.WaitAsync(EsperaPelaTravaNoHost.EsperaLonga), HttpStatusCode.Created);
         Guid[] esperadas = entraNoCalculo ? [outra, mudada] : [outra];
         (await _apoio.GravadosAsync(cenario)).Should().ContainSingle().Which.Inscricoes.Select(static i => i.InscricaoId).Should().BeEquivalentTo(esperadas);
-    }
-
-    private async Task TravarParaLeituraSemEsperarAsync(Cenario cenario)
-    {
-        await using TransacaoDoRepositorio transacao = await TransacaoDoRepositorio.IniciarAsync(fixture.Factory.Services, RascunhosSemeadosParaTeste.EsperaCurta);
-        await transacao.Processos.TravarParaLeituraAsync(cenario.Processo.ProcessoId);
-    }
-
-    private static async Task DeveSerEsperaEsgotadaAsync(HttpResponseMessage resposta)
-    {
-        JsonElement recusa = await CorpoAsync(resposta, HttpStatusCode.ServiceUnavailable);
-        recusa.GetProperty("code").GetString().Should().Be("uniplus.concorrencia.espera_esgotada");
     }
 
     private static Task<int> MudarAsync(UniPlusDbContext banco, Guid inscricao, SituacaoInscricao situacao) =>

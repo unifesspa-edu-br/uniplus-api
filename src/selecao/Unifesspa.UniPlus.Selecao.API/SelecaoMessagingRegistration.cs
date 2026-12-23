@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Messaging.SchemaRegistry;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
+using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
@@ -105,6 +106,7 @@ public static partial class SelecaoMessagingRegistration
         ConfigurarFilaDaCopiaAoAcervo(opts);
         ConfigurarFilaDaRemocaoDosDocumentosRemovidos(opts);
         ConfigurarFilaDoEncaminhamentoAsBancas(opts);
+        ConfigurarFilaDoCalculoDaClassificacao(opts);
         ConfigurarVerificacaoDosArquivos(opts, configuration);
         ConfigurarPublicacaoAvroNoKafka(opts, configuration, srClient);
     }
@@ -126,6 +128,18 @@ public static partial class SelecaoMessagingRegistration
         opts.PublishMessage<CopiarDocumentosDoAtoAoAcervo>().ToPostgresqlQueue("selecao-copia-ao-acervo");
         opts.ListenToPostgresqlQueue("selecao-copia-ao-acervo");
         opts.Policies.Add<ReentregaDaCopiaAoAcervo>();
+    }
+
+    /// <summary>
+    /// O cálculo que a confirmação do fim da importação inicia sai pelo outbox, na transação da confirmação: responde-se ao
+    /// pedido sem esperar o cálculo, e a falha dele não desfaz a confirmação. Fila PostgreSQL pelo mesmo motivo da cópia ao
+    /// acervo: em memória, um encerramento entre o commit e o cálculo o perderia.
+    /// </summary>
+    private static void ConfigurarFilaDoCalculoDaClassificacao(WolverineOptions opts)
+    {
+        opts.PublishMessage<ImportacaoDasNotasConfirmada>().ToPostgresqlQueue("selecao-calculo-da-classificacao");
+        opts.ListenToPostgresqlQueue("selecao-calculo-da-classificacao");
+        opts.Policies.Add<ReentregaDoCalculoDaClassificacao>();
     }
 
     /// <summary>

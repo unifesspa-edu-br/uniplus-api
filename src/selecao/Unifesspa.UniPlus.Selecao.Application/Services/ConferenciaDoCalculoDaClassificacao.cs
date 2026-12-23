@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -13,13 +15,30 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Inscricoes">
 /// Nula quando as recusas não deixaram conferir as inscrições. Com mais de uma opção de curso há recusa, e as inscrições vêm conferidas.
 /// </param>
-internal sealed record CalculoConferido(IReadOnlyList<DomainError> Recusas, InscricoesConferidasParaOCalculo? Inscricoes)
+/// <param name="MotivosDeNaoConferirAsInscricoes">O que deixou <paramref name="Inscricoes"/> nula; vazio quando elas foram conferidas.</param>
+internal sealed record CalculoConferido(IReadOnlyList<DomainError> Recusas, InscricoesConferidasParaOCalculo? Inscricoes,
+    IReadOnlyList<DomainError> MotivosDeNaoConferirAsInscricoes)
 {
     /// <summary>De onde saiu a classificação; nulo quando falta alguma nota, e então não há classificação.</summary>
     internal EntradasDoCalculo? Entradas { get; init; }
 
+    /// <summary>A confirmação do fim da importação das notas que ainda vale; nula quando não há.</summary>
+    internal ConfirmacaoDaImportacaoDasNotas? ConfirmacaoQueVale { get; init; }
+
     /// <summary>Tudo o que impede o cálculo, na ordem em que é informado; vazio quando nada impede.</summary>
-    internal IReadOnlyList<DomainError> Impedimentos(VagasDeclaradas vagas) => [.. Recusas, .. RecusasDasPendenciasDoCalculo.Agrupar(Inscricoes?.Pendencias ?? [], vagas)];
+    internal IReadOnlyList<DomainError> Impedimentos(VagasDeclaradas vagas) =>
+        [.. Recusas, .. RecusasDasPendenciasDoCalculo.Agrupar(Inscricoes?.Pendencias ?? [], vagas)];
+
+    /// <summary>
+    /// O que impede confirmar o fim da importação: inscrições em andamento, consulta ao INEP incompleta e conflito sem decisão. O resto
+    /// não depende de quem importa e não impede. Sem as inscrições conferidas não se sabe se a importação terminou, e o que impediu
+    /// conferi-las é devolvido. Quem confirma não tem a consulta de pendências, e a mensagem não a indica.
+    /// </summary>
+    internal IReadOnlyList<DomainError> ImpedimentosDaConfirmacao(VagasDeclaradas vagas) => Inscricoes is null
+        ? MotivosDeNaoConferirAsInscricoes
+        : RecusasDasPendenciasDoCalculo.Agrupar([.. Inscricoes.Pendencias.Where(static pendencia =>
+            pendencia.Causa is CausaDaPendenciaDoCalculo.ConflitoDoInep or CausaDaPendenciaDoCalculo.ConsultaAoInepIncompleta)], vagas,
+            indicaAConsulta: false);
 }
 
 /// <summary>O que quem registra o cálculo precisa além do resultado. É dado pessoal: a representação em texto só diz quantas pessoas são.</summary>
@@ -30,29 +49,49 @@ internal sealed record EntradasDoCalculo(IReadOnlyList<PessoaNoCalculo> Pessoas,
 }
 
 /// <summary>
-/// Confere se a classificação de um item do edital pode ser calculada e, podendo, já a calcula. O pedido de cálculo e a consulta de
-/// pendências usam esta mesma conferência: o que um aponta o outro também aponta. Não grava.
+/// Confere se a classificação de um item do edital pode ser calculada e, podendo, já a calcula. O pedido de cálculo, a consulta de
+/// pendências e a confirmação do fim da importação usam esta mesma conferência: o que um aponta o outro também aponta. Não grava.
 /// </summary>
 /// <remarks>
 /// Não autoriza e não trava: quem grava chama sob a trava do processo e a do cálculo da classificação, e quem só consulta, no mesmo
 /// instante do banco.
 /// </remarks>
-public sealed class ConferenciaDoCalculoDaClassificacao(
-    LeituraDasEntradasDaClassificacao entradas, LeituraDasNotasDaClassificacao notas, IResolvedorFusoInstitucional fusos)
+public sealed class ConferenciaDoCalculoDaClassificacao(LeituraDasEntradasDaClassificacao entradas, LeituraDasNotasDaClassificacao notas,
+    LeituraDaConfirmacaoDaImportacaoDasNotas confirmacoes, IResolvedorFusoInstitucional fusos)
 {
+    /// <param name="produtoId">Nulo quando o edital não prevê publicar o resultado; é uma das recusas.</param>
     /// <returns>O que foi conferido, ou a falha de não haver o fuso da instituição.</returns>
     internal async Task<Result<CalculoConferido>> ConferirAsync(
-        Guid processoSeletivoId, Guid produtoId, ConfiguracaoVigente vigente, DateTimeOffset instante, CancellationToken cancellationToken)
+        Guid processoSeletivoId, Guid? produtoId, ConfiguracaoVigente vigente, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         Result<TimeZoneInfo> fuso = fusos.Resolver();
         if (fuso.IsFailure) return Result<CalculoConferido>.Failure(fuso.Error!);
         ConfiguracaoConferidaParaOCalculo configuracao = ConferenciaDaConfiguracaoDoCalculo.Conferir(vigente.Configuracao, produtoId);
         Result<JanelaDaInscricao> periodo = PeriodoEncerrado(vigente, instante, fuso.Value!);
-        IReadOnlyList<DomainError> recusas = periodo.IsFailure ? [.. configuracao.Recusas, periodo.Error!] : configuracao.Recusas;
-        return Result<CalculoConferido>.Success(configuracao.PermiteConferirAsInscricoes && periodo.IsSuccess
+        IReadOnlyList<DomainError> recusas = ComAFaltaDoPeriodo(configuracao.Recusas, periodo);
+        CalculoConferido conferido = configuracao.PermiteConferirAsInscricoes && periodo.IsSuccess
             ? await ConferirInscricoesAsync(processoSeletivoId, vigente, periodo.Value!, instante, recusas, cancellationToken).ConfigureAwait(false)
-            : new(recusas, null));
+            : new(recusas, null, ComAFaltaDoPeriodo(configuracao.RecusasQueImpedemConferirAsInscricoes, periodo));
+        return Result<CalculoConferido>.Success(await ComAConfirmacaoAsync(processoSeletivoId, vigente, conferido, cancellationToken).ConfigureAwait(false));
     }
+
+    // Só há confirmação a procurar em processo com nota do ENEM e que recebe inscrição pelo sistema.
+    private async Task<CalculoConferido> ComAConfirmacaoAsync(
+        Guid processoSeletivoId, ConfiguracaoVigente vigente, CalculoConferido conferido, CancellationToken cancellationToken)
+    {
+        if (RegrasDoCalculoDaClassificacao.EtapaDoEnem(vigente.Configuracao.Avaliacao) is not { } etapa
+            || JanelaDaInscricao.Da(vigente.Configuracao, vigente.Dados) is not { IsSuccess: true, Value: { } periodo })
+        {
+            return conferido;
+        }
+
+        ConfirmacaoDaImportacaoDasNotas? confirmacao = await confirmacoes.ObterAQueValeAsync(
+            processoSeletivoId, etapa.Id, periodo.Fim, cancellationToken).ConfigureAwait(false);
+        return conferido with { ConfirmacaoQueVale = confirmacao };
+    }
+
+    private static IReadOnlyList<DomainError> ComAFaltaDoPeriodo(IReadOnlyList<DomainError> recusas, Result<JanelaDaInscricao> periodo) =>
+        periodo.IsFailure ? [.. recusas, periodo.Error!] : recusas;
 
     private static Result<JanelaDaInscricao> PeriodoEncerrado(ConfiguracaoVigente vigente, DateTimeOffset instante, TimeZoneInfo fuso)
     {
@@ -67,10 +106,10 @@ public sealed class ConferenciaDoCalculoDaClassificacao(
         DateTimeOffset instante, IReadOnlyList<DomainError> recusas, CancellationToken cancellationToken)
     {
         Result<EntradasDaClassificacao> lidas = await entradas.LerAsync(processoSeletivoId, vigente, cancellationToken).ConfigureAwait(false);
-        if (lidas.IsFailure) return new([.. recusas, lidas.Error!], null);
+        if (lidas.IsFailure) return new([.. recusas, lidas.Error!], null, [lidas.Error!]);
         ResultadoDaConferenciaDasNotas comNotas = await notas.LerAsync(
             processoSeletivoId, vigente.Configuracao, periodo, instante, lidas.Value!.Inscricoes, cancellationToken).ConfigureAwait(false);
-        return new(recusas, ConferenciaDasInscricoesDoCalculo.Conferir(vigente.Configuracao, lidas.Value.Inscricoes, comNotas))
+        return new(recusas, ConferenciaDasInscricoesDoCalculo.Conferir(vigente.Configuracao, lidas.Value.Inscricoes, comNotas), [])
         {
             Entradas = comNotas is NotasCompletas completas ? new(completas.Pessoas, lidas.Value.CalculadosAGravar) : null,
         };

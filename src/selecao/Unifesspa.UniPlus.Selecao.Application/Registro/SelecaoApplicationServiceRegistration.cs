@@ -86,6 +86,7 @@ public static class SelecaoApplicationServiceRegistration
         AddPreparacaoDosAtos(services);
         AddDadosDasInscricoesEnviadas(services);
         AddPessoasDoCalculo(services);
+        AddCalculoDaClassificacao(services);
         AddCongelamentoDaVersao(services);
         AddCopiaAoAcervo(services);
         AddAvaliacaoDaConformidade(services);
@@ -100,8 +101,6 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ResolvedorDoAtoDaBancaDoInep>();
         services.AddScoped<ResolvedorDoAtoDaBancaDaHomologacao>();
         services.AddScoped<PreparacaoDaImportacaoDeNotas>();
-        services.AddScoped<GravacaoDaDecisaoDoConflito>();
-        services.AddScoped<OrquestradorDaDecisaoDoConflito>();
         services.AddScoped<ImportacaoDasNotasDoEnem>();
         services.AddScoped<RecebimentoDoRetornoDoInep>();
         services.AddScoped<DetalheDoLoteDeNotasMontador>();
@@ -114,6 +113,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<AcessoAosIdentificadoresDoInscritoPeloInep>();
         services.AddScoped<GeracaoDoEnvioAoInep>();
         services.AddScoped<ArquivoDaParteDoEnvioAoInep>();
+        services.AddScoped<ConfirmacaoDoFimDaImportacaoDasNotas>();
     }
 
     // Os cadastros do atendimento especializado guardam só as portas por construtor, e cada handler os recebe prontos, sem service location.
@@ -239,6 +239,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConfirmacaoDoConflitoPendente>();
         services.AddScoped<AvaliacoesVigentesDaEtapa>();
         services.AddScoped<ConsultaDosConflitosDoInep>();
+        services.AddScoped<GravacaoDaDecisaoDoConflito>();
+        services.AddScoped<OrquestradorDaDecisaoDoConflito>();
     }
 
     private static void AddCiclosEPrazosDeRecurso(IServiceCollection services)
@@ -277,6 +279,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ResolucaoDosDadosDasInscricoes>();
         services.AddScoped<LeituraDasEntradasDaClassificacao>();
         services.AddScoped<LeituraDasNotasDaClassificacao>();
+        services.AddScoped<LeituraDaConfirmacaoDaImportacaoDasNotas>();
         services.AddScoped<ResolvedorDoItemDaClassificacao>();
         services.AddScoped<ConferenciaDoCalculoDaClassificacao>();
         services.AddScoped<ConsultaDasPendenciasDoCalculo>();
@@ -284,8 +287,13 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConsultaDosCalculosDaClassificacao>();
         services.AddScoped<ComparacaoDoCalculoComOsDadosAtuais>();
         services.AddScoped<ConsultaDaSituacaoDoCalculo>();
+    }
+
+    private static void AddCalculoDaClassificacao(IServiceCollection services)
+    {
         services.AddScoped<GravacaoDoCalculoDaClassificacao>();
         services.AddScoped<CalculoDaClassificacaoDoItem>();
+        services.AddScoped<CalculoDaClassificacaoAposAConfirmacao>();
     }
 
     private static void AddPessoasDoCalculo(IServiceCollection services)

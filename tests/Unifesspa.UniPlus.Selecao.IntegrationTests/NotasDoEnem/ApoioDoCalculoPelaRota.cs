@@ -25,6 +25,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
@@ -43,7 +44,7 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     {
         Cenario cenario = await PrepararAsync(desempataPorIdoso: desempataPorIdoso);
         if (consultaTambem) await ConcederAsync(PermissaoSelecao.ClassificacaoConsultar);
-        await ImportarLinhasAsync(cenario, ArquivoDoInepSintetico.Linha(Pessoas[0], 1), LinhaDaSegundaPessoa());
+        await ImportarLinhasAsync(cenario, LinhasComAsNotas());
         return cenario;
     }
 
@@ -56,6 +57,18 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, ArquivoDoInepSintetico.Bytes(linhas));
         importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
     }
+
+    /// <summary>Gera outro envio ao INEP e recebe o mesmo arquivo de notas como retorno dele.</summary>
+    internal async Task ConsultarOInepDeNovoAsync(Cenario cenario)
+    {
+        Guid envio = await cenario.GerarOutroEnvioAsync();
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpResponseMessage retorno = await ApoioDoRecebimentoDeRetornoDeTeste.ImportarNaParteAsync(
+            cliente, cenario, ArquivoDoInepSintetico.Bytes(LinhasComAsNotas()), envio);
+        retorno.StatusCode.Should().Be(HttpStatusCode.Created, await retorno.Content.ReadAsStringAsync());
+    }
+
+    private static string[] LinhasComAsNotas() => [ArquivoDoInepSintetico.Linha(Pessoas[0], 1), LinhaDaSegundaPessoa()];
 
     internal async Task<Cenario> PrepararAsync(
         PermissaoSelecao permissao = PermissaoSelecao.ClassificacaoCalcular, bool desempataPorIdoso = false, DateTimeOffset? fimDasInscricoes = null)
@@ -140,6 +153,19 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
             using JsonDocument json = JsonDocument.Parse(corpo);
             return json.RootElement.Clone();
         }
+    }
+
+    /// <summary>Quem decide sobre o processo sem mudá-lo toma a trava dele agora; se alguém a impede, falha em vez de esperar.</summary>
+    internal async Task TravarParaLeituraSemEsperarAsync(Cenario cenario)
+    {
+        await using TransacaoDoRepositorio transacao = await TransacaoDoRepositorio.IniciarAsync(fixture.Factory.Services, RascunhosSemeadosParaTeste.EsperaCurta);
+        await transacao.Processos.TravarParaLeituraAsync(cenario.Processo.ProcessoId);
+    }
+
+    internal static async Task DeveSerEsperaEsgotadaAsync(HttpResponseMessage resposta)
+    {
+        JsonElement recusa = await CorpoAsync(resposta, HttpStatusCode.ServiceUnavailable);
+        recusa.GetProperty("code").GetString().Should().Be("uniplus.concorrencia.espera_esgotada");
     }
 
     internal async Task<T> NoBancoAsync<T>(Func<UniPlusDbContext, Task<T>> ler)

@@ -30,7 +30,8 @@ internal static class ApoioDasModalidadesOfertadas
     internal static ConfiguracaoDistribuicaoVagas Oferta(ModalidadeSelecionada[] modalidades, CopiaDaOfertaDeCurso curso) =>
         Oferta(Guid.CreateVersion7(), modalidades, curso, 10 * modalidades.Length);
 
-    internal static ConfiguracaoDistribuicaoVagas Oferta(Guid identificadorDoCurso, ModalidadeSelecionada[] modalidades, CopiaDaOfertaDeCurso curso, int vagasOfertadasBase) =>
+    internal static ConfiguracaoDistribuicaoVagas Oferta(Guid identificadorDoCurso, ModalidadeSelecionada[] modalidades, CopiaDaOfertaDeCurso curso, int vagasOfertadasBase,
+        (string Codigo, string Rotulo)? grupoAreaEnem = null) =>
         ConfiguracaoDistribuicaoVagas.Criar(
             identificadorDoCurso,
             new DistribuicaoDeVagasDeclarada
@@ -40,7 +41,7 @@ internal static class ApoioDasModalidadesOfertadas
                 RegraDeDistribuicao = ReferenciaRegra.De(RegraDeDistribuicaoDeVagas.Institucional.Codigo(), "v1", new string('a', 64)),
                 Modalidades = modalidades,
             },
-            new DadosDaOfertaNoCadastro { OfertaCurso = curso }).Value!;
+            new DadosDaOfertaNoCadastro { OfertaCurso = curso, GrupoAreaEnem = grupoAreaEnem }).Value!;
 
     /// <summary>Define no processo uma oferta no curso de Medicina com as modalidades dadas.</summary>
     internal static void Ofertar(ProcessoSeletivo processo, params ModalidadeSelecionada[] modalidades) =>

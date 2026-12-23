@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Se uma confirmação de que a importação das notas terminou ainda vale. O que ocorreu no mesmo instante da confirmação não a invalida,
-/// porque ela e os demais registros são gravados sob a mesma trava do processo, e portanto já tinha sido visto.
+/// porque ela e os demais registros são gravados sob travas que esperam uma pela outra, e portanto já tinha sido visto.
 /// </summary>
 public static class ValidadeDaConfirmacaoDasNotas
 {

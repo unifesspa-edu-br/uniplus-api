@@ -14921,7 +14921,8 @@
         "Assunção de um cadastro da banca por quem avalia",
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
         "Registro do parecer da banca sobre os documentos de um cadastro",
-        "Devolução de um cadastro para nova análise"
+        "Devolução de um cadastro para nova análise",
+        "Confirmação da importação das notas"
       ]
     },
     {
@@ -14940,7 +14941,8 @@
         "Assunção de um cadastro da banca por quem avalia",
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
         "Registro do parecer da banca sobre os documentos de um cadastro",
-        "Devolução de um cadastro para nova análise"
+        "Devolução de um cadastro para nova análise",
+        "Confirmação da importação das notas"
       ]
     },
     {
@@ -17647,7 +17649,8 @@
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Confirmação da importação das notas"
       ]
     },
     {
@@ -17798,7 +17801,8 @@
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Confirmação da importação das notas"
       ]
     },
     {
@@ -17819,14 +17823,17 @@
       "codigo": "uniplus.selecao.classificacao.item_sem_decisao_de_classificacao",
       "requisitos": [],
       "oQueAconteceu": [
-        "A classificação é calculada para um item do edital que divulga o resultado, preliminar ou definitivo, da fase ou etapa que decide a classificação. O item escolhido não é um deles."
+        "A classificação é calculada para um item do edital que divulga o resultado, preliminar ou definitivo, da fase ou etapa que decide a classificação. O item escolhido não é um deles.",
+        "Na confirmação do fim da importação das notas, a recusa indica que o edital não prevê a publicação do resultado da classificação."
       ],
       "comoResolver": [
-        "Escolha, entre os itens do edital, o resultado da fase ou etapa que decide a classificação."
+        "Escolha, entre os itens do edital, o resultado da fase ou etapa que decide a classificação.",
+        "Se o edital não prevê a publicação do resultado, a configuração precisa ser revista numa retificação."
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Confirmação da importação das notas"
       ]
     },
     {
@@ -17907,7 +17914,8 @@
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Confirmação da importação das notas"
       ]
     },
     {
@@ -26858,7 +26866,8 @@
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Confirmação da importação das notas"
       ]
     },
     {
@@ -26890,7 +26899,8 @@
       ],
       "ondeAparece": [
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Confirmação da importação das notas"
       ]
     },
     {
@@ -27039,7 +27049,8 @@
         "Geração do arquivo de envio ao INEP",
         "Importação do arquivo de retorno do INEP",
         "Pendências do cálculo da classificação",
-        "Cálculo da classificação"
+        "Cálculo da classificação",
+        "Confirmação da importação das notas"
       ]
     },
     {
