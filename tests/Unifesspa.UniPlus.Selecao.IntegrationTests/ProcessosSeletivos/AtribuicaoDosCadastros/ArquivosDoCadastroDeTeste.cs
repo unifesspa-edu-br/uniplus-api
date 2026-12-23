@@ -245,7 +245,7 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
             SemRespostas(), CenarioDaInscricaoGravada.Respostas(), daConvocacao is null ? documentos : [], ModalidadesDoEnvio.DoComprovante(null, null)));
         if (daConvocacao is null) return;
         ConvocacaoDoComprovante convocacao = new(daConvocacao.ConvocacaoId!.Value, daConvocacao.FormularioCodigo!, Designacoes.VersaoId,
-            new(daConvocacao.ModalidadeCodigo!, daConvocacao.ModalidadeNome!));
+            new(daConvocacao.ModalidadeCodigo!, daConvocacao.ModalidadeNome!), Vinculo: null);
         Designacoes.Contexto.ComprovantesInscricao.Add(ComprovanteInscricao.EmitirDaConvocacao(inscricao.Id, inscricao.NumeroInscricao!,
             daConvocacao.EnviadoEm!.Value, SemRespostas(), CenarioDaInscricaoGravada.Respostas(), documentos, convocacao));
     }

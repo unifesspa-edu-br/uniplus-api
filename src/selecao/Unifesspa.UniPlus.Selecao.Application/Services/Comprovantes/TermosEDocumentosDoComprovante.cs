@@ -40,8 +40,9 @@ internal static class TermosEDocumentosDoComprovante
     {
         Dictionary<(string Grupo, string OcorrenciaId), string> integrantes = TitulosDasOcorrencias.Dos(grupos, lido);
         RegrasDeComprovacaoDaVersao regras = RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(lido.Envelope.Configuracao.Exigencias.RegrasDeComprovacao);
+        bool daConvocacao = lido.Comprovante.ConvocacaoId is not null;
 
-        return [.. lido.Comprovante.Documentos.Select(d => Documento(d, Integrante(d, regras, integrantes)))];
+        return [.. lido.Comprovante.Documentos.Select(d => Documento(d, Integrante(d, regras, integrantes), daConvocacao))];
     }
 
     // O comprovante grava a pessoa sem o grupo dela: quem diz o grupo é a exigência, na versão do comprovante.
@@ -51,20 +52,23 @@ internal static class TermosEDocumentosDoComprovante
             ? integrantes.GetValueOrDefault((grupo, ocorrencia))
             : null;
 
-    private static DocumentoDoComprovanteDto Documento(DocumentoDoComprovante documento, string? integrante) =>
+    private static DocumentoDoComprovanteDto Documento(DocumentoDoComprovante documento, string? integrante, bool daConvocacao) =>
         new(
             documento.Nome,
             integrante,
             documento.Obrigatorio,
-            RotuloDaSituacao(documento.Situacao),
+            RotuloDaSituacao(documento.Situacao, daConvocacao),
             documento.ConsequenciaDoDescumprimento,
             [.. documento.Arquivos.Select(static a => new ArquivoDoComprovanteDto(a.HashSha256, a.TamanhoBytes, a.Formato))]);
-    private static string RotuloDaSituacao(string codigo) => codigo == DocumentosDoComprovante.SituacaoDispensada
+
+    // Na inscrição, o que falta é sempre uma resposta da pessoa. Na convocação, pode ser também o vínculo não verificado.
+    private static string RotuloDaSituacao(string codigo, bool daConvocacao) => codigo == DocumentosDoComprovante.SituacaoDispensada
         ? "Dispensado"
         : CatalogoDe<SituacaoDoDocumento>.TentarObter(codigo, out SituacaoDoDocumento situacao) ? situacao switch
         {
             SituacaoDoDocumento.Satisfeita => "Atendido",
             SituacaoDoDocumento.Pendente => "Pendente",
+            SituacaoDoDocumento.PodeSerExigido when daConvocacao => "Pode ser exigido; faltava um dado para decidir",
             SituacaoDoDocumento.PodeSerExigido => "Pode ser exigido, conforme as respostas",
             SituacaoDoDocumento.DependeDeFasePosterior => "Pode ser exigido, conforme uma fase posterior do processo",
             _ => throw new InvalidOperationException("Situação do documento inválida no comprovante."),

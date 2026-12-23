@@ -35746,6 +35746,7 @@
           "inscricao",
           "processo",
           "convocacao",
+          "consultaDeVinculo",
           "formulario"
         ],
         "type": "object",
@@ -35761,6 +35762,9 @@
           },
           "convocacao": {
             "$ref": "#/components/schemas/ConvocacaoNoComprovanteDto"
+          },
+          "consultaDeVinculo": {
+            "$ref": "#/components/schemas/ConsultaDeVinculoNoComprovanteDto"
           },
           "formulario": {
             "$ref": "#/components/schemas/FormularioNoComprovanteDto"
@@ -36814,6 +36818,25 @@
           },
           "podeVerificar": {
             "type": "boolean"
+          }
+        }
+      },
+      "ConsultaDeVinculoNoComprovanteDto": {
+        "required": [
+          "situacao",
+          "consultadaEm"
+        ],
+        "type": "object",
+        "properties": {
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoVinculoAtivo"
+          },
+          "consultadaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

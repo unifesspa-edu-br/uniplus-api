@@ -43,6 +43,23 @@ public sealed class VerificacaoDoVinculoEndpointTests(CascadingFixture fixture)
 
         (await ETagAsync(candidata, convocacao)).Should().Be(etag);
         await EnviarAceitoAsync(candidata, convocacao, etag);
+        await ConferirNoComprovanteAsync(candidata, convocacao, 1, ("SEM_VINCULO", "Sem vínculo", true));
+    }
+
+    [Fact(DisplayName = "O comprovante mostra a resposta que o envio usou: a guardada depois só aparece no seguinte, ainda que o instante dela seja anterior")]
+    public async Task Obter_RespostaEntreDoisEnvios_CadaComprovanteComAQueUsou()
+    {
+        await using CandidataInscritaDeTeste candidata = await CandidataInscritaDeTeste.CriarAsync(fixture,
+            MontarComDocumentoDeQuemTemVinculo(nameof(Obter_RespostaEntreDoisEnvios_CadaComprovanteComAQueUsou), obrigatorio: false), vinculo: _academico);
+        Guid convocacao = await ConvocarAsync(candidata);
+        await EnviarAceitoAsync(candidata, convocacao, await ETagAsync(candidata, convocacao));
+
+        await GuardarAsync(candidata, new(FaseDaChamada, 1), possui: true, FimDoEnvio.AddYears(-1));
+        candidata.IrPara(FimDoEnvio.AddDays(-1));
+        await EnviarAceitoAsync(candidata, convocacao, await ETagAsync(candidata, convocacao));
+
+        await ConferirNoComprovanteAsync(candidata, convocacao, 1, ("PENDENTE", "Não verificado até o envio", false));
+        await ConferirNoComprovanteAsync(candidata, convocacao, 2, ("COM_VINCULO", "Com vínculo", true));
     }
 
     [Fact(DisplayName = "Verificado que há vínculo, o documento passa a ser exigido, e pedir de novo não consulta outra vez")]
@@ -151,6 +168,19 @@ public sealed class VerificacaoDoVinculoEndpointTests(CascadingFixture fixture)
         consulta.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be(situacao);
         (consulta.GetProperty("consultadaEm").ValueKind != JsonValueKind.Null).Should().Be(respondida);
         consulta.GetProperty("podeVerificar").GetBoolean().Should().Be(podeVerificar);
+    }
+
+    private static async Task ConferirNoComprovanteAsync(
+        CandidataInscritaDeTeste candidata, Guid convocacao, int numero, (string Codigo, string Rotulo, bool Respondida) esperado)
+    {
+        using HttpResponseMessage lido = await candidata.ComprovanteAsync(convocacao, Habilitacao, numero);
+        JsonElement corpo = await lido.Content.ReadFromJsonAsync<JsonElement>();
+        lido.StatusCode.Should().Be(HttpStatusCode.OK, corpo.ToString());
+        JsonElement consulta = corpo.GetProperty("consultaDeVinculo");
+        JsonElement situacao = consulta.GetProperty("situacao");
+        (situacao.GetProperty("codigo").GetString()!, situacao.GetProperty("rotulo").GetString()!,
+            consulta.GetProperty("consultadaEm").ValueKind != JsonValueKind.Null).Should().Be(esperado);
+        consulta.TryGetProperty("podeVerificar", out _).Should().BeFalse();
     }
 
     private static string? SituacaoDoDocumento(JsonElement documentos) =>

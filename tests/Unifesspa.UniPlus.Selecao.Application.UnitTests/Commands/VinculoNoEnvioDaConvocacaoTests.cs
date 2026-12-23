@@ -32,6 +32,18 @@ public sealed class VinculoNoEnvioDaConvocacaoTests
         (await CodigosAsync()).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "O comprovante leva a resposta que o envio leu, numa leitura só")]
+    public async Task Enviar_ComResposta_ComprovanteLevaALida()
+    {
+        Guardada(false);
+
+        await _cenario.EnviarAsync();
+
+        await _cenario.Comprovantes.Received(1).AdicionarComprovanteAsync(
+            Arg.Is<ComprovanteInscricao>(static c => c.Vinculo == new VinculoVerificado(false, CenarioDoRascunhoDaConvocacao.Inicio)), Arg.Any<CancellationToken>());
+        await _cenario.Convocacao.Vinculos.ReceivedWithAnyArgs(1).ObterAsync(default!, default!, default);
+    }
+
     [Fact(DisplayName = "De quem tem vínculo o documento é exigido, e o envio sem ele é recusado como documento ausente")]
     public async Task Enviar_ComVinculo_ExigeODocumento()
     {
