@@ -26,15 +26,8 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_arquivos_da_apresentacao_marco_de_apresentacao ON selecao.arquivos_da_apresentacao;
-CREATE TRIGGER trg_arquivos_da_apresentacao_marco_de_apresentacao
-    BEFORE UPDATE ON selecao.arquivos_da_apresentacao
-    FOR EACH ROW
-    EXECUTE FUNCTION selecao.fn_marco_de_apresentacao_do_arquivo('ck_arquivos_da_apresentacao_marco');
+SELECT plataforma.garantir_gatilho('selecao.arquivos_da_apresentacao', 'trg_arquivos_da_apresentacao_marco_de_apresentacao',
+    $definicao$CREATE TRIGGER trg_arquivos_da_apresentacao_marco_de_apresentacao BEFORE UPDATE ON selecao.arquivos_da_apresentacao FOR EACH ROW EXECUTE FUNCTION selecao.fn_marco_de_apresentacao_do_arquivo('ck_arquivos_da_apresentacao_marco')$definicao$);
 
-DROP TRIGGER IF EXISTS trg_arquivos_da_apresentacao_retencao_do_apresentado ON selecao.arquivos_da_apresentacao;
-CREATE TRIGGER trg_arquivos_da_apresentacao_retencao_do_apresentado
-    BEFORE DELETE ON selecao.arquivos_da_apresentacao
-    FOR EACH ROW
-    WHEN (OLD.apresentado_em IS NOT NULL)
-    EXECUTE FUNCTION selecao.fn_retencao_do_arquivo_apresentado('ck_arquivos_da_apresentacao_retencao');
+SELECT plataforma.garantir_gatilho('selecao.arquivos_da_apresentacao', 'trg_arquivos_da_apresentacao_retencao_do_apresentado',
+    $definicao$CREATE TRIGGER trg_arquivos_da_apresentacao_retencao_do_apresentado BEFORE DELETE ON selecao.arquivos_da_apresentacao FOR EACH ROW WHEN ((old.apresentado_em IS NOT NULL)) EXECUTE FUNCTION selecao.fn_retencao_do_arquivo_apresentado('ck_arquivos_da_apresentacao_retencao')$definicao$);

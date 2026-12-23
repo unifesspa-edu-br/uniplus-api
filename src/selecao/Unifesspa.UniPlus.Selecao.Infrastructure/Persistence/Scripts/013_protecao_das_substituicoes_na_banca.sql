@@ -1,10 +1,8 @@
-ALTER TABLE selecao.substituicoes_na_banca DROP CONSTRAINT IF EXISTS ex_substituicoes_na_banca_periodo;
-ALTER TABLE selecao.substituicoes_na_banca ADD CONSTRAINT ex_substituicoes_na_banca_periodo
-    EXCLUDE USING gist (designacao_substituida_id WITH =, tstzrange(iniciada_em, encerrada_em) WITH &&);
+SELECT plataforma.garantir_restricao('selecao.substituicoes_na_banca', 'ex_substituicoes_na_banca_periodo',
+    $definicao$EXCLUDE USING gist (designacao_substituida_id WITH =, tstzrange(iniciada_em, encerrada_em) WITH &&)$definicao$);
 
-ALTER TABLE selecao.substituicoes_na_banca DROP CONSTRAINT IF EXISTS ex_substituicoes_na_banca_substituta_periodo;
-ALTER TABLE selecao.substituicoes_na_banca ADD CONSTRAINT ex_substituicoes_na_banca_substituta_periodo
-    EXCLUDE USING gist (designacao_substituta_id WITH =, tstzrange(iniciada_em, encerrada_em) WITH &&);
+SELECT plataforma.garantir_restricao('selecao.substituicoes_na_banca', 'ex_substituicoes_na_banca_substituta_periodo',
+    $definicao$EXCLUDE USING gist (designacao_substituta_id WITH =, tstzrange(iniciada_em, encerrada_em) WITH &&)$definicao$);
 
 CREATE OR REPLACE FUNCTION selecao.proteger_substituicao_na_banca() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -29,10 +27,8 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS proteger_substituicao_na_banca ON selecao.substituicoes_na_banca;
-CREATE TRIGGER proteger_substituicao_na_banca BEFORE INSERT OR UPDATE OR DELETE ON selecao.substituicoes_na_banca
-    FOR EACH ROW EXECUTE FUNCTION selecao.proteger_substituicao_na_banca();
+SELECT plataforma.garantir_gatilho('selecao.substituicoes_na_banca', 'proteger_substituicao_na_banca',
+    $definicao$CREATE TRIGGER proteger_substituicao_na_banca BEFORE INSERT OR DELETE OR UPDATE ON selecao.substituicoes_na_banca FOR EACH ROW EXECUTE FUNCTION selecao.proteger_substituicao_na_banca()$definicao$);
 
-DROP TRIGGER IF EXISTS trg_substituicoes_na_banca_truncate ON selecao.substituicoes_na_banca;
-CREATE TRIGGER trg_substituicoes_na_banca_truncate BEFORE TRUNCATE ON selecao.substituicoes_na_banca
-    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+SELECT plataforma.garantir_gatilho('selecao.substituicoes_na_banca', 'trg_substituicoes_na_banca_truncate',
+    $definicao$CREATE TRIGGER trg_substituicoes_na_banca_truncate BEFORE TRUNCATE ON selecao.substituicoes_na_banca FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);

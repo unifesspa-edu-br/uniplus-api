@@ -13,11 +13,8 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_versoes_configuracao_somente_insercao ON selecao.versoes_configuracao;
-CREATE TRIGGER trg_versoes_configuracao_somente_insercao
-    BEFORE UPDATE OR DELETE ON selecao.versoes_configuracao
-    FOR EACH ROW
-    EXECUTE FUNCTION selecao.fn_versoes_configuracao_somente_insercao();
+SELECT plataforma.garantir_gatilho('selecao.versoes_configuracao', 'trg_versoes_configuracao_somente_insercao',
+    $definicao$CREATE TRIGGER trg_versoes_configuracao_somente_insercao BEFORE DELETE OR UPDATE ON selecao.versoes_configuracao FOR EACH ROW EXECUTE FUNCTION selecao.fn_versoes_configuracao_somente_insercao()$definicao$);
 
 -- TRUNCATE não é DELETE: não dispara trigger de linha e esvaziaria a tabela sem que o append-only percebesse. O trigger
 -- de statement fecha essa porta.
@@ -32,11 +29,8 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_versoes_configuracao_bloqueia_truncate ON selecao.versoes_configuracao;
-CREATE TRIGGER trg_versoes_configuracao_bloqueia_truncate
-    BEFORE TRUNCATE ON selecao.versoes_configuracao
-    FOR EACH STATEMENT
-    EXECUTE FUNCTION selecao.fn_versoes_configuracao_bloqueia_truncate();
+SELECT plataforma.garantir_gatilho('selecao.versoes_configuracao', 'trg_versoes_configuracao_bloqueia_truncate',
+    $definicao$CREATE TRIGGER trg_versoes_configuracao_bloqueia_truncate BEFORE TRUNCATE ON selecao.versoes_configuracao FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_versoes_configuracao_bloqueia_truncate()$definicao$);
 
 -- Sucessão da cadeia de versões (ADR-0104). Invariantes que um CHECK não alcança, porque dependem de OUTRA linha da
 -- tabela: a numeração é contígua, o ato criador da versão N retifica o ato criador da versão N-1 (a trava que impede uma
@@ -123,8 +117,5 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_versoes_configuracao_sucessao ON selecao.versoes_configuracao;
-CREATE TRIGGER trg_versoes_configuracao_sucessao
-    BEFORE INSERT ON selecao.versoes_configuracao
-    FOR EACH ROW
-    EXECUTE FUNCTION selecao.fn_versoes_configuracao_sucessao();
+SELECT plataforma.garantir_gatilho('selecao.versoes_configuracao', 'trg_versoes_configuracao_sucessao',
+    $definicao$CREATE TRIGGER trg_versoes_configuracao_sucessao BEFORE INSERT ON selecao.versoes_configuracao FOR EACH ROW EXECUTE FUNCTION selecao.fn_versoes_configuracao_sucessao()$definicao$);

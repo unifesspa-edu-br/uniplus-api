@@ -8,20 +8,12 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_historicos_das_respostas_protecao ON selecao.historicos_das_respostas;
-CREATE TRIGGER trg_historicos_das_respostas_protecao
-    BEFORE UPDATE OR DELETE ON selecao.historicos_das_respostas
-    FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
-DROP TRIGGER IF EXISTS trg_historicos_das_respostas_truncate ON selecao.historicos_das_respostas;
-CREATE TRIGGER trg_historicos_das_respostas_truncate
-    BEFORE TRUNCATE ON selecao.historicos_das_respostas
-    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+SELECT plataforma.garantir_gatilho('selecao.historicos_das_respostas', 'trg_historicos_das_respostas_protecao',
+    $definicao$CREATE TRIGGER trg_historicos_das_respostas_protecao BEFORE DELETE OR UPDATE ON selecao.historicos_das_respostas FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
+SELECT plataforma.garantir_gatilho('selecao.historicos_das_respostas', 'trg_historicos_das_respostas_truncate',
+    $definicao$CREATE TRIGGER trg_historicos_das_respostas_truncate BEFORE TRUNCATE ON selecao.historicos_das_respostas FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
 
-DROP TRIGGER IF EXISTS trg_historicos_dos_documentos_protecao ON selecao.historicos_dos_documentos;
-CREATE TRIGGER trg_historicos_dos_documentos_protecao
-    BEFORE UPDATE OR DELETE ON selecao.historicos_dos_documentos
-    FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
-DROP TRIGGER IF EXISTS trg_historicos_dos_documentos_truncate ON selecao.historicos_dos_documentos;
-CREATE TRIGGER trg_historicos_dos_documentos_truncate
-    BEFORE TRUNCATE ON selecao.historicos_dos_documentos
-    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+SELECT plataforma.garantir_gatilho('selecao.historicos_dos_documentos', 'trg_historicos_dos_documentos_protecao',
+    $definicao$CREATE TRIGGER trg_historicos_dos_documentos_protecao BEFORE DELETE OR UPDATE ON selecao.historicos_dos_documentos FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
+SELECT plataforma.garantir_gatilho('selecao.historicos_dos_documentos', 'trg_historicos_dos_documentos_truncate',
+    $definicao$CREATE TRIGGER trg_historicos_dos_documentos_truncate BEFORE TRUNCATE ON selecao.historicos_dos_documentos FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
