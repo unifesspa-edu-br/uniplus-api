@@ -43,6 +43,8 @@ public sealed class PropriedadesDeReferenciaDeRegraTests
             "EtapaDeclarada.RegraConsolidacao",
             "EtapaProcesso.RegraConsolidacao",
             "IdentificacaoLida.AlgoritmoDeContagem",
+            "OrdemDeAlocacaoDaRetificacao.Regra",
+            "PlanoDaRetificacao.OrdemDeAlocacao",
             "PreenchimentoDasVagas.RegraDeOcupacao",
             "PreenchimentoDasVagas.RegraDoMomento",
             "PreenchimentoDasVagas.RegraDoQuadro",

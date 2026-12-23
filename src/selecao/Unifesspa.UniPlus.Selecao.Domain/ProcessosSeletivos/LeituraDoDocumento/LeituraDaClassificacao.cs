@@ -54,9 +54,12 @@ internal static class LeituraDaClassificacao
     }
 
     // O índice de uma eliminação que a conferência aponta é a posição dela no documento, as recusadas inclusive: já é a posição de origem.
-    private static IEnumerable<ParteRecusada> RecusadasDoBloco(IReadOnlyList<FieldError> causas) =>
+    internal static IEnumerable<ParteRecusada> RecusadasDoBloco(IReadOnlyList<FieldError> causas) =>
         PonteiroNoDocumento.Converter(causas.Select(static causa => causa.NoCaminhoDoItem(Bloco)), OrigemNoDocumento.Identidade)
             .Select(static causa => ParteRecusada.DoBloco(Bloco, causa));
+
+    internal static Result<ReferenciaRegra> OrdemDeAlocacao(ReferenciaDeRegraNoDocumento? citada, CadastrosCitadosNoDocumento cadastros) =>
+        Regra(citada, TipoRegra.RegraOrdemAlocacao, "regraOrdemAlocacao", cadastros);
 
     private static (ConfiguracaoClassificacao? Classificacao, IReadOnlyList<FieldError> Causas) Montar(
         ClassificacaoNoDocumento classificacao, ItensLidosDaClassificacao<RegraEliminacao> eliminacoes, CadastrosCitadosNoDocumento cadastros)
@@ -65,7 +68,7 @@ internal static class LeituraDaClassificacao
         Result<ReferenciaRegra>? arredondamento = classificacao.RegraArredondamento is null
             ? null
             : Regra(classificacao.RegraArredondamento, TipoRegra.RegraArredondamento, "regraArredondamento", cadastros);
-        Result<ReferenciaRegra> ordem = Regra(classificacao.RegraOrdemAlocacao, TipoRegra.RegraOrdemAlocacao, "regraOrdemAlocacao", cadastros);
+        Result<ReferenciaRegra> ordem = OrdemDeAlocacao(classificacao.RegraOrdemAlocacao, cadastros);
 
         FieldError[] foraDoCatalogo = [.. Falhas(calculo), .. arredondamento is null ? [] : Falhas(arredondamento), .. Falhas(ordem)];
         ReferenciaRegra? regraCalculo = calculo.IsSuccess ? calculo.Value : null;

@@ -47,6 +47,9 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     /// <summary>Indica se o preenchimento das vagas mudou.</summary>
     public bool MudaOPreenchimento => Itens.Any(DoPreenchimento);
 
+    /// <summary>Indica se a versão da regra de ordem de alocação mudou.</summary>
+    public bool MudaAOrdemDeAlocacao => Itens.Any(MudancaDaOrdemDeAlocacaoNaRetificacao.Corresponde);
+
     internal static bool DoPreenchimento(Alteracao item) =>
         item.Bloco == BlocoDoPreenchimento || item.Bloco.StartsWith(BlocoDoPreenchimento + "/", StringComparison.Ordinal);
 

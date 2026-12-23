@@ -44,7 +44,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
 
     private static bool PrecisaLerOsCadastros(DocumentoDaRetificacao documento, IReadOnlyList<MotivoNoDocumento> publicados) =>
         documento.Alteracoes.IncluemPartes || documento.Alteracoes.MudamAFaseDasEtapas || documento.Alteracoes.MudamAsModalidadesDasBancasMantidas
-        || documento.Alteracoes.MudaOPreenchimento
+        || documento.Alteracoes.MudaOPreenchimento || documento.Alteracoes.MudaAOrdemDeAlocacao
         || MudancaNosMotivos.Separar(publicados, documento.Declaracoes.MotivosDeDecisao).Incluidos.Count > 0;
 
     private static PlanoDaRetificacao PlanoComModalidades(PlanoDaRetificacao plano, DocumentoDaRetificacao documento,
@@ -89,16 +89,25 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
     {
         DocumentoDaRetificacao documento = reincluidas.Documento;
         InclusoesLidas inclusoes = lidas.Inclusoes;
-        PreenchimentoLido preenchimento = documento.Alteracoes.MudaOPreenchimento
-            ? PreenchimentoDaRetificacao.Ler(documento.Declaracoes, processo.Declaracao(), lidas.Cadastros) : new(null, []);
-        plano = plano with { Preenchimento = preenchimento.Preenchimento };
+        (plano, OrigemNoDocumento dasVagas) = ComAsRegrasDasVagas(plano, documento, processo, lidas.Cadastros);
         ConfiguracaoDeclarada ampliada = processo.Declaracao().ComPartesIncluidas(inclusoes.Fases, inclusoes.Etapas, inclusoes);
         if (!documento.Alteracoes.MudamAsExigencias)
-            return AplicarPlano(processo, plano with { Inclusoes = inclusoes }, OrigemNoDocumento.Reunir([inclusoes.Origem, preenchimento.Origem(), ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento, versaoBase);
+            return AplicarPlano(processo, plano with { Inclusoes = inclusoes }, OrigemNoDocumento.Reunir([inclusoes.Origem, dasVagas, ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento, versaoBase);
         Result<ExigenciasLidas> exigencias = await leitura.LerAsync(documento, ampliada, reincluidas.Exigencias, instante, cancellationToken, lidas.Cadastros).ConfigureAwait(false);
         if (exigencias.IsFailure) return Result<DocumentoAplicado>.Failure(exigencias.Error!);
         return AplicarPlano(processo, plano with { Exigencias = exigencias.Value!.Exigencias, Inclusoes = inclusoes },
-            OrigemNoDocumento.Reunir([inclusoes.Origem, preenchimento.Origem(), exigencias.Value.Origem]), documento, versaoBase);
+            OrigemNoDocumento.Reunir([inclusoes.Origem, dasVagas, exigencias.Value.Origem]), documento, versaoBase);
+    }
+
+    private static (PlanoDaRetificacao Plano, OrigemNoDocumento Origem) ComAsRegrasDasVagas(
+        PlanoDaRetificacao plano, DocumentoDaRetificacao documento, ProcessoSeletivo processo, CadastrosCitadosNoDocumento cadastros)
+    {
+        PreenchimentoLido preenchimento = documento.Alteracoes.MudaOPreenchimento
+            ? PreenchimentoDaRetificacao.Ler(documento.Declaracoes, processo.Declaracao(), cadastros) : new(null, []);
+        OrdemDeAlocacaoDaRetificacao ordem = documento.Alteracoes.MudaAOrdemDeAlocacao
+            ? OrdemDeAlocacaoDaRetificacao.Ler(documento.Declaracoes, cadastros) : OrdemDeAlocacaoDaRetificacao.SemMudanca;
+        return (plano with { Preenchimento = preenchimento.Preenchimento, OrdemDeAlocacao = ordem.Regra },
+            OrigemNoDocumento.Reunir([ordem.Origem(), preenchimento.Origem()]));
     }
 
     private Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
