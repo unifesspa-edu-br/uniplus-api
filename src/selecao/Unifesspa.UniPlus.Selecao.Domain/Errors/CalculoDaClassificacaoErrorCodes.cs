@@ -14,6 +14,7 @@ public static class CalculoDaClassificacaoErrorCodes
     public const string NotaDivergeDosPesosVigentes = "uniplus.selecao.classificacao.nota_diverge_dos_pesos_vigentes";
     public const string DadoDeDesempateAusente = "uniplus.selecao.classificacao.dado_de_desempate_ausente";
     public const string LinhasDoInepEliminadas = "uniplus.selecao.notas_do_enem.linhas_do_inep_eliminadas";
+    public const string CursoDaListaDeEsperaAusente = "uniplus.selecao.classificacao.curso_da_lista_de_espera_ausente";
 
     /// <summary>A consulta de pendências sem causa, ou com causa que não existe.</summary>
     public const string CausaDaPendenciaInvalida = "uniplus.selecao.classificacao.causa_da_pendencia_invalida";
