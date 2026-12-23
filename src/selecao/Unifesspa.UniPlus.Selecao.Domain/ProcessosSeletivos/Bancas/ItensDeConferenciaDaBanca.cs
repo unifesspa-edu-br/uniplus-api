@@ -18,6 +18,9 @@ public sealed record ItemDeConferenciaDeclarado(string? Chave, string? Texto, IR
 /// <summary>Confere os itens de conferência declarados pela banca.</summary>
 public static class ItensDeConferenciaDaBanca
 {
+    /// <summary>Limita o conteúdo cifrado das respostas de um parecer, que cabe num só registro.</summary>
+    public const int MaximoDeItens = 200;
+
     /// <summary>Resolve os itens na ordem declarada ou devolve as recusas de forma.</summary>
     public static Result<IReadOnlyList<ItemDeConferencia>> Resolver(IReadOnlyList<ItemDeConferenciaDeclarado> declarados, string campoDaBanca)
     {
@@ -26,12 +29,19 @@ public static class ItensDeConferenciaDaBanca
         FieldError[] recusasDaForma = [.. declarados.SelectMany((item, posicao) => DaForma(item, $"{campoDaBanca}.itensDeConferencia[{posicao}]", vistas))];
         (PredicadoDnf? Valor, IReadOnlyList<FieldError> Recusas)[] condicoes = [.. declarados.Select((item, posicao) =>
             LeituraDasCondicoesDoItem.Ler(item.Condicoes, $"{campoDaBanca}.itensDeConferencia[{posicao}].condicoes"))];
-        FieldError[] recusas = [.. recusasDaForma, .. condicoes.SelectMany(static condicao => condicao.Recusas)];
+        FieldError[] recusas =
+            [.. DaQuantidade(declarados.Count, campoDaBanca), .. recusasDaForma, .. condicoes.SelectMany(static condicao => condicao.Recusas)];
         return recusas.Length > 0
             ? Result<IReadOnlyList<ItemDeConferencia>>.ValidationFailure(recusas)
             : Result<IReadOnlyList<ItemDeConferencia>>.Success([.. declarados.Select((item, posicao) =>
                 ItemDeConferencia.Criar(ChaveLocal.Criar(item.Chave).Value, item.Texto!, posicao + 1, condicoes[posicao].Valor))]);
     }
+
+    private static IEnumerable<FieldError> DaQuantidade(int quantidade, string campoDaBanca) =>
+        quantidade <= MaximoDeItens
+            ? []
+            : [new FieldError($"{campoDaBanca}.itensDeConferencia", new DomainError(
+                DocumentoDaConfiguracaoErrorCodes.AcimaDoLimite, $"A lista de conferência tem até {MaximoDeItens} itens."))];
 
     private static IEnumerable<FieldError> DaForma(ItemDeConferenciaDeclarado item, string campo, HashSet<string> vistas) =>
         [.. DaChave(item.Chave, campo, vistas), .. DoTexto(item.Texto, campo)];

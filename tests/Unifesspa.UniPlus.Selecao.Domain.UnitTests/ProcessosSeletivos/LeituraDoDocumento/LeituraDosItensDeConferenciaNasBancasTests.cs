@@ -82,6 +82,16 @@ public sealed class LeituraDosItensDeConferenciaNasBancasTests
             ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia/1/chave", DocumentoDaConfiguracaoErrorCodes.ChaveRepetida));
     }
 
+    [Fact(DisplayName = "A importação de uma lista com 201 itens é recusada no ponteiro da lista")]
+    public void ListaAcimaDoLimite_RecusaNaImportacao()
+    {
+        IdentificacaoECronogramaLidos lidos = Ler([.. Enumerable.Range(1, 201).Select(static numero => Item($"item_{numero}"))]);
+
+        PartesRecusadas(lidos).Should().Equal(
+            ("/cronograma/fases/0/bancasRequeridas/0/itensDeConferencia", DocumentoDaConfiguracaoErrorCodes.AcimaDoLimite));
+        Mensagens(lidos).Should().Equal("A lista de conferência tem até 200 itens.");
+    }
+
     [Fact(DisplayName = "Condições omitidas e preenchidas são aceitas")]
     public void Condicoes_AusenteEPreenchida_SaoAceitas()
     {
