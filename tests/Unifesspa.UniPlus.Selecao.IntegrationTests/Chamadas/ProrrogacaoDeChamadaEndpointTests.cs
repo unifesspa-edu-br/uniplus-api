@@ -6,8 +6,11 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.Extensions.DependencyInjection;
+
 using Npgsql;
 
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
@@ -40,6 +43,19 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
         corpo.GetProperty("fimAnterior").GetDateTimeOffset().Should().Be(FimPublicado);
         corpo.GetProperty("fimDoEnvio").GetDateTimeOffset().Should().Be(NovoFim);
         await ConferirAdiamentoGravadoAsync(cenario, chamada);
+        await ConferirLeituraPelosOutrosModulosAsync(cenario, chamada);
+    }
+
+    private static async Task ConferirLeituraPelosOutrosModulosAsync(CenarioDaPublicacaoDeChamada cenario, Guid chamada)
+    {
+        await using AsyncServiceScope escopo = cenario.Servicos.CreateAsyncScope();
+        IChamadasPublicadasReader leitor = escopo.ServiceProvider.GetRequiredService<IChamadasPublicadasReader>();
+
+        ChamadaPublicadaView lida = (await leitor.DoProcessoAsync(cenario.Publicado.ProcessoId, CancellationToken.None))
+            .Should().ContainSingle().Subject;
+
+        lida.ChamadaId.Should().Be(chamada);
+        lida.FimDoEnvio.Should().Be(NovoFim);
     }
 
     private static async Task ConferirAdiamentoGravadoAsync(CenarioDaPublicacaoDeChamada cenario, Guid chamada)
