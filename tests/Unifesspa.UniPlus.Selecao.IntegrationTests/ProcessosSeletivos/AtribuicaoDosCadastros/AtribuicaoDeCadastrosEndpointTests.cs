@@ -31,12 +31,17 @@ public sealed class AtribuicaoDeCadastrosEndpointTests(CascadingFixture fixture)
         using HttpResponseMessage resposta = await atribuicao.AtribuirAsync(livre, deOutra);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
-        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
-        resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.cadastros-atribuidos.v1+json");
+        ConferirCabecalhos(resposta);
         AtribuicaoDaAvaliacao[] vigentes = [await VigenteAsync(atribuicao, livre), await VigenteAsync(atribuicao, deOutra)];
         vigentes.Select(vigente => vigente.AtribuicaoAnteriorId).Should().Equal([null, anterior]);
         vigentes.Should().OnlyContain(vigente => vigente.DesignacaoId == atribuicao.Destino.Id && vigente.AtribuidaPorContaId == atribuicao.Pessoa.Conta);
         ConferirCorpo(await CorpoAsync(resposta), vigentes);
+    }
+
+    private static void ConferirCabecalhos(HttpResponseMessage resposta)
+    {
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.cadastros-atribuidos.v1+json");
     }
 
     [Fact]
