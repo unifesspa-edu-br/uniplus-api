@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>As recusas de quem quer assumir ou atribuir cadastros da banca, com o texto que a pessoa lê.</summary>
+/// <summary>As recusas de quem quer assumir, atribuir ou analisar cadastros da banca, com o texto que a pessoa lê.</summary>
 public static class AvaliacaoDaConvocacaoErrors
 {
     public static DomainError NaoEncontrada() =>
@@ -42,6 +42,9 @@ public static class AvaliacaoDaConvocacaoErrors
 
     public static DomainError LimiteAtingidoAoAtribuir(int limite) =>
         new(AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido, $"Esta atribuição passa do limite de {Quantidade(limite)} em análise por pessoa nesta banca.");
+
+    public static DomainError SemItemADecidir() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.SemItemADecidir, "Nenhum documento deste cadastro cabe a esta banca. Avise a presidência.");
 
     private static string Quantidade(int cadastros) => cadastros == 1 ? "1 cadastro" : $"{cadastros} cadastros";
 }
