@@ -43,12 +43,9 @@ internal static class AtuacaoEmBancaParalela
     {
         ArgumentNullException.ThrowIfNull(contexto);
         ArgumentNullException.ThrowIfNull(pessoa);
-        return contexto.EmOutrasBancas.Any(titular => MesmaPessoa(titular.Pessoa, pessoa) &&
+        return contexto.EmOutrasBancas.Any(titular => titular.Pessoa.EhAMesmaPessoaQue(pessoa) &&
             EhParalela(contexto.Atual, titular.Atuacao.Banca) && Sobrepoe(titular.Atuacao, inicio, fim));
     }
-
-    private static bool MesmaPessoa(PessoaDaBanca a, PessoaDaBanca b) =>
-        string.Equals(a.Emissor, b.Emissor, StringComparison.Ordinal) && string.Equals(a.ContaId, b.ContaId, StringComparison.Ordinal);
 
     private static bool EhParalela(BancaResolvida atual, BancaResolvida outra) =>
         outra.BancaId != atual.BancaId && outra.FaseId == atual.FaseId && outra.EtapaId == atual.EtapaId &&
