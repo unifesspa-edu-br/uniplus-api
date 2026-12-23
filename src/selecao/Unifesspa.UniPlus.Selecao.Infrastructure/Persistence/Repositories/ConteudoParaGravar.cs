@@ -12,6 +12,6 @@ internal sealed record ConteudoParaGravar(Guid InscricaoId, FormularioDaInscrica
     public static ConteudoParaGravar Da(Inscricao inscricao) =>
         new(inscricao.Id, inscricao.Formulario, MunicipioComNome: !inscricao.EhRascunho);
 
-    public static ConteudoParaGravar DoRascunho(PreenchimentoDaConvocacao preenchimento) =>
-        new(preenchimento.InscricaoId, preenchimento.Conteudo, MunicipioComNome: false);
+    public static ConteudoParaGravar Da(PreenchimentoDaConvocacao preenchimento) =>
+        new(preenchimento.InscricaoId, preenchimento.Conteudo, MunicipioComNome: preenchimento.EnviadoEm is not null);
 }

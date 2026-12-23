@@ -99,7 +99,13 @@ internal sealed class CenarioDoRascunhoDaConvocacao
 
     internal SituacaoInscricao Situacao { get; set; } = SituacaoInscricao.Enviada;
 
+    /// <summary>O que a candidata enviou na inscrição, com o que se calculou naquele envio; sem respostas, se o teste não diz.</summary>
+    internal FormularioDaInscricao EnviadoNaInscricao { get; set; } = Gravado([]);
+
     internal bool JaEnviado { get; set; }
+
+    /// <summary>Se quem já enviou o formulário foi esta convocação, e não outra.</summary>
+    internal bool EnviadoNesta { get; set; }
 
     internal bool RevisaoAvanca { get; set; } = true;
 
@@ -118,6 +124,14 @@ internal sealed class CenarioDoRascunhoDaConvocacao
 
     internal static Dictionary<string, JsonElement> Resposta(string dado, object? valor) =>
         new(StringComparer.Ordinal) { [dado] = JsonSerializer.SerializeToElement(valor) };
+
+    /// <summary>O que a inscrição enviada guarda, com o que se calculou no envio dela e as datas de referência dos cálculos.</summary>
+    internal static FormularioDaInscricao Gravado(
+        Dictionary<string, JsonElement> respostas, Dictionary<string, JsonElement>? calculados = null, Dictionary<string, DateOnly>? datas = null) =>
+        FormularioDaInscricao.Reidratar(Guid.CreateVersion7(),
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), respostas,
+                new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+            calculados ?? [], new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio, datas);
 
     /// <summary>Os códigos das recusas do pedido inteiro, na ordem em que saem.</summary>
     internal async Task<IReadOnlyList<string>> RecusasAsync()
@@ -158,15 +172,9 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         return new(enviados, Preenchimentos, correcoes, new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso()));
     }
 
-    private Inscricao Inscricao()
-    {
-        FormularioDaInscricao formulario = FormularioDaInscricao.Reidratar(Guid.CreateVersion7(),
-            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),
-                new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
-            new Dictionary<string, JsonElement>(), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio);
-        return Domain.Entities.Inscricao.Reidratar(_inscricaoId, ProcessoId, TitularDaInscricao.Reidratar(Titular, "conta-1", "https://issuer"),
-            EstadoDaInscricao.Reidratar(Situacao, "000123", null), formulario, Revisao, new DatasDeGravacaoDaInscricao(Inicio.AddDays(-20), null));
-    }
+    private Inscricao Inscricao() => Domain.Entities.Inscricao.Reidratar(
+        _inscricaoId, ProcessoId, TitularDaInscricao.Reidratar(Titular, "conta-1", "https://issuer"),
+        EstadoDaInscricao.Reidratar(Situacao, "000123", null), EnviadoNaInscricao, Revisao, new DatasDeGravacaoDaInscricao(Inicio.AddDays(-20), null));
 
     private ConvocacaoView Convocacao()
     {
@@ -177,5 +185,5 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     }
 
     private IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> Situacoes() =>
-        JaEnviado ? [new(Guid.CreateVersion7(), Formulario, SituacaoDoPreenchimento.Enviado, Inicio)] : [];
+        JaEnviado || EnviadoNesta ? [new(EnviadoNesta ? ConvocacaoId : Guid.CreateVersion7(), Formulario, SituacaoDoPreenchimento.Enviado, Inicio)] : [];
 }

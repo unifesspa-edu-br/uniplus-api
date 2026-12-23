@@ -23,4 +23,17 @@ public sealed class ApresentacaoDaCorrecaoPendente : EntityBase, IDocumentoDaIns
             NomeDoDocumento = exigencia.TipoDocumentoNome
         };
     }
+
+    /// <summary>O documento já enviado na correção pendente, para o arquivo dele que só vale no envio seguinte.</summary>
+    public static ApresentacaoDaCorrecaoPendente CriarDoDocumento(Guid correcaoPendenteId, ApresentacaoDeDocumento documento)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        return new()
+        {
+            CorrecaoPendenteId = correcaoPendenteId,
+            ExigenciaId = documento.ExigenciaId,
+            MembroId = documento.MembroId,
+            NomeDoDocumento = documento.NomeDoDocumento
+        };
+    }
 }

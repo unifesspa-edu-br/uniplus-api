@@ -81,12 +81,19 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IPrazoDeRecursoRepository, PrazoDeRecursoRepository>();
         services.AddScoped<IDocumentoDaInscricaoRepository, DocumentoDaInscricaoRepository>();
         services.AddScoped<ICorrecaoPendenteRepository, CorrecaoPendenteRepository>();
-        services.AddScoped<IAplicacaoDaCorrecaoNoEnvio, AplicacaoDaCorrecaoNoEnvio>();
         services.AddScoped<IRascunhoDeProcessoSeletivoRepository, RascunhoDeProcessoSeletivoRepository>();
         services.AddScoped<RespostasCifradasLidas>();
         services.AddScoped<ValorGravadoDaResposta>();
-        services.AddScoped<HistoricoDasRespostasNoEnvio>();
+        services.AddGravacaoDoEnvio();
         services.AddInscricoesEPrazos();
+    }
+
+    // O que o envio de um formulário grava junto com as respostas.
+    private static void AddGravacaoDoEnvio(this IServiceCollection services)
+    {
+        services.AddScoped<IAplicacaoDaCorrecaoNoEnvio, AplicacaoDaCorrecaoNoEnvio>();
+        services.AddScoped<IVinculoDosDocumentosNoEnvio, VinculoDosDocumentosNoEnvio>();
+        services.AddScoped<HistoricoDasRespostasNoEnvio>();
     }
 
     private static void AddInscricoesEPrazos(this IServiceCollection services)

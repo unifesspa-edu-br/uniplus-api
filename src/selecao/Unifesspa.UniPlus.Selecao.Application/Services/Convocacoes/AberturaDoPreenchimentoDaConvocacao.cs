@@ -53,5 +53,17 @@ public sealed class AberturaDoPreenchimentoDaConvocacao(IPreenchimentoDaConvocac
 public sealed record PreenchimentoAbertoDaConvocacao(
     FormularioDeUmaConvocacao Pedido, ContextoDaVersaoFixada Contexto, EnvioDasRespostas Envio, PreenchimentoDaConvocacao Preenchimento)
 {
-    public MomentoDoRascunho Momento => new(Pedido.Pedido.Prazo, Envio.Instante, Envio.Fuso);
+    public MomentoDoPreenchimento Momento => new(Pedido.Pedido.Prazo, Envio.Instante, Envio.Fuso);
+
+    /// <summary>O corpo com o número da CIN do titular, como o rascunho e o envio o conferem e gravam.</summary>
+    public CorpoDoRascunho ComONumeroDaCinDoTitular(CorpoDoRascunho corpo)
+    {
+        ArgumentNullException.ThrowIfNull(corpo);
+
+        return corpo with
+        {
+            Respostas = NumeroDaCinDoTitular.Aplicar(
+                corpo.Respostas, Preenchimento.Conteudo.Preenchimento.Respostas, Contexto.Admitidas, Pedido.Inscricao.Titular),
+        };
+    }
 }

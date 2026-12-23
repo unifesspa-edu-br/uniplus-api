@@ -34,11 +34,19 @@ public static class SelecaoCodegenRegistration
         OptInDasLeiturasDosCadastrosDaInscricao(opts);
         OptInDasPortasDePublicacoes(opts);
         OptInDasPortasInternasDaSelecao(opts);
-        OptInDasPortasDoEnvioDaInscricao(opts);
         OptInDasDecisoesDaHomologacao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDaConsultaDaComposicao(opts);
         OptInDasPortasDeUnidadeConcessaoERespostas(opts);
+        OptInDasPortasDoEnvioDoFormulario(opts);
+    }
+
+    // O que o envio de um formulário grava junto: a correção que estava pendente, o vínculo dos documentos e o histórico deles.
+    private static void OptInDasPortasDoEnvioDoFormulario(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IAplicacaoDaCorrecaoNoEnvio>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IVinculoDosDocumentosNoEnvio>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IHistoricoDosDocumentosNoEnvio>();
     }
 
     private static void OptInDasPortasDeUnidadeConcessaoERespostas(WolverineOptions opts)
@@ -145,12 +153,6 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IRecebimentoDeParteDoEnvioRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ILoteDeNotasDoEnemRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIndiceCegoDoCpf>();
-    }
-
-    private static void OptInDasPortasDoEnvioDaInscricao(WolverineOptions opts)
-    {
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IAplicacaoDaCorrecaoNoEnvio>();
-        opts.CodeGeneration.AlwaysUseServiceLocationFor<IHistoricoDosDocumentosNoEnvio>();
     }
 
     // Portas registradas por fábrica, opacas ao codegen (ADR-0098): o acervo público adia a resolução do storage

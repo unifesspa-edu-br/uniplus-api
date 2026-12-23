@@ -10,13 +10,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>
-/// Grava o rascunho de um formulário de convocação nas mesmas tabelas e com a mesma cifra da inscrição, atualizando no lugar
-/// o que outra convocação já tenha guardado: a pessoa e o valor valem para a inscrição.
+/// Grava o que a pessoa guardou ou enviou de um formulário de convocação nas mesmas tabelas e com a mesma cifra da inscrição,
+/// atualizando no lugar o que outra convocação já tenha guardado: a pessoa e o valor valem para a inscrição.
 /// </summary>
-internal sealed class GravacaoDoRascunhoDaConvocacao(
+internal sealed class GravacaoDoPreenchimentoDaConvocacao(
     UniPlusDbContext contexto, TraducaoDaInscricao traducao, IDocumentoDaInscricaoRepository documentos)
 {
-    public async Task GravarAsync(PreenchimentoDaConvocacao preenchimento, DateTimeOffset agora, CancellationToken cancellationToken)
+    public async Task<PreenchimentoDoFormularioRecord> GravarAsync(
+        PreenchimentoDaConvocacao preenchimento, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         List<PreenchimentoDoFormularioRecord> deConvocacoes = await DeConvocacoesAsync(preenchimento.InscricaoId, cancellationToken).ConfigureAwait(false);
         PreenchimentoDoFormularioRecord? existente = deConvocacoes.Find(
@@ -29,6 +30,7 @@ internal sealed class GravacaoDoRascunhoDaConvocacao(
 
         RegistroDoPreenchimentoDaConvocacao.Registrar(contexto, proprio, preenchimento.Convocacao, agora);
         await SincronizarAsync(new(guardadas, desejadas, preenchimento), desejadas, agora, cancellationToken).ConfigureAwait(false);
+        return proprio;
     }
 
     private Task<List<PreenchimentoDoFormularioRecord>> DeConvocacoesAsync(Guid inscricaoId, CancellationToken cancellationToken) =>
@@ -41,7 +43,7 @@ internal sealed class GravacaoDoRascunhoDaConvocacao(
         PreenchimentoDaConvocacao preenchimento, PreenchimentoDoFormularioRecord proprio, CancellationToken cancellationToken)
     {
         LinhasDaInscricao desejadas = await traducao.LinhasAsync(
-            ConteudoParaGravar.DoRascunho(preenchimento), [proprio], cancellationToken).ConfigureAwait(false);
+            ConteudoParaGravar.Da(preenchimento), [proprio], cancellationToken).ConfigureAwait(false);
         await RecusarLinhaDaInscricaoAsync(preenchimento.InscricaoId, desejadas, cancellationToken).ConfigureAwait(false);
         return desejadas;
     }

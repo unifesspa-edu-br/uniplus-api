@@ -20,6 +20,14 @@ public static class RegistroDasConvocacoesNaApplication
         services.AddScoped<ArquivoEnviadoNaConvocacao>();
         services.AddScoped<ArquivosDoFormularioDaConvocacao>();
         services.AddScoped<MontadorDoComprovanteDaConvocacao>();
+        return services.AddEnvioDaConvocacao();
+    }
+
+    private static IServiceCollection AddEnvioDaConvocacao(this IServiceCollection services)
+    {
+        services.AddScoped<ConferenciaDoEnvioDaConvocacao>();
+        services.AddScoped<RegistroDoEnvioDaConvocacao>();
+        services.AddScoped<EnvioDoFormularioDaConvocacao>();
         return services;
     }
 }
