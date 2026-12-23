@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
@@ -38,8 +39,13 @@ internal sealed class CadastroConcluidoDeTeste
             Guid.CreateVersion7(), decisao.Item.ItemId, Guid.CreateVersion7(), ConteudoCifradoDoParecer.Reidratar([(byte)(indice + 1)])))],
         ConteudoCifradoDasMarcacoes.Reidratar([200]));
 
+    internal static Guid[] Lidos(ParecerCifrado cifrado) => [.. cifrado.Itens.Select(static item => item.ComprovanteId)];
+
     internal ParecerDaBanca Concluir(ParecerDaBanca? ultimoParecer = null) =>
-        Avaliacao.Concluir(Avaliadora, Conferido, Cifrado(), ultimoParecer, Instante).Value!;
+        ConcluirCom(Cifrado(), ultimoParecer).Value!;
+
+    internal Result<ParecerDaBanca> ConcluirCom(ParecerCifrado cifrado, ParecerDaBanca? ultimoParecer = null) =>
+        Avaliacao.Concluir(Avaliadora, Conferido, cifrado, Lidos(cifrado), ultimoParecer, Instante);
 
     internal DevolucaoDaAvaliacao Devolver() => Avaliacao.Devolver(Guid.CreateVersion7(), Presidencia, Justificativa, Instante).Value!;
 }

@@ -37,6 +37,7 @@ public sealed class ParecerDaBancaGravacaoTests(ProcessoSeletivoDbFixture fixtur
 
         ParecerDaBanca lido = await LerParecerAsync(gravado.Id);
         lido.Itens.Should().HaveCount(2);
+        lido.ComprovantesConferidos.Should().BeEquivalentTo(cadastro.ComprovantesLidos);
         Retrato(lido).Should().Be(Retrato(gravado));
         (await LerAvaliacaoAsync(cadastro.Avaliacao.Id)).ParecerVigenteId.Should().Be(gravado.Id);
     }
@@ -199,6 +200,7 @@ public sealed class ParecerDaBancaGravacaoTests(ProcessoSeletivoDbFixture fixtur
         parecer.DesignacaoId,
         parecer.Numero,
         parecer.ParecerSubstituidoId,
+        parecer.ComprovantesConferidos,
         Autoria = new { parecer.RegistradoPorEmissor, parecer.RegistradoPorContaId, parecer.RegistradoEm },
         Conteudo = parecer.Conteudo.ParaBytes(),
         Marcacoes = parecer.Marcacoes.ParaBytes(),

@@ -18,7 +18,7 @@ public sealed class ConclusaoDaAvaliacaoTests
     {
         ParecerCifrado cifrado = Cifrado();
 
-        ParecerDaBanca parecer = _cadastro.Avaliacao.Concluir(_cadastro.Avaliadora, Conferido, cifrado, ultimoParecer: null, Instante).Value!;
+        ParecerDaBanca parecer = _cadastro.ConcluirCom(cifrado).Value!;
 
         _cadastro.Avaliacao.ParecerVigenteId.Should().Be(cifrado.Id);
         parecer.Should().BeEquivalentTo(new { cifrado.Id, AvaliacaoId = _cadastro.Avaliacao.Id, Numero = 1, RegistradoEm = Instante });
@@ -34,7 +34,7 @@ public sealed class ConclusaoDaAvaliacaoTests
         ParecerCifrado cifrado = Cifrado();
         ParecerCifrado foraDeOrdem = cifrado with { Itens = [.. cifrado.Itens.Reverse()] };
 
-        ParecerDaBanca parecer = _cadastro.Avaliacao.Concluir(_cadastro.Avaliadora, Conferido, foraDeOrdem, null, Instante).Value!;
+        ParecerDaBanca parecer = _cadastro.ConcluirCom(foraDeOrdem).Value!;
 
         parecer.Itens.Select(static item => (item.Id, item.ParecerId, item.ComprovanteId, item.ExigenciaId, item.Conteudo)).Should().Equal(
             cifrado.Itens.Zip(Conferido.Itens, (item, decisao) =>
@@ -46,7 +46,7 @@ public sealed class ConclusaoDaAvaliacaoTests
     {
         ParecerCifrado cifrado = Cifrado();
 
-        ParecerDaBanca parecer = _cadastro.Avaliacao.Concluir(_cadastro.Avaliadora, Conferido, cifrado, null, Instante).Value!;
+        ParecerDaBanca parecer = _cadastro.ConcluirCom(cifrado).Value!;
 
         parecer.Marcacoes.Should().BeSameAs(cifrado.Marcacoes);
     }
@@ -80,8 +80,9 @@ public sealed class ConclusaoDaAvaliacaoTests
         _cadastro.Devolver();
         DesignacaoNaBanca outra = Designacao("outra-avaliadora");
         AtribuicaoDaAvaliacao nova = _cadastro.Avaliacao.Atribuir(outra, Presidencia, Justificativa, Instante).Value!;
+        ParecerCifrado cifrado = Cifrado();
 
-        ParecerDaBanca segundo = _cadastro.Avaliacao.Concluir(outra, Conferido, Cifrado(), primeiro, Instante).Value!;
+        ParecerDaBanca segundo = _cadastro.Avaliacao.Concluir(outra, Conferido, cifrado, Lidos(cifrado), primeiro, Instante).Value!;
 
         segundo.Should().BeEquivalentTo(new { AtribuicaoId = nova.Id, DesignacaoId = outra.Id, RegistradoPorContaId = "outra-avaliadora", Numero = 2 });
     }
@@ -92,8 +93,10 @@ public sealed class ConclusaoDaAvaliacaoTests
     public void Concluir_PorQuemNaoTemOCadastro_RecusaENaoAltera(bool cadastroLivre)
     {
         AvaliacaoDaConvocacao avaliacao = cadastroLivre ? AvaliacaoLivre() : _cadastro.Avaliacao;
+        ParecerCifrado cifrado = Cifrado();
 
-        Result<ParecerDaBanca> recusa = avaliacao.Concluir(Designacao("outra-avaliadora"), Conferido, Cifrado(), null, Instante);
+        Result<ParecerDaBanca> recusa = avaliacao.Concluir(
+            Designacao("outra-avaliadora"), Conferido, cifrado, Lidos(cifrado), null, Instante);
 
         recusa.Error.Should().Be(new DomainError(AvaliacaoDaConvocacaoErrorCodes.NaoAtribuidaAVoce,
             "O cadastro está com outra pessoa ou voltou para a lista da banca."));
@@ -119,17 +122,58 @@ public sealed class ConclusaoDaAvaliacaoTests
         ParecerCifrado completo = Cifrado();
         ParecerCifrado incompleto = completo with { Itens = [.. completo.Itens.Skip(1)] };
 
-        FluentActions.Invoking(() => _cadastro.Avaliacao.Concluir(_cadastro.Avaliadora, Conferido, incompleto, null, Instante))
+        FluentActions.Invoking(() => _cadastro.ConcluirCom(incompleto))
             .Should().Throw<ArgumentException>().WithParameterName("cifrado");
         _cadastro.Avaliacao.ParecerVigenteId.Should().BeNull();
+    }
+
+    [Fact]
+    public void Concluir_ComOutrosEnviosLidos_GuardaCadaComprovanteUmaVezAindaQueSemDocumento()
+    {
+        ParecerCifrado cifrado = Cifrado();
+        Guid semDocumento = Guid.CreateVersion7();
+        Guid[] lidos = [semDocumento, .. Lidos(cifrado), semDocumento];
+
+        ParecerDaBanca parecer = _cadastro.Avaliacao.Concluir(
+            _cadastro.Avaliadora, Conferido, cifrado, lidos, null, Instante).Value!;
+
+        parecer.ComprovantesConferidos.Should().Equal(lidos.Distinct().Order());
+    }
+
+    [Theory]
+    [InlineData(ComprovantesInvalidos.Nenhum)]
+    [InlineData(ComprovantesInvalidos.SemODeUmDocumento)]
+    [InlineData(ComprovantesInvalidos.ComIdentificadorVazio)]
+    public void Concluir_ComprovantesInvalidos_FalhaENaoAltera(ComprovantesInvalidos quais)
+    {
+        ParecerCifrado cifrado = Cifrado();
+        Guid[] lidos = quais switch
+        {
+            ComprovantesInvalidos.Nenhum => [],
+            ComprovantesInvalidos.SemODeUmDocumento => [.. Lidos(cifrado).Skip(1)],
+            _ => [.. Lidos(cifrado), Guid.Empty],
+        };
+
+        FluentActions.Invoking(() => _cadastro.Avaliacao.Concluir(_cadastro.Avaliadora, Conferido, cifrado, lidos, null, Instante))
+            .Should().Throw<ArgumentException>().WithParameterName("comprovantes");
+        _cadastro.Avaliacao.ParecerVigenteId.Should().BeNull();
+    }
+
+    public enum ComprovantesInvalidos
+    {
+        Nenhum,
+        SemODeUmDocumento,
+        ComIdentificadorVazio,
     }
 
     [Fact]
     public void Concluir_InstanteEmOutroFuso_GuardaEmUtcComAPrecisaoDoBanco()
     {
         DateTimeOffset local = new DateTimeOffset(2027, 2, 2, 9, 0, 0, TimeSpan.FromHours(-3)).AddTicks(7);
+        ParecerCifrado cifrado = Cifrado();
 
-        ParecerDaBanca parecer = _cadastro.Avaliacao.Concluir(_cadastro.Avaliadora, Conferido, Cifrado(), null, local).Value!;
+        ParecerDaBanca parecer = _cadastro.Avaliacao.Concluir(
+            _cadastro.Avaliadora, Conferido, cifrado, Lidos(cifrado), null, local).Value!;
 
         parecer.RegistradoEm.Should().BeExactly(Instante);
     }

@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class ParecerDaBanca : IForensicEntity
 {
     private readonly List<ItemDoParecer> _itens = [];
+    private List<Guid> _comprovantesConferidos = [];
 
     public Guid Id { get; private init; }
     public Guid AvaliacaoId { get; private init; }
@@ -30,6 +31,9 @@ public sealed class ParecerDaBanca : IForensicEntity
     public string RegistradoPorContaId { get; private init; } = null!;
     public DateTimeOffset RegistradoEm { get; private init; }
 
+    /// <summary>Os comprovantes de todos os envios que quem assina leu, inclusive os que não têm documento a decidir.</summary>
+    public IReadOnlyList<Guid> ComprovantesConferidos => _comprovantesConferidos;
+
     /// <summary>O <see cref="ConteudoDoParecer"/> cifrado.</summary>
     public ConteudoCifradoDoParecer Conteudo { get; private init; } = null!;
 
@@ -45,10 +49,11 @@ public sealed class ParecerDaBanca : IForensicEntity
     /// <param name="quemAvalia">A pessoa que assina o parecer.</param>
     /// <param name="conferido">O parecer que passou por todas as conferências.</param>
     /// <param name="cifrado">O conteúdo do mesmo parecer, já cifrado.</param>
+    /// <param name="comprovantes">Os comprovantes de todos os envios lidos, entre eles os dos documentos decididos.</param>
     /// <param name="substituido">O último parecer registrado para a avaliação, ou nulo quando este é o primeiro.</param>
     /// <param name="instante">O instante do registro.</param>
     public static ParecerDaBanca Registrar(AvaliacaoDaConvocacao avaliacao, PessoaDaBanca quemAvalia, ParecerConferido conferido,
-        ParecerCifrado cifrado, ParecerDaBanca? substituido, DateTimeOffset instante)
+        ParecerCifrado cifrado, IReadOnlyCollection<Guid> comprovantes, ParecerDaBanca? substituido, DateTimeOffset instante)
     {
         ArgumentNullException.ThrowIfNull(avaliacao);
         ArgumentNullException.ThrowIfNull(quemAvalia);
@@ -56,7 +61,9 @@ public sealed class ParecerDaBanca : IForensicEntity
         ArgumentNullException.ThrowIfNull(cifrado);
         ArgumentOutOfRangeException.ThrowIfEqual(instante, default);
         ConferirConteudo(conferido, cifrado);
+        ConferirComprovantes(cifrado, comprovantes);
         ParecerDaBanca parecer = Assinado(avaliacao, quemAvalia, cifrado, substituido, instante);
+        parecer._comprovantesConferidos = [.. comprovantes.Distinct().Order()];
         parecer._itens.AddRange(conferido.Itens.Select(decisao =>
             ItemDoParecer.Do(parecer.Id, decisao.Item, cifrado.Itens.Single(item => item.ItemId == decisao.Item.ItemId))));
         return parecer;
@@ -86,6 +93,17 @@ public sealed class ParecerDaBanca : IForensicEntity
         if (!mesmosDocumentos)
         {
             throw new ArgumentException("O conteúdo cifrado não é o do parecer conferido.", nameof(cifrado));
+        }
+    }
+
+    private static void ConferirComprovantes(ParecerCifrado cifrado, IReadOnlyCollection<Guid> comprovantes)
+    {
+        ArgumentNullException.ThrowIfNull(comprovantes);
+        ArgumentOutOfRangeException.ThrowIfZero(comprovantes.Count, nameof(comprovantes));
+        bool faltaODeAlgumDocumento = cifrado.Itens.Any(item => !comprovantes.Contains(item.ComprovanteId));
+        if (faltaODeAlgumDocumento || comprovantes.Contains(Guid.Empty))
+        {
+            throw new ArgumentException("Os comprovantes lidos não incluem o de cada documento decidido.", nameof(comprovantes));
         }
     }
 
