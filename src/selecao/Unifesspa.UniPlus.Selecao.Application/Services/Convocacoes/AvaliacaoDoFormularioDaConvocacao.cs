@@ -68,7 +68,7 @@ internal static class AvaliacaoDoFormularioDaConvocacao
                 Conhecidos(contexto, pedido),
                 PaginasJaEnviadas(contexto, anteriores),
                 preenchimento.Envio,
-                EntradaDaAvaliacaoDaInscricao.SemApresentacoes));
+                preenchimento.Apresentacoes));
     }
 
     // Em cada código, vale o último conjunto que o traz.

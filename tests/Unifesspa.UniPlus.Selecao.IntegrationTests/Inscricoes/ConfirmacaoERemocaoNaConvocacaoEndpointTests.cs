@@ -1,8 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -23,7 +21,6 @@ using static ProcessoComHabilitacaoDeTeste;
 [Trait("Category", "Integration")]
 public sealed class ConfirmacaoERemocaoNaConvocacaoEndpointTests(CascadingFixture fixture)
 {
-    private const string ETagDoArmazenamento = "\"etag-do-put\"";
     private const string CpfDoMembro = "CPF_DO_MEMBRO";
     private const string Documentos = "uniplus.selecao.documento_da_inscricao.";
     private const string ForaDoPrazo = "uniplus.selecao.formulario_processo.envio_fora_do_prazo";
@@ -161,15 +158,6 @@ public sealed class ConfirmacaoERemocaoNaConvocacaoEndpointTests(CascadingFixtur
 
     private static async Task<Guid> IniciarRgAsync(CandidataInscritaDeTeste candidata, Guid convocacao) =>
         (await IniciarAsync(candidata, convocacao, Pedido(await ExigenciaAsync(candidata, convocacao, DocumentoDeTodos)))).Arquivo;
-
-    private static async Task ConfirmarAsync(CandidataInscritaDeTeste candidata, Guid convocacao, Guid arquivo)
-    {
-        using HttpResponseMessage resposta = await candidata.ConfirmarEnvioAsync(convocacao, Habilitacao, arquivo, ETagDoArmazenamento);
-        JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
-        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo.ToString());
-        resposta.Headers.ETag.Should().BeNull();
-        corpo.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("EM_VERIFICACAO");
-    }
 
     private static async Task RemoverAsync(CandidataInscritaDeTeste candidata, Guid convocacao, Guid arquivo)
     {
