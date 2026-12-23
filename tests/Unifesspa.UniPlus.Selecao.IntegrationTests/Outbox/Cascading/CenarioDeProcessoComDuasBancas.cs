@@ -127,9 +127,11 @@ internal sealed class CenarioDeProcessoComDuasBancas(CascadingFixture fixture)
         relogio.Advance(TimeSpan.FromDays(11));
         PublicarProdutoDoEditalEndpointTests.ItensDoTeste itens =
             await PublicarProdutoDoEditalEndpointTests.ConsultarPreliminarEDefinitivoAsync(cenario.Cliente, cenario.ProcessoId);
-        foreach (Guid item in new[] { itens.Preliminar, itens.Definitivo })
-            await PublicarProdutoAsync(cenario, item, relogio.GetUtcNow());
-        relogio.Advance(TimeSpan.FromDays(20));
+        DateTimeOffset depoisDosResultados = relogio.GetUtcNow() + TimeSpan.FromDays(20);
+        await PublicarProdutoAsync(cenario, itens.Preliminar, relogio.GetUtcNow());
+        await PrazosDeRecursoNoBanco.AvancarAteOFimAsync(relogio, cenario.Servicos, cenario.ProcessoId);
+        await PublicarProdutoAsync(cenario, itens.Definitivo, relogio.GetUtcNow());
+        relogio.SetUtcNow(depoisDosResultados);
     }
 
     private async Task PublicarProdutoAsync(CenarioDaRetificacaoAtomica cenario, Guid item, DateTimeOffset instante)

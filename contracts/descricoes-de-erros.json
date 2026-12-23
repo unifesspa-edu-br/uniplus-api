@@ -15147,6 +15147,39 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.ato_do_processo.prazo_de_recurso_aberto",
+      "requisitos": [
+        "UNI-REQ-0161"
+      ],
+      "oQueAconteceu": [
+        "O item é um resultado **definitivo**, e o prazo de recurso contra o resultado **preliminar** da\nmesma matéria ainda não terminou. O definitivo só pode ser publicado depois do fim do prazo,\nporque até lá ainda pode chegar recurso.",
+        "Contam os prazos de todos os ciclos do preliminar, inclusive o do preliminar substituído por\nretificação. O prazo que vale é o registrado na publicação do preliminar: corrigir o ato ou\nretificar o edital depois não o altera. No instante exato em que o prazo termina, o recurso já\nnão é recebido e o definitivo é aceito.",
+        "A correção de um definitivo já publicado não passa por esta recusa, porque não abre prazo de\nrecurso."
+      ],
+      "comoResolver": [
+        "Aguarde o fim do prazo de recurso, que a consulta dos itens previstos mostra no resultado\npreliminar publicado, e depois publique o definitivo. Havendo recursos apresentados, todos\nprecisam estar julgados."
+      ],
+      "ondeAparece": [
+        "Publicação de item do edital"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.ato_do_processo.prazo_de_recurso_nao_registrado",
+      "requisitos": [
+        "UNI-REQ-0161"
+      ],
+      "oQueAconteceu": [
+        "O edital prevê recurso contra o resultado **preliminar**, mas o prazo não foi registrado quando\nele foi publicado. Sem o prazo registrado, ninguém pôde recorrer pelo sistema, e o definitivo\nnão pode ser publicado.",
+        "O que vale é o edital da data em que o preliminar foi publicado: acrescentar o recurso depois,\nsem pedir novo resultado, não impede o definitivo, e retirar o recurso depois não o libera."
+      ],
+      "comoResolver": [
+        "Retifique o edital pedindo novo resultado preliminar e publique esse resultado. O definitivo\npoderá sair depois do novo prazo de recurso e dos julgamentos."
+      ],
+      "ondeAparece": [
+        "Publicação de item do edital"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.ato_do_processo.preliminar_fechado_pelo_definitivo",
       "requisitos": [
         "UNI-REQ-0162"
@@ -15174,7 +15207,7 @@
         "O definitivo espera o preliminar do **ciclo vigente** do item. Quando uma retificação exige\nnovo resultado preliminar para um item que já saiu, abre-se um ciclo novo, e o definitivo só\nsai depois que esse novo preliminar for publicado; o preliminar do ciclo anterior não o libera."
       ],
       "comoResolver": [
-        "Publique antes o resultado preliminar da mesma matéria, inclusive o novo preliminar exigido\npela retificação, que a consulta dos itens previstos aponta como aberto no ciclo vigente. Com o\npreliminar do ciclo vigente publicado, publique o definitivo. O\nsistema não controla ainda o prazo de recurso nem os julgamentos: depois do preliminar, cabe\na quem publica esperar o encerramento do prazo e o julgamento dos recursos antes de publicar\no definitivo."
+        "Publique antes o resultado preliminar da mesma matéria, inclusive o novo preliminar exigido\npela retificação, que a consulta dos itens previstos aponta como aberto no ciclo vigente. Com o\npreliminar do ciclo vigente publicado, publique o definitivo. O\nsistema recusa o definitivo enquanto o prazo de recurso contra o preliminar não terminar. Os\njulgamentos ele ainda não confere: cabe a quem publica esperar o julgamento dos recursos antes\nde publicar o definitivo."
       ],
       "ondeAparece": [
         "Publicação de item do edital"

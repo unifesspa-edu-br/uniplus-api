@@ -116,6 +116,7 @@ public sealed class AndamentoERetificacaoEndpointTests(CascadingFixture fixture)
             await PublicarProdutoDoEditalEndpointTests.ConsultarPreliminarEDefinitivoAsync(cenario.Cliente, cenario.ProcessoId);
         foreach (Guid item in new[] { itens.Preliminar, itens.Definitivo })
         {
+            if (item == itens.Definitivo) await PrazosDeRecursoNoBanco.AvancarAteOFimAsync(cenario.Relogio!, cenario.Servicos, cenario.ProcessoId);
             Guid documento = await PublicarAtoAvulsoEndpointTests.SemearDocumentoAsync(fixture.Factory, cenario.ProcessoId, TiposDeMidiaDeArquivo.Pdf, "lista.pdf");
             var opcoes = new PublicarProdutoDoEditalEndpointTests.OpcoesDaPublicacao { DataDoAto = "2026-12-05" };
             using HttpResponseMessage resposta = await PublicarProdutoDoEditalEndpointTests.PublicarAsync(cenario.Cliente, cenario.ProcessoId, item, documento, opcoes);

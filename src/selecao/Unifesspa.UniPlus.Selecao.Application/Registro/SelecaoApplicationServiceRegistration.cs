@@ -30,6 +30,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos.Retificacao;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
@@ -236,6 +237,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<CalculoDoPrazoDeRecurso>();
         services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
         services.AddScoped<LeituraDosCiclosDosItens>();
+        services.AddScoped<RecursoContraOsItensPrevistos>();
+        services.AddScoped<ConferenciaDosRecursosAntesDoDefinitivo>();
     }
 
     private static void AddApuracaoDaHomologacao(IServiceCollection services)

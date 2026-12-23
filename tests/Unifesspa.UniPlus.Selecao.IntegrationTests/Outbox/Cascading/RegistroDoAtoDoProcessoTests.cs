@@ -123,9 +123,9 @@ public sealed class RegistroDoAtoDoProcessoTests
         await SemearTiposDeAtoAsync(api, tipoDoItem);
         (Guid processoId, Guid documentoId) = await SemearAsync(api);
         await PublicarEditalAsync(client, processoId, documentoId, "001/2027", 2027);
-        await PublicarPreliminarAsync(api, client, processoId, tipoDoItem);
-
-        JsonElement item = await ItemPrevistoUnicoAsync(client, processoId);
+        await using HostComRelogioAdiantavel host = new(api);
+        await PublicarPreliminarEPassarDoPrazoAsync(api, host, processoId, tipoDoItem);
+        JsonElement item = await ItemPrevistoUnicoAsync(host.Client, processoId);
         AfirmarItemAberto(item, tipoDoItem);
         Guid atoId = await RegistrarAtoDoItemAsync(api, processoId, documentoId, tipoDoItem, item.GetProperty("id").GetGuid());
 
@@ -139,13 +139,17 @@ public sealed class RegistroDoAtoDoProcessoTests
         await SemearTipoDeResultadoAsync(api, tipoDoItem);
     }
 
-    private static async Task PublicarPreliminarAsync(CascadingApiFactory api, HttpClient client, Guid processoId, string tipoDoItem)
+    // O preliminar sai pelo endpoint, que grava o prazo de recurso; o definitivo só fica aberto depois do fim dele.
+    private static async Task PublicarPreliminarEPassarDoPrazoAsync(CascadingApiFactory api, HostComRelogioAdiantavel host, Guid processoId, string tipoDoItem)
     {
-        JsonElement itens = await ConsultarItensPrevistosAsync(client, processoId);
+        JsonElement itens = await ConsultarItensPrevistosAsync(host.Client, processoId);
         Guid preliminar = itens.GetProperty("fases").EnumerateArray().Single().GetProperty("produtos").EnumerateArray()
             .Single(p => p.GetProperty("tipoCodigo").GetString() == tipoDoItem
                 && p.GetProperty("papel").GetProperty("codigo").GetString() == "PRELIMINAR").GetProperty("id").GetGuid();
-        await RegistrarAtoDoItemAsync(api, processoId, await SemearDocumentoAsync(api, processoId), tipoDoItem, preliminar);
+        using HttpResponseMessage resposta = await PublicarProdutoDoEditalEndpointTests.PublicarAsync(
+            host.Client, processoId, preliminar, await SemearDocumentoAsync(api, processoId));
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        await host.AvancarAteOFimDosPrazosAsync(processoId);
     }
 
     private static void AfirmarItemAberto(JsonElement item, string tipoDoItem)

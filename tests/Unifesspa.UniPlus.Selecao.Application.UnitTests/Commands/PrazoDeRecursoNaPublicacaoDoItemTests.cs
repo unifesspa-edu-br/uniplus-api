@@ -43,7 +43,7 @@ public sealed class PrazoDeRecursoNaPublicacaoDoItemTests
     public async Task Definitivo_NaoAbrePrazo()
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = _cenario.ParComRecurso(AnoInteiro);
-        _cenario.Publicado(Materia, preliminar.Id);
+        _cenario.Recursos.ComPrazo(_cenario.Publicado(Materia, preliminar.Id), Agora);
 
         (Result<AtoPublicadoDto> resposta, _) = await _cenario.Publicar(_cenario.Comando(definitivo.Id));
 

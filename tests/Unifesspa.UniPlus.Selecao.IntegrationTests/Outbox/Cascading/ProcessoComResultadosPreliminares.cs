@@ -90,6 +90,18 @@ internal sealed class ProcessoComResultadosPreliminares
         return atoId;
     }
 
+    /// <summary>O mesmo processo, operado pelo cliente de outro host.</summary>
+    internal ProcessoComResultadosPreliminares Por(HttpClient client) => new(Fixture, client, ProcessoId, Itens);
+
+    /// <summary>Publica o item por um host cujo relógio já está no fim dos prazos de recurso: o definitivo espera esse fim.</summary>
+    internal async Task<Guid> PublicarDepoisDosPrazosDeRecursoAsync(Guid itemId)
+    {
+        await using HostComRelogioAdiantavel host = new(Api);
+        await host.AvancarAteOFimDosPrazosAsync(ProcessoId);
+
+        return await Por(host.Client).PublicarOItemAsync(itemId);
+    }
+
     /// <summary>A identidade que o ato publicado do item grava, lida do cronograma do processo.</summary>
     internal Task<IdentidadeDoItemDoEdital> IdentidadeAsync(Guid itemId) =>
         IdentidadeDoItemNoBanco.DoItemAsync(Api.Services, ProcessoId, itemId);

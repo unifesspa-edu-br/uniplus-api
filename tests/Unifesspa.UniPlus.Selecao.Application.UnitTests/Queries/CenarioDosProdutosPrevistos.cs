@@ -69,7 +69,7 @@ internal sealed class CenarioDosProdutosPrevistos
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(
             ProcessoId, new DocumentoCongelado([1], Versao, "canonical-json/sha256@v1", new string('a', 64)),
             Guid.CreateVersion7(), "sub", Agora);
-        Processos.ObterVersaoVigenteAsync(ProcessoId, Agora, Arg.Any<CancellationToken>()).Returns(versao);
+        Processos.ObterVersaoVigenteAsync(ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
         Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(RegistroReidratado(processo, fases, etapas, divulgacao, conferencias)));
     }
 
@@ -147,7 +147,7 @@ internal sealed class CenarioDosProdutosPrevistos
 
     internal async Task<Result<ProdutosPrevistosDoProcessoDto>> Consultar() =>
         await new ListarProdutosPrevistosDoProcessoQueryHandler(
-            new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), Documentos, Certames, Tipos, Prazos, new LeituraDoInstanteDoComando(new RelogioFixo(Agora), _fuso))
+            new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), Documentos, Certames, Tipos, new RecursoContraOsItensPrevistos(Prazos, new ConfiguracaoVigenteDoProcesso(Processos, Codecs)), new LeituraDoInstanteDoComando(new RelogioFixo(Agora), _fuso))
             .Handle(new ListarProdutosPrevistosDoProcessoQuery(ProcessoId), CancellationToken.None);
 
     internal async Task<ProdutoPrevistoDto> ItemDaFase(Guid produtoId)

@@ -9,7 +9,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 /// </summary>
 public sealed class PreparacaoDaPublicacaoDoProdutoDoEdital(
     ConferenciaDoPedidoDoAto pedidos,
-    ConferenciaDoProdutoDoEdital produtos)
+    ConferenciaDoProdutoDoEdital produtos,
+    ConferenciaDosRecursosAntesDoDefinitivo recursos)
 {
     internal async Task<Result<AtoAPublicar>> PrepararAsync(PublicarProdutoDoEditalCommand command, CancellationToken cancellationToken)
     {
@@ -19,7 +20,7 @@ public sealed class PreparacaoDaPublicacaoDoProdutoDoEdital(
             : ProdutoDoEditalConferido.NaoConsultado;
 
         return pedido.Reunir(
-            produto.DoItem,
+            [.. produto.DoItem, .. await recursos.RecusasAsync(pedido, produto, cancellationToken).ConfigureAwait(false)],
             [.. produto.DaPolitica, .. produto.DaCorrecao],
             () => pedido.Ato(produto.Tipo!, produto.Item, produto.ContaId) with { Prazo = produto.Prazo });
     }

@@ -32,7 +32,7 @@ public sealed class CicloNovoDosProdutosPrevistosEndpointTests(CascadingFixture 
         ProcessoComResultadosPreliminares processo = await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nameof(Retificar_DefinitivoPublicado_ConsultaDevolveNuloERecusaDeclaracao));
         await processo.PublicarOItemAsync(processo.Itens.PreliminarDaFase);
         JsonNode ciclo = JsonNode.Parse((await CicloDaFaseAsync(processo)).GetRawText())!;
-        await processo.PublicarOItemAsync(processo.Itens.DefinitivoDaFase);
+        await processo.PublicarDepoisDosPrazosDeRecursoAsync(processo.Itens.DefinitivoDaFase);
         (await CicloDaFaseAsync(processo)).ValueKind.Should().Be(JsonValueKind.Null);
         PedidoDaRetificacaoComCiclosNovos pedido = (await DaVersaoVigenteAsync(processo, 0)).Declarando(ciclo);
         using HttpResponseMessage resposta = await pedido.EnviarAsync(processo.Client);

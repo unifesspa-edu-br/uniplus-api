@@ -67,7 +67,8 @@ public sealed class PrazoDeRecursoNosProdutosPrevistosTests
 
         ProdutoPrevistoDto item = ProjecaoDosProdutosPrevistos.Projetar(new(
             await _cenario.VigenteAsync(), ciclos, new HashSet<string>([Materia]), static _ => null!,
-            new Dictionary<Guid, PrazoDeRecurso> { [doCicloAnterior.Id] = PrazoDo(doCicloAnterior) })).Fases.Single().Produtos.Single();
+            new RecursosContraOsPreliminares(
+                new Dictionary<Guid, PrazoDeRecurso> { [doCicloAnterior.Id] = PrazoDo(doCicloAnterior) }, new HashSet<Guid>(), Agora))).Fases.Single().Produtos.Single();
 
         item.Ciclo.Should().Be(2);
         item.PrazoDeRecurso.Should().BeNull();

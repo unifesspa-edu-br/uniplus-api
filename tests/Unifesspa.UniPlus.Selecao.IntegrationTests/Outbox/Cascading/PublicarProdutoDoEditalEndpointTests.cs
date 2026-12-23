@@ -111,13 +111,15 @@ public sealed class PublicarProdutoDoEditalEndpointTests
         Guid errata = await PublicarErrataDoPreliminarAsync(api, client, processoId, itens.Preliminar, preliminar);
 
         await AfirmarCabecaDaCadeiaAsync(api, client, processoId, itens.Preliminar, (preliminar, errata));
-        Guid definitivo = await PublicarEObterOAtoAsync(api, client, processoId, itens.Definitivo);
+        await using HostComRelogioAdiantavel host = new(api);
+        await host.AvancarAteOFimDosPrazosAsync(processoId);
+        Guid definitivo = await PublicarEObterOAtoAsync(api, host.Client, processoId, itens.Definitivo);
 
         await ExigirRecusaAsync(
-            PublicarAsync(client, processoId, itens.Preliminar, await DocumentoAsync(api, processoId), new OpcoesDaPublicacao(AtoCorrigidoId: errata, Motivo: "Tarde demais")),
+            PublicarAsync(host.Client, processoId, itens.Preliminar, await DocumentoAsync(api, processoId), new OpcoesDaPublicacao(AtoCorrigidoId: errata, Motivo: "Tarde demais")),
             "preliminar_fechado_pelo_definitivo");
         using HttpResponseMessage corrigeDefinitivo = await PublicarAsync(
-            client, processoId, itens.Definitivo, await DocumentoAsync(api, processoId), new OpcoesDaPublicacao(AtoCorrigidoId: definitivo, Motivo: "Ajuste no definitivo"));
+            host.Client, processoId, itens.Definitivo, await DocumentoAsync(api, processoId), new OpcoesDaPublicacao(AtoCorrigidoId: definitivo, Motivo: "Ajuste no definitivo"));
         corrigeDefinitivo.StatusCode.Should().Be(HttpStatusCode.Created, await corrigeDefinitivo.Content.ReadAsStringAsync());
     }
 
@@ -182,10 +184,12 @@ public sealed class PublicarProdutoDoEditalEndpointTests
             api, client, [ProdutoDaFase.Criar(DadosDoAtoDeTeste.TipoResultado, PapelDaPublicacaoPrevista.Definitivo), ProdutoDaFase.Criar(DadosDoAtoDeTeste.TipoResultadoDoRecurso, PapelDaPublicacaoPrevista.Definitivo)]);
         Guid preliminar = await ConsultarPreliminarDoResultadoAsync(client, processoId);
         await PublicarEObterOAtoAsync(api, client, processoId, preliminar);
+        await using HostComRelogioAdiantavel host = new(api);
+        await host.AvancarAteOFimDosPrazosAsync(processoId);
         Guid[] itens = await ConsultarDefinitivosDoResultadoAsync(client, processoId);
         Guid documento = await DocumentoAsync(api, processoId);
 
-        HttpResponseMessage[] respostas = await Task.WhenAll(itens.Select(item => PublicarAsync(client, processoId, item, documento)));
+        HttpResponseMessage[] respostas = await Task.WhenAll(itens.Select(item => PublicarAsync(host.Client, processoId, item, documento)));
 
         await PublicarAtoAvulsoEndpointTests.ExigirUmaAceitaEUmaRecusadaAsync(respostas, "uniplus.selecao.ato_do_processo.documento_ja_usado_em_outro_ato");
     }
