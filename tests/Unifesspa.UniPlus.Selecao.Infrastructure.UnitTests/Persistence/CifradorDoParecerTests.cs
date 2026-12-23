@@ -1,0 +1,228 @@
+namespace Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests.Persistence;
+
+using System.Text;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
+
+public sealed class CifradorDoParecerTests
+{
+    private const int BytesDaCifraEmProducao = 28;
+    private static readonly byte[] PrefixoEmProducao = "vault:v1:"u8.ToArray();
+    private static readonly Guid Id = Guid.Parse("01990000-0000-7000-8000-000000000001");
+    private static readonly Guid OutroId = Guid.Parse("01990000-0000-7000-8000-000000000002");
+    private static readonly Guid MotivoId = Guid.Parse("01990000-0000-7000-8000-000000000003");
+
+    private static readonly ConteudoDoItemDoParecer NaoAceito = new(Id, ResultadoDoItemDoParecer.NaoAceito, MotivoId, ["9.14", "10.2, \"b\""],
+        "A declaração não está assinada.\nFalta a página 2.", ArquivosAnalisados.De([new string('a', 64), new string('b', 64)]));
+
+    private readonly IUniPlusEncryptionService _cifra = Substitute.For<IUniPlusEncryptionService>();
+    private readonly CifradorDoParecer _cifrador;
+    private byte[] _emClaro = [];
+
+    /// <summary>A cifra de teste guarda o que recebeu em claro e devolve um conteúdo do mesmo tamanho que o da cifra em produção.</summary>
+    public CifradorDoParecerTests()
+    {
+        _cifra.EncryptAsync(default!, default!, default).ReturnsForAnyArgs(chamada =>
+        {
+            _emClaro = chamada.Arg<byte[]>();
+            return [.. PrefixoEmProducao, .. Encoding.UTF8.GetBytes(Convert.ToBase64String([.. new byte[BytesDaCifraEmProducao], .. _emClaro]))];
+        });
+        _cifra.DecryptAsync(default!, default!, default).ReturnsForAnyArgs(chamada =>
+            Convert.FromBase64String(Encoding.UTF8.GetString(chamada.Arg<byte[]>()[PrefixoEmProducao.Length..]))[BytesDaCifraEmProducao..]);
+        _cifrador = new(_cifra);
+    }
+
+    [Theory]
+    [InlineData(true, "Os documentos atendem ao edital.")]
+    [InlineData(false, null)]
+    public async Task Parecer_CifradoEDecifrado_VoltaIgual(bool deferida, string? texto)
+    {
+        ConteudoDoParecer original = new(Id, deferida, deferida ? MotivoId : null, texto);
+
+        ConteudoCifradoDoParecer cifrado = await _cifrador.CifrarAsync(original, CancellationToken.None);
+
+        (await _cifrador.DecifrarParecerAsync(Id, cifrado, CancellationToken.None)).Should().Be(original);
+    }
+
+    [Fact]
+    public async Task Item_NaoAceito_VoltaIgual() => await ConferirItemAsync(NaoAceito);
+
+    [Fact]
+    public async Task Item_AceitoSemArquivo_VoltaIgual() =>
+        await ConferirItemAsync(new(Id, ResultadoDoItemDoParecer.Aceito, MotivoId: null, [], Texto: null, ArquivosAnalisados.De([])));
+
+    [Fact]
+    public async Task Marcacoes_CifradasEDecifradas_VoltamNaMesmaOrdem()
+    {
+        ConteudoDasMarcacoes original = new(Id,
+        [
+            new("documento_assinado", RespostaDaConferencia.NaoSeAplica),
+            new("arquivo_legivel", RespostaDaConferencia.Atendido),
+            new("frente_e_verso", RespostaDaConferencia.NaoAtendido),
+        ]);
+
+        await ConferirMarcacoesAsync(original);
+    }
+
+    [Fact]
+    public async Task Marcacoes_ListaSemItem_VoltaVazia() => await ConferirMarcacoesAsync(new(Id, []));
+
+    // A segunda quantidade é a maior que o parecer aceita: a da lista publicada antes do limite de itens, que continua sendo lida.
+    [Theory]
+    [InlineData(ItensDeConferenciaDaBanca.MaximoDeItens)]
+    [InlineData(ConteudoCifradoDasMarcacoes.MaximoDeRespostas)]
+    public async Task Marcacoes_ListaGrandeComAsMaioresChaves_CabeNaColuna(int quantidade) =>
+        await ConferirMarcacoesAsync(new(Id, ListaComAsMaioresChaves(quantidade, RespostaDaConferencia.NaoSeAplica)));
+
+    [Fact]
+    public async Task Marcacoes_RespostasDiferentes_OcupamOMesmoTamanho()
+    {
+        List<int> tamanhos = [];
+        foreach (RespostaDaConferencia resposta in Enum.GetValues<RespostaDaConferencia>())
+        {
+            ConteudoCifradoDasMarcacoes cifrado = await _cifrador.CifrarAsync(
+                new ConteudoDasMarcacoes(Id, ListaComAsMaioresChaves(ItensDeConferenciaDaBanca.MaximoDeItens, resposta)), CancellationToken.None);
+            tamanhos.Add(cifrado.ParaBytes().Length);
+        }
+
+        tamanhos.Should().HaveCount(3).And.OnlyContain(tamanho => tamanho == tamanhos[0]);
+    }
+
+    [Fact]
+    public async Task Marcacoes_UmItemComAMaiorChave_OcupaUmBlocoSo()
+    {
+        await _cifrador.CifrarAsync(
+            new ConteudoDasMarcacoes(Id, ListaComAsMaioresChaves(1, RespostaDaConferencia.NaoAtendido)), CancellationToken.None);
+
+        _emClaro.Should().HaveCount(1_024);
+    }
+
+    [Fact]
+    public async Task Marcacoes_RespostaGravadaQueNaoExiste_Falha()
+    {
+        ConteudoCifradoDasMarcacoes cifrado = await _cifrador.CifrarAsync(
+            new ConteudoDasMarcacoes(Id, [new("documento_assinado", (RespostaDaConferencia)9)]), CancellationToken.None);
+
+        await FluentActions.Awaiting(() => _cifrador.DecifrarMarcacoesAsync(Id, cifrado, CancellationToken.None))
+            .Should().ThrowAsync<InvalidOperationException>().WithMessage("*resposta de conferência que não existe*");
+    }
+
+    [Fact]
+    public async Task Devolucao_ComAMaiorJustificativa_CabeNaColunaEVoltaIgual()
+    {
+        string justificativa = new('€', TextoSensivel.TamanhoMaximoEmCaracteres);
+
+        TextoSensivelCifrado cifrada = await _cifrador.CifrarAsync(new ConteudoDaDevolucao(Id, TextoSensivel.Criar(justificativa)), CancellationToken.None);
+
+        ConteudoDaDevolucao lido = await _cifrador.DecifrarDevolucaoAsync(Id, cifrada, CancellationToken.None);
+        lido.DevolucaoId.Should().Be(Id);
+        lido.Justificativa.ParaTexto().Should().Be(justificativa);
+    }
+
+    [Fact]
+    public async Task Item_ComOMaiorTextoEOsMaisItensDoEdital_CabeNaColuna() =>
+        await ConferirItemAsync(NaoAceito with
+        {
+            Texto = new('€', TextoDoParecer.ComprimentoMaximo),
+            ItensDoEdital = [.. Enumerable.Range(10, 20).Select(static numero => numero + new string('€', TextoDoParecer.ComprimentoMaximoDoItemDoEdital - 2))],
+            Arquivos = new(int.MaxValue, new string('a', 64)),
+        });
+
+    [Fact]
+    public async Task Parecer_ComOMaiorTexto_CabeNaColuna()
+    {
+        ConteudoDoParecer original = new(Id, Deferida: true, MotivoId, new string('€', TextoDoParecer.ComprimentoMaximo));
+
+        ConteudoCifradoDoParecer cifrado = await _cifrador.CifrarAsync(original, CancellationToken.None);
+
+        (await _cifrador.DecifrarParecerAsync(Id, cifrado, CancellationToken.None)).Should().Be(original);
+    }
+
+    [Theory]
+    [InlineData(1, 1_024)]
+    [InlineData(300, 1_024)]
+    [InlineData(1_024, 2_048)]
+    public async Task Item_TextoDeCadaTamanho_OcupaBlocosInteirosDeMilEVinteEQuatroBytes(int caracteres, int esperado)
+    {
+        await _cifrador.CifrarAsync(NaoAceito with { Texto = new('a', caracteres) }, CancellationToken.None);
+
+        _emClaro.Should().HaveCount(esperado);
+    }
+
+    [Fact]
+    public async Task Item_AceitoENaoAceitoComTextoCurto_TemOMesmoTamanho()
+    {
+        ConteudoCifradoDoParecer naoAceito = await _cifrador.CifrarAsync(NaoAceito, CancellationToken.None);
+        ConteudoCifradoDoParecer aceito = await _cifrador.CifrarAsync(
+            new ConteudoDoItemDoParecer(Id, ResultadoDoItemDoParecer.Aceito, null, [], null, NaoAceito.Arquivos), CancellationToken.None);
+
+        aceito.ParaBytes().Should().HaveSameCount(naoAceito.ParaBytes());
+    }
+
+    [Fact]
+    public async Task Decifrar_ConteudoDeOutroRegistro_Falha()
+    {
+        ConteudoCifradoDoParecer parecer = await _cifrador.CifrarAsync(new ConteudoDoParecer(Id, false, null, null), CancellationToken.None);
+        ConteudoCifradoDoParecer item = await _cifrador.CifrarAsync(NaoAceito, CancellationToken.None);
+        ConteudoCifradoDasMarcacoes marcacoes = await _cifrador.CifrarAsync(new ConteudoDasMarcacoes(Id, []), CancellationToken.None);
+        TextoSensivelCifrado devolucao = await _cifrador.CifrarAsync(new ConteudoDaDevolucao(Id, TextoSensivel.Criar("motivo")), CancellationToken.None);
+
+        await ConferirOutroRegistroAsync(() => _cifrador.DecifrarParecerAsync(OutroId, parecer, CancellationToken.None));
+        await ConferirOutroRegistroAsync(() => _cifrador.DecifrarItemAsync(OutroId, item, CancellationToken.None));
+        await ConferirOutroRegistroAsync(() => _cifrador.DecifrarMarcacoesAsync(OutroId, marcacoes, CancellationToken.None));
+        await ConferirOutroRegistroAsync(() => _cifrador.DecifrarDevolucaoAsync(OutroId, devolucao, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Decifrar_ConteudoDeOutroTipo_FalhaSemMostrarOConteudo()
+    {
+        ConteudoCifradoDoParecer parecer = await _cifrador.CifrarAsync(new ConteudoDoParecer(Id, true, MotivoId, "texto reservado"), CancellationToken.None);
+
+        (await FluentActions.Awaiting(() => _cifrador.DecifrarItemAsync(Id, parecer, CancellationToken.None))
+            .Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().NotContain("reservado").And.NotContain(MotivoId.ToString());
+    }
+
+    [Fact]
+    public async Task CifrarEDecifrar_QualquerConteudo_UsaAChaveDosDadosSensiveis()
+    {
+        ConteudoCifradoDoParecer cifrado = await _cifrador.CifrarAsync(NaoAceito, CancellationToken.None);
+        await _cifrador.DecifrarItemAsync(Id, cifrado, CancellationToken.None);
+
+        await _cifra.Received(1).EncryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, Arg.Any<byte[]>(), CancellationToken.None);
+        await _cifra.Received(1).DecryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, Arg.Any<byte[]>(), CancellationToken.None);
+    }
+
+    private async Task ConferirItemAsync(ConteudoDoItemDoParecer original)
+    {
+        ConteudoCifradoDoParecer cifrado = await _cifrador.CifrarAsync(original, CancellationToken.None);
+
+        (await _cifrador.DecifrarItemAsync(Id, cifrado, CancellationToken.None)).Should().BeEquivalentTo(original);
+    }
+
+    private async Task ConferirMarcacoesAsync(ConteudoDasMarcacoes original)
+    {
+        ConteudoCifradoDasMarcacoes cifrado = await _cifrador.CifrarAsync(original, CancellationToken.None);
+
+        ConteudoDasMarcacoes lido = await _cifrador.DecifrarMarcacoesAsync(Id, cifrado, CancellationToken.None);
+
+        lido.RegistroId.Should().Be(original.RegistroId);
+        lido.Marcacoes.Should().Equal(original.Marcacoes);
+    }
+
+    private static MarcacaoConferida[] ListaComAsMaioresChaves(int quantidade, RespostaDaConferencia resposta) =>
+        [.. Enumerable.Range(1, quantidade).Select(numero =>
+            new MarcacaoConferida($"item_{numero}_".PadRight(ChaveLocal.ComprimentoMaximo, 'a'), resposta))];
+
+    private static async Task ConferirOutroRegistroAsync(Func<Task> decifrar) =>
+        (await decifrar.Should().ThrowAsync<InvalidOperationException>()).WithMessage("O conteúdo cifrado pertence a outro registro.");
+}

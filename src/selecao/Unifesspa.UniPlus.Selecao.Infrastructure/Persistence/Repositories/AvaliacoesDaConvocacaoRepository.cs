@@ -38,7 +38,8 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<int> ContarDaDesignacaoAsync(Guid designacaoId, CancellationToken cancellationToken) =>
-        contexto.AvaliacoesDaConvocacao.CountAsync(avaliacao => avaliacao.DesignacaoId == designacaoId, cancellationToken);
+        contexto.AvaliacoesDaConvocacao.CountAsync(
+            avaliacao => avaliacao.DesignacaoId == designacaoId && avaliacao.ParecerVigenteId == null, cancellationToken);
 
     public void Adicionar(AtribuicaoDaAvaliacao atribuicao)
     {

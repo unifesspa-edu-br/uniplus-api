@@ -16,4 +16,7 @@ public static class ConferenciaDaBancaErrors
     public static DomainError RespostaInvalida() => new(ConferenciaDaBancaErrorCodes.RespostaInvalida, "Informe ATENDIDO, NAO_ATENDIDO ou NAO_SE_APLICA.");
 
     public static DomainError ItemSemMarcacao() => new(ConferenciaDaBancaErrorCodes.ItemSemMarcacao, "Responda a todos os itens de conferência.");
+
+    public static DomainError ListaAcimaDoLimite() => new(ConferenciaDaBancaErrorCodes.ListaAcimaDoLimite,
+        "A lista de conferência desta banca tem itens demais para registrar o parecer. Avise a presidência.");
 }

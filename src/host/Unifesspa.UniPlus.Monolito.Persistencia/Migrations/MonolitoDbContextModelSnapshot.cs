@@ -13626,6 +13626,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("encaminhamento_id")
                         .HasComment("Encaminhamento avaliado.");
 
+                    b.Property<Guid?>("ParecerVigenteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parecer_vigente_id")
+                        .HasComment("Parecer que vale, assinado por quem avalia agora, vazio enquanto o cadastro está em análise ou depois de devolvido.");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -13647,9 +13652,15 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.HasIndex("AtribuicaoVigenteId", "Id", "DesignacaoId")
                         .HasDatabaseName("ix_avaliacoes_da_convocacao_atribuicao_vigente");
 
+                    b.HasIndex("ParecerVigenteId", "Id", "DesignacaoId")
+                        .HasDatabaseName("ix_avaliacoes_da_convocacao_parecer_vigente")
+                        .HasFilter("parecer_vigente_id IS NOT NULL");
+
                     b.ToTable("avaliacoes_da_convocacao", "selecao", t =>
                         {
                             t.HasComment("Avaliação de cada convocação pela banca que a recebeu.");
+
+                            t.HasCheckConstraint("ck_avaliacoes_da_convocacao_parecer_vigente", "parecer_vigente_id IS NULL OR atribuicao_vigente_id IS NOT NULL");
 
                             t.HasCheckConstraint("ck_avaliacoes_da_convocacao_quem_avalia", "num_nonnulls(designacao_id, atribuicao_vigente_id) IN (0, 2)");
                         });
@@ -15759,6 +15770,66 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DevolucaoDaAvaliacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da devolução.");
+
+                    b.Property<Guid>("AvaliacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("avaliacao_id")
+                        .HasComment("Avaliação devolvida.");
+
+                    b.Property<DateTimeOffset>("DevolvidaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("devolvida_em")
+                        .HasComment("Instante em que o cadastro foi devolvido.");
+
+                    b.Property<string>("DevolvidaPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("devolvida_por_conta_id")
+                        .HasComment("Conta de quem devolveu.");
+
+                    b.Property<string>("DevolvidaPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("devolvida_por_emissor")
+                        .HasComment("Emissor da conta de quem devolveu.");
+
+                    b.Property<byte[]>("Justificativa")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("justificativa_cifrada")
+                        .HasComment("Justificativa de quem devolveu, guardada cifrada.");
+
+                    b.Property<Guid>("ParecerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parecer_id")
+                        .HasComment("Parecer da mesma avaliação que valia até a devolução.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_devolucoes_da_avaliacao");
+
+                    b.HasIndex("AvaliacaoId")
+                        .HasDatabaseName("ix_devolucoes_da_avaliacao_avaliacao");
+
+                    b.HasIndex("ParecerId", "AvaliacaoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_devolucoes_da_avaliacao_parecer");
+
+                    b.ToTable("devolucoes_da_avaliacao", "selecao", t =>
+                        {
+                            t.HasComment("Devoluções de cadastros concluídos para nova análise. Só recebe inclusão.");
+
+                            t.HasCheckConstraint("ck_devolucoes_da_avaliacao_cifra", "octet_length(justificativa_cifrada) > 0 AND octet_length(justificativa_cifrada) <= 2800");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoAPublicar", b =>
                 {
                     b.Property<Guid>("Id")
@@ -17267,6 +17338,59 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ItemDoParecer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da decisão sobre o documento.");
+
+                    b.Property<Guid>("ComprovanteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("comprovante_id")
+                        .HasComment("Comprovante do envio que foi analisado.");
+
+                    b.Property<byte[]>("Conteudo")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("conteudo_cifrado")
+                        .HasComment("Resultado, motivo, itens do edital, texto e quantidade e SHA-256 do conjunto de arquivos analisados, guardados cifrados.");
+
+                    b.Property<Guid>("ExigenciaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("exigencia_id")
+                        .HasComment("Exigência de documento decidida, da versão da configuração que o encaminhamento segue, sem chave estrangeira.");
+
+                    b.Property<string>("OcorrenciaId")
+                        .HasColumnType("text")
+                        .HasColumnName("ocorrencia_id")
+                        .HasComment("Referência da pessoa da família no formulário, vazia quando a exigência é da própria pessoa candidata.");
+
+                    b.Property<Guid>("ParecerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parecer_id")
+                        .HasComment("Parecer a que a decisão pertence.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_itens_do_parecer");
+
+                    b.HasIndex("ComprovanteId")
+                        .HasDatabaseName("ix_itens_do_parecer_comprovante");
+
+                    b.HasIndex("ParecerId", "ExigenciaId", "OcorrenciaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_itens_do_parecer_exigencia_ocorrencia");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("ParecerId", "ExigenciaId", "OcorrenciaId"), false);
+
+                    b.ToTable("itens_do_parecer", "selecao", t =>
+                        {
+                            t.HasComment("Decisão de cada parecer sobre cada documento do cadastro. Só recebe inclusão.");
+
+                            t.HasCheckConstraint("ck_itens_do_parecer_cifra", "octet_length(conteudo_cifrado) > 0 AND octet_length(conteudo_cifrado) <= 16384");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", b =>
                 {
                     b.Property<Guid>("Id")
@@ -18451,6 +18575,106 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_paginas_do_formulario_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
                             t.HasCheckConstraint("ck_paginas_do_formulario_tipo", "tipo IN ('SECAO', 'BLOCO')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaBanca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do parecer.");
+
+                    b.Property<Guid>("AtribuicaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("atribuicao_id")
+                        .HasComment("Atribuição pela qual quem assina tinha o cadastro.");
+
+                    b.Property<Guid>("AvaliacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("avaliacao_id")
+                        .HasComment("Avaliação a que o parecer pertence.");
+
+                    b.Property<byte[]>("Conteudo")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("conteudo_cifrado")
+                        .HasComment("Resultado, motivo favorável e texto do aceite, guardados cifrados.");
+
+                    b.Property<Guid>("DesignacaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("designacao_id")
+                        .HasComment("Designação de quem assina o parecer.");
+
+                    b.Property<byte[]>("Marcacoes")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("marcacoes_cifradas")
+                        .HasComment("Chave e resposta de cada item da lista de conferência da banca, guardadas cifradas.");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero")
+                        .HasComment("Ordem do parecer entre os da mesma avaliação, começando em 1.");
+
+                    b.Property<Guid?>("ParecerSubstituidoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parecer_substituido_id")
+                        .HasComment("Parecer da mesma avaliação que este substitui, vazio no primeiro.");
+
+                    b.Property<DateTimeOffset>("RegistradoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registrado_em")
+                        .HasComment("Instante em que o parecer foi registrado.");
+
+                    b.Property<string>("RegistradoPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("registrado_por_conta_id")
+                        .HasComment("Conta de quem assina o parecer.");
+
+                    b.Property<string>("RegistradoPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("registrado_por_emissor")
+                        .HasComment("Emissor da conta de quem assina o parecer.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pareceres_da_banca");
+
+                    b.HasAlternateKey("Id", "AvaliacaoId")
+                        .HasName("uq_pareceres_da_banca_avaliacao");
+
+                    b.HasAlternateKey("Id", "AvaliacaoId", "DesignacaoId")
+                        .HasName("uq_pareceres_da_banca_avaliacao_designacao");
+
+                    b.HasIndex("AvaliacaoId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ux_pareceres_da_banca_avaliacao_numero");
+
+                    b.HasIndex("ParecerSubstituidoId", "AvaliacaoId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_pareceres_da_banca_substituido")
+                        .HasFilter("parecer_substituido_id IS NOT NULL");
+
+                    b.HasIndex("AtribuicaoId", "AvaliacaoId", "DesignacaoId")
+                        .HasDatabaseName("ix_pareceres_da_banca_atribuicao");
+
+                    b.ToTable("pareceres_da_banca", "selecao", t =>
+                        {
+                            t.HasComment("Pareceres de quem avalia sobre os documentos de cada cadastro, inclusive os substituídos. Só recebe inclusão.");
+
+                            t.HasCheckConstraint("ck_pareceres_da_banca_cifra", "octet_length(conteudo_cifrado) > 0 AND octet_length(conteudo_cifrado) <= 16384");
+
+                            t.HasCheckConstraint("ck_pareceres_da_banca_marcacoes_cifra", "octet_length(marcacoes_cifradas) > 0 AND octet_length(marcacoes_cifradas) <= 65536");
+
+                            t.HasCheckConstraint("ck_pareceres_da_banca_numero", "numero >= 1");
+
+                            t.HasCheckConstraint("ck_pareceres_da_banca_primeiro", "(numero = 1) = (parecer_substituido_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_pareceres_da_banca_substituido", "parecer_substituido_id <> id");
                         });
                 });
 
@@ -25485,6 +25709,13 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasPrincipalKey("Id", "AvaliacaoId", "DesignacaoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_avaliacoes_da_convocacao_atribuicao_vigente");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("ParecerVigenteId", "Id", "DesignacaoId")
+                        .HasPrincipalKey("Id", "AvaliacaoId", "DesignacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_avaliacoes_da_convocacao_parecer_vigente");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.AvaliacaoDaEtapa", b =>
@@ -26831,6 +27062,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_destinos_remanejamento_configuracao_de_remanejamento");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DevolucaoDaAvaliacao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("ParecerId", "AvaliacaoId")
+                        .HasPrincipalKey("Id", "AvaliacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_devolucoes_da_avaliacao_parecer");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DocumentoAPublicar", b =>
                 {
                     b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.ApresentacaoNoEdital", "ApresentacaoNoEdital", b1 =>
@@ -27850,6 +28092,23 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_itens_de_avaliacao_da_etapa_etapa_processo");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ItemDoParecer", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ComprovanteInscricao", null)
+                        .WithMany()
+                        .HasForeignKey("ComprovanteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_itens_do_parecer_comprovante");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaBanca", null)
+                        .WithMany("Itens")
+                        .HasForeignKey("ParecerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_itens_do_parecer_parecer");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", null)
@@ -28049,6 +28308,24 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_paginas_do_formulario_formulario_processo");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaBanca", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("ParecerSubstituidoId", "AvaliacaoId")
+                        .HasPrincipalKey("Id", "AvaliacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pareceres_da_banca_substituido");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.AtribuicaoDaAvaliacao", null)
+                        .WithMany()
+                        .HasForeignKey("AtribuicaoId", "AvaliacaoId", "DesignacaoId")
+                        .HasPrincipalKey("Id", "AvaliacaoId", "DesignacaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pareceres_da_banca_atribuicao");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PortariaDeDesignacao", b =>
@@ -29689,6 +29966,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.OcorrenciaDoLoteDeNotas", b =>
                 {
                     b.Navigation("LinhasDoConflito");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaBanca", b =>
+                {
+                    b.Navigation("Itens");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PreenchimentoDasVagas", b =>

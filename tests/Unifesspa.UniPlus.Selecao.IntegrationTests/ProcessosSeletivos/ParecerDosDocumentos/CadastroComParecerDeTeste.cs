@@ -1,0 +1,108 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ApuracaoDaHomologacao;
+
+/// <summary>Um cadastro fictício assumido pela presidência, com o comprovante do envio e dois documentos a decidir.</summary>
+internal sealed class CadastroComParecerDeTeste
+{
+    internal static readonly DateTimeOffset Instante = CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1);
+    private static readonly Guid Etapa = Guid.CreateVersion7();
+    private static readonly Guid Motivo = Guid.CreateVersion7();
+    private static readonly string[] Chaves = ["arquivo_legivel", "documento_assinado"];
+
+    private CadastroComParecerDeTeste(CenarioDeDesignacaoParaAutorizacao designacoes, AvaliacaoDaConvocacao avaliacao, Guid comprovante)
+    {
+        Designacoes = designacoes;
+        Avaliacao = avaliacao;
+        ComprovanteId = comprovante;
+    }
+
+    internal CenarioDeDesignacaoParaAutorizacao Designacoes { get; }
+
+    internal AvaliacaoDaConvocacao Avaliacao { get; }
+
+    internal Guid ComprovanteId { get; }
+
+    internal static async Task<CadastroComParecerDeTeste> IncluirAsync(CenarioDeDesignacaoParaAutorizacao designacoes)
+    {
+        AvaliacaoDaConvocacao avaliacao = await EncaminhamentosDeTeste.GravarUmAsync(designacoes);
+        Guid comprovante = await IncluirComprovanteAsync(designacoes, avaliacao);
+        designacoes.Contexto.Add(avaliacao.Assumir(designacoes.Presidencia, Instante).Value!);
+        await designacoes.Contexto.SaveChangesAsync();
+        return new(designacoes, avaliacao, comprovante);
+    }
+
+    /// <summary>O parecer da presidência sobre a avaliação informada, ainda sem gravar.</summary>
+    internal ParecerDaBanca Concluir(AvaliacaoDaConvocacao avaliacao, ParecerDaBanca? ultimoParecer)
+    {
+        ParecerConferido conferido = Conferir(avaliacao.Id, Chaves);
+        return avaliacao.Concluir(Designacoes.Presidencia, conferido, Cifrar(conferido), ultimoParecer, Instante).Value!;
+    }
+
+    internal Task<ParecerDaBanca> ConcluirEGravarAsync(ParecerDaBanca? ultimoParecer = null) =>
+        GravarAsync(Concluir(Avaliacao, ultimoParecer));
+
+    /// <summary>Grava o primeiro parecer com a lista de conferência informada, com as marcações cifradas pelo cifrador.</summary>
+    internal async Task<ParecerDaBanca> ConcluirComListaEGravarAsync(IReadOnlyList<string> chaves, ICifradorDoParecer cifrador)
+    {
+        ParecerConferido conferido = Conferir(Avaliacao.Id, chaves);
+        ParecerCifrado cifrado = Cifrar(conferido);
+        ConteudoCifradoDasMarcacoes marcacoes = await cifrador.CifrarAsync(
+            new ConteudoDasMarcacoes(cifrado.Id, conferido.Marcacoes), CancellationToken.None);
+        return await GravarAsync(Avaliacao.Concluir(
+            Designacoes.Presidencia, conferido, cifrado with { Marcacoes = marcacoes }, null, Instante).Value!);
+    }
+
+    private async Task<ParecerDaBanca> GravarAsync(ParecerDaBanca parecer)
+    {
+        Designacoes.Contexto.Add(parecer);
+        await Designacoes.Contexto.SaveChangesAsync();
+        return parecer;
+    }
+
+    internal async Task<DevolucaoDaAvaliacao> DevolverEGravarAsync()
+    {
+        DevolucaoDaAvaliacao devolucao = Avaliacao.Devolver(Guid.CreateVersion7(), CenarioDeDesignacaoParaAutorizacao.Presidente,
+            TextoSensivelCifrado.Reidratar([1, 2, 3]), Instante).Value!;
+        Designacoes.Contexto.Add(devolucao);
+        await Designacoes.Contexto.SaveChangesAsync();
+        return devolucao;
+    }
+
+    private static async Task<Guid> IncluirComprovanteAsync(CenarioDeDesignacaoParaAutorizacao designacoes, AvaliacaoDaConvocacao avaliacao)
+    {
+        Guid inscricao = designacoes.Contexto.EncaminhamentosDaConvocacao.Local.Single(e => e.Id == avaliacao.EncaminhamentoId).InscricaoId;
+        await ComprovanteDeTeste.InserirAsync(designacoes.Contexto, [inscricao]);
+        return await designacoes.Contexto.Database
+            .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM selecao.comprovantes_inscricao WHERE inscricao_id = {inscricao}")
+            .SingleAsync();
+    }
+
+    // Um documento da própria pessoa candidata e outro de uma pessoa da família, para gravar a referência vazia e a preenchida.
+    private static ParecerConferido Conferir(Guid avaliacaoId, IReadOnlyList<string> chaves)
+    {
+        ItensDaAnalise analise = ItensDaAnalise.DaEtapa(Etapa, avaliacaoId, [Exigencia(null), Exigencia("membro-1")]);
+        ParecerInformado informado = new(Motivo, "Os documentos atendem ao edital.",
+            [.. analise.ADecidir.Select(item => new DecisaoInformada(item.ItemId, "ACEITO", null, null, null))],
+            [.. chaves.Select(chave => new MarcacaoInformada(chave, "ATENDIDO"))]);
+        return ParecerConferido.Conferir(informado, analise, [], [new(Motivo, SentidoDoMotivo.Favoravel)], chaves).Value!;
+    }
+
+    private static ExigenciaDoCadastro Exigencia(string? ocorrencia) =>
+        new(Guid.CreateVersion7(), ocorrencia, Etapa, Obrigatoria: true, Dispensada: false, TemArquivo: true);
+
+    private ParecerCifrado Cifrar(ParecerConferido conferido) => new(
+        Guid.CreateVersion7(),
+        ConteudoCifradoDoParecer.Reidratar([100]),
+        [.. conferido.Itens.Select((decisao, indice) => new ItemCifradoDoParecer(
+            Guid.CreateVersion7(), decisao.Item.ItemId, ComprovanteId, ConteudoCifradoDoParecer.Reidratar([(byte)(indice + 1)])))],
+        ConteudoCifradoDasMarcacoes.Reidratar([200]));
+}

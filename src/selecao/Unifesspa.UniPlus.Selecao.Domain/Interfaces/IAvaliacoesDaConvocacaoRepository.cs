@@ -27,7 +27,7 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// <summary>O cadastro para alterar, ou nulo quando ele não existe ou é de outra banca.</summary>
     Task<CadastroNaBanca?> ObterNaBancaAsync(Guid avaliacaoId, Guid bancaId, CancellationToken cancellationToken);
 
-    /// <summary>Quantos cadastros estão com a designação.</summary>
+    /// <summary>Quantos cadastros em análise estão com a designação. O que já tem parecer vigente não conta.</summary>
     Task<int> ContarDaDesignacaoAsync(Guid designacaoId, CancellationToken cancellationToken);
 
     /// <summary>Inclui o registro do histórico na transação atual, sem confirmá-la.</summary>
