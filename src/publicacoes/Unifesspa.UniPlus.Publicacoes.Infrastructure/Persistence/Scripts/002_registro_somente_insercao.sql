@@ -56,50 +56,26 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_atos_normativos_somente_insercao ON publicacoes.atos_normativos;
-CREATE TRIGGER trg_atos_normativos_somente_insercao
-    BEFORE UPDATE OR DELETE ON publicacoes.atos_normativos
-    FOR EACH ROW
-    EXECUTE FUNCTION publicacoes.fn_atos_normativos_somente_insercao();
+SELECT plataforma.garantir_gatilho('publicacoes.atos_normativos', 'trg_atos_normativos_somente_insercao',
+    $definicao$CREATE TRIGGER trg_atos_normativos_somente_insercao BEFORE DELETE OR UPDATE ON publicacoes.atos_normativos FOR EACH ROW EXECUTE FUNCTION publicacoes.fn_atos_normativos_somente_insercao()$definicao$);
 
-DROP TRIGGER IF EXISTS trg_vinculos_do_ato_com_entidade_somente_insercao ON publicacoes.vinculos_do_ato_com_entidade;
-CREATE TRIGGER trg_vinculos_do_ato_com_entidade_somente_insercao
-    BEFORE UPDATE OR DELETE ON publicacoes.vinculos_do_ato_com_entidade
-    FOR EACH ROW
-    EXECUTE FUNCTION publicacoes.fn_vinculos_do_ato_com_entidade_somente_insercao();
+SELECT plataforma.garantir_gatilho('publicacoes.vinculos_do_ato_com_entidade', 'trg_vinculos_do_ato_com_entidade_somente_insercao',
+    $definicao$CREATE TRIGGER trg_vinculos_do_ato_com_entidade_somente_insercao BEFORE DELETE OR UPDATE ON publicacoes.vinculos_do_ato_com_entidade FOR EACH ROW EXECUTE FUNCTION publicacoes.fn_vinculos_do_ato_com_entidade_somente_insercao()$definicao$);
 
-DROP TRIGGER IF EXISTS trg_exclusividades_de_atos_somente_insercao ON publicacoes.exclusividades_de_atos;
-CREATE TRIGGER trg_exclusividades_de_atos_somente_insercao
-    BEFORE UPDATE OR DELETE ON publicacoes.exclusividades_de_atos
-    FOR EACH ROW
-    EXECUTE FUNCTION publicacoes.fn_exclusividades_de_atos_somente_insercao();
+SELECT plataforma.garantir_gatilho('publicacoes.exclusividades_de_atos', 'trg_exclusividades_de_atos_somente_insercao',
+    $definicao$CREATE TRIGGER trg_exclusividades_de_atos_somente_insercao BEFORE DELETE OR UPDATE ON publicacoes.exclusividades_de_atos FOR EACH ROW EXECUTE FUNCTION publicacoes.fn_exclusividades_de_atos_somente_insercao()$definicao$);
 
-DROP TRIGGER IF EXISTS trg_anexos_do_ato_somente_insercao ON publicacoes.anexos_do_ato;
-CREATE TRIGGER trg_anexos_do_ato_somente_insercao
-    BEFORE UPDATE OR DELETE ON publicacoes.anexos_do_ato
-    FOR EACH ROW
-    EXECUTE FUNCTION publicacoes.fn_anexos_do_ato_somente_insercao();
+SELECT plataforma.garantir_gatilho('publicacoes.anexos_do_ato', 'trg_anexos_do_ato_somente_insercao',
+    $definicao$CREATE TRIGGER trg_anexos_do_ato_somente_insercao BEFORE DELETE OR UPDATE ON publicacoes.anexos_do_ato FOR EACH ROW EXECUTE FUNCTION publicacoes.fn_anexos_do_ato_somente_insercao()$definicao$);
 
-DROP TRIGGER IF EXISTS trg_atos_normativos_bloqueia_truncate ON publicacoes.atos_normativos;
-CREATE TRIGGER trg_atos_normativos_bloqueia_truncate
-    BEFORE TRUNCATE ON publicacoes.atos_normativos
-    FOR EACH STATEMENT
-    EXECUTE FUNCTION publicacoes.fn_bloqueia_truncate();
+SELECT plataforma.garantir_gatilho('publicacoes.atos_normativos', 'trg_atos_normativos_bloqueia_truncate',
+    $definicao$CREATE TRIGGER trg_atos_normativos_bloqueia_truncate BEFORE TRUNCATE ON publicacoes.atos_normativos FOR EACH STATEMENT EXECUTE FUNCTION publicacoes.fn_bloqueia_truncate()$definicao$);
 
-DROP TRIGGER IF EXISTS trg_vinculos_do_ato_com_entidade_bloqueia_truncate ON publicacoes.vinculos_do_ato_com_entidade;
-CREATE TRIGGER trg_vinculos_do_ato_com_entidade_bloqueia_truncate
-    BEFORE TRUNCATE ON publicacoes.vinculos_do_ato_com_entidade
-    FOR EACH STATEMENT
-    EXECUTE FUNCTION publicacoes.fn_bloqueia_truncate();
+SELECT plataforma.garantir_gatilho('publicacoes.vinculos_do_ato_com_entidade', 'trg_vinculos_do_ato_com_entidade_bloqueia_truncate',
+    $definicao$CREATE TRIGGER trg_vinculos_do_ato_com_entidade_bloqueia_truncate BEFORE TRUNCATE ON publicacoes.vinculos_do_ato_com_entidade FOR EACH STATEMENT EXECUTE FUNCTION publicacoes.fn_bloqueia_truncate()$definicao$);
 
-DROP TRIGGER IF EXISTS trg_exclusividades_de_atos_bloqueia_truncate ON publicacoes.exclusividades_de_atos;
-CREATE TRIGGER trg_exclusividades_de_atos_bloqueia_truncate
-    BEFORE TRUNCATE ON publicacoes.exclusividades_de_atos
-    FOR EACH STATEMENT
-    EXECUTE FUNCTION publicacoes.fn_bloqueia_truncate();
+SELECT plataforma.garantir_gatilho('publicacoes.exclusividades_de_atos', 'trg_exclusividades_de_atos_bloqueia_truncate',
+    $definicao$CREATE TRIGGER trg_exclusividades_de_atos_bloqueia_truncate BEFORE TRUNCATE ON publicacoes.exclusividades_de_atos FOR EACH STATEMENT EXECUTE FUNCTION publicacoes.fn_bloqueia_truncate()$definicao$);
 
-DROP TRIGGER IF EXISTS trg_anexos_do_ato_bloqueia_truncate ON publicacoes.anexos_do_ato;
-CREATE TRIGGER trg_anexos_do_ato_bloqueia_truncate
-    BEFORE TRUNCATE ON publicacoes.anexos_do_ato
-    FOR EACH STATEMENT
-    EXECUTE FUNCTION publicacoes.fn_bloqueia_truncate();
+SELECT plataforma.garantir_gatilho('publicacoes.anexos_do_ato', 'trg_anexos_do_ato_bloqueia_truncate',
+    $definicao$CREATE TRIGGER trg_anexos_do_ato_bloqueia_truncate BEFORE TRUNCATE ON publicacoes.anexos_do_ato FOR EACH STATEMENT EXECUTE FUNCTION publicacoes.fn_bloqueia_truncate()$definicao$);

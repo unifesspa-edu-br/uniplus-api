@@ -54,9 +54,5 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_atos_normativos_cadeia_aciclica ON publicacoes.atos_normativos;
-CREATE CONSTRAINT TRIGGER trg_atos_normativos_cadeia_aciclica
-    AFTER INSERT ON publicacoes.atos_normativos
-    DEFERRABLE INITIALLY DEFERRED
-    FOR EACH ROW
-    EXECUTE FUNCTION publicacoes.fn_atos_normativos_cadeia_aciclica();
+SELECT plataforma.garantir_gatilho('publicacoes.atos_normativos', 'trg_atos_normativos_cadeia_aciclica',
+    $definicao$CREATE CONSTRAINT TRIGGER trg_atos_normativos_cadeia_aciclica AFTER INSERT ON publicacoes.atos_normativos DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION publicacoes.fn_atos_normativos_cadeia_aciclica()$definicao$);
