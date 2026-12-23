@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
@@ -21,7 +22,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>
 /// A leitura em bloco das respostas de que o enquadramento depende e a gravação do dado calculado que a inscrição enviada
 /// ainda não tem (ADR-0181), contra o Postgres real: a resposta vai ao formulário da data de nascimento com a data de
-/// referência e o registro no histórico, e quem perde a disputa da revisão não grava.
+/// referência e o registro no histórico, e quem perde a disputa da revisão desfaz tudo.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "Integration")]
@@ -56,8 +57,8 @@ public sealed class DadosCalculadosDaInscricaoTests(CascadingFixture fixture)
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         Guid inscricao = await InscreverAsync(escopo.ServiceProvider);
 
-        (await GravarAsync(escopo.ServiceProvider, inscricao, revisaoLida: 1)).Should().BeEmpty();
-        (await GravarAsync(escopo.ServiceProvider, inscricao, revisaoLida: 2)).Should().BeEmpty();
+        (await GravarAsync(escopo.ServiceProvider, inscricao, revisaoLida: 1)).Should().BeTrue();
+        (await GravarAsync(escopo.ServiceProvider, inscricao, revisaoLida: 2)).Should().BeTrue();
 
         await using UniPlusDbContext leitura = NovoContexto(escopo.ServiceProvider);
         RespostaDaInscricaoRecord nascimento = await leitura.RespostasDaInscricao.SingleAsync(r => r.InscricaoId == inscricao && r.DadoCodigo == DataDeNascimento);
@@ -68,31 +69,65 @@ public sealed class DadosCalculadosDaInscricaoTests(CascadingFixture fixture)
         (await leitura.Inscricoes.SingleAsync(i => i.Id == inscricao)).Revisao.Should().Be(2, "a segunda gravação não tem o que gravar e não avança a revisão");
     }
 
-    [Fact(DisplayName = "Outro escritor avançou a revisão depois da leitura: a inscrição volta para nova leitura e nada se grava")]
-    public async Task GravarAsync_RevisaoAvancadaPorOutroEscritor_DevolveAInscricaoSemGravar()
+    [Theory(DisplayName = "A inscrição que avançou de revisão ou foi cancelada depois da leitura desfaz a gravação, inclusive a da outra inscrição")]
+    [InlineData(2, SituacaoInscricao.Enviada)]
+    [InlineData(1, SituacaoInscricao.Cancelada)]
+    public async Task GravarAsync_InscricaoMudouDepoisDaLeitura_NadaFica(int revisao, SituacaoInscricao situacao)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        (Guid mudada, Guid outra) = (await InscreverAsync(escopo.ServiceProvider), await InscreverAsync(escopo.ServiceProvider));
+        await MudarAsync(escopo.ServiceProvider, mudada, revisao, situacao);
+
+        (await GravacaoDeDadosCalculadosDeTeste.GravarAsync(escopo.ServiceProvider, [Faixa(outra, 1), Faixa(mudada, 1)], Instante)).Should().BeFalse();
+
+        await using UniPlusDbContext leitura = NovoContexto(escopo.ServiceProvider);
+        (await leitura.RespostasDaInscricao.AnyAsync(r => (r.InscricaoId == mudada || r.InscricaoId == outra) && r.DadoCodigo == FaixaEtaria)).Should().BeFalse();
+        (await leitura.Set<HistoricoDaResposta>().AnyAsync(h => h.InscricaoId == mudada || h.InscricaoId == outra)).Should().BeFalse();
+        (await leitura.Inscricoes.SingleAsync(i => i.Id == outra)).Revisao.Should().Be(1);
+    }
+
+    [Fact(DisplayName = "Inscrições lidas em revisões diferentes avançam cada uma a partir da sua, com a data de atualização")]
+    public async Task GravarAsync_RevisoesDiferentes_AvancaCadaUma()
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        (Guid primeira, Guid segunda) = (await InscreverAsync(escopo.ServiceProvider), await InscreverAsync(escopo.ServiceProvider));
+        await MudarAsync(escopo.ServiceProvider, segunda, revisao: 4, SituacaoInscricao.Enviada);
+        DateTimeOffset antes = DateTimeOffset.UtcNow.AddMinutes(-1);
+
+        (await GravacaoDeDadosCalculadosDeTeste.GravarAsync(escopo.ServiceProvider, [Faixa(primeira, 1), Faixa(segunda, 4)], Instante)).Should().BeTrue();
+
+        await using UniPlusDbContext leitura = NovoContexto(escopo.ServiceProvider);
+        List<InscricaoRecord> gravadas = await leitura.Inscricoes.Where(i => i.Id == primeira || i.Id == segunda).ToListAsync();
+        gravadas.ToDictionary(static i => i.Id, static i => i.Revisao).Should().BeEquivalentTo(new Dictionary<Guid, int> { [primeira] = 2, [segunda] = 5 });
+        gravadas.Should().OnlyContain(i => i.UpdatedAt > antes);
+    }
+
+    [Fact(DisplayName = "A inscrição que o contexto já tinha carregada fica com a revisão nova, sem alteração pendente")]
+    public async Task TentarAvancarRevisoesAsync_InscricaoCarregada_SincronizaARevisao()
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         Guid inscricao = await InscreverAsync(escopo.ServiceProvider);
-        await using (UniPlusDbContext outro = NovoContexto(escopo.ServiceProvider))
-        {
-            await outro.Inscricoes.Where(i => i.Id == inscricao).ExecuteUpdateAsync(s => s.SetProperty(i => i.Revisao, 2));
-        }
+        await using AsyncServiceScope outro = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = outro.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        InscricaoRecord carregada = await banco.Inscricoes.SingleAsync(i => i.Id == inscricao);
 
-        (await GravarAsync(escopo.ServiceProvider, inscricao, revisaoLida: 1)).Should().Equal(inscricao);
+        (await outro.ServiceProvider.GetRequiredService<IInscricaoRepository>().TentarAvancarRevisoesAsync([inscricao], revisaoLida: 1)).Should().BeTrue();
 
-        await using UniPlusDbContext leitura = NovoContexto(escopo.ServiceProvider);
-        (await leitura.RespostasDaInscricao.AnyAsync(r => r.InscricaoId == inscricao && r.DadoCodigo == FaixaEtaria)).Should().BeFalse();
-        (await leitura.Set<HistoricoDaResposta>().AnyAsync(h => h.InscricaoId == inscricao)).Should().BeFalse();
+        carregada.Revisao.Should().Be(2);
+        banco.ChangeTracker.HasChanges().Should().BeFalse();
     }
 
-    private static async Task<IReadOnlyList<Guid>> GravarAsync(IServiceProvider servicos, Guid inscricao, int revisaoLida)
+    private static Task<bool> GravarAsync(IServiceProvider servicos, Guid inscricao, int revisaoLida) =>
+        GravacaoDeDadosCalculadosDeTeste.GravarAsync(servicos, [Faixa(inscricao, revisaoLida)], Instante);
+
+    private static DadoCalculadoAGravar Faixa(Guid inscricao, int revisaoLida) =>
+        new(inscricao, revisaoLida, FaixaEtaria, JsonSerializer.SerializeToElement(66), DataDaRetificacao);
+
+    private static async Task MudarAsync(IServiceProvider servicos, Guid inscricao, int revisao, SituacaoInscricao situacao)
     {
-        await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
-        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        IReadOnlyList<Guid> mudaram = await escopo.ServiceProvider.GetRequiredService<IGravacaoDosDadosCalculados>()
-            .GravarAsync([new(inscricao, revisaoLida, FaixaEtaria, JsonSerializer.SerializeToElement(66), DataDaRetificacao)], Instante);
-        await banco.SaveChangesAsync();
-        return mudaram;
+        await using UniPlusDbContext banco = NovoContexto(servicos);
+        await banco.Inscricoes.Where(i => i.Id == inscricao)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.Revisao, revisao).SetProperty(i => i.Situacao, situacao));
     }
 
     private static UniPlusDbContext NovoContexto(IServiceProvider servicos) =>

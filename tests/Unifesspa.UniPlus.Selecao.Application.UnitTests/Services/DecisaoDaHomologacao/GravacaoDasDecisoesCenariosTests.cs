@@ -4,11 +4,16 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.DecisoesDaHomologacao;
 using Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -57,19 +62,52 @@ public sealed class GravacaoDasDecisoesCenariosTests
     }
 
     [Fact]
-    public async Task GravarAsync_ComCalculados_GravaAntesDasDecisoes()
+    public async Task GravarAsync_ComCalculados_SalvaTudoESoDepoisAvancaAsRevisoes()
     {
         CenarioGravacao c = await CenarioGravacao.CriarAsync();
         c.Calculados.Add(new(c.Ids[0], 1, "DADO", JsonSerializer.SerializeToElement(1), DateOnly.MinValue));
         await c.GravarAsync();
-        Received.InOrder(() => { _ = c.Dados.GravarAsync(Arg.Any<IReadOnlyList<DadoCalculadoAGravar>>(), c.Instante, default); c.Decisoes.Adicionar(Arg.Any<DecisaoDaHomologacaoDaInscricao>()); c.Decisoes.Adicionar(Arg.Any<DecisaoDaHomologacaoDaInscricao>()); });
+        Received.InOrder(() =>
+        {
+            _ = c.Dados.PrepararAsync(Arg.Any<IReadOnlyList<DadoCalculadoAGravar>>(), c.Instante, default);
+            c.Decisoes.Adicionar(Arg.Any<DecisaoDaHomologacaoDaInscricao>());
+            c.Decisoes.Adicionar(Arg.Any<DecisaoDaHomologacaoDaInscricao>());
+            _ = c.Unidade.SalvarAlteracoesAsync(default);
+            _ = c.Dados.TentarAvancarRevisoesAsync(c.RevisoesLidas, default);
+        });
+        c.Unidade.DidNotReceive().DescartarAlteracoesNaoSalvas();
+    }
+
+    [Fact]
+    public async Task GravarAsync_RevisaoNaoAvanca_DevolveOConflitoEDescarta()
+    {
+        CenarioGravacao c = await CenarioGravacao.CriarAsync();
+        c.Dados.TentarAvancarRevisoesAsync(default!, default).ReturnsForAnyArgs(false);
+        DeveSerOConflito(await c.GravarAsync(), c);
+        await c.Unidade.Received(1).SalvarAlteracoesAsync(default);
+    }
+
+    [Fact]
+    public async Task GravarAsync_ConflitoAoSalvar_NaoAvancaRevisoes()
+    {
+        CenarioGravacao c = await CenarioGravacao.CriarAsync();
+        c.Unidade.SalvarAlteracoesAsync(default).ThrowsAsyncForAnyArgs(new DbUpdateConcurrencyException());
+        DeveSerOConflito(await c.GravarAsync(), c);
+        await c.Dados.DidNotReceiveWithAnyArgs().TentarAvancarRevisoesAsync(default!, default);
+    }
+
+    private static void DeveSerOConflito(Result<ReciboDasDecisoesDto> resultado, CenarioGravacao c)
+    {
+        resultado.Error!.Code.Should().Be("uniplus.concorrencia.conflito");
+        resultado.Error.Message.Should().NotContain(c.Ids[0].ToString());
+        c.Unidade.Received(1).DescartarAlteracoesNaoSalvas();
     }
 
     [Fact]
     public async Task GravarAsync_Sucesso_ReciboMinimoEAutoriaDoContexto()
     {
         CenarioGravacao c = await CenarioGravacao.CriarAsync();
-        Unifesspa.UniPlus.Kernel.Results.Result<Unifesspa.UniPlus.Selecao.Application.DTOs.DecisoesDaHomologacao.ReciboDasDecisoesDto> resultado = await c.GravarAsync("INDEFERIDA", "texto sentinela");
+        Result<ReciboDasDecisoesDto> resultado = await c.GravarAsync("INDEFERIDA", "texto sentinela");
         resultado.Value!.QuantidadeDeDecisoes.Should().Be(2);
         resultado.Value.DecididoEm.Should().Be(c.Instante);
         resultado.Value.ToString().Should().NotContain("texto sentinela").And.NotContain(c.Ids[0].ToString()).And.NotContain("usuario");
@@ -92,6 +130,8 @@ internal sealed class CenarioGravacao
     internal readonly IDecisoesDaHomologacaoRepository Decisoes = Substitute.For<IDecisoesDaHomologacaoRepository>();
     internal readonly IGravacaoDosDadosCalculados Dados = Substitute.For<IGravacaoDosDadosCalculados>();
     internal readonly IUserContext Usuario = Substitute.For<IUserContext>();
+    internal readonly IUnitOfWork Unidade = Substitute.For<IUnitOfWork>();
+    internal readonly Dictionary<Guid, int> RevisoesLidas = [];
     internal readonly List<DecisaoDaHomologacaoDaInscricao> Registros = [];
     internal readonly Dictionary<Guid, DecisaoVigenteDaInscricao> Vigentes = [];
     internal readonly List<DadoCalculadoAGravar> Calculados = [];
@@ -108,22 +148,24 @@ internal sealed class CenarioGravacao
         c.Usuario.UserId.Returns("usuario");
         c.Usuario.NomeCompleto.Returns("Nome");
         c.Decisoes.When(x => x.Adicionar(Arg.Any<DecisaoDaHomologacaoDaInscricao>())).Do(x => c.Registros.Add(x.Arg<DecisaoDaHomologacaoDaInscricao>()));
-        c.Dados.GravarAsync(Arg.Any<IReadOnlyList<DadoCalculadoAGravar>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Guid>());
+        c.RevisoesLidas[c.Ids[0]] = 1;
+        c.Dados.PrepararAsync(default!, default, default).ReturnsForAnyArgs(c.RevisoesLidas);
+        c.Dados.TentarAvancarRevisoesAsync(default!, default).ReturnsForAnyArgs(true);
         c.Cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(TextoSensivelCifrado.Reidratar([1]));
         return c;
     }
 
-    internal Task<Unifesspa.UniPlus.Kernel.Results.Result<Unifesspa.UniPlus.Selecao.Application.DTOs.DecisoesDaHomologacao.ReciboDasDecisoesDto>> GravarInvalidoAsync()
+    internal Task<Result<ReciboDasDecisoesDto>> GravarInvalidoAsync()
     {
-        GravacaoDasDecisoes servico = new(Cifrador, Decisoes, Dados, Usuario, Substitute.For<IUnitOfWork>());
+        GravacaoDasDecisoes servico = new(Cifrador, Decisoes, Dados, Usuario, Unidade);
         InscricoesAptas aptas = new([new(0, InscricoesDaApuracaoTests.Resumo(Ids[0]))], Vigentes, Calculados, []);
         PedidoDaDecisao pedido = new((ResultadoDaDecisaoDaHomologacao)999, Guid.NewGuid(), Ids, "texto sentinela");
         return servico.GravarAsync(pedido, _condicoes, aptas, _ato.Ato, Instante, default);
     }
 
-    internal Task<Unifesspa.UniPlus.Kernel.Results.Result<Unifesspa.UniPlus.Selecao.Application.DTOs.DecisoesDaHomologacao.ReciboDasDecisoesDto>> GravarAsync(string resultado = "DEFERIDA", string? texto = null, Guid? motivo = null)
+    internal Task<Result<ReciboDasDecisoesDto>> GravarAsync(string resultado = "DEFERIDA", string? texto = null, Guid? motivo = null)
     {
-        GravacaoDasDecisoes servico = new(Cifrador, Decisoes, Dados, Usuario, Substitute.For<IUnitOfWork>());
+        GravacaoDasDecisoes servico = new(Cifrador, Decisoes, Dados, Usuario, Unidade);
         InscricoesAptas aptas = new([new(0, InscricoesDaApuracaoTests.Resumo(Ids[0])), new(1, InscricoesDaApuracaoTests.Resumo(Ids[1]))], Vigentes, Calculados, []);
         return servico.GravarAsync(PedidoDaDecisao.De(resultado, motivo ?? Guid.NewGuid(), Ids, texto), _condicoes, aptas, _ato.Ato, Instante, default);
     }

@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Wolverine;
@@ -38,12 +39,15 @@ internal static class HostComCalculoDeTeste
 
     /// <param name="umaOpcao">Se o processo passa a ter uma única opção de curso, e então o cálculo pode ser gravado.</param>
     /// <param name="antesDeGravar">O que acontece depois da leitura das inscrições e antes da gravação do cálculo.</param>
+    /// <param name="antesDeAvancarAsRevisoes">O que acontece depois de salvo o cálculo, ainda sem confirmar, e antes de avançar as revisões.</param>
     // O código que o Wolverine compila antes, com o Host, já cria os serviços originais: aqui ele é gerado de novo, com os trocados.
-    internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture, bool umaOpcao = false, Func<Guid, Task>? antesDeGravar = null) =>
+    internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture, bool umaOpcao = false,
+        Func<Guid, Task>? antesDeGravar = null, Func<Task>? antesDeAvancarAsRevisoes = null) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(_ => new CodecComCalculo(umaOpcao)));
             if (antesDeGravar is not null) TrocarLeitorDoUltimoCalculo(servicos, antesDeGravar);
+            if (antesDeAvancarAsRevisoes is not null) TrocarGravacaoDosDadosCalculados(servicos, antesDeAvancarAsRevisoes);
             servicos.ConfigureWolverine(static opcoes =>
             {
                 opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
@@ -55,6 +59,16 @@ internal static class HostComCalculoDeTeste
     private static void TrocarLeitorDoUltimoCalculo(IServiceCollection servicos, Func<Guid, Task> antesDeGravar) =>
         servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<ILeitorDoUltimoCalculoDaClassificacao>(_ => new LeitorQueAvisa(antesDeGravar)));
 
+    private static void TrocarGravacaoDosDadosCalculados(IServiceCollection servicos, Func<Task> antesDeAvancar) =>
+        servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IGravacaoDosDadosCalculados>(
+            escopo => new GravacaoQueAvisa(ActivatorUtilities.CreateInstance<GravacaoDosDadosCalculados>(escopo), antesDeAvancar)));
+
+    // Sem isto, o que o teste grava entraria na transação do pedido e seria desfeito com ela.
+    private static Task ForaDoPedido(Func<Task> acao)
+    {
+        using (ExecutionContext.SuppressFlow()) return Task.Run(acao);
+    }
+
     // O último cálculo é lido entre a leitura das inscrições e a gravação. Serve só a processo que ainda não tem cálculo.
     private sealed class LeitorQueAvisa(Func<Guid, Task> antesDeGravar) : ILeitorDoUltimoCalculoDaClassificacao
     {
@@ -63,11 +77,18 @@ internal static class HostComCalculoDeTeste
             await ForaDoPedido(() => antesDeGravar(item.ProcessoSeletivoId));
             return null;
         }
+    }
 
-        // Sem isto, o que o teste grava entraria na transação do pedido e seria desfeito com ela.
-        private static Task ForaDoPedido(Func<Task> acao)
+    private sealed class GravacaoQueAvisa(IGravacaoDosDadosCalculados gravacao, Func<Task> antesDeAvancar) : IGravacaoDosDadosCalculados
+    {
+        public Task<IReadOnlyDictionary<Guid, int>> PrepararAsync(
+            IReadOnlyList<DadoCalculadoAGravar> calculados, DateTimeOffset instante, CancellationToken cancellationToken = default) =>
+            gravacao.PrepararAsync(calculados, instante, cancellationToken);
+
+        public async Task<bool> TentarAvancarRevisoesAsync(IReadOnlyDictionary<Guid, int> revisoesLidas, CancellationToken cancellationToken = default)
         {
-            using (ExecutionContext.SuppressFlow()) return Task.Run(acao);
+            await ForaDoPedido(antesDeAvancar);
+            return await gravacao.TentarAvancarRevisoesAsync(revisoesLidas, cancellationToken);
         }
     }
 

@@ -84,7 +84,7 @@ internal sealed class CenarioDecisao
         _servico.DecidirAsync(pedido, Ato.Ato, Processo, DateTimeOffset.UtcNow, default);
 
     internal Task<Result<ReciboDasDecisoesDto>> ExecutarHandlerAsync(TimeProvider relogio) =>
-        DecidirHomologacaoDasInscricoesCommandHandler.Handle(new(Processo, Ato.Ato, "invalido", Motivo, [Id], Texto), _servico, Processos, Composicoes, UnitOfWork, relogio, default);
+        DecidirHomologacaoDasInscricoesCommandHandler.Handle(new(Processo, Ato.Ato, "invalido", Motivo, [Id], Texto), _servico, Processos, Composicoes, relogio, default);
 
     internal void SemDadosSensiveis(Result<ReciboDasDecisoesDto> resultado)
     {

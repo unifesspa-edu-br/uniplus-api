@@ -22,35 +22,40 @@ internal sealed class GravacaoDosDadosCalculados(
     UniPlusDbContext dbContext, IInscricaoRepository inscricoes, IHistoricoDaInscricaoRepository historicos,
     IUniPlusEncryptionService encryption, RespostasCifradasLidas cifrasLidas) : IGravacaoDosDadosCalculados
 {
-    public async Task<IReadOnlyList<Guid>> GravarAsync(
+    public async Task<IReadOnlyDictionary<Guid, int>> PrepararAsync(
         IReadOnlyList<DadoCalculadoAGravar> calculados, DateTimeOffset instante, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(calculados);
         ValorGravadoDaResposta valores = new(encryption, cifrasLidas);
-        List<Guid> mudaram = [];
+        Dictionary<Guid, int> revisoesLidas = [];
         foreach (DadoCalculadoAGravar[] parte in calculados.Chunk(DadosPorConsulta))
         {
             FormulariosDosCalculados formularios = await FormulariosAsync(parte, cancellationToken).ConfigureAwait(false);
-            IEnumerable<DadoCalculadoAGravar[]> porInscricao = parte.Where(formularios.FaltaGravar).GroupBy(static c => c.InscricaoId).Select(static g => g.ToArray());
-            foreach (DadoCalculadoAGravar[] daInscricao in porInscricao)
+            foreach (DadoCalculadoAGravar calculado in parte.Where(formularios.FaltaGravar))
             {
-                bool naRevisaoLida = await GravarNaInscricaoAsync(valores, formularios, daInscricao, instante, cancellationToken).ConfigureAwait(false);
-                if (!naRevisaoLida) mudaram.Add(daInscricao[0].InscricaoId);
+                await AdicionarAsync(valores, calculado, formularios.Do(calculado), instante, cancellationToken).ConfigureAwait(false);
+                revisoesLidas[calculado.InscricaoId] = calculado.RevisaoLida;
             }
         }
-        return mudaram;
+        return revisoesLidas;
     }
 
-    /// <summary>Grava os dados de uma inscrição se ela ainda está na revisão lida; senão nada grava e devolve falso.</summary>
-    private async Task<bool> GravarNaInscricaoAsync(ValorGravadoDaResposta valores, FormulariosDosCalculados formularios,
-        DadoCalculadoAGravar[] daInscricao, DateTimeOffset instante, CancellationToken cancellationToken)
+    public async Task<bool> TentarAvancarRevisoesAsync(IReadOnlyDictionary<Guid, int> revisoesLidas, CancellationToken cancellationToken = default)
     {
-        if (!await inscricoes.TentarAvancarRevisaoAsync(daInscricao[0].InscricaoId, daInscricao[0].RevisaoLida, apenasRascunho: false, cancellationToken).ConfigureAwait(false)) return false;
-        foreach (DadoCalculadoAGravar calculado in daInscricao) await GravarAsync(valores, calculado, formularios.Do(calculado), instante, cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(revisoesLidas);
+        foreach (IGrouping<int, Guid> mesmaRevisao in revisoesLidas.GroupBy(static lida => lida.Value, static lida => lida.Key))
+        {
+            foreach (Guid[] parte in mesmaRevisao.Chunk(InscricoesPorAvanco))
+            {
+                if (!await inscricoes.TentarAvancarRevisoesAsync(parte, mesmaRevisao.Key, cancellationToken).ConfigureAwait(false)) return false;
+            }
+        }
         return true;
     }
 
     private const int DadosPorConsulta = 500;
+
+    private const int InscricoesPorAvanco = 1000;
 
     private async Task<FormulariosDosCalculados> FormulariosAsync(DadoCalculadoAGravar[] calculados, CancellationToken cancellationToken)
     {
@@ -64,7 +69,7 @@ internal sealed class GravacaoDosDadosCalculados(
         return new(daRaiz.Select(static r => new RespostaNaRaiz(r.InscricaoId, r.DadoCodigo, new(r.Id, r.FaseChave))));
     }
 
-    private async Task GravarAsync(ValorGravadoDaResposta valores, DadoCalculadoAGravar calculado, FormularioDoDado formulario, DateTimeOffset instante, CancellationToken cancellationToken)
+    private async Task AdicionarAsync(ValorGravadoDaResposta valores, DadoCalculadoAGravar calculado, FormularioDoDado formulario, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         RespostaDaInscricaoRecord linha = await LinhaAsync(valores, calculado, formulario.PreenchimentoId, cancellationToken).ConfigureAwait(false);
         dbContext.RespostasDaInscricao.Add(linha);

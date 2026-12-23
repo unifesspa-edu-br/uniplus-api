@@ -20,13 +20,13 @@ public sealed class GravacaoDoCalculoDaClassificacao(
     internal async Task<Result<RegistroDaClassificacao>> GravarAsync(CalculoDaClassificacao calculo, TotaisDoCalculoDto totais,
         IReadOnlyList<DadoCalculadoAGravar> calculados, CancellationToken cancellationToken)
     {
-        if (calculados.Count > 0 && (await dados.GravarAsync(calculados, calculo.CalculadoEm, cancellationToken).ConfigureAwait(false)).Count > 0)
-            return InscricaoMudou();
+        IReadOnlyDictionary<Guid, int> revisoesLidas = await dados.PrepararAsync(calculados, calculo.CalculadoEm, cancellationToken).ConfigureAwait(false);
         calculos.Adicionar(calculo);
         try { await unidade.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false); }
         catch (Exception ex) when (OptimisticConcurrencyViolation.Is(ex)) { return InscricaoMudou(); }
         // São centenas de milhares de linhas já salvas: sem isto, o salvamento do fim da transação procuraria mudanças em todas.
         unidade.DescartarAlteracoesNaoSalvas();
+        if (!await dados.TentarAvancarRevisoesAsync(revisoesLidas, cancellationToken).ConfigureAwait(false)) return InscricaoMudou();
         return Result<RegistroDaClassificacao>.Success(new(
             new(calculo.Id, calculo.CicloDoItem, calculo.NumeroDoCalculo, CodigoComRotulo<SituacaoDoCalculo>.De(calculo.Situacao), calculo.CalculadoEm, totais), Novo: true));
     }
