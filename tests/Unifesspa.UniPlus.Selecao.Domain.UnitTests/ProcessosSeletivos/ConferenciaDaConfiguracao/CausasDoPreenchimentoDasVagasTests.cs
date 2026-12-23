@@ -48,6 +48,34 @@ public sealed class CausasDoPreenchimentoDasVagasTests
         erros.Select(erro => (erro.Error.Code, erro.Field)).Should().Equal(esperados);
     }
 
+    [Fact(DisplayName = "A ordem de alocação que não combina com o momento é recusada junto das incoerências do preenchimento")]
+    public void Causas_AlocacaoNaoCombinaComOMomento_RecusaNoMomento()
+    {
+        PreenchimentoDeclarado declarado = Declarado(["AC"], [new("AC", null), new("PCD", ["AC"])]);
+
+        Causas(declarado, [Oferta()], alocacao: "v2").Select(static erro => (erro.Error.Code, erro.Field)).Should().Equal(
+            (PreenchimentoDasVagasErrorCodes.AlocacaoNaoCombinaComOMomento, Prefixo + "regraDoMomentoDoRemanejamento"),
+            (PreenchimentoDasVagasErrorCodes.ModalidadeOfertadaSemPosicao, Prefixo + "ordemDeOcupacao"));
+    }
+
+    [Fact(DisplayName = "A ordem de alocação fora do catálogo não é julgada pela combinação")]
+    public void Causas_AlocacaoForaDoCatalogo_NaoRecusaACombinacao() =>
+        Causas(ApoioDoPreenchimentoDasVagas.DeclaradoAcEPcd(), [Oferta()], alocacao: "v2", alocacaoNoCatalogo: false).Should().BeEmpty();
+
+    [Theory(DisplayName = "O bloco que a leitura recusou deixa a regra anterior no processo, e a combinação com ela não é julgada")]
+    [InlineData("classificacao")]
+    [InlineData("preenchimentoDasVagas")]
+    public void Causas_BlocoRecusadoNaLeitura_NaoRecusaACombinacao(string bloco) =>
+        Causas(ApoioDoPreenchimentoDasVagas.DeclaradoAcEPcd(), [Oferta()], alocacao: "v2", blocoRecusado: bloco).Should().BeEmpty();
+
+    [Fact(DisplayName = "Sem a regra do momento, só a falta dela é recusada, e não a combinação")]
+    public void Causas_SemMomentoComOutraAlocacao_RecusaSoAFalta()
+    {
+        PreenchimentoDeclarado declarado = ApoioDoPreenchimentoDasVagas.DeclaradoAcEPcd() with { Momento = null };
+
+        Causas(declarado, [Oferta()], alocacao: "v2").Select(static erro => erro.Error.Code).Should().Equal(PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria);
+    }
+
     [Theory]
     [InlineData(0, "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_posicao", "ordemDeOcupacao")]
     [InlineData(1, "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_linha", "quadroDeRemanejamento")]
@@ -128,17 +156,30 @@ public sealed class CausasDoPreenchimentoDasVagasTests
     private static PreenchimentoDeclarado Declarado(string?[] ordem, LinhaDeclarada[] linhas) =>
         RegrasDoPreenchimentoDeTeste.DaSemente(4, ordem, linhas);
 
-    private static IReadOnlyList<FieldError> Causas(PreenchimentoDeclarado declarado, ConfiguracaoDistribuicaoVagas[] ofertas, int divergente = -1)
+    private static IReadOnlyList<FieldError> Causas(PreenchimentoDeclarado declarado, ConfiguracaoDistribuicaoVagas[] ofertas, int divergente = -1, string alocacao = "v1", bool alocacaoNoCatalogo = true, string? blocoRecusado = null)
     {
         PreenchimentoDasVagas preenchimento = PreenchimentoDasVagas.Criar(Ocupacao.Referencia, Quadro.Referencia, declarado.Momento?.Encontrada?.Referencia, PreenchimentoDasVagas.ConferirForma(declarado).Itens);
         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
         VagasDeclaradas vagas = new(ofertas, new(null, false), null, null, null, null, preenchimento);
-        ConfiguracaoDeclarada configuracao = new(original.Identidade, original.Cronograma, original.Avaliacao, vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
+        ConfiguracaoDeclarada configuracao = new(original.Identidade, original.Cronograma, ComAlocacao(original.Avaliacao, alocacao), vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
         CadastrosDaConfiguracao baseCadastro = CadastrosDeTeste.Padrao;
         Dictionary<(string, string), RegraDoCatalogoCitada> regras = Regras(baseCadastro, divergente);
+        if (alocacaoNoCatalogo) Acrescentar(regras, TipoRegra.RegraOrdemAlocacao, configuracao.Avaliacao.Classificacao!.RegraOrdemAlocacao);
+        if (preenchimento.RegraDoMomento is { } momento) Acrescentar(regras, TipoRegra.RegraMomentoRemanejamento, momento);
         CadastrosDaConfiguracao cadastros = new(baseCadastro.ContagemDePrazos, baseCadastro.DadosDeModalidade, baseCadastro.TiposDeAtoUnicos, baseCadastro.Corretores, baseCadastro.Protecao, baseCadastro.MotivosEscolhidos) { Regras = regras, Precedencias = baseCadastro.Precedencias, MunicipiosDoGeo = baseCadastro.MunicipiosDoGeo, CatalogoDosDados = baseCadastro.CatalogoDosDados };
-        return CausasDoPreenchimentoDasVagas.Causas(configuracao, cadastros);
+        return CausasDoPreenchimentoDasVagas.Causas(blocoRecusado is null ? configuracao : configuracao.ComOrigemDoDocumento(OrigemNoDocumento.SoComPartesRecusadas(
+            [ParteRecusada.DoBloco(blocoRecusado, new FieldError(blocoRecusado, new DomainError("Teste.Recusa", "Recusa de teste.")))])), cadastros);
     }
+
+    private static void Acrescentar(Dictionary<(string, string), RegraDoCatalogoCitada> regras, TipoRegra tipo, ReferenciaRegra referencia) =>
+        regras[(referencia.Codigo, referencia.Versao)] = new(tipo, referencia, Ocupacao.DeclaracaoDaRegra);
+
+    private static AvaliacaoDeclarada ComAlocacao(AvaliacaoDeclarada avaliacao, string versao) => new(avaliacao.Etapas, avaliacao.CriteriosDesempate,
+        ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
+        {
+            RegraCalculo = avaliacao.Classificacao!.RegraCalculo,
+            RegraOrdemAlocacao = ReferenciaRegra.De("ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", versao, new string('c', 64)),
+        }).Value!, avaliacao.ConferenciasDasBancas);
 
     private static Dictionary<(string, string), RegraDoCatalogoCitada> Regras(CadastrosDaConfiguracao baseCadastro, int divergente)
     {
