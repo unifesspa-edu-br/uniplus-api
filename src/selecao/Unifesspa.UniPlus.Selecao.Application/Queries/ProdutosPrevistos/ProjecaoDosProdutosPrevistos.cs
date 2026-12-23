@@ -44,7 +44,9 @@ internal static class ProjecaoDosProdutosPrevistos
     /// <param name="Item">A identidade do item entre versões, a que o ato publicado guarda.</param>
     /// <param name="FaseChave">A chave local da fase, quando o item pertence a uma fase.</param>
     /// <param name="EtapaChave">A chave local da etapa, quando o item pertence a uma etapa.</param>
-    internal sealed record Declarado(Guid Id, string AtoCodigo, PapelDaPublicacaoPrevista? Papel, IdentidadeDoItemDoEdital Item, string? FaseChave, string? EtapaChave);
+    /// <param name="DecideClassificacao">Se o item é resultado de lugar que decide a classificação.</param>
+    internal sealed record Declarado(
+        Guid Id, string AtoCodigo, PapelDaPublicacaoPrevista? Papel, IdentidadeDoItemDoEdital Item, string? FaseChave, string? EtapaChave, bool DecideClassificacao);
 
     /// <summary>Os códigos dos tipos de ato que o cronograma declara publicar.</summary>
     public static IReadOnlyList<string> TiposDeAtoDeclarados(ConfiguracaoPublicada configuracaoPublicada)
@@ -81,10 +83,12 @@ internal static class ProjecaoDosProdutosPrevistos
     }
 
     private static Declarado DeclaradoDaFase(FaseCronograma fase, ProdutoDaFase produto) =>
-        new(produto.Id, produto.AtoCodigo, produto.Papel, IdentidadeDoItemDoEdital.DaFase(fase, produto), fase.Chave.Valor, null);
+        new(produto.Id, produto.AtoCodigo, produto.Papel, IdentidadeDoItemDoEdital.DaFase(fase, produto), fase.Chave.Valor, null,
+            PublicacaoDoResultadoDaClassificacao.Decide(fase, produto));
 
     private static Declarado DeclaradoDaEtapa(EtapaProcesso etapa, ProdutoDaEtapa produto) =>
-        new(produto.Id, produto.AtoCodigo, produto.Papel, IdentidadeDoItemDoEdital.DaEtapa(etapa, produto), null, etapa.Chave.Valor);
+        new(produto.Id, produto.AtoCodigo, produto.Papel, IdentidadeDoItemDoEdital.DaEtapa(etapa, produto), null, etapa.Chave.Valor,
+            PublicacaoDoResultadoDaClassificacao.Decide(etapa, produto));
 
     internal static ProdutosPrevistosDoProcessoDto Projetar(LeituraDosProdutosPrevistos leitura, AlcanceDasPublicacoes alcance)
     {
@@ -146,7 +150,8 @@ internal static class ProjecaoDosProdutosPrevistos
             PodePublicar: impedimento is null,
             impedimento,
             CicloNovoNaRetificacao(produto, contexto),
-            PrazoDeRecurso(ciclo, leitura.Recursos.PrazosPorAto));
+            PrazoDeRecurso(ciclo, leitura.Recursos.PrazosPorAto),
+            produto.DecideClassificacao);
     }
 
     private static CicloNovoNaRetificacaoDto? CicloNovoNaRetificacao(Declarado produto, Contexto contexto) =>

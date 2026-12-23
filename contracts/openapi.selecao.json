@@ -39381,7 +39381,8 @@
           "podePublicar",
           "impedimento",
           "cicloNovoNaRetificacao",
-          "prazoDeRecurso"
+          "prazoDeRecurso",
+          "decideClassificacao"
         ],
         "type": "object",
         "properties": {
@@ -39471,6 +39472,10 @@
                 "$ref": "#/components/schemas/PrazoDeRecursoAbertoDto"
               }
             ]
+          },
+          "decideClassificacao": {
+            "type": "boolean",
+            "description": "Se o item publica o resultado da classifica\u00E7\u00E3o. N\u00E3o garante que um pedido de c\u00E1lculo seja aceito agora."
           }
         }
       },
