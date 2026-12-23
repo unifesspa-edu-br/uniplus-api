@@ -42,7 +42,7 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
             : await ReivindicarAsync(inscricao, arquivo, command.ETag, agora, cancellationToken).ConfigureAwait(false);
     }
 
-    private static DomainError? ConferirArquivo(ArquivoDaApresentacao arquivo, string etag, DateTimeOffset agora)
+    internal static DomainError? ConferirArquivo(ArquivoDaApresentacao arquivo, string etag, DateTimeOffset agora)
     {
         Result etagValido = ArquivoDaApresentacao.ValidarETag(etag);
         if (etagValido.IsFailure)
@@ -56,7 +56,7 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
         return arquivo.ExpiraEm + RemocaoDeEnviosPendentesVencidos.Tolerancia <= agora ? ArquivoDaApresentacao.ObjetoNaoEncontrado : null;
     }
 
-    private async Task<Result<ArquivoDaApresentacao>> ReivindicarAsync(
+    internal async Task<Result<ArquivoDaApresentacao>> ReivindicarAsync(
         Inscricao inscricao, ArquivoDaApresentacao arquivo, string etag, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         PoliticaDeRepublicacao politica = reconciliacao.Value.Politica;

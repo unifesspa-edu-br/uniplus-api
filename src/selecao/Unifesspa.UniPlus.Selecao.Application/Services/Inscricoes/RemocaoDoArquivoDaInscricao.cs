@@ -17,6 +17,13 @@ public sealed class RemocaoDoArquivoDaInscricao(
         ArgumentNullException.ThrowIfNull(arquivo);
         CorrecoesDaInscricao correcoes = await repositorioDeCorrecoes.ObterDaInscricaoAsync(inscricao.Id, cancellationToken).ConfigureAwait(false);
         ArquivosDaInscricao arquivos = await enviados.CarregarParaOCandidatoAsync(inscricao, correcoes, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        return await RemoverAsync(inscricao, arquivo, correcoes, arquivos, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Para quem já carregou as correções e os arquivos, com a permissão do preenchimento de onde o arquivo é retirado.
+    internal async Task<Result> RemoverAsync(
+        Inscricao inscricao, ArquivoDaApresentacao arquivo, CorrecoesDaInscricao correcoes, ArquivosDaInscricao arquivos, CancellationToken cancellationToken)
+    {
         string? codigo = arquivos.FormularioDe(arquivo);
         if (codigo is null) return Result.Failure(AcessoAoDocumentoDaInscricao.ArquivoNaoEncontrado);
         if (arquivos.JaSaiuDaInscricao(arquivo)) return Result.Success();
