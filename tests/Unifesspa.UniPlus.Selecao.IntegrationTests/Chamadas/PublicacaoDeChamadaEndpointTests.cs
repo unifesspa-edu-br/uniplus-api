@@ -53,6 +53,20 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         (await cenario.ChamadasAsync()).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "POST com caractere nulo no número da inscrição recusa só o item dele, como inscrição não encontrada")]
+    public async Task Post_NumeroComCaractereNulo_ApontaSoOItem()
+    {
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "caractere nulo");
+        object pedido = Pedido(1, cenario.Convocado(PrimeiroNumero, 1), cenario.Convocado("000\u0000902", 2));
+
+        using HttpResponseMessage resposta = await cenario.PublicarAsync(pedido);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
+        (await RecusaLida.DeAsync(resposta)).Causas.Should().ContainSingle(c =>
+            c.Codigo == "uniplus.ingresso.convocacao.inscricao_nao_encontrada" && c.Campo == "convocados[1].numeroInscricao");
+        (await cenario.ChamadasAsync()).Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "POST com inscrição cancelada na lista recusa, aponta a posição dela e não grava nada")]
     public async Task Post_InscricaoCancelada_ApontaENaoGrava()
     {

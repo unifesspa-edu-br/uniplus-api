@@ -12,10 +12,12 @@ internal sealed class InscricoesAConvocarReader(UniPlusDbContext context) : IIns
     public async Task<IReadOnlyDictionary<string, InscricaoAConvocar>> PorNumerosAsync(
         Guid processoSeletivoId, IReadOnlyCollection<string> numeros, CancellationToken cancellationToken = default)
     {
+        // O caractere nulo não cabe em coluna de texto do Postgres e faria o parâmetro ser recusado: esse número não tem inscrição.
+        string[] consultados = [.. numeros.Where(static numero => !numero.Contains('\0', StringComparison.Ordinal))];
         var enviadas = await context.Set<InscricaoRecord>()
             .AsNoTracking()
             .Where(i => i.ProcessoSeletivoId == processoSeletivoId && i.Situacao == SituacaoInscricao.Enviada)
-            .Where(i => i.NumeroInscricao != null && numeros.Contains(i.NumeroInscricao))
+            .Where(i => i.NumeroInscricao != null && consultados.Contains(i.NumeroInscricao))
             .Select(i => new { i.Id, Numero = i.NumeroInscricao!, i.OfertaCursoId, i.OfertaCursoSegundaOpcaoId, i.OfertaCursoListaDeEsperaId })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
