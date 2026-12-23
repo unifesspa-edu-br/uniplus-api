@@ -1619,10 +1619,12 @@ selecao.comprovantes_inscricao.numero_inscricao: Interno
 selecao.comprovantes_inscricao.oferta_curso_id: Interno
 selecao.comprovantes_inscricao.oferta_curso_lista_de_espera_id: Interno
 selecao.comprovantes_inscricao.oferta_curso_segunda_opcao_id: Interno
+selecao.comprovantes_inscricao.possui_vinculo: Pessoal
 selecao.comprovantes_inscricao.respostas: Sensivel
 selecao.comprovantes_inscricao.sensiveis_cifrados: Sensivel
 selecao.comprovantes_inscricao.sensiveis_hmac: Sensivel
 selecao.comprovantes_inscricao.versao_configuracao_id: Interno
+selecao.comprovantes_inscricao.vinculo_consultado_em: Pessoal
 selecao.conclusoes_de_fase.concluida_em: Pessoal
 selecao.conclusoes_de_fase.fase_chave: Pessoal
 selecao.conclusoes_de_fase.inscricao_id: Interno
@@ -1767,6 +1769,11 @@ selecao.confirmacoes_das_notas_do_enem.processo_seletivo_id: Interno
 selecao.confirmacoes_das_notas_do_enem.resumo_das_entradas: Pessoal
 selecao.confirmacoes_das_notas_do_enem.tipo_fase_origem_id: Interno
 selecao.confirmacoes_das_notas_do_enem.versao_configuracao_id: Interno
+selecao.consultas_de_vinculo.consultada_em: Pessoal
+selecao.consultas_de_vinculo.fase_chave: Interno
+selecao.consultas_de_vinculo.inscricao_id: Interno
+selecao.consultas_de_vinculo.numero_da_chamada: Interno
+selecao.consultas_de_vinculo.possui_vinculo: Pessoal
 selecao.correcoes_pendentes_inscricao.conteudo_cifrado: Sensivel
 selecao.correcoes_pendentes_inscricao.created_at: Interno
 selecao.correcoes_pendentes_inscricao.id: Interno

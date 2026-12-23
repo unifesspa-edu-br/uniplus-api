@@ -124,7 +124,7 @@ internal sealed class CenarioDoEncerramentoDoPrazo(InscricaoDbFixture fixture)
         ComprovanteInscricao comprovante = ComprovanteInscricao.EmitirDaConvocacao(InscricaoId, "12345678", Fim.AddHours(-1),
             PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), CenarioDaInscricaoGravada.Respostas(), CenarioDaInscricaoGravada.SemGrupos(), []),
             CenarioDaInscricaoGravada.Respostas(), [],
-            new ConvocacaoDoComprovante(Guid.CreateVersion7(), "HABILITACAO", Guid.CreateVersion7(), new("AC", "Ampla concorrência")));
+            new ConvocacaoDoComprovante(Guid.CreateVersion7(), "HABILITACAO", Guid.CreateVersion7(), new("AC", "Ampla concorrência"), Vinculo: null));
         await _inscricoes.Comprovantes(db).AdicionarComprovanteAsync(comprovante);
         await db.SaveChangesAsync();
     }

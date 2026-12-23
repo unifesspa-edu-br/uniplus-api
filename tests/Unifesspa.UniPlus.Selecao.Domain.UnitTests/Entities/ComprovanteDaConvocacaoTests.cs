@@ -14,7 +14,9 @@ public sealed class ComprovanteDaConvocacaoTests
 
     private static readonly ConvocacaoDoComprovante Convocacao = new(
         Guid.Parse("01a12693-0000-7000-8000-0000000000c1"), "HABILITACAO",
-        Guid.Parse("01a12693-0000-7000-8000-0000000000f1"), new("LB_EP", "Baixa renda e escola pública"));
+        Guid.Parse("01a12693-0000-7000-8000-0000000000f1"), new("LB_EP", "Baixa renda e escola pública"), Vinculo: null);
+
+    private static ConvocacaoDoComprovante ComVinculo() => Convocacao with { Vinculo = new(PossuiVinculo: true, Instante.AddHours(-1)) };
 
     private static PreenchimentoDoCandidato Preenchimento() => PreenchimentoDoCandidato.Criar(
         OpcoesDeCursoDaInscricao.Reidratar(null, null),
@@ -74,6 +76,44 @@ public sealed class ComprovanteDaConvocacaoTests
         comprovante.IntegridadeConfere().Should().BeFalse();
     }
 
+    [Fact(DisplayName = "O comprovante guarda a resposta sobre o vínculo que o envio usou")]
+    public void EmitirDaConvocacao_ComResposta_GuardaOResultadoEOInstante()
+    {
+        ComprovanteInscricao comprovante = Emitir(ComVinculo());
+
+        comprovante.Vinculo.Should().Be(new VinculoVerificado(true, Instante.AddHours(-1)));
+        comprovante.IntegridadeConfere().Should().BeTrue();
+        Emitir(Convocacao).Vinculo.Should().BeNull();
+    }
+
+    public static TheoryData<string, VinculoVerificado?> OutrasRespostas => new()
+    {
+        { "o resultado", new(false, Instante.AddHours(-1)) },
+        { "o instante", new(true, Instante.AddHours(-2)) },
+        { "a falta de resposta", null },
+    };
+
+    [Theory(DisplayName = "Outra resposta sobre o vínculo, ou nenhuma, muda o hash")]
+    [MemberData(nameof(OutrasRespostas))]
+    public void Hash_RespostaDiferente_HashDiferente(string caso, VinculoVerificado? outra) =>
+        Emitir(Convocacao with { Vinculo = outra }).HashIntegridade.Should().NotBe(Emitir(ComVinculo()).HashIntegridade, $"o hash cobre {caso}");
+
+    [Theory(DisplayName = "Trocar, apagar ou acrescentar a resposta sobre o vínculo depois da emissão faz a integridade acusar")]
+    [InlineData(true, false)]
+    [InlineData(true, null)]
+    [InlineData(false, true)]
+    public void IntegridadeConfere_RespostaAlterada_Acusa(bool emitidoComResposta, bool? gravadoDepois)
+    {
+        ComprovanteInscricao comprovante = Emitir(emitidoComResposta ? ComVinculo() : Convocacao);
+        using ContextoDeAdulteracao contexto = new();
+        contexto.Attach(comprovante);
+
+        contexto.Entry(comprovante).Reference(static c => c.Vinculo).CurrentValue =
+            gravadoDepois is { } possui ? new VinculoVerificado(possui, Instante.AddHours(-1)) : null;
+
+        comprovante.IntegridadeConfere().Should().BeFalse();
+    }
+
     [Fact(DisplayName = "O comprovante da inscrição não tem convocação")]
     public void Emitir_DaInscricao_SemColunasDeConvocacao()
     {
@@ -82,6 +122,7 @@ public sealed class ComprovanteDaConvocacaoTests
 
         new object?[] { comprovante.ConvocacaoId, comprovante.FormularioCodigo, comprovante.VersaoConfiguracaoId, comprovante.ModalidadeCodigo, comprovante.ModalidadeNome }
             .Should().AllSatisfy(static coluna => coluna.Should().BeNull());
+        comprovante.Vinculo.Should().BeNull();
         comprovante.HashIntegridade.Should().NotBe(Emitir(Convocacao).HashIntegridade);
         comprovante.IntegridadeConfere().Should().BeTrue();
     }

@@ -26,6 +26,10 @@ public sealed record ApuracaoDoEnvio
     }
 
     public DateOnly? ReferenciaDaFaixaEtaria { get; init; }
+
+    /// <summary>A resposta sobre o vínculo ativo que a avaliação usou; nula sem resposta e no envio da inscrição.</summary>
+    public VinculoVerificado? Vinculo { get; init; }
+
     public ResultadoDaAvaliacaoDaInscricao Avaliacao { get; }
     public IReadOnlyDictionary<string, JsonElement> Derivados { get; }
     public IReadOnlyDictionary<string, DefinicaoDaResposta> DefinicoesDosDerivados { get; }
