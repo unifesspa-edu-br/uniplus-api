@@ -45,6 +45,9 @@ public static partial class SelecaoMessagingRegistration
     /// <summary>Fila da reconferência dos documentos a publicar.</summary>
     public const string FilaDeReconferenciaDoDocumento = "selecao-reconferencia-documento";
 
+    /// <summary>Fila dos recursos recebidos, que abrem o julgamento.</summary>
+    public const string FilaDosRecursosApresentados = "selecao-recursos-apresentados";
+
     /// <summary>
     /// Registra o Schema Registry do módulo (cliente + schema Avro
     /// <c>processo_seletivo_events-value</c>) e devolve o configurador de routing
@@ -100,6 +103,7 @@ public static partial class SelecaoMessagingRegistration
         ConfigurarFilaDosEventosDoProcesso(opts);
         ConfigurarFilaDaCopiaAoAcervo(opts);
         ConfigurarFilaDaRemocaoDosDocumentosRemovidos(opts);
+        ConfigurarFilaDosRecursosApresentados(opts);
         ConfigurarVerificacaoDosArquivos(opts, configuration);
         ConfigurarPublicacaoAvroNoKafka(opts, configuration, srClient);
     }
@@ -135,6 +139,17 @@ public static partial class SelecaoMessagingRegistration
             .CustomizeOutgoing(static envelope => envelope.ScheduleDelayed(RemoverArquivosDosDocumentosRemovidos.Atraso));
         opts.ListenToPostgresqlQueue("selecao-remocao-arquivos-rascunho");
         opts.Policies.Add<ReentregaDaRemocaoDosArquivosDosDocumentosRemovidos>();
+    }
+
+    /// <summary>
+    /// O recurso recebido abre o julgamento depois da resposta à pessoa: a mensagem é gravada na transação do recurso. Fila
+    /// própria, e não <c>domain-events</c>, para que muitos recursos no fim do prazo não atrasem os outros eventos.
+    /// </summary>
+    private static void ConfigurarFilaDosRecursosApresentados(WolverineOptions opts)
+    {
+        opts.PublishMessage<RecursoApresentadoEvent>().ToPostgresqlQueue(FilaDosRecursosApresentados);
+        opts.ListenToPostgresqlQueue(FilaDosRecursosApresentados);
+        opts.Policies.Add<ReentregaDoRecursoApresentado>();
     }
 
     /// <summary>

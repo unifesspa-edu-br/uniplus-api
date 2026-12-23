@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
+using System.Globalization;
+
 using Npgsql;
 
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
@@ -16,6 +18,17 @@ internal static class SessaoEsperandoBloqueio
         await conexao.OpenAsync();
         await EsperaPorCondicao.AguardarAsync(_ => HaSessaoEsperandoAsync(conexao, trechoDoComando), Limite,
             () => Task.FromResult($"Nenhuma sessão esperou o bloqueio de '{trechoDoComando}' dentro de {Limite}."));
+    }
+
+    /// <summary>Espera até que alguma sessão esteja parada pela transação de <paramref name="pidBloqueador"/>.</summary>
+    public static async Task AguardarPorQuemRetemAsync(string conexaoDoBanco, int pidBloqueador)
+    {
+        await using NpgsqlConnection conexao = new(conexaoDoBanco);
+        await conexao.OpenAsync();
+        await using NpgsqlCommand comando = CriarComando(conexao, "@pidBloqueador = ANY(pg_blocking_pids(pid))");
+        comando.Parameters.AddWithValue("pidBloqueador", pidBloqueador);
+        await EsperaPorCondicao.AguardarAsync(async token => await comando.ExecuteScalarAsync(token) is true, Limite,
+            () => Task.FromResult($"Nenhuma sessão esperou pela sessão {pidBloqueador.ToString(CultureInfo.InvariantCulture)} dentro de {Limite}."));
     }
 
     public static async Task AguardarAsync(string conexaoDoBanco, int identificador, int intervaloEmMilissegundos, int? pidBloqueador = null)

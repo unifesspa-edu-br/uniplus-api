@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.CampoDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Domain.Events;
 
 using Wolverine.Runtime;
 using Wolverine.Runtime.Handlers;
@@ -69,6 +70,10 @@ public sealed class ParticipacaoNaTransacaoDosHandlersTests
     [Fact(DisplayName = "As consultas que registram o acesso no Kafka não seguram a conexão numa transação ambiente")]
     public void ConsultasQueRegistramAcesso_FicamForaDaTransacao() =>
         MensagensSemTransacao(MensagensForaDaTransacao).Should().BeEquivalentTo(MensagensForaDaTransacao.Select(t => t.Name));
+
+    [Fact(DisplayName = "O consumidor do recurso recebido trava o processo e grava o julgamento na mesma transação ambiente")]
+    public void ConsumidorDoRecursoRecebido_RodaNaTransacaoAmbiente() =>
+        MensagensSemTransacao([typeof(RecursoApresentadoEvent)]).Should().BeEmpty();
 
     private IEnumerable<string> MensagensSemTransacao(IEnumerable<Type> mensagens)
     {

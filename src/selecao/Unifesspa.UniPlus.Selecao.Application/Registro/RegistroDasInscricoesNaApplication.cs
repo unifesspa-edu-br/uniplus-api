@@ -140,6 +140,7 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<FormularioParaRecorrer>();
         services.AddScoped<ConferenciaDoRecurso>();
         services.AddScoped<RecebimentoDoRecurso>();
+        services.AddScoped<AberturaDoJulgamento>();
         services.AddScoped<MontagemDoComprovanteDoRecurso>();
     }
 }

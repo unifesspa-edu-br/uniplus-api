@@ -1,0 +1,57 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>Um julgamento já decidido por uma banca de três integrantes, com o voto de dois deles.</summary>
+internal static class JulgamentoDecididoDeTeste
+{
+    private const string Justificativa = "Justificativa de teste.";
+    private static readonly DateTimeOffset FimDoPrazo = BancaDeTeste.Dia(1);
+
+    internal static JulgamentoDeRecurso Da(DecisaoContestada contestada)
+    {
+        JulgamentoDeRecurso julgamento = JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), contestada, BancaDeTeste.Dia(0));
+        julgamento.Encaminhar(Guid.CreateVersion7(), Guid.CreateVersion7(), null, FimDoPrazo);
+        (AtuacaoNoJulgamento presidencia, Guid proposta) = VotarEEncerrar(julgamento);
+        MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(
+            contestada.TipoDeDecisao.Codigo(), "MOTIVO_DE_TESTE", "Motivo fictício", null, SentidoDoMotivo.Favoravel)).ValorEsperado();
+        MotivoDeDecisaoDoProcesso escolhido = MotivoDeDecisaoDoProcesso.Copiar(
+            julgamento.ProcessoSeletivoId, contestada.Lugar, motivo, versaoDeEntrada: 1, justificativa: null);
+        julgamento.Decidir(presidencia, new(proposta, motivo.Id, Justificativa), [escolhido], TextoSensivelCifrado.Reidratar([1]))
+            .IsSuccess.Should().BeTrue();
+        return julgamento;
+    }
+
+    private static (AtuacaoNoJulgamento Presidencia, Guid Proposta) VotarEEncerrar(JulgamentoDeRecurso julgamento)
+    {
+        BancaDeTeste banca = new();
+        DesignacaoNaBanca presidente = banca.Titular("presidencia", FuncaoNaBanca.Presidencia);
+        banca.Titular("vice", FuncaoNaBanca.VicePresidencia);
+        DesignacaoNaBanca integrante = banca.Titular("integrante");
+        Guid proposta = julgamento.Propor(itemMelhora: true, new AutoriaDoRegistro("conta-de-teste", "Pessoa de Teste", FimDoPrazo)).ValorEsperado().Id;
+        AtuacaoNoJulgamento presidencia = Atuacao(banca, presidente);
+        julgamento.Votar(presidencia, proposta, SentidoDoMotivo.Favoravel).IsSuccess.Should().BeTrue();
+        julgamento.Votar(Atuacao(banca, integrante), proposta, SentidoDoMotivo.Favoravel).IsSuccess.Should().BeTrue();
+        julgamento.Encerrar(presidencia, proposta).IsSuccess.Should().BeTrue();
+        return (presidencia, proposta);
+    }
+
+    private static AtuacaoNoJulgamento Atuacao(BancaDeTeste banca, DesignacaoNaBanca quem) =>
+        new(quem.Pessoa, banca.LugaresNoDia(2), Regra(), FimDoPrazo, Impedida: false, BancaDeTeste.Dia(2));
+
+    private static RegraDeDeliberacao Regra() => RegraDeDeliberacao.Criar(new(
+        ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), Integrantes: 3, Suplentes: 0,
+        new(2, CriterioDeVotacao.MaioriaSimples.Codigo(), DesempateDaVotacao.VotoDaPresidencia.Codigo(), EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null),
+        TemVicePresidente: true)).ValorEsperado();
+}
