@@ -385,7 +385,8 @@ internal sealed partial class CenarioDaConsultaDosCadastros
 
     private LeituraDaPreAnalise PreAnalise() => new(
         new(Substitute.For<IConvocacaoReader>(), Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>()),
-        Substitute.For<IPreenchimentoDaConvocacaoRepository>(), _relogio);
+        Substitute.For<IPreenchimentoDaConvocacaoRepository>(), _relogio,
+        new(Avaliacoes, Substitute.For<IComprovanteDaInscricaoRepository>()), new(Motivos, Cifrador));
 
     private InicioDaAnaliseDaConvocacao Inicio() => new(_chamadas, Processo.Processos, Processo.Codecs, Processo.Fuso);
 

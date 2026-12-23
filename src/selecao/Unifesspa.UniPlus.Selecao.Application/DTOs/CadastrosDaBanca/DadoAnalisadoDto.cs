@@ -25,6 +25,13 @@ public sealed record DadoAnalisadoDto(
     [property: Description(DescricaoDoValorDoItem.Texto + " O CPF sai completo, como «999.999.999-99». Ausente também quando `semAcesso` é verdadeiro.")]
     JsonElement? Valor)
 {
+    /// <summary>
+    /// Os pedidos de reenvio entregues à pessoa sobre o dado, do mais recente ao mais antigo. Só os da própria pré-análise ou da que o edital
+    /// liga a esta análise.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<PedidoDeReenvioDoItemDto>? PedidosDeReenvio { get; init; }
+
     // A impressão padrão do registro levaria o valor aos logs.
     public override string ToString() => nameof(DadoAnalisadoDto);
 }

@@ -156,7 +156,7 @@ internal sealed class CenarioDoEnvioNaConvocacao
         Result<ConvocacoesDaPessoa> daPessoa = await Convocacao.Acesso().ListarAsync(
             Convocacao.ProcessoId, Convocacao.Usuario, "ler as convocações", CancellationToken.None);
         IReadOnlyList<ConvocacaoDaInscricaoDto> lidas = await Convocacao.Resumos(Correcoes, Documentos)
-            .LerAsync(daPessoa.Value!, Convocacao.Agora, CancellationToken.None);
+            .LerAsync(daPessoa.Value!, new(Convocacao.Agora, DivulgacaoDeTeste.Fuso().Resolver().Value!), CancellationToken.None);
         return lidas.Single().Formularios.Single();
     }
 

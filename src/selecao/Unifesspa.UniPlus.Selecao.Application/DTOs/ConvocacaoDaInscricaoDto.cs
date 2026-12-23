@@ -23,7 +23,8 @@ public sealed record ConvocacaoDaInscricaoDto(
     string NomeDoCurso,
     string ModalidadeCodigo,
     string ModalidadeNome,
-    IReadOnlyList<FormularioDaConvocacaoResumoDto> Formularios);
+    IReadOnlyList<FormularioDaConvocacaoResumoDto> Formularios,
+    bool TemParecerPreliminar);
 
 /// <summary>Um formulário pedido pela chamada: o prazo em que se envia e em que ponto está.</summary>
 /// <param name="Codigo">O código do formulário.</param>
@@ -41,6 +42,12 @@ public sealed record ConvocacaoDaInscricaoDto(
 /// <param name="AlteracaoNaoEnviada">
 /// Se há arquivo acrescentado ou retirado depois do último envio nesta convocação, que só vale no próximo.
 /// </param>
+/// <param name="AceitaEnvio">
+/// Se o envio é aceito agora, pelo prazo e por outra convocação. O envio confere de novo.
+/// </param>
+/// <param name="ImpedimentosDoEnvio">Por que o envio não é aceito, com os mesmos códigos do envio; vazia quando é.</param>
+/// <param name="ItensComPedidoDeReenvio">Quantos documentos e dados do formulário tiveram reenvio pedido.</param>
+/// <param name="ItensAReenviar">Quantos deles ainda aguardam o reenvio no prazo.</param>
 public sealed record FormularioDaConvocacaoResumoDto(
     string Codigo,
     string? Titulo,
@@ -52,4 +59,10 @@ public sealed record FormularioDaConvocacaoResumoDto(
     bool JaEnviado,
     bool AceitaRascunho,
     int? NumeroDoUltimoComprovante,
-    bool AlteracaoNaoEnviada);
+    bool AlteracaoNaoEnviada,
+    bool AceitaEnvio,
+    IReadOnlyList<ImpedimentoDoEnvioDto> ImpedimentosDoEnvio,
+    int ItensComPedidoDeReenvio,
+    int ItensAReenviar);
+
+public sealed record ImpedimentoDoEnvioDto(string Codigo, string Mensagem);

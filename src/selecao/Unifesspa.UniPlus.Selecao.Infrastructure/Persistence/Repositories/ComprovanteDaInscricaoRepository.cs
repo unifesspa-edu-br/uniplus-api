@@ -135,6 +135,19 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
         return comprovante;
     }
 
+    public async Task<IReadOnlyList<ComprovanteInscricao>> ListarComRespostasAsync(
+        Guid inscricaoId, CancellationToken cancellationToken = default)
+    {
+        List<ComprovanteInscricao> comprovantes = await _dbContext.ComprovantesInscricao.AsNoTracking()
+            .Where(c => c.InscricaoId == inscricaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        foreach (ComprovanteInscricao comprovante in comprovantes)
+        {
+            await _sensiveis.RestaurarAsync(comprovante, cancellationToken).ConfigureAwait(false);
+        }
+
+        return comprovantes;
+    }
+
     public async Task AdicionarComprovanteAsync(ComprovanteInscricao comprovante, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(comprovante);

@@ -195,6 +195,8 @@ internal static class RegistroDasBancasNaApplication
     {
         services.AddScoped<LeituraDasMarcacoesSalvas>();
         services.AddScoped<LeituraDaPreAnalise>();
+        services.AddScoped<PedidosEntreguesDaConvocacao>();
+        services.AddScoped<MontagemDosPedidosDaPessoa>();
     }
 
     private static void AddComposicaoDasBancas(IServiceCollection services)

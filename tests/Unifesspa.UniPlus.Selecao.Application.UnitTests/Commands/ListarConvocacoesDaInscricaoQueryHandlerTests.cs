@@ -3,6 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>A lista das convocações da candidata: o curso de cada uma e a situação de cada formulário.</summary>
 public sealed class ListarConvocacoesDaInscricaoQueryHandlerTests
@@ -41,6 +43,22 @@ public sealed class ListarConvocacoesDaInscricaoQueryHandlerTests
         formulario.EnviadoEm.Should().BeNull();
         formulario.SituacaoDoPrazo.Codigo.Should().Be("ABERTO");
         formulario.AceitaRascunho.Should().Be(!jaEnviado);
+        formulario.AceitaEnvio.Should().Be(!jaEnviado);
+        formulario.ImpedimentosDoEnvio.Select(static impedimento => impedimento.Codigo).Should().Equal(
+            jaEnviado ? [PreenchimentoDaConvocacaoErrorCodes.EnviadoEmOutraConvocacao] : []);
+    }
+
+    [Fact(DisplayName = "Fora do prazo, o formulário diz que não aceita o envio e por quê")]
+    public async Task Listar_PrazoEncerrado_NaoAceitaEnvio()
+    {
+        CenarioDoRascunhoDaConvocacao cenario = new();
+        cenario.Agora = cenario.Agora.AddYears(1);
+
+        FormularioDaConvocacaoResumoDto formulario = (await UnicaAsync(cenario)).Formularios.Should().ContainSingle().Which;
+
+        formulario.AceitaEnvio.Should().BeFalse();
+        formulario.ImpedimentosDoEnvio.Should().ContainSingle()
+            .Which.Codigo.Should().Be(FormularioProcessoErrorCodes.EnvioForaDoPrazo);
     }
 
     private static async Task<ConvocacaoDaInscricaoDto> UnicaAsync(CenarioDoRascunhoDaConvocacao cenario) =>

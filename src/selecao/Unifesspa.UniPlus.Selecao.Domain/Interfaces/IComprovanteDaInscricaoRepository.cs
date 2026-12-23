@@ -62,6 +62,9 @@ public interface IComprovanteDaInscricaoRepository
     /// <summary>O comprovante da inscrição pelo identificador, com as respostas decifradas; nulo quando não é dela.</summary>
     Task<ComprovanteInscricao?> ObterPorIdAsync(Guid inscricaoId, Guid comprovanteId, CancellationToken cancellationToken = default);
 
+    /// <summary>Todos os comprovantes da inscrição, com os dados de cifra individual restaurados.</summary>
+    Task<IReadOnlyList<ComprovanteInscricao>> ListarComRespostasAsync(Guid inscricaoId, CancellationToken cancellationToken = default);
+
     /// <summary>Grava o comprovante emitido, da inscrição ou de uma convocação — nunca pela navegação do agregado.</summary>
     Task AdicionarComprovanteAsync(ComprovanteInscricao comprovante, CancellationToken cancellationToken = default);
 }

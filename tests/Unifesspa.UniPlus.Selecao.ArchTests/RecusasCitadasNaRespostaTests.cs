@@ -41,6 +41,10 @@ public sealed class RecusasCitadasNaRespostaTests
             CadastroTraduzido().ImpedimentosDoParecer!.Select(static recusa => recusa.Codigo),
         [(typeof(CadastroAbertoDto).FullName!, nameof(CadastroAbertoDto.ImpedimentosDaDevolucao))] = static () =>
             CadastroTraduzido().ImpedimentosDaDevolucao!.Select(static recusa => recusa.Codigo),
+        [(typeof(PreAnaliseDoCadastroDto).FullName!, nameof(PreAnaliseDoCadastroDto.ImpedimentosDaConclusao))] = static () =>
+            CadastroTraduzido().PreAnalise!.ImpedimentosDaConclusao.Select(static recusa => recusa.Codigo),
+        [(typeof(FormularioDaConvocacaoResumoDto).FullName!, nameof(FormularioDaConvocacaoResumoDto.ImpedimentosDoEnvio))] = static () =>
+            FormularioTraduzido().ImpedimentosDoEnvio.Select(static recusa => recusa.Codigo),
         [(typeof(SituacaoDaClassificacaoDoItemDto).FullName!, nameof(SituacaoDaClassificacaoDoItemDto.Causas))] = static () =>
             SituacaoTraduzida().Causas!.Select(static recusa => recusa.Codigo),
         [(typeof(SituacaoDaImportacaoDasNotasDto).FullName!, nameof(SituacaoDaImportacaoDasNotasDto.Impedimentos))] = static () =>
@@ -126,6 +130,7 @@ public sealed class RecusasCitadasNaRespostaTests
         DadosCalculados = [],
         ImpedimentosDoParecer = [new(CodigoDoDominio, string.Empty)],
         ImpedimentosDaDevolucao = [new(CodigoDoDominio, string.Empty)],
+        PreAnalise = new([], []) { ImpedimentosDaConclusao = [new(CodigoDoDominio, string.Empty)] },
     }.ComCodigosPublicos(new CatalogoQueMarca());
 
     private static SituacaoDaClassificacaoDoItemDto SituacaoTraduzida() =>
@@ -181,6 +186,11 @@ public sealed class RecusasCitadasNaRespostaTests
     private static RecursoDaInscricaoDto RecursoTraduzido() =>
         new RecursoDaInscricaoDto(Guid.Empty, null!, null!, [], null, false, false, new(CodigoDoDominio, string.Empty))
             .ComCodigosPublicos(new CatalogoQueMarca());
+
+    private static FormularioDaConvocacaoResumoDto FormularioTraduzido() => new FormularioDaConvocacaoResumoDto(
+        default!, default!, default!, default!, default!, default!, default!, default!, default!, default!, default!, default!,
+        [new(CodigoDoDominio, string.Empty)], default!, default!)
+        .ComCodigosPublicos(new CatalogoQueMarca());
 
     private sealed class CatalogoQueMarca : IDomainErrorMapper
     {

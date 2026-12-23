@@ -71,6 +71,13 @@ public sealed record CadastroAbertoDto(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public PreAnaliseDoCadastroDto? PreAnalise { get; init; }
 
+    /// <summary>
+    /// O parecer preliminar que a própria banca de pré-análise registrou ou, na análise, o da pré-análise que o edital liga a ela; ausente
+    /// quando não há. O de outra pré-análise da convocação não aparece.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ParecerPreliminarEntregueDto>? PareceresPreliminares { get; init; }
+
     /// <summary>Os documentos que a banca analisa ou só confere, entregues ou não: os da pessoa candidata e os das pessoas da família, na ordem do edital.</summary>
     public required IReadOnlyList<ItemDoCadastroDto> Itens { get; init; }
 

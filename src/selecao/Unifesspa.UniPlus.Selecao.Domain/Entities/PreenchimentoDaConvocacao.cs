@@ -80,9 +80,15 @@ public sealed class PreenchimentoDaConvocacao
     /// <summary>As recusas do envio que não dependem das respostas: o prazo e o formulário que outra convocação enviou.</summary>
     public IReadOnlyList<FieldError> RecusasDoMomentoDoEnvio(MomentoDoPreenchimento momento)
     {
+        return RecusasDoEnvio(momento, _enviadoEmOutraConvocacao);
+    }
+
+    /// <summary>A mesma regra para quem só mostra se o envio é aceito, sem abrir o preenchimento.</summary>
+    public static IReadOnlyList<FieldError> RecusasDoEnvio(MomentoDoPreenchimento momento, DomainError? enviadoEmOutraConvocacao)
+    {
         ArgumentNullException.ThrowIfNull(momento);
 
-        return _enviadoEmOutraConvocacao is { } recusa
+        return enviadoEmOutraConvocacao is { } recusa
             ? [.. momento.RecusasDoPrazo(), new FieldError(null, recusa)] : [.. momento.RecusasDoPrazo()];
     }
 
