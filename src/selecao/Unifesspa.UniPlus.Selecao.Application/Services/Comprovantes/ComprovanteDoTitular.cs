@@ -30,7 +30,7 @@ internal static class ComprovanteDoTitular
         Vale = insumos.Posicao.Vale,
         NumeroAnterior = insumos.Posicao.NumeroAnterior,
         NumeroSeguinte = insumos.Posicao.NumeroSeguinte,
-        Envio = EnvioDoComprovante.De(insumos),
+        Envio = EnvioDoComprovante.De(insumos.Comprovante),
         Cancelamento = insumos.Cancelamento,
         PrazoDaCorrecao = insumos.Prazo,
     };
