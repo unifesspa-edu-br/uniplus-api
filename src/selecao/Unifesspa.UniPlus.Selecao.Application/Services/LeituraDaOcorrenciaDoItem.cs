@@ -1,0 +1,21 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Services;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>Acha a identidade que um item do edital mantém entre versões e o ciclo em que ele está.</summary>
+public sealed class LeituraDaOcorrenciaDoItem(LeituraDosCiclosDosItens ciclos)
+{
+    /// <param name="produtoId">O item, na versão dada.</param>
+    internal async Task<Result<OcorrenciaDoItemDoEdital>> LerAsync(
+        Guid processoSeletivoId, Guid produtoId, ConfiguracaoVigente vigente, CancellationToken cancellationToken)
+    {
+        Result<CiclosDosItensDoEdital> lidos = await ciclos.LerAsync(processoSeletivoId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
+        if (lidos.IsFailure) return Result<OcorrenciaDoItemDoEdital>.Failure(lidos.Error!);
+        string item = IdentidadeDoItemDoEdital.Dos(vigente.Configuracao.Cronograma.CronogramaFases, vigente.Configuracao.Avaliacao.Etapas)[produtoId].Chave;
+        return Result<OcorrenciaDoItemDoEdital>.Success(OcorrenciaDoItemDoEdital.Criar(
+            processoSeletivoId, item, lidos.Value!.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(item)).Numero));
+    }
+}
