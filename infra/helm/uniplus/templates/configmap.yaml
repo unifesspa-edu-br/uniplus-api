@@ -49,6 +49,10 @@ data:
   Geo__BaseUrl: {{ .Values.geo.baseUrl | quote }}
   Geo__OAuth__TokenEndpoint: {{ .Values.geo.oauthTokenEndpoint | quote }}
   Geo__OAuth__ClientId: {{ .Values.geo.oauthClientId | quote }}
+  ApiAcademica__BaseUrl: {{ .Values.apiAcademica.baseUrl | quote }}
+  ApiAcademica__OAuth__TokenEndpoint: {{ .Values.apiAcademica.oauthTokenEndpoint | quote }}
+  ApiAcademica__OAuth__ClientId: {{ .Values.apiAcademica.oauthClientId | quote }}
+  ApiAcademica__OAuth__Scope: {{ .Values.apiAcademica.oauthScope | quote }}
   ArquivosDoCandidato__BucketDeEnvio: {{ .Values.arquivosDoCandidato.bucketDeEnvio | quote }}
   ArquivosDoCandidato__BucketDefinitivo: {{ .Values.arquivosDoCandidato.bucketDefinitivo | quote }}
   Email__Smtp__Host: {{ .Values.email.smtp.host | quote }}

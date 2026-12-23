@@ -4,14 +4,22 @@ using System.Collections.Concurrent;
 using System.Text;
 
 /// <summary>Substitui só a rede: guarda cada requisição recebida e responde como o teste pedir.</summary>
-internal sealed class RedeSimulada(Func<RequisicaoRecebida, Task<HttpResponseMessage>> responder) : HttpMessageHandler
+internal sealed class RedeSimulada(Func<RequisicaoRecebida, CancellationToken, Task<HttpResponseMessage>> responder) : HttpMessageHandler
 {
     private readonly ConcurrentQueue<RequisicaoRecebida> _recebidas = new();
+
+    public RedeSimulada(Func<RequisicaoRecebida, Task<HttpResponseMessage>> responder)
+        : this((recebida, _) => responder(recebida))
+    {
+    }
 
     public RedeSimulada(Func<RequisicaoRecebida, HttpResponseMessage> responder)
         : this(recebida => Task.FromResult(responder(recebida)))
     {
     }
+
+    /// <summary>Recebe cada requisição original assim que ela chega, antes da resposta.</summary>
+    public Action<HttpRequestMessage>? AoReceber { get; set; }
 
     public IReadOnlyList<RequisicaoRecebida> Recebidas => [.. _recebidas];
 
@@ -23,8 +31,9 @@ internal sealed class RedeSimulada(Func<RequisicaoRecebida, Task<HttpResponseMes
         string corpo = await LerCorpoAsync(request.Content, cancellationToken);
         RequisicaoRecebida recebida = new(request.RequestUri!, request.Headers.Authorization?.Parameter, corpo);
         _recebidas.Enqueue(recebida);
+        AoReceber?.Invoke(request);
 
-        HttpResponseMessage resposta = await responder(recebida);
+        HttpResponseMessage resposta = await responder(recebida, cancellationToken);
         resposta.RequestMessage = request;
         return resposta;
     }

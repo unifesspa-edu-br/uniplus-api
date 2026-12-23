@@ -1,0 +1,20 @@
+{
+  "status": 200,
+  "contentType": "application/vnd.unifesspa.academico.discentes.v1+json",
+  "corpo": {
+    "resultados": [
+      {
+        "posicao": 0,
+        "possuiVinculoAtivoDeGraduacao": true
+      },
+      {
+        "posicao": 1,
+        "possuiVinculoAtivoDeGraduacao": false
+      },
+      {
+        "posicao": 2,
+        "possuiVinculoAtivoDeGraduacao": false
+      }
+    ]
+  }
+}

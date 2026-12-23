@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure;
 
+using ApiAcademica;
+
 using Authorization;
 
 using Canonicalization;
@@ -183,6 +185,7 @@ public static class SelecaoInfrastructureRegistration
     private static void AddIntegracoesExternasEAcervoPublico(this IServiceCollection services)
     {
         services.AddGeoClient();
+        services.AddApiAcademicaClient();
         services.AddScoped<IGovBrAuthService, GovBrAuthService>();
 
         // Acervo público (ADR-0132): a escrita, pela materialização da divulgação, e o endereço que
