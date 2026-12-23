@@ -29,7 +29,7 @@ public sealed class PermissaoParaAlterarArquivosResolver(
     }
 }
 
-public sealed class PermissaoParaAlterarArquivos
+public sealed class PermissaoParaAlterarArquivos : IPermissaoParaAlterarArquivos
 {
     private readonly Inscricao _inscricao;
     private readonly CorrecoesDaInscricao _correcoes;
@@ -49,13 +49,20 @@ public sealed class PermissaoParaAlterarArquivos
         _recusas = recusas;
     }
 
+    public bool RecebeArquivoNaFase(DocumentoExigido documento, string? grupoRepetido, FaseCronograma fase, ContextoDaVersaoFixada contexto)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        ArgumentNullException.ThrowIfNull(contexto);
+        return documento.ExigidoNaFaseDeInscricao(fase) && contexto.GrupoEhDaInscricao(grupoRepetido);
+    }
+
     public DomainError? RecusaDaAlteracao(string formulario) => _cancelada ?? _periodo ?? RecusaDoPrazo(formulario);
 
     // Na correção, a pessoa pode ser nova, ainda sem gravação. Se o grupo é da inscrição, quem chama confere na versão dela.
     public DomainError? RecusaDaOcorrencia(string formulario, string? grupoRepetido, string? ocorrenciaId) =>
         grupoRepetido is not null && _correcoes.RecebeCorrecao(formulario)
             && !string.IsNullOrWhiteSpace(ocorrenciaId)
-                ? null : ExigenciaDaInscricao.RecusaDaOcorrencia(_inscricao, grupoRepetido, ocorrenciaId);
+                ? null : ExigenciaDaInscricao.RecusaDaOcorrencia(_inscricao.Formulario.Preenchimento.Grupos, grupoRepetido, ocorrenciaId);
 
     public DomainError? RecusaDoPrazo(string formulario) => _prazoIndisponivel ??
         (_recusas!.TryGetValue(formulario, out DomainError? recusa) ? recusa : PrazoDoFormularioResolver.FormularioSemPrazo);
