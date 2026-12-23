@@ -7,11 +7,15 @@ using NSubstitute;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Enums;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -32,9 +36,24 @@ public sealed class AcessoARevelacaoPelaBancaTests
     private readonly InscricaoAdministrativaDeTeste _cenario = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
         .Dado("CPF", "IDENTIFICADOR", TipoDeCampo.Texto, null, formato: "CPF");
 
-    private readonly Guid _banca = Guid.CreateVersion7();
-    private readonly Guid _etapa = Guid.CreateVersion7();
+    private readonly Guid _banca;
+    private readonly Guid _etapa;
+    private readonly CadastrosRecebidosDeTeste _cadastros;
     private readonly UnidadeDaFase _fase = new(Guid.CreateVersion7(), Guid.CreateVersion7());
+
+    /// <summary>A banca recebeu a inscrição, e uma exigência da etapa dela analisa o CPF.</summary>
+    public AcessoARevelacaoPelaBancaTests()
+    {
+        string cpf = PersonasDeTeste.FernandaDrumond.Valor;
+        BancaDaEtapa banca = BancasDaChamadaDeTeste.Banca("analise", TipoDeBanca.AnaliseDocumental);
+        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null, banca);
+        (_banca, _etapa) = (banca.Id, etapa.Id);
+        CenarioDosDadosAnalisados cenario = new CenarioDosDadosAnalisados(_cenario.ProcessoId, _cenario.InscricaoId).Responder(CenarioDosDadosAnalisados.Cpf, cpf);
+        Guid versao = cenario.Publicar([etapa],
+            ExigenciaDaEtapaDeTeste.Exigir(etapa.Id, ClassificacaoDeProtecao.Identificador, (CenarioDosDadosAnalisados.Cpf, cpf)));
+        _cadastros = new(cenario);
+        _cadastros.Receber(_banca, new CadastroDaInscricao(versao, "AC"));
+    }
 
     [Fact(DisplayName = "Designada à banca, com as três permissões, revela; a avaliação é decidida na unidade da fase, e não na dona")]
     public async Task Designada_ComAsTresPermissoes_Revela()
@@ -187,7 +206,7 @@ public sealed class AcessoARevelacaoPelaBancaTests
         IUnidadeDaFaseNaVersaoVigente fases = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
         fases.DaEtapaAsync(_cenario.ProcessoId, _etapa, Arg.Any<CancellationToken>()).Returns(faseDaEtapa);
 
-        return new AcessoARevelacaoPelaBanca(persona.Verificador, mundo.Processos, mundo.Inscricoes, fases);
+        return new AcessoARevelacaoPelaBanca(persona.Verificador, mundo.Processos, mundo.Inscricoes, fases, _cadastros.DadosAnalisados());
     }
 
     private Task<Result<VinculoDaInscricao>> Decidir(

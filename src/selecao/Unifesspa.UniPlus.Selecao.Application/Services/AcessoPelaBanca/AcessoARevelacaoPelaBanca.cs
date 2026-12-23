@@ -13,7 +13,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// etapa, que confere a designação à banca; a classe em que o identificador aparece, que mostra o valor mascarado; e a
 /// permissão de revelar, nessa ordem. Consultar a avaliação ou a classe sozinhas nunca revela. Os vínculos da etapa com a
 /// fase e do processo com a inscrição são conferidos contra a versão vigente antes de qualquer decisão, e o que não se
-/// confere responde o mesmo erro do campo que não existe, sem registrar decisão sobre um resource inexistente.
+/// confere responde o mesmo erro do campo que não existe, sem registrar decisão sobre um resource inexistente. O mesmo vale para
+/// o campo que a etapa não analisa naquela pessoa: saber disso exige ler respostas dela, e por isso só se confere para quem pode
+/// consultar a avaliação.
 /// </summary>
 public sealed class AcessoARevelacaoPelaBanca
 {
@@ -21,22 +23,26 @@ public sealed class AcessoARevelacaoPelaBanca
     private readonly IProcessoSeletivoRepository _processos;
     private readonly IInscricaoRepository _inscricoes;
     private readonly IUnidadeDaFaseNaVersaoVigente _fases;
+    private readonly DadosAnalisadosPelaBanca _analisados;
 
     public AcessoARevelacaoPelaBanca(
         IVerificadorDeAcesso verificador,
         IProcessoSeletivoRepository processos,
         IInscricaoRepository inscricoes,
-        IUnidadeDaFaseNaVersaoVigente fases)
+        IUnidadeDaFaseNaVersaoVigente fases,
+        DadosAnalisadosPelaBanca analisados)
     {
         ArgumentNullException.ThrowIfNull(verificador);
         ArgumentNullException.ThrowIfNull(processos);
         ArgumentNullException.ThrowIfNull(inscricoes);
         ArgumentNullException.ThrowIfNull(fases);
+        ArgumentNullException.ThrowIfNull(analisados);
 
         _verificador = verificador;
         _processos = processos;
         _inscricoes = inscricoes;
         _fases = fases;
+        _analisados = analisados;
     }
 
     /// <summary>
@@ -71,12 +77,30 @@ public sealed class AcessoARevelacaoPelaBanca
         Alcance? alcance = await ConferirAsync(alvo, cancellationToken).ConfigureAwait(false);
 
         return alcance is not null
-            && await _verificador.PodeAsync(PermissaoSelecao.AvaliacoesConsultar.Requisito, alcance.Avaliacao, cancellationToken)
-                .ConfigureAwait(false) == ResultadoDoAcesso.Permitido
-            && await DecisaoDoIdentificador.PodeAsync(_verificador, alcance.Campo, cancellationToken).ConfigureAwait(false);
+            && await ConsultaAAvaliacaoAsync(alcance, cancellationToken).ConfigureAwait(false)
+            && await DecisaoDoIdentificador.PodeAsync(_verificador, alcance.Campo, cancellationToken).ConfigureAwait(false)
+            && await _analisados.IncluemAsync(alvo, cancellationToken).ConfigureAwait(false);
     }
 
+    private async Task<bool> ConsultaAAvaliacaoAsync(Alcance alcance, CancellationToken cancellationToken) =>
+        await _verificador.PodeAsync(PermissaoSelecao.AvaliacoesConsultar.Requisito, alcance.Avaliacao, cancellationToken)
+            .ConfigureAwait(false) == ResultadoDoAcesso.Permitido;
+
     private async Task<DomainError?> RecusaAsync(AlvoDaRevelacaoPelaBanca alvo, Alcance alcance, CancellationToken cancellationToken)
+    {
+        bool consultaAAvaliacao = await ConsultaAAvaliacaoAsync(alcance, cancellationToken).ConfigureAwait(false);
+        if (consultaAAvaliacao && !await _analisados.IncluemAsync(alvo, cancellationToken).ConfigureAwait(false))
+        {
+            return ErrosDoCampoDaInscricao.NaoEncontrado;
+        }
+
+        DomainError? daDecisao = await RecusaRegistradaAsync(alcance, cancellationToken).ConfigureAwait(false);
+
+        // Quem não podia consultar a avaliação não teve o campo conferido, e não revela nem se a permissão chegar neste intervalo.
+        return daDecisao ?? (consultaAAvaliacao ? null : ErrosDoCampoDaInscricao.NaoEncontrado);
+    }
+
+    private async Task<DomainError?> RecusaRegistradaAsync(Alcance alcance, CancellationToken cancellationToken)
     {
         AcessoNaInscricao daAvaliacao = await AcessoAInscricao
             .DecidirAsync(_verificador, alcance.Vinculo, PermissaoSelecao.AvaliacoesConsultar.Requisito, alcance.Avaliacao, cancellationToken)

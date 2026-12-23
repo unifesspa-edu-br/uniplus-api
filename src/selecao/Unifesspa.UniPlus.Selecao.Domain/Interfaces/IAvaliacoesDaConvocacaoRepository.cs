@@ -27,6 +27,10 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// <summary>O cadastro para alterar, ou nulo quando ele não existe ou é de outra banca.</summary>
     Task<CadastroNaBanca?> ObterNaBancaAsync(Guid avaliacaoId, Guid bancaId, CancellationToken cancellationToken);
 
+    /// <summary>O que a banca recebeu da inscrição no processo, sem repetição; vazio quando ela não tem cadastro na banca.</summary>
+    Task<IReadOnlyList<CadastroDaInscricao>> ListarDaInscricaoAsync(
+        Guid processoSeletivoId, Guid bancaId, Guid inscricaoId, CancellationToken cancellationToken);
+
     /// <summary>Quantos cadastros estão com a designação.</summary>
     Task<int> ContarDaDesignacaoAsync(Guid designacaoId, CancellationToken cancellationToken);
 
