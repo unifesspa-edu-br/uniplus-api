@@ -10,23 +10,39 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class DivisaoDoAnexoTests
 {
-    [Theory(DisplayName = "O curso com até 5.000 linhas cabe num arquivo, e o de 5.001 sai em duas partes")]
-    [InlineData(0, "1/1:0")]
-    [InlineData(1, "1/1:1")]
-    [InlineData(5000, "1/1:5000")]
-    [InlineData(5001, "1/2:5000 | 2/2:1")]
-    public void Dividir_UmCurso_NasBordas(int linhas, string esperado) => Resumo(Dividir(linhas)).Should().Be(esperado);
+    // Os tamanhos dos testes são sempre relativos ao limite: trocar o valor dele não os muda.
+    private const int Limite = DivisaoDoAnexo.LinhasDaClassificacaoPorArquivo;
+
+    [Fact(DisplayName = "Na classificação, o curso com até o limite de linhas cabe num arquivo, e o de uma linha a mais sai em duas partes")]
+    public void Dividir_Classificacao_NasBordas() => ConferirBordas(DivisaoDoAnexo.LinhasDaClassificacaoPorArquivo);
+
+    [Fact(DisplayName = "Na lista de espera, o curso com até o limite de linhas cabe num arquivo, e o de uma linha a mais sai em duas partes")]
+    public void Dividir_ListaDeEspera_NasBordas() => ConferirBordas(DivisaoDoAnexo.LinhasDaListaDeEsperaPorArquivo);
+
+    [Fact(DisplayName = "O mesmo anexo se divide conforme o limite informado")]
+    public void Dividir_OutroLimite_OutraDivisao()
+    {
+        Resumo(DividirPor(3, 4, 1)).Should().Be("1/2:3 | 2/2:1 1/1:1");
+        Resumo(DividirPor(2, 4, 1)).Should().Be("1/2:2 | 2/2:2 | 1/1:1");
+    }
+
+    [Theory(DisplayName = "O limite que não é positivo é recusado")]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Dividir_LimiteNaoPositivo_Recusa(int limite) =>
+        FluentActions.Invoking(() => DividirPor(limite, 1)).Should().Throw<ArgumentOutOfRangeException>();
 
     [Fact(DisplayName = "Cursos menores seguidos se juntam enquanto couberem, e o que não cabe começa outro arquivo")]
     public void Dividir_CursosPequenos_JuntaEnquantoCabe() =>
-        Resumo(Dividir(3000, 2000, 1, 4999, 2)).Should().Be("1/1:3000 1/1:2000 | 1/1:1 1/1:4999 | 1/1:2");
+        Resumo(Dividir(Limite - 2, 2, 1, Limite - 1, 2)).Should().Be($"1/1:{Limite - 2} 1/1:2 | 1/1:1 1/1:{Limite - 1} | 1/1:2");
 
     [Fact(DisplayName = "O curso maior que um arquivo começa o seu, e o seguinte ocupa o que sobra na última parte")]
     public void Dividir_CursoGrandeEntrePequenos_ComecaArquivoProprio() =>
-        Resumo(Dividir(10, 12000, 3000, 1)).Should().Be("1/1:10 | 1/3:5000 | 2/3:5000 | 3/3:2000 1/1:3000 | 1/1:1");
+        Resumo(Dividir(10, (2 * Limite) + 2, Limite - 2, 1)).Should()
+            .Be($"1/1:10 | 1/3:{Limite} | 2/3:{Limite} | 3/3:2 1/1:{Limite - 2} | 1/1:1");
 
     [Fact(DisplayName = "O curso sem linhas aparece no arquivo, mesmo num arquivo cheio")]
-    public void Dividir_CursoSemLinhas_Aparece() => Resumo(Dividir(5000, 0)).Should().Be("1/1:5000 1/1:0");
+    public void Dividir_CursoSemLinhas_Aparece() => Resumo(Dividir(Limite, 0)).Should().Be($"1/1:{Limite} 1/1:0");
 
     [Fact(DisplayName = "O anexo sem curso nenhum gera um arquivo vazio")]
     public void Dividir_SemCursos_UmArquivoVazio()
@@ -40,7 +56,7 @@ public sealed class DivisaoDoAnexoTests
     [Fact(DisplayName = "Os arquivos são numerados de 1 ao total, e cada parte leva o curso dela")]
     public void Dividir_VariosArquivos_Numera()
     {
-        IReadOnlyList<ArquivoDoAnexo<int>> arquivos = Dividir(5001, 5000);
+        IReadOnlyList<ArquivoDoAnexo<int>> arquivos = Dividir(Limite + 1, Limite);
 
         arquivos.Select(static a => (a.Numero, a.Total)).Should().Equal((1, 3), (2, 3), (3, 3));
         arquivos.SelectMany(static a => a.Partes).Select(static p => p.Curso.OfertaCursoOrigemId).Should().Equal(
@@ -53,15 +69,26 @@ public sealed class DivisaoDoAnexoTests
         {
             IReadOnlyList<ArquivoDoAnexo<int>> arquivos = Dividir(tamanhos);
             Linhas(arquivos).Should().Equal(Enumerable.Range(0, tamanhos.Sum()));
-            arquivos.Should().OnlyContain(static a => a.Partes.Sum(static p => p.Curso.Linhas.Count) <= DivisaoDoAnexo.LinhasPorArquivo);
+            arquivos.Should().OnlyContain(static a => a.Partes.Sum(static p => p.Curso.Linhas.Count) <= Limite);
             Resumo(Dividir(tamanhos)).Should().Be(Resumo(arquivos));
         }).QuickCheckThrowOnFailure();
 
+    private static void ConferirBordas(int limite)
+    {
+        Resumo(DividirPor(limite, 0)).Should().Be("1/1:0");
+        Resumo(DividirPor(limite, 1)).Should().Be("1/1:1");
+        Resumo(DividirPor(limite, limite)).Should().Be($"1/1:{limite}");
+        Resumo(DividirPor(limite, limite + 1)).Should().Be($"1/2:{limite} | 2/2:1");
+    }
+
     private static Gen<int[]> Tamanhos() =>
-        Gen.Elements(0, 1, 2500, 4999, 5000, 5001, 10000, 12000).ArrayOf().Where(static tamanhos => tamanhos.Length <= 6);
+        Gen.Elements(0, 1, Limite / 2, Limite - 1, Limite, Limite + 1, 2 * Limite, (2 * Limite) + (Limite / 2))
+            .ArrayOf().Where(static tamanhos => tamanhos.Length <= 6);
+
+    private static IReadOnlyList<ArquivoDoAnexo<int>> Dividir(params int[] tamanhos) => DividirPor(Limite, tamanhos);
 
     // As linhas são numeradas em sequência por todos os cursos, para que a perda, a repetição e a troca de ordem apareçam.
-    private static IReadOnlyList<ArquivoDoAnexo<int>> Dividir(params int[] tamanhos)
+    private static IReadOnlyList<ArquivoDoAnexo<int>> DividirPor(int limite, params int[] tamanhos)
     {
         int proxima = 0;
         List<CursoNoAnexo<int>> cursos = [];
@@ -71,7 +98,7 @@ public sealed class DivisaoDoAnexoTests
             proxima += tamanhos[indice];
         }
 
-        return DivisaoDoAnexo.Dividir(cursos);
+        return DivisaoDoAnexo.Dividir(cursos, limite);
     }
 
     private static Guid IdentificadorDoCurso(int indice) => indice == 0 ? DocumentoDeTeste.CursoA : DocumentoDeTeste.CursoB;
