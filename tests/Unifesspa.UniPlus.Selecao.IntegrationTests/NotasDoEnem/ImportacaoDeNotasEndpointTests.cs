@@ -5,13 +5,18 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
 
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -304,6 +309,22 @@ public sealed class ImportacaoDeNotasEndpointTests
         HttpResponseMessage resposta = await ImportarAsync(client, cenario, new byte[10 * 1024 * 1024]);
 
         resposta.StatusCode.Should().NotBe(HttpStatusCode.RequestEntityTooLarge);
+    }
+
+    [Fact(DisplayName = "o formulário de um arquivo no tamanho máximo fica só em memória")]
+    public async Task Importar_ArquivoNoLimite_FicaSoEmMemoria()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0);
+        GuardaDoCorpoObservada guarda = new();
+        await using WebApplicationFactory<HostAssemblyMarker> servidor = _fixture.Factory.WithWebHostBuilder(
+            construtor => construtor.ConfigureTestServices(
+                servicos => servicos.AcrescentarAoConjuntoDeRegistros(ServiceDescriptor.Singleton<IStartupFilter>(guarda))));
+        using HttpClient client = servidor.CreateClient();
+
+        using HttpResponseMessage resposta = await ImportarAsync(client, cenario, new byte[10 * 1024 * 1024]);
+
+        resposta.StatusCode.Should().NotBe(HttpStatusCode.RequestEntityTooLarge);
+        guarda.Guardados.Should().ContainSingle().Which.Should().Be((10L * 1024 * 1024, true));
     }
 
     private static async Task ConferirRecusaDeTamanhoAsync(HttpResponseMessage resposta, string codigo)
