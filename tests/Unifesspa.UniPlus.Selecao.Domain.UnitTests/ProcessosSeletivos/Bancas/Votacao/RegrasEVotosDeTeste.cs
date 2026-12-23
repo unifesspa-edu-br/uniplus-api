@@ -23,6 +23,12 @@ internal static class RegrasEVotosDeTeste
     internal static RegraDeDeliberacao TodosOsTitulares(int integrantes) =>
         Regra(integrantes, integrantes, CriterioDeVotacao.MaioriaSimples, EncerramentoDaVotacao.TodosOsTitulares);
 
+    /// <summary>A forma das bancas de recurso que desempatam por nova votação: todos votam, por maioria absoluta.</summary>
+    internal static readonly RegraDeDeliberacao TodosVotamComNovaVotacao = Criar(
+        ModoDeDeliberacao.ColegiadaComVotacao, 3,
+        new(3, CriterioDeVotacao.MaioriaAbsoluta.Codigo(), DesempateDaVotacao.NovaVotacao.Codigo(), EncerramentoDaVotacao.TodosOsTitulares.Codigo(), null),
+        temVicePresidente: true);
+
     internal static RegraDeDeliberacao Criar(
         ModoDeDeliberacao modo, int integrantes, DeclaracaoDaVotacao votacao, bool? temVicePresidente = null) =>
         RegraDeDeliberacao.Criar(new(modo.Codigo(), integrantes, 0, votacao, TemVicePresidente: temVicePresidente)).Value!;
