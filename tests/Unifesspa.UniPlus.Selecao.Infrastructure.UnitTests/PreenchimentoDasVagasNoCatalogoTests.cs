@@ -60,6 +60,17 @@ public sealed class PreenchimentoDasVagasNoCatalogoTests
         regra.DeclaracaoDaRegraJson.Should().Be("{}");
     }
 
+    [Fact(DisplayName = "As duas versões da ordem de alocação convivem, com o que cada uma faz da vaga que sobra")]
+    public void Declaracoes_OrdemDeAlocacao_ConservaAPrimeiraVersao()
+    {
+        RegraCatalogoSeedItem[] versoes = [.. RegraCatalogoSeed.Itens.Where(static item => item.Tipo == TipoRegra.RegraOrdemAlocacao).OrderBy(static item => item.Versao)];
+
+        versoes.Select(static item => (item.Codigo, item.Versao)).Should().Equal(
+            ("ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", "v1"), ("ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", "v2"));
+        versoes[0].InvariantesJson.Should().Contain("só a vaga que sobra depois do remanejamento vai à 2ª opção");
+        versoes[1].InvariantesJson.Should().Contain("o remanejamento só alcança a vaga que sobra depois das duas opções");
+    }
+
     [Fact]
     public void Declaracoes_AmplaEPessoaComDeficiencia_ConservaRegraOriginal()
     {
