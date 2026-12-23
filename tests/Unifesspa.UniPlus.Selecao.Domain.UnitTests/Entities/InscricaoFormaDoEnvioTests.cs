@@ -68,8 +68,8 @@ public sealed class InscricaoFormaDoEnvioTests
         Dictionary<string, JsonElement> valido = new(StringComparer.Ordinal) { ["ENDERECO"] = JsonSerializer.SerializeToElement(new { cep = "99999-000", logradouro = "Rua Exemplo", bairro = "Bairro Modelo" }) };
         inscricao.Salvar(Recebido(valido), AdmitidasComEndereco, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
 
-        inscricao.RecusasDoEnderecoEnviado(new Dictionary<string, JsonElement>(StringComparer.Ordinal), AdmitidasComEndereco).Should().BeEmpty();
-        inscricao.RecusasDoEnderecoEnviado(EnderecoSemCep(), AdmitidasComEndereco).Should().ContainSingle(e => e.Error.Code == InscricaoErrorCodes.EnderecoSemCep);
+        inscricao.Formulario.Preenchimento.RecusasDoEnderecoEnviado(new Dictionary<string, JsonElement>(StringComparer.Ordinal), AdmitidasComEndereco).Should().BeEmpty();
+        inscricao.Formulario.Preenchimento.RecusasDoEnderecoEnviado(EnderecoSemCep(), AdmitidasComEndereco).Should().ContainSingle(e => e.Error.Code == InscricaoErrorCodes.EnderecoSemCep);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class InscricaoFormaDoEnvioTests
         inscricao.Salvar(Recebido(preenchido), AdmitidasComEndereco, PrecondicaoIfMatch.DeTags([inscricao.ETag])).IsSuccess.Should().BeTrue();
         Dictionary<string, JsonElement> apagado = new() { ["ENDERECO"] = JsonSerializer.SerializeToElement(new { cep = "99999-000", logradouro = "", bairro = "", origem = "geo-api" }) };
 
-        inscricao.RecusasDoEnderecoEnviado(apagado, AdmitidasComEndereco).Select(static r => (r.Field, r.Error.Code)).Should().Equal(
+        inscricao.Formulario.Preenchimento.RecusasDoEnderecoEnviado(apagado, AdmitidasComEndereco).Select(static r => (r.Field, r.Error.Code)).Should().Equal(
             ("ENDERECO.logradouro", InscricaoErrorCodes.EnderecoLogradouroObrigatorio),
             ("ENDERECO.bairro", InscricaoErrorCodes.EnderecoBairroObrigatorio));
     }
