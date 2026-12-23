@@ -4,6 +4,9 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 public static class JulgamentoDeRecursoErrors
 {
+    public static DomainError JulgamentoNaoEncontrado() => new(JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado, "Este julgamento não foi encontrado nesta banca.");
+    public static DomainError DeliberacaoNaoSuportada() => new(JulgamentoDeRecursoErrorCodes.DeliberacaoNaoSuportada,
+        "A regra de decisão desta banca ainda não pode ser aplicada pelo sistema.");
     public static DomainError SentidoInvalido() => new(JulgamentoDeRecursoErrorCodes.SentidoInvalido, "Informe um voto favorável ou desfavorável.");
     public static DomainError ImpedidoDeJulgar() => new(JulgamentoDeRecursoErrorCodes.ImpedidoDeJulgar, "A banca ou a pessoa está impedida de julgar este recurso.");
     public static DomainError PrazoEmCurso() => new(JulgamentoDeRecursoErrorCodes.PrazoEmCurso, "O julgamento só começa depois do fim do prazo de recurso.");

@@ -39,7 +39,7 @@ public static class ListarJulgamentosDeRecursoDaBancaQueryHandler
     private static JulgamentoDeRecursoDaBancaDto Item(
         JulgamentoDeRecurso julgamento, IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes, DateTimeOffset agora)
     {
-        DateTimeOffset fim = julgamento.Recursos.Max(recurso => prazoDasDecisoes[recurso.DecisaoRecorridaId].FimExclusivo);
+        DateTimeOffset fim = julgamento.FimDoPrazo(prazoDasDecisoes);
         EncaminhamentoDoRecurso atual = julgamento.EncaminhamentoAtual
             ?? throw new InvalidOperationException("O julgamento listado para a banca não tem encaminhamento.");
         return new(

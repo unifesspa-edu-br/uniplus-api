@@ -26,6 +26,27 @@ internal sealed class VotosDoJulgamento(Guid propostaId, List<VotoDoJulgamento> 
                 ? null
                 : ComOsVotosDados(atuacao).Lugar;
 
+    /// <summary>O voto que conta registrado pela pessoa, por qualquer lugar; nulo quando ela não votou.</summary>
+    internal VotoDoJulgamento? Da(PessoaDaBanca pessoa) => QueContam.SingleOrDefault(voto => voto.FoiRegistradoPor(pessoa));
+
+    /// <summary>
+    /// Os votos que contam em cada função e, enquanto a votação está aberta, os lugares que têm quem vote por eles e ainda não
+    /// votaram. Não diz de quem é o voto nem o sentido dele.
+    /// </summary>
+    internal IReadOnlyList<VotosDaFuncao> PorFuncao(AtuacaoNoJulgamento atuacao, bool aberta)
+    {
+        IReadOnlyList<VotoDoJulgamento> queContam = QueContam;
+        List<FuncaoNaBanca> semVoto = !aberta
+            ? []
+            : [.. ComOsVotosDados(atuacao).Lugares.ComQuemVote.ExceptBy(queContam.Select(static voto => voto.LugarId), static lugar => lugar.LugarId)
+                .Select(static lugar => lugar.FuncaoDoVoto)];
+        return
+        [
+            .. queContam.Select(static voto => voto.FuncaoDoVoto).Union(semVoto).Order().Select(funcao =>
+                new VotosDaFuncao(funcao, queContam.Count(voto => voto.FuncaoDoVoto == funcao), semVoto.Count(outra => outra == funcao))),
+        ];
+    }
+
     internal IEnumerable<FieldError> RecusasDoLugar(LugarDeVoto lugar, PessoaDaBanca pessoa, SentidoDoMotivo? sentido)
     {
         if (QueContam.SingleOrDefault(voto => voto.LugarId == lugar.LugarId) is not { } atual) { yield break; }

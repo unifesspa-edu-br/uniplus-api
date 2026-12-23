@@ -123,6 +123,9 @@ public sealed class LugaresDaBanca
     /// </summary>
     internal IReadOnlySet<Guid> QuePodemVotar { get; }
 
+    /// <summary>Os mesmos lugares de <see cref="QuePodemVotar"/>, cada um com quem vota por ele e a função do voto.</summary>
+    internal IEnumerable<LugarDeVoto> ComQuemVote => _quemVota.Select(static voto => voto.Lugar);
+
     /// <summary>
     /// Quantos titulares faltam designar para completar a banca. O titular substituído continua designado e não conta como falta.
     /// </summary>

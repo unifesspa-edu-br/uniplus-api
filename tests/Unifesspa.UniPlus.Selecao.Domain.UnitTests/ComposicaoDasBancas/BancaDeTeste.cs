@@ -44,7 +44,7 @@ internal sealed class BancaDeTeste
 
     internal LugaresDaBanca LugaresNoDia(int dia) => LugaresDaBanca.Em(Composicao, Dia(dia));
 
-    private ComposicaoDaBanca Composicao => new(_bancaId, _designacoes, _substituicoes);
+    internal ComposicaoDaBanca Composicao => new(_bancaId, _designacoes, _substituicoes);
 
     private DesignacaoNaBanca EmMontagem(string conta, TitularidadeNaBanca titularidade, FuncaoNaBanca funcao, (int De, int? Ate) dias)
     {

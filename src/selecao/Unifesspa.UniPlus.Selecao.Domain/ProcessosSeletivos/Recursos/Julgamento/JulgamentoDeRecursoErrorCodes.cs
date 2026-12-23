@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgament
 
 public static class JulgamentoDeRecursoErrorCodes
 {
+    public const string JulgamentoNaoEncontrado = "uniplus.selecao.recurso.julgamento_nao_encontrado";
+    public const string DeliberacaoNaoSuportada = "uniplus.selecao.recurso.deliberacao_nao_suportada";
     public const string SentidoInvalido = "uniplus.selecao.recurso.sentido_invalido";
     public const string ImpedidoDeJulgar = "uniplus.selecao.recurso.impedido_de_julgar";
     public const string PrazoEmCurso = "uniplus.selecao.recurso.prazo_em_curso";

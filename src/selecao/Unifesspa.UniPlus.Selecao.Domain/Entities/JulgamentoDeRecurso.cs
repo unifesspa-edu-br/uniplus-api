@@ -60,6 +60,14 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             ? ultima
             : null;
 
+    /// <summary>O fim do prazo de recurso; com vários recursos no julgamento, o que termina por último.</summary>
+    /// <param name="prazoDasDecisoes">O prazo de cada decisão recorrida, pelo identificador dela.</param>
+    public DateTimeOffset FimDoPrazo(IReadOnlyDictionary<Guid, PrazoDaDecisaoRecorrida> prazoDasDecisoes)
+    {
+        ArgumentNullException.ThrowIfNull(prazoDasDecisoes);
+        return _recursos.Max(recurso => prazoDasDecisoes[recurso.DecisaoRecorridaId].FimExclusivo);
+    }
+
     /// <summary>
     /// A situação no instante informado. O fim do prazo é exclusivo: no próprio instante dele o prazo já terminou.
     /// </summary>
@@ -181,6 +189,33 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             ? Result<VotacaoDoJulgamento>.Success(PropostaAtual!.Encerrar(atuacao, apurado.Sentido, atuacao.Pessoa))
             : Result<VotacaoDoJulgamento>.ValidationFailure(recusas);
     }
+
+    /// <summary>
+    /// A participação da pessoa na votação da proposta atual. Pode votar quem não teria recusado um voto de sentido diferente do
+    /// que já deu.
+    /// </summary>
+    public ParticipacaoNaVotacao ParticipacaoDe(AtuacaoNoJulgamento atuacao)
+    {
+        ArgumentNullException.ThrowIfNull(atuacao);
+        Guid propostaId = PropostaAtual?.Id ?? Guid.Empty;
+        VotoDoJulgamento? voto = PropostaAtual?.VotosRegistrados.Da(atuacao.Pessoa);
+        SentidoDoMotivo aindaNaoDado = voto?.Sentido == SentidoDoMotivo.Favoravel ? SentidoDoMotivo.Desfavoravel : SentidoDoMotivo.Favoravel;
+        return new(
+            LugarDeQuemVota(atuacao, propostaId)?.FuncaoDoVoto ?? voto?.FuncaoDoVoto,
+            voto?.Sentido,
+            PodeVotar: RecusasDoVoto(atuacao, propostaId, aindaNaoDado).Count == 0);
+    }
+
+    /// <summary>Os votos registrados e os que faltam na proposta atual, por função; vazio quando não há proposta.</summary>
+    public IReadOnlyList<VotosDaFuncao> VotosPorFuncao(AtuacaoNoJulgamento atuacao)
+    {
+        ArgumentNullException.ThrowIfNull(atuacao);
+        return PropostaAtual is { } atual ? atual.VotosRegistrados.PorFuncao(atuacao, aberta: atual.Votacao is null) : [];
+    }
+
+    /// <summary>Entre os motivos que o processo escolheu, os que servem para decidir este julgamento.</summary>
+    internal IEnumerable<MotivoDeDecisaoDoProcesso> MotivosAceitos(IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos) =>
+        motivos.Where(motivo => motivo.Tipo == Contestada.TipoDeDecisao && motivo.Lugar == Contestada.Lugar);
 
     /// <summary>As recusas de devolver, para que só se cifre a justificativa de um pedido válido.</summary>
     internal IReadOnlyList<FieldError> ConferirDevolucao(AtuacaoNoJulgamento atuacao, Guid propostaId, string? justificativa)
@@ -308,7 +343,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         {
             yield return new("motivoId", JulgamentoDeRecursoErrors.MotivoNaoInformado());
         }
-        else if (motivos.FirstOrDefault(motivo => motivo.MotivoDeDecisaoOrigemId == motivoId && EhDaDecisaoContestada(motivo)) is not { } escolhido)
+        else if (MotivosAceitos(motivos).FirstOrDefault(motivo => motivo.MotivoDeDecisaoOrigemId == motivoId) is not { } escolhido)
         {
             yield return new("motivoId", JulgamentoDeRecursoErrors.MotivoNaoAceito());
         }
@@ -317,9 +352,6 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             yield return new("motivoId", JulgamentoDeRecursoErrors.MotivoIncoerente());
         }
     }
-
-    private bool EhDaDecisaoContestada(MotivoDeDecisaoDoProcesso motivo) =>
-        motivo.Tipo == Contestada.TipoDeDecisao && motivo.Lugar == Contestada.Lugar;
 
     /// <summary>O lugar depende dos votos já dados na proposta; sem a proposta informada, é o da composição da banca.</summary>
     private LugarDeVoto? LugarDeQuemVota(AtuacaoNoJulgamento atuacao, Guid propostaId) =>

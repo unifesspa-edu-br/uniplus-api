@@ -5,8 +5,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Conta os votos de um julgamento pela regra de deliberação publicada com a banca (UNI-REQ-0275). Vale para as bancas com
-/// votação, por maioria simples ou absoluta, com desempate pelo voto da presidência. A unanimidade e a nova votação não são
-/// atendidas: uma regra que as declara é recusada antes de contar, mesmo que os votos não dependam delas.
+/// votação, por maioria simples ou absoluta, e só para as regras que <see cref="Atende"/> aceita. Sem maioria, a regra desempata
+/// pelo voto da presidência ou manda votar de novo.
 /// <para>
 /// O voto que desempata é o de qualidade: o de quem primeiro votou exercendo a presidência. Sem ele, é o do lugar da presidência
 /// ou, se ninguém votou por esse lugar, o do vice que a substitui, ainda que ele tenha votado antes de assumir.
@@ -14,6 +14,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class ContagemDosVotos
 {
+    /// <summary>Se a regra declara uma votação que se sabe contar: por maioria, com quórum e número de integrantes definidos.</summary>
+    internal static bool Atende(RegraDeDeliberacao regra)
+    {
+        ArgumentNullException.ThrowIfNull(regra);
+        return regra is { AtoIndividualSemVotacao: false, Integrantes: not null, Quorum: not null }
+            && regra.Criterio is CriterioDeVotacao.MaioriaSimples or CriterioDeVotacao.MaioriaAbsoluta;
+    }
+
     /// <param name="regra">A regra de deliberação publicada com a banca.</param>
     /// <param name="votosVigentes">Os votos que contam, um por lugar.</param>
     /// <param name="designacaoDeQuemExerceAPresidenciaId">O lugar por onde vota quem exerce a presidência; nulo quando ninguém a exerce.</param>
@@ -27,7 +35,7 @@ internal static class ContagemDosVotos
         ArgumentNullException.ThrowIfNull(regra);
         ArgumentNullException.ThrowIfNull(votosVigentes);
         ArgumentOutOfRangeException.ThrowIfEqual(designacaoDeQuemExerceAPresidenciaId, Guid.Empty);
-        ConferirRegraAtendida(regra);
+        if (!Atende(regra)) { throw new ArgumentException("A contagem não atende à regra de deliberação da banca.", nameof(regra)); }
         ConferirVotos(regra, votosVigentes);
 
         return votosVigentes.Count < votosEsperados
@@ -44,19 +52,6 @@ internal static class ContagemDosVotos
     private static ResultadoDaContagem SemMaioria(
         RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos, Guid? exercenteId) =>
         regra.Desempate == DesempateDaVotacao.NovaVotacao ? new ExigeNovaVotacao() : PeloVotoDeDesempate(votos, exercenteId);
-
-    private static void ConferirRegraAtendida(RegraDeDeliberacao regra)
-    {
-        if (regra.AtoIndividualSemVotacao)
-        {
-            throw new ArgumentException("A banca decide por ato individual, sem votação.", nameof(regra));
-        }
-
-        if (regra.Criterio == CriterioDeVotacao.Unanimidade)
-        {
-            throw new ArgumentException("A contagem não atende à unanimidade.", nameof(regra));
-        }
-    }
 
     private static void ConferirVotos(RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos)
     {
