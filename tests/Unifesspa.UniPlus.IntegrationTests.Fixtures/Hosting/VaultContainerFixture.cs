@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
@@ -93,6 +94,26 @@ public sealed class VaultContainerFixture : IAsyncLifetime
             throw new InvalidOperationException(
                 $"Falha ao girar a chave '{keyName}' no Vault: {response.StatusCode} — {body}");
         }
+    }
+
+    /// <summary>
+    /// Cria um token limitado a uma política própria, para os testes que dependem de o Vault recusar uma operação.
+    /// </summary>
+    /// <param name="politica">Regras da política, no formato HCL do Vault.</param>
+    /// <returns>O token criado.</returns>
+    public async Task<string> CriarTokenComPoliticaAsync(string politica)
+    {
+        string nome = $"teste-{Guid.NewGuid():N}";
+        using HttpClient client = CreateAdminClient();
+        using HttpResponseMessage gravacao = await client
+            .PutAsJsonAsync($"/v1/sys/policies/acl/{nome}", new { policy = politica }).ConfigureAwait(false);
+        gravacao.EnsureSuccessStatusCode();
+
+        using HttpResponseMessage criacao = await client
+            .PostAsJsonAsync("/v1/auth/token/create", new { policies = new[] { nome } }).ConfigureAwait(false);
+        criacao.EnsureSuccessStatusCode();
+        JsonElement corpo = await criacao.Content.ReadFromJsonAsync<JsonElement>().ConfigureAwait(false);
+        return corpo.GetProperty("auth").GetProperty("client_token").GetString()!;
     }
 
     /// <summary>

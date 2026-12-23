@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Discentes.Infrastructure.Persistence.Cryptography;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+
 /// <summary>
 /// Nomes de chave usados pelo módulo Discentes em <c>IUniPlusEncryptionService</c>
 /// (ADR-0121). Em produção (<c>Provider=vault</c>) a chave correspondente precisa
@@ -14,5 +16,6 @@ public static class DiscentesEncryptionKeys
     /// conforme a ADR-0121. A correlação cross-module acontece via Reader; a chave
     /// criptográfica nunca é compartilhada entre módulos.
     /// </summary>
+    [ChaveDoVault(UsoDaChaveDoVault.CifrarEDecifrar)]
     public const string IdentificadoresPessoais = "uniplus-discentes-identificadores-aesgcm";
 }

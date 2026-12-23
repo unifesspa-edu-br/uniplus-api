@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+
 /// <summary>
 /// Nomes de chave usados pelo módulo Seleção em <c>IUniPlusEncryptionService</c> e
 /// <c>IUniPlusBlindIndexService</c> (ADR-0121, emenda de 2026-10-10 — primeiro consumidor real do
@@ -19,23 +21,27 @@ public static class SelecaoEncryptionKeys
     /// declarados — RG, documento do estrangeiro), isolada por módulo conforme a ADR-0121. A chave
     /// criptográfica nunca é compartilhada entre módulos.
     /// </summary>
+    [ChaveDoVault(UsoDaChaveDoVault.CifrarEDecifrar)]
     public const string IdentificadoresAesGcm = "uniplus-selecao-identificadores-aesgcm";
 
     /// <summary>
     /// Índice cego do CPF: permite localizar a inscrição pelo CPF do token e garantir a unicidade
     /// por processo seletivo (índice único em <c>cpf_indice</c>) sem decifrar a tabela inteira.
     /// </summary>
+    [ChaveDoVault(UsoDaChaveDoVault.CalcularHmac)]
     public const string IdentificadoresHmac = "uniplus-selecao-identificadores-hmac";
 
     /// <summary>
     /// Categoria dos dados pessoais sensíveis de cifra individual da inscrição (identidade de gênero e
     /// orientação sexual), na resposta e no comprovante; no comprovante também cifra identificadores.
     /// </summary>
+    [ChaveDoVault(UsoDaChaveDoVault.CifrarEDecifrar)]
     public const string SensiveisAesGcm = "uniplus-selecao-sensiveis-aesgcm";
 
     /// <summary>
     /// Chave de HMAC, distinta da chave de cifra, que prende os valores cifrados ao comprovante a que pertencem (não é índice de busca): a
     /// troca do envelope cifrado entre comprovantes é detectada na leitura.
     /// </summary>
+    [ChaveDoVault(UsoDaChaveDoVault.CalcularHmac)]
     public const string SensiveisHmac = "uniplus-selecao-sensiveis-hmac";
 }

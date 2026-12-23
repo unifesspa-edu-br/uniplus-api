@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 /// </summary>
 public sealed class ResumoDeCodigoDeConfirmacao : IResumoDeCodigoDeConfirmacao
 {
+    [ChaveDoVault(UsoDaChaveDoVault.CalcularHmac)]
     public const string NomeDaChave = "instalacao-codigo";
 
     private readonly IUniPlusBlindIndexService _blindIndex;

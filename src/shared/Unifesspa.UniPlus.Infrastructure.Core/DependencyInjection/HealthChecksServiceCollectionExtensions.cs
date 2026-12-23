@@ -1,11 +1,16 @@
 namespace Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 
+using System.Reflection;
+
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
 using Unifesspa.UniPlus.Infrastructure.Core.HealthChecks;
 using Unifesspa.UniPlus.Infrastructure.Core.Messaging;
+using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 
 /// <summary>
 /// Registra health checks agregados para Postgres, Redis, MinIO e Kafka. Pareado com a
@@ -25,6 +30,7 @@ public static class HealthChecksServiceCollectionExtensions
     private const string ChaveDoRedis = $"{Caching.RedisOptions.SectionName}:{nameof(Caching.RedisOptions.ConnectionString)}";
     private const string ChaveDoMinio = $"{Storage.StorageOptions.SectionName}:{nameof(Storage.StorageOptions.Endpoint)}";
     private const string ChaveDoKafka = $"{KafkaSettings.SectionName}:{nameof(KafkaSettings.BootstrapServers)}";
+    private const string ProvedorDeCifra = $"{EncryptionOptions.SectionName}:{nameof(EncryptionOptions.Provider)}";
 
     /// <summary>
     /// Registra verificações para as dependências de infraestrutura das APIs Uni+ no
@@ -72,6 +78,67 @@ public static class HealthChecksServiceCollectionExtensions
         AddIfConfigured<KafkaHealthCheck>(healthChecks, configuration, ChaveDoKafka, "kafka", "messaging");
 
         return services;
+    }
+
+    /// <summary>
+    /// Registra a verificação das chaves do Vault que o executável usa, fora da prontidão: a falta de uma chave aparece em
+    /// <c>/health</c> como degradada e não tira a API do ar. Com cifra local não há chave no Vault, e a verificação não é
+    /// registrada.
+    /// </summary>
+    /// <param name="services">A coleção de serviços, com a cifra e o <see cref="TimeProvider"/> já registrados.</param>
+    /// <param name="configuration">Configuração da aplicação.</param>
+    /// <param name="executavel">O assembly do ponto de entrada, <c>typeof(Program).Assembly</c>.</param>
+    /// <returns>A própria <paramref name="services"/> para encadeamento fluente.</returns>
+    public static IServiceCollection AddVerificacaoDasChavesDoVault(
+        this IServiceCollection services, IConfiguration configuration, Assembly executavel)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        ArgumentNullException.ThrowIfNull(executavel);
+
+        if (string.Equals(configuration[ProvedorDeCifra], "vault", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<ConsultaDasChavesNoVault>();
+            services.AddSingleton(provedor => CriarVerificacaoDasChaves(provedor, executavel));
+            services.AddHealthChecks().AddCheck<ChavesDoVaultHealthCheck>(
+                ChavesDoVaultHealthCheck.Nome, HealthStatus.Degraded, tags: [], ChavesDoVaultHealthCheck.TempoLimite);
+        }
+
+        return services;
+    }
+
+    private static VerificacaoDasChavesDoVault CriarVerificacaoDasChaves(IServiceProvider provedor, Assembly executavel)
+    {
+        // O nome da chave do cursor é configurável: vale o que está em uso, e não uma constante.
+        string chaveDoCursor = provedor.GetRequiredService<IOptions<CursorPaginationOptions>>().Value.KeyName;
+        ChaveDoVault[] chaves =
+        [
+            .. ChavesDoVaultDeclaradas.AlcancadasAPartirDe(executavel)
+                .Append(new ChaveDoVault(chaveDoCursor, UsoDaChaveDoVault.CifrarEDecifrar))
+                .Distinct(),
+        ];
+
+        return new VerificacaoDasChavesDoVault(
+            chaves,
+            chave => ConsultarNoVaultAsync(provedor, chave),
+            provedor.GetRequiredService<TimeProvider>());
+    }
+
+    // O cliente do Vault lê o JWT ao ser criado, e o ASP.NET cria a verificação fora do tratamento de erro: criado só na
+    // consulta, o JWT que falta vira motivo de falha, e não exceção em /health.
+    private static async Task<string?> ConsultarNoVaultAsync(IServiceProvider provedor, ChaveDoVault chave)
+    {
+        ConsultaDasChavesNoVault consulta;
+        try
+        {
+            consulta = provedor.GetRequiredService<ConsultaDasChavesNoVault>();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            return ConsultaDasChavesNoVault.CredencialNaoLida;
+        }
+
+        return await consulta.ConsultarAsync(chave).ConfigureAwait(false);
     }
 
     private static void AddPostgresIfConfigured(
