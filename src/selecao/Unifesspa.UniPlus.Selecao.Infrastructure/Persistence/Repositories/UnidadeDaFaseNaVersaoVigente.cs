@@ -26,6 +26,9 @@ internal sealed class UnidadeDaFaseNaVersaoVigente : IUnidadeDaFaseNaVersaoVigen
     public async Task<UnidadeDaFase?> DaEtapaAsync(Guid processoId, Guid etapaId, CancellationToken cancellationToken = default) =>
         FasesNoEnvelope.DaEtapa(await EnvelopeVigenteAsync(processoId, cancellationToken).ConfigureAwait(false), etapaId);
 
+    public async Task<UnidadeDaFase?> DoItemPrevistoAsync(Guid processoId, Guid itemPrevistoId, CancellationToken cancellationToken = default) =>
+        FasesNoEnvelope.DoItemPrevisto(await EnvelopeVigenteAsync(processoId, cancellationToken).ConfigureAwait(false), itemPrevistoId);
+
     private Task<string?> EnvelopeVigenteAsync(Guid processoId, CancellationToken cancellationToken) =>
         _context.Vigentes(processoId, _timeProvider.GetUtcNow())
             .AsNoTracking()
