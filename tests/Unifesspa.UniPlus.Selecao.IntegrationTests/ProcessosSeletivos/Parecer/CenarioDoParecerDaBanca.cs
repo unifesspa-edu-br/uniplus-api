@@ -144,15 +144,15 @@ internal sealed class CenarioDoParecerDaBanca(
         return $"Situação: {leitor.GetValue(0)}; modalidades: {leitor.GetValue(1)}; modalidades da segunda opção: {leitor.GetValue(2)}";
     }
 
-    internal async Task<HttpResponseMessage> PostarAsync(string corpoJson, string? idempotencyKey)
+    internal async Task<HttpResponseMessage> PostarAsync(string corpoJson, string? idempotencyKey, HttpClient? servidor = null)
     {
-        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpClient proprio = fixture.Factory.CreateClient();
         using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri($"/api/selecao/processos-seletivos/{ProcessoId}/fases/{FaseId}/bancas/{BancaId}/decisoes-da-homologacao", UriKind.Relative));
         pedido.Content = new StringContent(corpoJson, Encoding.UTF8, "application/json");
         if (idempotencyKey is not null) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", idempotencyKey);
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
-        return await cliente.SendAsync(pedido);
+        return await (servidor ?? proprio).SendAsync(pedido);
     }
 
     internal async Task<IReadOnlyList<LinhaDaDecisao>> LerDecisoesAsync()
