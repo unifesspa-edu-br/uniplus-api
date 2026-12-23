@@ -27,7 +27,7 @@ public sealed class DocumentoDoArquivoNovo(IDocumentoDaInscricaoRepository docum
         Inscricao inscricao = preenchimento.Inscricao;
         if (preenchimento.Correcoes.RecebeCorrecao(localizada.Exigencia.FormularioCodigo.Valor))
         {
-            IReadOnlyList<ApresentacaoDaCorrecaoPendente> documentos = await documentoRepository.ListarDocumentosDaCorrecaoAsync(inscricao.Id, cancellationToken).ConfigureAwait(false);
+            IReadOnlyList<ApresentacaoDaCorrecaoPendente> documentos = await documentoRepository.ListarDocumentosPorCorrecoesAsync(preenchimento.Correcoes, cancellationToken).ConfigureAwait(false);
             if (documentos.Any(d => d.Id == id && d.ExigenciaId == localizada.Exigencia.Id && string.Equals(d.MembroId, MembroDaExigencia(localizada, membro), StringComparison.Ordinal)))
                 return Result.Success();
         }

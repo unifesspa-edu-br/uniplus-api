@@ -62,7 +62,7 @@ public sealed class DescartarCorrecaoPendenteCommandHandlerTests
         arquivo.Confirmar("etag", DivulgacaoDeTeste.Relogio);
         ArquivoDaApresentacao enviado = _cenario.ArquivoPendente(inscricao);
         enviado.Confirmar("etag", DivulgacaoDeTeste.Relogio);
-        _cenario.Documentos.ListarDocumentosDaCorrecaoAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns([documento]);
+        _cenario.Documentos.ListarDocumentosPorCorrecoesAsync(Arg.Is<CorrecoesDaInscricao>(c => c.Todas.Contains(correcao)), Arg.Any<CancellationToken>()).Returns([documento]);
         _cenario.Documentos.ListarArquivosDaInscricaoAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns([arquivo, enviado]);
         (await Descartar()).IsSuccess.Should().BeTrue();
         await _cenario.Documentos.Received(1).AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
@@ -79,6 +79,21 @@ public sealed class DescartarCorrecaoPendenteCommandHandlerTests
         await _cenario.Documentos.DidNotReceiveWithAnyArgs().ListarArquivosDaInscricaoAsync(default, default);
     }
 
+    [Fact]
+    public async Task Descartar_ParteDasCorrecoes_RemoveSomenteAsRecebidas()
+    {
+        Inscricao inscricao = _cenario.ComFormularioEnviado();
+        CorrecaoPendente recebida = CorrecaoPendente.Criar(inscricao.Id, Guid.NewGuid(), inscricao.Formulario);
+        CorrecaoPendente outra = CorrecaoPendente.Criar(inscricao.Id, Guid.NewGuid(), inscricao.Formulario);
+        ConfigurarCorrecoes(inscricao, recebida, outra);
+        CorrecoesDaInscricao recebidas = new(inscricao.Id, new Dictionary<string, Guid> { ["RECEBIDO"] = recebida.PreenchimentoId }, [recebida]);
+        DescarteDaCorrecaoPendente descarte = new(_cenario.Inscricoes, _cenario.Correcoes, _cenario.Documentos, DivulgacaoDeTeste.Relogio);
+        (await descarte.DescartarAsync(inscricao, recebidas, CancellationToken.None)).IsSuccess.Should().BeTrue();
+        await _cenario.Correcoes.Received(1).RemoverAsync(recebida, Arg.Any<CancellationToken>());
+        await _cenario.Correcoes.DidNotReceive().RemoverAsync(outra, Arg.Any<CancellationToken>());
+        await _cenario.Correcoes.DidNotReceiveWithAnyArgs().ObterDaInscricaoAsync(default, default);
+    }
+
     private void ConfigurarCorrecoes(Inscricao inscricao, params CorrecaoPendente[] correcoes) =>
         _cenario.Correcoes.ObterDaInscricaoAsync(inscricao.Id, Arg.Any<CancellationToken>())
             .Returns(new CorrecoesDaInscricao(inscricao.Id, correcoes.ToDictionary(c => c.PreenchimentoId.ToString(), c => c.PreenchimentoId, StringComparer.Ordinal), correcoes));
@@ -86,5 +101,5 @@ public sealed class DescartarCorrecaoPendenteCommandHandlerTests
     private Task<Result> Descartar(IUserContext? usuario = null) =>
         DescartarCorrecaoPendenteCommandHandler.Handle(new DescartarCorrecaoPendenteCommand(_cenario.ProcessoId), _cenario.Acesso(usuario),
             new DescarteDaCorrecaoPendente(_cenario.Inscricoes, _cenario.Correcoes, _cenario.Documentos, DivulgacaoDeTeste.Relogio),
-            _cenario.UnidadeDeTrabalho, CancellationToken.None);
+            _cenario.Correcoes, _cenario.UnidadeDeTrabalho, CancellationToken.None);
 }
