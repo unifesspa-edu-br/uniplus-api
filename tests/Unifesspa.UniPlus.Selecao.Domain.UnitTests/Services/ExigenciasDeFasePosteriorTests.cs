@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -171,11 +172,13 @@ public sealed class ExigenciasDeFasePosteriorTests
             DefinicaoComUmaPaginaPorFormulario(),
             new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
             RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada([.. Papeis.Select((f, indice) => RegraDeComprovacao.CriarRegraDeDocumento(documentos[f], indice).Value!)]),
-            [],
-            [],
-            [],
+            [], [], [],
             fases,
-            [.. formularios.Select(static f => Formulario(f.Papel, f.FaseId))]);
+            [.. formularios.Select(static f => Formulario(f.Papel, f.FaseId))])
+        {
+            FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
+            FormulariosAvaliados = [],
+        };
 
         return (configuracao, documentos.ToDictionary(static d => d.Key, static d => d.Value.Id));
     }

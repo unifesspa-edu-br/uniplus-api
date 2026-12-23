@@ -31,18 +31,34 @@ public sealed record ConfiguracaoAvaliavel(
     IReadOnlyCollection<FormularioProcesso> Formularios)
 {
     /// <summary>
+    /// <summary>
+    /// Os códigos dos formulários de recurso do processo. Obrigatória: sem ela, o documento do recurso seria pedido a quem não recorre.
+    /// </summary>
+    public required IReadOnlySet<CodigoDoFormulario> FormulariosDeRecurso { get; init; }
+
+    /// <summary>
+    /// As regras de comprovação que a avaliação do candidato considera: saem as dos formulários de recurso.
+    /// O grupo sai ou fica com todos os itens.
+    /// </summary>
+    public RegrasDeComprovacaoDaVersao RegrasAvaliadas => RegrasDeComprovacao.Somente(EhAvaliada);
+
+    /// <summary>
+    /// Os formulários que esta avaliação responde: as páginas, as pendências, as dependências e os documentos ausentes são só os
+    /// deles. Obrigatória: quem monta a configuração diz o que avalia, porque o esquecimento avaliaria outra fase sem recusa.
+    /// </summary>
+    public required IReadOnlyList<FormularioProcesso> FormulariosAvaliados { get; init; }
+
+    /// <summary>
     /// Os formulários que o candidato responde para se inscrever, na ordem dos códigos: os obrigatórios ligados a uma fase que
     /// coleta inscrição, pelas fases que a versão congelou.
     /// </summary>
-    public IReadOnlyList<FormularioProcesso> FormulariosQueServemAInscricao
-    {
-        get
-        {
-            HashSet<CodigoDoFormulario> codigos =
-                [.. FormulariosDaInscricao.De(Formularios.Select(static f => f.Declarado), Fases).Select(static f => f.Codigo)];
-            return [.. Formularios.Where(f => codigos.Contains(f.Codigo)).OrderBy(static f => f.Codigo, CodigoDoFormulario.OrdemOrdinal)];
-        }
-    }
+    public IReadOnlyList<FormularioProcesso> FormulariosQueServemAInscricao => FormulariosDaInscricao.Selecionar(Formularios, Fases);
+
+    // O grupo se decide pelo formulário comum dos itens, que a declaração dele exige; sem formulário comum, continua na avaliação.
+    private bool EhAvaliada(RegraDeComprovacao regra) =>
+        !regra.TentarFormularioComum(out CodigoDoFormulario? formulario)
+        || formulario is null
+        || !FormulariosDeRecurso.Contains(formulario);
 }
 
 /// <summary>
@@ -127,7 +143,7 @@ public sealed record ResultadoDaAvaliacaoDaInscricao(
 /// Os documentos que o edital exige do candidato (UNI-REQ-0069, UNI-REQ-0077): cada regra de documento com
 /// a situação dela diante das respostas e dos documentos enviados, e, por fase, o que falta responder
 /// para saber se as exigências daquela fase que podem ser exigidas se aplicam. A fase sem pendência não
-/// tem entrada. <see cref="Ausentes"/> são os documentos obrigatórios da inscrição que ainda faltam,
+/// tem entrada. <see cref="Ausentes"/> são os documentos obrigatórios dos formulários avaliados que ainda faltam,
 /// decididos pela situação da regra de comprovação (UNI-REQ-0028).
 /// </summary>
 public sealed record DocumentosDaInscricao(
@@ -135,25 +151,32 @@ public sealed record DocumentosDaInscricao(
     IReadOnlyDictionary<Guid, IReadOnlyList<PendenciaDaAvaliacao>> PendenciasPorFase,
     IReadOnlyList<DocumentoAusente> Ausentes)
 {
-    /// <summary>Os códigos dos formulários da inscrição de que a avaliação partiu; as exigências ligadas a eles são as da inscrição.</summary>
-    public IReadOnlyList<CodigoDoFormulario> CodigosDosFormulariosDaInscricao { get; init; } = [];
+    /// <summary>Os códigos dos formulários avaliados; só as exigências ligadas a eles entram nas ausências.</summary>
+    public IReadOnlyList<CodigoDoFormulario> CodigosDosFormulariosAvaliados { get; init; } = [];
 
-    /// <summary>Os documentos avaliados que as exigências dos formulários da inscrição pedem.</summary>
-    public IEnumerable<DocumentoAvaliado> DaInscricao =>
-        Itens.Where(d => CodigosDosFormulariosDaInscricao.Contains(d.Documento.FormularioCodigo));
+    /// <summary>Os documentos que as exigências dos formulários avaliados pedem.</summary>
+    public IEnumerable<DocumentoAvaliado> DosFormulariosAvaliados =>
+        Itens.Where(d => CodigosDosFormulariosAvaliados.Contains(d.Documento.FormularioCodigo));
 
     /// <summary>Cada ausência obrigatória recusa o envio; arquivo ainda em verificação pede espera (UNI-REQ-0028).</summary>
-    public IEnumerable<FieldError> RecusasDosAusentes(IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? emVerificacao = null) =>
-        Ausentes.Select(ausente => RecusaDoAusente(ausente, emVerificacao));
+    /// <param name="oQueSeEnvia">Completa o pedido de espera: o que a pessoa está tentando enviar.</param>
+    public IEnumerable<FieldError> RecusasDosAusentes(
+        IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? emVerificacao = null, string oQueSeEnvia = "a inscrição") =>
+        Ausentes.Select(ausente => RecusaDoAusente(ausente, emVerificacao, oQueSeEnvia));
 
-    private static FieldError RecusaDoAusente(DocumentoAusente ausente, IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? emVerificacao)
+    private static FieldError RecusaDoAusente(
+        DocumentoAusente ausente, IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? emVerificacao, string oQueSeEnvia)
     {
-        string campo = $"documentos.{ausente.Alternativas[0].Id}" + (ausente.OcorrenciaId is { } ocorrencia ? $".{ocorrencia}" : string.Empty);
+        string campo = CampoDoDocumento(ausente.Alternativas[0].Id, ausente.OcorrenciaId);
         return new FieldError(campo, emVerificacao is not null && ausente.Alternativas.Any(d => emVerificacao.Contains((d.Id, ausente.OcorrenciaId)))
             ? new DomainError(InscricaoErrorCodes.DocumentoObrigatorioEmVerificacao,
-                "Aguarde a verificação completa dos documentos obrigatórios para enviar a inscrição.")
+                $"Aguarde a verificação completa dos documentos obrigatórios para enviar {oQueSeEnvia}.")
             : RecusaDaFalta(ausente));
     }
+
+    /// <summary>O campo com que uma recusa aponta o documento de uma exigência e, quando ela é por pessoa, a pessoa.</summary>
+    internal static string CampoDoDocumento(Guid exigenciaId, string? ocorrenciaId) =>
+        $"documentos.{exigenciaId}" + (ocorrenciaId is null ? string.Empty : $".{ocorrenciaId}");
 
     private static DomainError RecusaDaFalta(DocumentoAusente ausente)
     {
@@ -173,7 +196,7 @@ public sealed record DocumentoAusente(IReadOnlyList<DocumentoExigido> Alternativ
 /// <summary>
 /// As modalidades em que o candidato concorre (UNI-REQ-0076). <see cref="Derivada"/> diz se a
 /// configuração deriva a modalidade; sem derivação não há situação, item, pendência nem dependência.
-/// <see cref="Dependencias"/> são os campos e os grupos da inscrição de que a modalidade depende: é
+/// <see cref="Dependencias"/> são os campos e os grupos dos formulários avaliados de que a modalidade depende: é
 /// neles que o candidato confere as respostas quando não concorre a nenhuma.
 /// </summary>
 public sealed record ModalidadesDeConcorrencia(

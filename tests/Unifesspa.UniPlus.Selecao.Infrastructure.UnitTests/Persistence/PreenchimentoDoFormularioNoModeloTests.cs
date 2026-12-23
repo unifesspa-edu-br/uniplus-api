@@ -63,7 +63,7 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
     [Theory]
     [InlineData("respostas_da_inscricao", "ux_respostas_da_inscricao_valor", "inscricao_id,ocorrencia_id,codigo_do_dado,posicao,recurso_id")]
     [InlineData("enderecos_da_inscricao", "ux_enderecos_da_inscricao_dado", "inscricao_id,ocorrencia_id,codigo_do_dado,recurso_id")]
-    [InlineData("preenchimentos_do_formulario", "ux_preenchimentos_do_formulario_formulario", "inscricao_id,formulario_codigo,recurso_id")]
+    [InlineData("preenchimentos_do_formulario", "ux_preenchimentos_do_formulario_formulario", "inscricao_id,formulario_codigo,recurso_id,convocacao_id")]
     [InlineData("correcoes_pendentes_inscricao", "ux_correcoes_pendentes_inscricao_preenchimento", "preenchimento_id")]
     [InlineData("apresentacoes_correcao", "ux_apresentacoes_correcao_exigencia_membro", "correcao_pendente_id,exigencia_id,membro_id")]
     public void Indice_DeIdentificacao_TemColunasEUnicidade(string tabela, string nome, string colunas)
@@ -90,6 +90,11 @@ public sealed class PreenchimentoDoFormularioNoModeloTests
     [InlineData(typeof(EnderecoDaInscricaoRecord), "RecursoId", ClassificacaoDeProtecao.Interno)]
     [InlineData(typeof(OcorrenciaDeGrupoDaInscricaoRecord), "PreenchimentoId", ClassificacaoDeProtecao.Interno)]
     [InlineData(typeof(CorrecaoPendenteRecord), "ConteudoCifrado", ClassificacaoDeProtecao.Sensivel)]
+    [InlineData(typeof(PreenchimentoDoFormularioRecord), "ConvocacaoId", ClassificacaoDeProtecao.Interno)]
+    [InlineData(typeof(PreenchimentoDoFormularioRecord), "ModalidadeCodigo", ClassificacaoDeProtecao.Sensivel)]
+    [InlineData(typeof(PreenchimentoDoFormularioRecord), "ModalidadeNome", ClassificacaoDeProtecao.Sensivel)]
+    [InlineData(typeof(ComprovanteInscricao), "ModalidadeCodigo", ClassificacaoDeProtecao.Sensivel)]
+    [InlineData(typeof(ComprovanteInscricao), "ModalidadeNome", ClassificacaoDeProtecao.Sensivel)]
     public void Coluna_Nova_TemComentarioEClassificacao(Type tipo, string nome, ClassificacaoDeProtecao classificacao)
     {
         IProperty coluna = ModeloDaSelecao.Propriedade(tipo, nome);

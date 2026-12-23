@@ -31,6 +31,25 @@ public static class PrazosDeEnvioDosFormularios
         return mensagem is null ? null : new DomainError(FormularioProcessoErrorCodes.EnvioForaDoPrazo, mensagem);
     }
 
+    /// <summary>
+    /// Em que ponto está o prazo no instante dado. O início e o fim contam como abertos; o prazo sem um dos dois ainda não abriu.
+    /// </summary>
+    public static SituacaoDoPrazoDeEnvio Situacao(JanelaDeTempo prazo, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(prazo);
+        if (!prazo.Completa)
+        {
+            return SituacaoDoPrazoDeEnvio.NaoAberto;
+        }
+
+        return prazo.PosicaoDe(agora) switch
+        {
+            PosicaoNaJanela.Antes => SituacaoDoPrazoDeEnvio.NaoAberto,
+            PosicaoNaJanela.Depois => SituacaoDoPrazoDeEnvio.Encerrado,
+            _ => SituacaoDoPrazoDeEnvio.Aberto,
+        };
+    }
+
     private static string? MensagemDaPosicao(JanelaDeTempo prazo, DateTimeOffset agora, TimeZoneInfo fuso) => prazo.PosicaoDe(agora) switch
     {
         PosicaoNaJanela.Antes => $"O envio deste formulário começa em {FormatacaoDeInstante.Formatar(prazo.Inicio!.Value, fuso)}, no horário de {FusoInstitucional.Nome}.",

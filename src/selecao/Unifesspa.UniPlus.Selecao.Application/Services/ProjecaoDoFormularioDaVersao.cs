@@ -182,12 +182,13 @@ public static class ProjecaoDoFormularioDaVersao
     private static (DependenciasDaAvaliacaoDto? Dados, DependenciasDaAvaliacaoDto? Fator) DependenciasDaInscricao(
         ConfiguracaoLida lida, FormularioProcesso formulario)
     {
-        if (!FormulariosDaInscricaoNaVersao.De(lida.Configuracao).Any(f => f.Codigo == formulario.Codigo))
+        IReadOnlyList<FormularioProcesso> daInscricao = FormulariosDaInscricaoNaVersao.De(lida.Configuracao);
+        if (!daInscricao.Any(f => f.Codigo == formulario.Codigo))
         {
             return (null, null);
         }
 
-        ConfiguracaoAvaliavel configuracao = ConfiguracaoAvaliavelDoProcesso.DoCongelado(lida.Configuracao, lida.Avaliavel);
+        ConfiguracaoAvaliavel configuracao = ConfiguracaoAvaliavelDoProcesso.DoCongelado(lida.Configuracao, lida.Avaliavel, daInscricao);
         DependenciasDaAvaliacao daAvaliacao = Domain.Services.AvaliacaoDaInscricao.Dependencias(configuracao);
         DependenciasDaAvaliacao doFator = Domain.Services.AvaliacaoDaInscricao.DependenciasDoFator(configuracao, lida.Configuracao.Vagas.Fada);
         return (new DependenciasDaAvaliacaoDto(daAvaliacao.Dados, daAvaliacao.Grupos), new DependenciasDaAvaliacaoDto(doFator.Dados, doFator.Grupos));

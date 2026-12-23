@@ -71,38 +71,45 @@ public sealed class ContextoDaVersaoFixadaResolver(
         Result<EnvelopeReidratado> reidratado = Reidratar(resolvida.Value!, registroCodecs);
         return reidratado.IsFailure
             ? Result<ContextoDaVersaoFixada>.Failure(reidratado.Error!)
-            : DoEnvelope(reidratado.Value!, ofertaCursoId, ofertaCursoSegundaOpcaoId);
+            : DoEnvelope(reidratado.Value!, ofertaCursoId, ofertaCursoSegundaOpcaoId,
+                FormulariosDaInscricaoNaVersao.De(reidratado.Value!.Configuracao));
     }
 
-    private static Result<ContextoDaVersaoFixada> DoEnvelope(
-        EnvelopeReidratado envelope, Guid? ofertaCursoId, Guid? ofertaCursoSegundaOpcaoId)
+    /// <summary>O contexto de uma versão já lida, para os formulários que se vai avaliar.</summary>
+    public static Result<ContextoDaVersaoFixada> DoEnvelope(
+        EnvelopeReidratado versaoLida, Guid? ofertaCursoId, Guid? ofertaCursoSegundaOpcaoId,
+        IReadOnlyList<FormularioProcesso> formularios)
     {
-        RespostasAdmitidas admitidas = Admitidas(envelope.Configuracao);
+        ArgumentNullException.ThrowIfNull(versaoLida);
+        ArgumentNullException.ThrowIfNull(formularios);
+
+        RespostasAdmitidas admitidas = Admitidas(versaoLida.Configuracao, formularios);
         Guid? primeira = ofertaCursoId is { } escolhida && admitidas.OfertasDeCurso.Contains(escolhida) ? escolhida : null;
         Guid? segunda = OpcoesDeCursoDaInscricao.SegundaAdmissivel(primeira, ofertaCursoSegundaOpcaoId, admitidas) ? ofertaCursoSegundaOpcaoId : null;
-        Result<ConfiguracaoDaOpcao> daPrimeira = ConfiguracaoDasOfertas(envelope, primeira is { } id ? [id] : []);
+        Result<ConfiguracaoDaOpcao> daPrimeira = ConfiguracaoDasOfertas(versaoLida, formularios, primeira is { } id ? [id] : []);
         if (daPrimeira.IsFailure)
         {
             return Result<ContextoDaVersaoFixada>.Failure(daPrimeira.Error!);
         }
         return segunda is { } segundaId
-            ? DaSegundaOpcao(envelope, admitidas, daPrimeira.Value!, primeira!.Value, segundaId)
-            : ComReferenciaDosDados(envelope, admitidas, daPrimeira.Value!, daPrimeira.Value!.Configuracao, null);
+            ? DaSegundaOpcao(versaoLida, admitidas, daPrimeira.Value!, [primeira!.Value, segundaId])
+            : ComReferenciaDosDados(versaoLida, admitidas, daPrimeira.Value!, daPrimeira.Value!.Configuracao, null);
     }
 
     private static Result<ContextoDaVersaoFixada> DaSegundaOpcao(
-        EnvelopeReidratado envelope, RespostasAdmitidas admitidas,
-        ConfiguracaoDaOpcao daPrimeira, Guid primeira, Guid segunda)
+        EnvelopeReidratado versaoLida, RespostasAdmitidas admitidas,
+        ConfiguracaoDaOpcao daPrimeira, IReadOnlyList<Guid> opcoes)
     {
-        Result<ConfiguracaoDaOpcao> uniao = ConfiguracaoDasOfertas(envelope, [primeira, segunda]);
-        Result<ConfiguracaoDaOpcao> soASegunda = ConfiguracaoDasOfertas(envelope, [segunda]);
+        IReadOnlyList<FormularioProcesso> formularios = daPrimeira.Configuracao.FormulariosAvaliados;
+        Result<ConfiguracaoDaOpcao> uniao = ConfiguracaoDasOfertas(versaoLida, formularios, opcoes);
+        Result<ConfiguracaoDaOpcao> soASegunda = ConfiguracaoDasOfertas(versaoLida, formularios, [opcoes[1]]);
         return uniao.IsFailure || soASegunda.IsFailure
             ? Result<ContextoDaVersaoFixada>.Failure((uniao.IsFailure ? uniao : soASegunda).Error!)
-            : ComReferenciaDosDados(envelope, admitidas, uniao.Value!, daPrimeira.Configuracao, soASegunda.Value!.Configuracao);
+            : ComReferenciaDosDados(versaoLida, admitidas, uniao.Value!, daPrimeira.Configuracao, soASegunda.Value!.Configuracao);
     }
 
     private static Result<ContextoDaVersaoFixada> ComReferenciaDosDados(
-        EnvelopeReidratado envelope, RespostasAdmitidas admitidas,
+        EnvelopeReidratado versaoLida, RespostasAdmitidas admitidas,
         ConfiguracaoDaOpcao dasEscolhidas, ConfiguracaoAvaliavel daPrimeira, ConfiguracaoAvaliavel? daSegunda)
     {
         admitidas = admitidas with
@@ -112,11 +119,11 @@ public sealed class ContextoDaVersaoFixadaResolver(
                     ? d.Value with { OpcoesPermitidas = oferta } : d.Value, StringComparer.Ordinal),
         };
         return Result<ContextoDaVersaoFixada>.Success(new ContextoDaVersaoFixada(
-            envelope.Configuracao.DatasDeReferenciaDosDados, dasEscolhidas.Avaliavel.Ofertas, admitidas, dasEscolhidas.Configuracao,
-            daPrimeira, daSegunda, OfertasDaVersao(envelope.Configuracao), envelope.DadosDeCatalogo.ModelosDasExigencias));
+            versaoLida.Configuracao.DatasDeReferenciaDosDados, dasEscolhidas.Avaliavel.Ofertas, admitidas, dasEscolhidas.Configuracao,
+            daPrimeira, daSegunda, OfertasDaVersao(versaoLida.Configuracao), versaoLida.DadosDeCatalogo.ModelosDasExigencias));
     }
 
-    /// <summary>O envelope congelado da versão, lido pelo codec que sabe ler a versão de esquema dele.</summary>
+    /// <summary>O documento congelado da versão, lido pelo codec que sabe ler a versão de esquema dele.</summary>
     public static Result<EnvelopeReidratado> Reidratar(VersaoConfiguracao versao, IRegistroCodecsEnvelope registroCodecs)
     {
         ArgumentNullException.ThrowIfNull(versao);
@@ -126,18 +133,19 @@ public sealed class ContextoDaVersaoFixadaResolver(
             ? registroCodecs.Reidratar(versao)
             : Result<EnvelopeReidratado>.Failure(new DomainError(
                 ErrosCodecEnvelope.VersaoDesconhecida,
-                $"A versão '{versao.SchemaVersion}' do envelope congelado não está entre as capacidades de leitura reconhecidas pelo codec vivo."));
+                $"A versão '{versao.SchemaVersion}' do documento congelado não está entre as capacidades de leitura reconhecidas pelo codec vivo."));
     }
 
     private sealed record ConfiguracaoDaOpcao(DefinicaoAvaliavel Avaliavel, ConfiguracaoAvaliavel Configuracao);
 
-    private static Result<ConfiguracaoDaOpcao> ConfiguracaoDasOfertas(EnvelopeReidratado envelope, IReadOnlyCollection<Guid> ofertasDeCurso)
+    private static Result<ConfiguracaoDaOpcao> ConfiguracaoDasOfertas(
+        EnvelopeReidratado versaoLida, IReadOnlyList<FormularioProcesso> formularios, IReadOnlyCollection<Guid> ofertasDeCurso)
     {
-        Result<DefinicaoAvaliavel> avaliavel = DefinicaoAvaliavelDoProcesso.DoCongelado(envelope, ofertasDeCurso);
+        Result<DefinicaoAvaliavel> avaliavel = DefinicaoAvaliavelDoProcesso.DoCongelado(versaoLida, ofertasDeCurso);
         return avaliavel.IsFailure
             ? Result<ConfiguracaoDaOpcao>.Failure(avaliavel.Error!)
             : Result<ConfiguracaoDaOpcao>.Success(new ConfiguracaoDaOpcao(
-                avaliavel.Value!, ConfiguracaoAvaliavelDoProcesso.DoCongelado(envelope.Configuracao, avaliavel.Value!, ofertasDeCurso)));
+                avaliavel.Value!, ConfiguracaoAvaliavelDoProcesso.DoCongelado(versaoLida.Configuracao, avaliavel.Value!, formularios, ofertasDeCurso)));
     }
 
     /// <summary>Lê as ofertas da versão da inscrição; uma versão ilegível não impede a lista.</summary>
@@ -183,11 +191,21 @@ public sealed class ContextoDaVersaoFixadaResolver(
         ];
     }
 
+    /// <summary>O que a inscrição admite como resposta na versão.</summary>
     public static RespostasAdmitidas Admitidas(ConfiguracaoPublicada configuracaoPublicada)
     {
         ArgumentNullException.ThrowIfNull(configuracaoPublicada);
 
-        IReadOnlyList<FormularioProcesso> formularios = FormulariosDaInscricaoNaVersao.De(configuracaoPublicada);
+        return Admitidas(configuracaoPublicada, FormulariosDaInscricaoNaVersao.De(configuracaoPublicada));
+    }
+
+    /// <summary>O que os formulários informados admitem como resposta na versão.</summary>
+    public static RespostasAdmitidas Admitidas(
+        ConfiguracaoPublicada configuracaoPublicada, IReadOnlyList<FormularioProcesso> formularios)
+    {
+        ArgumentNullException.ThrowIfNull(configuracaoPublicada);
+        ArgumentNullException.ThrowIfNull(formularios);
+
         return new RespostasAdmitidas(
             DefinicoesDasRespostasDaInscricao(configuracaoPublicada, formularios),
             DadosDeNivelSuperiorDaInscricao(configuracaoPublicada, formularios),

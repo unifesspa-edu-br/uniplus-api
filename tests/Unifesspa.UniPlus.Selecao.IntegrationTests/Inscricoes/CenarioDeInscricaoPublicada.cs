@@ -138,7 +138,7 @@ internal sealed class CenarioDeInscricaoPublicada
         return new SubmissaoDaInscricao(
             new PreparacaoDoEnvioDaInscricao(new PeriodoDaInscricaoResolver(processos, RegistroCodecs, Fuso()),
                 new VersaoDaInscricaoResolver(processos, RegistroCodecs), new ContextoDaVersaoFixadaResolver(processos, RegistroCodecs), _relogio, CorrecoesSemPendencia()),
-            new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(geo), new ConferenciaDosMunicipiosDaInscricao(geo),
+            new ConferenciaDoEnvioDaInscricao(new ConferenciaDasRespostasDoEnvio(new ConferenciaDoEnderecoDaInscricao(geo), new ConferenciaDosMunicipiosDaInscricao(geo)),
                 documentos, Fuso(), UsuarioParaEnvio()),
             new RegistroDoEnvioDaInscricao(NovoRepositorioDeInscricao(db), comprovantes ?? NovoRepositorioDeComprovantes(db), GeradorQueDevolve(numero),
                 new ApuracaoDaConclusaoNoEnvio(new EnviosDeFormulario(db), new ConclusoesDeFase(db)), Substitute.For<IAplicacaoDaCorrecaoNoEnvio>()));

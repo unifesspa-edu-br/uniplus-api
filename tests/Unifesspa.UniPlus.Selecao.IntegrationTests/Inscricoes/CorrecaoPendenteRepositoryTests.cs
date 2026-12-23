@@ -46,7 +46,8 @@ public sealed class CorrecaoPendenteRepositoryTests(InscricaoDbFixture fixture)
         string conteudo = await RespostasEnviadasAsync(contexto, inscricao.Id);
         int historicos = await contexto.Set<HistoricoDaResposta>().CountAsync(h => h.InscricaoId == inscricao.Id);
         DescarteDaCorrecaoPendente descarte = new(cenario.Repositorio(contexto), correcoes, new DocumentoDaInscricaoRepository(contexto), TimeProvider.System);
-        (await descarte.DescartarAsync(inscricao, CancellationToken.None)).IsSuccess.Should().BeTrue();
+        CorrecoesDaInscricao pendentes = await correcoes.ObterDaInscricaoAsync(inscricao.Id);
+        (await descarte.DescartarAsync(inscricao, pendentes, CancellationToken.None)).IsSuccess.Should().BeTrue();
         await contexto.SaveChangesAsync();
         contexto.ChangeTracker.Clear();
         await ConferirDescarteAsync(contexto, inscricao.Id, arquivo);

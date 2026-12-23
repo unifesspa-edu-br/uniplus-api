@@ -51,7 +51,7 @@ internal sealed class SubmissaoComAplicacaoDeTeste(
         return new SubmissaoDaInscricao(
             new PreparacaoDoEnvioDaInscricao(new PeriodoDaInscricaoResolver(processos, codecs, fuso),
                 new VersaoDaInscricaoResolver(processos, codecs), new ContextoDaVersaoFixadaResolver(processos, codecs), Relogio, Correcoes),
-            new ConferenciaDoEnvioDaInscricao(new ConferenciaDoEnderecoDaInscricao(Geo), new ConferenciaDosMunicipiosDaInscricao(Geo), enviados, fuso, usuario),
+            new ConferenciaDoEnvioDaInscricao(new ConferenciaDasRespostasDoEnvio(new ConferenciaDoEnderecoDaInscricao(Geo), new ConferenciaDosMunicipiosDaInscricao(Geo)), enviados, fuso, usuario),
             new RegistroDoEnvioDaInscricao(inscricoes, SubmeterDeTeste.ComprovantesDe(inscricoes), Numeros, new ApuracaoDaConclusaoNoEnvio(Substitute.For<IEnviosDeFormulario>(), Substitute.For<IConclusoesDeFase>()), Aplicacao));
     }
 }

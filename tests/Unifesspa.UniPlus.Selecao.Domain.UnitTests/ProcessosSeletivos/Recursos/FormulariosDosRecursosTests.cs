@@ -111,6 +111,24 @@ public sealed class FormulariosDosRecursosTests
             .Single(static item => item.Codigo == "cronograma_formulario_do_recurso").Ok.Should().BeFalse();
     }
 
+    [Fact]
+    public void Codigos_RecursoDaFaseEDaEtapa_SemCitarORecursoSemFormulario()
+    {
+        FaseCronograma[] fases =
+        [
+            ApoioDosFormulariosDosRecursos.FaseComRecurso("RECURSO_DA_FASE", "SEM_EFEITO_SUSPENSIVO"),
+            ApoioDosFormulariosDosRecursos.FaseComRecurso(null, "SEM_EFEITO_SUSPENSIVO"),
+            new ModeloDeFase("OUTRA", 2).Criar(),
+        ];
+        EtapaProcesso[] etapas = [EtapaComRecurso("RECURSO_DA_ETAPA"), EtapaComRecurso(null)];
+
+        FormulariosDosRecursos.Codigos(fases, etapas).Select(static codigo => codigo.Valor)
+            .Should().BeEquivalentTo("RECURSO_DA_FASE", "RECURSO_DA_ETAPA");
+    }
+
+    private static EtapaProcesso EtapaComRecurso(string? formulario) =>
+        ApoioDosFormulariosDosRecursos.ComEtapa(formulario, null, false).Avaliacao.Etapas[0];
+
     private static ConfiguracaoDeclarada ComParteRecusada(ConfiguracaoDeclarada configuracao, string caminho)
     {
         FieldError erro = new(caminho, new DomainError("erro", "Recusado."));

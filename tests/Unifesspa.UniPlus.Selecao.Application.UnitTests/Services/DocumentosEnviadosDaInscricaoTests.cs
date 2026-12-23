@@ -4,7 +4,9 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -41,6 +43,62 @@ public sealed class DocumentosEnviadosDaInscricaoTests
         arquivos.Arquivos.Should().BeEmpty();
         arquivos.Verificados().Should().BeEmpty();
         arquivos.EmVerificacao().Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O dono baixa o arquivo que enviou para uma convocação")]
+    public async Task NomeParaDownload_ArquivoDeConvocacao_EEncontrado()
+    {
+        Cenario cenario = Cenario.Com(Exigencia(), ocorrencia: null);
+        ApresentacaoDeDocumento enviada = (await cenario.Repositorio.ListarApresentacoesDaInscricaoAsync(InscricaoId, CancellationToken.None))[0];
+        cenario.Repositorio.ListarApresentacoesDaInscricaoAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns([]);
+        cenario.Repositorio.ListarDocumentosDasConvocacoesAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns([enviada]);
+        DocumentosEnviadosDaInscricao documentos = new(cenario.Repositorio, Substitute.For<ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao());
+
+        string? nome = await documentos.NomeParaDownloadAsync(InscricaoId, cenario.Arquivo.Id, CancellationToken.None);
+
+        nome.Should().StartWith("Arquivo 1 - ");
+    }
+
+    [Theory(DisplayName = "O arquivo da convocação só pode ser removido dentro do prazo do formulário pedido")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CarregarDaConvocacao_PermissaoDoFormulario_DecideARemocao(bool dentroDoPrazo)
+    {
+        FormularioProcesso habilitacao = CenarioDoRascunhoDaConvocacao.EnvelopeDoFormulario().Configuracao.Coleta.Formularios[0];
+        Cenario cenario = await ComArquivoDaConvocacaoAsync(habilitacao);
+        PermissaoParaAlterarArquivosDaConvocacao permissao = new(habilitacao,
+            dentroDoPrazo ? null : new DomainError(FormularioProcessoErrorCodes.EnvioForaDoPrazo, "O envio deste formulário se encerrou."),
+            enviadoEmOutraConvocacao: null,
+            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), new HashSet<string>());
+
+        ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(
+                cenario.Repositorio, Substitute.For<ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao())
+            .CarregarDaConvocacaoAsync(InscricaoId,
+                new CorrecoesDaInscricao(InscricaoId, new Dictionary<string, Guid>(), []), permissao, CancellationToken.None);
+
+        arquivos.ParaOCandidato().Should().ContainSingle().Which.ArquivoId.Should().Be(cenario.Arquivo.Id);
+        arquivos.PodeRemover(arquivos.Arquivos.Single()).Should().Be(dentroDoPrazo);
+    }
+
+    [Fact(DisplayName = "A carga da inscrição não consulta os documentos das convocações nem os formulários dos preenchimentos")]
+    public async Task Carregar_DaInscricao_NaoConsultaAsConvocacoes()
+    {
+        Cenario cenario = Cenario.Com(Exigencia(), ocorrencia: null);
+
+        await Carregar(cenario);
+
+        await cenario.Repositorio.DidNotReceiveWithAnyArgs().ListarDocumentosDasConvocacoesAsync(default, default);
+        await cenario.Repositorio.DidNotReceiveWithAnyArgs().ListarFormulariosDosPreenchimentosAsync(default, default);
+    }
+
+    private static async Task<Cenario> ComArquivoDaConvocacaoAsync(FormularioProcesso formulario)
+    {
+        Cenario cenario = Cenario.Com(Exigencia(), ocorrencia: null);
+        ApresentacaoDeDocumento enviada = (await cenario.Repositorio.ListarApresentacoesDaInscricaoAsync(InscricaoId, CancellationToken.None))[0];
+        cenario.Repositorio.ListarDocumentosDasConvocacoesAsync(InscricaoId, Arg.Any<CancellationToken>()).Returns([enviada]);
+        cenario.Repositorio.ListarFormulariosDosPreenchimentosAsync(InscricaoId, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, string> { [enviada.PreenchimentoId] = formulario.Codigo.Valor });
+        return cenario;
     }
 
     private static Task<ArquivosDaInscricao> Carregar(Cenario cenario) =>

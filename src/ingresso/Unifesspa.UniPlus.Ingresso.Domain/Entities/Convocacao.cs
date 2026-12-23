@@ -2,8 +2,6 @@ namespace Unifesspa.UniPlus.Ingresso.Domain.Entities;
 
 using Enums;
 
-using Events;
-
 using Unifesspa.UniPlus.Kernel.Domain.Entities;
 
 using ValueObjects;
@@ -12,7 +10,6 @@ public sealed class Convocacao : SoftDeletableEntity
 {
     public Guid ChamadaId { get; private set; }
     public Guid InscricaoId { get; private set; }
-    public Guid CandidatoId { get; private set; }
     public ProtocoloConvocacao Protocolo { get; private set; } = null!;
     public StatusConvocacao Status { get; private set; }
     public int Posicao { get; private set; }
@@ -24,30 +21,24 @@ public sealed class Convocacao : SoftDeletableEntity
     private Convocacao(
         Guid chamadaId,
         Guid inscricaoId,
-        Guid candidatoId,
         ProtocoloConvocacao protocolo,
         int posicao,
-        GrupoDeVagasDeOrigem grupoDeVagasDeOrigem,
-        DateTimeOffset convocadaEm)
+        GrupoDeVagasDeOrigem grupoDeVagasDeOrigem)
     {
         ChamadaId = chamadaId;
         InscricaoId = inscricaoId;
-        CandidatoId = candidatoId;
         Protocolo = protocolo;
         Status = StatusConvocacao.Pendente;
         Posicao = posicao;
         GrupoDeVagasDeOrigem = grupoDeVagasDeOrigem.ParaNovoDono();
-
-        AddDomainEvent(new CandidatoConvocadoEvent(inscricaoId, candidatoId, chamadaId, protocolo.Valor, convocadaEm));
     }
 
-    internal static Convocacao Criar(Guid chamadaId, Guid inscricaoId, Guid candidatoId, ProtocoloConvocacao protocolo, int posicao, GrupoDeVagasDeOrigem grupoDeVagasDeOrigem, TimeProvider clock)
+    internal static Convocacao Criar(Guid chamadaId, Guid inscricaoId, ProtocoloConvocacao protocolo, int posicao, GrupoDeVagasDeOrigem grupoDeVagasDeOrigem)
     {
         ArgumentNullException.ThrowIfNull(protocolo);
         ArgumentNullException.ThrowIfNull(grupoDeVagasDeOrigem);
-        ArgumentNullException.ThrowIfNull(clock);
 
-        return new Convocacao(chamadaId, inscricaoId, candidatoId, protocolo, posicao, grupoDeVagasDeOrigem, clock.GetUtcNow());
+        return new Convocacao(chamadaId, inscricaoId, protocolo, posicao, grupoDeVagasDeOrigem);
     }
 
     public void Aceitar(TimeProvider clock)

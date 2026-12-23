@@ -236,6 +236,14 @@ public sealed class ArquivoDaApresentacao : EntityBase
         ApresentacaoDaCorrecaoPendenteId = null;
     }
 
+    /// <summary>Tira o arquivo do documento vigente e o deixa na correção pendente, até um envio que o aceite.</summary>
+    public void PassarACorrecao(ApresentacaoDaCorrecaoPendente documento)
+    {
+        ArgumentNullException.ThrowIfNull(documento);
+        ApresentacaoId = null;
+        ApresentacaoDaCorrecaoPendenteId = documento.Id;
+    }
+
     public void Retirar(ApresentacaoDeDocumento documento)
     {
         ArgumentNullException.ThrowIfNull(documento);

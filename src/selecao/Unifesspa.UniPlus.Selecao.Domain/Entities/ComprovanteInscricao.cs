@@ -7,12 +7,13 @@ using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O comprovante de uma submissão da <see cref="Inscricao"/> (issue #1858, §4.1 do plano da
-/// #1855): cópia do que foi enviado, com identificadores avulsos em área cifrada e com o hash de integridade
+/// O comprovante de uma submissão da <see cref="Inscricao"/> ou do envio de um formulário para uma convocação dela:
+/// cópia do que foi enviado, com identificadores avulsos em área cifrada e com o hash de integridade
 /// que prova que o comprovante não mudou. O hash é o SHA-256 do JSON canônico do conteúdo
 /// (número, instante em microssegundos UTC, oferta, respostas, derivados, grupos, aceites, documentos e, quando a
 /// versão deriva a modalidade, as modalidades em que o candidato concorre; e, quando a inscrição
-/// declara a 2ª opção de curso, a oferta dela e as modalidades dela); qualquer um o
+/// declara a 2ª opção de curso, a oferta dela e as modalidades dela; e, no envio para uma convocação, a convocação, o
+/// formulário, a versão do edital da chamada e a modalidade); qualquer um o
 /// recalcula, e não é um código de autenticação.
 /// </summary>
 /// <remarks>
@@ -25,7 +26,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// Os valores identificadores e de cifra individual ficam fora do hash e
 /// do JSON em claro: um valor de poucas opções, hasheado junto do conteúdo, seria recuperável por
 /// tentativa. Vão à parte em <see cref="RespostasSensiveis"/>, cifradas pelo repositório. O AES-GCM
-/// garante que o envelope não foi alterado, mas não a que comprovante ele pertence: o HMAC de id e
+/// garante que o conteúdo cifrado não foi alterado, mas não a que comprovante ele pertence: o HMAC de id e
 /// valores, em <see cref="SensiveisHmac"/>, prende um ao outro. O hash cobre os códigos dos dados
 /// sensíveis, nunca os valores, para que apagar as colunas deles seja detectado.
 /// </para>
@@ -82,8 +83,8 @@ public sealed class ComprovanteInscricao : IForensicEntity
     public byte[]? SensiveisCifrados { get; private set; }
 
     /// <summary>
-    /// O HMAC do id deste comprovante e dos valores sensíveis, que prende o envelope cifrado a ele: o
-    /// envelope copiado de outro comprovante não confere.
+    /// O HMAC do id deste comprovante e dos valores sensíveis, que prende o conteúdo cifrado a ele: o
+    /// conteúdo copiado de outro comprovante não confere.
     /// </summary>
     public byte[]? SensiveisHmac { get; private set; }
 
@@ -99,20 +100,74 @@ public sealed class ComprovanteInscricao : IForensicEntity
     /// </summary>
     public IReadOnlyList<ModalidadeDeConcorrencia>? ModalidadesSegundaOpcao { get; private init; }
 
+    /// <summary>A convocação para a qual o formulário foi enviado; nula no comprovante da inscrição.</summary>
+    public Guid? ConvocacaoId { get; private init; }
+
+    /// <summary>O formulário enviado para a convocação; nulo no comprovante da inscrição.</summary>
+    public string? FormularioCodigo { get; private init; }
+
+    /// <summary>A versão da configuração fixada pela chamada; nula no comprovante da inscrição.</summary>
+    public Guid? VersaoConfiguracaoId { get; private init; }
+
+    /// <summary>A modalidade de vaga em que a pessoa foi convocada; nula no comprovante da inscrição.</summary>
+    public string? ModalidadeCodigo { get; private init; }
+
+    public string? ModalidadeNome { get; private init; }
+
     // Construtor de materialização do EF Core.
     private ComprovanteInscricao() { }
+
+    private ComprovanteInscricao(PreenchimentoDoCandidato preenchimento, ConvocacaoDoComprovante? convocacao)
+    {
+        OfertaCursoId = preenchimento.Opcoes.Primeira;
+        OfertaCursoSegundaOpcaoId = preenchimento.Opcoes.Segunda;
+        OfertaCursoListaDeEsperaId = preenchimento.Opcoes.ListaDeEspera;
+        Respostas = preenchimento.Respostas;
+        Grupos = preenchimento.Grupos;
+        Aceites = preenchimento.Aceites;
+        RespostasSensiveis = preenchimento.RespostasSensiveis;
+        ConvocacaoId = convocacao?.ConvocacaoId;
+        FormularioCodigo = convocacao?.FormularioCodigo;
+        VersaoConfiguracaoId = convocacao?.VersaoConfiguracaoId;
+        ModalidadeCodigo = convocacao?.Modalidade.Codigo;
+        ModalidadeNome = convocacao?.Modalidade.Nome;
+    }
 
     public static ComprovanteInscricao Emitir(Guid inscricaoId, string numeroInscricao, DateTimeOffset instante,
         PreenchimentoDoCandidato preenchimento, IReadOnlyDictionary<string, JsonElement> derivados,
         IReadOnlyList<DocumentoDoComprovante> documentos, ModalidadesDoEnvio modalidades)
     {
+        ArgumentNullException.ThrowIfNull(modalidades);
+
+        ConteudoDoComprovante enviado = Reunir(numeroInscricao, instante, preenchimento, derivados, documentos);
+        return Criar(inscricaoId, enviado with { Modalidades = modalidades });
+    }
+
+    /// <summary>
+    /// O comprovante do envio de um formulário para uma convocação. Não tem as modalidades de concorrência: a modalidade é a da
+    /// convocação.
+    /// </summary>
+    public static ComprovanteInscricao EmitirDaConvocacao(Guid inscricaoId, string numeroInscricao, DateTimeOffset instante,
+        PreenchimentoDoCandidato preenchimento, IReadOnlyDictionary<string, JsonElement> derivados,
+        IReadOnlyList<DocumentoDoComprovante> documentos, ConvocacaoDoComprovante convocacao)
+    {
+        ArgumentNullException.ThrowIfNull(convocacao);
+        ArgumentException.ThrowIfNullOrWhiteSpace(convocacao.FormularioCodigo, nameof(convocacao));
+
+        ConteudoDoComprovante enviado = Reunir(numeroInscricao, instante, preenchimento, derivados, documentos);
+        return Criar(inscricaoId, enviado with { Convocacao = convocacao });
+    }
+
+    private static ConteudoDoComprovante Reunir(string numeroInscricao, DateTimeOffset instante,
+        PreenchimentoDoCandidato preenchimento, IReadOnlyDictionary<string, JsonElement> derivados,
+        IReadOnlyList<DocumentoDoComprovante> documentos)
+    {
         ArgumentException.ThrowIfNullOrWhiteSpace(numeroInscricao);
         ArgumentNullException.ThrowIfNull(preenchimento);
         ArgumentNullException.ThrowIfNull(derivados);
         ArgumentNullException.ThrowIfNull(documentos);
-        ArgumentNullException.ThrowIfNull(modalidades);
-        PreenchimentoDoCandidato gravado = NaFormaGravada(preenchimento);
-        return Criar(inscricaoId, numeroInscricao, instante, gravado, NaFormaGravada(derivados), documentos, modalidades);
+        return new(numeroInscricao, instante, NaFormaGravada(preenchimento), NaFormaGravada(derivados), documentos,
+            ModalidadesDoEnvio.DoComprovante(null, null), Convocacao: null);
     }
 
     private static PreenchimentoDoCandidato NaFormaGravada(PreenchimentoDoCandidato preenchimento) =>
@@ -121,25 +176,17 @@ public sealed class ComprovanteInscricao : IForensicEntity
                 [.. g.Value.Select(static o => o with { Respostas = NaFormaGravada(o.Respostas) })], StringComparer.Ordinal),
             preenchimento.Aceites).ComRespostasSensiveis(NaFormaGravada(preenchimento.RespostasSensiveis));
 
-    private static ComprovanteInscricao Criar(Guid inscricaoId, string numero, DateTimeOffset instante,
-        PreenchimentoDoCandidato preenchimento, IReadOnlyDictionary<string, JsonElement> derivados,
-        IReadOnlyList<DocumentoDoComprovante> documentos, ModalidadesDoEnvio modalidades) => new()
+    private static ComprovanteInscricao Criar(Guid inscricaoId, ConteudoDoComprovante conteudo) =>
+        new(conteudo.Preenchimento, conteudo.Convocacao)
         {
             InscricaoId = inscricaoId,
-            NumeroInscricao = numero,
-            Instante = instante,
-            HashIntegridade = HashDoConteudo(numero, instante, preenchimento, derivados, documentos, modalidades),
-            OfertaCursoId = preenchimento.Opcoes.Primeira,
-            OfertaCursoSegundaOpcaoId = preenchimento.Opcoes.Segunda,
-            OfertaCursoListaDeEsperaId = preenchimento.Opcoes.ListaDeEspera,
-            Respostas = preenchimento.Respostas,
-            Grupos = preenchimento.Grupos,
-            Aceites = preenchimento.Aceites,
-            RespostasSensiveis = preenchimento.RespostasSensiveis,
-            Derivados = derivados,
-            Documentos = documentos,
-            Modalidades = modalidades.Primeira.Derivada ? modalidades.Primeira.Itens : null,
-            ModalidadesSegundaOpcao = modalidades.Segunda is { Derivada: true } ? modalidades.Segunda.Itens : null,
+            NumeroInscricao = conteudo.NumeroInscricao,
+            Instante = conteudo.Instante,
+            HashIntegridade = HashDoConteudo(conteudo),
+            Derivados = conteudo.Derivados,
+            Documentos = conteudo.Documentos,
+            Modalidades = conteudo.Modalidades.Primeira.Derivada ? conteudo.Modalidades.Primeira.Itens : null,
+            ModalidadesSegundaOpcao = conteudo.Modalidades.Segunda is { Derivada: true } segunda ? segunda.Itens : null,
         };
 
     /// <summary>Guarda a área cifrada e seu HMAC; só o repositório, ao gravar, chama.</summary>
@@ -168,13 +215,17 @@ public sealed class ComprovanteInscricao : IForensicEntity
 
     /// <summary>Recalcula o hash a partir do conteúdo, como faria quem audita o comprovante.</summary>
     public bool IntegridadeConfere() =>
-        string.Equals(
-            HashIntegridade,
-            HashDoConteudo(NumeroInscricao, Instante,
-                PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(OfertaCursoId, OfertaCursoSegundaOpcaoId, OfertaCursoListaDeEsperaId),
-                    Respostas, Grupos, Aceites).ComRespostasSensiveis(RespostasSensiveis),
-                Derivados, Documentos, ModalidadesDoEnvio.DoComprovante(Modalidades, ModalidadesSegundaOpcao)),
-            StringComparison.Ordinal);
+        string.Equals(HashIntegridade, HashDoConteudo(ConteudoGravado()), StringComparison.Ordinal);
+
+    private ConteudoDoComprovante ConteudoGravado() => new(
+        NumeroInscricao, Instante,
+        PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(OfertaCursoId, OfertaCursoSegundaOpcaoId, OfertaCursoListaDeEsperaId),
+            Respostas, Grupos, Aceites).ComRespostasSensiveis(RespostasSensiveis),
+        Derivados, Documentos, ModalidadesDoEnvio.DoComprovante(Modalidades, ModalidadesSegundaOpcao), ConvocacaoGravada());
+
+    private ConvocacaoDoComprovante? ConvocacaoGravada() => ConvocacaoId is { } convocacaoId
+        ? new(convocacaoId, FormularioCodigo!, VersaoConfiguracaoId!.Value, new(ModalidadeCodigo!, ModalidadeNome!))
+        : null;
 
     /// <summary>
     /// O banco guarda o número do JSON em forma decimal, sem expoente (<c>1e3</c> volta como <c>1000</c>). O
@@ -198,53 +249,50 @@ public sealed class ComprovanteInscricao : IForensicEntity
 
     private static void Escrever(JsonElement valor, Utf8JsonWriter escritor)
     {
-        switch (valor.ValueKind)
-        {
-            case JsonValueKind.Object:
-                escritor.WriteStartObject();
-                foreach (JsonProperty propriedade in valor.EnumerateObject())
-                {
-                    escritor.WritePropertyName(propriedade.Name);
-                    Escrever(propriedade.Value, escritor);
-                }
-
-                escritor.WriteEndObject();
-                break;
-            case JsonValueKind.Array:
-                escritor.WriteStartArray();
-                foreach (JsonElement item in valor.EnumerateArray())
-                {
-                    Escrever(item, escritor);
-                }
-
-                escritor.WriteEndArray();
-                break;
-            case JsonValueKind.Number when valor.TryGetDecimal(out decimal numero):
-                escritor.WriteNumberValue(numero);
-                break;
-            default:
-                valor.WriteTo(escritor);
-                break;
-        }
+        if (valor.ValueKind == JsonValueKind.Object) EscreverObjeto(valor, escritor);
+        else if (valor.ValueKind == JsonValueKind.Array) EscreverLista(valor, escritor);
+        else if (valor.ValueKind == JsonValueKind.Number && valor.TryGetDecimal(out decimal numero)) escritor.WriteNumberValue(numero);
+        else valor.WriteTo(escritor);
     }
 
-    private static string HashDoConteudo(string numeroInscricao, DateTimeOffset instante,
-        PreenchimentoDoCandidato preenchimento, IReadOnlyDictionary<string, JsonElement> derivados,
-        IReadOnlyList<DocumentoDoComprovante> documentos, ModalidadesDoEnvio modalidades)
+    private static void EscreverObjeto(JsonElement objeto, Utf8JsonWriter escritor)
+    {
+        escritor.WriteStartObject();
+        foreach (JsonProperty propriedade in objeto.EnumerateObject())
+        {
+            escritor.WritePropertyName(propriedade.Name);
+            Escrever(propriedade.Value, escritor);
+        }
+
+        escritor.WriteEndObject();
+    }
+
+    private static void EscreverLista(JsonElement lista, Utf8JsonWriter escritor)
+    {
+        escritor.WriteStartArray();
+        foreach (JsonElement item in lista.EnumerateArray())
+        {
+            Escrever(item, escritor);
+        }
+
+        escritor.WriteEndArray();
+    }
+
+    private static string HashDoConteudo(ConteudoDoComprovante enviado)
     {
         JsonObject conteudo = new()
         {
-            ["numeroInscricao"] = numeroInscricao,
-            ["instante"] = HashCanonicalComputer.SerializeInstantCanonical(instante),
-            ["ofertaCursoId"] = preenchimento.Opcoes.Primeira?.ToString(),
-            ["respostas"] = Nodo(preenchimento.Respostas),
-            ["derivados"] = Nodo(derivados),
-            ["grupos"] = Nodo(preenchimento.Grupos),
-            ["aceites"] = Nodo(preenchimento.Aceites),
+            ["numeroInscricao"] = enviado.NumeroInscricao,
+            ["instante"] = HashCanonicalComputer.SerializeInstantCanonical(enviado.Instante),
+            ["ofertaCursoId"] = enviado.Preenchimento.Opcoes.Primeira?.ToString(),
+            ["respostas"] = Nodo(enviado.Preenchimento.Respostas),
+            ["derivados"] = Nodo(enviado.Derivados),
+            ["grupos"] = Nodo(enviado.Preenchimento.Grupos),
+            ["aceites"] = Nodo(enviado.Preenchimento.Aceites),
         };
-
-        AcrescentarDocumentosEModalidades(conteudo, documentos, modalidades);
-        AcrescentarOpcoesESensiveis(conteudo, preenchimento);
+        AcrescentarDocumentosEModalidades(conteudo, enviado.Documentos, enviado.Modalidades);
+        AcrescentarOpcoesESensiveis(conteudo, enviado.Preenchimento);
+        AcrescentarConvocacao(conteudo, enviado.Convocacao);
         return HashCanonicalComputer.ComputeSha256Hex(HashCanonicalComputer.ComputeSnapshotBytes(conteudo));
     }
 
@@ -264,5 +312,29 @@ public sealed class ComprovanteInscricao : IForensicEntity
         if (codigos.Length > 0) conteudo["sensiveis"] = Nodo(codigos);
     }
 
+    // Sem convocação, nada entra: o hash dos comprovantes da inscrição já emitidos continua o mesmo.
+    private static void AcrescentarConvocacao(JsonObject conteudo, ConvocacaoDoComprovante? convocacao)
+    {
+        if (convocacao is null) return;
+        conteudo["convocacao"] = new JsonObject
+        {
+            ["convocacaoId"] = convocacao.ConvocacaoId.ToString(),
+            ["formularioCodigo"] = convocacao.FormularioCodigo,
+            ["versaoConfiguracaoId"] = convocacao.VersaoConfiguracaoId.ToString(),
+            ["modalidadeCodigo"] = convocacao.Modalidade.Codigo,
+            ["modalidadeNome"] = convocacao.Modalidade.Nome,
+        };
+    }
+
     private static JsonNode? Nodo<T>(T valor) => JsonSerializer.SerializeToNode(valor, HashCanonicalComputer.CanonicalOptions);
+
+    /// <summary>O que o hash cobre, seja no comprovante que se emite, seja no relido do banco.</summary>
+    private sealed record ConteudoDoComprovante(
+        string NumeroInscricao,
+        DateTimeOffset Instante,
+        PreenchimentoDoCandidato Preenchimento,
+        IReadOnlyDictionary<string, JsonElement> Derivados,
+        IReadOnlyList<DocumentoDoComprovante> Documentos,
+        ModalidadesDoEnvio Modalidades,
+        ConvocacaoDoComprovante? Convocacao);
 }

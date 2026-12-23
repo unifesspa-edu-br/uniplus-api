@@ -48,7 +48,7 @@ public sealed class EncerramentoDoPrazoRepository(UniPlusDbContext contexto) : I
 
     private async Task<IReadOnlyList<DocumentoDoComprovante>> UltimoComprovanteAsync(Guid inscricaoId, CancellationToken cancellationToken)
     {
-        ComprovanteInscricao? comprovante = await contexto.ComprovantesInscricao.AsNoTracking().Where(c => c.InscricaoId == inscricaoId)
+        ComprovanteInscricao? comprovante = await contexto.ComprovantesInscricao.AsNoTracking().DaInscricao().Where(c => c.InscricaoId == inscricaoId)
             .OrderByDescending(c => c.Instante).ThenByDescending(c => c.Id).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return comprovante?.Documentos ?? throw new InvalidOperationException("O preenchimento enviado não tem comprovante.");
     }

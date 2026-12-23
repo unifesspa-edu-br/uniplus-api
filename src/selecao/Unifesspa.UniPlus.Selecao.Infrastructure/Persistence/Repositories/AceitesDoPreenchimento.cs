@@ -14,11 +14,11 @@ internal static class AceitesDoPreenchimento
             .Select(static a => new AceiteDeTermo(a.Formulario, a.Aceite.TermoCodigo, a.Aceite.VersaoId, a.Aceite.HashVersao))];
     }
 
-    public static IEnumerable<AceiteDaInscricaoRecord> Gravar(Inscricao inscricao, IReadOnlyList<PreenchimentoDoFormularioRecord> preenchimentos)
+    public static IEnumerable<AceiteDaInscricaoRecord> Gravar(ConteudoParaGravar conteudo, IReadOnlyList<PreenchimentoDoFormularioRecord> preenchimentos)
     {
-        foreach (IGrouping<string, AceiteDeTermo> grupo in inscricao.Formulario.Preenchimento.Aceites.GroupBy(static a => a.FormularioCodigo, StringComparer.Ordinal))
+        foreach (IGrouping<string, AceiteDeTermo> grupo in conteudo.Formulario.Preenchimento.Aceites.GroupBy(static a => a.FormularioCodigo, StringComparer.Ordinal))
         {
-            foreach (AceiteDaInscricaoRecord registro in GravarDoFormulario(inscricao.Id, preenchimentos, grupo))
+            foreach (AceiteDaInscricaoRecord registro in GravarDoFormulario(conteudo.InscricaoId, preenchimentos, grupo))
             {
                 yield return registro;
             }

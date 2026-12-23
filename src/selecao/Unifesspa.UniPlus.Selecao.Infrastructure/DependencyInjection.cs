@@ -81,6 +81,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IDocumentoDaInscricaoRepository, DocumentoDaInscricaoRepository>();
         services.AddScoped<ICorrecaoPendenteRepository, CorrecaoPendenteRepository>();
         services.AddScoped<IAplicacaoDaCorrecaoNoEnvio, AplicacaoDaCorrecaoNoEnvio>();
+        services.AddScoped<IVinculoDosDocumentosNoEnvio, VinculoDosDocumentosNoEnvio>();
         services.AddScoped<IRascunhoDeProcessoSeletivoRepository, RascunhoDeProcessoSeletivoRepository>();
         services.AddScoped<RespostasCifradasLidas>();
         services.AddCadastrosDasBancas();
@@ -99,6 +100,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IEnviosDeFormulario, EnviosDeFormulario>();
         services.AddScoped<IConclusoesDeFase, ConclusoesDeFase>();
         services.AddScoped<IInscricaoRepository, InscricaoRepository>();
+        services.AddScoped<IPreenchimentoDaConvocacaoRepository, PreenchimentoDaConvocacaoRepository>();
         services.AddScoped<ILeituraDaInscricaoComEnvios, InscricaoRepository>();
         services.AddScoped<IConsultasDaInscricaoDoDono, ConsultasDaInscricaoDoDono>();
         services.AddScoped<IHistoricoDaInscricaoRepository, HistoricoDaInscricaoRepository>();

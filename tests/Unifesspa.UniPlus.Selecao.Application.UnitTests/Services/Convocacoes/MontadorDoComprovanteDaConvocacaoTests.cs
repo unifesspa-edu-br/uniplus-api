@@ -1,0 +1,152 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Convocacoes;
+
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Regras.Formularios;
+
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+public sealed class MontadorDoComprovanteDaConvocacaoTests
+{
+    private const string Habilitacao = CenarioDoRascunhoDaConvocacao.Formulario;
+    private const string DadoDaHabilitacao = CenarioDoRascunhoDaConvocacao.Dado;
+    private const string DadoDaInscricao = "APELIDO";
+    private const string Familia = "FAMILIA";
+
+    private readonly CenarioDoRascunhoDaConvocacao _cenario = new(VersaoSimples());
+
+    [Fact(DisplayName = "As seções do comprovante da convocação são as do formulário enviado, e não as da inscrição")]
+    public async Task Montar_SecoesSaoAsDoFormularioDaConvocacao()
+    {
+        ComprovanteDaConvocacaoDto dto = await MontarAsync(new ComprovanteNaPosicao(await EmitirAsync(), 1, 1));
+
+        dto.Formulario.Secoes.SelectMany(static s => s.Itens).Should().ContainSingle()
+            .Which.Valor!.Value.GetString().Should().Be("Pescadora");
+        dto.Formulario.TermosAceitos.Should().ContainSingle().Which.Nome.Should().Be($"Termo VERACIDADE do formulário {Habilitacao}");
+        dto.Formulario.Documentos.Should().ContainSingle().Which.Situacao.Should().Be("Atendido");
+    }
+
+    [Fact(DisplayName = "O titular sai com o nome gravado no comprovante e com o CPF mascarado e completo")]
+    public async Task Montar_TitularDoComprovante()
+    {
+        ComprovanteDaConvocacaoDto dto = await MontarAsync(new ComprovanteNaPosicao(await EmitirAsync(), 1, 1));
+
+        dto.Candidato.Should().Be(new CandidatoDoComprovanteDto(
+            "Fernanda Drumond", null, false, PersonasDeTeste.FernandaDrumond.Mascarado, PersonasDeTeste.FernandaDrumond.Valor));
+    }
+
+    [Fact(DisplayName = "O comprovante informa a convocação, com o curso da versão da chamada e a modalidade gravada no envio")]
+    public async Task Montar_Convocacao()
+    {
+        ComprovanteDaConvocacaoDto dto = await MontarAsync(new ComprovanteNaPosicao(await EmitirAsync(), 1, 1));
+
+        dto.Convocacao.Should().Be(new ConvocacaoNoComprovanteDto(
+            _cenario.ConvocacaoId, (await PedidoAsync()).Convocacao.Convocacao.FaseChave, _cenario.Oferta.OfertaCursoOrigemId,
+            _cenario.Oferta.Nome, "LI_EP", "Escola pública"));
+        dto.Processo.NomeDoProcesso.Should().Be("PSR 2027");
+    }
+
+    [Fact(DisplayName = "O envio traz o número, o instante e o código de verificação do comprovante, na posição lida")]
+    public async Task Montar_EnvioEPosicao()
+    {
+        ComprovanteInscricao comprovante = await EmitirAsync();
+
+        InscricaoNoComprovanteDaConvocacaoDto inscricao = (await MontarAsync(new ComprovanteNaPosicao(comprovante, 1, 2))).Inscricao;
+
+        (inscricao.InscricaoId, inscricao.Numero, inscricao.Total, inscricao.Vale, inscricao.NumeroAnterior, inscricao.NumeroSeguinte)
+            .Should().Be((_cenario.InscricaoId, 1, 2, false, (int?)null, (int?)2));
+        (inscricao.Envio.NumeroInscricao, inscricao.Envio.EnviadoEm, inscricao.Envio.HashIntegridade)
+            .Should().Be(("000123", comprovante.Instante, comprovante.HashIntegridade));
+    }
+
+    [Fact(DisplayName = "O documento por pessoa da inscrição sai com o título dela, e o grupo da inscrição não vira seção")]
+    public async Task Montar_DocumentoPorPessoaDaInscricao_TituloSemSecao()
+    {
+        CenarioDoRascunhoDaConvocacao cenario = new(ComFamiliaNaInscricao());
+
+        FormularioNoComprovanteDto formulario = (await MontarAsync(
+            new ComprovanteNaPosicao(await EmitirAsync(cenario, "pai", Familiares()), 1, 1), cenario)).Formulario;
+
+        formulario.Documentos.Should().ContainSingle().Which.Integrante.Should().Be("Integrante 2");
+        formulario.Secoes.SelectMany(static s => s.Grupos).Should().BeEmpty();
+    }
+
+    private static EnvelopeReidratado VersaoSimples() => FormularioDaInscricaoDeTeste.EnvelopeCom(
+        new FormularioDaInscricaoDeTeste(Habilitacao, Obrigatorio: true, [DadoDaHabilitacao], ["VERACIDADE"]),
+        new FormularioDaInscricaoDeTeste(FormularioDeTeste.CodigoDaInscricao, Obrigatorio: true, [DadoDaInscricao], []));
+
+    private static Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> Familiares()
+    {
+        Dictionary<string, JsonElement> dela = new() { [CandidatoComoMembro.DadoParentesco] = JsonSerializer.SerializeToElement(CandidatoComoMembro.ProprioCandidato) };
+        Dictionary<string, JsonElement> semDados = [];
+        return new() { [Familia] = [new("eu", dela), new("mae", semDados), new("pai", semDados)] };
+    }
+
+    // A família é perguntada no formulário da inscrição, o segundo da versão.
+    private static EnvelopeReidratado ComFamiliaNaInscricao()
+    {
+        EnvelopeReidratado simples = VersaoSimples();
+        ConfiguracaoPublicada conforme = simples.Configuracao;
+        FormularioProcesso inscricao = conforme.Coleta.Formularios.Single(static f => f.Codigo.Valor == FormularioDeTeste.CodigoDaInscricao);
+        GrupoColetado familia = GrupoColetadoDeTeste.Agrupando(Familia, 1).NaSecao(FormularioDeTeste.Secao).IncluindoOCandidato().ComOcorrencias(1, null)
+            .ComCampos(DadoColetadoDeTeste.Coletando(CandidatoComoMembro.DadoParentesco, 0).ComObrigatoriedade(Obrigatoriedade.Sempre).Construir())
+            .NoFormulario(inscricao).Construir();
+        return new(new ConfiguracaoPublicada(conforme.Cronograma, conforme.Avaliacao, conforme.Vagas, conforme.Exigencias,
+            new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(conforme.Coleta.Itens, [familia]), [familia], conforme.Coleta.Formularios, conforme.Coleta.TermosExigidos, [], [], null),
+            conforme.DivulgacaoETaxa, null), simples.Dados, simples.HashDocumento, simples.FusoHorario, null, null, simples.DadosDeCatalogo);
+    }
+
+    private Task<FormularioDeUmaConvocacao> PedidoAsync() => PedidoAsync(_cenario);
+
+    private static async Task<FormularioDeUmaConvocacao> PedidoAsync(CenarioDoRascunhoDaConvocacao cenario) =>
+        (await cenario.Acesso().ObterFormularioAsync(
+            cenario.ProcessoId, new(cenario.ConvocacaoId, Habilitacao), cenario.Usuario, CancellationToken.None)).Value!;
+
+    private Task<ComprovanteDaConvocacaoDto> MontarAsync(ComprovanteNaPosicao posicao) => MontarAsync(posicao, _cenario);
+
+    private static async Task<ComprovanteDaConvocacaoDto> MontarAsync(ComprovanteNaPosicao posicao, CenarioDoRascunhoDaConvocacao cenario)
+    {
+        cenario.Processos.ObterNomeAsync(cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns("PSR 2027");
+        return await new MontadorDoComprovanteDaConvocacao(cenario.Processos)
+            .MontarAsync(await PedidoAsync(cenario), posicao, CancellationToken.None);
+    }
+
+    private Task<ComprovanteInscricao> EmitirAsync() => EmitirAsync(_cenario, null, []);
+
+    private static async Task<ComprovanteInscricao> EmitirAsync(CenarioDoRascunhoDaConvocacao cenario, string? pessoa,
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos)
+    {
+        FormularioDeUmaConvocacao pedido = await PedidoAsync(cenario);
+        PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
+            OpcoesDeCursoDaInscricao.Reidratar(null, null), Respostas(),
+            grupos,
+            [new AceiteDeTermo(Habilitacao, "VERACIDADE", Guid.CreateVersion7(), new string('a', 64))]);
+        DocumentoDoComprovante documento = new(Guid.CreateVersion7(), "LAUDO_MEDICO", "Laudo médico", true, "SATISFEITA", pessoa, null,
+            [new ArquivoDoComprovante(new string('b', 64), 2048, "PDF")]);
+
+        return ComprovanteInscricao.EmitirDaConvocacao(cenario.InscricaoId, "000123", CenarioDoRascunhoDaConvocacao.Inicio.AddDays(1),
+            preenchimento, new Dictionary<string, JsonElement>(), [documento],
+            new ConvocacaoDoComprovante(pedido.Convocacao.Convocacao.Id, Habilitacao,
+                pedido.Convocacao.Convocacao.VersaoConfiguracaoId, new("LI_EP", "Escola pública")));
+    }
+
+    private static Dictionary<string, JsonElement> Respostas() => new(StringComparer.Ordinal)
+    {
+        [ConjuntoBasicoDaInscricao.Nome] = JsonSerializer.SerializeToElement("Fernanda Drumond"),
+        [DadoDaHabilitacao] = JsonSerializer.SerializeToElement("Pescadora"),
+        [DadoDaInscricao] = JsonSerializer.SerializeToElement("Nanda"),
+    };
+}

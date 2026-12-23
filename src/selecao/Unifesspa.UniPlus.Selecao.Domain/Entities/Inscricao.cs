@@ -281,7 +281,7 @@ public sealed class Inscricao : EntityBase
     private IReadOnlyList<FieldError> RecusasDoEnvioCompleto(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas, ApuracaoDoEnvio apuracao) =>
     [
         .. recebido.RecusasDeForma(admitidas),
-        .. PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(RecusasDoEnderecoEnviado(recebido.Respostas, admitidas), apuracao.Avaliacao.Formulario),
+        .. PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(Formulario.Preenchimento.RecusasDoEnderecoEnviado(recebido.Respostas, admitidas), apuracao.Avaliacao.Formulario),
         .. RecusasDoEnvio(recebido, admitidas, apuracao),
         .. ModalidadesDoEnvio.DaAvaliacao(apuracao.Avaliacao, recebido.Opcoes).Recusas(recebido.Opcoes, admitidas),
     ];
@@ -327,7 +327,7 @@ public sealed class Inscricao : EntityBase
 
     /// <summary>
     /// Acumula as recusas locais na ordem do envio, antes das modalidades e das conferências externas.
-    /// Nem a forma nem o endereço entram aqui: quem chama os confere uma vez, antes (<see cref="RecusasDoEnderecoEnviado"/>).
+    /// Nem a forma nem o endereço entram aqui: quem chama os confere uma vez, antes (<see cref="PreenchimentoDoCandidato.RecusasDoEnderecoEnviado"/>).
     /// </summary>
     public IReadOnlyList<FieldError> RecusasDoEnvio(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas,
         ApuracaoDoEnvio apuracao, IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? documentosEmVerificacao = null)
@@ -352,10 +352,5 @@ public sealed class Inscricao : EntityBase
         .. ConferenciaDosNomesDoTitular.RecusasDoNome(mescladas, admitidas),
         .. ConferenciaDosNomesDoTitular.RecusasDoNomeSocialAoEnviar(mescladas, admitidas),
     ];
-
-    /// <summary>Confere o endereço do que o envio vai gravar: as respostas recebidas sobre as já gravadas.</summary>
-    public IReadOnlyList<FieldError> RecusasDoEnderecoEnviado(IReadOnlyDictionary<string, JsonElement> respostasRecebidas, RespostasAdmitidas admitidas) =>
-        [.. PreenchimentoDoCandidato.ParaValidacao(Formulario.Preenchimento.Opcoes, Formulario.Preenchimento.RespostasAposMesclar(respostasRecebidas),
-            Formulario.Preenchimento.Grupos, Formulario.Preenchimento.Aceites).RecusasDoEndereco(admitidas, envio: true)];
 
 }

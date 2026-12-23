@@ -46,6 +46,7 @@
     <Compile Include="../Shared/TiposDeProcessoDeTeste.cs" Link="TiposDeProcessoDeTeste.cs" />
     <Compile Include="../Shared/DadosDeModalidadeDeTeste.cs" Link="DadosDeModalidadeDeTeste.cs" />
     <Compile Include="../Shared/Cenarios/DocumentoExigidoBuilder.cs" Link="Cenarios/DocumentoExigidoBuilder.cs" />
+    <Compile Include="../Shared/DocumentoExigidoDeTeste.cs" Link="DocumentoExigidoDeTeste.cs" />
     <Compile Include="../Shared/Cenarios/DataDeReferenciaBuilder.cs" Link="Cenarios/DataDeReferenciaBuilder.cs" />
     <Compile Include="../Shared/Cenarios/PrazoDeEmissaoBuilder.cs" Link="Cenarios/PrazoDeEmissaoBuilder.cs" />
     <Compile Include="../Shared/Cenarios/ValidadeDoDocumentoBuilder.cs" Link="Cenarios/ValidadeDoDocumentoBuilder.cs" />

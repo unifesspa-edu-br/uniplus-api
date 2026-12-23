@@ -26,7 +26,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// <remarks>
 /// Recebe a avaliação já pronta: a da definição inteira da versão fixada, feita pela
 /// <see cref="AvaliacaoDaInscricao"/> com as páginas da inscrição concluídas, e restrita aos formulários
-/// da inscrição por <see cref="AvaliacaoDaInscricao.DaInscricao"/>. Quem chama passa só essa parte: um
+/// da inscrição por <see cref="AvaliacaoDaInscricao.DosFormulariosAvaliados"/>. Quem chama passa só essa parte: um
 /// item ou termo obrigatório de outro formulário, como o da isenção, não é pendência da inscrição. Com as
 /// páginas concluídas, a submissão é o candidato declarando que terminou: um campo opcional sem
 /// resposta deixa de ser pendência (<see cref="EstadoDado.Indeterminado"/>) e passa a
@@ -48,25 +48,28 @@ public static class VeredictoDeSubmissao
     /// indeterminado: com o Geo de volta, a recusa pode deixar de valer, e por isso não orienta o candidato.
     /// </summary>
     /// <param name="geo">O que o Geo deixou indeterminado; nulo quando o Geo respondeu, e então nenhuma recusa depende dele.</param>
+    /// <param name="envio">Como a recusa chama o que se envia; sem ele, a inscrição.</param>
     public static IReadOnlyList<RecusaDaSubmissao> AvaliarDistinguindoOGeo(
         AvaliacaoFormulario avaliacao,
         IReadOnlyDictionary<TermoNoFormulario, TermoAdmitido> termosExigidos,
         IReadOnlyList<AceiteDeTermo> aceites,
         DateOnly diaDoEnvio,
-        DependenciaDoGeo? geo)
+        DependenciaDoGeo? geo,
+        OQueSeEnvia? envio = null)
     {
         ArgumentNullException.ThrowIfNull(avaliacao);
         ArgumentNullException.ThrowIfNull(termosExigidos);
         ArgumentNullException.ThrowIfNull(aceites);
 
+        envio ??= OQueSeEnvia.Inscricao;
         ClassificadorDoGeo classificador = new(geo);
-        return [.. ProblemasDosItens(avaliacao.Itens, avaliacao.Dados, caminho: null, diaDoEnvio, classificador),
-            .. RecusasDosGrupos(avaliacao.Grupos, diaDoEnvio, classificador),
-            .. RecusasDosTermos(avaliacao.Termos, termosExigidos, aceites)];
+        return [.. ProblemasDosItens(avaliacao.Itens, avaliacao.Dados, caminho: null, diaDoEnvio, classificador, envio),
+            .. RecusasDosGrupos(avaliacao.Grupos, diaDoEnvio, classificador, envio),
+            .. RecusasDosTermos(avaliacao.Termos, termosExigidos, aceites, envio)];
     }
 
     private static IEnumerable<RecusaDaSubmissao> RecusasDosGrupos(
-        IReadOnlyList<AvaliacaoGrupo> grupos, DateOnly diaDoEnvio, ClassificadorDoGeo classificador)
+        IReadOnlyList<AvaliacaoGrupo> grupos, DateOnly diaDoEnvio, ClassificadorDoGeo classificador, OQueSeEnvia envio)
     {
         foreach (AvaliacaoGrupo grupo in grupos)
         {
@@ -76,7 +79,7 @@ public static class VeredictoDeSubmissao
             {
                 yield return recusa;
             }
-            foreach (RecusaDaSubmissao recusa in RecusasDasOcorrencias(grupo, diaDoEnvio, classificador))
+            foreach (RecusaDaSubmissao recusa in RecusasDasOcorrencias(grupo, diaDoEnvio, classificador, envio))
             {
                 yield return recusa;
             }
@@ -96,11 +99,11 @@ public static class VeredictoDeSubmissao
     }
 
     private static IEnumerable<RecusaDaSubmissao> RecusasDasOcorrencias(
-        AvaliacaoGrupo grupo, DateOnly diaDoEnvio, ClassificadorDoGeo classificador)
+        AvaliacaoGrupo grupo, DateOnly diaDoEnvio, ClassificadorDoGeo classificador, OQueSeEnvia envio)
     {
         foreach (AvaliacaoOcorrencia ocorrencia in grupo.Ocorrencias)
         {
-            foreach (RecusaDaSubmissao recusa in ProblemasDosItens(ocorrencia.Itens, ocorrencia.Dados, $"{grupo.Codigo}.{ocorrencia.Id}", diaDoEnvio, classificador))
+            foreach (RecusaDaSubmissao recusa in ProblemasDosItens(ocorrencia.Itens, ocorrencia.Dados, $"{grupo.Codigo}.{ocorrencia.Id}", diaDoEnvio, classificador, envio))
             {
                 yield return recusa;
             }
@@ -108,7 +111,8 @@ public static class VeredictoDeSubmissao
     }
 
     private static IEnumerable<RecusaDaSubmissao> RecusasDosTermos(
-        IReadOnlyList<AvaliacaoTermo> termos, IReadOnlyDictionary<TermoNoFormulario, TermoAdmitido> termosExigidos, IReadOnlyList<AceiteDeTermo> aceites)
+        IReadOnlyList<AvaliacaoTermo> termos, IReadOnlyDictionary<TermoNoFormulario, TermoAdmitido> termosExigidos,
+        IReadOnlyList<AceiteDeTermo> aceites, OQueSeEnvia envio)
     {
         foreach (AvaliacaoTermo termo in termos)
         {
@@ -117,7 +121,7 @@ public static class VeredictoDeSubmissao
             TermoNoFormulario? exigido = TermoExigidoDaAvaliacao(termo, termosExigidos.Keys);
             if (exigido is null || !TemAceiteDoTermo(exigido, aceites))
             {
-                yield return Independente(RecusaDoTermo(termo, exigido));
+                yield return Independente(RecusaDoTermo(termo, exigido, envio));
             }
         }
     }
@@ -126,12 +130,12 @@ public static class VeredictoDeSubmissao
     /// O campo é o código da avaliação, prefixado pelo formulário: o mesmo código de termo pode ser exigido em mais
     /// de um formulário, e cada um é uma recusa própria.
     /// </summary>
-    private static FieldError RecusaDoTermo(AvaliacaoTermo termo, TermoNoFormulario? exigido)
+    private static FieldError RecusaDoTermo(AvaliacaoTermo termo, TermoNoFormulario? exigido, OQueSeEnvia envio)
     {
         string descricao = exigido is null
             ? $"O termo '{termo.Codigo}'"
             : $"O termo '{exigido.Codigo}' do formulário '{exigido.FormularioCodigo}'";
-        return Recusa(termo.Codigo, InscricaoErrorCodes.TermoNaoAceito, $"{descricao} é obrigatório e não foi aceito na versão fixada da inscrição.");
+        return Recusa(termo.Codigo, InscricaoErrorCodes.TermoNaoAceito, $"{descricao} é obrigatório e não foi aceito na versão fixada {envio.De}.");
     }
 
     /// <summary>
@@ -149,14 +153,15 @@ public static class VeredictoDeSubmissao
             string.Equals(a.FormularioCodigo, exigido.FormularioCodigo, StringComparison.Ordinal) && string.Equals(a.Codigo, exigido.Codigo, StringComparison.Ordinal));
 
     private static IEnumerable<RecusaDaSubmissao> ProblemasDosItens(
-        IReadOnlyList<AvaliacaoItem> itens, IReadOnlyDictionary<string, DadoResolvido> dados, string? caminho, DateOnly diaDoEnvio, ClassificadorDoGeo classificador)
+        IReadOnlyList<AvaliacaoItem> itens, IReadOnlyDictionary<string, DadoResolvido> dados, string? caminho,
+        DateOnly diaDoEnvio, ClassificadorDoGeo classificador, OQueSeEnvia envio)
     {
         foreach (AvaliacaoItem item in itens)
         {
             if (item.Visivel != Ternario.Verdadeiro)
                 continue;
             string campo = caminho is null ? item.DadoCodigo : $"{caminho}.{item.DadoCodigo}";
-            foreach (RecusaDaSubmissao recusa in RecusasDoItem(item, campo, dados, diaDoEnvio, classificador))
+            foreach (RecusaDaSubmissao recusa in RecusasDoItem(item, campo, dados, diaDoEnvio, classificador, envio))
             {
                 yield return recusa;
             }
@@ -164,10 +169,11 @@ public static class VeredictoDeSubmissao
     }
 
     private static IEnumerable<RecusaDaSubmissao> RecusasDoItem(
-        AvaliacaoItem item, string campo, IReadOnlyDictionary<string, DadoResolvido> dados, DateOnly diaDoEnvio, ClassificadorDoGeo classificador)
+        AvaliacaoItem item, string campo, IReadOnlyDictionary<string, DadoResolvido> dados, DateOnly diaDoEnvio,
+        ClassificadorDoGeo classificador, OQueSeEnvia envio)
     {
         if (item.Impedido == Ternario.Verdadeiro)
-            yield return Independente(Recusa(campo, InscricaoErrorCodes.Impedimento, $"A resposta de '{item.DadoCodigo}' impede o envio desta inscrição."));
+            yield return Independente(Recusa(campo, InscricaoErrorCodes.Impedimento, $"A resposta de '{item.DadoCodigo}' impede o envio {envio.Deste}."));
         if (item.RestricoesVioladas.Count > 0)
             yield return new RecusaDaSubmissao(RecusaDaResposta.De(campo, item, diaDoEnvio), classificador.RestricaoViolada(item));
         if (dados.TryGetValue(item.DadoCodigo, out DadoResolvido? resolvido) && resolvido.Estado == EstadoDado.Indeterminado)

@@ -42,7 +42,7 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
             : await ReivindicarAsync(inscricao, arquivo, command.ETag, agora, cancellationToken).ConfigureAwait(false);
     }
 
-    private static DomainError? ConferirArquivo(ArquivoDaApresentacao arquivo, string etag, DateTimeOffset agora)
+    internal static DomainError? ConferirArquivo(ArquivoDaApresentacao arquivo, string etag, DateTimeOffset agora)
     {
         Result etagValido = ArquivoDaApresentacao.ValidarETag(etag);
         if (etagValido.IsFailure)
@@ -56,7 +56,7 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
         return arquivo.ExpiraEm + RemocaoDeEnviosPendentesVencidos.Tolerancia <= agora ? ArquivoDaApresentacao.ObjetoNaoEncontrado : null;
     }
 
-    private async Task<Result<ArquivoDaApresentacao>> ReivindicarAsync(
+    internal async Task<Result<ArquivoDaApresentacao>> ReivindicarAsync(
         Inscricao inscricao, ArquivoDaApresentacao arquivo, string etag, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         PoliticaDeRepublicacao politica = reconciliacao.Value.Politica;
@@ -90,6 +90,11 @@ public sealed class ConfirmacaoDoEnvioDeDocumento(
     {
         ArgumentNullException.ThrowIfNull(arquivo);
         ArquivosDaInscricao daInscricao = await enviados.CarregarParaOCandidatoAsync(inscricao, null, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
-        return (Result<ArquivoDaApresentacaoDto>.Success(daInscricao.ParaOCandidato().Single(a => a.ArquivoId == arquivo.Id)), [PedidoDeVerificacao.De(arquivo)]);
+        return Responder(daInscricao, arquivo);
     }
+
+    // A resposta da confirmação e o pedido de verificação, sobre os arquivos relidos por quem confirmou.
+    internal static (Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens) Responder(
+        ArquivosDaInscricao arquivos, ArquivoDaApresentacao arquivo) =>
+        (Result<ArquivoDaApresentacaoDto>.Success(arquivos.ParaOCandidato().Single(a => a.ArquivoId == arquivo.Id)), [PedidoDeVerificacao.De(arquivo)]);
 }

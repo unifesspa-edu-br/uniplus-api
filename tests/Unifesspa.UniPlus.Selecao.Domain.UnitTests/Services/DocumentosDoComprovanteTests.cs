@@ -32,7 +32,7 @@ public sealed class DocumentosDoComprovanteTests
         new([.. itens.Select(static i => new DocumentoAvaliado(i.Documento, i.Situacao, null, i.Ocorrencia, [], null))],
             new Dictionary<Guid, IReadOnlyList<PendenciaDaAvaliacao>>(), [])
         {
-            CodigosDosFormulariosDaInscricao = FormulariosDaInscricao,
+            CodigosDosFormulariosAvaliados = FormulariosDaInscricao,
         };
 
     private static ArquivoConfirmado Arquivo(DocumentoExigido documento, string hash, string? ocorrencia = null, int minuto = 0) =>
@@ -102,7 +102,7 @@ public sealed class DocumentosDoComprovanteTests
             (Documento("Comprovante de renda", papel: PapelDoFormularioDeTeste.IsencaoTaxa), SituacaoDoDocumento.Pendente, null))
             with
         {
-            CodigosDosFormulariosDaInscricao = [.. FormulariosDaInscricao, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao)],
+            CodigosDosFormulariosAvaliados = [.. FormulariosDaInscricao, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao)],
         };
 
         DocumentosDoComprovante.Compor(avaliacao, []).Select(static d => d.Nome).Should().Equal("RG", "Laudo");
@@ -136,7 +136,7 @@ public sealed class DocumentosDoComprovanteTests
         new([.. alternativas.Select(a => new DocumentoAvaliado(a.Documento, a.Situacao, null, null, [grupo], null, DispensadoPeloGrupo: grupoAtendido && a.Situacao != SituacaoDoDocumento.Satisfeita))],
             new Dictionary<Guid, IReadOnlyList<PendenciaDaAvaliacao>>(), [])
         {
-            CodigosDosFormulariosDaInscricao = FormulariosDaInscricao,
+            CodigosDosFormulariosAvaliados = FormulariosDaInscricao,
         };
 
     [Fact(DisplayName = "A alternativa não enviada de um grupo que exige um item e já foi cumprido sai dispensada e sem consequência")]

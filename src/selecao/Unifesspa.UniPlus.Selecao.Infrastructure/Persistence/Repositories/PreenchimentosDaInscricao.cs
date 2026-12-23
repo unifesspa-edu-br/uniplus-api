@@ -8,9 +8,27 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 internal static class PreenchimentosDaInscricao
 {
+    /// <summary>
+    /// Só o que a pessoa preencheu como parte da inscrição: nem o que respondeu num recurso, nem o que respondeu
+    /// para uma convocação, que tem leitura e gravação próprias.
+    /// </summary>
+    public static IQueryable<PreenchimentoDoFormularioRecord> DaInscricao(this IQueryable<PreenchimentoDoFormularioRecord> preenchimentos) =>
+        preenchimentos.Where(static p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null && p.ConvocacaoId == null);
+
+    public static IEnumerable<PreenchimentoDoFormularioRecord> DaInscricao(this IEnumerable<PreenchimentoDoFormularioRecord> preenchimentos) =>
+        preenchimentos.Where(static p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId is null && p.ConvocacaoId is null);
+
+    /// <summary>Só os comprovantes da inscrição: o envio de uma convocação tem a numeração e a leitura dele.</summary>
+    public static IQueryable<ComprovanteInscricao> DaInscricao(this IQueryable<ComprovanteInscricao> comprovantes) =>
+        comprovantes.Where(static c => c.ConvocacaoId == null);
+
+    /// <summary>Os preenchimentos feitos para uma convocação, para tirar da inscrição o que pertence a eles.</summary>
+    public static IQueryable<Guid> IdsDeConvocacao(this IQueryable<PreenchimentoDoFormularioRecord> preenchimentos) =>
+        preenchimentos.Where(static p => p.ConvocacaoId != null).Select(static p => p.Id);
+
     public static IQueryable<PreenchimentoDoFormularioRecord> ParaGravar(
         IQueryable<PreenchimentoDoFormularioRecord> preenchimentos, Guid inscricaoId, string[] formularios, string[] retirados) =>
-        preenchimentos.Where(p => p.InscricaoId == inscricaoId && p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId == null)
+        preenchimentos.DaInscricao().Where(p => p.InscricaoId == inscricaoId)
             .Where(p => formularios.Contains(p.FormularioCodigo!) || (p.Situacao == SituacaoDoPreenchimento.Rascunho && retirados.Contains(p.FormularioCodigo!)));
 
     public static void RemoverSemVinculos(
@@ -25,7 +43,7 @@ internal static class PreenchimentosDaInscricao
     public static List<PreenchimentoDoFormularioRecord> Preparar(
         Inscricao inscricao, IEnumerable<PreenchimentoDoFormularioRecord> existentes, DateTimeOffset agora)
     {
-        List<PreenchimentoDoFormularioRecord> formularios = [.. existentes.Where(static p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId is null)];
+        List<PreenchimentoDoFormularioRecord> formularios = [.. existentes.DaInscricao()];
         foreach ((string codigo, string fase) in inscricao.Formulario.FormulariosDasRespostas.FasesDosFormularios)
         {
             PreenchimentoDoFormularioRecord? preenchimento = formularios.Find(p => p.FormularioCodigo == codigo);
@@ -82,44 +100,42 @@ internal static class PreenchimentosDaInscricao
         }
     }
 
-    public static void Atribuir(Inscricao inscricao, LinhasDaInscricao linhas)
+    public static void Atribuir(ConteudoParaGravar conteudo, LinhasDaInscricao linhas)
     {
         Dictionary<string, Guid> ids = linhas.Preenchimentos.ToDictionary(p => p.FormularioCodigo!, p => p.Id, StringComparer.Ordinal);
         Dictionary<Guid, Guid> grupos = [];
         foreach (OcorrenciaDeGrupoDaInscricaoRecord pessoa in linhas.Ocorrencias)
         {
-            pessoa.PreenchimentoId = Id(inscricao, ids, pessoa.GrupoCodigo, inscricao.Formulario.FormulariosDasRespostas.FormularioDoGrupo(pessoa.GrupoCodigo));
+            pessoa.PreenchimentoId = Id(conteudo, ids, pessoa.GrupoCodigo, conteudo.Formulario.FormulariosDasRespostas.FormularioDoGrupo(pessoa.GrupoCodigo));
             grupos.Add(pessoa.Id, pessoa.PreenchimentoId);
         }
 
-        AtribuirRespostas(inscricao, linhas, ids, grupos);
+        AtribuirRespostas(conteudo, linhas, ids, grupos);
     }
 
-    private static void AtribuirRespostas(Inscricao inscricao, LinhasDaInscricao linhas, Dictionary<string, Guid> ids, Dictionary<Guid, Guid> grupos)
+    private static void AtribuirRespostas(ConteudoParaGravar conteudo, LinhasDaInscricao linhas, Dictionary<string, Guid> ids, Dictionary<Guid, Guid> grupos)
     {
         foreach (RespostaDaInscricaoRecord resposta in linhas.Respostas)
         {
-            resposta.PreenchimentoId = resposta.OcorrenciaId is { } pessoa ? grupos[pessoa] : IdDoDado(inscricao, ids, resposta.DadoCodigo);
+            resposta.PreenchimentoId = resposta.OcorrenciaId is { } pessoa ? grupos[pessoa] : IdDoDado(conteudo, ids, resposta.DadoCodigo);
         }
 
         foreach (EnderecoDaInscricaoRecord endereco in linhas.Enderecos)
         {
-            endereco.PreenchimentoId = endereco.OcorrenciaId is { } pessoa ? grupos[pessoa] : IdDoDado(inscricao, ids, endereco.DadoCodigo);
+            endereco.PreenchimentoId = endereco.OcorrenciaId is { } pessoa ? grupos[pessoa] : IdDoDado(conteudo, ids, endereco.DadoCodigo);
         }
     }
 
-    private static Guid IdDoDado(Inscricao inscricao, Dictionary<string, Guid> ids, string codigo) =>
-        Id(inscricao, ids, codigo, inscricao.Formulario.FormulariosDasRespostas.FormularioDoDado(codigo));
+    private static Guid IdDoDado(ConteudoParaGravar conteudo, Dictionary<string, Guid> ids, string codigo) =>
+        Id(conteudo, ids, codigo, conteudo.Formulario.FormulariosDasRespostas.FormularioDoDado(codigo));
 
-    private static Guid Id(Inscricao inscricao, Dictionary<string, Guid> ids, string codigo, string? formulario) =>
+    private static Guid Id(ConteudoParaGravar conteudo, Dictionary<string, Guid> ids, string codigo, string? formulario) =>
         formulario is not null && ids.TryGetValue(formulario, out Guid id)
-            ? id : throw new InvalidOperationException($"O dado '{codigo}' da inscrição {inscricao.Id} não tem formulário produtor.");
+            ? id : throw new InvalidOperationException($"O dado '{codigo}' da inscrição {conteudo.InscricaoId} não tem formulário produtor.");
 
     public static FormulariosDasRespostas Ler(LinhasDaInscricao linhas)
     {
-        Dictionary<Guid, string> formularios = linhas.Preenchimentos
-            .Where(static p => p.Motivo == MotivoDoPreenchimento.Formulario && p.RecursoId is null)
-            .ToDictionary(static p => p.Id, static p => p.FormularioCodigo!);
+        Dictionary<Guid, string> formularios = linhas.Preenchimentos.ToDictionary(static p => p.Id, static p => p.FormularioCodigo!);
         return new FormulariosDasRespostas(DadosLidos(linhas, formularios), GruposLidos(linhas, formularios), linhas.Preenchimentos
             .Where(p => formularios.ContainsKey(p.Id)).Select(p => KeyValuePair.Create(p.FormularioCodigo!, p.FaseChave)));
     }

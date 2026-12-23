@@ -1667,6 +1667,9 @@
           "Unifesspa.UniPlus.Ingresso.Infrastructure": "[1.0.0, )"
         }
       },
+      "unifesspa.uniplus.ingresso.contracts": {
+        "type": "Project"
+      },
       "unifesspa.uniplus.ingresso.domain": {
         "type": "Project",
         "dependencies": {
@@ -1680,6 +1683,7 @@
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "Unifesspa.UniPlus.Infrastructure.Core": "[1.0.0, )",
+          "Unifesspa.UniPlus.Ingresso.Contracts": "[1.0.0, )",
           "Unifesspa.UniPlus.Ingresso.Domain": "[1.0.0, )"
         }
       },
@@ -1847,6 +1851,7 @@
           "Unifesspa.UniPlus.Authorization": "[1.0.0, )",
           "Unifesspa.UniPlus.Configuracao.Contracts": "[1.0.0, )",
           "Unifesspa.UniPlus.Governance.Contracts": "[1.0.0, )",
+          "Unifesspa.UniPlus.Ingresso.Contracts": "[1.0.0, )",
           "Unifesspa.UniPlus.Kernel": "[1.0.0, )",
           "Unifesspa.UniPlus.Publicacoes.Contracts": "[1.0.0, )",
           "Unifesspa.UniPlus.Selecao.Contracts": "[1.0.0, )",

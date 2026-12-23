@@ -27,6 +27,19 @@ public sealed class ApresentacaoDeDocumentoTests
         documento.TipoDocumentoCodigo.Should().Be(_exigencia.TipoDocumentoCodigo);
     }
 
+    [Fact]
+    public void PassarAoPreenchimento_OutroPreenchimento_MudaSoOPreenchimento()
+    {
+        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(Guid.NewGuid(), Guid.NewGuid(), _exigencia, "FAMILIA", "pessoa-1").Value!;
+        var antes = new { documento.Id, documento.InscricaoId, documento.ExigenciaId, documento.GrupoCodigo, documento.MembroId };
+        Guid outro = Guid.NewGuid();
+
+        documento.PassarAoPreenchimento(outro);
+
+        documento.PreenchimentoId.Should().Be(outro);
+        new { documento.Id, documento.InscricaoId, documento.ExigenciaId, documento.GrupoCodigo, documento.MembroId }.Should().Be(antes);
+    }
+
     [Theory]
     [InlineData("FAMILIA", null)]
     [InlineData(null, "pessoa-1")]

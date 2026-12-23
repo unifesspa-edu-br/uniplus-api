@@ -57,4 +57,10 @@ public sealed class ApresentacaoDeDocumento : EntityBase, IDocumentoDaInscricao
         }
         return Result<ApresentacaoDeDocumento>.Success(new ApresentacaoDeDocumento(inscricaoId, preenchimentoId, exigencia, grupoCodigo, membroId));
     }
+
+    /// <summary>
+    /// Passa o documento, com os arquivos que já tem, a outro preenchimento da mesma inscrição: há um só documento por
+    /// exigência e pessoa.
+    /// </summary>
+    public void PassarAoPreenchimento(Guid preenchimentoId) => PreenchimentoId = preenchimentoId;
 }

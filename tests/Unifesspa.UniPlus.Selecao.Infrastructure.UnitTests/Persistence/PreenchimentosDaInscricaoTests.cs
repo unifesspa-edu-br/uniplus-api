@@ -36,7 +36,7 @@ public sealed class PreenchimentosDaInscricaoTests
     {
         Inscricao inscricao = CriarInscricao();
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(inscricao, [], Agora);
-        LinhasDaInscricao linhas = await _traducao.LinhasAsync(inscricao, preenchimentos, CancellationToken.None);
+        LinhasDaInscricao linhas = await _traducao.LinhasAsync(ConteudoParaGravar.Da(inscricao), preenchimentos, CancellationToken.None);
         Guid primeiro = preenchimentos.Single(p => p.FormularioCodigo == "PRIMEIRO").Id;
         Guid segundo = preenchimentos.Single(p => p.FormularioCodigo == "SEGUNDO").Id;
         linhas.Respostas.Single(r => r.DadoCodigo == ConjuntoBasicoDaInscricao.Cpf).PreenchimentoId.Should().Be(primeiro);
@@ -51,7 +51,7 @@ public sealed class PreenchimentosDaInscricaoTests
     {
         Inscricao inscricao = CriarInscricao(semProdutor: true);
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(inscricao, [], Agora);
-        Func<Task> gravar = async () => await _traducao.LinhasAsync(inscricao, preenchimentos, CancellationToken.None);
+        Func<Task> gravar = async () => await _traducao.LinhasAsync(ConteudoParaGravar.Da(inscricao), preenchimentos, CancellationToken.None);
         Exception? erro = await Record.ExceptionAsync(gravar);
         erro.Should().BeOfType<InvalidOperationException>();
         erro!.Message.Should().Contain("CALCULADO").And.Contain(inscricao.Id.ToString()).And.NotContain("valor reservado");
@@ -152,7 +152,7 @@ public sealed class PreenchimentosDaInscricaoTests
     {
         Inscricao inscricao = CriarInscricao();
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(inscricao, [], Agora);
-        LinhasDaInscricao linhas = await _traducao.LinhasAsync(inscricao, preenchimentos, CancellationToken.None);
+        LinhasDaInscricao linhas = await _traducao.LinhasAsync(ConteudoParaGravar.Da(inscricao), preenchimentos, CancellationToken.None);
         OcorrenciaDeGrupoDaInscricaoRecord pessoa = linhas.Ocorrencias.Single();
         linhas.Respostas.Add(new RespostaDaInscricaoRecord { PreenchimentoId = pessoa.PreenchimentoId, OcorrenciaId = pessoa.Id, DadoCodigo = "IDADE", Origem = OrigemDaResposta.Calculada, Tipo = TipoDoValorDeResposta.Numero, ValorNumero = 18 });
         InscricaoRecord registro = new() { Id = inscricao.Id, CreatedAt = Agora };
@@ -167,13 +167,13 @@ public sealed class PreenchimentosDaInscricaoTests
     {
         Inscricao inscricao = CriarInscricao();
         List<PreenchimentoDoFormularioRecord> preenchimentos = PreenchimentosDaInscricao.Preparar(inscricao, [], Agora);
-        LinhasDaInscricao linhas = await _traducao.LinhasAsync(inscricao, preenchimentos, CancellationToken.None);
+        LinhasDaInscricao linhas = await _traducao.LinhasAsync(ConteudoParaGravar.Da(inscricao), preenchimentos, CancellationToken.None);
         InscricaoRecord registro = new() { Id = inscricao.Id, CreatedAt = Agora };
         TraducaoDaInscricao.PreencherRegistro(registro, inscricao, new byte[32]);
         Inscricao lida = await _traducao.InscricaoAsync(registro, linhas, CancellationToken.None);
         lida.Formulario.FormulariosDasRespostas.FaseDoFormulario("PRIMEIRO").Should().Be("FASE_1");
         lida.Formulario.FormulariosDasRespostas.FormularioDoGrupo("FAMILIA").Should().Be("SEGUNDO");
-        LinhasDaInscricao novamente = await _traducao.LinhasAsync(lida, preenchimentos, CancellationToken.None);
+        LinhasDaInscricao novamente = await _traducao.LinhasAsync(ConteudoParaGravar.Da(lida), preenchimentos, CancellationToken.None);
         novamente.Respostas.Select(r => (r.DadoCodigo, r.PreenchimentoId)).Should().BeEquivalentTo(linhas.Respostas.Select(r => (r.DadoCodigo, r.PreenchimentoId)));
         novamente.Enderecos.Single().PreenchimentoId.Should().Be(linhas.Enderecos.Single().PreenchimentoId);
         novamente.Ocorrencias.Single().PreenchimentoId.Should().Be(linhas.Ocorrencias.Single().PreenchimentoId);

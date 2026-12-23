@@ -55,8 +55,15 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
     {
         EstadoDosProcessos atual = await RegistrarAsync(banco);
         foreach (string tabela in Tabelas)
-            atual._tabelas[tabela].Should().Equal(_tabelas[tabela], $"os dados de {tabela} devem permanecer iguais");
+            ConferirTabela(tabela, new ComparacaoDasColunasAnteriores(_tabelas[tabela], atual._tabelas[tabela]));
         (await banco.ContarAsync(ConsultaDosAtosComMarcaDeContextoErrada)).Should().Be(0, "a marca do ato original deve ser calculada para os atos existentes");
+    }
+
+    private static void ConferirTabela(string tabela, ComparacaoDasColunasAnteriores comparacao)
+    {
+        comparacao.Depois.Should().Equal(comparacao.Antes, $"os dados de {tabela} devem permanecer iguais");
+        comparacao.ColunasNovasPreenchidas().Except(ColunasNovasComConferenciaPropria.GetValueOrDefault(tabela, []))
+            .Should().BeEmpty($"coluna nova de {tabela} fica vazia no que já existia, salvo a que tem conferência própria do valor");
     }
 
     private const string ConsultaDosAtosComMarcaDeContextoErrada = """
@@ -65,24 +72,26 @@ internal sealed class EstadoDosProcessos(Dictionary<string, string[]> tabelas)
             (ato_corrigido_id IS NULL AND item_do_edital IS NULL AND ciclo_do_item IS NULL AND publicacao_substituida_id IS NULL)
         """;
 
-    private const string ColunasNovasDasBancas = """
-        ARRAY['lugar', 'data_de_liberacao_da_declaracao', 'endereco_institucional_da_sessao',
-            'forma_da_sessao', 'forma_de_atribuicao', 'limite_de_cadastros_por_avaliador', 'local_da_sessao',
-            'maximo_de_integrantes', 'minimo_de_integrantes', 'tem_vice_presidente',
-            'tipo_documento_do_termo_codigo', 'tipo_documento_do_termo_origem_id',
-            'impede_quem_avaliou_de_julgar_o_recurso']
-        """;
+    private static readonly string[] ColunasNovasDasBancas =
+    [
+        "lugar", "data_de_liberacao_da_declaracao", "endereco_institucional_da_sessao",
+        "forma_da_sessao", "forma_de_atribuicao", "limite_de_cadastros_por_avaliador", "local_da_sessao",
+        "maximo_de_integrantes", "minimo_de_integrantes", "tem_vice_presidente",
+        "tipo_documento_do_termo_codigo", "tipo_documento_do_termo_origem_id",
+        "impede_quem_avaliou_de_julgar_o_recurso",
+    ];
 
-    private static Task<string[]> LerTabelaAsync(BancoParadoNaMigrationAnterior banco, string tabela)
+    // Colunas novas que a atualização preenche: o valor das bancas é conferido por ConferenciaDasBancas, e o dos atos,
+    // pela consulta da marca de contexto.
+    private static readonly Dictionary<string, string[]> ColunasNovasComConferenciaPropria = new(StringComparer.Ordinal)
     {
-        string linha = tabela switch
-        {
-            "bancas_requeridas" or "bancas_da_etapa" => $"to_jsonb(linha) - {ColunasNovasDasBancas}",
-            "atos_do_processo" => "to_jsonb(linha) - 'aceita_identidade_com_contexto'",
-            _ => "to_jsonb(linha)",
-        };
-        return banco.LerStringsAsync($"SELECT ({linha})::text FROM selecao.{tabela} linha ORDER BY 1");
-    }
+        ["bancas_requeridas"] = ColunasNovasDasBancas,
+        ["bancas_da_etapa"] = ColunasNovasDasBancas,
+        ["atos_do_processo"] = ["aceita_identidade_com_contexto"],
+    };
+
+    private static Task<string[]> LerTabelaAsync(BancoParadoNaMigrationAnterior banco, string tabela) =>
+        banco.LerStringsAsync($"SELECT to_jsonb(linha)::text FROM selecao.{tabela} linha ORDER BY 1");
 
     private static async Task ConferirResumosAsync(BancoParadoNaMigrationAnterior banco)
     {

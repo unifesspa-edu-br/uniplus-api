@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -122,10 +123,13 @@ internal static class ApoioDaAvaliacaoDosDocumentos
             new Dictionary<string, IReadOnlySet<string>>(StringComparer.Ordinal),
             RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada(regrasSemGrupo),
             [Campo(BaixaRenda).Em(inscricao), Campo(PediuFator).Em(inscricao)],
-            [GrupoDaFamilia().Em(inscricao)],
-            [],
+            [GrupoDaFamilia().Em(inscricao)], [],
             [FaseDaInscricao, FaseDaHabilitacao],
-            [inscricao, Formulario(PapelDoFormularioDeTeste.Habilitacao, FaseDaHabilitacao)]);
+            [inscricao, Formulario(PapelDoFormularioDeTeste.Habilitacao, FaseDaHabilitacao)])
+        {
+            FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
+            FormulariosAvaliados = [inscricao],
+        };
     }
 
     internal static GrupoColetado GrupoDaFamilia() =>

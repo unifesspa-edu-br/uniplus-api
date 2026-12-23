@@ -325,6 +325,10 @@ public sealed class PreenchimentoDoCandidato : IEquatable<PreenchimentoDoCandida
     public IEnumerable<FieldError> RecusasDoEndereco(RespostasAdmitidas admitidas, bool envio = false) =>
         ConferenciaDoEnderecoDeclarado.Conferir(Respostas, admitidas ?? throw new ArgumentNullException(nameof(admitidas)), envio);
 
+    /// <summary>Confere o endereço do que o envio vai gravar: as respostas recebidas sobre as guardadas neste preenchimento.</summary>
+    public IReadOnlyList<FieldError> RecusasDoEnderecoEnviado(IReadOnlyDictionary<string, JsonElement> respostasRecebidas, RespostasAdmitidas admitidas) =>
+        [.. ConferenciaDoEnderecoDeclarado.Conferir(RespostasAposMesclar(respostasRecebidas), admitidas ?? throw new ArgumentNullException(nameof(admitidas)), envio: true)];
+
     public IEnumerable<FieldError> RecusasDosAceites(IReadOnlyDictionary<TermoNoFormulario, TermoAdmitido> termos) =>
         ConferirAceites(termos ?? throw new ArgumentNullException(nameof(termos)));
 

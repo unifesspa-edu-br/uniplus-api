@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Domain.Entities;
+using Domain.ProcessosSeletivos.Formularios;
+using Domain.ProcessosSeletivos.Recursos;
 using Domain.Services;
 using Domain.ValueObjects;
 
@@ -19,39 +21,46 @@ using Domain.ValueObjects;
 /// </remarks>
 public static class ConfiguracaoAvaliavelDoProcesso
 {
+    /// <summary>A pré-visualização do processo mostra os documentos de todos os formulários, os de recurso inclusive.</summary>
     public static ConfiguracaoAvaliavel DaConfiguracaoViva(ProcessoSeletivo processo, DefinicaoAvaliavel avaliavel)
     {
         ArgumentNullException.ThrowIfNull(processo);
         ArgumentNullException.ThrowIfNull(avaliavel);
 
         return new ConfiguracaoAvaliavel(
-            avaliavel.Definicao,
-            avaliavel.Ofertas,
+            avaliavel.Definicao, avaliavel.Ofertas,
             RegrasDeComprovacaoDaVersao.DaConfiguracaoViva(processo),
-            processo.DadosColetados,
-            processo.GruposColetados,
+            processo.DadosColetados, processo.GruposColetados,
             [.. processo.DistribuicaoVagas.SelectMany(static d => d.Modalidades)],
-            processo.CronogramaFases,
-            processo.Formularios);
+            processo.CronogramaFases, processo.Formularios)
+        {
+            FormulariosDeRecurso = new HashSet<CodigoDoFormulario>(),
+            FormulariosAvaliados = FormulariosDaInscricao.Selecionar(processo.Formularios, processo.CronogramaFases),
+        };
     }
 
     /// <param name="configuracao">A configuração publicada da versão.</param>
     /// <param name="avaliavel">A definição avaliável, montada para as mesmas <paramref name="ofertasDeCurso"/>.</param>
+    /// <param name="formulariosAvaliados">Os formulários que a avaliação vai ler: os da inscrição ou o da fase em andamento.</param>
     /// <param name="ofertasDeCurso">As ofertas de curso escolhidas; vazia, ou ausente, quando ainda não há escolha.</param>
     public static ConfiguracaoAvaliavel DoCongelado(
-        ConfiguracaoPublicada configuracao, DefinicaoAvaliavel avaliavel, IReadOnlyCollection<Guid>? ofertasDeCurso = null)
+        ConfiguracaoPublicada configuracao, DefinicaoAvaliavel avaliavel,
+        IReadOnlyList<FormularioProcesso> formulariosAvaliados, IReadOnlyCollection<Guid>? ofertasDeCurso = null)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(avaliavel);
 
         return new ConfiguracaoAvaliavel(
-            avaliavel.Definicao,
-            avaliavel.Ofertas,
+            avaliavel.Definicao, avaliavel.Ofertas,
             RegrasDeComprovacaoDaVersao.DaConfiguracaoPublicada([.. configuracao.Exigencias.RegrasDeComprovacao.Where(static regra => regra.RegraQueContemId is null)]),
             [.. configuracao.Coleta.Itens],
             configuracao.Coleta.GruposColetados,
             [.. DerivacoesDaOferta.DistribuicaoDasOfertas(configuracao.Vagas.DistribuicaoVagas, ofertasDeCurso ?? []).SelectMany(static d => d.Modalidades)],
             configuracao.Cronograma.CronogramaFases,
-            configuracao.Coleta.Formularios);
+            configuracao.Coleta.Formularios)
+        {
+            FormulariosDeRecurso = FormulariosDosRecursos.Codigos(configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas),
+            FormulariosAvaliados = formulariosAvaliados,
+        };
     }
 }

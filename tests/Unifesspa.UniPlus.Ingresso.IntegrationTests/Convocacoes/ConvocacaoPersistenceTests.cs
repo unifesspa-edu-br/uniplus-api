@@ -66,7 +66,7 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
         ConferirOferta(lida.GrupoDeVagasDeOrigem.Oferta);
         lida.GrupoDeVagasDeOrigem.Modalidade.Codigo.Should().Be(gravada.GrupoDeVagasDeOrigem.Modalidade.Codigo);
         lida.GrupoDeVagasDeOrigem.Modalidade.Nome.Should().Be(gravada.GrupoDeVagasDeOrigem.Modalidade.Nome);
-        lida.DomainEvents.Should().BeEmpty("a materialização não registra o evento de candidato convocado de novo");
+        lida.DomainEvents.Should().BeEmpty();
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
 
     private static Task<int> InserirInvalidoAsync(UniPlusDbContext contexto, bool convocacao, Guid chamadaId) => convocacao
         ? contexto.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO ingresso.convocacoes (id, chamada_id, inscricao_id, candidato_id, protocolo, status, posicao,
+            INSERT INTO ingresso.convocacoes (id, chamada_id, inscricao_id, oferta_curso_origem_id, protocolo, status, posicao,
                 oferta_curso_codigo, oferta_curso_nome, oferta_curso_grau, oferta_unidade_ofertante_nome,
                 oferta_cidade_do_local, oferta_regime_de_turno, oferta_turnos, modalidade_codigo, modalidade_nome, created_at, is_deleted)
             VALUES ({Guid.NewGuid()}, {chamadaId}, {Guid.NewGuid()}, {Guid.NewGuid()}, {$"{Guid.NewGuid()}"}, 'PENDENTE', 1,
@@ -178,21 +178,14 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
         }
     }
 
-    private static Chamada NovaChamada()
-    {
-        DateTimeOffset publicacao = Relogio.GetUtcNow();
-
-        return Chamada.Criar(Guid.NewGuid(), numero: 1, publicacao, publicacao.AddDays(5));
-    }
+    private static Chamada NovaChamada() => new ChamadaDeTeste().Construir();
 
     private static Convocacao NovaConvocacao(Chamada chamada, CopiaDaOfertaDeCurso? oferta = null, int posicao = 1, int? sequencia = null) =>
         chamada.Convocar(
             Guid.NewGuid(),
-            Guid.NewGuid(),
             ProtocoloConvocacao.Gerar(1, sequencia ?? Random.Shared.Next(1, 99999), Relogio),
-            posicao: posicao,
-            grupoDeVagasDeOrigem: new GrupoDeVagasDeOrigem(oferta ?? new CopiaDaOfertaDeCursoDeTeste().Construir(), new ModalidadeDaConvocacao("GERAL", "Ampla concorrência")),
-            clock: Relogio);
+            posicao,
+            new GrupoDeVagasDeOrigemDeTeste { Oferta = oferta ?? new CopiaDaOfertaDeCursoDeTeste().Construir() }.Construir()).Value!;
 
     private async Task GravarAsync(Chamada chamada, Convocacao convocacao)
     {

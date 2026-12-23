@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -101,9 +102,9 @@ public sealed class SubmeterInscricaoVereditoEGravacaoTests
 
         FieldError ausencia = new("ESCOLHA", new DomainError(InscricaoErrorCodes.ItemObrigatorioAusente, "ausente"));
         FieldError outraAusencia = new("OUTRO", new DomainError(InscricaoErrorCodes.ItemObrigatorioAusente, "ausente"));
-        ConferenciaDoEnvioDaInscricao.ManterRecusa(ausencia, [recusa]).Should().BeFalse();
-        ConferenciaDoEnvioDaInscricao.ManterRecusa(outraAusencia, [recusa]).Should().BeTrue();
-        ConferenciaDoEnvioDaInscricao.ManterRecusa(recusa, [recusa]).Should().BeTrue();
+        ConferenciaDasRespostasDoEnvio.ManterRecusa(ausencia, [recusa]).Should().BeFalse();
+        ConferenciaDasRespostasDoEnvio.ManterRecusa(outraAusencia, [recusa]).Should().BeTrue();
+        ConferenciaDasRespostasDoEnvio.ManterRecusa(recusa, [recusa]).Should().BeTrue();
     }
 
     [Fact(DisplayName = "Termo obrigatório não aceito recusa a submissão, mesmo com o item obrigatório respondido")]

@@ -1,0 +1,34 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Registro;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using Services.Comprovantes;
+using Services.Convocacoes;
+
+public static class RegistroDasConvocacoesNaApplication
+{
+    public static IServiceCollection AddConvocacoesDaInscricao(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddScoped<AcessoAConvocacao>();
+        services.AddScoped<AberturaDoFormularioDaConvocacao>();
+        services.AddScoped<PreviaDoFormularioDaConvocacao>();
+        services.AddScoped<AberturaDoPreenchimentoDaConvocacao>();
+        services.AddScoped<ConferenciaDoRascunhoDaConvocacao>();
+        services.AddScoped<SalvamentoDoRascunhoDaConvocacao>();
+        services.AddScoped<InicioDoEnvioNaConvocacao>();
+        services.AddScoped<ArquivoEnviadoNaConvocacao>();
+        services.AddScoped<ArquivosDoFormularioDaConvocacao>();
+        services.AddScoped<MontadorDoComprovanteDaConvocacao>();
+        services.AddScoped<ResumosDasConvocacoes>();
+        return services.AddEnvioDaConvocacao();
+    }
+
+    private static IServiceCollection AddEnvioDaConvocacao(this IServiceCollection services)
+    {
+        services.AddScoped<ConferenciaDoEnvioDaConvocacao>();
+        services.AddScoped<RegistroDoEnvioDaConvocacao>();
+        services.AddScoped<EnvioDoFormularioDaConvocacao>();
+        return services;
+    }
+}

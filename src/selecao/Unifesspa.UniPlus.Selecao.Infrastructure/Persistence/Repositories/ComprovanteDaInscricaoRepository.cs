@@ -31,6 +31,7 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
 
         return await _dbContext.ComprovantesInscricao
             .AsNoTracking()
+            .DaInscricao()
             .Where(c => inscricoes.Contains(c.InscricaoId))
             .GroupBy(static c => c.InscricaoId)
             .Select(static g => new { InscricaoId = g.Key, Primeiro = g.Min(static c => c.Instante) })
@@ -42,7 +43,7 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
         IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inscricoes);
-        var comprovantes = await _dbContext.ComprovantesInscricao.AsNoTracking()
+        var comprovantes = await _dbContext.ComprovantesInscricao.AsNoTracking().DaInscricao()
             .Where(c => inscricoes.Contains(c.InscricaoId))
             .GroupBy(c => c.InscricaoId)
             .Select(g => g.OrderByDescending(c => c.Instante).ThenByDescending(c => c.Id)
@@ -53,17 +54,42 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
                 [.. (c.Modalidades ?? []).Select(m => m.Codigo)], [.. (c.ModalidadesSegundaOpcao ?? []).Select(m => m.Codigo)]));
     }
 
-    public async Task<ComprovanteNaPosicao?> ObterComprovanteAsync(
-        Guid inscricaoId, int numero, CancellationToken cancellationToken = default)
+    public Task<ComprovanteNaPosicao?> ObterComprovanteAsync(
+        Guid inscricaoId, int numero, CancellationToken cancellationToken = default) =>
+        LerNaPosicaoAsync(
+            _dbContext.ComprovantesInscricao.AsNoTracking().DaInscricao().Where(c => c.InscricaoId == inscricaoId),
+            numero, cancellationToken);
+
+    public Task<ComprovanteNaPosicao?> ObterComprovanteDaConvocacaoAsync(
+        Guid inscricaoId, Guid convocacaoId, string formularioCodigo, int numero, CancellationToken cancellationToken = default)
     {
-        IQueryable<ComprovanteInscricao> daInscricao = _dbContext.ComprovantesInscricao.AsNoTracking().Where(c => c.InscricaoId == inscricaoId);
-        int total = await daInscricao.CountAsync(cancellationToken).ConfigureAwait(false);
+        ArgumentException.ThrowIfNullOrWhiteSpace(formularioCodigo);
+
+        return LerNaPosicaoAsync(
+            _dbContext.ComprovantesInscricao.AsNoTracking()
+                .Where(c => c.InscricaoId == inscricaoId && c.ConvocacaoId == convocacaoId && c.FormularioCodigo == formularioCodigo),
+            numero, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ComprovantesDoFormularioNaConvocacao>> ContarComprovantesDasConvocacoesAsync(
+        Guid inscricaoId, CancellationToken cancellationToken = default) =>
+        await _dbContext.ComprovantesInscricao.AsNoTracking()
+            .Where(c => c.InscricaoId == inscricaoId && c.ConvocacaoId != null)
+            .GroupBy(static c => new { c.ConvocacaoId, c.FormularioCodigo })
+            .Select(static g => new ComprovantesDoFormularioNaConvocacao(g.Key.ConvocacaoId!.Value, g.Key.FormularioCodigo!, g.Count()))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    private async Task<ComprovanteNaPosicao?> LerNaPosicaoAsync(
+        IQueryable<ComprovanteInscricao> emitidos, int numero, CancellationToken cancellationToken)
+    {
+        int total = await emitidos.CountAsync(cancellationToken).ConfigureAwait(false);
         if (numero < 1 || numero > total)
         {
             return null;
         }
 
-        ComprovanteInscricao comprovante = await EmOrdemDeEmissao(daInscricao).Skip(numero - 1).Take(1)
+        ComprovanteInscricao comprovante = await EmOrdemDeEmissao(emitidos).Skip(numero - 1).Take(1)
             .SingleAsync(cancellationToken).ConfigureAwait(false);
         await _sensiveis.RestaurarAsync(comprovante, cancellationToken).ConfigureAwait(false);
 
@@ -75,7 +101,7 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
     {
         ArgumentNullException.ThrowIfNull(inscricoes);
 
-        return await EmOrdemDeEmissao(_dbContext.ComprovantesInscricao.AsNoTracking().Where(c => inscricoes.Contains(c.InscricaoId)))
+        return await EmOrdemDeEmissao(_dbContext.ComprovantesInscricao.AsNoTracking().DaInscricao().Where(c => inscricoes.Contains(c.InscricaoId)))
             .Select(static c => new EmissaoDoComprovante(c.InscricaoId, c.Instante))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
