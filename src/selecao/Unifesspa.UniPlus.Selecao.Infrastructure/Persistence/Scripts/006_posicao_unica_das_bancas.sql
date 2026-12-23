@@ -3,18 +3,8 @@
 -- único comum confere cada comando e recusaria a troca, mesmo com o estado final válido. A restrição adiada confere no commit, e
 -- só a restrição pode ser adiada, não o índice; o modelo do EF não a expressa. As tabelas não têm exclusão lógica, então não há
 -- linha excluída a ignorar.
-ALTER TABLE selecao.bancas_da_etapa
-    DROP CONSTRAINT IF EXISTS uq_bancas_da_etapa_posicao;
+SELECT plataforma.garantir_restricao('selecao.bancas_da_etapa', 'uq_bancas_da_etapa_posicao',
+    $definicao$UNIQUE (etapa_processo_id, codigo, posicao_no_tipo) DEFERRABLE INITIALLY DEFERRED$definicao$);
 
-ALTER TABLE selecao.bancas_da_etapa
-    ADD CONSTRAINT uq_bancas_da_etapa_posicao
-    UNIQUE (etapa_processo_id, codigo, posicao_no_tipo)
-    DEFERRABLE INITIALLY DEFERRED;
-
-ALTER TABLE selecao.bancas_requeridas
-    DROP CONSTRAINT IF EXISTS uq_bancas_requeridas_posicao;
-
-ALTER TABLE selecao.bancas_requeridas
-    ADD CONSTRAINT uq_bancas_requeridas_posicao
-    UNIQUE (fase_cronograma_id, codigo, posicao_no_tipo)
-    DEFERRABLE INITIALLY DEFERRED;
+SELECT plataforma.garantir_restricao('selecao.bancas_requeridas', 'uq_bancas_requeridas_posicao',
+    $definicao$UNIQUE (fase_cronograma_id, codigo, posicao_no_tipo) DEFERRABLE INITIALLY DEFERRED$definicao$);

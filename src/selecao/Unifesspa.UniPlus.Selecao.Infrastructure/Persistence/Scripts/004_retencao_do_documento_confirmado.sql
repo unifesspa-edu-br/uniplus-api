@@ -16,15 +16,8 @@ $$;
 
 DROP TRIGGER IF EXISTS trg_documentos_a_publicar_retencao_delete ON selecao.documentos_a_publicar;
 
-DROP TRIGGER IF EXISTS trg_documentos_a_publicar_retencao_update ON selecao.documentos_a_publicar;
-CREATE TRIGGER trg_documentos_a_publicar_retencao_update
-    BEFORE UPDATE ON selecao.documentos_a_publicar
-    FOR EACH ROW
-    WHEN (OLD.situacao = 'CONFIRMADO' AND (NEW.situacao IS DISTINCT FROM 'CONFIRMADO' OR NEW.processo_seletivo_id IS DISTINCT FROM OLD.processo_seletivo_id))
-    EXECUTE FUNCTION selecao.fn_retencao_do_documento_confirmado('ck_documentos_a_publicar_confirmado_retido');
+SELECT plataforma.garantir_gatilho('selecao.documentos_a_publicar', 'trg_documentos_a_publicar_retencao_update',
+    $definicao$CREATE TRIGGER trg_documentos_a_publicar_retencao_update BEFORE UPDATE ON selecao.documentos_a_publicar FOR EACH ROW WHEN ((((old.situacao)::text = 'CONFIRMADO'::text) AND (((new.situacao)::text IS DISTINCT FROM 'CONFIRMADO'::text) OR (new.processo_seletivo_id IS DISTINCT FROM old.processo_seletivo_id)))) EXECUTE FUNCTION selecao.fn_retencao_do_documento_confirmado('ck_documentos_a_publicar_confirmado_retido')$definicao$);
 
-DROP TRIGGER IF EXISTS trg_documentos_a_publicar_bloqueia_truncate ON selecao.documentos_a_publicar;
-CREATE TRIGGER trg_documentos_a_publicar_bloqueia_truncate
-    BEFORE TRUNCATE ON selecao.documentos_a_publicar
-    FOR EACH STATEMENT
-    EXECUTE FUNCTION selecao.fn_retencao_do_documento_confirmado('ck_documentos_a_publicar_confirmado_retido');
+SELECT plataforma.garantir_gatilho('selecao.documentos_a_publicar', 'trg_documentos_a_publicar_bloqueia_truncate',
+    $definicao$CREATE TRIGGER trg_documentos_a_publicar_bloqueia_truncate BEFORE TRUNCATE ON selecao.documentos_a_publicar FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_retencao_do_documento_confirmado('ck_documentos_a_publicar_confirmado_retido')$definicao$);

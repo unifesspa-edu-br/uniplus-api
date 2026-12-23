@@ -12,6 +12,5 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS verificar_banca_nao_retirada_para_designacao ON selecao.designacoes_na_banca;
-CREATE TRIGGER verificar_banca_nao_retirada_para_designacao BEFORE INSERT ON selecao.designacoes_na_banca
-    FOR EACH ROW EXECUTE FUNCTION selecao.verificar_banca_nao_retirada_para_designacao();
+SELECT plataforma.garantir_gatilho('selecao.designacoes_na_banca', 'verificar_banca_nao_retirada_para_designacao',
+    $definicao$CREATE TRIGGER verificar_banca_nao_retirada_para_designacao BEFORE INSERT ON selecao.designacoes_na_banca FOR EACH ROW EXECUTE FUNCTION selecao.verificar_banca_nao_retirada_para_designacao()$definicao$);
