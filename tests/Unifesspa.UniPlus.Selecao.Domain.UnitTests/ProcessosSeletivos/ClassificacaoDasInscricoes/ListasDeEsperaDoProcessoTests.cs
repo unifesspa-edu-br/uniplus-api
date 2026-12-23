@@ -24,17 +24,6 @@ public sealed class ListasDeEsperaDoProcessoTests
     private static readonly PessoaNoCalculo MarleneEmpatada = Pessoa(Marlene, ComNota(700m)).NascidaEm(MesmoDia).Escolhendo(CursoA);
     private static readonly PessoaNoCalculo HelenaEmpatada = Pessoa(Helena, ComNota(700m)).NascidaEm(MesmoDia).Escolhendo(CursoA);
 
-    [Theory(DisplayName = "Com duas opções, ou com o número não declarado, não há lista de espera, mesmo com o curso completo")]
-    [InlineData(2)]
-    [InlineData(null)]
-    public void Calcular_SemUmaUnicaOpcao_NaoMontaLista(int? opcoes) =>
-        Calcular(opcoes, UmaVaga, FernandaComVaga, HelenaEmpatada).Should().BeOfType<ClassificacaoSemPreenchimentoPelaSegundaOpcao>();
-
-    [Fact(DisplayName = "Com duas opções e empate na última vaga, prevalece a falta da 2ª opção, e a disputa continua visível")]
-    public void Calcular_DuasOpcoesComEmpate_NaoMontaLista() =>
-        Calcular(2, UmaVaga, MarleneEmpatada, HelenaEmpatada).Should().BeOfType<ClassificacaoSemPreenchimentoPelaSegundaOpcao>()
-            .Which.Ofertas[0].Disputa.Should().NotBeNull();
-
     [Fact(DisplayName = "O empate na última vaga de um curso impede a lista também no curso que ficou completo")]
     public void Calcular_EmpateEmUmCurso_NaoMontaListaDeNenhum() =>
         Calcular(1, UmaVaga, MarleneEmpatada, HelenaEmpatada, FernandaComVaga.Escolhendo(CursoB), Pessoa(Leandro, ComNota(600m)).Escolhendo(CursoB))

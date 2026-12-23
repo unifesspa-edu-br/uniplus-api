@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Classifi
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
@@ -121,13 +122,16 @@ public sealed class ClassificacaoNaOfertaTests
     private static ClassificacaoDaOferta Classificar(Linha[] linhas, params PessoaNoCalculo[] pessoas)
     {
         (RegrasDaClassificacaoDoProcesso regras, ParticipacaoNaOferta[] participacoes, OrdemCalculada ordem) = Ordenar(linhas, pessoas);
-        return ClassificacaoNaOferta.Classificar(regras, regras.Vagas.DistribuicaoVagas.Single(), participacoes, ordem);
+        ConfiguracaoDistribuicaoVagas oferta = regras.Vagas.DistribuicaoVagas.Single();
+        OcupacaoApurada ocupacao = ClassificacaoNaOferta.OcuparPelaPrimeiraOpcao(regras, oferta, participacoes, ordem);
+        return ClassificacaoNaOferta.Classificar(regras, oferta, participacoes, ordem, ocupacao);
     }
 
     private static ListaDeEsperaMontada MontarLista(int[] comVaga, params PessoaNoCalculo[] pessoas)
     {
         (RegrasDaClassificacaoDoProcesso regras, ParticipacaoNaOferta[] participacoes, OrdemCalculada ordem) = Ordenar(Linhas, pessoas);
-        return ClassificacaoNaOferta.MontarListaDeEspera(regras, OfertasDeTeste.Oferta, participacoes, ordem, comVaga.Select(Identidade).ToHashSet());
+        return ClassificacaoNaOferta.MontarListaDeEspera(regras, OfertasDeTeste.Oferta, participacoes, ordem, comVaga.Select(Identidade).ToHashSet())
+            .Should().BeOfType<ListaDeEsperaMontada>().Which;
     }
 
     private static (RegrasDaClassificacaoDoProcesso, ParticipacaoNaOferta[], OrdemCalculada) Ordenar(Linha[] linhas, PessoaNoCalculo[] pessoas)

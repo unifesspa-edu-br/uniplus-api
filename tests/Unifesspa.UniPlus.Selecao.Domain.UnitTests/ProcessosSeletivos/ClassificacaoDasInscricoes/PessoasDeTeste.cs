@@ -78,6 +78,12 @@ internal static class PessoasDeTeste
             cursos.ToDictionary(static curso => curso.Oferta, static curso => curso.Edicoes));
     }
 
+    /// <summary>Indica o curso em cuja lista de espera a pessoa fica.</summary>
+    internal static PessoaNoCalculo EsperandoEm(this PessoaNoCalculo pessoa, Guid? curso) => pessoa with
+    {
+        Dados = pessoa.Dados with { Opcoes = OpcoesDeCursoDaInscricao.Reidratar(pessoa.Dados.Opcoes.Primeira, pessoa.Dados.Opcoes.Segunda, curso) },
+    };
+
     /// <summary>A mesma nota nas cinco áreas: a média é a própria nota.</summary>
     internal static EdicaoDoEnemNaOferta ComNota(decimal nota, int ano = 2025) => ComNotas(PesosIguais, [nota, nota, nota, nota, nota], ano);
 

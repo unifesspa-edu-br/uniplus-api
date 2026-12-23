@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 
 /// <summary>O resultado do cálculo da classificação do processo inteiro.</summary>
@@ -8,7 +9,7 @@ public abstract record ResultadoDaClassificacao;
 /// <summary>A classificação de todas as ofertas de curso da versão publicada, na ordem dela, inclusive as que ninguém escolheu.</summary>
 public abstract record ClassificacaoCalculada(IReadOnlyList<ClassificacaoDaOferta> Ofertas) : ResultadoDaClassificacao
 {
-    public abstract SituacaoDoPreenchimento Situacao { get; }
+    public abstract SituacaoDoCalculo Situacao { get; }
 }
 
 /// <summary>O cálculo chegou ao fim em todos os cursos. É a única situação em que há lista de espera.</summary>
@@ -16,7 +17,7 @@ public abstract record ClassificacaoCalculada(IReadOnlyList<ClassificacaoDaOfert
 public sealed record ClassificacaoConcluida(
     IReadOnlyList<ClassificacaoDaOferta> Ofertas, IReadOnlyList<ListaDeEsperaMontada> ListasDeEspera) : ClassificacaoCalculada(Ofertas)
 {
-    public override SituacaoDoPreenchimento Situacao => SituacaoDoPreenchimento.Concluido;
+    public override SituacaoDoCalculo Situacao => SituacaoDoCalculo.Concluido;
 }
 
 /// <summary>
@@ -25,18 +26,16 @@ public sealed record ClassificacaoConcluida(
 /// </summary>
 public sealed record ClassificacaoInterrompidaPorEmpate(IReadOnlyList<ClassificacaoDaOferta> Ofertas) : ClassificacaoCalculada(Ofertas)
 {
-    public override SituacaoDoPreenchimento Situacao => SituacaoDoPreenchimento.InterrompidoPorEmpate;
+    public override SituacaoDoCalculo Situacao => SituacaoDoCalculo.InterrompidoPorEmpate;
 }
 
 /// <summary>
-/// Falta preencher as vagas com quem tem o curso como 2ª opção. Nenhuma lista de espera do processo é montada, porque quem ainda pode
-/// receber vaga pela 2ª opção apareceria nela.
+/// Não há classificação: falta a nota de alguma pessoa, um dado que o desempate compara ou o curso em que alguém espera vaga. Traz todas
+/// as faltas encontradas.
 /// </summary>
-public sealed record ClassificacaoSemPreenchimentoPelaSegundaOpcao(IReadOnlyList<ClassificacaoDaOferta> Ofertas) : ClassificacaoCalculada(Ofertas)
-{
-    public override SituacaoDoPreenchimento Situacao => SituacaoDoPreenchimento.FaltaPreencherPelaSegundaOpcao;
-}
-
-/// <summary>Não há classificação: falta a nota de alguma pessoa ou um dado que o desempate compara. Traz todas as faltas encontradas.</summary>
+/// <param name="SemCursoDaListaDeEspera">
+/// As inscrições com duas opções de curso, sem vaga em nenhuma e sem a indicação do curso da lista de espera. Só se conhecem depois de
+/// ocupadas as vagas; por isso, nunca aparecem com as outras faltas.
+/// </param>
 public sealed record ClassificacaoImpedida(
-    IReadOnlyList<NotaAusente> NotasAusentes, IReadOnlyList<DesempateImpedido> Desempates) : ResultadoDaClassificacao;
+    IReadOnlyList<NotaAusente> NotasAusentes, IReadOnlyList<DesempateImpedido> Desempates, IReadOnlyList<Guid> SemCursoDaListaDeEspera) : ResultadoDaClassificacao;

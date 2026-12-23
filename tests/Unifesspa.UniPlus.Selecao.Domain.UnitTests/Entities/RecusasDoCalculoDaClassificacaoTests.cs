@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
@@ -11,8 +12,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using static ApoioDoCalculoDaClassificacao;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ClassificacaoDasInscricoes.PessoasDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OrdemDosCandidatos.CandidatosDeTeste;
-
-using SituacaoDoPreenchimentoDasVagas = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes.SituacaoDoPreenchimento;
 
 public sealed class RecusasDoCalculoDaClassificacaoTests
 {
@@ -101,6 +100,6 @@ public sealed class RecusasDoCalculoDaClassificacaoTests
     /// <summary>Um resultado que o registro não conhece.</summary>
     private sealed record ResultadoDesconhecido(IReadOnlyList<ClassificacaoDaOferta> Ofertas) : ClassificacaoCalculada(Ofertas)
     {
-        public override SituacaoDoPreenchimentoDasVagas Situacao => SituacaoDoPreenchimentoDasVagas.Concluido;
+        public override SituacaoDoCalculo Situacao => SituacaoDoCalculo.Concluido;
     }
 }

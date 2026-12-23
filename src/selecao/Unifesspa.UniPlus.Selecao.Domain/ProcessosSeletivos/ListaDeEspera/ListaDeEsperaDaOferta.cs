@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Monta a lista de espera de uma oferta: quem não foi classificado aparece em cada modalidade em que concorre, com a colocação dele em
-/// cada uma.
+/// cada uma. Em cada modalidade, quem tem o curso como 1ª opção vem antes de quem o tem como 2ª.
 /// </summary>
 public static class ListaDeEsperaDaOferta
 {
@@ -47,14 +47,14 @@ public static class ListaDeEsperaDaOferta
         IReadOnlyDictionary<Guid, OpcoesDeCursoDaInscricao> opcoesPorInscricao)
     {
         ILookup<Guid?, PosicaoNaOrdem> porCurso = semVaga.ToLookup(posicao => CursoDaListaDeEspera.De(opcoesPorInscricao[posicao.InscricaoId]));
-        List<PosicaoNaOrdem> daLista = [.. porCurso[oferta]];
+        HashSet<Guid> dePrimeiraOpcao = [.. porCurso[oferta].Select(static posicao => posicao.InscricaoId).Where(pessoa => opcoesPorInscricao[pessoa].Primeira == oferta)];
+        List<PosicaoNaOrdem> daLista = [.. porCurso[oferta].OrderByDescending(posicao => dePrimeiraOpcao.Contains(posicao.InscricaoId))];
         List<Guid> semCurso = [.. porCurso[null].Select(static posicao => posicao.InscricaoId)];
-        List<Guid> deSegundaOpcao = DeSegundaOpcaoSemOrdemDefinida(daLista, oferta, opcoesPorInscricao);
 
-        return semCurso.Count > 0 || deSegundaOpcao.Count > 0
-            ? new ListaDeEsperaImpedida(semCurso, deSegundaOpcao)
+        return semCurso.Count > 0
+            ? new ListaDeEsperaImpedida(semCurso)
             : new ListaDeEsperaMontada(oferta, [.. modalidades.Select(modalidade => new ListaDeEsperaDaModalidade(
-                modalidade.Codigo, Colocar(daLista.Where(posicao => modalidadesPorInscricao[posicao.InscricaoId].Contains(modalidade.Codigo)))))]);
+                modalidade.Codigo, Colocar(daLista.Where(posicao => modalidadesPorInscricao[posicao.InscricaoId].Contains(modalidade.Codigo)), dePrimeiraOpcao)))]);
     }
 
     private static PreenchimentoDasVagas PreenchimentoDe(VagasDeclaradas vagas) =>
@@ -76,15 +76,15 @@ public static class ListaDeEsperaDaOferta
     private static List<PosicaoNaOrdem> SemVaga(OrdemCalculada ordem, IReadOnlySet<Guid> classificados) =>
         [.. ordem.Posicoes.Where(posicao => !classificados.Contains(posicao.InscricaoId)).OrderBy(static posicao => posicao.Posicao)];
 
-    // A instituição ainda não definiu se quem tem o curso como 2ª opção espera em igualdade com quem o tem como 1ª. A definição entra
-    // aqui; até lá, a lista que reúne as duas não é montada.
-    private static List<Guid> DeSegundaOpcaoSemOrdemDefinida(
-        List<PosicaoNaOrdem> daLista, Guid oferta, IReadOnlyDictionary<Guid, OpcoesDeCursoDaInscricao> opcoesPorInscricao)
+    private static List<ColocacaoNaListaDeEspera> Colocar(IEnumerable<PosicaoNaOrdem> pessoas, HashSet<Guid> dePrimeiraOpcao)
     {
-        List<Guid> deSegunda = [.. daLista.Select(static posicao => posicao.InscricaoId).Where(pessoa => opcoesPorInscricao[pessoa].Primeira != oferta)];
-        return deSegunda.Count < daLista.Count ? deSegunda : [];
+        List<PosicaoNaOrdem> naOrdem = [.. pessoas];
+        Dictionary<Guid, int?> empates = naOrdem
+            .Where(static posicao => posicao.EmpateSemCriterio is not null)
+            .GroupBy(posicao => (dePrimeiraOpcao.Contains(posicao.InscricaoId), posicao.EmpateSemCriterio))
+            .Where(static empatadas => empatadas.Skip(1).Any())
+            .SelectMany(static (empatadas, indice) => empatadas.Select(posicao => (posicao.InscricaoId, Numero: indice + 1)))
+            .ToDictionary(static empate => empate.InscricaoId, static empate => (int?)empate.Numero);
+        return [.. naOrdem.Select((posicao, indice) => new ColocacaoNaListaDeEspera(indice + 1, posicao.InscricaoId, empates.GetValueOrDefault(posicao.InscricaoId)))];
     }
-
-    private static List<ColocacaoNaListaDeEspera> Colocar(IEnumerable<PosicaoNaOrdem> pessoas) =>
-        [.. pessoas.Select(static (posicao, indice) => new ColocacaoNaListaDeEspera(indice + 1, posicao.InscricaoId, posicao.EmpateSemCriterio))];
 }

@@ -13,7 +13,7 @@ using static ListasDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas.OfertasDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OrdemDosCandidatos.CandidatosDeTeste;
 
-/// <summary>O que vale para quaisquer pessoas com o curso da lista definido e a mesma opção, com vagas zeradas e empates incluídos.</summary>
+/// <summary>O que vale para quaisquer pessoas com o curso da lista definido, na 1ª e na 2ª opção, com vagas zeradas e empates incluídos.</summary>
 public sealed class PropriedadesDaListaDeEsperaTests
 {
     private static readonly string[] Codigos = ["AC", "LI_EP", "LB_PPI", "LI_Q"];
@@ -30,9 +30,10 @@ public sealed class PropriedadesDaListaDeEsperaTests
         lista.Colocacoes.Select(static colocacao => colocacao.Colocacao).SequenceEqual(Enumerable.Range(1, lista.Colocacoes.Count))
         && lista.Colocacoes.DistinctBy(static colocacao => colocacao.InscricaoId).Count() == lista.Colocacoes.Count));
 
-    [Fact(DisplayName = "A sequência de cada modalidade é a da posição na ordem do curso, e não a do identificador da inscrição")]
+    [Fact(DisplayName = "Em cada modalidade, a 1ª opção vem antes da 2ª, e dentro de cada uma vale a posição na ordem do curso, e não o identificador da inscrição")]
     public void Montar_IdentificadoresNaOrdemContraria_SegueAPosicao() => Verificar(static pessoas => Montada(pessoas, ComIdentificadoresNaOrdemContraria)
-        .All(lista => lista.Colocacoes.Select(static colocacao => Numero(colocacao.InscricaoId)).SequenceEqual(Esperam(pessoas, lista.Modalidade).Reverse())));
+        .All(lista => lista.Colocacoes.Select(static colocacao => Numero(colocacao.InscricaoId))
+            .SequenceEqual(Esperam(pessoas, lista.Modalidade).Reverse().OrderBy(pessoa => pessoas[pessoa - 1].Opcoes.Segunda == Oferta))));
 
     [Fact(DisplayName = "A lista é a mesma com a entrada embaralhada")]
     public void Montar_EntradaEmbaralhada_DevolveAMesmaLista() => Verificar(static pessoas =>
@@ -55,7 +56,7 @@ public sealed class PropriedadesDaListaDeEsperaTests
 
     private static Gen<PessoaDaOrdem> Pessoa() =>
         from modalidades in Gen.SubListOf(Codigos).Where(static modalidades => modalidades.Count > 0)
-        from opcoes in Gen.Elements(SoEsta, ComoPrimeira(Oferta), ComoPrimeira(OutraOferta), ComoSegunda(OutraOferta))
+        from opcoes in Gen.Elements(SoEsta, ComoPrimeira(Oferta), ComoPrimeira(OutraOferta), ComoSegunda(Oferta), ComoSegunda(OutraOferta))
         from classificada in Gen.Elements(true, false)
         select new PessoaDaOrdem(string.Join(' ', modalidades), opcoes, classificada);
 
