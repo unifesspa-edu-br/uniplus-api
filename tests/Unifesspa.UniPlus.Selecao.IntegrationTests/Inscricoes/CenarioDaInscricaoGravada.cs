@@ -120,7 +120,7 @@ internal sealed class CenarioDaInscricaoGravada
 
         return inscricao.Submeter(numero,
             PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(OfertaDoProcesso, envio.SegundaOfertaDeCurso), envio.Respostas, SemGrupos(), []), envio.Admitidas,
-            new ApuracaoDoEnvio(envio.Avaliacao, envio.Derivados, DefinicoesDosDerivados, envio.Arquivos, null), PrecondicaoDe(inscricao), envio.Instante);
+            new ApuracaoDoEnvio(envio.Avaliacao, envio.Derivados, envio.DefinicoesDosDerivados, envio.Arquivos, null), PrecondicaoDe(inscricao), envio.Instante);
     }
 
     public UniPlusDbContext CriarDbContext() => _fixture.CreateDbContext();

@@ -16,4 +16,16 @@ public interface IClassificacaoDefinitivaPublicada
         Guid ofertaCursoId,
         IReadOnlyCollection<Guid> inscricaoIds,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Se cada pessoa tinha pedido o FADA quando o cálculo do resultado foi feito: a resposta, de sim ou não, ao dado que a
+    /// versão do edital cita para decidir quem o recebe. O que a pessoa enviou depois do cálculo não conta, e quem não
+    /// respondeu não pediu. É dado pessoal: quem chama já decidiu e registrou o acesso. A inscrição que o resultado não tem
+    /// não aparece.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, bool>> SolicitacoesDoFadaAsync(
+        Guid processoSeletivoId,
+        string dadoDeElegibilidade,
+        IReadOnlyCollection<Guid> inscricaoIds,
+        CancellationToken cancellationToken = default);
 }

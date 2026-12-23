@@ -43,7 +43,7 @@ public sealed class ConsultaDosConvocadosTests
     public ConsultaDosConvocadosTests()
     {
         _fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>()).Returns(Result<FaseNaVersaoVigente>.Success(
-            new FaseNaVersaoVigente(Chave, true, Guid.CreateVersion7(), [])));
+            new FaseNaVersaoVigente(Chave, true, Guid.CreateVersion7(), [], null)));
         _leitor.ObterAsync(Chamada, Processo, Chave, Arg.Any<CancellationToken>())
             .Returns(new ResumoDaChamada(Chamada, 1, Agora, Agora.AddDays(1), Agora.AddDays(5), 1));
         _leitor.ListarConvocadosAsync(Chamada, null, null, 20, PaginationDirection.Next, Arg.Any<CancellationToken>())

@@ -4,7 +4,8 @@ using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
 /// Nenhum ato publicado aponta para um cálculo da classificação, e por isso não há resultado de onde convocar: quem
-/// lê recebe sempre <see cref="SituacaoDoDefinitivo.SemDefinitivo"/> e recusa, e ninguém tem modalidade a informar.
+/// lê recebe sempre <see cref="SituacaoDoDefinitivo.SemDefinitivo"/> e recusa, e ninguém tem modalidade ou pedido do FADA a
+/// informar.
 /// </summary>
 internal sealed class ClassificacaoDefinitivaSemCalculoLigado : IClassificacaoDefinitivaPublicada
 {
@@ -17,4 +18,11 @@ internal sealed class ClassificacaoDefinitivaSemCalculoLigado : IClassificacaoDe
         IReadOnlyCollection<Guid> inscricaoIds,
         CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyDictionary<Guid, IReadOnlyList<string>>>(new Dictionary<Guid, IReadOnlyList<string>>());
+
+    public Task<IReadOnlyDictionary<Guid, bool>> SolicitacoesDoFadaAsync(
+        Guid processoSeletivoId,
+        string dadoDeElegibilidade,
+        IReadOnlyCollection<Guid> inscricaoIds,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, bool>>(new Dictionary<Guid, bool>());
 }

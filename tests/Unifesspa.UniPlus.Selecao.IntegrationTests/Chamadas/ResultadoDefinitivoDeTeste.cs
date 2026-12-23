@@ -47,6 +47,14 @@ internal sealed class ResultadoDefinitivoDeTeste : IClassificacaoDefinitivaPubli
                 static classificado => classificado.InscricaoId,
                 static classificado => (IReadOnlyList<string>)[classificado.ModalidadeUtilizada]));
 
+    /// <summary>Nenhum classificado pediu o acréscimo.</summary>
+    public Task<IReadOnlyDictionary<Guid, bool>> SolicitacoesDoFadaAsync(
+        Guid processoSeletivoId, string dadoDeElegibilidade, IReadOnlyCollection<Guid> inscricaoIds,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, bool>>(Resposta.Classificacao!.ClassificadosNasVagas
+            .Where(classificado => inscricaoIds.Contains(classificado.InscricaoId))
+            .ToDictionary(static classificado => classificado.InscricaoId, static _ => false));
+
     private static ClassificadoParaAVaga Classificado(Guid inscricao, Guid ofertaCursoId, string modalidade, int ordem) => new(
         inscricao, ofertaCursoId, modalidade, modalidade, ordem,
         new DesempenhoDoClassificado(ordem, "800.02", AcrescimoAplicado: null));

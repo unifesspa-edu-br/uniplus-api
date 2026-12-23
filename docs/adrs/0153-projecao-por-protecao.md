@@ -362,11 +362,11 @@ Nas duas listas, o nome de exibição segue a escolha registrada na inscrição,
 |---|---|---|
 | Número da inscrição | `Interno` | `ingresso:convocacoes:consultar` |
 | Nota final, ordem de classificação, ordem de preenchimento da vaga e tipo da convocação | `Pessoal` | `ingresso:convocacoes:consultar` |
-| Se a pessoa tem vínculo ativo com a universidade e se pediu o FADA | `Pessoal` | `ingresso:convocacoes:consultar` |
+| Se a pessoa tem vínculo ativo com a universidade | `Pessoal` | `ingresso:convocacoes:consultar` |
 | Nome e CPF mascarado | `Identificador` | `ingresso:dados-identificadores:consultar` |
-| Modalidades em que concorreu, modalidade da convocação e modalidade da vaga | `Sensivel` | `ingresso:dados-sensiveis:consultar` |
+| Modalidades em que concorreu, modalidade da convocação, modalidade da vaga e se pediu o FADA | `Sensivel` | `ingresso:dados-sensiveis:consultar` |
 
-A lista mostrará o vínculo ativo e o pedido do FADA quando o sistema tiver de onde lê-los. Os dois ficam fora do resumo da proposta e não mudam a publicação.
+O pedido do FADA é a resposta da pessoa ao dado que a versão vigente do edital cita para decidir quem recebe o acréscimo, pelo que ela havia enviado até o cálculo do resultado; sem esse dado na versão, o campo não vem. Ele é `Sensivel` porque o edital pode citar qualquer resposta de sim ou não, inclusive uma sensível. A lista mostrará o vínculo ativo quando o sistema tiver de onde lê-lo. Os dois ficam fora do resumo da proposta e não mudam a publicação.
 
 Sem a permissão da classe, o dado é omitido, sem indicação, e não é lido nem decifrado. O nome segue a ADR-0082: sai o nome social quando a pessoa o prefere, sem indicar a preferência e sem trazer o nome civil. O campo do nome não declara a coluna de origem: `valor_cifrado` é `Sensivel` porque guarda qualquer resposta, a classe do nome é a do próprio dado, e ele sai completo, sem transformação que autorize declarar classe abaixo da coluna. O CPF sai da API já mascarado, e o completo não sai nem se revela nesta consulta. Há um registro de acesso por inscrição, com a classe mais alta que a linha mostra, gravado antes da decifragem; sem o registro, nada é entregue. A resposta leva `Cache-Control: no-store`.
 

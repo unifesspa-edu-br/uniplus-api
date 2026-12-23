@@ -29,7 +29,7 @@ public sealed class ConsultaDasChamadasTests
     public ConsultaDasChamadasTests()
     {
         _fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>()).Returns(Result<FaseNaVersaoVigente>.Success(
-            new FaseNaVersaoVigente(Chave, true, Guid.CreateVersion7(), [])));
+            new FaseNaVersaoVigente(Chave, true, Guid.CreateVersion7(), [], null)));
         _chamadas.ListarAsync(Processo, Chave, Arg.Any<CancellationToken>()).Returns([Chamada]);
         _chamadas.ObterAsync(Chamada.Id, Processo, Chave, Arg.Any<CancellationToken>()).Returns(Chamada);
         _chamadas.ListarProrrogacoesAsync(Chamada.Id, Arg.Any<CancellationToken>()).Returns([]);

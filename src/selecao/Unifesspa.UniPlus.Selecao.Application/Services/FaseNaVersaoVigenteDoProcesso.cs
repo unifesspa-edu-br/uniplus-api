@@ -29,7 +29,8 @@ internal sealed class FaseNaVersaoVigenteDoProcesso(
 
         (ConfiguracaoVigente vigente, FaseCronograma fase) = lida.Value;
         return Result<FaseNaVersaoVigente>.Success(new FaseNaVersaoVigente(
-            fase.Chave, fase.OrganizadaEmChamadas, vigente.VersaoConfiguracaoId, Ofertas(vigente.Configuracao.Vagas)));
+            fase.Chave, fase.OrganizadaEmChamadas, vigente.VersaoConfiguracaoId, Ofertas(vigente.Configuracao.Vagas),
+            vigente.Configuracao.Vagas.Fada?.DadoElegibilidadeCodigo));
     }
 
     public async Task<Result<IReadOnlyList<FormularioSemPrazoDeEnvio>>> FormulariosSemPrazoDeEnvioAsync(

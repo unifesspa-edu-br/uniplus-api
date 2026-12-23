@@ -22,6 +22,8 @@ using static CenarioDaProposta;
 /// <summary>A lista dos convocados de um curso da proposta: o que sai, o que é registrado e o que não é lido.</summary>
 public sealed class ConsultaDosConvocadosDaPropostaTests
 {
+    private const string DadoDoFada = "SOLICITA_FATOR_ATENUACAO";
+
     private readonly CenarioDaProposta _cenario = new();
     private readonly IChamadaRepository _chamadas = Substitute.For<IChamadaRepository>();
     private readonly IAcessoNaFaseDoProcesso _acessos = Substitute.For<IAcessoNaFaseDoProcesso>();
@@ -74,6 +76,37 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
             new ModalidadeDaPropostaDto("AC", "Ampla concorrência"), new ModalidadeDaPropostaDto("LB_PPI", "Cota PPI"));
     }
 
+    [Fact(DisplayName = "No processo com FADA, cada pessoa mostra se pediu o acréscimo, pelo dado que a versão do edital cita")]
+    public async Task Listar_ProcessoComFada_MostraQuemPediu()
+    {
+        _cenario.ComFada(DadoDoFada);
+
+        ConvocadosDaPropostaDto lista = (await ListarAsync(Medicina)).Value!;
+
+        lista.Convocados.Select(c => (c.NumeroInscricao, c.SolicitouFada)).Should().Equal(("000902", false), ("000901", true));
+    }
+
+    [Fact(DisplayName = "No processo sem FADA, o campo do pedido não vem e nada é lido sobre ele")]
+    public async Task Listar_ProcessoSemFada_OmiteSemLer()
+    {
+        ConvocadosDaPropostaDto lista = (await ListarAsync(Medicina)).Value!;
+
+        lista.Convocados.Should().HaveCount(2).And.OnlyContain(c => c.SolicitouFada == null);
+        await _cenario.Classificacoes.DidNotReceiveWithAnyArgs().SolicitacoesDoFadaAsync(default, default!, default!, default);
+    }
+
+    [Fact(DisplayName = "A pessoa sem a leitura do pedido do FADA é erro de programa, e a mensagem não a identifica")]
+    public async Task Listar_ConvocadoSemRespostaDoFada_LancaSemIdentificar()
+    {
+        _cenario.ComFada(DadoDoFada);
+        _cenario.Classificacoes
+            .SolicitacoesDoFadaAsync(Processo, DadoDoFada, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, bool> { [SegundaInscricao] = false });
+
+        (await FluentActions.Awaiting(() => ListarAsync(Medicina)).Should().ThrowAsync<InvalidOperationException>())
+            .Which.Message.Should().Be("Há convocado na proposta sem a resposta sobre o FADA.");
+    }
+
     [Fact(DisplayName = "Sem a permissão dos dados identificadores, nome e CPF não saem nem são lidos")]
     public async Task Listar_SemIdentificadores_OmiteSemLer()
     {
@@ -86,17 +119,20 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
         _identificacoes.ReceivedCalls().Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Sem a permissão dos dados sensíveis, nenhuma modalidade sai e as concorridas não são lidas")]
+    [Fact(DisplayName = "Sem a permissão dos dados sensíveis, não saem nem são lidas as modalidades concorridas e o pedido do FADA")]
     public async Task Listar_SemSensiveis_OmiteSemLer()
     {
+        _cenario.ComFada(DadoDoFada);
         Permitindo(ClassificacaoDeProtecao.Interno, ClassificacaoDeProtecao.Pessoal, ClassificacaoDeProtecao.Identificador);
 
         ConvocadosDaPropostaDto lista = (await ListarAsync(Medicina)).Value!;
 
         lista.Convocados.Should().HaveCount(2).And.OnlyContain(c =>
-            c.ModalidadeDaConvocacao == null && c.ModalidadeDaVaga == null && c.ModalidadesConcorridas == null);
+            c.ModalidadeDaConvocacao == null && c.ModalidadeDaVaga == null && c.ModalidadesConcorridas == null
+            && c.SolicitouFada == null);
         lista.Convocados.Should().OnlyContain(c => c.Nome != null);
         await _cenario.Classificacoes.DidNotReceiveWithAnyArgs().ModalidadesConcorridasAsync(default, default, default!, default);
+        await _cenario.Classificacoes.DidNotReceiveWithAnyArgs().SolicitacoesDoFadaAsync(default, default!, default!, default);
     }
 
     [Theory(DisplayName = "Cada inscrição do curso é registrada uma vez, com a classe mais alta que a linha mostra")]
@@ -119,6 +155,8 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
     [Fact(DisplayName = "O acesso é registrado antes de ler qualquer dado das pessoas")]
     public async Task Listar_Permitido_RegistraAntesDeLer()
     {
+        _cenario.ComFada(DadoDoFada);
+
         await ListarAsync(Medicina);
 
         Received.InOrder(() =>
@@ -128,6 +166,8 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
             _ = _numeros.LerAsync(Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
             _ = _identificacoes.LerNomesAsync(Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
             _ = _identificacoes.LerCpfsMascaradosAsync(Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+            _ = _cenario.Classificacoes.SolicitacoesDoFadaAsync(
+                Processo, DadoDoFada, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
         });
     }
 
@@ -252,6 +292,9 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
         _cenario.Classificacoes
             .ModalidadesConcorridasAsync(Processo, Medicina, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, IReadOnlyList<string>> { [PrimeiraInscricao] = ["AC"], [SegundaInscricao] = ["AC", "LB_PPI"] });
+        _cenario.Classificacoes
+            .SolicitacoesDoFadaAsync(Processo, DadoDoFada, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, bool> { [PrimeiraInscricao] = true, [SegundaInscricao] = false });
     }
 
     private void NenhumDadoFoiLido()
@@ -259,5 +302,6 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
         _numeros.ReceivedCalls().Should().BeEmpty();
         _identificacoes.ReceivedCalls().Should().BeEmpty();
         _ = _cenario.Classificacoes.DidNotReceiveWithAnyArgs().ModalidadesConcorridasAsync(default, default, default!, default);
+        _ = _cenario.Classificacoes.DidNotReceiveWithAnyArgs().SolicitacoesDoFadaAsync(default, default!, default!, default);
     }
 }

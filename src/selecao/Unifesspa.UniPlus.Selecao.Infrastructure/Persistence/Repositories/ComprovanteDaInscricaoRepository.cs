@@ -57,9 +57,7 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
         IReadOnlyCollection<Guid> inscricoes, Guid ofertaCursoId, DateTimeOffset instante, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inscricoes);
-        var comprovantes = await _dbContext.ComprovantesInscricao.AsNoTracking()
-            .Where(c => inscricoes.Contains(c.InscricaoId) && c.Instante <= instante)
-            .GroupBy(c => c.InscricaoId)
+        var comprovantes = await EmitidosAte(inscricoes, instante)
             .Select(g => g.OrderByDescending(c => c.Instante).ThenByDescending(c => c.Id)
                 .Select(c => new { c.InscricaoId, c.OfertaCursoId, c.Modalidades, c.OfertaCursoSegundaOpcaoId, c.ModalidadesSegundaOpcao })
                 .First())
@@ -70,6 +68,21 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
                 ofertaCursoId, (c.OfertaCursoId, c.Modalidades), (c.OfertaCursoSegundaOpcaoId, c.ModalidadesSegundaOpcao))))
             .Where(static c => c.Codigos is not null)
             .ToDictionary(static c => c.InscricaoId, static c => c.Codigos!);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, bool>> ObterRespostasSimNoInstanteAsync(
+        IReadOnlyCollection<Guid> inscricoes, string dadoCodigo, DateTimeOffset instante, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(inscricoes);
+        ArgumentException.ThrowIfNullOrWhiteSpace(dadoCodigo);
+        var vigentes = await EmitidosAte(inscricoes, instante)
+            .Select(g => g.OrderByDescending(c => c.Instante).ThenByDescending(c => c.Id)
+                .Select(c => new { c.Id, c.InscricaoId }).First())
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        HashSet<Guid> disseramSim = [.. await ComRespostaSim([.. vigentes.Select(static c => c.Id)], dadoCodigo)
+            .ToListAsync(cancellationToken).ConfigureAwait(false)];
+
+        return vigentes.ToDictionary(static c => c.InscricaoId, c => disseramSim.Contains(c.InscricaoId));
     }
 
     public async Task<ComprovanteNaPosicao?> ObterComprovanteAsync(
@@ -107,6 +120,22 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
         await _sensiveis.GuardarAsync(comprovante, cancellationToken).ConfigureAwait(false);
         _dbContext.ComprovantesInscricao.Add(comprovante);
     }
+
+    private IQueryable<IGrouping<Guid, ComprovanteInscricao>> EmitidosAte(
+        IReadOnlyCollection<Guid> inscricoes, DateTimeOffset instante) =>
+        _dbContext.ComprovantesInscricao.AsNoTracking()
+            .Where(c => inscricoes.Contains(c.InscricaoId) && c.Instante <= instante)
+            .GroupBy(c => c.InscricaoId);
+
+    // O banco compara e devolve só a inscrição: as colunas guardam todas as respostas, inclusive as que quem consulta
+    // não pode ver.
+    private IQueryable<Guid> ComRespostaSim(Guid[] comprovantes, string dadoCodigo) =>
+        _dbContext.Database.SqlQuery<Guid>($"""
+            SELECT inscricao_id AS "Value"
+            FROM selecao.comprovantes_inscricao
+            WHERE id = ANY({comprovantes})
+              AND (respostas -> {dadoCodigo} = 'true'::jsonb OR derivados -> {dadoCodigo} = 'true'::jsonb)
+            """);
 
     /// <summary>A ordem que dá o número público do comprovante: o instante da emissão e, no empate, o identificador.</summary>
     private static IOrderedQueryable<ComprovanteInscricao> EmOrdemDeEmissao(IQueryable<ComprovanteInscricao> comprovantes) =>

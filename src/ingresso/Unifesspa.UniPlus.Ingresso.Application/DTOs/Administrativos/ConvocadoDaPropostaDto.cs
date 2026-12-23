@@ -63,5 +63,15 @@ public sealed record ConvocadoDaPropostaDto
     [ProtegidoComo(ClassificacaoDeProtecao.Pessoal)]
     public required CodigoComRotulo<TipoDaConvocacao> Tipo { get; init; }
 
+    /// <summary>
+    /// Se a pessoa pediu, na inscrição, o Fator de Atenuação das Desigualdades de Acesso (FADA), pela resposta que valia
+    /// quando o resultado foi calculado. Não vem quando o processo não tem o acréscimo nem a quem não pode ver os dados
+    /// sensíveis.
+    /// </summary>
+    // Sensível porque o edital pode citar como critério qualquer resposta de sim ou não, inclusive uma sensível.
+    [ProtegidoComo(ClassificacaoDeProtecao.Sensivel, Fonte = "selecao.comprovantes_inscricao.respostas")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? SolicitouFada { get; init; }
+
     public override string ToString() => nameof(ConvocadoDaPropostaDto);
 }

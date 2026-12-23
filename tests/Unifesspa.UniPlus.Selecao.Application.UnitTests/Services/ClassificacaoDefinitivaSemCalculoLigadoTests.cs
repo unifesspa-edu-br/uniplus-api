@@ -21,4 +21,10 @@ public sealed class ClassificacaoDefinitivaSemCalculoLigadoTests
         (await new ClassificacaoDefinitivaSemCalculoLigado().ModalidadesConcorridasAsync(
             Guid.CreateVersion7(), Guid.CreateVersion7(), [Guid.CreateVersion7()], CancellationToken.None))
         .Should().BeEmpty();
+
+    [Fact(DisplayName = "Sem cálculo ligado, não há pedido do FADA a informar")]
+    public async Task SolicitacoesDoFada_QualquerInscricao_Vazio() =>
+        (await new ClassificacaoDefinitivaSemCalculoLigado().SolicitacoesDoFadaAsync(
+            Guid.CreateVersion7(), "SOLICITA_FATOR_ATENUACAO", [Guid.CreateVersion7()], CancellationToken.None))
+        .Should().BeEmpty();
 }

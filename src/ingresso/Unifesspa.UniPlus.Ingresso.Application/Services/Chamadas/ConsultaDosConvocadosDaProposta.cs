@@ -28,26 +28,32 @@ public sealed class ConsultaDosConvocadosDaProposta(
         OfertaNaVersaoVigente? oferta = lida.Value!.Ofertas.SingleOrDefault(item => item.OfertaCursoId == ofertaCursoId);
         return oferta is null
             ? Result<ConvocadosDaPropostaDto>.Failure(ChamadaErrors.CursoNaoEncontrado())
-            : await RegistrarEEntregarAsync(pedido, lida.Value.Proposta, oferta, cancellationToken).ConfigureAwait(false);
+            : await RegistrarEEntregarAsync(pedido, lida.Value, oferta, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ConvocadosDaPropostaDto>> RegistrarEEntregarAsync(
-        PedidoDaProposta pedido, PropostaDaChamada proposta, OfertaNaVersaoVigente oferta, CancellationToken cancellationToken)
+        PedidoDaProposta pedido, PropostaLida lida, OfertaNaVersaoVigente oferta, CancellationToken cancellationToken)
     {
-        ConvocadoNaProposta[] convocados = PelaClassificacao(proposta, oferta.OfertaCursoId);
+        ConvocadoNaProposta[] convocados = PelaClassificacao(lida.Proposta, oferta.OfertaCursoId);
         DecisoesDaProjecao decisoes = await DecidirClassesAsync(pedido, cancellationToken).ConfigureAwait(false);
         AcessoNaFase acesso = await RegistrarAsync(pedido, convocados, decisoes, cancellationToken).ConfigureAwait(false);
 
-        if (acesso.Resultado != ResultadoDoAcesso.Permitido)
-        {
-            return Result<ConvocadosDaPropostaDto>.Failure(acesso.Recusa!);
-        }
+        return acesso.Resultado != ResultadoDoAcesso.Permitido
+            ? Result<ConvocadosDaPropostaDto>.Failure(acesso.Recusa!)
+            : await EntregarAsync(pedido, lida, oferta, convocados, decisoes, cancellationToken).ConfigureAwait(false);
+    }
 
+    private async Task<Result<ConvocadosDaPropostaDto>> EntregarAsync(
+        PedidoDaProposta pedido, PropostaLida lida, OfertaNaVersaoVigente oferta, ConvocadoNaProposta[] convocados,
+        DecisoesDaProjecao decisoes, CancellationToken cancellationToken)
+    {
         DadosLidosDosConvocados lidos = await dados
-            .LerAsync(pedido.ProcessoSeletivoId, oferta.OfertaCursoId, Ids(convocados), decisoes, cancellationToken)
+            .LerAsync(
+                pedido.ProcessoSeletivoId, oferta.OfertaCursoId, lida.DadoDeElegibilidadeDoFada, Ids(convocados), decisoes,
+                cancellationToken)
             .ConfigureAwait(false);
         return Result<ConvocadosDaPropostaDto>.Success(new ConvocadosDaPropostaDto(
-            proposta.CalcularResumo(), MontagemDosConvocados.Montar(convocados, oferta, lidos)));
+            lida.Proposta.CalcularResumo(), MontagemDosConvocados.Montar(convocados, oferta, lidos)));
     }
 
     private Task<DecisoesDaProjecao> DecidirClassesAsync(PedidoDaProposta pedido, CancellationToken cancellationToken) =>

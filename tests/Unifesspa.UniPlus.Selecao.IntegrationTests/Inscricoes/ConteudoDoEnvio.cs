@@ -21,6 +21,8 @@ internal sealed record ConteudoDoEnvio
 
     public Guid? SegundaOfertaDeCurso { get; init; }
 
+    public Dictionary<string, DefinicaoDaResposta> DefinicoesDosDerivados { get; init; } = CenarioDaInscricaoGravada.DefinicoesDosDerivados;
+
     public DateTimeOffset Instante { get; init; } = DateTimeOffset.UtcNow;
 
     public IReadOnlyList<ArquivoConfirmado> Arquivos { get; init; } = [];
