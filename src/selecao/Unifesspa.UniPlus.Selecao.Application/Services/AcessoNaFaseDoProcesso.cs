@@ -2,11 +2,14 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Projecao;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-internal sealed class AcessoNaFaseDoProcesso(IVerificadorDeAcesso verificador, IUnidadeDaFaseNaVersaoVigente fases) : IAcessoNaFaseDoProcesso
+internal sealed class AcessoNaFaseDoProcesso(
+    IVerificadorDeAcesso verificador, IUnidadeDaFaseNaVersaoVigente fases, ProjetorDeItens projetor) : IAcessoNaFaseDoProcesso
 {
     public async Task<AcessoNaFase> ExigirAsync(
         PermissionRequirement permissao, Guid processoSeletivoId, Guid faseId, CancellationToken cancellationToken = default)
@@ -16,6 +19,24 @@ internal sealed class AcessoNaFaseDoProcesso(IVerificadorDeAcesso verificador, I
             .ConfigureAwait(false);
 
         return Acesso(resultado);
+    }
+
+    public async Task<DecisoesDaProjecao> DecidirClassesAsync(
+        IPortaDePermissaoPorPar porta,
+        IEnumerable<(NaturezaDoItem Natureza, ClassificacaoDeProtecao Classificacao)> pares,
+        Guid processoSeletivoId,
+        Guid faseId,
+        CancellationToken cancellationToken = default)
+    {
+        UnidadeDaFase? fase = await fases.DaFaseAsync(processoSeletivoId, faseId, cancellationToken).ConfigureAwait(false);
+
+        return fase is null
+            ? DecisoesDaProjecao.Vazia
+            : await projetor
+                .DecidirAsync(
+                    porta, AcessoAoProcesso.ResourceDaInscricao(fase.UnidadeId, processoSeletivoId, inscricaoId: null), pares,
+                    cancellationToken)
+                .ConfigureAwait(false);
     }
 
     public async Task<AcessoNaFase> RegistrarInscricoesExibidasAsync(

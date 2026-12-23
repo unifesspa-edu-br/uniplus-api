@@ -21,5 +21,5 @@ public sealed class DependenciasDeIngressoTests
             .Should().ContainSingle();
 
     private static TypesShouldConjunction Regra(string escopo) => Types().That().ResideInNamespaceMatching(escopo)
-        .Should().NotDependOnAnyTypesThat().ResideInNamespaceMatching(@"^Wolverine(\.|$)");
+        .Should().NotDependOnAnyTypesThat().ResideInNamespaceMatching(@"^Wolverine(?!\.Attributes(\.|$))(\.|$)");
 }

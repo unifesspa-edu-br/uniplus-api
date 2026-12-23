@@ -37,8 +37,7 @@ public sealed class AdiamentoDoEnvio(
             .ConfigureAwait(false);
 
         return chamada is null
-            ? Result<ChamadaProrrogadaDto>.Failure(new DomainError(
-                ChamadaErrorCodes.NaoEncontrada, "Confira a chamada desta fase."))
+            ? Result<ChamadaProrrogadaDto>.Failure(ChamadaErrors.NaoEncontrada())
             : await GravarAsync(chamada, command, cancellationToken).ConfigureAwait(false);
     }
 

@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -23,6 +24,8 @@ public sealed class AcessoNaFaseDoProcessoTests
 
     private readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
     private readonly IUnidadeDaFaseNaVersaoVigente _fases = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+    private readonly IDecisoesDaRequisicao _requisicao = Substitute.For<IDecisoesDaRequisicao>();
+    private readonly IPortaDePermissaoPorPar _porta = Substitute.For<IPortaDePermissaoPorPar>();
 
     public AcessoNaFaseDoProcessoTests() =>
         _fases.DaFaseAsync(Processo, Fase, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(Fase, Unidade));
@@ -73,10 +76,55 @@ public sealed class AcessoNaFaseDoProcessoTests
         _verificador.ReceivedCalls().Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "As classes são decididas na unidade da fase, sem registro, e guardadas para a resposta")]
+    public async Task DecidirClasses_SoUmaPermitida_GuardaSemRegistrar()
+    {
+        PermitindoSoOPessoal();
+
+        DecisoesDaProjecao decisoes = await DecidirClassesAsync();
+
+        decisoes.Permite(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Pessoal).Should().BeTrue();
+        decisoes.Permite(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Sensivel).Should().BeFalse();
+        _requisicao.Received(1).Guardar(decisoes);
+        await _verificador.Received(1).AvaliarAsync(
+            Permissao,
+            Arg.Is<ResourceContext>(r => r.UnidadeProprietariaId == Unidade && r.ResourceTipo == ResourceTiposSelecao.Inscricao),
+            Arg.Any<CancellationToken>());
+        await _verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
+    }
+
+    [Fact(DisplayName = "Numa fase que não se resolve, nenhuma classe é permitida")]
+    public async Task DecidirClasses_FaseInexistente_Nenhuma()
+    {
+        _fases.DaFaseAsync(Processo, Fase, Arg.Any<CancellationToken>()).Returns((UnidadeDaFase?)null);
+
+        (await DecidirClassesAsync()).Permitidas.Should().BeEmpty();
+
+        _verificador.ReceivedCalls().Should().BeEmpty();
+    }
+
+    private void PermitindoSoOPessoal()
+    {
+        PermissionRequirement sensivel = PermissionRequirement
+            .From("selecao:dados-sensiveis:consultar", ClassificacaoDeProtecao.Sensivel, "LGPD").Value!;
+        _porta.Requisito(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Pessoal).Returns(Permissao);
+        _porta.Requisito(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Sensivel).Returns(sensivel);
+        Decidindo(DecisaoDeAcessoDeTeste.Permitida(Permissao));
+        _verificador.AvaliarAsync(sensivel, Arg.Any<ResourceContext>(), Arg.Any<CancellationToken>())
+            .Returns(DecisaoDeAcessoDeTeste.Tomada(ResultadoDoAcesso.Negado, sensivel));
+    }
+
     private void Decidindo(DecisaoDeAcesso decisao) => _verificador
         .AvaliarAsync(Permissao, Arg.Any<ResourceContext>(), Arg.Any<CancellationToken>())
         .Returns(decisao);
 
-    private Task<AcessoNaFase> RegistrarAsync() => new AcessoNaFaseDoProcesso(_verificador, _fases)
+    private AcessoNaFaseDoProcesso Acesso() => new(_verificador, _fases, new ProjetorDeItens(_verificador, _requisicao));
+
+    private Task<DecisoesDaProjecao> DecidirClassesAsync() => Acesso().DecidirClassesAsync(
+        _porta,
+        [(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Pessoal), (NaturezaDoItem.Dado, ClassificacaoDeProtecao.Sensivel)],
+        Processo, Fase, CancellationToken.None);
+
+    private Task<AcessoNaFase> RegistrarAsync() => Acesso()
         .RegistrarInscricoesExibidasAsync(Permissao, Processo, Fase, Inscricoes, CancellationToken.None);
 }

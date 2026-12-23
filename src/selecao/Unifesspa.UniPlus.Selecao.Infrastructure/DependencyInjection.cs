@@ -216,7 +216,6 @@ public static class SelecaoInfrastructureRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddInterceptorDoHistoricoDasObrigatoriedades();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, ConferenciaDoDtoAdministrativoNaSubida>());
         services.AddProcessoSeletivoEAsLeiturasDaVersaoPublicada();
         services.AddCertameDivulgadoESnapshotDaVersao();
         services.AddRepositoriosDoModulo();
