@@ -29,7 +29,7 @@ public sealed class DesignacoesDasBancasNaConferenciaDaRetificacaoTests
         cenario.Servicos.ComposicaoDasBancas.ResumirAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, ResumoDaComposicaoDaBanca>());
         cenario.Servicos.AtosDasBancas.LerAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(new AtosDasBancas(new HashSet<Guid> { banca.Id }, new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>()));
+            .Returns(new AtosDasBancas(new HashSet<Guid> { banca.Id }, new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>()));
         CondicoesConferidas resultado = await ConferenciaDaRetiradaDeBancaDeTeste.ConferirAsync(cenario);
         resultado.Alteracoes.Should().Contain(erro => erro.Error.Code == RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai
             && erro.Field == "/cronograma/fases/0/bancasRequeridas");
@@ -40,7 +40,7 @@ public sealed class DesignacoesDasBancasNaConferenciaDaRetificacaoTests
     {
         CenarioDoCicloNovoNaConferencia cenario = ConferenciaDaRetiradaDeBancaDeTeste.Preparar(false, out BancaRequerida banca);
         Guid[] bancas = [banca.Id];
-        AtosDasBancas atos = new(new HashSet<Guid> { banca.Id }, new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>());
+        AtosDasBancas atos = new(new HashSet<Guid> { banca.Id }, new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>(), new HashSet<Guid>());
         cenario.Servicos.AtosDasBancas.LerAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(atos);
         DadosDaExecucao dados = await cenario.Servicos.DadosDaExecucao().LerAsync(cenario.Processo.Id,
             cenario.OrigemCom().Base.VersaoReidratada.Value!.Configuracao, DateTimeOffset.UtcNow, bancas, CancellationToken.None);

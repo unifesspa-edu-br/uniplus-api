@@ -39,6 +39,14 @@ public sealed class FonteDaAvaliacaoDaClassificacaoTests
         Lugares(null, null, ($"fase:{Fase:D}|RESULTADO_CLASSIFICACAO|-", InicioDaFase), ("sem-lugar", InicioDaFase))
             .Should().Equal(new AvaliacaoIniciadaNoLugar(LugarDaDecisao.DaFase(Fase), InicioDaFase));
 
+    [Fact(DisplayName = "Dois atos da banca no mesmo lugar e instante contam uma vez")]
+    public void APartirDoInicio_DoisAtosNoMesmoInstante_ContaUmaVez()
+    {
+        string item = $"fase:{Fase:D}|RESULTADO_CLASSIFICACAO|PRELIMINAR";
+
+        Lugares(InicioDaFase, null, (item, InicioDaFase), (item, InicioDaFase)).Should().ContainSingle();
+    }
+
     private static IReadOnlyList<AvaliacaoIniciadaNoLugar> Lugares(
         DateTimeOffset? daFase, DateTimeOffset? daEtapa, params (string Item, DateTimeOffset Instante)[] pareceres)
     {
@@ -53,7 +61,7 @@ public sealed class FonteDaAvaliacaoDaClassificacaoTests
             Etapas = [new(Etapa, "Nota do ENEM", new(daEtapa, null))],
         };
         return FonteDaAvaliacaoDaClassificacao.APartirDoInicio(
-            pareceres.Select(static p => new PareceresNoInstante(p.Item, Versao, p.Instante)),
+            pareceres.Select(static p => new AtoDaBancaNoInstante(p.Item, Versao, p.Instante)),
             new Dictionary<Guid, IReadOnlyList<FaseDaVersaoPublicada>> { [Versao] = [fase] });
     }
 }

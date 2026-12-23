@@ -142,7 +142,7 @@ internal sealed class CenarioDaConsultaDosPareceres
     private ConfiguracaoVigenteDoProcesso Configuracoes() => new(Parecer.Processos, Parecer.Codecs);
 
     private AberturaDaConsulta Abertura() =>
-        new(Configuracoes(), Parecer.Calculos, Parecer.ConferenciaDoCalculo(), new RelogioFixo(CenarioDoParecerDaClassificacao.Instante));
+        new(Configuracoes(), Parecer.Calculos, Parecer.ConferenciaDoCalculoDaBanca(), new RelogioFixo(CenarioDoParecerDaClassificacao.Instante));
 
     private InscricoesDaBancaNoCalculo Inscricoes() =>
         new(_leitor, new(new(Parecer.Inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>())), Parecer.Pareceres);

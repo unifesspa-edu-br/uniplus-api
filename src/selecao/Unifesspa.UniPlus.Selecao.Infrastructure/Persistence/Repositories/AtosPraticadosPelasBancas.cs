@@ -13,9 +13,11 @@ internal sealed class AtosPraticadosPelasBancas(UniPlusDbContext context) : IAto
         if (bancas.Count == 0) return AtosDasBancas.Nenhum;
         IQueryable<Guid> decisoes = context.DecisoesDaHomologacao.AsNoTracking().Where(d => d.ProcessoSeletivoId == processoId).Select(d => d.BancaId);
         IQueryable<Guid> pareceres = context.PareceresDaClassificacao.AsNoTracking().Where(p => p.ProcessoSeletivoId == processoId).Select(p => p.BancaId);
+        IQueryable<Guid> apontamentos = context.ErrosApontadosNoCalculo.AsNoTracking().Where(a => a.ProcessoSeletivoId == processoId).Select(a => a.BancaId);
         return new(
             await QueAparecemAsync(decisoes, bancas, cancellationToken).ConfigureAwait(false),
             await QueAparecemAsync(pareceres, bancas, cancellationToken).ConfigureAwait(false),
+            await QueAparecemAsync(apontamentos, bancas, cancellationToken).ConfigureAwait(false),
             await QueAparecemAsync(BancasDasPublicacoes(processoId), bancas, cancellationToken).ConfigureAwait(false),
             await QueAparecemAsync(BancasDosEnvios(processoId), bancas, cancellationToken).ConfigureAwait(false),
             await EtapasComEnvioOuNotaAsync(processoId, cancellationToken).ConfigureAwait(false));

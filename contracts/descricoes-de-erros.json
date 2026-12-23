@@ -2727,7 +2727,8 @@
         "Autorização, revisões de acessos - `POST /api/autorizacao/revisoes/{id}/itens/{item}/confirmacao` e `POST /api/autorizacao/revisoes/{id}/itens/{item}/revogacao`",
         "Registro do parecer da banca sobre as inscrições na homologação",
         "Registro do parecer da banca sobre a classificação das inscrições",
-        "Seleção, escolha da linha do retorno do INEP por curso - `POST /api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/conflitos/{ocorrenciaId}/cursos/{ofertaCursoId}/decisoes`"
+        "Seleção, escolha da linha do retorno do INEP por curso - `POST /api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/conflitos/{ocorrenciaId}/cursos/{ofertaCursoId}/decisoes`",
+        "Apontamento de erro da banca sobre a classificação"
       ]
     },
     {
@@ -14621,6 +14622,45 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.apontamento_da_classificacao.alvo_incompleto",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido informou a inscrição sem o curso, ou o curso sem a inscrição. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Para apontar um erro de uma pessoa, informe a inscrição e o curso. Para apontar um erro do cálculo inteiro, não informe nenhum dos dois."
+      ],
+      "ondeAparece": [
+        "Apontamento de erro da banca sobre a classificação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.apontamento_da_classificacao.repetido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Há um apontamento sem encerramento no mesmo cálculo, sobre o mesmo alvo e com o mesmo texto. Um segundo registro igual não acrescenta informação e não foi gravado."
+      ],
+      "comoResolver": [
+        "Consulte os erros já apontados. Se o que você viu é outro erro, descreva a diferença no texto."
+      ],
+      "ondeAparece": [
+        "Apontamento de erro da banca sobre a classificação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.apontamento_da_classificacao.texto_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O texto do erro está vazio ou passa de 500 caracteres. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Escreva o erro visto em até 500 caracteres e envie o pedido novamente."
+      ],
+      "ondeAparece": [
+        "Apontamento de erro da banca sobre a classificação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.apuracao_da_homologacao.filtro_de_situacao_do_parecer_invalido",
       "requisitos": [],
       "oQueAconteceu": [
@@ -14863,6 +14903,7 @@
         "Consulta dos envios, dos lotes de notas e das inscrições ainda sem linha",
         "Registro do parecer da banca sobre as inscrições na homologação",
         "Registro do parecer da banca sobre a classificação das inscrições",
+        "Apontamento de erro da banca sobre a classificação",
         "Assunção de um cadastro da banca por quem avalia",
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
         "Registro do parecer da banca sobre os documentos de um cadastro",
@@ -14873,7 +14914,7 @@
       "codigo": "uniplus.selecao.ato_da_banca.designacao_mudou",
       "requisitos": [],
       "oQueAconteceu": [
-        "A designação na banca mudou durante a operação. Nada do que foi pedido foi registrado."
+        "A designação na banca mudou durante a operação. A operação não foi concluída: nada do pedido foi registrado nem mostrado."
       ],
       "comoResolver": [
         "Repita a operação. Se o problema persistir, confira a designação na banca."
@@ -14881,6 +14922,7 @@
       "ondeAparece": [
         "Registro do parecer da banca sobre as inscrições na homologação",
         "Registro do parecer da banca sobre a classificação das inscrições",
+        "Apontamento de erro da banca sobre a classificação",
         "Assunção de um cadastro da banca por quem avalia",
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
         "Registro do parecer da banca sobre os documentos de um cadastro",
@@ -17469,13 +17511,14 @@
       "codigo": "uniplus.selecao.classificacao.calculo_informado_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O pedido não informou o cálculo, ou o cálculo informado não existe ou não é de um resultado da fase da banca. Nenhum parecer do pedido foi registrado."
+        "O pedido não informou o cálculo, ou o cálculo informado não existe ou não é de um resultado da fase da banca. Nada do pedido foi registrado."
       ],
       "comoResolver": [
         "Consulte a classificação da fase, use o cálculo que ela mostra e envie o pedido novamente."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre a classificação das inscrições"
+        "Registro do parecer da banca sobre a classificação das inscrições",
+        "Apontamento de erro da banca sobre a classificação"
       ]
     },
     {
@@ -17525,13 +17568,14 @@
       "codigo": "uniplus.selecao.classificacao.calculo_substituido",
       "requisitos": [],
       "oQueAconteceu": [
-        "O cálculo informado não é mais o que vale: a classificação foi calculada de novo, ou o edital ou a forma de calcular mudou depois dele. Nenhum parecer do pedido foi registrado."
+        "O cálculo informado não é mais o que vale: a classificação foi calculada de novo, ou o edital ou a forma de calcular mudou depois dele. Nada do pedido foi registrado."
       ],
       "comoResolver": [
         "Atualize a consulta da classificação, confira o resultado do cálculo mais recente e envie o pedido com ele. Se o edital ou a forma de calcular mudou, calcule a classificação de novo antes."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre a classificação das inscrições"
+        "Registro do parecer da banca sobre a classificação das inscrições",
+        "Apontamento de erro da banca sobre a classificação"
       ]
     },
     {
@@ -27940,14 +27984,15 @@
       "codigo": "uniplus.selecao.parecer_da_inscricao.inscricao_nao_disponivel",
       "requisitos": [],
       "oQueAconteceu": [
-        "Não foi possível usar a inscrição neste pedido. Nenhum parecer do pedido foi registrado."
+        "Não foi possível usar a inscrição neste pedido. Nada do pedido foi registrado. No apontamento de erro, o motivo é o mesmo para a inscrição que a banca não alcança e para a que não participa do cálculo no curso informado."
       ],
       "comoResolver": [
         "Confira a lista de inscrições da banca e refaça o pedido com as inscrições disponíveis."
       ],
       "ondeAparece": [
         "Registro do parecer da banca sobre as inscrições na homologação",
-        "Registro do parecer da banca sobre a classificação das inscrições"
+        "Registro do parecer da banca sobre a classificação das inscrições",
+        "Apontamento de erro da banca sobre a classificação"
       ]
     },
     {

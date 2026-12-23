@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Selecao.Application.Services.ClassificacaoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
@@ -17,7 +18,7 @@ public sealed class ConferenciaDoCalculoDoParecerTests
     {
         CenarioDoParecerDaClassificacao c = await CenarioDoParecerDaClassificacao.CriarAsync();
 
-        CalculoConferido conferido = await ConferirAsync(c);
+        CalculoConferidoPelaBanca conferido = await ConferirAsync(c);
 
         conferido.Recusas.Should().BeEmpty();
         conferido.Calculo.Should().BeSameAs(c.Calculo);
@@ -30,7 +31,7 @@ public sealed class ConferenciaDoCalculoDoParecerTests
         CenarioDoParecerDaClassificacao c = await CenarioDoParecerDaClassificacao.CriarAsync();
         c.Calcular(Concluida(c), item: $"etapa:{c.Etapa.Id:D}|RESULTADO_CLASSIFICACAO|-");
 
-        CalculoConferido conferido = await ConferirAsync(c);
+        CalculoConferidoPelaBanca conferido = await ConferirAsync(c);
 
         conferido.Recusas.Should().BeEmpty();
         conferido.Lugar.Should().Be(LugarDaDecisao.DaEtapa(c.Etapa.Id));
@@ -53,7 +54,7 @@ public sealed class ConferenciaDoCalculoDoParecerTests
     {
         CenarioDoParecerDaClassificacao c = await CenarioDoParecerDaClassificacao.CriarAsync();
 
-        CalculoConferido conferido = await c.ConferenciaDoCalculo().ConferirAsync(c.Comando([0], calculoId: Guid.NewGuid()), c.Vigente, c.Pessoas, default);
+        CalculoConferidoPelaBanca conferido = await c.ConferenciaDoCalculo().ConferirAsync(c.Comando([0], calculoId: Guid.NewGuid()), c.Vigente, c.Pessoas, default);
 
         DeveRecusar(conferido, ParecerDaClassificacaoErrorCodes.CalculoInformadoInvalido).Lugar.Should().BeNull();
     }
@@ -91,7 +92,7 @@ public sealed class ConferenciaDoCalculoDoParecerTests
         CenarioDoParecerDaClassificacao c = await CenarioDoParecerDaClassificacao.CriarAsync();
         c.Calcular(ResultadosDaClassificacaoDeTeste.Interrompida(c.Pessoas[..3]));
 
-        CalculoConferido conferido = DeveRecusar(await ConferirAsync(c), PublicacaoDoResultadoErrorCodes.CalculoNaoChegouAoFim);
+        CalculoConferidoPelaBanca conferido = DeveRecusar(await ConferirAsync(c), PublicacaoDoResultadoErrorCodes.CalculoNaoChegouAoFim);
 
         conferido.Recusas.Single().Error.Message.Should().Be("Há 1 curso(s) com empate sem decisão na última vaga e 1 vaga(s) não calculada(s).");
     }
@@ -101,7 +102,7 @@ public sealed class ConferenciaDoCalculoDoParecerTests
     {
         CenarioDoParecerDaClassificacao c = await CenarioDoParecerDaClassificacao.CriarAsync();
 
-        CalculoConferido conferido = await c.ConferenciaDoCalculo().ConferirAsync(c.Comando([0], calculoId: Guid.Empty), c.Vigente, c.Pessoas, default);
+        CalculoConferidoPelaBanca conferido = await c.ConferenciaDoCalculo().ConferirAsync(c.Comando([0], calculoId: Guid.Empty), c.Vigente, c.Pessoas, default);
 
         (conferido.Calculo, conferido.Lugar).Should().Be((null, null));
         await c.Calculos.DidNotReceiveWithAnyArgs().LerAsync(default, default, default!, default);
@@ -109,10 +110,10 @@ public sealed class ConferenciaDoCalculoDoParecerTests
 
     private static ClassificacaoConcluida Concluida(CenarioDoParecerDaClassificacao c) => ResultadosDaClassificacaoDeTeste.Concluida(c.Pessoas[..6]);
 
-    private static Task<CalculoConferido> ConferirAsync(CenarioDoParecerDaClassificacao c) =>
+    private static Task<CalculoConferidoPelaBanca> ConferirAsync(CenarioDoParecerDaClassificacao c) =>
         c.ConferenciaDoCalculo().ConferirAsync(c.Comando([0]), c.Vigente, c.Pessoas, default);
 
-    private static CalculoConferido DeveRecusar(CalculoConferido conferido, string codigo)
+    private static CalculoConferidoPelaBanca DeveRecusar(CalculoConferidoPelaBanca conferido, string codigo)
     {
         conferido.Recusas.Should().ContainSingle().Which.Should().Match<Unifesspa.UniPlus.Kernel.Results.FieldError>(
             recusa => recusa.Field == "calculoId" && recusa.Error.Code == codigo);

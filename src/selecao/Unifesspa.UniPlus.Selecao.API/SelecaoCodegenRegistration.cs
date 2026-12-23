@@ -34,6 +34,7 @@ public static class SelecaoCodegenRegistration
         OptInDasPortasInternasDaSelecao(opts);
         OptInDasDecisoesDaHomologacao(opts);
         OptInDosPareceresDaClassificacao(opts);
+        OptInDosApontamentosDaClassificacao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDaConsultaDaComposicao(opts);
         OptInDosCadastrosDaBanca(opts);
@@ -171,6 +172,13 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDosPareceres.IConsultaDosPareceresDaClassificacao>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDosPareceres.IReleituraDoParecer>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IPareceresDaClassificacaoRepository>();
+    }
+
+    // O serviço que registra os apontamentos de erro e o repositório deles são internos.
+    private static void OptInDosApontamentosDaClassificacao(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.ApontamentosDaClassificacao.IRegistroDoApontamentoDeErro>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Abstractions.IApontamentosDeErroRepository>();
     }
 
     private static void OptInDasPortasInternasDaSelecao(WolverineOptions opts)

@@ -79,14 +79,24 @@ internal sealed class BancaDoParecerPeloEndpoint(CascadingFixture fixture, Cenar
     internal Task<HttpResponseMessage> PostarAsync(string? conta, object corpo, string? chave = null) =>
         EnviarAsync(conta, JsonSerializer.Serialize(corpo), chave ?? Guid.NewGuid().ToString());
 
-    internal async Task<HttpResponseMessage> EnviarAsync(string? conta, string corpo, string? chave, Guid? faseId = null, Guid? bancaId = null, HttpClient? servidor = null)
+    internal Task<HttpResponseMessage> EnviarAsync(
+        string? conta, string corpo, string? chave, Guid? faseId = null, Guid? bancaId = null, HttpClient? servidor = null) =>
+        RequisitarAsync(HttpMethod.Post, Rota("pareceres-da-classificacao", faseId, bancaId), conta, (corpo, chave), servidor);
+
+    /// <summary>A rota de um recurso da banca do cenário, ou de outra fase ou banca do mesmo processo.</summary>
+    internal Uri Rota(string recurso, Guid? faseId = null, Guid? bancaId = null) => new(
+        $"/api/selecao/processos-seletivos/{cenario.ProcessoId}/fases/{faseId ?? cenario.FaseId}/bancas/{bancaId ?? cenario.BancaId}/{recurso}",
+        UriKind.Relative);
+
+    /// <param name="envio">O corpo e a chave de idempotência; nulo para quem só consulta.</param>
+    internal async Task<HttpResponseMessage> RequisitarAsync(
+        HttpMethod metodo, Uri rota, string? conta, (string Corpo, string? Chave)? envio = null, HttpClient? servidor = null)
     {
         using HttpClient cliente = fixture.Factory.CreateClient();
-        using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(
-            $"/api/selecao/processos-seletivos/{cenario.ProcessoId}/fases/{faseId ?? cenario.FaseId}/bancas/{bancaId ?? cenario.BancaId}/pareceres-da-classificacao",
-            UriKind.Relative));
-        pedido.Content = new StringContent(corpo, Encoding.UTF8, "application/json");
-        if (chave is not null)
+        using HttpRequestMessage pedido = new(metodo, rota);
+        if (envio is { } enviado)
+            pedido.Content = new StringContent(enviado.Corpo, Encoding.UTF8, "application/json");
+        if (envio?.Chave is { } chave)
             pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
         if (conta is not null)
         {
