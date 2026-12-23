@@ -106,6 +106,31 @@ public sealed class UniPlusSchemaTransformerTests
         (await aplicar.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("NoFormatoDoCodigo");
     }
 
+    [Theory(DisplayName = "O texto com tamanho máximo no contrato, anulável ou não, publica o limite e mais nada")]
+    [InlineData("motivo", JsonSchemaType.String)]
+    [InlineData("motivoAnulavel", JsonSchemaType.String | JsonSchemaType.Null)]
+    public async Task TamanhoMaximoNoContrato_PublicaOLimite(string campo, JsonSchemaType tipo)
+    {
+        OpenApiSchema schema = new() { Type = tipo };
+
+        await new UniPlusSchemaTransformer().TransformAsync(schema, ContextoDaPropriedade<ComTamanhoMaximo>(campo), CancellationToken.None);
+
+        schema.MaxLength.Should().Be(500);
+        schema.Pattern.Should().BeNull();
+        schema.Type.Should().Be(tipo);
+    }
+
+    [Fact(DisplayName = "A marca de tamanho máximo recusa o campo que não é texto")]
+    public async Task TamanhoMaximoNoContrato_CampoInvalido_Lanca()
+    {
+        OpenApiSchema schema = new() { Type = JsonSchemaType.Integer };
+        OpenApiSchemaTransformerContext contexto = ContextoDaPropriedade<ComTamanhoMaximoEmNumero>("numero");
+
+        Func<Task> aplicar = () => new UniPlusSchemaTransformer().TransformAsync(schema, contexto, CancellationToken.None);
+
+        (await aplicar.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("TamanhoMaximoNoContrato");
+    }
+
     private static OpenApiSchemaTransformerContext ContextoDoTipo() => ContextoDoTipo<Dto>();
 
     private static OpenApiSchemaTransformerContext ContextoDoTipo<T>() => new()
@@ -199,6 +224,21 @@ public sealed class UniPlusSchemaTransformerTests
         [NoFormatoDoCodigo(60)]
         [AceitaCodigosDe<ModeloDeCodigosDeTeste.Fase>]
         public string Fase { get; init; } = "";
+    }
+
+    public sealed class ComTamanhoMaximo
+    {
+        [TamanhoMaximoNoContrato(500)]
+        public string Motivo { get; init; } = "";
+
+        [TamanhoMaximoNoContrato(500)]
+        public string? MotivoAnulavel { get; init; }
+    }
+
+    public sealed class ComTamanhoMaximoEmNumero
+    {
+        [TamanhoMaximoNoContrato(500)]
+        public int Numero { get; init; }
     }
 
     public sealed record Item() : ItemClassificado(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Publico, null);

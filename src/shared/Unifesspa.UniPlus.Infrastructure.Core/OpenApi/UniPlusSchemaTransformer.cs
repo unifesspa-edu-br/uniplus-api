@@ -50,6 +50,7 @@ public sealed class UniPlusSchemaTransformer : IOpenApiSchemaTransformer
             AplicarVocabularioFechado(schema, context);
             AplicarTokenDeClassificacao(schema, context);
             AplicarFormatoDoCodigo(schema, context);
+            AplicarTamanhoMaximo(schema, context);
             AplicarInvariantesDaPropriedade(schema, propertyName);
         }
     }
@@ -165,6 +166,26 @@ public sealed class UniPlusSchemaTransformer : IOpenApiSchemaTransformer
     private static NoFormatoDoCodigoAttribute? FormatoDoCodigoDe(JsonPropertyInfo propriedade) =>
         propriedade.AttributeProvider?.GetCustomAttributes(typeof(NoFormatoDoCodigoAttribute), inherit: true).FirstOrDefault()
             as NoFormatoDoCodigoAttribute;
+
+    /// <summary>Publica o limite do campo de texto marcado com <see cref="TamanhoMaximoNoContratoAttribute"/>.</summary>
+    /// <exception cref="InvalidOperationException">O campo não é texto.</exception>
+    private static void AplicarTamanhoMaximo(OpenApiSchema schema, OpenApiSchemaTransformerContext context)
+    {
+        if (context.JsonPropertyInfo is not { } propriedade
+            || propriedade.AttributeProvider?.GetCustomAttributes(typeof(TamanhoMaximoNoContratoAttribute), inherit: true)
+                .FirstOrDefault() is not TamanhoMaximoNoContratoAttribute limite)
+        {
+            return;
+        }
+
+        if (propriedade.PropertyType != typeof(string))
+        {
+            throw new InvalidOperationException(
+                $"O campo {propriedade.DeclaringType.Name}.{propriedade.Name} declara TamanhoMaximoNoContrato, que vale só para texto.");
+        }
+
+        schema.MaxLength = limite.Maximo;
+    }
 
     /// <summary>Publica o token de classificação como texto não anulável, com o vocabulário fechado dos cinco valores.</summary>
     private static void AplicarTokenDeClassificacao(OpenApiSchema schema, OpenApiSchemaTransformerContext context)
