@@ -4,6 +4,8 @@ using Authorization;
 
 using Canonicalization;
 
+using Classificacao;
+
 using DocumentoDaConfiguracao;
 
 using Domain.Interfaces;
@@ -100,6 +102,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IEncerramentoDoPrazoRepository, EncerramentoDoPrazoRepository>();
         services.AddScoped<IComprovanteDaInscricaoRepository, ComprovanteDaInscricaoRepository>();
         services.AddScoped<IGeradorDeNumeroInscricao, GeradorDeNumeroInscricao>();
+        services.AddScoped<IResultadoDaPessoaNaClassificacao, ResultadoDaClassificacaoSemCalculoLigado>();
     }
 
     private static void AddPortasELeitoresDoModulo(this IServiceCollection services)
