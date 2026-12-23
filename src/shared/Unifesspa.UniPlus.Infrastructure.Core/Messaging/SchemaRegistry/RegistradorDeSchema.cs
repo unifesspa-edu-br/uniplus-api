@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 /// formato exige do subject. É a única via de registro: a subida e a nova tentativa passam por ela.
 /// </summary>
 /// <remarks>
-/// Só a indisponibilidade do Schema Registry (conexão recusada, DNS, tempo esgotado) vira
+/// Só a indisponibilidade do Schema Registry (conexão recusada, DNS, resposta cortada, tempo esgotado) vira
 /// <see cref="ResultadoDoRegistroDeSchema.SchemaRegistryIndisponivel"/>. Qualquer outra falha é determinística (credencial,
 /// conflito de compatibilidade, schema malformado, regra diferente da exigida, recurso ausente) e propaga: release com
 /// configuração ruim não pode rodar em modo degradado. O cliente Confluent reembrulha a falha de conexão numa
@@ -67,7 +67,10 @@ internal sealed partial class RegistradorDeSchema(
 
     private static bool EhIndisponibilidadeDoRegistry(Exception falha) => falha switch
     {
-        HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError } => true,
+        HttpRequestException
+        {
+            HttpRequestError: HttpRequestError.ConnectionError or HttpRequestError.NameResolutionError or HttpRequestError.ResponseEnded,
+        } => true,
         SocketException => true,
         TaskCanceledException cancelada => cancelada.InnerException is TimeoutException || cancelada.CancellationToken == default,
         _ => falha.InnerException is { } causa && EhIndisponibilidadeDoRegistry(causa),

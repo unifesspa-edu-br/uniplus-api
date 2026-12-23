@@ -102,9 +102,10 @@ public sealed class SchemaRegistrationHostedServiceTests
         await client.Received(1).RegisterSchemaAsync(SubjectBar, Arg.Any<SrSchema>(), normalize: true);
     }
 
-    [Theory(DisplayName = "HttpRequestError transient (Connection/NameResolution) é silenciado")]
+    [Theory(DisplayName = "HttpRequestError transient (Connection/NameResolution/ResponseEnded) é silenciado")]
     [InlineData(HttpRequestError.ConnectionError)]
     [InlineData(HttpRequestError.NameResolutionError)]
+    [InlineData(HttpRequestError.ResponseEnded)]
     public async Task HttpRequestError_Transient_DeveSerSilenciado(HttpRequestError errorType)
     {
         ISchemaRegistryClient client = Substitute.For<ISchemaRegistryClient>();
