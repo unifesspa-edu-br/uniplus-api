@@ -7,4 +7,5 @@ public static class PreenchimentoDaConvocacaoErrorCodes
     public const string FormularioNaoEncontrado = "PreenchimentoDaConvocacao.FormularioNaoEncontrado";
     public const string RascunhoSoAntesDoEnvio = "PreenchimentoDaConvocacao.RascunhoSoAntesDoEnvio";
     public const string EnviadoEmOutraConvocacao = "PreenchimentoDaConvocacao.EnviadoEmOutraConvocacao";
+    public const string ExigenciaSemDecisao = "PreenchimentoDaConvocacao.ExigenciaSemDecisao";
 }
