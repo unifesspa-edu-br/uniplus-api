@@ -16,6 +16,9 @@ public static class CalculoDaClassificacaoErrorCodes
     public const string LinhasDoInepEliminadas = "uniplus.selecao.notas_do_enem.linhas_do_inep_eliminadas";
     public const string CursoDaListaDeEsperaAusente = "uniplus.selecao.classificacao.curso_da_lista_de_espera_ausente";
 
+    /// <summary>O cálculo pedido não existe ou é de outro item do edital.</summary>
+    public const string CalculoNaoEncontrado = "uniplus.selecao.classificacao.calculo_nao_encontrado";
+
     /// <summary>A consulta de pendências sem causa, ou com causa que não existe.</summary>
     public const string CausaDaPendenciaInvalida = "uniplus.selecao.classificacao.causa_da_pendencia_invalida";
 }
