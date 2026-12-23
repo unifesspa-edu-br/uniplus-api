@@ -18,7 +18,7 @@ public sealed class ProjecaoDosCadastros(IDesignacoesDeQuemAvaliaRepository desi
         return [.. cadastros.Select(cadastro => new CadastroDaBancaDto(
             cadastro.Avaliacao.Id,
             ModalidadesDaVersao.Projetar(versoes[cadastro.Encaminhamento.VersaoConfiguracaoId], cadastro.Encaminhamento.ModalidadeDeOrigemCodigo),
-            new(cadastro.Encaminhamento.ChamadaId),
+            new(cadastro.Encaminhamento.ChamadaId, cadastro.Encaminhamento.NumeroDaChamada.Valor),
             cadastro.Avaliacao.Situacao.Codigo(),
             leitor.EstaCom(cadastro.Avaliacao),
             AtribuidaA(cadastro.Avaliacao, nomes)))];

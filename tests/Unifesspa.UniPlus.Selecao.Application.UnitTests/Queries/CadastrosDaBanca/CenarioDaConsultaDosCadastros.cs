@@ -35,6 +35,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 internal sealed class CenarioDaConsultaDosCadastros
 {
     internal const string ChaveDaBanca = "banca_da_etapa";
+    internal const int NumeroDaChamadaRecebida = 3;
     internal static readonly PessoaDaBanca Pessoa = new("emissor-de-teste", "avaliadora", "Avaliadora de teste");
     private static readonly DateTimeOffset Instante = new(2027, 2, 2, 12, 0, 0, TimeSpan.Zero);
 
@@ -92,7 +93,7 @@ internal sealed class CenarioDaConsultaDosCadastros
     internal CadastroRecebido Receber(Guid versaoId, DesignacaoNaBanca? com = null, string modalidade = "LB_PPI")
     {
         EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(
-            new(Guid.CreateVersion7(), NumeroDaChamada.Criar(1).Value!, Processo.ProcessoId, versaoId),
+            new(Guid.CreateVersion7(), NumeroDaChamada.Criar(NumeroDaChamadaRecebida).Value!, Processo.ProcessoId, versaoId),
             new(Guid.CreateVersion7(), Processo.InscricaoId, modalidade), Banca.Id, Banca.Id, Instante);
         AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(encaminhamento);
         if (com is not null) avaliacao.Assumir(com, Instante);

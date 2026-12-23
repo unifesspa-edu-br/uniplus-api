@@ -9,9 +9,10 @@ public sealed record ResumoDosCadastrosDto(int MinhasEmAnalise, bool PodeConduzi
     IReadOnlyList<ModalidadeDoCadastroDto> Modalidades, IReadOnlyList<ChamadaNoResumoDto> Chamadas);
 
 /// <param name="Id">O identificador da chamada.</param>
+/// <param name="Numero">O número da chamada no processo, a partir de 1. A lista vem em ordem de número.</param>
 /// <param name="PermiteAssumir">Se quem avalia pode assumir os cadastros disponíveis da chamada; o limite por pessoa não entra nesta resposta.</param>
 /// <param name="Limite">Quantos cadastros em análise cada pessoa pode ter; nulo quando a banca não limita.</param>
-public sealed record ChamadaNoResumoDto(Guid Id, bool PermiteAssumir, int? Limite);
+public sealed record ChamadaNoResumoDto(Guid Id, int Numero, bool PermiteAssumir, int? Limite);
 
 /// <summary>Uma pessoa em exercício na banca, que pode receber cadastros.</summary>
 /// <param name="DesignacaoId">A designação da pessoa na banca.</param>

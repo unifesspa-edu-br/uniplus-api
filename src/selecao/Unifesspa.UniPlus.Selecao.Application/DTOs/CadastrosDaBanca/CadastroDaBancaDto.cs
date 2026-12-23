@@ -24,7 +24,9 @@ public sealed record CadastroDaBancaDto(
 /// <param name="Nome">O nome dela no edital que a chamada segue.</param>
 public sealed record ModalidadeDoCadastroDto(string Codigo, string Nome);
 
-public sealed record ChamadaDoCadastroDto(Guid Id);
+/// <param name="Id">O identificador da chamada.</param>
+/// <param name="Numero">O número da chamada no processo, a partir de 1.</param>
+public sealed record ChamadaDoCadastroDto(Guid Id, int Numero);
 
 /// <param name="DesignacaoId">A designação da pessoa na banca.</param>
 /// <param name="Nome">O nome informado pela unidade; nulo quando ela não o informou.</param>

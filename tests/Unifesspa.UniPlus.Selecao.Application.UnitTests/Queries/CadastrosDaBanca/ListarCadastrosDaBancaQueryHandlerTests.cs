@@ -124,7 +124,7 @@ public sealed class ListarCadastrosDaBancaQueryHandlerTests
     }
 
     private static CadastroDaBancaDto SemQuemAvalia(CadastroRecebido cadastro, string situacao, bool comigo) =>
-        new(cadastro.Avaliacao.Id, new("LB_PPI", "LB_PPI"), new(cadastro.Encaminhamento.ChamadaId), situacao, comigo, null);
+        new(cadastro.Avaliacao.Id, new("LB_PPI", "LB_PPI"), new(cadastro.Encaminhamento.ChamadaId, CenarioDaConsultaDosCadastros.NumeroDaChamadaRecebida), situacao, comigo, null);
 
     private static CenarioDaConsultaDosCadastros Cenario(bool conduz) =>
         conduz ? new(PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConduzir) : new(PermissaoSelecao.AvaliacoesAvaliar);

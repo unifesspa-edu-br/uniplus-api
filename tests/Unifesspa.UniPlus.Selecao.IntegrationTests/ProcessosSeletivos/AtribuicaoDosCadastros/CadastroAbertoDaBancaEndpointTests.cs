@@ -33,6 +33,7 @@ public sealed class CadastroAbertoDaBancaEndpointTests(CascadingFixture fixture)
         Campos(aberto).Should().BeEquivalentTo(CamposDeQuemAvalia);
         aberto.GetProperty("avaliacaoId").GetGuid().Should().Be(cadastro);
         aberto.GetProperty("situacao").GetString().Should().Be("EM_ANALISE");
+        aberto.GetProperty("chamada").GetProperty("numero").GetInt32().Should().Be(EncaminhamentosDeTeste.NumeroDaChamadaDeTeste.Valor);
         aberto.GetProperty("motivosDeDecisao").GetArrayLength().Should().Be(0);
         aberto.GetProperty("itensDeConferencia").GetArrayLength().Should().Be(0);
     }
