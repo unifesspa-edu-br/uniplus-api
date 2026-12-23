@@ -51,15 +51,10 @@ public sealed class ExigePermissaoNaUnidadeAttribute : Attribute, IAsyncAuthoriz
 
         IServiceProvider servicos = context.HttpContext.RequestServices;
         ResultadoDoAcesso resultado = await DecidirAsync(
-            servicos.GetRequiredService<IVerificadorDeAcesso>(), UnidadeDaRota(context), context.HttpContext.RequestAborted).ConfigureAwait(false);
+            servicos.GetRequiredService<IVerificadorDeAcesso>(), IdentificadorDaRota.Ler(context.RouteData, ParametroDaRota), context.HttpContext.RequestAborted).ConfigureAwait(false);
 
         context.Result = RespostaDoAcesso.Para(resultado, () => NaoEncontrado(servicos));
     }
-
-    private static Guid UnidadeDaRota(AuthorizationFilterContext context) =>
-        context.RouteData.Values.TryGetValue(ParametroDaRota, out object? valor) && Guid.TryParse(valor?.ToString(), out Guid unidadeId)
-            ? unidadeId
-            : Guid.Empty;
 
     private static IActionResult NaoEncontrado(IServiceProvider servicos) =>
         Result.Failure(RecusasDoCadastroDeAssinantes.NaoEncontrado).ToActionResult(servicos.GetRequiredService<IDomainErrorMapper>());

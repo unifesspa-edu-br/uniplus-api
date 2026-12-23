@@ -20,7 +20,7 @@ public sealed class ExigeConfigurarOProcessoDaRotaAttribute : Attribute, IAsyncA
     {
         ArgumentNullException.ThrowIfNull(context);
         IServiceProvider servicos = context.HttpContext.RequestServices;
-        Guid processoId = context.RouteData.Values.TryGetValue("processoSeletivoId", out object? valor) && Guid.TryParse(valor?.ToString(), out Guid id) ? id : Guid.Empty;
+        Guid processoId = IdentificadorDaRota.Ler(context.RouteData, "processoSeletivoId");
         IVerificadorDeAcesso verificador = servicos.GetRequiredService<IVerificadorDeAcesso>();
         ResultadoDoAcesso resultado = await servicos.GetRequiredService<IAcessoParaConfigurarOProcesso>().ExigirAsync(verificador, processoId, context.HttpContext.RequestAborted).ConfigureAwait(false);
         context.Result = RespostaDoAcesso.Para(resultado, () => NaoEncontrado(servicos));
