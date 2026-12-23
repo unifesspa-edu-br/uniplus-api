@@ -9,6 +9,8 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
@@ -63,6 +65,42 @@ internal static class DocumentosDaConvocacaoPelaBordaDeTeste
         corpo.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("EM_VERIFICACAO");
     }
 
+    // O verificador de arquivos não roda neste cenário: o resultado dele se grava direto no banco.
+    internal static Task<int> VerificarAsync(CandidataInscritaDeTeste candidata, Guid arquivoId) => candidata.ConsultarAsync(async db =>
+    {
+        ArquivoDaApresentacao arquivo = await db.Set<ArquivoDaApresentacao>().SingleAsync(a => a.Id == arquivoId);
+        arquivo.RegistrarVerificado(2048, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
+        return await db.SaveChangesAsync();
+    });
+
+    /// <summary>Envia, confirma e verifica um arquivo do documento, para ele contar no envio do formulário.</summary>
+    internal static async Task<(Guid Arquivo, Guid Apresentacao)> AnexarVerificadoAsync(
+        CandidataInscritaDeTeste candidata, Guid convocacao, string documento, string? pessoa = null)
+    {
+        Guid exigencia = await ExigenciaAsync(candidata, convocacao, documento, pessoa);
+        (Guid Arquivo, Guid Apresentacao) iniciado = await IniciarAsync(candidata, convocacao, Pedido(exigencia, pessoa));
+        await ConfirmarAsync(candidata, convocacao, iniciado.Arquivo);
+        await VerificarAsync(candidata, iniciado.Arquivo);
+        return iniciado;
+    }
+
+    /// <summary>Envia o formulário como está guardado, confere o 200 e devolve o recibo e o ETag novo.</summary>
+    internal static async Task<(JsonElement Recibo, string ETag)> EnviarAceitoAsync(
+        CandidataInscritaDeTeste candidata, Guid convocacao, string etag, string? chave = null)
+    {
+        using HttpResponseMessage enviado = await candidata.EnviarFormularioAsync(convocacao, Habilitacao, new { }, etag, chave);
+        JsonElement recibo = await enviado.Content.ReadFromJsonAsync<JsonElement>();
+        enviado.StatusCode.Should().Be(HttpStatusCode.OK, recibo.ToString());
+        return (recibo, enviado.Headers.ETag!.ToString());
+    }
+
+    /// <summary>Os comprovantes que a convocação emitiu, do primeiro ao último.</summary>
+    internal static Task<List<ComprovanteInscricao>> ComprovantesAsync(CandidataInscritaDeTeste candidata, Guid convocacao) =>
+        candidata.ConsultarAsync(db => db.Set<ComprovanteInscricao>().AsNoTracking()
+            .Where(c => c.InscricaoId == candidata.InscricaoId && c.ConvocacaoId == convocacao)
+            .OrderBy(static c => c.Instante)
+            .ToListAsync());
+
     /// <summary>Os documentos da prévia do formulário com o que está na tela.</summary>
     internal static async Task<JsonElement> PreverAsync(CandidataInscritaDeTeste candidata, Guid convocacao, object naTela)
     {
@@ -105,6 +143,9 @@ internal static class DocumentosDaConvocacaoPelaBordaDeTeste
 
     internal static Task<int> ContarApresentacoesAsync(CandidataInscritaDeTeste candidata) =>
         candidata.ConsultarAsync(db => db.ApresentacoesDeDocumento.CountAsync(a => a.InscricaoId == candidata.InscricaoId));
+
+    internal static Task<int> ContarCorrecoesAsync(CandidataInscritaDeTeste candidata) =>
+        candidata.ConsultarAsync(db => db.CorrecoesPendentes.CountAsync(c => c.InscricaoId == candidata.InscricaoId));
 
     internal static async Task<Guid> ConvocarAsync(CandidataInscritaDeTeste candidata) =>
         (await candidata.ConvocarAsync("LB_EP", candidata.InscricaoId))[0];

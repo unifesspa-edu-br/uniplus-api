@@ -45,6 +45,7 @@ internal static class ProcessoComHabilitacaoDeTeste
     private const string DadoDoTrabalhadorRural = "TRABALHADOR_RURAL";
     private const string PerguntaFacultativa = "PESCADOR_ARTESANAL";
     internal const string DocumentoDaPerguntaFacultativa = "DECLARACAO_DE_PESCADOR";
+    internal const string DocumentoDaAtividade = "COMPROVANTE_DE_ATIVIDADE";
 
     internal const string DadoDaModalidadeDaConvocacao = "MODALIDADE_CONVOCACAO";
 
@@ -91,6 +92,34 @@ internal static class ProcessoComHabilitacaoDeTeste
         DefinirFormularioDaHabilitacao(processo, fase);
         DefinirDocumentos(processo, fase, DocumentoDoTrabalhadorRural);
         return processo;
+    }
+
+    /// <summary>
+    /// A habilitação com um grupo em que basta um documento: um exigido de todos e outro condicionado à resposta da
+    /// pré-habilitação.
+    /// </summary>
+    internal static ProcessoSeletivo MontarComGrupoQueAguardaDado(string nome, bool alternativaObrigatoria)
+    {
+        ProcessoSeletivo processo = Novo(nome);
+        Guid anterior = AcrescentarPreHabilitacao(processo);
+        Guid fase = AcrescentarHabilitacao(processo, ordem: 3);
+        DefinirFormularioDaPreHabilitacao(processo, anterior);
+        DefinirFormularioDaHabilitacao(processo, fase);
+        DefinirGrupoDeDocumentos(processo, fase, alternativaObrigatoria);
+        return processo;
+    }
+
+    private static void DefinirGrupoDeDocumentos(ProcessoSeletivo processo, Guid fase, bool alternativaObrigatoria)
+    {
+        DocumentoExigido deTodos = Exigencia(fase, DocumentoDaAtividade, []);
+        DocumentoExigido doTrabalhadorRural = Exigencia(fase, DocumentoDoTrabalhadorRural,
+            [Condicao(DadoDoTrabalhadorRural, Operador.Igual, true)], alternativaObrigatoria);
+        RegraDeComprovacao aoMenosUm = RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.QuantidadeMinimaDeItens, 1, null), 0, [],
+        [
+            RegraDeComprovacao.CriarRegraDeDocumento(deTodos, 0).Value!,
+            RegraDeComprovacao.CriarRegraDeDocumento(doTrabalhadorRural, 1).Value!,
+        ]).Value!;
+        processo.DefinirDocumentosExigidos([aoMenosUm]).IsSuccess.Should().BeTrue();
     }
 
     internal static ProcessoSeletivo Novo(string nome) =>
@@ -268,13 +297,13 @@ internal static class ProcessoComHabilitacaoDeTeste
     internal static CondicaoGatilho Condicao(string dado, Operador operador, object valor, int clausula = 0) =>
         CondicaoGatilho.Criar(clausula, dado, operador, JsonSerializer.SerializeToElement(valor)).Value!;
 
-    internal static DocumentoExigido Exigencia(Guid fase, string tipo, IReadOnlyList<CondicaoGatilho> gatilho) =>
+    internal static DocumentoExigido Exigencia(Guid fase, string tipo, IReadOnlyList<CondicaoGatilho> gatilho, bool obrigatorio = true) =>
         DocumentoExigido.Criar(
             ChaveLocal.Criar("exigencia_" + tipo.ToLowerInvariant()).Value!,
             new DocumentoExigidoDeclarado(new CopiaDoTipoDeDocumento(Guid.CreateVersion7(), tipo, $"Documento {tipo}", "PESSOAL", ProtecaoDoDocumentoDeTeste.Pessoal),
                 new MomentoDaExigencia(fase, null, FormulariosDoProcessoDeTeste.Codigo(FormulariosDoProcessoDeTeste.Habilitacao)),
                 new AplicabilidadeDaExigencia(gatilho.Count == 0 ? Aplicabilidade.Geral : Aplicabilidade.Condicional, [.. gatilho]),
-                new IndeferimentoDoDocumento(true, null, [DocumentoExigidoBaseLegal.Criar("Res. Unifesspa 532/2021, art. 12", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!]),
+                new IndeferimentoDoDocumento(obrigatorio, null, [DocumentoExigidoBaseLegal.Criar("Res. Unifesspa 532/2021, art. 12", TipoAbrangencia.InternaNorma, StatusBaseLegal.Resolvido, null).Value!]),
                 RequisitosDoDocumentoDeTeste.Com(FormatosPermitidos.Criar(true, null).Value!),
                 null)).Value!;
 }
