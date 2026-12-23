@@ -8,4 +8,8 @@ public sealed record DecidirHomologacaoDasInscricoesRequest(
     [property: ObrigatorioNoContrato, AceitaCodigosDe<ResultadoDaDecisaoDaHomologacao>] string? Resultado,
     [property: ObrigatorioNoContrato] Guid MotivoId,
     [property: ObrigatorioNoContrato] IReadOnlyList<Guid>? InscricaoIds,
-    string? TextoComplementar = null);
+    string? TextoComplementar = null)
+{
+    // O texto complementar é dado protegido: a impressão padrão do registro o levaria aos registros de execução.
+    public override string ToString() => nameof(DecidirHomologacaoDasInscricoesRequest);
+}

@@ -6,11 +6,18 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 [Collection(CascadingCollection.Name)]
@@ -47,6 +54,24 @@ public sealed class DecisaoDoParecerEndpointTests(CascadingFixture fixture)
         LinhaDaDecisao linha = (await cenario.LerDecisoesAsync()).Should().ContainSingle().Subject;
         linha.InscricaoId.Should().Be(inscricao);
         linha.TextoCifrado.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "O texto complementar não aparece em claro em nenhum registro de execução")]
+    public async Task Decidir_ComTexto_NaoApareceNosRegistros()
+    {
+        await using CenarioDoParecerDaBanca cenario = await CenarioDoParecerDaBanca.CriarAsync(fixture, CriarContexto);
+        Guid inscricao = (await cenario.CriarInscricoesAsync(1)).Single();
+        const string texto = "Fundamentação fictícia reservada do parecer";
+        LogsCapturados registros = new();
+        await using WebApplicationFactory<HostAssemblyMarker> servidor = fixture.Factory.WithWebHostBuilder(construtor => construtor.ConfigureTestServices(
+            servicos => servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<ILoggerFactory>(new FabricaCapturadora(registros)))));
+        using HttpClient cliente = servidor.CreateClient();
+        string pedido = JsonSerializer.Serialize(new { resultado = "INDEFERIDA", motivoId = cenario.MotivoDesfavoravelId, inscricaoIds = new[] { inscricao }, textoComplementar = texto });
+
+        using HttpResponseMessage resposta = await cenario.PostarAsync(pedido, Guid.NewGuid().ToString(), cliente);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        registros.Mensagens.Should().NotBeEmpty().And.NotContain(static mensagem => mensagem.Contains(texto, StringComparison.Ordinal));
     }
 
     private static void Conferir(LinhaDaDecisao linha, Guid inscricao, CenarioDoParecerDaBanca cenario, string texto)
