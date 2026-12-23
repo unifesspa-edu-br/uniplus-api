@@ -118,7 +118,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
         Aceito(julgamento.Encaminhar(_bancaId, _recurso.Prazo.VersaoConfiguracaoId, null, FimDoPrazo));
 
     internal void Propor(JulgamentoDeRecurso julgamento, bool itemMelhora) =>
-        Aceito(julgamento.Propor(itemMelhora, new AutoriaDoRegistro("conta-de-teste", "Pessoa de Teste", FimDoPrazo)));
+        Aceito(julgamento.Propor(Atuacao(Presidencia), new(itemMelhora)));
 
     internal void Votar(JulgamentoDeRecurso julgamento, DesignacaoNaBanca quem, SentidoDoMotivo sentido) =>
         Aceito(julgamento.Votar(Atuacao(quem), julgamento.PropostaAtual!.Id, sentido));

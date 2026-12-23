@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>A pessoa que atua no julgamento, com a banca e o prazo de recurso como estão naquele instante.</summary>
-/// <param name="Pessoa">Quem vota, encerra a votação, devolve a proposta ou decide.</param>
+/// <param name="Pessoa">Quem propõe, vota, encerra a votação, devolve a proposta ou decide.</param>
 /// <param name="Lugares">Os lugares da banca no instante.</param>
 /// <param name="Regra">A regra de deliberação da versão que rege o julgamento.</param>
 /// <param name="FimDoPrazo">O instante em que o prazo de recurso termina; a partir dele a banca julga.</param>

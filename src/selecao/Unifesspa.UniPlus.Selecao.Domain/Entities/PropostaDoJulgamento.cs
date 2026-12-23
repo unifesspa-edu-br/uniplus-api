@@ -55,21 +55,27 @@ public sealed class PropostaDoJulgamento : IForensicEntity
 
     private PropostaDoJulgamento() { }
 
-    public static PropostaDoJulgamento Criar(Guid julgamentoId, Guid encaminhamentoId, int numero, bool itemMelhora, AutoriaDoRegistro autoria)
+    public static PropostaDoJulgamento Criar(Guid julgamentoId, Guid encaminhamentoId, int numero, PedidoDeProposta pedido,
+        PessoaDaBanca registradaPor, DateTimeOffset instante)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(julgamentoId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(encaminhamentoId, Guid.Empty);
-        ArgumentNullException.ThrowIfNull(autoria);
-        return new()
+        ArgumentNullException.ThrowIfNull(pedido);
+        ArgumentNullException.ThrowIfNull(registradaPor);
+        return new(pedido, registradaPor)
         {
             JulgamentoId = julgamentoId,
             EncaminhamentoId = encaminhamentoId,
             Numero = numero,
-            _itemMelhora = itemMelhora,
-            RegistradaPor = autoria.RegistradoPor,
-            RegistradaPorNome = autoria.RegistradoPorNome,
-            RegistradaEm = JanelaDeTempo.EmUtc(autoria.RegistradoEm)!.Value,
+            RegistradaEm = JanelaDeTempo.EmUtc(instante)!.Value,
         };
+    }
+
+    private PropostaDoJulgamento(PedidoDeProposta pedido, PessoaDaBanca registradaPor)
+    {
+        _itemMelhora = pedido.ItemMelhora;
+        RegistradaPor = registradaPor.ContaId;
+        RegistradaPorNome = registradaPor.Nome;
     }
 
     internal VotosDoJulgamento VotosRegistrados => new(Id, _votos);

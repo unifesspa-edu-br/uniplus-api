@@ -56,9 +56,13 @@ public sealed class JulgamentoDeRecursoTests
     }
 
     [Fact]
-    public void Propor_SemEncaminhamento_Recusa() =>
-        JulgamentoDeTeste.Aberto().Propor(true, JulgamentoDeTeste.Autoria).Errors.Select(erro => erro.Error.Code)
+    public void Propor_SemEncaminhamento_Recusa()
+    {
+        JulgamentoDeTeste teste = new();
+
+        JulgamentoDeTeste.Aberto().Propor(teste.Atuacao(teste.Presidencia), new(ItemMelhora: true)).Errors.Select(erro => erro.Error.Code)
             .Should().Equal(JulgamentoDeRecursoErrorCodes.SemEncaminhamento);
+    }
 
     [Fact]
     public void Propor_VotacaoEncerrada_Recusa()
@@ -69,9 +73,73 @@ public sealed class JulgamentoDeRecursoTests
         teste.Votar(teste.Integrante, Favoravel);
         teste.Encerrar(teste.Presidencia).IsSuccess.Should().BeTrue();
 
-        teste.Julgamento.Propor(true, JulgamentoDeTeste.Autoria).Errors.Select(erro => erro.Error.Code)
+        teste.ProporNoDia().Errors.Select(erro => erro.Error.Code)
             .Should().Equal(JulgamentoDeRecursoErrorCodes.VotacaoEncerrada);
     }
+
+    [Fact]
+    public void Propor_DentroDoPrazoDeRecurso_RecusaENaoRegistra()
+    {
+        JulgamentoDeTeste teste = new();
+
+        teste.ProporNoDia(dia: 0).Errors.Select(erro => erro.Error.Code).Should().Equal(JulgamentoDeRecursoErrorCodes.PrazoEmCurso);
+        teste.Julgamento.Propostas.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Propor_NoUltimoInstanteDoPrazo_Recusa()
+    {
+        JulgamentoDeTeste teste = new();
+        AtuacaoNoJulgamento atuacao = teste.Atuacao(teste.Presidencia) with
+        {
+            Instante = BancaDeTeste.Dia(JulgamentoDeTeste.FimDoPrazo).AddTicks(-1),
+        };
+
+        teste.Julgamento.Propor(atuacao, new(ItemMelhora: true)).Errors.Select(erro => erro.Error.Code)
+            .Should().Equal(JulgamentoDeRecursoErrorCodes.PrazoEmCurso);
+    }
+
+    [Fact]
+    public void Propor_NoInstanteDoFimDoPrazo_RegistraQuemPropoeEOInstante()
+    {
+        JulgamentoDeTeste teste = new();
+        AtuacaoNoJulgamento atuacao = teste.Atuacao(teste.Presidencia, JulgamentoDeTeste.FimDoPrazo) with
+        {
+            Pessoa = new("emissor", "quem-propoe", "Pessoa de Teste"),
+        };
+
+        PropostaDoJulgamento proposta = teste.Julgamento.Propor(atuacao, new(ItemMelhora: false)).Value!;
+
+        (proposta.RegistradaPor, proposta.RegistradaPorNome, proposta.RegistradaEm, proposta.ItemMelhora)
+            .Should().Be(("quem-propoe", "Pessoa de Teste", BancaDeTeste.Dia(JulgamentoDeTeste.FimDoPrazo), false));
+    }
+
+    [Fact]
+    public void Propor_SemEncaminhamento_TodasAsRecusasSaemNaOrdem()
+    {
+        JulgamentoDeTeste teste = new();
+        AtuacaoNoJulgamento atuacao = teste.Atuacao(teste.Presidencia, dia: 0, impedida: true);
+
+        JulgamentoDeTeste.Aberto().Propor(atuacao, new(ItemMelhora: true)).Errors.Select(erro => erro.Error.Code).Should().Equal(
+            JulgamentoDeRecursoErrorCodes.ImpedidoDeJulgar, JulgamentoDeRecursoErrorCodes.PrazoEmCurso,
+            JulgamentoDeRecursoErrorCodes.SemEncaminhamento);
+    }
+
+    [Fact]
+    public void Propor_JulgamentoConcluido_TodasAsRecusasSaemNaOrdem()
+    {
+        JulgamentoDeTeste teste = new();
+        teste.Concluir();
+
+        teste.ProporNoDia(dia: 0, impedida: true).Errors.Select(erro => erro.Error.Code).Should().Equal(
+            JulgamentoDeRecursoErrorCodes.ImpedidoDeJulgar, JulgamentoDeRecursoErrorCodes.PrazoEmCurso,
+            JulgamentoDeRecursoErrorCodes.JulgamentoConcluido, JulgamentoDeRecursoErrorCodes.VotacaoEncerrada);
+        teste.Julgamento.Propostas.Should().ContainSingle();
+    }
+
+    [Fact(DisplayName = "O texto do pedido de proposta não mostra se ela melhora o contestado, que revela o resultado")]
+    public void Pedido_EmTexto_NaoMostraSeOItemMelhora() =>
+        new PedidoDeProposta(ItemMelhora: true).ToString().Should().Be(new PedidoDeProposta(ItemMelhora: false).ToString());
 
     [Fact]
     public void Propor_ComVotacaoEmCurso_AbreVotacaoNovaSemOsVotosAntigos()

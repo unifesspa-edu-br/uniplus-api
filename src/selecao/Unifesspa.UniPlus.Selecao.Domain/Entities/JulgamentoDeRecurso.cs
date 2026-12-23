@@ -124,12 +124,14 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     }
 
     /// <summary>Registra a proposta que a banca vai votar. A nova substitui a anterior, cujos votos não valem para ela.</summary>
-    public Result<PropostaDoJulgamento> Propor(bool itemMelhora, AutoriaDoRegistro autoria)
+    public Result<PropostaDoJulgamento> Propor(AtuacaoNoJulgamento atuacao, PedidoDeProposta pedido)
     {
-        ArgumentNullException.ThrowIfNull(autoria);
-        List<FieldError> recusas = [.. RecusasDaConclusao(), .. RecusasDaPropostaNova()];
+        ArgumentNullException.ThrowIfNull(atuacao);
+        ArgumentNullException.ThrowIfNull(pedido);
+        List<FieldError> recusas = [.. atuacao.RecusasDoImpedimentoEDoPrazo(), .. RecusasDaConclusao(), .. RecusasDaPropostaNova()];
         if (recusas.Count > 0) { return Result<PropostaDoJulgamento>.ValidationFailure(recusas); }
-        PropostaDoJulgamento proposta = PropostaDoJulgamento.Criar(Id, EncaminhamentoAtual!.Id, _propostas.Count + 1, itemMelhora, autoria);
+        PropostaDoJulgamento proposta = PropostaDoJulgamento.Criar(
+            Id, EncaminhamentoAtual!.Id, _propostas.Count + 1, pedido, atuacao.Pessoa, atuacao.Instante);
         _propostas.Add(proposta);
         return Result<PropostaDoJulgamento>.Success(proposta);
     }
