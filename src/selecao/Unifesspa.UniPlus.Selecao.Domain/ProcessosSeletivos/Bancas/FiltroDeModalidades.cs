@@ -22,6 +22,9 @@ internal sealed record FiltroDeModalidades(bool Declarado, IReadOnlyList<string>
 
     internal bool Atende(string codigo) => Declarado && Codigos.Contains(codigo, StringComparer.Ordinal);
 
+    /// <summary>Se a banca não deixa de fora nenhuma das modalidades dadas: sem filtro, ou com um filtro que alcança todas.</summary>
+    internal bool NaoExclui(IReadOnlyList<string> codigos) => !Declarado || codigos.All(Atende);
+
     /// <summary>Se as duas bancas atendem exatamente o mesmo público, caso em que julgam em paralelo.</summary>
     internal bool MesmaCompetencia(FiltroDeModalidades outro)
     {
