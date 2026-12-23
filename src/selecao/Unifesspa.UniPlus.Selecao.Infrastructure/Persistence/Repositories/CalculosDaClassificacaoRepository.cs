@@ -4,7 +4,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-internal sealed class CalculosDaClassificacaoRepository(UniPlusDbContext context) : ICalculosDaClassificacaoRepository
+public sealed class CalculosDaClassificacaoRepository(UniPlusDbContext context) : ICalculosDaClassificacaoRepository
 {
     public void Adicionar(CalculoDaClassificacao calculo)
     {
