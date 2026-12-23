@@ -42,7 +42,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
         Presidencia = Titular("presidencia", FuncaoNaBanca.Presidencia);
         Vice = Titular("vice", FuncaoNaBanca.VicePresidencia);
         Integrante = Titular("integrante", FuncaoNaBanca.Integrante);
-        Motivo = NovoMotivo(apresentado.Decisoes[0].TipoDeDecisao);
+        Motivo = MotivoFicticioDeTeste.Novo(apresentado.Decisoes[0].TipoDeDecisao);
     }
 
     internal DesignacaoNaBanca Presidencia { get; }
@@ -198,9 +198,6 @@ internal sealed class CenarioDoJulgamentoEmCurso
         designacao.Designar(Guid.CreateVersion7(), Guid.CreateVersion7(), Autora, FimDoPrazo.AddDays(-1));
         return designacao;
     }
-
-    private static MotivoDeDecisao NovoMotivo(TipoMotivoDeDecisao tipo) => MotivoDeDecisao.Criar(new CamposDoMotivo(
-        tipo.Codigo(), $"TESTE_{Guid.NewGuid():N}".ToUpperInvariant(), "Motivo fictício", null, SentidoDoMotivo.Favoravel)).Value!;
 
     // O banco só aceita, sem a declaração dela na fase ou na etapa, a banca já retirada; e só aceita designação antes da retirada.
     private string InserirBanca() => $"""

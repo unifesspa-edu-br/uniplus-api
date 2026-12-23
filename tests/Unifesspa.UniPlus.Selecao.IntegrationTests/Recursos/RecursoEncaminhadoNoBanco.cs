@@ -5,11 +5,8 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -43,20 +40,11 @@ internal static class RecursoEncaminhadoNoBanco
             ["encaminhamento"] = julgamento.EncaminhamentoAtual!.Id,
             ["proposta"] = Guid.CreateVersion7(),
             ["votacao"] = Guid.CreateVersion7(),
-            ["motivo"] = await GravarMotivoAsync(contexto),
+            ["motivo"] = await MotivoFicticioDeTeste.GravarAsync(contexto, TipoMotivoDeDecisao.Classificacao),
         };
         string decisao = LinhasDoJulgamento.Inserir("propostas_do_julgamento", identificadores, "id={proposta}; numero=1")
             + LinhasDoJulgamento.Inserir("votacoes_do_julgamento", identificadores, "id={votacao}; proposta_id={proposta}")
             + LinhasDoJulgamento.Inserir("decisoes_de_recurso", identificadores, "julgamento_id={julgamento}; proposta_id={proposta}; votacao_id={votacao}");
         await contexto.Database.ExecuteSqlRawAsync(decisao);
-    }
-
-    private static async Task<Guid> GravarMotivoAsync(UniPlusDbContext contexto)
-    {
-        MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.Classificacao.Codigo(),
-            $"TESTE_{Guid.NewGuid():N}".ToUpperInvariant(), "Motivo fictício", null, SentidoDoMotivo.Favoravel)).Value!;
-        contexto.Add(motivo);
-        await contexto.SaveChangesAsync();
-        return motivo.Id;
     }
 }

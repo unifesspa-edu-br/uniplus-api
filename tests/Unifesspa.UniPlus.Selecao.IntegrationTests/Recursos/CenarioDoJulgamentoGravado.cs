@@ -3,11 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 /// <summary>
@@ -75,12 +72,8 @@ internal sealed class CenarioDoJulgamentoGravado
 
     private static async Task<Guid> GravarMotivoAsync(CenarioDoRecursoGravado cenario)
     {
-        MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(TipoMotivoDeDecisao.Classificacao.Codigo(),
-            $"TESTE_{Guid.NewGuid():N}".ToUpperInvariant(), "Motivo fictício", null, SentidoDoMotivo.Favoravel)).Value!;
         await using UniPlusDbContext contexto = cenario.CriarContexto();
-        contexto.Add(motivo);
-        await contexto.SaveChangesAsync();
-        return motivo.Id;
+        return await MotivoFicticioDeTeste.GravarAsync(contexto, TipoMotivoDeDecisao.Classificacao);
     }
 
     // O banco só aceita, sem a declaração dela na fase ou na etapa, a banca já retirada; e só aceita designação antes da retirada.

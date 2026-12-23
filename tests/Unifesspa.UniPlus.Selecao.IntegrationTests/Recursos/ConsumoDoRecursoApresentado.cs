@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Events;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 /// <summary>
@@ -39,6 +40,37 @@ internal sealed class ConsumoDoRecursoApresentado : IAsyncDisposable
     internal static async Task<ConsumoDoRecursoApresentado> IniciarAsync(
         UniPlusDbContext contexto, IJulgamentosDeRecurso julgamentos, IRegistroCodecsEnvelope editais) =>
         new(contexto, julgamentos, editais, await contexto.Database.BeginTransactionAsync());
+
+    /// <summary>Consome o recurso em uma transação própria e a confirma, com o edital informado em vigor.</summary>
+    internal static async Task ConsumirEConfirmarAsync(InscricaoDbFixture fixture, RecursoApresentado recurso, IRegistroCodecsEnvelope editais)
+    {
+        await using ConsumoDoRecursoApresentado consumo = await IniciarAsync(fixture, editais);
+        await consumo.ConsumirAsync(recurso);
+        await consumo.ConfirmarAsync();
+    }
+
+    /// <summary>
+    /// Consome os dois recursos ao mesmo tempo e exige que o segundo falhe pela chave única informada. Ele só chega à gravação com o
+    /// primeiro gravado e não confirmado, e por isso não viu, na leitura, o que o primeiro gravou.
+    /// </summary>
+    internal static async Task ExigirQueOSegundoFalheAsync(
+        InscricaoDbFixture fixture, RecursoApresentado primeiro, RecursoApresentado segundo, IRegistroCodecsEnvelope editais, string chave)
+    {
+        await using ConsumoDoRecursoApresentado queGrava = await IniciarAsync(fixture, editais);
+        await queGrava.ConsumirAsync(primeiro);
+        await using ConsumoDoRecursoApresentado queFalha = await IniciarAsync(fixture, editais);
+        Task espera = queFalha.ConsumirAsync(segundo);
+        await queGrava.AguardarOutraSessaoEsperandoAsync();
+        await queGrava.ConfirmarAsync();
+
+        await CenarioDoJulgamentoEmCurso.ExigirChaveRepetidaAsync(() => espera, chave);
+    }
+
+    private static Task<ConsumoDoRecursoApresentado> IniciarAsync(InscricaoDbFixture fixture, IRegistroCodecsEnvelope editais)
+    {
+        UniPlusDbContext contexto = fixture.CreateDbContext();
+        return IniciarAsync(contexto, new JulgamentosDeRecursoRepository(contexto, fixture.Encryption, fixture.BlindIndex), editais);
+    }
 
     internal Task ConsumirAsync(RecursoApresentado recurso)
     {

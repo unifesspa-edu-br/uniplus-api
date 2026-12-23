@@ -10,7 +10,6 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos.CenarioDoRecursoGravado;
@@ -95,33 +94,13 @@ public sealed class AberturaDoJulgamentoNoBancoTests(InscricaoDbFixture fixture)
         (await cenario.LerAsync(decididoId)).Recursos.Should().ContainSingle().Which.DecisaoRecorridaId.Should().Be(cenario.Apresentado.Decisoes[0].Id);
     }
 
-    /// <summary>A segunda só chega à gravação com a primeira gravada e não confirmada, e por isso não a viu na leitura.</summary>
-    private async Task ExigirQueASegundaFalheAsync(RecursoApresentado primeira, RecursoApresentado segunda)
-    {
-        await using ConsumoDoRecursoApresentado queGrava = await IniciarAsync();
-        await queGrava.ConsumirAsync(primeira);
-        await using ConsumoDoRecursoApresentado queFalha = await IniciarAsync();
-        Task espera = queFalha.ConsumirAsync(segunda);
-        await queGrava.AguardarOutraSessaoEsperandoAsync();
-        await queGrava.ConfirmarAsync();
-
-        await CenarioDoJulgamentoEmCurso.ExigirChaveRepetidaAsync(() => espera, IJulgamentosDeRecurso.ChaveDaDecisaoContestada);
-    }
-
-    private async Task ConsumirAsync(RecursoApresentado recurso)
-    {
-        await using ConsumoDoRecursoApresentado consumo = await IniciarAsync();
-        await consumo.ConsumirAsync(recurso);
-        await consumo.ConfirmarAsync();
-    }
-
     // O edital do PSR não declara as fases destas decisões, e os julgamentos ficam abertos sem banca.
-    private Task<ConsumoDoRecursoApresentado> IniciarAsync()
-    {
-        UniPlusDbContext contexto = fixture.CreateDbContext();
-        return ConsumoDoRecursoApresentado.IniciarAsync(
-            contexto, new JulgamentosDeRecursoRepository(contexto, fixture.Encryption, fixture.BlindIndex), EditalEmVigorDeTeste.Psr());
-    }
+    private Task ConsumirAsync(RecursoApresentado recurso) =>
+        ConsumoDoRecursoApresentado.ConsumirEConfirmarAsync(fixture, recurso, EditalEmVigorDeTeste.Psr());
+
+    private Task ExigirQueASegundaFalheAsync(RecursoApresentado primeira, RecursoApresentado segunda) =>
+        ConsumoDoRecursoApresentado.ExigirQueOSegundoFalheAsync(
+            fixture, primeira, segunda, EditalEmVigorDeTeste.Psr(), IJulgamentosDeRecurso.ChaveDaDecisaoContestada);
 
     private async Task<IReadOnlyList<JulgamentoDeRecurso>> JulgamentosAsync(RecursoApresentado recurso)
     {

@@ -8,7 +8,6 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos.CenarioDoRecursoGravado;
@@ -61,7 +60,8 @@ public sealed class EncaminhamentoDoRecursoNoBancoTests(InscricaoDbFixture fixtu
             (await RecorrerAsync(await cenario.EmOutroPrazoAsync()), await RecorrerAsync(await cenario.EmOutroPrazoAsync()));
 
         IRegistroCodecsEnvelope edital = EditalEmVigorDeTeste.PsrComBancas(banca);
-        await ExigirQueOSegundoFalheAsync(primeiro, segundo, edital);
+        await ConsumoDoRecursoApresentado.ExigirQueOSegundoFalheAsync(
+            fixture, primeiro, segundo, edital, IJulgamentosDeRecurso.ChaveDoNumeroDoEncaminhamento);
         await ConsumirAsync(segundo, edital);
 
         JulgamentoDeRecurso julgamento = await JulgamentoAsync(queAbre);
@@ -72,32 +72,8 @@ public sealed class EncaminhamentoDoRecursoNoBancoTests(InscricaoDbFixture fixtu
     private static Task<RecursoApresentado> RecorrerAsync(CenarioDoRecursoGravado cenario) =>
         cenario.GravarAsync(Envio(CenarioDoRecursoGravado.Texto, DecisaoDaClassificacao));
 
-    /// <summary>O segundo só chega à gravação com o primeiro gravado e não confirmado, e por isso leu o julgamento ainda sem banca.</summary>
-    private async Task ExigirQueOSegundoFalheAsync(RecursoApresentado primeiro, RecursoApresentado segundo, IRegistroCodecsEnvelope edital)
-    {
-        await using ConsumoDoRecursoApresentado queGrava = await IniciarAsync(edital);
-        await queGrava.ConsumirAsync(primeiro);
-        await using ConsumoDoRecursoApresentado queFalha = await IniciarAsync(edital);
-        Task espera = queFalha.ConsumirAsync(segundo);
-        await queGrava.AguardarOutraSessaoEsperandoAsync();
-        await queGrava.ConfirmarAsync();
-
-        await CenarioDoJulgamentoEmCurso.ExigirChaveRepetidaAsync(() => espera, IJulgamentosDeRecurso.ChaveDoNumeroDoEncaminhamento);
-    }
-
-    private async Task ConsumirAsync(RecursoApresentado recurso, IRegistroCodecsEnvelope edital)
-    {
-        await using ConsumoDoRecursoApresentado consumo = await IniciarAsync(edital);
-        await consumo.ConsumirAsync(recurso);
-        await consumo.ConfirmarAsync();
-    }
-
-    private Task<ConsumoDoRecursoApresentado> IniciarAsync(IRegistroCodecsEnvelope edital)
-    {
-        UniPlusDbContext contexto = fixture.CreateDbContext();
-        return ConsumoDoRecursoApresentado.IniciarAsync(
-            contexto, new JulgamentosDeRecursoRepository(contexto, fixture.Encryption, fixture.BlindIndex), edital);
-    }
+    private Task ConsumirAsync(RecursoApresentado recurso, IRegistroCodecsEnvelope edital) =>
+        ConsumoDoRecursoApresentado.ConsumirEConfirmarAsync(fixture, recurso, edital);
 
     private async Task<JulgamentoDeRecurso> JulgamentoAsync(RecursoApresentado recurso)
     {

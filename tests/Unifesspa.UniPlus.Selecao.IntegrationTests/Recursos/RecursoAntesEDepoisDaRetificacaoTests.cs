@@ -11,7 +11,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -79,20 +78,11 @@ public sealed class RecursoAntesEDepoisDaRetificacaoTests(InscricaoDbFixture fix
     {
         RecursoApresentado recurso = await cenario.GravarAsync(CenarioDoRecursoGravado.Envio(
             CenarioDoRecursoGravado.Texto, ProcessoComBancaParaTodasAsModalidades.Classificacao(processo)));
-        await ConsumirAsync(recurso);
+        await ConsumoDoRecursoApresentado.ConsumirEConfirmarAsync(fixture, recurso, new EnvelopeCodec());
 
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         JulgamentoDeRecurso julgamento = await contexto.JulgamentosDeRecurso.AsNoTracking().Include(static aberto => aberto.Encaminhamentos)
             .SingleAsync(aberto => aberto.InscricaoId == recurso.InscricaoId);
         return julgamento.Encaminhamentos.Should().ContainSingle("o recurso não pode ficar sem banca").Subject;
-    }
-
-    private async Task ConsumirAsync(RecursoApresentado recurso)
-    {
-        UniPlusDbContext contexto = fixture.CreateDbContext();
-        await using ConsumoDoRecursoApresentado consumo = await ConsumoDoRecursoApresentado.IniciarAsync(
-            contexto, new JulgamentosDeRecursoRepository(contexto, fixture.Encryption, fixture.BlindIndex), new EnvelopeCodec());
-        await consumo.ConsumirAsync(recurso);
-        await consumo.ConfirmarAsync();
     }
 }
