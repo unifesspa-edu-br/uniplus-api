@@ -12,7 +12,7 @@ internal static class ConferenciaDosAssinantesDasFases
             .Select(causa => causa with { Field = PonteiroNoDocumento.Converter(causa.Field, OrigemNoDocumento.Identidade), Identificadores = [new IdentificadorDoItem("fases", fase.Chave)] }))];
 
     /// <summary>
-    /// As pessoas da lista que não constam do cadastro de assinantes, cada uma na posição dela em <paramref name="caminhoDaLista"/>.
+    /// As pessoas da lista que o cadastro de assinantes não reconhece, por falta do primeiro aceite ou de cadastro, cada uma na posição dela em <paramref name="caminhoDaLista"/>.
     /// É a única causa que recusa a gravação: as demais aparecem no diagnóstico e impedem o congelamento.
     /// </summary>
     internal static IReadOnlyList<FieldError> Desconhecidos(

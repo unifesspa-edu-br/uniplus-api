@@ -7,8 +7,8 @@ using Kernel.Results;
 using Services;
 
 /// <summary>
-/// Confere os assinantes que a gravação do cronograma declara em cada fase: só a pessoa que não consta do cadastro de
-/// assinantes recusa a gravação, no campo <c>fases[n].assinantes[m]</c>. As demais causas (repetida, inativa, sem aceite vigente
+/// Confere os assinantes que a gravação do cronograma declara em cada fase: só a pessoa que o cadastro de assinantes não reconhece, por não ter
+/// confirmado o aceite ou por não estar nele, recusa a gravação, no campo <c>fases[n].assinantes[m]</c>. As demais causas (repetida, inativa, sem aceite vigente
 /// e sem autoridade pela unidade da fase) aparecem no diagnóstico do rascunho e impedem o congelamento, como no documento da
 /// configuração. A conferência depende só do corpo e do cadastro, e por isso roda mesmo quando a montagem das fases recusa.
 /// </summary>
