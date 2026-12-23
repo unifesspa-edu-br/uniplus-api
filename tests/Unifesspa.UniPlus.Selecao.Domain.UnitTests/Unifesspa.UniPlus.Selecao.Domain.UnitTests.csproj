@@ -38,6 +38,7 @@
   <ItemGroup>
     <!-- Instantes construídos a partir da zona institucional resolvida (issue #1376). Compilado em
          cada projeto que precisa, em vez de copiado: três cópias divergiriam na primeira correção. -->
+    <Compile Include="../Shared/BancasDaChamadaDeTeste.cs" Link="BancasDaChamadaDeTeste.cs" />
     <Compile Include="../Shared/RegrasDoPreenchimentoDeTeste.cs" Link="RegrasDoPreenchimentoDeTeste.cs" />
     <Compile Include="../Shared/CondicaoDeHomologacaoComDefeitoDeTeste.cs" Link="CondicaoDeHomologacaoComDefeitoDeTeste.cs" />
     <Compile Include="../Shared/OrigensDoTipoDeFaseDeTeste.cs" Link="OrigensDoTipoDeFaseDeTeste.cs" />
@@ -76,6 +77,7 @@
     <Compile Include="../Shared/IdentificadoresDeTeste.cs" Link="IdentificadoresDeTeste.cs" />
     <Compile Include="../Shared/UnidadesDeTeste.cs" Link="UnidadesDeTeste.cs" />
     <Compile Include="../Shared/BancasDeTeste.cs" Link="BancasDeTeste.cs" />
+    <Compile Include="../Shared/ExigenciaDaEtapaDeTeste.cs" Link="ExigenciaDaEtapaDeTeste.cs" />
     <Compile Include="../Shared/TiposDeBancaCopiadosDeTeste.cs" Link="TiposDeBancaCopiadosDeTeste.cs" />
     <Compile Include="../Shared/HomologacaoDasInscricoesDeTeste.cs" Link="HomologacaoDasInscricoesDeTeste.cs" />
     <Compile Include="../Shared/ParametrosDoRecursoDeTeste.cs" Link="ParametrosDoRecursoDeTeste.cs" />

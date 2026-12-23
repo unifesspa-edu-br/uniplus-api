@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 
+using System.Collections.Frozen;
 using System.Text.Json;
 
 using Entities;
@@ -64,6 +65,19 @@ public static class AvaliacaoDaInscricao
         return ComporSeResolvida(configuracao, formulario, resultadoDaComprovacao, deFasePosterior);
     }
 
+    /// <summary>A situação de cada documento, por pessoa, sobre um formulário já avaliado.</summary>
+    internal static Result<IReadOnlyList<DocumentoAvaliado>> AvaliarDocumentos(
+        RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario,
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes)
+    {
+        Result<ResultadoDaComprovacao> comprovacao = AvaliadorDaComprovacao.Resolver(
+            regras, formulario.Dados, apresentacoes, OcorrenciasVisiveis(formulario));
+        return comprovacao.IsFailure
+            ? Result<IReadOnlyList<DocumentoAvaliado>>.Failure(comprovacao.Error!)
+            : Result<IReadOnlyList<DocumentoAvaliado>>.Success(
+                ColetarDocumentos(regras, formulario, comprovacao.Value!, FrozenSet<Guid>.Empty));
+    }
+
     private static Result<ResultadoDaAvaliacaoDaInscricao> ComporSeResolvida(
         ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario,
         Result<ResultadoDaComprovacao> resultadoDaComprovacao, IReadOnlySet<Guid> deFasePosterior) =>
@@ -71,7 +85,8 @@ public static class AvaliacaoDaInscricao
             ? Result<ResultadoDaAvaliacaoDaInscricao>.Failure(resultadoDaComprovacao.Error!)
             : Result<ResultadoDaAvaliacaoDaInscricao>.Success(ComporResultado(configuracao, formulario, resultadoDaComprovacao.Value!, deFasePosterior));
 
-    private static Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> OcorrenciasVisiveis(AvaliacaoFormulario formulario) =>
+    /// <summary>As ocorrências dos grupos que aparecem para o candidato, com os dados resolvidos de cada uma.</summary>
+    internal static Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> OcorrenciasVisiveis(AvaliacaoFormulario formulario) =>
         formulario.Grupos.Where(static g => g.Visivel == Ternario.Verdadeiro).ToDictionary(
             static g => g.Codigo,
             static g => (IReadOnlyList<OcorrenciaDoGrupo>)[.. g.Ocorrencias.Select(static o => new OcorrenciaDoGrupo(o.Id, o.Dados))],
@@ -80,13 +95,17 @@ public static class AvaliacaoDaInscricao
     private static ResultadoDaAvaliacaoDaInscricao ComporResultado(
         ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario, ResultadoDaComprovacao resultadoDaComprovacao, IReadOnlySet<Guid> deFasePosterior)
     {
-        List<DocumentoAvaliado> documentos = new ColetorDeDocumentosAvaliados(
-            resultadoDaComprovacao, formulario.Grupos.ToDictionary(static g => g.Codigo, StringComparer.Ordinal), deFasePosterior).Coletar(configuracao.RegrasAvaliadas);
+        List<DocumentoAvaliado> documentos = ColetarDocumentos(configuracao.RegrasAvaliadas, formulario, resultadoDaComprovacao, deFasePosterior);
         return new ResultadoDaAvaliacaoDaInscricao(
             formulario,
             Modalidades(configuracao, formulario),
             DocumentosAvaliados(configuracao, formulario, documentos, resultadoDaComprovacao));
     }
+
+    private static List<DocumentoAvaliado> ColetarDocumentos(
+        RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, ResultadoDaComprovacao comprovacao, IReadOnlySet<Guid> deFasePosterior) =>
+        new ColetorDeDocumentosAvaliados(comprovacao, formulario.Grupos.ToDictionary(static g => g.Codigo, StringComparer.Ordinal), deFasePosterior)
+            .Coletar(regras);
 
     private static DocumentosDaInscricao DocumentosAvaliados(
         ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario, List<DocumentoAvaliado> documentos, ResultadoDaComprovacao resultadoDaComprovacao)

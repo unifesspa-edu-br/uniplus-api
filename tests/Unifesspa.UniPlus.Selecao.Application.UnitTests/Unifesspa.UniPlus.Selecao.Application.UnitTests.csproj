@@ -24,6 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="../Shared/BancasDaChamadaDeTeste.cs" Link="BancasDaChamadaDeTeste.cs" />
     <Compile Include="../Shared/RegrasDoPreenchimentoDeTeste.cs" Link="RegrasDoPreenchimentoDeTeste.cs" />
     <Compile Include="../Unifesspa.UniPlus.Selecao.IntegrationTests/ProcessosSeletivos/ResultadosDaClassificacaoDeTeste.cs" Link="ResultadosDaClassificacaoDeTeste.cs" />
     <Compile Include="../Shared/DocumentoAPublicarConfirmadoDeTeste.cs" Link="DocumentoAPublicarConfirmadoDeTeste.cs" />
@@ -70,6 +71,7 @@
     <Compile Include="../Shared/DadosDerivadosCongeladosDeTeste.cs" Link="DadosDerivadosCongeladosDeTeste.cs" />
     <Compile Include="../Shared/TiposDeAtoUnicosDeTeste.cs" Link="TiposDeAtoUnicosDeTeste.cs" />
     <Compile Include="../Shared/BancasDeTeste.cs" Link="BancasDeTeste.cs" />
+    <Compile Include="../Shared/ExigenciaDaEtapaDeTeste.cs" Link="ExigenciaDaEtapaDeTeste.cs" />
     <Compile Include="../Shared/TiposDeBancaCopiadosDeTeste.cs" Link="TiposDeBancaCopiadosDeTeste.cs" />
     <Compile Include="../Shared/HomologacaoDasInscricoesDeTeste.cs" Link="HomologacaoDasInscricoesDeTeste.cs" />
     <Compile Include="../Shared/ParametrosDoRecursoDeTeste.cs" Link="ParametrosDoRecursoDeTeste.cs" />
