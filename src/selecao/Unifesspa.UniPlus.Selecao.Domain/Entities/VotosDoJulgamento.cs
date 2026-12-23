@@ -16,6 +16,9 @@ internal sealed class VotosDoJulgamento(Guid propostaId, List<VotoDoJulgamento> 
     internal IReadOnlyList<VotoDoJulgamento> QueContam =>
         [.. registros.GroupBy(voto => voto.LugarId).Select(doLugar => doLugar.MaxBy(voto => voto.NumeroNoLugar)!).Where(voto => !voto.DeixouOLugar)];
 
+    /// <summary>O lugar por onde a pessoa vota, considerados os votos já dados; nulo quando ela não vota.</summary>
+    internal LugarDeVoto? LugarDe(AtuacaoNoJulgamento atuacao) => ComOsVotosDados(atuacao).Lugar;
+
     internal IEnumerable<FieldError> RecusasDoLugar(LugarDeVoto lugar, PessoaDaBanca pessoa, SentidoDoMotivo? sentido)
     {
         if (QueContam.SingleOrDefault(voto => voto.LugarId == lugar.LugarId) is not { } atual) { yield break; }
@@ -36,12 +39,19 @@ internal sealed class VotosDoJulgamento(Guid propostaId, List<VotoDoJulgamento> 
     internal ResultadoDaContagem Contar(AtuacaoNoJulgamento atuacao)
     {
         IReadOnlyList<VotoDoJulgamento> queContam = QueContam;
+        AtuacaoNoJulgamento comOsVotos = ComOsVotosDados(atuacao);
         return ContagemDosVotos.Apurar(
-            atuacao.Regra,
+            comOsVotos.Regra,
             [.. queContam.Select(voto => new VotoDoTitular(voto.LugarId, voto.FuncaoDoVoto, voto.Sentido!.Value))],
-            atuacao.Lugares.LugarDeQuemExerceAPresidencia,
-            atuacao.VotosEsperados(queContam.Select(voto => voto.LugarId)));
+            comOsVotos.Lugares.LugarDeQuemExerceAPresidencia,
+            comOsVotos.VotosEsperados(queContam.Select(voto => voto.LugarId)));
     }
+
+    private AtuacaoNoJulgamento ComOsVotosDados(AtuacaoNoJulgamento atuacao) => atuacao with
+    {
+        Lugares = atuacao.Lugares.ComOsVotosDados(QueContam.ToDictionary(
+            static voto => voto.LugarId, static voto => new PessoaDaBanca(voto.RegistradoPorEmissor, voto.RegistradoPorContaId))),
+    };
 
     private VotoDoJulgamento Acrescentar(LugarDeVoto lugar, PessoaDaBanca pessoa, SentidoDoMotivo? sentido, DateTimeOffset instante)
     {

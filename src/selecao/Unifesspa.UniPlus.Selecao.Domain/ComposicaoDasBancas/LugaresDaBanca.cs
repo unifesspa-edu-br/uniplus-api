@@ -7,12 +7,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>O lugar por onde uma pessoa vota na banca.</summary>
 /// <param name="LugarId">A primeira designação do lugar, que o identifica mesmo depois de outra pessoa ser designada para ele.</param>
 /// <param name="DesignacaoDeQuemVotaId">A designação de quem vota: a do titular ou a do suplente que o substitui.</param>
-/// <param name="FuncaoDoVoto">A função do lugar. O vice vota como vice-presidência, mesmo quando substitui a presidência.</param>
+/// <param name="FuncaoDoVoto">
+/// A função do lugar. O vice que substitui a presidência vota como vice-presidência, salvo quando vota pelo lugar da presidência.
+/// </param>
 public sealed record LugarDeVoto(Guid LugarId, Guid DesignacaoDeQuemVotaId, FuncaoNaBanca FuncaoDoVoto);
 
 /// <summary>
 /// Os lugares dos titulares da banca num instante e quem vota por eles (UNI-REQ-0276 e UNI-REQ-0648). Enquanto o vice
-/// substitui a presidência, ele vota só pelo próprio lugar, e ninguém vota pelo da presidência.
+/// substitui a presidência, ele vota só pelo próprio lugar, e ninguém vota pelo da presidência. A única exceção depende dos votos
+/// já dados e está em <see cref="ComOsVotosDados"/>.
 /// </summary>
 public sealed class LugaresDaBanca
 {
@@ -30,6 +33,19 @@ public sealed class LugaresDaBanca
         _quemExerceAPresidencia = QuemExerceAPresidencia();
         _quemVota = [.. TitularesVigentes.SelectMany(VotoPeloLugarDe)];
         QuePodemVotar = _quemVota.Select(voto => voto.Lugar.LugarId).ToHashSet();
+        LugarDeQuemExerceAPresidencia = _quemExerceAPresidencia is { } designacao ? _lugarPorDesignacao[designacao.Id] : null;
+    }
+
+    private LugaresDaBanca(LugaresDaBanca semOsVotos, DesignacaoNaBanca? quemExerceAPresidencia, Guid? lugarDaPresidencia,
+        List<(PessoaDaBanca Pessoa, LugarDeVoto Lugar)> quemVota)
+    {
+        _vigentes = semOsVotos._vigentes;
+        _substituicoesEmCurso = semOsVotos._substituicoesEmCurso;
+        _lugarPorDesignacao = semOsVotos._lugarPorDesignacao;
+        _quemExerceAPresidencia = quemExerceAPresidencia;
+        _quemVota = quemVota;
+        QuePodemVotar = _quemVota.Select(voto => voto.Lugar.LugarId).ToHashSet();
+        LugarDeQuemExerceAPresidencia = lugarDaPresidencia;
     }
 
     public static LugaresDaBanca Em(ComposicaoDaBanca composicao, DateTimeOffset instante)
@@ -38,6 +54,46 @@ public sealed class LugaresDaBanca
         return new(composicao, instante);
     }
 
+    /// <summary>
+    /// Os lugares como ficam depois dos votos que contam. O vice que substitui a presidência passa a votar pelo lugar dela quando
+    /// outra pessoa já votou pelo dele, e continua ali se o voto dele já está nesse lugar. Se a titular volta depois desse voto,
+    /// ele vale, e o vice não vota de novo por lugar nenhum.
+    /// </summary>
+    /// <param name="quemVotouPorLugar">A pessoa do voto que conta em cada lugar já votado.</param>
+    internal LugaresDaBanca ComOsVotosDados(IReadOnlyDictionary<Guid, PessoaDaBanca> quemVotouPorLugar)
+    {
+        ArgumentNullException.ThrowIfNull(quemVotouPorLugar);
+        if (TitularesVigentes.SingleOrDefault(EhPresidencia) is not { } presidencia) { return this; }
+        Guid lugarDaPresidencia = _lugarPorDesignacao[presidencia.Id];
+        if (_quemExerceAPresidencia is not { FuncaoNaBanca: FuncaoNaBanca.VicePresidencia } vice)
+        {
+            return SemQuemJaVotouPelaPresidencia(quemVotouPorLugar, lugarDaPresidencia);
+        }
+
+        Guid lugarDoVice = _lugarPorDesignacao[vice.Id];
+        bool outraPessoaVotouPeloVice = quemVotouPorLugar.ContainsKey(lugarDoVice) && !VotouPeloLugar(quemVotouPorLugar, lugarDoVice, vice);
+        return outraPessoaVotouPeloVice || VotouPeloLugar(quemVotouPorLugar, lugarDaPresidencia, vice)
+            ? ComOVicePelaPresidencia(vice, lugarDaPresidencia)
+            : this;
+    }
+
+    // Com a titular de volta, o vice que votou pelo lugar da presidência já deu o voto dele.
+    private LugaresDaBanca SemQuemJaVotouPelaPresidencia(IReadOnlyDictionary<Guid, PessoaDaBanca> quemVotouPorLugar, Guid lugarDaPresidencia) =>
+        TitularesVigentes.FirstOrDefault(titular => titular.FuncaoNaBanca == FuncaoNaBanca.VicePresidencia
+            && VotouPeloLugar(quemVotouPorLugar, lugarDaPresidencia, titular)) is { } vice ? SemOVotoDe(vice) : this;
+
+    private static bool VotouPeloLugar(IReadOnlyDictionary<Guid, PessoaDaBanca> quemVotouPorLugar, Guid lugarId, DesignacaoNaBanca designacao) =>
+        quemVotouPorLugar.TryGetValue(lugarId, out PessoaDaBanca? pessoa) && AtuacaoEmBancaParalela.MesmaPessoa(pessoa, designacao.Pessoa);
+
+    private LugaresDaBanca ComOVicePelaPresidencia(DesignacaoNaBanca vice, Guid lugarDaPresidencia) => new(this, vice, lugarDaPresidencia,
+        [.. QuemVotaSem(vice), (vice.Pessoa, new(lugarDaPresidencia, vice.Id, FuncaoNaBanca.Presidencia))]);
+
+    private LugaresDaBanca SemOVotoDe(DesignacaoNaBanca vice) =>
+        new(this, _quemExerceAPresidencia, LugarDeQuemExerceAPresidencia, [.. QuemVotaSem(vice)]);
+
+    private IEnumerable<(PessoaDaBanca Pessoa, LugarDeVoto Lugar)> QuemVotaSem(DesignacaoNaBanca designacao) =>
+        _quemVota.Where(voto => voto.Lugar.DesignacaoDeQuemVotaId != designacao.Id);
+
     /// <summary>O lugar por onde a pessoa vota no instante; nulo quando ela não vota.</summary>
     internal LugarDeVoto? DaPessoa(PessoaDaBanca pessoa)
     {
@@ -45,11 +101,16 @@ public sealed class LugaresDaBanca
         return _quemVota.SingleOrDefault(voto => AtuacaoEmBancaParalela.MesmaPessoa(voto.Pessoa, pessoa)).Lugar;
     }
 
-    /// <summary>O lugar da presidência titular ou, enquanto ela é substituída, o do vice; nulo quando ninguém a exerce.</summary>
-    internal Guid? LugarDeQuemExerceAPresidencia =>
-        _quemExerceAPresidencia is { } designacao ? _lugarPorDesignacao[designacao.Id] : null;
+    /// <summary>
+    /// O lugar por onde vota quem exerce a presidência: o da titular ou, enquanto ela é substituída, o do vice; nulo quando
+    /// ninguém a exerce.
+    /// </summary>
+    internal Guid? LugarDeQuemExerceAPresidencia { get; }
 
-    /// <summary>Os lugares que têm quem vote por eles no instante. O da presidência fica fora enquanto ela é substituída.</summary>
+    /// <summary>
+    /// Os lugares que têm quem vote por eles no instante. O da presidência fica fora enquanto ela é substituída, salvo quando o
+    /// vice vota por ele.
+    /// </summary>
     internal IReadOnlySet<Guid> QuePodemVotar { get; }
 
     /// <summary>

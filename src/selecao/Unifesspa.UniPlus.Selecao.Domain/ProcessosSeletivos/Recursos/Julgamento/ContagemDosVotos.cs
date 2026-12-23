@@ -8,14 +8,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// votação, por maioria simples ou absoluta, com desempate pelo voto da presidência. A unanimidade e a nova votação não são
 /// atendidas: uma regra que as declara é recusada antes de contar, mesmo que os votos não dependam delas.
 /// <para>
-/// O voto que desempata é o da presidência titular. Sem ele, é o do vice que a substitui, pela própria vice-presidência.
+/// O voto que desempata é o do lugar da presidência, dado pela titular ou pelo vice que a substitui. Sem ele, é o do vice que a
+/// substitui e votou pela própria vice-presidência.
 /// </para>
 /// </summary>
 internal static class ContagemDosVotos
 {
     /// <param name="regra">A regra de deliberação publicada com a banca.</param>
     /// <param name="votosVigentes">Os votos que contam, um por lugar.</param>
-    /// <param name="designacaoDeQuemExerceAPresidenciaId">O lugar de quem exerce a presidência; nulo quando ninguém a exerce.</param>
+    /// <param name="designacaoDeQuemExerceAPresidenciaId">O lugar por onde vota quem exerce a presidência; nulo quando ninguém a exerce.</param>
     /// <param name="votosEsperados">Quantos votos a votação espera, como diz <see cref="AtuacaoNoJulgamento.VotosEsperados"/>.</param>
     internal static ResultadoDaContagem Apurar(
         RegraDeDeliberacao regra,

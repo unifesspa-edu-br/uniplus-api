@@ -155,7 +155,8 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         List<FieldError> recusas = RecusasDoVoto(atuacao, propostaId, sentido);
         if (recusas.Count > 0) { return Result<VotoDoJulgamento>.ValidationFailure(recusas); }
         PropostaDoJulgamento proposta = PropostaAtual!;
-        VotoDoJulgamento voto = proposta.VotosRegistrados.Registrar(atuacao.Lugar!, atuacao.Pessoa, sentido!.Value, atuacao.Instante);
+        VotosDoJulgamento votos = proposta.VotosRegistrados;
+        VotoDoJulgamento voto = votos.Registrar(votos.LugarDe(atuacao)!, atuacao.Pessoa, sentido!.Value, atuacao.Instante);
         EncerrarComOUltimoVoto(proposta, atuacao);
         return Result<VotoDoJulgamento>.Success(voto);
     }
@@ -250,7 +251,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         .. RecusasDoSentido(sentido),
         .. atuacao.RecusasDoImpedimentoEDoPrazo(),
         .. atuacao.RecusasDaBancaIncompleta(),
-        .. RecusasSemLugar(atuacao.Lugar),
+        .. RecusasSemLugar(LugarDeQuemVota(atuacao, propostaId)),
         .. RecusasDaConclusao(),
         .. RecusasDaProposta(propostaId),
         .. RecusasDaVotacaoEncerrada(propostaId),
@@ -314,9 +315,13 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     private bool EhDaDecisaoContestada(MotivoDeDecisaoDoProcesso motivo) =>
         motivo.Tipo == Contestada.TipoDeDecisao && motivo.Lugar == Contestada.Lugar;
 
+    /// <summary>O lugar depende dos votos já dados na proposta; sem a proposta informada, é o da composição da banca.</summary>
+    private LugarDeVoto? LugarDeQuemVota(AtuacaoNoJulgamento atuacao, Guid propostaId) =>
+        PropostaInformada(propostaId) is { } atual ? atual.VotosRegistrados.LugarDe(atuacao) : atuacao.Lugar;
+
     private IEnumerable<FieldError> RecusasDoLugar(AtuacaoNoJulgamento atuacao, Guid propostaId, SentidoDoMotivo? sentido) =>
-        PropostaInformada(propostaId) is { } atual && atuacao.Lugar is { } lugar
-            ? atual.VotosRegistrados.RecusasDoLugar(lugar, atuacao.Pessoa, sentido)
+        PropostaInformada(propostaId)?.VotosRegistrados is { } votos && votos.LugarDe(atuacao) is { } lugar
+            ? votos.RecusasDoLugar(lugar, atuacao.Pessoa, sentido)
             : [];
 
     private static IEnumerable<FieldError> RecusasDaContagem(ResultadoDaContagem? contagem) => contagem switch
