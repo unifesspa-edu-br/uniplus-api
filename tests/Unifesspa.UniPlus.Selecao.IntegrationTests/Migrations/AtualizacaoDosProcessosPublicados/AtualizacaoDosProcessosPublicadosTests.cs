@@ -119,6 +119,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         "AceitaItemSemPapelNaChaveDoItemDoEdital",
         "AcrescentaAsRegrasDaSegundaOpcaoAoCatalogo",
         "AcrescentaAIdadeNoEnvioDaHabilitacao",
+        "AdicionaAConfirmacaoDaImportacaoDasNotas",
     ];
 
     public Task DisposeAsync() => _apoio.DisposeAsync();
