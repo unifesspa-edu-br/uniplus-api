@@ -166,7 +166,7 @@ public sealed class DocumentoDeRecursoForaDaInscricaoTests(InscricaoDbFixture fi
     private async Task AplicarRetiradaAsync(Gravado gravado, Inscricao inscricao, IReadOnlyList<Guid> arquivos)
     {
         await using UniPlusDbContext db = _cenario.CriarDbContext();
-        AplicacaoDaCorrecaoNoEnvio aplicacao = new(db, new DocumentoDaInscricaoRepository(db), Substitute.For<ICorrecaoPendenteRepository>());
+        AplicacaoDaCorrecaoNoEnvio aplicacao = new(db, new DocumentoDaInscricaoRepository(db), new ArquivosAApagarRepository(db), Substitute.For<ICorrecaoPendenteRepository>());
         ContextoDaVersaoFixadaResolver versoes = new(ProcessoSeletivoRepositoryDeTeste.Criar(db), CenarioDeInscricaoPublicada.RegistroCodecs);
         ContextoDaVersaoFixada versao = (await versoes.ResolverAsync(
             inscricao.Formulario.VersaoFormularioId, inscricao.ProcessoSeletivoId, null, null, CancellationToken.None)).Value!;

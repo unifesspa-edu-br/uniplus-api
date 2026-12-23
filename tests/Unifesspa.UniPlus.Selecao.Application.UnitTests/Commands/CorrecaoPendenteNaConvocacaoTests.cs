@@ -78,7 +78,7 @@ public sealed class CorrecaoPendenteNaConvocacaoTests
         await _cenario.Correcoes.Received(1).GravarAsync(
             Arg.Is<CorrecoesDaInscricao>(c => c.Novas.Single().ArquivosRetirados.Single() == arquivo.Id), Arg.Any<CancellationToken>());
         await _cenario.Documentos.DidNotReceiveWithAnyArgs().RemoverArquivoAsync(default!, default);
-        await _cenario.Documentos.DidNotReceiveWithAnyArgs().AgendarLimpezaAsync(default!, default, default);
+        await _cenario.ArquivosAApagar.DidNotReceiveWithAnyArgs().AgendarLimpezaAsync(default!, default, default);
     }
 
     [Fact(DisplayName = "Retirar um arquivo acrescentado depois do envio o apaga e agenda a limpeza")]
@@ -90,7 +90,7 @@ public sealed class CorrecaoPendenteNaConvocacaoTests
         (await _cenario.RemoverAsync(arquivo.Id)).IsSuccess.Should().BeTrue();
 
         await _cenario.Documentos.Received(1).RemoverArquivoAsync(arquivo, Arg.Any<CancellationToken>());
-        await _cenario.Documentos.ReceivedWithAnyArgs(1).AgendarLimpezaAsync(default!, default, default);
+        await _cenario.ArquivosAApagar.ReceivedWithAnyArgs(1).AgendarLimpezaAsync(default!, default, default);
     }
 
     [Fact(DisplayName = "Enviado em outra convocação, o início soma essa recusa ao prazo e ao que o pedido tem de errado")]

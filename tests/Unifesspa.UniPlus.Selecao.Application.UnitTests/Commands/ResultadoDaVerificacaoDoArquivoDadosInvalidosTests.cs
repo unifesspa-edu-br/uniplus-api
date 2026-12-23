@@ -22,13 +22,15 @@ public sealed class ResultadoDaVerificacaoDoArquivoDadosInvalidosTests
     public async Task Handle_VerificadoSemHash_RecusaAntesDeConsultarRepositorio(string? hash)
     {
         IDocumentoDaInscricaoRepository repositorio = Substitute.For<IDocumentoDaInscricaoRepository>();
+        IArquivosAApagarRepository arquivosAApagar = Substitute.For<IArquivosAApagarRepository>();
         ResultadoDaVerificacaoDeArquivo resultado = new(
             Guid.CreateVersion7(), VeredictoDaVerificacao.Verificado, MotivoDaRecusa.NaoSeAplica, hash, 2048L, FormatoDoArquivo.Pdf);
-        Func<Task> acao = () => RegistrarResultadoDaVerificacaoDoArquivoHandler.Handle(resultado, repositorio,
+        Func<Task> acao = () => RegistrarResultadoDaVerificacaoDoArquivoHandler.Handle(resultado, repositorio, arquivosAApagar,
             Substitute.For<IUnitOfWork>(), new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), NullLogger.Instance, CancellationToken.None);
 
         await acao.Should().ThrowAsync<ResultadoDaVerificacaoInvalidoException>();
         repositorio.ReceivedCalls().Should().BeEmpty();
+        arquivosAApagar.ReceivedCalls().Should().BeEmpty();
     }
 
     [Theory]
@@ -58,6 +60,6 @@ public sealed class ResultadoDaVerificacaoDoArquivoDadosInvalidosTests
 
     private static Task Registrar(ResultadoDaVerificacaoDeArquivo resultado) =>
         RegistrarResultadoDaVerificacaoDoArquivoHandler.Handle(resultado,
-            Substitute.For<IDocumentoDaInscricaoRepository>(), Substitute.For<IUnitOfWork>(),
+            Substitute.For<IDocumentoDaInscricaoRepository>(), Substitute.For<IArquivosAApagarRepository>(), Substitute.For<IUnitOfWork>(),
             new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), NullLogger.Instance, CancellationToken.None);
 }

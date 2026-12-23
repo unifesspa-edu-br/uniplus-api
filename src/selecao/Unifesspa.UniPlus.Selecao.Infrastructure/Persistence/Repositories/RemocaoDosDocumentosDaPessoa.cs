@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
-internal sealed class RemocaoDosDocumentosDaPessoa(UniPlusDbContext contexto, IDocumentoDaInscricaoRepository repositorio)
+internal sealed class RemocaoDosDocumentosDaPessoa(UniPlusDbContext contexto, IArquivosAApagarRepository arquivosAApagar)
 {
     public async Task RemoverAsync(IEnumerable<OcorrenciaDeGrupoDaInscricaoRecord> pessoas, DateTimeOffset agora, CancellationToken cancellationToken)
     {
@@ -47,7 +47,7 @@ internal sealed class RemocaoDosDocumentosDaPessoa(UniPlusDbContext contexto, ID
             arquivo.Retirar(documentos.Single(d => d.Id == arquivo.ApresentacaoId));
             return;
         }
-        await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(repositorio, arquivo, agora, cancellationToken).ConfigureAwait(false);
+        await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(arquivosAApagar, arquivo, agora, cancellationToken).ConfigureAwait(false);
         contexto.ArquivosDaApresentacao.Remove(arquivo);
     }
 }

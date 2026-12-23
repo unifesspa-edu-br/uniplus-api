@@ -23,6 +23,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
 
     private readonly IDocumentoAPublicarRepository _documentos = Substitute.For<IDocumentoAPublicarRepository>();
     private readonly IDocumentoDaInscricaoRepository _inscricoes = Substitute.For<IDocumentoDaInscricaoRepository>();
+    private readonly IArquivosAApagarRepository _arquivosAApagar = Substitute.For<IArquivosAApagarRepository>();
     private readonly IArquivoDoCandidatoStorage _storage = Substitute.For<IArquivoDoCandidatoStorage>();
 
     public RemocaoDeArquivosPendentesVencidosTests()
@@ -64,7 +65,7 @@ public sealed class RemocaoDeArquivosPendentesVencidosTests
     private RemocaoDeArquivosPendentesVencidos Remocao() => new(
         _documentos, _inscricoes,
         new RemocaoDeEnviosPendentesVencidos(new RelogioFixo(Agora), NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
-        new RemocaoDosArquivosAApagar(_inscricoes, _storage, new RelogioFixo(Agora), NullLogger<RemocaoDosArquivosAApagar>.Instance));
+        new RemocaoDosArquivosAApagar(_arquivosAApagar, _storage, new RelogioFixo(Agora), NullLogger<RemocaoDosArquivosAApagar>.Instance));
 
     private static ArquivoPendenteVencido Pendente() => new(Guid.CreateVersion7());
 

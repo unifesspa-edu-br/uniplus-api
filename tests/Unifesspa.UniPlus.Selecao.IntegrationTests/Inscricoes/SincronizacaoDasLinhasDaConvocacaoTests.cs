@@ -94,7 +94,7 @@ public sealed class SincronizacaoDasLinhasDaConvocacaoTests(InscricaoDbFixture f
         List<PreenchimentoDoFormularioRecord> daConvocacao = await contexto.PreenchimentosDoFormulario.AsNoTracking()
             .Where(p => p.InscricaoId == inscricaoId && p.ConvocacaoId != null).ToListAsync();
         LinhasDaInscricao atuais = await LinhasDaInscricao.CarregarParaGravarAsync(contexto, inscricaoId, daConvocacao, CancellationToken.None);
-        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(atuais, desejadas);
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IArquivosAApagarRepository>()).Sincronizar(atuais, desejadas);
         await contexto.SaveChangesAsync();
     }
 

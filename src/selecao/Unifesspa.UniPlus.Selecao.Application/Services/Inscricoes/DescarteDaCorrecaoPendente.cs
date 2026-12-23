@@ -9,7 +9,7 @@ using Kernel.Results;
 
 public sealed class DescarteDaCorrecaoPendente(
     IInscricaoRepository inscricoes, ICorrecaoPendenteRepository repositorio,
-    IDocumentoDaInscricaoRepository documentos, TimeProvider relogio)
+    IDocumentoDaInscricaoRepository documentos, IArquivosAApagarRepository arquivosAApagar, TimeProvider relogio)
 {
     public async Task<Result> DescartarAsync(Inscricao inscricao, CorrecoesDaInscricao correcoes, CancellationToken cancellationToken)
     {
@@ -32,6 +32,6 @@ public sealed class DescarteDaCorrecaoPendente(
         HashSet<Guid> ids = apresentacoes.Select(static apresentacao => apresentacao.Id).ToHashSet();
         IReadOnlyList<ArquivoDaApresentacao> arquivos = await documentos.ListarArquivosDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
         foreach (ArquivoDaApresentacao arquivo in arquivos.Where(a => a.ApresentacaoDaCorrecaoPendenteId is { } id && ids.Contains(id)))
-            await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(documentos, arquivo, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+            await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(arquivosAApagar, arquivo, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
     }
 }

@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 public sealed class RemocaoDosArquivosAApagarTests
 {
     private static readonly DateTimeOffset Agora = new(2026, 10, 4, 12, 0, 0, TimeSpan.Zero);
-    private readonly IDocumentoDaInscricaoRepository _repositorio = Substitute.For<IDocumentoDaInscricaoRepository>();
+    private readonly IArquivosAApagarRepository _repositorio = Substitute.For<IArquivosAApagarRepository>();
     private readonly IArquivoDoCandidatoStorage _armazenamento = Substitute.For<IArquivoDoCandidatoStorage>();
 
     [Fact]

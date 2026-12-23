@@ -258,7 +258,7 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
         arquivo.RegistrarVerificado(Pdf.Length, new string('a', 64), FormatoPermitido.Pdf).Should().BeTrue();
         await GravarAsync(BucketDeEnvio, arquivo.ObjectKey);
         await GravarAsync(BucketDefinitivo, arquivo.ChaveDefinitivaPrevista);
-        await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(pendente.Repositorio, arquivo, DateTimeOffset.UtcNow, CancellationToken.None);
+        await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(new ArquivosAApagarRepository(pendente.Context), arquivo, DateTimeOffset.UtcNow, CancellationToken.None);
         await pendente.Context.SaveChangesAsync();
         return arquivo;
     }
@@ -266,6 +266,6 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
     private RemocaoDeArquivosPendentesVencidos Rotina(ArquivoPendenteDaInscricao pendente) => new(
         new DocumentoAPublicarRepository(pendente.Context), pendente.Repositorio,
         new RemocaoDeEnviosPendentesVencidos(new RelogioFixo(DateTimeOffset.UtcNow), NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
-        new RemocaoDosArquivosAApagar(pendente.Repositorio, _storage, new RelogioFixo(DateTimeOffset.UtcNow),
+        new RemocaoDosArquivosAApagar(new ArquivosAApagarRepository(pendente.Context), _storage, new RelogioFixo(DateTimeOffset.UtcNow),
             NullLogger<RemocaoDosArquivosAApagar>.Instance));
 }

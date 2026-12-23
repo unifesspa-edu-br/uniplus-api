@@ -16,21 +16,21 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 internal sealed class SincronizacaoDasLinhasDaInscricao
 {
     private readonly UniPlusDbContext _dbContext;
-    private readonly IDocumentoDaInscricaoRepository _documentos;
+    private readonly IArquivosAApagarRepository _arquivosAApagar;
 
-    public SincronizacaoDasLinhasDaInscricao(UniPlusDbContext dbContext, IDocumentoDaInscricaoRepository documentos)
+    public SincronizacaoDasLinhasDaInscricao(UniPlusDbContext dbContext, IArquivosAApagarRepository arquivosAApagar)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
 
         _dbContext = dbContext;
-        _documentos = documentos;
+        _arquivosAApagar = arquivosAApagar;
     }
 
     public async Task SincronizarAsync(LinhasDaInscricao atuais, LinhasDaInscricao desejadas, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         HashSet<(string, string)> pessoas = [.. desejadas.Ocorrencias.Select(static p => (p.GrupoCodigo, p.MembroId))];
         IEnumerable<OcorrenciaDeGrupoDaInscricaoRecord> retiradas = atuais.Ocorrencias.Where(p => !pessoas.Contains((p.GrupoCodigo, p.MembroId)));
-        await new RemocaoDosDocumentosDaPessoa(_dbContext, _documentos).RemoverAsync(retiradas, agora, cancellationToken).ConfigureAwait(false);
+        await new RemocaoDosDocumentosDaPessoa(_dbContext, _arquivosAApagar).RemoverAsync(retiradas, agora, cancellationToken).ConfigureAwait(false);
         Dictionary<(string, string), OcorrenciaDeGrupoDaInscricaoRecord> sobrantes = PrepararOcorrencias(atuais, desejadas);
         SincronizarConteudo(atuais, desejadas, sobrantes);
     }

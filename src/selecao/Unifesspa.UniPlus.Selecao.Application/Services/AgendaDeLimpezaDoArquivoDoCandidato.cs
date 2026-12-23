@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 public static class AgendaDeLimpezaDoArquivoDoCandidato
 {
     public static async Task AgendarAsync(
-        IDocumentoDaInscricaoRepository repositorio,
+        IArquivosAApagarRepository repositorio,
         ArquivoDaApresentacao arquivo,
         DateTimeOffset agora,
         CancellationToken cancellationToken)

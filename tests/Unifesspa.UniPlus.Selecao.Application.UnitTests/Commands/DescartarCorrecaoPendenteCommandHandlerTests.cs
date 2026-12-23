@@ -65,8 +65,8 @@ public sealed class DescartarCorrecaoPendenteCommandHandlerTests
         _cenario.Documentos.ListarDocumentosPorCorrecoesAsync(Arg.Is<CorrecoesDaInscricao>(c => c.Todas.Contains(correcao)), Arg.Any<CancellationToken>()).Returns([documento]);
         _cenario.Documentos.ListarArquivosDaInscricaoAsync(inscricao.Id, Arg.Any<CancellationToken>()).Returns([arquivo, enviado]);
         (await Descartar()).IsSuccess.Should().BeTrue();
-        await _cenario.Documentos.Received(1).AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
-        await _cenario.Documentos.DidNotReceive().AgendarLimpezaAsync(enviado.ChaveDefinitivaPrevista, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await _cenario.ArquivosAApagar.Received(1).AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await _cenario.ArquivosAApagar.DidNotReceive().AgendarLimpezaAsync(enviado.ChaveDefinitivaPrevista, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class DescartarCorrecaoPendenteCommandHandlerTests
         CorrecaoPendente outra = CorrecaoPendente.Criar(inscricao.Id, Guid.NewGuid(), inscricao.Formulario);
         ConfigurarCorrecoes(inscricao, recebida, outra);
         CorrecoesDaInscricao recebidas = new(inscricao.Id, new Dictionary<string, Guid> { ["RECEBIDO"] = recebida.PreenchimentoId }, [recebida]);
-        DescarteDaCorrecaoPendente descarte = new(_cenario.Inscricoes, _cenario.Correcoes, _cenario.Documentos, DivulgacaoDeTeste.Relogio);
+        DescarteDaCorrecaoPendente descarte = new(_cenario.Inscricoes, _cenario.Correcoes, _cenario.Documentos, _cenario.ArquivosAApagar, DivulgacaoDeTeste.Relogio);
         (await descarte.DescartarAsync(inscricao, recebidas, CancellationToken.None)).IsSuccess.Should().BeTrue();
         await _cenario.Correcoes.Received(1).RemoverAsync(recebida, Arg.Any<CancellationToken>());
         await _cenario.Correcoes.DidNotReceive().RemoverAsync(outra, Arg.Any<CancellationToken>());
@@ -100,6 +100,6 @@ public sealed class DescartarCorrecaoPendenteCommandHandlerTests
 
     private Task<Result> Descartar(IUserContext? usuario = null) =>
         DescartarCorrecaoPendenteCommandHandler.Handle(new DescartarCorrecaoPendenteCommand(_cenario.ProcessoId), _cenario.Acesso(usuario),
-            new DescarteDaCorrecaoPendente(_cenario.Inscricoes, _cenario.Correcoes, _cenario.Documentos, DivulgacaoDeTeste.Relogio),
+            new DescarteDaCorrecaoPendente(_cenario.Inscricoes, _cenario.Correcoes, _cenario.Documentos, _cenario.ArquivosAApagar, DivulgacaoDeTeste.Relogio),
             _cenario.Correcoes, _cenario.UnidadeDeTrabalho, CancellationToken.None);
 }

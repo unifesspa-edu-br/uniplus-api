@@ -25,7 +25,7 @@ public sealed class SincronizacaoDasLinhasDaInscricaoTests
         RespostaDaInscricaoRecord segunda = Resposta(Guid.NewGuid(), "OUTRO");
         LinhasDaInscricao desejadas = LinhasDaInscricao.Vazias;
         desejadas.Respostas.Add(segunda);
-        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(LinhasDaInscricao.Vazias, desejadas);
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IArquivosAApagarRepository>()).Sincronizar(LinhasDaInscricao.Vazias, desejadas);
         contexto.Entry(primeira).State.Should().Be(EntityState.Unchanged);
         contexto.Entry(segunda).State.Should().Be(EntityState.Added);
         segunda.PreenchimentoId.Should().NotBe(primeira.PreenchimentoId);
@@ -42,7 +42,7 @@ public sealed class SincronizacaoDasLinhasDaInscricaoTests
         LinhasDaInscricao atuais = LinhasDaInscricao.Vazias;
         atuais.Ocorrencias.Add(pessoa);
         atuais.Respostas.Add(resposta);
-        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(atuais, LinhasDaInscricao.Vazias);
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IArquivosAApagarRepository>()).Sincronizar(atuais, LinhasDaInscricao.Vazias);
         contexto.Entry(pessoa).State.Should().Be(EntityState.Deleted);
         contexto.Entry(resposta).State.Should().Be(EntityState.Deleted);
     }
@@ -59,7 +59,7 @@ public sealed class SincronizacaoDasLinhasDaInscricaoTests
         LinhasDaInscricao desejadas = LinhasDaInscricao.Vazias;
         atuais.Ocorrencias.Add(anterior);
         desejadas.Ocorrencias.Add(nova);
-        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(atuais, desejadas);
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IArquivosAApagarRepository>()).Sincronizar(atuais, desejadas);
         anterior.PreenchimentoId.Should().Be(nova.PreenchimentoId);
         contexto.Entry(anterior).State.Should().Be(EntityState.Modified);
         contexto.Entry(nova).State.Should().Be(EntityState.Detached);
@@ -145,7 +145,7 @@ public sealed class SincronizacaoDasLinhasDaInscricaoTests
         RespostaDaInscricaoRecord resposta = Resposta(antigo.Id, "DADO");
         contexto.AttachRange(antigo, enviado, resposta);
         List<PreenchimentoDoFormularioRecord> selecionados = [.. PreenchimentosDaInscricao.ParaGravar(new[] { antigo, enviado }.AsQueryable(), inscricao, [], ["ANTIGO", "ENVIADO"])];
-        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(new([resposta], [], [], [], selecionados), LinhasDaInscricao.Vazias);
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IArquivosAApagarRepository>()).Sincronizar(new([resposta], [], [], [], selecionados), LinhasDaInscricao.Vazias);
         foreach (PreenchimentoDoFormularioRecord preenchimento in selecionados)
             PreenchimentosDaInscricao.RemoverSemVinculos(contexto, preenchimento, false, false);
         contexto.Entry(resposta).State.Should().Be(EntityState.Deleted);
@@ -165,7 +165,7 @@ public sealed class SincronizacaoDasLinhasDaInscricaoTests
         RespostaDaInscricaoRecord atual = Resposta(mantido.Id, "ATUAL");
         contexto.AttachRange(retirado, mantido, antiga, atual);
         List<PreenchimentoDoFormularioRecord> selecionados = [.. PreenchimentosDaInscricao.ParaGravar(new[] { retirado, mantido }.AsQueryable(), inscricao, ["ATUAL"], ["ANTIGO"])];
-        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(new([antiga, atual], [], [], [], selecionados), new([atual], [], [], [], selecionados));
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IArquivosAApagarRepository>()).Sincronizar(new([antiga, atual], [], [], [], selecionados), new([atual], [], [], [], selecionados));
         contexto.Entry(antiga).State.Should().Be(EntityState.Deleted);
         contexto.Entry(atual).State.Should().NotBe(EntityState.Deleted);
     }
@@ -197,7 +197,7 @@ public sealed class SincronizacaoDasLinhasDaInscricaoTests
         contexto.AttachRange(primeiro, segundo);
         LinhasDaInscricao atuais = new([], [], [], [primeiro, segundo], []);
         LinhasDaInscricao desejadas = new([], [], [], [new() { PreenchimentoId = primeiro.PreenchimentoId }, new() { PreenchimentoId = segundo.PreenchimentoId }], []);
-        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(atuais, desejadas);
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IArquivosAApagarRepository>()).Sincronizar(atuais, desejadas);
         contexto.Entry(primeiro).State.Should().NotBe(EntityState.Deleted);
         contexto.Entry(segundo).State.Should().NotBe(EntityState.Deleted);
     }
@@ -239,7 +239,7 @@ public sealed class SincronizacaoDasLinhasDaInscricaoTests
         contexto.AttachRange(antiga, respostaAntiga);
         LinhasDaInscricao atuais = new([respostaAntiga], [], [antiga], [], []);
         LinhasDaInscricao desejadas = new([respostaNova], [], [nova], [], []);
-        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(atuais, desejadas);
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IArquivosAApagarRepository>()).Sincronizar(atuais, desejadas);
         respostaNova.OcorrenciaId.Should().Be(antiga.Id);
         antiga.PreenchimentoId.Should().Be(nova.PreenchimentoId);
         contexto.Entry(antiga).State.Should().Be(EntityState.Modified);
@@ -255,7 +255,7 @@ public sealed class SincronizacaoDasLinhasDaInscricaoTests
         desejada.InscricaoId = atual.InscricaoId;
         contexto.AttachRange(atual, enderecoAtual);
 
-        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IArquivosAApagarRepository>()).Sincronizar(
             new([atual], [enderecoAtual], [], [], []), new([desejada], [Endereco(desejada)], [], [], []));
 
         atual.PreenchimentoId.Should().Be(desejada.PreenchimentoId);
@@ -274,7 +274,7 @@ public sealed class SincronizacaoDasLinhasDaInscricaoTests
         contexto.AttachRange(semRecurso, doRecurso, enderecos[0], enderecos[1]);
         LinhasDaInscricao atuais = new([semRecurso, doRecurso], [.. enderecos], [], [], []);
 
-        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IDocumentoDaInscricaoRepository>()).Sincronizar(
+        new SincronizacaoDasLinhasDaInscricao(contexto, Substitute.For<IArquivosAApagarRepository>()).Sincronizar(
             atuais, new([semRecurso, doRecurso], [.. enderecos], [], [], []));
 
         contexto.ChangeTracker.Entries().Should().HaveCount(4).And.OnlyContain(static e => e.State == EntityState.Unchanged);

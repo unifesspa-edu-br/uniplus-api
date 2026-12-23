@@ -17,7 +17,7 @@ internal static class RepositoriosDaInscricaoDeTeste
     {
         ValorGravadoDaResposta valores = new(encryption ?? fixture.Encryption, cifrasLidas ?? CifrasLidasDoEscopo(db));
         return new(db, new CalculadorDoIndiceCegoDoCpf(fixture.BlindIndex),
-            relogio ?? new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), Comprovantes(db, fixture, encryption), new DocumentoDaInscricaoRepository(db),
+            relogio ?? new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)), Comprovantes(db, fixture, encryption), new ArquivosAApagarRepository(db),
             valores, new HistoricoDasRespostasNoEnvio(new HistoricoDaInscricaoRepository(db), valores));
     }
 

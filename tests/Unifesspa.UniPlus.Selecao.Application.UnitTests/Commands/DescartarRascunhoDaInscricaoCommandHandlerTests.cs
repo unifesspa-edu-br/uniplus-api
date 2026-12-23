@@ -30,6 +30,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
 {
     private static readonly Guid ProcessoId = Guid.CreateVersion7();
     private static readonly Cpf Dono = PersonasDeTeste.KevinCarvalho;
+    private readonly IArquivosAApagarRepository _arquivosAApagar = Substitute.For<IArquivosAApagarRepository>();
 
     private static readonly DadoColetado Item = DadoColetadoDeTeste.Coletando("APELIDO", 0).ComRotulo("Apelido").DeTexto("LIVRE").Construir();
 
@@ -54,7 +55,7 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
 
         public async Task<(Result Resultado, IInscricaoRepository Repositorio, IUnitOfWork UnitOfWork)> Descartar(
             Func<Inscricao, string> precondicao, Inscricao rascunho, string contaId = "conta-1",
-            DateTimeOffset? agora = null, IDocumentoDaInscricaoRepository? documentos = null)
+            DateTimeOffset? agora = null, IDocumentoDaInscricaoRepository? documentos = null, IArquivosAApagarRepository? arquivosAApagar = null)
         {
             Consultas.ConfigurarLeituraDoDono(rascunho);
             DivulgacaoDeTeste.ConfigurarFixadaEDivulgada(Processos, Codecs, configuracao,
@@ -62,23 +63,25 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
             Result resultado = await DescartarRascunhoDaInscricaoCommandHandler.Handle(
                 new DescartarRascunhoDaInscricaoCommand(ProcessoId, PrecondicaoIfMatch.DeTags([precondicao(rascunho)])),
                 new InscricaoDoDono(Consultas, Usuario(contaId)),
-                CriarDescarte(documentos, agora), UnitOfWork, CancellationToken.None);
+                CriarDescarte(documentos, arquivosAApagar, agora), UnitOfWork, CancellationToken.None);
             return (resultado, Inscricoes, UnitOfWork);
         }
 
-        private DescarteDaInscricao CriarDescarte(IDocumentoDaInscricaoRepository? documentos, DateTimeOffset? agora) =>
+        private DescarteDaInscricao CriarDescarte(
+            IDocumentoDaInscricaoRepository? documentos, IArquivosAApagarRepository? arquivosAApagar, DateTimeOffset? agora) =>
             new(new PeriodoDaInscricaoResolver(Processos, Codecs, DivulgacaoDeTeste.Fuso()),
                 new VersaoDaInscricaoResolver(Processos, Codecs),
                 Inscricoes, documentos ?? Substitute.For<IDocumentoDaInscricaoRepository>(),
+                arquivosAApagar ?? Substitute.For<IArquivosAApagarRepository>(),
                 new RelogioFixo(agora ?? DivulgacaoDeTeste.DentroDoPeriodo));
     }
 
     private static Task<(Result Resultado, IInscricaoRepository Repositorio, IUnitOfWork UnitOfWork)> DescartarNaVersaoAtual(
         Func<Inscricao, string> precondicao, Func<Guid, Inscricao>? rascunho = null, string contaId = "conta-1", DateTimeOffset? agora = null,
-        IDocumentoDaInscricaoRepository? documentos = null)
+        IDocumentoDaInscricaoRepository? documentos = null, IArquivosAApagarRepository? arquivosAApagar = null)
     {
         (VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) = SalvarDeTeste.MontarVersaoComItem(Item);
-        return new CenarioDeDescarte(versao, versao, configuracao).Descartar(precondicao, (rascunho ?? NovoRascunho)(versao.Id), contaId, agora, documentos);
+        return new CenarioDeDescarte(versao, versao, configuracao).Descartar(precondicao, (rascunho ?? NovoRascunho)(versao.Id), contaId, agora, documentos, arquivosAApagar);
     }
 
     [Fact(DisplayName = "Descartar o próprio rascunho com o If-Match corrente remove a inscrição e grava")]
@@ -103,11 +106,11 @@ public sealed class DescartarRascunhoDaInscricaoCommandHandlerTests
             DocumentoDoArquivo.DoPreenchimento(Guid.CreateVersion7()), Guid.CreateVersion7(), laudo, "application/pdf", 10, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
         documentos.ListarArquivosParaLimpezaAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([arquivo]);
 
-        (Result resultado, _, _) = await DescartarNaVersaoAtual(static r => r.ETag, documentos: documentos);
+        (Result resultado, _, _) = await DescartarNaVersaoAtual(static r => r.ETag, documentos: documentos, arquivosAApagar: _arquivosAApagar);
 
         resultado.IsSuccess.Should().BeTrue();
-        await documentos.DidNotReceive().AgendarLimpezaAsync(arquivo.ObjectKey, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
-        await documentos.DidNotReceive().AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await _arquivosAApagar.DidNotReceive().AgendarLimpezaAsync(arquivo.ObjectKey, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await _arquivosAApagar.DidNotReceive().AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Com as inscrições encerradas, o rascunho não é descartado")]

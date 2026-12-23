@@ -12,6 +12,7 @@ public sealed class DescarteDaInscricao(
     VersaoDaInscricaoResolver versao,
     IInscricaoRepository inscricoes,
     IDocumentoDaInscricaoRepository documentos,
+    IArquivosAApagarRepository arquivosAApagar,
     TimeProvider timeProvider)
 {
     public async Task<Result> DescartarAsync(Inscricao inscricao, PrecondicaoIfMatch precondicao, CancellationToken cancellationToken)
@@ -39,7 +40,7 @@ public sealed class DescarteDaInscricao(
         foreach (ArquivoDaApresentacao arquivo in arquivos)
         {
             // A URL de envio ainda vale até ExpiraEm e pode recriar o objeto no armazenamento.
-            await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(documentos, arquivo, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+            await AgendaDeLimpezaDoArquivoDoCandidato.AgendarAsync(arquivosAApagar, arquivo, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         }
         await inscricoes.RemoverAsync(inscricao, cancellationToken).ConfigureAwait(false);
         return Result.Success();

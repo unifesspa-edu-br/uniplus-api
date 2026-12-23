@@ -23,7 +23,7 @@ internal static class RemocaoDePendentesDeTeste
             new DocumentoAPublicarRepository(contexto),
             inscricoes,
             new RemocaoDeEnviosPendentesVencidos(relogio, NullLogger<RemocaoDeEnviosPendentesVencidos>.Instance),
-            new RemocaoDosArquivosAApagar(inscricoes, Substitute.For<IArquivoDoCandidatoStorage>(), relogio,
+            new RemocaoDosArquivosAApagar(new ArquivosAApagarRepository(contexto), Substitute.For<IArquivoDoCandidatoStorage>(), relogio,
                 NullLogger<RemocaoDosArquivosAApagar>.Instance));
         await remocao.ExecutarAsync(CancellationToken.None);
     }

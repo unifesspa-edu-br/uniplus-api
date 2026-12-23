@@ -28,6 +28,7 @@ public sealed class VerificacaoDosArquivosDoCandidatoHandlersTests
     private static readonly DateTimeOffset Agora = new(2026, 10, 24, 12, 0, 0, TimeSpan.Zero);
 
     private readonly IDocumentoDaInscricaoRepository _documentos = Substitute.For<IDocumentoDaInscricaoRepository>();
+    private readonly IArquivosAApagarRepository _arquivosAApagar = Substitute.For<IArquivosAApagarRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
 
     public VerificacaoDosArquivosDoCandidatoHandlersTests() =>
@@ -47,7 +48,7 @@ public sealed class VerificacaoDosArquivosDoCandidatoHandlersTests
 
     private Task Resultado(ResultadoDaVerificacaoDeArquivo resultado) =>
         RegistrarResultadoDaVerificacaoDoArquivoHandler.Handle(
-            resultado, _documentos, _unitOfWork, new RelogioFixo(Agora), NullLogger.Instance, CancellationToken.None);
+            resultado, _documentos, _arquivosAApagar, _unitOfWork, new RelogioFixo(Agora), NullLogger.Instance, CancellationToken.None);
 
     private static ResultadoDaVerificacaoDeArquivo Verificado(Guid id) =>
         new(id, VeredictoDaVerificacao.Verificado, MotivoDaRecusa.NaoSeAplica, new string('b', 64), 2048, FormatoDoArquivo.Pdf);
@@ -94,7 +95,7 @@ public sealed class VerificacaoDosArquivosDoCandidatoHandlersTests
         await Resultado(Verificado(lido.Id));
 
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
-        await _documentos.Received(1).AgendarLimpezaAsync(ArquivoDaApresentacao.ChaveDefinitivaDe(lido.Id), Agora, Arg.Any<CancellationToken>());
+        await _arquivosAApagar.Received(1).AgendarLimpezaAsync(ArquivoDaApresentacao.ChaveDefinitivaDe(lido.Id), Agora, Arg.Any<CancellationToken>());
         await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -110,7 +111,7 @@ public sealed class VerificacaoDosArquivosDoCandidatoHandlersTests
         await Resultado(Verificado(lido.Id));
 
         _unitOfWork.Received(1).DescartarAlteracoesNaoSalvas();
-        await _documentos.DidNotReceive().AgendarLimpezaAsync(Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await _arquivosAApagar.DidNotReceive().AgendarLimpezaAsync(Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
         await _unitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
@@ -140,7 +141,7 @@ public sealed class VerificacaoDosArquivosDoCandidatoHandlersTests
 
             arquivo.Situacao.Should().Be(SituacaoDoArquivoDoCandidato.Recusado);
             arquivo.MotivoDaRecusa.Should().Be(MotivoDeRecusaDoArquivo.NaoPassouNaVerificacaoDeSeguranca);
-            await _documentos.Received(1).AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, Agora, Arg.Any<CancellationToken>());
+            await _arquivosAApagar.Received(1).AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, Agora, Arg.Any<CancellationToken>());
         }
     }
 
@@ -163,7 +164,7 @@ public sealed class VerificacaoDosArquivosDoCandidatoHandlersTests
         await Resultado(Verificado(arquivo.Id));
 
         arquivo.Situacao.Should().Be(reenvio ? SituacaoDoArquivoDoCandidato.ReenvioNecessario : SituacaoDoArquivoDoCandidato.Recusado);
-        await _documentos.Received(1).AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, Agora, Arg.Any<CancellationToken>());
+        await _arquivosAApagar.Received(1).AgendarLimpezaAsync(arquivo.ChaveDefinitivaPrevista, Agora, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Verificado para arquivo que não existe mais agenda a remoção da chave definitiva, para não deixar órfão no bucket")]
@@ -174,8 +175,8 @@ public sealed class VerificacaoDosArquivosDoCandidatoHandlersTests
         await Resultado(Verificado(id));
         await Resultado(new ResultadoDaVerificacaoDeArquivo(id, VeredictoDaVerificacao.Recusado, MotivoDaRecusa.PdfComSenha, null, null, null));
 
-        await _documentos.Received(1).AgendarLimpezaAsync(ArquivoDaApresentacao.ChaveDefinitivaDe(id), Agora, Arg.Any<CancellationToken>());
-        await _documentos.ReceivedWithAnyArgs(1).AgendarLimpezaAsync(default!, default, default);
+        await _arquivosAApagar.Received(1).AgendarLimpezaAsync(ArquivoDaApresentacao.ChaveDefinitivaDe(id), Agora, Arg.Any<CancellationToken>());
+        await _arquivosAApagar.ReceivedWithAnyArgs(1).AgendarLimpezaAsync(default!, default, default);
     }
 
     [Fact(DisplayName = "Resultado recusado grava o motivo, e o reenvio necessário pede um novo envio")]

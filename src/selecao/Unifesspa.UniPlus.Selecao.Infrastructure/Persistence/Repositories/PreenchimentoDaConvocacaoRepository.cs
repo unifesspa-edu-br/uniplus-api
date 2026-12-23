@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 public sealed class PreenchimentoDaConvocacaoRepository(
-    UniPlusDbContext contexto, ValorGravadoDaResposta valores, IDocumentoDaInscricaoRepository documentos,
+    UniPlusDbContext contexto, ValorGravadoDaResposta valores, IArquivosAApagarRepository arquivosAApagar,
     HistoricoDasRespostasNoEnvio historico, TimeProvider relogio) : IPreenchimentoDaConvocacaoRepository
 {
     private readonly TraducaoDaInscricao _traducao = new(valores);
@@ -36,7 +36,7 @@ public sealed class PreenchimentoDaConvocacaoRepository(
     {
         ArgumentNullException.ThrowIfNull(preenchimento);
 
-        return new GravacaoDoPreenchimentoDaConvocacao(contexto, _traducao, documentos)
+        return new GravacaoDoPreenchimentoDaConvocacao(contexto, _traducao, arquivosAApagar)
             .GravarAsync(preenchimento, relogio.GetUtcNow(), cancellationToken);
     }
 
@@ -44,7 +44,7 @@ public sealed class PreenchimentoDaConvocacaoRepository(
     {
         ArgumentNullException.ThrowIfNull(preenchimento);
 
-        PreenchimentoGravadoDaConvocacao gravado = await new GravacaoDoPreenchimentoDaConvocacao(contexto, _traducao, documentos)
+        PreenchimentoGravadoDaConvocacao gravado = await new GravacaoDoPreenchimentoDaConvocacao(contexto, _traducao, arquivosAApagar)
             .GravarAsync(preenchimento, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         RegistroDoPreenchimentoDaConvocacao.MarcarEnviado(gravado.Registro, preenchimento);
         await historico.RegistrarAsync(

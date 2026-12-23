@@ -45,11 +45,11 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
         CalculadorDoIndiceCegoDoCpf indiceDoCpf,
         TimeProvider timeProvider,
         IComprovanteDaInscricaoRepository comprovantes,
-        IDocumentoDaInscricaoRepository documentos,
+        IArquivosAApagarRepository arquivosAApagar,
         ValorGravadoDaResposta valores,
         HistoricoDasRespostasNoEnvio historico)
     {
-        ValidarDependencias(dbContext, indiceDoCpf, timeProvider, comprovantes, documentos, valores, historico);
+        ValidarDependencias(dbContext, indiceDoCpf, timeProvider, comprovantes, arquivosAApagar, valores, historico);
 
         _dbContext = dbContext;
         _indiceDoCpf = indiceDoCpf;
@@ -58,20 +58,20 @@ public sealed class InscricaoRepository : IInscricaoRepository, ILeituraDaInscri
         _valores = valores;
         _traducao = new TraducaoDaInscricao(valores);
         _montagem = new MontagemDaInscricaoGravada(dbContext, _traducao);
-        _sincronizacao = new SincronizacaoDasLinhasDaInscricao(dbContext, documentos);
+        _sincronizacao = new SincronizacaoDasLinhasDaInscricao(dbContext, arquivosAApagar);
         _historico = historico;
     }
 
     private static void ValidarDependencias(
         UniPlusDbContext dbContext, CalculadorDoIndiceCegoDoCpf indiceDoCpf, TimeProvider timeProvider,
-        IComprovanteDaInscricaoRepository comprovantes, IDocumentoDaInscricaoRepository documentos, ValorGravadoDaResposta valores,
+        IComprovanteDaInscricaoRepository comprovantes, IArquivosAApagarRepository arquivosAApagar, ValorGravadoDaResposta valores,
         HistoricoDasRespostasNoEnvio historico)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(indiceDoCpf);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(comprovantes);
-        ArgumentNullException.ThrowIfNull(documentos);
+        ArgumentNullException.ThrowIfNull(arquivosAApagar);
         ArgumentNullException.ThrowIfNull(valores);
         ArgumentNullException.ThrowIfNull(historico);
     }
