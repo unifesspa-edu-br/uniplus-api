@@ -39,7 +39,7 @@ public sealed class AcaoDaFaseDeTesteController : ControllerBase
         Ok(new
         {
             resultado = (await AcessoAoProcesso.ExigirNaFaseAsync(
-            _verificador, _fases, id, faseId, PermissaoSelecao.DocumentosDaFasePublicar, cancellationToken)).ToString()
+            _verificador, _fases, id, faseId, PermissaoSelecao.DocumentosDaFasePublicar.Requisito, cancellationToken)).ToString()
         });
 
     /// <summary>Pergunta a capacidade da ação da fase, sem registrar.</summary>

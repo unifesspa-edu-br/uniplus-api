@@ -100,7 +100,7 @@ public sealed class AcessoAoProcessoNaUnidadeAtualTests
         Decide(ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente);
 
         ResultadoDoAcesso resultado = await AcessoAoProcesso.ExigirNaFaseAsync(
-            _verificador, fases, _processoId, faseId, PermissaoSelecao.ProcessosConfigurar, CancellationToken.None);
+            _verificador, fases, _processoId, faseId, PermissaoSelecao.ProcessosConfigurar.Requisito, CancellationToken.None);
 
         resultado.Should().Be(ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente);
     }
