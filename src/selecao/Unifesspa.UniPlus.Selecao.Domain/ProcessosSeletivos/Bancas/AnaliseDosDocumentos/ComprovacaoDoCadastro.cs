@@ -52,8 +52,9 @@ public sealed record ComprovacaoDoCadastro
 
     public override string ToString() => nameof(ComprovacaoDoCadastro);
 
-    internal bool Contem(Guid exigenciaId) =>
-        _regras.RegrasSemGrupo.SelectMany(static regra => regra.EnumerarRegraEItens()).Any(regra => regra.DocumentoExigidoId == exigenciaId);
+    /// <summary>O documento que a exigência pede, na versão da configuração que a chamada segue; nulo quando ela não está nas regras.</summary>
+    internal DocumentoExigido? DocumentoDa(Guid exigenciaId) => _regras.RegrasSemGrupo.SelectMany(static regra => regra.EnumerarRegraEItens())
+        .FirstOrDefault(regra => regra.DocumentoExigidoId == exigenciaId)?.DocumentoExigido;
 
     internal bool AguardaOutraFase(Guid exigenciaId) => _exigenciasDeFasePosterior.Contains(exigenciaId);
 

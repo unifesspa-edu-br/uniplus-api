@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 
+using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
@@ -17,8 +18,32 @@ internal interface ICabecalhoCifrado
 internal sealed record CabecalhoDoParecer(Guid Id, bool Deferida, Guid? MotivoFavoravelId) : ICabecalhoCifrado;
 
 internal sealed record CabecalhoDoItem(
-    Guid Id, ResultadoDoItemDoParecer Resultado, Guid? MotivoId, IReadOnlyList<string> ItensDoEdital, ArquivosAnalisados Arquivos)
+    Guid Id, ResultadoDoItemDoParecer Resultado, Guid? MotivoId, IReadOnlyList<string> ItensDoEdital, ArquivosAnalisados Arquivos,
+    string DataDeEmissao, string DataDeVencimento)
     : ICabecalhoCifrado;
+
+/// <summary>
+/// A data como vai no cabeçalho, sempre com dez caracteres.
+/// </summary>
+internal static class DataGravada
+{
+    private const string Formato = "yyyy-MM-dd";
+    private const string SemData = "0000-00-00";
+
+    internal static string De(DateOnly? data) => data?.ToString(Formato, CultureInfo.InvariantCulture) ?? SemData;
+
+    internal static DateOnly? Ler(string gravada)
+    {
+        if (gravada == SemData)
+        {
+            return null;
+        }
+
+        return DateOnly.TryParseExact(gravada, Formato, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly data)
+            ? data
+            : throw new InvalidOperationException("O conteúdo cifrado tem uma data que não existe.");
+    }
+}
 
 internal sealed record CabecalhoDasMarcacoes(Guid Id, IReadOnlyList<MarcacaoGravada> Marcacoes) : ICabecalhoCifrado;
 

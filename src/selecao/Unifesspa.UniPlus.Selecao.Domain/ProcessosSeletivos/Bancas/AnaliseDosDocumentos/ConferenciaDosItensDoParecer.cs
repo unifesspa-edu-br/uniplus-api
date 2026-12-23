@@ -11,8 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 /// ficaram sem decisão ou que quem avalia não pode abrir.
 /// </summary>
 /// <remarks>
-/// Só deixa de rodar a conferência que depende de um dado recusado: o documento desconhecido não conta como repetido, e sem um
-/// resultado válido não se sabe se o motivo e o texto são obrigatórios ou proibidos. O que foi informado é sempre conferido.
+/// Só deixa de rodar a conferência que depende de um dado recusado: o documento desconhecido não conta como repetido nem diz que datas
+/// pede, e sem um resultado válido não se sabe se o motivo, o texto e as datas são obrigatórios. O que foi informado é sempre conferido.
 /// </remarks>
 internal static class ConferenciaDosItensDoParecer
 {
@@ -57,6 +57,7 @@ internal static class ConferenciaDosItensDoParecer
             .. DaFundamentacaoNoAceite(decisao, campo),
             .. DoTexto(decisao, $"{campo}.texto"),
             .. DosItensDoEdital(decisao.ItensDoEdital ?? [], $"{campo}.itensDoEdital"),
+            .. ConferenciaDasDatasDoItem.Conferir(decisao, itens.FirstOrDefault(item => item.ItemId == decisao.ItemId), campo),
         ];
 
         return decisao.ItemId is { } itemId ? recusas.Select(recusa => recusa with { Identificadores = Identificar(itemId) }) : recusas;

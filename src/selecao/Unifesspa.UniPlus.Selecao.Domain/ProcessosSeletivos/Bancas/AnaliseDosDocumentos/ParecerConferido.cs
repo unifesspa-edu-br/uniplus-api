@@ -6,7 +6,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>A decisão conferida sobre um documento, com o texto na forma em que é gravado.</summary>
 public sealed record DecisaoConferida(
-    ItemDaAnalise Item, ResultadoDoItemDoParecer Resultado, Guid? MotivoId, string? Texto, IReadOnlyList<string> ItensDoEdital)
+    ItemDaAnalise Item, ResultadoDoItemDoParecer Resultado, Guid? MotivoId, string? Texto, IReadOnlyList<string> ItensDoEdital,
+    DateOnly? DataDeEmissao, DateOnly? DataDeVencimento)
 {
     public override string ToString() => nameof(DecisaoConferida);
 }
@@ -107,7 +108,8 @@ public sealed record ParecerConferido
 
     private static DecisaoConferida Decidido(ItemDaAnalise item, DecisaoInformada decisao) =>
         new(item, decisao.ResultadoReconhecido!.Value, decisao.MotivoId, TextoOuNulo(decisao.Texto),
-            [.. (decisao.ItensDoEdital ?? []).Select(static itemDoEdital => TextoDoParecer.DoItemDoEdital(itemDoEdital).Valor)]);
+            [.. (decisao.ItensDoEdital ?? []).Select(static itemDoEdital => TextoDoParecer.DoItemDoEdital(itemDoEdital).Valor)],
+            decisao.DataDeEmissao, decisao.DataDeVencimento);
 
     private static string? TextoOuNulo(string? texto) =>
         TextoDoParecer.DaExplicacao(texto) is { Informado: true } informado ? informado.Valor : null;

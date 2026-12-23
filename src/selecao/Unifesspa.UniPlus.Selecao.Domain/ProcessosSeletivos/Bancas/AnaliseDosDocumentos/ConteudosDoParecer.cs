@@ -28,6 +28,12 @@ public sealed record ConteudoDoItemDoParecer(
     string? Texto,
     ArquivosAnalisados Arquivos)
 {
+    /// <summary>A data em que o documento foi emitido; nula quando a exigência não a pede ou quem avalia não a informou.</summary>
+    public required DateOnly? DataDeEmissao { get; init; }
+
+    /// <summary>A data em que o documento vence; nula quando a exigência não a pede ou quem avalia não a informou.</summary>
+    public required DateOnly? DataDeVencimento { get; init; }
+
     public override string ToString() => nameof(ConteudoDoItemDoParecer);
 }
 

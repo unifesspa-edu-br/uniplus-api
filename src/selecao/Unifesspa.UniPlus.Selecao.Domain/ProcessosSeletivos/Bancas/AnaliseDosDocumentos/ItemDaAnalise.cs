@@ -10,7 +10,10 @@ using System.Text;
 /// <param name="ExigenciaId">A exigência de documento.</param>
 /// <param name="OcorrenciaId">A referência da pessoa da família no formulário; nula quando a exigência é da própria pessoa candidata.</param>
 /// <param name="Apresentado">Se há arquivo para analisar. O que não foi apresentado também precisa de decisão quando é obrigatório ou muda o resultado.</param>
-public sealed record ItemDaAnalise(Guid ItemId, Guid ExigenciaId, string? OcorrenciaId, bool Apresentado)
+/// <param name="PedeDataDeEmissao">Se a exigência tem prazo de emissão.</param>
+/// <param name="PedeDataDeVencimento">Se a exigência só aceita documento válido.</param>
+public sealed record ItemDaAnalise(
+    Guid ItemId, Guid ExigenciaId, string? OcorrenciaId, bool Apresentado, bool PedeDataDeEmissao, bool PedeDataDeVencimento)
 {
     private const int TamanhoDoIdentificador = 16;
     private const byte SemOcorrencia = 0;

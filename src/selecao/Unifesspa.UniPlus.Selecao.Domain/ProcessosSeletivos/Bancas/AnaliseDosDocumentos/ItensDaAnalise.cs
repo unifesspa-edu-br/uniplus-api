@@ -1,5 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+
 /// <summary>Os documentos de um cadastro que cabe à banca decidir, na ordem do comprovante de envio.</summary>
 public sealed record ItensDaAnalise
 {
@@ -34,12 +37,7 @@ public sealed record ItensDaAnalise
         ArgumentNullException.ThrowIfNull(comprovacao);
         ExigenciaDoCadastro[] aDecidir = [.. exigencias.Where(
             exigencia => exigencia.EtapaId == etapaDaBancaId && PrecisaDeDecisao(exigencia, comprovacao))];
-        if (!aDecidir.All(exigencia => comprovacao.Contem(exigencia.ExigenciaId)))
-        {
-            throw new ArgumentException("As regras de comprovação não são as das exigências do cadastro.", nameof(comprovacao));
-        }
-
-        return new(etapaDaBancaId, comprovacao, [.. aDecidir.Select(exigencia => ItemDe(avaliacaoId, exigencia))]);
+        return new(etapaDaBancaId, comprovacao, [.. aDecidir.Select(exigencia => ItemDe(avaliacaoId, exigencia, comprovacao))]);
     }
 
     /// <summary>
@@ -57,7 +55,14 @@ public sealed record ItensDaAnalise
             && (exigencia.Obrigatoria || comprovacao.FaltaNoEnvio(exigencia.ExigenciaId, exigencia.OcorrenciaId));
     }
 
-    private static ItemDaAnalise ItemDe(Guid avaliacaoId, ExigenciaDoCadastro exigencia) => new(
-        ItemDaAnalise.IdentificadorDe(avaliacaoId, exigencia.ExigenciaId, exigencia.OcorrenciaId),
-        exigencia.ExigenciaId, exigencia.OcorrenciaId, exigencia.TemArquivo);
+    private static ItemDaAnalise ItemDe(Guid avaliacaoId, ExigenciaDoCadastro exigencia, ComprovacaoDoCadastro comprovacao)
+    {
+        DocumentoExigido documento = comprovacao.DocumentoDa(exigencia.ExigenciaId)
+            ?? throw new ArgumentException("As regras de comprovação não são as das exigências do cadastro.", nameof(comprovacao));
+        return new(
+            ItemDaAnalise.IdentificadorDe(avaliacaoId, exigencia.ExigenciaId, exigencia.OcorrenciaId),
+            exigencia.ExigenciaId, exigencia.OcorrenciaId, exigencia.TemArquivo,
+            PedeDataDeEmissao: documento.PrazoDeEmissao?.Escolha is EscolhaDoPrazoDeEmissao.ComPrazo,
+            PedeDataDeVencimento: documento.Validade?.Escolha is EscolhaDaValidade.ExigeDocumentoValido);
+    }
 }
