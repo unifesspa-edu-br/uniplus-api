@@ -1,85 +1,77 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 
+using System.Net;
+
 using AwesomeAssertions;
 
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc.Testing;
 
-using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.DTOs.AtribuicaoDosCadastros;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Errors;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
+using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
-using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ApoioDoBloqueioDaBanca;
-using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros.AssuncaoNaTransacaoDeTeste;
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.DocumentosDaConvocacaoPelaBordaDeTeste;
 
 /// <summary>
-/// O envio da pessoa convocada e a assunção do cadastro dela ao mesmo tempo, cada um na sua transação. Os dois só leem o processo com bloqueio
-/// compartilhado: nenhum espera o outro, e a assunção só conta o envio já confirmado.
+/// O envio da pessoa convocada e a assunção do cadastro dela ao mesmo tempo, os dois pela API. Um pedido é retido com a transação aberta enquanto
+/// o outro roda: nenhum espera o outro, e a assunção só conta o envio já confirmado.
 /// </summary>
-public sealed class AssuncaoDuranteOEnvioTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
+[Collection(CascadingCollection.Name)]
+[Trait("Category", "Integration")]
+public sealed class AssuncaoDuranteOEnvioTests(CascadingFixture fixture)
 {
-    private static readonly PessoaDaBanca Avaliadora = new("emissor", "avaliadora");
-    private static readonly DateTimeOffset NovoEnvio = new(2027, 2, 2, 12, 0, 0, TimeSpan.Zero);
+    private const string SemEnvio = "uniplus.selecao.avaliacao.sem_envio";
 
     [Fact]
     public async Task Assumir_EnvioAindaNaoConfirmado_RecusaSemEsperarEAceitaDepoisDaConfirmacao()
     {
-        await using CenarioDeCadastrosDaBanca cenario = await CenarioDeCadastrosDaBanca.CriarNaPreAnaliseAsync(fixture.CreateDbContext);
-        DesignacaoNaBanca designacao = await cenario.DesignarAsync(Avaliadora);
-        ConvocadoDaPreAnaliseDeTeste convocado = await ConvocadoDaPreAnaliseDeTeste.ConvocarAsync(cenario);
-        await using TransacaoQueRetemBloqueios envio = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        await TravarOProcessoAsync(envio, cenario);
-        await convocado.EnviarAsync(envio.Contexto);
+        await using ConvocadaNaPreAnaliseDeTeste caso = await ConvocadaNaPreAnaliseDeTeste.CriarAsync(
+            fixture, nameof(Assumir_EnvioAindaNaoConfirmado_RecusaSemEsperarEAceitaDepoisDaConfirmacao));
 
-        Result<CadastroAssumidoDto> antes = await AssumirEConfirmarAsync(cenario, convocado);
-        await envio.ConfirmarAsync();
-        Result<CadastroAssumidoDto> depois = await AssumirEConfirmarAsync(cenario, convocado);
+        await EnviarComAAssuncaoNoMeioAsync(caso);
+        using HttpResponseMessage depois = await caso.AssumirAsync();
 
-        antes.Errors.Select(recusa => recusa.Error.Code).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.SemEnvio);
-        depois.IsSuccess.Should().BeTrue();
-        (await cenario.AtribuicoesAsync(convocado.Cadastro)).Should().ContainSingle().Which.DesignacaoId.Should().Be(designacao.Id);
+        depois.StatusCode.Should().Be(HttpStatusCode.Created, await depois.Content.ReadAsStringAsync());
+        await ConferirAtribuidoAsync(caso);
     }
 
     [Fact]
     public async Task Reenviar_ComAAssuncaoAindaAberta_NaoEsperaEOsDoisFicamGravados()
     {
-        await using CenarioDeCadastrosDaBanca cenario = await CenarioDeCadastrosDaBanca.CriarNaPreAnaliseAsync(fixture.CreateDbContext);
-        DesignacaoNaBanca designacao = await cenario.DesignarAsync(Avaliadora);
-        ConvocadoDaPreAnaliseDeTeste convocado = await ConvocadoDaPreAnaliseDeTeste.ConvocarAsync(cenario);
-        Guid preenchimento = await convocado.EnviarAsync(cenario.Designacoes.Contexto);
-        await using TransacaoQueRetemBloqueios assuncao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        await using ConvocadaNaPreAnaliseDeTeste caso = await ConvocadaNaPreAnaliseDeTeste.CriarAsync(
+            fixture, nameof(Reenviar_ComAAssuncaoAindaAberta_NaoEsperaEOsDoisFicamGravados));
+        string etag = (await EnviarAceitoAsync(caso.Candidata, caso.ConvocacaoId, await ETagAsync(caso.Candidata, caso.ConvocacaoId))).ETag;
+        RetencaoDaConfirmacaoDeTeste retencao = RetencaoDaConfirmacaoDeTeste.DaAssuncao(caso.Convocado.Cadastro);
+        await using WebApplicationFactory<HostAssemblyMarker> host = caso.Candidata.HostComPausa(retencao);
 
-        (await AssumirAsync(assuncao, cenario, Avaliadora, convocado.Cadastro)).IsSuccess.Should().BeTrue();
-        await ReenviarAsync(cenario, preenchimento).WaitAsync(EsperaMaxima);
-        await assuncao.ConfirmarAsync();
+        await retencao.EnquantoRetidoAsync(
+            caso.AssumirAsync(host), () => EnviarAceitoAsync(caso.Candidata, caso.ConvocacaoId, etag), HttpStatusCode.Created);
 
-        (await cenario.CadastroAsync(convocado.Cadastro)).DesignacaoId.Should().Be(designacao.Id);
-        (await cenario.Designacoes.Contexto.Set<PreenchimentoDoFormularioRecord>().AsNoTracking().SingleAsync(p => p.Id == preenchimento))
-            .EnviadoEm.Should().Be(NovoEnvio);
+        await ConferirAtribuidoAsync(caso);
+        (await ComprovantesAsync(caso.Candidata, caso.ConvocacaoId)).Should().HaveCount(2);
     }
 
-    private async Task<Result<CadastroAssumidoDto>> AssumirEConfirmarAsync(CenarioDeCadastrosDaBanca cenario, ConvocadoDaPreAnaliseDeTeste convocado)
+    private static async Task EnviarComAAssuncaoNoMeioAsync(ConvocadaNaPreAnaliseDeTeste caso)
     {
-        await using TransacaoQueRetemBloqueios assuncao = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        Result<CadastroAssumidoDto> resultado = await AssumirAsync(assuncao, cenario, Avaliadora, convocado.Cadastro).WaitAsync(EsperaMaxima);
-        await assuncao.ConfirmarAsync();
-        return resultado;
+        string etag = await ETagAsync(caso.Candidata, caso.ConvocacaoId);
+        RetencaoDaConfirmacaoDeTeste retencao = RetencaoDaConfirmacaoDeTeste.DoEnvio(caso.ConvocacaoId);
+        await using WebApplicationFactory<HostAssemblyMarker> host = caso.Candidata.HostComPausa(retencao);
+        using HttpClient cliente = host.CreateClient();
+
+        Task<HttpResponseMessage> envio = caso.Candidata.EnviarFormularioAsync(caso.ConvocacaoId, Habilitacao, new { }, etag, cliente: cliente);
+
+        await retencao.EnquantoRetidoAsync(envio, () => ConferirSemEnvioAsync(caso), HttpStatusCode.OK);
     }
 
-    private async Task ReenviarAsync(CenarioDeCadastrosDaBanca cenario, Guid preenchimento)
+    private static async Task ConferirSemEnvioAsync(ConvocadaNaPreAnaliseDeTeste caso)
     {
-        await using TransacaoQueRetemBloqueios envio = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        await TravarOProcessoAsync(envio, cenario);
-        await envio.Contexto.Set<PreenchimentoDoFormularioRecord>().Where(p => p.Id == preenchimento)
-            .ExecuteUpdateAsync(alteracao => alteracao.SetProperty(p => p.EnviadoEm, NovoEnvio));
-        await envio.ConfirmarAsync();
+        using HttpResponseMessage recusada = await caso.AssumirAsync();
+
+        recusada.StatusCode.Should().Be(HttpStatusCode.Conflict, await recusada.Content.ReadAsStringAsync());
+        (await AssuncaoPelaRotaDeTeste.CorpoAsync(recusada)).GetProperty("code").GetString().Should().Be(SemEnvio);
+        (await caso.Avaliadora.Cenario.AtribuicoesAsync(caso.Convocado.Cadastro)).Should().BeEmpty();
     }
 
-    // O envio toma o mesmo bloqueio compartilhado do processo antes de gravar.
-    private static Task TravarOProcessoAsync(TransacaoQueRetemBloqueios envio, CenarioDeCadastrosDaBanca cenario) =>
-        ProcessoSeletivoRepositoryDeTeste.Criar(envio.Contexto, Espera).TravarParaLeituraAsync(cenario.ProcessoId, CancellationToken.None);
+    private static async Task ConferirAtribuidoAsync(ConvocadaNaPreAnaliseDeTeste caso) =>
+        (await caso.Avaliadora.Cenario.AtribuicoesAsync(caso.Convocado.Cadastro))
+            .Should().ContainSingle().Which.DesignacaoId.Should().Be(caso.Designacao.Id);
 }

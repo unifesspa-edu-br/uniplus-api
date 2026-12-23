@@ -16,10 +16,13 @@ internal static class PreAnaliseDeTeste
 {
     private const int LimitePorPessoa = 5;
 
-    internal static void Declarar(ProcessoSeletivo processo)
+    internal static void Declarar(ProcessoSeletivo processo) => DeclararSobreAFase(processo, "fase");
+
+    /// <summary>A banca de pré-análise confere os formulários da fase informada.</summary>
+    internal static void DeclararSobreAFase(ProcessoSeletivo processo, string faseProdutora)
     {
         EtapaProcesso analise = processo.Etapas.Single();
-        EtapaProcesso conferencia = EtapaDeConferencia(analise.FaseCodigo);
+        EtapaProcesso conferencia = EtapaDeConferencia(analise.FaseCodigo, faseProdutora);
         analise.AtualizarDados(
             new IdentificacaoDaEtapa(analise.Nome, analise.Carater, analise.TipoEtapa, analise.Ordem, analise.FaseCodigo,
                 new VinculosDaPreAnalise(null, null, conferencia.Chave.Valor)),
@@ -31,13 +34,13 @@ internal static class PreAnaliseDeTeste
         PublicoDasEtapasDeTeste.DeclararBancas(processo);
     }
 
-    private static EtapaProcesso EtapaDeConferencia(string? faseCodigo)
+    private static EtapaProcesso EtapaDeConferencia(string? faseCodigo, string faseProdutora)
     {
         TipoEtapaSnapshot tipo = TipoEtapaSnapshot.CriarComCaracteristicas(Guid.CreateVersion7(), "CONFERENCIA_DOCUMENTAL",
             "Conferência documental", new(false, false, false, false, true)).Value!;
         EtapaProcesso conferencia = EtapaProcesso.Criar(ChaveLocal.Criar("conferir").Value!,
             new IdentificacaoDaEtapa("Conferência documental", CaraterEtapa.Conferencia, tipo, 2, faseCodigo,
-                new VinculosDaPreAnalise("fase", null, null)),
+                new VinculosDaPreAnalise(faseProdutora, null, null)),
             new DeclaracaoDaAvaliacaoDaEtapa(null, null, null, null, null, null, null)).Value!;
         conferencia.DefinirBancas([BancaDePreAnalise()]);
         return conferencia;

@@ -65,6 +65,15 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         return cenario;
     }
 
+    /// <summary>As mesmas designações sobre um processo que outro apoio já publicou, com uma única versão.</summary>
+    internal static async Task<CenarioDeDesignacaoParaAutorizacao> SobrePublicadoAsync(UniPlusDbContext contexto, Guid processoId, int diasDeVigencia)
+    {
+        Guid versao = await contexto.Set<VersaoConfiguracao>().Where(v => v.ProcessoSeletivoId == processoId).Select(v => v.Id).SingleAsync();
+        CenarioDeDesignacaoParaAutorizacao cenario = new(contexto) { ProcessoId = processoId, VersaoId = versao };
+        await cenario.PrepararAsync(diasDeVigencia);
+        return cenario;
+    }
+
     private static void DeclararModalidadesDaBancaDaFase(ProcessoSeletivo processo)
     {
         ChaveLocal banca = processo.CronogramaFases.Single().BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes).Chave;
@@ -89,8 +98,7 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
 
     private async Task PrepararAsync(int diasDeVigencia)
     {
-        FaseCronograma fase = await Contexto.Set<FaseCronograma>().Include(item => item.BancasRequeridas)
-            .SingleAsync(item => item.ProcessoSeletivoId == ProcessoId);
+        FaseCronograma fase = await FaseQueHomologaAsync();
         Banca = VinculosDaBanca.From(fase.Id, fase.BancasRequeridas.Single(b => b.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes).Id).Value!;
         PortariaDeDesignacao portaria = PortariaDeDesignacao.Criar(ProcessoId, "1").Value!;
         Contexto.Set<PortariaDeDesignacao>().Add(portaria);
@@ -98,6 +106,13 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         VicePresidencia = CriarDesignacao(Vice, FuncaoNaBanca.VicePresidencia, portaria.Id, diasDeVigencia);
         Contexto.AddRange(Presidencia, VicePresidencia);
         await Contexto.SaveChangesAsync();
+    }
+
+    private async Task<FaseCronograma> FaseQueHomologaAsync()
+    {
+        List<FaseCronograma> fases = await Contexto.Set<FaseCronograma>().Include(item => item.BancasRequeridas)
+            .Where(item => item.ProcessoSeletivoId == ProcessoId).ToListAsync();
+        return fases.Single(fase => fase.BancasRequeridas.Any(banca => banca.Tipo.Codigo == TipoDeBanca.HomologacaoDasInscricoes));
     }
 
     private DesignacaoNaBanca CriarDesignacao(PessoaDaBanca pessoa, FuncaoNaBanca funcao, Guid portariaId, int diasDeVigencia)

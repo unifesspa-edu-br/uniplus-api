@@ -32,6 +32,13 @@ internal sealed record ConvocadoDaPreAnaliseDeTeste(Guid Cadastro, ConvocacaoDaC
             Id = chamada.Convocar(semChamada.InscricaoId, Protocolo(), semChamada.Posicao, Grupo()).Value!.Id,
         };
         designacoes.Contexto.Set<Chamada>().Add(chamada);
+        return await EncaminharAsync(cenario, convocacao);
+    }
+
+    /// <summary>Encaminha à banca do cenário uma convocação da versão que ele publicou.</summary>
+    internal static async Task<ConvocadoDaPreAnaliseDeTeste> EncaminharAsync(CenarioDeCadastrosDaBanca cenario, ConvocacaoDaChamada convocacao)
+    {
+        CenarioDeDesignacaoParaAutorizacao designacoes = cenario.Designacoes;
         await EncaminhamentosDeTeste.IncluirAsync(designacoes, designacoes.VersaoId, convocacao, cenario.Banca.BancaId);
         await designacoes.Contexto.SaveChangesAsync();
         Guid encaminhamento = designacoes.Contexto.EncaminhamentosDaConvocacao.Local.Single(e => e.ConvocacaoId == convocacao.Id).Id;

@@ -4,9 +4,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
@@ -33,6 +35,10 @@ internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioD
     internal static async Task<AssuncaoPelaRotaDeTeste> CriarNaPreAnaliseAsync(CascadingFixture fixture) =>
         new(fixture, await CenarioDeCadastrosDaBanca.CriarNaPreAnaliseAsync(() => CriarContexto(fixture)));
 
+    /// <summary>A pessoa que tenta agir na banca de pré-análise de um processo que outro apoio já publicou.</summary>
+    internal static async Task<AssuncaoPelaRotaDeTeste> SobrePublicadoAsync(CascadingFixture fixture, Guid processoId) =>
+        new(fixture, await CenarioDeCadastrosDaBanca.NaPreAnaliseDoPublicadoAsync(CriarContexto(fixture), processoId));
+
     /// <summary>A pessoa designada à banca da etapa e com a permissão de avaliar na unidade da fase.</summary>
     internal async Task<DesignacaoNaBanca> HabilitarPessoaAsync()
     {
@@ -52,12 +58,14 @@ internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioD
     internal static string Rota(Guid processo, Guid fase, Guid etapa, Guid banca, Guid cadastro) =>
         $"/api/selecao/processos-seletivos/{processo}/fases/{fase}/etapas/{etapa}/bancas/{banca}/avaliacoes/{cadastro}/assuncao";
 
-    internal Task<HttpResponseMessage> AssumirAsync(string rota, string? chave = null, bool autenticada = true, bool comChave = true) =>
-        EnviarAsync(rota, corpo: null, chave, autenticada, comChave);
+    internal Task<HttpResponseMessage> AssumirAsync(string rota, string? chave = null, bool autenticada = true, bool comChave = true,
+        WebApplicationFactory<HostAssemblyMarker>? host = null) =>
+        EnviarAsync(rota, corpo: null, chave, autenticada, comChave, host);
 
-    internal async Task<HttpResponseMessage> EnviarAsync(string rota, object? corpo, string? chave = null, bool autenticada = true, bool comChave = true)
+    internal async Task<HttpResponseMessage> EnviarAsync(string rota, object? corpo, string? chave = null, bool autenticada = true, bool comChave = true,
+        WebApplicationFactory<HostAssemblyMarker>? host = null)
     {
-        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpClient cliente = (host ?? fixture.Factory).CreateClient();
         using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(rota, UriKind.Relative));
         if (corpo is not null) pedido.Content = JsonContent.Create(corpo);
         if (comChave) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.NewGuid().ToString());

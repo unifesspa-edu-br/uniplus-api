@@ -36,6 +36,14 @@ internal sealed class CenarioDeCadastrosDaBanca(CenarioDeDesignacaoParaAutorizac
         return new(designacoes, await designacoes.BancaDaEtapaAsync(TipoDeBanca.PreAnaliseDocumental));
     }
 
+    /// <summary>Os cadastros da banca de pré-análise de um processo que outro apoio já publicou.</summary>
+    internal static async Task<CenarioDeCadastrosDaBanca> NaPreAnaliseDoPublicadoAsync(UniPlusDbContext contexto, Guid processoId)
+    {
+        CenarioDeDesignacaoParaAutorizacao designacoes =
+            await CenarioDeDesignacaoParaAutorizacao.SobrePublicadoAsync(contexto, processoId, DiasDeVigencia);
+        return new(designacoes, await designacoes.BancaDaEtapaAsync(TipoDeBanca.PreAnaliseDocumental));
+    }
+
     private static Task<CenarioDeDesignacaoParaAutorizacao> PublicarAsync(
         Func<UniPlusDbContext> criarContexto, int? limite, string? forma, bool comPreAnalise) =>
         CenarioDeDesignacaoParaAutorizacao.CriarAsync(criarContexto, DiasDeVigencia,
