@@ -12,7 +12,8 @@ using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.FasesDoCro
 
 /// <summary>
 /// Quem assina o documento de cada fase: a gravação do cronograma aceita a lista, guarda a ordem enviada, a mantém quando
-/// o cliente a devolve e a retira quando ele a omite. Só a pessoa que não consta do cadastro de assinantes recusa a gravação.
+/// o cliente a devolve e a retira quando ele a omite. Só a pessoa que o cadastro não reconhece,
+/// por falta do primeiro aceite ou de cadastro, recusa a gravação.
 /// </summary>
 public sealed class AssinantesDasFasesNaGravacaoDoCronogramaTests
 {

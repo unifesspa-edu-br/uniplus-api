@@ -193,7 +193,7 @@ public sealed record FaseCronogramaInput(
     /// Quem assina o documento da fase, em ordem, pelo identificador da conta de cada pessoa. É substituição integral: a ordem
     /// enviada é a gravada, e ausente, nulo ou lista vazia retiram os assinantes da fase.
     /// </summary>
-    [Description("Pessoas que assinam o documento da fase, em ordem, cada uma pelo identificador da conta dela no Uni+ (sem nome, CPF nem e-mail). A gravação substitui a fase inteira: devolva a lista lida na consulta para mantê-la; ausente, nulo ou lista vazia retiram os assinantes da fase. Pessoa que não consta do cadastro de assinantes é recusada (422) no campo fases[n].assinantes[m].")]
+    [Description("Pessoas que assinam o documento da fase, em ordem, cada uma pelo identificador da conta dela no Uni+ (sem nome, CPF nem e-mail). A gravação substitui a fase inteira: devolva a lista lida na consulta para mantê-la; ausente, nulo ou lista vazia retiram os assinantes da fase. Pessoa que ainda não confirmou que aceita ser assinante ou não está no cadastro de assinantes é recusada (422) no campo fases[n].assinantes[m].")]
     public IReadOnlyList<string>? Assinantes { get; init; }
 }
 
