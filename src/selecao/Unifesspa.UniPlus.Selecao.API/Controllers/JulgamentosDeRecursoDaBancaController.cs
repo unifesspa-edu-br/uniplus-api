@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
 
-/// <summary>Os julgamentos de recurso da banca: a consulta, o voto e o encerramento da votação.</summary>
+/// <summary>Os julgamentos de recurso da banca: a consulta, o voto, o encerramento, a devolução da proposta e a decisão.</summary>
 [ApiController]
 [Authorize]
 [Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/bancas/{bancaId:guid}")]
@@ -150,6 +150,81 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
         Result<ReciboDoEncerramentoDaVotacaoDto> resultado = await commandBus.Send(
             new EncerrarVotacaoDoJulgamentoCommand(new(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId), propostaId),
             cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess
+            ? CreatedAtAction(nameof(Obter), new { processoSeletivoId, faseId, bancaId, julgamentoId }, resultado.Value)
+            : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>
+    /// Devolve a proposta, com a justificativa, para que se registre outra: por defeito visto antes do encerramento da votação, ou
+    /// porque a votação foi favorável e a proposta não melhora o resultado. Cabe a quem conduz o julgamento.
+    /// </summary>
+    /// <param name="processoSeletivoId">O processo seletivo.</param>
+    /// <param name="faseId">A fase da banca.</param>
+    /// <param name="bancaId">A banca que julga o recurso.</param>
+    /// <param name="julgamentoId">O julgamento.</param>
+    /// <param name="propostaId">A proposta devolvida.</param>
+    /// <param name="request">A justificativa.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    [HttpPost("julgamentos-de-recurso/{julgamentoId:guid}/propostas/{propostaId:guid}/devolucao")]
+    [EndpointName("DevolverPropostaDoJulgamentoDeRecurso")]
+    [ExigeAtoDaBancaDeRecurso(PermissaoSelecao.RecursosPresidirJulgamento)]
+    [RequiresIdempotencyKey]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "recibo-da-devolucao-da-proposta", Versions = [1])]
+    [ProducesResponseType(typeof(ReciboDaDevolucaoDaPropostaDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Devolver(Guid processoSeletivoId, Guid faseId, Guid bancaId, Guid julgamentoId, Guid propostaId,
+        [FromBody] DevolverPropostaDoJulgamentoRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Result<ReciboDaDevolucaoDaPropostaDto> resultado = await commandBus.Send(new DevolverPropostaDoJulgamentoCommand(
+            new(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId), propostaId, request.Justificativa),
+            cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess
+            ? CreatedAtAction(nameof(Obter), new { processoSeletivoId, faseId, bancaId, julgamentoId }, resultado.Value)
+            : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>
+    /// Decide o recurso no sentido apurado na votação, com um dos motivos do edital e a justificativa, e conclui o julgamento. A
+    /// decisão não muda depois de registrada. Cabe a quem conduz o julgamento.
+    /// </summary>
+    /// <param name="processoSeletivoId">O processo seletivo.</param>
+    /// <param name="faseId">A fase da banca.</param>
+    /// <param name="bancaId">A banca que julga o recurso.</param>
+    /// <param name="julgamentoId">O julgamento.</param>
+    /// <param name="request">A proposta votada, o motivo e a justificativa.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    [HttpPost("julgamentos-de-recurso/{julgamentoId:guid}/decisao")]
+    [EndpointName("DecidirJulgamentoDeRecurso")]
+    [ExigeAtoDaBancaDeRecurso(PermissaoSelecao.RecursosPresidirJulgamento)]
+    [RequiresIdempotencyKey]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "recibo-da-decisao-do-recurso", Versions = [1])]
+    [ProducesResponseType(typeof(ReciboDaDecisaoDoRecursoDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Decidir(Guid processoSeletivoId, Guid faseId, Guid bancaId, Guid julgamentoId,
+        [FromBody] DecidirJulgamentoDeRecursoRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Result<ReciboDaDecisaoDoRecursoDto> resultado = await commandBus.Send(new DecidirJulgamentoDeRecursoCommand(
+            new(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId),
+            new(request.PropostaId.GetValueOrDefault(), request.MotivoId, request.Justificativa)), cancellationToken).ConfigureAwait(false);
         return resultado.IsSuccess
             ? CreatedAtAction(nameof(Obter), new { processoSeletivoId, faseId, bancaId, julgamentoId }, resultado.Value)
             : resultado.ToActionResult(mapper);

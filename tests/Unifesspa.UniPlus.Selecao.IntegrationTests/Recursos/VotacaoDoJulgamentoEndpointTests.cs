@@ -197,9 +197,6 @@ public sealed class VotacaoDoJulgamentoEndpointTests(CascadingFixture fixture)
         await ExigirRecusaAsync(cenario.EncerrarAsync(cenario.Presidencia, proposta), HttpStatusCode.NotFound, naoEncontrado);
     }
 
-    private static IEnumerable<string?> Codigos(JsonElement recusa) =>
-        recusa.GetProperty("errors").EnumerateArray().Select(static erro => erro.GetProperty("code").GetString());
-
     private static void ExigirSoOsCamposPrevistos(string corpo)
     {
         using JsonDocument documento = JsonDocument.Parse(corpo);

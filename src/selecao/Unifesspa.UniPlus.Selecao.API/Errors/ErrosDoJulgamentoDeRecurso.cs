@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 
-/// <summary>As recusas de consultar um julgamento de recurso, votar e encerrar a votação.</summary>
+/// <summary>As recusas de consultar um julgamento de recurso, votar, encerrar a votação, devolver a proposta e decidir.</summary>
 internal static class ErrosDoJulgamentoDeRecurso
 {
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
@@ -19,6 +19,7 @@ internal static class ErrosDoJulgamentoDeRecurso
         new(JulgamentoDeRecursoErrorCodes.VotacaoEncerrada, new DomainErrorMapping(StatusCodes.Status409Conflict, JulgamentoDeRecursoErrorCodes.VotacaoEncerrada, "Votação encerrada")),
         .. DoVoto(),
         .. DoEncerramento(),
+        .. DaDecisao(),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoVoto() =>
@@ -34,5 +35,15 @@ internal static class ErrosDoJulgamentoDeRecurso
         new(JulgamentoDeRecursoErrorCodes.QuorumNaoAtingido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.QuorumNaoAtingido, "Quórum não atingido")),
         new(JulgamentoDeRecursoErrorCodes.PresidenteSemVoto, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.PresidenteSemVoto, "Falta o voto da presidência")),
         new(JulgamentoDeRecursoErrorCodes.VotacaoSemMaioria, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.VotacaoSemMaioria, "Votação sem maioria")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDecisao() =>
+    [
+        new(JulgamentoDeRecursoErrorCodes.VotacaoEmCurso, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.VotacaoEmCurso, "Votação ainda aberta")),
+        new(JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora, "Proposta que não melhora o resultado")),
+        new(JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.MotivoNaoInformado, "Motivo não informado")),
+        new(JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.MotivoNaoAceito, "Motivo não aceito")),
+        new(JulgamentoDeRecursoErrorCodes.MotivoIncoerente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.MotivoIncoerente, "Motivo incompatível com o resultado")),
+        new(JulgamentoDeRecursoErrorCodes.JustificativaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, JulgamentoDeRecursoErrorCodes.JustificativaInvalida, "Justificativa inválida")),
     ];
 }

@@ -8927,6 +8927,11 @@
       "titulo": "A decisão contestada não pode ser retirada"
     },
     {
+      "codigo": "uniplus.selecao.recurso.deferimento_sem_melhora",
+      "status": 422,
+      "titulo": "Proposta que não melhora o resultado"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.definitivo_com_bancas_diferentes_do_preliminar",
       "status": 422,
       "titulo": "O resultado definitivo indica bancas diferentes das do resultado preliminar"
@@ -8967,9 +8972,29 @@
       "titulo": "Julgamento não encontrado"
     },
     {
+      "codigo": "uniplus.selecao.recurso.justificativa_invalida",
+      "status": 422,
+      "titulo": "Justificativa inválida"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.lugar_ja_votou",
       "status": 409,
       "titulo": "Voto já registrado"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.motivo_incoerente",
+      "status": 422,
+      "titulo": "Motivo incompatível com o resultado"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.motivo_nao_aceito",
+      "status": 422,
+      "titulo": "Motivo não aceito"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.motivo_nao_informado",
+      "status": 422,
+      "titulo": "Motivo não informado"
     },
     {
       "codigo": "uniplus.selecao.recurso.nao_apresentado",
@@ -9050,6 +9075,11 @@
       "codigo": "uniplus.selecao.recurso.versao_nao_encontrada",
       "status": 404,
       "titulo": "Versão do recurso não encontrada"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.votacao_em_curso",
+      "status": 422,
+      "titulo": "Votação ainda aberta"
     },
     {
       "codigo": "uniplus.selecao.recurso.votacao_encerrada",

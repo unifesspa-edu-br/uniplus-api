@@ -73,6 +73,40 @@ public sealed class VotacaoSimultaneaEndpointTests(CascadingFixture fixture)
         (await cenario.PropostaGravadaAsync()).Votos.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "De duas decisões ao mesmo tempo, uma é gravada e a outra recebe que o julgamento já tem decisão")]
+    public async Task DuasDecisoesJuntas()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture);
+        Guid proposta = await cenario.ProporEAprovarAsync();
+        Guid motivo = await cenario.EscolherMotivoAsync();
+
+        (HttpStatusCode Status, string Corpo)[] respostas = await JuntosAsync(cenario,
+            () => cenario.DecidirAsync(cenario.Presidencia, proposta, motivo),
+            () => cenario.DecidirAsync(cenario.Vice, proposta, motivo));
+
+        respostas.Should().ContainSingle(static resposta => resposta.Status == HttpStatusCode.Created);
+        respostas.Should().ContainSingle(static resposta => resposta.Status == HttpStatusCode.Conflict)
+            .Which.Corpo.Should().Contain(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido);
+    }
+
+    [Fact(DisplayName = "A decisão pedida enquanto a classificação é calculada espera o cálculo terminar para ser gravada")]
+    public async Task DecisaoDuranteOCalculo_Espera()
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture);
+        Guid proposta = await cenario.ProporEAprovarAsync();
+        Guid motivo = await cenario.EscolherMotivoAsync();
+        await using SessaoQueRetemProcessoOuRascunho calculo = await SessaoQueRetemProcessoOuRascunho.AbrirCompartilhadaAsync(
+            fixture.ConnectionString, cenario.Processo.ProcessoId);
+        Task<HttpResponseMessage> decisao = cenario.DecidirAsync(cenario.Presidencia, proposta, motivo);
+
+        await calculo.AguardarOperacaoEsperandoAsync();
+        (await cenario.JulgamentoGravadoAsync()).Decisao.Should().BeNull();
+        await calculo.LiberarAsync();
+
+        await LerAsync(decisao, HttpStatusCode.Created);
+        (await cenario.JulgamentoGravadoAsync()).Decisao.Should().NotBeNull();
+    }
+
     /// <summary>Envia os pedidos com o processo travado e solta a trava quando todos esperam por ela. As respostas vêm na ordem dos pedidos.</summary>
     private async Task<(HttpStatusCode Status, string Corpo)[]> JuntosAsync(CenarioDaVotacaoPelaApi cenario, params Func<Task<HttpResponseMessage>>[] pedidos)
     {

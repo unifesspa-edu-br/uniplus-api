@@ -7,7 +7,6 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -19,7 +18,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 /// <summary>
 /// Um recurso apresentado e a banca que o julga, com cada ato praticado em um contexto próprio, como em requisições separadas.
@@ -147,7 +145,8 @@ internal sealed class CenarioDoJulgamentoEmCurso
         Aceito(julgamento.Devolver(Atuacao(Presidencia), julgamento.PropostaAtual!.Id, Justificativa, JustificativaCifrada));
 
     internal void Decidir(JulgamentoDeRecurso julgamento) => Aceito(julgamento.Decidir(
-        Atuacao(Presidencia), new(julgamento.PropostaAtual!.Id, Motivo.Id, Justificativa), [MotivoEscolhidoPara(julgamento)], JustificativaCifrada));
+        Atuacao(Presidencia), new(julgamento.PropostaAtual!.Id, Motivo.Id, Justificativa),
+        [MotivoFicticioDeTeste.EscolhidoPara(julgamento, Motivo)], JustificativaCifrada));
 
     /// <summary>
     /// Inclui um voto desfavorável do integrante diretamente no banco, com <paramref name="resultado"/> dando valor às colunas
@@ -165,21 +164,6 @@ internal sealed class CenarioDoJulgamentoEmCurso
         resultado.IsSuccess.Should().BeTrue();
         return resultado;
     }
-
-    /// <summary>O motivo como o processo o escolheria no rascunho, para a fase que tomou a decisão contestada.</summary>
-    private MotivoDeDecisaoDoProcesso MotivoEscolhidoPara(JulgamentoDeRecurso julgamento)
-    {
-        LugarDaDecisao lugar = julgamento.Contestada.Lugar;
-        ProcessoSeletivo rascunho = ProcessosQueCitamCadastroReaderTests.NovoProcesso($"ps-{Guid.NewGuid():N}");
-        rascunho.DefinirCronogramaFases([Fase(lugar.TipoFaseOrigemId!.Value)], [], new([])).IsSuccess.Should().BeTrue();
-        return Aceito(EscolhaDosMotivos.Incluir(new(rascunho, lugar, [], Motivo))).Value!.ParaOProcesso(julgamento.ProcessoSeletivoId);
-    }
-
-    private static FaseCronograma Fase(Guid tipo) => FaseCronograma.Criar(
-        ChaveLocal.Criar("fase").Value!,
-        OrigensDoTipoDeFaseDeTeste.Da(tipo, "ANALISE_DOCUMENTAL", OrigemDataFase.NaExecucao, false, false, true, false),
-        new DecisoesDeCronogramaDaFase(1, null, null, new UnidadeResponsavelSnapshot(Guid.NewGuid(), "CEPS", "CEPS", "Centro")),
-        new PublicacoesDaFase([], null), []).Value!;
 
     private AtuacaoNoJulgamento Atuacao(DesignacaoNaBanca quem)
     {

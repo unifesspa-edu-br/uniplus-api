@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
@@ -28,6 +29,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
 {
+    internal const string Justificativa = "Justificativa fictícia da banca.";
+
     private readonly CascadingFixture _fixture;
 
     private CenarioDaVotacaoPelaApi(CascadingFixture fixture, CenarioDeDesignacaoParaAutorizacao processo, VinculosDaBanca banca, JulgamentoDeRecurso julgamento) =>
@@ -77,9 +80,45 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     internal Task SubstituirOIntegranteAsync(DesignacaoNaBanca suplente) => Processo.SubstituirAsync(
         Integrante, suplente, PeriodoDaSubstituicao.Criar(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(1)));
 
-    /// <summary>Registra a proposta, que melhora o resultado, direto no banco.</summary>
-    internal async Task<Guid> ProporAsync() => (await GravarAsync(static julgamento => julgamento
-        .Propor(itemMelhora: true, new AutoriaDoRegistro("conta-de-teste", "Pessoa de Teste", DateTimeOffset.UtcNow)).ValorEsperado())).Id;
+    /// <summary>Registra a proposta direto no banco.</summary>
+    internal async Task<Guid> ProporAsync(bool itemMelhora = true) => (await GravarAsync(julgamento => julgamento
+        .Propor(itemMelhora, new AutoriaDoRegistro("conta-de-teste", "Pessoa de Teste", DateTimeOffset.UtcNow)).ValorEsperado())).Id;
+
+    /// <summary>Uma proposta votada favoravelmente por dois integrantes, com a votação encerrada.</summary>
+    internal async Task<Guid> ProporEAprovarAsync(bool itemMelhora = true)
+    {
+        Guid proposta = await ProporAsync(itemMelhora);
+        await LerAsync(VotarAsync(Presidencia, proposta, "FAVORAVEL"), HttpStatusCode.Created);
+        await LerAsync(VotarAsync(Integrante, proposta, "FAVORAVEL"), HttpStatusCode.Created);
+        await LerAsync(EncerrarAsync(Presidencia, proposta), HttpStatusCode.Created);
+        return proposta;
+    }
+
+    /// <summary>O processo escolhe um motivo favorável para a decisão contestada; devolve o identificador dele no cadastro.</summary>
+    internal async Task<Guid> EscolherMotivoAsync()
+    {
+        MotivoDeDecisao motivo = MotivoFicticioDeTeste.Novo(Julgamento.TipoDeDecisao);
+        MotivoDeDecisaoDoProcesso escolhido = MotivoFicticioDeTeste.EscolhidoPara(Julgamento, motivo);
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        banco.AddRange(motivo, escolhido);
+        await banco.SaveChangesAsync();
+        return escolhido.MotivoDeDecisaoOrigemId;
+    }
+
+    /// <summary>O julgamento como está gravado.</summary>
+    internal async Task<JulgamentoDeRecurso> JulgamentoGravadoAsync()
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        return await LerAsync(escopo.ServiceProvider.GetRequiredService<IJulgamentosDeRecurso>());
+    }
+
+    internal async Task<string> DecifrarAsync(TextoSensivelCifrado cifrado)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        TextoSensivel texto = await escopo.ServiceProvider.GetRequiredService<ICifradorDeTextoSensivel>().DecifrarAsync(cifrado, CancellationToken.None);
+        return texto.ParaTexto();
+    }
 
     /// <summary>Encaminha o julgamento à banca da etapa, direto no banco.</summary>
     internal async Task EncaminharAOutraBancaAsync()
@@ -102,6 +141,13 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
 
     internal Task<HttpResponseMessage> EncerrarAsync(DesignacaoNaBanca quem, Guid propostaId) =>
         EnviarAsync(HttpMethod.Post, $"{Rota}/propostas/{propostaId}/encerramento", quem);
+
+    internal Task<HttpResponseMessage> DevolverAsync(DesignacaoNaBanca quem, Guid propostaId, string? justificativa = Justificativa) =>
+        EnviarAsync(HttpMethod.Post, $"{Rota}/propostas/{propostaId}/devolucao", quem, new { justificativa });
+
+    internal Task<HttpResponseMessage> DecidirAsync(
+        DesignacaoNaBanca quem, Guid propostaId, Guid? motivoId, string? justificativa = Justificativa, string? chave = null) =>
+        EnviarAsync(HttpMethod.Post, $"{Rota}/decisao", quem, new { propostaId, motivoId, justificativa }, chave);
 
     internal async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string rota, DesignacaoNaBanca quem, object? corpo = null, string? chave = null)
     {
@@ -126,6 +172,10 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     /// <summary>Confere que o pedido foi recusado com o status e o código, como primeira causa.</summary>
     internal static async Task ExigirRecusaAsync(Task<HttpResponseMessage> envio, HttpStatusCode status, string codigo) =>
         (await LerAsync(envio, status)).GetProperty("code").GetString().Should().Be(codigo);
+
+    /// <summary>Os códigos de todas as recusas da resposta, na ordem.</summary>
+    internal static IEnumerable<string?> Codigos(JsonElement recusa) =>
+        recusa.GetProperty("errors").EnumerateArray().Select(static erro => erro.GetProperty("code").GetString());
 
     public ValueTask DisposeAsync() => Processo.DisposeAsync();
 

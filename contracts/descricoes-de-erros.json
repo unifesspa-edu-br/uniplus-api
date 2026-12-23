@@ -14621,7 +14621,7 @@
         "Geração do arquivo de envio ao INEP",
         "Importação do arquivo de retorno do INEP",
         "Consulta dos envios, dos lotes de notas e das inscrições ainda sem linha",
-        "Voto no julgamento de recurso e encerramento da votação"
+        "Voto, encerramento da votação, devolução da proposta e decisão no julgamento de recurso"
       ]
     },
     {
@@ -14635,7 +14635,7 @@
       ],
       "ondeAparece": [
         "Registro do parecer da banca sobre as inscrições na homologação",
-        "Voto no julgamento de recurso e encerramento da votação"
+        "Voto, encerramento da votação, devolução da proposta e decisão no julgamento de recurso"
       ]
     },
     {
@@ -29776,6 +29776,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.deferimento_sem_melhora",
+      "requisitos": [
+        "UNI-REQ-0385"
+      ],
+      "oQueAconteceu": [
+        "A votação foi favorável, mas a proposta não melhora o resultado que a pessoa contestou. O sistema não registra um deferimento que nada mudaria. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Devolva a proposta, com a justificativa, para que se registre outra e se vote de novo."
+      ],
+      "ondeAparece": [
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.definitivo_com_bancas_diferentes_do_preliminar",
       "requisitos": [
         "UNI-REQ-0660",
@@ -29807,7 +29822,9 @@
       ],
       "ondeAparece": [
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
-        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)"
+        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
+        "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {
@@ -29855,7 +29872,9 @@
       ],
       "ondeAparece": [
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
-        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)"
+        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
+        "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {
@@ -29884,7 +29903,9 @@
       ],
       "ondeAparece": [
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
-        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)"
+        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
+        "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {
@@ -29899,7 +29920,23 @@
       "ondeAparece": [
         "Consulta de um julgamento pela banca (`GET /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}`)",
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
-        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)"
+        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
+        "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.justificativa_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A justificativa não foi informada ou passa de 2.000 caracteres. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Escreva a justificativa, com até 2.000 caracteres, e repita a operação."
+      ],
+      "ondeAparece": [
+        "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {
@@ -29915,6 +29952,51 @@
       ],
       "ondeAparece": [
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.motivo_incoerente",
+      "requisitos": [
+        "UNI-REQ-0285"
+      ],
+      "oQueAconteceu": [
+        "O motivo informado é de sentido diferente do apurado na votação, como um motivo de indeferimento em um recurso que a banca votou por deferir. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Consulte o julgamento, confira o sentido apurado e escolha um motivo aceito do mesmo sentido."
+      ],
+      "ondeAparece": [
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.motivo_nao_aceito",
+      "requisitos": [
+        "UNI-REQ-0285"
+      ],
+      "oQueAconteceu": [
+        "O motivo informado não está entre os que o edital escolheu para esta decisão, na versão que rege o julgamento. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Consulte o julgamento e escolha um dos motivos aceitos que ele mostra."
+      ],
+      "ondeAparece": [
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.motivo_nao_informado",
+      "requisitos": [
+        "UNI-REQ-0285"
+      ],
+      "oQueAconteceu": [
+        "A decisão foi enviada sem o motivo. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Escolha um dos motivos que a consulta do julgamento mostra e informe o identificador dele em `motivoId`."
+      ],
+      "ondeAparece": [
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {
@@ -29961,7 +30043,9 @@
       ],
       "ondeAparece": [
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
-        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)"
+        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
+        "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {
@@ -30033,14 +30117,16 @@
       "codigo": "uniplus.selecao.recurso.proposta_mudou",
       "requisitos": [],
       "oQueAconteceu": [
-        "Depois que você consultou o julgamento, outra proposta foi registrada. A operação foi recusada para que ninguém vote nem encerre a votação de uma proposta que não leu. Os votos dados na proposta anterior não valem para a nova."
+        "Depois que você consultou o julgamento, outra proposta foi registrada. A operação foi recusada para que ninguém vote, encerre a votação, devolva nem decida uma proposta que não leu. Os votos dados na proposta anterior não valem para a nova."
       ],
       "comoResolver": [
         "Consulte o julgamento, leia a proposta atual e repita a operação com ela."
       ],
       "ondeAparece": [
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
-        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)"
+        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
+        "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {
@@ -30170,17 +30256,33 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.recurso.votacao_em_curso",
+      "requisitos": [
+        "UNI-REQ-0275"
+      ],
+      "oQueAconteceu": [
+        "A votação desta proposta ainda não foi encerrada, e o recurso só se decide pelo sentido que a votação apurar. Nada foi registrado."
+      ],
+      "comoResolver": [
+        "Encerre a votação da proposta, ou aguarde o último voto esperado, e registre a decisão depois."
+      ],
+      "ondeAparece": [
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.recurso.votacao_encerrada",
       "requisitos": [],
       "oQueAconteceu": [
         "A votação desta proposta já foi encerrada, por quem conduz o julgamento ou pelo último voto esperado. Nada foi registrado."
       ],
       "comoResolver": [
-        "Consulte o julgamento para ver o resultado da votação. Não há voto a dar nem votação a encerrar nesta proposta."
+        "Consulte o julgamento para ver o resultado da votação. Não há voto a dar nem votação a encerrar nesta proposta. A proposta já votada também não se devolve, salvo quando a votação foi favorável e a proposta não melhora o resultado."
       ],
       "ondeAparece": [
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
-        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)"
+        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
+        "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)"
       ]
     },
     {
@@ -30222,7 +30324,9 @@
       ],
       "ondeAparece": [
         "Voto na proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/votos`)",
-        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)"
+        "Encerramento da votação (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/encerramento`)",
+        "Devolução da proposta (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/propostas/{propostaId}/devolucao`)",
+        "Decisão do recurso (`POST /api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaId}/julgamentos-de-recurso/{julgamentoId}/decisao`)"
       ]
     },
     {
