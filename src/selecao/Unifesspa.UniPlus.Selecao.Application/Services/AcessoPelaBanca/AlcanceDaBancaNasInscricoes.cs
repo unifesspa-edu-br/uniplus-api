@@ -5,13 +5,10 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
-
 public sealed class AlcanceDaBancaNasInscricoes(IComprovanteDaInscricaoRepository comprovantes)
 {
     internal static FiltroDeModalidades? FiltroDa(ConfiguracaoVigente? versao, AtoAutorizadoDaBanca ato) =>
-        versao is not null && BancasResolvidasDaConfiguracao.Das(versao.Configuracao).TryGetValue(ato.Vinculos.BancaId, out BancaResolvida? banca)
-            ? banca.Filtro : null;
+        versao is null ? null : BancasResolvidasDaConfiguracao.Das(versao.Configuracao).Buscar(ato.Vinculos.BancaId)?.Filtro;
 
     internal async Task<IReadOnlyDictionary<Guid, CodigosDeModalidadeDaInscricao>> ModalidadesAsync(
         FiltroDeModalidades filtro, IReadOnlyCollection<Guid> ids, CancellationToken ct) =>

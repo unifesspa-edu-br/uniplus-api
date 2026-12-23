@@ -131,7 +131,8 @@ public sealed record AtoAutorizadoDaBanca
         IEnumerable<Guid> ids = fase.BancasRequeridas.Where(banca => chaves.Contains(banca.Chave)).Select(static banca => banca.Id)
             .Concat(configuracao.Avaliacao.Etapas.Where(etapa => string.Equals(etapa.FaseCodigo, fase.Codigo, StringComparison.Ordinal))
                 .SelectMany(etapa => etapa.Bancas.Where(banca => chaves.Contains(banca.Chave)).Select(static banca => banca.Id)));
-        return ids.Distinct().Select(id => BancasResolvidasDaConfiguracao.Das(configuracao).GetValueOrDefault(id))
+        BancasResolvidasDaConfiguracao bancas = BancasResolvidasDaConfiguracao.Das(configuracao);
+        return ids.Distinct().Select(bancas.Buscar)
             .Where(banca => banca is not null && banca.FaseId == fase.Id)
             .Select(banca => Montar(versaoId, configuracao, banca!.FaseId, banca.BancaId, banca.EtapaId))
             .OfType<AtoAutorizadoDaBanca>();

@@ -4,8 +4,6 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 
-using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
-
 /// <summary>
 /// Confere se a banca está no lugar informado (fase e etapa) numa versão publicada da configuração do processo, com a mesma
 /// regra com que o ato do INEP resolve a banca. A mesma versão é lida uma só vez por requisição, mesmo quando a decisão
@@ -13,7 +11,7 @@ using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.Atua
 /// </summary>
 public sealed class LugarDaBancaNaVersao(ConfiguracaoVigenteDoProcesso configuracoes)
 {
-    private readonly Dictionary<(Guid ProcessoId, Guid VersaoId), IReadOnlyDictionary<Guid, BancaResolvida>?> _bancasPorVersao = [];
+    private readonly Dictionary<(Guid ProcessoId, Guid VersaoId), BancasResolvidasDaConfiguracao?> _bancasPorVersao = [];
 
     /// <summary>
     /// Se a versão é do processo e nela a banca está na fase e na etapa dos vínculos. A versão que não existe ou é de outro
@@ -25,19 +23,18 @@ public sealed class LugarDaBancaNaVersao(ConfiguracaoVigenteDoProcesso configura
     {
         ArgumentNullException.ThrowIfNull(banca);
 
-        IReadOnlyDictionary<Guid, BancaResolvida>? bancas = await BancasDaVersaoAsync(processoId, versaoConfiguracaoId, cancellationToken)
+        BancasResolvidasDaConfiguracao? bancas = await BancasDaVersaoAsync(processoId, versaoConfiguracaoId, cancellationToken)
             .ConfigureAwait(false);
 
-        return bancas is not null &&
-            bancas.TryGetValue(banca.BancaId, out BancaResolvida? resolvida) &&
+        return bancas?.Buscar(banca.BancaId) is { } resolvida &&
             resolvida.FaseId == banca.FaseId &&
             resolvida.EtapaId == banca.EtapaId;
     }
 
-    private async Task<IReadOnlyDictionary<Guid, BancaResolvida>?> BancasDaVersaoAsync(
+    private async Task<BancasResolvidasDaConfiguracao?> BancasDaVersaoAsync(
         Guid processoId, Guid versaoConfiguracaoId, CancellationToken cancellationToken)
     {
-        if (_bancasPorVersao.TryGetValue((processoId, versaoConfiguracaoId), out IReadOnlyDictionary<Guid, BancaResolvida>? lidas))
+        if (_bancasPorVersao.TryGetValue((processoId, versaoConfiguracaoId), out BancasResolvidasDaConfiguracao? lidas))
         {
             return lidas;
         }
@@ -45,7 +42,7 @@ public sealed class LugarDaBancaNaVersao(ConfiguracaoVigenteDoProcesso configura
         Result<ConfiguracaoVigente> versao = await configuracoes
             .LerDaVersaoAsync(processoId, versaoConfiguracaoId, cancellationToken)
             .ConfigureAwait(false);
-        IReadOnlyDictionary<Guid, BancaResolvida>? bancas = versao.IsSuccess
+        BancasResolvidasDaConfiguracao? bancas = versao.IsSuccess
             ? BancasResolvidasDaConfiguracao.Das(versao.Value!.Configuracao)
             : AusenciaOuFalhaDeLeitura(versao.Error!);
 
@@ -53,7 +50,7 @@ public sealed class LugarDaBancaNaVersao(ConfiguracaoVigenteDoProcesso configura
         return bancas;
     }
 
-    private static IReadOnlyDictionary<Guid, BancaResolvida>? AusenciaOuFalhaDeLeitura(DomainError erro) =>
+    private static BancasResolvidasDaConfiguracao? AusenciaOuFalhaDeLeitura(DomainError erro) =>
         string.Equals(erro.Code, AcessoAoProcesso.NaoEncontrado().Code, StringComparison.Ordinal)
             ? null
             : throw new InvalidOperationException($"A configuração da versão existe e não pôde ser lida ({erro.Code}).");

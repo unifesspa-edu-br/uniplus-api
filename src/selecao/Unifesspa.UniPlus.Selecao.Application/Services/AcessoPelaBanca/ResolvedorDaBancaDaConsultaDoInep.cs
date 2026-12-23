@@ -20,7 +20,7 @@ internal static class ResolvedorDaBancaDaConsultaDoInep
         if (etapa is null || fase is null || !etapa.Declaracao().NotaVemDoEnem) return null;
         BancaDaConsultaDoInep.ResultadoDaBanca resultado = BancaDaConsultaDoInep.Resolver(etapa.Declaracao(), fase.Declaracao());
         if (resultado is not { Situacao: BancaDaConsultaDoInep.SituacaoDaBanca.Resolvida, Chave: { } }) return null;
-        return BancasResolvidasDaConfiguracao.Das(configuracao).GetValueOrDefault(resultado.Id) is { } banca
+        return BancasResolvidasDaConfiguracao.Das(configuracao).Buscar(resultado.Id) is { } banca
             ? new(banca.BancaId, banca.FaseId, banca.EtapaId) : null;
     }
 

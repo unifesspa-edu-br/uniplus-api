@@ -15,16 +15,31 @@ using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.Atua
 /// As bancas da configuração publicada com o lugar (fase ou etapa), o tipo e as modalidades que cada uma atende, achadas
 /// pelo identificador da banca, com a composição que cada uma declara.
 /// </summary>
-internal static class BancasResolvidasDaConfiguracao
+internal sealed class BancasResolvidasDaConfiguracao
 {
-    internal static IReadOnlyDictionary<Guid, BancaResolvida> Das(ConfiguracaoPublicada configuracao)
+    private readonly Dictionary<Guid, BancaResolvida> _bancas;
+
+    private BancasResolvidasDaConfiguracao(Dictionary<Guid, BancaResolvida> bancas) => _bancas = bancas;
+
+    internal static BancasResolvidasDaConfiguracao Das(ConfiguracaoPublicada configuracao)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         IReadOnlyList<FaseCronograma> fases = configuracao.Cronograma.CronogramaFases;
-        return DasFases(fases, configuracao.Cronograma.ConferenciasDasBancas)
+        return new(DasFases(fases, configuracao.Cronograma.ConferenciasDasBancas)
             .Concat(DasEtapas(fases, configuracao.Avaliacao))
             .DistinctBy(banca => banca.BancaId)
-            .ToDictionary(banca => banca.BancaId);
+            .ToDictionary(banca => banca.BancaId));
+    }
+
+    /// <summary>A banca e as regras dela, ou nulo quando a configuração não tem a banca.</summary>
+    internal BancaResolvida? Buscar(Guid bancaId) => _bancas.GetValueOrDefault(bancaId);
+
+    /// <summary>A atuação lida com a banca resolvida, ou nulo quando a banca dela não é da configuração.</summary>
+    internal Atuacao? AtuacaoNaBanca(AtuacaoDaPessoaEmBanca lida)
+    {
+        ArgumentNullException.ThrowIfNull(lida);
+
+        return Buscar(lida.BancaId) is { } banca ? new(banca, lida.Inicio, lida.Fim) : null;
     }
 
     private static IEnumerable<BancaResolvida> DasFases(IReadOnlyList<FaseCronograma> fases, ConferenciasDasBancasPorChave conferencias) =>
@@ -37,11 +52,6 @@ internal static class BancasResolvidasDaConfiguracao
             .SelectMany(fase => etapa.Bancas.Select(banca =>
                 new BancaResolvida(banca.Id, fase.Id, etapa.Id, banca.Tipo.Codigo, FiltroDa(avaliacao.ConferenciasDasBancas, banca.Chave),
                     ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao)))));
-
-    /// <summary>As atuações lidas que são de bancas da configuração publicada, cada uma com a banca resolvida.</summary>
-    internal static List<Atuacao> AtuacoesDas(IReadOnlyList<AtuacaoDaPessoaEmBanca> lidas, IReadOnlyDictionary<Guid, BancaResolvida> bancas) =>
-        [.. lidas.Where(atuacao => bancas.ContainsKey(atuacao.BancaId))
-            .Select(atuacao => new Atuacao(bancas[atuacao.BancaId], atuacao.Inicio, atuacao.Fim))];
 
     private static FiltroDeModalidades FiltroDa(ConferenciasDasBancasPorChave conferencias, ChaveLocal chave) =>
         conferencias.Buscar(chave)?.Filtro ?? FiltroDeModalidades.Ausente;
