@@ -90,8 +90,8 @@ public sealed class ConfiguracaoClassificacao : EntityBase, IParteDoProcesso
 
     /// <summary>
     /// Ordem de alocação (<c>ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA</c>, UNI-REQ-0045): todas as 1ªs
-    /// opções do curso, depois o remanejamento entre modalidades dentro do curso, e só a vaga que
-    /// sobra vai à 2ª opção; quem não entra em nenhuma opção vai para a lista de espera.
+    /// opções antes das 2ªs, e quem não entra em nenhuma vai para a lista de espera. A versão da regra
+    /// diz se a vaga que sobra é remanejada antes ou depois de ser oferecida à 2ª opção.
     /// </summary>
     public ReferenciaRegra RegraOrdemAlocacao { get; private set; } = null!;
 
@@ -162,6 +162,8 @@ public sealed class ConfiguracaoClassificacao : EntityBase, IParteDoProcesso
 
         return ConferenciasDaClassificacao.Conferir(campos);
     }
+
+    internal void RetificarOrdemDeAlocacao(ReferenciaRegra regra) => RegraOrdemAlocacao = regra.NovaCopia();
 
     private static ConfiguracaoClassificacao Montar(DeclaracaoDaClassificacao declaracao)
     {
