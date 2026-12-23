@@ -1,0 +1,13 @@
+{
+  "status": 500,
+  "contentType": "application/problem+json; charset=utf-8",
+  "corpo": {
+    "type": "https://academico-api.unifesspa.edu.br/erros/academico.interno.erro_inesperado",
+    "title": "Erro interno inesperado",
+    "status": 500,
+    "detail": "Erro interno inesperado",
+    "instance": "/api/academico/discentes/vinculo-ativo-de-graduacao/consulta",
+    "code": "academico.interno.erro_inesperado",
+    "traceId": "0af7651916cd43dd8448eb211c80319c"
+  }
+}

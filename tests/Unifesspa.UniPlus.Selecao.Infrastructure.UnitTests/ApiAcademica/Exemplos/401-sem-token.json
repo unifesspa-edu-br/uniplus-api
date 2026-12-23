@@ -1,0 +1,13 @@
+{
+  "status": 401,
+  "contentType": "application/problem+json; charset=utf-8",
+  "corpo": {
+    "type": "https://academico-api.unifesspa.edu.br/erros/academico.auth.nao_autenticado",
+    "title": "Autenticação obrigatória",
+    "status": 401,
+    "detail": "Autenticação obrigatória",
+    "instance": "/api/academico/discentes/vinculo-ativo-de-graduacao/consulta",
+    "code": "academico.auth.nao_autenticado",
+    "traceId": "0af7651916cd43dd8448eb211c80319c"
+  }
+}
