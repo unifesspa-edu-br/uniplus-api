@@ -2351,6 +2351,7 @@ selecao.paginas_do_formulario.titulo: Interno
 selecao.paginas_do_formulario.updated_at: Interno
 selecao.pareceres_da_banca.atribuicao_id: Interno
 selecao.pareceres_da_banca.avaliacao_id: Interno
+selecao.pareceres_da_banca.comprovantes_conferidos: Interno
 selecao.pareceres_da_banca.conteudo_cifrado: Sensivel
 selecao.pareceres_da_banca.designacao_id: Pessoal
 selecao.pareceres_da_banca.id: Interno

@@ -48,8 +48,9 @@ public sealed class ParecerDaBancaNoModeloTests
     [Theory]
     [InlineData(typeof(ParecerDaBanca), "ck_pareceres_da_banca_primeiro", "(numero = 1) = (parecer_substituido_id IS NULL)")]
     [InlineData(typeof(ParecerDaBanca), "ck_pareceres_da_banca_substituido", "parecer_substituido_id <> id")]
+    [InlineData(typeof(ParecerDaBanca), "ck_pareceres_da_banca_comprovantes", "cardinality(comprovantes_conferidos) >= 1 AND array_position(comprovantes_conferidos, NULL) IS NULL")]
     [InlineData(typeof(AvaliacaoDaConvocacao), "ck_avaliacoes_da_convocacao_parecer_vigente", "parecer_vigente_id IS NULL OR atribuicao_vigente_id IS NOT NULL")]
-    public void Restricoes_ConferemANumeracaoEOParecerVigente(Type entidade, string nome, string sql) =>
+    public void Restricoes_ConferemANumeracaoOsComprovantesEOParecerVigente(Type entidade, string nome, string sql) =>
         ModeloDaSelecao.SqlDaRestricao(entidade, nome).Should().Be(sql);
 
     [Fact]
@@ -67,7 +68,7 @@ public sealed class ParecerDaBancaNoModeloTests
     }
 
     [Theory]
-    [InlineData(typeof(ParecerDaBanca), "pareceres_da_banca", 11)]
+    [InlineData(typeof(ParecerDaBanca), "pareceres_da_banca", 12)]
     [InlineData(typeof(ItemDoParecer), "itens_do_parecer", 6)]
     [InlineData(typeof(DevolucaoDaAvaliacao), "devolucoes_da_avaliacao", 7)]
     public void Tabelas_DescrevemTodasAsColunas(Type entidade, string tabela, int colunas) =>

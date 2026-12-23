@@ -103,10 +103,11 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
     /// <param name="designacao">A designação de quem assina.</param>
     /// <param name="conferido">O parecer que passou por todas as conferências.</param>
     /// <param name="cifrado">O conteúdo do mesmo parecer, já cifrado.</param>
+    /// <param name="comprovantes">Os comprovantes de todos os envios que quem assina leu.</param>
     /// <param name="ultimoParecer">O último parecer registrado, mesmo que o cadastro tenha sido devolvido depois; nulo quando não há.</param>
     /// <param name="instante">O instante do registro.</param>
     public Result<ParecerDaBanca> Concluir(DesignacaoNaBanca designacao, ParecerConferido conferido, ParecerCifrado cifrado,
-        ParecerDaBanca? ultimoParecer, DateTimeOffset instante)
+        IReadOnlyCollection<Guid> comprovantes, ParecerDaBanca? ultimoParecer, DateTimeOffset instante)
     {
         ArgumentNullException.ThrowIfNull(designacao);
         ConferirUltimoParecer(ultimoParecer);
@@ -115,7 +116,8 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
             return Result<ParecerDaBanca>.Failure(recusa);
         }
 
-        ParecerDaBanca parecer = ParecerDaBanca.Registrar(this, designacao.Pessoa, conferido, cifrado, ultimoParecer, instante);
+        ParecerDaBanca parecer = ParecerDaBanca.Registrar(
+            this, designacao.Pessoa, conferido, cifrado, comprovantes, ultimoParecer, instante);
         ParecerVigenteId = parecer.Id;
         return Result<ParecerDaBanca>.Success(parecer);
     }

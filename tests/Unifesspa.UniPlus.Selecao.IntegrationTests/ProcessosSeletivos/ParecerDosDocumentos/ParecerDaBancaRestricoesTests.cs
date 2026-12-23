@@ -28,6 +28,8 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
     [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","conteudo_cifrado":"$acimaDoParecer"}""", "ck_pareceres_da_banca_cifra")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","marcacoes_cifradas":"\\x"}""", "ck_pareceres_da_banca_marcacoes_cifra")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","marcacoes_cifradas":"$acimaDasMarcacoes"}""", "ck_pareceres_da_banca_marcacoes_cifra")]
+    [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","comprovantes_conferidos":[]}""", "ck_pareceres_da_banca_comprovantes")]
+    [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","comprovantes_conferidos":[null]}""", "ck_pareceres_da_banca_comprovantes")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","atribuicao_id":"$aleatorio"}""", "fk_pareceres_da_banca_atribuicao")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","designacao_id":"$vice"}""", "fk_pareceres_da_banca_atribuicao")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$deOutraAvaliacao"}""", "fk_pareceres_da_banca_substituido")]

@@ -17,6 +17,7 @@ public sealed class ParecerDaBancaConfiguration : IEntityTypeConfiguration<Parec
         ConfigurarTabela(builder);
         ConfigurarIdentificadores(builder);
         ConfigurarAutoria(builder);
+        ConfigurarComprovantes(builder);
         ConfigurarConteudo(builder);
         ConfigurarMarcacoes(builder);
         ConfigurarAtribuicao(builder);
@@ -34,6 +35,8 @@ public sealed class ParecerDaBancaConfiguration : IEntityTypeConfiguration<Parec
             tabela.HasCheckConstraint("ck_pareceres_da_banca_cifra", RestricaoDoTextoCifrado.TamanhoDoParecer("conteudo_cifrado"));
             tabela.HasCheckConstraint("ck_pareceres_da_banca_marcacoes_cifra",
                 RestricaoDoTextoCifrado.TamanhoDasMarcacoes("marcacoes_cifradas"));
+            tabela.HasCheckConstraint("ck_pareceres_da_banca_comprovantes",
+                "cardinality(comprovantes_conferidos) >= 1 AND array_position(comprovantes_conferidos, NULL) IS NULL");
         });
         builder.HasKey(p => p.Id);
     }
@@ -59,6 +62,14 @@ public sealed class ParecerDaBancaConfiguration : IEntityTypeConfiguration<Parec
         builder.Property(p => p.RegistradoPorContaId).HasMaxLength(PessoaDaBanca.MaximoDeCaracteres).IsRequired()
             .HasComment("Conta de quem assina o parecer.");
         builder.Property(p => p.RegistradoEm).HasComment("Instante em que o parecer foi registrado.");
+    }
+
+    private static void ConfigurarComprovantes(EntityTypeBuilder<ParecerDaBanca> builder)
+    {
+        builder.Ignore(p => p.ComprovantesConferidos);
+        builder.Property<List<Guid>>("_comprovantesConferidos").HasColumnName("comprovantes_conferidos").HasColumnType("uuid[]")
+            .IsRequired().ClassificaComo(ClassificacaoDeProtecao.Interno)
+            .HasComment("Comprovantes de todos os envios que quem assina leu, inclusive os que não têm documento a decidir.");
     }
 
     private static void ConfigurarConteudo(EntityTypeBuilder<ParecerDaBanca> builder)

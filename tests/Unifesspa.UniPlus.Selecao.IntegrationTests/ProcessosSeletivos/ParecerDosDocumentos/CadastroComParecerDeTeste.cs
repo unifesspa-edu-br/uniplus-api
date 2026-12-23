@@ -29,6 +29,7 @@ internal sealed class CadastroComParecerDeTeste
         Designacoes = designacoes;
         Avaliacao = avaliacao;
         ComprovanteId = comprovante;
+        ComprovantesLidos = [comprovante, Guid.CreateVersion7()];
     }
 
     internal CenarioDeDesignacaoParaAutorizacao Designacoes { get; }
@@ -36,6 +37,9 @@ internal sealed class CadastroComParecerDeTeste
     internal AvaliacaoDaConvocacao Avaliacao { get; }
 
     internal Guid ComprovanteId { get; }
+
+    /// <summary>O comprovante dos documentos e o de outro envio lido, que não tem documento a decidir.</summary>
+    internal IReadOnlyList<Guid> ComprovantesLidos { get; }
 
     internal static async Task<CadastroComParecerDeTeste> IncluirAsync(CenarioDeDesignacaoParaAutorizacao designacoes)
     {
@@ -50,7 +54,7 @@ internal sealed class CadastroComParecerDeTeste
     internal ParecerDaBanca Concluir(AvaliacaoDaConvocacao avaliacao, ParecerDaBanca? ultimoParecer)
     {
         ParecerConferido conferido = Conferir(avaliacao.Id, Chaves);
-        return avaliacao.Concluir(Designacoes.Presidencia, conferido, Cifrar(conferido), ultimoParecer, Instante).Value!;
+        return avaliacao.Concluir(Designacoes.Presidencia, conferido, Cifrar(conferido), ComprovantesLidos, ultimoParecer, Instante).Value!;
     }
 
     internal Task<ParecerDaBanca> ConcluirEGravarAsync(ParecerDaBanca? ultimoParecer = null) =>
@@ -64,7 +68,7 @@ internal sealed class CadastroComParecerDeTeste
         ConteudoCifradoDasMarcacoes marcacoes = await cifrador.CifrarAsync(
             new ConteudoDasMarcacoes(cifrado.Id, conferido.Marcacoes), CancellationToken.None);
         return await GravarAsync(Avaliacao.Concluir(
-            Designacoes.Presidencia, conferido, cifrado with { Marcacoes = marcacoes }, null, Instante).Value!);
+            Designacoes.Presidencia, conferido, cifrado with { Marcacoes = marcacoes }, ComprovantesLidos, null, Instante).Value!);
     }
 
     private async Task<ParecerDaBanca> GravarAsync(ParecerDaBanca parecer)
