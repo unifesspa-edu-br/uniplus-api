@@ -8,11 +8,13 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -114,6 +116,28 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     /// <summary>Guarda o rascunho do formulário; sem ETag, o pedido vai sem a precondição.</summary>
     public Task<HttpResponseMessage> SalvarAsync(Guid convocacaoId, string formulario, object rascunho, string? etag) => InscricaoPelaBordaDeTeste.EnviarAsync(
         _cliente, HttpMethod.Put, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}", "formulario-da-convocacao", rascunho, etag, null);
+
+    /// <summary>Inicia o envio de um documento do formulário da chamada; sem cliente, usa o do host da candidata.</summary>
+    public async Task<HttpResponseMessage> IniciarEnvioAsync(Guid convocacaoId, string formulario, object corpo, HttpClient? cliente = null)
+    {
+        using HttpRequestMessage pedido = new(
+            HttpMethod.Post, new Uri($"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/documentos/envios", UriKind.Relative));
+        InscricaoPelaBordaDeTeste.PrepararRequest(pedido, "envio-de-documento");
+        pedido.Headers.Accept.Clear();
+        InscricaoPelaBordaDeTeste.AdicionarCorpoEPrecondicoes(pedido, corpo, null, HttpMethod.Post, null);
+        return await (cliente ?? _cliente).SendAsync(pedido);
+    }
+
+    /// <summary>O mesmo host, com um interceptador que segura um comando do banco.</summary>
+    public WebApplicationFactory<HostAssemblyMarker> HostComPausa(DbCommandInterceptor pausa) =>
+        _host.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
+            servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(pausa))));
+
+    public async Task<T> ConsultarAsync<T>(Func<UniPlusDbContext, Task<T>> consulta)
+    {
+        await using AsyncServiceScope escopo = _fixture.Factory.Services.CreateAsyncScope();
+        return await consulta(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>());
+    }
 
     /// <summary>Leva o relógio do host ao instante dado.</summary>
     public void IrPara(DateTimeOffset instante) => _relogio.ParaNo(instante);

@@ -39,7 +39,7 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     private static readonly Cpf Titular = PersonasDeTeste.FernandaDrumond;
 
     private readonly Guid _inscricaoId = Guid.CreateVersion7();
-    private readonly EnvelopeReidratado _versaoLida = FormularioDaInscricaoDeTeste.EnvelopeCom(new FormularioDaInscricaoDeTeste(Formulario, Obrigatorio: true, [Dado], []));
+    private readonly EnvelopeReidratado _versaoLida;
     private readonly VersaoConfiguracao _versao = VersaoConfiguracao.Abrir(Guid.CreateVersion7(),
         new DocumentoCongelado(Encoding.UTF8.GetBytes("{}"), "0.0.22", "canonical-json/sha256@v1", new string('a', 64)),
         Guid.CreateVersion7(), "user-conta-1", Inicio.AddDays(-30));
@@ -49,8 +49,10 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     private readonly IRegistroCodecsEnvelope _registro = Substitute.For<IRegistroCodecsEnvelope>();
     private readonly IUserContext _usuario = SalvarDeTeste.UsuarioComCpf(Titular);
 
-    internal CenarioDoRascunhoDaConvocacao()
+    /// <param name="versaoLida">A versão que a chamada fixou; sem ela, a do formulário da habilitação sem documentos.</param>
+    internal CenarioDoRascunhoDaConvocacao(EnvelopeReidratado? versaoLida = null)
     {
+        _versaoLida = versaoLida ?? EnvelopeDoFormulario();
         _registro.LeAVersao(Arg.Any<string>()).Returns(true);
         _registro.Reidratar(_versao).Returns(Result<EnvelopeReidratado>.Success(_versaoLida));
         Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([_versao]);
@@ -66,6 +68,13 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     }
 
     internal const int Revisao = 4;
+
+    internal static EnvelopeReidratado EnvelopeDoFormulario() =>
+        FormularioDaInscricaoDeTeste.EnvelopeCom(new FormularioDaInscricaoDeTeste(Formulario, Obrigatorio: true, [Dado], []));
+
+    internal Guid InscricaoId => _inscricaoId;
+
+    internal IUserContext Usuario => _usuario;
 
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
 
@@ -121,7 +130,7 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         return await Salvamento().SalvarAsync(pedido.Value!, Recebido, Precondicao, _usuario, CancellationToken.None);
     }
 
-    private AcessoAConvocacao Acesso() =>
+    internal AcessoAConvocacao Acesso() =>
         new(new InscricaoAtivaDoCandidato(new InscricaoDoDono(Consultas, _usuario)), _convocacoes, Processos, _registro);
 
     private SalvamentoDoRascunhoDaConvocacao Salvamento() => new(

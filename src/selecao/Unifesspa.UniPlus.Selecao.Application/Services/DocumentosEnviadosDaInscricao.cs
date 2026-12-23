@@ -29,6 +29,14 @@ public sealed class DocumentosEnviadosDaInscricao(
         return await CarregarDoCandidatoAsync(inscricao.Id, pendentes, permissao, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Os documentos enviados nas convocações da inscrição, com o que a permissão do formulário pedido admite.</summary>
+    public async Task<ArquivosDaInscricao> CarregarDaConvocacaoAsync(
+        Guid inscricaoId, IPermissaoParaAlterarArquivos permissao, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<IDocumentoDaInscricao> documentos = await repositorio.ListarDocumentosDasConvocacoesAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        return await CarregarArquivosAsync(inscricaoId, documentos, null, permissao, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<string?> NomeParaDownloadAsync(Guid inscricaoId, Guid arquivoId, CancellationToken cancellationToken)
     {
         IReadOnlyList<IDocumentoDaInscricao> deConvocacao = await repositorio.ListarDocumentosDasConvocacoesAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
@@ -52,7 +60,7 @@ public sealed class DocumentosEnviadosDaInscricao(
     }
 
     private async Task<ArquivosDaInscricao> CarregarArquivosAsync(Guid inscricaoId, IEnumerable<IDocumentoDaInscricao> documentos,
-        CorrecoesDaInscricao? pendentes, PermissaoParaAlterarArquivos? permissao, CancellationToken cancellationToken)
+        CorrecoesDaInscricao? pendentes, IPermissaoParaAlterarArquivos? permissao, CancellationToken cancellationToken)
     {
         Dictionary<Guid, IDocumentoDaInscricao> apresentacoes = documentos.ToDictionary(static documento => documento.Id);
         ArquivoDaApresentacao[] arquivos = [.. (await repositorio.ListarArquivosDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false))
