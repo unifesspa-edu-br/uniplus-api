@@ -28,6 +28,7 @@ internal sealed class ValorGravadoDaResposta
 
     private readonly IUniPlusEncryptionService _encryption;
     private readonly RespostasCifradasLidas _cifrasLidas;
+    private readonly Dictionary<RespostaDaInscricaoRecord, JsonElement> _decifradas = new(ReferenceEqualityComparer.Instance);
 
     private static DateOnly DiaDaResposta(JsonElement valor) =>
         DiaDoCalendario.Ler(valor) ?? throw new InvalidOperationException("A resposta do tipo data não está no formato de dia esperado.");
@@ -43,13 +44,25 @@ internal sealed class ValorGravadoDaResposta
 
     public async Task<JsonElement> LerAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken, (string Grupo, string Membro)? ocorrencia = null)
     {
-        JsonElement valor = await LerValorAsync(linha, cancellationToken).ConfigureAwait(false);
+        JsonElement valor = _decifradas.TryGetValue(linha, out JsonElement decifrada)
+            ? decifrada : await LerValorAsync(linha, cancellationToken).ConfigureAwait(false);
         if (linha.ValorCifrado is { } cifrado)
         {
             _cifrasLidas.Guardar(linha, ocorrencia, valor, cifrado);
         }
 
         return valor;
+    }
+
+    /// <summary>
+    /// Decifra em paralelo as respostas cifradas, para quem vai ler muitas inscrições: a leitura de cada uma depois não
+    /// decifra de novo.
+    /// </summary>
+    public async Task DecifrarAntecipadamenteAsync(IEnumerable<RespostaDaInscricaoRecord> linhas, CancellationToken cancellationToken)
+    {
+        RespostaDaInscricaoRecord[] cifradas = [.. linhas.Where(static linha => linha.ValorCifrado is not null)];
+        JsonElement[] valores = await DecifradorEmParalelo.DecifrarAsync(cifradas, LerValorAsync, cancellationToken).ConfigureAwait(false);
+        foreach ((RespostaDaInscricaoRecord linha, JsonElement valor) in cifradas.Zip(valores)) _decifradas[linha] = valor;
     }
 
     public async Task<JsonElement> LerValorAsync(RespostaDaInscricaoRecord linha, CancellationToken cancellationToken) =>
