@@ -1,0 +1,88 @@
+namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
+
+using System.Text;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra) : ICifradorDoParecer
+{
+    private const int TamanhoDoBloco = 1_024;
+
+    public async Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoParecer conteudo, CancellationToken cancellationToken) =>
+        ConteudoCifradoDoParecer.Reidratar(await CifrarAsync(
+            new CabecalhoDoParecer(conteudo.ParecerId, conteudo.Deferida, conteudo.MotivoFavoravelId),
+            BytesDoTexto(conteudo.TextoDoAceite), cancellationToken).ConfigureAwait(false));
+
+    public async Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoItemDoParecer conteudo, CancellationToken cancellationToken) =>
+        ConteudoCifradoDoParecer.Reidratar(await CifrarAsync(
+            new CabecalhoDoItem(conteudo.ItemDoParecerId, conteudo.Resultado, conteudo.MotivoId, conteudo.ItensDoEdital, conteudo.Arquivos),
+            BytesDoTexto(conteudo.Texto), cancellationToken).ConfigureAwait(false));
+
+    public async Task<ConteudoCifradoDasMarcacoes> CifrarAsync(ConteudoDasMarcacoes conteudo, CancellationToken cancellationToken) =>
+        ConteudoCifradoDasMarcacoes.Reidratar(await CifrarAsync(
+            new CabecalhoDasMarcacoes(conteudo.RegistroId, [.. conteudo.Marcacoes.Select(MarcacaoGravada.De)]),
+            [], cancellationToken).ConfigureAwait(false));
+
+    public async Task<TextoSensivelCifrado> CifrarAsync(ConteudoDaDevolucao conteudo, CancellationToken cancellationToken) =>
+        TextoSensivelCifrado.Reidratar(await CifrarAsync(
+            new CabecalhoDaDevolucao(conteudo.DevolucaoId),
+            conteudo.Justificativa.ParaBytes(), cancellationToken).ConfigureAwait(false));
+
+    public async Task<ConteudoDoParecer> DecifrarParecerAsync(
+        Guid parecerId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken)
+    {
+        (CabecalhoDoParecer cabecalho, byte[] texto) =
+            await DecifrarAsync<CabecalhoDoParecer>(parecerId, cifrado.ParaBytes(), cancellationToken).ConfigureAwait(false);
+        return new(cabecalho.Id, cabecalho.Deferida, cabecalho.MotivoFavoravelId, TextoOuNulo(texto));
+    }
+
+    public async Task<ConteudoDoItemDoParecer> DecifrarItemAsync(
+        Guid itemDoParecerId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken)
+    {
+        (CabecalhoDoItem cabecalho, byte[] texto) =
+            await DecifrarAsync<CabecalhoDoItem>(itemDoParecerId, cifrado.ParaBytes(), cancellationToken).ConfigureAwait(false);
+        return new(cabecalho.Id, cabecalho.Resultado, cabecalho.MotivoId, cabecalho.ItensDoEdital, TextoOuNulo(texto), cabecalho.Arquivos);
+    }
+
+    public async Task<ConteudoDasMarcacoes> DecifrarMarcacoesAsync(
+        Guid registroId, ConteudoCifradoDasMarcacoes cifrado, CancellationToken cancellationToken)
+    {
+        (CabecalhoDasMarcacoes cabecalho, _) =
+            await DecifrarAsync<CabecalhoDasMarcacoes>(registroId, cifrado.ParaBytes(), cancellationToken).ConfigureAwait(false);
+        return new(cabecalho.Id, [.. cabecalho.Marcacoes.Select(static gravada => gravada.Ler())]);
+    }
+
+    public async Task<ConteudoDaDevolucao> DecifrarDevolucaoAsync(
+        Guid devolucaoId, TextoSensivelCifrado cifrada, CancellationToken cancellationToken)
+    {
+        (CabecalhoDaDevolucao cabecalho, byte[] texto) =
+            await DecifrarAsync<CabecalhoDaDevolucao>(devolucaoId, cifrada.ParaBytes(), cancellationToken).ConfigureAwait(false);
+        return new(cabecalho.Id, TextoSensivel.DeBytes(texto));
+    }
+
+    private Task<byte[]> CifrarAsync<TCabecalho>(TCabecalho cabecalho, byte[] texto, CancellationToken cancellationToken)
+        where TCabecalho : class, ICabecalhoCifrado =>
+        cifra.EncryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm,
+            new ConteudoCompletadoEmBlocos(JsonDoCabecalho.Escrever(cabecalho), texto).ParaBytes(TamanhoDoBloco), cancellationToken);
+
+    private async Task<(TCabecalho Cabecalho, byte[] Texto)> DecifrarAsync<TCabecalho>(
+        Guid registroId, byte[] cifrado, CancellationToken cancellationToken)
+        where TCabecalho : class, ICabecalhoCifrado
+    {
+        byte[] bytes = await cifra.DecryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, cifrado, cancellationToken).ConfigureAwait(false);
+        ConteudoCompletadoEmBlocos conteudo = ObjetoDeValorGravado.DesserializarDocumento(
+            () => ConteudoCompletadoEmBlocos.DeBytes(bytes), typeof(TCabecalho).Name);
+        TCabecalho cabecalho = JsonDoCabecalho.Ler<TCabecalho>(conteudo.Cabecalho);
+        return cabecalho.Id == registroId
+            ? (cabecalho, conteudo.Texto)
+            : throw new InvalidOperationException("O conteúdo cifrado pertence a outro registro.");
+    }
+
+    private static byte[] BytesDoTexto(string? texto) => Encoding.UTF8.GetBytes(texto ?? string.Empty);
+
+    private static string? TextoOuNulo(byte[] texto) => texto.Length == 0 ? null : Encoding.UTF8.GetString(texto);
+}

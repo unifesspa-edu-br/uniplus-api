@@ -17,6 +17,7 @@ public sealed class AvaliacaoDaConvocacaoConfiguration : IEntityTypeConfiguratio
         ConfigurarEncaminhamento(builder);
         ConfigurarQuemAvalia(builder);
         ConfigurarAtribuicaoVigente(builder);
+        ConfigurarParecerVigente(builder);
         // Concorrência otimista pela coluna de sistema xmin (ADR-0119).
         builder.Property<uint>("Version").IsRowVersion();
     }
@@ -27,6 +28,8 @@ public sealed class AvaliacaoDaConvocacaoConfiguration : IEntityTypeConfiguratio
         {
             tabela.HasComment("Avaliação de cada convocação pela banca que a recebeu.");
             tabela.HasCheckConstraint("ck_avaliacoes_da_convocacao_quem_avalia", "num_nonnulls(designacao_id, atribuicao_vigente_id) IN (0, 2)");
+            tabela.HasCheckConstraint("ck_avaliacoes_da_convocacao_parecer_vigente",
+                "parecer_vigente_id IS NULL OR atribuicao_vigente_id IS NOT NULL");
         });
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Id).ValueGeneratedNever().ClassificaComo(ClassificacaoDeProtecao.Interno)
@@ -61,5 +64,17 @@ public sealed class AvaliacaoDaConvocacaoConfiguration : IEntityTypeConfiguratio
             .HasConstraintName("fk_avaliacoes_da_convocacao_atribuicao_vigente").OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(a => new { a.AtribuicaoVigenteId, a.Id, a.DesignacaoId })
             .HasDatabaseName("ix_avaliacoes_da_convocacao_atribuicao_vigente");
+    }
+
+    // A designação entra no vínculo para o banco recusar passar a outra pessoa um cadastro com parecer vigente.
+    private static void ConfigurarParecerVigente(EntityTypeBuilder<AvaliacaoDaConvocacao> builder)
+    {
+        builder.Property(a => a.ParecerVigenteId).ClassificaComo(ClassificacaoDeProtecao.Interno)
+            .HasComment("Parecer que vale, assinado por quem avalia agora, vazio enquanto o cadastro está em análise ou depois de devolvido.");
+        builder.HasOne<ParecerDaBanca>().WithMany().HasForeignKey(a => new { a.ParecerVigenteId, a.Id, a.DesignacaoId })
+            .HasPrincipalKey(p => new { p.Id, p.AvaliacaoId, p.DesignacaoId })
+            .HasConstraintName("fk_avaliacoes_da_convocacao_parecer_vigente").OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(a => new { a.ParecerVigenteId, a.Id, a.DesignacaoId }).HasFilter("parecer_vigente_id IS NOT NULL")
+            .HasDatabaseName("ix_avaliacoes_da_convocacao_parecer_vigente");
     }
 }

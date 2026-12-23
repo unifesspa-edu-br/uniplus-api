@@ -31,7 +31,7 @@ public interface IAvaliacoesDaConvocacaoRepository
     Task<IReadOnlyList<CadastroDaInscricao>> ListarDaInscricaoAsync(
         Guid processoSeletivoId, Guid bancaId, Guid inscricaoId, CancellationToken cancellationToken);
 
-    /// <summary>Quantos cadastros estão com a designação.</summary>
+    /// <summary>Quantos cadastros em análise estão com a designação. O que já tem parecer vigente não conta.</summary>
     Task<int> ContarDaDesignacaoAsync(Guid designacaoId, CancellationToken cancellationToken);
 
     /// <summary>Inclui o registro do histórico na transação atual, sem confirmá-la.</summary>

@@ -32,4 +32,13 @@ public static class AvaliacaoDaConvocacaoErrorCodes
 
     /// <summary>Nenhum documento do cadastro cabe à banca, e por isso não há parecer a registrar.</summary>
     public const string SemItemADecidir = "AvaliacaoDaConvocacao.SemItemADecidir";
+
+    /// <summary>O cadastro já tem parecer e só pode ser atribuído depois de devolvido.</summary>
+    public const string JaConcluida = "AvaliacaoDaConvocacao.JaConcluida";
+
+    /// <summary>O cadastro não tem parecer vigente, e por isso não há o que devolver.</summary>
+    public const string NaoConcluida = "AvaliacaoDaConvocacao.NaoConcluida";
+
+    /// <summary>Quem quer registrar o parecer não tem o cadastro.</summary>
+    public const string NaoAtribuidaAVoce = "AvaliacaoDaConvocacao.NaoAtribuidaAVoce";
 }
