@@ -24,8 +24,10 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
     private readonly IInscritosDaEdicaoDoEnem _inscritos = Substitute.For<IInscritosDaEdicaoDoEnem>();
     private readonly IResolvedorFusoInstitucional _fuso = Substitute.For<IResolvedorFusoInstitucional>();
 
-    private PreparacaoDaImportacaoDeNotas Preparacao() => new(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _indices,
-        _fuso, new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(_geracoes), _inscritos);
+    private PreparacaoDaImportacaoDeNotas Preparacao() => Preparacao(CenarioDoEnemDeTeste.DepoisDoEncerramento);
+
+    private PreparacaoDaImportacaoDeNotas Preparacao(DateTimeOffset agora) => new(_cenario.Escopos(agora), _indices, _fuso, new RelogioFixo(agora),
+        new(_geracoes), _inscritos, new(Substitute.For<ILoteDeNotasDoEnemRepository>(), Substitute.For<IRecebimentoDeParteDoEnvioRepository>(), _geracoes));
 
     private ImportarNotasDoEnemCommand Comando(Guid etapa, string leiaute, string? envio, string? parte) =>
         new(_cenario.ProcessoId, etapa, "2025", _cenario.AtoAutorizado(), leiaute, "v1", Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]), new(envio, parte));
@@ -100,8 +102,7 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
         DateTimeOffset agora = CenarioDoEnemDeTeste.DepoisDoEncerramento.AddDays(31);
         _cenario.ProrrogarInscricoesAte(agora.AddDays(1));
         _fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
-        PreparacaoDaImportacaoDeNotas preparacao = new(_cenario.Escopos(agora), _indices, _fuso, new RelogioFixo(agora), new(_geracoes), _inscritos);
-        Result<ImportacaoDeNotasPreparada> resultado = await preparacao.PrepararAsync(
+        Result<ImportacaoDeNotasPreparada> resultado = await Preparacao(agora).PrepararAsync(
             Comando(_cenario.EtapaDoEnem.Id, "INEP_ENEM_RETORNO", ConfigurarEnvio().ToString(), "1"), CancellationToken.None);
         resultado.Errors.Select(erro => erro.Error.Code).Should().Equal(NotasDoEnemErrorCodes.ForaDoPeriodoDaFase, NotasDoEnemErrorCodes.InscricoesEmAndamento);
     }
@@ -113,6 +114,7 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
             new("teste", null, DateTimeOffset.UtcNow), [inscricao]);
         Guid envio = geracao.Id;
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", envio, Arg.Any<CancellationToken>()).Returns(geracao);
+        _geracoes.ObterIdDoEnvioAtualAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", Arg.Any<CancellationToken>()).Returns(envio);
         return envio;
     }
 

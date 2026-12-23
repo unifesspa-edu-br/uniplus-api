@@ -4,17 +4,13 @@ using Commands.NotasDoEnem;
 
 using Domain.Entities;
 using Domain.Enums;
-using Domain.Errors;
-using Domain.Interfaces;
-using Domain.Services;
 
 using Kernel.Results;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 
 public sealed class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importacao,
-    ILoteDeNotasDoEnemRepository lotes, IRecebimentoDeParteDoEnvioRepository recebimentos,
-    IGeracaoDeEnvioAoInepRepository geracoes, ResolvedorDoEscopoDeNotasDoEnem escopos,
+    LeitorDoEstadoDoRetornoNaParte leitorDoEstado, ResolvedorDoEscopoDeNotasDoEnem escopos,
     IResolvedorFusoInstitucional fuso, RegistroDoRecebimentoDoRetorno registro)
 {
     public async Task<Result<DesfechoDoRecebimento>> ConcluirAsync(ImportarNotasDoEnemCommand command,
@@ -36,23 +32,13 @@ public sealed class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importac
     private async Task<Result<DesfechoDoRecebimento>> DecidirAsync(EscopoDeNotasDoEnem escopo,
         ImportacaoDeNotasPreparada preparada, Guid faseId, DateTimeOffset agora, CancellationToken cancellationToken)
     {
-        LoteDeNotasDoEnem? lote = await lotes.ObterImportacaoDoMesmoArquivoAsync(escopo.ProcessoSeletivoId,
-            escopo.EtapaProcessoId, escopo.EdicaoCodigo, preparada.ArquivoHash, cancellationToken).ConfigureAwait(false);
-        RecebimentoDeParteDoEnvio? recebimento = lote is null ? null : await recebimentos.ObterAsync(
-            preparada.Parte.EnvioId, preparada.Parte.NumeroDaParte, lote.Id, cancellationToken).ConfigureAwait(false);
-        Guid? atual = await geracoes.ObterIdDoEnvioAtualAsync(escopo.ProcessoSeletivoId, escopo.EtapaProcessoId,
-            escopo.EdicaoCodigo, cancellationToken).ConfigureAwait(false);
-        bool envioEhAtual = atual == preparada.Parte.EnvioId;
-        SituacaoDoArquivoNaParte situacao = lote is null ? SituacaoDoArquivoNaParte.NuncaImportado
-            : recebimento is null ? SituacaoDoArquivoNaParte.ImportadoSemRecebimentoNaParte : SituacaoDoArquivoNaParte.JaRecebidoNaParte;
-        EfeitoDoRecebimentoDoRetorno efeito = DecisaoDoRecebimentoDoRetorno.Decidir(situacao, envioEhAtual);
-        List<FieldError> recusas = ConferirRecusas(escopo, faseId, agora, efeito);
-        EstadoDoRetorno estado = new(lote, recebimento, efeito, envioEhAtual);
+        EstadoDoRetornoNaParte estado = await leitorDoEstado.LerAsync(escopo, preparada.Parte, preparada.ArquivoHash, cancellationToken).ConfigureAwait(false);
+        List<FieldError> recusas = ConferirRecusas(escopo, faseId, agora, estado);
         return recusas.Count > 0 ? Result<DesfechoDoRecebimento>.ValidationFailure(recusas)
             : await RegistrarAsync(escopo, preparada, agora, estado, cancellationToken).ConfigureAwait(false);
     }
 
-    private List<FieldError> ConferirRecusas(EscopoDeNotasDoEnem escopo, Guid faseId, DateTimeOffset agora, EfeitoDoRecebimentoDoRetorno efeito)
+    private List<FieldError> ConferirRecusas(EscopoDeNotasDoEnem escopo, Guid faseId, DateTimeOffset agora, EstadoDoRetornoNaParte estado)
     {
         List<FieldError> recusas = [];
         if (ResolvedorDoEscopoDeNotasDoEnem.ConferirPeriodoDaFase(escopo, faseId, agora) is { } periodo)
@@ -61,16 +47,15 @@ public sealed class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importac
         {
             recusas.Add(new FieldError(null, encerramento));
         }
-        if (efeito == EfeitoDoRecebimentoDoRetorno.RecusarEnvioSuperado)
+        if (estado.RecusaDoEnvioSubstituido is { } envioSubstituido)
         {
-            recusas.Add(new FieldError(null, new DomainError(NotasDoEnemErrorCodes.RetornoDeEnvioSuperado,
-                "O envio informado foi substituído por um envio mais recente. Importe o retorno do envio atual.")));
+            recusas.Add(new FieldError(null, envioSubstituido));
         }
         return recusas;
     }
 
     private async Task<Result<DesfechoDoRecebimento>> RegistrarAsync(EscopoDeNotasDoEnem escopo,
-        ImportacaoDeNotasPreparada preparada, DateTimeOffset agora, EstadoDoRetorno estado, CancellationToken cancellationToken)
+        ImportacaoDeNotasPreparada preparada, DateTimeOffset agora, EstadoDoRetornoNaParte estado, CancellationToken cancellationToken)
     {
         LoteDeNotasDoEnem? lote = estado.Lote;
         if (estado.Efeito == EfeitoDoRecebimentoDoRetorno.RegistrarLoteERecebimento)
@@ -86,8 +71,4 @@ public sealed class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importac
         }
         return Result<DesfechoDoRecebimento>.Success(new(lote!, estado.Recebimento, estado.Efeito) { DoUltimoEnvio = estado.DoUltimoEnvio });
     }
-
-    private sealed record EstadoDoRetorno(LoteDeNotasDoEnem? Lote, RecebimentoDeParteDoEnvio? Recebimento,
-        EfeitoDoRecebimentoDoRetorno Efeito, bool DoUltimoEnvio);
-
 }
