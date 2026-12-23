@@ -118,13 +118,30 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         _cliente, HttpMethod.Put, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}", "formulario-da-convocacao", rascunho, etag, null);
 
     /// <summary>Inicia o envio de um documento do formulário da chamada; sem cliente, usa o do host da candidata.</summary>
-    public async Task<HttpResponseMessage> IniciarEnvioAsync(Guid convocacaoId, string formulario, object corpo, HttpClient? cliente = null)
+    public Task<HttpResponseMessage> IniciarEnvioAsync(Guid convocacaoId, string formulario, object corpo, HttpClient? cliente = null) =>
+        PedirSobreArquivoAsync(HttpMethod.Post, $"/convocacoes/{convocacaoId}/formularios/{formulario}/documentos/envios", corpo, cliente);
+
+    public Task<HttpResponseMessage> ConfirmarEnvioAsync(Guid convocacaoId, string formulario, Guid arquivoId, string etag) => PedirSobreArquivoAsync(
+        HttpMethod.Post, $"/convocacoes/{convocacaoId}/formularios/{formulario}/documentos/envios/{arquivoId}/confirmacao", new { etag });
+
+    public Task<HttpResponseMessage> RemoverArquivoAsync(Guid convocacaoId, string formulario, Guid arquivoId) => PedirSobreArquivoAsync(
+        HttpMethod.Delete, $"/convocacoes/{convocacaoId}/formularios/{formulario}/documentos/arquivos/{arquivoId}", null);
+
+    /// <summary>A confirmação pela rota dos documentos da inscrição.</summary>
+    public Task<HttpResponseMessage> ConfirmarNaInscricaoAsync(Guid arquivoId, string etag) =>
+        PedirSobreArquivoAsync(HttpMethod.Post, $"/documentos/envios/{arquivoId}/confirmacao", new { etag });
+
+    /// <summary>A remoção pela rota dos documentos da inscrição.</summary>
+    public Task<HttpResponseMessage> RemoverNaInscricaoAsync(Guid arquivoId) =>
+        PedirSobreArquivoAsync(HttpMethod.Delete, $"/documentos/arquivos/{arquivoId}", null);
+
+    // As rotas de arquivo não negociam a versão do recurso pelo Accept.
+    private async Task<HttpResponseMessage> PedirSobreArquivoAsync(HttpMethod metodo, string caminho, object? corpo, HttpClient? cliente = null)
     {
-        using HttpRequestMessage pedido = new(
-            HttpMethod.Post, new Uri($"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/documentos/envios", UriKind.Relative));
-        InscricaoPelaBordaDeTeste.PrepararRequest(pedido, "envio-de-documento");
+        using HttpRequestMessage pedido = new(metodo, new Uri($"{Rota}{caminho}", UriKind.Relative));
+        InscricaoPelaBordaDeTeste.PrepararRequest(pedido, "arquivo-do-candidato");
         pedido.Headers.Accept.Clear();
-        InscricaoPelaBordaDeTeste.AdicionarCorpoEPrecondicoes(pedido, corpo, null, HttpMethod.Post, null);
+        InscricaoPelaBordaDeTeste.AdicionarCorpoEPrecondicoes(pedido, corpo, null, metodo, null);
         return await (cliente ?? _cliente).SendAsync(pedido);
     }
 

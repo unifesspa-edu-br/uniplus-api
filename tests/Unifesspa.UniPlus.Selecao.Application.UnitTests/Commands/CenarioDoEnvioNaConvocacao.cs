@@ -2,13 +2,17 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 
 using System.Text.Json;
 
+using Microsoft.Extensions.Options;
+
 using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
+using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -21,8 +25,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// A candidata convocada que envia os documentos do formulário da chamada: um laudo dela, uma certidão por dependente guardado
-/// no rascunho e uma exigência que é de outro formulário. As portas são substituídas.
+/// A candidata convocada que envia, confirma e remove os documentos do formulário da chamada: um laudo dela, uma certidão por
+/// dependente guardado no rascunho e uma exigência que é de outro formulário. As portas são substituídas.
 /// </summary>
 internal sealed class CenarioDoEnvioNaConvocacao
 {
@@ -69,6 +73,66 @@ internal sealed class CenarioDoEnvioNaConvocacao
         Convocacao.ConvocacaoPedida = Convocacao.ConvocacaoId;
         return IniciarEnvioDeDocumentoNaConvocacaoCommandHandler.Handle(
             pedido, Convocacao.Processos, Convocacao.Acesso(), inicio, Convocacao.Usuario, Convocacao.UnidadeDeTrabalho, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// O arquivo pendente de um documento, criado no instante do cenário. O documento que não é de convocação não sai na lista
+    /// delas.
+    /// </summary>
+    internal ArquivoDaApresentacao ArquivoPendente(
+        string formulario = CenarioDoRascunhoDaConvocacao.Formulario, Guid? inscricaoId = null, bool daConvocacao = true)
+    {
+        Guid inscricao = inscricaoId ?? Convocacao.InscricaoId;
+        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(inscricao, Guid.CreateVersion7(), Laudo, null, null).Value!;
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), inscricao,
+            Laudo, "application/pdf", 2048, new RelogioFixo(Convocacao.Agora), PrazosDoArquivoEnviado.Envio).Value!;
+        ConfigurarArquivo(documento, arquivo, formulario, daConvocacao);
+        return arquivo;
+    }
+
+    internal Task<(Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens)> ConfirmarAsync(
+        Guid arquivoId, string etag = "\"etag-do-put\"")
+    {
+        Convocacao.ConvocacaoPedida = Convocacao.ConvocacaoId;
+        ConfirmarEnvioDeDocumentoNaConvocacaoCommand pedido = new(
+            Convocacao.ProcessoId, new(Convocacao.ConvocacaoId, CenarioDoRascunhoDaConvocacao.Formulario), arquivoId, etag);
+        return ConfirmarEnvioDeDocumentoNaConvocacaoCommandHandler.Handle(pedido, Convocacao.Processos, Convocacao.Acesso(),
+            ArquivoEnviado(), Convocacao.Usuario, Convocacao.UnidadeDeTrabalho, CancellationToken.None);
+    }
+
+    internal Task<Result> RemoverAsync(Guid arquivoId)
+    {
+        Convocacao.ConvocacaoPedida = Convocacao.ConvocacaoId;
+        RemoverArquivoDaConvocacaoCommand pedido = new(
+            Convocacao.ProcessoId, new(Convocacao.ConvocacaoId, CenarioDoRascunhoDaConvocacao.Formulario), arquivoId);
+        return RemoverArquivoDaConvocacaoCommandHandler.Handle(pedido, Convocacao.Processos, Convocacao.Acesso(),
+            ArquivoEnviado(), Convocacao.Usuario, Convocacao.UnidadeDeTrabalho, CancellationToken.None);
+    }
+
+    private ArquivoEnviadoNaConvocacao ArquivoEnviado()
+    {
+        RelogioFixo relogio = new(Convocacao.Agora);
+        ICorrecaoPendenteRepository correcoes = Substitute.For<ICorrecaoPendenteRepository>();
+        DocumentosEnviadosDaInscricao enviados = new(Documentos, correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao());
+        return new(Acesso(relogio), enviados, Convocacao.Preenchimentos, new RelogioDoEnvio(relogio, DivulgacaoDeTeste.Fuso()),
+            new ConfirmacaoDoEnvioDeDocumento(Convocacao.Inscricoes, Documentos, enviados, Options.Create(new ReconciliacaoDaVerificacaoOptions()), relogio),
+            new RemocaoDoArquivoDaInscricao(Convocacao.Inscricoes, Documentos, correcoes, enviados, relogio));
+    }
+
+    private AcessoAoDocumentoDaInscricao Acesso(RelogioFixo relogio) => new(Convocacao.Consultas, Documentos, Convocacao.Usuario,
+        new PeriodoDaInscricaoResolver(Convocacao.Processos, Substitute.For<IRegistroCodecsEnvelope>(), DivulgacaoDeTeste.Fuso()),
+        relogio, new InscricaoDoDono(Convocacao.Consultas, Convocacao.Usuario));
+
+    private void ConfigurarArquivo(ApresentacaoDeDocumento documento, ArquivoDaApresentacao arquivo, string formulario, bool daConvocacao)
+    {
+        Documentos.ObterArquivoAsync(arquivo.Id, Arg.Any<CancellationToken>()).Returns(arquivo);
+        Documentos.ListarDocumentosDasConvocacoesAsync(Convocacao.InscricaoId, Arg.Any<CancellationToken>())
+            .Returns(daConvocacao ? [documento] : []);
+        Documentos.ListarArquivosDaInscricaoAsync(Convocacao.InscricaoId, Arg.Any<CancellationToken>()).Returns([arquivo]);
+        Documentos.ListarFormulariosDosPreenchimentosAsync(Convocacao.InscricaoId, Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, string> { [documento.PreenchimentoId] = formulario });
+        Documentos.TentarReivindicarConfirmacaoAsync(
+            arquivo.Id, Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
     }
 
     private static DocumentoExigido Exigencia(string codigo, Guid faseId, CodigoDoFormulario formulario) => DocumentoExigidoDeTeste.Novo()
