@@ -45,6 +45,7 @@ internal static class ErrosDaBanca
     [
         new(BancaErrorCodes.LimiteDeCadastrosInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.limite_de_cadastros_invalido", "Limite de cadastros inválido")),
         new(BancaErrorCodes.FormaDeAtribuicaoInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.forma_de_atribuicao_invalida", "A forma de distribuir os cadastros não é reconhecida")),
+        new(BancaErrorCodes.NaoPermiteAssumir, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.nao_permite_assumir", "A banca não permite assumir cadastros")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaDeclaracaoDaRegra() =>

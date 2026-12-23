@@ -5,6 +5,7 @@ using System.Globalization;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>Declaração opcional da distribuição de cadastros entre os avaliadores.</summary>
 public sealed record DistribuicaoDosCadastrosDaBanca
@@ -19,6 +20,16 @@ public sealed record DistribuicaoDosCadastrosDaBanca
     public int? LimiteDeCadastrosPorAvaliador { get; }
 
     public FormaDeAtribuicaoAosAvaliadores? FormaDeAtribuicaoAosAvaliadores { get; }
+
+    /// <summary>A recusa quando quem avalia não escolhe os cadastros, inclusive na banca que não declara a forma de atribuição.</summary>
+    public DomainError? RecusaDaFormaAoAssumir() =>
+        FormaDeAtribuicaoAosAvaliadores == Enums.FormaDeAtribuicaoAosAvaliadores.EscolhaDoAvaliador
+            ? null : AvaliacaoDaConvocacaoErrors.BancaNaoPermiteAssumir();
+
+    /// <summary>A recusa quando mais um cadastro passaria do limite por avaliador. A banca que não declara o limite nunca recusa.</summary>
+    public DomainError? RecusaDoLimiteAoAssumir(int cadastrosEmAnalise) =>
+        LimiteDeCadastrosPorAvaliador is { } limite && cadastrosEmAnalise >= limite
+            ? AvaliacaoDaConvocacaoErrors.LimiteAtingidoAoAssumir(limite) : null;
 
     /// <summary>
     /// Confere as declarações independentes e reúne as recusas na ordem dos campos. <paramref name="banca"/> é como as

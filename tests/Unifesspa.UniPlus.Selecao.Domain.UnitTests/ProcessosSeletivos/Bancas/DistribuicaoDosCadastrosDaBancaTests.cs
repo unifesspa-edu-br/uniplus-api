@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 using Xunit;
@@ -43,6 +44,36 @@ public sealed class DistribuicaoDosCadastrosDaBancaTests
             ("limiteDeCadastrosPorAvaliador", BancaErrorCodes.LimiteDeCadastrosInvalido, $"O limite de cadastros \"{textoDoLimite}\" informado na banca \"Entrevista 1\" não é aceito. Informe um número inteiro maior que zero."),
             ("formaDeAtribuicaoAosAvaliadores", BancaErrorCodes.FormaDeAtribuicaoInvalida, "A forma de atribuição \"DESCONHECIDA\" informada na banca \"Entrevista 1\" não é aceita. Use automática, manual ou escolha pelo avaliador."));
     }
+
+    [Theory]
+    [InlineData("AUTOMATICA")]
+    [InlineData("MANUAL")]
+    [InlineData(null)]
+    public void RecusaDaFormaAoAssumir_FormaSemEscolhaOuNaoDeclarada_OrientaAProcurarAPresidencia(string? forma) =>
+        Distribuicao(null, forma).RecusaDaFormaAoAssumir().Should().Be(new DomainError(BancaErrorCodes.NaoPermiteAssumir,
+            "Nesta banca quem avalia não escolhe os cadastros. Peça a atribuição à presidência."));
+
+    [Fact]
+    public void RecusaDaFormaAoAssumir_EscolhaDoAvaliador_NaoRecusa() =>
+        Distribuicao(null, "ESCOLHA_DO_AVALIADOR").RecusaDaFormaAoAssumir().Should().BeNull();
+
+    [Theory]
+    [InlineData(null, 1000)]
+    [InlineData(3, 0)]
+    [InlineData(3, 2)]
+    public void RecusaDoLimiteAoAssumir_SemLimiteOuAbaixoDele_NaoRecusa(int? limite, int emAnalise) =>
+        Distribuicao(limite, null).RecusaDoLimiteAoAssumir(emAnalise).Should().BeNull();
+
+    [Theory]
+    [InlineData(3, 3, "3 cadastros")]
+    [InlineData(3, 4, "3 cadastros")]
+    [InlineData(1, 1, "1 cadastro")]
+    public void RecusaDoLimiteAoAssumir_NoLimiteOuAcima_InformaOLimite(int limite, int emAnalise, string quantidade) =>
+        Distribuicao(limite, null).RecusaDoLimiteAoAssumir(emAnalise).Should().Be(new DomainError(AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido,
+            $"Nesta banca cada pessoa fica com no máximo {quantidade} em análise."));
+
+    private static DistribuicaoDosCadastrosDaBanca Distribuicao(int? limite, string? forma) =>
+        DistribuicaoDosCadastrosDaBanca.Criar(limite, forma, "Entrevista 1").Value!;
 
     [Fact]
     public void Criar_FormaMuitoLonga_CitaNoMaximoSessentaCaracteres()

@@ -45,9 +45,10 @@ internal static class EncaminhamentosDeTeste
         return Task.CompletedTask;
     }
 
-    internal static async Task<AvaliacaoDaConvocacao> GravarUmAsync(CenarioDeDesignacaoParaAutorizacao cenario)
+    /// <summary>Grava o encaminhamento de uma convocação à banca informada ou, sem ela, à banca da fase.</summary>
+    internal static async Task<AvaliacaoDaConvocacao> GravarUmAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid? bancaId = null)
     {
-        AvaliacaoDaConvocacao avaliacao = Incluir(cenario, await ConvocarAsync(cenario), cenario.Banca.BancaId);
+        AvaliacaoDaConvocacao avaliacao = Incluir(cenario, await ConvocarAsync(cenario), bancaId ?? cenario.Banca.BancaId);
         await cenario.Contexto.SaveChangesAsync();
         return avaliacao;
     }
