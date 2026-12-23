@@ -37,7 +37,7 @@ public sealed class DadosCitadosNaVersaoFixadaTests
     [Fact(DisplayName = "Das condições, só se leem as respostas da inscrição: o dado informado não é pedido")]
     public void Pedidas_NaoTrazemODadoInformado() => Citados().Pedidas.Dados.Should().BeEquivalentTo(["CONCORRER_PPI"]);
 
-    private static DadosCitadosNaVersaoFixada Citados() => new(Contexto(), [.. ConvocadoPorLbPpiQueConcorreComoPpi.DadosCitados]);
+    private static DadosCitadosNaVersaoFixada Citados() => new(Contexto(), new([.. ConvocadoPorLbPpiQueConcorreComoPpi.DadosCitados], [], []));
 
     private static Ternario Avaliar(bool ppi, Dictionary<string, DadoResolvido> informados) =>
         ConvocadoPorLbPpiQueConcorreComoPpi.Avaliar(Citados().Resolver(Lida(ppi), envio: null, datas: [], informados).Dados);

@@ -25,11 +25,12 @@ internal sealed class DadosCitadosNaVersaoFixada
     private readonly Dictionary<string, IReadOnlySet<string>> _subitens;
     private readonly bool _precisaDoNascimentoDoCandidato;
 
-    internal DadosCitadosNaVersaoFixada(ContextoDaVersaoFixada contexto, IReadOnlyCollection<string> citados)
+    internal DadosCitadosNaVersaoFixada(ContextoDaVersaoFixada contexto, DependenciasDaInscricao.CitacoesDosGatilhos citacoes)
     {
-        _citados = citados;
-        _dependencias = AvaliacaoDaInscricao.DependenciasDosDadosCitados(contexto.Configuracao, citados);
-        _derivados = AvaliacaoDaInscricao.DerivadosDoSistemaAlcancados(contexto.Configuracao, citados);
+        _citados = citacoes.DoCandidato;
+        _dependencias = AvaliacaoDaInscricao.DependenciasDosDadosCitados(contexto.Configuracao, citacoes);
+        _derivados = AvaliacaoDaInscricao.DerivadosDoSistemaAlcancados(
+            contexto.Configuracao, DependenciasDaInscricao.AlvosDoFechamento(contexto.Configuracao.Definicao, citacoes));
         _subitens = _dependencias.Grupos.ToDictionary(grupo => grupo, grupo => (IReadOnlySet<string>)SubitensPedidos(contexto.Configuracao.Definicao, grupo), StringComparer.Ordinal);
         _precisaDoNascimentoDoCandidato = contexto.Configuracao.Definicao.Paginas.SelectMany(static pagina => pagina.Grupos)
             .Any(grupo => grupo.IncluiCandidato && _subitens.TryGetValue(grupo.Codigo, out IReadOnlySet<string>? pedidos) && pedidos.Contains(IdadeDoMembro.Nascimento));
@@ -80,13 +81,16 @@ internal sealed class DadosCitadosNaVersaoFixada
     /// Os dados que não vêm da inscrição, como a modalidade em que a pessoa foi convocada; o que o próprio formulário coleta
     /// ou deriva continua valendo pelo formulário.
     /// </param>
-    /// <returns>Uma entrada para cada dado citado: o que a versão fixada não tem fica indeterminado, porque a pessoa nunca o viu.</returns>
+    /// <returns>
+    /// Uma entrada para cada dado citado da pessoa candidata: o que a versão fixada não tem fica indeterminado, porque ela nunca o viu.
+    /// </returns>
     internal DadosResolvidosDaInscricao Resolver(RespostasLidas lida, EnvioDasRespostas? envio, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas,
         IReadOnlyDictionary<string, DadoResolvido> informados)
     {
         IReadOnlyDictionary<string, DadoResolvido> derivados = DerivadosDoSistemaInscricao.DaInscricaoEnviada(lida.Formulario, datas, _derivados);
         IReadOnlyDictionary<string, DadoResolvido> dados = AvaliacaoDaInscricaoPorOpcao.AvaliarFormulario(_contexto, Entrada(lida.Formulario, Juntar(derivados, informados), envio)).Dados;
-        return new(_citados.ToDictionary(static dado => dado, dado => dados.GetValueOrDefault(dado) ?? DadoResolvido.Indeterminado(), StringComparer.Ordinal),
+        return new(_citados.Distinct(StringComparer.Ordinal)
+                .ToDictionary(static dado => dado, dado => dados.GetValueOrDefault(dado) ?? DadoResolvido.Indeterminado(), StringComparer.Ordinal),
             DerivadosDoSistemaInscricao.CalculadosSemGravacao(lida, datas, derivados));
     }
 
