@@ -128,6 +128,22 @@ public static class SelecaoDbSets
 
         public DbSet<DecisaoDaHomologacaoDaInscricao> DecisoesDaHomologacao => contexto.Set<DecisaoDaHomologacaoDaInscricao>();
 
+        public DbSet<CalculoDaClassificacao> CalculosDaClassificacao => contexto.Set<CalculoDaClassificacao>();
+
+        public DbSet<OfertaDoCalculo> OfertasDoCalculo => contexto.Set<OfertaDoCalculo>();
+
+        public DbSet<VagasDaOfertaNoCalculo> VagasDasOfertasNoCalculo => contexto.Set<VagasDaOfertaNoCalculo>();
+
+        public DbSet<ParticipacaoNoCalculo> ParticipacoesNoCalculo => contexto.Set<ParticipacaoNoCalculo>();
+
+        public DbSet<EdicaoComparadaNaNota> EdicoesComparadasNaNota => contexto.Set<EdicaoComparadaNaNota>();
+
+        public DbSet<EliminacaoNaEdicaoComparada> EliminacoesNasEdicoesComparadas => contexto.Set<EliminacaoNaEdicaoComparada>();
+
+        public DbSet<ClassificadoNaVaga> ClassificadosNasVagas => contexto.Set<ClassificadoNaVaga>();
+
+        public DbSet<ColocacaoNaListaDoCalculo> ColocacoesNaListaDoCalculo => contexto.Set<ColocacaoNaListaDoCalculo>();
+
         public DbSet<GeracaoDeEnvioAoInep> GeracoesDeEnvioAoInep => contexto.Set<GeracaoDeEnvioAoInep>();
         public DbSet<RecebimentoDeParteDoEnvio> RecebimentosDePartesDoEnvio => contexto.Set<RecebimentoDeParteDoEnvio>();
 
