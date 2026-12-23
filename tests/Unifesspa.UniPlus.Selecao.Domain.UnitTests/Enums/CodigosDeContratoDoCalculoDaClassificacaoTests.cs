@@ -37,6 +37,17 @@ public sealed class CodigosDeContratoDoCalculoDaClassificacaoTests
             });
 
     [Fact]
+    public void SituacaoNoCurso_Valores_CodigosERotulosPublicados() =>
+        Enum.GetValues<SituacaoNoCurso>().Select(static v => (v.Codigo(), v.Rotulo())).Should().Equal(
+            ("ELIMINADA", "Eliminada"),
+            ("CLASSIFICADA", "Classificada"),
+            ("EM_DISPUTA", "Em disputa pela última vaga"),
+            ("LISTA_DE_ESPERA", "Na lista de espera"),
+            ("CLASSIFICADA_EM_OUTRO_CURSO", "Classificada em outro curso"),
+            ("RESULTADO_NAO_DEFINIDO", "Resultado ainda não definido"),
+            ("NAO_CLASSIFICADA", "Não classificada"));
+
+    [Fact]
     public void MotivoDaEscolhaDaEdicao_Valores_CodigosPublicados() =>
         Enum.GetValues<MotivoDaEscolhaDaEdicao>().ToDictionary(static v => v, static v => v.Codigo())
             .Should().Equal(new Dictionary<MotivoDaEscolhaDaEdicao, string>
