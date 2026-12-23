@@ -30,7 +30,7 @@ public sealed class RegistroDaCorrecaoNoEnvioTests
         { Consultas = cenario.Consultas, Correcoes = repositorio, Aplicacao = aplicacao };
         Result<ReciboDaInscricaoDto> resultado = await submissao.SubmeterAsync(new SubmeterInscricaoCommand(ProcessoId, cenario.Pedido, PrecondicaoIfMatch.DeTags([cenario.Inscricao.ETag])));
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
-        await aplicacao.Received(comCorrecao ? 1 : 0).AplicarAsync(cenario.Inscricao.Id, Arg.Any<CorrecoesDaInscricao>(), Arg.Is<IReadOnlySet<Guid>>(ids => ids.Count == 0), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await aplicacao.Received(comCorrecao ? 1 : 0).AplicarAsync(cenario.Inscricao.Id, Arg.Any<CorrecoesDaInscricao>(), Arg.Is<IReadOnlySet<Guid>>(ids => ids.Count == 0), Arg.Any<ConfiguracaoAvaliavel>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }
 
     [Theory(DisplayName = "Todo envio registra o histórico dos documentos, depois de aplicar a correção e antes de acrescentar o comprovante")]
@@ -55,7 +55,7 @@ public sealed class RegistroDaCorrecaoNoEnvioTests
 
     private static void AnotarPassos(List<string> passos, SubmissaoComAplicacaoDeTeste submissao, IComprovanteDaInscricaoRepository comprovantes)
     {
-        submissao.Aplicacao.WhenForAnyArgs(static a => a.AplicarAsync(default, default!, default!, default, default)).Do(_ => passos.Add("correção"));
+        submissao.Aplicacao.WhenForAnyArgs(static a => a.AplicarAsync(default, default!, default!, default!, default, default)).Do(_ => passos.Add("correção"));
         submissao.HistoricoDosDocumentos.WhenForAnyArgs(static h => h.RegistrarAsync(default!, default!, default)).Do(_ => passos.Add("histórico"));
         comprovantes.WhenForAnyArgs(static c => c.AdicionarComprovanteAsync(default!, default)).Do(_ => passos.Add("comprovante"));
     }
