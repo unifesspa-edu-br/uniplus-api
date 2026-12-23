@@ -38,12 +38,18 @@ internal static class CalculoPelaRotaDeTeste
         CascadingFixture fixture, string conta, bool desempataPorIdoso = false, PermissaoSelecao? tambem = null)
     {
         Cenario cenario = await PrepararAsync(fixture, conta, PermissaoSelecao.ClassificacaoCalcular, desempataPorIdoso, tambem);
-        using HttpClient cliente = fixture.Factory.CreateClient();
-        byte[] arquivo = ArquivoDoInepSintetico.Bytes([
-            ArquivoDoInepSintetico.Linha(Pessoas[0], 1), ArquivoDoInepSintetico.Linha(Pessoas[1], 2, ["500", "510", "520", "530", "540"])]);
-        using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, arquivo);
-        importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
+        await ImportarLinhasAsync(fixture, cenario, ArquivoDoInepSintetico.Linha(Pessoas[0], 1), LinhaDaSegundaPessoa());
         return cenario;
+    }
+
+    internal static string LinhaDaSegundaPessoa(string notaDeRedacao = "540") =>
+        ArquivoDoInepSintetico.Linha(Pessoas[1], 2, ["500", "510", "520", "530", notaDeRedacao]);
+
+    internal static async Task ImportarLinhasAsync(CascadingFixture fixture, Cenario cenario, params string[] linhas)
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, ArquivoDoInepSintetico.Bytes(linhas));
+        importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
     }
 
     /// <summary>Um processo encerrado com duas inscrições de uma opção só, sem notas, e a conta com a permissão na unidade da fase.</summary>

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -19,11 +20,25 @@ internal static class ApoioDoConflito
         byte[] arquivo = Bytes([comEliminacao ? Linha(Pessoas[0], 1, ["100", "100", "100", "100", "100"]) : Linha(Pessoas[0], 1), Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]);
         using HttpResponseMessage importacao = await ImportarAsync(cliente, cenario, arquivo);
         importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
+        return (cenario, await OcorrenciaAsync(cliente, cenario));
+    }
+
+    /// <summary>A única ocorrência de linhas em conflito do retorno importado.</summary>
+    internal static async Task<Guid> OcorrenciaAsync(HttpClient cliente, Cenario cenario)
+    {
         using HttpRequestMessage pedido = Requisicao(HttpMethod.Get, Rota(cenario));
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         using JsonDocument documento = await LerAsync(resposta);
-        return (cenario, documento.RootElement.EnumerateArray().Single().GetProperty("ocorrenciaId").GetGuid());
+        return documento.RootElement.EnumerateArray().Single().GetProperty("ocorrenciaId").GetGuid();
+    }
+
+    internal static async Task<HttpResponseMessage> DecidirAsync(HttpClient cliente, Cenario cenario, Guid ocorrencia, int linha, string justificativa, string? chave)
+    {
+        string rota = $"{Rota(cenario)}/{ocorrencia}/cursos/{cenario.Processo.OfertaTecnologicaId}/decisoes";
+        using HttpRequestMessage pedido = Requisicao(HttpMethod.Post, rota, JsonContent.Create(new { numeroDaLinha = linha, justificativa }));
+        if (chave is not null) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
+        return await cliente.SendAsync(pedido);
     }
 
     private static string Rota(Cenario cenario) => cenario.Base.Replace("/lotes-de-notas", "/conflitos", StringComparison.Ordinal);

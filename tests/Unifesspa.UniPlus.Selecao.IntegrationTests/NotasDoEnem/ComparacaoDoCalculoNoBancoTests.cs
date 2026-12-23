@@ -5,6 +5,7 @@ using System.Net;
 using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
@@ -14,7 +15,10 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.CalculoPelaRotaDeTeste;
@@ -35,22 +39,72 @@ public sealed class ComparacaoDoCalculoNoBancoTests(CascadingFixture fixture) : 
         await _host.DisposeAsync();
     }
 
-    [Fact(DisplayName = "O cálculo está atualizado até um dado lido mudar, e volta a estar quando o dado volta a ser o mesmo")]
-    public async Task CompararAsync_DadoMudaEVolta()
+    [Fact(DisplayName = "O cálculo fica desatualizado quando o número de uma inscrição muda, e volta a estar atualizado quando o número volta")]
+    public async Task CompararAsync_NumeroMudaEVolta()
     {
         Cenario cenario = await PrepararComNotasAsync(fixture, Marta);
-        await CorpoAsync(await PedirAsync(_host, cenario, Marta), HttpStatusCode.Created);
+        string numero = string.Empty;
 
-        CalculoComparado logoDepois = await CompararAsync(cenario);
-        string numero = await RenumerarAsync(fixture, cenario.Inscricoes[0], "UNI-99999995");
-        CalculoComparado comOutroNumero = await CompararAsync(cenario);
-        await RenumerarAsync(fixture, cenario.Inscricoes[0], numero);
-        CalculoComparado comOMesmoNumero = await CompararAsync(cenario);
-
-        ConferirSemCausas(logoDepois, motivo: null);
-        ConferirSemCausas(comOutroNumero, MotivoDaDesatualizacaoDoCalculo.DadosAlterados);
-        ConferirSemCausas(comOMesmoNumero, motivo: null);
+        await ConferirQueMudaEVoltaAsync(cenario,
+            mudar: async () => numero = await RenumerarAsync(fixture, cenario.Inscricoes[0], "UNI-99999995"),
+            voltar: () => RenumerarAsync(fixture, cenario.Inscricoes[0], numero));
     }
+
+    [Fact(DisplayName = "O cálculo fica desatualizado quando se importa outra nota, e volta a estar atualizado quando se importa de novo a anterior")]
+    public async Task CompararAsync_NotaMudaEVolta()
+    {
+        Cenario cenario = await PrepararComNotasAsync(fixture, Marta);
+        string primeiraPessoa = ArquivoDoInepSintetico.Linha(Pessoas[0], 1);
+
+        // Ao voltar, as linhas trocam de ordem: o mesmo arquivo não seria importado outra vez.
+        await ConferirQueMudaEVoltaAsync(cenario,
+            mudar: () => ImportarLinhasAsync(fixture, cenario, primeiraPessoa, LinhaDaSegundaPessoa(notaDeRedacao: "940")),
+            voltar: () => ImportarLinhasAsync(fixture, cenario, LinhaDaSegundaPessoa(), primeiraPessoa));
+    }
+
+    [Fact(DisplayName = "O cálculo fica desatualizado quando a banca escolhe outra linha do conflito, e volta a estar atualizado quando ela volta à anterior")]
+    public async Task CompararAsync_DecisaoDoConflitoMudaEVolta()
+    {
+        Cenario cenario = await PrepararAsync(fixture, Marta);
+        await ImportarLinhasAsync(fixture, cenario, ArquivoDoInepSintetico.Linha(Pessoas[0], 1), LinhaDaSegundaPessoa(), LinhaDaSegundaPessoa(notaDeRedacao: "940"));
+        await EscolherLinhaAsync(cenario, 2);
+
+        await ConferirQueMudaEVoltaAsync(cenario, mudar: () => EscolherLinhaAsync(cenario, 3), voltar: () => EscolherLinhaAsync(cenario, 2));
+    }
+
+    [Fact(DisplayName = "O cálculo fica desatualizado quando uma inscrição é cancelada, e volta a estar atualizado se ela volta a ser enviada")]
+    public async Task CompararAsync_SituacaoMudaEVolta()
+    {
+        Cenario cenario = await PrepararComNotasAsync(fixture, Marta);
+
+        await ConferirQueMudaEVoltaAsync(cenario,
+            mudar: () => MudarSituacaoAsync(cenario.Inscricoes[1], SituacaoInscricao.Cancelada),
+            voltar: () => MudarSituacaoAsync(cenario.Inscricoes[1], SituacaoInscricao.Enviada));
+    }
+
+    private async Task ConferirQueMudaEVoltaAsync(Cenario cenario, Func<Task> mudar, Func<Task> voltar)
+    {
+        await CorpoAsync(await PedirAsync(_host, cenario, Marta), HttpStatusCode.Created);
+        ConferirSemCausas(await CompararAsync(cenario), motivo: null);
+
+        await mudar();
+        ConferirSemCausas(await CompararAsync(cenario), MotivoDaDesatualizacaoDoCalculo.DadosAlterados);
+
+        await voltar();
+        ConferirSemCausas(await CompararAsync(cenario), motivo: null);
+    }
+
+    private async Task EscolherLinhaAsync(Cenario cenario, int linha)
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        Guid ocorrencia = await ApoioDoConflito.OcorrenciaAsync(cliente, cenario);
+        using HttpResponseMessage resposta = await ApoioDoConflito.DecidirAsync(
+            cliente, cenario, ocorrencia, linha, "A nota escolhida corresponde ao documento apresentado.", Guid.NewGuid().ToString());
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+    }
+
+    private Task<int> MudarSituacaoAsync(Guid inscricao, SituacaoInscricao situacao) => NoBancoAsync(fixture, db =>
+        db.Inscricoes.Where(i => i.Id == inscricao).ExecuteUpdateAsync(s => s.SetProperty(static i => i.Situacao, situacao)));
 
     private static void ConferirSemCausas(CalculoComparado comparado, MotivoDaDesatualizacaoDoCalculo? motivo)
     {

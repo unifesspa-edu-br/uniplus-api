@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 
 using System.Net;
-using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 
@@ -16,6 +15,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoConflito;
 using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
 
 [Collection(CascadingCollection.Name)]
@@ -130,14 +130,6 @@ public sealed class DecisoesDoConflitoDoInepEndpointTests(CascadingFixture fixtu
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         return await banco.Set<DecisaoDoConflitoDoInep>().AsNoTracking().Where(d => d.OcorrenciaId == ocorrencia).ToListAsync();
-    }
-
-    private static async Task<HttpResponseMessage> DecidirAsync(HttpClient cliente, Cenario cenario, Guid ocorrencia, int linha, string justificativa, string? chave)
-    {
-        string rota = $"{Rota(cenario)}/{ocorrencia}/cursos/{cenario.Processo.OfertaTecnologicaId}/decisoes";
-        using HttpRequestMessage pedido = Requisicao(HttpMethod.Post, rota, JsonContent.Create(new { numeroDaLinha = linha, justificativa }));
-        if (chave is not null) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
-        return await cliente.SendAsync(pedido);
     }
 
     private static async Task ConferirConsultaAsync(HttpClient cliente, Cenario cenario, Guid ocorrencia, Guid decisao)
