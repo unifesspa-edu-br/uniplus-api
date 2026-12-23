@@ -92,13 +92,13 @@ internal static class DocumentoDeTeste
     internal static InscricaoNoDocumento[] Inscricoes(CalculoDaClassificacao calculo) =>
         [.. calculo.Ofertas.SelectMany(static oferta => oferta.Participacoes).GroupBy(static participacao => participacao.InscricaoId).Select(Inscricao)];
 
-    internal static DocumentoDoResultado Montar(ClassificacaoConcluida resultado, VagasDeclaradas vagas, FormaDoNomePublico? forma = null) =>
-        DocumentoDoResultado.Montar(Dados(resultado, vagas, forma));
+    internal static ConteudoDoDocumentoDoResultado Montar(ClassificacaoConcluida resultado, VagasDeclaradas vagas, FormaDoNomePublico? forma = null) =>
+        ConteudoDoDocumentoDoResultado.Montar(Dados(resultado, vagas, forma));
 
-    internal static IReadOnlyList<LinhaDaClassificacao> Classificacao(this DocumentoDoResultado documento, Guid curso) =>
+    internal static IReadOnlyList<LinhaDaClassificacao> Classificacao(this ConteudoDoDocumentoDoResultado documento, Guid curso) =>
         documento.Classificacao.Should().ContainSingle(item => item.OfertaCursoOrigemId == curso).Which.Linhas;
 
-    internal static IReadOnlyList<LinhaDaListaDeEspera> ListaDeEspera(this DocumentoDoResultado documento, Guid curso) =>
+    internal static IReadOnlyList<LinhaDaListaDeEspera> ListaDeEspera(this ConteudoDoDocumentoDoResultado documento, Guid curso) =>
         documento.ListaDeEspera.Should().ContainSingle(item => item.OfertaCursoOrigemId == curso).Which.Linhas;
 
     private static InscricaoNoDocumento Inscricao(IGrouping<Guid, ParticipacaoNoCalculo> participacoes)

@@ -37,7 +37,7 @@ public sealed class AnexoDaClassificacaoTests
     {
         DadosDoDocumentoDoResultado invertidos = Dados(Invertido(ComEliminadas()), UmaOpcao);
 
-        DocumentoDoResultado documento = DocumentoDoResultado.Montar(invertidos with { Inscricoes = [.. invertidos.Inscricoes.Reverse()] });
+        ConteudoDoDocumentoDoResultado documento = ConteudoDoDocumentoDoResultado.Montar(invertidos with { Inscricoes = [.. invertidos.Inscricoes.Reverse()] });
 
         documento.Should().BeEquivalentTo(
             Montar(ComEliminadas(), UmaOpcao), static opcoes => opcoes.WithStrictOrdering().PreferringRuntimeMemberTypes());
@@ -46,7 +46,7 @@ public sealed class AnexoDaClassificacaoTests
     [Fact(DisplayName = "Os cursos saem na ordem da versão publicada, com o nome da oferta, e o curso sem ninguém aparece vazio")]
     public void Montar_CursoSemInscricao_ApareceVazio()
     {
-        DocumentoDoResultado documento = Montar(ComEliminadas(), UmaOpcao);
+        ConteudoDoDocumentoDoResultado documento = Montar(ComEliminadas(), UmaOpcao);
 
         documento.Classificacao.Select(static c => (c.OfertaCursoOrigemId, c.Curso.CursoNome)).Should().Equal((CursoA, "Medicina"), (CursoB, "Medicina"));
         documento.ListaDeEspera.Select(static c => c.OfertaCursoOrigemId).Should().Equal(CursoA, CursoB);
@@ -72,7 +72,7 @@ public sealed class AnexoDaClassificacaoTests
     {
         VagasDeclaradas vagas = Vagas(2, new Linha("AC", 1));
 
-        DocumentoDoResultado documento = Montar(Calcular(vagas, Pessoa(Leandro, ComNota(800m)).Escolhendo(CursoA, CursoB)), vagas);
+        ConteudoDoDocumentoDoResultado documento = Montar(Calcular(vagas, Pessoa(Leandro, ComNota(800m)).Escolhendo(CursoA, CursoB)), vagas);
 
         documento.Classificacao(CursoA).Single().Situacao.Should().Be(SituacaoNoDocumento.ClassificadaEmVaga);
         documento.Classificacao(CursoB).Single().Situacao.Should().Be(SituacaoNoDocumento.ClassificadaEmOutroCurso);
@@ -84,7 +84,7 @@ public sealed class AnexoDaClassificacaoTests
     {
         VagasDeclaradas vagas = Vagas(2, new Linha("AC", 1));
 
-        DocumentoDoResultado documento = Montar(DuasPessoasUmaVaga(vagas).ComVagaEm(CursoB, Fernanda), vagas);
+        ConteudoDoDocumentoDoResultado documento = Montar(DuasPessoasUmaVaga(vagas).ComVagaEm(CursoB, Fernanda), vagas);
 
         documento.Classificacao(CursoA)[1].Situacao.Should().Be(SituacaoNoDocumento.ClassificadaEmOutroCurso);
         documento.Classificacao(CursoB).Single().Situacao.Should().Be(SituacaoNoDocumento.ClassificadaEmVaga);
@@ -97,7 +97,7 @@ public sealed class AnexoDaClassificacaoTests
         ClassificacaoConcluida resultado = Calcular(
             vagas, Pessoa(Helena, ComNota(800m)).Escolhendo(CursoA), Pessoa(Fernanda, ComNota(700m)).Escolhendo(CursoA));
 
-        DocumentoDoResultado documento = Montar(resultado.SemListas(), vagas);
+        ConteudoDoDocumentoDoResultado documento = Montar(resultado.SemListas(), vagas);
 
         documento.Classificacao(CursoA)[1].Situacao.Should().Be(SituacaoNoDocumento.NaoClassificada);
     }
@@ -107,7 +107,7 @@ public sealed class AnexoDaClassificacaoTests
     {
         VagasDeclaradas vagas = Vagas(2, new Linha("AC", 1));
 
-        DocumentoDoResultado documento = Montar(DuasPessoasUmaVaga(vagas).ComVagaEm(CursoB, Fernanda).NaListaDe(CursoA, Fernanda), vagas);
+        ConteudoDoDocumentoDoResultado documento = Montar(DuasPessoasUmaVaga(vagas).ComVagaEm(CursoB, Fernanda).NaListaDe(CursoA, Fernanda), vagas);
 
         documento.Classificacao(CursoA)[1].Situacao.Should().Be(SituacaoNoDocumento.EmListaDeEspera);
     }
@@ -117,7 +117,7 @@ public sealed class AnexoDaClassificacaoTests
     {
         VagasDeclaradas vagas = Vagas(2, new Linha("AC", 1));
 
-        DocumentoDoResultado documento = Montar(EliminadaSoNoCursoB(vagas), vagas);
+        ConteudoDoDocumentoDoResultado documento = Montar(EliminadaSoNoCursoB(vagas), vagas);
 
         documento.Classificacao(CursoA).Single().Eliminacao.Should().BeNull();
         documento.Classificacao(CursoB).Single().Situacao.Should().Be(SituacaoNoDocumento.Eliminada);
@@ -132,14 +132,14 @@ public sealed class AnexoDaClassificacaoTests
         VagasDeclaradas vagas = Vagas(2, new Linha("AC", 1));
         ClassificacaoConcluida resultado = Calcular(vagas, Pessoa(Fernanda, FaltandoARedacao()).Escolhendo(CursoA, CursoB));
 
-        DocumentoDoResultado documento = Montar(resultado, vagas);
+        ConteudoDoDocumentoDoResultado documento = Montar(resultado, vagas);
 
         documento.Classificacao(CursoA).Single().Eliminacao.Should().BeSameAs(Motivo);
         documento.Classificacao(CursoB).Single().Eliminacao.Should().BeSameAs(Motivo);
     }
 
     [Fact(DisplayName = "Hoje as cinco situações entram no Anexo I")]
-    public void SituacoesDoAnexoDaClassificacao_Hoje_Todas() => DocumentoDoResultado.SituacoesDoAnexoDaClassificacao.Should().Equal(
+    public void SituacoesDoAnexoDaClassificacao_Hoje_Todas() => ConteudoDoDocumentoDoResultado.SituacoesDoAnexoDaClassificacao.Should().Equal(
         SituacaoNoDocumento.ClassificadaEmVaga, SituacaoNoDocumento.EmListaDeEspera, SituacaoNoDocumento.ClassificadaEmOutroCurso,
         SituacaoNoDocumento.NaoClassificada, SituacaoNoDocumento.Eliminada);
 

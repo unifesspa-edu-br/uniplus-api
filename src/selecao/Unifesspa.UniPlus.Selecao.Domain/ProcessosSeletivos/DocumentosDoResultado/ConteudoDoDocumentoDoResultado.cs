@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// As linhas dos dois anexos do resultado: a classificação de cada curso (Anexo I) e a lista de espera (Anexo II), montadas do cálculo
 /// registrado. Os cursos seguem a ordem da versão publicada.
 /// </summary>
-public sealed record DocumentoDoResultado(
+public sealed record ConteudoDoDocumentoDoResultado(
     IReadOnlyList<CursoNoAnexo<LinhaDaClassificacao>> Classificacao,
     IReadOnlyList<CursoNoAnexo<LinhaDaListaDeEspera>> ListaDeEspera)
 {
@@ -20,7 +20,7 @@ public sealed record DocumentoDoResultado(
     /// <exception cref="ArgumentException">
     /// O cálculo não chegou ao fim, ou um curso, uma pessoa ou uma modalidade dele não tem o dado correspondente nos demais dados.
     /// </exception>
-    public static DocumentoDoResultado Montar(DadosDoDocumentoDoResultado dados)
+    public static ConteudoDoDocumentoDoResultado Montar(DadosDoDocumentoDoResultado dados)
     {
         ArgumentNullException.ThrowIfNull(dados);
         Dictionary<Guid, OfertaDoCalculo> ofertas = OfertasDosCursos(dados);

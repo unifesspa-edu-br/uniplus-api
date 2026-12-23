@@ -67,7 +67,7 @@ public sealed class RecusasDoDocumentoDoResultadoTests
     {
         DadosDoDocumentoDoResultado dados = Completos().Alterando(Leandro, static i => i with { NomeDeExibicao = null }) with { FormaDoNome = new SemNome() };
 
-        DocumentoDoResultado.Montar(dados).Classificacao(CursoA).Should().HaveCount(4);
+        ConteudoDoDocumentoDoResultado.Montar(dados).Classificacao(CursoA).Should().HaveCount(4);
     }
 
     [Fact(DisplayName = "Quem foi eliminado em todos os cursos exige o motivo do parecer")]
@@ -121,6 +121,6 @@ public sealed class RecusasDoDocumentoDoResultadoTests
     };
 
     private static void Recusa(DadosDoDocumentoDoResultado dados, string mensagem) =>
-        FluentActions.Invoking(() => DocumentoDoResultado.Montar(dados)).Should().Throw<ArgumentException>().WithMessage(mensagem)
+        FluentActions.Invoking(() => ConteudoDoDocumentoDoResultado.Montar(dados)).Should().Throw<ArgumentException>().WithMessage(mensagem)
             .Which.Message.Should().NotContainAny("Leandro", "Fernanda", "Helena", "00000101", "Não atendeu");
 }

@@ -69,6 +69,6 @@ public sealed class AnexoDaListaDeEsperaTests
             .Alterando(Erick, inscricao => inscricao with { NomeDeExibicao = deErick })
             .Alterando(Breno, inscricao => inscricao with { NomeDeExibicao = deBreno });
 
-        return DocumentoDoResultado.Montar(dados).ListaDeEspera(CursoA).Select(static l => l.Pessoa.NumeroInscricao);
+        return ConteudoDoDocumentoDoResultado.Montar(dados).ListaDeEspera(CursoA).Select(static l => l.Pessoa.NumeroInscricao);
     }
 }

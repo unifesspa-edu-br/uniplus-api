@@ -17,7 +17,7 @@ public sealed class ContratoDoDocumentoDoResultadoTests
     [Fact(DisplayName = "Os tipos de saída têm só as propriedades do documento, e nenhuma é de CPF")]
     public void TiposDeSaida_SoAsPropriedadesDoDocumento()
     {
-        DocumentoDoResultado documento = Preenchido();
+        ConteudoDoDocumentoDoResultado documento = Preenchido();
         object[] saidas =
         [
             documento, .. documento.Classificacao.SelectMany(static c => c.Linhas).Select(static l => l.Eliminacao).OfType<object>(),
@@ -60,7 +60,7 @@ public sealed class ContratoDoDocumentoDoResultadoTests
     public void De_SituacaoDesconhecida_Recusa() =>
         FluentActions.Invoking(static () => TextosDaSituacaoNoDocumento.De(default)).Should().Throw<ArgumentOutOfRangeException>();
 
-    private static DocumentoDoResultado Preenchido()
+    private static ConteudoDoDocumentoDoResultado Preenchido()
     {
         VagasDeclaradas vagas = Vagas(1, new("AC", 1), new("LI_EP", 0));
         return Montar(
