@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API;
 using JasperFx;
 using JasperFx.CodeGeneration;
 
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 
@@ -44,6 +45,7 @@ internal sealed class ReentregaDaCopiaAoAcervo : IHandlerPolicy
             // A primeira regra que casa é a que vale: as específicas vêm antes da geral.
             ReagendarEmMinutos<EnvelopeAindaNaoLegivelException>(chain);
             ReagendarEmMinutos<AcervoPublicoIndisponivelException>(chain);
+            ReagendarEmMinutos<EsperaPelaTravaEsgotadaException>(chain);
             InsistirEmSegundos(chain);
         }
     }
@@ -51,7 +53,8 @@ internal sealed class ReentregaDaCopiaAoAcervo : IHandlerPolicy
     // Envelope que este processo ainda não sabe ler não melhora em segundos: a causa esperada é a janela de um deploy em
     // fases, em que um processo já atualizado congela numa versão que este só conhecerá ao ser substituído. A
     // indisponibilidade do armazenamento (reinício, bucket público ainda não provisionado no deploy) tem a mesma escala.
-    // Reentrega imediata esgotaria as tentativas antes de a janela fechar; o reagendamento devolve a mensagem à fila e
+    // Já o processo ocupado por outra operação pode continuar assim por mais tempo que as tentativas em segundos.
+    // Reentrega imediata esgotaria as tentativas antes de a causa passar; o reagendamento devolve a mensagem à fila e
     // libera o consumidor, e quem processar depois pode ser outro processo, já novo.
     private static void ReagendarEmMinutos<TExcecao>(HandlerChain chain)
         where TExcecao : Exception =>
