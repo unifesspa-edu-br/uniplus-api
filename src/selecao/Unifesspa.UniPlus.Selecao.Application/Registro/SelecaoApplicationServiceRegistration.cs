@@ -214,13 +214,19 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoPedidoDoAto>();
         services.AddScoped<PreparacaoDaPublicacaoDoAtoAvulso>();
         services.AddScoped<ConfiguracaoVigenteDoProcesso>();
-        services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
-        services.AddScoped<LeituraDosCiclosDosItens>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
         services.AddScoped<ConfirmacaoDoConflitoPendente>();
         services.AddScoped<ConsultaDosConflitosDoInep>();
+        AddLeituraDoQueFoiPublicado(services);
         AddApuracaoDaHomologacao(services);
+    }
+
+    private static void AddLeituraDoQueFoiPublicado(IServiceCollection services)
+    {
+        services.AddScoped<DeclaracoesDeCicloNovoDasVersoes>();
+        services.AddScoped<LeituraDosCiclosDosItens>();
+        services.AddScoped<LeituraDoResultadoPublicado>();
     }
 
     private static void AddApuracaoDaHomologacao(IServiceCollection services)
