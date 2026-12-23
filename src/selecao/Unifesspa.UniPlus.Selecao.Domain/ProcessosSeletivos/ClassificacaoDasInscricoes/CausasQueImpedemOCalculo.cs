@@ -34,13 +34,21 @@ internal static class CausasQueImpedemOCalculo
         _ => [],
     };
 
-    internal static IEnumerable<DomainError> DasRegras(ConfiguracaoPublicada configuracao) =>
-        RegrasDoCalculoDaClassificacao.SemCalculo(configuracao.Avaliacao, configuracao.Vagas).Select(static regra => new DomainError(
-            CalculoDaClassificacaoErrorCodes.RegraSemCalculo, $"O sistema não calcula o que o edital declara {regra.Local}: {Motivo(regra.Motivo)}"));
+    internal static IEnumerable<DomainError> DasRegras(ConfiguracaoPublicada configuracao) => Citar(SemCalculo(configuracao));
+
+    /// <summary>A ordem de alocação e o momento do remanejamento que se contradizem.</summary>
+    internal static IEnumerable<DomainError> DasRegrasQueSeContradizem(ConfiguracaoPublicada configuracao) =>
+        Citar(SemCalculo(configuracao).Where(static regra => regra.Motivo == MotivoDaFaltaDeCalculo.MomentoNaoCombina));
 
     internal static IEnumerable<DomainError> DaHomologacao(ConfiguracaoPublicada configuracao) =>
         Se(configuracao.Cronograma.TemHomologacaoDasInscricoes(), CalculoDaClassificacaoErrorCodes.HomologacaoDasInscricoesSemCalculo,
             "Este processo tem homologação das inscrições, e o sistema ainda não calcula a classificação a partir do resultado dela.");
+
+    private static IReadOnlyList<RegraSemCalculo> SemCalculo(ConfiguracaoPublicada configuracao) =>
+        RegrasDoCalculoDaClassificacao.SemCalculo(configuracao.Avaliacao, configuracao.Vagas);
+
+    private static IEnumerable<DomainError> Citar(IEnumerable<RegraSemCalculo> regras) => regras.Select(static regra => new DomainError(
+        CalculoDaClassificacaoErrorCodes.RegraSemCalculo, $"O sistema não calcula o que o edital declara {regra.Local}: {Motivo(regra.Motivo)}"));
 
     private static string Motivo(MotivoDaFaltaDeCalculo motivo) => motivo switch
     {
