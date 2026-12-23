@@ -11,6 +11,7 @@ internal static class ComprovanteDoTitular
     public static ComprovanteDaInscricaoDto Montar(InsumosDoComprovante insumos)
     {
         ArgumentNullException.ThrowIfNull(insumos);
+        DadosDaVersao dados = DadosDaVersao.De(insumos.Envelope);
 
         return new()
         {
@@ -18,7 +19,7 @@ internal static class ComprovanteDoTitular
             Inscricao = MontarInscricao(insumos),
             Processo = insumos.Processo,
             EscolhasDeCurso = OpcoesDeCursoDoComprovante.Montar(insumos),
-            Formulario = FormularioDoComprovante.De(insumos.Lido, DadosDaVersao.De(insumos.Envelope)),
+            Formulario = FormularioDoComprovante.De(insumos.Lido, dados, dados.Grupos),
         };
     }
 

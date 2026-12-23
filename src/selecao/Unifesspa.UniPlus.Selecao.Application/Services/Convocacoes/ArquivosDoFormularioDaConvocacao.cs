@@ -26,7 +26,8 @@ public sealed class ArquivosDoFormularioDaConvocacao(
             : Result<ArquivosLidosDaConvocacao>.Success(await CarregarNoInstanteAsync(pedido, envio.Value!, cancellationToken).ConfigureAwait(false));
     }
 
-    private async Task<ArquivosLidosDaConvocacao> CarregarNoInstanteAsync(
+    /// <summary>A mesma leitura no instante que quem chama já fixou, para o prazo e os arquivos valerem no mesmo momento.</summary>
+    internal async Task<ArquivosLidosDaConvocacao> CarregarNoInstanteAsync(
         FormularioDeUmaConvocacao pedido, EnvioDasRespostas envio, CancellationToken cancellationToken)
     {
         DomainError? foraDoPrazo = PrazosDeEnvioDosFormularios.RecusaDoEnvio(pedido.Pedido.Prazo, envio.Instante, envio.Fuso);

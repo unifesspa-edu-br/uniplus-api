@@ -20,7 +20,8 @@ internal sealed record AvaliacaoDaConvocacao(ContextoDaVersaoFixada Contexto, Re
 /// <summary>
 /// Avalia o formulário de uma convocação na versão fixada pela chamada: a modalidade é a da convocação, o que foi respondido
 /// na inscrição e nos formulários anteriores que alcançam este entra como já respondido, e só as respostas deste formulário
-/// estão em preenchimento.
+/// estão em preenchimento. No envio, as páginas dele contam como concluídas. A idade, a faixa etária e a residência são sempre as da
+/// inscrição, que é onde se perguntam o nascimento e o endereço residencial.
 /// </summary>
 internal static class AvaliacaoDoFormularioDaConvocacao
 {
@@ -66,7 +67,7 @@ internal static class AvaliacaoDoFormularioDaConvocacao
             new(Somados(daInscricao.Respostas, dosAnteriores.Respostas, preenchimento.Respostas),
                 Somados(daInscricao.Grupos, dosAnteriores.Grupos, preenchimento.Grupos),
                 Conhecidos(contexto, pedido),
-                PaginasJaEnviadas(contexto, anteriores),
+                PaginasConcluidas(contexto, pedido, preenchimento, anteriores),
                 preenchimento.Envio,
                 preenchimento.Apresentacoes));
     }
@@ -97,12 +98,16 @@ internal static class AvaliacaoDoFormularioDaConvocacao
         return conhecidos;
     }
 
-    // As páginas dos formulários anteriores contam como concluídas: pergunta facultativa deixada em branco neles não fica
-    // pendente agora. O código da página é o da definição do processo, que leva o do formulário.
-    private static HashSet<string> PaginasJaEnviadas(
-        ContextoDaVersaoFixada contexto, RespostasDosFormulariosAnteriores anteriores) =>
-        contexto.Configuracao.Definicao.Paginas
-            .Where(p => anteriores.Formularios.Any(f => DefinicaoDoProcesso.EhDoFormulario(p.Codigo, f.Codigo)))
+    // As páginas dos formulários anteriores contam como concluídas, e as do próprio, quando ele é enviado: pergunta facultativa
+    // deixada em branco nelas não fica pendente. O código da página é o da definição do processo, que leva o do formulário.
+    private static HashSet<string> PaginasConcluidas(ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido,
+        RespostasEmPreenchimento preenchimento, RespostasDosFormulariosAnteriores anteriores)
+    {
+        IReadOnlyList<FormularioProcesso> concluidos =
+            preenchimento.Concluido ? [.. anteriores.Formularios, pedido.Pedido.Formulario] : anteriores.Formularios;
+        return contexto.Configuracao.Definicao.Paginas
+            .Where(p => concluidos.Any(f => DefinicaoDoProcesso.EhDoFormulario(p.Codigo, f.Codigo)))
             .Select(static p => p.Codigo)
             .ToHashSet(StringComparer.Ordinal);
+    }
 }

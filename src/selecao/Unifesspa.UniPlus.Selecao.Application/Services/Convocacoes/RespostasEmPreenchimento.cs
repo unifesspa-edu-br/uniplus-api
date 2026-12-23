@@ -18,6 +18,9 @@ internal sealed record RespostasEmPreenchimento(
     public IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> Apresentacoes { get; init; } =
         EntradaDaAvaliacaoDaInscricao.SemApresentacoes;
 
+    /// <summary>Se as respostas estão sendo enviadas: as páginas do formulário contam como concluídas.</summary>
+    public bool Concluido { get; init; }
+
     public static RespostasEmPreenchimento Guardadas(PreenchimentoDoCandidato guardado) => new(
         guardado.Respostas,
         CalculosGravadosDaFamilia.Incorporar(InscricaoRequestMapper.ParaAvaliacao(guardado.Grupos), guardado));
@@ -36,4 +39,12 @@ internal sealed record RespostasEmPreenchimento(
 
         return new(guardado.RespostasAposMesclar(respostas), CalculosGravadosDaFamilia.Incorporar(mesclados, guardado));
     }
+
+    /// <summary>O corpo recebido sobre o guardado, só com o que o formulário admite: o resto é recusado à parte e não se avalia.</summary>
+    public static RespostasEmPreenchimento DoCorpo(PreenchimentoDoCandidato guardado, CorpoDoRascunho corpo, RespostasAdmitidas admitidas) =>
+        NaTela(guardado,
+            corpo.Respostas.Where(r => admitidas.DoNivelSuperior.Contains(r.Key))
+                .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal),
+            InscricaoRequestMapper.ParaAvaliacao(corpo.Grupos.Where(g => admitidas.SubitensPorGrupo.ContainsKey(g.Key))
+                .ToDictionary(static g => g.Key, static g => g.Value, StringComparer.Ordinal)));
 }

@@ -5,6 +5,7 @@ using System.Text.Json;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -14,27 +15,36 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 public sealed class PreenchimentoDaConvocacao
 {
-    private readonly TitularDaInscricao _titular;
+    private const string OQueSeEnvia = "o formulário";
+
+    private readonly Inscricao _inscricao;
     private readonly bool _enviadoEmAlgumaConvocacao;
+    private readonly DomainError? _enviadoEmOutraConvocacao;
 
     private PreenchimentoDaConvocacao(Inscricao inscricao, ConvocacaoDoPreenchimento convocacao, string formularioCodigo,
         FormularioDaInscricao conteudo, IReadOnlyCollection<SituacaoDoPreenchimentoDaConvocacao> situacoes)
     {
-        InscricaoId = inscricao.Id;
-        _titular = inscricao.Titular;
+        _inscricao = inscricao;
         Convocacao = convocacao;
         FormularioCodigo = formularioCodigo;
         Conteudo = conteudo;
         _enviadoEmAlgumaConvocacao = situacoes.Any(s => s.FormularioCodigo == formularioCodigo && s.Situacao == SituacaoDoPreenchimento.Enviado);
+        _enviadoEmOutraConvocacao = FormularioEnviadoEmOutraConvocacao.RecusaDoEnvio(convocacao.Id, formularioCodigo, situacoes);
     }
 
-    public Guid InscricaoId { get; }
+    public Guid InscricaoId => _inscricao.Id;
+
+    /// <summary>A conta de quem preenche, que é a dona da inscrição.</summary>
+    public string ContaId => _inscricao.Titular.ContaId;
 
     public ConvocacaoDoPreenchimento Convocacao { get; }
 
     public string FormularioCodigo { get; }
 
     public FormularioDaInscricao Conteudo { get; private set; }
+
+    /// <summary>O instante do envio aceito nesta chamada; nulo enquanto só se preenche.</summary>
+    public DateTimeOffset? EnviadoEm { get; private set; }
 
     /// <param name="inscricao">A inscrição convocada.</param>
     /// <param name="convocacao">A convocação que pede o formulário.</param>
@@ -55,12 +65,21 @@ public sealed class PreenchimentoDaConvocacao
         return new(inscricao, convocacao, formularioCodigo, ConteudoAdmitido(convocacao, guardado, admitidas), situacoes);
     }
 
-    /// <summary>As recusas que não dependem das respostas: o prazo e o formulário já enviado.</summary>
-    public IReadOnlyList<FieldError> RecusasDoMomento(MomentoDoRascunho momento)
+    /// <summary>As recusas do rascunho que não dependem das respostas: o prazo e o formulário já enviado.</summary>
+    public IReadOnlyList<FieldError> RecusasDoMomento(MomentoDoPreenchimento momento)
     {
         ArgumentNullException.ThrowIfNull(momento);
 
         return RascunhoDaConvocacao.Recusas(momento.Prazo, _enviadoEmAlgumaConvocacao, momento.Agora, momento.Fuso);
+    }
+
+    /// <summary>As recusas do envio que não dependem das respostas: o prazo e o formulário que outra convocação enviou.</summary>
+    public IReadOnlyList<FieldError> RecusasDoMomentoDoEnvio(MomentoDoPreenchimento momento)
+    {
+        ArgumentNullException.ThrowIfNull(momento);
+
+        return _enviadoEmOutraConvocacao is { } recusa
+            ? [.. momento.RecusasDoPrazo(), new FieldError(null, recusa)] : [.. momento.RecusasDoPrazo()];
     }
 
     /// <summary>
@@ -68,9 +87,9 @@ public sealed class PreenchimentoDaConvocacao
     /// lista de pessoas e os aceites são substituídos. Não cobra obrigatórios, o que é do envio. As recusas do momento e as
     /// das respostas são independentes e saem juntas.
     /// </summary>
-    public Result SalvarRascunho(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas, MomentoDoRascunho momento)
+    public Result SalvarRascunho(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas, MomentoDoPreenchimento momento)
     {
-        Result<FormularioDaInscricao> salvo = Conteudo.Salvar(recebido, admitidas, _titular);
+        Result<FormularioDaInscricao> salvo = Conteudo.Salvar(recebido, admitidas, _inscricao.Titular);
         FieldError[] recusas = [.. RecusasDoMomento(momento), .. salvo.Errors];
         if (recusas.Length > 0)
         {
@@ -80,6 +99,93 @@ public sealed class PreenchimentoDaConvocacao
         Conteudo = salvo.Value!;
         return Result.Success();
     }
+
+    /// <summary>
+    /// Envia o formulário, na primeira vez ou de novo, e emite o comprovante. Só o que a avaliação mostra fica guardado, como no
+    /// envio da inscrição. O formulário já enviado se envia de novo, pela mesma convocação, enquanto durar o prazo.
+    /// </summary>
+    public Result<ComprovanteInscricao> Enviar(
+        PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas, ApuracaoDoEnvio apuracao, MomentoDoPreenchimento momento)
+    {
+        ArgumentNullException.ThrowIfNull(recebido);
+        ArgumentNullException.ThrowIfNull(admitidas);
+        ArgumentNullException.ThrowIfNull(apuracao);
+        ArgumentNullException.ThrowIfNull(momento);
+        IReadOnlyList<FieldError> recusas = RecusasDoEnvioCompleto(recebido, admitidas, apuracao, momento);
+        if (recusas.Count > 0)
+        {
+            return Result<ComprovanteInscricao>.ValidationFailure(recusas);
+        }
+
+        Conteudo = ConteudoEnviado(recebido, admitidas, apuracao);
+        EnviadoEm = momento.Agora;
+        return Result<ComprovanteInscricao>.Success(EmitirComprovante(apuracao, momento.Agora));
+    }
+
+    /// <summary>
+    /// As recusas próprias de quem envia, na ordem do envio da inscrição: o CPF, o nome, os documentos e os
+    /// aceites. O momento, a forma e o endereço quem chama confere antes.
+    /// </summary>
+    public IReadOnlyList<FieldError> RecusasDoEnvio(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas,
+        ApuracaoDoEnvio apuracao, IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? documentosEmVerificacao = null)
+    {
+        ArgumentNullException.ThrowIfNull(recebido);
+        ArgumentNullException.ThrowIfNull(admitidas);
+        ArgumentNullException.ThrowIfNull(apuracao);
+        IReadOnlyDictionary<string, JsonElement> mescladas = Conteudo.Preenchimento.RespostasAposMesclar(recebido.Respostas);
+        return
+        [
+            .. _inscricao.Titular.RecusasDoCpf(recebido.Respostas),
+            .. ConferenciaDosNomesDoTitular.RecusasDoNome(mescladas, admitidas),
+            .. ConferenciaDosNomesDoTitular.RecusasDoNomeSocialAoEnviar(mescladas, admitidas),
+            .. apuracao.Avaliacao.Documentos.RecusasDosAusentes(documentosEmVerificacao, OQueSeEnvia),
+            .. recebido.RecusasDosAceites(admitidas.Termos),
+        ];
+    }
+
+    // O momento, a forma e o endereço são conferidos aqui para o domínio se proteger de um envio que não passou pela conferência;
+    // num envio válido não há recusa.
+    private IReadOnlyList<FieldError> RecusasDoEnvioCompleto(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas,
+        ApuracaoDoEnvio apuracao, MomentoDoPreenchimento momento) =>
+    [
+        .. RecusasDoMomentoDoEnvio(momento),
+        .. recebido.RecusasDeForma(admitidas),
+        .. PreenchimentoDoCandidato.SemRecusasDeValoresOcultos(
+            Conteudo.Preenchimento.RecusasDoEnderecoEnviado(recebido.Respostas, admitidas), apuracao.Avaliacao.Formulario),
+        .. RecusasDoEnvio(recebido, admitidas, apuracao),
+    ];
+
+    // As opções de curso, a idade, a faixa etária e a residência são da inscrição: o formulário da convocação não as leva. Dos
+    // dados calculados, só ficam os de cada membro da família, com a própria pessoa.
+    private FormularioDaInscricao ConteudoEnviado(PreenchimentoDoCandidato recebido, RespostasAdmitidas admitidas, ApuracaoDoEnvio apuracao)
+    {
+        MunicipiosConferidos conferidos = apuracao.Municipios ?? MunicipiosConferidos.Nenhum;
+        return Conteudo.ComOpcoes(OpcoesDeCursoDaInscricao.Reidratar(null, null))
+            .EnviadoComRespostas(recebido.Respostas, admitidas, apuracao.Avaliacao, conferidos)
+            .EnviadoComGrupos(recebido.Grupos, admitidas, apuracao.Avaliacao, conferidos)
+            .ComAceites(recebido.Aceites)
+            .ComDefinicoes(ComAsDosDerivados(admitidas.Definicoes, apuracao.DefinicoesDosDerivados))
+            .ComFormulariosDasRespostas(admitidas.Formularios);
+    }
+
+    private static Dictionary<string, DefinicaoDaResposta> ComAsDosDerivados(
+        IReadOnlyDictionary<string, DefinicaoDaResposta> admitidas, IReadOnlyDictionary<string, DefinicaoDaResposta> dosDerivados)
+    {
+        Dictionary<string, DefinicaoDaResposta> definicoes = new(admitidas, StringComparer.Ordinal);
+        foreach ((string codigo, DefinicaoDaResposta definicao) in dosDerivados)
+        {
+            definicoes[codigo] = definicao;
+        }
+
+        return definicoes;
+    }
+
+    private ComprovanteInscricao EmitirComprovante(ApuracaoDoEnvio apuracao, DateTimeOffset instante) =>
+        ComprovanteInscricao.EmitirDaConvocacao(InscricaoId,
+            _inscricao.Estado.NumeroInscricao ?? throw new InvalidOperationException($"A inscrição convocada {InscricaoId} não tem número."),
+            instante, ConteudoDoComprovanteDaConvocacao.Compor(Conteudo, _inscricao.Formulario, apuracao.Avaliacao),
+            new Dictionary<string, JsonElement>(StringComparer.Ordinal), apuracao.DocumentosDoComprovante(),
+            new ConvocacaoDoComprovante(Convocacao.Id, FormularioCodigo, Convocacao.VersaoConfiguracaoId, Convocacao.Modalidade));
 
     private static FormularioDaInscricao ConteudoAdmitido(
         ConvocacaoDoPreenchimento convocacao, PreenchimentoDoCandidato guardado, RespostasAdmitidas admitidas) =>

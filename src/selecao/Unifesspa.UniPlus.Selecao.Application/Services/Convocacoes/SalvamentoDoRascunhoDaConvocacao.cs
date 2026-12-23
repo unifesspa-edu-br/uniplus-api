@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 
 using Domain.Entities;
-using Domain.Errors;
 using Domain.Interfaces;
 using Domain.ValueObjects;
 
@@ -45,8 +44,7 @@ public sealed class SalvamentoDoRascunhoDaConvocacao(
         int revisaoLida = pedido.Revisao.Revisao;
         if (!await inscricoes.TentarAvancarRevisaoAsync(pedido.Inscricao.Id, revisaoLida, apenasRascunho: false, cancellationToken).ConfigureAwait(false))
         {
-            return Result<FormularioDeUmaConvocacao>.Failure(new DomainError(InscricaoErrorCodes.ConflitoDeConcorrencia,
-                "Esta inscrição foi alterada por outra operação. Recarregue o formulário e tente de novo."));
+            return Result<FormularioDeUmaConvocacao>.Failure(PreenchimentoAlterado.PorOutraOperacao);
         }
 
         await preenchimentos.GravarRascunhoAsync(preenchimento, cancellationToken).ConfigureAwait(false);

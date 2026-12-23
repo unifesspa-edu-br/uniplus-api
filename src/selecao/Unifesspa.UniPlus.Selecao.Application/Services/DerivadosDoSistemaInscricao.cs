@@ -329,7 +329,25 @@ public sealed record DerivadosCalculados(
     IReadOnlyDictionary<string, JsonElement> Valores,
     IReadOnlyDictionary<string, string> Nomes,
     IReadOnlySet<string> Indeterminados,
-    DomainError? GeoIndisponivel);
+    DomainError? GeoIndisponivel)
+{
+    /// <summary>Nenhum derivado: o envio do formulário que não pergunta aquilo de que eles saem.</summary>
+    public static DerivadosCalculados Nenhum { get; } = new(
+        new Dictionary<string, JsonElement>(StringComparer.Ordinal), new Dictionary<string, string>(StringComparer.Ordinal),
+        new HashSet<string>(StringComparer.Ordinal), GeoIndisponivel: null);
+
+    /// <summary>Os derivados como a avaliação os recebe: o calculado com o valor, e o que não se apurou como indeterminado.</summary>
+    public Dictionary<string, DadoResolvido> ComoDadosConhecidos()
+    {
+        Dictionary<string, DadoResolvido> dados = Valores.ToDictionary(static d => d.Key, static d => DadoResolvido.Resolvido(d.Value), StringComparer.Ordinal);
+        foreach (string indeterminado in Indeterminados)
+        {
+            dados[indeterminado] = DadoResolvido.Indeterminado();
+        }
+
+        return dados;
+    }
+}
 
 internal sealed record ResidenciaApurada(string? Uf, string? Codigo)
 {

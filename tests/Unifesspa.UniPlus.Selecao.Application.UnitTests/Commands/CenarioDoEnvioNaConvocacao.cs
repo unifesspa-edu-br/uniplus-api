@@ -65,6 +65,8 @@ internal sealed class CenarioDoEnvioNaConvocacao
 
     internal CenarioDoRascunhoDaConvocacao Convocacao { get; }
 
+    internal EnvelopeReidratado VersaoLida => _versaoLida;
+
     internal DocumentoExigido Laudo { get; }
 
     internal DocumentoExigido Certidao { get; }

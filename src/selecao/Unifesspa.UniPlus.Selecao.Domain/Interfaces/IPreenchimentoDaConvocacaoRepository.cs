@@ -24,6 +24,13 @@ public interface IPreenchimentoDaConvocacaoRepository
     Task GravarRascunhoAsync(PreenchimentoDaConvocacao preenchimento, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Leva ao banco o formulário enviado e o marca como enviado. A primeira vez guarda quando e por quem; o novo envio só muda o
+    /// conteúdo. Vale a mesma ordem de <see cref="GravarRascunhoAsync"/>.
+    /// </summary>
+    /// <returns>O identificador do preenchimento.</returns>
+    Task<Guid> GravarEnvioAsync(PreenchimentoDaConvocacao preenchimento, CancellationToken cancellationToken);
+
+    /// <summary>
     /// O identificador do preenchimento do formulário nesta convocação, criado sem respostas quando ainda não existe. Quem chama
     /// já avançou a revisão da inscrição, como em <see cref="GravarRascunhoAsync"/>.
     /// </summary>
