@@ -13,16 +13,53 @@ public sealed class AvaliacaoDaConvocacaoConfiguration : IEntityTypeConfiguratio
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Pessoal);
-        builder.ToTable("avaliacoes_da_convocacao", static tabela => tabela.HasComment("Avaliação de cada convocação pela banca que a recebeu."));
+        ConfigurarTabela(builder);
+        ConfigurarEncaminhamento(builder);
+        ConfigurarQuemAvalia(builder);
+        ConfigurarAtribuicaoVigente(builder);
+        // Concorrência otimista pela coluna de sistema xmin (ADR-0119).
+        builder.Property<uint>("Version").IsRowVersion();
+    }
+
+    private static void ConfigurarTabela(EntityTypeBuilder<AvaliacaoDaConvocacao> builder)
+    {
+        builder.ToTable("avaliacoes_da_convocacao", static tabela =>
+        {
+            tabela.HasComment("Avaliação de cada convocação pela banca que a recebeu.");
+            tabela.HasCheckConstraint("ck_avaliacoes_da_convocacao_quem_avalia", "num_nonnulls(designacao_id, atribuicao_vigente_id) IN (0, 2)");
+        });
         builder.HasKey(a => a.Id);
         builder.Property(a => a.Id).ValueGeneratedNever().ClassificaComo(ClassificacaoDeProtecao.Interno)
             .HasComment("Identificador da avaliação.");
+    }
+
+    private static void ConfigurarEncaminhamento(EntityTypeBuilder<AvaliacaoDaConvocacao> builder)
+    {
         builder.Property(a => a.EncaminhamentoId).ClassificaComo(ClassificacaoDeProtecao.Interno)
             .HasComment("Encaminhamento avaliado.");
         builder.HasOne<EncaminhamentoDaConvocacao>().WithOne().HasForeignKey<AvaliacaoDaConvocacao>(a => a.EncaminhamentoId)
             .HasConstraintName("fk_avaliacoes_da_convocacao_encaminhamento").OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(a => a.EncaminhamentoId).IsUnique().HasDatabaseName("ux_avaliacoes_da_convocacao_encaminhamento");
-        // Concorrência otimista pela coluna de sistema xmin (ADR-0119).
-        builder.Property<uint>("Version").IsRowVersion();
+    }
+
+    private static void ConfigurarQuemAvalia(EntityTypeBuilder<AvaliacaoDaConvocacao> builder)
+    {
+        builder.Property(a => a.DesignacaoId)
+            .HasComment("Designação de quem avalia agora, vazia enquanto ninguém recebeu o cadastro.");
+        builder.HasOne<DesignacaoNaBanca>().WithMany().HasForeignKey(a => a.DesignacaoId)
+            .HasConstraintName("fk_avaliacoes_da_convocacao_designacao").OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(a => a.DesignacaoId).HasFilter("designacao_id IS NOT NULL")
+            .HasDatabaseName("ix_avaliacoes_da_convocacao_designacao");
+    }
+
+    private static void ConfigurarAtribuicaoVigente(EntityTypeBuilder<AvaliacaoDaConvocacao> builder)
+    {
+        builder.Property(a => a.AtribuicaoVigenteId).ClassificaComo(ClassificacaoDeProtecao.Interno)
+            .HasComment("Atribuição que deu o cadastro a quem avalia agora, da mesma avaliação e da mesma designação.");
+        builder.HasOne<AtribuicaoDaAvaliacao>().WithMany().HasForeignKey(a => new { a.AtribuicaoVigenteId, a.Id, a.DesignacaoId })
+            .HasPrincipalKey(t => new { t.Id, t.AvaliacaoId, t.DesignacaoId })
+            .HasConstraintName("fk_avaliacoes_da_convocacao_atribuicao_vigente").OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(a => new { a.AtribuicaoVigenteId, a.Id, a.DesignacaoId })
+            .HasDatabaseName("ix_avaliacoes_da_convocacao_atribuicao_vigente");
     }
 }

@@ -1,0 +1,89 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+public sealed class AvaliacaoDaConvocacaoTests
+{
+    private static readonly DateTimeOffset Instante = new(2027, 2, 2, 12, 0, 0, TimeSpan.Zero);
+
+    private static AvaliacaoDaConvocacao Avaliacao() => AvaliacaoDaConvocacao.Do(EncaminhamentoDaConvocacao.Criar(
+        new(Guid.CreateVersion7(), NumeroDaChamada.Criar(1).Value!, Guid.CreateVersion7(), Guid.CreateVersion7()),
+        new(Guid.CreateVersion7(), Guid.CreateVersion7(), "LB_Q"), Guid.CreateVersion7(), Guid.CreateVersion7(), Instante));
+
+    private static DesignacaoNaBanca Designacao(string conta) => DesignacaoNaBanca.Criar(Guid.CreateVersion7(),
+        new PessoaDaBanca("emissor-de-teste", conta), TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Instante);
+
+    [Fact]
+    public void Do_EncaminhamentoNovo_FicaSemAvaliador()
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+
+        avaliacao.DesignacaoId.Should().BeNull();
+        avaliacao.AtribuicaoVigenteId.Should().BeNull();
+    }
+
+    [Fact]
+    public void Assumir_CadastroSemAvaliador_PassaAQuemAssume()
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+        DesignacaoNaBanca designacao = Designacao("avaliadora");
+
+        AtribuicaoDaAvaliacao atribuicao = avaliacao.Assumir(designacao, Instante).Value!;
+
+        avaliacao.DesignacaoId.Should().Be(designacao.Id);
+        avaliacao.AtribuicaoVigenteId.Should().Be(atribuicao.Id);
+    }
+
+    [Fact]
+    public void Assumir_CadastroSemAvaliador_RegistraAPrimeiraAtribuicao()
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+        DesignacaoNaBanca designacao = Designacao("avaliadora");
+
+        AtribuicaoDaAvaliacao atribuicao = avaliacao.Assumir(designacao, Instante).Value!;
+
+        atribuicao.Id.Version.Should().Be(7);
+        atribuicao.Should().BeEquivalentTo(new { AvaliacaoId = avaliacao.Id, DesignacaoId = designacao.Id, AtribuidaEm = Instante });
+        atribuicao.Should().BeEquivalentTo(new { AtribuidaPorEmissor = "emissor-de-teste", AtribuidaPorContaId = "avaliadora" });
+        atribuicao.AtribuicaoAnteriorId.Should().BeNull();
+        atribuicao.Justificativa.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Assumir_CadastroComAvaliador_RecusaEConservaQuemJaAvalia(bool mesmaPessoa)
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+        DesignacaoNaBanca primeira = Designacao("avaliadora");
+        AtribuicaoDaAvaliacao atribuicao = avaliacao.Assumir(primeira, Instante).Value!;
+
+        Result<AtribuicaoDaAvaliacao> recusa = avaliacao.Assumir(mesmaPessoa ? primeira : Designacao("outra"), Instante.AddMinutes(1));
+
+        recusa.Error!.Code.Should().Be(AvaliacaoDaConvocacaoErrorCodes.JaAtribuida);
+        avaliacao.DesignacaoId.Should().Be(primeira.Id);
+        avaliacao.AtribuicaoVigenteId.Should().Be(atribuicao.Id);
+    }
+
+    [Fact]
+    public void Assumir_InstanteEmOutroFuso_GuardaEmUtcComAPrecisaoDoBanco()
+    {
+        DateTimeOffset local = new DateTimeOffset(2027, 2, 2, 9, 0, 0, TimeSpan.FromHours(-3)).AddTicks(7);
+
+        AtribuicaoDaAvaliacao atribuicao = Avaliacao().Assumir(Designacao("avaliadora"), local).Value!;
+
+        atribuicao.AtribuidaEm.Should().BeExactly(Instante);
+    }
+
+    [Fact]
+    public void Assumir_SemInstante_Recusa() =>
+        FluentActions.Invoking(() => Avaliacao().Assumir(Designacao("avaliadora"), default))
+            .Should().Throw<ArgumentOutOfRangeException>().WithParameterName("instante");
+}

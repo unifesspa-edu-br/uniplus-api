@@ -1,0 +1,58 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+
+using Npgsql;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
+
+/// <summary>Convoca uma inscrição e grava os encaminhamentos dela às bancas, cada um com a sua avaliação.</summary>
+internal static class EncaminhamentosDeTeste
+{
+    internal static readonly NumeroDaChamada NumeroDaChamadaDeTeste = NumeroDaChamada.Criar(2).Value!;
+
+    internal static async Task<ConvocacaoDaChamada> ConvocarAsync(CenarioDeDesignacaoParaAutorizacao cenario)
+    {
+        InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(cenario.ProcessoId, CenarioDeDesignacaoParaAutorizacao.Inicio);
+        cenario.Contexto.Add(inscricao);
+        await cenario.Contexto.SaveChangesAsync();
+        return new(Guid.CreateVersion7(), inscricao.Id, "AC");
+    }
+
+    // Sem informar a primeira banca da análise, cada banca é a sua própria análise.
+    internal static AvaliacaoDaConvocacao Incluir(
+        CenarioDeDesignacaoParaAutorizacao cenario, ConvocacaoDaChamada convocacao, Guid banca, Guid? primeiraDaAnalise = null, Guid? versao = null)
+    {
+        ChamadaDosConvocados chamada = new(Guid.CreateVersion7(), NumeroDaChamadaDeTeste, cenario.ProcessoId, versao ?? cenario.VersaoId);
+        EncaminhamentoDaConvocacao encaminhamento =
+            EncaminhamentoDaConvocacao.Criar(chamada, convocacao, banca, primeiraDaAnalise ?? banca, TimeProvider.System.GetUtcNow());
+        AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(encaminhamento);
+        cenario.Contexto.AddRange(encaminhamento, avaliacao);
+        return avaliacao;
+    }
+
+    internal static Task IncluirAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid versao, ConvocacaoDaChamada convocacao, params Guid[] bancas)
+    {
+        foreach (Guid banca in bancas)
+            Incluir(cenario, convocacao, banca, versao: versao);
+        return Task.CompletedTask;
+    }
+
+    internal static async Task<AvaliacaoDaConvocacao> GravarUmAsync(CenarioDeDesignacaoParaAutorizacao cenario)
+    {
+        AvaliacaoDaConvocacao avaliacao = Incluir(cenario, await ConvocarAsync(cenario), cenario.Banca.BancaId);
+        await cenario.Contexto.SaveChangesAsync();
+        return avaliacao;
+    }
+
+    internal static async Task<PostgresException> RecusaAoSalvarAsync(UniPlusDbContext contexto) =>
+        (await FluentActions.Awaiting(() => contexto.SaveChangesAsync()).Should().ThrowAsync<DbUpdateException>())
+            .Which.InnerException.Should().BeOfType<PostgresException>().Subject;
+}
