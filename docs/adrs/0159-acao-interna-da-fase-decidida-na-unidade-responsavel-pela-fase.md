@@ -96,3 +96,11 @@ A consulta da conta pelo CPF para designar na banca (ADR-0194) é decidida na un
 - **Aplicação.** A regra vale para compor as bancas, consultar a conta para designar e para os atos decididos no contexto da banca. As demais operações sobre as bancas passam a segui-la em mudança própria; até lá, valem na unidade da fase.
 
 **Consequências.** Onde esta ADR e as ADRs 0153 e 0187 falam da unidade responsável pela fase para ação sobre as bancas de uma etapa (as ações descritas na Decisão), vale a unidade declarada na etapa, quando houver. A lista das análises da fase traz a cada pessoa só as que a permissão dela alcança. O aviso de falta de banca vai à unidade que cuida das bancas e, na proposta da chamada, à unidade da fase.
+
+## Emenda 4 (2026-12-24) — a unidade da fase cuida dos arquivos dos atos da fase
+
+1. Quem pode publicar os documentos da fase, na unidade responsável por ela, também envia, confirma, lista, abre e remove os arquivos dos atos dessa fase. A unidade é a da versão publicada vigente.
+2. Isso vale só para os arquivos enviados para a fase. Não inclui os da unidade dona do processo nem os de outra fase. O arquivo enviado para uma fase não serve ao ato de outra nem a ato fora das fases.
+3. Usar, no ato da fase, um arquivo enviado pela unidade dona exige também a permissão de publicar o processo na unidade dona.
+4. A unidade dona, com a permissão de publicar o processo, cuida só dos arquivos do próprio processo, como os da retificação do edital, e dos arquivos das fases pelas quais é responsável. Ela não lista, não abre, não confirma nem remove os arquivos da fase de outra unidade.
+5. O arquivo que já saiu em ato publicado não é removido por ninguém.

@@ -251,7 +251,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:documentos-da-fase:publicar",
         "Publicar documentos da fase",
-        "Publica os documentos da fase do processo seletivo, na unidade responsável pela fase vigente, mesmo quando ela não é a unidade proprietária do processo.",
+        "Envia e publica os documentos da fase do processo seletivo, na unidade responsável pela fase vigente, mesmo quando ela não é a unidade proprietária do processo.",
         ClassificacaoDeProtecao.Interno,
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     DocumentosDaFasePublicar = 23,

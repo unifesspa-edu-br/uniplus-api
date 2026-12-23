@@ -1839,6 +1839,7 @@ selecao.documentos_a_publicar.confirmado_em: Interno
 selecao.documentos_a_publicar.created_at: Interno
 selecao.documentos_a_publicar.etag: Interno
 selecao.documentos_a_publicar.expira_em: Interno
+selecao.documentos_a_publicar.fase_id: Interno
 selecao.documentos_a_publicar.finalidade: Interno
 selecao.documentos_a_publicar.formato: Interno
 selecao.documentos_a_publicar.hash_sha256: Interno

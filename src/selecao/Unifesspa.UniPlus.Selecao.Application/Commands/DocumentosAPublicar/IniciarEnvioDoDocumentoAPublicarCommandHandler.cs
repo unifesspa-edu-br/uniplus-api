@@ -54,13 +54,19 @@ public static class IniciarEnvioDoDocumentoAPublicarCommandHandler
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        Result<DocumentoAPublicar> pendente = DocumentoAPublicar.IniciarPendente(
-            command.ProcessoSeletivoId, FinalidadeDeclarada(command.Finalidade), command.NomeArquivo, command.TipoDeMidia, clock, PrazosDoArquivoEnviado.Envio);
+        Result<DocumentoAPublicar> pendente = Pendente(command, clock);
 
         return pendente.IsFailure
             ? Result<IniciarEnvioDoDocumentoAPublicarDto>.ValidationFailure(pendente.Errors)
             : await GravarPendenteAsync(pendente.Value!, documentoAPublicarRepository, storage, unitOfWork, cancellationToken).ConfigureAwait(false);
     }
+
+    private static Result<DocumentoAPublicar> Pendente(IniciarEnvioDoDocumentoAPublicarCommand command, TimeProvider clock) =>
+        command.FaseId is { } faseId
+            ? DocumentoAPublicar.IniciarPendenteDaFase(
+                command.ProcessoSeletivoId, faseId, command.NomeArquivo, command.TipoDeMidia, clock, PrazosDoArquivoEnviado.Envio)
+            : DocumentoAPublicar.IniciarPendente(
+                command.ProcessoSeletivoId, FinalidadeDeclarada(command.Finalidade), command.NomeArquivo, command.TipoDeMidia, clock, PrazosDoArquivoEnviado.Envio);
 
     private static async Task<Result<IniciarEnvioDoDocumentoAPublicarDto>> GravarPendenteAsync(
         DocumentoAPublicar documento,

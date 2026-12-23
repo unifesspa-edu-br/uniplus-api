@@ -50,6 +50,13 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
     /// </summary>
     public FinalidadeDoDocumento Finalidade { get; private set; }
 
+    /// <summary>
+    /// A fase para cujos atos o documento foi enviado, declarada no início do envio e imutável; nula quando quem o enviou foi
+    /// a unidade dona do processo. Só o documento de ato tem fase. A retificação do edital pode retirar do cronograma a fase
+    /// que ainda não começou, e o documento guarda o identificador dela mesmo assim.
+    /// </summary>
+    public Guid? FaseId { get; private set; }
+
     public string NomeArquivo { get; private set; } = string.Empty;
     public FormatoDeDocumento Formato { get; private set; }
     public string ObjectKey { get; private set; } = string.Empty;
@@ -117,6 +124,28 @@ public sealed class DocumentoAPublicar : EntityBase, IArquivoEnviado
         FormatoDeDocumento? formato = FormatosDeDocumento.DoTipoDeMidia(tipoDeMidia);
         string? nome = NormalizarNome(nomeArquivo, formato);
         return CriarPendente(processoSeletivoId, finalidade, nome, formato, clock, ttl);
+    }
+
+    /// <summary>
+    /// Cria o registro pendente do arquivo de um ato da fase, enviado pela unidade que a conduz. A finalidade é sempre a de
+    /// documento de ato, e o tipo de mídia e o nome são conferidos como em <see cref="IniciarPendente"/>.
+    /// </summary>
+    public static Result<DocumentoAPublicar> IniciarPendenteDaFase(
+        Guid processoSeletivoId,
+        Guid faseId,
+        string? nomeArquivo,
+        string? tipoDeMidia,
+        TimeProvider clock,
+        TimeSpan ttl)
+    {
+        Result<DocumentoAPublicar> pendente = IniciarPendente(
+            processoSeletivoId, FinalidadeDoDocumento.DocumentoDeAto, nomeArquivo, tipoDeMidia, clock, ttl);
+        if (pendente.IsSuccess)
+        {
+            pendente.Value!.FaseId = faseId;
+        }
+
+        return pendente;
     }
 
     private static string? NormalizarNome(string? nome, FormatoDeDocumento? formato) =>

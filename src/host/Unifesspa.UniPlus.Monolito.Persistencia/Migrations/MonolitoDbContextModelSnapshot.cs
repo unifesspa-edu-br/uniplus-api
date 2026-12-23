@@ -16217,6 +16217,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasColumnName("expira_em")
                         .HasComment("Data e hora em que o prazo de envio termina.");
 
+                    b.Property<Guid?>("FaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fase_id")
+                        .HasComment("Identificador da fase para cujos atos o arquivo foi enviado. Nulo quando quem o enviou foi a unidade dona do processo. A coluna não tem chave estrangeira porque a retificação do edital pode retirar a fase que ainda não começou, e o documento continua gravado.");
+
                     b.Property<string>("Finalidade")
                         .IsRequired()
                         .HasMaxLength(19)
@@ -16297,6 +16302,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasComment("Documentos enviados para publicação em um processo seletivo.");
 
                             t.HasCheckConstraint("ck_documentos_a_publicar_apresentacao_no_edital", "(ordem_no_edital IS NULL AND nome_no_edital IS NULL) OR (ordem_no_edital IS NOT NULL AND nome_no_edital IS NOT NULL AND finalidade = 'ANEXO_DO_EDITAL')");
+
+                            t.HasCheckConstraint("ck_documentos_a_publicar_fase", "fase_id IS NULL OR finalidade = 'DOCUMENTO_DE_ATO'");
 
                             t.HasCheckConstraint("ck_documentos_a_publicar_finalidade", "finalidade IN ('DOCUMENTO_DO_EDITAL', 'ANEXO_DO_EDITAL', 'DOCUMENTO_DE_ATO')");
 

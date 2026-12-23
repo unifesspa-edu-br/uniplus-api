@@ -32,14 +32,13 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
 {
     public CenarioDaPublicacaoDoProdutoDoEdital()
     {
+        Principal = Documento(FaseDoItem.FaseId);
         Processos.ObterSiglaDaUnidadeAdministradoraAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns("CEPS");
         Processos.ObterAtosCriadoresAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([VersaoDivulgadaAtoId]);
         ConfigurarCertameDivulgado();
         Atos.ObterComAnexosAsync(VersaoDivulgadaAtoId, Arg.Any<CancellationToken>()).Returns(RegistroDoAto(VersaoDivulgadaAtoId, "EDITAL_ABERTURA"));
         Atos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => AtosDoProcesso.ToList());
-        Atos.ListarDocumentosJaUsadosAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new HashSet<Guid>());
-        Documentos.ListarDoProcessoAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(call => ((IReadOnlyCollection<Guid>)call[1]).Where(id => id == Principal.Id).Select(_ => Principal).ToList());
+        ConfigurarDocumentos();
         Codecs.LeAVersao(Versao).Returns(true);
         Usuario.UserId.Returns(ContaId);
         Fases.DoItemPrevistoAsync(ProcessoId, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
@@ -51,6 +50,13 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
 
     /// <summary>Os prazos de recurso, as versões de cada data e a lista dos itens do mesmo processo.</summary>
     internal CenarioDosRecursosContraOsItens Recursos { get; }
+
+    private void ConfigurarDocumentos()
+    {
+        Atos.ListarDocumentosJaUsadosAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new HashSet<Guid>());
+        Documentos.ListarDoProcessoAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(call => ((IReadOnlyCollection<Guid>)call[1]).Where(id => id == Principal.Id).Select(_ => Principal).ToList());
+    }
 
     private void ConfigurarCertameDivulgado()
     {
@@ -81,6 +87,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public IRegistroDeAtoNormativo Registro { get; } = ServicosDoCongelamentoDeTeste.RegistroQueAceita();
     public IUserContext Usuario { get; } = Substitute.For<IUserContext>();
     public IUnidadeDaFaseNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+    public IUnidadeDonaDoProcesso Donos { get; } = Substitute.For<IUnidadeDonaDoProcesso>();
     public IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
     public IPublicacoesDoCalculoRepository PublicacoesDoCalculo { get; } = Substitute.For<IPublicacoesDoCalculoRepository>();
@@ -95,7 +102,8 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public ReferenciaRegra? Convencao { get; set; }
     public CalendarioDiasUteisCongelado? Calendario { get; set; }
 
-    public DocumentoAPublicar Principal { get; } = Documento();
+    /// <summary>O documento do pedido, enviado para a fase do item.</summary>
+    public DocumentoAPublicar Principal { get; }
     public List<AtoDoProcesso> AtosDoProcesso { get; } = [];
     public List<EtapaProcesso> EtapasComItens { get; } = [];
     public Dictionary<Guid, IdentidadeDoItemDoEdital> ItensDoCronograma { get; private set; } = [];
@@ -138,7 +146,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
         new(new ConferenciaDoPedidoDoAto(
                 new ConferenciaDoProcessoDivulgado(Processos, Divulgados),
                 new LeituraDoInstanteDoComando(relogio ?? new RelogioFixo(Agora), fuso ?? new ResolvedorFusoDeTeste()),
-                new ConferenciaDosDocumentosDoAto(Documentos, Atos)),
+                new ConferenciaDosDocumentosDoAto(Documentos, Atos, new DocumentosUtilizaveisNoAto(Verificador, Donos))),
             Conferencia(),
             new ConferenciaDoCalculoNaPublicacao(UltimosCalculos, comparacao: null!),
             new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens()),
@@ -248,10 +256,13 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
             Guid.CreateVersion7(), []),
         Agora).Value!;
 
-    private static DocumentoAPublicar Documento()
+    /// <summary>Um documento confirmado: enviado para a fase informada ou, sem ela, pela unidade dona do processo.</summary>
+    public static DocumentoAPublicar Documento(Guid? faseId, string tipoDeMidia = TiposDeMidiaDeArquivo.Pdf)
     {
-        DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(
-            ProcessoDosDocumentos, FinalidadeDoDocumento.DocumentoDeAto, "lista.pdf", TiposDeMidiaDeArquivo.Pdf, new RelogioFixo(Agora), TimeSpan.FromMinutes(15)).Value!;
+        RelogioFixo relogio = new(Agora);
+        DocumentoAPublicar documento = (faseId is { } fase
+            ? DocumentoAPublicar.IniciarPendenteDaFase(ProcessoDosDocumentos, fase, "lista", tipoDeMidia, relogio, TimeSpan.FromMinutes(15))
+            : DocumentoAPublicar.IniciarPendente(ProcessoDosDocumentos, FinalidadeDoDocumento.DocumentoDeAto, "lista", tipoDeMidia, relogio, TimeSpan.FromMinutes(15))).Value!;
         new Unifesspa.UniPlus.Testes.Compartilhado.DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(2048, new string('c', 64), new RelogioFixo(Agora)).IsSuccess.Should().BeTrue();
         return documento;
     }

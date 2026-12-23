@@ -26,6 +26,7 @@ public static class DocumentoAPublicarMapping
         Id = documento.Id,
         ProcessoSeletivoId = documento.ProcessoSeletivoId,
         Finalidade = CodigoComRotulo<FinalidadeDoDocumento>.De(documento.Finalidade),
+        FaseId = documento.FaseId,
         NomeArquivo = documento.NomeArquivo,
         TipoDeMidia = documento.TipoDeMidia,
         Status = CodigoComRotulo<StatusArquivoEnviado>.De(documento.Situacao),

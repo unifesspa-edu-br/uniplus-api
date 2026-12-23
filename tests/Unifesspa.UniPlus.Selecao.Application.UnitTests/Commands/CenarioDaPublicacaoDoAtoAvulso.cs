@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
@@ -89,7 +90,7 @@ public sealed class CenarioDaPublicacaoDoAtoAvulso
                 new ConferenciaDoPedidoDoAto(
                     new ConferenciaDoProcessoDivulgado(Processos, Divulgados),
                     new LeituraDoInstanteDoComando(relogio ?? new RelogioFixo(Agora), fuso ?? new ResolvedorFusoDeTeste()),
-                    new ConferenciaDosDocumentosDoAto(Documentos, Atos)),
+                    new ConferenciaDosDocumentosDoAto(Documentos, Atos, new DocumentosUtilizaveisNoAto(Substitute.For<IVerificadorDeAcesso>(), Substitute.For<IUnidadeDonaDoProcesso>()))),
                 new ConferenciaDoTipoDoAtoAvulso(new ConferenciaDoTipoDeAto(Tipos)),
                 new ConferenciaDoAtoCorrigido(Atos, Processos)),
             new PublicacaoDoAtoDoProcesso(Atos, Prazos, PublicacoesDoCalculo, Registro, UnitOfWork), CancellationToken.None);

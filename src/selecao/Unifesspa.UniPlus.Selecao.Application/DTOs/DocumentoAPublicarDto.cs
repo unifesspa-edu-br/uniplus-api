@@ -35,6 +35,10 @@ public sealed record DocumentoAPublicarDto
     public required Guid Id { get; init; }
     public required Guid ProcessoSeletivoId { get; init; }
     public required CodigoComRotulo<FinalidadeDoDocumento> Finalidade { get; init; }
+
+    /// <summary>A fase para cujos atos o arquivo foi enviado; nula quando quem o enviou foi a unidade dona do processo.</summary>
+    public required Guid? FaseId { get; init; }
+
     public required string NomeArquivo { get; init; }
     public required string TipoDeMidia { get; init; }
     public required CodigoComRotulo<StatusArquivoEnviado> Status { get; init; }

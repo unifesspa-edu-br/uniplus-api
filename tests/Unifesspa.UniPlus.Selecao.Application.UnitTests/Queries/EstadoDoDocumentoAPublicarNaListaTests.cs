@@ -7,9 +7,11 @@ using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosAPublicar;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -63,9 +65,11 @@ public sealed class EstadoDoDocumentoAPublicarNaListaTests
         IUnidadeDonaDoProcesso donos = Substitute.For<IUnidadeDonaDoProcesso>();
         IDocumentoAPublicarRepository documentos = Substitute.For<IDocumentoAPublicarRepository>();
         donos.DoProcessoAsync(documento.ProcessoSeletivoId, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
-        documentos.ListarPorProcessoAsync(documento.ProcessoSeletivoId, Arg.Any<FinalidadeDoDocumento?>(), Arg.Any<CancellationToken>()).Returns([documento]);
+        documentos.ListarPorProcessoAsync(documento.ProcessoSeletivoId, Arg.Any<FinalidadeDoDocumento?>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>()).Returns([documento]);
         Result<ListarDocumentosAPublicarResult> resultado = await ListarDocumentosAPublicarQueryHandler.Handle(
-            new(documento.ProcessoSeletivoId), donos, documentos, CancellationToken.None);
+            new(documento.ProcessoSeletivoId, Finalidade: null, FaseId: null),
+            new AlcanceDosDocumentosAPublicar(donos, Substitute.For<IUnidadeDaFaseNaVersaoVigente>(),
+                new AcessoAPublicacaoDaFase(Substitute.For<IVerificadorDeAcesso>(), Substitute.For<IUnidadeDaFaseNaVersaoVigente>()), Substitute.For<IVerificadorDeAcesso>()), documentos, CancellationToken.None);
         return resultado.Value!.Items.Single();
     }
 }

@@ -14,6 +14,10 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// e não para quando a listagem foi consultada.
 /// </para>
 /// </summary>
+/// <param name="ProcessoSeletivoId">O processo.</param>
+/// <param name="DocumentoAPublicarId">O documento a abrir.</param>
+/// <param name="FaseId">A fase da rota, que só alcança o que foi enviado para ela; nula na rota da unidade dona do processo.</param>
 public sealed record ObterAcessoDocumentoAPublicarQuery(
     Guid ProcessoSeletivoId,
-    Guid DocumentoAPublicarId) : IQuery<Result<AcessoDocumentoAPublicarDto>>;
+    Guid DocumentoAPublicarId,
+    Guid? FaseId) : IQuery<Result<AcessoDocumentoAPublicarDto>>;

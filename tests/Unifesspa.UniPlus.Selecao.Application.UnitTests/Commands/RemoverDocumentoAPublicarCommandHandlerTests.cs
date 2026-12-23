@@ -15,7 +15,7 @@ using Wolverine;
 
 public sealed class RemoverDocumentoAPublicarCommandHandlerTests
 {
-    private readonly CenarioDoDocumentoAPublicar _cenario = new();
+    private readonly CenarioDoDocumentoAPublicar _cenario = new CenarioDoDocumentoAPublicar().ComProcessoPublicadoComoDono();
     private static readonly TimeProvider Relogio = new RelogioFixo(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
 
     [Fact]
@@ -109,5 +109,6 @@ public sealed class RemoverDocumentoAPublicarCommandHandlerTests
     }
 
     private Task<(Result Resposta, IEnumerable<object> Mensagens)> Remover(Guid id) => RemoverDocumentoAPublicarCommandHandler.Handle(
-        new(_cenario.ProcessoId, id), _cenario.Rascunhos, _cenario.Processos, _cenario.Documentos, _cenario.Atos, _cenario.UnitOfWork, CancellationToken.None);
+        new(_cenario.ProcessoId, id, FaseId: null), _cenario.Bloqueio, _cenario.Alcances, _cenario.Documentos, _cenario.Atos,
+        _cenario.UnitOfWork, CancellationToken.None);
 }

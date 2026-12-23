@@ -156,7 +156,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddSingleton<PreparacaoDoDocumentoDoRascunho>();
         services.AddScoped<UnidadeDoDocumentoDoRascunho>();
         services.AddScoped<BloqueioDoRascunhoDeProcessoSeletivo>();
-        services.AddScoped<BloqueioCompartilhadoDoProcessoSeletivo>();
+        services.AddScoped<BloqueioDoProcessoSeletivo>();
         services.AddScoped<ConferenciaDaProvaPresencialDoDocumento>();
         services.AddScoped<ConferenciaDosAssinantesDoDocumento>();
         services.AddScoped<DiagnosticoDoRascunho>();
@@ -210,6 +210,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoTipoDeAto>();
         services.AddScoped<ConferenciaDoTipoDoAtoAvulso>();
         services.AddScoped<ConferenciaDoAtoCorrigido>();
+        services.AddScoped<DocumentosUtilizaveisNoAto>();
+        services.AddScoped<AlcanceDosDocumentosAPublicar>();
         services.AddScoped<ConferenciaDosDocumentosDoAto>();
         services.AddScoped<ConferenciaDoPedidoDoAto>();
         services.AddScoped<PreparacaoDaPublicacaoDoAtoAvulso>();

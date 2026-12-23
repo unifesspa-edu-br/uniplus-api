@@ -19,7 +19,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// está confirmado — a assinatura é o último passo, nunca um que se descarta
 /// depois. O dono é conferido antes do documento, e não deduzido dele: a porta lê pelo filtro global, então o
 /// processo excluído logicamente não tem dono e é recusado como inexistente, mesmo com a linha e os documentos
-/// preservados; o rascunho é apagado de dado com seus documentos.
+/// preservados; o rascunho é apagado de dado com seus documentos. O que cada rota alcança é de
+/// <see cref="AlcanceDosDocumentosAPublicar"/>.
 /// </summary>
 public static class ObterAcessoDocumentoAPublicarQueryHandler
 {
@@ -37,44 +38,44 @@ public static class ObterAcessoDocumentoAPublicarQueryHandler
 
     public static async Task<Result<AcessoDocumentoAPublicarDto>> Handle(
         ObterAcessoDocumentoAPublicarQuery query,
-        IUnidadeDonaDoProcesso donos,
+        AlcanceDosDocumentosAPublicar alcances,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
         IArmazenamentoDosArquivosVerificados storage,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        ArgumentNullException.ThrowIfNull(donos);
+        ArgumentNullException.ThrowIfNull(alcances);
         ArgumentNullException.ThrowIfNull(documentoAPublicarRepository);
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(clock);
 
-        if (await donos.DoProcessoAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false) is null)
-        {
-            return Result<AcessoDocumentoAPublicarDto>.Failure(AcessoAoProcesso.NaoEncontrado());
-        }
-        Result<DocumentoAPublicar> confirmado = await DocumentoConfirmadoDoProcessoAsync(query, documentoAPublicarRepository, cancellationToken).ConfigureAwait(false);
+        AlcanceDaRota alcance = await alcances.DaRotaAsync(query.ProcessoSeletivoId, query.FaseId, cancellationToken).ConfigureAwait(false);
+        Result<DocumentoAPublicar> confirmado = alcance.ProcessoExiste
+            ? await ConfirmadoNoAlcanceAsync(query.DocumentoAPublicarId, alcance, documentoAPublicarRepository, cancellationToken).ConfigureAwait(false)
+            : Result<DocumentoAPublicar>.Failure(AcessoAoProcesso.NaoEncontrado());
         return confirmado.IsFailure
             ? Result<AcessoDocumentoAPublicarDto>.Failure(confirmado.Error!)
             : await AssinarLeituraAsync(confirmado.Value!, storage, clock, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Documento de outro processo recebe a mesma recusa de documento inexistente: separar as duas confirmaria, a
+    /// Documento de outro processo, ou fora do alcance da rota, recebe a mesma recusa de documento inexistente: separar as duas confirmaria, a
     /// quem tenta um id colhido em outro lugar, que ele existe — e a rota deste processo não é o lugar de contar isso.
     /// O pendente não passou pela validação de conteúdo: o que está na chave de upload pode não ser do formato
     /// declarado, pode exceder o limite e pode ter sido sobrescrito enquanto a URL de PUT ainda valia.
     /// </summary>
-    private static async Task<Result<DocumentoAPublicar>> DocumentoConfirmadoDoProcessoAsync(
-        ObterAcessoDocumentoAPublicarQuery query,
+    private static async Task<Result<DocumentoAPublicar>> ConfirmadoNoAlcanceAsync(
+        Guid documentoId,
+        AlcanceDaRota alcance,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
         CancellationToken cancellationToken)
     {
         DocumentoAPublicar? documento = await documentoAPublicarRepository
-            .ObterPorIdAsync(query.DocumentoAPublicarId, cancellationToken)
+            .ObterPorIdAsync(documentoId, cancellationToken)
             .ConfigureAwait(false);
 
-        Result<DocumentoAPublicar> conferencia = DocumentoDoProcesso.Conferir(documento, query.ProcessoSeletivoId);
+        Result<DocumentoAPublicar> conferencia = alcance.Conferir(documento);
         if (conferencia.IsFailure) return conferencia;
         documento = conferencia.Value!;
 

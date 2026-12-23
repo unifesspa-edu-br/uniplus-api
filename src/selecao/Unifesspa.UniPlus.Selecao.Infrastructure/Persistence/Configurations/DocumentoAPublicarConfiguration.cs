@@ -34,6 +34,7 @@ public sealed class DocumentoAPublicarConfiguration : IEntityTypeConfiguration<D
             t.HasCheckConstraint("ck_documentos_a_publicar_finalidade", $"finalidade IN ({SqlDosCodigosDeContrato.Lista<FinalidadeDoDocumento>()})");
             t.HasCheckConstraint("ck_documentos_a_publicar_formato", $"formato IN ({SqlDosCodigosDeContrato.Lista<FormatoDeDocumento>()})");
             t.HasCheckConstraint("ck_documentos_a_publicar_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<StatusArquivoEnviado>()})");
+            t.HasCheckConstraint("ck_documentos_a_publicar_fase", $"fase_id IS NULL OR finalidade = '{FinalidadeDoDocumento.DocumentoDeAto.Codigo()}'");
             t.HasCheckConstraint("ck_documentos_a_publicar_apresentacao_no_edital", $"(ordem_no_edital IS NULL AND nome_no_edital IS NULL) OR (ordem_no_edital IS NOT NULL AND nome_no_edital IS NOT NULL AND finalidade = '{FinalidadeDoDocumento.AnexoDoEdital.Codigo()}')");
         });
     }
@@ -45,6 +46,7 @@ public sealed class DocumentoAPublicarConfiguration : IEntityTypeConfiguration<D
         builder.Property(d => d.Id).ValueGeneratedNever().HasComment("Identificador do documento.");
 
         builder.Property(d => d.Finalidade).HasMaxLength(19).HasComment("Finalidade do documento.").IsRequired();
+        builder.Property(d => d.FaseId).HasComment("Identificador da fase para cujos atos o arquivo foi enviado. Nulo quando quem o enviou foi a unidade dona do processo. A coluna não tem chave estrangeira porque a retificação do edital pode retirar a fase que ainda não começou, e o documento continua gravado.");
         builder.Property(d => d.NomeArquivo).HasComment("Nome do arquivo recebido no download.").HasMaxLength(DocumentoAPublicar.NomeArquivoMaxLength).IsRequired();
         builder.Property(d => d.Formato).HasMaxLength(4).HasComment("Formato do documento.").IsRequired();
     }

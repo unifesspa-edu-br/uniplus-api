@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.ArquivosEnviados;
+using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
@@ -147,7 +148,7 @@ public sealed class CampoObrigatorioAusenteNoAtoAvulsoTests
             new ConferenciaDoPedidoDoAto(
                 new ConferenciaDoProcessoDivulgado(_processos, _divulgados),
                 new LeituraDoInstanteDoComando(new RelogioFixo(Agora), new ResolvedorFusoDeTeste()),
-                new ConferenciaDosDocumentosDoAto(_documentos, _atos)),
+                new ConferenciaDosDocumentosDoAto(_documentos, _atos, new DocumentosUtilizaveisNoAto(Substitute.For<IVerificadorDeAcesso>(), Substitute.For<IUnidadeDonaDoProcesso>()))),
             new ConferenciaDoTipoDoAtoAvulso(new ConferenciaDoTipoDeAto(_tipos)),
             new ConferenciaDoAtoCorrigido(_atos, _processos))
             .PrepararAsync(comando, CancellationToken.None);

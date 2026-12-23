@@ -16,7 +16,7 @@ public sealed class PreparacaoDaPublicacaoDoAtoAvulso(
     internal async Task<Result<AtoAPublicar>> PrepararAsync(PublicarAtoAvulsoDoProcessoCommand command, CancellationToken cancellationToken)
     {
         IReadOnlyList<FieldError> formaDoTipo = ConferenciaDoTipoDoAtoAvulso.RecusaDaForma(command.TipoAtoCodigo);
-        PedidoDoAtoConferido pedido = await pedidos.ConferirAsync(command, formaDoTipo, cancellationToken).ConfigureAwait(false);
+        PedidoDoAtoConferido pedido = await pedidos.ConferirAsync(command, formaDoTipo, faseDoAto: null, cancellationToken).ConfigureAwait(false);
         Result<TipoAtoPublicadoView>? tipo = await ConferirTipoAsync(command, pedido, formaDoTipo.Count == 0, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<FieldError> doAtoCorrigido = await ConferirCorrecaoAsync(command, pedido, tipo, cancellationToken).ConfigureAwait(false);
 

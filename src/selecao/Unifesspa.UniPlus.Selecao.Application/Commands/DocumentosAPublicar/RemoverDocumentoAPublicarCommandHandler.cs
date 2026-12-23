@@ -11,20 +11,21 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 public static class RemoverDocumentoAPublicarCommandHandler
 {
     public static async Task<(Result Resposta, IEnumerable<object> Mensagens)> Handle(
-        RemoverDocumentoAPublicarCommand command, IRascunhoDeProcessoSeletivoRepository rascunhos,
-        IProcessoSeletivoRepository processos, IDocumentoAPublicarRepository documentos,
+        RemoverDocumentoAPublicarCommand command, BloqueioDoProcessoSeletivo bloqueio,
+        AlcanceDosDocumentosAPublicar alcances, IDocumentoAPublicarRepository documentos,
         IAtoDoProcessoRepository atos, IUnitOfWork unidadeDeTrabalho, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(rascunhos);
-        ArgumentNullException.ThrowIfNull(processos);
+        ArgumentNullException.ThrowIfNull(bloqueio);
+        ArgumentNullException.ThrowIfNull(alcances);
         ArgumentNullException.ThrowIfNull(documentos);
         ArgumentNullException.ThrowIfNull(atos);
         ArgumentNullException.ThrowIfNull(unidadeDeTrabalho);
-        await rascunhos.ObterParaMutacaoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-        await processos.TravarAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        await bloqueio.BloquearExclusivoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        Result<AlcanceDaRota> alcance = await alcances.ParaAlterarAsync(command.ProcessoSeletivoId, command.FaseId, cancellationToken).ConfigureAwait(false);
+        if (alcance.IsFailure) return (Result.Failure(alcance.Error!), []);
         DocumentoAPublicar? documento = await documentos.ObterParaMutacaoAsync(command.DocumentoAPublicarId, cancellationToken).ConfigureAwait(false);
-        Result<DocumentoAPublicar> conferencia = DocumentoDoProcesso.Conferir(documento, command.ProcessoSeletivoId);
+        Result<DocumentoAPublicar> conferencia = alcance.Value!.Conferir(documento);
         if (conferencia.IsFailure) return (Result.Failure(conferencia.Error!), []);
         return await RemoverSeNaoPublicadoAsync(conferencia.Value!, documentos, atos, unidadeDeTrabalho, cancellationToken).ConfigureAwait(false);
     }

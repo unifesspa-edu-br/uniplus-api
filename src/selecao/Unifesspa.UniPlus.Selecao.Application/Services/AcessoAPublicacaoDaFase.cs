@@ -9,7 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
 /// Decide quem publica um item previsto no edital: quem tem a permissão de publicar os documentos da fase na unidade que
-/// conduz a fase do item na versão publicada vigente (ADR-0159). O item de uma etapa segue a fase que a contém.
+/// conduz a fase do item na versão publicada vigente (ADR-0159). O item de uma etapa segue a fase que a contém. A mesma
+/// permissão, na unidade da fase, decide quem altera os arquivos dos atos dela.
 /// </summary>
 /// <remarks>
 /// O processo inexistente, o item que a versão não declara, a fase que não se resolve e a falta de permissão têm a mesma
@@ -36,20 +37,47 @@ public sealed class AcessoAPublicacaoDaFase(IVerificadorDeAcesso verificador, IU
         ArgumentNullException.ThrowIfNull(verificador);
         ArgumentNullException.ThrowIfNull(fases);
 
-        UnidadeDaFase? fase = await fases.DoItemPrevistoAsync(processoId, itemPrevistoId, cancellationToken).ConfigureAwait(false);
+        (_, ResultadoDoAcesso acesso) = await AvaliarAsync(verificador, fases, processoId, itemPrevistoId, cancellationToken).ConfigureAwait(false);
 
-        return await AcessoAoProcesso.ExigirNaUnidadeDaFaseAsync(
-            verificador, fase, processoId, PermissaoSelecao.DocumentosDaFasePublicar.Requisito, cancellationToken).ConfigureAwait(false);
+        return acesso;
     }
 
-    /// <summary>A mesma decisão de <see cref="DecidirAsync"/>, com a recusa que o comando devolve.</summary>
+    /// <summary>
+    /// A mesma decisão de <see cref="DecidirAsync"/>, com a recusa que o comando devolve ou a fase em que o acesso foi
+    /// permitido, para o comando seguir com ela sem ler a versão publicada de novo.
+    /// </summary>
     /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
-    public async Task<Result> ExigirAsync(Guid processoId, Guid itemPrevistoId, CancellationToken cancellationToken)
+    public async Task<Result<UnidadeDaFase>> ExigirAsync(Guid processoId, Guid itemPrevistoId, CancellationToken cancellationToken)
     {
-        ResultadoDoAcesso acesso = await DecidirAsync(verificador, fases, processoId, itemPrevistoId, cancellationToken).ConfigureAwait(false);
+        (UnidadeDaFase? fase, ResultadoDoAcesso acesso) = await AvaliarAsync(verificador, fases, processoId, itemPrevistoId, cancellationToken).ConfigureAwait(false);
+
+        return acesso == ResultadoDoAcesso.Permitido
+            ? Result<UnidadeDaFase>.Success(fase!)
+            : Result<UnidadeDaFase>.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, PublicacaoPrevistaNaoEncontrada));
+    }
+
+    /// <summary>
+    /// A decisão sobre a fase, para quem altera os arquivos dos atos dela com o processo já bloqueado. A recusa é a do processo
+    /// inexistente, como a da rota da fase.
+    /// </summary>
+    /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
+    public async Task<Result> ExigirNaFaseAsync(Guid processoId, Guid faseId, CancellationToken cancellationToken)
+    {
+        ResultadoDoAcesso acesso = await AcessoAoProcesso.ExigirNaFaseAsync(
+            verificador, fases, processoId, faseId, PermissaoSelecao.DocumentosDaFasePublicar.Requisito, cancellationToken).ConfigureAwait(false);
 
         return acesso == ResultadoDoAcesso.Permitido
             ? Result.Success()
-            : Result.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, PublicacaoPrevistaNaoEncontrada));
+            : Result.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, AcessoAoProcesso.NaoEncontrado()));
+    }
+
+    private static async Task<(UnidadeDaFase? Fase, ResultadoDoAcesso Acesso)> AvaliarAsync(
+        IVerificadorDeAcesso verificador, IUnidadeDaFaseNaVersaoVigente fases, Guid processoId, Guid itemPrevistoId, CancellationToken cancellationToken)
+    {
+        UnidadeDaFase? fase = await fases.DoItemPrevistoAsync(processoId, itemPrevistoId, cancellationToken).ConfigureAwait(false);
+        ResultadoDoAcesso acesso = await AcessoAoProcesso.ExigirNaUnidadeDaFaseAsync(
+            verificador, fase, processoId, PermissaoSelecao.DocumentosDaFasePublicar.Requisito, cancellationToken).ConfigureAwait(false);
+
+        return (fase, acesso);
     }
 }

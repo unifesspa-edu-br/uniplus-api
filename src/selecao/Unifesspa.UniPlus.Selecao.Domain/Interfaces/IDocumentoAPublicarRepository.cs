@@ -21,8 +21,8 @@ public interface IDocumentoAPublicarRepository : IRepository<DocumentoAPublicar>
     /// o mais antigo. O filtro é da consulta, não de um <c>Where</c> aplicado
     /// depois de <see cref="Unifesspa.UniPlus.Kernel.Domain.Interfaces.IRepository{T}.ObterTodosAsync"/>:
     /// a leitura de um processo nunca carrega os documentos de todos os outros. Com
-    /// <paramref name="finalidade"/>, só os documentos enviados para ela; <see langword="null"/> não
-    /// filtra.
+    /// <paramref name="finalidade"/>, só os documentos enviados para ela; com <paramref name="faseId"/>, só os
+    /// enviados para a fase. <see langword="null"/> não filtra.
     /// </summary>
     /// <remarks>
     /// A ordem é <c>CreatedAt</c> decrescente com <c>Id</c> como desempate, e é
@@ -37,6 +37,7 @@ public interface IDocumentoAPublicarRepository : IRepository<DocumentoAPublicar>
     Task<IReadOnlyList<DocumentoAPublicar>> ListarPorProcessoAsync(
         Guid processoSeletivoId,
         FinalidadeDoDocumento? finalidade,
+        Guid? faseId,
         CancellationToken cancellationToken = default);
 
     /// <summary>Lista, com rastreamento, os anexos do edital ainda não referidos por ato publicado.</summary>

@@ -1,7 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using System.Net;
-using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using AwesomeAssertions;
@@ -15,7 +16,6 @@ using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Autorizacao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -30,12 +30,12 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.Publica
 /// <summary>
 /// A publicação de um item previsto cabe a quem tem a permissão de publicar os documentos da fase na unidade da fase, de
 /// ponta a ponta contra o host real: a permissão de publicar o edital na unidade dona não basta, e quem não pode publicar
-/// não distingue o item que existe do que não existe.
+/// não distingue o item que existe do que não existe. O arquivo do ato é enviado de verdade, pela rota da fase.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
 [Trait("Category", "OutboxCascading")]
-public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetime
+public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IClassFixture<MinioContainerFixture>, IAsyncLifetime
 {
     private const string NaDona = "leandro.viana";
     private const string NaFase = "betina.neves";
@@ -44,13 +44,21 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
     private const string NaoEncontrada = "uniplus.selecao.ato_do_processo.produto_nao_declarado";
 
     private readonly CascadingFixture _fixture;
+    private readonly EnvioPelaUnidadeDaFaseDeTeste _envio;
 
-    public PublicacaoDoItemNaUnidadeDaFaseEndpointTests(CascadingFixture fixture) => _fixture = fixture;
+    public PublicacaoDoItemNaUnidadeDaFaseEndpointTests(CascadingFixture fixture, MinioContainerFixture minio)
+    {
+        ArgumentNullException.ThrowIfNull(fixture);
+
+        _fixture = fixture;
+        _envio = new EnvioPelaUnidadeDaFaseDeTeste(fixture, minio, "uniplus-ato-do-item");
+    }
 
     private IServiceProvider Servicos => _fixture.Factory.Services;
 
     public async Task InitializeAsync()
     {
+        await _envio.PrepararAsync();
         foreach (string contaId in new[] { NaDona, NaFase, Inscrita })
         {
             await ConcessoesDeTeste.RemoverDaPessoaAsync(Servicos, contaId);
@@ -66,7 +74,7 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
             _fixture, nameof(Ceps_PublicaOItemDaPropriaFase), ajustar: static o => o with { UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId });
         await ConcederAsync(NaFase, UnidadesDeTeste.Ceps.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
 
-        using HttpResponseMessage resposta = await PublicarComoAsync(processo.Client, NaFase, processo, processo.Itens.PreliminarDaFase);
+        using HttpResponseMessage resposta = await EnviarEPublicarAsync(processo, processo.Itens.PreliminarDaFase);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
     }
@@ -80,7 +88,7 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
 
         foreach (Guid item in itens)
         {
-            using HttpResponseMessage resposta = await PublicarComoAsync(processo.Client, NaFase, processo, item);
+            using HttpResponseMessage resposta = await EnviarEPublicarAsync(processo, item);
             resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         }
     }
@@ -89,10 +97,13 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
     public async Task AtoDoItem_SaiEmNomeDaUnidadeDaFase()
     {
         ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(AtoDoItem_SaiEmNomeDaUnidadeDaFase));
+        await ConcederAsync(NaFase, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
 
         foreach (Guid item in new[] { processo.Itens.PreliminarDaFase, processo.Itens.PreliminarDaEtapa })
         {
-            Guid atoId = await processo.PublicarOItemAsync(item);
+            using HttpResponseMessage resposta = await EnviarEPublicarAsync(processo, item);
+            resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+            Guid atoId = (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("atoId").GetGuid();
             (await AtoNoRegistroCentral.LerAsync(processo.Api, atoId)).Orgao.Should().Be(UnidadesDeTeste.Cga.Sigla);
             (await EnderecoDaUnidadeNoAcervoAsync(atoId)).Should().Be("ceps");
         }
@@ -108,7 +119,7 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
         (await NomeDoPerfilAsync(perfil)).Should().NotBe(PerfilDePublicacao);
         await ConcessoesDeTeste.ConcederAsync(Servicos, NaFase, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Cga.OrigemId));
 
-        using HttpResponseMessage resposta = await PublicarComoAsync(processo.Client, NaFase, processo, processo.Itens.PreliminarDaFase);
+        using HttpResponseMessage resposta = await EnviarEPublicarAsync(processo, processo.Itens.PreliminarDaFase);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
     }
@@ -118,7 +129,7 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
     {
         ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(SoPublicarOEditalNaDona_MesmaRecusaDoInexistente));
         await ConcederAsync(NaDona, await UnidadeDonaAsync(processo.ProcessoId), PermissaoSelecao.ProcessosPublicar);
-        Guid documento = await processo.DocumentoDoItemAsync();
+        Guid documento = await EnviadoPelaFaseAsync(processo, UnidadesDeTeste.Cga);
 
         using HttpResponseMessage existente = await EnviarAsync(processo.Client, NaDona, (processo.ProcessoId, processo.Itens.PreliminarDaFase), documento);
         using HttpResponseMessage inexistente = await EnviarAsync(processo.Client, NaDona, (processo.ProcessoId, Guid.CreateVersion7()), documento);
@@ -135,8 +146,8 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
     {
         ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(UnidadeDaFase_NaoRetifica));
         await ConcederAsync(NaFase, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
-        using HttpRequestMessage pedido = PedidoDe(NaFase, $"/api/selecao/processos-seletivos/{processo.ProcessoId}/retificacoes");
-        pedido.Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+        using HttpRequestMessage pedido = EnvioPelaUnidadeDaFaseDeTeste.Pedido(
+            HttpMethod.Post, NaFase, $"/api/selecao/processos-seletivos/{processo.ProcessoId}/retificacoes", new { });
 
         using HttpResponseMessage resposta = await processo.Client.SendAsync(pedido);
 
@@ -148,9 +159,10 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
     {
         ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(InscritaNoProcesso_403));
         await ConcederAsync(Inscrita, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
+        Guid documento = await _envio.EnviarParaOItemAsync(Inscrita, processo.ProcessoId, processo.Itens.PreliminarDaFase);
         await AcessoAFaseDoProcessoEndpointTests.InscreverAsync(Servicos, processo.ProcessoId, await VersaoAsync(processo.ProcessoId), Inscrita);
 
-        using HttpResponseMessage resposta = await PublicarComoAsync(processo.Client, Inscrita, processo, processo.Itens.PreliminarDaFase);
+        using HttpResponseMessage resposta = await EnviarAsync(processo.Client, Inscrita, (processo.ProcessoId, processo.Itens.PreliminarDaFase), documento);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Forbidden, await resposta.Content.ReadAsStringAsync());
     }
@@ -159,12 +171,13 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
     public async Task RegistroIndisponivel_503()
     {
         ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(RegistroIndisponivel_503));
+        Guid documento = await EnviadoPelaFaseAsync(processo, UnidadesDeTeste.Cga);
         await using WebApplicationFactory<HostAssemblyMarker> comFalha = _fixture.Factory.WithWebHostBuilder(static construtor =>
             construtor.ConfigureServices(static servicos => servicos.TrocarServicoDeTeste(
                 ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, AcessoAFaseDoProcessoEndpointTests.RegistroQueFalha>())));
         using HttpClient cliente = comFalha.CreateClient();
 
-        using HttpResponseMessage resposta = await PublicarComoAsync(cliente, NaDona, processo, processo.Itens.PreliminarDaFase);
+        using HttpResponseMessage resposta = await EnviarAsync(cliente, NaDona, (processo.ProcessoId, processo.Itens.PreliminarDaFase), documento);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable, await resposta.Content.ReadAsStringAsync());
     }
@@ -173,9 +186,8 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
     public async Task RepeticaoDepoisDaRevogacao_404()
     {
         ProcessoComResultadosPreliminares processo = await DaCgaAsync(nameof(RepeticaoDepoisDaRevogacao_404));
-        await ConcederAsync(NaFase, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
         (Guid, Guid) alvo = (processo.ProcessoId, processo.Itens.PreliminarDaFase);
-        Guid documento = await processo.DocumentoDoItemAsync();
+        Guid documento = await EnviadoPelaFaseAsync(processo, UnidadesDeTeste.Cga);
         string chave = Guid.CreateVersion7().ToString("N");
         using HttpResponseMessage primeira = await EnviarAsync(processo.Client, NaFase, alvo, documento, chave);
         primeira.StatusCode.Should().Be(HttpStatusCode.Created, await primeira.Content.ReadAsStringAsync());
@@ -191,14 +203,14 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
     {
         await using CenarioDaPublicacaoConcorrenteComARetificacao cenario = await CenarioDaPublicacaoConcorrenteComARetificacao.CriarAsync(
             _fixture, nameof(ConcessaoRevogadaEnquantoEsperaOBloqueio_Recusa));
-        await ConcederAsync(NaFase, UnidadesDeTeste.Ceps.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
+        Guid documento = await EnviadoPelaFaseAsync(cenario.Processo, UnidadesDeTeste.Ceps);
         (Task<Result> retificacao, int pidDaRetificacao) = await RetificarSegurandoAConfirmacaoAsync(cenario);
 
-        Task<HttpResponseMessage> publicacao = PublicarComoAsync(cenario.Cliente, NaFase, cenario.Processo, cenario.Processo.Itens.PreliminarDaFase);
+        Task<HttpResponseMessage> publicacao = EnviarAsync(
+            cenario.Cliente, NaFase, (cenario.Processo.ProcessoId, cenario.Processo.Itens.PreliminarDaFase), documento);
         await cenario.AguardarOutraOperacaoEsperandoAsync(pidDaRetificacao);
         await ConcessoesDeTeste.RemoverDaPessoaAsync(Servicos, NaFase);
         cenario.RetencaoDaRetificacao.Liberar();
-
         (await retificacao).IsSuccess.Should().BeTrue();
         using HttpResponseMessage resposta = await publicacao;
         await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(resposta, NaoEncontrada, HttpStatusCode.NotFound);
@@ -270,31 +282,30 @@ public sealed class PublicacaoDoItemNaUnidadeDaFaseEndpointTests : IAsyncLifetim
             .Where(v => v.ProcessoSeletivoId == processoId).Select(v => v.Id).SingleAsync();
     }
 
-    private static async Task<HttpResponseMessage> PublicarComoAsync(
-        HttpClient cliente, string contaId, ProcessoComResultadosPreliminares processo, Guid itemId) =>
-        await EnviarAsync(cliente, contaId, (processo.ProcessoId, itemId), await processo.DocumentoDoItemAsync());
+    /// <summary>Dá a permissão na unidade da fase e envia o arquivo do resultado preliminar da fase.</summary>
+    private async Task<Guid> EnviadoPelaFaseAsync(ProcessoComResultadosPreliminares processo, UnidadeResponsavelSnapshot unidadeDaFase)
+    {
+        await ConcederAsync(NaFase, unidadeDaFase.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
+
+        return await _envio.EnviarParaOItemAsync(NaFase, processo.ProcessoId, processo.Itens.PreliminarDaFase);
+    }
+
+    /// <summary>Envia o arquivo pela rota da fase do item e publica o item com ele, com a mesma conta.</summary>
+    private async Task<HttpResponseMessage> EnviarEPublicarAsync(ProcessoComResultadosPreliminares processo, Guid itemId) =>
+        await EnviarAsync(
+            processo.Client, NaFase, (processo.ProcessoId, itemId), await _envio.EnviarParaOItemAsync(NaFase, processo.ProcessoId, itemId));
 
     private static async Task<HttpResponseMessage> EnviarAsync(
         HttpClient cliente, string contaId, (Guid ProcessoId, Guid ItemId) alvo, Guid documento, string? chave = null)
     {
-        using HttpRequestMessage pedido = PedidoDe(
-            contaId, $"/api/selecao/processos-seletivos/{alvo.ProcessoId}/produtos-previstos/{alvo.ItemId}/publicacoes", chave);
+        using HttpRequestMessage pedido = EnvioPelaUnidadeDaFaseDeTeste.Pedido(
+            HttpMethod.Post, contaId, $"/api/selecao/processos-seletivos/{alvo.ProcessoId}/produtos-previstos/{alvo.ItemId}/publicacoes", chave: chave);
         pedido.Content = new OpcoesDaPublicacao().Corpo(documento);
 
         return await cliente.SendAsync(pedido);
     }
 
-    private static HttpRequestMessage PedidoDe(string contaId, string rota, string? chave = null)
-    {
-        HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(rota, UriKind.Relative));
-        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
-        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, contaId);
-        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.CreateVersion7().ToString("N"));
-
-        return pedido;
-    }
-
-    private static async Task<string> CorpoSemOQueVariaPorPedidoAsync(HttpResponseMessage resposta)
+    internal static async Task<string> CorpoSemOQueVariaPorPedidoAsync(HttpResponseMessage resposta)
     {
         JsonObject corpo = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!.AsObject();
         corpo.Remove("instance");
