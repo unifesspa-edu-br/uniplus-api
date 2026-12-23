@@ -12,15 +12,16 @@ public sealed class ScriptsSqlDoModuloTests
 {
     private static readonly Assembly AssemblyDoCore = typeof(UniPlusDbContext).Assembly;
 
-    [Fact(DisplayName = "O conjunto compartilhado da plataforma embute a extensão e a função de normalização, nessa ordem, todos como Pre")]
-    public async Task Descobrir_ConjuntoCompartilhado_TemOsDoisScriptsPreEmOrdem()
+    [Fact(DisplayName = "O conjunto compartilhado da plataforma embute a extensão, a função de normalização e as que garantem os objetos do banco, nessa ordem, todos como Pre")]
+    public async Task Descobrir_ConjuntoCompartilhado_TemOsTresScriptsPreEmOrdem()
     {
         ScriptsSqlDoModulo scripts = await ScriptsSqlDoModulo.DescobrirAsync(AssemblyDoCore, CancellationToken.None);
 
-        scripts.Pre.Select(static s => s.Nome).Should().HaveCount(2)
+        scripts.Pre.Select(static s => s.Nome).Should().HaveCount(3)
             .And.ContainInConsecutiveOrder(
                 "Unifesspa.UniPlus.Infrastructure.Core.Persistence.Scripts.Pre.001_extensao_btree_gist.sql",
-                "Unifesspa.UniPlus.Infrastructure.Core.Persistence.Scripts.Pre.002_normalizar_para_comparacao.sql");
+                "Unifesspa.UniPlus.Infrastructure.Core.Persistence.Scripts.Pre.002_normalizar_para_comparacao.sql",
+                "Unifesspa.UniPlus.Infrastructure.Core.Persistence.Scripts.Pre.003_garantir_objetos_do_banco.sql");
         scripts.Pos.Should().BeEmpty();
     }
 
