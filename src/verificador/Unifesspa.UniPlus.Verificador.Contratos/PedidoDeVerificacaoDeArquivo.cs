@@ -18,4 +18,8 @@ public sealed record PedidoDeVerificacaoDeArquivo(
     string ChaveDefinitiva,
     FormatoDoArquivo FormatoDeclarado,
     long TamanhoMaximoBytes,
-    DestinoDoResultado Destino = DestinoDoResultado.Selecao);
+    DestinoDoResultado Destino = DestinoDoResultado.Selecao)
+{
+    /// <summary>O arquivo original com que o enviado tem de começar, seguido de um acréscimo; ausente, não há comparação.</summary>
+    public InicioEsperado? InicioEsperado { get; init; }
+}

@@ -55,6 +55,8 @@ public sealed partial class VerificarArquivoHandler
         ArgumentNullException.ThrowIfNull(pedido);
         ArgumentNullException.ThrowIfNull(bus);
 
+        ComparacaoComOOriginal.ConferirPedido(pedido);
+
         // O destino é um conjunto fechado: um valor fora dele é defeito do pedido e vai para a fila de erro, sem
         // inventar uma fila.
         if (!Enum.IsDefined(pedido.Destino))
@@ -170,19 +172,26 @@ public sealed partial class VerificarArquivoHandler
 
     private async Task<MotivoDaRecusa?> MotivoDeRecusaDoConteudoAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
     {
-        if (!await FormatoCorrespondeAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false))
+        MotivoDaRecusa? motivo = await MotivoDeRecusaDoFormatoAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false)
+            ?? await ComparacaoComOOriginal.MotivoDeRecusaAsync(conteudo, pedido.InicioEsperado, cancellationToken).ConfigureAwait(false);
+        if (motivo is not null)
         {
-            return MotivoDaRecusa.FormatoNaoCorresponde;
-        }
-
-        if (ExigeSenhaParaAbrir(pedido, conteudo))
-        {
-            return MotivoDaRecusa.PdfComSenha;
+            return motivo;
         }
 
         return await PassouNoAntivirusAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false)
             ? null
             : MotivoDaRecusa.NaoPassouNaVerificacaoDeSeguranca;
+    }
+
+    private static async Task<MotivoDaRecusa?> MotivoDeRecusaDoFormatoAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
+    {
+        if (!await FormatoCorrespondeAsync(pedido, conteudo, cancellationToken).ConfigureAwait(false))
+        {
+            return MotivoDaRecusa.FormatoNaoCorresponde;
+        }
+
+        return ExigeSenhaParaAbrir(pedido, conteudo) ? MotivoDaRecusa.PdfComSenha : null;
     }
 
     private static async Task<bool> FormatoCorrespondeAsync(PedidoDeVerificacaoDeArquivo pedido, FileStream conteudo, CancellationToken cancellationToken)
@@ -222,10 +231,10 @@ public sealed partial class VerificarArquivoHandler
         string sha256 = Convert.ToHexStringLower(await SHA256.HashDataAsync(conteudo, cancellationToken).ConfigureAwait(false));
 
         await _armazenamento.PromoverAsync(
-            pedido.ChaveDeEnvio, pedido.ETag, pedido.ChaveDefinitiva, ContentTypeDe(pedido.FormatoDeclarado), sha256, cancellationToken).ConfigureAwait(false);
+            pedido.ChaveDeEnvio, pedido.ETag, pedido.ChaveDefinitiva, ContentTypeDe(pedido.FormatoDeclarado), sha256, pedido.InicioEsperado, cancellationToken).ConfigureAwait(false);
 
         await LimparEnvioAsync(pedido, cancellationToken).ConfigureAwait(false);
-        return Verificado(pedido, sha256, conteudo.Length);
+        return Verificado(pedido, sha256, conteudo.Length) with { InicioConferido = pedido.InicioEsperado is not null };
     }
 
     // O que o candidato mandou no PUT não é confiável: um PDF poliglota com text/html abriria como página.
@@ -286,8 +295,12 @@ public sealed partial class VerificarArquivoHandler
 
         // A entrega anterior pode ter caído antes de remover o envio.
         await LimparEnvioAsync(pedido, cancellationToken).ConfigureAwait(false);
-        return Verificado(pedido, definitivo.Sha256, definitivo.TamanhoBytes);
+        return Verificado(pedido, definitivo.Sha256, definitivo.TamanhoBytes) with { InicioConferido = ConferidoNaPromocao(pedido, definitivo) };
     }
+
+    // Sem reler o arquivo: só vale a comparação gravada na promoção, e só se foi com o mesmo original.
+    private static bool ConferidoNaPromocao(PedidoDeVerificacaoDeArquivo pedido, ObjetoArmazenado definitivo) =>
+        pedido.InicioEsperado is { } esperado && esperado == definitivo.InicioConferido;
 
     private static ResultadoDaVerificacaoDeArquivo Verificado(PedidoDeVerificacaoDeArquivo pedido, string sha256, long tamanhoBytes) =>
         new(pedido.ArquivoId, VeredictoDaVerificacao.Verificado, MotivoDaRecusa.NaoSeAplica, sha256, tamanhoBytes, pedido.FormatoDeclarado);

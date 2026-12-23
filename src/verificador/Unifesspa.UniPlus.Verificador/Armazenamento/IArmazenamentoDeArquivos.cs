@@ -1,14 +1,17 @@
 namespace Unifesspa.UniPlus.Verificador.Armazenamento;
 
+using Unifesspa.UniPlus.Verificador.Contratos;
+
 /// <summary>
-/// Um objeto do armazenamento. <see cref="Sha256"/> e <see cref="ETagDoEnvio"/> só existem no
-/// objeto definitivo, gravados no metadado pela promoção.
+/// Um objeto do armazenamento. <see cref="Sha256"/>, <see cref="ETagDoEnvio"/> e <see cref="InicioConferido"/> só
+/// existem no objeto definitivo, gravados no metadado pela promoção; o último, só quando houve comparação com o original.
 /// </summary>
 public sealed record ObjetoArmazenado(
     string ETag,
     long TamanhoBytes,
     string? Sha256,
-    string? ETagDoEnvio);
+    string? ETagDoEnvio,
+    InicioEsperado? InicioConferido = null);
 
 /// <summary>Os buckets de envio (quarentena) e definitivo, do ponto de vista do verificador.</summary>
 public interface IArmazenamentoDeArquivos
@@ -32,6 +35,7 @@ public interface IArmazenamentoDeArquivos
         string chaveDefinitiva,
         string contentType,
         string sha256,
+        InicioEsperado? inicioConferido,
         CancellationToken cancellationToken);
 
     /// <summary>Remove a versão do envio com este ETag; uma versão diferente na chave não é tocada.</summary>

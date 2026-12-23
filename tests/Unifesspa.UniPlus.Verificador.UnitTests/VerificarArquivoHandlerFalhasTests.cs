@@ -142,7 +142,7 @@ public sealed class VerificarArquivoHandlerFalhasTests
         public Task<bool> LerEnvioAsync(string chave, string etag, Stream destino, CancellationToken cancellationToken) =>
             interno.LerEnvioAsync(chave, etag, destino, cancellationToken);
 
-        public Task PromoverAsync(string chaveDeEnvio, string etag, string chaveDefinitiva, string contentType, string sha256, CancellationToken cancellationToken) =>
+        public Task PromoverAsync(string chaveDeEnvio, string etag, string chaveDefinitiva, string contentType, string sha256, InicioEsperado? inicioConferido, CancellationToken cancellationToken) =>
             Task.FromException(falha);
 
         public Task RemoverEnvioAsync(string chave, string etag, CancellationToken cancellationToken) =>

@@ -1,10 +1,12 @@
 namespace Unifesspa.UniPlus.Verificador.IntegrationTests;
 
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Cryptography;
 using System.Text;
 
 using AwesomeAssertions;
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 using Minio;
@@ -12,8 +14,12 @@ using Minio.DataModel;
 using Minio.DataModel.Args;
 
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Verificador.Antivirus;
 using Unifesspa.UniPlus.Verificador.Armazenamento;
 using Unifesspa.UniPlus.Verificador.Configuracao;
+using Unifesspa.UniPlus.Verificador.Contratos;
+using Unifesspa.UniPlus.Verificador.Observabilidade;
+using Unifesspa.UniPlus.Verificador.Verificacao;
 
 /// <summary>
 /// A promoção do arquivo do envio para o armazenamento definitivo, conferida no MinIO real: o efeito vale para o que o
@@ -67,7 +73,7 @@ public sealed class PromocaoNoMinioTests : IAsyncLifetime
         await GravarEnvioAsync(chaveDeEnvio, "conteudo confirmado");
         string etag = (await _armazenamento.ConsultarEnvioAsync(chaveDeEnvio, CancellationToken.None))!.ETag;
 
-        await _armazenamento.PromoverAsync(chaveDeEnvio, etag, chaveDefinitiva, "application/pdf", Sha256, CancellationToken.None);
+        await _armazenamento.PromoverAsync(chaveDeEnvio, etag, chaveDefinitiva, "application/pdf", Sha256, null, CancellationToken.None);
 
         ObjetoArmazenado definitivo = (await _armazenamento.ConsultarDefinitivoAsync(chaveDefinitiva, CancellationToken.None))!;
         definitivo.Sha256.Should().Be(Sha256);
@@ -85,11 +91,44 @@ public sealed class PromocaoNoMinioTests : IAsyncLifetime
         string etagConfirmado = (await _armazenamento.ConsultarEnvioAsync(chaveDeEnvio, CancellationToken.None))!.ETag;
         await GravarEnvioAsync(chaveDeEnvio, "segunda versão, enviada depois da confirmação");
 
-        Func<Task> promocao = () => _armazenamento.PromoverAsync(chaveDeEnvio, etagConfirmado, chaveDefinitiva, "application/pdf", Sha256, CancellationToken.None);
+        Func<Task> promocao = () => _armazenamento.PromoverAsync(chaveDeEnvio, etagConfirmado, chaveDefinitiva, "application/pdf", Sha256, null, CancellationToken.None);
 
         await promocao.Should().ThrowAsync<ArmazenamentoException>();
         (await _armazenamento.ConsultarDefinitivoAsync(chaveDefinitiva, CancellationToken.None)).Should().BeNull();
     }
+
+    [Fact(DisplayName = "O original com acréscimo é comparado na promoção, e a entrega repetida responde pelos metadados")]
+    public async Task Verificar_OriginalComAcrescimoEEntregaRepetida_DevolveComparadoNasDuas()
+    {
+        const string Original = "%PDF-1.7\nconteudo original";
+        byte[] bytesDoOriginal = Encoding.UTF8.GetBytes(Original);
+        InicioEsperado esperado = new(bytesDoOriginal.Length, Convert.ToHexStringLower(SHA256.HashData(bytesDoOriginal)));
+        PedidoDeVerificacaoDeArquivo pedido = await PedidoDoEnvioAsync(Original + "\nacrescimo", esperado);
+        using MetricasDoVerificador metricas = new(TimeProvider.System);
+        VerificarArquivoHandler handler = Handler(metricas);
+
+        ResultadoDaVerificacaoDeArquivo primeiro = await handler.Verificar(pedido, CancellationToken.None);
+        ResultadoDaVerificacaoDeArquivo repetido = await handler.Verificar(pedido, CancellationToken.None);
+
+        primeiro.Veredicto.Should().Be(VeredictoDaVerificacao.Verificado);
+        primeiro.InicioConferido.Should().BeTrue();
+        repetido.Should().Be(primeiro);
+        (await _armazenamento.ConsultarDefinitivoAsync(pedido.ChaveDefinitiva, CancellationToken.None))!.InicioConferido.Should().Be(esperado);
+    }
+
+    private async Task<PedidoDeVerificacaoDeArquivo> PedidoDoEnvioAsync(string conteudo, InicioEsperado esperado)
+    {
+        string chaveDeEnvio = ChaveNova("envio");
+        await GravarEnvioAsync(chaveDeEnvio, conteudo);
+        string etag = (await _armazenamento.ConsultarEnvioAsync(chaveDeEnvio, CancellationToken.None))!.ETag;
+
+        return new PedidoDeVerificacaoDeArquivo(
+            Guid.NewGuid(), chaveDeEnvio, etag, ChaveNova("definitivo"), FormatoDoArquivo.Pdf, 1024)
+        { InicioEsperado = esperado };
+    }
+
+    private VerificarArquivoHandler Handler(MetricasDoVerificador metricas) =>
+        new(_armazenamento, new ClamdQueAprova(), metricas, Options.Create(new VerificadorOptions()), NullLogger<VerificarArquivoHandler>.Instance);
 
     private static string ChaveNova(string prefixo) => $"{prefixo}/{Guid.NewGuid():N}";
 
@@ -127,5 +166,14 @@ public sealed class PromocaoNoMinioTests : IAsyncLifetime
             .WithObject(chave)
             .WithCallbackStream((origem, ct) => origem.CopyToAsync(destino, ct)));
         return Encoding.UTF8.GetString(destino.ToArray());
+    }
+
+    // O antivírus não faz parte do que este teste confere.
+    private sealed class ClamdQueAprova : IClamd
+    {
+        public Task<ResultadoDoClamd> VerificarAsync(Stream conteudo, CancellationToken cancellationToken) =>
+            Task.FromResult(new ResultadoDoClamd(false, null));
+
+        public Task<DateTimeOffset> LerDataDaBaseAsync(CancellationToken cancellationToken) => Task.FromResult(DateTimeOffset.UnixEpoch);
     }
 }

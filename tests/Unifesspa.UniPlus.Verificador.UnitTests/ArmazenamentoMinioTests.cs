@@ -13,6 +13,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Verificador.Armazenamento;
 using Unifesspa.UniPlus.Verificador.Configuracao;
+using Unifesspa.UniPlus.Verificador.Contratos;
 
 public sealed class ArmazenamentoMinioTests
 {
@@ -48,6 +49,39 @@ public sealed class ArmazenamentoMinioTests
         ArmazenamentoMinio armazenamento = new(minio, Options.Create(new VerificadorOptions()));
 
         (await armazenamento.ConsultarDefinitivoAsync("chave", CancellationToken.None)).Should().BeNull();
+    }
+
+    [Theory(DisplayName = "O original comparado só é lido do definitivo quando o tamanho e o SHA-256 estão no metadado")]
+    [InlineData("10", "abc", true)]
+    [InlineData("10", null, false)]
+    [InlineData(null, "abc", false)]
+    [InlineData("dez", "abc", false)]
+    public async Task ConsultarDefinitivoAsync_MetadadoDoInicio_DevolveOOriginalComparado(string? tamanho, string? resumo, bool esperaOriginal)
+    {
+        IMinioClient minio = Substitute.For<IMinioClient>();
+        ObjectStat consulta = ObjectStat.FromResponseHeaders("chave", CabecalhosDoDefinitivo(tamanho, resumo));
+        minio.StatObjectAsync(Arg.Any<StatObjectArgs>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(consulta));
+        ArmazenamentoMinio armazenamento = new(minio, Options.Create(new VerificadorOptions()));
+
+        ObjetoArmazenado? definitivo = await armazenamento.ConsultarDefinitivoAsync("chave", CancellationToken.None);
+
+        definitivo!.InicioConferido.Should().Be(esperaOriginal ? new InicioEsperado(10, "abc") : null);
+    }
+
+    private static Dictionary<string, string> CabecalhosDoDefinitivo(string? tamanho, string? resumo)
+    {
+        Dictionary<string, string> cabecalhos = new(StringComparer.Ordinal) { ["ETag"] = "\"etag\"" };
+        if (tamanho is not null)
+        {
+            cabecalhos["x-amz-meta-inicio-tamanho"] = tamanho;
+        }
+
+        if (resumo is not null)
+        {
+            cabecalhos["x-amz-meta-inicio-sha256"] = resumo;
+        }
+
+        return cabecalhos;
     }
 
     [Fact(DisplayName = "Cancelamento pedido pelo chamador segue como cancelamento")]
@@ -106,7 +140,7 @@ public sealed class ArmazenamentoMinioTests
     private static Task Executar(ArmazenamentoMinio armazenamento, string operacao) => operacao switch
     {
         "ler" => armazenamento.LerEnvioAsync("chave", "\"etag\"", Stream.Null, CancellationToken.None),
-        "promover" => armazenamento.PromoverAsync("envio", "\"etag\"", "definitivo", "application/pdf", "abc", CancellationToken.None),
+        "promover" => armazenamento.PromoverAsync("envio", "\"etag\"", "definitivo", "application/pdf", "abc", null, CancellationToken.None),
         "remover" => armazenamento.RemoverEnvioAsync("chave", "\"etag\"", CancellationToken.None),
         _ => armazenamento.ConsultarEnvioAsync("chave", CancellationToken.None),
     };

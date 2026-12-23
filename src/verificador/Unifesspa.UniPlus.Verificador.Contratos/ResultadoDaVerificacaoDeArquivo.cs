@@ -10,10 +10,16 @@ namespace Unifesspa.UniPlus.Verificador.Contratos;
 /// <param name="HashSha256">O SHA-256 do conteúdo verificado; só no verificado.</param>
 /// <param name="TamanhoBytes">O tamanho do conteúdo verificado; só no verificado.</param>
 /// <param name="Formato">O formato conferido no conteúdo; só no verificado.</param>
+/// <param name="InicioConferido">
+/// Verdadeiro só quando o pedido trouxe o <see cref="PedidoDeVerificacaoDeArquivo.InicioEsperado"/> e a comparação
+/// passou. Quem pediu a comparação não aceita o verificado com <see langword="false"/>: um verificador que não conhece a
+/// comparação ignora o pedido dela.
+/// </param>
 public sealed record ResultadoDaVerificacaoDeArquivo(
     Guid ArquivoId,
     VeredictoDaVerificacao Veredicto,
     MotivoDaRecusa Motivo,
     string? HashSha256,
     long? TamanhoBytes,
-    FormatoDoArquivo? Formato);
+    FormatoDoArquivo? Formato,
+    bool InicioConferido = false);
