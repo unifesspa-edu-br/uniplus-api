@@ -5,6 +5,7 @@ using System.Collections.Frozen;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 
@@ -17,6 +18,9 @@ internal sealed record PedidoDeDadosDasInscricoes(
 {
     /// <summary>As respostas lidas como foram gravadas, sem avaliar o formulário, na mesma leitura das de que os dados citados dependem.</summary>
     internal IReadOnlySet<string> RespostasDiretas { get; init; } = FrozenSet<string>.Empty;
+
+    /// <summary>Os dados que não vêm das inscrições e valem para todas as do pedido.</summary>
+    internal IReadOnlyDictionary<string, DadoResolvido> Informados { get; init; } = FrozenDictionary<string, DadoResolvido>.Empty;
 }
 
 /// <summary>
@@ -116,7 +120,7 @@ public sealed class ResolucaoDosDadosDasInscricoes(
         internal void Resolver(InscricaoALer inscricao, RespostasLidas lida)
         {
             EnvioDasRespostas? envio = inscricao.Inscricao.EnviadaEm is { } instante ? new(instante, fuso) : null;
-            DadosResolvidosDaInscricao resolvidos = inscricao.Citados.Dados.Resolver(lida, envio, inscricao.Citados.Datas);
+            DadosResolvidosDaInscricao resolvidos = inscricao.Citados.Dados.Resolver(lida, envio, inscricao.Citados.Datas, pedido.Informados);
             Resolvidos[inscricao.Inscricao.Id] = Result<DadosResolvidosDaInscricao>.Success(resolvidos with
             {
                 RespostasDiretas = lida.Formulario.Preenchimento.Respostas.Where(resposta => pedido.RespostasDiretas.Contains(resposta.Key))

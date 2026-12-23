@@ -76,13 +76,26 @@ internal sealed class DadosCitadosNaVersaoFixada
     }
 
     /// <param name="datas">As datas de referência das versões divulgadas que introduziram cada dado para a inscrição.</param>
+    /// <param name="informados">
+    /// Os dados que não vêm da inscrição, como a modalidade em que a pessoa foi convocada; o que o próprio formulário coleta
+    /// ou deriva continua valendo pelo formulário.
+    /// </param>
     /// <returns>Uma entrada para cada dado citado: o que a versão fixada não tem fica indeterminado, porque a pessoa nunca o viu.</returns>
-    internal DadosResolvidosDaInscricao Resolver(RespostasLidas lida, EnvioDasRespostas? envio, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas)
+    internal DadosResolvidosDaInscricao Resolver(RespostasLidas lida, EnvioDasRespostas? envio, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas,
+        IReadOnlyDictionary<string, DadoResolvido> informados)
     {
-        IReadOnlyDictionary<string, DadoResolvido> conhecidos = DerivadosDoSistemaInscricao.DaInscricaoEnviada(lida.Formulario, datas, _derivados);
-        IReadOnlyDictionary<string, DadoResolvido> dados = AvaliacaoDaInscricaoPorOpcao.AvaliarFormulario(_contexto, Entrada(lida.Formulario, conhecidos, envio)).Dados;
+        IReadOnlyDictionary<string, DadoResolvido> derivados = DerivadosDoSistemaInscricao.DaInscricaoEnviada(lida.Formulario, datas, _derivados);
+        IReadOnlyDictionary<string, DadoResolvido> dados = AvaliacaoDaInscricaoPorOpcao.AvaliarFormulario(_contexto, Entrada(lida.Formulario, Juntar(derivados, informados), envio)).Dados;
         return new(_citados.ToDictionary(static dado => dado, dado => dados.GetValueOrDefault(dado) ?? DadoResolvido.Indeterminado(), StringComparer.Ordinal),
-            DerivadosDoSistemaInscricao.CalculadosSemGravacao(lida, datas, conhecidos));
+            DerivadosDoSistemaInscricao.CalculadosSemGravacao(lida, datas, derivados));
+    }
+
+    private static Dictionary<string, DadoResolvido> Juntar(
+        IReadOnlyDictionary<string, DadoResolvido> derivados, IReadOnlyDictionary<string, DadoResolvido> informados)
+    {
+        Dictionary<string, DadoResolvido> juntos = new(derivados, StringComparer.Ordinal);
+        foreach ((string dado, DadoResolvido informado) in informados) juntos[dado] = informado;
+        return juntos;
     }
 
     private EntradaDaAvaliacaoDaInscricao Entrada(FormularioDaInscricao gravado, IReadOnlyDictionary<string, DadoResolvido> conhecidos, EnvioDasRespostas? envio) =>
