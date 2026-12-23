@@ -29,19 +29,25 @@ public static class SelecaoCodegenRegistration
     {
         ArgumentNullException.ThrowIfNull(opts);
 
-        OptInDasLeiturasDeAtendimentoEDeOferta(opts);
-        OptInDasLeiturasDoCronograma(opts);
-        OptInDasLeiturasDeClassificacaoEDoTipoDeProcesso(opts);
-        OptInDasLeiturasDosCadastrosDaInscricao(opts);
+        OptInDasLeituras(opts);
         OptInDasPortasDePublicacoes(opts);
         OptInDasPortasInternasDaSelecao(opts);
         OptInDasDecisoesDaHomologacao(opts);
+        OptInDosPareceresDaClassificacao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDaConsultaDaComposicao(opts);
         OptInDosCadastrosDaBanca(opts);
         OptInDasPortasDeUnidadeConcessaoERespostas(opts);
         OptInDasPortasDoEnvioDoFormulario(opts);
         OptInDaAgendaDeLimpezaDeArquivos(opts);
+    }
+
+    private static void OptInDasLeituras(WolverineOptions opts)
+    {
+        OptInDasLeiturasDeAtendimentoEDeOferta(opts);
+        OptInDasLeiturasDoCronograma(opts);
+        OptInDasLeiturasDeClassificacaoEDoTipoDeProcesso(opts);
+        OptInDasLeiturasDosCadastrosDaInscricao(opts);
     }
 
     // O que o envio de um formulário grava junto: a correção que estava pendente, o vínculo dos documentos e o histórico deles.
@@ -156,6 +162,13 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeTextoSensivel>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDosDadosCalculados>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ILeitorDasRespostasDasInscricoes>();
+    }
+
+    // O serviço que confere e grava os pareceres e o repositório deles são internos, e o código gerado do handler não consegue construí-los.
+    private static void OptInDosPareceresDaClassificacao(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.PareceresDaClassificacao.IEmissaoDosPareceresDaClassificacao>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IPareceresDaClassificacaoRepository>();
     }
 
     private static void OptInDasPortasInternasDaSelecao(WolverineOptions opts)

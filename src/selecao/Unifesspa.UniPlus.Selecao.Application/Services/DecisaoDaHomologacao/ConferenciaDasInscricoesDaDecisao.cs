@@ -69,7 +69,7 @@ internal sealed class ConferenciaDasInscricoesDaDecisao(DisponibilidadeDasInscri
     private static void Classificar(FieldError erro, Dictionary<string, int> posicoes, List<FieldError> indisponiveis, List<FieldError> outras)
     {
         if (erro.Field is null || !posicoes.TryGetValue(erro.Field, out int posicao)) { outras.Add(new(null, erro.Error)); return; }
-        if (EhIndisponivel(erro.Error.Code)) indisponiveis.Add(Recusa(posicao, ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel, "A inscrição não está disponível para este parecer."));
+        if (EhIndisponivel(erro.Error.Code)) indisponiveis.Add(new(Campo(posicao), ErrosDeParecerDaInscricao.InscricaoNaoDisponivel));
         else outras.Add(new(Campo(posicao), erro.Error));
     }
 

@@ -56,4 +56,19 @@ public sealed class LugarDaDecisaoTests
         daFase.Should().Throw<ArgumentException>().WithParameterName("tipoFaseOrigemId");
         daEtapa.Should().Throw<ArgumentException>().WithParameterName("etapaProcessoId");
     }
+
+    [Fact(DisplayName = "O lugar do item do edital é a fase ou a etapa que a chave gravada traz")]
+    public void DoItemDoEdital_ChaveDaFaseOuDaEtapa_DevolveOLugar()
+    {
+        Guid id = Guid.CreateVersion7();
+
+        LugarDaDecisao.DoItemDoEdital($"fase:{id:D}|RESULTADO_CLASSIFICACAO|PRELIMINAR").Should().Be(LugarDaDecisao.DaFase(id));
+        LugarDaDecisao.DoItemDoEdital($"etapa:{id:D}|RESULTADO_CLASSIFICACAO|-").Should().Be(LugarDaDecisao.DaEtapa(id));
+    }
+
+    [Theory(DisplayName = "A chave que não traz fase nem etapa não tem lugar")]
+    [InlineData("resultado-preliminar")]
+    [InlineData("fase:00000000-0000-0000-0000-000000000000|RESULTADO_CLASSIFICACAO|-")]
+    [InlineData("etapa:00000000-0000-0000-0000-000000000000|RESULTADO_CLASSIFICACAO|-")]
+    public void DoItemDoEdital_ChaveSemLugar_Nulo(string chave) => LugarDaDecisao.DoItemDoEdital(chave).Should().BeNull();
 }

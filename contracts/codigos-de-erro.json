@@ -5397,6 +5397,11 @@
       "titulo": "Cálculo da classificação desatualizado"
     },
     {
+      "codigo": "uniplus.selecao.classificacao.calculo_informado_invalido",
+      "status": 422,
+      "titulo": "Cálculo informado inválido"
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.calculo_local_nao_previsto",
       "status": 422,
       "titulo": "O edital não prevê o cálculo da classificação pelo sistema"
@@ -5412,9 +5417,19 @@
       "titulo": "Cálculo da classificação não encontrado"
     },
     {
+      "codigo": "uniplus.selecao.classificacao.calculo_substituido",
+      "status": 409,
+      "titulo": "Cálculo substituído"
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.causa_da_pendencia_invalida",
       "status": 400,
       "titulo": "A causa da pendência não foi informada ou não existe"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.causas_diferentes",
+      "status": 422,
+      "titulo": "Causas de eliminação diferentes"
     },
     {
       "codigo": "uniplus.selecao.classificacao.curso_da_lista_de_espera_ausente",
@@ -5445,6 +5460,16 @@
       "codigo": "uniplus.selecao.classificacao.item_sem_decisao_de_classificacao",
       "status": 422,
       "titulo": "O item do edital não divulga o resultado da classificação"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.itens_descumpridos_invalidos",
+      "status": 422,
+      "titulo": "Item do edital inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.itens_descumpridos_nao_admitidos",
+      "status": 422,
+      "titulo": "Itens do edital não admitidos"
     },
     {
       "codigo": "uniplus.selecao.classificacao.nota_da_etapa_ausente",
@@ -8384,7 +8409,7 @@
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_nao_aceito",
       "status": 422,
-      "titulo": "Motivo não aceito nesta fase"
+      "titulo": "Motivo não aceito"
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_nao_informado",

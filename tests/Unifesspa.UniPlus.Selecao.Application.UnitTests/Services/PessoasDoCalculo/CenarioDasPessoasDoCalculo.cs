@@ -18,7 +18,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Pagination;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -40,7 +39,7 @@ internal sealed class CenarioDasPessoasDoCalculo
     internal CenarioDasPessoasDoCalculo(Func<Guid[], ClassificacaoCalculada>? resultado = null, int quantidade = ResultadosDaClassificacaoDeTeste.InscricoesDaConcluida)
     {
         Ids = [.. Enumerable.Range(0, quantidade).Select(static _ => Guid.CreateVersion7())];
-        ClassificacaoCalculada calculada = (resultado ?? ResultadosDaClassificacaoDeTeste.Concluida)(Ids);
+        ClassificacaoCalculada calculada = resultado?.Invoke(Ids) ?? ResultadosDaClassificacaoDeTeste.Concluida(Ids);
         Guid versao = Publicar([.. calculada.Ofertas.Select(static oferta => oferta.OfertaCursoOrigemId)]);
         _doItem = new(_item.Id, versao, new(Guid.CreateVersion7(), UnidadesDeTeste.Cga.OrigemId));
         Calculo = CalculoDaClassificacao.Registrar(OcorrenciaDoItemDoEdital.Criar(_publicado.ProcessoId, "resultado", 1), 1,

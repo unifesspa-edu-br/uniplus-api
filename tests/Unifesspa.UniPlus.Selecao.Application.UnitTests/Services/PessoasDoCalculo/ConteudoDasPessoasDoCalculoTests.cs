@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>O que a lista diz de cada pessoa, quem cada filtro traz e a volta de uma página à outra.</summary>
 public sealed class ConteudoDasPessoasDoCalculoTests

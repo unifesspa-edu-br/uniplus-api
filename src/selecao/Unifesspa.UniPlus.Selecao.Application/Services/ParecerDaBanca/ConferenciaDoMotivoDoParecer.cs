@@ -18,7 +18,8 @@ internal sealed class ConferenciaDoMotivoDoParecer(IMotivoDeDecisaoDoProcessoRep
         IReadOnlyList<MotivoDeDecisaoDoProcesso>? escolhas = await motivos.ListarDaVersaoPublicadaAsync(processoId, numeroDaVersao, ct).ConfigureAwait(false);
         MotivoDeDecisaoDoProcesso? escolhido = escolhas?.FirstOrDefault(m => m.MotivoDeDecisaoOrigemId == motivoId && m.Tipo == tipo && m.Lugar == lugar);
         return escolhido is null
-            ? Result<MotivoDeDecisaoDoProcesso>.Failure(new DomainError(ParecerDaInscricaoErrorCodes.MotivoNaoAceito, "O motivo informado não pode ser usado nesta fase."))
+            ? Result<MotivoDeDecisaoDoProcesso>.Failure(new DomainError(ParecerDaInscricaoErrorCodes.MotivoNaoAceito,
+                $"O motivo informado não pode ser usado nesta {(lugar.EtapaProcessoId is null ? "fase" : "etapa")}."))
             : Result<MotivoDeDecisaoDoProcesso>.Success(escolhido);
     }
 }

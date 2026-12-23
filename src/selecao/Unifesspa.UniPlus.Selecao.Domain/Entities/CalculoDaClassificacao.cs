@@ -2,7 +2,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
@@ -45,6 +47,9 @@ public sealed class CalculoDaClassificacao : IForensicEntity
     /// <summary>Uma por inscrição que participa de alguma oferta de curso.</summary>
     public IReadOnlyCollection<InscricaoNoCalculo> Inscricoes => _inscricoes.AsReadOnly();
 
+    /// <summary>O item do edital de que este cálculo é, no ciclo em que foi feito.</summary>
+    public OcorrenciaDoItemDoEdital OcorrenciaDoItem() => OcorrenciaDoItemDoEdital.Criar(ProcessoSeletivoId, ItemDoEdital, CicloDoItem);
+
     // Construtor de materialização do EF Core.
     private CalculoDaClassificacao()
     {
@@ -86,6 +91,21 @@ public sealed class CalculoDaClassificacao : IForensicEntity
         CalculadoEm = autoria.RegistradoEm;
         CalculadoPorConta = autoria.RegistradoPor;
         CalculadoPorNome = autoria.RegistradoPorNome;
+    }
+
+    /// <summary>
+    /// A recusa de quem só pode agir sobre um cálculo que chegou ao fim: diz quantos cursos pararam num empate e quantas vagas ficaram sem
+    /// cálculo. Nula quando ele chegou.
+    /// </summary>
+    /// <remarks>O cálculo precisa vir com todas as ofertas e as vagas delas.</remarks>
+    public DomainError? RecusaPorNaoTerChegadoAoFim()
+    {
+        if (Situacao == SituacaoDoCalculo.Concluido)
+            return null;
+        int comEmpate = _ofertas.Count(static oferta => oferta.Situacao == SituacaoDaOfertaNoCalculo.InterrompidaPorEmpate);
+        int naoCalculadas = _ofertas.SelectMany(static oferta => oferta.Vagas).Sum(static vagas => vagas.NaoCalculadas);
+        return new(PublicacaoDoResultadoErrorCodes.CalculoNaoChegouAoFim,
+            $"Há {comEmpate} curso(s) com empate sem decisão na última vaga e {naoCalculadas} vaga(s) não calculada(s).");
     }
 
     private void RegistrarOfertas(ClassificacaoCalculada resultado, Guid etapaId)

@@ -96,6 +96,12 @@ public static class SelecaoInfrastructureRegistration
         services.AddCadastrosDasBancas();
     }
 
+    private static void AddPareceresDaClassificacao(this IServiceCollection services)
+    {
+        services.AddScoped<IPareceresDaClassificacaoRepository, PareceresDaClassificacaoRepository>();
+        services.AddScoped<IFonteDaAvaliacaoIniciadaNoLugar, FonteDaAvaliacaoDaClassificacao>();
+    }
+
     private static void AddRespostasDaInscricao(this IServiceCollection services)
     {
         services.AddScoped<RespostasCifradasLidas>();
@@ -141,6 +147,7 @@ public static class SelecaoInfrastructureRegistration
     private static void AddCalculoDaClassificacao(this IServiceCollection services)
     {
         services.AddScoped<ICalculosDaClassificacaoRepository, CalculosDaClassificacaoRepository>();
+        services.AddPareceresDaClassificacao();
         services.AddScoped<ILeitorDoUltimoCalculoDaClassificacao, LeitorDoUltimoCalculoDaClassificacao>();
         services.AddScoped<ILeitorDosCalculosDaClassificacao, LeitorDosCalculosDaClassificacao>();
         services.AddScoped<ILeitorDoCalculoDasInscricoes, LeitorDoCalculoDasInscricoes>();

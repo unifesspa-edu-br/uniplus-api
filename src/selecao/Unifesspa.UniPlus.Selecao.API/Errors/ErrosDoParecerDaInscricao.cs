@@ -20,13 +20,13 @@ internal static class ErrosDoParecerDaInscricao
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> CondicoesEInscricoes() =>
     [
         new(ParecerDaInscricaoErrorCodes.MotivoNaoInformado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.MotivoNaoInformado, "Motivo não informado")),
-        new(ParecerDaInscricaoErrorCodes.MotivoNaoAceito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.MotivoNaoAceito, "Motivo não aceito nesta fase")),
+        new(ParecerDaInscricaoErrorCodes.MotivoNaoAceito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.MotivoNaoAceito, "Motivo não aceito")),
         new(ParecerDaInscricaoErrorCodes.MotivoComSentidoIncompativel, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.MotivoComSentidoIncompativel, "Motivo incompatível com o resultado")),
         new(ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel, "Inscrição indisponível")),
         new(ParecerDaInscricaoErrorCodes.DeferimentoSemSugestao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.DeferimentoSemSugestao, "Deferimento sem sugestão favorável")),
         new(ParecerDaInscricaoErrorCodes.ParecerRepetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.ParecerRepetido, "Parecer já registrado")),
         new(ParecerDaInscricaoErrorCodes.ResultadoJaPublicado, new DomainErrorMapping(StatusCodes.Status409Conflict, ParecerDaInscricaoErrorCodes.ResultadoJaPublicado, "Resultado já publicado")),
         new(ParecerDaInscricaoErrorCodes.FaseAnteriorNaoConcluida, new DomainErrorMapping(StatusCodes.Status409Conflict, ParecerDaInscricaoErrorCodes.FaseAnteriorNaoConcluida, "Fase anterior não concluída")),
-        new("uniplus.concorrencia.conflito", new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.concorrencia.conflito", "Conflito de concorrência", RetryableConflict: true)),
+        new(ConcorrenciaErrorCodes.Conflito, new DomainErrorMapping(StatusCodes.Status409Conflict, ConcorrenciaErrorCodes.Conflito, "Conflito de concorrência", RetryableConflict: true)),
     ];
 }

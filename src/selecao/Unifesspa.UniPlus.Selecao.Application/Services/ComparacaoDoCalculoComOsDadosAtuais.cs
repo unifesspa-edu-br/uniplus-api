@@ -19,15 +19,15 @@ public sealed class ComparacaoDoCalculoComOsDadosAtuais(ConferenciaDoCalculoDaCl
     internal async Task<Result<CalculoComparado>> CompararAsync(Guid processoSeletivoId, Guid produtoId, ConfiguracaoVigente vigente,
         UltimoCalculoDaClassificacao ultimo, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        if (SemConferirAsInscricoes(ultimo, vigente) is { } motivo) return Result<CalculoComparado>.Success(new(motivo, null));
+        if (DaVersao(ultimo, vigente) is { } motivo) return Result<CalculoComparado>.Success(new(motivo, null));
         Result<CalculoConferido> conferido = await conferencia.ConferirAsync(processoSeletivoId, produtoId, vigente, instante, cancellationToken).ConfigureAwait(false);
         return conferido.IsSuccess
             ? Result<CalculoComparado>.Success(ComAsInscricoes(ultimo, vigente, conferido.Value!))
             : Result<CalculoComparado>.Failure(conferido.Error!);
     }
 
-    // Bastam a versão do edital e a da forma de calcular, sem reler dezenas de milhares de inscrições.
-    private static MotivoDaDesatualizacaoDoCalculo? SemConferirAsInscricoes(UltimoCalculoDaClassificacao ultimo, ConfiguracaoVigente vigente)
+    /// <summary>Bastam a versão do edital e a da forma de calcular, sem reler dezenas de milhares de inscrições. Nulo não diz que os dados são os mesmos.</summary>
+    internal static MotivoDaDesatualizacaoDoCalculo? DaVersao(UltimoCalculoDaClassificacao ultimo, ConfiguracaoVigente vigente)
     {
         if (ultimo.VersaoConfiguracaoId != vigente.VersaoConfiguracaoId) return MotivoDaDesatualizacaoDoCalculo.EditalRetificado;
         return ultimo.VersaoDoCalculo == VersaoDoCalculoDaClassificacao.Atual ? null : MotivoDaDesatualizacaoDoCalculo.FormaDeCalcularAlterada;

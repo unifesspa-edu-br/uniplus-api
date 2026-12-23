@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 /// <summary>Configuração EF Core dos cálculos da classificação registrados.</summary>
 public sealed class CalculoDaClassificacaoConfiguration : IEntityTypeConfiguration<CalculoDaClassificacao>
 {
@@ -25,7 +26,7 @@ public sealed class CalculoDaClassificacaoConfiguration : IEntityTypeConfigurati
         ConfigurarResultado(builder);
         ConfigurarAutoria(builder);
         ConfigurarVinculos(builder);
-        ConfigurarIndices(builder);
+        ConfigurarChaveEIndices(builder);
     }
 
     private static void ConfigurarTabela(EntityTypeBuilder<CalculoDaClassificacao> builder) =>
@@ -88,8 +89,11 @@ public sealed class CalculoDaClassificacaoConfiguration : IEntityTypeConfigurati
         builder.Navigation(c => c.Inscricoes).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
-    private static void ConfigurarIndices(EntityTypeBuilder<CalculoDaClassificacao> builder)
+    // A chave alternativa permite que outra tabela aponte para o cálculo e o banco confira que é do mesmo processo, item e ciclo.
+    private static void ConfigurarChaveEIndices(EntityTypeBuilder<CalculoDaClassificacao> builder)
     {
+        builder.HasAlternateKey(c => new { c.Id, c.ProcessoSeletivoId, c.ItemDoEdital, c.CicloDoItem })
+            .HasName("uq_calculos_da_classificacao_id_processo_item_ciclo");
         builder.HasIndex(c => new { c.ProcessoSeletivoId, c.ItemDoEdital, c.CicloDoItem, c.NumeroDoCalculo }).IsUnique()
             .HasDatabaseName("ux_calculos_da_classificacao_numero");
         builder.HasIndex(c => new { c.VersaoConfiguracaoId, c.ProcessoSeletivoId }).HasDatabaseName("ix_calculos_da_classificacao_versao");

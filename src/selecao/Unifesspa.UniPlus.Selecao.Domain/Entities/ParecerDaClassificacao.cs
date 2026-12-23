@@ -43,6 +43,14 @@ public sealed class ParecerDaClassificacao : IForensicEntity
     /// <summary>Se o parecer com este sentido pode ter texto complementar e itens do edital descumpridos.</summary>
     public static bool AdmiteTextoEItens(SentidoDoMotivo sentido) => sentido == SentidoDoMotivo.Desfavoravel;
 
+    /// <summary>Se o parecer tem o sentido, o motivo e os itens do edital informados, sem considerar a ordem dos itens.</summary>
+    public bool TemOMesmoSentidoMotivoEItens(SentidoDoMotivo sentido, Guid motivoId, ItensDoEditalDescumpridos itens)
+    {
+        ArgumentNullException.ThrowIfNull(itens);
+        return Sentido == sentido && MotivoId == motivoId
+            && _itensDescumpridos.Select(static descumprido => descumprido.Item).ToHashSet(StringComparer.Ordinal).SetEquals(itens.Itens);
+    }
+
     /// <param name="pessoa">O que o mesmo cálculo concluiu sobre a inscrição; é daqui que sai o sentido do parecer.</param>
     /// <param name="substituiId">O parecer que este substitui; nulo no primeiro.</param>
     /// <exception cref="ArgumentException">A situação da pessoa é de outro cálculo, ou o parecer favorável tem texto ou itens.</exception>

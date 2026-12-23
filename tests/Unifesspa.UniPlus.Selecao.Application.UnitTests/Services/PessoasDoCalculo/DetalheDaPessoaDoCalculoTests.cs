@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>O detalhe de uma pessoa: a linha da lista, para quem pode vê-la, com as edições do ENEM comparadas.</summary>
 public sealed class DetalheDaPessoaDoCalculoTests

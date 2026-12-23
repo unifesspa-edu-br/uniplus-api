@@ -31,8 +31,7 @@ internal sealed class DisponibilidadeDasInscricoes(InscricoesDaApuracao inscrico
             if (!vistos.Add(ids[i])) continue;
             if (encontrados.TryGetValue(ids[i], out ResumoDaInscricaoDoProcesso? resumo) && AlcanceDaBancaNasInscricoes.Alcanca(filtro, modalidades, ids[i]))
                 disponiveis.Add(new(i, resumo));
-            else recusas.Add(new FieldError($"inscricaoIds[{i}]", new DomainError(ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel,
-                "A inscrição não está disponível para este parecer.")));
+            else recusas.Add(new FieldError($"inscricaoIds[{i}]", ErrosDeParecerDaInscricao.InscricaoNaoDisponivel));
         }
         return new(disponiveis, recusas);
     }

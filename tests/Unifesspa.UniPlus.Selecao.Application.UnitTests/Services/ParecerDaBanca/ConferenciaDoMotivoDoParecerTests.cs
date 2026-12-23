@@ -64,6 +64,18 @@ public sealed class ConferenciaDoMotivoDoParecerTests
         DeveRecusar(await ConferirAsync(Guid.NewGuid()));
     }
 
+    [Fact(DisplayName = "A recusa do motivo fala da etapa quando é nela que se decide")]
+    public async Task ConferirAsync_MotivoRecusadoNaEtapa_AMensagemDizEtapa()
+    {
+        Disponibilizar(TipoMotivoDeDecisao.Classificacao, _lugar);
+
+        Result<MotivoDeDecisaoDoProcesso> resultado = await new ConferenciaDoMotivoDoParecer(_motivos).ConferirAsync(
+            Guid.NewGuid(), _processo, NumeroDaVersao, TipoMotivoDeDecisao.Classificacao, LugarDaDecisao.DaEtapa(Guid.NewGuid()), CancellationToken.None);
+
+        resultado.Error!.Code.Should().Be(ParecerDaInscricaoErrorCodes.MotivoNaoAceito);
+        resultado.Error.Message.Should().Be("O motivo informado não pode ser usado nesta etapa.");
+    }
+
     private MotivoDeDecisaoDoProcesso Disponibilizar(TipoMotivoDeDecisao tipo, LugarDaDecisao lugar)
     {
         MotivoDeDecisao origem = MotivoDeDecisao.Criar(new(tipo.Codigo(), "MOTIVO_TESTE", "Descrição do motivo", null, SentidoDoMotivo.Favoravel)).Value!;
