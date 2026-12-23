@@ -120,11 +120,14 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         _recursos.Add(RecursoDoJulgamento.Criar(Id, recorrida));
     }
 
-    /// <summary>Encaminha a uma banca. Com a mesma banca e a mesma versão, devolve o encaminhamento que já vale.</summary>
+    /// <summary>
+    /// Encaminha a uma banca. Com a mesma banca e a mesma versão, devolve o encaminhamento que já vale, salvo se ele já tem
+    /// proposta: o encaminhamento novo a deixa para trás, com os votos, e a banca julga de novo com todos os recursos reunidos.
+    /// </summary>
     public Result<EncaminhamentoDoRecurso> Encaminhar(Guid bancaId, Guid versaoRegenteId, AutoriaDoRegistro? autoria, DateTimeOffset instante)
     {
         if (Decisao is not null) { return Result<EncaminhamentoDoRecurso>.Failure(JulgamentoDeRecursoErrors.JulgamentoConcluido()); }
-        if (EncaminhamentoAtual is { } atual && atual.BancaId == bancaId && atual.VersaoRegenteId == versaoRegenteId)
+        if (EncaminhamentoAtual is { } atual && atual.BancaId == bancaId && atual.VersaoRegenteId == versaoRegenteId && !TemProposta(atual))
         {
             return Result<EncaminhamentoDoRecurso>.Success(atual);
         }
@@ -233,6 +236,9 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
             Id, PropostaAtual!.Votacao!, pedido.MotivoId!.Value, cifrada, atuacao.Pessoa, atuacao.Instante);
         return Result<DecisaoDeRecurso>.Success(Decisao);
     }
+
+    private bool TemProposta(EncaminhamentoDoRecurso encaminhamento) =>
+        _propostas.Exists(proposta => proposta.EncaminhamentoId == encaminhamento.Id);
 
     private bool EhDesteJulgamento(DecisaoContestadaNoRecurso recorrida) =>
         recorrida.ProcessoSeletivoId == ProcessoSeletivoId && recorrida.InscricaoId == InscricaoId && recorrida.Decisao == Contestada;

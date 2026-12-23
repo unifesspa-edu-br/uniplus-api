@@ -70,6 +70,22 @@ public sealed class EncaminhamentoDosRecursosTests
         julgamento.Encaminhamentos.Should().ContainSingle().Which.Should().BeSameAs(primeiro);
     }
 
+    [Fact(DisplayName = "O recurso que chega depois da proposta volta à mesma banca em outro encaminhamento, e a proposta antiga não vale para ele")]
+    public async Task RecursoDepoisDaProposta_NaoAproveitaAPropostaAntiga()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Vigora(julgamento, ComBancasDeRecurso(Psr, Banca));
+        await _cenario.EncaminharAsync(julgamento);
+        julgamento.Propor(itemMelhora: true, new("conta-de-teste", "Pessoa de Teste", Fim)).IsSuccess.Should().BeTrue();
+        _cenario.Recorrer(julgamento, Fim, VersaoDoPrazo);
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        julgamento.Encaminhamentos.Select(static encaminhamento => (encaminhamento.Numero, encaminhamento.BancaId, encaminhamento.VersaoRegenteId))
+            .Should().Equal((1, Banca, VersaoDoPrazo), (2, Banca, VersaoDoPrazo));
+        julgamento.PropostaAtual.Should().BeNull();
+    }
+
     [Fact(DisplayName = "O julgamento encaminhado fica com a banca depois da retificação que acrescenta outra, e o recurso de prazo novo só muda a versão")]
     public async Task JaEncaminhado_MantemABancaDepoisDaRetificacao()
     {

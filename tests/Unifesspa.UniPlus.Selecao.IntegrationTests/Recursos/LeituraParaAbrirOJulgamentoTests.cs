@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 /// <summary>O que se lê do banco para levar um recurso a julgamento: as decisões pendentes e o último julgamento de cada uma.</summary>
@@ -54,6 +55,22 @@ public sealed class LeituraParaAbrirOJulgamentoTests(InscricaoDbFixture fixture)
         ((await UltimoAsync(cenario))?.Id).Should().Be(seguinte.Id);
     }
 
+    [Fact(DisplayName = "O último julgamento volta com a proposta, e encaminhá-lo à mesma banca e versão grava outro encaminhamento sem ela")]
+    public async Task UltimoJulgamentoComProposta_EncaminhadoDeNovo_DeixaAPropostaParaTras()
+    {
+        CenarioDoJulgamentoEmCurso cenario = await CenarioDoJulgamentoEmCurso.CriarAsync(fixture, TipoMotivoDeDecisao.AnaliseDocumental);
+        Guid id = await cenario.AbrirAsync();
+        await cenario.PraticarAsync(id, julgamento => cenario.Propor(julgamento, itemMelhora: true));
+        await cenario.PraticarAsync(id, julgamento => cenario.Votar(julgamento, cenario.Presidencia, SentidoDoMotivo.Favoravel));
+
+        await EncaminharOUltimoAsync(cenario);
+
+        JulgamentoDeRecurso relido = await cenario.LerAsync(id);
+        relido.Encaminhamentos.Select(static encaminhamento => encaminhamento.Numero).Should().BeEquivalentTo([1, 2]);
+        relido.Propostas.Should().ContainSingle().Which.Votos.Should().ContainSingle();
+        relido.PropostaAtual.Should().BeNull();
+    }
+
     [Fact(DisplayName = "A outra decisão contestada pela mesma inscrição não acha este julgamento")]
     public async Task OutraDecisaoContestada_NaoAcha()
     {
@@ -72,6 +89,19 @@ public sealed class LeituraParaAbrirOJulgamentoTests(InscricaoDbFixture fixture)
         await using UniPlusDbContext contexto = cenario.CriarContexto();
         return (await cenario.Repositorio(contexto).ListarDecisoesSemJulgamentoAsync(recurso.ProcessoSeletivoId, recurso.Id))
             .Select(static decisao => decisao.Id);
+    }
+
+    private static async Task EncaminharOUltimoAsync(CenarioDoJulgamentoEmCurso cenario)
+    {
+        RecursoApresentado recurso = cenario.Apresentado;
+        await using UniPlusDbContext contexto = cenario.CriarContexto();
+        JulgamentosDeRecursoRepository repositorio = cenario.Repositorio(contexto);
+        JulgamentoDeRecurso? ultimo = await repositorio
+            .ObterUltimoSemResultadoAsync(recurso.ProcessoSeletivoId, recurso.InscricaoId, recurso.Decisoes[0].Decisao);
+        Assert.NotNull(ultimo);
+        cenario.Encaminhar(ultimo);
+        await repositorio.PrepararGravacaoAsync(ultimo);
+        await contexto.SaveChangesAsync();
     }
 
     private static async Task<JulgamentoDeRecurso?> UltimoAsync(CenarioDoJulgamentoEmCurso cenario, DecisaoContestada? contestada = null)

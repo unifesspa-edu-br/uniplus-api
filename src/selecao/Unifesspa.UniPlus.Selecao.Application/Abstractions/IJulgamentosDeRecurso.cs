@@ -52,9 +52,9 @@ public interface IJulgamentosDeRecurso
         Guid processoSeletivoId, Guid recursoId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// O último julgamento da decisão contestada pela inscrição, só com os recursos que ele reúne, os encaminhamentos e a decisão
-    /// que o conclui, para receber outro recurso, encaminhá-lo ou abrir o julgamento seguinte. As propostas não são lidas. O
-    /// resultado não é decifrado, e lê-lo lança exceção. Nulo quando a decisão contestada nunca teve julgamento.
+    /// O último julgamento da decisão contestada pela inscrição, só com os recursos que ele reúne, os encaminhamentos, as propostas
+    /// e a decisão que o conclui, para receber outro recurso, encaminhá-lo ou abrir o julgamento seguinte. As propostas vêm sem os
+    /// votos, a votação e a devolução, só para se saber qual encaminhamento já tem proposta. O resultado não é decifrado, e lê-lo lança exceção. Nulo quando a decisão contestada nunca teve julgamento.
     /// </summary>
     Task<JulgamentoDeRecurso?> ObterUltimoSemResultadoAsync(
         Guid processoSeletivoId, Guid inscricaoId, DecisaoContestada contestada, CancellationToken cancellationToken = default);

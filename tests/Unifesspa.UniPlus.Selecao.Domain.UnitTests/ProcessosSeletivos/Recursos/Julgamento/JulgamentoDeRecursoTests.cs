@@ -91,6 +91,39 @@ public sealed class JulgamentoDeRecursoTests
         teste.Votar(teste.Presidencia, Favoravel).Value!.NumeroNoLugar.Should().Be(1);
     }
 
+    [Fact(DisplayName = "Encaminhar à mesma banca e versão depois da proposta cria outro encaminhamento, e os votos antigos não decidem")]
+    public void Encaminhar_MesmaBancaEVersaoComProposta_DeixaAPropostaEOsVotosParaTras()
+    {
+        JulgamentoDeTeste teste = new();
+        PropostaDoJulgamento antiga = teste.Propor();
+        teste.EncerrarVotacao(Favoravel);
+
+        EncaminharDeNovo(teste.Julgamento).Numero.Should().Be(2);
+
+        teste.Julgamento.PropostaAtual.Should().BeNull();
+        MotivoDeDecisaoDoProcesso motivo = teste.Motivo(Favoravel);
+        teste.Decidir(teste.Pedido(motivo) with { PropostaId = antiga.Id }, [motivo]).Errors.Select(erro => erro.Error.Code)
+            .Should().Equal(JulgamentoDeRecursoErrorCodes.VotoSemProposta);
+    }
+
+    [Fact(DisplayName = "O encaminhamento feito depois da proposta se reaproveita até receber a própria proposta, que começa sem votos")]
+    public void Encaminhar_DepoisDeDeixarAPropostaParaTras_ReaproveitaOEncaminhamentoSemProposta()
+    {
+        JulgamentoDeTeste teste = new();
+        teste.Propor();
+        teste.Votar(teste.Integrante, Favoravel);
+        EncaminhamentoDoRecurso novo = EncaminharDeNovo(teste.Julgamento);
+
+        EncaminharDeNovo(teste.Julgamento).Should().BeSameAs(novo);
+
+        teste.Propor().EncaminhamentoId.Should().Be(novo.Id);
+        teste.VotosQueContam.Should().BeEmpty();
+    }
+
+    /// <summary>Encaminha à mesma banca, pela mesma versão do encaminhamento atual.</summary>
+    private static EncaminhamentoDoRecurso EncaminharDeNovo(JulgamentoDeRecurso julgamento) => julgamento.Encaminhar(
+        julgamento.EncaminhamentoAtual!.BancaId, julgamento.EncaminhamentoAtual.VersaoRegenteId, null, BancaDeTeste.Dia(3)).Value!;
+
     [Fact]
     public void Encaminhar_DeNovo_APropostaAnteriorDeixaDeAceitarVotoEAceitaOutra()
     {
