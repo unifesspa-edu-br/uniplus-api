@@ -22,12 +22,12 @@ internal static class ApoioDoCalculoDaClassificacao
     internal static readonly Guid Etapa = Identidade(9003);
     internal static readonly Guid CursoA = Identidade(1);
     internal static readonly Guid CursoB = Identidade(2);
-    internal static readonly string ResumoDasEntradas = new('b', 64);
+    internal static readonly string ResumoDeTeste = new('b', 64);
     internal static readonly DateTimeOffset Instante = new(2027, 1, 22, 14, 30, 0, TimeSpan.Zero);
 
     internal static CalculoDaClassificacao Registrar(ClassificacaoCalculada resultado, int numero = 1, AutoriaDoRegistro? autoria = null) =>
         CalculoDaClassificacao.Registrar(OcorrenciaDoItemDoEdital.Criar(Processo, "resultado-preliminar", 2), numero,
-            new(Versao, Etapa, ResumoDasEntradas), resultado, autoria ?? new("conta-do-ceps", "Servidora de Teste", Instante));
+            new(Versao, Etapa, ResumoDeTeste), resultado, autoria ?? new("conta-do-ceps", "Servidora de Teste", Instante));
 
     /// <summary>
     /// Um curso com o Fator, o remanejamento de uma vaga e a lista de espera. Leandro pede o Fator, Fernanda tem uma edição eliminada,
