@@ -56,7 +56,8 @@ internal static class ApoioDaAvaliacaoDosDocumentos
         Dictionary<string, JsonElement> respostas,
         IReadOnlyList<OcorrenciaRespondida>? membros = null,
         bool naFaseDaInscricao = true,
-        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>? apresentacoes = null)
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>>? apresentacoes = null,
+        IReadOnlyDictionary<string, DadoResolvido>? conhecidos = null)
     {
         Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> grupos = new(StringComparer.Ordinal);
         if (membros is not null)
@@ -67,7 +68,7 @@ internal static class ApoioDaAvaliacaoDosDocumentos
         Kernel.Results.Result<ResultadoDaAvaliacaoDaInscricao> resultado = AvaliacaoDaInscricao.Avaliar(
             configuracao,
             new EntradaDaAvaliacaoDaInscricao(
-                respostas, grupos, new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal),
+                respostas, grupos, conhecidos ?? new Dictionary<string, DadoResolvido>(StringComparer.Ordinal), new HashSet<string>(StringComparer.Ordinal),
                 Envio: null, Apresentacoes: apresentacoes ?? EntradaDaAvaliacaoDaInscricao.SemApresentacoes, NaFaseDaInscricao: naFaseDaInscricao));
         resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
         return resultado.Value!;

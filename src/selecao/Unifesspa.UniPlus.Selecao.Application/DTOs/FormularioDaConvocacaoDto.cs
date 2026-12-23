@@ -11,6 +11,7 @@ using System.Text.Json;
 /// <param name="DadosConhecidos">Os dados que o formulário usa e não pergunta, como a modalidade da convocação.</param>
 /// <param name="Documentos">Os documentos que o edital exige, diante das respostas guardadas.</param>
 /// <param name="ETag">O estado em que o formulário foi aberto, a enviar em <c>If-Match</c> para guardar o rascunho.</param>
+/// <param name="ConsultaDeVinculo">O vínculo ativo de graduação na Unifesspa, quando algum documento deste formulário depende dele.</param>
 public sealed record FormularioDaConvocacaoDto(
     FormularioApresentadoDoProcessoDto Formulario,
     FormularioDaConvocacaoResumoDto Resumo,
@@ -19,7 +20,8 @@ public sealed record FormularioDaConvocacaoDto(
     IReadOnlyList<AceiteDeTermoInput> Aceites,
     IReadOnlyDictionary<string, JsonElement> DadosConhecidos,
     DocumentosDaInscricaoDto Documentos,
-    string ETag);
+    string ETag,
+    ConsultaDeVinculoDto ConsultaDeVinculo);
 
 /// <summary>O que está na tela de um formulário de convocação, para a prévia dos documentos.</summary>
 /// <param name="Respostas">As respostas alteradas; a omitida vale como está guardada, e a nula é retirada.</param>
