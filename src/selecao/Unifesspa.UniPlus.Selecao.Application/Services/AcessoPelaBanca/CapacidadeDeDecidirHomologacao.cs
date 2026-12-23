@@ -11,10 +11,10 @@ internal static class CapacidadeDeDecidirHomologacao
     internal static async Task<Result<IReadOnlyList<BancaDeHomologacaoDto>>> ConsultarAsync(
         ResolvedorDoAtoDaBancaDaHomologacao resolvedor, IVerificadorDeAcesso verificador, Guid processoId, CancellationToken cancellationToken)
     {
-        Result<IReadOnlyList<ContextoDaHomologacao>> contextos = await resolvedor.ContextosAsync(processoId, cancellationToken).ConfigureAwait(false);
+        Result<IReadOnlyList<ContextoDoAtoDaBanca>> contextos = await resolvedor.ContextosAsync(processoId, cancellationToken).ConfigureAwait(false);
         if (contextos.IsFailure) return Result<IReadOnlyList<BancaDeHomologacaoDto>>.Failure(contextos.Error!);
         List<BancaDeHomologacaoDto> permitidas = [];
-        foreach (ContextoDaHomologacao contexto in contextos.Value!)
+        foreach (ContextoDoAtoDaBanca contexto in contextos.Value!)
         {
             ResultadoDoAcesso resultado = await CapacidadesNosAtosDoInep.PodeNoContextoAsync(
                 verificador, processoId, contexto.Ato, PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao, cancellationToken).ConfigureAwait(false);
