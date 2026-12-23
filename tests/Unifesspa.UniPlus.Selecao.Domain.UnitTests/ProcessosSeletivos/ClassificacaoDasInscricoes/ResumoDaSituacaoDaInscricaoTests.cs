@@ -128,6 +128,18 @@ public sealed class ResumoDaSituacaoDaInscricaoTests
             .Should().Be(ComOsParametros(new ParametrosEliminacaoPorAusenciaNaEtapa(Identidade(8))));
     }
 
+    [Fact(DisplayName = "A mesma regra duas vezes conta duas vezes, em qualquer ordem, e mudar o parâmetro de uma delas muda o resumo")]
+    public void De_MesmaRegraDuasVezes_ContaCadaOcorrencia()
+    {
+        EliminacaoAtingida outroMinimo = new(1, Corte.Regra, new ParametrosEliminacaoPorCorteEmAreaDoEnem(AreaDoEnem.Matematica, 400m));
+
+        string diferentes = DasEliminacoes(PeloCorte, outroMinimo);
+        string iguais = DasEliminacoes(PeloCorte, PeloCorte with { Posicao = 1 });
+
+        DasEliminacoes(outroMinimo, PeloCorte).Should().Be(diferentes);
+        new[] { diferentes, iguais, DasEliminacoes(PeloCorte) }.Should().OnlyHaveUniqueItems();
+    }
+
     [Fact(DisplayName = "A ordem dos cursos na classificação não muda o resumo")]
     public void De_CursosEmOutraOrdem_MesmoResumo() => De(OutroCurso, Oferta).Should().Be(De(Oferta, OutroCurso));
 
@@ -165,6 +177,8 @@ public sealed class ResumoDaSituacaoDaInscricaoTests
     private static ClassificacaoDaOferta ComARegra(EliminacaoAtingida eliminacao) => ComAEliminada(Eliminada with { Eliminacoes = [eliminacao] });
 
     private static string ComOsParametros(ParametrosRegraEliminacao parametros) => De(ComARegra(PeloCorte with { Parametros = parametros }));
+
+    private static string DasEliminacoes(params EliminacaoAtingida[] eliminacoes) => De(ComAEliminada(Eliminada with { Eliminacoes = eliminacoes }));
 
     private static string De(params ClassificacaoDaOferta[] ofertas) =>
         ResumoDaSituacaoDaInscricao.De(new ClassificacaoInterrompidaPorEmpate(ofertas))[Identidade(Leandro)];
