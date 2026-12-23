@@ -5,6 +5,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using OpenTelemetry.Metrics;
+
 using Unifesspa.UniPlus.Authorization.Catalogo;
 using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
@@ -14,10 +16,12 @@ using Unifesspa.UniPlus.Selecao.API.Hateoas;
 using Unifesspa.UniPlus.Selecao.API.Rotinas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Registro;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Infrastructure;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
@@ -50,8 +54,7 @@ public static class SelecaoModuleRegistration
             .ValidateOnStart();
         RegistrarPermissoes(services);
         RegistrarAplicacaoEInfraestrutura(services);
-        RegistrarRotinasDosDocumentos(services, configuration);
-        RegistrarRemocaoDosLimitesDeConsultaVencidos(services, configuration);
+        RegistrarRotinas(services, configuration);
 
         return services;
     }
@@ -132,11 +135,13 @@ public static class SelecaoModuleRegistration
         services.AddHostedService<RemocaoDosLimitesDeConsultaVencidosHostedService>();
     }
 
-    private static void RegistrarRotinasDosDocumentos(IServiceCollection services, IConfiguration configuration)
+    private static void RegistrarRotinas(IServiceCollection services, IConfiguration configuration)
     {
         RegistrarRemocaoDeArquivosPendentes(services, configuration);
         RegistrarReconciliacaoDaVerificacao(services, configuration);
         RegistrarEncerramentoDoPrazo(services, configuration);
+        RegistrarRemocaoDosLimitesDeConsultaVencidos(services, configuration);
+        RegistrarRepublicacaoDosRecursosSemJulgamento(services, configuration);
     }
 
     private static void RegistrarReconciliacaoDaVerificacao(IServiceCollection services, IConfiguration configuration)
@@ -162,4 +167,24 @@ public static class SelecaoModuleRegistration
         services.AddHostedService<EncerramentoDoPrazoHostedService>();
     }
 
+    private static void RegistrarRepublicacaoDosRecursosSemJulgamento(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<RepublicacaoDosRecursosSemJulgamentoOptions>()
+            .Bind(configuration.GetSection(RepublicacaoDosRecursosSemJulgamentoOptions.SectionName))
+            .Validate(
+                static options => options.Intervalo >= RepublicacaoDosRecursosSemJulgamentoOptions.IntervaloMinimo
+                    && options.IdadeMinima > TimeSpan.Zero && options.Limite > 0,
+                $"{RepublicacaoDosRecursosSemJulgamentoOptions.SectionName}: intervalo mínimo de {RepublicacaoDosRecursosSemJulgamentoOptions.IntervaloMinimo}, idade mínima e limite positivos.")
+            .ValidateOnStart();
+        services.AddHostedService<RepublicacaoDosRecursosSemJulgamentoHostedService>();
+        RegistrarMedidorDosRecursosSemJulgamento(services);
+    }
+
+    // O medidor nasce antes do provedor de métricas: a série existe desde a primeira coleta.
+    private static void RegistrarMedidorDosRecursosSemJulgamento(IServiceCollection services)
+    {
+        services.AddSingleton<MetricasDosRecursosSemJulgamento>();
+        services.ConfigureOpenTelemetryMeterProvider(static (sp, builder) =>
+            builder.AddMeter(sp.GetRequiredService<MetricasDosRecursosSemJulgamento>().Medidor.Name));
+    }
 }

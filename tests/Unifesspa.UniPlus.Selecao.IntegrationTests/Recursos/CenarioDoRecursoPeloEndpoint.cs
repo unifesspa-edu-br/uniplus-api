@@ -9,15 +9,19 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Time.Testing;
 
 using Npgsql;
 
+using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Recursos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -59,6 +63,9 @@ internal sealed class CenarioDoRecursoPeloEndpoint : IAsyncDisposable
     internal Guid VersaoDoPrazoId => Preparado.Prazo.VersaoConfiguracaoId;
 
     internal string Conexao { get; private set; } = string.Empty;
+
+    /// <summary>O servidor deste cenário, que consome a mesma fila que o da coleção.</summary>
+    internal IHost Servidor => _host.Services.GetRequiredService<IHost>();
 
     private (PrazoDeRecurso Prazo, InscricaoDoRecurso Inscricao) Preparado =>
         _preparado ?? throw new InvalidOperationException("O cenário ainda não foi preparado.");
@@ -105,6 +112,15 @@ internal sealed class CenarioDoRecursoPeloEndpoint : IAsyncDisposable
         await escopo.ServiceProvider.GetRequiredService<IRecursosApresentados>().AdicionarAsync(recurso);
         await escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>().SaveChangesAsync();
         return recurso;
+    }
+
+    /// <summary>Uma execução da rotina dos recursos sem julgamento, no relógio deste cenário.</summary>
+    /// <returns>Quantos recursos foram enviados de novo.</returns>
+    internal async Task<int> RepublicarSemJulgamentoAsync()
+    {
+        await using AsyncServiceScope escopo = _host.Services.CreateAsyncScope();
+        Result<int> enviados = await escopo.ServiceProvider.GetRequiredService<ICommandBus>().Send(new RepublicarRecursosSemJulgamentoCommand());
+        return enviados.Value;
     }
 
     /// <summary>A mesma consulta do recurso, feita por outra pessoa autenticada.</summary>
