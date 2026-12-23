@@ -1,0 +1,14 @@
+{
+  "status": 503,
+  "contentType": "application/problem+json; charset=utf-8",
+  "corpo": {
+    "type": "https://academico-api.unifesspa.edu.br/erros/academico.sistema_academico.indisponivel",
+    "title": "Sistema acadêmico temporariamente indisponível",
+    "status": 503,
+    "detail": "Sistema acadêmico temporariamente indisponível",
+    "instance": "/api/academico/discentes/vinculo-ativo-de-graduacao/consulta",
+    "code": "academico.sistema_academico.indisponivel",
+    "traceId": "0af7651916cd43dd8448eb211c80319c",
+    "retryable": true
+  }
+}

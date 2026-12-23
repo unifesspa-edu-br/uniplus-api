@@ -378,6 +378,13 @@ services:
       Geo__OAuth__TokenEndpoint: "http://keycloak:8080/realms/unifesspa/protocol/openid-connect/token"
       Geo__OAuth__ClientId: "uniplus-api-selecao"
       Geo__OAuth__ClientSecret: "${UNIPLUS_API_SELECAO_CLIENT_SECRET:?defina UNIPLUS_API_SELECAO_CLIENT_SECRET no docker/.env}"
+      # Consulta do vínculo ativo de graduação na API acadêmica: com BaseUrl vazio, fica desligada. O segredo vem do
+      # docker/.env aqui e do Vault em HML e PRD.
+      ApiAcademica__BaseUrl: ""
+      ApiAcademica__OAuth__TokenEndpoint: ""
+      ApiAcademica__OAuth__ClientId: ""
+      ApiAcademica__OAuth__ClientSecret: "${API_ACADEMICA_CLIENT_SECRET:-}"
+      ApiAcademica__OAuth__Scope: ""
       # Domínios cujo e-mail a instalação dos gestores de acessos aceita (igualdade exata, ADR-0152).
       # Só de desenvolvimento: o admin local é admin@teste.unifesspa.edu.br e as personas fictícias
       # são @uniplus-test.local. Em HML e produção a variável não existe e vale o domínio da instituição.
