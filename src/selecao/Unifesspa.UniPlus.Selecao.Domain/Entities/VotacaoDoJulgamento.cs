@@ -28,7 +28,7 @@ public sealed class VotacaoDoJulgamento : IForensicEntity
     public int Favoraveis => Apurado.Favoraveis;
     public int Desfavoraveis => Apurado.Desfavoraveis;
 
-    /// <summary>Os integrantes da banca que não votaram, inclusive a presidência substituída pelo vice.</summary>
+    /// <summary>Os integrantes da banca que não votaram, inclusive a presidência substituída quando ninguém votou pelo lugar dela.</summary>
     public int Ausentes { get; private init; }
 
     public DateTimeOffset EncerradaEm { get; private init; }

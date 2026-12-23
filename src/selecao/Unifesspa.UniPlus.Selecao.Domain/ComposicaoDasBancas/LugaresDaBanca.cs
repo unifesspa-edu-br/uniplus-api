@@ -9,13 +9,14 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="DesignacaoDeQuemVotaId">A designação de quem vota: a do titular ou a do suplente que o substitui.</param>
 /// <param name="FuncaoDoVoto">
 /// A função do lugar. O vice que substitui a presidência vota como vice-presidência, salvo quando vota pelo lugar da presidência.
+/// O suplente que vota pelo lugar da presidência vota como integrante, e o voto dele não desempata.
 /// </param>
 public sealed record LugarDeVoto(Guid LugarId, Guid DesignacaoDeQuemVotaId, FuncaoNaBanca FuncaoDoVoto);
 
 /// <summary>
 /// Os lugares dos titulares da banca num instante e quem vota por eles (UNI-REQ-0276 e UNI-REQ-0648). Enquanto o vice
-/// substitui a presidência, ele vota só pelo próprio lugar, e ninguém vota pelo da presidência. A única exceção depende dos votos
-/// já dados e está em <see cref="ComOsVotosDados"/>.
+/// substitui a presidência, ele vota só pelo próprio lugar, e pelo da presidência vota o suplente registrado para substituir o vice,
+/// se houver. A única exceção depende dos votos já dados e está em <see cref="ComOsVotosDados"/>.
 /// </summary>
 public sealed class LugaresDaBanca
 {
@@ -56,8 +57,9 @@ public sealed class LugaresDaBanca
 
     /// <summary>
     /// Os lugares como ficam depois dos votos que contam. O vice que substitui a presidência passa a votar pelo lugar dela quando
-    /// outra pessoa já votou pelo dele, e continua ali se o voto dele já está nesse lugar. Se a titular volta depois desse voto,
-    /// ele vale, e o vice não vota de novo por lugar nenhum.
+    /// outra pessoa já votou pelo dele, e continua ali se o voto dele já está nesse lugar; o suplente do vice vota então pelo lugar do
+    /// vice. Se a titular volta depois de o vice ou o suplente votar pelo lugar dela, esse voto vale, e quem o deu não vota de novo
+    /// por lugar nenhum.
     /// </summary>
     /// <param name="quemVotouPorLugar">A pessoa do voto que conta em cada lugar já votado.</param>
     internal LugaresDaBanca ComOsVotosDados(IReadOnlyDictionary<Guid, PessoaDaBanca> quemVotouPorLugar)
@@ -73,26 +75,29 @@ public sealed class LugaresDaBanca
         Guid lugarDoVice = _lugarPorDesignacao[vice.Id];
         bool outraPessoaVotouPeloVice = quemVotouPorLugar.ContainsKey(lugarDoVice) && !VotouPeloLugar(quemVotouPorLugar, lugarDoVice, vice);
         return outraPessoaVotouPeloVice || VotouPeloLugar(quemVotouPorLugar, lugarDaPresidencia, vice)
-            ? ComOVicePelaPresidencia(vice, lugarDaPresidencia)
+            ? ComOVicePelaPresidencia(vice, lugarDoVice, lugarDaPresidencia)
             : this;
     }
 
-    // Com a titular de volta, o vice que votou pelo lugar da presidência já deu o voto dele.
+    // Com a titular de volta, o vice ou o suplente que votou pelo lugar da presidência já deu o voto dele.
     private LugaresDaBanca SemQuemJaVotouPelaPresidencia(IReadOnlyDictionary<Guid, PessoaDaBanca> quemVotouPorLugar, Guid lugarDaPresidencia) =>
-        TitularesVigentes.FirstOrDefault(titular => titular.FuncaoNaBanca == FuncaoNaBanca.VicePresidencia
-            && VotouPeloLugar(quemVotouPorLugar, lugarDaPresidencia, titular)) is { } vice ? SemOVotoDe(vice) : this;
+        _vigentes.Find(designacao => (designacao.FuncaoNaBanca == FuncaoNaBanca.VicePresidencia || !EhTitular(designacao))
+            && VotouPeloLugar(quemVotouPorLugar, lugarDaPresidencia, designacao)) is { } quemVotou ? SemOVotoDe(quemVotou) : this;
 
     private static bool VotouPeloLugar(IReadOnlyDictionary<Guid, PessoaDaBanca> quemVotouPorLugar, Guid lugarId, DesignacaoNaBanca designacao) =>
         quemVotouPorLugar.TryGetValue(lugarId, out PessoaDaBanca? pessoa) && AtuacaoEmBancaParalela.MesmaPessoa(pessoa, designacao.Pessoa);
 
-    private LugaresDaBanca ComOVicePelaPresidencia(DesignacaoNaBanca vice, Guid lugarDaPresidencia) => new(this, vice, lugarDaPresidencia,
-        [.. QuemVotaSem(vice), (vice.Pessoa, new(lugarDaPresidencia, vice.Id, FuncaoNaBanca.Presidencia))]);
+    // O vice e o suplente dele trocam de lugar.
+    private LugaresDaBanca ComOVicePelaPresidencia(DesignacaoNaBanca vice, Guid lugarDoVice, Guid lugarDaPresidencia) => new(this, vice, lugarDaPresidencia,
+    [
+        .. _quemVota.Where(voto => voto.Lugar.LugarId != lugarDoVice && voto.Lugar.LugarId != lugarDaPresidencia),
+        (vice.Pessoa, new(lugarDaPresidencia, vice.Id, FuncaoNaBanca.Presidencia)),
+        .. _quemVota.Where(voto => voto.Lugar.LugarId == lugarDaPresidencia)
+            .Select(voto => (voto.Pessoa, voto.Lugar with { LugarId = lugarDoVice, FuncaoDoVoto = FuncaoNaBanca.VicePresidencia })),
+    ]);
 
-    private LugaresDaBanca SemOVotoDe(DesignacaoNaBanca vice) =>
-        new(this, _quemExerceAPresidencia, LugarDeQuemExerceAPresidencia, [.. QuemVotaSem(vice)]);
-
-    private IEnumerable<(PessoaDaBanca Pessoa, LugarDeVoto Lugar)> QuemVotaSem(DesignacaoNaBanca designacao) =>
-        _quemVota.Where(voto => voto.Lugar.DesignacaoDeQuemVotaId != designacao.Id);
+    private LugaresDaBanca SemOVotoDe(DesignacaoNaBanca designacao) => new(this, _quemExerceAPresidencia, LugarDeQuemExerceAPresidencia,
+        [.. _quemVota.Where(voto => voto.Lugar.DesignacaoDeQuemVotaId != designacao.Id)]);
 
     /// <summary>O lugar por onde a pessoa vota no instante; nulo quando ela não vota.</summary>
     internal LugarDeVoto? DaPessoa(PessoaDaBanca pessoa)
@@ -109,7 +114,7 @@ public sealed class LugaresDaBanca
 
     /// <summary>
     /// Os lugares que têm quem vote por eles no instante. O da presidência fica fora enquanto ela é substituída, salvo quando o
-    /// vice vota por ele.
+    /// vice ou o suplente dele vota por ele.
     /// </summary>
     internal IReadOnlySet<Guid> QuePodemVotar { get; }
 
@@ -132,15 +137,17 @@ public sealed class LugaresDaBanca
     {
         if (QuemVotaPeloLugarDe(titular) is { } quemVota)
         {
-            yield return (quemVota.Pessoa, new(_lugarPorDesignacao[titular.Id], quemVota.Id, titular.FuncaoNaBanca));
+            FuncaoNaBanca funcao = EhPresidencia(titular) && quemVota != titular ? FuncaoNaBanca.Integrante : titular.FuncaoNaBanca;
+            yield return (quemVota.Pessoa, new(_lugarPorDesignacao[titular.Id], quemVota.Id, funcao));
         }
     }
 
     private DesignacaoNaBanca? QuemVotaPeloLugarDe(DesignacaoNaBanca titular)
     {
-        // O vice que exerce a presidência vota pelo próprio lugar, ainda que haja um suplente registrado para substituí-lo.
+        // O vice que exerce a presidência vota pelo próprio lugar, e o suplente registrado para substituí-lo, pelo da presidência.
         if (titular == _quemExerceAPresidencia || SubstituicaoDe(titular) is not { } substituicao) { return titular; }
-        return EhPresidencia(titular) ? null : DesignacaoSubstituta(substituicao);
+        if (!EhPresidencia(titular)) { return DesignacaoSubstituta(substituicao); }
+        return _quemExerceAPresidencia is { } vice && SubstituicaoDe(vice) is { } doVice ? DesignacaoSubstituta(doVice) : null;
     }
 
     private SubstituicaoNaBanca? SubstituicaoDe(DesignacaoNaBanca titular) =>
