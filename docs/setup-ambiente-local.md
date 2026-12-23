@@ -131,6 +131,8 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
    |---|---|---|
    | Administração dos cadastros, Organização institucional e Publicações | instituição | a persona administradora (`ADMIN_USER`; `diogo.souza` por padrão) |
    | Coordenação de processo seletivo | unidade CEPS | `betina.neves` |
+   | Publicação de documentos da fase | unidade CEPS | `betina.neves` |
+   | Publicação de documentos da fase | unidade CRCA | `breno.novaes` |
    | Equipe de inscrições | unidade CEPS | `isabella.figueiredo`, `kevin.carvalho`, `helena.rezende` |
    | Equipe de inscrições | unidade CRCA | `breno.novaes` |
    | Intercâmbio de dados com o INEP | unidade CEPS | `kevin.carvalho` |
@@ -138,7 +140,9 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
    | Consulta sem dados pessoais | unidade CEPS | `erick.ramos` |
    | Gestor de proteção de dados (já vem da migration) | instituição | `marlene.martins` |
 
-   «Publicação de chamadas», «Conferência da lista de convocados», «Publicação de documentos da fase» e «Banca de avaliação» também são criados, mas a base local não tem concessão deles. A «Banca de avaliação» tem permissão para emitir o parecer sobre as inscrições na homologação das inscrições.
+   A «Publicação de documentos da fase» permite publicar os itens que a fase prevê, na unidade responsável por ela. A «Coordenação de processo seletivo» sozinha não permite: ela publica o edital, a retificação e os documentos avulsos.
+
+   «Publicação de chamadas», «Conferência da lista de convocados» e «Banca de avaliação» também são criados, mas a base local não tem concessão deles. A «Banca de avaliação» tem permissão para emitir o parecer sobre as inscrições na homologação das inscrições.
 
 3. **Criar os dois processos de exemplo,** com a persona administradora. No multicurso, informe o período de inscrição com data, hora e fuso de Belém:
    ```bash
@@ -168,7 +172,7 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
    - a API responde `/health/ready` com 200, e o Geo responde em `http://localhost:5400/api/cep/79096730` com 200 e o token de uma persona (porta `GEO_API_PORT`; a API do Uni+ na porta 5200 não tem essa rota);
    - a migration em `plataforma."__EFMigrationsHistory"` é a da branch;
    - os 60 acessos de teste existem no Keycloak, e o login de uma persona funciona;
-   - os perfis de operação existem, cada um com ao menos uma concessão ativa (menos «Publicação de chamadas», «Conferência da lista de convocados», «Publicação de documentos da fase» e «Banca de avaliação»), e `diogo.souza` tem o perfil Gestor de acessos;
+   - os perfis de operação existem, cada um com ao menos uma concessão ativa (menos «Publicação de chamadas», «Conferência da lista de convocados» e «Banca de avaliação»), e `diogo.souza` tem o perfil Gestor de acessos;
    - os dois processos existem, com 56 inscrições no multicurso e nenhuma na Medicina;
    - o MinIO tem os documentos dos dois processos.
 6. **Atualizar o texto.** O período de inscrição citado em "Base local pronta" depende do dia da geração: atualize-o neste mesmo arquivo, no
