@@ -35,7 +35,7 @@ public sealed class RepeticaoETempoDoGeradorDePdfTests
         await DeveFalharAsync(Gerar(ambiente), MotivoDaFalhaNaGeracaoDoPdf.Indisponivel);
 
         rede.Chamadas.Should().Be(2);
-        ambiente.Logs.Tudo.Should().Contain("CodigoHttp=503");
+        ambiente.Logs.Tudo.Should().Contain("Motivo=Indisponivel CodigoHttp=503");
     }
 
     [Fact]

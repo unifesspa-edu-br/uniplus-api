@@ -125,7 +125,7 @@ internal sealed partial class GeradorDePdfPeloGotenberg : IGeradorDePdf
         catch (FalhaNaGeracaoDoPdfException falha)
         {
             int? codigoHttp = (int?)(falha.InnerException as HttpRequestException)?.StatusCode;
-            LogFalha(_logger, codigoHttp, tamanhoDoPedido, _relogio.GetElapsedTime(inicio).TotalMilliseconds);
+            LogFalha(_logger, falha.Motivo, codigoHttp, tamanhoDoPedido, _relogio.GetElapsedTime(inicio).TotalMilliseconds);
             throw;
         }
     }
@@ -163,7 +163,7 @@ internal sealed partial class GeradorDePdfPeloGotenberg : IGeradorDePdf
         ExigirCodigo200(resposta.StatusCode);
         byte[] conteudo = await LerAteOLimiteAsync(resposta, cancellationToken).ConfigureAwait(false);
         ExigirAssinaturaDoPdf(conteudo, resposta.StatusCode);
-        AvisarRegrasDescumpridas(resposta, conteudo.Length);
+        ExigirAcessibilidadeConfirmada(resposta);
 
         return conteudo;
     }
@@ -184,13 +184,14 @@ internal sealed partial class GeradorDePdfPeloGotenberg : IGeradorDePdf
         }
     }
 
-    // O serviço manda o cabeçalho em toda conversão com ajuste para PDF acessível, inclusive com zero.
-    private void AvisarRegrasDescumpridas(HttpResponseMessage resposta, int tamanhoDoPdf)
+    // O serviço manda o cabeçalho em toda conversão com ajuste para PDF acessível, inclusive com zero. Sem ele não há
+    // confirmação de que o PDF cumpre as regras, por isso a ausência também falha.
+    private static void ExigirAcessibilidadeConfirmada(HttpResponseMessage resposta)
     {
-        if (resposta.Headers.TryGetValues(CabecalhoDeRegrasDescumpridas, out IEnumerable<string>? valores)
-            && valores.Any(static valor => valor != "0"))
+        if (!resposta.Headers.TryGetValues(CabecalhoDeRegrasDescumpridas, out IEnumerable<string>? valores)
+            || valores.Any(static valor => valor != "0"))
         {
-            LogRegrasDeAcessibilidadeDescumpridas(_logger, tamanhoDoPdf);
+            throw FalhaDaResposta(MotivoDaFalhaNaGeracaoDoPdf.AcessibilidadeDescumprida, resposta.StatusCode);
         }
     }
 
@@ -226,12 +227,9 @@ internal sealed partial class GeradorDePdfPeloGotenberg : IGeradorDePdf
     private static partial void LogPdfGerado(ILogger logger, long tamanhoDoPedido, int tamanhoDoPdf, double duracaoEmMs);
 
     [LoggerMessage(Level = LogLevel.Warning,
-        Message = "O PDF gerado não atendeu a todas as regras de acessibilidade. TamanhoDoPdf={TamanhoDoPdf}")]
-    private static partial void LogRegrasDeAcessibilidadeDescumpridas(ILogger logger, int tamanhoDoPdf);
-
-    [LoggerMessage(Level = LogLevel.Warning,
-        Message = "A geração do PDF falhou. CodigoHttp={CodigoHttp} TamanhoDoPedido={TamanhoDoPedido} DuracaoEmMs={DuracaoEmMs}")]
-    private static partial void LogFalha(ILogger logger, int? codigoHttp, long tamanhoDoPedido, double duracaoEmMs);
+        Message = "A geração do PDF falhou. Motivo={Motivo} CodigoHttp={CodigoHttp} TamanhoDoPedido={TamanhoDoPedido} DuracaoEmMs={DuracaoEmMs}")]
+    private static partial void LogFalha(
+        ILogger logger, MotivoDaFalhaNaGeracaoDoPdf motivo, int? codigoHttp, long tamanhoDoPedido, double duracaoEmMs);
 
     [LoggerMessage(Level = LogLevel.Warning,
         Message = "O pedido de conversão em PDF passa do tamanho aceito e não foi enviado. TamanhoDoPedido={TamanhoDoPedido}")]

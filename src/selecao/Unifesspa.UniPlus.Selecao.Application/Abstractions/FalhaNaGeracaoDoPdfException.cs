@@ -16,6 +16,8 @@ public sealed class FalhaNaGeracaoDoPdfException(MotivoDaFalhaNaGeracaoDoPdf mot
         MotivoDaFalhaNaGeracaoDoPdf.PedidoRecusado => "O serviço que gera PDF recusou o pedido.",
         MotivoDaFalhaNaGeracaoDoPdf.RespostaInvalida => "O serviço que gera PDF não devolveu um PDF aceitável.",
         MotivoDaFalhaNaGeracaoDoPdf.DocumentoGrandeDemais => "O documento é grande demais para gerar o PDF.",
+        MotivoDaFalhaNaGeracaoDoPdf.AcessibilidadeDescumprida =>
+            "O PDF descumpre regra de acessibilidade ou o serviço não confirmou que cumpre todas.",
         _ => throw new ArgumentOutOfRangeException(nameof(motivo), motivo, "Motivo de falha desconhecido."),
     };
 }

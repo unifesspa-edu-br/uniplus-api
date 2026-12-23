@@ -11,8 +11,6 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class GeradorDePdfPeloGotenbergTests
 {
-    private const string AvisoDeAcessibilidade = "O PDF gerado não atendeu a todas as regras de acessibilidade.";
-
     private static readonly ParteRecebida[] CamposEsperados =
     [
         new("paperSize", null, "A4"),
@@ -144,51 +142,75 @@ public sealed class GeradorDePdfPeloGotenbergTests
         using RedeSimulada rede = new((_, _) => Task.FromResult(resposta));
         using AmbienteDoGerador ambiente = AmbienteDoGerador.ComRede(rede);
 
-        Exception falha = (await FluentActions
-            .Awaiting(() => ambiente.Gerador.GerarAsync(DocumentosDeTeste.Resultado(), CancellationToken.None))
-            .Should().ThrowAsync<FalhaNaGeracaoDoPdfException>()).Which;
+        Exception falha = await FalhaDaGeracaoAsync(ambiente);
 
-        ambiente.Logs.Tudo.Should().Contain($"CodigoHttp=400 TamanhoDoPedido={rede.Tamanhos.Single()} DuracaoEmMs=0")
+        ambiente.Logs.Tudo.Should().Contain($"Motivo=PedidoRecusado CodigoHttp=400 TamanhoDoPedido={rede.Tamanhos.Single()} DuracaoEmMs=0")
             .And.Contain("X-Detalhe-Da-Recusa: *");
         NaoMostraConteudo(ambiente.Logs.Tudo);
         NaoMostraConteudo(falha.ToString());
     }
 
     [Fact]
-    public async Task GerarAsync_PdfDescumpreRegrasDeAcessibilidade_AvisaSemOValorDoCabecalhoEDevolveOPdf()
+    public async Task GerarAsync_PdfDescumpreRegraDeAcessibilidade_FalhaSemRepetirNemRegistrarOValor()
     {
         const string RegrasDescumpridas = "731946";
+        using HttpResponseMessage resposta = RespostaComPdf(RegrasDescumpridas);
+        using RedeSimulada rede = new((_, _) => Task.FromResult(resposta));
+        using AmbienteDoGerador ambiente = AmbienteDoGerador.ComRede(rede);
 
-        (byte[] pdf, string logs) = await GerarComCabecalhoAsync(RegrasDescumpridas);
+        FalhaNaGeracaoDoPdfException falha = await FalhaDaGeracaoAsync(ambiente);
 
-        pdf.Should().Equal(RedeSimulada.Pdf);
-        logs.Should().Contain($"Warning: {AvisoDeAcessibilidade} TamanhoDoPdf={RedeSimulada.Pdf.Length}");
-        logs.Should().NotContain(RegrasDescumpridas);
+        falha.Motivo.Should().Be(MotivoDaFalhaNaGeracaoDoPdf.AcessibilidadeDescumprida);
+        rede.Chamadas.Should().Be(1);
+        ambiente.Logs.Tudo.Should().Contain($"Motivo=AcessibilidadeDescumprida CodigoHttp=200 TamanhoDoPedido={rede.Tamanhos.Single()} DuracaoEmMs=0")
+            .And.NotContain(RegrasDescumpridas).And.NotContain("PDF gerado.");
+        NaoMostraConteudo(ambiente.Logs.Tudo);
+        falha.ToString().Should().NotContain(RegrasDescumpridas);
     }
 
     [Theory]
     [InlineData(null)]
-    [InlineData("0")]
-    public async Task GerarAsync_SemRegraDeAcessibilidadeDescumprida_DevolveOPdfSemAviso(string? cabecalho)
+    [InlineData("")]
+    public async Task GerarAsync_SemConfirmacaoDeAcessibilidade_Falha(string? cabecalho)
     {
-        (byte[] pdf, string logs) = await GerarComCabecalhoAsync(cabecalho);
+        using HttpResponseMessage resposta = RespostaComPdf(cabecalho is null ? [] : [cabecalho]);
+        using RedeSimulada rede = new((_, _) => Task.FromResult(resposta));
 
-        pdf.Should().Equal(RedeSimulada.Pdf);
-        logs.Should().Contain("PDF gerado.").And.NotContain(AvisoDeAcessibilidade);
+        (await FalhaAsync(rede)).Should().Be(MotivoDaFalhaNaGeracaoDoPdf.AcessibilidadeDescumprida);
+        rede.Chamadas.Should().Be(1);
     }
 
-    private static async Task<(byte[] Pdf, string Logs)> GerarComCabecalhoAsync(string? valor)
+    [Fact]
+    public async Task GerarAsync_VariosValoresDeAcessibilidadeComUmDiferenteDeZero_Falha()
     {
-        using HttpResponseMessage resposta = RedeSimulada.Resposta(HttpStatusCode.OK, new ByteArrayContent(RedeSimulada.Pdf));
-        if (valor is not null)
-        {
-            resposta.Headers.Add("Gotenberg-Remediation-Residual", valor);
-        }
+        using HttpResponseMessage resposta = RespostaComPdf("0", "2");
+        using RedeSimulada rede = new((_, _) => Task.FromResult(resposta));
 
+        (await FalhaAsync(rede)).Should().Be(MotivoDaFalhaNaGeracaoDoPdf.AcessibilidadeDescumprida);
+    }
+
+    [Fact]
+    public async Task GerarAsync_NenhumaRegraDeAcessibilidadeDescumprida_DevolveOPdf()
+    {
+        using HttpResponseMessage resposta = RespostaComPdf("0");
         using RedeSimulada rede = new((_, _) => Task.FromResult(resposta));
         using AmbienteDoGerador ambiente = AmbienteDoGerador.ComRede(rede);
 
-        return (await ambiente.Gerador.GerarAsync(DocumentosDeTeste.Resultado(), CancellationToken.None), ambiente.Logs.Tudo);
+        byte[] pdf = await ambiente.Gerador.GerarAsync(DocumentosDeTeste.Resultado(), CancellationToken.None);
+
+        pdf.Should().Equal(RedeSimulada.Pdf);
+    }
+
+    // Monta a resposta sem a confirmação padrão da rede simulada: o cabeçalho leva só os valores pedidos.
+    private static HttpResponseMessage RespostaComPdf(params string[] regrasDescumpridas)
+    {
+        HttpResponseMessage resposta = new(HttpStatusCode.OK) { Content = new ByteArrayContent(RedeSimulada.Pdf) };
+        if (regrasDescumpridas.Length > 0)
+        {
+            resposta.Headers.Add(RedeSimulada.CabecalhoDeRegrasDescumpridas, regrasDescumpridas);
+        }
+
+        return resposta;
     }
 
     private static void NaoMostraConteudo(string texto) => texto.Should().NotContainAny(
@@ -212,10 +234,13 @@ public sealed class GeradorDePdfPeloGotenbergTests
     {
         using AmbienteDoGerador ambiente = AmbienteDoGerador.ComRede(rede, configuracao);
 
-        return (await FluentActions
-            .Awaiting(() => ambiente.Gerador.GerarAsync(DocumentosDeTeste.Resultado(), CancellationToken.None))
-            .Should().ThrowAsync<FalhaNaGeracaoDoPdfException>()).Which.Motivo;
+        return (await FalhaDaGeracaoAsync(ambiente)).Motivo;
     }
+
+    private static async Task<FalhaNaGeracaoDoPdfException> FalhaDaGeracaoAsync(AmbienteDoGerador ambiente) =>
+        (await FluentActions
+            .Awaiting(() => ambiente.Gerador.GerarAsync(DocumentosDeTeste.Resultado(), CancellationToken.None))
+            .Should().ThrowAsync<FalhaNaGeracaoDoPdfException>()).Which;
 
     private static (string, string?) TamanhoMaximoDoPdf(long bytes) =>
         (nameof(GeradorDePdfOptions.TamanhoMaximoDoPdfEmBytes), bytes.ToString(CultureInfo.InvariantCulture));

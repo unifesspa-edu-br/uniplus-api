@@ -20,4 +20,7 @@ public enum MotivoDaFalhaNaGeracaoDoPdf
 
     /// <summary>O documento passa do tamanho que o serviço aceita e precisa ser dividido.</summary>
     DocumentoGrandeDemais,
+
+    /// <summary>O PDF descumpre regra de acessibilidade, ou o serviço não confirmou que ele cumpre todas.</summary>
+    AcessibilidadeDescumprida,
 }

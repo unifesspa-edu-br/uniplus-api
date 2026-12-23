@@ -13,6 +13,9 @@ internal sealed record ParteRecebida(string? Nome, string? Arquivo, string Conte
 /// </summary>
 internal sealed class RedeSimulada(Func<int, CancellationToken, Task<HttpResponseMessage>> responder) : HttpMessageHandler
 {
+    /// <summary>Quantas regras de acessibilidade o PDF ainda descumpre, como o serviço informa na resposta.</summary>
+    public const string CabecalhoDeRegrasDescumpridas = "Gotenberg-Remediation-Residual";
+
     private readonly TaskCompletionSource _primeiraChamada = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     public static byte[] Pdf => "%PDF-1.7 conteúdo"u8.ToArray();
@@ -39,7 +42,17 @@ internal sealed class RedeSimulada(Func<int, CancellationToken, Task<HttpRespons
         throw new InvalidOperationException("A espera sem fim só termina por cancelamento.");
     });
 
-    public static HttpResponseMessage Resposta(HttpStatusCode codigo, HttpContent corpo) => new(codigo) { Content = corpo };
+    /// <summary>A resposta de sucesso informa que o PDF não descumpre nenhuma regra de acessibilidade.</summary>
+    public static HttpResponseMessage Resposta(HttpStatusCode codigo, HttpContent corpo)
+    {
+        HttpResponseMessage resposta = new(codigo) { Content = corpo };
+        if (codigo == HttpStatusCode.OK)
+        {
+            resposta.Headers.Add(CabecalhoDeRegrasDescumpridas, "0");
+        }
+
+        return resposta;
+    }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
