@@ -15115,7 +15115,10 @@
     },
     {
       "codigo": "uniplus.selecao.avaliacao.atribuicao_mudou",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0646",
+        "UNI-REQ-0647"
+      ],
       "oQueAconteceu": [
         "Enquanto o pedido era processado, outra pessoa assumiu ou redistribuiu um dos cadastros. Nenhum cadastro do pedido foi atribuído."
       ],
@@ -15128,7 +15131,10 @@
     },
     {
       "codigo": "uniplus.selecao.avaliacao.destino_indisponivel",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0646",
+        "UNI-REQ-0647"
+      ],
       "oQueAconteceu": [
         "A pessoa escolhida para receber os cadastros não está em exercício nesta banca: a designação não é da banca, ainda não começou, terminou, foi revogada ou está substituída por outra pessoa."
       ],
@@ -15154,7 +15160,9 @@
     },
     {
       "codigo": "uniplus.selecao.avaliacao.ja_atribuida",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0646"
+      ],
       "oQueAconteceu": [
         "O cadastro já está com uma pessoa avaliadora da banca. Isso também acontece quando duas pessoas tentam assumir o mesmo cadastro ao mesmo tempo: só a primeira fica com ele.",
         "Na atribuição por quem conduz a banca, o cadastro já está com a pessoa escolhida para recebê-lo."
@@ -15170,7 +15178,10 @@
     },
     {
       "codigo": "uniplus.selecao.avaliacao.justificativa_invalida",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0646",
+        "UNI-REQ-0647"
+      ],
       "oQueAconteceu": [
         "A justificativa da atribuição não foi informada ou passa de 500 caracteres."
       ],
@@ -15183,7 +15194,9 @@
     },
     {
       "codigo": "uniplus.selecao.avaliacao.limite_atingido",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0646"
+      ],
       "oQueAconteceu": [
         "A pessoa já está com a quantidade máxima de cadastros em análise que o edital permite para cada pessoa avaliadora da banca. O limite vem na mensagem da resposta.",
         "Na atribuição por quem conduz a banca, os cadastros do pedido, somados aos que a pessoa escolhida já tem, passam desse limite."
@@ -15199,7 +15212,9 @@
     },
     {
       "codigo": "uniplus.selecao.avaliacao.nao_encontrada",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0646"
+      ],
       "oQueAconteceu": [
         "O cadastro informado não existe ou não foi encaminhado a esta banca.",
         "Na consulta de um cadastro, ele também pode não estar com você: quem avalia só abre os cadastros que assumiu ou recebeu."
@@ -16084,7 +16099,9 @@
     },
     {
       "codigo": "uniplus.selecao.banca.nao_permite_assumir",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0646"
+      ],
       "oQueAconteceu": [
         "Pela configuração do processo, quem avalia nesta banca não escolhe os cadastros, ou o edital não diz como eles são distribuídos."
       ],
