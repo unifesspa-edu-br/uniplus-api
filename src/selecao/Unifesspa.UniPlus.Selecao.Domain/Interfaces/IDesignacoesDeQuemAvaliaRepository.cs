@@ -23,4 +23,13 @@ public interface IDesignacoesDeQuemAvaliaRepository
 
     /// <summary>A designação da pessoa em exercício na banca no instante, ou nula quando ela não está em exercício.</summary>
     Task<DesignacaoNaBanca?> ObterEmExercicioAsync(Guid bancaId, PessoaDaBanca pessoa, DateTimeOffset instante, CancellationToken cancellationToken);
+
+    /// <summary>As designações em exercício na banca no instante, cada uma só uma vez.</summary>
+    Task<IReadOnlyList<DesignacaoNaBanca>> ListarEmExercicioAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// O nome da pessoa de cada designação informada que é da banca, em exercício ou não; nulo quando a unidade não o informou.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, string?>> ObterNomesAsync(
+        IReadOnlyCollection<Guid> designacaoIds, Guid bancaId, CancellationToken cancellationToken);
 }
