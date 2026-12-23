@@ -1,0 +1,64 @@
+DROP TRIGGER IF EXISTS trg_calculos_da_classificacao_somente_insercao ON selecao.calculos_da_classificacao;
+CREATE TRIGGER trg_calculos_da_classificacao_somente_insercao
+    BEFORE UPDATE OR DELETE ON selecao.calculos_da_classificacao
+    FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_calculos_da_classificacao_bloqueia_truncate ON selecao.calculos_da_classificacao;
+CREATE TRIGGER trg_calculos_da_classificacao_bloqueia_truncate
+    BEFORE TRUNCATE ON selecao.calculos_da_classificacao
+    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_ofertas_do_calculo_somente_insercao ON selecao.ofertas_do_calculo;
+CREATE TRIGGER trg_ofertas_do_calculo_somente_insercao
+    BEFORE UPDATE OR DELETE ON selecao.ofertas_do_calculo
+    FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_ofertas_do_calculo_bloqueia_truncate ON selecao.ofertas_do_calculo;
+CREATE TRIGGER trg_ofertas_do_calculo_bloqueia_truncate
+    BEFORE TRUNCATE ON selecao.ofertas_do_calculo
+    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_vagas_da_oferta_no_calculo_somente_insercao ON selecao.vagas_da_oferta_no_calculo;
+CREATE TRIGGER trg_vagas_da_oferta_no_calculo_somente_insercao
+    BEFORE UPDATE OR DELETE ON selecao.vagas_da_oferta_no_calculo
+    FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_vagas_da_oferta_no_calculo_bloqueia_truncate ON selecao.vagas_da_oferta_no_calculo;
+CREATE TRIGGER trg_vagas_da_oferta_no_calculo_bloqueia_truncate
+    BEFORE TRUNCATE ON selecao.vagas_da_oferta_no_calculo
+    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_participacoes_na_classificacao_somente_insercao ON selecao.participacoes_na_classificacao;
+CREATE TRIGGER trg_participacoes_na_classificacao_somente_insercao
+    BEFORE UPDATE OR DELETE ON selecao.participacoes_na_classificacao
+    FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_participacoes_na_classificacao_bloqueia_truncate ON selecao.participacoes_na_classificacao;
+CREATE TRIGGER trg_participacoes_na_classificacao_bloqueia_truncate
+    BEFORE TRUNCATE ON selecao.participacoes_na_classificacao
+    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_edicoes_comparadas_na_nota_somente_insercao ON selecao.edicoes_comparadas_na_nota;
+CREATE TRIGGER trg_edicoes_comparadas_na_nota_somente_insercao
+    BEFORE UPDATE OR DELETE ON selecao.edicoes_comparadas_na_nota
+    FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_edicoes_comparadas_na_nota_bloqueia_truncate ON selecao.edicoes_comparadas_na_nota;
+CREATE TRIGGER trg_edicoes_comparadas_na_nota_bloqueia_truncate
+    BEFORE TRUNCATE ON selecao.edicoes_comparadas_na_nota
+    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_eliminacoes_da_classificacao_somente_insercao ON selecao.eliminacoes_da_classificacao;
+CREATE TRIGGER trg_eliminacoes_da_classificacao_somente_insercao
+    BEFORE UPDATE OR DELETE ON selecao.eliminacoes_da_classificacao
+    FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_eliminacoes_da_classificacao_bloqueia_truncate ON selecao.eliminacoes_da_classificacao;
+CREATE TRIGGER trg_eliminacoes_da_classificacao_bloqueia_truncate
+    BEFORE TRUNCATE ON selecao.eliminacoes_da_classificacao
+    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_classificados_nas_vagas_somente_insercao ON selecao.classificados_nas_vagas;
+CREATE TRIGGER trg_classificados_nas_vagas_somente_insercao
+    BEFORE UPDATE OR DELETE ON selecao.classificados_nas_vagas
+    FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_classificados_nas_vagas_bloqueia_truncate ON selecao.classificados_nas_vagas;
+CREATE TRIGGER trg_classificados_nas_vagas_bloqueia_truncate
+    BEFORE TRUNCATE ON selecao.classificados_nas_vagas
+    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_colocacoes_na_lista_de_espera_somente_insercao ON selecao.colocacoes_na_lista_de_espera;
+CREATE TRIGGER trg_colocacoes_na_lista_de_espera_somente_insercao
+    BEFORE UPDATE OR DELETE ON selecao.colocacoes_na_lista_de_espera
+    FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
+DROP TRIGGER IF EXISTS trg_colocacoes_na_lista_de_espera_bloqueia_truncate ON selecao.colocacoes_na_lista_de_espera;
+CREATE TRIGGER trg_colocacoes_na_lista_de_espera_bloqueia_truncate
+    BEFORE TRUNCATE ON selecao.colocacoes_na_lista_de_espera
+    FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao();
