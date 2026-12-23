@@ -25,4 +25,8 @@ public sealed record PessoaDaBanca
         string? aparado = nome?.Trim();
         Nome = string.IsNullOrEmpty(aparado) || aparado.Contains('\0', StringComparison.Ordinal) ? null : aparado[..Math.Min(aparado.Length, MaximoDeCaracteres)];
     }
+
+    // A pessoa é a conta no emissor. O nome fica fora: a mesma conta pode chegar com grafias diferentes.
+    internal bool EhAMesmaPessoaQue(PessoaDaBanca outra) =>
+        string.Equals(Emissor, outra.Emissor, StringComparison.Ordinal) && string.Equals(ContaId, outra.ContaId, StringComparison.Ordinal);
 }
