@@ -14,6 +14,9 @@ public sealed class ConfirmacoesDaImportacaoDasNotasRepository(UniPlusDbContext 
         context.ConfirmacoesDaImportacaoDasNotas.Add(confirmacao);
     }
 
+    public Task<ConfirmacaoDaImportacaoDasNotas?> ObterAsync(Guid id, CancellationToken cancellationToken = default) =>
+        context.ConfirmacoesDaImportacaoDasNotas.AsNoTracking().FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+
     public Task<ConfirmacaoDaImportacaoDasNotas?> ObterUltimaDaEtapaAsync(
         Guid processoSeletivoId, Guid etapaProcessoId, CancellationToken cancellationToken = default) =>
         context.ConfirmacoesDaImportacaoDasNotas.AsNoTracking()

@@ -13,19 +13,24 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class RecusasDasPendenciasDoCalculo
 {
-    internal static IReadOnlyList<DomainError> Agrupar(IReadOnlyList<PendenciaDoCalculo> pendencias, VagasDeclaradas vagas)
+    /// <param name="indicaAConsulta">
+    /// Falso para quem não tem a permissão da consulta de pendências: a mensagem não manda a pessoa para onde ela não entra.
+    /// </param>
+    internal static IReadOnlyList<DomainError> Agrupar(
+        IReadOnlyList<PendenciaDoCalculo> pendencias, VagasDeclaradas vagas, bool indicaAConsulta = true)
     {
         IReadOnlyDictionary<Guid, string> cursos = NomesDosCursosDoProcesso.De(vagas);
+        string ondeVer = indicaAConsulta ? " Veja quais são na consulta de pendências." : string.Empty;
         return [.. pendencias.GroupBy(static item => (item.Causa, item.OfertaCursoOrigemId, item.Edicao))
-            .Select(grupo => Recusa(grupo.Key.Causa, cursos[grupo.Key.OfertaCursoOrigemId], grupo.Key.Edicao, grupo.Count()))];
+            .Select(grupo => Recusa(grupo.Key.Causa, cursos[grupo.Key.OfertaCursoOrigemId], grupo.Key.Edicao, grupo.Count(), ondeVer))];
     }
 
-    private static DomainError Recusa(CausaDaPendenciaDoCalculo causa, string curso, EdicaoDoEnemDaNota? edicao, int quantidade)
+    private static DomainError Recusa(CausaDaPendenciaDoCalculo causa, string curso, EdicaoDoEnemDaNota? edicao, int quantidade, string ondeVer)
     {
         (string codigo, string oQueFalta) = Causa(causa);
         string onde = edicao is null ? curso : $"{curso}, ENEM {edicao.Codigo}";
         string quantas = quantidade == 1 ? "1 inscrição" : $"{quantidade} inscrições";
-        return new(codigo, $"{onde}: {quantas} {oQueFalta}. Veja quais são na consulta de pendências.");
+        return new(codigo, $"{onde}: {quantas} {oQueFalta}.{ondeVer}");
     }
 
     private static (string Codigo, string OQueFalta) Causa(CausaDaPendenciaDoCalculo causa) => causa switch

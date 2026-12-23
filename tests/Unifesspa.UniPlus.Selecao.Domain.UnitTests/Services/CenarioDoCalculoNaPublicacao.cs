@@ -87,7 +87,7 @@ internal sealed class CenarioDoCalculoNaPublicacao
         return new(vigente, ProjecaoDosProdutosPrevistos.ProdutoDeclarado(vigente.Configuracao, ProdutoId)!, new(CadeiasDosProdutosPrevistos.De([]), []));
     }
 
-    internal ConferenciaDoCalculoNaPublicacao Conferencia() => new(Ultimos, new(new(Entradas(), Notas(), _fuso)));
+    internal ConferenciaDoCalculoNaPublicacao Conferencia() => new(Ultimos, new(new(Entradas(), Notas(), Confirmacao(), _fuso)));
 
     // A apuração da nota do ENEM exige o grupo de áreas do curso.
     private static VagasDeclaradas VagasDoCurso(PreenchimentoDasVagas? preenchimento) => new(
@@ -111,6 +111,9 @@ internal sealed class CenarioDoCalculoNaPublicacao
         return new(participantes, new(new(_processos, _codecs), Substitute.For<ILeitorDasRespostasDasInscricoes>(), new(_processos, _codecs), _fuso),
             Substitute.For<IComprovanteDaInscricaoRepository>());
     }
+
+    private static LeituraDaConfirmacaoDaImportacaoDasNotas Confirmacao() =>
+        new(Substitute.For<IConfirmacoesDaImportacaoDasNotasRepository>(), Substitute.For<ILeitorDosDadosAtuaisDaImportacaoDasNotas>());
 
     private static LeituraDasNotasDaClassificacao Notas()
     {

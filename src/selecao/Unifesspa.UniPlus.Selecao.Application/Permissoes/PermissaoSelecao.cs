@@ -137,11 +137,11 @@ public enum PermissaoSelecao
         VerificacoesDeContexto = [ExercicioDaPresidenciaDaBancaCheck.NomeDaVerificacao])]
     EnviosInepGerar = 12,
 
-    /// <summary>Importar as notas do ENEM.</summary>
+    /// <summary>Importar as notas do ENEM e confirmar o fim da importação.</summary>
     [Permissao(
         "selecao:notas-enem:importar",
         "Importar notas do ENEM",
-        "Importa o arquivo de retorno do INEP com as notas do ENEM, na unidade responsável pela fase, quando a pessoa exerce a presidência da banca que consulta o INEP, titular ou vice durante a substituição registrada.",
+        "Importa o arquivo de retorno do INEP com as notas do ENEM e confirma o fim da importação, na unidade responsável pela fase, quando a pessoa exerce a presidência da banca que consulta o INEP, titular ou vice durante a substituição registrada.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
         EscopoContextoObrigatorio =
