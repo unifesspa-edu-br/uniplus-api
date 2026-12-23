@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Mappings;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class RotuloDaRegra
 {
@@ -14,7 +15,7 @@ internal static class RotuloDaRegra
         TipoRegra.RegraFada => Obter<RegraDoFada>(regra.Codigo),
         TipoRegra.CriterioDesempate => Obter<RegraDeDesempate>(regra.Codigo),
         TipoRegra.CriterioRemanejamento => Obter<CriterioDeRemanejamento>(regra.Codigo),
-        TipoRegra.RegraOrdemAlocacao => Obter<RegraDeOrdemDeAlocacao>(regra.Codigo),
+        TipoRegra.RegraOrdemAlocacao => DaOrdemDeAlocacao(regra),
         TipoRegra.RegraAjusteDistribuicaoVagas => Obter<RegraDeAjusteDaDistribuicaoDeVagas>(regra.Codigo),
         _ => ObterDaAvaliacaoOuDoRecurso(regra),
     };
@@ -37,6 +38,15 @@ internal static class RotuloDaRegra
         TipoRegra.RegraMomentoRemanejamento => Obter<RegraDoMomentoDoRemanejamento>(regra.Codigo),
         _ => null,
     };
+
+    // As versões desta regra diferem no que se faz com a vaga que sobra: só o código não deixaria escolher entre elas.
+    private static string? DaOrdemDeAlocacao(RegraCatalogo regra) =>
+        (CatalogoDe<RegraDeOrdemDeAlocacao>.TentarObter(regra.Codigo, out RegraDeOrdemDeAlocacao ordem) ? ordem : (RegraDeOrdemDeAlocacao?)null, regra.Versao) switch
+        {
+            (RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria, VersoesDasRegrasDoCatalogo.Primeira) => "Remanejamento antes da 2ª opção",
+            (RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria, VersoesDasRegrasDoCatalogo.Segunda) => "2ª opção antes do remanejamento",
+            _ => Obter<RegraDeOrdemDeAlocacao>(regra.Codigo),
+        };
 
     private static string? Obter<T>(string codigo)
         where T : struct, Enum => CatalogoDe<T>.TentarObter(codigo, out T valor) ? valor.Rotulo() : null;
