@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Ingresso.Domain.UnitTests.Entities;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
+using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
 
 /// <summary>
@@ -14,7 +15,7 @@ using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
 public sealed class RelogioObrigatorioTests
 {
     private static Convocacao NovaConvocacao() => new ChamadaDeTeste().Construir()
-        .Convocar(Guid.NewGuid(), posicao: 1, new GrupoDeVagasDeOrigemDeTeste().Construir());
+        .Convocar(Guid.NewGuid(), posicao: 1, new GrupoDeVagasDeOrigemDeTeste().Construir(), TipoDaConvocacao.Vaga);
 
     [Fact(DisplayName = "Convocacao.Aceitar exige TimeProvider não-nulo")]
     public void ConvocacaoAceitar_ClockNulo_Lanca()

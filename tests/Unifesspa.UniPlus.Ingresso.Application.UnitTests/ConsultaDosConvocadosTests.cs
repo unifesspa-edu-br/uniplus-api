@@ -38,6 +38,7 @@ public sealed class ConsultaDosConvocadosTests
         ModalidadeNome = "Cota PPI",
         Posicao = 1,
         Situacao = StatusConvocacao.Pendente,
+        Tipo = TipoDaConvocacao.Vaga,
     };
 
     private readonly IFaseNaVersaoVigente _fases = Substitute.For<IFaseNaVersaoVigente>();

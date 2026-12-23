@@ -11,6 +11,7 @@ using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
+using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.Errors;
 using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
 using Unifesspa.UniPlus.Ingresso.Infrastructure.Persistence.Repositories;
@@ -52,7 +53,8 @@ public sealed class ConvocacaoUnicidadePersistenceTests(MonolitoPostgresFixture 
         Chamada? carregada = await repositorio.ObterComConvocacoesAsync(chamada.Id);
         carregada.Should().NotBeNull();
 
-        Action repetir = () => carregada!.Convocar(inscricaoId, 1, new GrupoDeVagasDeOrigemDeTeste().Construir());
+        Action repetir = () => carregada!.Convocar(
+            inscricaoId, 1, new GrupoDeVagasDeOrigemDeTeste().Construir(), TipoDaConvocacao.Vaga);
 
         repetir.Should().Throw<InvalidOperationException>();
     }
@@ -174,7 +176,7 @@ public sealed class ConvocacaoUnicidadePersistenceTests(MonolitoPostgresFixture 
         chamada, inscricaoId, new GrupoDeVagasDeOrigemDeTeste { ModalidadeCodigo = codigo }.Construir());
 
     private static Convocacao NovaConvocacaoComGrupo(Chamada chamada, Guid inscricaoId, GrupoDeVagasDeOrigem grupo) => chamada.Convocar(
-        inscricaoId, 1, grupo);
+        inscricaoId, 1, grupo, TipoDaConvocacao.Vaga);
 
     private sealed class RelogioFixo : TimeProvider
     {

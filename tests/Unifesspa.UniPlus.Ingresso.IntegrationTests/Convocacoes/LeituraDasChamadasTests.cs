@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
+using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.Interfaces;
 using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
@@ -30,6 +31,7 @@ public sealed class LeituraDasChamadasTests(MonolitoPostgresFixture fixture)
             chamada.Id, primeira.Proximo!.Value.SortKey, primeira.Proximo.Value.Id, 2, PaginationDirection.Next));
 
         primeira.Itens.Concat(segunda.Itens).Select(item => item.Id).Should().Equal(esperada);
+        primeira.Itens.Concat(segunda.Itens).Should().OnlyContain(item => item.Tipo == TipoDaConvocacao.Vaga);
         segunda.Proximo.Should().BeNull();
     }
 
@@ -67,12 +69,13 @@ public sealed class LeituraDasChamadasTests(MonolitoPostgresFixture fixture)
         codigo, "Curso de teste", "Bacharelado", "Unidade de Marabá", "Marabá", "REGULAR", ["MATUTINO"]).Value!;
 
     private static Convocacao Convocar(Chamada chamada, int posicao) =>
-        chamada.Convocar(Guid.NewGuid(), posicao, new GrupoDeVagasDeOrigemDeTeste().Construir());
+        chamada.Convocar(Guid.NewGuid(), posicao, new GrupoDeVagasDeOrigemDeTeste().Construir(), TipoDaConvocacao.Vaga);
 
     private static Convocacao Convocar(Chamada chamada, int posicao, CopiaDaOfertaDeCurso oferta, string modalidade) =>
         chamada.Convocar(
             Guid.NewGuid(), posicao,
-            new GrupoDeVagasDeOrigemDeTeste { Oferta = oferta, ModalidadeCodigo = modalidade }.Construir());
+            new GrupoDeVagasDeOrigemDeTeste { Oferta = oferta, ModalidadeCodigo = modalidade }.Construir(),
+            TipoDaConvocacao.Vaga);
 
     private async Task GravarAsync(params Chamada[] chamadas)
     {

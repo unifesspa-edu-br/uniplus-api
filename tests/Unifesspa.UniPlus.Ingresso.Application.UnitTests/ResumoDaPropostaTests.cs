@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Ingresso.Application.UnitTests;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
+using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 using static CenarioDaProposta;
@@ -72,6 +73,19 @@ public sealed class ResumoDaPropostaTests
         PropostaDaChamada proposta = await ProporAsync(_original);
 
         (proposta with { Numero = 2 }).CalcularResumo().Should().NotBe(proposta.CalcularResumo());
+    }
+
+    [Fact(DisplayName = "O tipo da convocação entra no resumo")]
+    public async Task Resumo_OutroTipo_Muda()
+    {
+        PropostaDaChamada proposta = await ProporAsync(_original);
+        CursoDaProposta curso = proposta.Cursos[0];
+        PropostaDaChamada daReserva = proposta with
+        {
+            Cursos = [curso with { Convocados = [curso.Convocados[0] with { Tipo = TipoDaConvocacao.CadastroDeReserva }] }, proposta.Cursos[1]],
+        };
+
+        daReserva.CalcularResumo().Should().NotBe(proposta.CalcularResumo());
     }
 
     private ClassificacaoDefinitiva Mudada(string mudanca) => mudanca switch

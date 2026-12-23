@@ -19,8 +19,8 @@ public sealed class ConvocacaoTests
         CopiaDaOfertaDeCurso oferta = new CopiaDaOfertaDeCursoDeTeste().Construir();
         GrupoDeVagasDeOrigem grupo = new GrupoDeVagasDeOrigemDeTeste { Oferta = oferta }.Construir();
 
-        Convocacao primeira = _chamada.Convocar(_inscricaoId, 1, grupo);
-        Convocacao segunda = _chamada.Convocar(Guid.NewGuid(), 2, grupo);
+        Convocacao primeira = _chamada.Convocar(_inscricaoId, 1, grupo, TipoDaConvocacao.Vaga);
+        Convocacao segunda = _chamada.Convocar(Guid.NewGuid(), 2, grupo, TipoDaConvocacao.Vaga);
 
         primeira.GrupoDeVagasDeOrigem.Oferta.Should().NotBeSameAs(oferta).And.NotBeSameAs(segunda.GrupoDeVagasDeOrigem.Oferta);
         segunda.GrupoDeVagasDeOrigem.Oferta.Should().NotBeSameAs(oferta);
@@ -34,7 +34,7 @@ public sealed class ConvocacaoTests
     {
         GrupoDeVagasDeOrigem grupo = new GrupoDeVagasDeOrigemDeTeste().Construir();
 
-        Convocacao convocacao = _chamada.Convocar(_inscricaoId, 3, grupo);
+        Convocacao convocacao = _chamada.Convocar(_inscricaoId, 3, grupo, TipoDaConvocacao.Vaga);
 
         convocacao.Status.Should().Be(StatusConvocacao.Pendente);
         convocacao.ChamadaId.Should().Be(_chamada.Id);
@@ -43,6 +43,16 @@ public sealed class ConvocacaoTests
         convocacao.Posicao.Should().Be(3);
         convocacao.GrupoDeVagasDeOrigem.Should().Be(grupo);
         convocacao.DataManifestacao.Should().BeNull();
+    }
+
+    [Theory(DisplayName = "A convocação guarda se ocupa uma vaga ou o cadastro de reserva")]
+    [InlineData(TipoDaConvocacao.Vaga)]
+    [InlineData(TipoDaConvocacao.CadastroDeReserva)]
+    public void Convocar_TipoInformado_Guarda(TipoDaConvocacao tipo)
+    {
+        Convocacao convocacao = _chamada.Convocar(_inscricaoId, 1, new GrupoDeVagasDeOrigemDeTeste().Construir(), tipo);
+
+        convocacao.Tipo.Should().Be(tipo);
     }
 
     [Fact]
@@ -59,8 +69,8 @@ public sealed class ConvocacaoTests
         Chamada outra = new ChamadaDeTeste().Construir();
         GrupoDeVagasDeOrigem grupo = new GrupoDeVagasDeOrigemDeTeste().Construir();
 
-        Convocacao daPrimeira = _chamada.Convocar(_inscricaoId, 1, grupo);
-        Convocacao daOutra = outra.Convocar(_inscricaoId, 1, grupo);
+        Convocacao daPrimeira = _chamada.Convocar(_inscricaoId, 1, grupo, TipoDaConvocacao.Vaga);
+        Convocacao daOutra = outra.Convocar(_inscricaoId, 1, grupo, TipoDaConvocacao.Vaga);
 
         outra.Numero.Should().Be(_chamada.Numero);
         outra.DataPublicacao.Should().Be(_chamada.DataPublicacao);
@@ -78,7 +88,7 @@ public sealed class ConvocacaoTests
     [Fact]
     public void Convocar_GrupoDeOrigemNulo_LancaArgumentNullException()
     {
-        Action criar = () => _chamada.Convocar(_inscricaoId, 3, null!);
+        Action criar = () => _chamada.Convocar(_inscricaoId, 3, null!, TipoDaConvocacao.Vaga);
 
         criar.Should().Throw<ArgumentNullException>().WithParameterName("grupoDeVagasDeOrigem");
     }

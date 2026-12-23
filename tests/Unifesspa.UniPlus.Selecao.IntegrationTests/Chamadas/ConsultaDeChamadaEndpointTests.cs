@@ -28,13 +28,13 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
 
     private static readonly DateTimeOffset NovoFim = Agora.AddDays(28);
     private static readonly string[] CamposDoConvocado =
-        ["id", "numeroInscricao", "curso", "modalidadeCodigo", "modalidadeNome", "posicao", "situacao"];
+        ["id", "numeroInscricao", "curso", "modalidadeCodigo", "modalidadeNome", "posicao", "situacao", "tipo"];
 
     [Fact(DisplayName = "A lista e o detalhe trazem o total e o fim do envio adiado, sem dizer quem adiou")]
     public async Task Get_ChamadaAdiada_TrazOFimNovoEOAdiamento()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("consulta com adiamento");
-        Guid chamada = await PublicarAsync(cenario, 1);
+        Guid chamada = await cenario.PublicarConsultadaAsync();
         await AdiarAsync(cenario, chamada);
 
         using HttpResponseMessage lista = await cenario.ConsultarAsync();
@@ -50,7 +50,7 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
     public async Task Get_Convocacoes_PaginaPorCursorSemDadoDaPessoa()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("consulta dos convocados");
-        Guid chamada = await PublicarAsync(cenario, 1);
+        Guid chamada = await cenario.PublicarConsultadaAsync();
 
         using HttpResponseMessage primeira = await cenario.ConsultarAsync($"/{chamada}/convocacoes?limit=1");
         using HttpResponseMessage segunda = await cenario.SeguirAsync(Proxima(primeira));
@@ -68,7 +68,7 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
     public async Task Get_Convocacoes_RegistraCadaInscricaoExibida()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("registro dos convocados");
-        Guid chamada = await PublicarAsync(cenario, 1);
+        Guid chamada = await cenario.PublicarConsultadaAsync();
 
         using HttpResponseMessage uma = await cenario.ConsultarAsync($"/{chamada}/convocacoes?limit=1", ContaDaConsulta);
         int depoisDeUma = Registros(cenario).Count;
@@ -86,7 +86,7 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
     public async Task Get_RegistroIndisponivel_503SemDado()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("registro indisponível");
-        Guid chamada = await PublicarAsync(cenario, 1);
+        Guid chamada = await cenario.PublicarConsultadaAsync();
 
         using HttpResponseMessage resposta = await cenario.ConsultarSemRegistroDasInscricoesAsync($"/{chamada}/convocacoes");
 
@@ -104,7 +104,7 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
     {
         ArgumentNullException.ThrowIfNull(rota);
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("consulta sem alcance");
-        string caminho = rota.Replace("{chamada}", (await PublicarAsync(cenario, 1)).ToString(), StringComparison.Ordinal);
+        string caminho = rota.Replace("{chamada}", (await cenario.PublicarConsultadaAsync()).ToString(), StringComparison.Ordinal);
         await ConcederAsync(cenario, "conta-de-outra-unidade", Guid.CreateVersion7(), "ingresso:chamadas:consultar", "ingresso:convocacoes:consultar");
 
         using HttpResponseMessage semPermissao = await cenario.ConsultarAsync(caminho, "conta-sem-permissao");
@@ -123,7 +123,7 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
     public async Task Get_ChamadaDeOutraFase_404(string sufixo)
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("consulta de outra fase");
-        Guid chamada = await PublicarAsync(cenario, 1);
+        Guid chamada = await cenario.PublicarConsultadaAsync();
 
         using HttpResponseMessage resposta = await cenario.ConsultarAsync($"/{chamada}{sufixo}", faseId: cenario.OutraFaseId);
 
@@ -134,7 +134,7 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
     public async Task Get_PessoaInscrita_403()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("consulta por inscrito");
-        Guid chamada = await PublicarAsync(cenario, 1);
+        Guid chamada = await cenario.PublicarConsultadaAsync();
         await ConcederAsync(cenario, "conta-fernanda-drumond", cenario.UnidadeDaFaseId, "ingresso:convocacoes:consultar");
 
         using HttpResponseMessage resposta = await cenario.ConsultarAsync($"/{chamada}/convocacoes", "conta-fernanda-drumond");
@@ -146,7 +146,7 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
     public async Task Get_SoConsultaDeChamadas_ConvocadosRecusados()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("só as chamadas");
-        Guid chamada = await PublicarAsync(cenario, 1);
+        Guid chamada = await cenario.PublicarConsultadaAsync();
         await ConcederAsync(cenario, "conta-so-das-chamadas", cenario.UnidadeDaFaseId, "ingresso:chamadas:consultar");
 
         using HttpResponseMessage lista = await cenario.ConsultarAsync(conta: "conta-so-das-chamadas");
@@ -160,8 +160,8 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
     public async Task Get_CursorDeOutraChamada_400()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComConsultaAsync("cursor de outra chamada");
-        Guid primeira = await PublicarAsync(cenario, 1);
-        Guid segunda = await PublicarAsync(cenario, 2);
+        Guid primeira = await cenario.PublicarConsultadaAsync();
+        Guid segunda = await cenario.SemearChamadaAsync(2, cenario.PrimeiraInscricaoId);
         using HttpResponseMessage pagina = await cenario.ConsultarAsync($"/{primeira}/convocacoes?limit=1");
 
         using HttpResponseMessage resposta = await cenario.SeguirAsync(
@@ -185,7 +185,9 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
 
     private async Task<CenarioDaPublicacaoDeChamada> CriarComConsultaAsync(string nome)
     {
-        CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, nome);
+        CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, nome);
+        // A segunda inscrição vai na frente no resultado: a consulta devolve por posição, e não pela ordem das inscrições.
+        cenario.PublicarResultado(cenario.SegundaInscricaoId, cenario.PrimeiraInscricaoId);
         foreach (string conta in new[] { ContaComPermissao, ContaDaConsulta })
         {
             await ConcederAsync(
@@ -222,17 +224,9 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
         adiamento.GetProperty("fimNovo").GetDateTimeOffset().Should().Be(NovoFim);
     }
 
-    // A lista vai fora de ordem: a consulta devolve por posição.
-    private static async Task<Guid> PublicarAsync(CenarioDaPublicacaoDeChamada cenario, int numero)
+    private static async Task<JsonElement> LerAsync(HttpResponseMessage resposta)
     {
-        using HttpResponseMessage publicada = await cenario.PublicarAsync(
-            Pedido(numero, cenario.Convocado(PrimeiroNumero, 2), cenario.Convocado(SegundoNumero, 1)));
-        return (await LerAsync(publicada, HttpStatusCode.Created)).GetProperty("id").GetGuid();
-    }
-
-    private static async Task<JsonElement> LerAsync(HttpResponseMessage resposta, HttpStatusCode esperado = HttpStatusCode.OK)
-    {
-        resposta.StatusCode.Should().Be(esperado, await resposta.Content.ReadAsStringAsync());
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         return await resposta.Content.ReadFromJsonAsync<JsonElement>();
     }
 

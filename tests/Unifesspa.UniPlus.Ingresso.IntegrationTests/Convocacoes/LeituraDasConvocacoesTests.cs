@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Ingresso.Domain.Entities;
+using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
 using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
@@ -77,7 +78,7 @@ public sealed class LeituraDasConvocacoesTests(MonolitoPostgresFixture fixture)
             convocacao.GrupoDeVagasDeOrigem.Modalidade.Codigo,
             convocacao.GrupoDeVagasDeOrigem.Modalidade.Nome));
 
-    private static Convocacao Convocar(Chamada chamada, Guid inscricaoId, GrupoDeVagasDeOrigem grupo) => chamada.Convocar(inscricaoId, 1, grupo);
+    private static Convocacao Convocar(Chamada chamada, Guid inscricaoId, GrupoDeVagasDeOrigem grupo) => chamada.Convocar(inscricaoId, 1, grupo, TipoDaConvocacao.Vaga);
 
     private async Task GravarAsync(params Chamada[] chamadas)
     {

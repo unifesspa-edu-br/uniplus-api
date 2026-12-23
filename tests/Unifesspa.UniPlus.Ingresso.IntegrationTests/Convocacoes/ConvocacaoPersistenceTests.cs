@@ -153,10 +153,10 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
 
     private static Task<int> InserirInvalidoAsync(UniPlusDbContext contexto, bool convocacao, Guid chamadaId) => convocacao
         ? contexto.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO ingresso.convocacoes (id, chamada_id, inscricao_id, oferta_curso_origem_id, protocolo, status, posicao,
+            INSERT INTO ingresso.convocacoes (id, chamada_id, inscricao_id, oferta_curso_origem_id, protocolo, status, tipo, posicao,
                 oferta_curso_codigo, oferta_curso_nome, oferta_curso_grau, oferta_unidade_ofertante_nome,
                 oferta_cidade_do_local, oferta_regime_de_turno, oferta_turnos, modalidade_codigo, modalidade_nome, created_at, is_deleted)
-            VALUES ({Guid.NewGuid()}, {chamadaId}, {Guid.NewGuid()}, {Guid.NewGuid()}, {$"{Guid.NewGuid()}"}, 'PENDENTE', 1,
+            VALUES ({Guid.NewGuid()}, {chamadaId}, {Guid.NewGuid()}, {Guid.NewGuid()}, {$"{Guid.NewGuid()}"}, 'PENDENTE', 'VAGA', 1,
                 'invalido', 'Engenharia Civil', 'Bacharelado', 'Unidade de Marabá', 'Marabá', 'REGULAR', ARRAY['MATUTINO'], 'GERAL', 'Ampla concorrência', {Relogio.GetUtcNow()}, false)
             """)
         : contexto.Database.ExecuteSqlInterpolatedAsync($"""
@@ -184,7 +184,8 @@ public sealed class ConvocacaoPersistenceTests(MonolitoPostgresFixture fixture)
         chamada.Convocar(
             Guid.NewGuid(),
             posicao,
-            new GrupoDeVagasDeOrigemDeTeste { Oferta = oferta ?? new CopiaDaOfertaDeCursoDeTeste().Construir() }.Construir());
+            new GrupoDeVagasDeOrigemDeTeste { Oferta = oferta ?? new CopiaDaOfertaDeCursoDeTeste().Construir() }.Construir(),
+            TipoDaConvocacao.Vaga);
 
     private async Task GravarAsync(Chamada chamada, Convocacao convocacao)
     {

@@ -27,8 +27,8 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "POST adia o fim do envio e registra quem adiou; a mesma chave não registra de novo")]
     public async Task Post_FimPosterior_201RegistraUmaVez()
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "adiamento");
-        Guid chamada = await PublicarAsync(cenario);
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "adiamento");
+        Guid chamada = await cenario.PublicarConsultadaAsync();
         string chave = Guid.CreateVersion7().ToString("N");
 
         using HttpResponseMessage primeira = await cenario.ProrrogarAsync(chamada, Pedido(NovoFim), chave);
@@ -54,8 +54,8 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "POST recusa fim não posterior e motivo em branco juntos, e não muda nada")]
     public async Task Post_FimAnteriorESemMotivo_422ComAsDuasCausas()
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "adiamento recusado");
-        Guid chamada = await PublicarAsync(cenario);
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "adiamento recusado");
+        Guid chamada = await cenario.PublicarConsultadaAsync();
 
         using HttpResponseMessage resposta = await cenario.ProrrogarAsync(chamada, Pedido(FimPublicado, " "));
 
@@ -71,8 +71,8 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "POST depois do fim do envio é recusado: o prazo encerrado não se reabre")]
     public async Task Post_EnvioTerminado_422()
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "envio encerrado");
-        Guid chamada = await PublicarAsync(cenario);
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "envio encerrado");
+        Guid chamada = await cenario.PublicarConsultadaAsync();
         cenario.Publicado.Relogio!.SetUtcNow(FimPublicado);
 
         using HttpResponseMessage resposta = await cenario.ProrrogarAsync(chamada, Pedido(NovoFim));
@@ -85,8 +85,8 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "POST de chamada que a fase não tem é 404, e sem permissão responde o 404 da fase")]
     public async Task Post_ChamadaInexistenteOuSemPermissao_404()
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "adiamento sem alvo");
-        Guid chamada = await PublicarAsync(cenario);
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "adiamento sem alvo");
+        Guid chamada = await cenario.PublicarConsultadaAsync();
 
         using HttpResponseMessage inexistente = await cenario.ProrrogarAsync(Guid.CreateVersion7(), Pedido(NovoFim));
         using HttpResponseMessage semPermissao = await cenario.ProrrogarAsync(
@@ -102,8 +102,8 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "Dois adiamentos simultâneos: o segundo espera o primeiro e é conferido contra o fim novo")]
     public async Task Post_DoisAdiamentosAoMesmoTempo_UmGravaEOOutroEConferidoDepois()
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "adiamento em disputa");
-        Guid chamada = await PublicarAsync(cenario);
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "adiamento em disputa");
+        Guid chamada = await cenario.PublicarConsultadaAsync();
         cenario.Retencao.Armar();
         Task<HttpResponseMessage> primeiro = cenario.ProrrogarAsync(chamada, Pedido(NovoFim));
         int pid = await cenario.Retencao.AguardarRetidaAsync();
@@ -128,8 +128,8 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "POST com o processo preso por quem lê o prazo responde 503 sem gravar nada")]
     public async Task Post_ProcessoEmLeitura_503()
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "adiamento com espera");
-        Guid chamada = await PublicarAsync(cenario);
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "adiamento com espera");
+        Guid chamada = await cenario.PublicarConsultadaAsync();
         await using NpgsqlConnection leitura = await cenario.SegurarProcessoParaLeituraAsync();
 
         using HttpResponseMessage resposta = await cenario.ProrrogarAsync(chamada, Pedido(NovoFim));
@@ -152,8 +152,8 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "Enquanto o adiamento grava, quem lê o prazo espera e quem só grava linha do processo segue")]
     public async Task Post_AdiamentoEmCurso_BarraQuemLeOPrazo()
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "adiamento em curso");
-        Guid chamada = await PublicarAsync(cenario);
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "adiamento em curso");
+        Guid chamada = await cenario.PublicarConsultadaAsync();
         cenario.Retencao.Armar();
         Task<HttpResponseMessage> adiamento = cenario.ProrrogarAsync(chamada, Pedido(NovoFim));
         await cenario.Retencao.AguardarRetidaAsync();
@@ -164,30 +164,43 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
         adiada.StatusCode.Should().Be(HttpStatusCode.Created, await adiada.Content.ReadAsStringAsync());
     }
 
-    [Fact(DisplayName = "A publicação da chamada seguinte espera o adiamento em curso da mesma fase, e as duas gravam")]
+    [Fact(DisplayName = "A publicação de outra chamada da mesma fase espera o adiamento em curso, e as duas gravam")]
     public async Task Post_PublicacaoDuranteOAdiamento_EsperaEGrava()
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "publicação durante adiamento");
-        Guid primeira = await PublicarAsync(cenario);
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "publicação durante adiamento");
+        Guid segunda = await cenario.SemearChamadaAsync(2, cenario.SegundaInscricaoId);
+        object pedido = CenarioDaPublicacaoDeChamada.Pedido(1, await cenario.ResumoAsync());
         cenario.Retencao.Armar();
-        Task<HttpResponseMessage> adiamento = cenario.ProrrogarAsync(primeira, Pedido(NovoFim));
+        Task<HttpResponseMessage> adiamento = cenario.ProrrogarAsync(segunda, Pedido(NovoFim));
         int pid = await cenario.Retencao.AguardarRetidaAsync();
-        Task<HttpResponseMessage> publicacao = cenario.PublicarAsync(
-            CenarioDaPublicacaoDeChamada.Pedido(2, cenario.Convocado(SegundoNumero, 1)));
+        Task<HttpResponseMessage> publicacao = cenario.PublicarAsync(pedido);
         await cenario.AguardarEsperaAsync(pid, "%selecao.processos_seletivos%");
         cenario.Retencao.Liberar();
         using HttpResponseMessage adiada = await adiamento;
         using HttpResponseMessage publicada = await publicacao;
         adiada.StatusCode.Should().Be(HttpStatusCode.Created, await adiada.Content.ReadAsStringAsync());
         publicada.StatusCode.Should().Be(HttpStatusCode.Created, await publicada.Content.ReadAsStringAsync());
-        (await cenario.ChamadasAsync()).Select(c => c.PeriodoDeEnvio.Fim).Should().Equal(NovoFim, FimPublicado);
+        (await cenario.ChamadasAsync()).Select(c => c.PeriodoDeEnvio.Fim).Should().Equal(FimPublicado, NovoFim);
+    }
+
+    [Fact(DisplayName = "Adiar o fim do envio exige só a permissão de publicar")]
+    public async Task Post_SoComPublicar_201()
+    {
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "adiamento sem consultar");
+        Guid chamada = await cenario.PublicarConsultadaAsync();
+        await cenario.ConcederNaUnidadeDaFaseAsync("conta-que-so-adia", "ingresso:chamadas:publicar");
+
+        using HttpResponseMessage resposta = await cenario.ProrrogarAsync(
+            chamada, Pedido(NovoFim), conta: "conta-que-so-adia");
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
     }
 
     [Fact(DisplayName = "POST por outra fase responde que a chamada não existe")]
     public async Task Post_ChamadaDeOutraFase_404()
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "adiamento de outra fase");
-        Guid chamada = await PublicarAsync(cenario);
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "adiamento de outra fase");
+        Guid chamada = await cenario.PublicarConsultadaAsync();
 
         using HttpResponseMessage resposta = await cenario.ProrrogarAsync(
             chamada, Pedido(NovoFim), faseId: cenario.OutraFaseId);
@@ -203,8 +216,8 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [InlineData("TRUNCATE ingresso.prorrogacoes_da_chamada")]
     public async Task Banco_RegistroDoAdiamento_SoRecebeInclusao(string comando)
     {
-        await using CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, "registro imutável");
-        Guid chamada = await PublicarAsync(cenario);
+        await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "registro imutável");
+        Guid chamada = await cenario.PublicarConsultadaAsync();
         using HttpResponseMessage adiada = await cenario.ProrrogarAsync(chamada, Pedido(NovoFim));
         adiada.StatusCode.Should().Be(HttpStatusCode.Created, await adiada.Content.ReadAsStringAsync());
 
@@ -214,12 +227,4 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
     }
 
     private static object Pedido(DateTimeOffset fimDoEnvio, string motivo = Motivo) => new { fimDoEnvio, motivo };
-
-    private static async Task<Guid> PublicarAsync(CenarioDaPublicacaoDeChamada cenario)
-    {
-        using HttpResponseMessage publicada = await cenario.PublicarAsync(
-            CenarioDaPublicacaoDeChamada.Pedido(1, cenario.Convocado(PrimeiroNumero, 1)));
-        publicada.StatusCode.Should().Be(HttpStatusCode.Created, await publicada.Content.ReadAsStringAsync());
-        return (await publicada.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-    }
 }

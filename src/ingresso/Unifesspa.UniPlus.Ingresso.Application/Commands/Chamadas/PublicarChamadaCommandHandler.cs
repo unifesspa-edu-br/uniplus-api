@@ -34,8 +34,8 @@ public static class PublicarChamadaCommandHandler
     {
         await fases.TravarProcessoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
 
-        return await acessos
-            .ExigirAsync(PermissaoIngresso.ChamadasPublicar.Requisito, command.ProcessoSeletivoId, command.FaseId, cancellationToken)
+        return await AcessoParaPublicarChamada
+            .ExigirAsync(acessos, command.ProcessoSeletivoId, command.FaseId, cancellationToken)
             .ConfigureAwait(false);
     }
 }
