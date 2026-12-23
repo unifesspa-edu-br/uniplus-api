@@ -166,12 +166,16 @@ public sealed record DocumentosDaInscricao(
     private static FieldError RecusaDoAusente(
         DocumentoAusente ausente, IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? emVerificacao, string oQueSeEnvia)
     {
-        string campo = $"documentos.{ausente.Alternativas[0].Id}" + (ausente.OcorrenciaId is { } ocorrencia ? $".{ocorrencia}" : string.Empty);
+        string campo = CampoDoDocumento(ausente.Alternativas[0].Id, ausente.OcorrenciaId);
         return new FieldError(campo, emVerificacao is not null && ausente.Alternativas.Any(d => emVerificacao.Contains((d.Id, ausente.OcorrenciaId)))
             ? new DomainError(InscricaoErrorCodes.DocumentoObrigatorioEmVerificacao,
                 $"Aguarde a verificação completa dos documentos obrigatórios para enviar {oQueSeEnvia}.")
             : RecusaDaFalta(ausente));
     }
+
+    /// <summary>O campo com que uma recusa aponta o documento de uma exigência e, quando ela é por pessoa, a pessoa.</summary>
+    internal static string CampoDoDocumento(Guid exigenciaId, string? ocorrenciaId) =>
+        $"documentos.{exigenciaId}" + (ocorrenciaId is null ? string.Empty : $".{ocorrenciaId}");
 
     private static DomainError RecusaDaFalta(DocumentoAusente ausente)
     {

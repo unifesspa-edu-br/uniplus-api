@@ -8057,6 +8057,11 @@
       "titulo": "O formulário foi enviado em outra convocação"
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.exigencia_sem_decisao",
+      "status": 422,
+      "titulo": "Falta um dado para saber se o documento é exigido"
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_da_convocacao.formulario_nao_encontrado",
       "status": 404,
       "titulo": "A convocação não pede este formulário"

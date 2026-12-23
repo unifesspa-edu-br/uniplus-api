@@ -26908,6 +26908,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.exigencia_sem_decisao",
+      "requisitos": [
+        "UNI-REQ-0552"
+      ],
+      "oQueAconteceu": [
+        "Falta um dado para saber se um documento é exigido de você, e por isso o\nformulário não foi enviado. Quando o documento faz parte de um grupo em que se\nexige uma quantidade mínima, a recusa também vem se ainda falta documento\nobrigatório do grupo."
+      ],
+      "comoResolver": [
+        "Confira as respostas e as pessoas informadas no formulário, preencha o que\nestiver faltando e envie de novo. Quando a mensagem pedir um documento do\ngrupo, você também pode anexá-lo, aguardar a verificação e enviar de novo."
+      ],
+      "ondeAparece": [
+        "Envio do formulário de uma convocação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_da_convocacao.formulario_nao_encontrado",
       "requisitos": [
         "UNI-REQ-0552"
