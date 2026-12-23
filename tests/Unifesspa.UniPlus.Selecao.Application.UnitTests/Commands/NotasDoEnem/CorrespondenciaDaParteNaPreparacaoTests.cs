@@ -33,6 +33,7 @@ public sealed class CorrespondenciaDaParteNaPreparacaoTests
         _envio = GeracaoDeEnvioAoInep.Registrar(new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025"), OrigemDoAtoDeTeste.Nova(),
             "envio", "v1", new string('a', 64), new("teste", null, DateTimeOffset.UtcNow), _ids);
         _geracoes.ObterAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", _envio.Id, Arg.Any<CancellationToken>()).Returns(_envio);
+        _geracoes.ObterIdDoEnvioAtualAsync(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", Arg.Any<CancellationToken>()).Returns(_envio.Id);
         _fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
         _indices.CalcularAsync(Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
             .Returns(c => (IReadOnlyDictionary<string, IndiceCegoDoCpf>)c.Arg<IReadOnlyCollection<string>>().ToDictionary(x => x, Indice));
@@ -48,7 +49,8 @@ public sealed class CorrespondenciaDaParteNaPreparacaoTests
 
     private Task<Result<ImportacaoDeNotasPreparada>> Preparar(ImportarNotasDoEnemCommand comando) =>
         new PreparacaoDaImportacaoDeNotas(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _indices, _fuso,
-            new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(_geracoes), _inscritos).PrepararAsync(comando, CancellationToken.None);
+            new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(_geracoes), _inscritos,
+            new(Substitute.For<ILoteDeNotasDoEnemRepository>(), Substitute.For<IRecebimentoDeParteDoEnvioRepository>(), _geracoes)).PrepararAsync(comando, CancellationToken.None);
 
     [Fact]
     public async Task Preparar_EnvioInexistente_RecusaSemConsultarIndices()

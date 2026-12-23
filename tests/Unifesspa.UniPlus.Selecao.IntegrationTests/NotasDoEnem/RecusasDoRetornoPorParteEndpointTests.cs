@@ -89,6 +89,21 @@ public sealed class RecusasDoRetornoPorParteEndpointTests(CascadingFixture fixtu
         registros.Recebimentos.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Arquivo de outra parte num envio já substituído traz as duas recusas, com o código da primeira")]
+    public async Task Importar_PessoaForaDaParteEEnvioSubstituido_TrazAsDuasRecusas()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0);
+        await cenario.EnvioAsync();
+        await cenario.GerarOutroEnvioAsync();
+        using HttpClient client = fixture.Factory.CreateClient();
+        using HttpResponseMessage resposta = await ImportarAsync(client, cenario, Arquivo(1));
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        using JsonDocument documento = await LerAsync(resposta);
+        documento.RootElement.GetProperty("code").GetString().Should().Be("uniplus.selecao.notas_do_enem.retorno_nao_corresponde_a_parte");
+        documento.RootElement.GetProperty("errors").EnumerateArray().Select(static erro => erro.GetProperty("code").GetString()).Should().Equal(
+            "uniplus.selecao.notas_do_enem.retorno_nao_corresponde_a_parte", "uniplus.selecao.notas_do_enem.retorno_de_envio_superado");
+    }
+
     [Fact]
     public async Task Importar_SemEnvioEComLeiauteDesconhecido_AcumulaRecusasNaOrdem()
     {

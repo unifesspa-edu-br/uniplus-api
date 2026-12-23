@@ -31,7 +31,7 @@ public sealed class RegistroDaAplicacaoTests
         typeof(PrazoDaCorrecaoDaInscricao), typeof(CancelamentoDoComprovante), typeof(MontadorDoComprovante),
         typeof(ProjetorDaInscricaoAdministrativa), typeof(LeituraDaInscricaoAdministrativa),
         typeof(ProjetorDaListagemDeInscricoes), typeof(ResolvedorDoEscopoDeNotasDoEnem),
-        typeof(PreparacaoDaImportacaoDeNotas), typeof(ImportacaoDasNotasDoEnem),
+        typeof(PreparacaoDaImportacaoDeNotas), typeof(ImportacaoDasNotasDoEnem), typeof(LeitorDoEstadoDoRetornoNaParte),
         typeof(DetalheDoLoteDeNotasMontador), typeof(GeracaoDoEnvioAoInep), typeof(LeituraDasVagasDoRascunho), typeof(ExportacaoDoRascunho),
     };
 
