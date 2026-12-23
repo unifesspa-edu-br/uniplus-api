@@ -8,12 +8,14 @@ using Inscricoes;
 using Kernel.Results;
 
 /// <summary>
-/// O que a pessoa convocada pode fazer com os arquivos de um formulário da chamada: só os dele, no prazo dele, e para as
-/// pessoas de grupo que já estão guardadas.
+/// O que a pessoa convocada pode fazer com os arquivos de um formulário da chamada: só os dele, no prazo dele, se ele não foi
+/// enviado em outra convocação, e para as pessoas de grupo que já estão guardadas. Depois do envio, também para quem ainda
+/// vai entrar num grupo do formulário.
 /// </summary>
 internal sealed class PermissaoParaAlterarArquivosDaConvocacao(
-    FormularioProcesso doPedido, DomainError? foraDoPrazo,
-    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> pessoas) : IPermissaoParaAlterarArquivos
+    FormularioProcesso doPedido, DomainError? foraDoPrazo, DomainError? enviadoEmOutraConvocacao,
+    IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> pessoas,
+    IReadOnlySet<string> gruposQueRecebemPessoaNova) : IPermissaoParaAlterarArquivos
 {
     public bool RecebeArquivoNaFase(DocumentoExigido documento, FaseCronograma fase)
     {
@@ -22,10 +24,12 @@ internal sealed class PermissaoParaAlterarArquivosDaConvocacao(
         return fase.Id == doPedido.FaseId && documento.ExigidoNaFaseId == fase.Id;
     }
 
-    public DomainError? RecusaDaAlteracao(string formulario) => RecusaDoPrazo(formulario);
+    public DomainError? RecusaDaAlteracao(string formulario) => RecusaDoPrazo(formulario) ?? enviadoEmOutraConvocacao;
 
     public DomainError? RecusaDaOcorrencia(string formulario, string? grupoRepetido, string? ocorrenciaId) =>
-        ExigenciaDaInscricao.RecusaDaOcorrencia(pessoas, grupoRepetido, ocorrenciaId);
+        grupoRepetido is not null && gruposQueRecebemPessoaNova.Contains(grupoRepetido) && !string.IsNullOrWhiteSpace(ocorrenciaId)
+            ? null
+            : ExigenciaDaInscricao.RecusaDaOcorrencia(pessoas, grupoRepetido, ocorrenciaId);
 
     public DomainError? RecusaDoPrazo(string formulario) =>
         string.Equals(formulario, doPedido.Codigo.Valor, StringComparison.Ordinal)

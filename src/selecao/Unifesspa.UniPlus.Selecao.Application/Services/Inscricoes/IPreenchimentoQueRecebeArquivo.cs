@@ -10,6 +10,9 @@ internal interface IPreenchimentoQueRecebeArquivo
 
     CorrecoesDaInscricao Correcoes { get; }
 
+    /// <summary>O formulário como a pessoa o enviou, de onde parte a correção pendente dele.</summary>
+    Task<FormularioDaInscricao> BaseDaCorrecaoAsync(CancellationToken cancellationToken);
+
     Task<IPermissaoParaAlterarArquivos> PermissaoAsync(CancellationToken cancellationToken);
 
     /// <summary>O identificador do preenchimento do formulário da exigência, criado quando ainda não existe.</summary>

@@ -26606,6 +26606,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.enviado_em_outra_convocacao",
+      "requisitos": [
+        "UNI-REQ-0552"
+      ],
+      "oQueAconteceu": [
+        "O formulário foi enviado em outra convocação da mesma inscrição. Nesta\nconvocação, não é possível acrescentar nem remover os arquivos dele."
+      ],
+      "comoResolver": [
+        "Consulte os arquivos que já constam do formulário enviado. Para alterá-los, use\na convocação em que ele foi enviado, enquanto o prazo dela estiver aberto."
+      ],
+      "ondeAparece": [
+        "Início do envio de um documento do formulário de uma convocação",
+        "Confirmação do envio de um documento do formulário de uma convocação",
+        "Remoção de um arquivo do formulário de uma convocação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_da_convocacao.formulario_nao_encontrado",
       "requisitos": [
         "UNI-REQ-0552"

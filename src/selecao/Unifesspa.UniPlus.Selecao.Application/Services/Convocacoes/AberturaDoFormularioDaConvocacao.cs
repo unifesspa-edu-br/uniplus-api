@@ -46,16 +46,8 @@ public sealed class AberturaDoFormularioDaConvocacao(
             .AvaliarAsync(pedido, emPreenchimento, preenchimentos, cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<FormularioDaConvocacaoDto>.Failure(avaliacao.Error!)
-            : Montar(pedido, guardado, avaliacao.Value!, lidos.Arquivos,
-                await ResumoAsync(pedido, lidos.Instante, cancellationToken).ConfigureAwait(false));
-    }
-
-    private async Task<FormularioDaConvocacaoResumoDto> ResumoAsync(
-        FormularioDeUmaConvocacao pedido, DateTimeOffset instante, CancellationToken cancellationToken)
-    {
-        IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> situacoes = await preenchimentos
-            .ListarSituacoesAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
-        return ResumoDoFormularioDaConvocacao.De(pedido.Convocacao.Convocacao.Id, pedido.Pedido, situacoes, instante);
+            : Montar(pedido, guardado, avaliacao.Value!, lidos.Arquivos, ResumoDoFormularioDaConvocacao.De(
+                pedido.Convocacao.Convocacao.Id, pedido.Pedido, lidos.Preenchimento.Situacoes, lidos.Instante));
     }
 
     private Result<FormularioDaConvocacaoDto> Montar(

@@ -7962,6 +7962,11 @@
       "titulo": "Convocação não encontrada"
     },
     {
+      "codigo": "uniplus.selecao.preenchimento_da_convocacao.enviado_em_outra_convocacao",
+      "status": 422,
+      "titulo": "O formulário foi enviado em outra convocação"
+    },
+    {
       "codigo": "uniplus.selecao.preenchimento_da_convocacao.formulario_nao_encontrado",
       "status": 404,
       "titulo": "A convocação não pede este formulário"
