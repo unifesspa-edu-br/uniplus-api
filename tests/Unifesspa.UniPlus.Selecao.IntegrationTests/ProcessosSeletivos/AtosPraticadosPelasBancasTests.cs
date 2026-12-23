@@ -7,13 +7,17 @@ using Microsoft.EntityFrameworkCore;
 using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -74,6 +78,50 @@ public sealed class AtosPraticadosPelasBancasTests(ProcessoSeletivoDbFixture fix
         resultado.ComPublicacao.Should().BeEmpty();
         resultado.ComEnvioAoInepGravado.Should().BeEmpty();
         resultado.EtapasComEnvioOuNotaDoInep.Should().BeEmpty();
+        resultado.ComRecursoEncaminhado.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O recurso encaminhado conta para a banca atual e para a anterior, mesmo decidido, e só no processo e nas bancas pedidas")]
+    public async Task LerAsync_RecursoEncaminhado_ContaTodasAsBancasQueOReceberam()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        await using CenarioDeDesignacaoParaAutorizacao outro = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        (Guid anterior, Guid atual) = (cenario.Banca.BancaId, (await cenario.BancaDaEtapaAsync()).BancaId);
+        await RecursoEncaminhadoNoBanco.DecidirAsync(cenario.Contexto, await RecursoEncaminhadoNoBanco.GravarAsync(cenario, anterior, atual));
+        AtosPraticadosPelasBancas leitor = new(cenario.Contexto);
+
+        (await leitor.LerAsync(cenario.ProcessoId, [anterior, atual, outro.Banca.BancaId], default)).ComRecursoEncaminhado.Should().BeEquivalentTo([anterior, atual]);
+        (await leitor.LerAsync(cenario.ProcessoId, [atual], default)).ComRecursoEncaminhado.Should().Equal(atual);
+        (await leitor.LerAsync(outro.ProcessoId, [anterior, atual], default)).ComRecursoEncaminhado.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A banca com a designação revogada sai na retificação, e deixa de sair quando recebeu recurso para julgar")]
+    public async Task Conferir_DesignacaoRevogada_SoSaiSemRecursoEncaminhado()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        DateTimeOffset revogacao = CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1);
+        cenario.Presidencia.Revogar(CenarioDeDesignacaoParaAutorizacao.Presidente, revogacao).IsSuccess.Should().BeTrue();
+        cenario.VicePresidencia.Revogar(CenarioDeDesignacaoParaAutorizacao.Presidente, revogacao).IsSuccess.Should().BeTrue();
+        await cenario.Contexto.SaveChangesAsync();
+        (await RecusasDaRetiradaAsync(cenario, revogacao.AddDays(1))).Should().BeEmpty();
+
+        await RecursoEncaminhadoNoBanco.GravarAsync(cenario, cenario.Banca.BancaId);
+
+        FieldError recusa = (await RecusasDaRetiradaAsync(cenario, revogacao.AddDays(1))).Should().ContainSingle().Subject;
+        recusa.Error.Code.Should().Be(RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai);
+        recusa.Error.Message.Should().Contain("recebimento de recurso para julgar");
+    }
+
+    private static async Task<IReadOnlyList<FieldError>> RecusasDaRetiradaAsync(CenarioDeDesignacaoParaAutorizacao cenario, DateTimeOffset instante)
+    {
+        Guid banca = cenario.Banca.BancaId;
+        IReadOnlyDictionary<Guid, ResumoDaComposicaoDaBanca> composicoes =
+            await new ConsultaDaComposicaoDasBancas(cenario.Contexto).ResumirAsync([banca], instante, CancellationToken.None);
+        HashSet<Guid> registradas = [.. composicoes.Where(static item => item.Value.TemDesignacaoRegistradaVigenteOuFutura).Select(static item => item.Key)];
+        HashSet<Guid> emMontagem = [.. composicoes.Where(static item => item.Value.TemRascunho).Select(static item => item.Key)];
+        AtosDasBancas atos = await new AtosPraticadosPelasBancas(cenario.Contexto).LerAsync(cenario.ProcessoId, [banca], default);
+        BancaRetirada retirada = new(LugarDaBanca.Fase, "fase", ChaveLocal.Criar("homologacao").Value!, banca, "/cronograma/fases/0/bancasRequeridas");
+        return ConferenciaDosVinculosDasBancasRetiradas.Conferir([retirada], registradas, emMontagem, atos);
     }
 
     [Fact]

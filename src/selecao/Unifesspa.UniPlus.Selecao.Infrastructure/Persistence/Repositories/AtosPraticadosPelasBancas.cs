@@ -20,9 +20,21 @@ internal sealed class AtosPraticadosPelasBancas(UniPlusDbContext context) : IAto
         List<Guid> envios = await FasesIniciadasDoProcesso.GeracoesDoProcesso(context, processoId)
             .Where(g => g.Origem != null && g.Origem.BancaId != Guid.Empty && bancas.Contains(g.Origem.BancaId))
             .Select(g => g.Origem!.BancaId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
-        IQueryable<Guid> etapasEnvio = FasesIniciadasDoProcesso.GeracoesDoProcesso(context, processoId).Select(g => g.EtapaProcessoId);
-        IQueryable<Guid> etapasNotas = FasesIniciadasDoProcesso.NotasDoProcesso(context, processoId).Select(l => l.EtapaProcessoId);
-        List<Guid> etapas = await etapasEnvio.Union(etapasNotas).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return new(decisoes.ToHashSet(), publicacoes.ToHashSet(), envios.ToHashSet(), etapas.ToHashSet());
+        return new(decisoes.ToHashSet(), publicacoes.ToHashSet(), envios.ToHashSet(),
+            await EtapasComEnvioOuNotaDoInepAsync(processoId, cancellationToken).ConfigureAwait(false),
+            await ComRecursoEncaminhadoAsync(processoId, bancas, cancellationToken).ConfigureAwait(false));
     }
+
+    private Task<HashSet<Guid>> EtapasComEnvioOuNotaDoInepAsync(Guid processoId, CancellationToken cancellationToken)
+    {
+        IQueryable<Guid> comEnvio = FasesIniciadasDoProcesso.GeracoesDoProcesso(context, processoId).Select(static g => g.EtapaProcessoId);
+        IQueryable<Guid> comNota = FasesIniciadasDoProcesso.NotasDoProcesso(context, processoId).Select(static l => l.EtapaProcessoId);
+        return comEnvio.Union(comNota).ToHashSetAsync(cancellationToken);
+    }
+
+    // O encaminhamento anterior também conta: a banca que passou o recurso a outra já o recebeu.
+    private Task<HashSet<Guid>> ComRecursoEncaminhadoAsync(Guid processoId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
+        context.EncaminhamentosDoRecurso.AsNoTracking()
+            .Where(encaminhamento => encaminhamento.ProcessoSeletivoId == processoId && bancas.Contains(encaminhamento.BancaId))
+            .Select(static encaminhamento => encaminhamento.BancaId).ToHashSetAsync(cancellationToken);
 }

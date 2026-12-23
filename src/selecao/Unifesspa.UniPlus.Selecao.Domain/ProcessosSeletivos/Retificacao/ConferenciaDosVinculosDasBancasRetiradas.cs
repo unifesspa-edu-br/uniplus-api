@@ -43,6 +43,7 @@ public static class ConferenciaDosVinculosDasBancasRetiradas
         if (atos.ComDecisaoDaHomologacao.Contains(banca.Id)) tipos.Add("decisão da homologação das inscrições");
         if (atos.ComPublicacao.Contains(banca.Id)) tipos.Add("publicação");
         if (atos.ComEnvioAoInepGravado.Contains(banca.Id)) tipos.Add("envio ao INEP gerado");
+        if (atos.ComRecursoEncaminhado.Contains(banca.Id)) tipos.Add("recebimento de recurso para julgar");
         if (cronograma is null || etapas is null) return tipos;
         foreach ((_, Guid bancaId, Guid id) in BancaDaConsultaDoInep.EtapasAtendidas(cronograma, etapas))
             if (bancaId == banca.Id && atos.EtapasComEnvioOuNotaDoInep.Contains(id))

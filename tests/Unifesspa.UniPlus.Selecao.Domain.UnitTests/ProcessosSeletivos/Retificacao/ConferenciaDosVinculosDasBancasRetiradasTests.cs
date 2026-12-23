@@ -23,11 +23,12 @@ public sealed class ConferenciaDosVinculosDasBancasRetiradasTests
     [InlineData(0, "decisão da homologação das inscrições")]
     [InlineData(1, "publicação")]
     [InlineData(2, "envio ao INEP gerado")]
+    [InlineData(3, "recebimento de recurso para julgar")]
     public void Conferir_TipoDeAto_RecusaBancaCorrespondente(int tipo, string descricao)
     {
         BancaRetirada banca = Retirada("avaliacao");
         HashSet<Guid> ids = [banca.Id];
-        AtosDasBancas atos = new(tipo == 0 ? ids : [], tipo == 1 ? ids : [], tipo == 2 ? ids : [], new HashSet<Guid>());
+        AtosDasBancas atos = new(tipo == 0 ? ids : [], tipo == 1 ? ids : [], tipo == 2 ? ids : [], new HashSet<Guid>(), tipo == 3 ? ids : []);
         IReadOnlyList<FieldError> recusas = ConferenciaDosVinculosDasBancasRetiradas.Conferir([banca], Dados(banca.Id, false, false) with { AtosDasBancas = atos });
         recusas.Select(r => (r.Error.Code, r.Field)).Should().Equal((RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai, banca.Ponteiro));
         recusas[0].Error.Message.Should().Contain(descricao);
@@ -101,10 +102,10 @@ public sealed class ConferenciaDosVinculosDasBancasRetiradasTests
         EtapasDoProcesso etapas = Etapa(true, true);
         banca = banca with { Id = etapas.Etapas[0].Bancas.Declaradas[0].Id };
         HashSet<Guid> ids = [banca.Id];
-        AtosDasBancas atos = new(ids, ids, ids, new HashSet<Guid> { etapas.Etapas[0].Id });
+        AtosDasBancas atos = new(ids, ids, ids, new HashSet<Guid> { etapas.Etapas[0].Id }, ids);
         IReadOnlyList<FieldError> recusas = ConferenciaDosVinculosDasBancasRetiradas.Conferir([banca], Dados(banca.Id, false, false) with { AtosDasBancas = atos }, Cronograma(false), etapas);
         recusas.Select(r => (r.Error.Code, r.Field)).Should().Equal((RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai, banca.Ponteiro));
-        recusas[0].Error.Message.Should().Be($"A {banca.Citacao} não pode ser retirada, pois já praticou ato: decisão da homologação das inscrições, publicação, envio ao INEP gerado, envio ao INEP ou nota importada na etapa '{etapas.Etapas[0].Nome}'.");
+        recusas[0].Error.Message.Should().Be($"A {banca.Citacao} não pode ser retirada, pois já praticou ato: decisão da homologação das inscrições, publicação, envio ao INEP gerado, recebimento de recurso para julgar, envio ao INEP ou nota importada na etapa '{etapas.Etapas[0].Nome}'.");
     }
 
     private static CronogramaDoProcesso Cronograma(bool banca) => Fases(new ModeloDeFase("NOTA", 1)
@@ -182,6 +183,21 @@ public sealed class ConferenciaDosVinculosDasBancasRetiradasTests
         IReadOnlyList<FieldError> recusas = ConferenciaDosVinculosDasBancasRetiradas.Conferir([banca], dados);
         recusas.Select(r => (r.Error.Code, r.Field)).Should().Equal(
             (RetificacaoErrorCodes.BancaComDesignacaoNaoSai, banca.Ponteiro), (RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai, banca.Ponteiro));
+    }
+
+    [Fact(DisplayName = "A banca que recebeu recurso não sai, e a outra banca da mesma retificação também é conferida: as recusas saem todas, na ordem")]
+    public void Conferir_RecursoEncaminhadoComOutrasRecusas_ListaTodasNaOrdem()
+    {
+        (BancaRetirada primeira, BancaRetirada segunda) = (Retirada("primeira"), Retirada("segunda") with { Ponteiro = "/cronograma/fases/1/bancasRequeridas" });
+        DadosDaExecucao dados = Dados(segunda.Id, false, true) with
+        {
+            AtosDasBancas = AtosDasBancas.Nenhum with { ComRecursoEncaminhado = new HashSet<Guid> { primeira.Id, segunda.Id } },
+        };
+
+        ConferenciaDosVinculosDasBancasRetiradas.Conferir([primeira, segunda], dados).Select(static recusa => (recusa.Error.Code, recusa.Field)).Should().Equal(
+            (RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai, primeira.Ponteiro),
+            (RetificacaoErrorCodes.BancaComDesignacaoNaoSai, segunda.Ponteiro),
+            (RetificacaoErrorCodes.BancaComAtoPraticadoNaoSai, segunda.Ponteiro));
     }
 
     [Fact]
