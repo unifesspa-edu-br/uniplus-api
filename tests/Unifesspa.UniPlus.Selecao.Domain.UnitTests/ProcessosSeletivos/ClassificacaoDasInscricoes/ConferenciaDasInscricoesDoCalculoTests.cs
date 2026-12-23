@@ -120,9 +120,49 @@ public sealed class ConferenciaDasInscricoesDoCalculoTests
         conferidas.Pendencias.Select(static item => item.Opcao).Should().Equal(2, 1);
     }
 
-    private static InscricoesConferidasParaOCalculo Conferir(int opcoes, PendenciasDasNotas pendencias, PessoaNoCalculo[] comPendencia, params PessoaNoCalculo[] semPendencia)
+    [Fact(DisplayName = "Quando a ordem de alocação remaneja antes da 2ª opção, nada é classificado nem se diz quem ficaria na lista de espera")]
+    public void Conferir_RemanejamentoAntesDaSegundaOpcao_NaoDistribuiAsVagas()
     {
-        ConfiguracaoPublicada configuracao = new(new(ConfiguracaoPublicadaDeTeste.Localidade, null, []), Avaliacao(Corte), Cursos(opcoes, [new Linha("AC", 1)], CursoA, CursoB),
+        InscricoesConferidasParaOCalculo conferidas = Conferir(RemanejaAntesDaSegundaOpcao(), SemPendencia, [],
+            Pessoa(Fernanda, ComNota(900m)).Escolhendo(CursoA, CursoB), Pessoa(Marlene, ComNota(850m)).Escolhendo(CursoB), Pessoa(Helena, ComNota(700m)).Escolhendo(CursoB, CursoA));
+
+        conferidas.Pendencias.Should().BeEmpty();
+        conferidas.Classificacao.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "Quando a ordem de alocação remaneja antes da 2ª opção, a nota e o dado de desempate que faltam continuam apontados")]
+    public void Conferir_RemanejamentoAntesDaSegundaOpcao_ApontaOQueFalta()
+    {
+        InscricoesConferidasParaOCalculo conferidas = Conferir(RemanejaAntesDaSegundaOpcao(), SemPendencia, [],
+            Pessoa(Fernanda, ComNota(700m)).NascidaEm(null).Escolhendo(CursoA), Pessoa(Helena, ComNota(700m)).Escolhendo(CursoA), Pessoa(Marlene, SemResultado()).Escolhendo(CursoB));
+
+        Resumidas(conferidas).Should().Equal(
+            (CausaDaPendenciaDoCalculo.NotaAusente, Marlene, CursoB, null), (CausaDaPendenciaDoCalculo.DadoDeDesempateAusente, Fernanda, CursoA, null));
+    }
+
+    [Fact(DisplayName = "O cálculo não aceita a ordem de alocação que remaneja antes da 2ª opção em processo com duas")]
+    public void Calcular_RemanejamentoAntesDaSegundaOpcao_Lanca()
+    {
+        VagasDeclaradas vagas = RemanejaAntesDaSegundaOpcao();
+
+        Action calcular = () => ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(Corte), vagas), []);
+
+        calcular.Should().Throw<InvalidOperationException>().WithMessage("*ordem de alocação*");
+    }
+
+    private static VagasDeclaradas RemanejaAntesDaSegundaOpcao()
+    {
+        VagasDeclaradas umaOpcao = Cursos(1, [new Linha("AC", 1)], CursoA, CursoB);
+        return new(umaOpcao.DistribuicaoVagas, new(2, false), false, null, null, null, umaOpcao.Preenchimento);
+    }
+
+    private static InscricoesConferidasParaOCalculo Conferir(int opcoes, PendenciasDasNotas pendencias, PessoaNoCalculo[] comPendencia, params PessoaNoCalculo[] semPendencia) =>
+        Conferir(Cursos(opcoes, [new Linha("AC", 1)], CursoA, CursoB), pendencias, comPendencia, semPendencia);
+
+    private static InscricoesConferidasParaOCalculo Conferir(
+        VagasDeclaradas vagas, PendenciasDasNotas pendencias, PessoaNoCalculo[] comPendencia, params PessoaNoCalculo[] semPendencia)
+    {
+        ConfiguracaoPublicada configuracao = new(new(ConfiguracaoPublicadaDeTeste.Localidade, null, []), Avaliacao(Corte).Para(vagas), vagas,
             new([], []), new([], [], [], [], [], [], null), new(null, null), null);
         return ConferenciaDasInscricoesDoCalculo.Conferir(configuracao, [.. comPendencia.Concat(semPendencia).Select(static pessoa => pessoa.Dados)],
             comPendencia.Length == 0 ? new NotasCompletas(semPendencia) : new NotasComPendencias(semPendencia, pendencias));

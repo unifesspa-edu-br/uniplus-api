@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -20,9 +21,16 @@ using static ProcessosDeTeste;
 
 public sealed class ConferenciaDaConfiguracaoDoCalculoTests
 {
+    private const string SegundaOpcaoSemCalculo =
+        "O sistema não calcula o que o edital declara na regra de ordem de alocação da classificação: não há cálculo para esta versão da regra em processo com duas opções de curso.";
+
+    private const string MomentoNaoCombina =
+        "O sistema não calcula o que o edital declara na regra de ordem de alocação da classificação: ela não combina com a regra do momento do remanejamento.";
+
     private static readonly Linha[] Linhas = [new("AC", 1)];
     private static readonly VagasDeclaradas Vagas = OfertasDeTeste.Vagas(Linhas);
-    private static readonly VagasDeclaradas DuasOpcoes = Cursos(2, Linhas, Guid.CreateVersion7());
+    private static readonly VagasDeclaradas DuasOpcoes = new(Vagas.DistribuicaoVagas, new(2, false), false, null, null, null, Vagas.Preenchimento);
+    private static readonly VagasDeclaradas DuasOpcoesAntesDoRemanejamento = Cursos(2, Linhas, Guid.CreateVersion7());
     private static readonly FaseCronograma DoResultado = Fase(PapelDaPublicacaoPrevista.Preliminar, TipoMotivoDeDecisao.Classificacao);
     private static readonly AvaliacaoDeclarada Importada = Avaliacao(ApoioDaConfiguracaoClassificacao.DeclaracaoImportada(), []);
 
@@ -33,6 +41,35 @@ public sealed class ConferenciaDaConfiguracaoDoCalculoTests
 
         conferida.Recusas.Should().BeEmpty();
         conferida.PermiteConferirAsInscricoes.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "O processo do ENEM com duas opções de curso não tem recusa quando a 2ª opção vem antes do remanejamento")]
+    public void Conferir_DuasOpcoesAntesDoRemanejamento_SemRecusa() =>
+        Conferir(Avaliacao(Corte, Falta).Para(DuasOpcoesAntesDoRemanejamento), DuasOpcoesAntesDoRemanejamento).Recusas.Should().BeEmpty();
+
+    [Fact(DisplayName = "A regra do momento que contradiz a ordem de alocação é recusada, com qualquer número de opções, e impede conferir as inscrições")]
+    public void Conferir_MomentoQueNaoCombina_Recusa()
+    {
+        DeclaracaoDaClassificacao segundaVersao = Declaracao with { RegraOrdemAlocacao = Regra(Declaracao.RegraOrdemAlocacao.Codigo, "v2") };
+
+        ConfiguracaoConferidaParaOCalculo conferida = Conferir(Avaliacao(segundaVersao, [EtapaDoEnem]), Vagas);
+
+        conferida.Recusas.Should().ContainSingle().Which.Message.Should().Be(MomentoNaoCombina);
+        conferida.PermiteConferirAsInscricoes.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "A ordem de alocação que remaneja antes da 2ª opção e ainda contradiz a regra do momento sai com os dois motivos")]
+    public void Conferir_RemanejamentoAntesEMomentoQueNaoCombina_OsDoisMotivos() =>
+        Conferir(Avaliacao(Corte, Falta), DuasOpcoesAntesDoRemanejamento).Recusas.Select(static recusa => recusa.Message)
+            .Should().Equal(MomentoNaoCombina, SegundaOpcaoSemCalculo);
+
+    [Fact(DisplayName = "Com duas opções de curso, a versão da ordem de alocação que o cálculo não conhece é recusada uma vez só")]
+    public void Conferir_DuasOpcoesComVersaoDesconhecida_RecusaUmaVez()
+    {
+        DeclaracaoDaClassificacao declaracao = Declaracao with { RegraOrdemAlocacao = Regra(Declaracao.RegraOrdemAlocacao.Codigo, "v9") };
+
+        Conferir(Avaliacao(declaracao, [EtapaDoEnem]), DuasOpcoes).Recusas.Should().ContainSingle()
+            .Which.Message.Should().EndWith("não há cálculo para esta versão da regra.");
     }
 
     [Fact(DisplayName = "Todas as causas saem juntas, na ordem: item, preenchimento, regras, opções de curso e homologação")]
@@ -50,16 +87,18 @@ public sealed class ConferenciaDaConfiguracaoDoCalculoTests
         conferida.Recusas.Skip(2).Take(3).Select(static recusa => recusa.Message).Should().Equal(
             "O sistema não calcula o que o edital declara na regra de cálculo da classificação: só há cálculo quando a nota final vai até 1.000, como a do ENEM.",
             "O sistema não calcula o que o edital declara na 2ª regra de eliminação: não há cálculo para esta versão da regra.",
-            "O sistema não calcula o que o edital declara na regra de ordem de alocação da classificação: ainda não há preenchimento das vagas em processo com mais de uma opção de curso.");
+            SegundaOpcaoSemCalculo);
         conferida.PermiteConferirAsInscricoes.Should().BeFalse();
     }
 
-    [Fact(DisplayName = "Com duas opções de curso o cálculo é recusado e as pendências das inscrições já podem ser conferidas")]
+    [Fact(DisplayName = "Com duas opções de curso e o remanejamento antes da 2ª, o cálculo é recusado e as pendências das inscrições já podem ser conferidas")]
     public void Conferir_DuasOpcoes_PermiteConferirAsInscricoes()
     {
         ConfiguracaoConferidaParaOCalculo conferida = Conferir(Avaliacao(), DuasOpcoes);
 
-        conferida.Recusas.Should().ContainSingle().Which.Code.Should().Be(CalculoDaClassificacaoErrorCodes.RegraSemCalculo);
+        DomainError recusa = conferida.Recusas.Should().ContainSingle().Which;
+        recusa.Code.Should().Be(CalculoDaClassificacaoErrorCodes.RegraSemCalculo);
+        recusa.Message.Should().Be(SegundaOpcaoSemCalculo);
         conferida.PermiteConferirAsInscricoes.Should().BeTrue();
     }
 

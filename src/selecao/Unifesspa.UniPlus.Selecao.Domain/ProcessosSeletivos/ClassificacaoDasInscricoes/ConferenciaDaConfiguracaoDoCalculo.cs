@@ -11,7 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>O que a versão publicada declara e impede o cálculo da classificação.</summary>
 /// <param name="Recusas">Todas as causas, na ordem em que são informadas.</param>
 /// <param name="PermiteConferirAsInscricoes">
-/// Verdadeiro também quando só falta preencher as vagas pela 2ª opção de curso: as pendências das inscrições já podem ser resolvidas.
+/// Verdadeiro também quando só falta a ordem de alocação que ofereça a 2ª opção antes de remanejar a vaga: a retificação pode trocá-la, e as
+/// pendências das inscrições já podem ser resolvidas.
 /// </param>
 public sealed record ConfiguracaoConferidaParaOCalculo(IReadOnlyList<DomainError> Recusas, bool PermiteConferirAsInscricoes);
 
@@ -53,8 +54,8 @@ public static class ConferenciaDaConfiguracaoDoCalculo
             CalculoDaClassificacaoErrorCodes.RegraSemCalculo, $"O sistema não calcula o que o edital declara {regra.Local}: {Motivo(regra.Motivo)}"));
 
     private static IEnumerable<DomainError> DaSegundaOpcao(ConfiguracaoPublicada configuracao) =>
-        Se(!RegrasDoCalculoDaClassificacao.PreencheTodasAsOpcoes(configuracao.Vagas.OpcoesDeCurso), CalculoDaClassificacaoErrorCodes.RegraSemCalculo,
-            "O sistema não calcula o que o edital declara na regra de ordem de alocação da classificação: ainda não há preenchimento das vagas em processo com mais de uma opção de curso.");
+        Se(!RegrasDoCalculoDaClassificacao.PreencheTodasAsOpcoes(configuracao.Avaliacao.Classificacao!.RegraOrdemAlocacao, configuracao.Vagas.OpcoesDeCurso), CalculoDaClassificacaoErrorCodes.RegraSemCalculo,
+            "O sistema não calcula o que o edital declara na regra de ordem de alocação da classificação: não há cálculo para esta versão da regra em processo com duas opções de curso.");
 
     private static IEnumerable<DomainError> DaHomologacao(ConfiguracaoPublicada configuracao) =>
         Se(configuracao.Cronograma.CronogramaFases.Any(static fase => fase.RegraDeHomologacao is not null), CalculoDaClassificacaoErrorCodes.HomologacaoDasInscricoesSemCalculo,
@@ -68,6 +69,7 @@ public static class ConferenciaDaConfiguracaoDoCalculo
         MotivoDaFaltaDeCalculo.TetoDoAcrescimo => "não há regra que diga como aplicar o limite do acréscimo.",
         MotivoDaFaltaDeCalculo.ResultadoDaEtapaIndisponivel => "o sistema não recebe o resultado desta etapa.",
         MotivoDaFaltaDeCalculo.NotaDaEtapaComAcrescimo => "não há regra que diga se a nota da etapa é comparada com ou sem o acréscimo.",
+        MotivoDaFaltaDeCalculo.MomentoNaoCombina => "ela não combina com a regra do momento do remanejamento.",
         _ => throw new ArgumentOutOfRangeException(nameof(motivo), motivo, "Motivo sem texto."),
     };
 

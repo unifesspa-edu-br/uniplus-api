@@ -115,5 +115,5 @@ public sealed class ClassificacaoDoProcessoTests
         Calcular(vagas, [Corte, Falta], pessoas).Should().BeAssignableTo<ClassificacaoCalculada>().Which;
 
     private static ResultadoDaClassificacao Calcular(VagasDeclaradas vagas, RegraEliminacao[] eliminacoes, params PessoaNoCalculo[] pessoas) =>
-        ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(eliminacoes), vagas), pessoas);
+        ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(eliminacoes).Para(vagas), vagas), pessoas);
 }

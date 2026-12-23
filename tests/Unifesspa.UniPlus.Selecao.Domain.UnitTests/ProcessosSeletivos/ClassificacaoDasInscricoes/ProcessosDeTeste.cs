@@ -31,15 +31,23 @@ internal static class ProcessosDeTeste
     internal static AvaliacaoDeclarada Avaliacao(DeclaracaoDaClassificacao declaracao, EtapaProcesso[] etapas, params CriterioDesempate[] criterios) =>
         new(etapas, criterios, ConfiguracaoClassificacao.Criar(declaracao).Value!);
 
+    /// <summary>A mesma avaliação, com a ordem de alocação que combina com o momento do remanejamento das vagas dadas.</summary>
+    internal static AvaliacaoDeclarada Para(this AvaliacaoDeclarada avaliacao, VagasDeclaradas vagas)
+    {
+        if (vagas.Preenchimento?.RegraDoMomento?.Codigo == OfertasDeTeste.DepoisDaSegundaOpcao.Codigo)
+            avaliacao.Classificacao!.RetificarOrdemDeAlocacao(Regra(avaliacao.Classificacao.RegraOrdemAlocacao.Codigo, "v2"));
+        return avaliacao;
+    }
+
     /// <summary>As mesmas vagas, em processo que aplica o Fator de 1,15 ou o dado.</summary>
     internal static VagasDeclaradas ComFator(VagasDeclaradas vagas, ConfiguracaoDoFada? fator = null) => new(
         vagas.DistribuicaoVagas, vagas.OpcoesDeCurso, true, fator ?? AcrescimoDeTeste.Com(1.15m), null, null, vagas.Preenchimento);
 
-    /// <summary>Vários cursos com as mesmas linhas de vagas, no processo com o número de opções dado.</summary>
+    /// <summary>Vários cursos com as mesmas linhas de vagas, no processo com o número de opções dado. Com duas, a vaga só é remanejada depois da 2ª opção.</summary>
     internal static VagasDeclaradas Cursos(int? opcoes, Linha[] linhas, params Guid[] cursos) => new(
         [.. cursos.Select(curso => ApoioDasModalidadesOfertadas.Oferta(curso, [.. linhas.Select(static linha => DistribuicaoDeVagasDeTeste.Fixada(linha.Modalidade, linha.Vagas))],
             OfertaCursoDeTeste.Medicina, linhas.Sum(static linha => linha.Vagas)))],
-        new(opcoes, false), false, null, null, null, OfertasDeTeste.Preenchimento(linhas, OfertasDeTeste.NaOrdemDeclarada, OfertasDeTeste.NaHora));
+        new(opcoes, false), false, null, null, null, OfertasDeTeste.Preenchimento(linhas, OfertasDeTeste.NaOrdemDeclarada, opcoes > 1 ? OfertasDeTeste.DepoisDaSegundaOpcao : OfertasDeTeste.NaHora));
 
     internal static EtapaProcesso Etapa(string tipo, bool doEnem) => EtapaProcesso.Criar(ChaveLocal.Criar("etapa").Value!,
         new IdentificacaoDaEtapa(Nome: "Etapa de teste", Carater: CaraterEtapa.Classificatoria,

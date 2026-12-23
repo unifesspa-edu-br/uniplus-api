@@ -20,4 +20,7 @@ public enum MotivoDaFaltaDeCalculo
 
     /// <summary>A regra compara a nota da etapa do ENEM, e nenhuma regra diz se é a nota com ou sem o acréscimo.</summary>
     NotaDaEtapaComAcrescimo = 6,
+
+    /// <summary>A regra do momento do remanejamento contradiz a ordem de alocação.</summary>
+    MomentoNaoCombina = 7,
 }

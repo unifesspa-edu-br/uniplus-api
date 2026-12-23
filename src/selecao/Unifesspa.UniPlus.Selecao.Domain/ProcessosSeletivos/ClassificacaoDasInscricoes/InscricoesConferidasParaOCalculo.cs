@@ -11,5 +11,5 @@ public sealed record PendenciaDoCalculo(
 
 /// <summary>A classificação do processo ou o que impede chegar a ela.</summary>
 /// <param name="Pendencias">Todas, pela causa, pelo curso na ordem da configuração publicada, pela edição e pelo número da inscrição.</param>
-/// <param name="Classificacao">Nula quando há pendência.</param>
+/// <param name="Classificacao">Nula quando há pendência ou quando a ordem de alocação publicada não tem cálculo para o número de opções de curso.</param>
 public sealed record InscricoesConferidasParaOCalculo(IReadOnlyList<PendenciaDoCalculo> Pendencias, ClassificacaoCalculada? Classificacao);

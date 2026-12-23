@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscri
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static PessoasDeTeste;
 using static ProcessosDeTeste;
@@ -57,6 +58,9 @@ public sealed class ListasDeEsperaDoProcessoTests
     private static ClassificacaoConcluida Concluida(Linha[] linhas, params PessoaNoCalculo[] pessoas) =>
         Calcular(1, linhas, pessoas).Should().BeOfType<ClassificacaoConcluida>().Which;
 
-    private static ResultadoDaClassificacao Calcular(int? opcoes, Linha[] linhas, params PessoaNoCalculo[] pessoas) =>
-        ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(Corte, Falta), Cursos(opcoes, linhas, CursoA, CursoB)), pessoas);
+    private static ResultadoDaClassificacao Calcular(int? opcoes, Linha[] linhas, params PessoaNoCalculo[] pessoas)
+    {
+        VagasDeclaradas vagas = Cursos(opcoes, linhas, CursoA, CursoB);
+        return ClassificacaoDoProcesso.Calcular(RegrasDaClassificacaoDoProcesso.Da(Avaliacao(Corte, Falta).Para(vagas), vagas), pessoas);
+    }
 }
