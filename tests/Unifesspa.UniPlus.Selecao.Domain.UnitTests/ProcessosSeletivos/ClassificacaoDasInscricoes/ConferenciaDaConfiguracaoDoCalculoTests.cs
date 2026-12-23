@@ -118,6 +118,16 @@ public sealed class ConferenciaDaConfiguracaoDoCalculoTests
         conferida.PermiteConferirAsInscricoes.Should().BeFalse();
     }
 
+    [Fact(DisplayName = "Sem item que publique o resultado, a recusa diz que o edital não prevê a publicação")]
+    public void Conferir_SemItemDoResultado_Recusa()
+    {
+        ConfiguracaoConferidaParaOCalculo conferida = Conferir(Avaliacao(), Vagas, item: null);
+
+        conferida.Recusas.Should().ContainSingle().Which.Should().Be(new DomainError(
+            CalculoDaClassificacaoErrorCodes.ItemSemDecisaoDeClassificacao, "O edital não prevê a publicação do resultado da classificação."));
+        conferida.PermiteConferirAsInscricoes.Should().BeFalse();
+    }
+
     [Theory(DisplayName = "Só o resultado, preliminar ou definitivo, da fase que decide a classificação serve")]
     [InlineData(PapelDaPublicacaoPrevista.Preliminar, TipoMotivoDeDecisao.Classificacao, true)]
     [InlineData(PapelDaPublicacaoPrevista.Definitivo, TipoMotivoDeDecisao.Classificacao, true)]
@@ -154,6 +164,6 @@ public sealed class ConferenciaDaConfiguracaoDoCalculoTests
     private static ConfiguracaoConferidaParaOCalculo Conferir(AvaliacaoDeclarada avaliacao, VagasDeclaradas vagas) =>
         Conferir(avaliacao, vagas, DoResultado.Produtos.Single().Id, DoResultado);
 
-    private static ConfiguracaoConferidaParaOCalculo Conferir(AvaliacaoDeclarada avaliacao, VagasDeclaradas vagas, Guid item, params FaseCronograma[] fases) =>
+    private static ConfiguracaoConferidaParaOCalculo Conferir(AvaliacaoDeclarada avaliacao, VagasDeclaradas vagas, Guid? item, params FaseCronograma[] fases) =>
         ConferenciaDaConfiguracaoDoCalculo.Conferir(Configuracao(avaliacao, vagas, fases), item);
 }
