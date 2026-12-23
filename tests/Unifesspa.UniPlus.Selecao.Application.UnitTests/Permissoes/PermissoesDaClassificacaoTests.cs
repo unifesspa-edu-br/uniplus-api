@@ -7,15 +7,17 @@ using Unifesspa.UniPlus.Authorization.Decisao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
-/// <summary>Consultar a classificação vale na unidade da fase, sem designação em banca, e entra no registro de acessos.</summary>
+/// <summary>Calcular e consultar a classificação valem na unidade da fase, sem designação em banca, e entram no registro de acessos.</summary>
 public sealed class PermissoesDaClassificacaoTests
 {
-    [Fact(DisplayName = "Consultar a classificação é dado pessoal e exige a unidade e o processo, sem banca")]
-    public void Catalogo_Consultar_PessoalNaUnidadeSemBanca()
+    [Theory(DisplayName = "Calcular e consultar a classificação tratam dado pessoal e exigem a unidade e o processo, sem banca")]
+    [InlineData(PermissaoSelecao.ClassificacaoConsultar, "selecao:classificacao:consultar")]
+    [InlineData(PermissaoSelecao.ClassificacaoCalcular, "selecao:classificacao:calcular")]
+    public void Catalogo_Classificacao_PessoalNaUnidadeSemBanca(PermissaoSelecao permissao, string codigo)
     {
-        DefinicaoDePermissao definicao = CatalogoDePermissoes<PermissaoSelecao>.Obter(PermissaoSelecao.ClassificacaoConsultar);
+        DefinicaoDePermissao definicao = CatalogoDePermissoes<PermissaoSelecao>.Obter(permissao);
 
-        definicao.Codigo.Should().Be("selecao:classificacao:consultar");
+        definicao.Codigo.Should().Be(codigo);
         definicao.Requisito.Sensibilidade.Should().Be(ClassificacaoDeProtecao.Pessoal);
         definicao.Requisito.EscopoContextoObrigatorio.Should().Equal(CamposDeContexto.UnidadeProprietariaId, "processoId");
         definicao.Requisito.VerificacoesDeContexto.Should().BeEmpty();

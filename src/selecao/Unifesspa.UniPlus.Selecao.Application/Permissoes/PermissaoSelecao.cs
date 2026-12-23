@@ -382,4 +382,14 @@ public enum PermissaoSelecao
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId, "processoId"])]
     ClassificacaoConsultar = 32,
 
+    /// <summary>Pedir o cálculo da classificação das inscrições.</summary>
+    [Permissao(
+        "selecao:classificacao:calcular",
+        "Calcular a classificação das inscrições",
+        "Pede o cálculo da classificação das inscrições do processo seletivo, na unidade responsável pela fase do resultado, mesmo quando ela não é a unidade proprietária do processo. Cada cálculo fica registrado e não altera os anteriores.",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId, "processoId"])]
+    ClassificacaoCalcular = 33,
+
 }

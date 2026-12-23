@@ -173,9 +173,10 @@
   },
   {
     "nome": "Classificação das inscrições",
-    "descricao": "Consulta a classificação das inscrições e as pendências que impedem calculá-la, na unidade responsável pela fase do resultado, mesmo quando ela não é a proprietária do processo.",
+    "descricao": "Calcula e consulta a classificação das inscrições e consulta as pendências que impedem calculá-la, na unidade responsável pela fase do resultado, mesmo quando ela não é a proprietária do processo.",
     "alcance": "UNIDADE",
     "permissoes": [
+      "selecao:classificacao:calcular",
       "selecao:classificacao:consultar"
     ]
   }
