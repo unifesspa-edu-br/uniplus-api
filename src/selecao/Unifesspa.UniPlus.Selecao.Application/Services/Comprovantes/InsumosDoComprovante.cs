@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 
-using System.Text.Json;
-
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -24,7 +22,6 @@ internal sealed record InsumosDoComprovante(
 {
     public ComprovanteInscricao Comprovante => Posicao.Comprovante;
 
-    public IReadOnlyDictionary<string, JsonElement> Respostas { get; } = Visao == VisaoDoComprovante.Titular
-        ? Posicao.Comprovante.TodasAsRespostas()
-        : Posicao.Comprovante.RespostasDaUnidade();
+    /// <summary>O que o comprovante mostra da pessoa e do formulário, sem o que é só da inscrição.</summary>
+    public ComprovanteLido Lido { get; } = new(Inscricao, Posicao.Comprovante, Envelope, Visao);
 }
