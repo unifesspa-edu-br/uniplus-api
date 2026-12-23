@@ -12,6 +12,8 @@ internal sealed class PreenchimentoDaInscricaoQueRecebeArquivo(
 
     public CorrecoesDaInscricao Correcoes => correcoes;
 
+    public Task<FormularioDaInscricao> BaseDaCorrecaoAsync(CancellationToken cancellationToken) => Task.FromResult(inscricao.Formulario);
+
     public async Task<IPermissaoParaAlterarArquivos> PermissaoAsync(CancellationToken cancellationToken) =>
         await permissoes.ResolverAsync(inscricao, correcoes, timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
 

@@ -22,7 +22,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// </summary>
 public sealed class InicioDoEnvioNaConvocacao(
     IInscricaoRepository inscricoes, IPreenchimentoDaConvocacaoRepository preenchimentos,
-    ArquivoDoPedidoDeEnvio arquivoDoPedido, RelogioDoEnvio relogio)
+    ICorrecaoPendenteRepository correcoes, ArquivoDoPedidoDeEnvio arquivoDoPedido, RelogioDoEnvio relogio)
 {
     public async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> IniciarAsync(
         FormularioDeUmaConvocacao pedido, IniciarEnvioDeDocumentoNaConvocacaoCommand command, CancellationToken cancellationToken)
@@ -37,21 +37,28 @@ public sealed class InicioDoEnvioNaConvocacao(
             return Result<IniciarEnvioDeDocumentoDaInscricaoDto>.ValidationFailure([.. envio.Errors, .. contexto.Errors]);
         }
 
-        DomainError? foraDoPrazo = PrazosDeEnvioDosFormularios.RecusaDoEnvio(pedido.Pedido.Prazo, envio.Value!.Instante, envio.Value.Fuso);
         PedidoDeEnvioRecebido recebido = new(command.ExigenciaId, command.OcorrenciaId, command.ApresentacaoId, command.TipoDeMidia, command.TamanhoBytes);
-        PreenchimentoDaConvocacaoQueRecebeArquivo preenchimento = new(pedido, foraDoPrazo, preenchimentos);
-        return await ConferirEIniciarAsync(preenchimento, recebido, foraDoPrazo, contexto.Value!, cancellationToken).ConfigureAwait(false);
+        PreenchimentoDaConvocacaoQueRecebeArquivo preenchimento = await PreenchimentoAsync(pedido, envio.Value!, cancellationToken).ConfigureAwait(false);
+        return await ConferirEIniciarAsync(preenchimento, recebido, contexto.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<PreenchimentoDaConvocacaoQueRecebeArquivo> PreenchimentoAsync(
+        FormularioDeUmaConvocacao pedido, EnvioDasRespostas envio, CancellationToken cancellationToken)
+    {
+        DomainError? foraDoPrazo = PrazosDeEnvioDosFormularios.RecusaDoEnvio(pedido.Pedido.Prazo, envio.Instante, envio.Fuso);
+        EnviosJaFeitos enviados = await EnviosJaFeitos.LerAsync(pedido, preenchimentos, correcoes, cancellationToken).ConfigureAwait(false);
+        return new(pedido, foraDoPrazo, enviados, preenchimentos);
     }
 
     private async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> ConferirEIniciarAsync(
-        PreenchimentoDaConvocacaoQueRecebeArquivo preenchimento, PedidoDeEnvioRecebido recebido, DomainError? foraDoPrazo,
+        PreenchimentoDaConvocacaoQueRecebeArquivo preenchimento, PedidoDeEnvioRecebido recebido,
         ContextoDaVersaoFixada contexto, CancellationToken cancellationToken)
     {
         Result<PedidoDeEnvioCompleto> completo = PedidoDeEnvioCompleto.Conferir(recebido);
         Result<ExigenciaDaInscricao.Localizada>? busca = recebido.ExigenciaId is { } exigenciaId
             ? Localizar(exigenciaId, contexto, preenchimento.Formulario) : null;
-        // O prazo vem do formulário da rota, e por isso sai mesmo sem exigência localizada.
-        IReadOnlyList<FieldError> recusas = [.. foraDoPrazo is null ? [] : new[] { new FieldError(null, foraDoPrazo) }, .. completo.Errors,
+        // O prazo e o envio anterior vêm do formulário da rota, e por isso saem mesmo sem exigência localizada.
+        IReadOnlyList<FieldError> recusas = [.. preenchimento.RecusasDoMomento(), .. completo.Errors,
             .. await RecusasDoArquivoAsync(preenchimento, recebido, busca, cancellationToken).ConfigureAwait(false)];
 
         return recusas.Count > 0

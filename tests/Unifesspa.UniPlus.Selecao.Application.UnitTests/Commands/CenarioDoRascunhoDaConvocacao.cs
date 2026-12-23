@@ -148,10 +148,15 @@ internal sealed class CenarioDoRascunhoDaConvocacao
             Preenchimentos, new ConferenciaDoEnderecoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>())),
         Inscricoes, Preenchimentos, UnidadeDeTrabalho);
 
-    private ArquivosDoFormularioDaConvocacao SemArquivos() => new(
-        new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(),
-            Substitute.For<ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()),
-        Preenchimentos, new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso()));
+    private ArquivosDoFormularioDaConvocacao SemArquivos()
+    {
+        ICorrecaoPendenteRepository correcoes = Substitute.For<ICorrecaoPendenteRepository>();
+        correcoes.ObterDaConvocacaoAsync(_inscricaoId, ConvocacaoId, Arg.Any<CancellationToken>())
+            .Returns(_ => new CorrecoesDaInscricao(_inscricaoId, new Dictionary<string, Guid>(), []));
+        DocumentosEnviadosDaInscricao enviados = new(Substitute.For<IDocumentoDaInscricaoRepository>(), correcoes,
+            new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao());
+        return new(enviados, Preenchimentos, correcoes, new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso()));
+    }
 
     private Inscricao Inscricao()
     {

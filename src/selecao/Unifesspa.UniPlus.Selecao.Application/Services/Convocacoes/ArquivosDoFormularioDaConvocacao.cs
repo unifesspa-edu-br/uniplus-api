@@ -14,7 +14,8 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// o prazo é o dele, na versão da chamada.
 /// </summary>
 public sealed class ArquivosDoFormularioDaConvocacao(
-    DocumentosEnviadosDaInscricao enviados, IPreenchimentoDaConvocacaoRepository preenchimentos, RelogioDoEnvio relogio)
+    DocumentosEnviadosDaInscricao enviados, IPreenchimentoDaConvocacaoRepository preenchimentos,
+    ICorrecaoPendenteRepository correcoes, RelogioDoEnvio relogio)
 {
     internal async Task<Result<ArquivosLidosDaConvocacao>> CarregarAsync(
         FormularioDeUmaConvocacao pedido, CancellationToken cancellationToken)
@@ -29,9 +30,11 @@ public sealed class ArquivosDoFormularioDaConvocacao(
         FormularioDeUmaConvocacao pedido, EnvioDasRespostas envio, CancellationToken cancellationToken)
     {
         DomainError? foraDoPrazo = PrazosDeEnvioDosFormularios.RecusaDoEnvio(pedido.Pedido.Prazo, envio.Instante, envio.Fuso);
-        PreenchimentoDaConvocacaoQueRecebeArquivo preenchimento = new(pedido, foraDoPrazo, preenchimentos);
+        EnviosJaFeitos jaFeitos = await EnviosJaFeitos.LerAsync(pedido, preenchimentos, correcoes, cancellationToken).ConfigureAwait(false);
+        PreenchimentoDaConvocacaoQueRecebeArquivo preenchimento = new(pedido, foraDoPrazo, jaFeitos, preenchimentos);
         IPermissaoParaAlterarArquivos permissao = await preenchimento.PermissaoAsync(cancellationToken).ConfigureAwait(false);
-        ArquivosDaInscricao arquivos = await enviados.CarregarDaConvocacaoAsync(pedido.Inscricao.Id, permissao, cancellationToken).ConfigureAwait(false);
-        return new(arquivos, preenchimento.Correcoes, envio.Instante, foraDoPrazo);
+        ArquivosDaInscricao arquivos = await enviados.CarregarDaConvocacaoAsync(
+            pedido.Inscricao.Id, preenchimento.Correcoes, permissao, cancellationToken).ConfigureAwait(false);
+        return new(arquivos, preenchimento, envio.Instante);
     }
 }
