@@ -5,12 +5,13 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Os bloqueios de quem assume um cadastro, sempre na mesma ordem, para que dois pedidos nunca esperem um pelo outro. O instante do ato e
+/// Os bloqueios de quem assume ou atribui cadastros, sempre na mesma ordem, para que dois pedidos nunca esperem um pelo outro. O instante do ato e
 /// toda leitura que decide vêm depois do último.
 /// </summary>
 /// <remarks>
 /// O processo e a banca, compartilhados, seguram a retificação e a revogação da designação. A designação de quem assume faz os pedidos da
-/// mesma pessoa contarem os cadastros um depois do outro, e a avaliação decide a disputa pelo mesmo cadastro.
+/// mesma pessoa contarem os cadastros um depois do outro, assim como a de quem recebe uma atribuição, e a avaliação decide a disputa pelo
+/// mesmo cadastro.
 /// </remarks>
 public sealed class TravasDoCadastro(IProcessoSeletivoRepository processos, IComposicaoDaBancaRepository composicoes,
     IDesignacoesDeQuemAvaliaRepository designacoes, IAvaliacoesDaConvocacaoRepository avaliacoes)
@@ -19,9 +20,25 @@ public sealed class TravasDoCadastro(IProcessoSeletivoRepository processos, ICom
     {
         ArgumentNullException.ThrowIfNull(pedido);
         Guid bancaId = pedido.AtoAutorizado.Vinculos.BancaId;
-        await processos.TravarParaLeituraAsync(pedido.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-        await composicoes.TravarParaDecidirAsync(pedido.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
+        await TravarProcessoEBancaAsync(pedido.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
         await designacoes.TravarDaPessoaAsync(bancaId, pessoa, cancellationToken).ConfigureAwait(false);
         await avaliacoes.TravarAsync(pedido.AvaliacaoId, bancaId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>O destino ausente e a lista vazia, que o pedido já recusa, não têm o que bloquear.</summary>
+    public async Task TomarAsync(AtribuirCadastrosCommand pedido, IReadOnlyCollection<Guid> avaliacaoIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pedido);
+        ArgumentNullException.ThrowIfNull(avaliacaoIds);
+        Guid bancaId = pedido.AtoAutorizado.Vinculos.BancaId;
+        await TravarProcessoEBancaAsync(pedido.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
+        if (pedido.DesignacaoId is { } destino) await designacoes.TravarAsync(destino, bancaId, cancellationToken).ConfigureAwait(false);
+        if (avaliacaoIds.Count > 0) await avaliacoes.TravarAsync(avaliacaoIds, bancaId, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task TravarProcessoEBancaAsync(Guid processoId, Guid bancaId, CancellationToken cancellationToken)
+    {
+        await processos.TravarParaLeituraAsync(processoId, cancellationToken).ConfigureAwait(false);
+        await composicoes.TravarParaDecidirAsync(processoId, bancaId, cancellationToken).ConfigureAwait(false);
     }
 }

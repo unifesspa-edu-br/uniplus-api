@@ -17,6 +17,13 @@ internal sealed class DesignacoesDeQuemAvaliaRepository(UniPlusDbContext context
     public Task TravarDaPessoaAsync(Guid bancaId, PessoaDaBanca pessoa, CancellationToken cancellationToken) =>
         _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.DesignacoesDaPessoaNaBanca, bancaId, pessoa, cancellationToken);
 
+    public Task TravarAsync(Guid designacaoId, Guid bancaId, CancellationToken cancellationToken) =>
+        _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.DesignacaoDaBanca, designacaoId, bancaId, cancellationToken);
+
+    public Task<DesignacaoNaBanca?> ObterDaBancaAsync(Guid designacaoId, Guid bancaId, CancellationToken cancellationToken) =>
+        contexto.Set<DesignacaoNaBanca>().AsNoTracking()
+            .SingleOrDefaultAsync(designacao => designacao.Id == designacaoId && designacao.BancaId == bancaId, cancellationToken);
+
     public Task<DesignacaoNaBanca?> ObterEmExercicioAsync(Guid bancaId, PessoaDaBanca pessoa, DateTimeOffset instante,
         CancellationToken cancellationToken)
     {

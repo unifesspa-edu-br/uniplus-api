@@ -78,9 +78,11 @@ A «Banca de avaliação» tem permissão pessoal e por isso também exige a apr
 que ela já está em vigor só com a consulta das avaliações, a permissão para emitir o parecer sobre as inscrições na homologação das inscrições entra como versão nova, pelo caminho da tabela
 acima.
 
-A «Análise dos convocados» é o perfil de quem avalia os cadastros dos convocados: permite assumir os cadastros que a banca da etapa recebeu e
-consultar a avaliação deles, só enquanto a pessoa está designada à banca. Assumir um cadastro é permissão sensível, e por isso o perfil também
-exige a aprovação do Representante do controlador.
+A «Análise dos convocados» é o perfil de quem avalia os cadastros dos convocados e de quem conduz a banca: permite assumir os cadastros que a
+banca da etapa recebeu, atribuí-los e redistribuí-los, com justificativa, e consultar a avaliação deles, só enquanto a pessoa está designada à
+banca. A permissão de atribuir e redistribuir só vale para a presidência e a vice-presidência da banca e para quem substitui uma delas; quem
+tem o perfil e outra função na banca continua sem poder fazê-lo. Assumir e atribuir cadastros são permissões sensíveis, e por isso o perfil
+também exige a aprovação do Representante do controlador.
 
 ## Aprovação pela tela
 

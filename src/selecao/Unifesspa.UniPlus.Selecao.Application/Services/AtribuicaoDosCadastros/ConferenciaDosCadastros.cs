@@ -1,0 +1,82 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+
+/// <summary>As avaliações encontradas, na ordem do pedido, e as recusas delas, por motivo e depois por posição.</summary>
+internal sealed record CadastrosConferidos(IReadOnlyList<AvaliacaoDaConvocacao> Avaliacoes, IReadOnlyList<FieldError> Recusas);
+
+/// <summary>
+/// Confere os cadastros do pedido, lidos depois dos bloqueios. O papel da banca e o limite são os da versão que a chamada de cada um segue.
+/// O cadastro não encontrado só deixa fora das demais conferências a si próprio; sem designação de destino, não se confere o que depende
+/// dela.
+/// </summary>
+public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso configuracoes, IAvaliacoesDaConvocacaoRepository avaliacoes)
+{
+    private sealed record Encontrado(CadastroDoPedido Pedido, AvaliacaoDaConvocacao Avaliacao, DistribuicaoDosCadastrosDaBanca Distribuicao);
+
+    internal async Task<CadastrosConferidos> ConferirAsync(AtribuirCadastrosCommand command, AtribuicaoPreparada preparada,
+        DesignacaoNaBanca? destino, CancellationToken cancellationToken)
+    {
+        List<Encontrado> encontrados = await EncontrarAsync(command, preparada.Pedido, cancellationToken).ConfigureAwait(false);
+        List<FieldError> recusas =
+        [
+            .. preparada.Pedido.Cadastros.Except(encontrados.Select(static cadastro => cadastro.Pedido))
+                .Select(static cadastro => cadastro.Recusado(AvaliacaoDaConvocacaoErrors.NaoEncontrada())),
+            .. encontrados.Where(cadastro => preparada.AtribuicoesAntesDaEspera.GetValueOrDefault(cadastro.Avaliacao.Id) != cadastro.Avaliacao.AtribuicaoVigenteId)
+                .Select(static cadastro => cadastro.Pedido.Recusado(AvaliacaoDaConvocacaoErrors.AtribuicaoMudou())),
+        ];
+        if (destino is not null)
+        {
+            recusas.AddRange(await RecusasPeloDestinoAsync(encontrados, destino, cancellationToken).ConfigureAwait(false));
+        }
+
+        return new([.. encontrados.Select(static cadastro => cadastro.Avaliacao)], recusas);
+    }
+
+    private async Task<List<Encontrado>> EncontrarAsync(AtribuirCadastrosCommand command, PedidoDeAtribuicao pedido, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<CadastroNaBanca> lidos = await avaliacoes
+            .ListarNaBancaAsync(pedido.AvaliacaoIds, command.AtoAutorizado.Vinculos.BancaId, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, DistribuicaoDosCadastrosDaBanca> distribuicoes = await DistribuicoesPorVersaoAsync(
+            command, lidos.Select(static cadastro => cadastro.VersaoConfiguracaoId).Distinct(), cancellationToken).ConfigureAwait(false);
+        return
+        [
+            .. from item in pedido.Cadastros
+               join cadastro in lidos on item.AvaliacaoId equals cadastro.Avaliacao.Id
+               where distribuicoes.ContainsKey(cadastro.VersaoConfiguracaoId)
+               select new Encontrado(item, cadastro.Avaliacao, distribuicoes[cadastro.VersaoConfiguracaoId]),
+        ];
+    }
+
+    private async Task<Dictionary<Guid, DistribuicaoDosCadastrosDaBanca>> DistribuicoesPorVersaoAsync(AtribuirCadastrosCommand command,
+        IEnumerable<Guid> versoes, CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, DistribuicaoDosCadastrosDaBanca> distribuicoes = [];
+        foreach (Guid versao in versoes)
+        {
+            BancaDaEtapa? banca = await ConfiguracaoDaBancaDoAto.BancaDaChamadaAsync(
+                configuracoes, command.AtoAutorizado, command.ProcessoSeletivoId, versao, cancellationToken).ConfigureAwait(false);
+            if (banca is not null) distribuicoes.Add(versao, banca.Distribuicao);
+        }
+
+        return distribuicoes;
+    }
+
+    private async Task<IEnumerable<FieldError>> RecusasPeloDestinoAsync(List<Encontrado> encontrados, DesignacaoNaBanca destino,
+        CancellationToken cancellationToken)
+    {
+        List<(Encontrado Cadastro, DomainError? Recusa)> conferidos =
+            [.. encontrados.Select(cadastro => (cadastro, cadastro.Avaliacao.RecusaParaAtribuir(destino)))];
+        int emAnalise = await avaliacoes.ContarDaDesignacaoAsync(destino.Id, cancellationToken).ConfigureAwait(false);
+        DomainError? doLimite = DistribuicaoDosCadastrosDaBanca.RecusaDoLimiteAoAtribuir(
+            [.. conferidos.Where(static item => item.Recusa is null).Select(static item => item.Cadastro.Distribuicao)], emAnalise);
+        IEnumerable<FieldError> dosCadastros = conferidos.Where(static item => item.Recusa is not null)
+            .Select(static item => item.Cadastro.Pedido.Recusado(item.Recusa!));
+        return doLimite is null ? dosCadastros : dosCadastros.Append(new(null, doLimite));
+    }
+}

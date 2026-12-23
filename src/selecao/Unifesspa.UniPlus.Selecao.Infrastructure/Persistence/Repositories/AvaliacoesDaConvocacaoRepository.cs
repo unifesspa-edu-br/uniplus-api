@@ -13,13 +13,29 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
     private readonly BloqueioDeLinhaComEsperaLimitada _bloqueio = new(contexto, opcoes.Value);
 
     public Task TravarAsync(Guid avaliacaoId, Guid bancaId, CancellationToken cancellationToken) =>
-        _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.AvaliacaoDaBanca, avaliacaoId, bancaId, cancellationToken);
+        TravarAsync([avaliacaoId], bancaId, cancellationToken);
 
-    public Task<CadastroNaBanca?> ObterNaBancaAsync(Guid avaliacaoId, Guid bancaId, CancellationToken cancellationToken) =>
-        (from avaliacao in contexto.AvaliacoesDaConvocacao
-         join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
-         where avaliacao.Id == avaliacaoId && encaminhamento.BancaId == bancaId
-         select new CadastroNaBanca(avaliacao, encaminhamento.VersaoConfiguracaoId)).SingleOrDefaultAsync(cancellationToken);
+    public Task TravarAsync(IReadOnlyCollection<Guid> avaliacaoIds, Guid bancaId, CancellationToken cancellationToken) =>
+        _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.AvaliacoesDaBanca, avaliacaoIds, bancaId, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, Guid?>> ObterAtribuicoesVigentesAsync(
+        IReadOnlyCollection<Guid> avaliacaoIds, Guid bancaId, CancellationToken cancellationToken) =>
+        await (from avaliacao in contexto.AvaliacoesDaConvocacao
+               join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
+               where avaliacaoIds.Contains(avaliacao.Id) && encaminhamento.BancaId == bancaId
+               select new { avaliacao.Id, avaliacao.AtribuicaoVigenteId })
+            .ToDictionaryAsync(avaliacao => avaliacao.Id, avaliacao => avaliacao.AtribuicaoVigenteId, cancellationToken).ConfigureAwait(false);
+
+    public async Task<CadastroNaBanca?> ObterNaBancaAsync(Guid avaliacaoId, Guid bancaId, CancellationToken cancellationToken) =>
+        (await ListarNaBancaAsync([avaliacaoId], bancaId, cancellationToken).ConfigureAwait(false)).SingleOrDefault();
+
+    public async Task<IReadOnlyList<CadastroNaBanca>> ListarNaBancaAsync(
+        IReadOnlyCollection<Guid> avaliacaoIds, Guid bancaId, CancellationToken cancellationToken) =>
+        await (from avaliacao in contexto.AvaliacoesDaConvocacao
+               join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
+               where avaliacaoIds.Contains(avaliacao.Id) && encaminhamento.BancaId == bancaId
+               select new CadastroNaBanca(avaliacao, encaminhamento.VersaoConfiguracaoId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<int> ContarDaDesignacaoAsync(Guid designacaoId, CancellationToken cancellationToken) =>
         contexto.AvaliacoesDaConvocacao.CountAsync(avaliacao => avaliacao.DesignacaoId == designacaoId, cancellationToken);

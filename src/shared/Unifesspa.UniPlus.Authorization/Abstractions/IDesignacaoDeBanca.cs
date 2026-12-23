@@ -36,6 +36,15 @@ public interface IDesignacaoDeBanca
     Task<bool> ExercePresidenciaAsync(
         string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Se a pessoa conduz o trabalho da banca: a presidência ou a vice-presidência titular enquanto não está substituída e, durante a
+    /// substituição em curso de uma delas, quem a substitui. Difere de <see cref="ExercePresidenciaAsync"/> porque a vice-presidência
+    /// conduz também fora da substituição. Vale só para o trabalho da banca; publicar o resultado e os atos do INEP usam
+    /// <see cref="ExercePresidenciaAsync"/>.
+    /// </summary>
+    Task<bool> ConduzOTrabalhoDaBancaAsync(
+        string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken);
+
     /// <summary>Se alguém, quem quer que seja, está designado, e a designação vigente, à banca.</summary>
     /// <param name="bancaId">A banca.</param>
     /// <param name="instante">O instante em que a designação precisa estar vigente.</param>

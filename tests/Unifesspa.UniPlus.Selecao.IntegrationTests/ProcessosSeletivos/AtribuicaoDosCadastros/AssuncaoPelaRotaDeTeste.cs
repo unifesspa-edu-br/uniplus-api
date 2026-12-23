@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
 
 using Microsoft.EntityFrameworkCore;
@@ -13,11 +14,12 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>A banca com cadastros e uma pessoa que tenta assumi-los pela API, com a permissão e a designação que o teste lhe dá.</summary>
+/// <summary>A banca com cadastros e uma pessoa que tenta assumi-los ou atribuí-los pela API, com a permissão e a designação que o teste lhe dá.</summary>
 internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDeCadastrosDaBanca cenario) : IAsyncDisposable
 {
     internal string Conta { get; } = $"avaliadora.ficticia.{Guid.NewGuid():N}";
@@ -34,7 +36,8 @@ internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioD
         return await DesignarAsync();
     }
 
-    internal Task<DesignacaoNaBanca> DesignarAsync() => cenario.DesignarAsync(new PessoaDaBanca(TestAuthHandler.DefaultIssuer, Conta));
+    internal Task<DesignacaoNaBanca> DesignarAsync(FuncaoNaBanca funcao = FuncaoNaBanca.Integrante) =>
+        cenario.DesignarAsync(new PessoaDaBanca(TestAuthHandler.DefaultIssuer, Conta), funcao);
 
     internal Task ConcederAsync(params string[] permissoes) =>
         ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(fixture.Factory.Services, Conta, UnidadesDeTeste.Ceps.OrigemId, permissoes);
@@ -45,10 +48,14 @@ internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioD
     internal static string Rota(Guid processo, Guid fase, Guid etapa, Guid banca, Guid cadastro) =>
         $"/api/selecao/processos-seletivos/{processo}/fases/{fase}/etapas/{etapa}/bancas/{banca}/avaliacoes/{cadastro}/assuncao";
 
-    internal async Task<HttpResponseMessage> AssumirAsync(string rota, string? chave = null, bool autenticada = true, bool comChave = true)
+    internal Task<HttpResponseMessage> AssumirAsync(string rota, string? chave = null, bool autenticada = true, bool comChave = true) =>
+        EnviarAsync(rota, corpo: null, chave, autenticada, comChave);
+
+    internal async Task<HttpResponseMessage> EnviarAsync(string rota, object? corpo, string? chave = null, bool autenticada = true, bool comChave = true)
     {
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(rota, UriKind.Relative));
+        if (corpo is not null) pedido.Content = JsonContent.Create(corpo);
         if (comChave) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.NewGuid().ToString());
         if (autenticada)
         {

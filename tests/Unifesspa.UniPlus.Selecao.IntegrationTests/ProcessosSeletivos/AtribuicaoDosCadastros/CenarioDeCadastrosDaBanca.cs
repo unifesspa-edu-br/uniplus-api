@@ -27,7 +27,8 @@ internal sealed class CenarioDeCadastrosDaBanca(CenarioDeDesignacaoParaAutorizac
         return new(designacoes, await designacoes.BancaDaEtapaAsync());
     }
 
-    internal Task<DesignacaoNaBanca> DesignarAsync(PessoaDaBanca pessoa) => designacoes.DesignarAsync(banca, pessoa, FuncaoNaBanca.Integrante);
+    internal Task<DesignacaoNaBanca> DesignarAsync(PessoaDaBanca pessoa, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante) =>
+        designacoes.DesignarAsync(banca, pessoa, funcao);
 
     /// <summary>Encaminha à banca a convocação de uma nova inscrição e devolve o cadastro, ainda sem avaliador.</summary>
     internal async Task<Guid> NovoCadastroAsync() => (await EncaminhamentosDeTeste.GravarUmAsync(designacoes, banca.BancaId)).Id;

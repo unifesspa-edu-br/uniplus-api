@@ -14,33 +14,34 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// </summary>
 public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto, LugarDaBancaNaVersao lugares) : IDesignacaoDeBanca
 {
-    public async Task<bool> TemDesignacaoVigenteAsync(string emissor, string contaId, Guid processoId,
+    public Task<bool> TemDesignacaoVigenteAsync(string emissor, string contaId, Guid processoId,
         VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(banca);
-
-        if (!await BancaNoLugarDaVersaoAsync(processoId, banca, cancellationToken).ConfigureAwait(false))
-        {
-            return false;
-        }
-
-        return await DesignacoesEmExercicio.Consultar(contexto, DesignacoesDaPessoa(emissor, contaId, processoId, banca), instante)
-            .AnyAsync(cancellationToken).ConfigureAwait(false);
+        return ExisteNoLugarAsync(processoId, banca,
+            DesignacoesEmExercicio.Consultar(contexto, DesignacoesDaPessoa(emissor, contaId, processoId, banca), instante), cancellationToken);
     }
 
-    public async Task<bool> ExercePresidenciaAsync(string emissor, string contaId, Guid processoId,
+    public Task<bool> ExercePresidenciaAsync(string emissor, string contaId, Guid processoId,
         VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(banca);
-
-        if (!await BancaNoLugarDaVersaoAsync(processoId, banca, cancellationToken).ConfigureAwait(false))
-        {
-            return false;
-        }
-
-        return await DesignacoesEmExercicio.ConsultarNaPresidencia(contexto, DesignacoesDaPessoa(emissor, contaId, processoId, banca), instante)
-            .AnyAsync(cancellationToken).ConfigureAwait(false);
+        return ExisteNoLugarAsync(processoId, banca,
+            DesignacoesEmExercicio.ConsultarNaPresidencia(contexto, DesignacoesDaPessoa(emissor, contaId, processoId, banca), instante), cancellationToken);
     }
+
+    public Task<bool> ConduzOTrabalhoDaBancaAsync(string emissor, string contaId, Guid processoId,
+        VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(banca);
+        return ExisteNoLugarAsync(processoId, banca,
+            DesignacoesEmExercicio.ConsultarNaConducaoDoTrabalho(contexto, DesignacoesDaPessoa(emissor, contaId, processoId, banca), instante), cancellationToken);
+    }
+
+    private async Task<bool> ExisteNoLugarAsync(Guid processoId, VinculosDaBanca banca, IQueryable<DesignacaoNaBanca> designacoes,
+        CancellationToken cancellationToken) =>
+        await BancaNoLugarDaVersaoAsync(processoId, banca, cancellationToken).ConfigureAwait(false) &&
+        await designacoes.AnyAsync(cancellationToken).ConfigureAwait(false);
 
     private async Task<bool> BancaNoLugarDaVersaoAsync(Guid processoId, VinculosDaBanca banca, CancellationToken cancellationToken) =>
         banca.VersaoConfiguracaoId is not { } versaoId ||

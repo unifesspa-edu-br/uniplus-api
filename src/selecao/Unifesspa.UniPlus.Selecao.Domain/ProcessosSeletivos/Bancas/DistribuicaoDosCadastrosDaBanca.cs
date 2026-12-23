@@ -32,6 +32,19 @@ public sealed record DistribuicaoDosCadastrosDaBanca
             ? AvaliacaoDaConvocacaoErrors.LimiteAtingidoAoAssumir(limite) : null;
 
     /// <summary>
+    /// A recusa quando os cadastros a entrar, somados aos que a pessoa já tem, passariam do limite por avaliador.
+    /// <paramref name="dosQueEntram"/> traz, para cada cadastro a entrar, a distribuição da versão que a chamada dele segue: entre versões
+    /// com limites diferentes vale o menor, e sem limite declarado em nenhuma nunca há recusa.
+    /// </summary>
+    public static DomainError? RecusaDoLimiteAoAtribuir(IReadOnlyCollection<DistribuicaoDosCadastrosDaBanca> dosQueEntram, int cadastrosEmAnalise)
+    {
+        ArgumentNullException.ThrowIfNull(dosQueEntram);
+        return dosQueEntram.Min(static distribuicao => distribuicao.LimiteDeCadastrosPorAvaliador) is { } limite &&
+            cadastrosEmAnalise + dosQueEntram.Count > limite
+                ? AvaliacaoDaConvocacaoErrors.LimiteAtingidoAoAtribuir(limite) : null;
+    }
+
+    /// <summary>
     /// Confere as declarações independentes e reúne as recusas na ordem dos campos. <paramref name="banca"/> é como as
     /// mensagens citam a banca.
     /// </summary>
