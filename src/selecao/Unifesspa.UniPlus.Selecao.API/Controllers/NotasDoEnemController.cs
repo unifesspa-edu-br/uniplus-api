@@ -115,7 +115,10 @@ public sealed class NotasDoEnemController : ControllerBase
     [CorpoMultipart(LeitorDeArquivoDoInep.CampoDoArquivo, CamposDeTexto = [CampoDoLeiauteCodigo, CampoDoLeiauteVersao, CampoDoEnvioId, CampoDaParte])]
     [DesligaOVinculoDoFormulario]
     [RequestSizeLimit(LimitesDoArquivoDoInep.TamanhoMaximoDaRequisicaoEmBytes)]
-    [RequestFormLimits(MultipartBodyLengthLimit = LimitesDoArquivoDoInep.TamanhoMaximoDaRequisicaoEmBytes)]
+    // O formulário fica em memória até o tamanho máximo que a rota aceita, e não no limiar padrão.
+    [RequestFormLimits(
+        MultipartBodyLengthLimit = LimitesDoArquivoDoInep.TamanhoMaximoDaRequisicaoEmBytes,
+        MemoryBufferThreshold = (int)LimitesDoArquivoDoInep.TamanhoMaximoDaRequisicaoEmBytes)]
     [VendorMediaType(Resource = "lote-de-notas-do-enem", Versions = [1])]
     [ProducesResponseType(typeof(ImportacaoDeNotasDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ImportacaoDeNotasDto), StatusCodes.Status200OK)]
