@@ -11,7 +11,7 @@ public sealed class PermissoesDeRecursoTests
 {
     [Theory(DisplayName = "Julgar e presidir o julgamento valem na banca da fase, cada um com a verificação da função, sobre dado pessoal")]
     [InlineData(PermissaoSelecao.RecursosJulgar, "selecao:recursos:julgar", DesignacaoNaBancaCheck.NomeCanonico)]
-    [InlineData(PermissaoSelecao.RecursosPresidirJulgamento, "selecao:recursos:presidir-julgamento", ExercicioDaPresidenciaDaBancaCheck.NomeDaVerificacao)]
+    [InlineData(PermissaoSelecao.RecursosPresidirJulgamento, "selecao:recursos:presidir-julgamento", ConducaoDaBancaCheck.NomeDaVerificacao)]
     public void Catalogo_Recurso_ExigeBancaDaFaseEAVerificacaoDaFuncao(PermissaoSelecao permissao, string codigo, string verificacao)
     {
         DefinicaoDePermissao definicao = CatalogoDePermissoes<PermissaoSelecao>.Obter(permissao);

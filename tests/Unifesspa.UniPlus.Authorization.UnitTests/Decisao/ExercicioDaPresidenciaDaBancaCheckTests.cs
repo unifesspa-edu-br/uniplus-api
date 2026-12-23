@@ -47,7 +47,7 @@ public sealed class ExercicioDaPresidenciaDaBancaCheckTests
         await Check().CheckAsync(sujeito, Requisito(), Recurso(), Requisicao(), cancelamento.Token);
 
         _porta.Consultas.Should().Be(1);
-        _porta.ConsultaDePresidencia.Should().Be((
+        _porta.ConsultaDaFuncao.Should().Be((
             nameof(IDesignacaoDeBanca.ExercePresidenciaAsync),
             sujeito.Usuario.Emissor, sujeito.Usuario.ContaId, Processo, Banca, Agora, cancelamento.Token));
     }

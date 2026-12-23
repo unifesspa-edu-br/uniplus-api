@@ -393,7 +393,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:recursos:presidir-julgamento",
         "Presidir o julgamento de recursos",
-        "Preside o julgamento dos recursos na banca de recurso, na unidade responsável pela fase, quando a pessoa exerce a presidência da banca, titular ou vice durante a substituição registrada.",
+        "Conduz o julgamento dos recursos na banca de recurso, na unidade responsável pela fase, quando a pessoa está na presidência ou na vice-presidência da banca. O vice não depende de substituição registrada. Durante a substituição conduz o substituto, e não quem está substituído.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
         EscopoContextoObrigatorio =
@@ -403,7 +403,7 @@ public enum PermissaoSelecao
             CamposDeContexto.FaseId,
             CamposDeContexto.BancaId,
         ],
-        VerificacoesDeContexto = [ExercicioDaPresidenciaDaBancaCheck.NomeDaVerificacao])]
+        VerificacoesDeContexto = [ConducaoDaBancaCheck.NomeDaVerificacao])]
     RecursosPresidirJulgamento = 33,
 
 }

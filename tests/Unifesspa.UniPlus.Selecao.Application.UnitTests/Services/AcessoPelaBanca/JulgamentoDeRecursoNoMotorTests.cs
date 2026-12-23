@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
 /// As permissões de julgar recurso, decididas pelo motor real sobre o resource que a Seleção monta: julgar exige a designação à
-/// banca, e presidir o julgamento exige o exercício da presidência dela.
+/// banca, e presidir o julgamento exige a condução dos trabalhos dela.
 /// </summary>
 public sealed class JulgamentoDeRecursoNoMotorTests
 {
@@ -34,9 +34,15 @@ public sealed class JulgamentoDeRecursoNoMotorTests
         presidir.DenyReason!.Codigo.Should().Be(MotivoNegativa.ForaDaDesignacao);
     }
 
-    [Fact(DisplayName = "Quem exerce a presidência da banca preside o julgamento")]
-    public async Task Presidencia_Preside() =>
-        (await DecidirAsync(PermissaoSelecao.RecursosPresidirJulgamento, preside: true)).Allowed.Should().BeTrue();
+    [Fact(DisplayName = "Quem conduz os trabalhos da banca preside o julgamento, sem exercer a presidência")]
+    public async Task Conducao_Preside() =>
+        (await DecidirAsync(PermissaoSelecao.RecursosPresidirJulgamento, conduz: true)).Allowed.Should().BeTrue();
+
+    [Theory(DisplayName = "Conduzir os trabalhos não basta para os atos do INEP, que exigem o exercício da presidência")]
+    [InlineData(PermissaoSelecao.EnviosInepGerar)]
+    [InlineData(PermissaoSelecao.NotasEnemImportar)]
+    public async Task Conducao_NaoPraticaAtoDoInep(PermissaoSelecao permissao) =>
+        (await DecidirAsync(permissao, designada: true, conduz: true)).DenyReason!.Codigo.Should().Be(MotivoNegativa.ForaDaDesignacao);
 
     [Fact(DisplayName = "Sem designação à banca, não julga")]
     public async Task SemDesignacao_NaoJulga() =>
@@ -53,11 +59,11 @@ public sealed class JulgamentoDeRecursoNoMotorTests
             .DenyReason!.Codigo.Should().Be(MotivoNegativa.ImpedidoPorInscricaoNoProcesso);
 
     private Task<AuthorizationDecision> DecidirAsync(
-        PermissaoSelecao permissao, bool designada = false, bool preside = false, bool inscrita = false, Guid? unidadeDaConcessao = null)
+        PermissaoSelecao permissao, bool designada = false, bool conduz = false, bool inscrita = false, Guid? unidadeDaConcessao = null)
     {
         ResourceContext recurso = AcessoAoProcesso.BancaDaFase(_fase, _processo, _banca, permissao.Requisito.Sensibilidade).Value!;
 
-        return Motor(designada, preside, inscrita).DecidirAsync(
+        return Motor(designada, conduz, inscrita).DecidirAsync(
             Sujeito(permissao, unidadeDaConcessao ?? _fase.UnidadeId),
             permissao.Requisito,
             recurso,
@@ -74,17 +80,21 @@ public sealed class JulgamentoDeRecursoNoMotorTests
             UsuarioRef.From("https://idp.exemplo/realms/unifesspa", "sub-banca").Value!, "jti", concessoesEfetivas: [concessao]).Value!;
     }
 
-    private static AuthorizationDecisionService Motor(bool designada, bool preside, bool inscrita)
+    private static AuthorizationDecisionService Motor(bool designada, bool conduz, bool inscrita)
     {
         IDesignacaoDeBanca designacoes = Substitute.For<IDesignacaoDeBanca>();
         designacoes.TemDesignacaoVigenteAsync(default!, default!, default, default!, default, default).ReturnsForAnyArgs(designada);
-        designacoes.ExercePresidenciaAsync(default!, default!, default, default!, default, default).ReturnsForAnyArgs(preside);
+        designacoes.ConduzOsTrabalhosAsync(default!, default!, default, default!, default, default).ReturnsForAnyArgs(conduz);
         IInscricaoDoSujeitoNoProcesso inscricoes = Substitute.For<IInscricaoDoSujeitoNoProcesso>();
         inscricoes.TemInscricaoEnviadaAsync(default!, default!, default, default).ReturnsForAnyArgs(inscrita);
 
         return new AuthorizationDecisionService(
             new GrantEfetivoAplicavelCheck(),
             new ImpedimentoPorInscricaoCheck(inscricoes),
-            [new DesignacaoNaBancaCheck(designacoes, TimeProvider.System), new ExercicioDaPresidenciaDaBancaCheck(designacoes, TimeProvider.System)]);
+            [
+                new DesignacaoNaBancaCheck(designacoes, TimeProvider.System),
+                new ExercicioDaPresidenciaDaBancaCheck(designacoes, TimeProvider.System),
+                new ConducaoDaBancaCheck(designacoes, TimeProvider.System),
+            ]);
     }
 }

@@ -47,6 +47,24 @@ public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto, Lug
             .Concat(VicePresidenciaSubstituindoAPresidencia(designacoes, substituicoes)).AnyAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<bool> ConduzOsTrabalhosAsync(string emissor, string contaId, Guid processoId,
+        VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(banca);
+
+        if (!await BancaNoLugarDaVersaoAsync(processoId, banca, cancellationToken).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        IQueryable<DesignacaoNaBanca> designacoes = DesignacoesDaPessoa(emissor, contaId, processoId, banca, instante);
+        IQueryable<SubstituicaoNaBanca> substituicoes = SubstituicoesEmCurso(instante);
+        return await TitularesNaoSubstituidos(designacoes, substituicoes).Where(designacao =>
+                designacao.FuncaoNaBanca == FuncaoNaBanca.Presidencia || designacao.FuncaoNaBanca == FuncaoNaBanca.VicePresidencia)
+            .Concat(VicePresidenciaSubstituindoAPresidencia(designacoes, substituicoes))
+            .Concat(SuplentesDaVicePresidencia(designacoes, substituicoes)).AnyAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     private async Task<bool> BancaNoLugarDaVersaoAsync(Guid processoId, VinculosDaBanca banca, CancellationToken cancellationToken) =>
         banca.VersaoConfiguracaoId is not { } versaoId ||
         await lugares.EstaNoLugarAsync(processoId, versaoId, banca, cancellationToken).ConfigureAwait(false);
@@ -67,14 +85,22 @@ public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto, Lug
             substituicao.BancaId == designacao.BancaId && substituicao.DesignacaoSubstituidaId == designacao.Id));
 
     private IQueryable<DesignacaoNaBanca> VicePresidenciaSubstituindoAPresidencia(IQueryable<DesignacaoNaBanca> designacoes,
+        IQueryable<SubstituicaoNaBanca> substituicoes) =>
+        DesignacoesSubstitutas(DesignacoesTitulares(designacoes).Where(
+            designacao => designacao.FuncaoNaBanca == FuncaoNaBanca.VicePresidencia), SubstituicoesDe(FuncaoNaBanca.Presidencia, substituicoes));
+
+    // Enquanto o vice substitui a presidência, é ele quem conduz, e não o suplente registrado para substituí-lo.
+    private IQueryable<DesignacaoNaBanca> SuplentesDaVicePresidencia(IQueryable<DesignacaoNaBanca> designacoes,
         IQueryable<SubstituicaoNaBanca> substituicoes)
     {
-        IQueryable<SubstituicaoNaBanca> substituicoesDaPresidencia = substituicoes.Where(substituicao =>
-            contexto.Set<DesignacaoNaBanca>().Any(presidencia => presidencia.Id == substituicao.DesignacaoSubstituidaId &&
-                presidencia.BancaId == substituicao.BancaId && presidencia.FuncaoNaBanca == FuncaoNaBanca.Presidencia));
-        return DesignacoesSubstitutas(DesignacoesTitulares(designacoes).Where(
-            designacao => designacao.FuncaoNaBanca == FuncaoNaBanca.VicePresidencia), substituicoesDaPresidencia);
+        IQueryable<SubstituicaoNaBanca> daPresidencia = SubstituicoesDe(FuncaoNaBanca.Presidencia, substituicoes);
+        return DesignacoesSubstitutas(designacoes, SubstituicoesDe(FuncaoNaBanca.VicePresidencia, substituicoes).Where(doVice =>
+            !daPresidencia.Any(outra => outra.BancaId == doVice.BancaId && outra.DesignacaoSubstitutaId == doVice.DesignacaoSubstituidaId)));
     }
+
+    private IQueryable<SubstituicaoNaBanca> SubstituicoesDe(FuncaoNaBanca funcao, IQueryable<SubstituicaoNaBanca> substituicoes) =>
+        substituicoes.Where(substituicao => contexto.Set<DesignacaoNaBanca>().Any(substituida =>
+            substituida.Id == substituicao.DesignacaoSubstituidaId && substituida.BancaId == substituicao.BancaId && substituida.FuncaoNaBanca == funcao));
 
     private IQueryable<SubstituicaoNaBanca> SubstituicoesEmCurso(DateTimeOffset instante) =>
         contexto.Set<SubstituicaoNaBanca>().AsNoTracking().Where(SubstituicaoNaBanca.EmCursoNoInstante(instante));

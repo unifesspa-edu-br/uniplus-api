@@ -182,7 +182,8 @@ internal static class CenariosDeDecisao
 
         public int Consultas { get; private set; }
         public bool ExercicioDaPresidencia { get; set; }
-        public (string Metodo, string Emissor, string ContaId, Guid ProcessoId, VinculosDaBanca Banca, DateTimeOffset Instante, CancellationToken Token)? ConsultaDePresidencia { get; private set; }
+        public bool ConducaoDosTrabalhos { get; set; }
+        public (string Metodo, string Emissor, string ContaId, Guid ProcessoId, VinculosDaBanca Banca, DateTimeOffset Instante, CancellationToken Token)? ConsultaDaFuncao { get; private set; }
 
         public DesignacoesEmMemoria Designar(Guid processoId, VinculosDaBanca banca, DateTimeOffset? inicio = null, DateTimeOffset? fim = null)
         {
@@ -203,8 +204,16 @@ internal static class CenariosDeDecisao
             VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
         {
             Consultas++;
-            ConsultaDePresidencia = (nameof(ExercePresidenciaAsync), emissor, contaId, processoId, banca, instante, cancellationToken);
+            ConsultaDaFuncao = (nameof(ExercePresidenciaAsync), emissor, contaId, processoId, banca, instante, cancellationToken);
             return Task.FromResult(ExercicioDaPresidencia);
+        }
+
+        public Task<bool> ConduzOsTrabalhosAsync(string emissor, string contaId, Guid processoId,
+            VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
+        {
+            Consultas++;
+            ConsultaDaFuncao = (nameof(ConduzOsTrabalhosAsync), emissor, contaId, processoId, banca, instante, cancellationToken);
+            return Task.FromResult(ConducaoDosTrabalhos);
         }
 
         public Task<bool> ExisteDesignacaoVigenteAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>

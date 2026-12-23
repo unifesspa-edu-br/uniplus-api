@@ -153,7 +153,7 @@
   },
   {
     "nome": "Julgamento de recursos",
-    "descricao": "Julga os recursos encaminhados à banca de recurso, na unidade responsável pela fase, somente para quem está designado à banca; a presidência vem da designação. Não libera dado nem documento: cada um depende da permissão da sua classe.",
+    "descricao": "Julga os recursos encaminhados à banca de recurso, na unidade responsável pela fase, somente para quem está designado à banca; conduz o julgamento quem está na presidência ou na vice-presidência, inclusive como substituto. Não libera dado nem documento: cada um depende da permissão da sua classe.",
     "alcance": "UNIDADE",
     "permissoes": [
       "selecao:recursos:julgar",

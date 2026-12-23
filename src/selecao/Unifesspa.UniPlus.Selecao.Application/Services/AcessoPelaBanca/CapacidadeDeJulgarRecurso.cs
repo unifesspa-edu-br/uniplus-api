@@ -7,14 +7,14 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
 /// <summary>
-/// Responde, sem registrar acesso, em quais bancas de recurso do processo a pessoa julga e em quais delas preside o julgamento.
+/// Responde, sem registrar acesso, em quais bancas de recurso do processo a pessoa julga e em quais delas conduz o julgamento.
 /// É pergunta de capacidade e não vale como decisão: cada ato confere o acesso de novo.
 /// </summary>
 internal static class CapacidadeDeJulgarRecurso
 {
     /// <summary>
     /// As bancas em que a pessoa pode julgar. A identidade incompleta recusa a consulta inteira, como em qualquer decisão de
-    /// acesso; a presidência só se pergunta na banca em que a pessoa julga.
+    /// acesso; a condução só se pergunta na banca em que a pessoa julga.
     /// </summary>
     internal static async Task<Result<IReadOnlyList<BancaDeRecursoDto>>> ConsultarAsync(
         ResolvedorDoAtoDaBancaDeRecurso resolvedor, IVerificadorDeAcesso verificador, Guid processoId, CancellationToken cancellationToken)

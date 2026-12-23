@@ -63,9 +63,9 @@ public sealed class AcessoDaBancaDeRecursoEndpointTests(CascadingFixture fixture
             .Select(static banca => (banca.GetProperty("bancaId").GetGuid(), banca.GetProperty("podePresidir").GetBoolean()))];
     }
 
-    [Theory(DisplayName = "o titular designado julga, e só a presidência preside")]
+    [Theory(DisplayName = "o titular designado julga, e a presidência e o vice conduzem o julgamento sem substituição registrada")]
     [InlineData(FuncaoNaBanca.Integrante, false)]
-    [InlineData(FuncaoNaBanca.VicePresidencia, false)]
+    [InlineData(FuncaoNaBanca.VicePresidencia, true)]
     [InlineData(FuncaoNaBanca.Presidencia, true)]
     public async Task Titular_Julga(FuncaoNaBanca funcao, bool preside)
     {
@@ -77,7 +77,7 @@ public sealed class AcessoDaBancaDeRecursoEndpointTests(CascadingFixture fixture
         (await BancasDeRecursoAsync(conta, cenario.ProcessoId)).Should().Equal((banca.BancaId, preside));
     }
 
-    [Fact(DisplayName = "na substituição, o vice preside e a presidência substituída deixa de julgar")]
+    [Fact(DisplayName = "na substituição, o vice conduz o julgamento e a presidência substituída deixa de julgar")]
     public async Task ViceEmSubstituicao_Preside()
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();

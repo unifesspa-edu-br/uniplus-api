@@ -33,5 +33,5 @@ public sealed record BancaDeHomologacaoDto(Guid FaseId, Guid BancaId, string Nom
 /// <param name="FaseId">Identificador da fase.</param>
 /// <param name="BancaId">Identificador da banca.</param>
 /// <param name="Nome">Citação da banca na configuração vigente.</param>
-/// <param name="PodePresidir">Se a pessoa exerce a presidência do julgamento nessa banca.</param>
+/// <param name="PodePresidir">Se a pessoa conduz o julgamento nessa banca, na presidência ou na vice-presidência.</param>
 public sealed record BancaDeRecursoDto(Guid FaseId, Guid BancaId, string Nome, bool PodePresidir);

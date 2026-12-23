@@ -18,7 +18,8 @@ public interface IDesignacaoDeBanca
     /// A substituição em curso, em qualquer função, retira o titular substituído e põe o substituto no lugar: os dois nunca
     /// atuam juntos, e o titular volta quando a substituição termina.
     /// O lugar da banca é conferido na versão publicada que <see cref="VinculosDaBanca.VersaoConfiguracaoId"/> aponta; sem
-    /// ela, na configuração em edição do processo. A mesma regra vale para <see cref="ExercePresidenciaAsync"/>.
+    /// ela, na configuração em edição do processo. A mesma regra vale para <see cref="ExercePresidenciaAsync"/> e
+    /// <see cref="ConduzOsTrabalhosAsync"/>.
     /// </remarks>
     /// <param name="emissor">O emissor do token. O <c>contaId</c> só identifica a pessoa dentro do emissor que o expediu.</param>
     /// <param name="contaId">O <c>contaId</c> do token.</param>
@@ -34,6 +35,14 @@ public interface IDesignacaoDeBanca
     /// curso da presidência, a vice-presidência que a substitui. Quem está substituído não exerce.
     /// </summary>
     Task<bool> ExercePresidenciaAsync(
+        string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Se a pessoa conduz os trabalhos da banca: o titular da presidência ou da vice-presidência enquanto não está
+    /// substituído, a vice-presidência que substitui a presidência e o suplente que substitui a vice-presidência. O suplente deixa
+    /// de conduzir enquanto o vice substitui a presidência. Quem está substituído não conduz, salvo esse vice.
+    /// </summary>
+    Task<bool> ConduzOsTrabalhosAsync(
         string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken);
 
     /// <summary>Se alguém, quem quer que seja, está designado, e a designação vigente, à banca.</summary>
