@@ -30,8 +30,7 @@ internal sealed partial class GeoTokenProvider : IDisposable
     private readonly TimeProvider _relogio;
     private readonly SemaphoreSlim _trava = new(initialCount: 1, maxCount: 1);
 
-    private string? _token;
-    private DateTimeOffset _expiraEm;
+    private TokenGuardado? _guardado;
     private bool _descartado;
 
     public GeoTokenProvider(
@@ -65,12 +64,13 @@ internal sealed partial class GeoTokenProvider : IDisposable
 
             TokenEndpointResponse resposta = await AutenticarAsync(cancellationToken).ConfigureAwait(false);
 
-            _token = resposta.AccessToken;
-            _expiraEm = _relogio.GetUtcNow().AddSeconds(resposta.ExpiresInSeconds);
+            Volatile.Write(
+                ref _guardado,
+                new TokenGuardado(resposta.AccessToken, _relogio.GetUtcNow().AddSeconds(resposta.ExpiresInSeconds)));
 
             LogTokenRenovado(_logger, _opcoes.OAuth.ClientId, resposta.ExpiresInSeconds);
 
-            return _token;
+            return resposta.AccessToken;
         }
         finally
         {
@@ -84,10 +84,9 @@ internal sealed partial class GeoTokenProvider : IDisposable
         _trava.Wait();
         try
         {
-            if (string.Equals(_token, tokenRecusado, StringComparison.Ordinal))
+            if (string.Equals(_guardado?.Valor, tokenRecusado, StringComparison.Ordinal))
             {
-                _token = null;
-                _expiraEm = default;
+                Volatile.Write(ref _guardado, null);
             }
         }
         finally
@@ -98,12 +97,13 @@ internal sealed partial class GeoTokenProvider : IDisposable
 
     private bool TentarReaproveitar([NotNullWhen(true)] out string? token)
     {
-        string? guardado = _token;
+        // Leitura fora da trava: token e validade vêm do mesmo registro, publicado de uma vez só.
+        TokenGuardado? guardado = Volatile.Read(ref _guardado);
         TimeSpan margem = TimeSpan.FromSeconds(_opcoes.OAuth.MargemDeRenovacaoEmSegundos);
 
-        if (guardado is not null && _relogio.GetUtcNow() < _expiraEm - margem)
+        if (guardado is not null && _relogio.GetUtcNow() < guardado.ExpiraEm - margem)
         {
-            token = guardado;
+            token = guardado.Valor;
             return true;
         }
 
@@ -203,6 +203,11 @@ internal sealed partial class GeoTokenProvider : IDisposable
 
     [LoggerMessage(Level = LogLevel.Error, Message = "O Keycloak recusou a autenticação client_credentials do cliente do Geo. ClientId={ClientId} Status={Status}")]
     private static partial void LogAutenticacaoRecusada(ILogger logger, string clientId, int status);
+
+    private sealed record TokenGuardado(string Valor, DateTimeOffset ExpiraEm)
+    {
+        public override string ToString() => nameof(TokenGuardado);
+    }
 
     private sealed record TokenEndpointResponse
     {
