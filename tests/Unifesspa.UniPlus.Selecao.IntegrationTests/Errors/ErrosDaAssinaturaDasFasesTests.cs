@@ -12,7 +12,7 @@ public sealed class ErrosDaAssinaturaDasFasesTests
 
     [Theory]
     [InlineData("Assinantes.Repetido", "repetido", "Pessoa repetida na lista da fase")]
-    [InlineData("Assinantes.NaoCadastrado", "nao_cadastrado", "Pessoa não cadastrada")]
+    [InlineData("Assinantes.NaoCadastrado", "nao_cadastrado", "Assinante sem aceite confirmado ou fora do cadastro")]
     [InlineData("Assinantes.Inativo", "inativo", "Pessoa inativa")]
     [InlineData("Assinantes.SemAceiteVigente", "sem_aceite_vigente", "Pessoa sem aceite vigente")]
     [InlineData("Assinantes.SemAutoridadePelaUnidadeDaFase", "sem_autoridade_pela_unidade_da_fase", "Pessoa sem autoridade pela unidade da fase")]

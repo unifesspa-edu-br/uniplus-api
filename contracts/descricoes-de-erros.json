@@ -14442,10 +14442,10 @@
         "UNI-REQ-0238"
       ],
       "oQueAconteceu": [
-        "A pessoa indicada na posição informada não foi encontrada no cadastro de assinantes. A primeira posição da lista é 1."
+        "A pessoa indicada na posição informada ainda não confirmou que aceita ser assinante ou não está no cadastro de assinantes. O sistema não distingue os dois casos, porque só reconhece a conta da pessoa depois da primeira confirmação. A primeira posição da lista é 1."
       ],
       "comoResolver": [
-        "Confira a pessoa escolhida para essa posição ou peça à equipe responsável que verifique o cadastro de assinantes."
+        "Na tela Assinantes, confira a coluna Aceite do papel. Se estiver pendente, use Reenviar convite e espere a pessoa confirmar. Se ela não estiver no cadastro, cadastre-a ou escolha outra pessoa para essa posição."
       ],
       "ondeAparece": [
         "Conferência, publicação e rascunho do processo seletivo, na fase"

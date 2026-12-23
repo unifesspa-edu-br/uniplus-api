@@ -10,7 +10,7 @@ internal static class ErrosDaAssinaturaDasFases
     internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
     [
         new(AssinantesErrorCodes.Repetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.assinantes.repetido", "Pessoa repetida na lista da fase")),
-        new(AssinantesErrorCodes.NaoCadastrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.assinantes.nao_cadastrado", "Pessoa não cadastrada")),
+        new(AssinantesErrorCodes.NaoCadastrado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.assinantes.nao_cadastrado", "Assinante sem aceite confirmado ou fora do cadastro")),
         new(AssinantesErrorCodes.Inativo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.assinantes.inativo", "Pessoa inativa")),
         new(AssinantesErrorCodes.SemAceiteVigente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.assinantes.sem_aceite_vigente", "Pessoa sem aceite vigente")),
         new(AssinantesErrorCodes.SemAutoridadePelaUnidadeDaFase, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.assinantes.sem_autoridade_pela_unidade_da_fase", "Pessoa sem autoridade pela unidade da fase")),
