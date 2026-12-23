@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
@@ -22,6 +23,7 @@ public sealed class ErrosDaAvaliacaoDaConvocacaoTests
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.JustificativaInvalida, 422, "uniplus.selecao.avaliacao.justificativa_invalida", "Justificativa inválida")]
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.DestinoIndisponivel, 422, "uniplus.selecao.avaliacao.destino_indisponivel", "Pessoa escolhida indisponível")]
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.AtribuicaoMudou, 409, "uniplus.selecao.avaliacao.atribuicao_mudou", "A atribuição do cadastro mudou")]
+    [InlineData(FiltroPedidoDeCadastros.SituacaoInvalida, 400, "uniplus.selecao.avaliacao.filtro_de_situacao_invalido", "Situação do filtro inválida")]
     public void Resolver_RecusaDosCadastrosDaBanca_DevolveOContrato(string codigo, int status, string codigoPublico, string titulo)
     {
         (int Status, string Type, string Title, string Code, bool RetryableConflict) resultado =

@@ -73,7 +73,7 @@ internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioD
 
     public ValueTask DisposeAsync() => cenario.DisposeAsync();
 
-    private static MonolitoDbContext CriarContexto(CascadingFixture fixture) => new(new DbContextOptionsBuilder<MonolitoDbContext>()
+    internal static MonolitoDbContext CriarContexto(CascadingFixture fixture) => new(new DbContextOptionsBuilder<MonolitoDbContext>()
         .UseNpgsql(fixture.ConnectionString).UseSnakeCaseNamingConvention()
         .AddInterceptors(new SoftDeleteInterceptor(TimeProvider.System, userContext: null),
             new AuditableInterceptor(TimeProvider.System, userContext: null)).Options);

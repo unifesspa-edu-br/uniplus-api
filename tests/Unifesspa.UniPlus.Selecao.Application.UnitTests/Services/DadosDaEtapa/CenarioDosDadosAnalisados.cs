@@ -69,6 +69,9 @@ internal sealed class CenarioDosDadosAnalisados
 
     internal SituacaoInscricao Situacao { get; set; } = SituacaoInscricao.Enviada;
 
+    /// <summary>Por chave da banca, os itens que ela confere na próxima versão publicada.</summary>
+    internal Dictionary<string, ItemDeConferencia[]> ItensDeConferencia { get; } = [];
+
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
 
     internal IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
@@ -108,11 +111,18 @@ internal sealed class CenarioDosDadosAnalisados
         return this;
     }
 
-    internal ApuracaoDosDadosAnalisados Apuracao()
+    internal ApuracaoDosDadosAnalisados Apuracao() => new(Inscricoes, ApuracaoPorVersao());
+
+    /// <summary>O fuso institucional que a apuração resolve; o teste o faz falhar para simular a apuração que não termina.</summary>
+    internal IResolvedorFusoInstitucional Fuso { get; } = FusoEmUtc();
+
+    internal ApuracaoPorVersaoDoFormulario ApuracaoPorVersao() => new(new(Processos, _codecs), Respostas, new(Processos, _codecs), Fuso);
+
+    private static IResolvedorFusoInstitucional FusoEmUtc()
     {
         IResolvedorFusoInstitucional fuso = Substitute.For<IResolvedorFusoInstitucional>();
         fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
-        return new(Inscricoes, new(new(Processos, _codecs), Respostas, new(Processos, _codecs), fuso));
+        return fuso;
     }
 
     internal async Task<DadosAnalisados> ApurarAsync(Guid versaoId, EtapaProcesso etapa, string modalidade = "LB_PPI")
@@ -121,14 +131,15 @@ internal sealed class CenarioDosDadosAnalisados
         return await Apuracao().ApurarAsync(ProcessoId, versao.Value!, etapa, (InscricaoId, modalidade), CancellationToken.None);
     }
 
-    private static ConfiguracaoPublicada Configuracao(IReadOnlyList<EtapaProcesso> etapas, RegraDeComprovacao[] exigencias)
+    private ConfiguracaoPublicada Configuracao(IReadOnlyList<EtapaProcesso> etapas, RegraDeComprovacao[] exigencias)
     {
         FaseCronograma inscricao = FormularioDeTeste.FaseDeInscricao(2);
         FormularioProcesso formulario = FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, inscricao.Id),
             CronogramaDoProcesso.Do([inscricao]), null, FormularioDeTeste.Paginas()).Value!;
         ConfiguracaoPublicada comPerguntas = VersoesPublicadasDeTeste.Versao([formulario], Perguntas(formulario), [GrupoDaFamilia(formulario)], [inscricao]);
-        ConfiguracaoPublicada comEtapas = BancasDaChamadaDeTeste.Configuracao(BancasDaChamadaDeTeste.Fase(), etapas, new Dictionary<string, string[]?>(),
-            ConfiguracaoPublicadaDeTeste.ComExigencias(comPerguntas, exigencias));
+        ConfiguracaoPublicada comEtapas = BancasDaChamadaDeTeste.Configuracao(BancasDaChamadaDeTeste.Fase(), etapas,
+            ItensDeConferencia.Keys.ToDictionary(static chave => chave, static _ => (string[]?)null),
+            ConfiguracaoPublicadaDeTeste.ComExigencias(comPerguntas, exigencias), ItensDeConferencia);
         return new(comEtapas.Cronograma, comEtapas.Avaliacao, comEtapas.Vagas, comEtapas.Exigencias, comEtapas.Coleta, comEtapas.DivulgacaoETaxa, null)
         {
             DatasDeReferenciaDosDados = [new(IdadeDoMembro.Idade, new DateOnly(2027, 1, 1), null)],

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Services;
 using Services.AcessoPelaBanca;
 using Services.AtribuicaoDosCadastros;
+using Services.CadastrosDaBanca;
 using Services.ConflitosDoInep;
 using Services.ConsultaDaApuracao;
 using Services.DecisaoDaHomologacao;
@@ -75,6 +76,18 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDosCadastros>();
         services.AddScoped<ConferenciaDaAtribuicao>();
         services.AddScoped<AtribuicaoAPessoaEscolhida>();
+        AddConsultaDosCadastros(services);
+    }
+
+    private static void AddConsultaDosCadastros(IServiceCollection services)
+    {
+        services.AddScoped<QuemLeOsCadastros>();
+        services.AddScoped<ProjecaoDosCadastros>();
+        services.AddScoped<ListagemDosCadastros>();
+        services.AddScoped<ResumoDosCadastros>();
+        services.AddScoped<ItensDeConferenciaDoCadastro>();
+        services.AddScoped<ConteudoLidoPelaBanca>();
+        services.AddScoped<AberturaDoCadastro>();
     }
 
     private static void AddComposicaoDasBancas(IServiceCollection services)

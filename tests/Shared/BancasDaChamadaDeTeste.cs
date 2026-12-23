@@ -49,12 +49,14 @@ internal static class BancasDaChamadaDeTeste
     }
 
     /// <param name="atende">Por chave da banca, as modalidades que ela atende; nulo é a lista não declarada.</param>
-    internal static ConfiguracaoPublicada Configuracao(
-        FaseCronograma fase, IReadOnlyList<EtapaProcesso> etapas, IReadOnlyDictionary<string, string[]?> atende, ConfiguracaoPublicada? modelo = null)
+    /// <param name="itens">Por chave da banca, os itens que ela confere; a banca só entra por aqui quando também está em <paramref name="atende"/>.</param>
+    internal static ConfiguracaoPublicada Configuracao(FaseCronograma fase, IReadOnlyList<EtapaProcesso> etapas,
+        IReadOnlyDictionary<string, string[]?> atende, ConfiguracaoPublicada? modelo = null, IReadOnlyDictionary<string, ItemDeConferencia[]>? itens = null)
     {
         ConfiguracaoPublicada demais = modelo ?? VersoesPublicadasDeTeste.Versao([], []);
-        ConferenciasDasBancasPorChave conferencias = new(atende.Select(static banca => new ConferenciaDaBancaDeclarada(
-            Chave(banca.Key), banca.Value?.Select(static codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7())).ToList(), [])));
+        ConferenciasDasBancasPorChave conferencias = new(atende.Select(banca => new ConferenciaDaBancaDeclarada(
+            Chave(banca.Key), banca.Value?.Select(static codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7())).ToList(),
+            itens?.GetValueOrDefault(banca.Key) ?? [])));
 
         return new(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [fase, .. demais.Cronograma.CronogramaFases], conferencias),
