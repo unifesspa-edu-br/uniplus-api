@@ -101,6 +101,7 @@ public static class SelecaoApplicationServiceRegistration
     {
         services.AddScoped<ResolvedorDoEscopoDeNotasDoEnem>();
         services.AddScoped<LeitorDoEnvioDaEdicao>();
+        services.AddScoped<LeitorDoEstadoDoRetornoNaParte>();
         services.AddScoped<RegistroDoRecebimentoDoRetorno>();
         services.AddScoped<ResolvedorDoAtoDaBancaDoInep>();
         services.AddScoped<ResolvedorDoAtoDaBancaDaHomologacao>();
