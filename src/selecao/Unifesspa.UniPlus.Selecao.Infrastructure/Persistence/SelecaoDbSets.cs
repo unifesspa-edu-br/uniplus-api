@@ -152,6 +152,12 @@ public static class SelecaoDbSets
 
         public DbSet<AtribuicaoDaAvaliacao> AtribuicoesDaAvaliacao => contexto.Set<AtribuicaoDaAvaliacao>();
 
+        public DbSet<ParecerDaBanca> PareceresDaBanca => contexto.Set<ParecerDaBanca>();
+
+        public DbSet<ItemDoParecer> ItensDoParecer => contexto.Set<ItemDoParecer>();
+
+        public DbSet<DevolucaoDaAvaliacao> DevolucoesDaAvaliacao => contexto.Set<DevolucaoDaAvaliacao>();
+
         public DbSet<GeracaoDeEnvioAoInep> GeracoesDeEnvioAoInep => contexto.Set<GeracaoDeEnvioAoInep>();
         public DbSet<RecebimentoDeParteDoEnvio> RecebimentosDePartesDoEnvio => contexto.Set<RecebimentoDeParteDoEnvio>();
 

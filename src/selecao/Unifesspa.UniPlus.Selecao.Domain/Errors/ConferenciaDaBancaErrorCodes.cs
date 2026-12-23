@@ -7,4 +7,5 @@ public static class ConferenciaDaBancaErrorCodes
     public const string MarcacaoRepetida = "ConferenciaDaBanca.MarcacaoRepetida";
     public const string RespostaInvalida = "ConferenciaDaBanca.RespostaInvalida";
     public const string ItemSemMarcacao = "ConferenciaDaBanca.ItemSemMarcacao";
+    public const string ListaAcimaDoLimite = "ConferenciaDaBanca.ListaAcimaDoLimite";
 }

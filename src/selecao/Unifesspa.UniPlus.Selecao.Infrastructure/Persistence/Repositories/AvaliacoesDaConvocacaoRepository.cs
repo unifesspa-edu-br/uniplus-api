@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto, IOptions<TravaDoProcessoOptions> opcoes)
@@ -47,7 +48,9 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<int> ContarDaDesignacaoAsync(Guid designacaoId, CancellationToken cancellationToken) =>
-        contexto.AvaliacoesDaConvocacao.CountAsync(avaliacao => avaliacao.DesignacaoId == designacaoId, cancellationToken);
+        contexto.AvaliacoesDaConvocacao
+            .Where(AvaliacaoDaConvocacao.NaSituacao(SituacaoDoCadastroNaBanca.EmAnalise))
+            .CountAsync(avaliacao => avaliacao.DesignacaoId == designacaoId, cancellationToken);
 
     public void Adicionar(AtribuicaoDaAvaliacao atribuicao)
     {

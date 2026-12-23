@@ -46,5 +46,14 @@ public static class AvaliacaoDaConvocacaoErrors
     public static DomainError SemItemADecidir() =>
         new(AvaliacaoDaConvocacaoErrorCodes.SemItemADecidir, "Nenhum documento deste cadastro cabe a esta banca. Avise a presidência.");
 
+    public static DomainError JaConcluida() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.JaConcluida, "Devolva o cadastro para nova análise antes de atribuí-lo.");
+
+    public static DomainError NaoConcluida() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.NaoConcluida, "Só é possível devolver um cadastro com parecer registrado.");
+
+    public static DomainError NaoAtribuidaAVoce() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.NaoAtribuidaAVoce, "O cadastro está com outra pessoa ou voltou para a lista da banca.");
+
     private static string Quantidade(int cadastros) => cadastros == 1 ? "1 cadastro" : $"{cadastros} cadastros";
 }

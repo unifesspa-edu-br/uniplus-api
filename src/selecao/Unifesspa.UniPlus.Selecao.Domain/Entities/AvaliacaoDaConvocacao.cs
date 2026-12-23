@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>A avaliação que a banca faz de uma convocação que recebeu; cada encaminhamento tem uma só.</summary>
@@ -24,6 +25,9 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
 
     /// <summary>O registro do histórico que deu o cadastro a quem avalia agora.</summary>
     public Guid? AtribuicaoVigenteId { get; private set; }
+
+    /// <summary>O parecer que vale; nulo enquanto o cadastro está em análise, inclusive depois de devolvido.</summary>
+    public Guid? ParecerVigenteId { get; private set; }
 
     public SituacaoDoCadastroNaBanca Situacao => CalcularSituacao(this);
 
@@ -60,10 +64,17 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         return TornarVigente(atribuicao);
     }
 
-    /// <summary>A recusa de passar o cadastro a quem já o tem, ou nula quando ele está livre ou com outra pessoa. Não altera a avaliação.</summary>
+    /// <summary>
+    /// A recusa de passar a outra pessoa o cadastro que já tem parecer, ou a quem já o tem; nula nos outros casos. Não altera a avaliação.
+    /// </summary>
     public DomainError? RecusaParaAtribuir(DesignacaoNaBanca destino)
     {
         ArgumentNullException.ThrowIfNull(destino);
+        if (ParecerVigenteId is not null)
+        {
+            return AvaliacaoDaConvocacaoErrors.JaConcluida();
+        }
+
         return DesignacaoId == destino.Id ? AvaliacaoDaConvocacaoErrors.JaComAPessoaEscolhida() : null;
     }
 
@@ -77,6 +88,72 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         RecusaParaAtribuir(destino) is { } recusa
             ? Result<AtribuicaoDaAvaliacao>.Failure(recusa)
             : TornarVigente(AtribuicaoDaAvaliacao.DeQuemConduz(this, destino, quemAtribui, justificativa, instante));
+
+    /// <summary>A recusa de quem quer registrar o parecer sem ter o cadastro, ou nula quando o tem. Não altera a avaliação.</summary>
+    public DomainError? RecusaParaConcluir(DesignacaoNaBanca designacao)
+    {
+        ArgumentNullException.ThrowIfNull(designacao);
+        return DesignacaoId == designacao.Id ? null : AvaliacaoDaConvocacaoErrors.NaoAtribuidaAVoce();
+    }
+
+    /// <summary>
+    /// Quem tem o cadastro registra o parecer, que passa a ser o vigente e substitui o último. Devolve o registro, que quem chama grava
+    /// junto com a avaliação.
+    /// </summary>
+    /// <param name="designacao">A designação de quem assina.</param>
+    /// <param name="conferido">O parecer que passou por todas as conferências.</param>
+    /// <param name="cifrado">O conteúdo do mesmo parecer, já cifrado.</param>
+    /// <param name="ultimoParecer">O último parecer registrado, mesmo que o cadastro tenha sido devolvido depois; nulo quando não há.</param>
+    /// <param name="instante">O instante do registro.</param>
+    public Result<ParecerDaBanca> Concluir(DesignacaoNaBanca designacao, ParecerConferido conferido, ParecerCifrado cifrado,
+        ParecerDaBanca? ultimoParecer, DateTimeOffset instante)
+    {
+        ArgumentNullException.ThrowIfNull(designacao);
+        ConferirUltimoParecer(ultimoParecer);
+        if (RecusaParaConcluir(designacao) is { } recusa)
+        {
+            return Result<ParecerDaBanca>.Failure(recusa);
+        }
+
+        ParecerDaBanca parecer = ParecerDaBanca.Registrar(this, designacao.Pessoa, conferido, cifrado, ultimoParecer, instante);
+        ParecerVigenteId = parecer.Id;
+        return Result<ParecerDaBanca>.Success(parecer);
+    }
+
+    /// <summary>A recusa de devolver o cadastro que não tem parecer vigente, ou nula quando ele tem. Não altera a avaliação.</summary>
+    public DomainError? RecusaParaDevolver() => ParecerVigenteId is null ? AvaliacaoDaConvocacaoErrors.NaoConcluida() : null;
+
+    /// <summary>
+    /// Quem conduz a banca devolve o cadastro concluído para nova análise, com a mesma pessoa. O parecer deixa de ser o vigente e continua
+    /// gravado. Devolve o registro, que quem chama grava junto com a avaliação.
+    /// </summary>
+    /// <param name="devolucaoId">O identificador da devolução, que a justificativa cifrada leva.</param>
+    /// <param name="quemDevolve">A pessoa que devolve.</param>
+    /// <param name="justificativa">O motivo, já cifrado.</param>
+    /// <param name="instante">O instante da devolução.</param>
+    public Result<DevolucaoDaAvaliacao> Devolver(Guid devolucaoId, PessoaDaBanca quemDevolve, TextoSensivelCifrado justificativa,
+        DateTimeOffset instante)
+    {
+        ArgumentNullException.ThrowIfNull(justificativa);
+        if (RecusaParaDevolver() is { } recusa)
+        {
+            return Result<DevolucaoDaAvaliacao>.Failure(recusa);
+        }
+
+        DevolucaoDaAvaliacao devolucao = DevolucaoDaAvaliacao.DoParecerVigente(this, devolucaoId, quemDevolve, justificativa, instante);
+        ParecerVigenteId = null;
+        return Result<DevolucaoDaAvaliacao>.Success(devolucao);
+    }
+
+    private void ConferirUltimoParecer(ParecerDaBanca? ultimoParecer)
+    {
+        bool deOutraAvaliacao = ultimoParecer is not null && ultimoParecer.AvaliacaoId != Id;
+        bool diferenteDoVigente = ParecerVigenteId is not null && ultimoParecer?.Id != ParecerVigenteId;
+        if (deOutraAvaliacao || diferenteDoVigente)
+        {
+            throw new ArgumentException("O parecer informado não é o último da avaliação.", nameof(ultimoParecer));
+        }
+    }
 
     private Result<AtribuicaoDaAvaliacao> TornarVigente(AtribuicaoDaAvaliacao atribuicao)
     {

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosD
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Confere as respostas da lista de conferência: primeiro cada marcação, na posição em que foi enviada, e depois os itens sem resposta.
@@ -23,11 +24,17 @@ internal static class ConferenciaDasMarcacoes
 
         return
         [
+            .. DaLista(chavesAplicaveis),
             .. dasMarcacoes,
             .. chavesAplicaveis.Where(chave => !respondidas.Contains(chave)).Select(static chave =>
                 new FieldError(Lista, ConferenciaDaBancaErrors.ItemSemMarcacao(), Identificadores: Identificar(chave))),
         ];
     }
+
+    private static IEnumerable<FieldError> DaLista(IReadOnlyList<string> chavesAplicaveis) =>
+        chavesAplicaveis.Count > ConteudoCifradoDasMarcacoes.MaximoDeRespostas
+            ? [new FieldError(Lista, ConferenciaDaBancaErrors.ListaAcimaDoLimite())]
+            : [];
 
     private static FieldError[] DaMarcacao(
         MarcacaoInformada marcacao, string campo, HashSet<string> respondidas, IReadOnlyList<string> chavesAplicaveis)

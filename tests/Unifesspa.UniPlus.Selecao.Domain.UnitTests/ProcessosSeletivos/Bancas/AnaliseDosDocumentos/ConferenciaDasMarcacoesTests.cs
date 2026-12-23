@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static ParecerDeTeste;
 
@@ -60,6 +61,21 @@ public sealed class ConferenciaDasMarcacoesTests
     [Fact]
     public void Conferir_BancaSemListaDeConferencia_AceitaSemMarcacoes() =>
         ParecerConferido.Conferir(TudoAceito() with { Marcacoes = [] }, Analise, [], Motivos, []).IsSuccess.Should().BeTrue();
+
+    [Theory]
+    [InlineData(ConteudoCifradoDasMarcacoes.MaximoDeRespostas, true)]
+    [InlineData(ConteudoCifradoDasMarcacoes.MaximoDeRespostas + 1, false)]
+    public void Conferir_ListaPublicadaAcimaDoQueCabeNoParecer_RecusaEmVezDeFalharNaGravacao(int quantidade, bool aceito)
+    {
+        string[] chaves = [.. Enumerable.Range(1, quantidade).Select(static numero => $"item_{numero}")];
+        ParecerInformado parecer = TudoAceito() with { Marcacoes = [.. chaves.Select(static chave => new MarcacaoInformada(chave, "ATENDIDO"))] };
+
+        Result<ParecerConferido> resultado = ParecerConferido.Conferir(parecer, Analise, [], Motivos, chaves);
+
+        resultado.IsSuccess.Should().Be(aceito);
+        resultado.Errors.Select(static recusa => recusa.Error.Code)
+            .Should().Equal(aceito ? [] : [ConferenciaDaBancaErrorCodes.ListaAcimaDoLimite]);
+    }
 
     private static Result<ParecerConferido> Marcar(MarcacaoInformada[] marcacoes) => Conferir(TudoAceito() with { Marcacoes = marcacoes });
 }
