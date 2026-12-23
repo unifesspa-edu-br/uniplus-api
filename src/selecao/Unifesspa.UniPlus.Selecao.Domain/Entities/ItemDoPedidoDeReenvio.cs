@@ -16,12 +16,16 @@ public sealed class ItemDoPedidoDeReenvio : IForensicEntity
     /// <summary>O motivo e a explicação, cifrados.</summary>
     public ConteudoCifradoDoParecer Conteudo { get; private init; } = null!;
 
+    /// <summary>Resumo do que a banca conferiu no item, para dizer se a pessoa o mudou depois.</summary>
+    public byte[] ResumoDoConferido { get; private init; } = null!;
+
     private ItemDoPedidoDeReenvio() { }
 
     public static ItemDoPedidoDeReenvio Do(Guid pedidoId, ItemCifradoDoPedido cifrado)
     {
         ArgumentNullException.ThrowIfNull(cifrado);
         ArgumentOutOfRangeException.ThrowIfEqual(cifrado.Id, Guid.Empty, nameof(cifrado));
+        ArgumentNullException.ThrowIfNull(cifrado.ResumoDoConferido, nameof(cifrado));
         ConferirOItem(cifrado.Item);
         return new()
         {
@@ -31,6 +35,7 @@ public sealed class ItemDoPedidoDeReenvio : IForensicEntity
             DadoCodigo = cifrado.Item.DadoCodigo,
             OcorrenciaId = cifrado.Item.OcorrenciaId,
             Conteudo = cifrado.Conteudo,
+            ResumoDoConferido = cifrado.ResumoDoConferido,
         };
     }
 

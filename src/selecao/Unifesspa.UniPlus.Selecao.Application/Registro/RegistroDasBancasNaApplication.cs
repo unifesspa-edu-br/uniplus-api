@@ -188,6 +188,9 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<PreparoDaConclusaoDaPreAnalise>();
         services.AddScoped<GravacaoDaConclusaoDaPreAnalise>();
         services.AddScoped<ConclusaoDaPreAnaliseDoCadastro>();
+        services.AddScoped<PreparoDaReaberturaDaPreAnalise>();
+        services.AddScoped<GravacaoDaReaberturaDaPreAnalise>();
+        services.AddScoped<ReaberturaDaPreAnaliseDoCadastro>();
         AddLeiturasDaPreAnalise(services);
     }
 
@@ -197,6 +200,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<LeituraDaPreAnalise>();
         services.AddScoped<PedidosEntreguesDaConvocacao>();
         services.AddScoped<MontagemDosPedidosDaPessoa>();
+        services.AddScoped<SituacoesDosItensPedidos>();
     }
 
     private static void AddComposicaoDasBancas(IServiceCollection services)

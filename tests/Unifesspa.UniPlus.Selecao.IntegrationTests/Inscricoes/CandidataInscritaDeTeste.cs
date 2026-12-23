@@ -154,6 +154,9 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     public Task<HttpResponseMessage> ListarAsync() => InscricaoPelaBordaDeTeste.EnviarAsync(
         _cliente, HttpMethod.Get, $"{Rota}/convocacoes", "convocacoes-da-inscricao", null, null, null);
 
+    public Task<HttpResponseMessage> PedidosDeReenvioAsync(Guid convocacaoId) => InscricaoPelaBordaDeTeste.EnviarAsync(
+        _cliente, HttpMethod.Get, $"{Rota}/convocacoes/{convocacaoId}/pedidos-de-reenvio", "pedidos-de-reenvio-da-convocacao", null, null, null);
+
     public Task<HttpResponseMessage> AbrirAsync(Guid convocacaoId, string formulario) => InscricaoPelaBordaDeTeste.EnviarAsync(
         _cliente, HttpMethod.Get, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}", "formulario-da-convocacao", null, null, null);
 

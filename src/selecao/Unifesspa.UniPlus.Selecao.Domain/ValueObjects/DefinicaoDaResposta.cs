@@ -129,6 +129,11 @@ public sealed record DefinicaoDaResposta(
             : valor;
     }
 
+    /// <summary>A lista de escolhas numa ordem fixa, porque marcar as mesmas opções em outra ordem é a mesma resposta; o resto, como está.</summary>
+    internal static JsonElement EscolhasEmOrdem(JsonElement valor) => valor.ValueKind == JsonValueKind.Array
+        ? JsonSerializer.SerializeToElement(valor.EnumerateArray().OrderBy(static escolha => escolha.GetRawText(), StringComparer.Ordinal).ToArray())
+        : valor;
+
     private static JsonElement EnderecoNaFormaCanonica(JsonElement valor) =>
         EnderecoDeclarado.TentarLer(valor, out EnderecoDeclarado endereco)
             ? (endereco with { Cep = endereco.CepSomenteDigitos ?? endereco.Cep }).ParaJson()

@@ -20,8 +20,10 @@ public sealed class GravacaoDaConclusaoDaPreAnalise(
     internal async Task<Result<ConclusaoDaPreAnalise>> GravarAsync(CadastroLiberado cadastro, ConclusaoPreparada preparada,
         DateTimeOffset instante, CancellationToken cancellationToken)
     {
+        ConclusaoDaPreAnalise? ultima = await avaliacoes
+            .ObterUltimaConclusaoAsync(cadastro.Avaliacao.Id, cancellationToken).ConfigureAwait(false);
         Result<ConclusaoDaPreAnalise> concluida = cadastro.Avaliacao.ConcluirPreAnalise(
-            cadastro.Designacao, preparada.Cifrada, preparada.Comprovantes, instante);
+            cadastro.Designacao, preparada.Cifrada, preparada.Comprovantes, ultima, instante);
         return concluida.IsFailure ? concluida : await SalvarAsync(concluida.Value!, cancellationToken).ConfigureAwait(false);
     }
 

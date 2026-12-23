@@ -25,7 +25,8 @@ public sealed class VotacoesDaAvaliacaoRepositoryTests : IDisposable
 
     private readonly UniPlusDbContext _contexto = ModeloDaSelecao.ContextoSemBanco();
 
-    private CifradorDoParecer Cifrador => new(_provedor.GetRequiredService<IUniPlusEncryptionService>());
+    private CifradorDoParecer Cifrador => new(
+        _provedor.GetRequiredService<IUniPlusEncryptionService>(), _provedor.GetRequiredService<IUniPlusBlindIndexService>());
 
     public void Dispose()
     {

@@ -48,7 +48,8 @@ public sealed class ParecerDaBancaGravacaoTests(ProcessoSeletivoDbFixture fixtur
         CadastroComParecerDeTeste cadastro = await CadastroComParecerDeTeste.IncluirAsync(cenario);
         string[] chaves = [.. DeclararLista(ItensDeConferenciaDaBanca.MaximoDeItens).Value!.Select(static item => item.Chave.Valor)];
         await using ServiceProvider servicos = CadastroComParecerDeTeste.ServicosComCifra();
-        CifradorDoParecer cifrador = new(servicos.GetRequiredService<IUniPlusEncryptionService>());
+        CifradorDoParecer cifrador = new(
+            servicos.GetRequiredService<IUniPlusEncryptionService>(), servicos.GetRequiredService<IUniPlusBlindIndexService>());
 
         ParecerDaBanca gravado = await cadastro.ConcluirComListaEGravarAsync(chaves, cifrador);
 

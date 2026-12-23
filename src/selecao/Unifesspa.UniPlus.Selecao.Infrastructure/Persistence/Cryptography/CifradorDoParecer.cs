@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 
-internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra) : ICifradorDoParecer
+internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra, IUniPlusBlindIndexService resumidor) : ICifradorDoParecer
 {
     private const int TamanhoDoBloco = 1_024;
 
@@ -45,6 +45,13 @@ internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra) : ICifr
         ConteudoCifradoDoParecer.Reidratar(await CifrarAsync(
             new CabecalhoDoItemDoPedido(conteudo.ItemDoPedidoId, conteudo.MotivoId),
             BytesDoTexto(conteudo.Explicacao), cancellationToken).ConfigureAwait(false));
+
+    public Task<byte[]> ResumirAsync(Guid itemDoPedidoId, string? conteudo, CancellationToken cancellationToken) =>
+        resumidor.ComputarAsync(
+            SelecaoEncryptionKeys.SensiveisHmac,
+            // A marca separa o item sem conteúdo do item com conteúdo vazio.
+            Encoding.UTF8.GetBytes($"item-do-pedido:{itemDoPedidoId:D}:{(conteudo is null ? "ausente" : "presente:" + conteudo)}"),
+            cancellationToken);
 
     public async Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoParecerPreliminar conteudo, CancellationToken cancellationToken) =>
         ConteudoCifradoDoParecer.Reidratar(await CifrarAsync(

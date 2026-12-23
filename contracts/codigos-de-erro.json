@@ -8817,9 +8817,19 @@
       "titulo": "Motivo que não se aplica"
     },
     {
+      "codigo": "uniplus.selecao.pre_analise.nao_concluida",
+      "status": 409,
+      "titulo": "A pré-análise não está concluída"
+    },
+    {
       "codigo": "uniplus.selecao.pre_analise.prazo_encerrado",
       "status": 422,
       "titulo": "Prazo de envio encerrado"
+    },
+    {
+      "codigo": "uniplus.selecao.pre_analise.sem_reenvio_para_rever",
+      "status": 409,
+      "titulo": "Não há reenvio para rever"
     },
     {
       "codigo": "uniplus.selecao.precondicao_falhou",

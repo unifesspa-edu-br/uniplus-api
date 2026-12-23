@@ -14,7 +14,7 @@ internal static class DocumentoDeRecursoDeTeste
     public static void LigarAoRecurso(ApresentacaoDeDocumento documento) =>
         Preencher(documento, static d => d.RecursoId, Guid.CreateVersion7());
 
-    private static void Preencher<TEntidade, TValor>(TEntidade entidade, Expression<Func<TEntidade, TValor>> propriedade, TValor valor)
+    internal static void Preencher<TEntidade, TValor>(TEntidade entidade, Expression<Func<TEntidade, TValor>> propriedade, TValor valor)
         where TEntidade : class
     {
         DbContextOptions<Contexto> opcoes = new DbContextOptionsBuilder<Contexto>()

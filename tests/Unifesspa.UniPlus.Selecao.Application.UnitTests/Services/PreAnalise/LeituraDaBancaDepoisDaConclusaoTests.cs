@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.PreAnalise;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -98,11 +100,70 @@ public sealed class LeituraDaBancaDepoisDaConclusaoTests
     }
 
     [Fact]
+    public async Task Abrir_NaBancaEncerrada_ImpedeReabrirSoPeloEncerramento()
+    {
+        Concluir();
+        _cenario.EncerrarABanca();
+
+        CadastroAbertoDto aberto = await LerAsync(_cenario.Designacao.Id);
+
+        aberto.PreAnalise!.PodeReabrir.Should().BeFalse();
+        aberto.PreAnalise.ImpedimentosDaReabertura.Select(static impedimento => impedimento.Codigo)
+            .Should().Equal(Domain.Errors.CadastroDaBancaErrorCodes.BancaEncerrada);
+    }
+
+    [Fact]
     public async Task Abrir_PorQuemNaoTemOCadastro_ImpedeConcluir()
     {
         CadastroAbertoDto aberto = await LerAsync(Guid.CreateVersion7());
 
         aberto.PreAnalise!.PodeConcluir.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ParaABancaAsync_PedidoDeFamiliar_NaoMostraNomeNemReleComprovante()
+    {
+        ComprovanteInscricao comprovante = ComprovanteDaFamilia();
+        EntregaDaPreAnalise entrega = PedidoDaFamilia(comprovante);
+        IComprovanteDaInscricaoRepository comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
+        MontagemDosPedidosDaPessoa montagem = new(_motivos, _cenario.Cifrador, comprovantes);
+        VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_cenario.Encaminhamento.ProcessoSeletivoId);
+        ConvocacaoDaPessoa convocacao = new(null!, new(versao, null!), []);
+
+        PedidosEntreguesNaLeituraDaBanca resultado = await montagem.ParaABancaAsync(
+            _cenario.Encaminhamento.ProcessoSeletivoId, convocacao, entrega, CancellationToken.None);
+
+        PedidoDeReenvioDoItemDto pedido = resultado.PorItem.Single().Single();
+        pedido.Explicacao.Should().Be("Envie de novo.");
+        JsonSerializer.Serialize(pedido).Should().NotContain("Marina Exemplo");
+        await comprovantes.DidNotReceiveWithAnyArgs().ObterPorIdAsync(default, default, default);
+    }
+
+    private ComprovanteInscricao ComprovanteDaFamilia()
+    {
+        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = new()
+        {
+            ["FAMILIA"] = [new("pessoa", new Dictionary<string, JsonElement>
+                { ["NOME_MEMBRO_FAMILIA"] = JsonSerializer.SerializeToElement("Marina Exemplo") })],
+        };
+        PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
+            OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(), grupos, []);
+        return ComprovanteInscricao.Emitir(_cenario.Encaminhamento.InscricaoId, "000123", CenarioDoParecerDeTeste.Instante,
+            preenchimento, new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante(null, null));
+    }
+
+    private EntregaDaPreAnalise PedidoDaFamilia(ComprovanteInscricao comprovante)
+    {
+        ItemCifradoDoPedido item = new(Guid.CreateVersion7(), new(null, NomeDaMae, "pessoa"), ConteudoCifradoDoParecer.Reidratar([1]), [1]);
+        ConclusaoCifrada cifrada = new(Guid.CreateVersion7(), ConteudoCifradoDasMarcacoes.Reidratar([2]), null,
+            [new(Formulario, comprovante.Id, [item])], []);
+        ConclusaoDaPreAnalise conclusao = _cenario.Avaliacao.ConcluirPreAnalise(
+            _cenario.Designacao, cifrada, [comprovante.Id], null, CenarioDoParecerDeTeste.Instante).Value!;
+        Registrar(conclusao, item.Id, _banca.Id);
+        ConclusaoDaConvocacao daConvocacao = new(conclusao, _banca.Id);
+        PedidoDeReenvio pedido = conclusao.Pedidos.Single();
+        ItemEntregue entregue = new(pedido.Itens.Single(), comprovante, SituacaoDoPedidoDeReenvio.Aberto);
+        return new([new(daConvocacao, pedido, null, [entregue])], [], [comprovante], [daConvocacao]);
     }
 
     private Task<CadastroAbertoDto> LerAsync(Guid designacaoId)
@@ -113,22 +174,25 @@ public sealed class LeituraDaBancaDepoisDaConclusaoTests
             DadosDeclarados = [new SecaoDeclaradaDto(Formulario, "dados", null, [Dado()], [])],
             PreAnalise = new(_banca, []),
         };
-        LeituraDaPreAnalise leitura = new(new FormulariosDaBancaNaConvocacao(_convocacoes, _processos, _codecs),
-            Substitute.For<IPreenchimentoDaConvocacaoRepository>(), new RelogioFixo(CenarioDoParecerDeTeste.Instante),
-            new(_cenario.Avaliacoes, Substitute.For<IComprovanteDaInscricaoRepository>()), new(_motivos, _cenario.Cifrador));
-        return leitura.CompletarAsync(Aberto(conteudo), conteudo,
+        return Leitura().CompletarAsync(Aberto(conteudo), conteudo,
             new(new CadastroRecebido(_cenario.Avaliacao, _cenario.Encaminhamento), _banca,
                 new LeitorDosCadastros(_banca.Id, designacaoId, new DecisaoPermitida(null!, null!, null!), Decisao: null!)),
             salvas: null, CancellationToken.None);
     }
 
+    private LeituraDaPreAnalise Leitura() => new(new FormulariosDaBancaNaConvocacao(_convocacoes, _processos, _codecs),
+        Substitute.For<IPreenchimentoDaConvocacaoRepository>(), new RelogioFixo(CenarioDoParecerDeTeste.Instante),
+        new(_cenario.Avaliacoes, Substitute.For<IComprovanteDaInscricaoRepository>(),
+            new(Substitute.For<IPreenchimentoDaConvocacaoRepository>(), _cenario.Cifrador)),
+        new(_motivos, _cenario.Cifrador, Substitute.For<IComprovanteDaInscricaoRepository>()), _cenario.Cadastros);
+
     private void Concluir(Guid? bancaId = null)
     {
-        ItemCifradoDoPedido item = new(Guid.CreateVersion7(), new(null, NomeDaMae, null), ConteudoCifradoDoParecer.Reidratar([1]));
+        ItemCifradoDoPedido item = new(Guid.CreateVersion7(), new(null, NomeDaMae, null), ConteudoCifradoDoParecer.Reidratar([1]), [1]);
         ConclusaoCifrada cifrada = new(Guid.CreateVersion7(), ConteudoCifradoDasMarcacoes.Reidratar([2]),
             ConteudoCifradoDoParecer.Reidratar([3]), [new(Formulario, null, [item])]);
         ConclusaoDaPreAnalise conclusao = _cenario.Avaliacao
-            .ConcluirPreAnalise(_cenario.Designacao, cifrada, [_cenario.ComprovanteId], CenarioDoParecerDeTeste.Instante).Value!;
+            .ConcluirPreAnalise(_cenario.Designacao, cifrada, [_cenario.ComprovanteId], null, CenarioDoParecerDeTeste.Instante).Value!;
         Registrar(conclusao, item.Id, bancaId ?? _banca.Id);
     }
 

@@ -18,7 +18,8 @@ public sealed class CifradorDoVotoTests : IDisposable
     private readonly ServiceProvider _provedor = new ServiceCollection().AddLogging()
         .AddUniPlusEncryption(configure: static opcoes => opcoes.LocalKey = Convert.ToBase64String(new byte[32])).BuildServiceProvider();
 
-    private CifradorDoParecer Cifrador => new(_provedor.GetRequiredService<IUniPlusEncryptionService>());
+    private CifradorDoParecer Cifrador => new(
+        _provedor.GetRequiredService<IUniPlusEncryptionService>(), _provedor.GetRequiredService<IUniPlusBlindIndexService>());
 
     public void Dispose() => _provedor.Dispose();
 
@@ -95,7 +96,7 @@ public sealed class CifradorDoVotoTests : IDisposable
     {
         IUniPlusEncryptionService foraDoAr = Substitute.For<IUniPlusEncryptionService>();
         foraDoAr.EncryptAsync(default!, default!, default).ThrowsAsyncForAnyArgs(new InvalidOperationException("serviço de chaves fora"));
-        CifradorDoParecer cifrador = new(foraDoAr);
+        CifradorDoParecer cifrador = new(foraDoAr, Substitute.For<IUniPlusBlindIndexService>());
 
         Func<Task> cifrar = () => cifrador.CifrarAsync(Voto(SentidoDoMotivo.Favoravel, "a"), CancellationToken.None);
 

@@ -35,6 +35,7 @@ public sealed class CifradorDoParecerTests
     private static readonly string[] ItensForaDaRegra = ["9.1\n9.2", "3.8 a)", "3.8 A)", "", "123456789012345678901"];
 
     private readonly IUniPlusEncryptionService _cifra = Substitute.For<IUniPlusEncryptionService>();
+    private readonly IUniPlusBlindIndexService _resumidor = Substitute.For<IUniPlusBlindIndexService>();
     private readonly CifradorDoParecer _cifrador;
     private byte[] _emClaro = [];
 
@@ -48,7 +49,18 @@ public sealed class CifradorDoParecerTests
         });
         _cifra.DecryptAsync(default!, default!, default).ReturnsForAnyArgs(chamada =>
             Convert.FromBase64String(Encoding.UTF8.GetString(chamada.Arg<byte[]>()[PrefixoEmProducao.Length..]))[BytesDaCifraEmProducao..]);
-        _cifrador = new(_cifra);
+        _cifrador = new(_cifra, _resumidor);
+        _resumidor.ComputarAsync(default!, default, default).ReturnsForAnyArgs(chamada => chamada.Arg<ReadOnlyMemory<byte>>().ToArray());
+    }
+
+    [Fact]
+    public async Task Resumir_DistingueOItemEOConteudoAusenteDoVazio()
+    {
+        byte[] ausente = await _cifrador.ResumirAsync(Id, null, CancellationToken.None);
+        byte[] vazio = await _cifrador.ResumirAsync(Id, string.Empty, CancellationToken.None);
+        byte[] deOutroItem = await _cifrador.ResumirAsync(MotivoId, null, CancellationToken.None);
+
+        ausente.Should().NotEqual(vazio).And.NotEqual(deOutroItem);
     }
 
     [Theory]

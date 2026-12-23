@@ -11,6 +11,12 @@ public static class PreAnaliseErrors
     public static DomainError JaConcluida() =>
         new(PreAnaliseErrorCodes.JaConcluida, "A pré-análise deste cadastro já foi concluída.");
 
+    public static DomainError NaoConcluida() =>
+        new(PreAnaliseErrorCodes.NaoConcluida, "A pré-análise deste cadastro não está concluída.");
+
+    public static DomainError SemReenvioParaRever() => new(PreAnaliseErrorCodes.SemReenvioParaRever,
+        "A pessoa candidata não enviou nada depois da conclusão. Não há reenvio para rever.");
+
     public static DomainError MotivoNaoInformado() => new(PreAnaliseErrorCodes.MotivoNaoInformado, "Escolha o motivo.");
 
     public static DomainError MotivoNaoSeAplica() =>

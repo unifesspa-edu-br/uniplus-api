@@ -16,7 +16,8 @@ public sealed class CifradorDaVotacaoTests : IDisposable
     private readonly ServiceProvider _provedor = new ServiceCollection().AddLogging()
         .AddUniPlusEncryption(configure: static opcoes => opcoes.LocalKey = Convert.ToBase64String(new byte[32])).BuildServiceProvider();
 
-    private CifradorDoParecer Cifrador => new(_provedor.GetRequiredService<IUniPlusEncryptionService>());
+    private CifradorDoParecer Cifrador => new(
+        _provedor.GetRequiredService<IUniPlusEncryptionService>(), _provedor.GetRequiredService<IUniPlusBlindIndexService>());
 
     public void Dispose() => _provedor.Dispose();
 

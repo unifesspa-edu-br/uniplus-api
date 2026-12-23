@@ -21,7 +21,7 @@ public sealed class AvaliacaoDaConvocacaoConfiguration : IEntityTypeConfiguratio
         ConfigurarAtribuicaoVigente(builder);
         ConfigurarParecerVigente(builder);
         builder.Property(a => a.SituacaoDaPreAnalise).HasMaxLength(9)
-            .HasComment("Situação da pré-análise, vazia enquanto nunca foi concluída e nas bancas que não a fazem.");
+            .HasComment("Situação da pré-análise, vazia sem conclusão de quem está com o cadastro, depois da devolução e nas bancas que não a fazem.");
         // Concorrência otimista pela coluna de sistema xmin (ADR-0119).
         builder.Property<uint>("Version").IsRowVersion();
     }

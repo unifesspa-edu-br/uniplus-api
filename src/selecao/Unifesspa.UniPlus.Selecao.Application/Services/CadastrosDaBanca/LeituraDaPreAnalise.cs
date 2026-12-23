@@ -1,6 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.MarcacoesDaConferencia;
 using Unifesspa.UniPlus.Selecao.Application.Services.PreAnalise;
@@ -16,11 +18,11 @@ internal sealed record CadastroEmLeitura(CadastroRecebido Cadastro, BancaDaEtapa
 
 /// <summary>O que as pré-análises acrescentam à leitura de um cadastro: à banca de pré-análise e à de análise.</summary>
 internal sealed record LeituraDaBancaDePreAnalise(PreAnaliseDoCadastro PreAnalise, CadastroEmLeitura Lido,
-    ConvocacaoDaPessoa? Convocacao, EntregaDaPreAnalise Entrega, DateTimeOffset Instante);
+    ConvocacaoDaPessoa? Convocacao, EntregaDaPreAnalise Entrega, DateTimeOffset Instante, DomainError? Encerrada);
 
 public sealed class LeituraDaPreAnalise(FormulariosDaBancaNaConvocacao formularios,
     IPreenchimentoDaConvocacaoRepository preenchimentos, TimeProvider relogio,
-    PedidosEntreguesDaConvocacao entregues, MontagemDosPedidosDaPessoa montagem)
+    PedidosEntreguesDaConvocacao entregues, MontagemDosPedidosDaPessoa montagem, ICadastroDaBancaRepository cadastros)
 {
     internal async Task<CadastroAbertoDto> CompletarAsync(CadastroAbertoDto aberto, ConteudoDoCadastro conteudo,
         CadastroEmLeitura lido, MarcacoesSalvas? salvas, CancellationToken cancellationToken)
@@ -36,10 +38,13 @@ public sealed class LeituraDaPreAnalise(FormulariosDaBancaNaConvocacao formulari
         CadastroAbertoDto comOEntregue = await ComOEntregueAsync(
             aberto, conteudo, (convocacao, entrega), cancellationToken).ConfigureAwait(false);
         return conteudo.PreAnalise is { } preAnalise
-            ? await ComAPreAnaliseAsync(comOEntregue, conteudo, new(preAnalise, lido, convocacao, entrega, instante), salvas,
-                cancellationToken).ConfigureAwait(false)
+            ? await ComAPreAnaliseAsync(comOEntregue, conteudo, new(preAnalise, lido, convocacao, entrega, instante,
+                await RecusaDaEncerradaAsync(encaminhamento, cancellationToken).ConfigureAwait(false)), salvas, cancellationToken).ConfigureAwait(false)
             : comOEntregue with { RascunhoDaConferencia = salvas?.Rascunho };
     }
+
+    private Task<DomainError?> RecusaDaEncerradaAsync(EncaminhamentoDaConvocacao encaminhamento, CancellationToken cancellationToken) =>
+        RecusaDaBancaEncerrada.LerAsync(cadastros, encaminhamento.ProcessoSeletivoId, encaminhamento.BancaId, cancellationToken);
 
     private async Task<CadastroAbertoDto> ComOEntregueAsync(CadastroAbertoDto aberto, ConteudoDoCadastro conteudo,
         (ConvocacaoDaPessoa? Convocacao, EntregaDaPreAnalise Entrega) entregue, CancellationToken cancellationToken)
@@ -69,10 +74,11 @@ public sealed class LeituraDaPreAnalise(FormulariosDaBancaNaConvocacao formulari
         return aberto with
         {
             PreAnalise = ComAConclusao(DaBancaDePreAnalise(leitura.PreAnalise, daBanca, enviados, leitura.Instante),
-                (leitura.Lido, conteudo), daBanca, leitura.Entrega),
+                (leitura.Lido, conteudo), daBanca, (leitura.Entrega, leitura.Instante, leitura.Encerrada)),
             RascunhoDaConferencia = salvas is null
                 ? null
-                : ComOsPedidos(salvas, ContextoDosPedidosDoCadastro.Montar(conteudo, leitura.PreAnalise, daBanca, leitura.Instante)),
+                : ComOsPedidos(salvas, ContextoDosPedidosDoCadastro.Montar(conteudo, leitura.PreAnalise, daBanca, leitura.Instante,
+                    leitura.Entrega.AguardandoCorrecao(leitura.Lido.Cadastro.Avaliacao.Id))),
         };
     }
 
@@ -88,13 +94,28 @@ public sealed class LeituraDaPreAnalise(FormulariosDaBancaNaConvocacao formulari
             [.. preAnalise.Motivos.Select(static motivo => new MotivoDaPreAnaliseDto(motivo.MotivoDeDecisaoId, motivo.Codigo, motivo.Descricao))]);
 
     private static PreAnaliseDoCadastroDto ComAConclusao(PreAnaliseDoCadastroDto preAnalise,
-        (CadastroEmLeitura Lido, ConteudoDoCadastro Conteudo) cadastro, FormularioDaChamada[] daBanca, EntregaDaPreAnalise entrega) =>
-        preAnalise with
+        (CadastroEmLeitura Lido, ConteudoDoCadastro Conteudo) cadastro, FormularioDaChamada[] daBanca,
+        (EntregaDaPreAnalise Entrega, DateTimeOffset Instante, DomainError? Encerrada) entregue)
+    {
+        DateTimeOffset? concluidaEm = ConcluidaEm(cadastro.Lido.Cadastro, entregue.Entrega);
+        FormularioConferido[] paraRever = ParaRever(
+            cadastro.Lido.Cadastro.Encaminhamento.ConvocacaoId, concluidaEm, daBanca, (entregue.Entrega, entregue.Instante));
+        return preAnalise with
         {
-            ConcluidaEm = ConcluidaEm(cadastro.Lido.Cadastro, entrega),
-            TemReenvioParaRever = TemReenvio(cadastro.Lido.Cadastro, daBanca, entrega),
-            ImpedimentosDaConclusao = Impedimentos(cadastro.Lido, cadastro.Conteudo),
+            ConcluidaEm = concluidaEm,
+            TemReenvioParaRever = paraRever.Any(static formulario => formulario.EnviadoDepois),
+            ImpedimentosDaConclusao = Como(cadastro.Lido.Cadastro.Avaliacao.RecusasParaConcluirPreAnalise(
+                cadastro.Lido.Leitor.DesignacaoId, cadastro.Conteudo.Documentos.EnviadoEm is null)),
+            ImpedimentosDaReabertura = Como(entregue.Encerrada is { } encerrada
+                ? [encerrada]
+                : cadastro.Lido.Cadastro.Avaliacao.RecusasParaReabrir(cadastro.Lido.Leitor.DesignacaoId, paraRever)),
         };
+    }
+
+    private static FormularioConferido[] ParaRever(Guid convocacaoId, DateTimeOffset? concluidaEm, FormularioDaChamada[] daBanca,
+        (EntregaDaPreAnalise Entrega, DateTimeOffset Instante) entregue) => concluidaEm is { } instanteDaConclusao
+            ? FormulariosParaRever.De(daBanca, entregue.Entrega.Comprovantes, (convocacaoId, instanteDaConclusao), entregue.Instante)
+            : [];
 
     private static FormularioDaPreAnaliseDto Formulario(FormularioDaChamada formulario, DateTimeOffset instante) =>
         new(formulario.Formulario.Codigo.Valor, formulario.Formulario.Titulo, formulario.Prazo.Fim,
@@ -105,16 +126,8 @@ public sealed class LeituraDaPreAnalise(FormulariosDaBancaNaConvocacao formulari
             ? entrega.Conclusoes.LastOrDefault(conclusao => conclusao.Conclusao.AvaliacaoId == cadastro.Avaliacao.Id)?.Conclusao.ConcluidaEm
             : null;
 
-    private static bool TemReenvio(CadastroRecebido cadastro, FormularioDaChamada[] daBanca, EntregaDaPreAnalise entrega) =>
-        ConcluidaEm(cadastro, entrega) is { } concluidaEm && entrega.Comprovantes.Any(comprovante =>
-            comprovante.ConvocacaoId == cadastro.Encaminhamento.ConvocacaoId && comprovante.Instante > concluidaEm
-            && daBanca.Any(formulario => formulario.Formulario.Codigo.Valor == comprovante.FormularioCodigo));
-
-    // As recusas que a conclusão daria pelo estado do cadastro, na ordem em que ela as dá.
-    private static ImpedimentoDaConclusaoDto[] Impedimentos(CadastroEmLeitura lido, ConteudoDoCadastro conteudo) =>
-        [.. lido.Cadastro.Avaliacao
-            .RecusasParaConcluirPreAnalise(lido.Leitor.DesignacaoId, conteudo.Documentos.EnviadoEm is null)
-            .Select(static recusa => new ImpedimentoDaConclusaoDto(recusa.Code, recusa.Message))];
+    private static ImpedimentoDaPreAnaliseDto[] Como(IEnumerable<DomainError> recusas) =>
+        [.. recusas.Select(static recusa => new ImpedimentoDaPreAnaliseDto(recusa.Code, recusa.Message))];
 
     // O pedido sobre item que a permissão não deixa ler, ou que saiu do cadastro, não volta na leitura.
     private static RascunhoDaConferenciaDto ComOsPedidos(MarcacoesSalvas salvas, ContextoDosPedidos contexto) => salvas.Rascunho with

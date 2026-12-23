@@ -17,6 +17,9 @@ internal sealed class RetencaoDaConfirmacaoDeTeste : DbTransactionInterceptor
     private const string EnvioDaConvocacao =
         "SELECT count(*) FROM selecao.preenchimentos_do_formulario WHERE convocacao_id = @id AND situacao = 'ENVIADO'";
 
+    // Negativo ou zero enquanto a convocação tem só o comprovante do primeiro envio.
+    private const string ReenvioDaConvocacao = "SELECT count(*) - 1 FROM selecao.comprovantes_inscricao WHERE convocacao_id = @id";
+
     private const string AtribuicaoDoCadastro = "SELECT count(*) FROM selecao.atribuicoes_da_avaliacao WHERE avaliacao_id = @id";
 
     private static readonly TimeSpan PrazoDoPedido = TimeSpan.FromSeconds(30);
@@ -31,6 +34,9 @@ internal sealed class RetencaoDaConfirmacaoDeTeste : DbTransactionInterceptor
     private RetencaoDaConfirmacaoDeTeste(string consulta, Guid id) => (_consulta, _id) = (consulta, id);
 
     internal static RetencaoDaConfirmacaoDeTeste DoEnvio(Guid convocacaoId) => new(EnvioDaConvocacao, convocacaoId);
+
+    // Depois do primeiro envio o formulário já está enviado, e reter pelo envio seguraria qualquer gravação, até a da partida do host.
+    internal static RetencaoDaConfirmacaoDeTeste DoReenvio(Guid convocacaoId) => new(ReenvioDaConvocacao, convocacaoId);
 
     internal static RetencaoDaConfirmacaoDeTeste DaAssuncao(Guid cadastro) => new(AtribuicaoDoCadastro, cadastro);
 

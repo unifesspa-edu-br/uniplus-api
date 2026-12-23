@@ -29,6 +29,9 @@ public interface ICifradorDoParecer
 
     Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoItemDoPedido conteudo, CancellationToken cancellationToken);
 
+    /// <summary>O resumo do que há num item pedido, que só se compara com outro do mesmo item.</summary>
+    Task<byte[]> ResumirAsync(Guid itemDoPedidoId, string? conteudo, CancellationToken cancellationToken);
+
     Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoParecerPreliminar conteudo, CancellationToken cancellationToken);
 
     Task<ConteudoDoItemDoPedido> DecifrarItemDoPedidoAsync(

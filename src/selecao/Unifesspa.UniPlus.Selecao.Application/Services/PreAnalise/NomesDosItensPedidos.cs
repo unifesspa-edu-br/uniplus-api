@@ -30,7 +30,7 @@ internal sealed class NomesDosItensPedidos(Inscricao inscricao, ConvocacaoDaPess
 
     // O envio conferido primeiro; os demais, do mais recente ao mais antigo, para o item que ele não trazia.
     private IEnumerable<ComprovanteInscricao> Primeiro(ComprovanteInscricao? conferido) =>
-        emitidos.OrderByDescending(comprovante => comprovante == conferido).ThenByDescending(static comprovante => comprovante.Instante);
+        emitidos.OrderByDescending(comprovante => comprovante.Id == conferido?.Id).ThenByDescending(static comprovante => comprovante.Instante);
 
     private string Documento(Guid exigenciaId, ComprovanteInscricao[] enviados) =>
         enviados.SelectMany(static comprovante => comprovante.Documentos)

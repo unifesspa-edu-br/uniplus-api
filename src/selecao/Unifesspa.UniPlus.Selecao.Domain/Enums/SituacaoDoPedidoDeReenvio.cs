@@ -13,4 +13,7 @@ public enum SituacaoDoPedidoDeReenvio
 
     [CodigoDeContrato("PRAZO_ENCERRADO", "Prazo encerrado")]
     PrazoEncerrado = 3,
+
+    [CodigoDeContrato("SUBSTITUIDO_POR_NOVO_PEDIDO", "Substituído por novo pedido")]
+    SubstituidoPorNovoPedido = 4,
 }

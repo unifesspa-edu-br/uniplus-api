@@ -50,6 +50,8 @@ internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioD
     internal Task<DesignacaoNaBanca> DesignarAsync(FuncaoNaBanca funcao = FuncaoNaBanca.Integrante) =>
         cenario.DesignarAsync(new PessoaDaBanca(TestAuthHandler.DefaultIssuer, Conta), funcao);
 
+    internal Task ConcederConsultaAsync() => ConcederAsync(PermissaoSelecao.AvaliacoesConsultar.Codigo);
+
     internal Task ConcederAsync(params string[] permissoes) =>
         ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(fixture.Factory.Services, Conta, UnidadesDeTeste.Ceps.OrigemId, permissoes);
 

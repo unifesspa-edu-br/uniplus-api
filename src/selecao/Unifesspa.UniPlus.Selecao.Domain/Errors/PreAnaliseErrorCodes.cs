@@ -7,6 +7,8 @@ public static class PreAnaliseErrorCodes
     public const string PrazoEncerrado = "PreAnalise.PrazoEncerrado";
 
     public const string JaConcluida = "PreAnalise.JaConcluida";
+    public const string NaoConcluida = "PreAnalise.NaoConcluida";
+    public const string SemReenvioParaRever = "PreAnalise.SemReenvioParaRever";
     public const string MotivoNaoInformado = "PreAnalise.MotivoNaoInformado";
 
     public const string MotivoNaoSeAplica = "PreAnalise.MotivoNaoSeAplica";

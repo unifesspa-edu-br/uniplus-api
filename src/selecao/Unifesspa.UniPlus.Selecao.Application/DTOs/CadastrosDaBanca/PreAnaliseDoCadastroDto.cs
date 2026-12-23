@@ -14,12 +14,16 @@ public sealed record PreAnaliseDoCadastroDto(
     /// <summary>A pessoa enviou de novo um formulário da banca depois da conclusão.</summary>
     public bool TemReenvioParaRever { get; init; }
 
-    public IReadOnlyList<ImpedimentoDaConclusaoDto> ImpedimentosDaConclusao { get; init; } = [];
+    public IReadOnlyList<ImpedimentoDaPreAnaliseDto> ImpedimentosDaConclusao { get; init; } = [];
 
     public bool PodeConcluir => ImpedimentosDaConclusao.Count == 0;
+
+    public IReadOnlyList<ImpedimentoDaPreAnaliseDto> ImpedimentosDaReabertura { get; init; } = [];
+
+    public bool PodeReabrir => ImpedimentosDaReabertura.Count == 0;
 }
 
-public sealed record ImpedimentoDaConclusaoDto(string Codigo, string Mensagem);
+public sealed record ImpedimentoDaPreAnaliseDto(string Codigo, string Mensagem);
 
 public sealed record FormularioDaPreAnaliseDto(
     string FormularioCodigo,
