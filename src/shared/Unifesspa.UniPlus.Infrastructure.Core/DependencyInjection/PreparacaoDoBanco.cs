@@ -29,7 +29,7 @@ internal static class PreparacaoDoBanco
             .ConfigureAwait(false);
 
         TravaDeMigrationDoBanco trava = await TravaDeMigrationDoBanco
-            .AdquirirAsync(cadeia, logger, cancellationToken)
+            .AdquirirAsync(cadeia, espera, logger, cancellationToken)
             .ConfigureAwait(false);
         await using (trava.ConfigureAwait(false))
         {

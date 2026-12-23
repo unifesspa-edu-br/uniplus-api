@@ -166,16 +166,22 @@ public static partial class MigrationServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(assembliesDosScripts);
         ArgumentNullException.ThrowIfNull(etapaPosterior);
 
+        AdicionarPrazosDaEspera(services);
+        services.AddSingleton(new AssembliesDosScriptsDoContexto<TContext>(assembliesDosScripts));
+        services.AddSingleton(new EtapaPosteriorDaMigration<TContext>(etapaPosterior));
+        return AdicionarMigrations<TContext>(services);
+    }
+
+    private static void AdicionarPrazosDaEspera(IServiceCollection services) =>
         services.AddOptions<EsperaNaPreparacaoDoBancoOptions>()
             .BindConfiguration(EsperaNaPreparacaoDoBancoOptions.SectionName)
             .Validate(
                 EsperaNaPreparacaoDoBancoOptions.EsperaPorTabelaEmUsoEhValida,
                 "UniPlus:Migrations:EsperaMaximaPorTabelaEmUso deve ser maior que zero e de no máximo 5 segundos.")
+            .Validate(
+                EsperaNaPreparacaoDoBancoOptions.EsperaPorOutraInstanciaEhValida,
+                "UniPlus:Migrations:EsperaMaximaPorOutraInstancia deve ser maior que zero e de no máximo 9 minutos.")
             .ValidateOnStart();
-        services.AddSingleton(new AssembliesDosScriptsDoContexto<TContext>(assembliesDosScripts));
-        services.AddSingleton(new EtapaPosteriorDaMigration<TContext>(etapaPosterior));
-        return AdicionarMigrations<TContext>(services);
-    }
 
     /// <summary>
     /// Sobe o banco do contexto: com scripts registrados, pela subida sob trava; sem eles, só as migrations. A etapa

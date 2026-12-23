@@ -263,7 +263,7 @@ Para subir um banco de teste por inteiro (scripts `Pre`, migration e scripts pó
 
 ### Em produção / standalone
 
-`MigrationHostedService<MonolitoDbContext>` sobe o banco no `StartAsync` do host (bloqueio, scripts `Pre`, migration, scripts pós, etapas posteriores), antes do `WolverineRuntime` iniciar (ordem garantida por fitness test — ver [ADR-0039](adrs/0039-provisioning-schema-wolverine-via-deploy.md) e [#419](https://github.com/unifesspa-edu-br/uniplus-api/issues/419)). Pod restart → banco subido → app pronto. O bloqueio consultivo (`pg_advisory_lock`) serializa réplicas que subam ao mesmo tempo.
+`MigrationHostedService<MonolitoDbContext>` sobe o banco no `StartAsync` do host (bloqueio, scripts `Pre`, migration, scripts pós, etapas posteriores), antes do `WolverineRuntime` iniciar (ordem garantida por fitness test — ver [ADR-0039](adrs/0039-provisioning-schema-wolverine-via-deploy.md) e [#419](https://github.com/unifesspa-edu-br/uniplus-api/issues/419)). Pod restart → banco subido → app pronto. O bloqueio consultivo (`pg_advisory_lock`) serializa réplicas que subam ao mesmo tempo: a segunda espera a primeira terminar por até `UniPlus:Migrations:EsperaMaximaPorOutraInstancia` (padrão `00:04:00`, limite de 9 minutos) e, esgotado o prazo, falha dizendo o motivo. O valor deve ficar abaixo do tempo que o ambiente dá para subir: hoje, 5 minutos no `startupProbe` do pod e 10 no `activeDeadlineSeconds` do Job; acima de 5 minutos ele só serve ao Job.
 
 ### `dotnet ef` exige `--startup-project` apontando para o Host
 
