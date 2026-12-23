@@ -17,7 +17,8 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>Os documentos que o edital exige diante do que está na tela, sem gravar nada.</summary>
 public sealed class PreviaDoFormularioDaConvocacao(
-    IPreenchimentoDaConvocacaoRepository preenchimentos, IEnderecoNoAcervoPublico acervo)
+    IPreenchimentoDaConvocacaoRepository preenchimentos, IEnderecoNoAcervoPublico acervo,
+    ArquivosDoFormularioDaConvocacao arquivosDoFormulario)
 {
     public async Task<Result<DocumentosDaInscricaoDto>> AvaliarAsync(
         FormularioDeUmaConvocacao pedido, AvaliacaoDaConvocacaoRequest recebido, CancellationToken cancellationToken)
@@ -39,13 +40,27 @@ public sealed class PreviaDoFormularioDaConvocacao(
         FormularioDeUmaConvocacao pedido, Dictionary<string, JsonElement> respostas,
         Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> grupos, CancellationToken cancellationToken)
     {
+        Result<ArquivosLidosDaConvocacao> lidos = await arquivosDoFormulario.CarregarAsync(pedido, cancellationToken).ConfigureAwait(false);
+        return lidos.IsFailure
+            ? Result<DocumentosDaInscricaoDto>.ValidationFailure(lidos.Errors)
+            : await AvaliarComArquivosAsync(pedido, lidos.Value!.Arquivos, respostas, grupos, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<DocumentosDaInscricaoDto>> AvaliarComArquivosAsync(
+        FormularioDeUmaConvocacao pedido, ArquivosDaInscricao arquivos, Dictionary<string, JsonElement> respostas,
+        Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> grupos, CancellationToken cancellationToken)
+    {
         PreenchimentoDoCandidato guardado = await preenchimentos.ObterConteudoAsync(pedido.Inscricao.Id,
             [pedido.Pedido.Formulario.Codigo.Valor], pedido.Convocacao.Convocacao.Id, cancellationToken).ConfigureAwait(false);
+        RespostasEmPreenchimento naTela = RespostasEmPreenchimento.NaTela(guardado, respostas, grupos) with
+        {
+            Apresentacoes = arquivos.ApresentacoesVerificadas(),
+        };
         Result<AvaliacaoDaConvocacao> avaliacao = await AvaliacaoDoFormularioDaConvocacao.AvaliarAsync(
-            pedido, RespostasEmPreenchimento.NaTela(guardado, respostas, grupos), preenchimentos, cancellationToken).ConfigureAwait(false);
+            pedido, naTela, preenchimentos, cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<DocumentosDaInscricaoDto>.Failure(avaliacao.Error!)
-            : DocumentosDaConvocacao.Projetar(pedido, avaliacao.Value!, acervo);
+            : DocumentosDaConvocacao.Projetar(pedido, avaliacao.Value!, acervo, arquivos);
     }
 
     private static (Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>, List<FieldError>) LerGrupos(AvaliacaoDaConvocacaoRequest recebido) =>

@@ -16,6 +16,7 @@ public static class RegistroDasConvocacoesNaApplication
         services.AddScoped<SalvamentoDoRascunhoDaConvocacao>();
         services.AddScoped<InicioDoEnvioNaConvocacao>();
         services.AddScoped<ArquivoEnviadoNaConvocacao>();
+        services.AddScoped<ArquivosDoFormularioDaConvocacao>();
         return services;
     }
 }

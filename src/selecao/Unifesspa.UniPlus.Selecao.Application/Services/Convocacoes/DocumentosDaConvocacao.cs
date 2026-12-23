@@ -6,15 +6,15 @@ using DTOs;
 
 using Kernel.Results;
 
-/// <summary>Os documentos que o edital exige na fase da chamada, diante das respostas avaliadas.</summary>
+/// <summary>Os documentos que o edital exige na fase da chamada, diante das respostas avaliadas, com os arquivos enviados.</summary>
 internal static class DocumentosDaConvocacao
 {
     public static Result<DocumentosDaInscricaoDto> Projetar(
-        FormularioDeUmaConvocacao pedido, AvaliacaoDaConvocacao avaliacao, IEnderecoNoAcervoPublico acervo)
+        FormularioDeUmaConvocacao pedido, AvaliacaoDaConvocacao avaliacao, IEnderecoNoAcervoPublico acervo,
+        ArquivosDaInscricao arquivos)
     {
         Result<AvaliacaoDaInscricaoDto> projetada = ProjecaoDaAvaliacaoDaInscricao.Projetar(
-            avaliacao.Resultado, avaliacao.Contexto, acervo,
-            ArquivosDaInscricao.Nenhum(pedido.Inscricao), pedido.Pedido.Formulario.FaseId);
+            avaliacao.Resultado, avaliacao.Contexto, acervo, arquivos, pedido.Pedido.Formulario.FaseId);
         return projetada.IsFailure
             ? Result<DocumentosDaInscricaoDto>.Failure(projetada.Error!)
             : Result<DocumentosDaInscricaoDto>.Success(projetada.Value!.Documentos);
