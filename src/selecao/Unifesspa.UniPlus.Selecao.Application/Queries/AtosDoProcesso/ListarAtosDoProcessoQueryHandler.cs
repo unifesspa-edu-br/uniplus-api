@@ -7,34 +7,35 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
-/// Lista os atos do processo, do mais recente para o mais antigo, com os documentos.
+/// Lista os atos do processo que a pessoa alcança, do mais recente para o mais antigo, com os documentos.
 /// </summary>
 /// <remarks>
 /// A fonte é só o registro do ato do processo, que o edital de abertura e o de retificação também
-/// têm: tipo, número, data e assinante de todos vêm do mesmo lugar.
+/// têm: tipo, número, data e assinante de todos vêm do mesmo lugar. O acesso se decide antes de ler os atos, e os documentos
+/// lidos são só os dos atos alcançados.
 /// </remarks>
 public static class ListarAtosDoProcessoQueryHandler
 {
     public static async Task<Result<ListarAtosDoProcessoResult>> Handle(
         ListarAtosDoProcessoQuery query,
-        IProcessoSeletivoRepository processoSeletivoRepository,
+        AcessoALeituraDasPublicacoes acesso,
         IAtoDoProcessoRepository atoDoProcessoRepository,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
         ICertameDivulgadoRepository certameDivulgadoRepository,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        ArgumentNullException.ThrowIfNull(processoSeletivoRepository);
+        ArgumentNullException.ThrowIfNull(acesso);
         ArgumentNullException.ThrowIfNull(atoDoProcessoRepository);
         ArgumentNullException.ThrowIfNull(documentoAPublicarRepository);
         ArgumentNullException.ThrowIfNull(certameDivulgadoRepository);
-        if (!await processoSeletivoRepository.ExisteAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false))
-        {
-            return Result<ListarAtosDoProcessoResult>.Failure(AcessoAoProcesso.NaoEncontrado());
-        }
-        AtoDoProcessoDto[] itens = await AtosComDocumentosAsync(
-            query.ProcessoSeletivoId, atoDoProcessoRepository, documentoAPublicarRepository, certameDivulgadoRepository, cancellationToken).ConfigureAwait(false);
-        return Result<ListarAtosDoProcessoResult>.Success(new ListarAtosDoProcessoResult(itens));
+
+        Result<AlcanceDasPublicacoes> alcance = await acesso.DoProcessoAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+
+        return alcance.IsFailure
+            ? Result<ListarAtosDoProcessoResult>.Failure(alcance.Error!)
+            : Result<ListarAtosDoProcessoResult>.Success(new ListarAtosDoProcessoResult(await AtosComDocumentosAsync(
+                query.ProcessoSeletivoId, alcance.Value!, atoDoProcessoRepository, documentoAPublicarRepository, certameDivulgadoRepository, cancellationToken).ConfigureAwait(false)));
     }
 
     /// <summary>
@@ -43,6 +44,7 @@ public static class ListarAtosDoProcessoQueryHandler
     /// </summary>
     private static async Task<AtoDoProcessoDto[]> AtosComDocumentosAsync(
         Guid processoId,
+        AlcanceDasPublicacoes alcance,
         IAtoDoProcessoRepository atoDoProcessoRepository,
         IDocumentoAPublicarRepository documentoAPublicarRepository,
         ICertameDivulgadoRepository certameDivulgadoRepository,
@@ -53,7 +55,7 @@ public static class ListarAtosDoProcessoQueryHandler
             .ConfigureAwait(false);
 
         return await ProjecaoDosAtosDoProcesso
-            .ProjetarAsync(processoId, atos, documentoAPublicarRepository, certameDivulgadoRepository, cancellationToken)
+            .ProjetarAsync(processoId, [.. atos.Where(alcance.AlcancaOAto)], documentoAPublicarRepository, certameDivulgadoRepository, cancellationToken)
             .ConfigureAwait(false);
     }
 }

@@ -54,7 +54,7 @@ public sealed class AcessoALeituraDasPublicacoesTests
 
         alcance.AlcancaOProcessoInteiro.Should().BeTrue();
         new[] { _doCeps, _daCga, _semUnidade }.Should().OnlyContain(f => alcance.AlcancaAFase(f.Id));
-        alcance.FasesEmQuePublica.Should().Equal(_doCeps.Id);
+        alcance.FasesEmQuePublica.Select(static f => f.Id).Should().Equal(_doCeps.Id);
         alcance.PodePublicarNaFase(_daCga.Id).Should().BeFalse();
     }
 

@@ -37,7 +37,7 @@ public sealed class LeituraDosItensPelaUnidadeDaFaseEndpointTests : IAsyncLifeti
     private const string NaFase = "betina.neves";
     private const string Inscrita = "caroline.lima";
     private const string FaseDaCga = "HABILITACAO";
-    private const string TipoDaConvocacao = "CONVOCACAO";
+    internal const string TipoDaConvocacao = "CONVOCACAO";
     private const string MidiaDosItens = "application/vnd.uniplus.produtos-previstos-do-processo.v1+json";
     private const string MidiaDaPublicacao = "application/vnd.uniplus.publicacao-prevista-do-processo.v1+json";
 
@@ -160,11 +160,14 @@ public sealed class LeituraDosItensPelaUnidadeDaFaseEndpointTests : IAsyncLifeti
         DecisoesDe(NaFase, processo.ProcessoId).Should().HaveCount(3, "a unidade dona e a da fase no item existente, e só a dona no inexistente");
     }
 
-    private async Task<ProcessoComResultadosPreliminares> ComHabilitacaoDaCgaAsync(string nome)
-    {
-        await TiposDeAtoSeeder.SemearTiposAsync(Servicos, [(TipoDaConvocacao, "Convocação", false)]);
+    private Task<ProcessoComResultadosPreliminares> ComHabilitacaoDaCgaAsync(string nome) => ComHabilitacaoDaCgaAsync(_fixture, nome);
 
-        return await ProcessoComResultadosPreliminares.PublicadoAsync(_fixture, nome, ajustar: static o => o with { FasesAdicionais = [Habilitacao()] });
+    /// <summary>Um processo publicado em que a fase de resultado é do CEPS e a de habilitação, com a convocação, é da CGA.</summary>
+    internal static async Task<ProcessoComResultadosPreliminares> ComHabilitacaoDaCgaAsync(CascadingFixture fixture, string nome)
+    {
+        await TiposDeAtoSeeder.SemearTiposAsync(fixture.Factory.Services, [(TipoDaConvocacao, "Convocação", false)]);
+
+        return await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nome, ajustar: static o => o with { FasesAdicionais = [Habilitacao()] });
     }
 
     private static FaseCronograma Habilitacao() => FaseCronograma.Criar(
@@ -213,7 +216,7 @@ public sealed class LeituraDosItensPelaUnidadeDaFaseEndpointTests : IAsyncLifeti
         return JsonNode.Parse(corpo)!.AsObject();
     }
 
-    private static async Task<HttpResponseMessage> LerAsync(HttpClient cliente, string contaId, string rota, string midia)
+    internal static async Task<HttpResponseMessage> LerAsync(HttpClient cliente, string contaId, string rota, string midia)
     {
         using HttpRequestMessage pedido = new(HttpMethod.Get, new Uri(rota, UriKind.Relative));
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
@@ -233,7 +236,7 @@ public sealed class LeituraDosItensPelaUnidadeDaFaseEndpointTests : IAsyncLifeti
         fases.Concat(fases.SelectMany(static fase => fase["etapas"]!.AsArray()).Select(static etapa => etapa!.AsObject()))
             .SelectMany(static lugar => lugar["produtos"]!.AsArray()).Select(static item => item!["id"]!.GetValue<Guid>());
 
-    private static async Task<string> CorpoSemOQueVariaPorPedidoAsync(HttpResponseMessage resposta)
+    internal static async Task<string> CorpoSemOQueVariaPorPedidoAsync(HttpResponseMessage resposta)
     {
         JsonObject corpo = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!.AsObject();
         corpo.Remove("instance");

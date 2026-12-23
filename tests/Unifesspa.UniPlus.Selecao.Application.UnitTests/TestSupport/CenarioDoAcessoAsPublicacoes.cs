@@ -64,10 +64,10 @@ internal sealed class CenarioDoAcessoAsPublicacoes
     /// <summary>A versão publicada passa a declarar estas fases e etapas, com a unidade e os itens de cada uma.</summary>
     internal void Publicar(IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso> etapas)
     {
-        Fases.DoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns([.. fases.Select(DaVersaoPublicada)]);
+        Fases.DoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns([.. fases.Select(f => DaVersaoPublicada(f, etapas))]);
         foreach (FaseCronograma fase in fases)
         {
-            UnidadeDaFase? unidade = UnidadeDaFase.Da(DaVersaoPublicada(fase));
+            UnidadeDaFase? unidade = UnidadeDaFase.Da(DaVersaoPublicada(fase, etapas));
             IEnumerable<Guid> itens = fase.Produtos.Select(static p => p.Id)
                 .Concat(etapas.Where(e => e.FaseCodigo == fase.Codigo).SelectMany(static e => e.Produtos.Select(static p => p.Id)));
             foreach (Guid item in itens)
@@ -77,7 +77,7 @@ internal sealed class CenarioDoAcessoAsPublicacoes
         }
     }
 
-    private static FaseDaVersaoPublicada DaVersaoPublicada(FaseCronograma fase) => new()
+    private static FaseDaVersaoPublicada DaVersaoPublicada(FaseCronograma fase, IReadOnlyList<EtapaProcesso> etapas) => new()
     {
         Id = fase.Id,
         TipoFaseOrigemId = fase.TipoFaseOrigemId,
@@ -85,6 +85,7 @@ internal sealed class CenarioDoAcessoAsPublicacoes
         TipoFaseNome = fase.Codigo,
         UnidadeResponsavelOrigemId = fase.UnidadeResponsavel?.OrigemId,
         Periodo = new JanelaDeTempo(fase.Inicio, fase.Fim),
+        Etapas = [.. etapas.Where(e => e.FaseCodigo == fase.Codigo).Select(static e => new EtapaDaVersaoPublicada(e.Id, e.Nome, new JanelaDeTempo(null, null)))],
         Posicao = new PosicaoDaFaseNoCronograma(fase.Ordem, NoMesmoMomentoDaAnterior: false),
     };
 
