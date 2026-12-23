@@ -1,0 +1,91 @@
+namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+
+public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastrosDaBancaReader
+{
+    private static readonly FiltroDeCadastros SemFiltro = new(null, null, null);
+
+    public async Task<PaginaDeCadastros> ListarAsync(PedidoDeCadastros pedido, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(pedido);
+        IQueryable<AvaliacaoDaConvocacao> avaliacoes = Avaliacoes(pedido.Visiveis, pedido.Filtro);
+        PaginaPedida pagina = pedido.Pagina;
+        int? total = pagina.IncluirTotal ? await avaliacoes.CountAsync(cancellationToken).ConfigureAwait(false) : null;
+        OrderedKeysetPage<AvaliacaoDaConvocacao> lida = await CursorKeyset.ApplyAsync(avaliacoes, CondicoesDe(pedido.Filtro),
+            pagina.AfterSortKey, pagina.AfterId, pagina.Limit, pagina.Direction, cancellationToken).ConfigureAwait(false);
+        return new(await ComEncaminhamentoAsync(lida.Items, cancellationToken).ConfigureAwait(false), lida.Previous, lida.Next, total);
+    }
+
+    public async Task<CadastroRecebido?> ObterAsync(CadastrosVisiveis visiveis, Guid avaliacaoId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(visiveis);
+        List<AvaliacaoDaConvocacao> encontrada = await Avaliacoes(visiveis, SemFiltro)
+            .Where(avaliacao => avaliacao.Id == avaliacaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return (await ComEncaminhamentoAsync(encontrada, cancellationToken).ConfigureAwait(false)).SingleOrDefault();
+    }
+
+    public async Task<IReadOnlyList<OrigemDosCadastros>> ListarOrigensAsync(CadastrosVisiveis visiveis, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(visiveis);
+        IQueryable<AvaliacaoDaConvocacao> avaliacoes = Avaliacoes(visiveis, SemFiltro);
+        return await contexto.EncaminhamentosDaConvocacao
+            .Where(encaminhamento => avaliacoes.Any(avaliacao => avaliacao.EncaminhamentoId == encaminhamento.Id))
+            .Select(encaminhamento => new { encaminhamento.ChamadaId, encaminhamento.VersaoConfiguracaoId, encaminhamento.ModalidadeDeOrigemCodigo })
+            .Distinct()
+            .Select(origem => new OrigemDosCadastros(origem.ChamadaId, origem.VersaoConfiguracaoId, origem.ModalidadeDeOrigemCodigo))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> ContarEmAnaliseAsync(
+        IReadOnlyCollection<Guid> designacaoIds, CancellationToken cancellationToken) =>
+        await contexto.AvaliacoesDaConvocacao
+            .Where(AvaliacaoDaConvocacao.NaSituacao(SituacaoDoCadastroNaBanca.EmAnalise))
+            .Where(avaliacao => avaliacao.DesignacaoId != null && designacaoIds.Contains(avaliacao.DesignacaoId.Value))
+            .GroupBy(avaliacao => avaliacao.DesignacaoId!.Value)
+            .Select(daDesignacao => new { daDesignacao.Key, Quantidade = daDesignacao.Count() })
+            .ToDictionaryAsync(daDesignacao => daDesignacao.Key, daDesignacao => daDesignacao.Quantidade, cancellationToken).ConfigureAwait(false);
+
+    private static CondicoesDoFiltro CondicoesDe(FiltroDeCadastros filtro) => CondicoesDoFiltro.De(
+        ParteDoFiltro.De(filtro.Situacao), ParteDoFiltro.De(filtro.Modalidade), ParteDoFiltro.De(filtro.ChamadaId));
+
+    private IQueryable<AvaliacaoDaConvocacao> Avaliacoes(CadastrosVisiveis visiveis, FiltroDeCadastros filtro)
+    {
+        IQueryable<EncaminhamentoDaConvocacao> encaminhamentos = Encaminhamentos(visiveis.BancaId, filtro);
+        IQueryable<AvaliacaoDaConvocacao> avaliacoes = contexto.AvaliacoesDaConvocacao.AsNoTracking()
+            .Where(avaliacao => encaminhamentos.Any(encaminhamento => encaminhamento.Id == avaliacao.EncaminhamentoId));
+        if (!visiveis.Todos)
+        {
+            avaliacoes = avaliacoes.Where(avaliacao => avaliacao.DesignacaoId == null || avaliacao.DesignacaoId == visiveis.DesignacaoId);
+        }
+
+        return filtro.Situacao is { } situacao ? avaliacoes.Where(AvaliacaoDaConvocacao.NaSituacao(situacao)) : avaliacoes;
+    }
+
+    private IQueryable<EncaminhamentoDaConvocacao> Encaminhamentos(Guid bancaId, FiltroDeCadastros filtro)
+    {
+        IQueryable<EncaminhamentoDaConvocacao> daBanca = contexto.EncaminhamentosDaConvocacao.Where(encaminhamento => encaminhamento.BancaId == bancaId);
+        if (filtro.Modalidade is { } modalidade)
+        {
+            daBanca = daBanca.Where(encaminhamento => encaminhamento.ModalidadeDeOrigemCodigo == modalidade);
+        }
+
+        return filtro.ChamadaId is { } chamada ? daBanca.Where(encaminhamento => encaminhamento.ChamadaId == chamada) : daBanca;
+    }
+
+    private async Task<IReadOnlyList<CadastroRecebido>> ComEncaminhamentoAsync(
+        IReadOnlyList<AvaliacaoDaConvocacao> avaliacoes, CancellationToken cancellationToken)
+    {
+        Guid[] ids = [.. avaliacoes.Select(static avaliacao => avaliacao.EncaminhamentoId)];
+        Dictionary<Guid, EncaminhamentoDaConvocacao> porId = await contexto.EncaminhamentosDaConvocacao.AsNoTracking()
+            .Where(encaminhamento => ids.Contains(encaminhamento.Id))
+            .ToDictionaryAsync(static encaminhamento => encaminhamento.Id, cancellationToken).ConfigureAwait(false);
+        return [.. avaliacoes.Select(avaliacao => new CadastroRecebido(avaliacao, porId[avaliacao.EncaminhamentoId]))];
+    }
+}

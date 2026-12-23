@@ -1,13 +1,21 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
+using System.Linq.Expressions;
+
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>A avaliação que a banca faz de uma convocação que recebeu; cada encaminhamento tem uma só.</summary>
 public sealed class AvaliacaoDaConvocacao : IIdentificavel
 {
+    private static readonly Expression<Func<AvaliacaoDaConvocacao, SituacaoDoCadastroNaBanca>> CalculoDaSituacao = avaliacao =>
+        avaliacao.DesignacaoId == null ? SituacaoDoCadastroNaBanca.Disponivel : SituacaoDoCadastroNaBanca.EmAnalise;
+
+    private static readonly Func<AvaliacaoDaConvocacao, SituacaoDoCadastroNaBanca> CalcularSituacao = CalculoDaSituacao.Compile();
+
     public Guid Id { get; private init; }
     public Guid EncaminhamentoId { get; private init; }
 
@@ -17,7 +25,14 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
     /// <summary>O registro do histórico que deu o cadastro a quem avalia agora.</summary>
     public Guid? AtribuicaoVigenteId { get; private set; }
 
+    public SituacaoDoCadastroNaBanca Situacao => CalcularSituacao(this);
+
     private AvaliacaoDaConvocacao() { }
+
+    /// <summary>O filtro das avaliações numa situação, pelo mesmo cálculo de <see cref="Situacao"/>.</summary>
+    public static Expression<Func<AvaliacaoDaConvocacao, bool>> NaSituacao(SituacaoDoCadastroNaBanca situacao) =>
+        Expression.Lambda<Func<AvaliacaoDaConvocacao, bool>>(
+            Expression.Equal(CalculoDaSituacao.Body, Expression.Constant(situacao)), CalculoDaSituacao.Parameters);
 
     public static AvaliacaoDaConvocacao Do(EncaminhamentoDaConvocacao encaminhamento)
     {

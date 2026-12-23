@@ -32,6 +32,29 @@ public sealed class AvaliacaoDaConvocacaoTests
     }
 
     [Fact]
+    public void Situacao_SemAvaliadorEDepoisComAvaliador_PassaDeDisponivelAEmAnalise()
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+        avaliacao.Situacao.Should().Be(SituacaoDoCadastroNaBanca.Disponivel);
+
+        avaliacao.Assumir(Designacao("avaliadora"), Instante);
+
+        avaliacao.Situacao.Should().Be(SituacaoDoCadastroNaBanca.EmAnalise);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NaSituacao_CadaSituacao_SelecionaSoAsAvaliacoesQueEstaoNela(bool comAvaliador)
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+        if (comAvaliador) avaliacao.Assumir(Designacao("avaliadora"), Instante);
+
+        Enum.GetValues<SituacaoDoCadastroNaBanca>().Where(situacao => AvaliacaoDaConvocacao.NaSituacao(situacao).Compile()(avaliacao))
+            .Should().Equal(avaliacao.Situacao);
+    }
+
+    [Fact]
     public void Assumir_CadastroSemAvaliador_PassaAQuemAssume()
     {
         AvaliacaoDaConvocacao avaliacao = Avaliacao();
