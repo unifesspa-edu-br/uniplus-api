@@ -15,7 +15,7 @@ public static class RascunhoDaConvocacao
     {
         ArgumentNullException.ThrowIfNull(prazo);
 
-        return !jaEnviado && prazo.Completa && prazo.PosicaoDe(agora) == PosicaoNaJanela.Dentro;
+        return !jaEnviado && PrazosDeEnvioDosFormularios.Situacao(prazo, agora) == SituacaoDoPrazoDeEnvio.Aberto;
     }
 
     /// <summary>Por que o rascunho não é aceito: as duas causas são independentes e saem juntas. Vazio quando é aceito.</summary>
