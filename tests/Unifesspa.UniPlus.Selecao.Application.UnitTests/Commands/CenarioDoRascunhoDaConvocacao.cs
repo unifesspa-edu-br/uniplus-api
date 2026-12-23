@@ -207,7 +207,9 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         new(documentos, correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()), Entregues());
 
     /// <summary>O que as pré-análises entregaram à pessoa; sem conclusão registrada, nada.</summary>
-    internal PedidosEntreguesDaConvocacao Entregues() => new(Avaliacoes, Comprovantes);
+    internal PedidosEntreguesDaConvocacao Entregues() => new(Avaliacoes, Comprovantes, new(Preenchimentos, Cifrador));
+
+    internal ICifradorDoParecer Cifrador { get; } = Substitute.For<ICifradorDoParecer>();
 
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
 

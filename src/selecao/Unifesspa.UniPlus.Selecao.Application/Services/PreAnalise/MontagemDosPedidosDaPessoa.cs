@@ -14,7 +14,8 @@ internal sealed record PedidosEntreguesNaLeituraDaBanca(
     ILookup<ItemDoPedido, PedidoDeReenvioDoItemDto> PorItem, IReadOnlyList<ParecerPreliminarEntregueDto> Pareceres);
 
 /// <summary>Decifra o que se entregou à pessoa e o escreve para ela e para a banca.</summary>
-public sealed class MontagemDosPedidosDaPessoa(IMotivoDeDecisaoDoProcessoRepository motivos, ICifradorDoParecer cifrador)
+public sealed class MontagemDosPedidosDaPessoa(
+    IMotivoDeDecisaoDoProcessoRepository motivos, ICifradorDoParecer cifrador, IComprovanteDaInscricaoRepository comprovantes)
 {
     internal async Task<PedidosDeReenvioDaConvocacaoDto> MontarAsync(
         Guid processoId, Inscricao inscricao, ConvocacaoDaPessoa convocacao, EntregaDaPreAnalise entrega, CancellationToken cancellationToken)
@@ -25,9 +26,26 @@ public sealed class MontagemDosPedidosDaPessoa(IMotivoDeDecisaoDoProcessoReposit
         }
 
         Func<Guid, MotivoEntregueDto> motivo = await MotivosAsync(processoId, convocacao, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<ComprovanteInscricao> emitidos = await ComprovantesParaPessoaAsync(inscricao.Id, entrega, cancellationToken).ConfigureAwait(false);
         return new(
-            await PedidosAsync(new(inscricao, convocacao, entrega.Comprovantes), entrega.Pedidos, motivo, cancellationToken).ConfigureAwait(false),
+            await PedidosAsync(new(inscricao, convocacao, emitidos), entrega.Pedidos, motivo, cancellationToken).ConfigureAwait(false),
             await PareceresAsync(convocacao, entrega.ComParecer, motivo, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<IReadOnlyList<ComprovanteInscricao>> ComprovantesParaPessoaAsync(
+        Guid inscricaoId, EntregaDaPreAnalise entrega, CancellationToken cancellationToken)
+    {
+        HashSet<string> ocorrencias = [.. entrega.Pedidos.SelectMany(static pedido => pedido.Itens)
+            .Select(static item => item.Item.OcorrenciaId).OfType<string>()];
+        List<ComprovanteInscricao> emitidos = [];
+        foreach (ComprovanteInscricao comprovante in entrega.Comprovantes)
+        {
+            bool citado = comprovante.Grupos.Values.SelectMany(static grupo => grupo).Any(pessoa => ocorrencias.Contains(pessoa.Id));
+            emitidos.Add(citado ? await comprovantes.ObterPorIdAsync(inscricaoId, comprovante.Id, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException($"O comprovante {comprovante.Id} consta dos envios e não está guardado.") : comprovante);
+        }
+
+        return emitidos;
     }
 
     private async Task<List<PedidoDeReenvioDaPessoaDto>> PedidosAsync(NomesDosItensPedidos nomes, IReadOnlyList<PedidoEntregue> entregues,

@@ -29284,6 +29284,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.pre_analise.nao_concluida",
+      "requisitos": [
+        "UNI-REQ-0645"
+      ],
+      "oQueAconteceu": [
+        "Só se reabre uma pré-análise concluída. Esta ainda está em análise."
+      ],
+      "comoResolver": [
+        "Continue a conferência e conclua o cadastro."
+      ],
+      "ondeAparece": [
+        "Reabertura da pré-análise"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.pre_analise.prazo_encerrado",
       "requisitos": [
         "UNI-REQ-0643"
@@ -29297,6 +29312,21 @@
       ],
       "ondeAparece": [
         "Assunção de um cadastro da banca por quem avalia"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.pre_analise.sem_reenvio_para_rever",
+      "requisitos": [
+        "UNI-REQ-0645"
+      ],
+      "oQueAconteceu": [
+        "A pessoa não enviou nenhum dos formulários conferidos depois da conclusão."
+      ],
+      "comoResolver": [
+        "Reabra depois de um novo envio da pessoa, enquanto o prazo do formulário estiver aberto."
+      ],
+      "ondeAparece": [
+        "Reabertura da pré-análise"
       ]
     },
     {

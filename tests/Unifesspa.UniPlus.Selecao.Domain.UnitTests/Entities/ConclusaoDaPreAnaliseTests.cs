@@ -55,15 +55,52 @@ public sealed class ConclusaoDaPreAnaliseTests
         _avaliacao.SituacaoDaPreAnalise.Should().BeNull();
     }
 
+    [Fact]
+    public void Reabrir_PorQuemConcluiu_VoltaAEmAnaliseENumeraASeguinte()
+    {
+        ConclusaoDaPreAnalise primeira = Concluir(_designacao, [Guid.CreateVersion7()]).Value!;
+
+        ReaberturaDaPreAnalise reabertura = _avaliacao.Reabrir(_designacao, primeira, Instante).Value!;
+
+        (reabertura.AvaliacaoId, reabertura.ConclusaoId, _avaliacao.SituacaoDaPreAnalise, _avaliacao.Situacao)
+            .Should().Be((_avaliacao.Id, primeira.Id, SituacaoDaPreAnalise.Reaberta, SituacaoDoCadastroNaBanca.EmAnalise));
+        Concluir(_designacao, [Guid.CreateVersion7()], primeira).Value!.Numero.Should().Be(2);
+    }
+
+    [Fact]
+    public void Reabrir_SemEstarConcluidaOuPorOutraPessoa_Recusa()
+    {
+        ConclusaoDaPreAnalise conclusao = Concluir(_designacao, [Guid.CreateVersion7()]).Value!;
+
+        _avaliacao.Reabrir(Designacao("outra"), conclusao, Instante).Error!.Code
+            .Should().Be(AvaliacaoDaConvocacaoErrorCodes.NaoAtribuidaAVoce);
+        _avaliacao.Reabrir(_designacao, conclusao, Instante);
+        _avaliacao.Reabrir(_designacao, conclusao, Instante).Error!.Code.Should().Be(PreAnaliseErrorCodes.NaoConcluida);
+    }
+
+    [Fact]
+    public void Atribuir_CadastroReaberto_PassaASerTrabalhoComumDeQuemRecebe()
+    {
+        ConclusaoDaPreAnalise conclusao = Concluir(_designacao, [Guid.CreateVersion7()]).Value!;
+        _avaliacao.Reabrir(_designacao, conclusao, Instante);
+        DesignacaoNaBanca outra = Designacao("outra");
+
+        _avaliacao.Atribuir(outra, new("emissor-de-teste", "presidencia"), TextoSensivelCifrado.Reidratar(new byte[64]), Instante);
+
+        _avaliacao.SituacaoDaPreAnalise.Should().BeNull();
+        Concluir(outra, [Guid.CreateVersion7()], conclusao).Value!.Numero.Should().Be(2);
+    }
+
     private static DesignacaoNaBanca Designacao(string conta) => DesignacaoNaBanca.Criar(Guid.CreateVersion7(),
         new PessoaDaBanca("emissor-de-teste", conta), TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Instante);
 
-    private Result<ConclusaoDaPreAnalise> Concluir(DesignacaoNaBanca designacao, IReadOnlyCollection<Guid> comprovantes)
+    private Result<ConclusaoDaPreAnalise> Concluir(
+        DesignacaoNaBanca designacao, IReadOnlyCollection<Guid> comprovantes, ConclusaoDaPreAnalise? ultima = null)
     {
         ItemCifradoDoPedido item = new(
-            Guid.CreateVersion7(), new(null, "NOME_DA_MAE", null), ConteudoCifradoDoParecer.Reidratar([1]));
+            Guid.CreateVersion7(), new(null, "NOME_DA_MAE", null), ConteudoCifradoDoParecer.Reidratar([1]), [1]);
         ConclusaoCifrada cifrada = new(Guid.CreateVersion7(), ConteudoCifradoDasMarcacoes.Reidratar([2]), null,
             [new("HABILITACAO", comprovantes.First(), [item])]);
-        return _avaliacao.ConcluirPreAnalise(designacao, cifrada, comprovantes, Instante);
+        return _avaliacao.ConcluirPreAnalise(designacao, cifrada, comprovantes, ultima, Instante);
     }
 }

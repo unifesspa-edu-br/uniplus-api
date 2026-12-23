@@ -35,6 +35,8 @@ public static class RecusasCitadasComCodigoPublico
         {
             ImpedimentosDaConclusao = [.. preAnalise.ImpedimentosDaConclusao.Select(impedimento =>
                 impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })],
+            ImpedimentosDaReabertura = [.. preAnalise.ImpedimentosDaReabertura.Select(impedimento =>
+                impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })],
         };
     }
 

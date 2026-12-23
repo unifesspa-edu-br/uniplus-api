@@ -33,7 +33,10 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// <summary>O cadastro para alterar, ou nulo quando ele não existe ou é de outra banca.</summary>
     Task<CadastroNaBanca?> ObterNaBancaAsync(Guid avaliacaoId, Guid bancaId, CancellationToken cancellationToken);
 
-    /// <summary>Quantos cadastros em análise estão com a designação. O que já tem parecer vigente não conta.</summary>
+    /// <summary>
+    /// Quantos cadastros em análise estão com a designação. Não conta o que já tem parecer vigente nem o de pré-análise concluída,
+    /// reaberta ou não.
+    /// </summary>
     Task<int> ContarDaDesignacaoAsync(Guid designacaoId, CancellationToken cancellationToken);
 
     /// <summary>Quantas avaliações da chamada cada banca recebeu e concluiu, só com as bancas que receberam alguma.</summary>
@@ -71,6 +74,11 @@ public interface IAvaliacoesDaConvocacaoRepository
     void AdicionarDevolucao(DevolucaoDaAvaliacao devolucao);
 
     void AdicionarConclusao(ConclusaoDaPreAnalise conclusao);
+
+    /// <summary>A conclusão mais recente da avaliação, sem os pedidos e sem a carregar para alterar; nulo quando não há.</summary>
+    Task<ConclusaoDaPreAnalise?> ObterUltimaConclusaoAsync(Guid avaliacaoId, CancellationToken cancellationToken);
+
+    void AdicionarReabertura(ReaberturaDaPreAnalise reabertura);
 
     /// <summary>As conclusões da pré-análise dos cadastros de uma convocação, com os pedidos, da mais antiga à mais recente.</summary>
     Task<IReadOnlyList<ConclusaoDaConvocacao>> ListarConclusoesDaConvocacaoAsync(

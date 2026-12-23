@@ -263,8 +263,12 @@ public sealed class MarcacoesDaConferenciaTests
     }
 
     // O cadastro do cenário é da banca de análise, que não pede reenvio: o contexto dos pedidos não chega a ler nada.
-    private static ContextoDosPedidosDoCadastro Contexto() => new(new FormulariosDaBancaNaConvocacao(
-        Substitute.For<IConvocacaoReader>(), Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<IRegistroCodecsEnvelope>()));
+    private static ContextoDosPedidosDoCadastro Contexto() => new(
+        new FormulariosDaBancaNaConvocacao(Substitute.For<IConvocacaoReader>(), Substitute.For<IProcessoSeletivoRepository>(),
+            Substitute.For<IRegistroCodecsEnvelope>()),
+        new PedidosEntreguesDaConvocacao(Substitute.For<IAvaliacoesDaConvocacaoRepository>(),
+            Substitute.For<IComprovanteDaInscricaoRepository>(),
+            new(Substitute.For<IPreenchimentoDaConvocacaoRepository>(), Substitute.For<ICifradorDoParecer>())));
 
     private CadastroLidoAntesDasTravas Lido()
     {

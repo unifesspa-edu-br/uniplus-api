@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <param name="Conferido">O envio em que o item foi conferido; nulo quando nenhum o trazia.</param>
+/// <param name="Conferido">O envio do formulário que a pré-análise tinha; nulo se a pessoa ainda não o enviara.</param>
 internal sealed record ItemEntregue(ItemDoPedidoDeReenvio Gravado, ComprovanteInscricao? Conferido, SituacaoDoPedidoDeReenvio Situacao)
 {
     internal ItemDoPedido Item => new(Gravado.ExigenciaId, Gravado.DadoCodigo, Gravado.OcorrenciaId);
@@ -16,6 +16,12 @@ internal sealed record ItemEntregue(ItemDoPedidoDeReenvio Gravado, ComprovanteIn
 /// <param name="Formulario">Nulo quando a convocação já não pede o formulário.</param>
 internal sealed record PedidoEntregue(
     ConclusaoDaConvocacao Conclusao, PedidoDeReenvio Pedido, FormularioDaChamada? Formulario, IReadOnlyList<ItemEntregue> Itens);
+
+/// <param name="Posterior">O envio mais recente do formulário depois da conclusão; nulo quando não há.</param>
+internal sealed record PedidoGravado(ConclusaoDaConvocacao Conclusao, PedidoDeReenvio Pedido, ComprovanteInscricao? Posterior)
+{
+    internal bool ComparaRespostas => Posterior is not null && Pedido.Itens.Any(static item => item.DadoCodigo is not null);
+}
 
 internal readonly record struct ContagemDePedidos(int Pedidos, int Abertos);
 
@@ -36,6 +42,15 @@ internal sealed record EntregaDaPreAnalise(
         Conclusoes = [.. Conclusoes.Where(conclusao => bancas.Contains(conclusao.BancaId))],
     };
 
+    /// <summary>Os itens que esta pré-análise já pediu e a pessoa ainda não corrigiu: não se pedem de novo.</summary>
+    internal HashSet<ItemDoPedido> AguardandoCorrecao(Guid avaliacaoId) =>
+    [
+        .. Pedidos.Where(pedido => pedido.Conclusao.Conclusao.AvaliacaoId == avaliacaoId)
+            .SelectMany(static pedido => pedido.Itens)
+            .Where(static item => item.Situacao == SituacaoDoPedidoDeReenvio.Aberto)
+            .Select(static item => item.Item),
+    ];
+
     /// <summary>Quantos itens de cada formulário tiveram reenvio pedido, e quantos ainda o aguardam.</summary>
     internal Dictionary<string, ContagemDePedidos> PorFormulario() => Pedidos
         .GroupBy(static pedido => pedido.Pedido.FormularioCodigo, StringComparer.Ordinal)
@@ -49,8 +64,8 @@ internal sealed record EntregaDaPreAnalise(
 }
 
 /// <summary>O que as pré-análises concluídas entregaram à pessoa numa convocação, com a situação de cada item pedido.</summary>
-public sealed class PedidosEntreguesDaConvocacao(
-    IAvaliacoesDaConvocacaoRepository avaliacoes, IComprovanteDaInscricaoRepository comprovantes)
+public sealed class PedidosEntreguesDaConvocacao(IAvaliacoesDaConvocacaoRepository avaliacoes,
+    IComprovanteDaInscricaoRepository comprovantes, SituacoesDosItensPedidos situacoes)
 {
     internal async Task<EntregaDaPreAnalise> LerAsync(
         Guid inscricaoId, ConvocacaoDaPessoa convocacao, DateTimeOffset instante, CancellationToken cancellationToken)
@@ -63,47 +78,83 @@ public sealed class PedidosEntreguesDaConvocacao(
         }
 
         IReadOnlyList<ComprovanteInscricao> emitidos = await comprovantes
-            .ListarComRespostasAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        return new([.. conclusoes.SelectMany(conclusao => conclusao.Conclusao.Pedidos
-                .OrderBy(static pedido => pedido.FormularioCodigo, StringComparer.Ordinal)
-                .Select(pedido => Entregue(conclusao, pedido, convocacao, emitidos, instante)))],
-            ComParecer(conclusoes), emitidos, conclusoes);
+            .ListarDaInscricaoAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<PedidoEntregue> pedidos = await PedidosAsync(
+            (inscricaoId, convocacao, instante), conclusoes, emitidos, cancellationToken).ConfigureAwait(false);
+        return new(ComOsSubstituidos(pedidos), ComParecer(conclusoes), emitidos, conclusoes);
+    }
+
+    private async Task<IReadOnlyList<PedidoEntregue>> PedidosAsync(
+        (Guid InscricaoId, ConvocacaoDaPessoa Convocacao, DateTimeOffset Instante) leitura,
+        IReadOnlyList<ConclusaoDaConvocacao> conclusoes, IReadOnlyList<ComprovanteInscricao> emitidos,
+        CancellationToken cancellationToken)
+    {
+        PedidoGravado[] gravados = Gravados(leitura.Convocacao, conclusoes, emitidos);
+        IReadOnlyDictionary<string, PreenchimentoDoCandidato> respostas = await situacoes.RespostasAsync(
+            (leitura.InscricaoId, leitura.Convocacao.Convocacao.Id),
+            gravados.Where(static gravado => gravado.ComparaRespostas).Select(static gravado => gravado.Pedido.FormularioCodigo),
+            cancellationToken).ConfigureAwait(false);
+        List<PedidoEntregue> pedidos = [];
+        foreach (PedidoGravado gravado in gravados)
+        {
+            pedidos.Add(await EntregueAsync((leitura.Convocacao, leitura.Instante), gravado, emitidos, respostas, cancellationToken)
+                .ConfigureAwait(false));
+        }
+
+        return pedidos;
+    }
+
+    private static PedidoGravado[] Gravados(ConvocacaoDaPessoa convocacao, IReadOnlyList<ConclusaoDaConvocacao> conclusoes,
+        IReadOnlyList<ComprovanteInscricao> emitidos) =>
+    [
+        .. conclusoes.SelectMany(conclusao => conclusao.Conclusao.Pedidos
+            .OrderBy(static pedido => pedido.FormularioCodigo, StringComparer.Ordinal)
+            .Select(pedido => new PedidoGravado(conclusao, pedido, EnviadoDepois(convocacao, conclusao.Conclusao, pedido, emitidos)))),
+    ];
+
+    // O item pedido outra vez pela mesma pré-análise vale pelo pedido novo, mesmo que a pessoa volte ao que tinha antes.
+    private static IReadOnlyList<PedidoEntregue> ComOsSubstituidos(IReadOnlyList<PedidoEntregue> pedidos)
+    {
+        Dictionary<(Guid, ItemDoPedido), int> vigente = pedidos
+            .SelectMany(static pedido => pedido.Itens.Select(item => (Chave: (pedido.Conclusao.Conclusao.AvaliacaoId, item.Item),
+                pedido.Conclusao.Conclusao.Numero)))
+            .GroupBy(static pedido => pedido.Chave)
+            .ToDictionary(static grupo => grupo.Key, static grupo => grupo.Max(static pedido => pedido.Numero));
+        return [.. pedidos.Select(pedido => pedido with
+        {
+            Itens = [.. pedido.Itens.Select(item =>
+                vigente[(pedido.Conclusao.Conclusao.AvaliacaoId, item.Item)] == pedido.Conclusao.Conclusao.Numero
+                    ? item
+                    : item with { Situacao = SituacaoDoPedidoDeReenvio.SubstituidoPorNovoPedido })],
+        })];
     }
 
     // Só o parecer da última conclusão de cada pré-análise: a conclusão posterior substitui a anterior.
     private static List<ConclusaoDaConvocacao> ComParecer(IReadOnlyList<ConclusaoDaConvocacao> conclusoes) =>
     [
         .. conclusoes.GroupBy(static conclusao => conclusao.Conclusao.AvaliacaoId)
-            .Select(static daAvaliacao => daAvaliacao.Last())
+            .Select(static daAvaliacao => daAvaliacao.MaxBy(static conclusao => conclusao.Conclusao.Numero)!)
             .Where(static conclusao => conclusao.Conclusao.ParecerPreliminar is not null),
     ];
 
-    private static PedidoEntregue Entregue(ConclusaoDaConvocacao conclusao, PedidoDeReenvio pedido, ConvocacaoDaPessoa convocacao,
-        IReadOnlyList<ComprovanteInscricao> emitidos, DateTimeOffset instante)
+    private async Task<PedidoEntregue> EntregueAsync((ConvocacaoDaPessoa Convocacao, DateTimeOffset Instante) leitura, PedidoGravado gravado,
+        IReadOnlyList<ComprovanteInscricao> emitidos, IReadOnlyDictionary<string, PreenchimentoDoCandidato> respostas,
+        CancellationToken cancellationToken)
     {
-        FormularioDaChamada? formulario = convocacao.Formularios
+        PedidoDeReenvio pedido = gravado.Pedido;
+        FormularioDaChamada? formulario = leitura.Convocacao.Formularios
             .FirstOrDefault(daChamada => daChamada.Formulario.Codigo.Valor == pedido.FormularioCodigo);
-        ComprovanteInscricao? posterior = MaisRecente(emitidos.Where(comprovante =>
-            comprovante.ConvocacaoId == convocacao.Convocacao.Id && comprovante.FormularioCodigo == pedido.FormularioCodigo
-            && comprovante.Instante > conclusao.Conclusao.ConcluidaEm));
-        bool encerrado = formulario is null || formulario.Prazo.PosicaoDe(instante) == PosicaoNaJanela.Depois;
-        return new(conclusao, pedido, formulario,
-            [.. pedido.Itens.OrderBy(static item => item.Id).Select(item => Entregue(conclusao, pedido, item, emitidos, (posterior, encerrado)))]);
+        bool encerrado = formulario is null || formulario.Prazo.PosicaoDe(leitura.Instante) == PosicaoNaJanela.Depois;
+        ComprovanteInscricao? conferido = emitidos.FirstOrDefault(comprovante => comprovante.Id == pedido.ComprovanteId);
+        IReadOnlyList<ItemEntregue> itens = await situacoes.DizerAsync(pedido, (conferido, gravado.Posterior),
+            respostas.GetValueOrDefault(pedido.FormularioCodigo), encerrado, cancellationToken).ConfigureAwait(false);
+        return new(gravado.Conclusao, pedido, formulario, itens);
     }
 
-    private static ItemEntregue Entregue(ConclusaoDaConvocacao conclusao, PedidoDeReenvio pedido, ItemDoPedidoDeReenvio gravado,
-        IReadOnlyList<ComprovanteInscricao> emitidos, (ComprovanteInscricao? Posterior, bool PrazoEncerrado) depois)
-    {
-        ItemDoPedido item = new(gravado.ExigenciaId, gravado.DadoCodigo, gravado.OcorrenciaId);
-        // O formulário nunca enviado nesta convocação foi conferido pelo envio que a pré-análise tinha à vista.
-        ComprovanteInscricao? conferido = pedido.ComprovanteId is { } enviado
-            ? emitidos.FirstOrDefault(comprovante => comprovante.Id == enviado)
-            : MaisRecente(emitidos.Where(comprovante => conclusao.Conclusao.ComprovantesConferidos.Contains(comprovante.Id)
-                && SituacaoDoItemPedido.Conteudo(comprovante, item) is not null));
-        return new(gravado, conferido, SituacaoDoItemPedido.De(item, conferido, depois.Posterior, depois.PrazoEncerrado));
-    }
-
-    private static ComprovanteInscricao? MaisRecente(IEnumerable<ComprovanteInscricao> comprovantes) =>
-        comprovantes.OrderByDescending(static comprovante => comprovante.Instante)
-            .ThenByDescending(static comprovante => comprovante.Id).FirstOrDefault();
+    private static ComprovanteInscricao? EnviadoDepois(ConvocacaoDaPessoa convocacao, ConclusaoDaPreAnalise conclusao,
+        PedidoDeReenvio pedido, IReadOnlyList<ComprovanteInscricao> emitidos) =>
+        emitidos.Where(comprovante => comprovante.ConvocacaoId == convocacao.Convocacao.Id
+                && comprovante.FormularioCodigo == pedido.FormularioCodigo && comprovante.Instante > conclusao.ConcluidaEm)
+            .OrderByDescending(static comprovante => comprovante.Instante).ThenByDescending(static comprovante => comprovante.Id)
+            .FirstOrDefault();
 }

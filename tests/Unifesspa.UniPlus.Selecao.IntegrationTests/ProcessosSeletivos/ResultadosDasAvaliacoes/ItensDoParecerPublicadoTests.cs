@@ -23,7 +23,8 @@ public sealed class ItensDoParecerPublicadoTests(ProcessoSeletivoDbFixture fixtu
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         CadastroComParecerDeTeste cadastro = await CadastroComParecerDeTeste.IncluirAsync(cenario);
         await using ServiceProvider servicos = CadastroComParecerDeTeste.ServicosComCifra();
-        CifradorDoParecer cifrador = new(servicos.GetRequiredService<IUniPlusEncryptionService>());
+        CifradorDoParecer cifrador = new(
+            servicos.GetRequiredService<IUniPlusEncryptionService>(), servicos.GetRequiredService<IUniPlusBlindIndexService>());
         ParecerDaBanca parecer = await cadastro.ConcluirComDecisoesEGravarAsync(NaoAceito, cifrador);
         await PublicarAsync(cenario, cadastro);
 
@@ -39,7 +40,8 @@ public sealed class ItensDoParecerPublicadoTests(ProcessoSeletivoDbFixture fixtu
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
         CadastroComParecerDeTeste cadastro = await CadastroComParecerDeTeste.IncluirAsync(cenario);
         await using ServiceProvider servicos = CadastroComParecerDeTeste.ServicosComCifra();
-        CifradorDoParecer cifrador = new(servicos.GetRequiredService<IUniPlusEncryptionService>());
+        CifradorDoParecer cifrador = new(
+            servicos.GetRequiredService<IUniPlusEncryptionService>(), servicos.GetRequiredService<IUniPlusBlindIndexService>());
         ParecerDaBanca parecer = await cadastro.ConcluirComDecisoesEGravarAsync(NaoAceito, cifrador);
 
         (await ListarAsync(parecer.Id, cifrador)).Should().BeEmpty();

@@ -11,6 +11,11 @@ SELECT plataforma.garantir_gatilho('selecao.itens_do_pedido_de_reenvio', 'trg_it
 SELECT plataforma.garantir_gatilho('selecao.itens_do_pedido_de_reenvio', 'trg_itens_do_pedido_de_reenvio_bloqueia_truncate',
     $definicao$CREATE TRIGGER trg_itens_do_pedido_de_reenvio_bloqueia_truncate BEFORE TRUNCATE ON selecao.itens_do_pedido_de_reenvio FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
 
+SELECT plataforma.garantir_gatilho('selecao.reaberturas_da_pre_analise', 'trg_reaberturas_da_pre_analise_somente_insercao',
+    $definicao$CREATE TRIGGER trg_reaberturas_da_pre_analise_somente_insercao BEFORE DELETE OR UPDATE ON selecao.reaberturas_da_pre_analise FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
+SELECT plataforma.garantir_gatilho('selecao.reaberturas_da_pre_analise', 'trg_reaberturas_da_pre_analise_bloqueia_truncate',
+    $definicao$CREATE TRIGGER trg_reaberturas_da_pre_analise_bloqueia_truncate BEFORE TRUNCATE ON selecao.reaberturas_da_pre_analise FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
+
 -- O comprovante do pedido é da inscrição, da convocação e do formulário avaliados, e está entre os conferidos na conclusão. A
 -- linha que o gatilho não vê é recusada, porque a chave estrangeira esperaria por ela e a aceitaria sem conferir.
 CREATE OR REPLACE FUNCTION selecao.verificar_comprovante_do_pedido_de_reenvio() RETURNS trigger

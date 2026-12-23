@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.PreAnalise;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +49,7 @@ public sealed class ConclusaoDaPreAnaliseTests
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
     private readonly Guid _comprovanteDoFormulario = Guid.CreateVersion7();
+    private readonly IComprovanteDaInscricaoRepository _enviosDepoisDaLeitura = Substitute.For<IComprovanteDaInscricaoRepository>();
     private ConclusaoDaPreAnalise? _gravada;
 
     public ConclusaoDaPreAnaliseTests()
@@ -144,6 +147,9 @@ public sealed class ConclusaoDaPreAnaliseTests
             .Returns(ConteudoCifradoDasMarcacoes.Reidratar([3]));
         _cenario.Cifrador.CifrarAsync(Arg.Any<ConteudoDoItemDoPedido>(), Arg.Any<CancellationToken>())
             .Returns(ConteudoCifradoDoParecer.Reidratar([4]));
+        _cenario.Cifrador.ResumirAsync(default, default, default).ReturnsForAnyArgs([5]);
+        _cenario.Cifrador.CifrarAsync(Arg.Any<ConteudoDoRascunho>(), Arg.Any<CancellationToken>())
+            .Returns(ConteudoCifradoDaConferencia.Reidratar([9]));
     }
 
     // A convocação da pessoa pede um só formulário, com o prazo que o teste escolhe.
@@ -184,18 +190,182 @@ public sealed class ConclusaoDaPreAnaliseTests
         CodigoComRotulo<FormaDoValorDoItem>.De(Enum.GetValues<FormaDoValorDoItem>()[^1]),
         CodigoComRotulo<ExibicaoDoValorDoItem>.De(Enum.GetValues<ExibicaoDoValorDoItem>()[^1]), SemAcesso: false, Valor: null);
 
-    private ConclusaoDaPreAnaliseDoCadastro Servico()
+    private FormulariosDaBancaNaConvocacao Formularios() => new(_convocacoes, _processos, _codecs);
+
+    [Fact]
+    public async Task Reabrir_ComEnvioDepoisDaConclusao_GravaAReaberturaEORascunhoDaConclusao()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddDays(5));
+        await ConcluirAsync(Pedido());
+        ConteudoDoRascunho? nascido = null;
+        _cenario.Cifrador.CifrarAsync(Arg.Do<ConteudoDoRascunho>(conteudo => nascido = conteudo), Arg.Any<CancellationToken>())
+            .Returns(ConteudoCifradoDaConferencia.Reidratar([9]));
+
+        PreAnaliseReabertaDto reaberta = (await ReabrirAsync(EnvioDepoisDaConclusao())).Value!;
+
+        (reaberta.Situacao, reaberta.RegistradoEm).Should().Be(("EM_ANALISE", CenarioDoParecerDeTeste.Instante));
+        _cenario.Avaliacao.SituacaoDaPreAnalise.Should().Be(SituacaoDaPreAnalise.Reaberta);
+        _cenario.Avaliacoes.Received(1).AdicionarReabertura(Arg.Is<ReaberturaDaPreAnalise>(r => r.ConclusaoId == _gravada!.Id));
+        _cenario.Rascunhos.Received(1).Adicionar(Arg.Is<RascunhoDaConferencia>(r => r.Id == nascido!.RascunhoId));
+        nascido!.Pedidos.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Concluir_DeNovoItemAindaNaoCorrigido_RecusaOPedidoRepetido()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddDays(5));
+        await ConcluirAsync(Pedido());
+        _cenario.Avaliacoes.ListarConclusoesDaConvocacaoAsync(default, default, default)
+            .ReturnsForAnyArgs([new ConclusaoDaConvocacao(_gravada!, _banca.Id)]);
+        await ReabrirAsync(EnvioDepoisDaConclusao());
+
+        Result<PreAnaliseConcluidaDto> repetida = await ConcluirAsync(Pedido());
+
+        repetida.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(PedidoDeReenvioErrorCodes.JaRegistrado);
+    }
+
+    [Fact]
+    public async Task Reabrir_SemEnvioNovoEComOPrazoEncerrado_RecusaPelosDois()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddHours(-1));
+        await ConcluirAsync();
+
+        Result<PreAnaliseReabertaDto> recusada = await ReabrirAsync();
+
+        recusada.Errors.Select(static erro => erro.Error.Code)
+            .Should().Equal(PreAnaliseErrorCodes.SemReenvioParaRever, PreAnaliseErrorCodes.PrazoEncerrado);
+        _cenario.Avaliacoes.DidNotReceiveWithAnyArgs().AdicionarReabertura(default!);
+    }
+
+    [Fact]
+    public async Task Reabrir_BancaEncerradaDuranteAEspera_RecusaSoPeloEncerramento()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddDays(5));
+        await ConcluirAsync();
+        DuranteAEspera(_cenario.EncerrarABanca);
+
+        Result<PreAnaliseReabertaDto> recusada = await ReabrirAsync(EnvioDepoisDaConclusao());
+
+        recusada.Errors.Select(static erro => erro.Error.Code).Should().Equal(CadastroDaBancaErrorCodes.BancaEncerrada);
+        _cenario.Avaliacoes.DidNotReceiveWithAnyArgs().AdicionarReabertura(default!);
+    }
+
+    [Fact]
+    public async Task Reabrir_PreAnaliseNaoConcluida_RecusaSoPorIsso()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddDays(5));
+
+        Result<PreAnaliseReabertaDto> recusada = await ReabrirAsync();
+
+        recusada.Errors.Select(static erro => erro.Error.Code).Should().Equal(PreAnaliseErrorCodes.NaoConcluida);
+    }
+
+    [Fact]
+    public async Task Reabrir_EnvioProrrogadoDuranteAEspera_ReabrePeloPrazoNovo()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddHours(-1));
+        await ConcluirAsync();
+        DuranteAEspera(() => PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddDays(5)));
+
+        Result<PreAnaliseReabertaDto> reaberta = await ReabrirAsync(EnvioDepoisDaConclusao());
+
+        reaberta.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Reabrir_EnvioConfirmadoDuranteAEspera_PedeParaLerDeNovoSemDizerQueNaoHouveEnvio()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddDays(5));
+        await ConcluirAsync();
+        List<ComprovanteInscricao> emitidos = [];
+        DuranteAEspera(() =>
+        {
+            emitidos.Add(EnvioDepoisDaConclusao());
+            _enviosDepoisDaLeitura.ObterEmissoesAsync(default!, default)
+                .ReturnsForAnyArgs([new EmissaoDoComprovante(_cenario.Encaminhamento.InscricaoId, CenarioDoParecerDeTeste.Instante)]);
+        });
+
+        Result<PreAnaliseReabertaDto> recusada = await ReabrirAsync(emitidos);
+
+        recusada.Errors.Select(static erro => erro.Error.Code).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou);
+        _cenario.Avaliacoes.DidNotReceiveWithAnyArgs().AdicionarReabertura(default!);
+    }
+
+    [Fact]
+    public async Task Reabrir_NovaConclusaoDuranteAEspera_RecusaSemGravar()
+    {
+        PublicarFormulario(CenarioDoParecerDeTeste.Instante.AddDays(5));
+        await ConcluirAsync();
+        DuranteAEspera(() => _cenario.Avaliacoes.ObterVersaoDaLinha(_cenario.Avaliacao).Returns(CenarioDoParecerDeTeste.VersaoDaLinha + 1));
+
+        Result<PreAnaliseReabertaDto> recusada = await ReabrirAsync(EnvioDepoisDaConclusao());
+
+        recusada.Errors.Select(static erro => erro.Error.Code).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou);
+        _cenario.Avaliacoes.DidNotReceiveWithAnyArgs().AdicionarReabertura(default!);
+    }
+
+    private void DuranteAEspera(Action acao) => _cenario.Processos
+        .When(static processos => processos.TravarParaLeituraAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())).Do(_ => acao());
+
+    private Task<Result<PreAnaliseReabertaDto>> ReabrirAsync(params ComprovanteInscricao[] emitidos) =>
+        ReabrirAsync((IReadOnlyList<ComprovanteInscricao>)emitidos);
+
+    private Task<Result<PreAnaliseReabertaDto>> ReabrirAsync(IReadOnlyList<ComprovanteInscricao> emitidos)
+    {
+        _cenario.Avaliacoes.ObterUltimaConclusaoAsync(_cenario.Avaliacao.Id, Arg.Any<CancellationToken>()).Returns(_gravada);
+        _cenario.Cifrador.DecifrarMarcacoesAsync(default, default!, default)
+            .ReturnsForAnyArgs(chamada => new ConteudoDasMarcacoes(chamada.Arg<Guid>(), EscolhaDaListaId: null, []));
+        IComprovanteDaInscricaoRepository comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
+        comprovantes.ListarDaInscricaoAsync(default, default).ReturnsForAnyArgs(_ => [.. emitidos]);
+        return Reabertura(comprovantes).ReabrirAsync(new ReabrirPreAnaliseCommand(_cenario.Encaminhamento.ProcessoSeletivoId,
+            _cenario.Ato, _cenario.Avaliacao.Id, PrecondicaoIfMatch.DeTags([_cenario.ETag])), Lido(), CancellationToken.None);
+    }
+
+    private ComprovanteInscricao EnvioDepoisDaConclusao() => ComprovanteInscricao.EmitirDaConvocacao(
+        _cenario.Encaminhamento.InscricaoId, "000123", CenarioDoParecerDeTeste.Instante.AddMinutes(1),
+        PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(),
+            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+        new Dictionary<string, JsonElement>(), [],
+        new(_cenario.Encaminhamento.ConvocacaoId, Formulario, Guid.CreateVersion7(), new("AC", "Ampla concorrência"), null));
+
+    private ReaberturaDaPreAnaliseDoCadastro Reabertura(IComprovanteDaInscricaoRepository comprovantes) => new(
+        new PreparoDaReaberturaDaPreAnalise(_cenario.Avaliacoes, _cenario.Cifrador, Formularios(), comprovantes, _cenario.Cadastros),
+        _cenario.ConferenciaDeMarcacao(),
+        new GravacaoDaReaberturaDaPreAnalise(_cenario.Avaliacoes, _cenario.Rascunhos, _cenario.Unidade),
+        new EnviosDaInscricao(_enviosDepoisDaLeitura),
+        new TravasDoCadastro(_cenario.Processos, Substitute.For<IComposicaoDaBancaRepository>(), _cenario.Designacoes,
+            _cenario.Avaliacoes),
+        Autoria(), _cenario.Avaliacoes);
+
+    private static AutoriaDoAto Autoria()
     {
         IUserContext usuario = Substitute.For<IUserContext>();
         usuario.Issuer.Returns(CenarioDoParecerDeTeste.Pessoa.Emissor);
         usuario.UserId.Returns(CenarioDoParecerDeTeste.Pessoa.ContaId);
+        return new(usuario, DivulgacaoDeTeste.Relogio);
+    }
+
+    private static IPreenchimentoDaConvocacaoRepository Preenchimentos()
+    {
+        IPreenchimentoDaConvocacaoRepository preenchimentos = Substitute.For<IPreenchimentoDaConvocacaoRepository>();
+        preenchimentos.ObterConteudoAsync(default, default!, default, default).ReturnsForAnyArgs(
+            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),
+                new Dictionary<string, JsonElement> { [NomeDaMae] = JsonSerializer.SerializeToElement("Ana") },
+                new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []));
+        return preenchimentos;
+    }
+
+    private ConclusaoDaPreAnaliseDoCadastro Servico()
+    {
         PreparoDaConclusaoDaPreAnalise preparo = new(
-            new ContextoDosPedidosDoCadastro(new FormulariosDaBancaNaConvocacao(_convocacoes, _processos, _codecs)), _cenario.Cifrador);
+            new ContextoDosPedidosDoCadastro(Formularios(), new PedidosEntreguesDaConvocacao(_cenario.Avaliacoes,
+                Substitute.For<IComprovanteDaInscricaoRepository>(), new(Preenchimentos(), _cenario.Cifrador))),
+            _cenario.Cifrador, Preenchimentos());
         return new(_cenario.ConferenciaDeMarcacao(), preparo,
             new GravacaoDaConclusaoDaPreAnalise(_cenario.Avaliacoes, _cenario.Rascunhos, _cenario.Unidade),
             new EnviosDaInscricao(Substitute.For<IComprovanteDaInscricaoRepository>()),
             new TravasDoCadastro(_cenario.Processos, Substitute.For<IComposicaoDaBancaRepository>(), _cenario.Designacoes,
                 _cenario.Avaliacoes),
-            new AutoriaDoAto(usuario, DivulgacaoDeTeste.Relogio), _cenario.Avaliacoes);
+            Autoria(), _cenario.Avaliacoes);
     }
 }

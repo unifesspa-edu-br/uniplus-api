@@ -13,53 +13,71 @@ public sealed class SituacaoDoItemPedidoTests
 {
     private const string Mae = "01a12693-0000-7000-8000-0000000000a1";
 
-    private static readonly Guid Exigencia = Guid.CreateVersion7();
-    private static readonly ItemDoPedido Documento = new(Exigencia, null, null);
-    private static readonly ItemDoPedido Nome = new(null, "NOME_DA_MAE", null);
-    private static readonly ItemDoPedido RendaDaMae = new(null, "RENDA", Mae);
+    [Theory]
+    [InlineData(null, false, SituacaoDoPedidoDeReenvio.Aberto)]
+    [InlineData(null, true, SituacaoDoPedidoDeReenvio.PrazoEncerrado)]
+    [InlineData((byte)1, false, SituacaoDoPedidoDeReenvio.Aberto)]
+    [InlineData((byte)1, true, SituacaoDoPedidoDeReenvio.PrazoEncerrado)]
+    [InlineData((byte)2, false, SituacaoDoPedidoDeReenvio.AlteradoNoFormulario)]
+    [InlineData((byte)2, true, SituacaoDoPedidoDeReenvio.AlteradoNoFormulario)]
+    public void De_SoOConteudoDiferenteEnviadoDepoisAtendeAoPedido(
+        byte? enviadoDepois, bool prazoEncerrado, SituacaoDoPedidoDeReenvio esperada) =>
+        SituacaoDoItemPedido.De([1], enviadoDepois is { } resumo ? [resumo] : null, prazoEncerrado).Should().Be(esperada);
 
     [Theory]
-    [InlineData('a', false, SituacaoDoPedidoDeReenvio.Aberto)]
-    [InlineData('a', true, SituacaoDoPedidoDeReenvio.PrazoEncerrado)]
-    [InlineData('b', false, SituacaoDoPedidoDeReenvio.AlteradoNoFormulario)]
-    [InlineData('b', true, SituacaoDoPedidoDeReenvio.AlteradoNoFormulario)]
-    public void De_DocumentoDepoisDoNovoEnvio_SoOConteudoDiferenteAtendeAoPedido(
-        char resumo, bool prazoEncerrado, SituacaoDoPedidoDeReenvio esperada) =>
-        SituacaoDoItemPedido.De(Documento, Enviado('a', "Ana", "100"), Enviado(resumo, "Outra", "200"), prazoEncerrado)
-            .Should().Be(esperada);
-
-    [Theory]
-    [InlineData("Ana", "100", SituacaoDoPedidoDeReenvio.Aberto, SituacaoDoPedidoDeReenvio.Aberto)]
-    [InlineData("Ana Maria", "100", SituacaoDoPedidoDeReenvio.AlteradoNoFormulario, SituacaoDoPedidoDeReenvio.Aberto)]
-    [InlineData("Ana", "250", SituacaoDoPedidoDeReenvio.Aberto, SituacaoDoPedidoDeReenvio.AlteradoNoFormulario)]
-    public void De_DadoDoCandidatoEDoIntegrante_ComparaCadaUmPeloSeuValor(
-        string nome, string renda, SituacaoDoPedidoDeReenvio doNome, SituacaoDoPedidoDeReenvio daRenda)
+    [InlineData("NOME", null, "\"Ana\"")]
+    [InlineData("IDENTIDADE_GENERO", null, "\"mulher\"")]
+    [InlineData("RENDA", Mae, "\"100\"")]
+    [InlineData("IDENTIDADE_GENERO", Mae, "\"mulher\"")]
+    [InlineData("NOME", Mae, null)]
+    public void DaResposta_AlcancaADaPessoaCandidataEADeQuemFazParteDaFamilia(string dado, string? ocorrencia, string? esperado)
     {
-        ComprovanteInscricao conferido = Enviado('a', "Ana", "100");
-        ComprovanteInscricao posterior = Enviado('a', nome, renda);
+        PreenchimentoDoCandidato preenchimento = PreenchimentoDoCandidato.Criar(
+                OpcoesDeCursoDaInscricao.Reidratar(null, null),
+                Valores(("NOME", "Ana")),
+                new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>
+                {
+                    ["FAMILIA"] = [new(Mae, Valores(("RENDA", "100"), ("IDENTIDADE_GENERO", "mulher")))],
+                },
+                [])
+            .ComRespostasSensiveis(Valores(("IDENTIDADE_GENERO", "mulher")));
 
-        SituacaoDoItemPedido.De(Nome, conferido, posterior, prazoEncerrado: false).Should().Be(doNome);
-        SituacaoDoItemPedido.De(RendaDaMae, conferido, posterior, prazoEncerrado: false).Should().Be(daRenda);
+        ConteudoDoItemPedido.DaResposta(preenchimento, new(null, dado, ocorrencia)).Should().Be(esperado);
+    }
+
+    [Fact(DisplayName = "As mesmas escolhas em outra ordem são a mesma resposta; escolher outra opção não é")]
+    public void DaResposta_EscolhasEmOutraOrdem_NaoContam()
+    {
+        string? conferida = Escolhidas("a", "b");
+
+        Escolhidas("b", "a").Should().Be(conferida);
+        Escolhidas("a", "c").Should().NotBe(conferida);
     }
 
     [Fact]
-    public void De_ItemQueNenhumEnvioTrazia_QualquerEnvioDeleAtendeAoPedido()
+    public void DaResposta_IdentificadorRepetidoEmGrupos_LeRespostaDoGrupoDoDado()
     {
-        SituacaoDoItemPedido.De(Documento, null, null, prazoEncerrado: false).Should().Be(SituacaoDoPedidoDeReenvio.Aberto);
-        SituacaoDoItemPedido.De(Documento, null, Enviado('a', "Ana", "100"), prazoEncerrado: false)
-            .Should().Be(SituacaoDoPedidoDeReenvio.AlteradoNoFormulario);
+        string? conferida = RespostaEmGrupos("primeira", "100");
+
+        conferida.Should().Be("\"100\"");
+        RespostaEmGrupos("outra", "100").Should().Be(conferida);
+        RespostaEmGrupos("primeira", "200").Should().NotBe(conferida);
     }
 
-    private static ComprovanteInscricao Enviado(char resumo, string nomeDaMae, string renda) => ComprovanteInscricao.Emitir(
-        Guid.CreateVersion7(), "00000001", new DateTimeOffset(2026, 2, 3, 12, 0, 0, TimeSpan.Zero),
-        PreenchimentoDoCandidato.Criar(
-            OpcoesDeCursoDaInscricao.Reidratar(null, null),
-            Valores(("NOME_DA_MAE", nomeDaMae)),
-            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> { ["FAMILIA"] = [new(Mae, Valores(("RENDA", renda)))] },
-            []),
-        new Dictionary<string, JsonElement>(),
-        [new(Exigencia, "RG", "Documento de identidade", true, "SATISFEITA", null, null, [new(new string(resumo, 64), 10, "PDF")])],
-        ModalidadesDoEnvio.DoComprovante(null, null));
+    private static string? RespostaEmGrupos(string outraResposta, string renda) => ConteudoDoItemPedido.DaResposta(
+        PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), new Dictionary<string, JsonElement>(),
+            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>
+            {
+                ["PRIMEIRO"] = [new(Mae, Valores(("OUTRO_DADO", outraResposta)))],
+                ["SEGUNDO"] = [new(Mae, Valores(("RENDA", renda)))],
+            }, []),
+        new(null, "RENDA", Mae));
+
+    private static string? Escolhidas(params string[] opcoes) => ConteudoDoItemPedido.DaResposta(
+        PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),
+            new Dictionary<string, JsonElement> { ["OPCOES"] = JsonSerializer.SerializeToElement(opcoes) },
+            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
+        new(null, "OPCOES", null));
 
     private static Dictionary<string, JsonElement> Valores(params (string Dado, string Valor)[] valores) =>
         valores.ToDictionary(static v => v.Dado, static v => JsonSerializer.SerializeToElement(v.Valor), StringComparer.Ordinal);

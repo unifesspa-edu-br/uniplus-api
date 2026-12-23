@@ -39,7 +39,10 @@ public sealed record GravarRascunhoDaConferenciaRequest(
         [.. (Pedidos ?? []).Select(PedidoASalvarRequest.ParaPedido)],
         [.. (PedidosRetirados ?? []).Select(ItemDoPedidoRequest.ParaItem)],
         TrocaOParecerPreliminar,
-        ParecerPreliminar?.ParaParecer());
+        ParecerPreliminar?.ParaParecer())
+    {
+        ListasInformadas = Pedidos is not null || PedidosRetirados is not null,
+    };
 
     // A lista ausente e o elemento nulo seguem vazios, para que o domínio os recuse.
     internal IReadOnlyList<MarcacaoInformada> ParaMarcacoes() =>

@@ -38,7 +38,10 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
     /// <summary>O parecer que vale; nulo enquanto o cadastro está em análise, inclusive depois de devolvido.</summary>
     public Guid? ParecerVigenteId { get; private set; }
 
-    /// <summary>Nulo enquanto a pré-análise nunca foi concluída, e sempre nas bancas que não a fazem.</summary>
+    /// <summary>
+    /// Em que ponto está a pré-análise de quem está com o cadastro; nulo enquanto essa pessoa não a concluiu, e de novo depois de
+    /// devolvida.
+    /// </summary>
     public SituacaoDaPreAnalise? SituacaoDaPreAnalise { get; private set; }
 
     public SituacaoDoCadastroNaBanca Situacao => CalcularSituacao(this);
@@ -128,18 +131,66 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         return [.. recusas.OfType<DomainError>()];
     }
 
+    /// <summary>As recusas de reabrir a pré-análise, na ordem em que o ato as dá e a leitura as mostra.</summary>
+    /// <param name="designacaoId">A designação de quem pede.</param>
+    /// <param name="paraRever">Os formulários que a banca confere, ou nulo quando não há o que conferir neles.</param>
+    public IReadOnlyList<DomainError> RecusasParaReabrir(Guid designacaoId, IReadOnlyCollection<FormularioConferido>? paraRever)
+    {
+        DomainError?[] pelaSituacao = [RecusaPorEstarComOutraPessoa(designacaoId), RecusaPorPreAnaliseNaoConcluida()];
+        DomainError[] recusas = [.. pelaSituacao.OfType<DomainError>()];
+        return recusas.Length > 0 || paraRever is null ? recusas : ReenvioParaRever.Recusas(paraRever);
+    }
+
+    /// <param name="ultima">A conclusão mais recente da avaliação, de onde vem o número da nova; nulo na primeira.</param>
     public Result<ConclusaoDaPreAnalise> ConcluirPreAnalise(DesignacaoNaBanca designacao, ConclusaoCifrada cifrada,
-        IReadOnlyCollection<Guid> comprovantes, DateTimeOffset instante)
+        IReadOnlyCollection<Guid> comprovantes, ConclusaoDaPreAnalise? ultima, DateTimeOffset instante)
     {
         ArgumentNullException.ThrowIfNull(designacao);
+        ConferirUltimaConclusao(ultima);
         if (RecusaParaConcluir(designacao.Id) is { } recusa)
         {
             return Result<ConclusaoDaPreAnalise>.Failure(recusa);
         }
 
-        ConclusaoDaPreAnalise conclusao = ConclusaoDaPreAnalise.Registrar(this, designacao.Pessoa, cifrada, comprovantes, instante);
+        ConclusaoDaPreAnalise conclusao = ConclusaoDaPreAnalise.Registrar(
+            this, designacao.Pessoa, cifrada, comprovantes, (ultima?.Numero ?? 0) + 1, instante);
         SituacaoDaPreAnalise = Enums.SituacaoDaPreAnalise.Concluida;
         return Result<ConclusaoDaPreAnalise>.Success(conclusao);
+    }
+
+    private DomainError? RecusaPorEstarComOutraPessoa(Guid designacaoId) =>
+        DesignacaoId == designacaoId ? null : AvaliacaoDaConvocacaoErrors.NaoAtribuidaAVoce();
+
+    public DomainError? RecusaPorPreAnaliseNaoConcluida() =>
+        SituacaoDaPreAnalise == Enums.SituacaoDaPreAnalise.Concluida ? null : PreAnaliseErrors.NaoConcluida();
+
+    /// <summary>Quem concluiu volta a trabalhar no cadastro, para rever o que a pessoa reenviou.</summary>
+    /// <param name="ultima">A conclusão que se reabre, a mais recente da avaliação.</param>
+    public Result<ReaberturaDaPreAnalise> Reabrir(
+        DesignacaoNaBanca designacao, ConclusaoDaPreAnalise ultima, DateTimeOffset instante)
+    {
+        ArgumentNullException.ThrowIfNull(designacao);
+        ArgumentNullException.ThrowIfNull(ultima);
+        ConferirUltimaConclusao(ultima);
+        if ((RecusaPorEstarComOutraPessoa(designacao.Id) ?? RecusaPorPreAnaliseNaoConcluida()) is { } recusa)
+        {
+            return Result<ReaberturaDaPreAnalise>.Failure(recusa);
+        }
+
+        ReaberturaDaPreAnalise reabertura = ReaberturaDaPreAnalise.Da(
+            Guid.CreateVersion7(), ultima, designacao.Pessoa, justificativa: null, instante);
+        SituacaoDaPreAnalise = Enums.SituacaoDaPreAnalise.Reaberta;
+        return Result<ReaberturaDaPreAnalise>.Success(reabertura);
+    }
+
+    private void ConferirUltimaConclusao(ConclusaoDaPreAnalise? ultima)
+    {
+        bool deOutraAvaliacao = ultima is not null && ultima.AvaliacaoId != Id;
+        bool faltaAQueSeReabriu = ultima is null && SituacaoDaPreAnalise == Enums.SituacaoDaPreAnalise.Reaberta;
+        if (deOutraAvaliacao || faltaAQueSeReabriu)
+        {
+            throw new ArgumentException("A conclusão informada não é a última da avaliação.", nameof(ultima));
+        }
     }
 
     private DomainError? RecusaPorPreAnaliseConcluida() =>
@@ -261,6 +312,8 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
     {
         DesignacaoId = atribuicao.DesignacaoId;
         AtribuicaoVigenteId = atribuicao.Id;
+        // O cadastro reaberto que passa a outra pessoa é trabalho comum dela, e conta no limite dela.
+        SituacaoDaPreAnalise = null;
         return Result<AtribuicaoDaAvaliacao>.Success(atribuicao);
     }
 }

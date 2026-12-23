@@ -18,7 +18,10 @@ public sealed record AlteracoesDaPreAnalise(IReadOnlyList<PedidoInformado> Pedid
 {
     public static AlteracoesDaPreAnalise Nenhuma { get; } = new([], [], TrocaParecer: false, Parecer: null);
 
-    public bool Vazia => Pedidos.Count == 0 && Retirados.Count == 0 && !TrocaParecer;
+    /// <summary>Uma das listas veio no pedido, mesmo vazia: só a pré-análise a envia.</summary>
+    public bool ListasInformadas { get; init; }
+
+    public bool Vazia => !ListasInformadas && Pedidos.Count == 0 && Retirados.Count == 0 && !TrocaParecer;
 
     public override string ToString() => nameof(AlteracoesDaPreAnalise);
 }

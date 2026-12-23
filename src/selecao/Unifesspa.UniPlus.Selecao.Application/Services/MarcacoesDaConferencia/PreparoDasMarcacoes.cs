@@ -71,7 +71,8 @@ public sealed class PreparoDasMarcacoes(IRascunhosDaConferenciaRepository rascun
         DateTimeOffset instante, CancellationToken cancellationToken) =>
         daPreAnalise.Vazia
             ? null
-            : await contextoDosPedidos.MontarAsync(lido.Documentos!.Conteudo, lido.Encaminhamento, instante, cancellationToken)
+            : await contextoDosPedidos.MontarAsync(
+                    lido.Documentos!.Conteudo, (lido.Avaliacao.Id, lido.Encaminhamento), instante, cancellationToken)
                 .ConfigureAwait(false);
 
     // O item omitido fica como está: o primeiro rascunho sobre um parecer da mesma atribuição parte das marcações dele. Quem recebeu o

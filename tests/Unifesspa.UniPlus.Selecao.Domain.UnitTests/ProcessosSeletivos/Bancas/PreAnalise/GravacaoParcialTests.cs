@@ -54,5 +54,14 @@ public sealed class GravacaoParcialTests
             .Should().BeSameAs(marcadas);
     }
 
+    [Fact]
+    public void Aplicar_ListaVaziaNaBancaDeAnalise_Recusa()
+    {
+        AlteracoesDaPreAnalise listaVazia = AlteracoesDaPreAnalise.Nenhuma with { ListasInformadas = true };
+
+        GravacaoParcial.Aplicar(Vazio, listaVazia, contexto: null, marcacoesInformadas: 0, NaoMarcar)
+            .Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ConferenciaDaBancaErrorCodes.SomenteNaPreAnalise);
+    }
+
     private static Result<MudancaNoRascunho> NaoMarcar() => throw new InvalidOperationException("Não há marcação a aplicar.");
 }

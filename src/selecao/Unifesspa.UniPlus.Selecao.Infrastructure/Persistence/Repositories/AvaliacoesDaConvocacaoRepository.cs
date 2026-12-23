@@ -62,7 +62,7 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
     public Task<int> ContarDaDesignacaoAsync(Guid designacaoId, CancellationToken cancellationToken) =>
         contexto.AvaliacoesDaConvocacao
             .Where(AvaliacaoDaConvocacao.NaSituacao(SituacaoDoCadastroNaBanca.EmAnalise))
-            .CountAsync(avaliacao => avaliacao.DesignacaoId == designacaoId, cancellationToken);
+            .CountAsync(avaliacao => avaliacao.DesignacaoId == designacaoId && avaliacao.SituacaoDaPreAnalise == null, cancellationToken);
 
     public async Task<IReadOnlyList<AvaliacoesDaBanca>> ContarPorBancaAsync(ChamadaAvaliada chamada, CancellationToken cancellationToken) =>
         await (from encaminhamento in EncaminhadosDa(chamada)
@@ -131,6 +131,18 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
     {
         ArgumentNullException.ThrowIfNull(conclusao);
         contexto.ConclusoesDaPreAnalise.Add(conclusao);
+    }
+
+    public Task<ConclusaoDaPreAnalise?> ObterUltimaConclusaoAsync(Guid avaliacaoId, CancellationToken cancellationToken) =>
+        contexto.ConclusoesDaPreAnalise.AsNoTracking()
+            .Where(conclusao => conclusao.AvaliacaoId == avaliacaoId)
+            .OrderByDescending(static conclusao => conclusao.Numero)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public void AdicionarReabertura(ReaberturaDaPreAnalise reabertura)
+    {
+        ArgumentNullException.ThrowIfNull(reabertura);
+        contexto.ReaberturasDaPreAnalise.Add(reabertura);
     }
 
     // O índice é o da versão com o processo; a chamada sozinha não tem índice.

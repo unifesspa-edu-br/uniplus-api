@@ -40,7 +40,7 @@ public sealed class ConclusaoDaPreAnalise : IForensicEntity
     private ConclusaoDaPreAnalise() { }
 
     public static ConclusaoDaPreAnalise Registrar(AvaliacaoDaConvocacao avaliacao, PessoaDaBanca quemAvalia,
-        ConclusaoCifrada cifrada, IReadOnlyCollection<Guid> comprovantes, DateTimeOffset instante)
+        ConclusaoCifrada cifrada, IReadOnlyCollection<Guid> comprovantes, int numero, DateTimeOffset instante)
     {
         ArgumentNullException.ThrowIfNull(avaliacao);
         ArgumentNullException.ThrowIfNull(quemAvalia);
@@ -49,19 +49,19 @@ public sealed class ConclusaoDaPreAnalise : IForensicEntity
         ArgumentOutOfRangeException.ThrowIfEqual(cifrada.Id, Guid.Empty, nameof(cifrada));
         ArgumentOutOfRangeException.ThrowIfEqual(instante, default);
         ArgumentOutOfRangeException.ThrowIfZero(comprovantes.Count, nameof(comprovantes));
-        ConclusaoDaPreAnalise conclusao = Assinada(avaliacao, quemAvalia, cifrada, comprovantes, instante);
+        ConclusaoDaPreAnalise conclusao = Assinada(avaliacao, quemAvalia, cifrada, comprovantes, instante, numero);
         conclusao._pedidos.AddRange(cifrada.Pedidos.Select(pedido => PedidoDeReenvio.Do(conclusao.Id, pedido)));
         return conclusao;
     }
 
     private static ConclusaoDaPreAnalise Assinada(AvaliacaoDaConvocacao avaliacao, PessoaDaBanca quemAvalia,
-        ConclusaoCifrada cifrada, IReadOnlyCollection<Guid> comprovantes, DateTimeOffset instante) => new()
+        ConclusaoCifrada cifrada, IReadOnlyCollection<Guid> comprovantes, DateTimeOffset instante, int numero) => new()
         {
             Id = cifrada.Id,
             AvaliacaoId = avaliacao.Id,
             AtribuicaoId = avaliacao.AtribuicaoVigenteId ?? throw SemAtribuicao(),
             DesignacaoId = avaliacao.DesignacaoId ?? throw SemAtribuicao(),
-            Numero = 1,
+            Numero = numero,
             RegistradaPorEmissor = quemAvalia.Emissor,
             RegistradaPorContaId = quemAvalia.ContaId,
             ConcluidaEm = JanelaDeTempo.EmUtc(instante)!.Value,

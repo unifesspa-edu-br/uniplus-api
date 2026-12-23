@@ -33,6 +33,9 @@ public sealed class ItemDoPedidoDeReenvioConfiguration : IEntityTypeConfiguratio
         builder.Property(i => i.Conteudo).HasColumnName("conteudo_cifrado").HasColumnType("bytea").IsRequired()
             .HasConversion(conteudo => conteudo.ParaBytes(), bytes => ConteudoCifradoDoParecer.Reidratar(bytes))
             .ClassificaComo(ClassificacaoDeProtecao.Sensivel).HasComment("Motivo e explicação do pedido, guardados cifrados.");
+        builder.Property(i => i.ResumoDoConferido).HasColumnType("bytea").IsRequired()
+            .ClassificaComo(ClassificacaoDeProtecao.Sensivel)
+            .HasComment("HMAC do id do item e do que a banca conferiu nele (arquivos ou resposta), para comparar com o reenvio.");
     }
 
     private static void ConfigurarItem(EntityTypeBuilder<ItemDoPedidoDeReenvio> builder)

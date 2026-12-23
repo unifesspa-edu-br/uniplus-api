@@ -9,7 +9,7 @@ public sealed record ConclusaoCifrada(Guid Id, ConteudoCifradoDasMarcacoes Marca
 /// <summary>Os itens pedidos de um formulário e o último envio dele que foi conferido, ausente se nunca foi enviado.</summary>
 public sealed record PedidoCifrado(string FormularioCodigo, Guid? ComprovanteId, IReadOnlyList<ItemCifradoDoPedido> Itens);
 
-public sealed record ItemCifradoDoPedido(Guid Id, ItemDoPedido Item, ConteudoCifradoDoParecer Conteudo);
+public sealed record ItemCifradoDoPedido(Guid Id, ItemDoPedido Item, ConteudoCifradoDoParecer Conteudo, byte[] ResumoDoConferido);
 
 /// <summary>O motivo e a explicação de um item pedido, presos ao registro dele.</summary>
 public sealed record ConteudoDoItemDoPedido(Guid ItemDoPedidoId, Guid MotivoId, string? Explicacao)
