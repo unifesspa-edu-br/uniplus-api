@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Assinant
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 
 using Xunit;
@@ -19,41 +20,53 @@ public sealed class ConferenciaDosAssinantesNaEmissaoTests
     private static readonly PessoaDoCadastroDeAssinantes Betina = Pessoa("betina", "Betina Fictícia", Cga);
     private static readonly PessoaDoCadastroDeAssinantes Breno = Pessoa("breno", "Breno Fictício", CoordenadoriaDeEnsino);
 
-    [Fact(DisplayName = "Emissão sem assinantes é recusada")]
-    public void EmissaoSemAssinantes_ERecusada() =>
-        Conferir([], Estrutura()).Error!.Code.Should().Be(AssinantesErrorCodes.EmissaoSemAssinantes);
+    [Fact(DisplayName = "Emissão com a lista vazia é recusada")]
+    public void ListaVazia_ERecusada() =>
+        Conferir([], Estrutura()).Errors.Should().ContainSingle().Which.Error.Code.Should().Be(AssinantesErrorCodes.EmissaoSemAssinantes);
 
-    [Fact(DisplayName = "Quem foi transferido para fora da hierarquia é recusado pela posição 2, sem o nome")]
-    public void PessoaTransferida_ERecusadaPelaPosicaoSemONome()
+    public static TheoryData<PessoaDoCadastroDeAssinantes?, CausaDoAssinantePulado> QuemNaoPodeAssinar => new()
     {
-        PessoaDoCadastroDeAssinantes transferido = Pessoa("breno", "Breno Fictício", Ceps);
+        { Pessoa("breno", "Breno Fictício", Ceps), CausaDoAssinantePulado.SemAutoridade },
+        { Pessoa("breno", "Breno Fictício", CoordenadoriaDeEnsino, ativa: false), CausaDoAssinantePulado.Inativo },
+        { Pessoa("breno", "Breno Fictício", CoordenadoriaDeEnsino, aceiteVigente: false), CausaDoAssinantePulado.SemAceiteVigente },
+        { null, CausaDoAssinantePulado.NaoCadastrado },
+    };
 
-        Result<AssinantesDaEmissao> resultado = Conferir(["betina", "breno"], Estrutura(), Betina, transferido);
+    [Theory(DisplayName = "Quem não pode mais assinar é pulado com a causa, e a outra pessoa mantém a posição dela na lista")]
+    [MemberData(nameof(QuemNaoPodeAssinar))]
+    public void UmaAptaEUmaNao_PulaQuemNaoPode(PessoaDoCadastroDeAssinantes? breno, CausaDoAssinantePulado causa)
+    {
+        AssinantesDaEmissao emitidos = Conferir(["breno", "betina"], Estrutura(), breno is null ? [Betina] : [breno, Betina]).Value!;
 
-        resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(e =>
-            e.Field == "assinantes[1]" && e.Error.Code == AssinantesErrorCodes.SemAutoridadePelaUnidadeDaFase);
-        resultado.Error!.Message.Should().Contain("posição 2").And.NotContain("Breno");
+        emitidos.Posicoes.Should().Equal(new AssinantePulado(1, causa), new AssinanteApto(2, "betina", "Betina Fictícia"));
+        emitidos.Aptos.Should().Equal(new AssinanteApto(2, "betina", "Betina Fictícia"));
     }
 
-    [Fact(DisplayName = "Quem foi desativado depois da configuração é recusado na emissão")]
-    public void PessoaDesativada_ERecusada() =>
-        Conferir(["betina", "breno"], Estrutura(), Betina, Pessoa("breno", "Breno Fictício", CoordenadoriaDeEnsino, ativa: false))
-            .Error!.Code.Should().Be(AssinantesErrorCodes.Inativo);
+    [Fact(DisplayName = "A pessoa repetida assina só na primeira posição em que aparece")]
+    public void PessoaRepetida_EPuladaNaSegundaPosicao() =>
+        Conferir(["betina", "betina"], Estrutura(), Betina).Value!.Posicoes.Should().Equal(
+            new AssinanteApto(1, "betina", "Betina Fictícia"), new AssinantePulado(2, CausaDoAssinantePulado.Repetido));
 
-    [Fact(DisplayName = "Quem perdeu o aceite depois da configuração é recusado na emissão")]
-    public void PessoaQuePerdeuOAceite_ERecusada() =>
-        Conferir(["betina"], Estrutura(), Pessoa("betina", "Betina Fictícia", Cga, aceiteVigente: false))
-            .Error!.Code.Should().Be(AssinantesErrorCodes.SemAceiteVigente);
+    [Fact(DisplayName = "Quando ninguém da lista pode assinar, a emissão é recusada uma vez, sem o nome nem o código de ninguém")]
+    public void NinguemApto_ERecusada()
+    {
+        Result<AssinantesDaEmissao> resultado = Conferir(["betina", "breno", "ausente"], Estrutura(),
+            Pessoa("betina", "Betina Fictícia", Cga, ativa: false), Pessoa("breno", "Breno Fictício", Ceps));
 
-    [Fact(DisplayName = "Unidade intermediária inativada depois da configuração faz a emissão ser recusada")]
-    public void UnidadeIntermediariaInativada_FazAEmissaoSerRecusada()
+        FieldError recusa = resultado.Errors.Should().ContainSingle().Subject;
+        recusa.Error.Code.Should().Be(AssinantesErrorCodes.EmissaoSemAssinantes);
+        recusa.Error.Message.Should().NotContainAny("Betina", "Breno", "betina", "breno", "ausente");
+    }
+
+    [Fact(DisplayName = "Com uma unidade intermediária inativada depois da configuração, a pessoa ligada a ela não assina")]
+    public void UnidadeIntermediariaInativada_DeixaAPessoaSemAutoridade()
     {
         PessoaDoCadastroDeAssinantes naSecao = Pessoa("breno", "Breno Fictício", SecaoDeEditais);
 
         Result<AssinantesDaEmissao> resultado = ConferenciaDosAssinantesNaEmissao.Conferir(
             AssinantesDaFase.Criar(["breno"]), SubsecaoDeProvas, Cadastro(naSecao), EstruturaSem(SecaoDeEditais));
 
-        resultado.Error!.Code.Should().Be(AssinantesErrorCodes.SemAutoridadePelaUnidadeDaFase);
+        resultado.Error!.Code.Should().Be(AssinantesErrorCodes.EmissaoSemAssinantes);
     }
 
     [Fact(DisplayName = "Emissão aceita devolve os assinantes na ordem da lista, com o nome do cadastro de agora")]
@@ -62,9 +75,9 @@ public sealed class ConferenciaDosAssinantesNaEmissaoTests
         Result<AssinantesDaEmissao> resultado = Conferir(["breno", "betina"], Estrutura(), Betina, Breno);
 
         resultado.IsSuccess.Should().BeTrue();
-        resultado.Value!.Assinantes.Should().Equal(
-            new AssinanteDaEmissao(1, "breno", "Breno Fictício"),
-            new AssinanteDaEmissao(2, "betina", "Betina Fictícia"));
+        resultado.Value!.Aptos.Should().Equal(
+            new AssinanteApto(1, "breno", "Breno Fictício"),
+            new AssinanteApto(2, "betina", "Betina Fictícia"));
     }
 
     [Fact(DisplayName = "A cópia da emissão não muda quando o cadastro muda depois")]
@@ -76,11 +89,11 @@ public sealed class ConferenciaDosAssinantesNaEmissaoTests
 
         cadastro["betina"] = Pessoa("betina", "Betina Renomeada", Ceps, ativa: false);
 
-        emitidos.Assinantes.Should().Equal(new AssinanteDaEmissao(1, "betina", "Betina Fictícia"));
+        emitidos.Aptos.Should().Equal(new AssinanteApto(1, "betina", "Betina Fictícia"));
     }
 
-    [Fact(DisplayName = "Hierarquia com ciclo na emissão falha com erro explícito")]
-    public void HierarquiaComCiclo_FalhaNaEmissao()
+    [Fact(DisplayName = "Com ciclo na hierarquia ninguém pode assinar, e a recusa da emissão diz também do ciclo")]
+    public void HierarquiaComCiclo_AcompanhaARecusaDaEmissao()
     {
         Guid primeira = Guid.NewGuid();
         Guid segunda = Guid.NewGuid();
@@ -90,8 +103,8 @@ public sealed class ConferenciaDosAssinantesNaEmissaoTests
         Result<AssinantesDaEmissao> resultado = ConferenciaDosAssinantesNaEmissao.Conferir(
             AssinantesDaFase.Criar(["betina"]), primeira, Cadastro(Pessoa("betina", "Betina Fictícia", fora)), estrutura);
 
-        resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(e =>
-            e.Field == null && e.Error.Code == AssinantesErrorCodes.HierarquiaComCiclo);
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
+            (null, AssinantesErrorCodes.EmissaoSemAssinantes), (null, AssinantesErrorCodes.HierarquiaComCiclo));
     }
 
     [Fact(DisplayName = "A cópia da emissão não deixa recuperar o armazenamento para trocar assinantes")]
@@ -99,7 +112,16 @@ public sealed class ConferenciaDosAssinantesNaEmissaoTests
     {
         AssinantesDaEmissao emitidos = Conferir(["betina"], Estrutura(), Betina).Value!;
 
-        (emitidos.Assinantes is AssinanteDaEmissao[]).Should().BeFalse();
-        (emitidos.Assinantes is IList<AssinanteDaEmissao> { IsReadOnly: false }).Should().BeFalse();
+        (emitidos.Aptos is IList<AssinanteApto> { IsReadOnly: false }).Should().BeFalse();
+        (emitidos.Posicoes is IList<PosicaoDoAssinante> { IsReadOnly: false }).Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "A cópia da emissão não existe sem quem assine nem com posição trocada")]
+    public void CopiaDaEmissao_SemAptoOuForaDeOrdem_Falha()
+    {
+        FluentActions.Invoking(() => AssinantesDaEmissao.Criar([new AssinantePulado(1, CausaDoAssinantePulado.Inativo)]))
+            .Should().Throw<ArgumentException>();
+        FluentActions.Invoking(() => AssinantesDaEmissao.Criar([new AssinanteApto(2, "betina", "Betina Fictícia")]))
+            .Should().Throw<ArgumentException>();
     }
 }

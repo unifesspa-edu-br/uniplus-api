@@ -2,22 +2,33 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Assinantes;
 
 using System.Collections.Immutable;
 
-/// <summary>Um assinante tal como a emissão o gravou: a posição, o código da pessoa e o nome daquele momento.</summary>
-internal sealed record AssinanteDaEmissao(int Posicao, string Codigo, string Nome)
-{
-    public override string ToString() => nameof(AssinanteDaEmissao);
-}
-
 /// <summary>
-/// Os assinantes que valeram numa emissão, em ordem. É uma cópia: mudar o cadastro depois não a altera,
-/// e é ela que o documento emitido guarda.
+/// Cada posição da lista da fase como valeu numa emissão, na ordem da lista, com ao menos uma pessoa que assina.
+/// É uma cópia: mudar o cadastro depois não a altera.
 /// </summary>
-internal sealed record AssinantesDaEmissao
+public sealed record AssinantesDaEmissao
 {
-    private AssinantesDaEmissao(ImmutableArray<AssinanteDaEmissao> assinantes) => Assinantes = assinantes;
+    private AssinantesDaEmissao(ImmutableArray<PosicaoDoAssinante> posicoes, ImmutableArray<AssinanteApto> aptos) =>
+        (Posicoes, Aptos) = (posicoes, aptos);
 
-    internal IReadOnlyList<AssinanteDaEmissao> Assinantes { get; }
+    /// <summary>Todas as posições da lista, inclusive as de quem ficou de fora.</summary>
+    public IReadOnlyList<PosicaoDoAssinante> Posicoes { get; }
 
-    internal static AssinantesDaEmissao Criar(IEnumerable<PessoaDoCadastroDeAssinantes> pessoasEmOrdem) =>
-        new([.. pessoasEmOrdem.Select(static (pessoa, indice) => new AssinanteDaEmissao(indice + 1, pessoa.Codigo, pessoa.Nome))]);
+    /// <summary>Quem assina, na ordem da lista e com a posição que tem nela.</summary>
+    public IReadOnlyList<AssinanteApto> Aptos { get; }
+
+    public override string ToString() => nameof(AssinantesDaEmissao);
+
+    /// <exception cref="ArgumentException">Ninguém pode assinar, ou as posições não vão de 1 em diante, na ordem.</exception>
+    public static AssinantesDaEmissao Criar(IEnumerable<PosicaoDoAssinante> posicoes)
+    {
+        ArgumentNullException.ThrowIfNull(posicoes);
+        ImmutableArray<PosicaoDoAssinante> todas = [.. posicoes];
+        ImmutableArray<AssinanteApto> aptos = [.. todas.OfType<AssinanteApto>()];
+        if (aptos.IsEmpty)
+            throw new ArgumentException("A emissão precisa de ao menos uma pessoa que possa assinar.", nameof(posicoes));
+        if (!todas.Select(static posicao => posicao.Posicao).SequenceEqual(Enumerable.Range(1, todas.Length)))
+            throw new ArgumentException("As posições precisam ir de 1 em diante, na ordem da lista.", nameof(posicoes));
+        return new(todas, aptos);
+    }
 }
