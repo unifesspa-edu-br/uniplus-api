@@ -189,6 +189,19 @@ internal sealed class CenarioDoEnvioNaConvocacao
             ArquivoEnviado(), Convocacao.Usuario, Convocacao.UnidadeDeTrabalho, CancellationToken.None);
     }
 
+    internal Task<Result> DescartarCorrecaoAsync()
+    {
+        Convocacao.ConvocacaoPedida = Convocacao.ConvocacaoId;
+        Documentos.ListarDocumentosPorCorrecoesAsync(Arg.Any<CorrecoesDaInscricao>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<ApresentacaoDaCorrecaoPendente>)[.. _documentos.OfType<ApresentacaoDaCorrecaoPendente>()
+                .Where(d => chamada.Arg<CorrecoesDaInscricao>().Todas.Any(c => c.Id == d.CorrecaoPendenteId))]);
+        DescarteDaCorrecaoPendente descarte = new(Convocacao.Inscricoes, Correcoes, Documentos, new RelogioFixo(Convocacao.Agora));
+        DescartarCorrecaoPendenteDaConvocacaoCommand pedido = new(
+            Convocacao.ProcessoId, new(Convocacao.ConvocacaoId, CenarioDoRascunhoDaConvocacao.Formulario));
+        return DescartarCorrecaoPendenteDaConvocacaoCommandHandler.Handle(pedido, Convocacao.Acesso(), Correcoes, descarte,
+            Convocacao.Usuario, Convocacao.UnidadeDeTrabalho, CancellationToken.None);
+    }
+
     private ArquivoEnviadoNaConvocacao ArquivoEnviado()
     {
         RelogioFixo relogio = new(Convocacao.Agora);

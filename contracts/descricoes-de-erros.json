@@ -20592,7 +20592,8 @@
       "ondeAparece": [
         "Início do envio de documento da inscrição",
         "Confirmação do envio de documento da inscrição",
-        "Remoção de arquivo do rascunho da inscrição"
+        "Remoção de arquivo do rascunho da inscrição",
+        "Descarte dos arquivos alterados e não enviados do formulário de uma convocação"
       ]
     },
     {
@@ -23564,13 +23565,16 @@
       "codigo": "uniplus.selecao.inscricao.correcao_pendente_nao_encontrada",
       "requisitos": [],
       "oQueAconteceu": [
-        "Você não tem correção pendente nesta inscrição. Só é possível descartar uma correção que foi começada e ainda não foi enviada."
+        "Você não tem correção pendente nesta inscrição. Só é possível descartar uma correção que foi começada e ainda não foi enviada.",
+        "No formulário de uma convocação, a recusa vale quando não há arquivo acrescentado nem retirado depois do envio daquele formulário por aquela convocação. O que outra convocação enviou não se descarta por esta."
       ],
       "comoResolver": [
-        "Consulte a inscrição antes de tentar descartar a correção."
+        "Consulte a inscrição antes de tentar descartar a correção.",
+        "No formulário de uma convocação, abra o formulário e confira se há alteração por enviar antes de descartar."
       ],
       "ondeAparece": [
-        "Desistência da correção da inscrição"
+        "Desistência da correção da inscrição",
+        "Descarte dos arquivos alterados e não enviados do formulário de uma convocação"
       ]
     },
     {
@@ -26907,7 +26911,8 @@
         "Gravação do rascunho do formulário de uma convocação",
         "Prévia dos documentos do formulário de uma convocação, sem gravar",
         "Envio do formulário de uma convocação",
-        "Consulta do comprovante do formulário de uma convocação"
+        "Consulta do comprovante do formulário de uma convocação",
+        "Descarte dos arquivos alterados e não enviados do formulário de uma convocação"
       ]
     },
     {
@@ -26959,7 +26964,8 @@
         "Gravação do rascunho do formulário de uma convocação",
         "Prévia dos documentos do formulário de uma convocação, sem gravar",
         "Envio do formulário de uma convocação",
-        "Consulta do comprovante do formulário de uma convocação"
+        "Consulta do comprovante do formulário de uma convocação",
+        "Descarte dos arquivos alterados e não enviados do formulário de uma convocação"
       ]
     },
     {

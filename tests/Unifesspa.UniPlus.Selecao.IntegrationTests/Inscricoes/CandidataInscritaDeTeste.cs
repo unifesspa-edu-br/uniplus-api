@@ -152,6 +152,9 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         _cliente, HttpMethod.Get, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/comprovantes/{numero}",
         "comprovante-da-convocacao", null, null, null);
 
+    public Task<HttpResponseMessage> DescartarCorrecaoAsync(Guid convocacaoId, string formulario) =>
+        PedirSobreArquivoAsync(HttpMethod.Delete, $"/convocacoes/{convocacaoId}/formularios/{formulario}/correcao-pendente", null);
+
     private string RotaDoEnvio(Guid convocacaoId, string formulario) => $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}/envio";
 
     /// <summary>Inicia o envio de um documento do formulário da chamada; sem cliente, usa o do host da candidata.</summary>
