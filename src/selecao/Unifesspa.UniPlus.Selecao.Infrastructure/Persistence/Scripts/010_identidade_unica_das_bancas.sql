@@ -1,7 +1,6 @@
--- O executor aplica o script inteiro numa transação; as travas preservam a cópia até a instalação das restrições.
-LOCK TABLE selecao.bancas, selecao.bancas_requeridas, selecao.bancas_da_etapa IN SHARE ROW EXCLUSIVE MODE;
-
-DO $$
+-- As declarações de fase e de etapa não podem repetir o identificador nem a chave local da banca no processo.
+CREATE OR REPLACE FUNCTION selecao.conferir_colisoes_das_bancas() RETURNS void
+LANGUAGE plpgsql AS $$
 BEGIN
     IF EXISTS (SELECT 1 FROM selecao.bancas_requeridas f JOIN selecao.bancas_da_etapa e ON e.id = f.id) THEN
         RAISE EXCEPTION USING ERRCODE = '23505', MESSAGE = 'Há bancas de fase e etapa com o mesmo identificador; resolva a colisão antes de prosseguir.';
@@ -12,42 +11,38 @@ BEGIN
     END IF;
 END $$;
 
-WITH declaracoes AS (
+SELECT selecao.conferir_colisoes_das_bancas();
+
+-- As três tabelas só são travadas quando há o que copiar ou falta uma das restrições: com todas instaladas, são elas que
+-- mantêm cada declaração com a sua identidade. A trava preserva a cópia até a instalação das restrições, na mesma transação.
+DO $$
+DECLARE
+    v_objetos integer;
+BEGIN
+    SELECT (SELECT count(*) FROM pg_constraint
+            WHERE (conrelid, conname) IN (('selecao.bancas_requeridas'::regclass, 'fk_bancas_requeridas_banca'),
+                                          ('selecao.bancas_da_etapa'::regclass, 'fk_bancas_da_etapa_banca')))
+         + (SELECT count(*) FROM pg_trigger
+            WHERE tgname = 'trg_bancas_uma_declaracao'
+              AND tgrelid IN ('selecao.bancas'::regclass, 'selecao.bancas_requeridas'::regclass, 'selecao.bancas_da_etapa'::regclass))
+    INTO v_objetos;
+    IF v_objetos = 5
+        AND NOT EXISTS (SELECT id FROM selecao.bancas_requeridas UNION ALL SELECT id FROM selecao.bancas_da_etapa
+                        EXCEPT SELECT id FROM selecao.bancas) THEN
+        RETURN;
+    END IF;
+
+    LOCK TABLE selecao.bancas, selecao.bancas_requeridas, selecao.bancas_da_etapa IN SHARE ROW EXCLUSIVE MODE;
+    PERFORM selecao.conferir_colisoes_das_bancas();
+    INSERT INTO selecao.bancas (id, processo_seletivo_id, chave_local, lugar)
     SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas_requeridas
     UNION ALL
     SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas_da_etapa
-)
-INSERT INTO selecao.bancas (id, processo_seletivo_id, chave_local, lugar)
-SELECT id, processo_seletivo_id, chave_local, lugar FROM declaracoes
-ON CONFLICT (id) DO NOTHING;
-
-DO $$
-BEGIN
-    IF EXISTS (
-        WITH declaracoes AS (
-            SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas_requeridas
-            UNION ALL
-            SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas_da_etapa
-        )
-        (SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas WHERE retirada_na_versao IS NULL EXCEPT SELECT * FROM declaracoes)
-        UNION ALL
-        (SELECT * FROM declaracoes EXCEPT SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas WHERE retirada_na_versao IS NULL)
-    ) THEN
-        RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'As identidades e as declarações das bancas divergem; corrija os dados antes de prosseguir.';
-    END IF;
+    ON CONFLICT (id) DO NOTHING;
+    -- Confere já a cópia: com conferência adiada pendente, o banco não deixa alterar as restrições destas tabelas.
+    SET CONSTRAINTS ALL IMMEDIATE;
 END $$;
 
--- Recriar as FKs garante que sejam adiadas, permitindo gravar ou remover identidade e declaração em qualquer ordem.
-ALTER TABLE selecao.bancas_requeridas DROP CONSTRAINT IF EXISTS fk_bancas_requeridas_banca;
-ALTER TABLE selecao.bancas_requeridas ADD CONSTRAINT fk_bancas_requeridas_banca
-    FOREIGN KEY (id, processo_seletivo_id, lugar) REFERENCES selecao.bancas (id, processo_seletivo_id, lugar)
-    ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED;
-ALTER TABLE selecao.bancas_da_etapa DROP CONSTRAINT IF EXISTS fk_bancas_da_etapa_banca;
-ALTER TABLE selecao.bancas_da_etapa ADD CONSTRAINT fk_bancas_da_etapa_banca
-    FOREIGN KEY (id, processo_seletivo_id, lugar) REFERENCES selecao.bancas (id, processo_seletivo_id, lugar)
-    ON DELETE NO ACTION DEFERRABLE INITIALLY DEFERRED;
-
--- A conferência no fim da transação também alcança remoções e mudanças de identificador.
 CREATE OR REPLACE FUNCTION selecao.fn_banca_com_uma_declaracao() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -90,15 +85,35 @@ BEGIN
     RETURN NULL;
 END $$;
 
-DROP TRIGGER IF EXISTS trg_bancas_uma_declaracao ON selecao.bancas;
-CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local, lugar, retirada_na_versao ON selecao.bancas
-    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.fn_banca_com_uma_declaracao();
-DROP TRIGGER IF EXISTS trg_bancas_uma_declaracao ON selecao.bancas_requeridas;
-CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local ON selecao.bancas_requeridas
-    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.fn_banca_com_uma_declaracao();
-DROP TRIGGER IF EXISTS trg_bancas_uma_declaracao ON selecao.bancas_da_etapa;
-CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local ON selecao.bancas_da_etapa
-    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.fn_banca_com_uma_declaracao();
+-- As chaves e os gatilhos são adiados: permitem gravar ou remover identidade e declaração em qualquer ordem, e a conferência
+-- no fim da transação também alcança remoções e mudanças de identificador.
+SELECT plataforma.garantir_restricao('selecao.bancas_requeridas', 'fk_bancas_requeridas_banca',
+    $definicao$FOREIGN KEY (id, processo_seletivo_id, lugar) REFERENCES selecao.bancas(id, processo_seletivo_id, lugar) DEFERRABLE INITIALLY DEFERRED$definicao$);
+SELECT plataforma.garantir_restricao('selecao.bancas_da_etapa', 'fk_bancas_da_etapa_banca',
+    $definicao$FOREIGN KEY (id, processo_seletivo_id, lugar) REFERENCES selecao.bancas(id, processo_seletivo_id, lugar) DEFERRABLE INITIALLY DEFERRED$definicao$);
+SELECT plataforma.garantir_gatilho('selecao.bancas', 'trg_bancas_uma_declaracao',
+    $definicao$CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local, lugar, retirada_na_versao ON selecao.bancas DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.fn_banca_com_uma_declaracao()$definicao$);
+SELECT plataforma.garantir_gatilho('selecao.bancas_requeridas', 'trg_bancas_uma_declaracao',
+    $definicao$CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local ON selecao.bancas_requeridas DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.fn_banca_com_uma_declaracao()$definicao$);
+SELECT plataforma.garantir_gatilho('selecao.bancas_da_etapa', 'trg_bancas_uma_declaracao',
+    $definicao$CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local ON selecao.bancas_da_etapa DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.fn_banca_com_uma_declaracao()$definicao$);
+
+-- Roda em toda subida e depois das restrições: dado divergente gravado enquanto elas faltavam impede a implantação.
+DO $$
+BEGIN
+    IF EXISTS (
+        WITH declaracoes AS (
+            SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas_requeridas
+            UNION ALL
+            SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas_da_etapa
+        )
+        (SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas WHERE retirada_na_versao IS NULL EXCEPT SELECT * FROM declaracoes)
+        UNION ALL
+        (SELECT * FROM declaracoes EXCEPT SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas WHERE retirada_na_versao IS NULL)
+    ) THEN
+        RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'As identidades e as declarações das bancas divergem; corrija os dados antes de prosseguir.';
+    END IF;
+END $$;
 
 -- Confere a unicidade no processo inteiro após a migration remover os índices anteriores.
 DO $$
