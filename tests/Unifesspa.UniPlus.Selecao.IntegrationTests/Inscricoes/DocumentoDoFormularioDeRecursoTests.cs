@@ -187,8 +187,8 @@ public sealed class DocumentoDoFormularioDeRecursoTests(InscricaoDbFixture fixtu
             .Returns("https://armazenamento.exemplo/envio");
 
         return new(new VersaoDaInscricaoResolver(processos, RegistroCodecs), new ContextoDaVersaoFixadaResolver(processos, RegistroCodecs),
-            _cenario.NovoRepositorioDeInscricao(db), armazenamento, DentroDoPeriodo, PermissaoParaAlterarArquivos(processos),
-            new DocumentoDoArquivoNovo(new DocumentoDaInscricaoRepository(db), Correcoes(db), DentroDoPeriodo));
+            _cenario.NovoRepositorioDeInscricao(db), new DocumentoDaInscricaoRepository(db), DentroDoPeriodo, PermissaoParaAlterarArquivos(processos),
+            new ArquivoDoPedidoDeEnvio(armazenamento, DentroDoPeriodo, new DocumentoDoArquivoNovo(new DocumentoDaInscricaoRepository(db), Correcoes(db))));
     }
 
     private CorrecaoPendenteRepository Correcoes(UniPlusDbContext db) => new(db, fixture.Encryption, DentroDoPeriodo);

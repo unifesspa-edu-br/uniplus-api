@@ -88,6 +88,7 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<AcessoAoDocumentoDaInscricao>();
         services.AddScoped<InicioDoEnvioDeDocumento>();
         services.AddScoped<DocumentoDoArquivoNovo>();
+        services.AddScoped<ArquivoDoPedidoDeEnvio>();
         services.AddScoped<ConfirmacaoDoEnvioDeDocumento>();
         services.AddScoped<RemocaoDoArquivoDaInscricao>();
     }
