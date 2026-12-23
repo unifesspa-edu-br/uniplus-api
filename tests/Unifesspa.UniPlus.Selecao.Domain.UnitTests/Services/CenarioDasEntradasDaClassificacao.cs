@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.CalculosDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
@@ -71,6 +72,9 @@ internal sealed partial class CenarioDasEntradasDaClassificacao
 
     /// <summary>Os itens que a fase do resultado divulga.</summary>
     internal ProdutoDaFase[] ProdutosDoResultado { get; set; } = [Resultado];
+
+    /// <summary>As edições do ENEM que a próxima versão publicada admite.</summary>
+    internal string[] EdicoesDoEdital { get; set; } = [];
 
     /// <summary>A próxima versão publicada classifica por prova própria, sem a nota do ENEM.</summary>
     internal bool SemNotaDoEnem { get; set; }
@@ -330,7 +334,7 @@ internal sealed partial class CenarioDasEntradasDaClassificacao
             vagas,
             new([], []),
             new([.. coletados.Select((dado, ordem) => DadoColetadoDeTeste.Coletando(dado, ordem).DoTipo(dado == "DATA_NASCIMENTO" ? TipoDeCampo.Data : TipoDeCampo.SimOuNao)
-                .NaSecao(FormularioDeTeste.Secao).NoFormulario(formulario).Construir())], [], [formulario], [], [], [], null),
+                .NaSecao(FormularioDeTeste.Secao).NoFormulario(formulario).Construir())], [], [formulario], [], Edicoes(), [], null),
             new(null, null), null)
         {
             DatasDeReferenciaDosDados = [new("FAIXA_ETARIA", DataDaFaixaEtaria, null)],
@@ -347,6 +351,9 @@ internal sealed partial class CenarioDasEntradasDaClassificacao
         VagasDeclaradas cursos = ComGrupoDeArea(Cursos(RemanejaAntesDaSegundaOpcao ? 1 : OpcoesDeCurso, [new Linha("AC", 1)], CursoA, CursoB));
         return ComFator(new(cursos.DistribuicaoVagas, new(OpcoesDeCurso, false), cursos.AplicaFada, cursos.Fada, null, null, cursos.Preenchimento));
     }
+
+    private OpcaoDoDado[] Edicoes() =>
+        [.. EdicoesDoEdital.Select(static (ano, ordem) => OpcaoDoDado.Criar(EdicaoDoEnem.Dado, ano, ano, ordem).Value!)];
 
     private FaseCronograma[] Fases(FaseCronograma inscricao, bool homologa) =>
         [inscricao, .. homologa ? [FaseQueHomologa()] : Array.Empty<FaseCronograma>(), .. DivulgaResultado ? [FaseDoResultado()] : Array.Empty<FaseCronograma>()];

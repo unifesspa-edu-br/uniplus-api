@@ -11,6 +11,9 @@ public interface ILeitorDasInscricoesParticipantes
 {
     /// <returns>As inscrições enviadas, na ordem dos identificadores.</returns>
     Task<IReadOnlyList<InscricaoParticipante>> LerAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
+
+    /// <returns>Quantas são as inscrições enviadas, sem lê-las.</returns>
+    Task<int> ContarAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Uma inscrição enviada, com o que ela fixou e escolheu.</summary>

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 
@@ -29,7 +30,7 @@ public static class RecusasCitadasComCodigoPublico
         ArgumentNullException.ThrowIfNull(situacao);
         return situacao with
         {
-            Causas = situacao.Causas is { } causas ? [.. causas.Select(causa => causa with { Codigo = Publico(causa.Codigo, mapper) })] : null,
+            Causas = situacao.Causas is { } causas ? Publicos(causas, mapper) : null,
         };
     }
 
@@ -61,6 +62,19 @@ public static class RecusasCitadasComCodigoPublico
             ImpedimentosDoParecer = Publicos(participacao.ImpedimentosDoParecer, mapper),
         };
     }
+
+    public static SituacaoDaImportacaoDasNotasDto ComCodigosPublicos(this SituacaoDaImportacaoDasNotasDto situacao, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(situacao);
+        return situacao with
+        {
+            Impedimentos = Publicos(situacao.Impedimentos, mapper),
+            Avisos = situacao.Avisos is { } avisos ? Publicos(avisos, mapper) : null,
+        };
+    }
+
+    private static CausaDoImpedimentoDoCalculoDto[] Publicos(IReadOnlyList<CausaDoImpedimentoDoCalculoDto> causas, IDomainErrorMapper mapper) =>
+        [.. causas.Select(causa => causa with { Codigo = Publico(causa.Codigo, mapper) })];
 
     private static ImpedimentoDoAtoDto[] Publicos(IReadOnlyList<ImpedimentoDoAtoDto> impedimentos, IDomainErrorMapper mapper) =>
         [.. impedimentos.Select(impedimento => impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })];

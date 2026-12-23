@@ -24,7 +24,11 @@ internal static class ConferenciaDasNotasDoEnem
         HashSet<Guid> comPendencia = [.. pendencias.Inscricoes];
         PessoaNoCalculo[] pessoas = [.. inscricoes.Where(inscricao => !comPendencia.Contains(inscricao.InscricaoId))
             .Select(inscricao => Montar(inscricao, porInscricao[inscricao.InscricaoId]))];
-        return comPendencia.Count == 0 ? new NotasCompletas(pessoas) : new NotasComPendencias(pessoas, pendencias);
+        ResultadoDaConferenciaDasNotas resultado = comPendencia.Count == 0 ? new NotasCompletas(pessoas) : new NotasComPendencias(pessoas, pendencias);
+        return resultado with
+        {
+            SemResultadoEmNenhumaEdicao = inscricoes.Count(inscricao => porInscricao[inscricao.InscricaoId].All(static item => item.SemResultado)),
+        };
     }
 
     private static IEnumerable<NotasDaInscricaoNaEdicao> Juntar(IReadOnlyList<DadosDaInscricaoNoCalculo> inscricoes, NotasDoEnemLidas notas)

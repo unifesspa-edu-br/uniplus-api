@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 
@@ -40,6 +41,10 @@ public sealed class RecusasCitadasNaRespostaTests
             CadastroTraduzido().ImpedimentosDaDevolucao!.Select(static recusa => recusa.Codigo),
         [(typeof(SituacaoDaClassificacaoDoItemDto).FullName!, nameof(SituacaoDaClassificacaoDoItemDto.Causas))] = static () =>
             SituacaoTraduzida().Causas!.Select(static recusa => recusa.Codigo),
+        [(typeof(SituacaoDaImportacaoDasNotasDto).FullName!, nameof(SituacaoDaImportacaoDasNotasDto.Impedimentos))] = static () =>
+            ImportacaoTraduzida().Impedimentos.Select(static recusa => recusa.Codigo),
+        [(typeof(SituacaoDaImportacaoDasNotasDto).FullName!, nameof(SituacaoDaImportacaoDasNotasDto.Avisos))] = static () =>
+            ImportacaoTraduzida().Avisos!.Select(static recusa => recusa.Codigo),
         [(typeof(SituacaoDosPareceresDto).FullName!, nameof(SituacaoDosPareceresDto.MotivoDeNaoAceitar))] = static () =>
             [PareceresTraduzidos().MotivoDeNaoAceitar!.Codigo],
         [(typeof(SituacaoDosPareceresDto).FullName!, nameof(SituacaoDosPareceresDto.MotivoDeNaoAceitarApontamento))] = static () =>
@@ -114,6 +119,11 @@ public sealed class RecusasCitadasNaRespostaTests
 
     private static SituacaoDaClassificacaoDoItemDto SituacaoTraduzida() =>
         new SituacaoDaClassificacaoDoItemDto(default!, null, null, null, [new(CodigoDoDominio, string.Empty)], default)
+            .ComCodigosPublicos(new CatalogoQueMarca());
+
+    private static SituacaoDaImportacaoDasNotasDto ImportacaoTraduzida() =>
+        new SituacaoDaImportacaoDasNotasDto(
+            false, null, [new(CodigoDoDominio, string.Empty)], [new(CodigoDoDominio, string.Empty)], null!, null!, default)
             .ComCodigosPublicos(new CatalogoQueMarca());
 
     private static SituacaoDosPareceresDto PareceresTraduzidos() =>
