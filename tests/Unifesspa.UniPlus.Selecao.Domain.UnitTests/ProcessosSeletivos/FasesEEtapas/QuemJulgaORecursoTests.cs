@@ -169,6 +169,48 @@ public sealed class QuemJulgaORecursoTests
                 ("etapa na posição 1", TipoMotivoDeDecisao.NotaDaEtapa));
     }
 
+    [Fact(DisplayName = "Julga o recurso a banca de recursos da etapa: a da fase e a avaliadora ficam de fora")]
+    public void BancasQueJulgam_ComDedicadaNaEtapa_SoADaEtapa()
+    {
+        ModeloDeFase fase = FaseSemRecurso() with { Bancas = [BancasDeTeste.DeRecursosDaFase()] };
+        ModeloDeEtapa etapa = EtapaComRecurso("Redação", Fase, DaNota, false, NaEtapa(Entrevista), BancasDeTeste.DeRecursosDaEtapa());
+
+        QuemJulgaORecurso.ItemJulgado item = Itens(fase, etapa).Single();
+
+        QuemJulgaORecurso.BancasQueJulgam([item]).Should().Equal(item.Decisao.DedicadasDaPrimeiraInstancia[0].Bancas);
+    }
+
+    [Fact(DisplayName = "Sem banca de recursos na etapa, julga a banca de recursos da fase, e a avaliadora fica de fora")]
+    public void BancasQueJulgam_ComDedicadaNaFase_SoADaFase()
+    {
+        ModeloDeFase fase = FaseSemRecurso() with { Bancas = [BancasDeTeste.DeRecursosDaFase()] };
+        ModeloDeEtapa etapa = EtapaComRecurso("Redação", Fase, DaNota, false, NaEtapa(Entrevista));
+
+        QuemJulgaORecurso.ItemJulgado item = Itens(fase, etapa).Single();
+
+        QuemJulgaORecurso.BancasQueJulgam([item]).Should().Equal(item.Decisao.DedicadasDaPrimeiraInstancia[1].Bancas);
+    }
+
+    [Fact(DisplayName = "Sem banca de recursos, julgam as bancas que avaliaram o item")]
+    public void BancasQueJulgam_SemDedicada_AsAvaliadoras()
+    {
+        ModeloDeEtapa etapa = EtapaComRecurso("Redação", Fase, DaNota, false, NaEtapa(Entrevista), NaEtapa(Entrevista));
+
+        QuemJulgaORecurso.ItemJulgado item = Itens(FaseSemRecurso(), etapa).Single();
+
+        QuemJulgaORecurso.BancasQueJulgam([item]).Should().BeEquivalentTo(item.Avaliadoras).And.HaveCount(2);
+    }
+
+    [Fact(DisplayName = "O item sem definição de quem o julga não torna banca alguma julgadora")]
+    public void BancasQueJulgam_ItemIndeterminado_NaoEntra()
+    {
+        ModeloDeEtapa etapa = EtapaComRecurso("Redação", Fase, DaNota, false, BancasDeTeste.DeRecursosDaEtapa());
+
+        QuemJulgaORecurso.ItemJulgado item = Itens(FaseSemRecurso(), etapa).Single();
+
+        QuemJulgaORecurso.BancasQueJulgam([item with { Indeterminado = true }]).Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "As etapas julgadas pela banca da fase são as de recurso julgado nesse nível, na fase dela, sem repetir")]
     public void EtapasJulgadasPelaFase_SoAsDoNivelDaFase()
     {

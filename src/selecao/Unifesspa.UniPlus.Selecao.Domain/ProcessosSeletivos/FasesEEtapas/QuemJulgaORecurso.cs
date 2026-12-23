@@ -88,6 +88,21 @@ internal static class QuemJulgaORecurso
             .Select(static recurso => RecusaDaInstanciaSuperior(recurso.First())),
     ];
 
+    /// <summary>
+    /// As bancas que julgam algum item: as dedicadas à 1ª instância do nível que decide ou, sem elas, as que avaliaram o item. O item
+    /// indeterminado não entra, porque não se sabe quem o julga.
+    /// </summary>
+    internal static IReadOnlySet<BancaDeclarada> BancasQueJulgam(IEnumerable<ItemJulgado> itens)
+    {
+        ArgumentNullException.ThrowIfNull(itens);
+
+        // Por identidade: duas bancas de lugares diferentes podem ter os mesmos valores.
+        return new HashSet<BancaDeclarada>(
+            itens.Where(static item => !item.Indeterminado)
+                .SelectMany(static item => item.Decisao.DedicadasQueJulgam is { Count: > 0 } dedicadas ? dedicadas : item.Avaliadoras),
+            ReferenceEqualityComparer.Instance);
+    }
+
     /// <summary>As bancas que julgam o recurso por terem avaliado o item, sem banca dedicada no lugar, onde se sabe quem julga.</summary>
     internal static IReadOnlySet<BancaDeclarada> AvaliadorasQueJulgam(IEnumerable<ItemJulgado> itens)
     {
