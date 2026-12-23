@@ -24,9 +24,9 @@ public sealed class ProtecaoDosDadosDosAssinantesTests
     }
 
     [Fact]
-    public void ToString_AssinanteDaEmissao_NaoExibeCodigoNemNome()
+    public void ToString_AssinanteApto_NaoExibeCodigoNemNome()
     {
-        AssinanteDaEmissao pessoa = new(1, "conta-ficticia-a", "Pessoa fictícia");
+        AssinanteApto pessoa = new(1, "conta-ficticia-a", "Pessoa fictícia");
         pessoa.ToString().Should().NotContain(pessoa.Codigo).And.NotContain(pessoa.Nome);
     }
 
