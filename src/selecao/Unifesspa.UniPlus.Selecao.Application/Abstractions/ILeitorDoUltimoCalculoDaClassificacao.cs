@@ -17,7 +17,8 @@ public interface ILeitorDoUltimoCalculoDaClassificacao
 /// <param name="ResumoDasEntradas">Igual ao de agora quando nada do que o cálculo leu mudou.</param>
 /// <param name="ResumoDoResultado">Igual em dois cálculos com o mesmo resultado.</param>
 public sealed record UltimoCalculoDaClassificacao(
-    Guid Id, int NumeroDoCalculo, Guid VersaoConfiguracaoId, SituacaoDoCalculo Situacao, string ResumoDasEntradas, string ResumoDoResultado)
+    Guid Id, int NumeroDoCalculo, Guid VersaoConfiguracaoId, SituacaoDoCalculo Situacao, string ResumoDasEntradas, string ResumoDoResultado,
+    DateTimeOffset CalculadoEm)
 {
     public override string ToString() => $"{nameof(UltimoCalculoDaClassificacao)} {{ {nameof(Id)} = {Id}, {nameof(NumeroDoCalculo)} = {NumeroDoCalculo} }}";
 }
