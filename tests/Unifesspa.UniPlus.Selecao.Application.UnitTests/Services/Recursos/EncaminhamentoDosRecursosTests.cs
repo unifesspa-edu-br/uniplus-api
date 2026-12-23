@@ -42,6 +42,20 @@ public sealed class EncaminhamentoDosRecursosTests
         _cenario.Logger.Registros.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "O encaminhamento guarda o mesmo instante em que se leu a versão em vigor, para se saber depois qual versão indicou a banca")]
+    public async Task EncaminhadoEm_EOInstanteDaLeituraDaVersao()
+    {
+        JulgamentoDeRecurso julgamento = ComRecurso();
+        _cenario.Vigora(julgamento, Psr);
+        _cenario.Relogio.AutoAdvanceAmount = TimeSpan.FromMinutes(1);
+
+        await _cenario.EncaminharAsync(julgamento);
+
+        DateTimeOffset encaminhadoEm = julgamento.Encaminhamentos.Should().ContainSingle().Subject.EncaminhadoEm;
+        await _cenario.Processos.Received(1).ObterVersaoVigenteAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await _cenario.Processos.Received(1).ObterVersaoVigenteAsync(julgamento.ProcessoSeletivoId, encaminhadoEm, Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Repetir o encaminhamento não cria outro")]
     public async Task Repetido_NaoCriaOutro()
     {

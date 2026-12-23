@@ -22,6 +22,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Recursos;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.CenarioDeDesignacaoParaAutorizacao;
@@ -158,6 +159,22 @@ public sealed class AcessoDaBancaDeRecursoEndpointTests(CascadingFixture fixture
         await cenario.DesignarAsync(banca, Pessoa(conta), FuncaoNaBanca.Integrante);
 
         (await BancasDeRecursoAsync(conta, cenario.ProcessoId)).Should().Equal((banca.BancaId, false));
+    }
+
+    [Fact(DisplayName = "a banca que a configuração vigente não indica aparece enquanto tem recurso pendente, só para quem foi designado a ela, e some depois da decisão")]
+    public async Task BancaComRecursoPendente_ApareceAteADecisao()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
+        (string designada, string semDesignacao) = (await ContaNaUnidadeDaFaseAsync(), await ContaNaUnidadeDaFaseAsync());
+        await cenario.DesignarAsync(cenario.Banca, Pessoa(designada), FuncaoNaBanca.Integrante);
+        (await BancasDeRecursoAsync(designada, cenario.ProcessoId)).Should().BeEmpty();
+
+        JulgamentoDeRecurso julgamento = await RecursoEncaminhadoNoBanco.GravarAsync(cenario, cenario.Banca.BancaId);
+        (await BancasDeRecursoAsync(designada, cenario.ProcessoId)).Should().Equal((cenario.Banca.BancaId, false));
+        (await BancasDeRecursoAsync(semDesignacao, cenario.ProcessoId)).Should().BeEmpty();
+
+        await RecursoEncaminhadoNoBanco.DecidirAsync(cenario.Contexto, julgamento);
+        (await BancasDeRecursoAsync(designada, cenario.ProcessoId)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "a permissão concedida em outra unidade não alcança a banca")]

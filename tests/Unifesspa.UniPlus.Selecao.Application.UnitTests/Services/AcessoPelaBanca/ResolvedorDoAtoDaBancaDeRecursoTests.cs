@@ -17,17 +17,23 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca.ConfiguracaoComConsultaAoInepDeTeste;
 
 /// <summary>
-/// O ato da banca de recurso se resolve na versão vigente do processo: processo que não existe, sem versão vigente ou banca
-/// que não julga recurso não têm ato; a configuração vigente que existe e não pode ser lida interrompe como erro.
+/// Os atos das bancas de recurso se resolvem na versão vigente do processo, com as bancas que ainda têm recurso pendente: sem
+/// versão vigente não há ato, e a configuração vigente que não pode ser lida é devolvida como falha.
 /// </summary>
 public sealed class ResolvedorDoAtoDaBancaDeRecursoTests
 {
     private readonly Guid _processoId = Guid.CreateVersion7();
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
+    private readonly IJulgamentosDeRecurso _julgamentos = Substitute.For<IJulgamentosDeRecurso>();
     private readonly FaseCronograma _fase = HomologacaoDasInscricoesDeTeste.FaseQueHomologaComRecurso(1);
 
+    public ResolvedorDoAtoDaBancaDeRecursoTests() => ComRecursoPendente();
+
     private Guid Banca(TipoDeBanca tipo) => _fase.BancasRequeridas.Single(banca => banca.Tipo.Codigo == tipo).Id;
+
+    private void ComRecursoPendente(params Guid[] bancas) =>
+        _julgamentos.ListarBancasComRecursoPendenteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(bancas.ToHashSet());
 
     private VersaoConfiguracao Vigente()
     {
@@ -37,54 +43,56 @@ public sealed class ResolvedorDoAtoDaBancaDeRecursoTests
         return versao;
     }
 
-    private Task<AtoAutorizadoDaBanca?> Resolver(TipoDeBanca tipo = TipoDeBanca.AnaliseDeRecursos) =>
+    private Task<Result<IReadOnlyList<ContextoDoAtoDaBanca>>> ContextosAsync() =>
         new ResolvedorDoAtoDaBancaDeRecurso(
-                new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo))
-            .ResolverAsync(_processoId, _fase.Id, Banca(tipo), CancellationToken.None);
+                new ConfiguracaoVigenteDoProcesso(_processos, _codecs), _julgamentos, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo))
+            .ContextosAsync(_processoId, CancellationToken.None);
 
     [Fact(DisplayName = "resolve o ato da banca de recurso na versão vigente no instante do relógio")]
     public async Task BancaQueJulgaRecurso_ResolveOAto()
     {
         VersaoConfiguracao versao = Vigente();
 
-        AtoAutorizadoDaBanca? ato = await Resolver();
+        ContextoDoAtoDaBanca contexto = (await ContextosAsync()).Value!.Should().ContainSingle().Subject;
 
-        ato.Should().NotBeNull();
-        ato!.VersaoConfiguracaoId.Should().Be(versao.Id);
-        ato.Fase.Should().Be(new UnidadeDaFase(_fase.Id, UnidadesDeTeste.Ceps.OrigemId));
-        ato.Vinculos.BancaId.Should().Be(Banca(TipoDeBanca.AnaliseDeRecursos));
+        contexto.Ato.VersaoConfiguracaoId.Should().Be(versao.Id);
+        contexto.Ato.Fase.Should().Be(new UnidadeDaFase(_fase.Id, UnidadesDeTeste.Ceps.OrigemId));
+        contexto.Ato.Vinculos.BancaId.Should().Be(Banca(TipoDeBanca.AnaliseDeRecursos));
         await _processos.Received(1).ObterVersaoVigenteAsync(_processoId, DivulgacaoDeTeste.DentroDoPeriodo, Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "a banca da fase que não julga recurso não tem ato")]
-    public async Task BancaQueNaoJulgaRecurso_SemAto()
+    [Fact(DisplayName = "a banca que ainda tem recurso pendente do processo também tem ato")]
+    public async Task BancaComRecursoPendente_TambemTemAto()
     {
         Vigente();
+        ComRecursoPendente(Banca(TipoDeBanca.HomologacaoDasInscricoes));
 
-        (await Resolver(TipoDeBanca.HomologacaoDasInscricoes)).Should().BeNull();
+        Result<IReadOnlyList<ContextoDoAtoDaBanca>> contextos = await ContextosAsync();
+
+        contextos.Value!.Select(static contexto => contexto.Ato.Vinculos.BancaId).Should()
+            .BeEquivalentTo([Banca(TipoDeBanca.AnaliseDeRecursos), Banca(TipoDeBanca.HomologacaoDasInscricoes)]);
     }
 
-    [Theory(DisplayName = "o processo que não existe e o sem versão vigente no instante não têm ato")]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task SemConfiguracaoVigente_SemAto(bool processoExiste)
+    [Fact(DisplayName = "o processo sem versão vigente no instante não tem ato, mesmo com recurso pendente")]
+    public async Task SemVersaoVigente_Vazio()
     {
         _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
-        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(processoExiste);
+        _processos.ExisteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(true);
+        ComRecursoPendente(Banca(TipoDeBanca.AnaliseDeRecursos));
 
-        (await Resolver()).Should().BeNull();
+        Result<IReadOnlyList<ContextoDoAtoDaBanca>> contextos = await ContextosAsync();
+
+        contextos.IsSuccess.Should().BeTrue();
+        contextos.Value.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "a configuração vigente que existe e não pode ser lida interrompe como erro")]
-    public async Task ConfiguracaoIlegivel_Propaga()
+    [Fact(DisplayName = "a configuração vigente que existe e não pode ser lida é devolvida como falha")]
+    public async Task ConfiguracaoIlegivel_DevolveAFalha()
     {
-        VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_processoId);
-        _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
-        _codecs.LeAVersao(Arg.Any<string>()).Returns(true);
-        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Failure(new DomainError("EnvelopeCodec.ConteudoInvalido", "O conteúdo congelado não pôde ser lido.")));
+        DomainError ilegivel = new("EnvelopeCodec.ConteudoInvalido", "O conteúdo congelado não pôde ser lido.");
+        VersaoConfiguracao versao = Vigente();
+        _codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Failure(ilegivel));
 
-        Func<Task> resolver = () => Resolver();
-
-        (await resolver.Should().ThrowAsync<InvalidOperationException>()).Which.Message.Should().Contain("EnvelopeCodec.ConteudoInvalido");
+        (await ContextosAsync()).Error.Should().Be(ilegivel);
     }
 }

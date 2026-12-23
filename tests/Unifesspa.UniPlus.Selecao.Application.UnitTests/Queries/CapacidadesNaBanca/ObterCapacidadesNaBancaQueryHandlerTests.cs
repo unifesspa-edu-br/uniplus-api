@@ -36,9 +36,17 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
     private readonly Guid _processoId = Guid.CreateVersion7();
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
+    private readonly IJulgamentosDeRecurso _julgamentos = Substitute.For<IJulgamentosDeRecurso>();
     private readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
 
-    public ObterCapacidadesNaBancaQueryHandlerTests() => Responder(ResultadoDoAcesso.Negado);
+    public ObterCapacidadesNaBancaQueryHandlerTests()
+    {
+        Responder(ResultadoDoAcesso.Negado);
+        ComRecursoPendente();
+    }
+
+    private void ComRecursoPendente(params Guid[] bancas) =>
+        _julgamentos.ListarBancasComRecursoPendenteAsync(_processoId, Arg.Any<CancellationToken>()).Returns(bancas.ToHashSet());
 
     private void Responder(ResultadoDoAcesso resultado) => _verificador
         .PodeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
@@ -67,7 +75,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
             new ObterCapacidadesNaBancaQuery(_processoId),
             new ResolvedorDoAtoDaBancaDoInep(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
             new ResolvedorDoAtoDaBancaDaHomologacao(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
-            new ResolvedorDoAtoDaBancaDeRecurso(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
+            new ResolvedorDoAtoDaBancaDeRecurso(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), _julgamentos, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
             _verificador,
             CancellationToken.None);
 
@@ -364,6 +372,24 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
         resultado.Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.IdentidadeIncompleta);
+    }
+
+    [Fact(DisplayName = "a retificação no meio do julgamento inclui a banca dedicada e mantém a avaliadora que tem recurso pendente")]
+    public async Task Recurso_RetificacaoNoMeioDoJulgamento_ListaAsDuas()
+    {
+        (BancaRequerida avaliadora, BancaRequerida dedicada) = (BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase());
+        FaseCronograma fase = FaseComRecurso([avaliadora], UnidadesDeTeste.Ceps);
+        Vigente(fase);
+        Permitir(PermissaoSelecao.RecursosJulgar);
+        (await ConsultarAsync()).Value!.BancasDeRecurso.Select(static banca => banca.BancaId).Should().Equal(avaliadora.Id);
+
+        fase.IncluirBancas([dedicada]);
+        Vigente(fase);
+        ComRecursoPendente(avaliadora.Id);
+        IReadOnlyList<BancaDeRecursoDto> bancas = (await ConsultarAsync()).Value!.BancasDeRecurso;
+
+        bancas.Select(static banca => (banca.FaseId, banca.BancaId)).Should().BeEquivalentTo([(fase.Id, avaliadora.Id), (fase.Id, dedicada.Id)]);
+        bancas.Select(static banca => banca.Nome).Should().OnlyHaveUniqueItems().And.NotContain(string.Empty);
     }
 
     [Fact(DisplayName = "o processo que não existe é recusado como não encontrado")]

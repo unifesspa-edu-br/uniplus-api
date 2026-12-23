@@ -118,20 +118,18 @@ public sealed record AtoAutorizadoDaBanca
             .SelectMany(fase => BancasDaHomologacao(vigente.VersaoConfiguracaoId, configuracao, fase, etapas))];
     }
 
-    /// <summary>O ato da banca de recurso na fase, ou nulo quando a banca não julga recurso nela ou a fase não tem unidade.</summary>
-    internal static AtoAutorizadoDaBanca? DoRecurso(ConfiguracaoVigente vigente, Guid faseId, Guid bancaId)
+    /// <summary>
+    /// Os atos de julgamento de recurso: um por banca que julga o recurso de algum item na configuração vigente e um por banca
+    /// que ainda tem recurso pendente, mesmo que a configuração vigente já indique outra para os recursos novos. Tudo vem da
+    /// configuração vigente, e a banca que não está nela não tem ato.
+    /// </summary>
+    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDoRecurso(ConfiguracaoVigente vigente, IReadOnlySet<Guid> bancasComRecursoPendente)
     {
         ArgumentNullException.ThrowIfNull(vigente);
-        return ContextosDoRecurso(vigente).FirstOrDefault(ato => ato.Fase.FaseId == faseId && ato.Vinculos.BancaId == bancaId);
-    }
-
-    /// <summary>Os atos de julgamento de recurso, um por banca da configuração que julga o recurso de algum item.</summary>
-    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDoRecurso(ConfiguracaoVigente vigente)
-    {
-        ArgumentNullException.ThrowIfNull(vigente);
+        ArgumentNullException.ThrowIfNull(bancasComRecursoPendente);
         ConfiguracaoPublicada configuracao = vigente.Configuracao;
         IReadOnlyDictionary<Guid, AtuacaoEmBancaParalela.BancaResolvida> resolvidas = BancasResolvidasDaConfiguracao.Das(configuracao);
-        return [.. IdsDasBancasQueJulgamRecurso(configuracao).Select(id => resolvidas.GetValueOrDefault(id))
+        return [.. IdsDasBancasQueJulgamRecurso(configuracao).Union(bancasComRecursoPendente).Select(id => resolvidas.GetValueOrDefault(id))
             .OfType<AtuacaoEmBancaParalela.BancaResolvida>()
             .Select(banca => Montar(vigente.VersaoConfiguracaoId, configuracao, banca.FaseId, banca.BancaId, banca.EtapaId))
             .OfType<AtoAutorizadoDaBanca>()];

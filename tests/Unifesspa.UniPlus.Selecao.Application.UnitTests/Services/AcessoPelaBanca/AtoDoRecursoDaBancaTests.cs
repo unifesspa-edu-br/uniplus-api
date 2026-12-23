@@ -16,8 +16,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca.ConfiguracaoComConsultaAoInepDeTeste;
 
 /// <summary>
-/// O ato de julgar recurso é o da banca que a configuração aponta para julgar o recurso de algum item: a dedicada ao recurso ou,
-/// sem ela, a que avaliou.
+/// O ato de julgar recurso é o da banca que a configuração aponta para julgar o recurso de algum item, a dedicada ao recurso ou,
+/// sem ela, a que avaliou, e o da banca que ainda tem recurso pendente.
 /// </summary>
 public sealed class AtoDoRecursoDaBancaTests
 {
@@ -30,13 +30,8 @@ public sealed class AtoDoRecursoDaBancaTests
 
     private static BancaRequerida Do(FaseCronograma fase, TipoDeBanca tipo) => fase.BancasRequeridas.Single(banca => banca.Tipo.Codigo == tipo);
 
-    private static FaseCronograma FaseComRecurso(IReadOnlyList<BancaRequerida> bancas, UnidadeResponsavelSnapshot? unidade) =>
-        FaseCronograma.Criar(
-            Chave("fase_recurso"),
-            OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "HOMOLOGACAO_DAS_INSCRICOES", OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-            new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: unidade),
-            HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(),
-            bancas).Value!;
+    private static IReadOnlyList<AtoAutorizadoDaBanca> Atos(ConfiguracaoVigente vigente, params Guid[] comRecursoPendente) =>
+        AtoAutorizadoDaBanca.ContextosDoRecurso(vigente, comRecursoPendente.ToHashSet());
 
     [Fact(DisplayName = "A banca dedicada ao recurso na fase dá o ato, com a versão, a unidade da fase e sem etapa")]
     public void BancaDedicadaDaFase_DaOAto()
@@ -45,7 +40,7 @@ public sealed class AtoDoRecursoDaBancaTests
         BancaRequerida recurso = Do(fase, TipoDeBanca.AnaliseDeRecursos);
         ConfiguracaoVigente vigente = Vigente(fase);
 
-        AtoAutorizadoDaBanca ato = AtoAutorizadoDaBanca.DoRecurso(vigente, fase.Id, recurso.Id)!;
+        AtoAutorizadoDaBanca ato = Atos(vigente).Should().ContainSingle().Subject;
 
         ato.VersaoConfiguracaoId.Should().Be(vigente.VersaoConfiguracaoId);
         ato.Fase.Should().Be(new UnidadeDaFase(fase.Id, UnidadesDeTeste.Ceps.OrigemId));
@@ -53,14 +48,35 @@ public sealed class AtoDoRecursoDaBancaTests
         ato.Vinculos.EtapaId.Should().BeNull();
     }
 
-    [Theory(DisplayName = "Com a banca dedicada ao recurso, as outras bancas da fase não julgam")]
-    [InlineData(TipoDeBanca.HomologacaoDasInscricoes)]
-    [InlineData(TipoDeBanca.ImportacaoDeCandidatos)]
-    public void BancaQueNaoJulgaRecurso_NaoTemAto(TipoDeBanca tipo)
+    [Fact(DisplayName = "Com a banca dedicada na configuração vigente, a avaliadora que ainda tem recurso pendente também tem ato, com a fase e a unidade vigentes")]
+    public void AvaliadoraComRecursoPendente_TambemTemAto()
+    {
+        FaseCronograma fase = FaseQueHomologaComRecurso();
+        (Guid dedicada, Guid avaliadora) = (Do(fase, TipoDeBanca.AnaliseDeRecursos).Id, Do(fase, TipoDeBanca.HomologacaoDasInscricoes).Id);
+        ConfiguracaoVigente vigente = Vigente(fase);
+
+        IReadOnlyList<AtoAutorizadoDaBanca> atos = Atos(vigente, avaliadora);
+
+        atos.Select(static ato => ato.Vinculos.BancaId).Should().Equal(dedicada, avaliadora);
+        atos.Should().OnlyContain(ato => ato.VersaoConfiguracaoId == vigente.VersaoConfiguracaoId
+            && ato.Fase == new UnidadeDaFase(fase.Id, UnidadesDeTeste.Ceps.OrigemId));
+    }
+
+    [Fact(DisplayName = "Com a banca dedicada ao recurso e sem recurso pendente, as outras bancas da fase não têm ato")]
+    public void SemRecursoPendente_SoADedicadaTemAto()
     {
         FaseCronograma fase = FaseQueHomologaComRecurso();
 
-        AtoAutorizadoDaBanca.DoRecurso(Vigente(fase), fase.Id, Do(fase, tipo).Id).Should().BeNull();
+        Atos(Vigente(fase)).Select(static ato => ato.Vinculos.BancaId).Should().Equal(Do(fase, TipoDeBanca.AnaliseDeRecursos).Id);
+    }
+
+    [Fact(DisplayName = "A banca dedicada que tem recurso pendente aparece uma vez só")]
+    public void DedicadaComRecursoPendente_UmAtoSo()
+    {
+        FaseCronograma fase = FaseQueHomologaComRecurso();
+        Guid dedicada = Do(fase, TipoDeBanca.AnaliseDeRecursos).Id;
+
+        Atos(Vigente(fase), dedicada).Should().ContainSingle().Which.Vinculos.BancaId.Should().Be(dedicada);
     }
 
     [Fact(DisplayName = "Sem banca dedicada ao recurso, a banca que avaliou a decisão recorrida dá o ato")]
@@ -69,7 +85,7 @@ public sealed class AtoDoRecursoDaBancaTests
         BancaRequerida homologacao = BancaDeHomologacao("homologacao");
         FaseCronograma fase = FaseComRecurso([homologacao], UnidadesDeTeste.Ceps);
 
-        AtoAutorizadoDaBanca.ContextosDoRecurso(Vigente(fase)).Should().ContainSingle()
+        Atos(Vigente(fase)).Should().ContainSingle()
             .Which.Vinculos.BancaId.Should().Be(homologacao.Id);
     }
 
@@ -80,10 +96,7 @@ public sealed class AtoDoRecursoDaBancaTests
         FaseCronograma fase = FaseQueHomologaComRecurso();
         EtapaProcesso etapa = EtapaDaNota(fase.Codigo, BancaDeHomologacaoNaEtapa("homologacao_da_etapa"), recursoDaEtapa);
 
-        AtoAutorizadoDaBanca ato = AtoAutorizadoDaBanca.DoRecurso(Vigente(fase, etapa), fase.Id, recursoDaEtapa.Id)!;
-
-        ato.Vinculos.BancaId.Should().Be(recursoDaEtapa.Id);
-        ato.Vinculos.EtapaId.Should().Be(etapa.Id);
+        Atos(Vigente(fase, etapa)).Single(ato => ato.Vinculos.BancaId == recursoDaEtapa.Id).Vinculos.EtapaId.Should().Be(etapa.Id);
     }
 
     [Fact(DisplayName = "A fase sem unidade responsável não tem ato de julgar recurso")]
@@ -91,6 +104,6 @@ public sealed class AtoDoRecursoDaBancaTests
     {
         FaseCronograma fase = FaseComRecurso([BancasDeTeste.DeRecursosDaFase()], unidade: null);
 
-        AtoAutorizadoDaBanca.ContextosDoRecurso(Vigente(fase)).Should().BeEmpty();
+        Atos(Vigente(fase)).Should().BeEmpty();
     }
 }

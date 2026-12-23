@@ -59,6 +59,12 @@ public interface IJulgamentosDeRecurso
         Guid processoSeletivoId, Guid inscricaoId, DecisaoContestada contestada, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// As bancas que têm recurso do processo a julgar: a do último encaminhamento de cada julgamento ainda sem decisão. Lê só
+    /// identificadores e pode ser chamada antes de conferir a autorização.
+    /// </summary>
+    Task<IReadOnlySet<Guid>> ListarBancasComRecursoPendenteAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Dá a forma de gravação ao que se acrescentou ao julgamento obtido. Chame depois do último ato e antes de concluir a
     /// transação: sem isso, o banco recusa as linhas novas.
     /// </summary>

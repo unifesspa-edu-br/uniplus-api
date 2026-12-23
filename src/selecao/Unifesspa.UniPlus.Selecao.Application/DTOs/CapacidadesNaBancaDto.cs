@@ -12,7 +12,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// <param name="ResolverConflitoDoInep">Resolver as divergências do retorno do INEP: permissão de resolver conflito e designação à banca.</param>
 /// <param name="BancasDeHomologacao">Bancas em que a pessoa pode emitir parecer de homologação.</param>
 /// <param name="DecidirHomologacao">Emitir o parecer sobre as inscrições na homologação em alguma banca de homologação.</param>
-/// <param name="BancasDeRecurso">Bancas em que a pessoa julga os recursos encaminhados.</param>
+/// <param name="BancasDeRecurso">Bancas em que a pessoa julga recurso: as que a configuração vigente indica e a que ainda tem recurso pendente, mesmo que a configuração já indique outra.</param>
 public sealed record CapacidadesNaBancaDto(
     bool GerarEnvioAoInep,
     bool ImportarRetornoDoInep,

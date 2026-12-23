@@ -64,6 +64,18 @@ internal sealed class JulgamentosDeRecursoRepository(
             .SingleOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlySet<Guid>> ListarBancasComRecursoPendenteAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default)
+    {
+        IQueryable<EncaminhamentoDoRecurso> encaminhamentos = context.EncaminhamentosDoRecurso;
+        return await context.JulgamentosDeRecurso.AsNoTracking()
+            .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamento.Decisao == null)
+            .SelectMany(julgamento => encaminhamentos.Where(encaminhamento => encaminhamento.JulgamentoId == julgamento.Id))
+            .Where(encaminhamento => !encaminhamentos.Any(seguinte =>
+                seguinte.JulgamentoId == encaminhamento.JulgamentoId && seguinte.Numero > encaminhamento.Numero))
+            .Select(static encaminhamento => encaminhamento.BancaId)
+            .ToHashSetAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task PrepararGravacaoAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(julgamento);
