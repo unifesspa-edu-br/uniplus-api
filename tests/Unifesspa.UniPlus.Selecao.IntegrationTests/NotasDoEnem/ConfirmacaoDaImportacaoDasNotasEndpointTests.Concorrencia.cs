@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalculoPelaRota;
@@ -33,6 +34,38 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
     [Fact(DisplayName = "Durante o cálculo iniciado pela confirmação, quem só decide sobre o processo não espera, e importar notas é recusado")]
     public async Task Confirmar_CalculoEmAndamento_SoImpedeQuemMudaOsDados()
     {
+        Cenario cenario = await _apoio.PrepararComNotasAsync();
+
+        await ConfirmarEPararOCalculoAsync(cenario, () => ConferirDuranteOCalculoAsync(cenario));
+    }
+
+    // Sem desempate por idade, o cálculo não grava dado na inscrição e não confere a revisão dela: só a trava impede a mudança.
+    [Fact(DisplayName = "Durante o cálculo iniciado pela confirmação, cancelar a inscrição é recusado, e ela continua no resultado")]
+    public async Task Confirmar_CancelamentoDuranteOCalculo_EsperaOCalculo()
+    {
+        Cenario cenario = await _apoio.PrepararComNotasAsync();
+
+        await ConfirmarEPararOCalculoAsync(cenario, async () => await DeveSerEsperaEsgotadaAsync(await CancelarAsync(cenario)));
+
+        (await _apoio.GravadosAsync(cenario)).Should().ContainSingle()
+            .Which.Inscricoes.Select(static inscricao => inscricao.InscricaoId).Should().BeEquivalentTo(cenario.Inscricoes.Values);
+        // Com o cálculo concluído, o mesmo pedido já não espera e chega à regra: o cálculo só é feito com as inscrições encerradas.
+        (await CorpoAsync(await CancelarAsync(cenario), HttpStatusCode.UnprocessableEntity))
+            .GetProperty("code").GetString().Should().Be("uniplus.selecao.inscricao.fora_do_periodo");
+    }
+
+    // Pelo host da fixture, que já está no ar: ao subir durante o cálculo, a aplicação recria gatilhos e esperaria a transação dele.
+    private Task<HttpResponseMessage> CancelarAsync(Cenario cenario)
+    {
+        HttpRequestMessage pedido = Requisicao(HttpMethod.Post, $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/inscricao/cancelamento");
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, $"conta-{cenario.Inscricoes[0]:N}");
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.CpfHeader, Pessoas[0].Cpf);
+        pedido.Headers.TryAddWithoutValidation("If-Match", "\"qualquer\"");
+        return EnviarAsync(pedido, chave: null, fixture.Factory);
+    }
+
+    private async Task ConfirmarEPararOCalculoAsync(Cenario cenario, Func<Task> durante)
+    {
         TaskCompletionSource parou = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource concluir = new(TaskCreationOptions.RunContinuationsAsynchronously);
         await using WebApplicationFactory<HostAssemblyMarker> host = HostComCalculoDeTeste.Criar(fixture, umaOpcao: true, antesDeGravar: _ =>
@@ -40,18 +73,22 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
             parou.TrySetResult();
             return concluir.Task;
         });
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
         await CorpoAsync(await EnviarAsync(Requisicao(HttpMethod.Post, Rota(cenario)), chave: null, host), HttpStatusCode.Created);
 
-        try { await ConferirDuranteOCalculoAsync(cenario, parou.Task); }
+        try { await DepoisDeParadoAsync(parou.Task, durante); }
         finally { concluir.TrySetResult(); }
 
         await AguardarCalculoAsync(cenario);
     }
 
-    private async Task ConferirDuranteOCalculoAsync(Cenario cenario, Task parou)
+    private static async Task DepoisDeParadoAsync(Task parou, Func<Task> durante)
     {
         await parou.WaitAsync(TimeSpan.FromSeconds(60));
+        await durante();
+    }
+
+    private async Task ConferirDuranteOCalculoAsync(Cenario cenario)
+    {
         await _apoio.TravarParaLeituraSemEsperarAsync(cenario);
         using HttpClient cliente = fixture.Factory.CreateClient();
         byte[] arquivo = ArquivoDoInepSintetico.Bytes([ArquivoDoInepSintetico.Linha(Pessoas[0], 1)]);
