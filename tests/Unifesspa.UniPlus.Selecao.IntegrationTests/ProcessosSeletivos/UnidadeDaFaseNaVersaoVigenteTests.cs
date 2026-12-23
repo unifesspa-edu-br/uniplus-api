@@ -67,6 +67,33 @@ public sealed class UnidadeDaFaseNaVersaoVigenteTests : IClassFixture<ProcessoSe
         (await leitor.DaFaseAsync(Guid.CreateVersion7(), fase.Id)).Should().BeNull("o processo não existe");
     }
 
+    [Fact(DisplayName = "O item previsto resolve a unidade da fase que o declara; o inexistente e o de outro processo não resolvem")]
+    public async Task DoItemPrevisto_ResolveAUnidadeDaFaseDoItem()
+    {
+        (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS unidade do item");
+        (Guid outroProcessoId, _, _) = await _cenario.PublicadoAsync("PS item de outro processo");
+        Guid itemId = fase.Produtos.First().Id;
+        await using UniPlusDbContext context = _fixture.CreateDbContext();
+        UnidadeDaFaseNaVersaoVigente leitor = new(context, TimeProvider.System);
+
+        (await leitor.DoItemPrevistoAsync(processoId, itemId)).Should().Be(new UnidadeDaFase(fase.Id, UnidadesDeTeste.Ceps.OrigemId));
+        (await leitor.DoItemPrevistoAsync(processoId, Guid.CreateVersion7())).Should().BeNull();
+        (await leitor.DoItemPrevistoAsync(outroProcessoId, itemId)).Should().BeNull("o item pertence a outro processo");
+        (await leitor.DoItemPrevistoAsync(Guid.CreateVersion7(), itemId)).Should().BeNull("o processo não existe");
+    }
+
+    [Fact(DisplayName = "O item previsto segue a unidade da versão vigente, e não a da versão que a retificação substituiu")]
+    public async Task DoItemPrevisto_UnidadeTrocadaNaRetificacao_ValeANova()
+    {
+        (Guid processoId, FaseCronograma fase, _) = await _cenario.PublicadoAsync("PS unidade do item trocada");
+        await _apoio.SucederAsync(processoId, DateTimeOffset.UtcNow, f => f["unidadeResponsavel"]!["origemId"] = UnidadesDeTeste.Cga.OrigemId);
+        await using UniPlusDbContext context = _fixture.CreateDbContext();
+
+        UnidadeDaFase? doItem = await new UnidadeDaFaseNaVersaoVigente(context, TimeProvider.System).DoItemPrevistoAsync(processoId, fase.Produtos.First().Id);
+
+        doItem!.UnidadeId.Should().Be(UnidadesDeTeste.Cga.OrigemId);
+    }
+
     [Fact(DisplayName = "A fase só começa a contar como iniciada quando a janela publicada começou")]
     public async Task Iniciadas_ContaPelaJanelaPublicada()
     {
