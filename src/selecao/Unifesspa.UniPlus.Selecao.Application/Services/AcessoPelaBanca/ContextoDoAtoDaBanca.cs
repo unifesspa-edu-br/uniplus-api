@@ -24,7 +24,7 @@ internal sealed record ContextoDoAtoDaBanca(AtoAutorizadoDaBanca Ato, int Ordem,
     {
         if (vigente.IsFailure)
         {
-            return vigente.Error!.Code.EndsWith(".VigenteAusente", StringComparison.Ordinal)
+            return ConfiguracaoVigenteDoProcesso.EhAusencia(vigente.Error)
                 ? Result<IReadOnlyList<ContextoDoAtoDaBanca>>.Success([])
                 : Result<IReadOnlyList<ContextoDoAtoDaBanca>>.Failure(vigente.Error!);
         }

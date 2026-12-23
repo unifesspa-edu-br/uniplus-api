@@ -135,17 +135,10 @@ public sealed record AtoAutorizadoDaBanca
             .OfType<AtoAutorizadoDaBanca>()];
     }
 
-    private static IEnumerable<Guid> IdsDasBancasQueJulgamRecurso(ConfiguracaoPublicada configuracao)
-    {
-        IReadOnlyList<FaseCronograma> fases = configuracao.Cronograma.CronogramaFases;
-        IReadOnlyList<QuemJulgaORecurso.ItemJulgado> itens = QuemJulgaORecurso.Itens(
-            CronogramaDoProcesso.Do(fases), EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas));
-        HashSet<ChaveLocal> chaves = QuemJulgaORecurso.BancasQueJulgam(itens).Select(static banca => banca.Chave).ToHashSet();
-        return fases.SelectMany(static fase => fase.BancasRequeridas).Where(banca => chaves.Contains(banca.Chave)).Select(static banca => banca.Id)
-            .Concat(configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.Bancas)
-                .Where(banca => chaves.Contains(banca.Chave)).Select(static banca => banca.Id))
-            .Distinct();
-    }
+    private static IEnumerable<Guid> IdsDasBancasQueJulgamRecurso(ConfiguracaoPublicada configuracao) =>
+        QuemJulgaORecurso.BancasQueJulgam(QuemJulgaORecurso.Itens(
+            CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases), EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas)))
+            .Select(static banca => banca.Id);
 
     private static IEnumerable<AtoAutorizadoDaBanca> BancasDaHomologacao(
         Guid versaoId, ConfiguracaoPublicada configuracao, FaseCronograma fase, EtapasDoProcesso etapas)

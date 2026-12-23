@@ -31,6 +31,13 @@ public sealed class ConfiguracaoVigenteDoProcesso(
     IProcessoSeletivoRepository processoSeletivoRepository,
     IRegistroCodecsEnvelope registroCodecs)
 {
+    /// <summary>
+    /// Se a leitura falhou porque o processo existe e não tem versão vigente. Qualquer outra falha é do processo que não existe ou da
+    /// versão que existe e não se deixa ler.
+    /// </summary>
+    internal static bool EhAusencia(DomainError? erro) =>
+        erro is not null && erro.Code.EndsWith(".VigenteAusente", StringComparison.Ordinal);
+
     internal async Task<Result<ConfiguracaoVigente>> LerAsync(
         Guid processoSeletivoId,
         DateTimeOffset instante,

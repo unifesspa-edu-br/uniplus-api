@@ -68,7 +68,7 @@ public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso v
     }
 
     internal static Result<IReadOnlyList<AtoAutorizadoDaBanca>> SemContextosOuRecusa(DomainError erro) =>
-        erro.Code.EndsWith(".VigenteAusente", StringComparison.Ordinal)
+        ConfiguracaoVigenteDoProcesso.EhAusencia(erro)
             ? Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Success([])
             : Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Failure(erro);
 
@@ -82,6 +82,6 @@ public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso v
         new($"A configuração vigente do processo existe e não pôde ser lida ({erro.Code}).");
 
     private static bool EhProcessoSemConfiguracaoVigente(DomainError erro) =>
-        erro.Code.EndsWith(".VigenteAusente", StringComparison.Ordinal) ||
+        ConfiguracaoVigenteDoProcesso.EhAusencia(erro) ||
         string.Equals(erro.Code, AcessoAoProcesso.NaoEncontrado().Code, StringComparison.Ordinal);
 }

@@ -81,10 +81,9 @@ public sealed partial class EncaminhamentoDosRecursos(
         Result<ConfiguracaoVigente> lida = await vigentes.LerAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
         if (lida.IsSuccess) { return lida.Value?.Configuracao; }
 
-        string? codigo = lida.Error?.Code;
-        return codigo is not null && codigo.EndsWith(".VigenteAusente", StringComparison.Ordinal)
+        return ConfiguracaoVigenteDoProcesso.EhAusencia(lida.Error)
             ? null
-            : throw new InvalidOperationException($"A configuração vigente do processo {processoSeletivoId} não pôde ser lida ({codigo}).");
+            : throw new InvalidOperationException($"A configuração vigente do processo {processoSeletivoId} não pôde ser lida ({lida.Error?.Code}).");
     }
 
     [LoggerMessage(Level = LogLevel.Warning,
