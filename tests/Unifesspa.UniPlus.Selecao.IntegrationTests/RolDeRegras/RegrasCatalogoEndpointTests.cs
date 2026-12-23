@@ -197,9 +197,8 @@ public sealed class RegrasCatalogoEndpointTests : IAsyncLifetime
         ocupacao.RootElement.EnumerateArray()
             .Where(regra => regra.GetProperty("codigo").GetString() == "OCUPACAO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA")
             .Select(regra => regra.GetProperty("versao").GetString()).Should().BeEquivalentTo("v1", "v2");
-        JsonElement unica = momento.RootElement.EnumerateArray().Should().ContainSingle().Subject;
-        unica.GetProperty("codigo").GetString().Should().Be("REMANEJAMENTO_NA_HORA");
-        unica.GetProperty("rotulo").GetString().Should().Be("Na hora");
+        momento.RootElement.EnumerateArray().Select(static regra => (regra.GetProperty("codigo").GetString(), regra.GetProperty("rotulo").GetString()))
+            .Should().BeEquivalentTo([("REMANEJAMENTO_NA_HORA", "Na hora"), ("REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO", "Depois da 2ª opção")]);
     }
 
     [Fact(DisplayName = "Tipo desconhecido recusa com 400, em vez de devolver lista vazia como se não houvesse regra daquele tipo")]

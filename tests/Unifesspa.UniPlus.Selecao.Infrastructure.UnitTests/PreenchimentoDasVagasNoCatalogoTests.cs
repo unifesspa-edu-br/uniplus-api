@@ -51,14 +51,11 @@ public sealed class PreenchimentoDasVagasNoCatalogoTests
         ordem.Should().Equal(esperada);
     }
 
-    [Fact]
-    public void Declaracoes_RegraDoMomento_ContemApenasNaHora()
-    {
-        RegraCatalogoSeedItem regra = RegraCatalogoSeed.Itens.Where(item => item.Tipo == TipoRegra.RegraMomentoRemanejamento).Should().ContainSingle().Subject;
-        regra.Codigo.Should().Be("REMANEJAMENTO_NA_HORA");
-        regra.Versao.Should().Be("v1");
-        regra.DeclaracaoDaRegraJson.Should().Be("{}");
-    }
+    [Fact(DisplayName = "O remanejamento acontece na hora ou depois da 2ª opção, e nenhuma das duas regras tem parâmetro")]
+    public void Declaracoes_RegraDoMomento_NaHoraEDepoisDaSegundaOpcao() =>
+        RegraCatalogoSeed.Itens.Where(static item => item.Tipo == TipoRegra.RegraMomentoRemanejamento)
+            .Select(static item => (item.Codigo, item.Versao, item.DeclaracaoDaRegraJson))
+            .Should().Equal(("REMANEJAMENTO_NA_HORA", "v1", "{}"), ("REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO", "v1", "{}"));
 
     [Fact(DisplayName = "As duas versões da ordem de alocação convivem, com o que cada uma faz da vaga que sobra")]
     public void Declaracoes_OrdemDeAlocacao_ConservaAPrimeiraVersao()
