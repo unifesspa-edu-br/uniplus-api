@@ -23,7 +23,7 @@ public sealed class CalculoDaClassificacaoTests
 
         calculo.Id.Should().NotBeEmpty();
         (calculo.ProcessoSeletivoId, calculo.ItemDoEdital, calculo.CicloDoItem, calculo.NumeroDoCalculo).Should().Be((Processo, "resultado-preliminar", 2, 3));
-        (calculo.VersaoConfiguracaoId, calculo.ResumoDasEntradas).Should().Be((Versao, ResumoDasEntradas));
+        (calculo.VersaoConfiguracaoId, calculo.ResumoDasEntradas).Should().Be((Versao, ResumoDeTeste));
         (calculo.Situacao, calculo.VersaoDoCalculo).Should().Be((SituacaoDoCalculo.Concluido, VersaoDoCalculoDaClassificacao.Atual));
         calculo.ResumoDoResultado.Should().Be(ResumoDoResultado.De(resultado));
         (calculo.CalculadoPorConta, calculo.CalculadoPorNome, calculo.CalculadoEm).Should().Be(("conta-do-ceps", "Servidora de Teste", Instante));
