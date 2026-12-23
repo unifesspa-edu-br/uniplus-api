@@ -32,4 +32,16 @@ public interface IFaseNaVersaoVigente
         DateTimeOffset inicioDoEnvio,
         DateTimeOffset fimDoEnvio,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// O máximo de pessoas do cadastro de reserva que a chamada convoca para as vagas informadas, pela versão vigente no
+    /// instante (UNI-REQ-0354, UNI-REQ-0355); zero quando a chamada não tem reserva.
+    /// </summary>
+    Task<Result<long>> PessoasDaReservaAsync(
+        Guid processoSeletivoId,
+        Guid faseId,
+        DateTimeOffset instante,
+        int numeroDaChamada,
+        int vagas,
+        CancellationToken cancellationToken = default);
 }
