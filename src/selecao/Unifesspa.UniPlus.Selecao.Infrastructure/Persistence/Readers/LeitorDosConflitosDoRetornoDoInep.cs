@@ -37,7 +37,7 @@ public sealed class LeitorDosConflitosDoRetornoDoInep(UniPlusDbContext context) 
 
     private IQueryable<Cabecalho> Consultar(Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo)
     {
-        IQueryable<PresencaNoLote> vigentes = VigenciaDasNotasDoEnem.InscricoesVigentes(context);
+        IQueryable<PresencaNoLote> vigentes = VigenciaDasNotasDoEnem.ConflitosVigentes(context);
         return from ocorrencia in OcorrenciasDeConflitoDoEscopo(processoSeletivoId, etapaProcessoId, edicaoCodigo)
                join inscricao in context.Set<InscricaoRecord>().AsNoTracking() on ocorrencia.InscricaoId equals inscricao.Id
                select new Cabecalho

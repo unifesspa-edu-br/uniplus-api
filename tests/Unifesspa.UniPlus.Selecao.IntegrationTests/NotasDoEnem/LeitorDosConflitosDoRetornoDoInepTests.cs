@@ -36,6 +36,25 @@ public sealed class LeitorDosConflitosDoRetornoDoInepTests(InscricaoDbFixture fi
     }
 
     [Fact]
+    public async Task ListarAsync_ConflitoComNotaNaMesmaImportacaoEPosterioresDeOutroEscopo_ContinuaVigente()
+    {
+        Escopo escopo = await NovoEscopoAsync(fixture);
+        Guid inscricao = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[0]);
+        ResultadoDoCruzamento comNota = ComNota((inscricao, "240000000001", 600m));
+        ResultadoDoCruzamento comNotaEConflito = comNota with { Conflitos = [new ConflitoDeLinhas(inscricao, LinhasEmConflito(2, 3))] };
+        await SalvarAsync(fixture,
+            NovoLote(escopo, comNotaEConflito, Hash, Instante),
+            NovoLote(escopo with { EtapaId = Guid.CreateVersion7() }, comNota, new string('b', 64), Instante.AddDays(1)),
+            NovoLote(escopo, comNota, new string('c', 64), Instante.AddDays(2), edicao: "2024"));
+
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        IReadOnlyList<ConflitoDoRetornoDoInep> resultado = await new LeitorDosConflitosDoRetornoDoInep(contexto)
+            .ListarAsync(escopo.ProcessoId, escopo.EtapaId, Edicao);
+
+        resultado.Should().ContainSingle().Which.Vigente.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task ObterAsync_EdicaoDiferenteOuOcorrenciaSemConflito_RetornaNulo()
     {
         Escopo escopo = await NovoEscopoAsync(fixture);

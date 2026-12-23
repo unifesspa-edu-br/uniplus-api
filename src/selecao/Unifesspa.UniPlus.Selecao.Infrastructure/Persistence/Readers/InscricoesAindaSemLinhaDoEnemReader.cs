@@ -22,11 +22,7 @@ public sealed class InscricoesAindaSemLinhaDoEnemReader(UniPlusDbContext context
             [.. pagina.Items.Select(inscricao => inscricao.Id)], pagina.Previous, pagina.Next, total);
     }
 
-    private IQueryable<InscricaoRecord> InscricoesSemPresenca(PedidoDeInscricoesAindaSemLinha pedido)
-    {
-        IQueryable<PresencaNoLote> presencas = VigenciaDasNotasDoEnem.PresencasDoEscopo(
-            context, pedido.ProcessoSeletivoId, pedido.EtapaProcessoId, pedido.EdicaoCodigo);
-        return InscritosDaEdicaoDoEnem.DaEdicao(context, pedido.ProcessoSeletivoId, pedido.EdicaoCodigo)
-            .Where(inscricao => !presencas.Any(presenca => presenca.InscricaoId == inscricao.Id));
-    }
+    private IQueryable<InscricaoRecord> InscricoesSemPresenca(PedidoDeInscricoesAindaSemLinha pedido) => VigenciaDasNotasDoEnem.SemPresencaNoEscopo(
+        context, InscritosDaEdicaoDoEnem.DaEdicao(context, pedido.ProcessoSeletivoId, pedido.EdicaoCodigo),
+        pedido.ProcessoSeletivoId, pedido.EtapaProcessoId, pedido.EdicaoCodigo);
 }
