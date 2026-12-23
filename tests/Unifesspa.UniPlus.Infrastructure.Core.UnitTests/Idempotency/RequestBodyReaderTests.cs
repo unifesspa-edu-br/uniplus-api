@@ -5,7 +5,10 @@ using System.Text;
 using AwesomeAssertions;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.WebUtilities;
 
+using Unifesspa.UniPlus.Infrastructure.Core.CorpoDaRequisicao;
 using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
 
 public sealed class RequestBodyReaderTests
@@ -42,6 +45,42 @@ public sealed class RequestBodyReaderTests
         Func<Task> ler = () => RequestBodyReader.ReadWithoutConsumingAsync(http.Request, CancellationToken.None);
 
         (await ler.Should().ThrowAsync<BadHttpRequestException>()).Which.StatusCode.Should().Be(StatusCodes.Status413PayloadTooLarge);
+    }
+
+    [Theory(DisplayName = "O corpo aceito fica em memória, inclusive no tamanho máximo do limite em vigor")]
+    [InlineData(true, (int)LimiteDoCorpoDaRequisicaoOptions.PadraoEmBytes, (int)LimiteDoCorpoDaRequisicaoOptions.PadraoEmBytes)]
+    [InlineData(true, 10 * 1024 * 1024, 10 * 1024 * 1024)]
+    [InlineData(true, 16 * 1024, 16 * 1024)]
+    [InlineData(true, null, 3 * 1024 * 1024)]
+    [InlineData(false, null, 3 * 1024 * 1024)]
+    public async Task CorpoAceito_FicaEmMemoria(bool servidorInforma, int? limiteDoServidor, int tamanho)
+    {
+        DefaultHttpContext http = new();
+        if (servidorInforma)
+        {
+            http.Features.Set<IHttpMaxRequestBodySizeFeature>(new LimiteDoServidor(limiteDoServidor));
+        }
+
+        http.Request.Body = new CorpoDaRede(new byte[tamanho]);
+
+        byte[] lido = await RequestBodyReader.ReadWithoutConsumingAsync(http.Request, CancellationToken.None);
+
+        lido.Should().HaveCount(tamanho);
+        await using FileBufferingReadStream guardado = http.Request.Body.Should().BeOfType<FileBufferingReadStream>().Subject;
+        guardado.InMemory.Should().BeTrue();
+    }
+
+    private sealed class LimiteDoServidor(long? limite) : IHttpMaxRequestBodySizeFeature
+    {
+        public bool IsReadOnly => true;
+
+        public long? MaxRequestBodySize { get; set; } = limite;
+    }
+
+    // O corpo que chega pela rede não se relê: é o que leva o ASP.NET Core a guardá-lo para a segunda leitura.
+    private sealed class CorpoDaRede(byte[] bytes) : MemoryStream(bytes)
+    {
+        public override bool CanSeek => false;
     }
 
     private sealed class CorpoQueEstouraOLimite : MemoryStream
