@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Logging;
 
 /// <summary>
-/// A preparaÃ§Ã£o do banco para quem tem só o contexto, como as fixtures de teste. A subida padrão e o Job
+/// A preparação do banco para quem tem só o contexto, como as fixtures de teste. A subida padrão e o Job
 /// <c>ApplyAndExit</c> passam pelo mesmo caminho, registrado em <c>AddDbContextMigrationsOnStartup</c>.
 /// </summary>
 public static class PreparacaoDoBancoExtensions
@@ -31,7 +31,7 @@ public static class PreparacaoDoBancoExtensions
 
         ILogger logger = contexto.GetService<ILoggerFactory>().CreateLogger(contexto.GetType());
         await PreparacaoDoBanco
-            .ExecutarAsync(contexto, logger, assembliesDosScripts, etapaPosterior: null, cancellationToken)
+            .ExecutarAsync(contexto, logger, assembliesDosScripts, new EsperaNaPreparacaoDoBancoOptions(), etapaPosterior: null, cancellationToken)
             .ConfigureAwait(false);
     }
 }

@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 /// <summary>
 /// Helpers de aplicação de migrations EF Core no startup do host. Pareados com a configuração
@@ -165,6 +166,12 @@ public static partial class MigrationServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(assembliesDosScripts);
         ArgumentNullException.ThrowIfNull(etapaPosterior);
 
+        services.AddOptions<EsperaNaPreparacaoDoBancoOptions>()
+            .BindConfiguration(EsperaNaPreparacaoDoBancoOptions.SectionName)
+            .Validate(
+                EsperaNaPreparacaoDoBancoOptions.EsperaPorTabelaEmUsoEhValida,
+                "UniPlus:Migrations:EsperaMaximaPorTabelaEmUso deve ser maior que zero e de no máximo 5 segundos.")
+            .ValidateOnStart();
         services.AddSingleton(new AssembliesDosScriptsDoContexto<TContext>(assembliesDosScripts));
         services.AddSingleton(new EtapaPosteriorDaMigration<TContext>(etapaPosterior));
         return AdicionarMigrations<TContext>(services);
@@ -207,6 +214,7 @@ public static partial class MigrationServiceCollectionExtensions
                     escopo.ServiceProvider.GetRequiredService<TContext>(),
                     escopo.ServiceProvider.GetRequiredService<ILogger<TContext>>(),
                     scripts.Assemblies,
+                    services.GetRequiredService<IOptions<EsperaNaPreparacaoDoBancoOptions>>().Value,
                     token => ExecutarEtapaAsync(etapa, services, token),
                     cancellationToken)
                 .ConfigureAwait(false);
