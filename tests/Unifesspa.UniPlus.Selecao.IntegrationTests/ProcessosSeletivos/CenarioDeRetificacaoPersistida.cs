@@ -33,14 +33,19 @@ internal sealed class CenarioDeRetificacaoPersistida
     private static readonly string HashFixo = string.Concat(Enumerable.Repeat("ab01234567", 7))[..64];
     private static readonly SnapshotPublicacaoCanonicalizer Canonicalizer = new();
 
-    private readonly ProcessoSeletivoDbFixture _fixture;
+    private readonly Func<UniPlusDbContext> _criarContexto;
 
     public CenarioDeRetificacaoPersistida(ProcessoSeletivoDbFixture fixture)
     {
-        _fixture = fixture;
+        _criarContexto = () => fixture.CreateDbContext();
     }
 
-    public UniPlusDbContext CriarDbContext() => _fixture.CreateDbContext();
+    public CenarioDeRetificacaoPersistida(Func<UniPlusDbContext> criarContexto)
+    {
+        _criarContexto = criarContexto;
+    }
+
+    public UniPlusDbContext CriarDbContext() => _criarContexto();
 
     private static ReferenciaRegra Regra(string codigo, string hashChar) =>
         ReferenciaRegra.De(codigo, "v1", new string(hashChar[0], 64));
@@ -130,7 +135,7 @@ internal sealed class CenarioDeRetificacaoPersistida
         DocumentoAPublicar documento = DocumentoConfirmado(processo.Id);
         VersaoConfiguracao abertura = Publicar(processo, documento, relogio);
 
-        await using UniPlusDbContext escrita = _fixture.CreateDbContext();
+        await using UniPlusDbContext escrita = CriarDbContext();
         ProcessoSeletivoRepository repository = ProcessoSeletivoRepositoryDeTeste.Criar(escrita);
         await repository.AdicionarAsync(processo, CancellationToken.None);
         await escrita.DocumentosAPublicar.AddAsync(documento, CancellationToken.None);
@@ -150,7 +155,7 @@ internal sealed class CenarioDeRetificacaoPersistida
     }
 
     private static SnapshotCanonico Canonicalizar(ProcessoSeletivo processo, DadosEdital dados, DocumentoAPublicar documento) =>
-        Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(processo, dados, documento.HashSha256!, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
+        Canonicalizer.Canonicalizar(new EntradaCanonicalizacao(processo, dados, documento.HashSha256!, FusoInstitucional.ZoneId, Retificacao: null, Conformidade: null, DadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(CalendarioDiasUteis: ExemploDeProcessoSeletivoDadosDoEdital.CalendarioRico(), ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(), TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(processo), DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));
 
     /// <summary>
     /// Publica um processo e o retifica em seguida — persistindo as duas versões da
@@ -170,11 +175,14 @@ internal sealed class CenarioDeRetificacaoPersistida
         return (processo, abertura, retificacao);
     }
 
+    /// <summary>Retifica o processo já publicado, mantendo a configuração dele, com a nova versão vigente a partir de agora.</summary>
+    public Task<VersaoConfiguracao> RetificarAsync(Guid processoId) => RetificarAsync(processoId, TimeProvider.System);
+
     private async Task<VersaoConfiguracao> RetificarAsync(Guid processoId, TimeProvider relogio)
     {
         // Recarrega o agregado tracked — como o handler faz.
         DocumentoAPublicar documento = DocumentoConfirmado(processoId);
-        await using UniPlusDbContext escrita = _fixture.CreateDbContext();
+        await using UniPlusDbContext escrita = CriarDbContext();
         ProcessoSeletivoRepository repository = ProcessoSeletivoRepositoryDeTeste.Criar(escrita);
         ProcessoSeletivo carregado = (await repository.ObterComConfiguracaoAsync(processoId, CancellationToken.None))!;
         VersaoConfiguracao versaoAtual = (await repository.ObterVersaoAtualAsync(processoId, CancellationToken.None))!;
@@ -194,6 +202,7 @@ internal sealed class CenarioDeRetificacaoPersistida
             carregado, dados, documento.HashSha256!, FusoInstitucional.ZoneId,
             new RetificacaoDoEdital(versaoAtual.AtoCriadorId, "Correção do prazo de inscrição", []), null,
             new DadosDeCatalogoDaConfiguracaoPublicada(
+                CalendarioDiasUteis: ExemploDeProcessoSeletivoDadosDoEdital.CalendarioRico(),
                 ValoresSelecionaveisCongelados: CatalogoDoConjuntoBasico.ComValoresCongelados(),
                 TiposDeAtoCongelados: TiposDeAtoCongeladosDeTeste.Dos(carregado),
                 DadosDerivadosCongelados: DadosDerivadosCongeladosDeTeste.Padrao)));

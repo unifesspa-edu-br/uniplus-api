@@ -4,9 +4,9 @@ using Npgsql;
 
 internal sealed class CenarioDasPublicacoesComContexto
 {
-    internal Guid Processo { get; } = Guid.NewGuid();
-    internal Guid Versao { get; } = Guid.NewGuid();
-    internal Guid Documento { get; } = Guid.NewGuid();
+    internal Guid Processo { get; init; } = Guid.NewGuid();
+    internal Guid Versao { get; init; } = Guid.NewGuid();
+    internal Guid Documento { get; init; } = Guid.NewGuid();
     internal Guid Banca { get; } = Guid.NewGuid();
     internal Guid Chamada { get; } = Guid.NewGuid();
     internal string Item { get; } = $"fase:{Guid.NewGuid()}|RESULTADO|PRELIMINAR";

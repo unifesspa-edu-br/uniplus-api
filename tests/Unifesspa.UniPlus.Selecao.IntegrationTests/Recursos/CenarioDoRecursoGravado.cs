@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
@@ -51,13 +52,25 @@ internal sealed class CenarioDoRecursoGravado
     {
         CenarioDasPublicacoesComContexto processo = new();
         await using (NpgsqlConnection conexao = await AbrirAsync(fixture)) { await processo.PrepararSemBancaAsync(conexao); }
-        PrazoDeRecurso prazo = await PrazoAbertoAsync(fixture, processo);
-        Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(PersonasDeTeste.FernandaDrumond, prazo.ProcessoSeletivoId);
+        return await NoProcessoAsync(fixture, processo, PersonasDeTeste.FernandaDrumond);
+    }
+
+    /// <summary>A inscrição da pessoa em um processo já gravado, com um prazo de recurso aberto pela versão informada nele.</summary>
+    internal static async Task<CenarioDoRecursoGravado> NoProcessoAsync(InscricaoDbFixture fixture, CenarioDasPublicacoesComContexto processo, Cpf pessoa) =>
+        new(fixture, processo, await PrazoAbertoAsync(fixture, processo), await InscreverAsync(fixture, processo.Processo, pessoa));
+
+    /// <summary>O mesmo prazo de recurso, com a inscrição de outra pessoa.</summary>
+    internal async Task<CenarioDoRecursoGravado> ComOutraPessoaAsync(Cpf pessoa) =>
+        new(_fixture, _processo, Prazo, await InscreverAsync(_fixture, _processo.Processo, pessoa));
+
+    private static async Task<InscricaoDoRecurso> InscreverAsync(InscricaoDbFixture fixture, Guid processoId, Cpf pessoa)
+    {
+        Inscricao inscricao = CenarioDaInscricaoGravada.NovaInscricao(pessoa, processoId, conta: $"conta-{Guid.NewGuid():N}");
         string numero = Guid.NewGuid().ToString("N")[..12];
-        ComprovanteInscricao comprovante = CenarioDaInscricaoGravada.Enviar(inscricao, numero).Value!;
+        ComprovanteInscricao comprovante = CenarioDaInscricaoGravada.Enviar(inscricao, numero).ValorEsperado();
         await new CenarioDaInscricaoGravada(fixture).GravarAsync(inscricao, comprovante);
 
-        return new(fixture, processo, prazo, new(inscricao.Id, numero, comprovante.Id));
+        return new(inscricao.Id, numero, comprovante.Id);
     }
 
     /// <summary>A mesma inscrição, com outro prazo de recurso aberto no processo.</summary>
