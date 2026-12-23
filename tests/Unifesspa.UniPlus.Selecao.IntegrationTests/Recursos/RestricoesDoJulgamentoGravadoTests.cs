@@ -25,6 +25,12 @@ public sealed class RestricoesDoJulgamentoGravadoTests(InscricaoDbFixture fixtur
     [InlineData("julgamentos_de_recurso", "id={seguinte}", "ck_julgamentos_de_recurso_anterior")]
     [InlineData("encaminhamentos_do_recurso", "numero=0", "ck_encaminhamentos_do_recurso_numero")]
     [InlineData("propostas_do_julgamento", "numero=0", "ck_propostas_do_julgamento_numero")]
+    [InlineData("notas_da_proposta", "edicao_codigo=''", "ck_notas_da_proposta_edicao")]
+    [InlineData("notas_da_proposta", "area_codigo='FILOSOFIA'", "ck_notas_da_proposta_area")]
+    [InlineData("notas_da_proposta", "nota=1000.001", "ck_notas_da_proposta_nota")]
+    [InlineData("notas_da_proposta", "nota=-0.001", "ck_notas_da_proposta_nota")]
+    [InlineData("notas_da_proposta", "situacao='OUTRA'", "ck_notas_da_proposta_situacao")]
+    [InlineData("notas_da_proposta", "situacao='AUSENTE'", "ck_notas_da_proposta_ausente")]
     [InlineData("votos_do_julgamento", "numero_no_lugar=0", "ck_votos_do_julgamento_numero")]
     [InlineData("votos_do_julgamento", "funcao_do_voto='OUTRA'", "ck_votos_do_julgamento_funcao")]
     [InlineData("votos_do_julgamento", "sentido='OUTRO'", "ck_votos_do_julgamento_sentido")]
@@ -67,8 +73,10 @@ public sealed class RestricoesDoJulgamentoGravadoTests(InscricaoDbFixture fixtur
     public async Task ResultadoForaDeUmaSoForma_Recusado(string tabela, string alteracoes) =>
         await ConferirRecusaAsync(tabela, alteracoes, $"ck_{tabela}_resultado");
 
-    [Theory(DisplayName = "O resultado só cifrado, o voto de quem deixou o lugar e a votação encerrada pelo último voto são aceitos")]
+    [Theory(DisplayName = "O resultado só cifrado, o voto de quem deixou o lugar, a votação encerrada pelo último voto e os limites da nota são aceitos")]
     [InlineData("propostas_do_julgamento", PropostaSemClaro + ";" + Cifra)]
+    [InlineData("notas_da_proposta", "situacao='AUSENTE'; nota=0")]
+    [InlineData("notas_da_proposta", "nota=1000")]
     [InlineData("votos_do_julgamento", VotoSemClaro + ";" + Cifra)]
     [InlineData("votos_do_julgamento", "deixou_o_lugar=true; " + VotoSemClaro)]
     [InlineData("votacoes_do_julgamento", VotacaoSemClaro + ";" + Cifra)]

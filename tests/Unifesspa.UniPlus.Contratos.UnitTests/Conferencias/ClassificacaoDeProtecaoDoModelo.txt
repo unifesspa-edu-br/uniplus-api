@@ -2232,6 +2232,12 @@ selecao.notas_da_linha_do_conflito.id: Pessoal
 selecao.notas_da_linha_do_conflito.linha_do_conflito_id: Pessoal
 selecao.notas_da_linha_do_conflito.nota: Pessoal
 selecao.notas_da_linha_do_conflito.situacao: Pessoal
+selecao.notas_da_proposta.area_codigo: Pessoal
+selecao.notas_da_proposta.edicao_codigo: Pessoal
+selecao.notas_da_proposta.id: Interno
+selecao.notas_da_proposta.nota: Pessoal
+selecao.notas_da_proposta.proposta_id: Interno
+selecao.notas_da_proposta.situacao: Pessoal
 selecao.obrigatoriedades_legais.ato_normativo_url: Interno
 selecao.obrigatoriedades_legais.base_legal: Interno
 selecao.obrigatoriedades_legais.categoria: Interno

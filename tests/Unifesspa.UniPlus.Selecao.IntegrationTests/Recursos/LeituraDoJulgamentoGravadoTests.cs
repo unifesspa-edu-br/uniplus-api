@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
-/// <summary>As oito tabelas voltam ao julgamento com as partes nos lugares certos.</summary>
+/// <summary>As nove tabelas voltam ao julgamento com as partes nos lugares certos.</summary>
 [Trait("Category", "Integration")]
 public sealed class LeituraDoJulgamentoGravadoTests(InscricaoDbFixture fixture) : IClassFixture<InscricaoDbFixture>
 {
@@ -30,7 +30,7 @@ public sealed class LeituraDoJulgamentoGravadoTests(InscricaoDbFixture fixture) 
         julgamento.Decisao.Justificativa.ParaBytes().Should().Equal(1);
     }
 
-    [Fact(DisplayName = "A proposta votada volta com o voto e a contagem, e a devolvida, com a devolução")]
+    [Fact(DisplayName = "A proposta votada volta com a nota, o voto e a contagem, e a devolvida, com a devolução")]
     public async Task Propostas_VoltamComOsAtosDaBanca()
     {
         CenarioDoJulgamentoGravado cenario = await CenarioDoJulgamentoGravado.CriarAsync(fixture);
@@ -39,6 +39,7 @@ public sealed class LeituraDoJulgamentoGravadoTests(InscricaoDbFixture fixture) 
 
         PropostaDoJulgamento votada = julgamento.PropostaAtual!;
         votada.ItemMelhora.Should().BeTrue();
+        votada.Notas.Should().ContainSingle().Which.AreaCodigo.Should().Be("MATEMATICA");
         votada.Votos.Should().ContainSingle().Which.Sentido.Should().Be(SentidoDoMotivo.Favoravel);
         (votada.Votacao!.SentidoApurado, votada.Votacao.Favoraveis, votada.Votacao.Desfavoraveis, votada.Votacao.Ausentes)
             .Should().Be((SentidoDoMotivo.Favoravel, 1, 0, 2));
@@ -62,6 +63,7 @@ public sealed class LeituraDoJulgamentoGravadoTests(InscricaoDbFixture fixture) 
         return await contexto.JulgamentosDeRecurso.AsNoTracking().AsSplitQuery()
             .Include(julgamento => julgamento.Recursos)
             .Include(julgamento => julgamento.Encaminhamentos)
+            .Include(julgamento => julgamento.Propostas).ThenInclude(proposta => proposta.Notas)
             .Include(julgamento => julgamento.Propostas).ThenInclude(proposta => proposta.Votos)
             .Include(julgamento => julgamento.Propostas).ThenInclude(proposta => proposta.Votacao)
             .Include(julgamento => julgamento.Propostas).ThenInclude(proposta => proposta.Devolucao)

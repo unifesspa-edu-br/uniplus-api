@@ -20,6 +20,7 @@ public sealed class JulgamentoDeRecursoNoModeloTests
         { typeof(RecursoDoJulgamento), "recursos_do_julgamento" },
         { typeof(EncaminhamentoDoRecurso), "encaminhamentos_do_recurso" },
         { typeof(PropostaDoJulgamento), "propostas_do_julgamento" },
+        { typeof(NotaDaProposta), "notas_da_proposta" },
         { typeof(VotoDoJulgamento), "votos_do_julgamento" },
         { typeof(VotacaoDoJulgamento), "votacoes_do_julgamento" },
         { typeof(DevolucaoDaProposta), "devolucoes_da_proposta" },
@@ -66,6 +67,7 @@ public sealed class JulgamentoDeRecursoNoModeloTests
     [InlineData("recursos_do_julgamento", "ux_recursos_do_julgamento_decisao", "decisao_recorrida_id,processo_seletivo_id,inscricao_id")]
     [InlineData("encaminhamentos_do_recurso", "ux_encaminhamentos_do_recurso_numero", "julgamento_id,processo_seletivo_id,numero")]
     [InlineData("propostas_do_julgamento", "ux_propostas_do_julgamento_numero", "julgamento_id,numero")]
+    [InlineData("notas_da_proposta", "ux_notas_da_proposta_edicao_area", "proposta_id,edicao_codigo,area_codigo")]
     [InlineData("votos_do_julgamento", "ux_votos_do_julgamento_lugar", "proposta_id,lugar_id,numero_no_lugar")]
     [InlineData("votacoes_do_julgamento", "ux_votacoes_do_julgamento_proposta", "proposta_id")]
     [InlineData("devolucoes_da_proposta", "ux_devolucoes_da_proposta_proposta", "proposta_id")]
@@ -98,6 +100,14 @@ public sealed class JulgamentoDeRecursoNoModeloTests
     [InlineData("decisoes_de_recurso", "motivo_id")]
     public void ResultadoEmClaro_EDadoPessoal(string tabela, string coluna) =>
         Protecao(tabela, coluna).Should().Be(ClassificacaoDeProtecao.Pessoal);
+
+    [Theory]
+    [InlineData("edicao_codigo")]
+    [InlineData("area_codigo")]
+    [InlineData("nota")]
+    [InlineData("situacao")]
+    public void NotaCorrigida_EDadoPessoal(string coluna) =>
+        Protecao("notas_da_proposta", coluna).Should().Be(ClassificacaoDeProtecao.Pessoal);
 
     [Theory]
     [InlineData("propostas_do_julgamento")]

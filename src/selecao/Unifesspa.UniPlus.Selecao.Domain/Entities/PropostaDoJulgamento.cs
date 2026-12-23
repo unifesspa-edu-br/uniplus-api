@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -9,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class PropostaDoJulgamento : IForensicEntity
 {
     private readonly List<VotoDoJulgamento> _votos = [];
+    private readonly List<NotaDaProposta> _notas = [];
     private bool? _itemMelhora;
 
     public Guid Id { get; private init; } = Guid.CreateVersion7();
@@ -37,6 +39,9 @@ public sealed class PropostaDoJulgamento : IForensicEntity
     public string RegistradaPor { get; private init; } = null!;
     public string? RegistradaPorNome { get; private init; }
     public DateTimeOffset RegistradaEm { get; private init; }
+
+    /// <summary>As notas do ENEM que a proposta corrige; vazia quando não corrige nota.</summary>
+    public IReadOnlyList<NotaDaProposta> Notas => _notas.AsReadOnly();
 
     /// <summary>Todos os registros de voto, inclusive os que já não contam.</summary>
     public IReadOnlyList<VotoDoJulgamento> Votos => _votos.AsReadOnly();
@@ -76,7 +81,11 @@ public sealed class PropostaDoJulgamento : IForensicEntity
         _itemMelhora = pedido.ItemMelhora;
         RegistradaPor = registradaPor.ContaId;
         RegistradaPorNome = registradaPor.Nome;
+        _notas.AddRange(pedido.Notas.Select(NotaCorrigida));
     }
+
+    private NotaDaProposta NotaCorrigida(NotaInformadaNaProposta informada) => NotaDaProposta.Criar(Id,
+        EdicaoDoEnemDaNota.De(informada.EdicaoCodigo!), new(informada.AreaCodigo!, informada.Nota!.Value, informada.Situacao!.Value));
 
     internal VotosDoJulgamento VotosRegistrados => new(Id, _votos);
 

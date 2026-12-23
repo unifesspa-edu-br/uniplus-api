@@ -65,10 +65,15 @@ internal sealed class CenarioDoJulgamentoGravado
         identificadores["decisaoRecorrida"] = DecisaoRecorrida(recurso, TipoMotivoDeDecisao.Classificacao);
         identificadores["outraDecisaoRecorrida"] = DecisaoRecorrida(recurso, TipoMotivoDeDecisao.HomologacaoDasInscricoes);
         await cenario.ExecutarAsync(InserirBancaComDesignacao(identificadores));
-        await cenario.ExecutarAsync(LinhasDoJulgamento.JulgamentoDecididoESeguinte(identificadores));
+        await cenario.ExecutarAsync(JulgamentosComANotaCorrigida(identificadores));
 
         return identificadores;
     }
+
+    // A nota fica fora das linhas do julgamento, que também se incluem em um banco ainda sem a tabela dela.
+    private static string JulgamentosComANotaCorrigida(Dictionary<string, Guid> identificadores) =>
+        LinhasDoJulgamento.JulgamentoDecididoESeguinte(identificadores)
+        + LinhasDoJulgamento.Inserir("notas_da_proposta", identificadores, "area_codigo='MATEMATICA'");
 
     private static Guid DecisaoRecorrida(RecursoApresentado recurso, TipoMotivoDeDecisao tipo) =>
         recurso.Decisoes.Single(decisao => decisao.TipoDeDecisao == tipo).Id;

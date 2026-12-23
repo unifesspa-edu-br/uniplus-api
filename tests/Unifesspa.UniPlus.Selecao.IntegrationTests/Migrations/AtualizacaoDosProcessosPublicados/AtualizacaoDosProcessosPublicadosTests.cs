@@ -97,6 +97,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         "AdicionaPrazoDeRecurso",
         "AdicionaRecursosApresentados",
         "AdicionaJulgamentosDeRecurso",
+        "AdicionaNotasDaProposta",
     ];
 
     private static void ConferirMigracoesPendentes(string[] pendentes) =>

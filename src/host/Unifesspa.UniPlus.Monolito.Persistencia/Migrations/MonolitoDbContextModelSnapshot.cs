@@ -18255,6 +18255,68 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.NotaDaProposta", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da nota.");
+
+                    b.Property<string>("AreaCodigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("area_codigo")
+                        .HasComment("Área de avaliação do ENEM.");
+
+                    b.Property<string>("EdicaoCodigo")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("edicao_codigo")
+                        .HasComment("Edição do ENEM da nota.");
+
+                    b.Property<decimal>("Nota")
+                        .HasPrecision(7, 3)
+                        .HasColumnType("numeric(7,3)")
+                        .HasColumnName("nota")
+                        .HasComment("Nota corrigida da área, de 0 a 1000.");
+
+                    b.Property<Guid>("PropostaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("proposta_id")
+                        .HasComment("Proposta que corrige a nota.");
+
+                    b.Property<string>("Situacao")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("situacao")
+                        .HasComment("Se a pessoa fez a prova da área ou faltou. Códigos: PRESENTE, AUSENTE.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notas_da_proposta");
+
+                    b.HasIndex("PropostaId", "EdicaoCodigo", "AreaCodigo")
+                        .IsUnique()
+                        .HasDatabaseName("ux_notas_da_proposta_edicao_area");
+
+                    b.ToTable("notas_da_proposta", "selecao", t =>
+                        {
+                            t.HasComment("Nota do ENEM que a proposta corrige, por edição e área. A linha nunca é alterada nem apagada.");
+
+                            t.HasCheckConstraint("ck_notas_da_proposta_area", "area_codigo IN ('REDACAO', 'CIENCIAS_DA_NATUREZA', 'CIENCIAS_HUMANAS', 'LINGUAGENS', 'MATEMATICA')");
+
+                            t.HasCheckConstraint("ck_notas_da_proposta_ausente", "situacao <> 'AUSENTE' OR nota = 0");
+
+                            t.HasCheckConstraint("ck_notas_da_proposta_edicao", "edicao_codigo <> ''");
+
+                            t.HasCheckConstraint("ck_notas_da_proposta_nota", "nota BETWEEN 0 AND 1000");
+
+                            t.HasCheckConstraint("ck_notas_da_proposta_situacao", "situacao IN ('PRESENTE', 'AUSENTE')");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ObrigatoriedadeLegal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -28722,6 +28784,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_notas_da_linha_do_conflito_linha");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.NotaDaProposta", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.PropostaDoJulgamento", null)
+                        .WithMany("Notas")
+                        .HasForeignKey("PropostaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_notas_da_proposta_proposta");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ObrigatoriedadeLegalHistorico", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ObrigatoriedadeLegal", null)
@@ -30609,6 +30681,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.PropostaDoJulgamento", b =>
                 {
                     b.Navigation("Devolucao");
+
+                    b.Navigation("Notas");
 
                     b.Navigation("Votacao");
 

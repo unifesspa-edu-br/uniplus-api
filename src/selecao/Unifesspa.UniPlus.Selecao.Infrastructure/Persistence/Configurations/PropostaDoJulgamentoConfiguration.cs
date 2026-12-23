@@ -62,6 +62,8 @@ internal sealed class PropostaDoJulgamentoConfiguration : IEntityTypeConfigurati
 
     private static void ConfigurarPartes(EntityTypeBuilder<PropostaDoJulgamento> builder)
     {
+        builder.HasMany(proposta => proposta.Notas).WithOne().HasForeignKey(nota => nota.PropostaId)
+            .HasConstraintName("fk_notas_da_proposta_proposta").OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(proposta => proposta.Votos).WithOne().HasForeignKey(voto => voto.PropostaId)
             .HasConstraintName("fk_votos_do_julgamento_proposta").OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(proposta => proposta.Votacao).WithOne().HasForeignKey<VotacaoDoJulgamento>(votacao => votacao.PropostaId)

@@ -167,6 +167,27 @@ public sealed class JulgamentoDeRecursoTests
         teste.Julgamento.Propostas.Should().HaveCount(registra ? 1 : 0);
     }
 
+    [Fact]
+    public void Propor_ComNotas_GuardaCadaNotaNaProposta()
+    {
+        JulgamentoDeTeste teste = new();
+        NotaInformadaNaProposta[] notas =
+        [
+            new("2025", "MATEMATICA", 731.5m, SituacaoDaProvaNoEnem.Presente),
+            new("2025", "REDACAO", 0, SituacaoDaProvaNoEnem.Ausente),
+        ];
+
+        PropostaDoJulgamento proposta = teste.Julgamento
+            .Propor(teste.Atuacao(teste.Presidencia), new(ItemMelhora: true, notas), [EdicaoDoEnemDaNota.De("2025")]).Value!;
+
+        proposta.Notas.Should().OnlyContain(nota => nota.PropostaId == proposta.Id && nota.EdicaoCodigo == "2025");
+        proposta.Notas.Select(nota => (nota.AreaCodigo, nota.Nota, nota.Situacao)).Should().Equal(
+            ("MATEMATICA", 731.5m, SituacaoDaProvaNoEnem.Presente), ("REDACAO", 0m, SituacaoDaProvaNoEnem.Ausente));
+    }
+
+    [Fact]
+    public void Propor_SemNotas_NaoGuardaNota() => new JulgamentoDeTeste().Propor().Notas.Should().BeEmpty();
+
     [Fact(DisplayName = "O texto do pedido de proposta mostra só a quantidade de notas, sem revelar resultado nem nota")]
     public void Pedido_EmTexto_MostraSoAQuantidadeDeNotas()
     {

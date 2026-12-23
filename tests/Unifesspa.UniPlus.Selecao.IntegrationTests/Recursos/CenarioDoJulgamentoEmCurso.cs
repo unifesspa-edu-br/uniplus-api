@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
@@ -117,8 +118,8 @@ internal sealed class CenarioDoJulgamentoEmCurso
     internal Result<EncaminhamentoDoRecurso> Encaminhar(JulgamentoDeRecurso julgamento) =>
         Aceito(julgamento.Encaminhar(_bancaId, _recurso.Prazo.VersaoConfiguracaoId, null, FimDoPrazo));
 
-    internal void Propor(JulgamentoDeRecurso julgamento, bool itemMelhora) =>
-        Aceito(julgamento.Propor(Atuacao(Presidencia), new(itemMelhora, []), []));
+    internal void Propor(JulgamentoDeRecurso julgamento, bool itemMelhora, params NotaInformadaNaProposta[] notas) =>
+        Aceito(julgamento.Propor(Atuacao(Presidencia), new(itemMelhora, notas), [EdicaoDoEnemDaNota.De("2025")]));
 
     internal void Votar(JulgamentoDeRecurso julgamento, DesignacaoNaBanca quem, SentidoDoMotivo sentido) =>
         Aceito(julgamento.Votar(Atuacao(quem), julgamento.PropostaAtual!.Id, sentido));

@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using static Unifesspa.UniPlus.Selecao.Domain.Enums.SentidoDoMotivo;
@@ -67,6 +68,23 @@ public sealed class CicloDoJulgamentoGravadoTests(InscricaoDbFixture fixture) : 
         (await cenario.LerAsync(seguinte.Id)).AnteriorId.Should().Be(id);
         await CenarioDoJulgamentoEmCurso.ExigirChaveRepetidaAsync(
             () => cenario.AdicionarAsync(decidido.AbrirSeguinte(decidido.AbertoEm)), IJulgamentosDeRecurso.ChaveDoJulgamentoAnterior);
+    }
+
+    [Fact(DisplayName = "As notas da proposta voltam do banco como foram informadas")]
+    public async Task PropostaComNotas_VoltaComElas()
+    {
+        CenarioDoJulgamentoEmCurso cenario = await CenarioDoJulgamentoEmCurso.CriarAsync(fixture, TipoMotivoDeDecisao.Classificacao);
+        Guid id = await cenario.AbrirAsync();
+
+        await cenario.PraticarAsync(id, julgamento => cenario.Propor(julgamento, itemMelhora: true,
+            new("2025", "MATEMATICA", 731.5m, SituacaoDaProvaNoEnem.Presente), new("2025", "REDACAO", 0, SituacaoDaProvaNoEnem.Ausente)));
+
+        (await cenario.LerAsync(id)).PropostaAtual!.Notas.Select(nota => (nota.EdicaoCodigo, nota.AreaCodigo, nota.Nota, nota.Situacao))
+            .Should().BeEquivalentTo(new[]
+            {
+                ("2025", "MATEMATICA", 731.5m, SituacaoDaProvaNoEnem.Presente),
+                ("2025", "REDACAO", 0m, SituacaoDaProvaNoEnem.Ausente),
+            });
     }
 
     [Fact(DisplayName = "O julgamento de outro processo não é encontrado")]

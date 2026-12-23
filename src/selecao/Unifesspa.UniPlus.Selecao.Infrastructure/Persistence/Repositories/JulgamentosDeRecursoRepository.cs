@@ -51,6 +51,7 @@ internal sealed class JulgamentosDeRecursoRepository(
         .AsTracking()
         .Include(static julgamento => julgamento.Recursos)
         .Include(static julgamento => julgamento.Encaminhamentos)
+        .Include(static julgamento => julgamento.Propostas).ThenInclude(static proposta => proposta.Notas)
         .Include(static julgamento => julgamento.Propostas).ThenInclude(static proposta => proposta.Votos)
         .Include(static julgamento => julgamento.Propostas).ThenInclude(static proposta => proposta.Votacao)
         .Include(static julgamento => julgamento.Propostas).ThenInclude(static proposta => proposta.Devolucao)

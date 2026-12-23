@@ -4,9 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// As notas que a proposta informa para o recurso contra a classificação. As recusas saem por regra e, dentro de cada uma, pela
@@ -14,9 +12,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class ConferenciaDasNotasDaProposta
 {
-    private const int DigitosDaNota = 7;
-    private const int CasasDaNota = 3;
-
     internal static IEnumerable<FieldError> Recusas(TipoMotivoDeDecisao tipo, IReadOnlyList<NotaInformadaNaProposta> notas,
         IReadOnlyList<EdicaoDoEnemDaNota> edicoesIndicadas)
     {
@@ -52,13 +47,12 @@ internal static class ConferenciaDasNotasDaProposta
 
     private static bool AreaValida(NotaInformadaNaProposta nota) => AreaDoEnem.Todas.Contains(nota.AreaCodigo, StringComparer.Ordinal);
 
-    private static bool ValorValido(NotaInformadaNaProposta nota) =>
-        nota.Nota is >= 0 and <= LancamentoDeNota.NotaMaxima && PrecisaoDecimal.CabePeloValor(nota.Nota.Value, DigitosDaNota, CasasDaNota);
+    private static bool ValorValido(NotaInformadaNaProposta nota) => nota.Nota is { } valor && NotaDaProposta.ValorValido(valor);
 
     private static bool SituacaoValida(NotaInformadaNaProposta nota) => nota.Situacao is { } situacao && Enum.IsDefined(situacao);
 
     private static bool ProvaAusenteComNota(NotaInformadaNaProposta nota) =>
-        ValorValido(nota) && SituacaoValida(nota) && nota.Situacao == SituacaoDaProvaNoEnem.Ausente && nota.Nota != 0;
+        nota is { Nota: { } valor, Situacao: { } situacao } && ValorValido(nota) && NotaDaProposta.ProvaAusenteComNota(valor, situacao);
 
     /// <summary>A segunda nota em diante da mesma edição e área, contadas só as de edição e área aceitas.</summary>
     private static IEnumerable<FieldError> RecusasDaRepeticao(

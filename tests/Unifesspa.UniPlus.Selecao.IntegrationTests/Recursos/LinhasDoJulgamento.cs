@@ -20,6 +20,8 @@ internal static class LinhasDoJulgamento
             + "versao_configuracao_id={versao}; numero=2; encaminhado_em=now()",
         ["propostas_do_julgamento"] = "id=gen_random_uuid(); julgamento_id={julgamento}; encaminhamento_id={encaminhamento}; numero=3; item_melhora=true; "
             + "resultado_cifrado=NULL; resultado_hmac=NULL; registrada_por_conta='conta'; registrada_em=now()",
+        ["notas_da_proposta"] = "id=gen_random_uuid(); proposta_id={proposta}; edicao_codigo='2025'; area_codigo='REDACAO'; nota=700; "
+            + "situacao='PRESENTE'",
         ["votos_do_julgamento"] = "id=gen_random_uuid(); proposta_id={proposta}; lugar_id={designacao}; numero_no_lugar=2; designacao_de_quem_votou_id={designacao}; "
             + "funcao_do_voto='PRESIDENCIA'; deixou_o_lugar=false; sentido='FAVORAVEL'; resultado_cifrado=NULL; resultado_hmac=NULL; "
             + "registrado_por_emissor='emissor'; registrado_por_conta_id='conta'; registrado_em=now()",

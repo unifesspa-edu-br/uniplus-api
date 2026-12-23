@@ -77,7 +77,7 @@ public sealed class AdicionaJulgamentosDeRecursoTests : IAsyncLifetime, IDisposa
             """)).Should().Be(1);
     }
 
-    [Fact(DisplayName = "Preparar o banco duas vezes não falha, não muda linha e protege as oito tabelas")]
+    [Fact(DisplayName = "Preparar o banco duas vezes não falha, não muda linha e protege as nove tabelas")]
     public async Task PrepararOBanco_DuasVezes_ProtegeSemMudarLinha()
     {
         string[] antes = await LerLinhasExistentesAsync();
@@ -87,7 +87,7 @@ public sealed class AdicionaJulgamentosDeRecursoTests : IAsyncLifetime, IDisposa
 
         (await LerLinhasExistentesAsync()).Should().Equal(antes);
         string tabelas = string.Join(", ", LinhasDoJulgamento.Tabelas.Select(static tabela => $"'selecao.{tabela}'::regclass"));
-        (await _banco.ContarAsync($"SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgrelid IN ({tabelas})")).Should().Be(16);
+        (await _banco.ContarAsync($"SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgrelid IN ({tabelas})")).Should().Be(18);
     }
 
     private Task<string[]> LerLinhasExistentesAsync() => _banco.LerStringsAsync(

@@ -86,6 +86,8 @@ public static class SelecaoDbSets
 
         public DbSet<PropostaDoJulgamento> PropostasDoJulgamento => contexto.Set<PropostaDoJulgamento>();
 
+        public DbSet<NotaDaProposta> NotasDaProposta => contexto.Set<NotaDaProposta>();
+
         public DbSet<VotoDoJulgamento> VotosDoJulgamento => contexto.Set<VotoDoJulgamento>();
 
         public DbSet<VotacaoDoJulgamento> VotacoesDoJulgamento => contexto.Set<VotacaoDoJulgamento>();
