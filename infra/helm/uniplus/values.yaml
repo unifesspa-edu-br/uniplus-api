@@ -96,6 +96,17 @@ geo:
   oauthTokenEndpoint: ""
   oauthClientId: ""
 
+# Consulta do vínculo ativo de graduação na API acadêmica. Opcional: com baseUrl vazio, fica desligada. Com baseUrl, as
+# demais opções e o segredo são obrigatórios, e os dois endereços precisam ser https; se algo faltar ou não for aceito, o
+# pod sobe, registra um erro com o nome das opções e a consulta fica desligada. O clientSecret vai em
+# secrets.apiAcademicaOAuthClientSecret, provisionado pela infra. Viram ApiAcademica__BaseUrl /
+# ApiAcademica__OAuth__TokenEndpoint / ApiAcademica__OAuth__ClientId / ApiAcademica__OAuth__Scope.
+apiAcademica:
+  baseUrl: ""
+  oauthTokenEndpoint: ""
+  oauthClientId: ""
+  oauthScope: ""
+
 # Arquivos do candidato (ADR-0146): o PUT pré-assinado vai ao bucket de envio (quarentena) e a leitura sai do
 # definitivo, onde só o verificador promove. Os nomes são obrigatórios — sem eles o pod falha no startup. A cifra
 # (SSE-KMS) e as permissões dos buckets são da infraestrutura. Viram ArquivosDoCandidato__BucketDeEnvio e
@@ -174,6 +185,7 @@ secrets:
   encryptionProvider: ""         # UniPlus__Encryption__Provider ("local" ou "vault")
   encryptionLocalKey: ""         # UniPlus__Encryption__LocalKey (obrigatória quando Provider=local)
   geoOAuthClientSecret: ""       # Geo__OAuth__ClientSecret (issue #1865) — secret do client M2M uniplus-api-selecao (uniplus-infra#163)
+  apiAcademicaOAuthClientSecret: ""  # ApiAcademica__OAuth__ClientSecret — segredo do cliente de serviço do Uni+
 
 healthcheck:
   # Liveness usa endpoint dependency-free (sem checks externos) para evitar

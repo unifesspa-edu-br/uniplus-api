@@ -1,0 +1,295 @@
+{
+  "paths": {
+    "/api/academico/discentes/vinculo-ativo-de-graduacao/consulta": {
+      "post": {
+        "tags": [
+          "Discentes"
+        ],
+        "summary": "Consulta vínculo ativo de graduação de vários CPFs",
+        "description": "Permite que o Uni+ saiba, antes de publicar uma chamada, quais pessoas têm vínculo ativo de graduação na universidade. Recebe os CPFs no corpo, nunca na URL, e responde só sim ou não por posição, sem CPF nem outro dado pessoal. O critério é o mesmo de `GET /api/academico/discentes/me/vinculo-ativo-de-graduacao`: conta o vínculo em qualquer curso de graduação, mesmo sem matrícula ou curso cadastrado, e não conta o de quem está formado ou concluiu o curso. CPF não encontrado recebe `false`. Se o sistema acadêmico estiver fora do ar, retorna 503, nunca `false`. Requer o escopo `academico:leitura` e a conta de serviço do Uni+; outro cliente ou o token de uma pessoa recebe 403.",
+        "operationId": "ConsultarVinculoAtivoDeGraduacaoPorCpfs",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SistemaAcademicoHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsultarVinculoAtivoPorCpfsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Um resultado por CPF informado, na ordem do pedido. A resposta não pode ser guardada em cache.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Impede o armazenamento da resposta em cache.",
+                "schema": {
+                  "type": "string",
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.unifesspa.academico.discentes.v1+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsultarVinculoAtivoPorCpfsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo da requisição malformado (academico.requisicao.corpo_invalido) ou sistema acadêmico do cabeçalho `Sistema-Academico` não suportado (academico.sistema_academico.nao_suportado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (academico.auth.nao_autenticado).",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Desafio de autenticação do portador (`Bearer`).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Acesso negado: escopo insuficiente ou token que não é da conta de serviço do Uni+ (academico.auth.acesso_negado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Tipo de mídia no cabeçalho Accept não suportado (academico.requisicao.nao_aceitavel).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo da requisição maior que o limite permitido (academico.requisicao.corpo_acima_do_limite).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Tipo de conteúdo do corpo não suportado; use application/json (academico.requisicao.tipo_de_conteudo_nao_suportado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "O pedido inteiro é recusado: lista ausente ou vazia (academico.discente.filtro_obrigatorio); mais de 500 itens (academico.discente.limite_consulta_excedido); ou CPF inválido (academico.discente.cpf_invalido). O erro indica a posição, nunca o CPF.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno inesperado (academico.interno.erro_inesperado).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Sistema acadêmico temporariamente indisponível (academico.sistema_academico.indisponivel); nunca retorna `false`.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [
+              "academico:leitura"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ConsultarVinculoAtivoPorCpfsRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cpfs"
+        ],
+        "properties": {
+          "cpfs": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "description": "Lista de CPFs com 11 dígitos numéricos (sem pontuação). CPF repetido recebe um resultado em cada posição. Dado pessoal (LGPD): nunca trafega em URL.",
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{11}$"
+            }
+          }
+        }
+      },
+      "ConsultarVinculoAtivoPorCpfsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resultados"
+        ],
+        "properties": {
+          "resultados": {
+            "type": "array",
+            "description": "Um item por CPF informado, na ordem do pedido.",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "$ref": "#/components/schemas/VinculoAtivoPorPosicaoResponse"
+            }
+          }
+        }
+      },
+      "VinculoAtivoPorPosicaoResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "posicao",
+          "possuiVinculoAtivoDeGraduacao"
+        ],
+        "properties": {
+          "posicao": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 499,
+            "description": "Posição do CPF na lista enviada, a partir de 0."
+          },
+          "possuiVinculoAtivoDeGraduacao": {
+            "type": "boolean",
+            "description": "Indica se a pessoa possui vínculo ativo em qualquer curso de graduação."
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "required": [
+          "code",
+          "traceId"
+        ],
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^academico(\\.[a-z_]+)+$",
+            "description": "Identificador estável da causa do erro, no formato `academico.<assunto>.<motivo>`."
+          },
+          "traceId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "description": "Identificador do pedido no formato W3C trace context (32 caracteres hexadecimais)."
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "Presente e verdadeiro quando a repetição da mesma requisição pode ser aceita."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "message"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "description": "Campo apontado pela validação, em notação de pontos e colchetes. Ausente quando o erro não é de campo."
+                },
+                "code": {
+                  "type": "string",
+                  "description": "Código estável da causa do erro no campo."
+                },
+                "message": {
+                  "type": "string",
+                  "description": "Mensagem genérica em pt-BR, sem repetir o valor recusado."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

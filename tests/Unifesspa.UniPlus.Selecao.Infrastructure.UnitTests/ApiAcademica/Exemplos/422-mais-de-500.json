@@ -1,0 +1,20 @@
+{
+  "status": 422,
+  "contentType": "application/problem+json; charset=utf-8",
+  "corpo": {
+    "type": "https://academico-api.unifesspa.edu.br/erros/academico.discente.limite_consulta_excedido",
+    "title": "Limite de itens por consulta excedido",
+    "status": 422,
+    "detail": "Informe no máximo 500 itens.",
+    "instance": "/api/academico/discentes/vinculo-ativo-de-graduacao/consulta",
+    "code": "academico.discente.limite_consulta_excedido",
+    "traceId": "0af7651916cd43dd8448eb211c80319c",
+    "errors": [
+      {
+        "field": "cpfs",
+        "code": "academico.discente.limite_consulta_excedido",
+        "message": "Informe no máximo 500 itens."
+      }
+    ]
+  }
+}
