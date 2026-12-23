@@ -43,26 +43,44 @@ public sealed class PublicacaoDoAtoDoProcesso(
     {
         ArgumentNullException.ThrowIfNull(ato);
 
-        Result<AtoDoProcesso> registrado = await RegistrarAsync(ato, cancellationToken).ConfigureAwait(false);
+        Result<AtoDoProcesso> registrado = await RegistrarSemGravarAsync(ato, cancellationToken).ConfigureAwait(false);
 
-        return registrado.IsFailure
-            ? (Result<AtoPublicadoDto>.ValidationFailure(registrado.Errors), [])
-            : await ConcluirPublicacaoAsync(ato, registrado.Value!, cancellationToken).ConfigureAwait(false);
+        if (registrado.IsFailure)
+        {
+            unitOfWork.DescartarAlteracoesNaoSalvas();
+            return (Result<AtoPublicadoDto>.ValidationFailure(registrado.Errors), []);
+        }
+
+        return await GravarPublicacaoAsync(ato, registrado.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<(Result<AtoPublicadoDto> Resposta, IEnumerable<object> Eventos)> ConcluirPublicacaoAsync(
+    private async Task<(Result<AtoPublicadoDto> Resposta, IEnumerable<object> Eventos)> GravarPublicacaoAsync(
         AtoAPublicar ato,
         AtoDoProcesso atoDoProcesso,
         CancellationToken cancellationToken)
     {
-        Result gravado = await RegistrarEGravarAsync(ato, atoDoProcesso, cancellationToken).ConfigureAwait(false);
+        Result gravado = await SalvarAsync(atoDoProcesso, cancellationToken).ConfigureAwait(false);
 
         return gravado.IsFailure
             ? (Result<AtoPublicadoDto>.ValidationFailure(gravado.Errors), [])
             : (Result<AtoPublicadoDto>.Success(new AtoPublicadoDto(atoDoProcesso.Id)), [new CopiarDocumentosDoAtoAoAcervo(ato.Dados.ProcessoSeletivoId, atoDoProcesso.Id)]);
     }
 
-    private async Task<Result> RegistrarEGravarAsync(
+    /// <summary>
+    /// Registra o ato no processo e no registro central e abre a sua entrada na divulgação, sem gravar. Quem grava também
+    /// descarta as alterações quando o registro é recusado.
+    /// </summary>
+    private async Task<Result<AtoDoProcesso>> RegistrarSemGravarAsync(
+        AtoAPublicar ato, CancellationToken cancellationToken)
+    {
+        Result<AtoDoProcesso> registrado = await RegistrarAsync(ato, cancellationToken).ConfigureAwait(false);
+
+        return registrado.IsFailure
+            ? registrado
+            : await RegistrarNoCentralAsync(ato, registrado.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<AtoDoProcesso>> RegistrarNoCentralAsync(
         AtoAPublicar ato,
         AtoDoProcesso atoDoProcesso,
         CancellationToken cancellationToken)
@@ -72,12 +90,11 @@ public sealed class PublicacaoDoAtoDoProcesso(
             .ConfigureAwait(false);
         if (aceito.IsFailure)
         {
-            unitOfWork.DescartarAlteracoesNaoSalvas();
-            return aceito;
+            return Result<AtoDoProcesso>.ValidationFailure(aceito.Errors);
         }
 
         ato.Processo.Divulgado.AbrirEntradaDoAto(atoDoProcesso.ParaDivulgar(null));
-        return await SalvarAsync(atoDoProcesso, cancellationToken).ConfigureAwait(false);
+        return Result<AtoDoProcesso>.Success(atoDoProcesso);
     }
 
     private async Task<Result> SalvarAsync(
