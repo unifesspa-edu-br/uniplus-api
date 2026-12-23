@@ -39,9 +39,10 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     /// <summary>A conta que pede o cálculo.</summary>
     internal const string Marlene = "marlene.calculo";
 
-    internal async Task<Cenario> PrepararComNotasAsync(bool desempataPorIdoso = false)
+    internal async Task<Cenario> PrepararComNotasAsync(bool desempataPorIdoso = false, bool consultaTambem = false)
     {
         Cenario cenario = await PrepararAsync(desempataPorIdoso: desempataPorIdoso);
+        if (consultaTambem) await ConcederAsync(PermissaoSelecao.ClassificacaoConsultar);
         await ImportarLinhasAsync(cenario, ArquivoDoInepSintetico.Linha(Pessoas[0], 1), LinhaDaSegundaPessoa());
         return cenario;
     }
@@ -75,6 +76,11 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     private async Task CompletarEConcederAsync(Publicado publicado, IEnumerable<Guid> inscricoes, PermissaoSelecao permissao)
     {
         foreach (Guid inscricao in inscricoes) await CompletarAsync(publicado, inscricao);
+        await ConcederAsync(permissao);
+    }
+
+    private async Task ConcederAsync(PermissaoSelecao permissao)
+    {
         Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, permissao.Codigo);
         await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, Marlene, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Cga.OrigemId));
     }
@@ -104,14 +110,22 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         ValorData = new DateOnly(2001, 2, 3),
     };
 
-    internal static async Task<HttpResponseMessage> PedirAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, string? chave = null)
+    internal static string RotaDosCalculos(Cenario cenario) =>
+        $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/produtos-previstos/{HostComCalculoDeTeste.Resultado.Id}/calculos-da-classificacao";
+
+    internal static Task<HttpResponseMessage> PedirAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, string? chave = null) =>
+        EnviarAsync(host, HttpMethod.Post, RotaDosCalculos(cenario), chave ?? Guid.NewGuid().ToString());
+
+    internal static Task<HttpResponseMessage> ConsultarAsync(WebApplicationFactory<HostAssemblyMarker> host, string rota) =>
+        EnviarAsync(host, HttpMethod.Get, rota, chave: null);
+
+    private static async Task<HttpResponseMessage> EnviarAsync(WebApplicationFactory<HostAssemblyMarker> host, HttpMethod metodo, string rota, string? chave)
     {
         using HttpClient cliente = host.CreateClient();
-        using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(
-            $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/produtos-previstos/{HostComCalculoDeTeste.Resultado.Id}/calculos-da-classificacao", UriKind.Relative));
+        using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.RelativeOrAbsolute));
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, Marlene);
-        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.NewGuid().ToString());
+        if (chave is not null) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
         return await cliente.SendAsync(pedido);
     }
 

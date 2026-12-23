@@ -17085,6 +17085,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.classificacao.calculo_nao_encontrado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cálculo da classificação pedido não existe ou foi registrado para outro item do edital."
+      ],
+      "comoResolver": [
+        "Abra de novo a lista de cálculos do item do edital e escolha um deles."
+      ],
+      "ondeAparece": [
+        "Detalhe de um cálculo da classificação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.causa_da_pendencia_invalida",
       "requisitos": [],
       "oQueAconteceu": [

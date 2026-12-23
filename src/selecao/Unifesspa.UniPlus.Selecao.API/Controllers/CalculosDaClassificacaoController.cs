@@ -54,6 +54,77 @@ public sealed class CalculosDaClassificacaoController(ICommandBus commandBus, IQ
     }
 
     /// <summary>
+    /// Lista os cálculos da classificação registrados para o item do edital, de todos os ciclos, do mais recente ao mais antigo. O vigente
+    /// pode não estar na página pedida.
+    /// </summary>
+    [HttpGet]
+    [EndpointName("ListarCalculosDaClassificacao")]
+    [ExigePermissaoNoItemDaClassificacao(PermissaoSelecao.ClassificacaoConsultar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "calculo-da-classificacao-do-item", Versions = [1])]
+    [ProducesResponseType(typeof(IEnumerable<CalculoDaClassificacaoDoItemDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status410Gone)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    public async Task<IActionResult> Listar(Guid processoSeletivoId, Guid produtoId,
+        [FromCursor("calculos-da-classificacao", "processoSeletivoId", "produtoId")] PageRequest page,
+        [FromQuery(Name = "include_total")] bool incluirTotal, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        Result<PaginaDeCalculosDaClassificacao> resultado = await queryBus.Send(new ListarCalculosDaClassificacaoQuery(processoSeletivoId,
+            ExigePermissaoNoItemDaClassificacaoAttribute.ItemAutorizado(HttpContext),
+            new(page.AfterId, page.AfterSortKey, page.Limit, page.Direction), incluirTotal), cancellationToken).ConfigureAwait(false);
+        return resultado.Value is { } pagina
+            ? await this.OkPaginatedAsync(pagina.Itens, pagina.Anterior, pagina.Proximo, page, pagina.Total, cancellationToken).ConfigureAwait(false)
+            : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>
+    /// Diz se o item do edital tem cálculo da classificação, se ele ainda corresponde aos dados de agora e o que impede calcular. Pode levar
+    /// segundos, porque relê todas as inscrições.
+    /// </summary>
+    [HttpGet("situacao")]
+    [EndpointName("ObterSituacaoDaClassificacao")]
+    [ExigePermissaoNoItemDaClassificacao(PermissaoSelecao.ClassificacaoConsultar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "situacao-do-calculo-da-classificacao", Versions = [1])]
+    [ProducesResponseType(typeof(SituacaoDaClassificacaoDoItemDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    public async Task<IActionResult> ObterSituacao(Guid processoSeletivoId, Guid produtoId, CancellationToken cancellationToken)
+    {
+        Result<SituacaoDaClassificacaoDoItemDto> resultado = await queryBus.Send(new ObterSituacaoDaClassificacaoQuery(processoSeletivoId,
+            ExigePermissaoNoItemDaClassificacaoAttribute.ItemAutorizado(HttpContext)), cancellationToken).ConfigureAwait(false);
+        return resultado.Value is { } situacao ? Ok(situacao) : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>
+    /// Detalha um cálculo da classificação registrado, com as quantidades por curso e modalidade. Não identifica nenhuma inscrição.
+    /// </summary>
+    [HttpGet("{calculoId:guid}")]
+    [EndpointName("ObterCalculoDaClassificacao")]
+    [ExigePermissaoNoItemDaClassificacao(PermissaoSelecao.ClassificacaoConsultar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "detalhe-do-calculo-da-classificacao", Versions = [1])]
+    [ProducesResponseType(typeof(DetalheDoCalculoDaClassificacaoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    public async Task<IActionResult> Obter(Guid processoSeletivoId, Guid produtoId, Guid calculoId, CancellationToken cancellationToken)
+    {
+        Result<DetalheDoCalculoDaClassificacaoDto> resultado = await queryBus.Send(new ObterCalculoDaClassificacaoQuery(processoSeletivoId,
+            ExigePermissaoNoItemDaClassificacaoAttribute.ItemAutorizado(HttpContext), calculoId), cancellationToken).ConfigureAwait(false);
+        return resultado.Value is { } calculo ? Ok(calculo) : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>
     /// Lista as inscrições que impedem o cálculo da classificação por uma causa. Pode ser consultada antes de pedir o cálculo, depois
     /// do fim das inscrições. A lista vazia diz que ninguém tem aquela pendência.
     /// </summary>
