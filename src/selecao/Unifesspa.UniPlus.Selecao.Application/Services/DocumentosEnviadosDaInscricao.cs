@@ -29,12 +29,19 @@ public sealed class DocumentosEnviadosDaInscricao(
         return await CarregarDoCandidatoAsync(inscricao.Id, pendentes, permissao, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Os documentos enviados nas convocações da inscrição, com o que a permissão do formulário pedido admite.</summary>
+    /// <summary>
+    /// Os documentos enviados nas convocações da inscrição, com o que a permissão do formulário pedido admite. O que se mudou
+    /// depois do envio só entra pelas correções informadas, que são as da convocação pedida.
+    /// </summary>
     public async Task<ArquivosDaInscricao> CarregarDaConvocacaoAsync(
-        Guid inscricaoId, IPermissaoParaAlterarArquivos permissao, CancellationToken cancellationToken)
+        Guid inscricaoId, CorrecoesDaInscricao pendentes, IPermissaoParaAlterarArquivos permissao, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(pendentes);
         IReadOnlyList<IDocumentoDaInscricao> documentos = await repositorio.ListarDocumentosDasConvocacoesAsync(inscricaoId, cancellationToken).ConfigureAwait(false);
-        return await CarregarArquivosAsync(inscricaoId, documentos, null, permissao, cancellationToken).ConfigureAwait(false);
+        HashSet<Guid> lidas = [.. pendentes.Todas.Select(static correcao => correcao.Id)];
+        IEnumerable<IDocumentoDaInscricao> abrangidos = documentos
+            .Where(d => d is not ApresentacaoDaCorrecaoPendente emCorrecao || lidas.Contains(emCorrecao.CorrecaoPendenteId));
+        return await CarregarArquivosAsync(inscricaoId, abrangidos, pendentes, permissao, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<string?> NomeParaDownloadAsync(Guid inscricaoId, Guid arquivoId, CancellationToken cancellationToken)

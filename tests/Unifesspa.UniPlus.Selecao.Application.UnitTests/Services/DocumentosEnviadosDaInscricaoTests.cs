@@ -68,11 +68,13 @@ public sealed class DocumentosEnviadosDaInscricaoTests
         Cenario cenario = await ComArquivoDaConvocacaoAsync(habilitacao);
         PermissaoParaAlterarArquivosDaConvocacao permissao = new(habilitacao,
             dentroDoPrazo ? null : new DomainError(FormularioProcessoErrorCodes.EnvioForaDoPrazo, "O envio deste formulário se encerrou."),
-            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal));
+            enviadoEmOutraConvocacao: null,
+            new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(StringComparer.Ordinal), new HashSet<string>());
 
         ArquivosDaInscricao arquivos = await new DocumentosEnviadosDaInscricao(
                 cenario.Repositorio, Substitute.For<ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao())
-            .CarregarDaConvocacaoAsync(InscricaoId, permissao, CancellationToken.None);
+            .CarregarDaConvocacaoAsync(InscricaoId,
+                new CorrecoesDaInscricao(InscricaoId, new Dictionary<string, Guid>(), []), permissao, CancellationToken.None);
 
         arquivos.ParaOCandidato().Should().ContainSingle().Which.ArquivoId.Should().Be(cenario.Arquivo.Id);
         arquivos.PodeRemover(arquivos.Arquivos.Single()).Should().Be(dentroDoPrazo);

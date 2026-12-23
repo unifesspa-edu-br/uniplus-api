@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 
 using Domain.Entities;
+using Domain.ValueObjects;
 
 using DTOs;
 
@@ -28,8 +29,8 @@ public sealed class ArquivoEnviadoNaConvocacao(
     internal async Task<(Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens)> ResponderAsync(
         ArquivoDoFormulario confirmado, CancellationToken cancellationToken)
     {
-        ArquivosDaInscricao relidos = await enviados.CarregarDaConvocacaoAsync(
-            confirmado.Inscricao.Id, confirmado.Lidos.Arquivos.Permissao, cancellationToken).ConfigureAwait(false);
+        ArquivosDaInscricao relidos = await enviados.CarregarDaConvocacaoAsync(confirmado.Inscricao.Id,
+            confirmado.Lidos.Preenchimento.Correcoes, confirmado.Lidos.Arquivos.Permissao, cancellationToken).ConfigureAwait(false);
         return ConfirmacaoDoEnvioDeDocumento.Responder(relidos, confirmado.Arquivo);
     }
 
@@ -41,18 +42,30 @@ public sealed class ArquivoEnviadoNaConvocacao(
         {
             return Result.ValidationFailure(localizado.Errors);
         }
-        ArquivoDoFormulario doFormulario = localizado.Value!;
-        return await remocao.RemoverAsync(
-            doFormulario.Inscricao, doFormulario.Arquivo, doFormulario.Lidos.Correcoes, doFormulario.Lidos.Arquivos, cancellationToken).ConfigureAwait(false);
+        return await RemoverDoFormularioAsync(localizado.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    // O arquivo que já saiu responde sucesso, como na remoção comum; nos demais, o envio em outra convocação sai junto do prazo.
+    private async Task<Result> RemoverDoFormularioAsync(ArquivoDoFormulario doFormulario, CancellationToken cancellationToken)
+    {
+        (ArquivosDaInscricao arquivos, PreenchimentoDaConvocacaoQueRecebeArquivo preenchimento, _) = doFormulario.Lidos;
+        if (preenchimento.EnviadoEmOutraConvocacao && !arquivos.JaSaiuDaInscricao(doFormulario.Arquivo))
+        {
+            return Result.ValidationFailure(preenchimento.RecusasDoMomento());
+        }
+
+        FormularioDaInscricao enviado = await preenchimento.BaseDaCorrecaoAsync(cancellationToken).ConfigureAwait(false);
+        return await remocao.RemoverAsync(doFormulario.Inscricao, doFormulario.Arquivo, preenchimento.Correcoes,
+            arquivos, enviado, cancellationToken).ConfigureAwait(false);
     }
 
     // O prazo se confere sempre, mesmo com o formulário em rascunho, e sai junto da situação do arquivo.
     private async Task<Result<ArquivoDoFormulario>> ReivindicarAsync(
         ArquivoDoFormulario doFormulario, string etag, CancellationToken cancellationToken)
     {
-        DomainError?[] conferidas =
-            [doFormulario.Lidos.ForaDoPrazo, ConfirmacaoDoEnvioDeDocumento.ConferirArquivo(doFormulario.Arquivo, etag, doFormulario.Lidos.Instante)];
-        FieldError[] recusas = [.. conferidas.OfType<DomainError>().Select(static erro => new FieldError(null, erro))];
+        DomainError? doArquivo = ConfirmacaoDoEnvioDeDocumento.ConferirArquivo(doFormulario.Arquivo, etag, doFormulario.Lidos.Instante);
+        FieldError[] recusas =
+            [.. doFormulario.Lidos.Preenchimento.RecusasDoMomento(), .. doArquivo is null ? [] : new[] { new FieldError(null, doArquivo) }];
         if (recusas.Length > 0)
         {
             return Result<ArquivoDoFormulario>.ValidationFailure(recusas);

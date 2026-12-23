@@ -39,7 +39,7 @@ public sealed class DocumentoDoArquivoNovo(IDocumentoDaInscricaoRepository docum
         ExigenciaDaInscricao.Localizada localizada, ConfiguracaoAvaliavel configuracao, CancellationToken cancellationToken)
     {
         if (preenchimento.Correcoes.RecebeCorrecao(localizada.Exigencia.FormularioCodigo.Valor))
-            return Result<DocumentoDoArquivo>.Success(await ResolverCorrecaoAsync(preenchimento.Inscricao, preenchimento.Correcoes, localizada, pedido.OcorrenciaId, cancellationToken).ConfigureAwait(false));
+            return Result<DocumentoDoArquivo>.Success(await ResolverCorrecaoAsync(preenchimento, localizada, pedido.OcorrenciaId, cancellationToken).ConfigureAwait(false));
         (Result<ApresentacaoDeDocumento> apresentacao, bool nova) = await ResolverAsync(pedido, preenchimento, localizada, configuracao, cancellationToken).ConfigureAwait(false);
         if (apresentacao.IsFailure) return Result<DocumentoDoArquivo>.Failure(apresentacao.Error!);
         if (nova) await documentoRepository.AdicionarApresentacaoAsync(apresentacao.Value!, cancellationToken).ConfigureAwait(false);
@@ -47,10 +47,11 @@ public sealed class DocumentoDoArquivoNovo(IDocumentoDaInscricaoRepository docum
         return Result<DocumentoDoArquivo>.Success(DocumentoDoArquivo.DoPreenchimento(apresentacao.Value!.Id));
     }
 
-    private async Task<DocumentoDoArquivo> ResolverCorrecaoAsync(Inscricao inscricao, CorrecoesDaInscricao correcoes,
+    private async Task<DocumentoDoArquivo> ResolverCorrecaoAsync(IPreenchimentoQueRecebeArquivo preenchimento,
         ExigenciaDaInscricao.Localizada localizada, string? ocorrencia, CancellationToken cancellationToken)
     {
-        CorrecaoPendente correcao = correcoes.DoFormulario(localizada.Exigencia.FormularioCodigo.Valor, inscricao.Formulario);
+        FormularioDaInscricao enviado = await preenchimento.BaseDaCorrecaoAsync(cancellationToken).ConfigureAwait(false);
+        CorrecaoPendente correcao = preenchimento.Correcoes.DoFormulario(localizada.Exigencia.FormularioCodigo.Valor, enviado);
         string? membro = MembroDaExigencia(localizada, ocorrencia);
         ApresentacaoDaCorrecaoPendente? documento = await documentoRepository.ObterDocumentoDaCorrecaoAsync(correcao.Id, localizada.Exigencia.Id, membro, cancellationToken).ConfigureAwait(false);
         if (documento is null)
