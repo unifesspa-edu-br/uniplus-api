@@ -13,6 +13,8 @@
     <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
     <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" />
     <PackageReference Include="PdfPig" />
+    <!-- Não baixar de 10.0.13: é a primeira versão 10 com a correção da CVE-2026-84008. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" VersionOverride="10.0.13" />
     <PackageReference Include="WolverineFx" />
     <PackageReference Include="WolverineFx.RabbitMQ" />
   </ItemGroup>
