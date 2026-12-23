@@ -32,9 +32,10 @@ public sealed class EncaminhamentoDaConvocacaoNoModeloTests
     }
 
     [Fact]
-    public void Avaliacao_TemSoOEncaminhamentoEOControleDeConcorrencia()
+    public void Avaliacao_TemOEncaminhamentoQuemAvaliaEOControleDeConcorrencia()
     {
-        ModeloDaSelecao.Colunas("avaliacoes_da_convocacao").Select(c => c.Nome).Should().BeEquivalentTo("id", "encaminhamento_id", "xmin");
+        ModeloDaSelecao.Colunas("avaliacoes_da_convocacao").Select(c => c.Nome).Should()
+            .BeEquivalentTo("id", "encaminhamento_id", "designacao_id", "atribuicao_vigente_id", "xmin");
         ModeloDaSelecao.Indice("avaliacoes_da_convocacao", "ux_avaliacoes_da_convocacao_encaminhamento").Unico.Should().BeTrue();
         ModeloDaSelecao.PropriedadeDaColuna("avaliacoes_da_convocacao", "xmin").IsConcurrencyToken.Should().BeTrue();
     }

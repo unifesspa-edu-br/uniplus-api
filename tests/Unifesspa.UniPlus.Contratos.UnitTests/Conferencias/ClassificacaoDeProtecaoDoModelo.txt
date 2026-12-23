@@ -1372,6 +1372,16 @@ selecao.atos_do_processo.publicado_em: Interno
 selecao.atos_do_processo.tipo_codigo: Interno
 selecao.atos_do_processo.tipo_nome: Interno
 selecao.atos_do_processo.updated_at: Interno
+selecao.atribuicoes_da_avaliacao.atribuicao_anterior_id: Interno
+selecao.atribuicoes_da_avaliacao.atribuida_em: Pessoal
+selecao.atribuicoes_da_avaliacao.atribuida_por_conta_id: Pessoal
+selecao.atribuicoes_da_avaliacao.atribuida_por_emissor: Pessoal
+selecao.atribuicoes_da_avaliacao.avaliacao_id: Interno
+selecao.atribuicoes_da_avaliacao.designacao_id: Pessoal
+selecao.atribuicoes_da_avaliacao.id: Interno
+selecao.atribuicoes_da_avaliacao.justificativa_cifrada: Identificador
+selecao.avaliacoes_da_convocacao.atribuicao_vigente_id: Interno
+selecao.avaliacoes_da_convocacao.designacao_id: Pessoal
 selecao.avaliacoes_da_convocacao.encaminhamento_id: Interno
 selecao.avaliacoes_da_convocacao.id: Interno
 selecao.avaliacoes_da_convocacao.xmin: Pessoal
