@@ -78,6 +78,17 @@ public sealed class DocumentosEnviadosDaInscricaoTests
         arquivos.PodeRemover(arquivos.Arquivos.Single()).Should().Be(dentroDoPrazo);
     }
 
+    [Fact(DisplayName = "A carga da inscrição não consulta os documentos das convocações nem os formulários dos preenchimentos")]
+    public async Task Carregar_DaInscricao_NaoConsultaAsConvocacoes()
+    {
+        Cenario cenario = Cenario.Com(Exigencia(), ocorrencia: null);
+
+        await Carregar(cenario);
+
+        await cenario.Repositorio.DidNotReceiveWithAnyArgs().ListarDocumentosDasConvocacoesAsync(default, default);
+        await cenario.Repositorio.DidNotReceiveWithAnyArgs().ListarFormulariosDosPreenchimentosAsync(default, default);
+    }
+
     private static async Task<Cenario> ComArquivoDaConvocacaoAsync(FormularioProcesso formulario)
     {
         Cenario cenario = Cenario.Com(Exigencia(), ocorrencia: null);

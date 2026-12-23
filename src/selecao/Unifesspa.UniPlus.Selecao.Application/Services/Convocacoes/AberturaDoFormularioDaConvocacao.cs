@@ -20,40 +20,51 @@ public sealed class AberturaDoFormularioDaConvocacao(
     IPreenchimentoDaConvocacaoRepository preenchimentos,
     IRegistroCodecsEnvelope registroCodecs,
     IEnderecoNoAcervoPublico acervo,
-    TimeProvider timeProvider)
+    ArquivosDoFormularioDaConvocacao arquivosDoFormulario)
 {
     public async Task<Result<FormularioDaConvocacaoDto>> AbrirAsync(
         FormularioDeUmaConvocacao pedido, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pedido);
 
+        Result<ArquivosLidosDaConvocacao> lidos = await arquivosDoFormulario.CarregarAsync(pedido, cancellationToken).ConfigureAwait(false);
+        return lidos.IsFailure
+            ? Result<FormularioDaConvocacaoDto>.ValidationFailure(lidos.Errors)
+            : await AbrirComArquivosAsync(pedido, lidos.Value!, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<Result<FormularioDaConvocacaoDto>> AbrirComArquivosAsync(
+        FormularioDeUmaConvocacao pedido, ArquivosLidosDaConvocacao lidos, CancellationToken cancellationToken)
+    {
         PreenchimentoDoCandidato guardado = await preenchimentos.ObterConteudoAsync(pedido.Inscricao.Id,
             [pedido.Pedido.Formulario.Codigo.Valor], pedido.Convocacao.Convocacao.Id, cancellationToken).ConfigureAwait(false);
-        Result<AvaliacaoDaConvocacao> avaliacao = await AvaliacaoDoFormularioDaConvocacao
-            .AvaliarAsync(pedido, RespostasEmPreenchimento.Guardadas(guardado), preenchimentos, cancellationToken).ConfigureAwait(false);
-        if (avaliacao.IsFailure)
+        RespostasEmPreenchimento emPreenchimento = RespostasEmPreenchimento.Guardadas(guardado) with
         {
-            return Result<FormularioDaConvocacaoDto>.Failure(avaliacao.Error!);
-        }
-
-        return Montar(pedido, guardado, avaliacao.Value!, await ResumoAsync(pedido, cancellationToken).ConfigureAwait(false));
+            Apresentacoes = lidos.Arquivos.ApresentacoesVerificadas(),
+        };
+        Result<AvaliacaoDaConvocacao> avaliacao = await AvaliacaoDoFormularioDaConvocacao
+            .AvaliarAsync(pedido, emPreenchimento, preenchimentos, cancellationToken).ConfigureAwait(false);
+        return avaliacao.IsFailure
+            ? Result<FormularioDaConvocacaoDto>.Failure(avaliacao.Error!)
+            : Montar(pedido, guardado, avaliacao.Value!, lidos.Arquivos,
+                await ResumoAsync(pedido, lidos.Instante, cancellationToken).ConfigureAwait(false));
     }
 
     private async Task<FormularioDaConvocacaoResumoDto> ResumoAsync(
-        FormularioDeUmaConvocacao pedido, CancellationToken cancellationToken)
+        FormularioDeUmaConvocacao pedido, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> situacoes = await preenchimentos
             .ListarSituacoesAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
-        return ResumoDoFormularioDaConvocacao.De(pedido.Convocacao.Convocacao.Id, pedido.Pedido, situacoes, timeProvider.GetUtcNow());
+        return ResumoDoFormularioDaConvocacao.De(pedido.Convocacao.Convocacao.Id, pedido.Pedido, situacoes, instante);
     }
 
     private Result<FormularioDaConvocacaoDto> Montar(
-        FormularioDeUmaConvocacao pedido, PreenchimentoDoCandidato guardado,
-        AvaliacaoDaConvocacao avaliacao, FormularioDaConvocacaoResumoDto resumo)
+        FormularioDeUmaConvocacao pedido, PreenchimentoDoCandidato guardado, AvaliacaoDaConvocacao avaliacao,
+        ArquivosDaInscricao arquivos, FormularioDaConvocacaoResumoDto resumo)
     {
         Result<FormularioApresentadoDoProcessoDto?> apresentado = ProjecaoDoFormularioDaVersao.Projetar(
             pedido.Convocacao.Versao.Congelada, pedido.Pedido.Formulario.Codigo, registroCodecs, acervoDaComprovacao: null);
-        Result<DocumentosDaInscricaoDto> documentos = DocumentosDaConvocacao.Projetar(pedido, avaliacao, acervo);
+        Result<DocumentosDaInscricaoDto> documentos = DocumentosDaConvocacao.Projetar(pedido, avaliacao, acervo, arquivos);
         if (apresentado.IsFailure || documentos.IsFailure)
         {
             return Result<FormularioDaConvocacaoDto>.Failure((apresentado.IsFailure ? apresentado.Error : documentos.Error)!);

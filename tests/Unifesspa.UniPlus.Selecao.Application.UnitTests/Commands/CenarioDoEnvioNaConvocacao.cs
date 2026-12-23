@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -25,7 +26,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
-/// A candidata convocada que envia, confirma e remove os documentos do formulário da chamada: um laudo dela, uma certidão por
+/// A candidata convocada que envia, confirma, remove e consulta os documentos do formulário da chamada: um laudo dela, uma certidão por
 /// dependente guardado no rascunho e uma exigência que é de outro formulário. As portas são substituídas.
 /// </summary>
 internal sealed class CenarioDoEnvioNaConvocacao
@@ -34,18 +35,31 @@ internal sealed class CenarioDoEnvioNaConvocacao
     private const string Grupo = "DEPENDENTES";
 
     private readonly EnvelopeReidratado _versaoLida;
+    private readonly List<IDocumentoDaInscricao> _documentos = [];
+    private readonly List<ArquivoDaApresentacao> _arquivos = [];
+    private readonly Dictionary<Guid, string> _formularios = [];
 
-    internal CenarioDoEnvioNaConvocacao()
+    /// <param name="outrasPessoas">Dependentes guardados no rascunho além da mãe.</param>
+    internal CenarioDoEnvioNaConvocacao(params string[] outrasPessoas)
+        : this(dependentesDeOutroFormulario: false, outrasPessoas)
+    {
+    }
+
+    private CenarioDoEnvioNaConvocacao(bool dependentesDeOutroFormulario, string[] outrasPessoas)
     {
         EnvelopeReidratado semDocumentos = CenarioDoRascunhoDaConvocacao.EnvelopeDoFormulario();
         FormularioProcesso formulario = semDocumentos.Configuracao.Coleta.Formularios[0];
         Laudo = Exigencia("LAUDO", formulario.FaseId!.Value, formulario.Codigo);
         Certidao = Exigencia("CERTIDAO", formulario.FaseId!.Value, formulario.Codigo);
         DeOutroFormulario = Exigencia("RESULTADO", formulario.FaseId!.Value, CodigoDoFormulario.Criar("OUTRO_FORMULARIO").Value!);
-        _versaoLida = ComDocumentos(semDocumentos, formulario);
+        _versaoLida = ComDocumentos(semDocumentos, dependentesDeOutroFormulario ? OutroFormulario(semDocumentos.Configuracao) : formulario);
         Convocacao = new CenarioDoRascunhoDaConvocacao(_versaoLida);
-        ConfigurarPortas();
+        ConfigurarPortas([PessoaGuardada, .. outrasPessoas]);
+        ConfigurarArquivos();
     }
+
+    /// <summary>A mãe foi declarada em outro formulário, e o da chamada só pede a certidão dela.</summary>
+    internal static CenarioDoEnvioNaConvocacao ComDependentesDeOutroFormulario() => new(dependentesDeOutroFormulario: true, []);
 
     internal CenarioDoRascunhoDaConvocacao Convocacao { get; }
 
@@ -80,14 +94,29 @@ internal sealed class CenarioDoEnvioNaConvocacao
     /// delas.
     /// </summary>
     internal ArquivoDaApresentacao ArquivoPendente(
-        string formulario = CenarioDoRascunhoDaConvocacao.Formulario, Guid? inscricaoId = null, bool daConvocacao = true)
+        string formulario = CenarioDoRascunhoDaConvocacao.Formulario, Guid? inscricaoId = null, bool daConvocacao = true) =>
+        Enviado(Laudo, pessoa: null, inscricaoId ?? Convocacao.InscricaoId, formulario, daConvocacao);
+
+    /// <summary>O arquivo já verificado de um documento da convocação, da pessoa dada quando a exigência se repete.</summary>
+    internal ArquivoDaApresentacao ArquivoVerificado(DocumentoExigido exigencia, string? pessoa = null)
     {
-        Guid inscricao = inscricaoId ?? Convocacao.InscricaoId;
-        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(inscricao, Guid.CreateVersion7(), Laudo, null, null).Value!;
-        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), inscricao,
-            Laudo, "application/pdf", 2048, new RelogioFixo(Convocacao.Agora), PrazosDoArquivoEnviado.Envio).Value!;
-        ConfigurarArquivo(documento, arquivo, formulario, daConvocacao);
+        ArquivoDaApresentacao arquivo = Enviado(
+            exigencia, pessoa, Convocacao.InscricaoId, CenarioDoRascunhoDaConvocacao.Formulario, daConvocacao: true);
+        RelogioFixo relogio = new(Convocacao.Agora);
+        arquivo.Confirmar("\"etag-do-put\"", relogio);
+        arquivo.RegistrarVerificado(2048, new string('a', 64), FormatoPermitido.Pdf);
         return arquivo;
+    }
+
+    /// <summary>A prévia do formulário com o que está guardado, sem nada a mais na tela.</summary>
+    internal async Task<Result<DocumentosDaInscricaoDto>> AvaliarNaTelaAsync()
+    {
+        Convocacao.ConvocacaoPedida = Convocacao.ConvocacaoId;
+        Result<FormularioDeUmaConvocacao> pedido = await Convocacao.Acesso().ObterFormularioAsync(Convocacao.ProcessoId,
+            new(Convocacao.ConvocacaoId, CenarioDoRascunhoDaConvocacao.Formulario), Convocacao.Usuario, CancellationToken.None);
+        PreviaDoFormularioDaConvocacao previa = new(Convocacao.Preenchimentos, Substitute.For<IEnderecoNoAcervoPublico>(),
+            ArquivosDoFormulario(Enviados(Substitute.For<ICorrecaoPendenteRepository>()), new RelogioFixo(Convocacao.Agora)));
+        return await previa.AvaliarAsync(pedido.Value!, new(), CancellationToken.None);
     }
 
     internal Task<(Result<ArquivoDaApresentacaoDto> Resposta, IEnumerable<object> Mensagens)> ConfirmarAsync(
@@ -113,8 +142,8 @@ internal sealed class CenarioDoEnvioNaConvocacao
     {
         RelogioFixo relogio = new(Convocacao.Agora);
         ICorrecaoPendenteRepository correcoes = Substitute.For<ICorrecaoPendenteRepository>();
-        DocumentosEnviadosDaInscricao enviados = new(Documentos, correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao());
-        return new(Acesso(relogio), enviados, Convocacao.Preenchimentos, new RelogioDoEnvio(relogio, DivulgacaoDeTeste.Fuso()),
+        DocumentosEnviadosDaInscricao enviados = Enviados(correcoes);
+        return new(Acesso(relogio), enviados, ArquivosDoFormulario(enviados, relogio),
             new ConfirmacaoDoEnvioDeDocumento(Convocacao.Inscricoes, Documentos, enviados, Options.Create(new ReconciliacaoDaVerificacaoOptions()), relogio),
             new RemocaoDoArquivoDaInscricao(Convocacao.Inscricoes, Documentos, correcoes, enviados, relogio));
     }
@@ -123,16 +152,39 @@ internal sealed class CenarioDoEnvioNaConvocacao
         new PeriodoDaInscricaoResolver(Convocacao.Processos, Substitute.For<IRegistroCodecsEnvelope>(), DivulgacaoDeTeste.Fuso()),
         relogio, new InscricaoDoDono(Convocacao.Consultas, Convocacao.Usuario));
 
-    private void ConfigurarArquivo(ApresentacaoDeDocumento documento, ArquivoDaApresentacao arquivo, string formulario, bool daConvocacao)
+    private DocumentosEnviadosDaInscricao Enviados(ICorrecaoPendenteRepository correcoes) =>
+        new(Documentos, correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao());
+
+    private ArquivosDoFormularioDaConvocacao ArquivosDoFormulario(DocumentosEnviadosDaInscricao enviados, RelogioFixo relogio) =>
+        new(enviados, Convocacao.Preenchimentos, new RelogioDoEnvio(relogio, DivulgacaoDeTeste.Fuso()));
+
+    private ArquivoDaApresentacao Enviado(
+        DocumentoExigido exigencia, string? pessoa, Guid inscricao, string formulario, bool daConvocacao)
     {
+        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(
+            inscricao, Guid.CreateVersion7(), exigencia, pessoa is null ? null : Grupo, pessoa).Value!;
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), inscricao,
+            exigencia, "application/pdf", 2048, new RelogioFixo(Convocacao.Agora), PrazosDoArquivoEnviado.Envio).Value!;
+        if (daConvocacao)
+        {
+            _documentos.Add(documento);
+        }
+
+        _arquivos.Add(arquivo);
+        _formularios[documento.PreenchimentoId] = formulario;
         Documentos.ObterArquivoAsync(arquivo.Id, Arg.Any<CancellationToken>()).Returns(arquivo);
+        return arquivo;
+    }
+
+    private void ConfigurarArquivos()
+    {
         Documentos.ListarDocumentosDasConvocacoesAsync(Convocacao.InscricaoId, Arg.Any<CancellationToken>())
-            .Returns(daConvocacao ? [documento] : []);
-        Documentos.ListarArquivosDaInscricaoAsync(Convocacao.InscricaoId, Arg.Any<CancellationToken>()).Returns([arquivo]);
-        Documentos.ListarFormulariosDosPreenchimentosAsync(Convocacao.InscricaoId, Arg.Any<CancellationToken>())
-            .Returns(new Dictionary<Guid, string> { [documento.PreenchimentoId] = formulario });
+            .Returns(_ => (IReadOnlyList<IDocumentoDaInscricao>)[.. _documentos]);
+        Documentos.ListarArquivosDaInscricaoAsync(Convocacao.InscricaoId, Arg.Any<CancellationToken>())
+            .Returns(_ => (IReadOnlyList<ArquivoDaApresentacao>)[.. _arquivos]);
+        Documentos.ListarFormulariosDosPreenchimentosAsync(Convocacao.InscricaoId, Arg.Any<CancellationToken>()).Returns(_formularios);
         Documentos.TentarReivindicarConfirmacaoAsync(
-            arquivo.Id, Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
+            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<DateTimeOffset>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(true);
     }
 
     private static DocumentoExigido Exigencia(string codigo, Guid faseId, CodigoDoFormulario formulario) => DocumentoExigidoDeTeste.Novo()
@@ -143,16 +195,24 @@ internal sealed class CenarioDoEnvioNaConvocacao
         .ComFormatos(FormatosPermitidos.Criar(false, [("PDF", null)]).Value!)
         .Criar().Value!;
 
-    private EnvelopeReidratado ComDocumentos(EnvelopeReidratado lida, FormularioProcesso formulario)
+    private static FormularioProcesso OutroFormulario(ConfiguracaoPublicada configuracao)
+    {
+        FormularioProcesso daChamada = configuracao.Coleta.Formularios[0];
+        return FormularioProcesso.Criar(
+            new FormularioDeclarado(CodigoDoFormulario.Criar("OUTRO_FORMULARIO").Value!, daChamada.FaseId, daChamada.Obrigatorio),
+            CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases), daChamada.Titulo, daChamada.Paginas, daChamada.ModeloDeOrigem).Value!;
+    }
+
+    private EnvelopeReidratado ComDocumentos(EnvelopeReidratado lida, FormularioProcesso dosDependentes)
     {
         GrupoColetado grupo = GrupoColetadoDeTeste.Agrupando(Grupo, 100)
-            .ComCampos(DadoColetadoDeTeste.Coletando("DADO_DEPENDENTE", 0).NoFormulario(formulario).Construir())
+            .ComCampos(DadoColetadoDeTeste.Coletando("DADO_DEPENDENTE", 0).NoFormulario(dosDependentes).Construir())
             .Construir();
-        return new EnvelopeReidratado(Configuracao(lida.Configuracao, grupo), lida.Dados, lida.HashDocumento, lida.FusoHorario,
+        return new EnvelopeReidratado(Configuracao(lida.Configuracao, grupo, dosDependentes), lida.Dados, lida.HashDocumento, lida.FusoHorario,
             retificacao: null, conformidade: null, lida.DadosDeCatalogo);
     }
 
-    private ConfiguracaoPublicada Configuracao(ConfiguracaoPublicada conforme, GrupoColetado grupo) => new(
+    private ConfiguracaoPublicada Configuracao(ConfiguracaoPublicada conforme, GrupoColetado grupo, FormularioProcesso dosDependentes) => new(
         new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [.. conforme.Cronograma.CronogramaFases]),
         new AvaliacaoDeclarada(conforme.Avaliacao.Etapas, conforme.Avaliacao.CriteriosDesempate, conforme.Avaliacao.Classificacao),
         new VagasDeclaradas(conforme.Vagas.DistribuicaoVagas, new(1, false), conforme.Vagas.Fada is not null,
@@ -163,15 +223,16 @@ internal sealed class CenarioDoEnvioNaConvocacao
             RegraDeComprovacao.CriarRegraDeDocumento(Certidao, 1, grupoDoFormularioParaRepeticao: Grupo).Value!,
             RegraDeComprovacao.CriarRegraDeDocumento(DeOutroFormulario, 2).Value!,
         ]),
-        new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(conforme.Coleta.Itens, [grupo]), [grupo], conforme.Coleta.Formularios, [],
+        new ColetaDeclarada(ConfiguracaoPublicadaDeTeste.CamposDaColeta(conforme.Coleta.Itens, [grupo]), [grupo],
+            [.. conforme.Coleta.Formularios.Append(dosDependentes).Distinct()], [],
             [], [], null),
         new DivulgacaoETaxaDeclaradas(null, null), null);
 
-    private void ConfigurarPortas()
+    private void ConfigurarPortas(IReadOnlyList<string> guardadas)
     {
         Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> pessoas = new(StringComparer.Ordinal)
         {
-            [Grupo] = [new OcorrenciaDeGrupoInscricao(PessoaGuardada, new Dictionary<string, JsonElement>(StringComparer.Ordinal))],
+            [Grupo] = [.. guardadas.Select(static id => new OcorrenciaDeGrupoInscricao(id, new Dictionary<string, JsonElement>(StringComparer.Ordinal)))],
         };
         Convocacao.Preenchimentos.ObterConteudoAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null),

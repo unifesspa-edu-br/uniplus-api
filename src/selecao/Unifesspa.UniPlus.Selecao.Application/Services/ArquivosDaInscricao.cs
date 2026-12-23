@@ -53,12 +53,6 @@ public sealed class ArquivosDaInscricao
         IReadOnlyDictionary<Guid, IDocumentoDaInscricao> apresentacoes, IReadOnlyList<ArquivoDaApresentacao> arquivos, CorrecoesDaInscricao? correcoes, IReadOnlyDictionary<Guid, string> formularios, IPermissaoParaAlterarArquivos? permissao) =>
         new(apresentacoes, arquivos, correcoes, formularios, permissao);
 
-    /// <summary>Nenhum arquivo, e nenhuma alteração permitida: para mostrar os documentos exigidos onde ainda não se envia.</summary>
-    internal static ArquivosDaInscricao Nenhum(Inscricao inscricao) => Criar(
-        new Dictionary<Guid, IDocumentoDaInscricao>(), [], correcoes: null, new Dictionary<Guid, string>(),
-        new PermissaoParaAlterarArquivos(inscricao, new CorrecoesDaInscricao(inscricao.Id, new Dictionary<string, Guid>(), []),
-            cancelada: null, periodo: null, PrazoDoFormularioResolver.FormularioSemPrazo, recusas: null));
-
     public ArquivosDaInscricao DosEnviados() =>
         new(this, [.. ArquivosQueContam()]);
 

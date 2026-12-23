@@ -18,6 +18,7 @@ using static ProcessoComHabilitacaoDeTeste;
 internal static class DocumentosDaConvocacaoPelaBordaDeTeste
 {
     internal const string Habilitacao = FormulariosDoProcessoDeTeste.Habilitacao;
+    internal const string ETagDoArmazenamento = "\"etag-do-put\"";
 
     internal static readonly object Candidata = Pessoa("candidata", CandidatoComoMembro.ProprioCandidato, "2000-01-01");
     internal static readonly object Mae = Pessoa("mae", "PAI_OU_MAE", "1975-05-12");
@@ -53,6 +54,33 @@ internal static class DocumentosDaConvocacaoPelaBordaDeTeste
         Recusas(corpo).Should().Equal(esperadas);
     }
 
+    internal static async Task ConfirmarAsync(CandidataInscritaDeTeste candidata, Guid convocacao, Guid arquivo)
+    {
+        using HttpResponseMessage resposta = await candidata.ConfirmarEnvioAsync(convocacao, Habilitacao, arquivo, ETagDoArmazenamento);
+        JsonElement corpo = await resposta.Content.ReadFromJsonAsync<JsonElement>();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo.ToString());
+        resposta.Headers.ETag.Should().BeNull();
+        corpo.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("EM_VERIFICACAO");
+    }
+
+    /// <summary>Os documentos da prévia do formulário com o que está na tela.</summary>
+    internal static async Task<JsonElement> PreverAsync(CandidataInscritaDeTeste candidata, Guid convocacao, object naTela)
+    {
+        using HttpResponseMessage previa = await candidata.AvaliarAsync(convocacao, Habilitacao, naTela);
+        JsonElement corpo = await previa.Content.ReadFromJsonAsync<JsonElement>();
+        previa.StatusCode.Should().Be(HttpStatusCode.OK, corpo.ToString());
+        return corpo;
+    }
+
+    internal static async Task<JsonElement> DocumentosAsync(CandidataInscritaDeTeste candidata, Guid convocacao) =>
+        (await AbrirAsync(candidata, convocacao)).GetProperty("documentos");
+
+    internal static IEnumerable<JsonElement> Todos(JsonElement documentos) => documentos.GetProperty("fases").EnumerateArray()
+        .SelectMany(static fase => fase.GetProperty("documentos").EnumerateArray());
+
+    internal static JsonElement Documento(JsonElement documentos, string codigo, string? pessoa = null) => Todos(documentos)
+        .First(d => d.GetProperty("tipoDocumentoCodigo").GetString() == codigo && d.GetProperty("ocorrenciaId").GetString() == pessoa);
+
     internal static async Task<JsonElement> AbrirAsync(CandidataInscritaDeTeste candidata, Guid convocacao)
     {
         using HttpResponseMessage aberto = await candidata.AbrirAsync(convocacao, Habilitacao);
@@ -66,10 +94,7 @@ internal static class DocumentosDaConvocacaoPelaBordaDeTeste
 
     internal static async Task<Guid> ExigenciaAsync(
         CandidataInscritaDeTeste candidata, Guid convocacao, string documento, string? pessoa = null) =>
-        (await AbrirAsync(candidata, convocacao)).GetProperty("documentos").GetProperty("fases").EnumerateArray()
-            .SelectMany(static fase => fase.GetProperty("documentos").EnumerateArray())
-            .First(d => d.GetProperty("tipoDocumentoCodigo").GetString() == documento && d.GetProperty("ocorrenciaId").GetString() == pessoa)
-            .GetProperty("exigenciaId").GetGuid();
+        Documento(await DocumentosAsync(candidata, convocacao), documento, pessoa).GetProperty("exigenciaId").GetGuid();
 
     internal static async Task GuardarFamiliaAsync(CandidataInscritaDeTeste candidata, Guid convocacao, params object[] familia)
     {

@@ -118,7 +118,7 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         IEnderecoNoAcervoPublico acervo = Substitute.For<IEnderecoNoAcervoPublico>();
         Result<FormularioDaConvocacaoDto> salvo = await SalvarRascunhoDaConvocacaoCommandHandler.Handle(
             new(ProcessoId, new(ConvocacaoPedida, FormularioPedido), Recebido, Precondicao),
-            Processos, Acesso(), Salvamento(), new(Preenchimentos, _registro, acervo, new RelogioFixo(Agora)), _usuario, CancellationToken.None);
+            Processos, Acesso(), Salvamento(), new(Preenchimentos, _registro, acervo, SemArquivos()), _usuario, CancellationToken.None);
         return [.. salvo.Errors.Select(static e => e.Error.Code)];
     }
 
@@ -137,6 +137,11 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         new ConferenciaDoRascunhoDaConvocacao(Preenchimentos,
             new ConferenciaDoEnderecoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>()), new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso())),
         Inscricoes, Preenchimentos, UnidadeDeTrabalho);
+
+    private ArquivosDoFormularioDaConvocacao SemArquivos() => new(
+        new DocumentosEnviadosDaInscricao(Substitute.For<IDocumentoDaInscricaoRepository>(),
+            Substitute.For<ICorrecaoPendenteRepository>(), new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()),
+        Preenchimentos, new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso()));
 
     private Inscricao Inscricao()
     {
