@@ -30,10 +30,11 @@ internal static class EncaminhamentosDeTeste
         new GravacaoDosEncaminhamentos(new EncaminhamentosDaConvocacaoRepository(cenario.Contexto), TimeProvider.System).IncluirAsync(
             new(Guid.CreateVersion7(), cenario.ProcessoId, versao), [new(convocacao, bancas)], CancellationToken.None);
 
-    internal static async Task<AvaliacaoDaConvocacao> GravarUmAsync(CenarioDeDesignacaoParaAutorizacao cenario)
+    /// <summary>Grava o encaminhamento de uma convocação à banca informada ou, sem ela, à banca da fase.</summary>
+    internal static async Task<AvaliacaoDaConvocacao> GravarUmAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid? bancaId = null)
     {
         ConvocacaoDaChamada convocacao = await ConvocarAsync(cenario);
-        await IncluirAsync(cenario, cenario.VersaoId, convocacao, cenario.Banca.BancaId);
+        await IncluirAsync(cenario, cenario.VersaoId, convocacao, bancaId ?? cenario.Banca.BancaId);
         await cenario.Contexto.SaveChangesAsync();
         Guid encaminhamento = cenario.Contexto.EncaminhamentosDaConvocacao.Local.Single(e => e.ConvocacaoId == convocacao.Id).Id;
         return cenario.Contexto.AvaliacoesDaConvocacao.Local.Single(a => a.EncaminhamentoId == encaminhamento);

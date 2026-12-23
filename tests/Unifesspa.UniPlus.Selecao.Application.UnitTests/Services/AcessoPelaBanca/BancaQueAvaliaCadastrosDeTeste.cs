@@ -1,0 +1,30 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca.ConfiguracaoComConsultaAoInepDeTeste;
+
+/// <summary>A banca de etapa que avalia o mérito por ato individual, e a configuração publicada em que ela está.</summary>
+internal static class BancaQueAvaliaCadastrosDeTeste
+{
+    internal const string Fase = "ANALISE";
+
+    internal static BancaDaEtapa Criar(int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR", TipoDeBanca tipo = TipoDeBanca.Entrevista)
+    {
+        BancaDaEtapa banca = BancaDaEtapa.Criar(Chave("banca_da_etapa"), TiposDeBancaCopiadosDeTeste.De(tipo), AtoIndividual());
+        return banca.DeclararDistribuicaoDosCadastros(limite, forma, "Entrevista 1").IsSuccess
+            ? banca : throw new InvalidOperationException("A distribuição de teste é inválida.");
+    }
+
+    internal static ConfiguracaoPublicada Configuracao(params BancaDaEtapa[] bancas) =>
+        ConfiguracaoComConsultaAoInepDeTeste.Configuracao([FaseSemHomologacao(Fase, BancaDeHomologacao("banca_da_fase"))],
+            Etapa("entrevista", "ENTREVISTA", notaDeOrigemNoEnem: false, Fase, bancas));
+
+    private static RegraDeDeliberacao AtoIndividual() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+        ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
+}

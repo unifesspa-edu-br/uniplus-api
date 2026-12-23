@@ -14620,20 +14620,22 @@
       "ondeAparece": [
         "Geração do arquivo de envio ao INEP",
         "Importação do arquivo de retorno do INEP",
-        "Consulta dos envios, dos lotes de notas e das inscrições ainda sem linha"
+        "Consulta dos envios, dos lotes de notas e das inscrições ainda sem linha",
+        "Assunção de um cadastro da banca por quem avalia"
       ]
     },
     {
       "codigo": "uniplus.selecao.ato_da_banca.designacao_mudou",
       "requisitos": [],
       "oQueAconteceu": [
-        "A designação na banca mudou durante a operação. Nenhum parecer do pedido foi registrado."
+        "A designação na banca mudou durante a operação. Nada do que foi pedido foi registrado."
       ],
       "comoResolver": [
         "Repita a operação. Se o problema persistir, confira a designação na banca."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Assunção de um cadastro da banca por quem avalia"
       ]
     },
     {
@@ -15107,6 +15109,45 @@
       ],
       "ondeAparece": [
         "Publicação de item do edital"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.ja_atribuida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cadastro já está com uma pessoa avaliadora da banca. Isso também acontece quando duas pessoas tentam assumir o mesmo cadastro ao mesmo tempo: só a primeira fica com ele."
+      ],
+      "comoResolver": [
+        "Atualize a lista e escolha um cadastro que ainda não tenha pessoa avaliadora."
+      ],
+      "ondeAparece": [
+        "Assunção de um cadastro da banca por quem avalia"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.limite_atingido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A pessoa já está com a quantidade máxima de cadastros em análise que o edital permite para cada pessoa avaliadora da banca. O limite vem na mensagem da resposta."
+      ],
+      "comoResolver": [
+        "Conclua a análise de um dos cadastros que estão com você antes de assumir outro, ou fale com a presidência da banca."
+      ],
+      "ondeAparece": [
+        "Assunção de um cadastro da banca por quem avalia"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.nao_encontrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cadastro informado não existe ou não foi encaminhado a esta banca."
+      ],
+      "comoResolver": [
+        "Atualize a lista de cadastros da banca e escolha um deles."
+      ],
+      "ondeAparece": [
+        "Assunção de um cadastro da banca por quem avalia"
       ]
     },
     {
@@ -15935,6 +15976,19 @@
         "Ao incluir uma pessoa na composição da banca",
         "Ao registrar a substituição na banca",
         "Ao confirmar a composição da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.nao_permite_assumir",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Pela configuração do processo, quem avalia nesta banca não escolhe os cadastros, ou o edital não diz como eles são distribuídos."
+      ],
+      "comoResolver": [
+        "Peça à presidência da banca que atribua os cadastros."
+      ],
+      "ondeAparece": [
+        "Assunção de um cadastro da banca por quem avalia"
       ]
     },
     {

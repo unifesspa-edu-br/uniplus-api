@@ -1,0 +1,73 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
+
+using System.Net.Http.Headers;
+using System.Text.Json;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Monolito.Persistencia;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>A banca com cadastros e uma pessoa que tenta assumi-los pela API, com a permissão e a designação que o teste lhe dá.</summary>
+internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDeCadastrosDaBanca cenario) : IAsyncDisposable
+{
+    internal string Conta { get; } = $"avaliadora.ficticia.{Guid.NewGuid():N}";
+    internal CenarioDeCadastrosDaBanca Cenario => cenario;
+
+    internal static async Task<AssuncaoPelaRotaDeTeste> CriarAsync(
+        CascadingFixture fixture, int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR") =>
+        new(fixture, await CenarioDeCadastrosDaBanca.CriarAsync(() => CriarContexto(fixture), limite, forma));
+
+    /// <summary>A pessoa designada à banca da etapa e com a permissão de avaliar na unidade da fase.</summary>
+    internal async Task<DesignacaoNaBanca> HabilitarPessoaAsync()
+    {
+        await ConcederAsync(PermissaoSelecao.AvaliacoesAvaliar.Codigo);
+        return await DesignarAsync();
+    }
+
+    internal Task<DesignacaoNaBanca> DesignarAsync() => cenario.DesignarAsync(new PessoaDaBanca(TestAuthHandler.DefaultIssuer, Conta));
+
+    internal Task ConcederAsync(params string[] permissoes) =>
+        ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(fixture.Factory.Services, Conta, UnidadesDeTeste.Ceps.OrigemId, permissoes);
+
+    internal string Rota(Guid cadastro) =>
+        Rota(cenario.ProcessoId, cenario.Banca.FaseId, cenario.Banca.EtapaId!.Value, cenario.Banca.BancaId, cadastro);
+
+    internal static string Rota(Guid processo, Guid fase, Guid etapa, Guid banca, Guid cadastro) =>
+        $"/api/selecao/processos-seletivos/{processo}/fases/{fase}/etapas/{etapa}/bancas/{banca}/avaliacoes/{cadastro}/assuncao";
+
+    internal async Task<HttpResponseMessage> AssumirAsync(string rota, string? chave = null, bool autenticada = true, bool comChave = true)
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(rota, UriKind.Relative));
+        if (comChave) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.NewGuid().ToString());
+        if (autenticada)
+        {
+            pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+            pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, Conta);
+        }
+        return await cliente.SendAsync(pedido);
+    }
+
+    internal static async Task<JsonElement> CorpoAsync(HttpResponseMessage resposta)
+    {
+        using JsonDocument documento = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        return documento.RootElement.Clone();
+    }
+
+    public ValueTask DisposeAsync() => cenario.DisposeAsync();
+
+    private static MonolitoDbContext CriarContexto(CascadingFixture fixture) => new(new DbContextOptionsBuilder<MonolitoDbContext>()
+        .UseNpgsql(fixture.ConnectionString).UseSnakeCaseNamingConvention()
+        .AddInterceptors(new SoftDeleteInterceptor(TimeProvider.System, userContext: null),
+            new AuditableInterceptor(TimeProvider.System, userContext: null)).Options);
+}

@@ -1,0 +1,51 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>O processo publicado com uma banca de etapa que recebe cadastros, com o limite e a forma de atribuição que o teste declara.</summary>
+internal sealed class CenarioDeCadastrosDaBanca(CenarioDeDesignacaoParaAutorizacao designacoes, VinculosDaBanca banca) : IAsyncDisposable
+{
+    private const int DiasDeVigencia = 3650;
+
+    internal CenarioDeDesignacaoParaAutorizacao Designacoes => designacoes;
+    internal Guid ProcessoId => designacoes.ProcessoId;
+    internal VinculosDaBanca Banca => banca;
+
+    internal static async Task<CenarioDeCadastrosDaBanca> CriarAsync(
+        Func<UniPlusDbContext> criarContexto, int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR")
+    {
+        CenarioDeDesignacaoParaAutorizacao designacoes = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(criarContexto, DiasDeVigencia,
+            declararNaBancaDaEtapa: banca => banca.DeclararDistribuicaoDosCadastros(limite, forma, "Entrevista").IsSuccess.Should().BeTrue());
+        return new(designacoes, await designacoes.BancaDaEtapaAsync());
+    }
+
+    internal Task<DesignacaoNaBanca> DesignarAsync(PessoaDaBanca pessoa) => designacoes.DesignarAsync(banca, pessoa, FuncaoNaBanca.Integrante);
+
+    /// <summary>Encaminha à banca a convocação de uma nova inscrição e devolve o cadastro, ainda sem avaliador.</summary>
+    internal async Task<Guid> NovoCadastroAsync() => (await EncaminhamentosDeTeste.GravarUmAsync(designacoes, banca.BancaId)).Id;
+
+    /// <summary>Um cadastro que já está com a pessoa designada.</summary>
+    internal async Task<Guid> NovoCadastroComAsync(DesignacaoNaBanca designacao)
+    {
+        AvaliacaoDaConvocacao avaliacao = await EncaminhamentosDeTeste.GravarUmAsync(designacoes, banca.BancaId);
+        designacoes.Contexto.Add(avaliacao.Assumir(designacao, DateTimeOffset.UtcNow).Value!);
+        await designacoes.Contexto.SaveChangesAsync();
+        return avaliacao.Id;
+    }
+
+    internal Task<List<AtribuicaoDaAvaliacao>> AtribuicoesAsync(params Guid[] cadastros) =>
+        designacoes.Contexto.AtribuicoesDaAvaliacao.AsNoTracking().Where(atribuicao => cadastros.Contains(atribuicao.AvaliacaoId)).ToListAsync();
+
+    internal Task<AvaliacaoDaConvocacao> CadastroAsync(Guid cadastro) =>
+        designacoes.Contexto.AvaliacoesDaConvocacao.AsNoTracking().SingleAsync(avaliacao => avaliacao.Id == cadastro);
+
+    public ValueTask DisposeAsync() => designacoes.DisposeAsync();
+}

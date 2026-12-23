@@ -150,5 +150,14 @@
       "selecao:avaliacoes:consultar",
       "selecao:inscricoes:emitir-parecer-de-homologacao-inscricao"
     ]
+  },
+  {
+    "nome": "Análise dos convocados",
+    "descricao": "Assume os cadastros dos convocados que a banca da etapa recebeu e alcança a avaliação deles, na unidade responsável pela fase, somente para quem está designado à banca.",
+    "alcance": "UNIDADE",
+    "permissoes": [
+      "selecao:avaliacoes:avaliar",
+      "selecao:avaliacoes:consultar"
+    ]
   }
 ]

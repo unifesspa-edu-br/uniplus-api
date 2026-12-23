@@ -75,7 +75,6 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IObrigatoriedadeLegalRepository, ObrigatoriedadeLegalRepository>();
         services.AddScoped<IDecisoesDaHomologacaoRepository, DecisoesDaHomologacaoRepository>();
         services.AddScoped<IDecisoesDoConflitoDoInepRepository, DecisoesDoConflitoDoInepRepository>();
-        services.AddScoped<IEncaminhamentosDaConvocacaoRepository, EncaminhamentosDaConvocacaoRepository>();
         services.AddScoped<IMotivoDeDecisaoRepository, MotivoDeDecisaoRepository>().AddScoped<IMotivoDeDecisaoDoProcessoRepository, MotivoDeDecisaoDoProcessoRepository>();
         services.AddScoped<IDocumentoAPublicarRepository, DocumentoAPublicarRepository>();
         services.AddScoped<IAtoDoProcessoRepository, AtoDoProcessoRepository>();
@@ -84,7 +83,15 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IAplicacaoDaCorrecaoNoEnvio, AplicacaoDaCorrecaoNoEnvio>();
         services.AddScoped<IRascunhoDeProcessoSeletivoRepository, RascunhoDeProcessoSeletivoRepository>();
         services.AddScoped<RespostasCifradasLidas>();
+        services.AddCadastrosDasBancas();
         services.AddInscricoesEPrazos();
+    }
+
+    private static void AddCadastrosDasBancas(this IServiceCollection services)
+    {
+        services.AddScoped<IEncaminhamentosDaConvocacaoRepository, EncaminhamentosDaConvocacaoRepository>();
+        services.AddScoped<IAvaliacoesDaConvocacaoRepository, AvaliacoesDaConvocacaoRepository>();
+        services.AddScoped<IDesignacoesDeQuemAvaliaRepository, DesignacoesDeQuemAvaliaRepository>();
     }
 
     private static void AddInscricoesEPrazos(this IServiceCollection services)

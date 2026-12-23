@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O bloqueio de uma linha, com espera limitada: esgotado o limite, a operação que esperava é recusada em vez de ficar
@@ -18,8 +19,11 @@ internal sealed class BloqueioDeLinhaComEsperaLimitada(UniPlusDbContext context,
     public async Task AdquirirAsync(InstrucaoDeBloqueio instrucao, Guid id, CancellationToken cancellationToken)
         => await AdquirirAsync(instrucao, [id], cancellationToken).ConfigureAwait(false);
 
-    public async Task AdquirirAsync(InstrucaoDeBloqueio instrucao, Guid id, Guid processoId, CancellationToken cancellationToken)
-        => await AdquirirAsync(instrucao, [id, processoId], cancellationToken).ConfigureAwait(false);
+    public async Task AdquirirAsync(InstrucaoDeBloqueio instrucao, Guid id, Guid idDeQuemContem, CancellationToken cancellationToken)
+        => await AdquirirAsync(instrucao, [id, idDeQuemContem], cancellationToken).ConfigureAwait(false);
+
+    public async Task AdquirirAsync(InstrucaoDeBloqueio instrucao, Guid bancaId, PessoaDaBanca pessoa, CancellationToken cancellationToken)
+        => await AdquirirAsync(instrucao, [bancaId, pessoa.Emissor, pessoa.ContaId], cancellationToken).ConfigureAwait(false);
 
     private async Task AdquirirAsync(InstrucaoDeBloqueio instrucao, object[] identificadores, CancellationToken cancellationToken)
     {
@@ -34,8 +38,8 @@ internal sealed class BloqueioDeLinhaComEsperaLimitada(UniPlusDbContext context,
     }
 
     // O limite vale só enquanto se espera a linha: o último set_config devolve o que a transação já tinha para os bloqueios
-    // seguintes, cuja espera esgotada não é convertida. Os comandos vão num só envio ao banco; o limite é {0} e o
-    // identificador da linha é {1}.
+    // seguintes, cuja espera esgotada não é convertida. Os comandos vão num só envio ao banco; o limite é {0} e os
+    // identificadores começam em {1}.
     private FormattableString BloquearComLimiteDeEspera(InstrucaoDeBloqueio instrucao, object[] identificadores)
     {
         string limite = opcoes.EsperaMaximaEmMilissegundos.ToString(CultureInfo.InvariantCulture);
