@@ -14938,14 +14938,15 @@
       "codigo": "uniplus.selecao.ato_do_processo.nao_encontrado",
       "requisitos": [],
       "oQueAconteceu": [
-        "A consulta de um ato (`GET /api/selecao/processos-seletivos/{processoSeletivoId}/atos/{atoId}`)\nnão encontrou o ato no processo da rota. O ato pode não existir, ou existir em outro\nprocesso seletivo: os dois casos respondem igual, para que a consulta não revele que o\nidentificador existe fora do processo. A mensagem não repete o identificador informado.",
-        "Quando é o processo que não existe, a resposta é a do processo não encontrado\n(`uniplus.selecao.processo_seletivo.nao_encontrado`), não esta."
+        "A consulta de um ato (`GET /api/selecao/processos-seletivos/{processoSeletivoId}/atos/{atoId}`),\nou a da publicação de um item previsto, não encontrou no processo da rota algo que você alcance. O ato pode não existir, ou existir em outro\nprocesso seletivo: os dois casos respondem igual, para que a consulta não revele que o\nidentificador existe fora do processo. A mensagem não repete o identificador informado.",
+        "A resposta é a mesma quando o processo não existe e quando a pessoa não acompanha o processo\nnem publica os documentos da fase na unidade responsável por ela, para que a consulta não revele\no que o processo tem."
       ],
       "comoResolver": [
-        "Confira o identificador do ato e o do processo. A lista de atos do processo\n(`GET /api/selecao/processos-seletivos/{processoSeletivoId}/atos`) traz os atos que ele tem,\ncada um com o seu identificador; o `atoId` devolvido por uma publicação, com 201, aponta o ato\ncriado no `Location`."
+        "Confira o identificador do ato e o do processo. A lista de atos do processo\n(`GET /api/selecao/processos-seletivos/{processoSeletivoId}/atos`) traz os atos que ele tem,\ncada um com o seu identificador; o `atoId` devolvido por uma publicação, com 201, aponta o ato\ncriado no `Location`. Se o ato existe e você deveria consultá-lo, peça a permissão de acompanhar\no processo ou a de publicar os documentos da fase na unidade responsável por ela."
       ],
       "ondeAparece": [
-        "Consulta de um ato do processo"
+        "Consulta de um ato do processo",
+        "Consulta da publicação de um item previsto"
       ]
     },
     {

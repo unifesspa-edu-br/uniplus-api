@@ -98,6 +98,14 @@ public sealed record FaseDaVersaoPublicada
 
     /// <summary>A fase citada pelo nome que a versão publicada guardou.</summary>
     public CitacaoDaFase Citacao => new(TipoFaseNome);
+
+    /// <summary>
+    /// Se o item do edital, pela chave que o ato publicado guarda, é desta fase ou de uma etapa dela. A chave cita a fase de
+    /// origem ou a etapa, que valem de uma versão para outra.
+    /// </summary>
+    public bool ContemOLugarDe(string itemDoEdital) =>
+        IdentidadeDoItemDoEdital.LugarGravadoNaChave(itemDoEdital) is { } lugar
+        && (lugar.TipoFaseOrigemId == TipoFaseOrigemId || Etapas.Any(e => e.Id == lugar.EtapaProcessoId));
 }
 
 /// <summary>

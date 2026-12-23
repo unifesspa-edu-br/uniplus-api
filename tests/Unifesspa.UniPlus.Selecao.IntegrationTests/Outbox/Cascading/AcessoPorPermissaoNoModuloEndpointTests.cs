@@ -94,7 +94,7 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
         administrador.StatusCode.Should().Be(HttpStatusCode.NotFound, motivo);
         outroRecurso.StatusCode.Should().Be(HttpStatusCode.NotFound, motivo);
         string corpo = await administrador.Content.ReadAsStringAsync();
-        corpo.Should().Contain("Processo seletivo não encontrado.").And.NotContain(processo.ToString());
+        corpo.Should().Contain(RecusaDoInexistente(recurso)).And.NotContain(processo.ToString());
     }
 
     [Fact(DisplayName = "A retificação exige as duas permissões: só configurar e só publicar recebem a recusa do processo, e com as duas a requisição chega ao recurso")]
@@ -170,6 +170,10 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Unauthorized, Motivo(recurso, permissao));
     }
+
+    // A consulta de um ato responde a falta de acesso como o ato inexistente; os demais recursos, como o processo inexistente.
+    private static string RecusaDoInexistente(string recurso) =>
+        recurso == "ato (consulta)" ? "Ato do processo não encontrado." : "Processo seletivo não encontrado.";
 
     private static string Motivo(string recurso, PermissaoSelecao permissao) => $"{recurso} ({permissao.Codigo})";
 

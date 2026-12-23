@@ -66,14 +66,14 @@ public sealed class ConsultaDeUmAtoDoProcessoEndpointTests
         await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(resposta, "uniplus.selecao.ato_do_processo.nao_encontrado", HttpStatusCode.NotFound);
     }
 
-    [Fact(DisplayName = "O processo inexistente responde 404 com o código do processo não encontrado")]
+    [Fact(DisplayName = "O processo inexistente responde 404 com o código do ato não encontrado, como o ato inexistente")]
     public async Task ProcessoInexistente_Responde404()
     {
         (_, HttpClient client) = await PrepararAsync();
 
         using HttpResponseMessage resposta = await ConsultarAsync(client, Guid.CreateVersion7(), Guid.CreateVersion7());
 
-        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(resposta, "uniplus.selecao.processo_seletivo.nao_encontrado", HttpStatusCode.NotFound);
+        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(resposta, "uniplus.selecao.ato_do_processo.nao_encontrado", HttpStatusCode.NotFound);
     }
 
     private async Task<(CascadingApiFactory Api, HttpClient Client)> PrepararAsync()
