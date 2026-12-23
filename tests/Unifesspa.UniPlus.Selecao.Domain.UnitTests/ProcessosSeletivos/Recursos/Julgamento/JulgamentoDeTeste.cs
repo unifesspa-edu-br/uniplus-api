@@ -40,9 +40,10 @@ internal sealed class JulgamentoDeTeste
 
     private readonly RegraDeDeliberacao _regra;
 
-    internal JulgamentoDeTeste(RegraDeDeliberacao? regra = null)
+    internal JulgamentoDeTeste(RegraDeDeliberacao? regra = null, TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.Classificacao)
     {
         _regra = regra ?? PresidenciaEncerra;
+        Julgamento = Aberto(tipo);
         Presidencia = Banca.Titular("presidencia", FuncaoNaBanca.Presidencia);
         Vice = Banca.Titular("vice", FuncaoNaBanca.VicePresidencia);
         Integrante = Banca.Titular("integrante");
@@ -55,18 +56,19 @@ internal sealed class JulgamentoDeTeste
     internal DesignacaoNaBanca Vice { get; }
     internal DesignacaoNaBanca Integrante { get; }
     internal DesignacaoNaBanca Suplente { get; }
-    internal JulgamentoDeRecurso Julgamento { get; } = Aberto();
+    internal JulgamentoDeRecurso Julgamento { get; }
 
     internal static AutoriaDoRegistro Autoria => new("conta-de-teste", "Pessoa de Teste", BancaDeTeste.Dia(FimDoPrazo));
 
-    internal static JulgamentoDeRecurso Aberto() => JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(),
-        DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), TipoMotivoDeDecisao.Classificacao, null, null), BancaDeTeste.Dia(0));
+    internal static JulgamentoDeRecurso Aberto(TipoMotivoDeDecisao tipo = TipoMotivoDeDecisao.Classificacao) => JulgamentoDeRecurso.Abrir(
+        Guid.CreateVersion7(), Guid.CreateVersion7(), DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), tipo, null, null),
+        BancaDeTeste.Dia(0));
 
     internal PropostaDoJulgamento Propor(bool itemMelhora = true) => RegistrarProposta(itemMelhora: itemMelhora).Value!;
 
     /// <summary>A presidência registra a proposta; sem dia informado, no instante em que o prazo de recurso termina.</summary>
     internal Result<PropostaDoJulgamento> RegistrarProposta(int dia = FimDoPrazo, bool impedida = false, bool itemMelhora = true) =>
-        Julgamento.Propor(Atuacao(Presidencia, dia, impedida), itemMelhora);
+        Julgamento.Propor(Atuacao(Presidencia, dia, impedida), correcaoMelhora: itemMelhora);
 
     /// <summary>A presidência e o integrante votam no mesmo sentido, e a presidência encerra.</summary>
     internal void EncerrarVotacao(SentidoDoMotivo sentido)

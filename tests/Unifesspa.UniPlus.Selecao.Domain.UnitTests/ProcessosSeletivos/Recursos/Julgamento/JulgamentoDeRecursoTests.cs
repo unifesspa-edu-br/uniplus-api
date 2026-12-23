@@ -60,7 +60,7 @@ public sealed class JulgamentoDeRecursoTests
     {
         JulgamentoDeTeste teste = new();
 
-        JulgamentoDeTeste.Aberto().Propor(teste.Atuacao(teste.Presidencia), itemMelhora: true).Errors.Select(erro => erro.Error.Code)
+        JulgamentoDeTeste.Aberto().Propor(teste.Atuacao(teste.Presidencia), correcaoMelhora: true).Errors.Select(erro => erro.Error.Code)
             .Should().Equal(JulgamentoDeRecursoErrorCodes.SemEncaminhamento);
     }
 

@@ -16,7 +16,7 @@ public sealed class CicloDoJulgamentoGravadoTests(InscricaoDbFixture fixture) : 
 {
     [Theory(DisplayName = "A mudança de voto e a devolução da proposta favorável sem melhora voltam do banco como foram praticadas")]
     [InlineData(TipoMotivoDeDecisao.Classificacao)]
-    [InlineData(TipoMotivoDeDecisao.AnaliseDocumental)]
+    [InlineData(TipoMotivoDeDecisao.GabaritoDaProva)]
     public async Task PropostaDevolvida_VoltaComOsAtos(TipoMotivoDeDecisao tipo)
     {
         CenarioDoJulgamentoEmCurso cenario = await CenarioDoJulgamentoEmCurso.CriarAsync(fixture, tipo);
@@ -35,7 +35,7 @@ public sealed class CicloDoJulgamentoGravadoTests(InscricaoDbFixture fixture) : 
 
     [Theory(DisplayName = "Depois de devolvida a primeira proposta, a segunda é votada e decidida, e o julgamento volta com a decisão")]
     [InlineData(TipoMotivoDeDecisao.Classificacao)]
-    [InlineData(TipoMotivoDeDecisao.AnaliseDocumental)]
+    [InlineData(TipoMotivoDeDecisao.GabaritoDaProva)]
     public async Task JulgamentoDecidido_VoltaComADecisao(TipoMotivoDeDecisao tipo)
     {
         CenarioDoJulgamentoEmCurso cenario = await CenarioDoJulgamentoEmCurso.CriarAsync(fixture, tipo);

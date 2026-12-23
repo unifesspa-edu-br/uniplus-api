@@ -46,16 +46,16 @@ public sealed class ResultadoGuardadoDoJulgamentoTests
     [Fact(DisplayName = "O resultado favorável e o desfavorável cifrados têm o mesmo tamanho")]
     public async Task FavoravelEDesfavoravel_TemOMesmoTamanho()
     {
-        using JulgamentoSemBanco favoravel = await JulgamentoSemBanco.DecididoAsync(TipoMotivoDeDecisao.Heteroidentificacao, Favoravel);
-        using JulgamentoSemBanco desfavoravel = await JulgamentoSemBanco.DecididoAsync(TipoMotivoDeDecisao.Heteroidentificacao, Desfavoravel);
+        using JulgamentoSemBanco favoravel = await JulgamentoSemBanco.DecididoAsync(TipoMotivoDeDecisao.GabaritoDaProva, Favoravel);
+        using JulgamentoSemBanco desfavoravel = await JulgamentoSemBanco.DecididoAsync(TipoMotivoDeDecisao.GabaritoDaProva, Desfavoravel);
 
         Cifrados(favoravel.Julgamento).Select(static cifrado => cifrado!.Length)
             .Should().Equal(Cifrados(desfavoravel.Julgamento).Select(static cifrado => cifrado!.Length));
     }
 
     [Theory(DisplayName = "O resultado lido das colunas é o que foi gravado, nas duas formas e nos dois sentidos")]
-    [InlineData(TipoMotivoDeDecisao.AnaliseDocumental, Favoravel)]
-    [InlineData(TipoMotivoDeDecisao.AnaliseDocumental, Desfavoravel)]
+    [InlineData(TipoMotivoDeDecisao.GabaritoDaProva, Favoravel)]
+    [InlineData(TipoMotivoDeDecisao.GabaritoDaProva, Desfavoravel)]
     [InlineData(TipoMotivoDeDecisao.Classificacao, Favoravel)]
     [InlineData(TipoMotivoDeDecisao.Classificacao, Desfavoravel)]
     public async Task Restaurar_DevolveOQueFoiGravado(TipoMotivoDeDecisao tipo, Domain.Enums.SentidoDoMotivo sentido)

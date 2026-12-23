@@ -41,7 +41,7 @@ internal static class JulgamentoDecididoDeTeste
     internal static void Propor(JulgamentoDeRecurso julgamento)
     {
         BancaDeTeste banca = new();
-        julgamento.Propor(Atuacao(banca, banca.Titular("presidencia", FuncaoNaBanca.Presidencia)), itemMelhora: true).ValorEsperado();
+        julgamento.Propor(Atuacao(banca, banca.Titular("presidencia", FuncaoNaBanca.Presidencia)), correcaoMelhora: true).ValorEsperado();
     }
 
     private static (AtuacaoNoJulgamento Presidencia, Guid Proposta) VotarEEncerrar(JulgamentoDeRecurso julgamento)
@@ -51,7 +51,7 @@ internal static class JulgamentoDecididoDeTeste
         banca.Titular("vice", FuncaoNaBanca.VicePresidencia);
         DesignacaoNaBanca integrante = banca.Titular("integrante");
         AtuacaoNoJulgamento presidencia = Atuacao(banca, presidente);
-        Guid proposta = julgamento.Propor(presidencia, itemMelhora: true).ValorEsperado().Id;
+        Guid proposta = julgamento.Propor(presidencia, correcaoMelhora: true).ValorEsperado().Id;
         julgamento.Votar(presidencia, proposta, SentidoDoMotivo.Favoravel).IsSuccess.Should().BeTrue();
         julgamento.Votar(Atuacao(banca, integrante), proposta, SentidoDoMotivo.Favoravel).IsSuccess.Should().BeTrue();
         julgamento.Encerrar(presidencia, proposta).IsSuccess.Should().BeTrue();

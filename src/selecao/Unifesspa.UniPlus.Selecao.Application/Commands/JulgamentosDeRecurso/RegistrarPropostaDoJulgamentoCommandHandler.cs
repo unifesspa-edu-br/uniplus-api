@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 public static class RegistrarPropostaDoJulgamentoCommandHandler
 {
-    // A proposta ainda não leva correção de notas, e sem correção não há o que melhore o resultado.
+    // A proposta ainda não leva correção de notas: só a matéria que decide a situação da pessoa melhora o resultado.
     public static async Task<Result<ReciboDaPropostaDoJulgamentoDto>> Handle(
         RegistrarPropostaDoJulgamentoCommand command, JulgamentoSobTrava sobTrava, GravacaoDoJulgamento gravacao, CancellationToken cancellationToken)
     {
@@ -19,7 +19,7 @@ public static class RegistrarPropostaDoJulgamentoCommandHandler
             .ObterAsync(command.Alvo, PermissaoSelecao.RecursosPresidirJulgamento, cancellationToken).ConfigureAwait(false);
         if (obtido.Value is not { } ato) { return Result<ReciboDaPropostaDoJulgamentoDto>.Failure(obtido.Error!); }
 
-        Result<PropostaDoJulgamento> proposta = ato.Julgamento.Propor(ato.Atuacao, itemMelhora: false);
+        Result<PropostaDoJulgamento> proposta = ato.Julgamento.Propor(ato.Atuacao, correcaoMelhora: false);
         if (proposta.IsFailure) { return Result<ReciboDaPropostaDoJulgamentoDto>.ValidationFailure(proposta.Errors); }
 
         Result gravado = await gravacao.GravarAsync(ato.Julgamento, cancellationToken).ConfigureAwait(false);

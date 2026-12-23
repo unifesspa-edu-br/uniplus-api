@@ -34,7 +34,7 @@ public sealed class RegistroDaPropostaTests
     {
         AtuacaoNoJulgamento atuacao = _teste.Atuacao(_teste.Presidencia, dia: 2) with { Pessoa = new("emissor", "presidencia", "Pessoa de Teste") };
 
-        PropostaDoJulgamento proposta = _teste.Julgamento.Propor(atuacao, itemMelhora: false).Value!;
+        PropostaDoJulgamento proposta = _teste.Julgamento.Propor(atuacao, correcaoMelhora: false).Value!;
 
         (proposta.RegistradaPor, proposta.RegistradaPorNome, proposta.RegistradaEm)
             .Should().Be(("presidencia", "Pessoa de Teste", BancaDeTeste.Dia(2)));
@@ -60,6 +60,6 @@ public sealed class RegistroDaPropostaTests
 
     [Fact(DisplayName = "Sem encaminhamento, o impedimento e o prazo saem junto com a falta de banca")]
     public void Propor_TodasAsRecusasSemEncaminhamento_SaemNaOrdem() =>
-        CodigosDe(JulgamentoDeTeste.Aberto().Propor(_teste.Atuacao(_teste.Presidencia, DentroDoPrazo, impedida: true), itemMelhora: false))
+        CodigosDe(JulgamentoDeTeste.Aberto().Propor(_teste.Atuacao(_teste.Presidencia, DentroDoPrazo, impedida: true), correcaoMelhora: false))
             .Should().Equal(Codigos.ImpedidoDeJulgar, Codigos.PrazoEmCurso, Codigos.SemEncaminhamento);
 }

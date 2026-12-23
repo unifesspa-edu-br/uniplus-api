@@ -5,6 +5,7 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
@@ -31,6 +32,19 @@ public sealed class PropostaDoJulgamentoEndpointTests(CascadingFixture fixture)
         recibo.RootElement.EnumerateObject().Select(static campo => campo.Name).Should().BeEquivalentTo("id", "melhora");
         recibo.RootElement.GetProperty("melhora").GetBoolean().Should().BeFalse();
         await IndeferirAsync(cenario, recibo.RootElement.GetProperty("id").GetGuid());
+    }
+
+    [Theory(DisplayName = "Na matéria que decide a situação, a proposta já melhora: aprovada, não se devolve e se defere")]
+    [InlineData(TipoMotivoDeDecisao.AnaliseDocumental)]
+    [InlineData(TipoMotivoDeDecisao.HomologacaoDasInscricoes)]
+    public async Task MateriaDeSituacao_Defere(TipoMotivoDeDecisao materia)
+    {
+        await using CenarioDaVotacaoPelaApi cenario = await CriarAsync(fixture, materia);
+
+        JsonElement recibo = await LerAsync(cenario.RegistrarPropostaAsync(cenario.Presidencia), HttpStatusCode.Created);
+
+        recibo.GetProperty("melhora").GetBoolean().Should().BeTrue();
+        await DeferirAsync(cenario, recibo.GetProperty("id").GetGuid());
     }
 
     [Theory(DisplayName = "Notas ou melhora no corpo são recusadas, e nenhuma proposta é registrada")]
@@ -115,6 +129,16 @@ public sealed class PropostaDoJulgamentoEndpointTests(CascadingFixture fixture)
 
         await ExigirRecusaAsync(cenario.RegistrarPropostaAsync(cenario.Presidencia),
             HttpStatusCode.NotFound, JulgamentoDeRecursoErrorCodes.JulgamentoNaoEncontrado);
+    }
+
+    private static async Task DeferirAsync(CenarioDaVotacaoPelaApi cenario, Guid proposta)
+    {
+        await cenario.AprovarAsync(proposta);
+        await ExigirRecusaAsync(cenario.DevolverAsync(cenario.Presidencia, proposta),
+            HttpStatusCode.Conflict, JulgamentoDeRecursoErrorCodes.VotacaoEncerrada);
+        Guid motivo = await cenario.EscolherMotivoAsync();
+
+        await LerAsync(cenario.DecidirAsync(cenario.Presidencia, proposta, motivo), HttpStatusCode.Created);
     }
 
     private static async Task IndeferirAsync(CenarioDaVotacaoPelaApi cenario, Guid proposta)

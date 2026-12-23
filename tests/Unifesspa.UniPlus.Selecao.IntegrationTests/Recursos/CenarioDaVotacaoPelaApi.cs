@@ -13,12 +13,15 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
@@ -48,23 +51,26 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
     internal string Rota =>
         $"/api/selecao/processos-seletivos/{Processo.ProcessoId}/fases/{Banca.FaseId}/bancas/{Banca.BancaId}/julgamentos-de-recurso/{Julgamento.Id}";
 
-    /// <summary>A banca completa, com o prazo de recurso já terminado.</summary>
-    internal static async Task<CenarioDaVotacaoPelaApi> CriarAsync(CascadingFixture fixture)
+    /// <summary>A banca completa, com o prazo de recurso já terminado; o recurso é contra a classificação, se não disser outra matéria.</summary>
+    internal static async Task<CenarioDaVotacaoPelaApi> CriarAsync(
+        CascadingFixture fixture, TipoMotivoDeDecisao materia = TipoMotivoDeDecisao.Classificacao)
     {
-        CenarioDaVotacaoPelaApi cenario = await SoComAPresidenciaAsync(fixture, DateTimeOffset.UtcNow.AddHours(-1));
+        CenarioDaVotacaoPelaApi cenario = await SoComAPresidenciaAsync(fixture, DateTimeOffset.UtcNow.AddHours(-1), materia);
         cenario.Vice = await cenario.DesignarAsync(FuncaoNaBanca.VicePresidencia);
         cenario.Integrante = await cenario.DesignarAsync(FuncaoNaBanca.Integrante);
         return cenario;
     }
 
     /// <summary>A banca com um titular só, dos três que o edital exige.</summary>
-    internal static async Task<CenarioDaVotacaoPelaApi> SoComAPresidenciaAsync(CascadingFixture fixture, DateTimeOffset fimDoPrazo)
+    internal static async Task<CenarioDaVotacaoPelaApi> SoComAPresidenciaAsync(
+        CascadingFixture fixture, DateTimeOffset fimDoPrazo, TipoMotivoDeDecisao materia = TipoMotivoDeDecisao.Classificacao)
     {
         CenarioDeDesignacaoParaAutorizacao processo = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
             () => CenarioDeDesignacaoParaAutorizacao.CriarContexto(fixture.ConnectionString), 3650);
         VinculosDaBanca banca = await processo.BancaDeRecursoAsync();
         JulgamentoDeRecurso julgamento = await JulgamentoComRecursoNoBanco.GravarAsync(
-            fixture.Factory.Services, processo, PersonasDeTeste.FernandaDrumond, fimDoPrazo, banca.BancaId);
+            fixture.Factory.Services, processo, PersonasDeTeste.FernandaDrumond, fimDoPrazo,
+            DecisaoContestada.Criar(LugarDaDecisao.DaFase(Guid.CreateVersion7()), materia, alvo: null, chamadaId: null), banca.BancaId);
         CenarioDaVotacaoPelaApi cenario = new(fixture, processo, banca, julgamento);
         cenario.Presidencia = await cenario.DesignarAsync(FuncaoNaBanca.Presidencia);
         return cenario;
@@ -91,7 +97,7 @@ internal sealed class CenarioDaVotacaoPelaApi : IAsyncDisposable
         DateTimeOffset agora = DateTimeOffset.UtcNow;
         AtuacaoNoJulgamento atuacao = new(Presidencia.Pessoa, LugaresDaBanca.Em(new(Banca.BancaId, [Presidencia], []), agora),
             CenarioDoJulgamentoEmCurso.Regra(), FimDoPrazo: agora, Impedida: false, agora);
-        return (await GravarAsync(julgamento => julgamento.Propor(atuacao, itemMelhora: true).ValorEsperado())).Id;
+        return (await GravarAsync(julgamento => julgamento.Propor(atuacao, correcaoMelhora: true).ValorEsperado())).Id;
     }
 
     /// <summary>Registra a proposta pela rota e devolve o identificador dela.</summary>

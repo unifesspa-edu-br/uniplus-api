@@ -19,7 +19,7 @@ public sealed class JulgamentosDeRecursoRepositoryTests
         teste.Contexto.ChangeTracker.AcceptAllChanges();
         byte[] jaGravado = teste.Proposta.ResultadoCifrado!;
 
-        PropostaDoJulgamento nova = teste.Julgamento.Propor(JulgamentoSemBanco.Presidencia, itemMelhora: false).Value!;
+        PropostaDoJulgamento nova = teste.Julgamento.Propor(JulgamentoSemBanco.Presidencia, correcaoMelhora: false).Value!;
         await teste.Repositorio.PrepararGravacaoAsync(teste.Julgamento);
 
         teste.Contexto.Entry(nova).State.Should().Be(EntityState.Added);

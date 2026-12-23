@@ -148,12 +148,14 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     /// <summary>
     /// Registra a proposta que a banca vai votar. A nova substitui a anterior, cujos votos não valem para ela. A banca incompleta
     /// já propõe: a composição se cobra de quem vota e de quem encerra a votação.
+    /// Na matéria que decide a situação da pessoa, a proposta melhora o resultado mesmo sem correção de nota.
     /// </summary>
-    public Result<PropostaDoJulgamento> Propor(AtuacaoNoJulgamento atuacao, bool itemMelhora)
+    public Result<PropostaDoJulgamento> Propor(AtuacaoNoJulgamento atuacao, bool correcaoMelhora)
     {
         ArgumentNullException.ThrowIfNull(atuacao);
         List<FieldError> recusas = [.. atuacao.RecusasDoImpedimentoEDoPrazo(), .. RecusasDaConclusao(), .. RecusasDaPropostaNova()];
         if (recusas.Count > 0) { return Result<PropostaDoJulgamento>.ValidationFailure(recusas); }
+        bool itemMelhora = MelhoraPelaSituacao.Basta(TipoDeDecisao) || correcaoMelhora;
         PropostaDoJulgamento proposta = PropostaDoJulgamento.Criar(Id, EncaminhamentoAtual!.Id, _propostas.Count + 1, itemMelhora,
             new(atuacao.Pessoa.ContaId, atuacao.Pessoa.Nome, atuacao.Instante));
         _propostas.Add(proposta);

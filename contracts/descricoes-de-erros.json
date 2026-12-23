@@ -29782,7 +29782,8 @@
       ],
       "oQueAconteceu": [
         "A votação foi favorável, mas o sistema ainda não registra a melhora do resultado. O sistema não grava um deferimento que nada mudaria.",
-        "A decisão não foi gravada: o recurso continua aberto e a votação continua registrada."
+        "A decisão não foi gravada: o recurso continua aberto e a votação continua registrada.",
+        "Acontece só no recurso que depende de correção de nota (classificação, gabarito da prova ou nota da etapa). Nos demais, como isenção da taxa e análise documental, dar razão ao recurso já melhora o resultado."
       ],
       "comoResolver": [
         "- **Para dar razão ao recurso:** deixe o julgamento aberto. Será preciso registrar uma nova proposta, com a correção, e votar de novo, quando o sistema passar a aceitar essa correção. Antes de registrar a nova proposta, devolva a que foi votada.\n- **Se a banca mudou de entendimento e quer indeferir:** devolva a proposta, registre outra e vote de novo."

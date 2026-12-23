@@ -16,19 +16,23 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 /// <summary>
 /// O julgamento do recurso que uma inscrição nova apresentou em um prazo próprio, em um processo publicado que já tem as
-/// bancas. A decisão contestada é a classificação de uma fase fictícia.
+/// bancas. A decisão contestada é de uma fase fictícia; sem outra informada, é a classificação.
 /// </summary>
 internal static class JulgamentoComRecursoNoBanco
 {
     /// <summary>Grava o recurso e o julgamento encaminhado a cada uma das bancas, na ordem dada.</summary>
-    internal static async Task<JulgamentoDeRecurso> GravarAsync(
-        IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Cpf pessoa, DateTimeOffset fimDoPrazo, params Guid[] bancas)
+    internal static Task<JulgamentoDeRecurso> GravarAsync(
+        IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario, Cpf pessoa, DateTimeOffset fimDoPrazo, params Guid[] bancas) =>
+        GravarAsync(servicos, cenario, pessoa, fimDoPrazo, CenarioDoRecursoGravado.Classificacao, bancas);
+
+    internal static async Task<JulgamentoDeRecurso> GravarAsync(IServiceProvider servicos, CenarioDeDesignacaoParaAutorizacao cenario,
+        Cpf pessoa, DateTimeOffset fimDoPrazo, DecisaoContestada contestada, params Guid[] bancas)
     {
         await using AsyncServiceScope escopo = servicos.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         InscricaoDoRecurso inscricao = await InscreverAsync(escopo.ServiceProvider, cenario.ProcessoId, pessoa);
         PrazoDeRecurso prazo = await AbrirPrazoAsync(banco, cenario, fimDoPrazo);
-        RecursoApresentado recurso = await ApresentarAsync(escopo.ServiceProvider, prazo, inscricao);
+        RecursoApresentado recurso = await ApresentarAsync(escopo.ServiceProvider, prazo, inscricao, contestada);
         JulgamentoDeRecurso julgamento = Encaminhado(recurso, cenario.VersaoId, bancas);
         await escopo.ServiceProvider.GetRequiredService<IJulgamentosDeRecurso>().AdicionarAsync(julgamento);
         await banco.SaveChangesAsync();
@@ -65,10 +69,11 @@ internal static class JulgamentoComRecursoNoBanco
             DateOnly.FromDateTime(publicadoEm.UtcDateTime), "Pessoa de Teste", "ceps", "processo-de-teste", documentoId, []),
         publicadoEm).ValorEsperado();
 
-    private static async Task<RecursoApresentado> ApresentarAsync(IServiceProvider servicos, PrazoDeRecurso prazo, InscricaoDoRecurso inscricao)
+    private static async Task<RecursoApresentado> ApresentarAsync(
+        IServiceProvider servicos, PrazoDeRecurso prazo, InscricaoDoRecurso inscricao, DecisaoContestada contestada)
     {
         RecursoApresentado recurso = RecursoApresentado.Criar(
-            prazo, inscricao, CenarioDoRecursoGravado.Envio(CenarioDoRecursoGravado.Texto, CenarioDoRecursoGravado.Classificacao),
+            prazo, inscricao, CenarioDoRecursoGravado.Envio(CenarioDoRecursoGravado.Texto, contestada),
             prazo.InicioDaContagem.AddMinutes(1));
         await servicos.GetRequiredService<IRecursosApresentados>().AdicionarAsync(recurso);
         await servicos.GetRequiredService<UniPlusDbContext>().SaveChangesAsync();

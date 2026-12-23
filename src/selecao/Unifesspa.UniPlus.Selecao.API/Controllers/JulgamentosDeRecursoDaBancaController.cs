@@ -85,8 +85,9 @@ public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus
     }
 
     /// <summary>
-    /// Registra a proposta que a banca vai votar, ainda sem correção de notas, e por isso sem melhora do resultado. A nova
-    /// substitui a anterior, cujos votos deixam de valer. Cabe a quem conduz o julgamento.
+    /// Registra a proposta que a banca vai votar, ainda sem correção de notas. A resposta diz se ela melhora o resultado, o que
+    /// sem correção só acontece na matéria que decide a situação da pessoa, como a isenção da taxa e a análise dos documentos.
+    /// A nova substitui a anterior, cujos votos deixam de valer. Cabe a quem conduz o julgamento.
     /// </summary>
     /// <param name="processoSeletivoId">O processo seletivo.</param>
     /// <param name="faseId">A fase da banca.</param>
