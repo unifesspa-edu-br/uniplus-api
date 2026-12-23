@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 /// <summary>Uma pessoa que consulta os cadastros da banca pela API, com a permissão e a designação que o teste lhe dá.</summary>
@@ -37,6 +38,16 @@ internal sealed class LeituraPelaRotaDeTeste(CascadingFixture fixture, AssuncaoP
 
     internal Task<DesignacaoNaBanca> DesignarOutraAsync(string? nome = null) =>
         Cenario.DesignarAsync(new PessoaDaBanca("emissor-de-outra", $"outra.ficticia.{Guid.NewGuid():N}", nome));
+
+    /// <summary>A mesma pessoa envia uma inscrição no processo.</summary>
+    internal async Task InscreverPessoaAsync()
+    {
+        InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(Cenario.ProcessoId, DateTimeOffset.UtcNow);
+        inscricao.EmissorToken = TestAuthHandler.DefaultIssuer;
+        inscricao.ContaId = pessoa.Conta;
+        Cenario.Designacoes.Contexto.Add(inscricao);
+        await Cenario.Designacoes.Contexto.SaveChangesAsync();
+    }
 
     internal static string Cadastro(Guid cadastro) => $"{Lista}/{cadastro}";
 

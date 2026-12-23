@@ -139,6 +139,10 @@ public sealed class ArquivosDaInscricao
                 a.Formato, a.TamanhoBytes!.Value, a.HashSha256!, a.ConfirmadoEm!.Value)),
     ];
 
+    /// <summary>Os arquivos verificados que contam, com o mesmo rótulo com que o candidato os vê.</summary>
+    internal IEnumerable<(ArquivoDaApresentacao Arquivo, string Rotulo)> VerificadosComRotulo() => ArquivosComRotulo()
+        .Where(item => item.Arquivo.Situacao == SituacaoDoArquivoDoCandidato.Verificado && !JaSaiuDaInscricao(item.Arquivo));
+
     /// <summary>
     /// Os arquivos confirmados em qualquer situação, como o candidato os enxerga, em ordem de confirmação. A posição de cada
     /// um (o "Arquivo N" do rótulo e do nome de download) conta dentro da mesma exigência e ocorrência.

@@ -3,9 +3,11 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CadastrosDaBan
 using AwesomeAssertions;
 
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
@@ -39,7 +41,7 @@ public sealed class ItensDeConferenciaDoCadastroTests
     [InlineData(null, false)]
     public async Task Abrir_ItemComCondicao_SoVemQuandoElaEVerdadeira(string? escola, bool vem)
     {
-        CenarioDaConsultaDosCadastros cenario = Cenario(PermissaoSelecao.DadosPessoaisConsultar);
+        CenarioDaConsultaDosCadastros cenario = Cenario();
         if (escola is not null) cenario.Processo.Responder(CenarioDosDadosAnalisados.Escola, escola);
         Guid versao = cenario.Publicar(Item("assinatura", 1), DeEscolaPublica);
 
@@ -47,21 +49,64 @@ public sealed class ItensDeConferenciaDoCadastroTests
     }
 
     [Fact]
-    public async Task Abrir_ItemSobreDadoSemPermissao_NaoVemNemTemARespostaLida()
+    public async Task Abrir_ItemSobreDadoQueAVersaoNaoClassifica_NaoVemNemTemARespostaLida()
     {
-        CenarioDaConsultaDosCadastros cenario = Cenario(PermissaoSelecao.DadosPessoaisConsultar);
-        cenario.Processo.Responder(CenarioDosDadosAnalisados.CorOuRaca, "PARDA");
-        Guid versao = cenario.Publicar(DePessoaParda);
+        CenarioDaConsultaDosCadastros cenario = Cenario();
+        Guid versao = cenario.Publicar(Item("desconhecido", 1, ExibicaoDeTeste.Quando("DADO_SEM_CLASSE", Operador.Igual, "SIM")));
 
         (await ItensAsync(cenario, versao)).Should().BeEmpty();
 
-        await cenario.Processo.Respostas.DidNotReceiveWithAnyArgs().LerAsync(default!, default!, default);
+        await cenario.Processo.Respostas.DidNotReceive().LerDosEnviosAsync(Arg.Any<IReadOnlyCollection<RespostasDeEnvios>>(),
+            Arg.Is<RespostasPedidas>(pedidas => pedidas.Dados.Contains("DADO_SEM_CLASSE")), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Abrir_ItemSobreDadoSensivelComPermissao_Vem()
+    public async Task Abrir_QuandoORegistroDoAcessoFalha_NaoLeNenhumaResposta()
     {
-        CenarioDaConsultaDosCadastros cenario = Cenario(PermissaoSelecao.DadosSensiveisConsultar);
+        CenarioDaConsultaDosCadastros cenario = Cenario();
+        Guid versao = cenario.Publicar(DePessoaParda);
+        cenario.Verificador.RegistrarParaCadaAsync(default!, default!, default!, default, default).ThrowsAsyncForAnyArgs(new InvalidOperationException("registro"));
+
+        await FluentActions.Awaiting(() => ItensAsync(cenario, versao)).Should().ThrowAsync<InvalidOperationException>();
+
+        await cenario.Processo.Respostas.DidNotReceiveWithAnyArgs().LerDosEnviosAsync(default!, default!, default);
+    }
+
+    [Fact(DisplayName = "As respostas do item com condição e as dos documentos são lidas pelo identificador da avaliação")]
+    public async Task Abrir_ItemComCondicao_LeAsRespostasPelaAvaliacao()
+    {
+        CenarioDaConsultaDosCadastros cenario = Cenario();
+        CadastroRecebido cadastro = cenario.Receber(cenario.Publicar(DeEscolaPublica), cenario.Designacao);
+
+        await cenario.AbrirAsync(cadastro.Avaliacao.Id);
+
+        await cenario.Processo.Respostas.Received(2).LerDosEnviosAsync(
+            Arg.Is<IReadOnlyCollection<RespostasDeEnvios>>(envios => envios.Single().Chave == cadastro.Avaliacao.Id),
+            Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>());
+    }
+
+    [Theory(DisplayName = "O item sobre resposta da habilitação vem quando ela foi enviada em qualquer convocação da inscrição")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Abrir_ItemSobreRespostaDaHabilitacao_ValeOEnvioDeQualquerConvocacao(bool nestaConvocacao)
+    {
+        CenarioDaConsultaDosCadastros cenario = Cenario();
+        Guid versao = cenario.Publicar(
+            Item("renda", 1, ExibicaoDeTeste.Quando(CenarioDosDadosAnalisados.RendaDeclarada, Operador.Igual, "BAIXA")));
+        CadastroRecebido cadastro = cenario.Receber(versao, cenario.Designacao);
+        cenario.EnviarHabilitacao(nestaConvocacao ? cadastro.Encaminhamento.ConvocacaoId : Guid.CreateVersion7(), "BAIXA");
+
+        CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
+
+        aberto.ItensDeConferencia.Select(static item => item.Chave).Should().Equal("renda");
+        // Só os itens do cadastro leem documentos; a condição do item de conferência precisa apenas das respostas.
+        await cenario.Envios.Received(1).ListarDocumentosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Abrir_ItemSobreDadoSensivel_VemComAPermissaoDaBanca()
+    {
+        CenarioDaConsultaDosCadastros cenario = Cenario();
         cenario.Processo.Responder(CenarioDosDadosAnalisados.CorOuRaca, "PARDA");
         Guid versao = cenario.Publicar(DePessoaParda);
 
@@ -82,7 +127,7 @@ public sealed class ItensDeConferenciaDoCadastroTests
     [Fact]
     public async Task Abrir_InscricaoQueNaoEstaEnviada_TrazSoOsItensSemCondicao()
     {
-        CenarioDaConsultaDosCadastros cenario = Cenario(PermissaoSelecao.DadosPessoaisConsultar);
+        CenarioDaConsultaDosCadastros cenario = Cenario();
         cenario.Processo.Responder(CenarioDosDadosAnalisados.Escola, "PUBLICA").Situacao = SituacaoInscricao.Cancelada;
         Guid versao = cenario.Publicar(Item("assinatura", 1), DeEscolaPublica);
 
@@ -111,7 +156,7 @@ public sealed class ItensDeConferenciaDoCadastroTests
     [Fact]
     public async Task Abrir_QuandoAApuracaoDasRespostasFalha_DevolveAFalhaEmVezDeUmaListaIncompleta()
     {
-        CenarioDaConsultaDosCadastros cenario = Cenario(PermissaoSelecao.DadosPessoaisConsultar);
+        CenarioDaConsultaDosCadastros cenario = Cenario();
         cenario.Processo.Responder(CenarioDosDadosAnalisados.Escola, "PUBLICA");
         DomainError falha = new("uniplus.teste.fuso_indisponivel", "O fuso institucional não está disponível.");
         cenario.Processo.Fuso.Resolver().Returns(Result<TimeZoneInfo>.Failure(falha));
@@ -123,8 +168,7 @@ public sealed class ItensDeConferenciaDoCadastroTests
         aberto.Error.Should().Be(falha);
     }
 
-    private static CenarioDaConsultaDosCadastros Cenario(params PermissaoSelecao[] sobreOsDados) =>
-        new([PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConsultar, .. sobreOsDados]);
+    private static CenarioDaConsultaDosCadastros Cenario() => new([PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConsultar]);
 
     private static async Task<string[]> ItensAsync(CenarioDaConsultaDosCadastros cenario, Guid versao, string modalidade = "LB_PPI")
     {

@@ -4,20 +4,27 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CapacidadesNaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca.ConfiguracaoComConsultaAoInepDeTeste;
@@ -35,6 +42,8 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
     private readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
+    private readonly IDesignacoesDeQuemAvaliaRepository _designacoes = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
+    private readonly IUserContext _usuario = Substitute.For<IUserContext>();
 
     public ObterCapacidadesNaBancaQueryHandlerTests() => Responder(ResultadoDoAcesso.Negado);
 
@@ -53,20 +62,30 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
             .Returns(ResultadoDoAcesso.Permitido);
     }
 
-    private void Vigente(params FaseCronograma[] fases)
+    private void Vigente(params FaseCronograma[] fases) =>
+        Vigente(Configuracao(fases, [.. fases.Select(fase => EtapaDaNota(fase.Codigo))]));
+
+    private void Vigente(ConfiguracaoPublicada configuracao)
     {
         VersaoConfiguracao versao = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_processoId);
-        DivulgacaoDeTeste.ConfigurarDivulgada(_processos, _codecs, versao, Configuracao(fases, [.. fases.Select(fase => EtapaDaNota(fase.Codigo))]));
+        DivulgacaoDeTeste.ConfigurarDivulgada(_processos, _codecs, versao, configuracao);
         _processos.ObterVersaoVigenteAsync(_processoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
     }
 
-    private Task<Result<CapacidadesNaBancaDto>> ConsultarAsync() =>
+    private Task<Result<CapacidadesNaBancaDto>> ConsultarAsync() => ConsultarAsync(_verificador);
+
+    private Task<Result<CapacidadesNaBancaDto>> ConsultarAsync(IVerificadorDeAcesso verificador) =>
         ObterCapacidadesNaBancaQueryHandler.Handle(
             new ObterCapacidadesNaBancaQuery(_processoId),
             new ResolvedorDoAtoDaBancaDoInep(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
             new ResolvedorDoAtoDaBancaDaHomologacao(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
-            _verificador,
+            Avaliacao(verificador),
+            verificador,
             CancellationToken.None);
+
+    private BancasEmQueAPessoaAvalia Avaliacao(IVerificadorDeAcesso verificador) => new(
+        new(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), DivulgacaoDeTeste.Relogio),
+        new(verificador, _designacoes, new AutoriaDoAto(_usuario, DivulgacaoDeTeste.Relogio)), verificador);
 
     private static FaseCronograma FaseComUmaBanca(string chave, int ordem = 1) =>
         FaseQueConfirmaOInep(Fase + ordem, ordem, 2026, [BancaDeHomologacao(chave), BancaDeImportacao(chave + "_inep")]);
@@ -80,7 +99,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, true, false, []));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, true, false, [], []));
     }
 
     [Fact(DisplayName = "a permissão negada impede resolver conflito")]
@@ -114,7 +133,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(true, true, false, false, false, false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(true, true, false, false, false, false, [], []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
     }
 
     [Fact(DisplayName = "a designação à banca liga a consulta do retorno e a dos envios, e não gerar nem importar")]
@@ -126,7 +145,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, true, true, false, false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, true, true, false, false, [], []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
     }
 
     [Fact(DisplayName = "emitir o parecer sobre a inscrição na homologação vem verdadeiro quando a permissão é concedida")]
@@ -137,7 +156,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(true, true, true, true, true, true, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(true, true, true, true, true, true, [], []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
     }
 
     [Fact(DisplayName = "basta uma banca elegível: a permissão concedida só na segunda banca liga a capacidade")]
@@ -184,6 +203,25 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
 
         resultado.Value!.BancasDeHomologacao.Should().ContainSingle().Which.BancaId.Should().Be(segunda.BancasRequeridas.First().Id);
         resultado.Value.DecidirHomologacao.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Consultar_PessoaQueAvaliaNumaBancaDeEtapa_TrazABancaSemLigarAsOutrasCapacidades()
+    {
+        BancaDaEtapa banca = BancaQueAvaliaCadastrosDeTeste.Criar();
+        Vigente(BancaQueAvaliaCadastrosDeTeste.Configuracao(banca));
+        IVerificadorDeAcesso acesso = new DecisoesDeAcessoDeTeste("avaliadora", PermissaoSelecao.AvaliacoesAvaliar).DesignadaA(banca.Id).Verificador;
+        PessoaDaBanca pessoa = new("emissor-de-teste", "avaliadora");
+        _usuario.Issuer.Returns(pessoa.Emissor);
+        _usuario.UserId.Returns(pessoa.ContaId);
+        _designacoes.ObterEmExercicioAsync(banca.Id, pessoa, DivulgacaoDeTeste.DentroDoPeriodo, Arg.Any<CancellationToken>()).Returns(
+            DesignacaoNaBanca.Criar(banca.Id, pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, DivulgacaoDeTeste.InicioDoPeriodo));
+
+        CapacidadesNaBancaDto capacidades = (await ConsultarAsync(acesso)).Value!;
+
+        capacidades.BancasDeAvaliacao.Should().ContainSingle().Which.BancaId.Should().Be(banca.Id);
+        capacidades.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], []),
+            opcoes => opcoes.Excluding(x => x.BancasDeAvaliacao));
     }
 
     [Fact(DisplayName = "a pergunta usa o recurso da banca na unidade da fase, com a classe de proteção que cada permissão declara")]
@@ -237,7 +275,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.BancasDeHomologacao.Should().BeEmpty();
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
     }
 
     [Fact(DisplayName = "a identidade incompleta recusa a consulta, como em qualquer decisão de acesso")]
@@ -270,7 +308,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, true, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, true, [], []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
         string permissao = PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Requisito.Permissao;
         await _verificador.Received().PodeAsync(
             Arg.Is<PermissionRequirement>(requisito => requisito.Permissao == permissao),
@@ -288,7 +326,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
     }
 
     [Fact(DisplayName = "o processo sem versão vigente responde tudo falso, sem perguntar ao acesso")]
@@ -299,7 +337,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
         await _verificador.DidNotReceiveWithAnyArgs().PodeAsync(default!, default, default);
     }
 

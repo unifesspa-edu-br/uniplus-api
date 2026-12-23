@@ -11,8 +11,8 @@ using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
-/// A URL assinada de leitura de um arquivo verificado, a mesma resposta para o candidato que abre o próprio documento e
-/// para quem opera o processo: só o arquivo verificado sai do armazenamento, com o nome que a listagem da inscrição mostra.
+/// A URL assinada de leitura de um arquivo verificado, a mesma resposta para o candidato que abre o próprio documento, para
+/// quem opera o processo e para a banca: só o arquivo verificado sai do armazenamento, com o nome que a tela de cada um mostra.
 /// Quem chama já decidiu se a pessoa pode ler este arquivo.
 /// </summary>
 public sealed class EmissaoDoAcessoAoArquivo
@@ -46,7 +46,7 @@ public sealed class EmissaoDoAcessoAoArquivo
         // O arquivo saiu da inscrição entre a busca e a releitura: para quem pede é o mesmo que não existir.
         return nome is null
             ? Result<AcessoArquivoDoCandidatoDto>.Failure(AcessoAoDocumentoDaInscricao.ArquivoNaoEncontrado)
-            : await GerarAcessoAsync(arquivo.ChaveDefinitiva, nome, cancellationToken).ConfigureAwait(false);
+            : await EmitirComONomeAsync(arquivo.ChaveDefinitiva, nome, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>O nome que a listagem da inscrição informa para o arquivo: o download usa o mesmo nome que a tela mostra.</summary>
@@ -55,7 +55,11 @@ public sealed class EmissaoDoAcessoAoArquivo
         return await _documentos.NomeParaDownloadAsync(arquivo.InscricaoId, arquivo.Id, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<AcessoArquivoDoCandidatoDto>> GerarAcessoAsync(string chave, string nome, CancellationToken cancellationToken)
+    /// <summary>
+    /// Emite o acesso com o nome que quem chama mostra para o arquivo. Quem chama já conferiu que o arquivo está verificado e que a pessoa
+    /// pode abri-lo.
+    /// </summary>
+    internal async Task<Result<AcessoArquivoDoCandidatoDto>> EmitirComONomeAsync(string chave, string nome, CancellationToken cancellationToken)
     {
         DateTimeOffset emitidoEm = _clock.GetUtcNow();
         string url = await _storage.GerarUrlLeituraAsync(chave, nome, PrazosDoArquivoEnviado.Leitura, cancellationToken).ConfigureAwait(false);

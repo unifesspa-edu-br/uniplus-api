@@ -83,12 +83,25 @@ public static class SelecaoApplicationServiceRegistration
     private static void AddConsultaDosCadastros(IServiceCollection services)
     {
         services.AddScoped<QuemLeOsCadastros>();
+        services.AddScoped<BancasEmQueAPessoaAvalia>();
         services.AddScoped<ProjecaoDosCadastros>();
         services.AddScoped<ListagemDosCadastros>();
         services.AddScoped<ResumoDosCadastros>();
+        AddAberturaDoCadastro(services);
+    }
+
+    private static void AddAberturaDoCadastro(IServiceCollection services)
+    {
+        services.AddScoped<AcessoAoConteudoDoCadastro>();
+        services.AddScoped<LeituraDosCadastros>();
+        services.AddScoped<ApuracaoDosCadastros>();
+        services.AddScoped<DocumentosDoCadastro>();
+        services.AddScoped<ItensDoCadastroAberto>();
         services.AddScoped<ItensDeConferenciaDoCadastro>();
         services.AddScoped<ConteudoLidoPelaBanca>();
+        services.AddScoped<AcessoAoCadastro>();
         services.AddScoped<AberturaDoCadastro>();
+        services.AddScoped<AberturaDoArquivoDoCadastro>();
     }
 
     private static void AddComposicaoDasBancas(IServiceCollection services)

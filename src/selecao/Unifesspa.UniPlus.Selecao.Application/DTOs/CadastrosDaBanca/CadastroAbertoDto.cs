@@ -27,6 +27,28 @@ public sealed record CadastroAbertoDto(
     public required IReadOnlyList<MotivoParaDecidirDto> MotivosDeDecisao { get; init; }
 
     public required IReadOnlyList<ItemAConferirDto> ItensDeConferencia { get; init; }
+
+    /// <summary>Os documentos que a banca analisa ou só confere, entregues ou não: os da pessoa candidata e os das pessoas da família, na ordem do edital.</summary>
+    public required IReadOnlyList<ItemDoCadastroDto> Itens { get; init; }
+
+    /// <summary>O envio mais recente de um formulário desta convocação; ausente quando nenhum foi enviado.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? EnviadoEm { get; init; }
+
+    /// <summary>
+    /// O que a pessoa candidata declarou e a etapa da banca analisa, por formulário e seção: os dados que dizem quem passa pela etapa e os
+    /// que fazem valer a exigência de um documento que a banca abre. O que a etapa não analisa não aparece nem é indicado; vazio quando não
+    /// há dado a mostrar.
+    /// </summary>
+    public required IReadOnlyList<SecaoDeclaradaDto> DadosDeclarados { get; init; }
+
+    /// <summary>
+    /// Os dados calculados pelo sistema que a etapa da banca analisa, como a renda e a idade, por pessoa: primeiro a candidata, depois as da
+    /// família na ordem em que foram informadas. Só aparece o dado que diz quem passa pela etapa ou que faz valer a exigência de um documento
+    /// que a banca abre, com o valor usado nessa avaliação; o dado de que ele é calculado não aparece por causa dele. Vazio quando não há
+    /// dado a mostrar.
+    /// </summary>
+    public required IReadOnlyList<DadosCalculadosDaPessoaDto> DadosCalculados { get; init; }
 }
 
 /// <param name="MotivoDeDecisaoId">O identificador que o parecer recebe para citar o motivo.</param>

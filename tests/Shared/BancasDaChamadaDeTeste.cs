@@ -26,7 +26,7 @@ internal static class BancasDaChamadaDeTeste
         ChaveDaFase,
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), CodigoDaFase, OrigemDataFase.NaExecucao, agrupaEtapas: true,
             permitePedidoDeReenvio: true, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-        new DecisoesDeCronogramaDaFase(1, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Cga),
+        new DecisoesDeCronogramaDaFase(2, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Cga),
         new PublicacoesDaFase([], null), bancas).Value!;
 
     internal static BancaDaEtapa Banca(string chave, TipoDeBanca tipo, PapelDaBanca papel = PapelDaBanca.AvaliaOMerito) =>

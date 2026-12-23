@@ -1,0 +1,76 @@
+namespace Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+
+using System.Text.Json.Serialization;
+
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
+/// <summary>Um documento da pessoa candidata ou de uma pessoa da família que a banca analisa ou só confere, entregue ou não.</summary>
+public sealed record ItemDoCadastroDto
+{
+    /// <summary>
+    /// O identificador que o parecer recebe para decidir o documento. Ausente quando não há o que esta banca decida: o documento não foi
+    /// entregue e não é cobrado, ainda não se sabe se a exigência vale e o arquivo não pode ser aberto, ou o documento não é da etapa da
+    /// banca.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? ItemId { get; init; }
+
+    /// <summary>A exigência de documento do edital que a chamada segue.</summary>
+    public required ExigenciaDoItemDto Exigencia { get; init; }
+
+    /// <summary>A pessoa a quem o documento se refere; ausente quando a exigência não se repete por pessoa.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PessoaDoItemDto? Pessoa { get; init; }
+
+    /// <summary>O código do formulário em que o documento é enviado.</summary>
+    public required string FormularioCodigo { get; init; }
+
+    /// <summary>Se o edital declara o documento obrigatório.</summary>
+    public required bool Obrigatoria { get; init; }
+
+    /// <summary>Se outro documento já cumpriu o mesmo grupo de comprovação, e este não é mais necessário.</summary>
+    public required bool Dispensada { get; init; }
+
+    /// <summary>
+    /// Se ainda não se sabe se a exigência vale para a pessoa, por faltar resposta, por depender de fase posterior ou por não se saber se
+    /// ela passa pela etapa.
+    /// </summary>
+    public required bool Indefinida { get; init; }
+
+    /// <summary>
+    /// Se a banca só confere se o documento é o pedido: ele é da habilitação, ou a pré-análise o confere, e não é da etapa desta banca. O item
+    /// vem sem identificador e não é preciso para concluir o parecer.
+    /// </summary>
+    public required bool SoParaConferir { get; init; }
+
+    /// <summary>A entrega do documento.</summary>
+    public required CodigoComRotulo<SituacaoDaEntrega> Situacao { get; init; }
+
+    /// <summary>Os arquivos verificados; ausente quando o documento não foi entregue ou quem consulta não pode abri-lo.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ArquivoDoItemDto>? Arquivos { get; init; }
+
+    /// <summary>O envio de onde o documento veio; ausente quando ele não foi entregue ou quem consulta não pode abri-lo.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EnvioDoItemDto? Envio { get; init; }
+}
+
+/// <param name="Id">O identificador da exigência.</param>
+/// <param name="Nome">O nome do tipo de documento pedido.</param>
+public sealed record ExigenciaDoItemDto(Guid Id, string Nome);
+
+/// <param name="OcorrenciaId">A referência da pessoa no formulário.</param>
+/// <param name="Rotulo">Como a pessoa é identificada na ordem em que foi informada, como «Integrante 1».</param>
+public sealed record PessoaDoItemDto(string OcorrenciaId, string Rotulo);
+
+/// <param name="ArquivoId">O identificador do arquivo.</param>
+/// <param name="Rotulo">O nome com que a pessoa candidata também vê o arquivo, como «Arquivo 1».</param>
+/// <param name="Formato">O formato que a verificação encontrou.</param>
+/// <param name="TamanhoBytes">O tamanho do arquivo, em bytes.</param>
+public sealed record ArquivoDoItemDto(Guid ArquivoId, string Rotulo, CodigoComRotulo<FormatoPermitido> Formato, long TamanhoBytes);
+
+/// <param name="EnviadoEm">
+/// Quando foi o último envio do formulário que trouxe o documento, que pode ser o da inscrição ou o de uma convocação anterior.
+/// </param>
+public sealed record EnvioDoItemDto(DateTimeOffset EnviadoEm);

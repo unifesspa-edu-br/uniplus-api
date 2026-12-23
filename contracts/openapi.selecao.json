@@ -1997,6 +1997,154 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/avaliacoes/{avaliacaoId}/arquivos/{arquivoId}/acesso": {
+      "get": {
+        "tags": [
+          "CadastrosDaBanca"
+        ],
+        "operationId": "ObterAcessoAoArquivoDaAvaliacao",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "avaliacaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "arquivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "forma",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/FormaDeEntregaDoArquivoCodigo"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "etapaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bancaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.acesso-arquivo-da-avaliacao.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcessoArquivoDoCandidatoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/calculos-da-classificacao": {
       "post": {
         "tags": [
@@ -23158,6 +23306,31 @@
           }
         }
       },
+      "ArquivoDoItemDto": {
+        "required": [
+          "arquivoId",
+          "rotulo",
+          "formato",
+          "tamanhoBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "arquivoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "formato": {
+            "$ref": "#/components/schemas/FormatoPermitido"
+          },
+          "tamanhoBytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "ArquivoDoModeloCertameDto": {
         "required": [
           "formato",
@@ -23957,6 +24130,44 @@
           }
         }
       },
+      "BancaDeAvaliacaoDto": {
+        "required": [
+          "faseId",
+          "etapaId",
+          "bancaId",
+          "nome",
+          "podeConduzir",
+          "papel",
+          "modoDeDeliberacao"
+        ],
+        "type": "object",
+        "properties": {
+          "faseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "etapaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bancaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "podeConduzir": {
+            "type": "boolean"
+          },
+          "papel": {
+            "$ref": "#/components/schemas/PapelDaBancaCodigo"
+          },
+          "modoDeDeliberacao": {
+            "$ref": "#/components/schemas/ModoDeDeliberacaoCodigo"
+          }
+        }
+      },
       "BancaDeHomologacaoDto": {
         "required": [
           "faseId",
@@ -24363,7 +24574,10 @@
           "situacao",
           "atribuidaAMim",
           "motivosDeDecisao",
-          "itensDeConferencia"
+          "itensDeConferencia",
+          "itens",
+          "dadosDeclarados",
+          "dadosCalculados"
         ],
         "type": "object",
         "properties": {
@@ -24403,6 +24617,31 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ItemAConferirDto"
+            }
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDoCadastroDto"
+            }
+          },
+          "enviadoEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "dadosDeclarados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecaoDeclaradaDto"
+            }
+          },
+          "dadosCalculados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DadosCalculadosDaPessoaDto"
             }
           }
         }
@@ -24874,7 +25113,8 @@
           "consultarEnviosDoInep",
           "resolverConflitoDoInep",
           "decidirHomologacao",
-          "bancasDeHomologacao"
+          "bancasDeHomologacao",
+          "bancasDeAvaliacao"
         ],
         "type": "object",
         "properties": {
@@ -24900,6 +25140,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BancaDeHomologacaoDto"
+            }
+          },
+          "bancasDeAvaliacao": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BancaDeAvaliacaoDto"
             }
           }
         }
@@ -27120,6 +27366,48 @@
           }
         }
       },
+      "DadoAnalisadoDto": {
+        "required": [
+          "dadoCodigo",
+          "rotulo",
+          "descricao",
+          "tipo",
+          "componente",
+          "semAcesso"
+        ],
+        "type": "object",
+        "properties": {
+          "dadoCodigo": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/FormaDoValorDoItem"
+          },
+          "componente": {
+            "$ref": "#/components/schemas/ExibicaoDoValorDoItem"
+          },
+          "semAcesso": {
+            "type": "boolean"
+          },
+          "valor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "O valor do item, na forma que \u0060tipo\u0060 define (a forma de cada c\u00F3digo est\u00E1 em \u0060FormaDoValorDoItemCodigo\u0060). O \u0060componente\u0060 s\u00F3 diz como a tela mostra o valor, sem mudar a forma. Com tipo \u0060OPCAO\u0060 ou \u0060OPCOES\u0060, o valor sai como c\u00F3digo e r\u00F3tulo (uma lista no caso de \u0060OPCOES\u0060). O r\u00F3tulo pode vir das op\u00E7\u00F5es declaradas pelo processo e congeladas na publica\u00E7\u00E3o ou dos valores de dom\u00EDnio congelados; para UF, vem da lista oficial. Se n\u00E3o houver r\u00F3tulo, usa-se o pr\u00F3prio c\u00F3digo. No caso de munic\u00EDpio, o c\u00F3digo e o nome gravados na resposta saem como foram gravados. Ausente quando o item n\u00E3o foi respondido. O n\u00FAmero de documento sai mascarado. Ausente tamb\u00E9m quando \u0060semAcesso\u0060 \u00E9 verdadeiro.",
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          }
+        }
+      },
       "DadoColetadoDto": {
         "required": [
           "dadoCodigo",
@@ -27258,6 +27546,30 @@
             ],
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "DadosCalculadosDaPessoaDto": {
+        "required": [
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "pessoa": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PessoaDoItemDto"
+              }
+            ]
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DadoAnalisadoDto"
             }
           }
         }
@@ -29674,7 +29986,7 @@
         "description": "N\u00FAmero com at\u00E9 quatro casas decimais e no m\u00E1ximo 99.999.999.999.999,9999, as medidas da coluna do banco que o grava.",
         "type": "number",
         "multipleOf": 0.0001,
-        "maximum": 99999999999999.9999
+        "maximum": 100000000000000.0
       },
       "DocumentoDaConfiguracaoComunsIdentificadorDaConta": {
         "title": "Identificador da conta",
@@ -34026,6 +34338,18 @@
           }
         }
       },
+      "EnvioDoItemDto": {
+        "required": [
+          "enviadoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "enviadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "EscolhaDaValidade": {
         "required": [
           "codigo",
@@ -34686,6 +35010,22 @@
           }
         }
       },
+      "ExigenciaDoItemDto": {
+        "required": [
+          "id",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
       "FaixaDeIntegrantes": {
         "required": [
           "minimo",
@@ -35186,6 +35526,14 @@
         ],
         "type": "string",
         "description": "- \u0060DOCUMENTO\u0060: Documento\n- \u0060TODOS_OS_ITENS\u0060: Todos estes itens\n- \u0060QUANTIDADE_MINIMA_DE_ITENS\u0060: Pelo menos a quantidade indicada destes itens"
+      },
+      "FormaDeEntregaDoArquivoCodigo": {
+        "enum": [
+          "PARA_BAIXAR",
+          "PARA_VER"
+        ],
+        "type": "string",
+        "description": "- \u0060PARA_BAIXAR\u0060: Para baixar \u2014 O navegador baixa o arquivo.\n- \u0060PARA_VER\u0060: Para ver \u2014 O navegador exibe PDF, JPEG e PNG; qualquer outro tipo \u00E9 baixado."
       },
       "FormaDoValorDoItem": {
         "required": [
@@ -36138,6 +36486,28 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OcorrenciaDaInscricaoDto"
+            }
+          }
+        }
+      },
+      "GrupoDeclaradoDto": {
+        "required": [
+          "codigo",
+          "rotulo",
+          "ocorrencias"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "ocorrencias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OcorrenciaDeclaradaDto"
             }
           }
         }
@@ -37455,6 +37825,77 @@
           },
           "podeRevelar": {
             "type": "boolean"
+          }
+        }
+      },
+      "ItemDoCadastroDto": {
+        "required": [
+          "exigencia",
+          "formularioCodigo",
+          "obrigatoria",
+          "dispensada",
+          "indefinida",
+          "soParaConferir",
+          "situacao"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "exigencia": {
+            "$ref": "#/components/schemas/ExigenciaDoItemDto"
+          },
+          "pessoa": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PessoaDoItemDto"
+              }
+            ]
+          },
+          "formularioCodigo": {
+            "type": "string"
+          },
+          "obrigatoria": {
+            "type": "boolean"
+          },
+          "dispensada": {
+            "type": "boolean"
+          },
+          "indefinida": {
+            "type": "boolean"
+          },
+          "soParaConferir": {
+            "type": "boolean"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaEntrega"
+          },
+          "arquivos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ArquivoDoItemDto"
+            }
+          },
+          "envio": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EnvioDoItemDto"
+              }
+            ]
           }
         }
       },
@@ -39241,6 +39682,28 @@
           }
         }
       },
+      "OcorrenciaDeclaradaDto": {
+        "required": [
+          "id",
+          "titulo",
+          "itens"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DadoAnalisadoDto"
+            }
+          }
+        }
+      },
       "OcorrenciaDeGrupoInscricaoInput": {
         "required": [
           "id",
@@ -40798,6 +41261,21 @@
           "fim": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PessoaDoItemDto": {
+        "required": [
+          "ocorrenciaId",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "ocorrenciaId": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": "string"
           }
         }
       },
@@ -44678,6 +45156,41 @@
           }
         }
       },
+      "SecaoDeclaradaDto": {
+        "required": [
+          "formularioCodigo",
+          "codigo",
+          "itens",
+          "grupos"
+        ],
+        "type": "object",
+        "properties": {
+          "formularioCodigo": {
+            "type": "string"
+          },
+          "codigo": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DadoAnalisadoDto"
+            }
+          },
+          "grupos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrupoDeclaradoDto"
+            }
+          }
+        }
+      },
       "SecaoDoComprovanteDto": {
         "required": [
           "codigo",
@@ -44908,6 +45421,30 @@
           "CONCLUIDA"
         ],
         "type": "string"
+      },
+      "SituacaoDaEntrega": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDaEntregaCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDaEntregaCodigo": {
+        "enum": [
+          "ENTREGUE",
+          "NAO_ENTREGUE",
+          "ENTREGUE_SEM_ACESSO"
+        ],
+        "type": "string",
+        "description": "- \u0060ENTREGUE\u0060: Entregue \u2014 O documento foi entregue, e quem consulta pode abrir os arquivos.\n- \u0060NAO_ENTREGUE\u0060: N\u00E3o entregue \u2014 N\u00E3o h\u00E1 arquivo entregue para o documento.\n- \u0060ENTREGUE_SEM_ACESSO\u0060: Entregue, sem acesso \u2014 O documento foi entregue, e quem consulta n\u00E3o pode abri-lo."
       },
       "SituacaoDaEdicaoComparada": {
         "required": [

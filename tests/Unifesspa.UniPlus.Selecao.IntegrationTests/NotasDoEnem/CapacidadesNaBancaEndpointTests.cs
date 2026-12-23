@@ -26,6 +26,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Parecer;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -173,6 +174,75 @@ public sealed class CapacidadesNaBancaEndpointTests(CascadingFixture fixture)
         using JsonDocument corpo = JsonDocument.Parse(await primeira.Content.ReadAsStringAsync());
         corpo.RootElement.GetProperty("bancasDeHomologacao").GetArrayLength().Should().Be(0);
         (await LerAsync(segunda)).Should().Be((false, false, false, false, false, false));
+    }
+
+    [Theory]
+    [InlineData(FuncaoNaBanca.Presidencia, true)]
+    [InlineData(FuncaoNaBanca.Integrante, false)]
+    public async Task Consultar_ComOPerfilDaAnalise_ListaABancaCujosCadastrosAPessoaLe(FuncaoNaBanca funcao, bool conduz)
+    {
+        await using LeituraPelaRotaDeTeste leitura = await LeituraPelaRotaDeTeste.CriarAsync(fixture);
+        await leitura.Pessoa.ConcederAsync(PerfisDeOperacaoDoRepositorio.PermissoesDo("Análise dos convocados"));
+        await leitura.Pessoa.DesignarAsync(funcao);
+
+        JsonElement banca = (await BancasDeAvaliacaoAsync(leitura)).Should().ContainSingle().Subject;
+
+        LeituraPelaRotaDeTeste.Campos(banca).Should().Equal("faseId", "etapaId", "bancaId", "nome", "podeConduzir", "papel", "modoDeDeliberacao");
+        banca.GetProperty("nome").GetString().Should().Be("Banca de entrevista 1");
+        banca.GetProperty("podeConduzir").GetBoolean().Should().Be(conduz);
+        banca.GetProperty("papel").GetString().Should().Be("AVALIA_O_MERITO");
+        banca.GetProperty("modoDeDeliberacao").GetString().Should().Be("ATO_INDIVIDUAL");
+        using HttpResponseMessage lista = await leitura.EnviarAsync(LeituraPelaRotaDeTeste.RotaDe(leitura.Cenario.ProcessoId,
+            banca.GetProperty("faseId").GetGuid(), banca.GetProperty("etapaId").GetGuid(), banca.GetProperty("bancaId").GetGuid(), LeituraPelaRotaDeTeste.Lista));
+        lista.StatusCode.Should().Be(HttpStatusCode.OK, await lista.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Consultar_SoComPermissaoOuSoComDesignacaoNaBancaQueAvalia_NaoListaABanca()
+    {
+        await using LeituraPelaRotaDeTeste semDesignacao = await LeituraPelaRotaDeTeste.CriarAsync(fixture);
+        await semDesignacao.Pessoa.ConcederAsync(PerfisDeOperacaoDoRepositorio.PermissoesDo("Análise dos convocados"));
+        await using LeituraPelaRotaDeTeste semPermissao = await LeituraPelaRotaDeTeste.CriarAsync(fixture);
+        await semPermissao.Pessoa.DesignarAsync(FuncaoNaBanca.Presidencia);
+
+        await ConferirSemLeituraAsync(semDesignacao, HttpStatusCode.NotFound);
+        await ConferirSemLeituraAsync(semPermissao, HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Consultar_DesignacaoRevogadaNaBancaQueAvalia_NaoListaABanca()
+    {
+        await using LeituraPelaRotaDeTeste leitura = await LeituraPelaRotaDeTeste.CriarAsync(fixture);
+        DesignacaoNaBanca designacao = await leitura.HabilitarAsync(FuncaoNaBanca.Presidencia);
+        designacao.Revogar(designacao.Pessoa, DateTimeOffset.UtcNow).IsSuccess.Should().BeTrue();
+        await leitura.Cenario.Designacoes.Contexto.SaveChangesAsync();
+
+        await ConferirSemLeituraAsync(leitura, HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Consultar_PessoaInscritaNoProcesso_NaoListaABancaQueAvalia()
+    {
+        await using LeituraPelaRotaDeTeste leitura = await LeituraPelaRotaDeTeste.CriarAsync(fixture);
+        await leitura.HabilitarAsync(FuncaoNaBanca.Presidencia);
+        await leitura.InscreverPessoaAsync();
+
+        await ConferirSemLeituraAsync(leitura, HttpStatusCode.Forbidden);
+    }
+
+    private static async Task ConferirSemLeituraAsync(LeituraPelaRotaDeTeste leitura, HttpStatusCode respostaDaLista)
+    {
+        using HttpResponseMessage lista = await leitura.ObterAsync(LeituraPelaRotaDeTeste.Lista);
+
+        lista.StatusCode.Should().Be(respostaDaLista);
+        (await BancasDeAvaliacaoAsync(leitura)).Should().BeEmpty();
+    }
+
+    private static async Task<JsonElement[]> BancasDeAvaliacaoAsync(LeituraPelaRotaDeTeste leitura)
+    {
+        using HttpResponseMessage resposta = await leitura.EnviarAsync(Rota(leitura.Cenario.ProcessoId));
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        return [.. (await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta)).GetProperty("bancasDeAvaliacao").EnumerateArray()];
     }
 
     [Fact(DisplayName = "o processo que não existe responde 404 e a requisição sem login responde 401")]

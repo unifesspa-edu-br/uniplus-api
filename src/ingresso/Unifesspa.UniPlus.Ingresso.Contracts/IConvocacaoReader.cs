@@ -17,4 +17,7 @@ public interface IConvocacaoReader
     /// não existe ou foi excluída não tem convocação; a de publicação futura tem.
     /// </summary>
     Task<IReadOnlyList<ConvocacaoView>> DaChamadaAsync(Guid chamadaId, CancellationToken cancellationToken);
+
+    /// <summary>A oferta de curso do grupo de origem de cada convocação pedida, pela convocação. As excluídas não aparecem.</summary>
+    Task<IReadOnlyDictionary<Guid, Guid>> OfertasDeCursoAsync(IReadOnlyCollection<Guid> convocacaoIds, CancellationToken cancellationToken);
 }

@@ -1,5 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
 /// <summary>
 /// O que a pessoa pode fazer, pelas bancas do processo, nos atos que dependem de designação: cada campo é verdadeiro quando
 /// existe ao menos uma banca do processo em que ela tem a concessão na unidade da fase, a designação e a função que o ato pede
@@ -12,6 +16,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 /// <param name="ResolverConflitoDoInep">Resolver as divergências do retorno do INEP: permissão de resolver conflito e designação à banca.</param>
 /// <param name="BancasDeHomologacao">Bancas em que a pessoa pode emitir parecer de homologação.</param>
 /// <param name="DecidirHomologacao">Emitir o parecer sobre as inscrições na homologação em alguma banca de homologação.</param>
+/// <param name="BancasDeAvaliacao">Bancas em que a pessoa pode ver os cadastros a avaliar; vazia quando não há nenhuma.</param>
 public sealed record CapacidadesNaBancaDto(
     bool GerarEnvioAoInep,
     bool ImportarRetornoDoInep,
@@ -19,10 +24,28 @@ public sealed record CapacidadesNaBancaDto(
     bool ConsultarEnviosDoInep,
     bool ResolverConflitoDoInep,
     bool DecidirHomologacao,
-    IReadOnlyList<BancaDeHomologacaoDto> BancasDeHomologacao);
+    IReadOnlyList<BancaDeHomologacaoDto> BancasDeHomologacao,
+    IReadOnlyList<BancaDeAvaliacaoDto> BancasDeAvaliacao);
 
 /// <summary>Uma banca em que a pessoa pode emitir parecer de homologação.</summary>
 /// <param name="FaseId">Identificador da fase.</param>
 /// <param name="BancaId">Identificador da banca.</param>
 /// <param name="Nome">Citação da banca na configuração vigente.</param>
 public sealed record BancaDeHomologacaoDto(Guid FaseId, Guid BancaId, string Nome);
+
+/// <summary>Uma banca de etapa em que a pessoa pode ver os cadastros a avaliar.</summary>
+/// <param name="FaseId">Identificador da fase.</param>
+/// <param name="EtapaId">Identificador da etapa.</param>
+/// <param name="BancaId">Identificador da banca.</param>
+/// <param name="Nome">Citação da banca na configuração vigente.</param>
+/// <param name="PodeConduzir">Se a pessoa conduz o trabalho da banca: vê todos os cadastros e os atribui.</param>
+/// <param name="Papel">Código do que a banca faz no processo, na configuração vigente.</param>
+/// <param name="ModoDeDeliberacao">Código de como a banca delibera, na configuração vigente.</param>
+public sealed record BancaDeAvaliacaoDto(
+    Guid FaseId,
+    Guid EtapaId,
+    Guid BancaId,
+    string Nome,
+    bool PodeConduzir,
+    [property: AceitaCodigosDe<PapelDaBanca>] string Papel,
+    [property: AceitaCodigosDe<ModoDeDeliberacao>] string ModoDeDeliberacao);

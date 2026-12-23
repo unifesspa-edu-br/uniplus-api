@@ -18,7 +18,7 @@ internal static class TitulosDasOcorrencias
         Dictionary<string, string> titulos = new(StringComparer.Ordinal);
         foreach (GrupoDoProcesso grupo in grupos.Where(g => respondidos.ContainsKey(g.Codigo)))
         {
-            foreach ((OcorrenciaDeGrupoInscricao ocorrencia, string titulo) in Do(grupo.IncluiCandidato, respondidos[grupo.Codigo]))
+            foreach ((OcorrenciaDeGrupoInscricao ocorrencia, string titulo) in Do(grupo.IncluiCandidato, respondidos[grupo.Codigo], DoCandidato))
             {
                 titulos.TryAdd(ocorrencia.Id, titulo);
             }
@@ -27,8 +27,12 @@ internal static class TitulosDasOcorrencias
         return titulos;
     }
 
-    private static IEnumerable<(OcorrenciaDeGrupoInscricao Ocorrencia, string Titulo)> Do(
-        bool incluiCandidato, IReadOnlyList<OcorrenciaDeGrupoInscricao> ocorrencias)
+    /// <summary>O título de cada ocorrência de um grupo, na ordem da lista.</summary>
+    /// <param name="incluiCandidato">Se o próprio candidato é um dos membros do grupo.</param>
+    /// <param name="ocorrencias">As ocorrências respondidas do grupo.</param>
+    /// <param name="tituloDoCandidato">Como a ocorrência dele é chamada por quem lê.</param>
+    internal static IEnumerable<(OcorrenciaDeGrupoInscricao Ocorrencia, string Titulo)> Do(
+        bool incluiCandidato, IReadOnlyList<OcorrenciaDeGrupoInscricao> ocorrencias, string tituloDoCandidato)
     {
         OcorrenciaDeGrupoInscricao? doCandidato = incluiCandidato
             ? ocorrencias.FirstOrDefault(static o => CandidatoComoMembro.EhDoCandidato(o.Respostas))
@@ -36,7 +40,7 @@ internal static class TitulosDasOcorrencias
         int integrante = 0;
         foreach (OcorrenciaDeGrupoInscricao ocorrencia in ocorrencias)
         {
-            yield return (ocorrencia, ocorrencia == doCandidato ? DoCandidato : $"Integrante {++integrante}");
+            yield return (ocorrencia, ocorrencia == doCandidato ? tituloDoCandidato : $"Integrante {++integrante}");
         }
     }
 }

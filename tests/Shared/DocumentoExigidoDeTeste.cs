@@ -58,6 +58,8 @@ internal sealed record DocumentoExigidoDeTeste
 
     private IReadOnlyList<string>? DadosComprovados { get; init; }
 
+    private ChaveLocal? ExigenciaDeEnvio { get; init; }
+
     public static DocumentoExigidoDeTeste Novo() => new();
 
     public DocumentoExigidoDeTeste NaFase(Guid faseId) => this with { FaseId = faseId };
@@ -105,6 +107,9 @@ internal sealed record DocumentoExigidoDeTeste
 
     public DocumentoExigidoDeTeste ComDadosComprovados(IReadOnlyList<string>? dados) => this with { DadosComprovados = dados };
 
+    /// <summary>A exigência que usa o arquivo enviado na outra.</summary>
+    public DocumentoExigidoDeTeste ComOArquivoDe(DocumentoExigido outra) => this with { ExigenciaDeEnvio = outra.Chave };
+
     public Result<DocumentoExigido> Criar() => DocumentoExigido.Criar(NovaChave(), Declarado());
 
     public Result<DocumentoExigido> Criar(string chave) => DocumentoExigido.Criar(ChaveLocal.Criar(chave).Value!, Declarado());
@@ -124,7 +129,7 @@ internal sealed record DocumentoExigidoDeTeste
     private ChaveLocal NovaChave() => NovaChave(TipoCodigo);
 
     private DocumentoExigidoDeclarado Declarado() =>
-        new(TipoDoDocumento(), MomentoDaColeta(), AplicabilidadeDeclarada(), IndeferimentoDeclarado(), RequisitosDoArquivo(), DadosComprovados);
+        new(TipoDoDocumento(), MomentoDaColeta(), AplicabilidadeDeclarada(), IndeferimentoDeclarado(), RequisitosDoArquivo(), DadosComprovados, ExigenciaDeEnvioChave: ExigenciaDeEnvio);
 
     private CopiaDoTipoDeDocumento TipoDoDocumento() => new(TipoDeOrigemId, TipoCodigo, TipoNome, TipoCategoria, Protecao);
 

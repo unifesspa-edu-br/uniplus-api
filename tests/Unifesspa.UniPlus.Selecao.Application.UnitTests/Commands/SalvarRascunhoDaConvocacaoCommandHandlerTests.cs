@@ -51,6 +51,16 @@ public sealed class SalvarRascunhoDaConvocacaoCommandHandlerTests
         await NadaGravadoAsync();
     }
 
+    [Fact(DisplayName = "O formulário que outra convocação já enviou não aceita rascunho nesta, e o que foi enviado não muda")]
+    public async Task Handle_EnviadoEmOutraConvocacao_RecusaORascunho()
+    {
+        PedidoCorreto();
+        _cenario.JaEnviado = true;
+
+        await RecusaAsync(PreenchimentoDaConvocacaoErrorCodes.RascunhoSoAntesDoEnvio);
+        await NadaGravadoAsync();
+    }
+
     [Fact(DisplayName = "O processo é travado antes de ler a inscrição e as versões com o período")]
     public async Task Handle_TravaOProcessoAntesDeLer()
     {

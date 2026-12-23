@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
@@ -103,5 +104,30 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
         Result<CadastroAbertoDto> cadastro = await queryBus.Send(
             new ObterCadastroDaBancaQuery(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), avaliacaoId), cancellationToken).ConfigureAwait(false);
         return cadastro.IsSuccess ? Ok(cadastro.Value) : cadastro.ToActionResult(mapper);
+    }
+
+    /// <summary>
+    /// Emite o endereço temporário para abrir um arquivo do cadastro, para quem o avalia ou para quem conduz a banca. Só abre os arquivos
+    /// que a consulta do cadastro mostra. O arquivo que não existe, o de outra inscrição, o que não cabe à banca e o que a pessoa não pode abrir
+    /// respondem o mesmo 404. O endereço vale por 300 segundos: peça um novo a cada abertura e não o guarde. Cada abertura fica no
+    /// registro de acessos.
+    /// </summary>
+    [HttpGet("avaliacoes/{avaliacaoId:guid}/arquivos/{arquivoId:guid}/acesso")]
+    [EndpointName("ObterAcessoAoArquivoDaAvaliacao")]
+    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "acesso-arquivo-da-avaliacao", Versions = [1])]
+    [ProducesResponseType(typeof(AcessoArquivoDoCandidatoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> ObterAcessoAoArquivo(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, Guid avaliacaoId,
+        Guid arquivoId, CancellationToken cancellationToken)
+    {
+        Result<AcessoArquivoDoCandidatoDto> acesso = await queryBus.Send(new ObterAcessoAoArquivoDaAvaliacaoQuery(
+            processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), avaliacaoId, arquivoId), cancellationToken).ConfigureAwait(false);
+        return acesso.IsSuccess ? Ok(acesso.Value) : acesso.ToActionResult(mapper);
     }
 }

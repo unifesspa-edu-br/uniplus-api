@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -28,6 +29,52 @@ internal static class PreAnaliseDeTeste
             [.. analise.Bancas.Concat(conferencia.Bancas).Select(banca => banca.Chave)])).IsSuccess.Should().BeTrue();
         PublicoDasEtapasDeTeste.DeclararBancas(processo);
     }
+
+    /// <summary>
+    /// A etapa que já existe passa a ser a da análise documental, e as da heteroidentificação e da avaliação biopsicossocial entram
+    /// ligadas à mesma pré-análise.
+    /// </summary>
+    /// <returns>A etapa da avaliação biopsicossocial.</returns>
+    internal static EtapaProcesso DeclararComAsTresBancas(ProcessoSeletivo processo)
+    {
+        EtapaProcesso analise = processo.Etapas.Single();
+        analise.DefinirBancas([Banca("banca_analise", TipoDeBanca.AnaliseDocumental)]);
+        analise.DefinirTiposDeDecisao([TipoMotivoDeDecisao.AnaliseDocumental.Codigo()]).IsSuccess.Should().BeTrue();
+        Declarar(processo);
+        string preAnalise = analise.EtapaDePreAnaliseChave!;
+        EtapaProcesso biopsicossocial = EtapaLigada(4, "biopsicossocial", TipoDeBanca.AvaliacaoBiopsicossocial, analise.FaseCodigo, preAnalise);
+        DefinirComPublicoEBancas(processo, [.. processo.Etapas,
+            EtapaLigada(3, "heteroidentificacao", TipoDeBanca.Heteroidentificacao, analise.FaseCodigo, preAnalise), biopsicossocial]);
+        return biopsicossocial;
+    }
+
+    private static void DefinirComPublicoEBancas(ProcessoSeletivo processo, EtapaProcesso[] etapas)
+    {
+        foreach (EtapaProcesso etapa in etapas)
+        {
+            PublicoDasEtapasDeTeste.Declarar(processo, etapa, "MODALIDADE_CONVOCACAO");
+        }
+
+        Result definidas = processo.DefinirEtapas(etapas, CenarioDeDesignacaoParaAutorizacao.ConferenciasComModalidadeAc(
+            etapas.SelectMany(static etapa => etapa.Bancas).Select(static banca => banca.Chave)));
+        definidas.IsSuccess.Should().BeTrue(definidas.Error?.Message);
+        PublicoDasEtapasDeTeste.DeclararBancas(processo);
+    }
+
+    private static EtapaProcesso EtapaLigada(int ordem, string chave, TipoDeBanca banca, string? faseCodigo, string preAnalise)
+    {
+        TipoEtapaSnapshot tipo = TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "AVALIACAO_DE_TESTE", "Avaliação de teste", admitePontuacao: false,
+            admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
+        EtapaProcesso etapa = EtapaProcesso.Criar(ChaveLocal.Criar(chave).Value!,
+            new IdentificacaoDaEtapa(banca.Rotulo(), CaraterEtapa.Eliminatoria, tipo, ordem, faseCodigo, new VinculosDaPreAnalise(null, null, preAnalise)),
+            new DeclaracaoDaAvaliacaoDaEtapa(null, null, null, null, null, null, null)).Value!;
+        etapa.DefinirBancas([Banca($"banca_{chave}", banca)]);
+        return etapa;
+    }
+
+    private static BancaDaEtapa Banca(string chave, TipoDeBanca tipo) => BancaDaEtapa.Criar(ChaveLocal.Criar(chave).Value!,
+        TiposDeBancaCopiadosDeTeste.De(tipo, Guid.CreateVersion7()), RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+            ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!);
 
     private static EtapaProcesso EtapaDeConferencia(string? faseCodigo)
     {

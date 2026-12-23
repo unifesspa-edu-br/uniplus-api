@@ -1,0 +1,139 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.CadastrosDaBanca;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Projecao;
+using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>Uma inscrição com convocações, envios e documentos que o teste declarar, e a banca que analisa os documentos dela.</summary>
+internal sealed class CenarioDosDocumentosDoCadastro
+{
+    internal const string Habilitacao = "HABILITACAO";
+
+    private static readonly DateTimeOffset Instante = new(2027, 2, 1, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly List<FormularioEnviado> _formularios = [];
+    private readonly List<ComprovanteDoEnvio> _comprovantes = [];
+    private readonly DocumentosEntreguesDeTeste _documentos;
+    private readonly Dictionary<Guid, Guid> _ofertas = [];
+    private readonly Dictionary<Guid, string> _rendaPorEnvio = [];
+    private readonly BancaDaEtapa _banca = BancaQueAvaliaCadastrosDeTeste.Criar(tipo: TipoDeBanca.AnaliseDocumental);
+    private readonly DecisoesDeAcessoDeTeste _acesso = new("avaliadora", PermissaoSelecao.AvaliacoesAvaliar);
+
+    internal CenarioDosDocumentosDoCadastro(PredicadoDnf? publico = null)
+    {
+        Etapa = BancasDaChamadaDeTeste.Etapa(1, publico, _banca);
+        _acesso.DesignadaA(_banca.Id);
+        _documentos = new(Processo.InscricaoId);
+        Inscricao = Registrar(null, "INSCRICAO");
+        Envios.ListarAsync(default!, default).ReturnsForAnyArgs(_ => new EnviosDasInscricoes([.. _formularios], [.. _comprovantes]));
+        Envios.ListarDocumentosAsync(default!, default).ReturnsForAnyArgs(chamada => _documentos.Dos(chamada.Arg<IReadOnlyCollection<Guid>>()));
+        Convocacoes.OfertasDeCursoAsync(default!, default).ReturnsForAnyArgs(_ => new Dictionary<Guid, Guid>(_ofertas));
+        Processo.Respostas.LerDosEnviosAsync(default!, default!, default).ReturnsForAnyArgs(chamada => Respostas(
+            chamada.Arg<IReadOnlyCollection<RespostasDeEnvios>>(), chamada.Arg<RespostasPedidas>()));
+    }
+
+    internal CenarioDosDadosAnalisados Processo { get; } = new() { ComHabilitacao = true };
+    internal EtapaProcesso Etapa { get; }
+
+    /// <summary>O envio da inscrição, com o comprovante: só quem se inscreveu é convocado.</summary>
+    internal Envio Inscricao { get; }
+    internal IVerificadorDeAcesso Verificador => _acesso.Verificador;
+    internal IDecisoesDaRequisicao Requisicao { get; } = Substitute.For<IDecisoesDaRequisicao>();
+    internal ILeitorDosEnviosDasInscricoes Envios { get; } = Substitute.For<ILeitorDosEnviosDasInscricoes>();
+    internal IConvocacaoReader Convocacoes { get; } = Substitute.For<IConvocacaoReader>();
+
+    /// <summary>Um cadastro de uma nova convocação da inscrição, na versão informada, com as exigências que a banca abre.</summary>
+    internal async Task<CadastroALer> ConvocarAsync(Guid versaoId, string modalidade = "LB_PPI")
+    {
+        EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(
+            new(Guid.CreateVersion7(), NumeroDaChamada.Criar(1).Value!, Processo.ProcessoId, versaoId),
+            new(Guid.CreateVersion7(), Processo.InscricaoId, modalidade), _banca.Id, _banca.Id, Instante);
+        _ofertas[encaminhamento.ConvocacaoId] = Guid.CreateVersion7();
+        ConfiguracaoVigente versao = (await Processo.Configuracoes.LerDaVersaoAsync(Processo.ProcessoId, versaoId, CancellationToken.None)).Value!;
+        return new(Guid.CreateVersion7(), new(versao, _banca, encaminhamento), ExigenciasDaBanca.De(versao.Configuracao, _banca));
+    }
+
+    /// <summary>O envio do formulário da habilitação na convocação do cadastro; repetido, é um novo comprovante do mesmo envio.</summary>
+    internal Envio EnviarHabilitacao(CadastroALer cadastro, string? renda = null)
+    {
+        Envio envio = Registrar(cadastro.Cadastro.Encaminhamento.ConvocacaoId, Habilitacao);
+        if (renda is not null) _rendaPorEnvio[envio.PreenchimentoId] = renda;
+        return envio;
+    }
+
+    private Envio Registrar(Guid? convocacaoId, string formulario)
+    {
+        FormularioEnviado? enviado = _formularios.Find(f => f.ConvocacaoId == convocacaoId && f.FormularioCodigo == formulario);
+        if (enviado is null) _formularios.Add(enviado = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, formulario));
+        ComprovanteDoEnvio comprovante = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, convocacaoId is null ? null : formulario,
+            Instante.AddHours(_comprovantes.Count));
+        _comprovantes.Add(comprovante);
+        return new(enviado.PreenchimentoId, comprovante.Id, comprovante.Instante);
+    }
+
+    /// <summary>Apresenta o documento no envio, com um arquivo por situação informada; a recusa e a verificação em curso não o entregam.</summary>
+    internal ArquivoDaApresentacao[] Entregar(Envio envio, RegraDeComprovacao regra, params SituacaoDoArquivoDoCandidato[] situacoes) =>
+        Entregar(envio, regra, membro: null, situacoes);
+
+    internal ArquivoDaApresentacao[] Entregar(Envio envio, RegraDeComprovacao regra, string? membro, params SituacaoDoArquivoDoCandidato[] situacoes) =>
+        _documentos.Entregar(envio.PreenchimentoId, regra.DocumentoExigido!, membro, situacoes);
+
+    private Dictionary<Guid, RespostasLidas> Respostas(IReadOnlyCollection<RespostasDeEnvios> envios, RespostasPedidas pedidas) =>
+        envios.ToDictionary(static envio => envio.Chave, envio => Processo.Lida(pedidas, _rendaPorEnvio
+            .Where(resposta => envio.PreenchimentoIds.Contains(resposta.Key))
+            .ToDictionary(static _ => CenarioDosDadosAnalisados.RendaDeclarada, static resposta => resposta.Value, StringComparer.Ordinal)));
+
+    internal Task<Result<IReadOnlyDictionary<Guid, DocumentosEDadosDoCadastro>>> TentarObterAsync(params CadastroALer[] cadastros) =>
+        Documentacao().ObterAsync(cadastros, Leitor(), CancellationToken.None);
+
+    /// <summary>Os itens como a resposta do cadastro aberto os leva.</summary>
+    internal async Task<ItensDoCadastro> ListarItensAsync(CadastroALer cadastro) => (await new ItensDoCadastroAberto(Documentacao())
+        .ListarAsync(cadastro.AvaliacaoId, cadastro.Cadastro, Leitor(), CancellationToken.None)).Value!;
+
+    /// <summary>O que a pessoa declarou, como a resposta do cadastro aberto o leva.</summary>
+    internal async Task<IReadOnlyList<SecaoDeclaradaDto>> ListarDeclaradosAsync(CadastroALer cadastro) =>
+        SecoesDeclaradasDoCadastro.Montar(cadastro.Cadastro.Versao, (await ListarItensAsync(cadastro)).DadosLidos);
+
+    /// <summary>Os dados calculados de cada pessoa, como a resposta do cadastro aberto os leva.</summary>
+    internal async Task<IReadOnlyList<DadosCalculadosDaPessoaDto>> ListarCalculadosAsync(CadastroALer cadastro) =>
+        DadosCalculadosDoCadastro.Montar(cadastro.Cadastro.Versao, (await ListarItensAsync(cadastro)).DadosLidos);
+
+    private DocumentosDoCadastro Documentacao() => new(new(Verificador, Requisicao), new(Processo.Inscricoes, Convocacoes, Envios),
+        new ApuracaoDosCadastros(Processo.Respostas, Processo.Datas, Processo.Fuso));
+
+    private LeitorDosCadastros Leitor() => new(_banca.Id, Guid.CreateVersion7(), Conduz: false, Decisao());
+
+    internal async Task<DocumentosEDadosDoCadastro> ObterAsync(CadastroALer cadastro) => (await TentarObterAsync(cadastro)).Value![cadastro.AvaliacaoId];
+
+    private DecisaoPermitida Decisao()
+    {
+        PermissionRequirement avaliar = PermissaoSelecao.AvaliacoesAvaliar.Requisito;
+        ResourceContext recurso = AcessoAoProcesso.AvaliacaoDaInscricao(new UnidadeDaFase(Guid.CreateVersion7(), UnidadesDeTeste.Ceps.OrigemId),
+            Processo.ProcessoId, Etapa.Id, _banca.Id, Processo.InscricaoId).Value!;
+        return (DecisaoPermitida)_acesso.Decidir(avaliar, recurso.ComSensibilidade(avaliar.Sensibilidade));
+    }
+
+    /// <summary>Um envio gravado, com o comprovante dele.</summary>
+    internal sealed record Envio(Guid PreenchimentoId, Guid ComprovanteId, DateTimeOffset Instante);
+}

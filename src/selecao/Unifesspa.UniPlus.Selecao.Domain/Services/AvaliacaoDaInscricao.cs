@@ -25,9 +25,6 @@ using ValueObjects;
 /// <remarks>Função pura: não lê nem grava nada, e a mesma entrada dá sempre o mesmo resultado.</remarks>
 public static class AvaliacaoDaInscricao
 {
-    /// <summary>A modalidade pela qual a pessoa foi convocada, que só existe na habilitação de uma convocação.</summary>
-    public const string DadoDaModalidadeDaConvocacao = "MODALIDADE_CONVOCACAO";
-
     /// <summary>O dado que diz em quais modalidades o candidato concorre.</summary>
     public const string DadoDaModalidade = ModalidadeDoCandidato.Dado;
 
@@ -69,8 +66,7 @@ public static class AvaliacaoDaInscricao
         RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario,
         IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes)
     {
-        Result<ResultadoDaComprovacao> comprovacao = AvaliadorDaComprovacao.Resolver(
-            regras, formulario.Dados, apresentacoes, OcorrenciasVisiveis(formulario));
+        Result<ResultadoDaComprovacao> comprovacao = AvaliarComprovacao(regras, formulario, apresentacoes);
         return comprovacao.IsFailure
             ? Result<IReadOnlyList<DocumentoAvaliado>>.Failure(comprovacao.Error!)
             : Result<IReadOnlyList<DocumentoAvaliado>>.Success(

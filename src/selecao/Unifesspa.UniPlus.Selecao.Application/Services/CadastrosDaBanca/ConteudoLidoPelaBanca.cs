@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
-using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
@@ -13,21 +12,37 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// <param name="Versao">A versão que a chamada segue; a retificação posterior não a muda.</param>
 /// <param name="Banca">A banca nessa versão.</param>
 /// <param name="Encaminhamento">A convocação que a banca recebeu.</param>
-/// <param name="Recurso">A avaliação da inscrição, sobre a qual se decide o que a pessoa pode ver.</param>
-internal sealed record CadastroNaVersao(ConfiguracaoVigente Versao, BancaDaEtapa Banca, EncaminhamentoDaConvocacao Encaminhamento, ResourceContext Recurso);
+internal sealed record CadastroNaVersao(ConfiguracaoVigente Versao, BancaDaEtapa Banca, EncaminhamentoDaConvocacao Encaminhamento);
 
 /// <summary>O que a banca usa para decidir um cadastro.</summary>
-internal sealed record ConteudoDoCadastro(IReadOnlyList<MotivoParaDecidirDto> Motivos, IReadOnlyList<ItemAConferirDto> ItensDeConferencia);
+internal sealed record ConteudoDoCadastro(
+    IReadOnlyList<MotivoParaDecidirDto> Motivos, IReadOnlyList<ItemAConferirDto> ItensDeConferencia, ItensDoCadastro Documentos)
+{
+    /// <summary>O que a pessoa candidata declarou e a etapa analisa.</summary>
+    internal required IReadOnlyList<SecaoDeclaradaDto> DadosDeclarados { get; init; }
+
+    /// <summary>Os dados calculados pelo sistema que a etapa analisa, por pessoa.</summary>
+    internal required IReadOnlyList<DadosCalculadosDaPessoaDto> DadosCalculados { get; init; }
+}
 
 /// <summary>Responde, a partir da banca, o que ela lê de um cadastro além do que a lista já mostra.</summary>
-public sealed class ConteudoLidoPelaBanca(IMotivoDeDecisaoDoProcessoRepository motivos, ItensDeConferenciaDoCadastro itens)
+public sealed class ConteudoLidoPelaBanca(
+    IMotivoDeDecisaoDoProcessoRepository motivos, ItensDeConferenciaDoCadastro itens, ItensDoCadastroAberto documentos)
 {
-    internal async Task<Result<ConteudoDoCadastro>> LerAsync(CadastroNaVersao cadastro, CancellationToken cancellationToken)
+    internal async Task<Result<ConteudoDoCadastro>> LerAsync(
+        Guid avaliacaoId, CadastroNaVersao cadastro, LeitorDosCadastros leitor, CancellationToken cancellationToken)
     {
-        Result<IReadOnlyList<ItemAConferirDto>> aConferir = await itens.ListarAsync(cadastro, cancellationToken).ConfigureAwait(false);
-        return aConferir.IsFailure
-            ? Result<ConteudoDoCadastro>.Failure(aConferir.Error!)
-            : Result<ConteudoDoCadastro>.Success(new(await MotivosAsync(cadastro, cancellationToken).ConfigureAwait(false), aConferir.Value!));
+        Result<IReadOnlyList<ItemAConferirDto>> aConferir = await itens.ListarAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
+        if (aConferir.IsFailure) return Result<ConteudoDoCadastro>.Failure(aConferir.Error!);
+        Result<ItensDoCadastro> dosDocumentos = await documentos.ListarAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
+        return dosDocumentos.IsFailure
+            ? Result<ConteudoDoCadastro>.Failure(dosDocumentos.Error!)
+            : Result<ConteudoDoCadastro>.Success(
+                new(await MotivosAsync(cadastro, cancellationToken).ConfigureAwait(false), aConferir.Value!, dosDocumentos.Value!)
+                {
+                    DadosDeclarados = SecoesDeclaradasDoCadastro.Montar(cadastro.Versao, dosDocumentos.Value!.DadosLidos),
+                    DadosCalculados = DadosCalculadosDoCadastro.Montar(cadastro.Versao, dosDocumentos.Value!.DadosLidos),
+                });
     }
 
     /// <summary>Os motivos que o edital deu à etapa, só dos tipos de decisão que a banca avalia.</summary>

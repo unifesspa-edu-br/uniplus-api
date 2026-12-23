@@ -12,14 +12,21 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class BancaQueAnalisaCadastros
 {
     /// <summary>A banca na configuração, ou nula quando não é de etapa ou não analisa cadastros.</summary>
-    internal static BancaDaEtapa? QueAnalisa(ConfiguracaoPublicada configuracao, Guid bancaId)
-    {
-        ArgumentNullException.ThrowIfNull(configuracao);
-        return configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.Bancas).FirstOrDefault(banca => banca.Id == bancaId &&
-            banca.Tipo.Papel == PapelDaBanca.AvaliaOMerito && banca.RegraDeDeliberacao is not null);
-    }
+    internal static BancaDaEtapa? QueAnalisa(ConfiguracaoPublicada configuracao, Guid bancaId) =>
+        QueAnalisam(configuracao).FirstOrDefault(banca => banca.Id == bancaId);
 
     /// <summary>A banca na configuração, ou nula quando ela não distribui cadastros.</summary>
     internal static BancaDaEtapa? QueDistribui(ConfiguracaoPublicada configuracao, Guid bancaId) =>
-        QueAnalisa(configuracao, bancaId) is { RegraDeDeliberacao.Modo: ModoDeDeliberacao.AtoIndividual } banca ? banca : null;
+        QueDistribuem(configuracao).FirstOrDefault(banca => banca.Id == bancaId);
+
+    /// <summary>As bancas da configuração que distribuem cadastros.</summary>
+    internal static IEnumerable<BancaDaEtapa> QueDistribuem(ConfiguracaoPublicada configuracao) =>
+        QueAnalisam(configuracao).Where(static banca => banca.RegraDeDeliberacao!.Modo == ModoDeDeliberacao.AtoIndividual);
+
+    private static IEnumerable<BancaDaEtapa> QueAnalisam(ConfiguracaoPublicada configuracao)
+    {
+        ArgumentNullException.ThrowIfNull(configuracao);
+        return configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.Bancas).Where(static banca =>
+            banca.Tipo.Papel == PapelDaBanca.AvaliaOMerito && banca.RegraDeDeliberacao is not null);
+    }
 }

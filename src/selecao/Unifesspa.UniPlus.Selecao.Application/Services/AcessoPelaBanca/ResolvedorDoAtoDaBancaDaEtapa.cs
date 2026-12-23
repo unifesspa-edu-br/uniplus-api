@@ -15,4 +15,9 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapa(ConfiguracaoVigenteDoProcesso 
             ? AtoAutorizadoDaBanca.DaAvaliacaoDosCadastros(vigente.Value!, faseId, etapaId, bancaId)
             : ResolvedorDoAtoDaBancaDoInep.AusenciaOuFalhaDeLeitura(vigente.Error!);
     }
+
+    /// <summary>As bancas do processo que distribuem cadastros, as mesmas que <see cref="ResolverAsync"/> aceita.</summary>
+    internal async Task<Result<IReadOnlyList<ContextoDaBanca>>> ContextosAsync(Guid processoId, CancellationToken cancellationToken) =>
+        ContextoDaBanca.Dos(await vigentes.LerAsync(processoId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false),
+            AtoAutorizadoDaBanca.ContextosDaAvaliacaoDosCadastros);
 }

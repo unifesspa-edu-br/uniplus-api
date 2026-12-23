@@ -140,7 +140,8 @@ public sealed class EnquadramentoDaInscricaoTests
 
         RespostasPedidas pedidas = DadosCitados(contexto, Condicao("MAIOR_IDADE_NA_FAMILIA", Operador.Igual, true)).Pedidas;
 
-        pedidas.SubitensPorGrupo["FAMILIA_INSCRICAO"].Should().BeEquivalentTo([IdadeDoMembro.Nascimento, CandidatoComoMembro.DadoParentesco]);
+        pedidas.SubitensPorGrupo["FAMILIA_INSCRICAO"].Should().BeEquivalentTo(
+            [IdadeDoMembro.Maioridade, IdadeDoMembro.Nascimento, CandidatoComoMembro.DadoParentesco]);
         pedidas.Dados.Should().Contain("DATA_NASCIMENTO");
     }
 

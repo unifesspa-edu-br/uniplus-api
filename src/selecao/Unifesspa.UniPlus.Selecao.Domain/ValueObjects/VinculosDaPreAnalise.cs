@@ -27,6 +27,16 @@ public sealed record VinculosDaPreAnalise(string? FaseProdutoraChave, string? Et
     internal bool TemProdutora => FaseProdutoraChave is not null || EtapaProdutoraChave is not null;
 
     /// <summary>
+    /// Se a etapa de conferência confere o que o formulário recebe: o da fase produtora ou, quando a produtora é uma etapa, o que
+    /// declara essa etapa como a sua.
+    /// </summary>
+    /// <param name="faseDoFormulario">Chave da fase a que o formulário pertence.</param>
+    /// <param name="produtoraDoFormulario">Chave da etapa produtora que o formulário declara, ou nula quando não declara.</param>
+    public bool LigamAoFormulario(string faseDoFormulario, string? produtoraDoFormulario) =>
+        (FaseProdutoraChave is { } fase && string.Equals(fase, faseDoFormulario, StringComparison.Ordinal)) ||
+        (EtapaProdutoraChave is { } etapa && string.Equals(etapa, produtoraDoFormulario, StringComparison.Ordinal));
+
+    /// <summary>
     /// As recusas da própria declaração: a etapa que declara a fase produtora e a etapa produtora ao mesmo tempo não tem uma origem
     /// única, e cada chave declarada tem a forma de uma chave local.
     /// </summary>
