@@ -22458,7 +22458,8 @@
       ],
       "ondeAparece": [
         "Início do envio de documento da inscrição",
-        "Gravação do rascunho do formulário de uma convocação"
+        "Gravação do rascunho do formulário de uma convocação",
+        "Envio do formulário de uma convocação"
       ]
     },
     {
@@ -23530,12 +23531,14 @@
         "O erro descreve uma corrida que já passou, e não um estado que permanece: a\nresposta traz `retryable: true`, e repetir o pedido depois de reler a\ninscrição pode dar certo."
       ],
       "comoResolver": [
-        "Leia a inscrição de novo, confira como ela ficou depois da outra operação e\nrepita o envio ou o cancelamento com o `ETag` atual no `If-Match`. Repetir o\npedido com o `ETag` antigo é recusado por outra causa, porque a inscrição já\nmudou (`uniplus.selecao.inscricao.precondicao_falhou`). Se a outra operação já\nfez o que se pretendia, como enviar a mesma inscrição, não há mais nada a\nfazer."
+        "Leia a inscrição de novo, confira como ela ficou depois da outra operação e\nrepita o envio ou o cancelamento com o `ETag` atual no `If-Match`. Repetir o\npedido com o `ETag` antigo é recusado por outra causa, porque a inscrição já\nmudou (`uniplus.selecao.inscricao.precondicao_falhou`). Se a outra operação já\nfez o que se pretendia, como enviar a mesma inscrição, não há mais nada a\nfazer.",
+        "No envio do formulário de uma convocação, abra o formulário de novo e use o `ETag` dele."
       ],
       "ondeAparece": [
         "Envio da inscrição do candidato",
         "Cancelamento da inscrição do candidato",
-        "Gravação do rascunho do formulário de uma convocação"
+        "Gravação do rascunho do formulário de uma convocação",
+        "Envio do formulário de uma convocação"
       ]
     },
     {
@@ -23713,13 +23716,15 @@
         "UNI-REQ-0028"
       ],
       "oQueAconteceu": [
-        "O processo exige documentos na fase de inscrição, e a exigência vale para esta\ninscrição, conforme as respostas dadas. Falta o arquivo de um desses\ndocumentos (UNI-REQ-0028). Quando a exigência admite alternativas, como \"um ou\noutro\", só falta documento se nenhuma das alternativas foi apresentada. Cada\ndocumento que falta é uma recusa, indicada no campo da exigência e, no grupo\nrepetível, na ocorrência que falta, e todas vêm juntas com as demais recusas\ndo envio. O rascunho pode ser salvo sem documentos; a recusa vem no envio."
+        "O processo exige documentos na fase de inscrição, e a exigência vale para esta\ninscrição, conforme as respostas dadas. Falta o arquivo de um desses\ndocumentos (UNI-REQ-0028). Quando a exigência admite alternativas, como \"um ou\noutro\", só falta documento se nenhuma das alternativas foi apresentada. Cada\ndocumento que falta é uma recusa, indicada no campo da exigência e, no grupo\nrepetível, na ocorrência que falta, e todas vêm juntas com as demais recusas\ndo envio. O rascunho pode ser salvo sem documentos; a recusa vem no envio.",
+        "O mesmo vale no envio do formulário de uma convocação, para o que esse formulário e a fase da chamada pedem, dentro do prazo de envio da convocação."
       ],
       "comoResolver": [
         "Envie o arquivo de cada documento indicado pela mensagem, que traz o nome do\ndocumento, e envie a inscrição de novo. O documento não obrigatório que falta\nnão impede o envio."
       ],
       "ondeAparece": [
-        "Envio da inscrição do candidato"
+        "Envio da inscrição do candidato",
+        "Envio do formulário de uma convocação"
       ]
     },
     {
@@ -23729,13 +23734,15 @@
       ],
       "oQueAconteceu": [
         "O arquivo de um documento obrigatório já foi enviado, mas a verificação dele\nainda não terminou, e o documento em verificação não conta como entregue\n(UNI-REQ-0028). O envio da inscrição espera o resultado. A mensagem pede para\naguardar a verificação completa dos documentos obrigatórios.",
-        "O prazo vale para o envio da inscrição: se as inscrições se encerrarem com o\ndocumento ainda em verificação, a inscrição não é enviada."
+        "O prazo vale para o envio da inscrição: se as inscrições se encerrarem com o\ndocumento ainda em verificação, a inscrição não é enviada.",
+        "O mesmo vale no envio do formulário de uma convocação, para o que esse formulário e a fase da chamada pedem, dentro do prazo de envio da convocação."
       ],
       "comoResolver": [
         "Aguarde alguns instantes e envie a inscrição de novo. Faça isso com folga\nantes do encerramento das inscrições, porque a verificação pode demorar. Se a\nverificação não terminar, ou o arquivo for recusado nela, envie o documento de\nnovo."
       ],
       "ondeAparece": [
-        "Envio da inscrição do candidato"
+        "Envio da inscrição do candidato",
+        "Envio do formulário de uma convocação"
       ]
     },
     {
@@ -24035,13 +24042,15 @@
         "UNI-REQ-0145"
       ],
       "oQueAconteceu": [
-        "Para enviar a inscrição, todo campo que aparece para o candidato e é\nobrigatório precisa ter resposta, e todo grupo obrigatório precisa ter ao\nmenos uma ocorrência (UNI-REQ-0023, UNI-REQ-0145). Se o campo é obrigatório\ndepende das respostas anteriores. A recusa indica cada campo sem resposta, e\ntodas vêm juntas com as demais recusas do envio. O rascunho pode ser salvo com\ncampos em branco; a recusa vem no envio."
+        "Para enviar a inscrição, todo campo que aparece para o candidato e é\nobrigatório precisa ter resposta, e todo grupo obrigatório precisa ter ao\nmenos uma ocorrência (UNI-REQ-0023, UNI-REQ-0145). Se o campo é obrigatório\ndepende das respostas anteriores. A recusa indica cada campo sem resposta, e\ntodas vêm juntas com as demais recusas do envio. O rascunho pode ser salvo com\ncampos em branco; a recusa vem no envio.",
+        "O mesmo vale no envio do formulário de uma convocação, para o que esse formulário e a fase da chamada pedem, dentro do prazo de envio da convocação."
       ],
       "comoResolver": [
         "Responda os campos indicados e envie a inscrição de novo. Campos que deixaram\nde ser visíveis por uma resposta anterior não são cobrados."
       ],
       "ondeAparece": [
-        "Envio da inscrição do candidato"
+        "Envio da inscrição do candidato",
+        "Envio do formulário de uma convocação"
       ]
     },
     {
@@ -24317,14 +24326,16 @@
       ],
       "comoResolver": [
         "Recarregue a inscrição para ver a versão atual e refaça a alteração.",
-        "Para quem integra: leia a inscrição de novo (`GET /api/selecao/processos-seletivos/{id}/inscricao`), que devolve o `ETag` atual na\nresposta, confira como ela ficou e repita a operação com `If-Match: <ETag>`.\nQuem integra não deve reaproveitar o `ETag` de uma leitura anterior."
+        "Para quem integra: leia a inscrição de novo (`GET /api/selecao/processos-seletivos/{id}/inscricao`), que devolve o `ETag` atual na\nresposta, confira como ela ficou e repita a operação com `If-Match: <ETag>`.\nQuem integra não deve reaproveitar o `ETag` de uma leitura anterior.",
+        "No envio do formulário de uma convocação, o `ETag` é o da abertura do formulário daquela convocação (`GET /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}`), e não o da inscrição."
       ],
       "ondeAparece": [
         "Gravação do rascunho da inscrição (`PUT /api/selecao/processos-seletivos/{id}/inscricao`)",
         "Envio da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/envio`)",
         "Descarte do rascunho da inscrição do candidato (`DELETE /api/selecao/processos-seletivos/{id}/inscricao`)",
         "Cancelamento da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)",
-        "Gravação do rascunho do formulário de uma convocação (`PUT /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}`)"
+        "Gravação do rascunho do formulário de uma convocação (`PUT /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}`)",
+        "Envio do formulário de uma convocação (`POST /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/envio`)"
       ]
     },
     {
@@ -24337,14 +24348,16 @@
       ],
       "comoResolver": [
         "Recarregue a inscrição e tente de novo.",
-        "Para quem integra: leia a inscrição (`GET /api/selecao/processos-seletivos/{id}/inscricao`), guarde o `ETag` da resposta e repita o\npedido com `If-Match: <ETag>`. Cada alteração aceita da inscrição muda o\n`ETag`: use o novo no pedido seguinte."
+        "Para quem integra: leia a inscrição (`GET /api/selecao/processos-seletivos/{id}/inscricao`), guarde o `ETag` da resposta e repita o\npedido com `If-Match: <ETag>`. Cada alteração aceita da inscrição muda o\n`ETag`: use o novo no pedido seguinte.",
+        "No envio do formulário de uma convocação, o `ETag` é o da abertura do formulário daquela convocação (`GET /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}`), e não o da inscrição."
       ],
       "ondeAparece": [
         "Gravação do rascunho da inscrição (`PUT /api/selecao/processos-seletivos/{id}/inscricao`)",
         "Envio da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/envio`)",
         "Descarte do rascunho da inscrição do candidato (`DELETE /api/selecao/processos-seletivos/{id}/inscricao`)",
         "Cancelamento da inscrição do candidato (`POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)",
-        "Gravação do rascunho do formulário de uma convocação (`PUT /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}`)"
+        "Gravação do rascunho do formulário de uma convocação (`PUT /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}`)",
+        "Envio do formulário de uma convocação (`POST /api/selecao/processos-seletivos/{id}/inscricao/convocacoes/{convocacaoId}/formularios/{codigo}/envio`)"
       ]
     },
     {
@@ -24491,13 +24504,15 @@
         "UNI-REQ-0091"
       ],
       "oQueAconteceu": [
-        "O formulário da inscrição pode exigir o aceite de termos de consentimento ou\nde declaração (UNI-REQ-0086). Para enviar, todo termo obrigatório e visível\nprecisa ter aceite. Falta o aceite de um termo. O aceite de outra versão tem\nrecusa própria (aceite_de_outra_versao) e não repete esta. A recusa indica o\ntermo. O rascunho pode ficar com a lista de aceites incompleta; a recusa vem\nno envio (UNI-REQ-0091)."
+        "O formulário da inscrição pode exigir o aceite de termos de consentimento ou\nde declaração (UNI-REQ-0086). Para enviar, todo termo obrigatório e visível\nprecisa ter aceite. Falta o aceite de um termo. O aceite de outra versão tem\nrecusa própria (aceite_de_outra_versao) e não repete esta. A recusa indica o\ntermo. O rascunho pode ficar com a lista de aceites incompleta; a recusa vem\nno envio (UNI-REQ-0091).",
+        "O mesmo vale no envio do formulário de uma convocação, para o que esse formulário e a fase da chamada pedem, dentro do prazo de envio da convocação."
       ],
       "comoResolver": [
         "Leia o termo indicado, aceite-o no formulário e envie a inscrição de novo.\nQuem integra deve enviar o aceite com o código, a versão e o hash do termo que\no formulário apresenta."
       ],
       "ondeAparece": [
-        "Envio da inscrição do candidato"
+        "Envio da inscrição do candidato",
+        "Envio do formulário de uma convocação"
       ]
     },
     {
@@ -26887,7 +26902,8 @@
       "ondeAparece": [
         "Abertura do formulário de uma convocação",
         "Gravação do rascunho do formulário de uma convocação",
-        "Prévia dos documentos do formulário de uma convocação, sem gravar"
+        "Prévia dos documentos do formulário de uma convocação, sem gravar",
+        "Envio do formulário de uma convocação"
       ]
     },
     {
@@ -26937,7 +26953,8 @@
       "ondeAparece": [
         "Abertura do formulário de uma convocação",
         "Gravação do rascunho do formulário de uma convocação",
-        "Prévia dos documentos do formulário de uma convocação, sem gravar"
+        "Prévia dos documentos do formulário de uma convocação, sem gravar",
+        "Envio do formulário de uma convocação"
       ]
     },
     {
