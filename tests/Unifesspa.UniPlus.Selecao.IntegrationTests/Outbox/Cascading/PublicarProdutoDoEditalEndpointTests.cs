@@ -85,7 +85,7 @@ public sealed class PublicarProdutoDoEditalEndpointTests
         (CascadingApiFactory api, HttpClient client, Guid processoId, ItensDoTeste itens) = await Preparar();
 
         await ExigirRecusaAsync(PublicarAsync(client, processoId, itens.Definitivo, await DocumentoAsync(api, processoId)), "preliminar_nao_publicado");
-        await ExigirRecusaAsync(PublicarAsync(client, processoId, Guid.CreateVersion7(), await DocumentoAsync(api, processoId)), "produto_nao_declarado");
+        await ExigirRecusaAsync(PublicarAsync(client, processoId, Guid.CreateVersion7(), await DocumentoAsync(api, processoId)), "produto_nao_declarado", HttpStatusCode.NotFound);
         await ExigirRecusaAsync(
             PublicarAsync(client, processoId, itens.Preliminar, await DocumentoAsync(api, processoId), new OpcoesDaPublicacao(Confirma: false)),
             "politica_de_divulgacao_nao_confirmada");
@@ -97,10 +97,11 @@ public sealed class PublicarProdutoDoEditalEndpointTests
         await ExigirRecusaAsync(PublicarAsync(client, processoId, itens.Preliminar, await DocumentoAsync(api, processoId)), "produto_ja_publicado");
     }
 
-    private static async Task ExigirRecusaAsync(Task<HttpResponseMessage> envio, string codigoDoErro)
+    private static async Task ExigirRecusaAsync(
+        Task<HttpResponseMessage> envio, string codigoDoErro, HttpStatusCode status = HttpStatusCode.UnprocessableEntity)
     {
         using HttpResponseMessage resposta = await envio;
-        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(resposta, $"uniplus.selecao.ato_do_processo.{codigoDoErro}");
+        await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(resposta, $"uniplus.selecao.ato_do_processo.{codigoDoErro}", status);
     }
 
     [Fact(DisplayName = "A errata do preliminar não esbarra na unicidade e vira a cabeça da cadeia; depois do definitivo o preliminar não se corrige, e o definitivo sim")]

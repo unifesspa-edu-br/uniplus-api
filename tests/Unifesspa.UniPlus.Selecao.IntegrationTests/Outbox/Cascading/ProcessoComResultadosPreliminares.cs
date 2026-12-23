@@ -57,14 +57,19 @@ internal sealed class ProcessoComResultadosPreliminares
 
     internal CascadingApiFactory Api => Fixture.Factory;
 
-    /// <summary>Semeia o processo, publica a versão 1 pelo endpoint e espera o registro e a divulgação da abertura.</summary>
-    internal static async Task<ProcessoComResultadosPreliminares> PublicadoAsync(CascadingFixture fixture, string nome, bool comPreenchimentoAlteravel = false)
+    /// <summary>
+    /// Semeia o processo, publica a versão 1 pelo endpoint e espera o registro e a divulgação da abertura; <paramref name="ajustar"/>
+    /// muda as opções do semeador, para o teste que precisa de outra unidade na fase ou de outra fase.
+    /// </summary>
+    internal static async Task<ProcessoComResultadosPreliminares> PublicadoAsync(
+        CascadingFixture fixture, string nome, bool comPreenchimentoAlteravel = false,
+        Func<OpcoesDoProcessoSeletivoPublicavel, OpcoesDoProcessoSeletivoPublicavel>? ajustar = null)
     {
         ArgumentNullException.ThrowIfNull(fixture);
         CascadingApiFactory api = fixture.Factory;
         await TiposDeAtoSeeder.SemearAsync(api.Services);
         HttpClient client = api.CreateClient();
-        (Guid processoId, Guid documentoDaAbertura) = await SemearAsync(api, nome, comPreenchimentoAlteravel);
+        (Guid processoId, Guid documentoDaAbertura) = await SemearAsync(api, nome, comPreenchimentoAlteravel, ajustar);
         await PublicarAAberturaAsync(api, client, processoId, documentoDaAbertura);
 
         return new(fixture, client, processoId, await ItensAsync(client, processoId));
@@ -102,19 +107,20 @@ internal sealed class ProcessoComResultadosPreliminares
         await PublicarAtoAvulsoEndpointTests.ExigirDivulgacaoAsync(api, processoId);
     }
 
-    private static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearAsync(CascadingApiFactory api, string nome, bool comPreenchimentoAlteravel)
+    private static async Task<(Guid ProcessoId, Guid DocumentoId)> SemearAsync(
+        CascadingApiFactory api, string nome, bool comPreenchimentoAlteravel,
+        Func<OpcoesDoProcessoSeletivoPublicavel, OpcoesDoProcessoSeletivoPublicavel>? ajustar)
     {
         await using AsyncServiceScope escopo = api.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(
-            banco,
-            new OpcoesDoProcessoSeletivoPublicavel
-            {
-                Nome = $"{nome} {Guid.CreateVersion7()}",
-                ProdutosDaFase = PublicarProdutoDoEditalEndpointTests.ProdutosDaHomologacao(),
-                EtapasAdicionais = [EtapaDeClassificacao(comPreenchimentoAlteravel)],
-                Complementar = comPreenchimentoAlteravel ? agregado => DefinirPreenchimentoAlteravel(agregado, banco) : null,
-            });
+        OpcoesDoProcessoSeletivoPublicavel opcoes = new()
+        {
+            Nome = $"{nome} {Guid.CreateVersion7()}",
+            ProdutosDaFase = PublicarProdutoDoEditalEndpointTests.ProdutosDaHomologacao(),
+            EtapasAdicionais = [EtapaDeClassificacao(comPreenchimentoAlteravel)],
+            Complementar = comPreenchimentoAlteravel ? agregado => DefinirPreenchimentoAlteravel(agregado, banco) : null,
+        };
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(banco, ajustar?.Invoke(opcoes) ?? opcoes);
 
         return (processo.Id, documento.Id);
     }

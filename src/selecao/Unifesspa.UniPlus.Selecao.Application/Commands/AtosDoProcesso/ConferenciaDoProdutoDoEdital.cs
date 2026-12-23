@@ -31,7 +31,7 @@ internal sealed record ItemDeclaradoPelaVersaoVigente(
 /// O que a conferência do item concluiu, em três famílias de causas: as do item, as da política de divulgação e as da
 /// correção, e os valores conferidos que o ato registra quando nenhuma causa os impede.
 /// </summary>
-/// <param name="DoItem">As causas do item: declaração, tipo e primeira publicação; sem campo, porque o item vem da rota.</param>
+/// <param name="DoItem">As causas do item: tipo e primeira publicação; sem campo, porque o item vem da rota.</param>
 /// <param name="DaPolitica">As causas da confirmação da política de divulgação.</param>
 /// <param name="DaCorrecao">As causas do ato corrigido.</param>
 /// <param name="Item">O item no cronograma e o ciclo que a publicação abre; nulo quando o item não foi conferido.</param>
@@ -49,8 +49,8 @@ internal sealed record ProdutoDoEditalConferido(
 }
 
 /// <summary>
-/// Confere, antes de publicar o ato, que o item pedido é um dos que a versão vigente do edital declara e
-/// que ele pode sair agora: publicação do item no ciclo vigente, ordem do preliminar para o definitivo, correção
+/// Confere, antes de publicar o ato, que o item declarado pela versão vigente do edital, que a conferência de acesso já
+/// encontrou, pode sair agora: publicação do item no ciclo vigente, ordem do preliminar para o definitivo, correção
 /// de uma publicação do próprio item e confirmação da política de divulgação.
 /// </summary>
 /// <remarks>
@@ -97,17 +97,12 @@ public sealed class ConferenciaDoProdutoDoEdital(
     private async Task<Result<ItemDeclaradoPelaVersaoVigente>> LerCiclosDoItemAsync(
         ConfiguracaoVigente vigente, PublicarProdutoDoEditalCommand command, CancellationToken cancellationToken)
     {
-        Result<ProjecaoDosProdutosPrevistos.Declarado> produto = Declarado(vigente.Configuracao, command.ProdutoDoEditalId);
-        if (produto.IsFailure)
-        {
-            return Result<ItemDeclaradoPelaVersaoVigente>.ValidationFailure(produto.Errors);
-        }
-
+        ProjecaoDosProdutosPrevistos.Declarado produto = Declarado(vigente.Configuracao, command.ProdutoDoEditalId);
         Result<CiclosDosItensDoEdital> doProcesso = await ciclos.LerAsync(command.ProcessoSeletivoId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
 
         return doProcesso.IsFailure
             ? Result<ItemDeclaradoPelaVersaoVigente>.ValidationFailure(doProcesso.Errors)
-            : Result<ItemDeclaradoPelaVersaoVigente>.Success(new(vigente, produto.Value!, doProcesso.Value!));
+            : Result<ItemDeclaradoPelaVersaoVigente>.Success(new(vigente, produto, doProcesso.Value!));
     }
 
     internal async Task<ProdutoDoEditalConferido> ConferirItemAsync(
@@ -167,12 +162,10 @@ public sealed class ConferenciaDoProdutoDoEdital(
         return PublicacaoDoItemDoEdital.Original(identidade, ciclo.Numero, ciclo.PublicacaoSubstituida?.Id);
     }
 
-    private static Result<ProjecaoDosProdutosPrevistos.Declarado> Declarado(ConfiguracaoPublicada grafo, Guid produtoId) =>
-        ProjecaoDosProdutosPrevistos.ProdutoDeclarado(grafo, produtoId) is { } produto
-            ? Result<ProjecaoDosProdutosPrevistos.Declarado>.Success(produto)
-            : Result<ProjecaoDosProdutosPrevistos.Declarado>.Failure(new DomainError(
-                AtoDoProcessoErrorCodes.ProdutoNaoDeclarado,
-                "O item não consta na versão atual do processo. Só se publica o que o edital declara; se for preciso publicar outro, retifique o edital."));
+    private static ProjecaoDosProdutosPrevistos.Declarado Declarado(ConfiguracaoPublicada configuracaoPublicada, Guid produtoId) =>
+        ProjecaoDosProdutosPrevistos.ProdutoDeclarado(configuracaoPublicada, produtoId)
+            ?? throw new InvalidOperationException(
+                "A versão publicada não declara o item, embora a conferência de acesso, feita com o processo bloqueado, o tenha encontrado nela.");
 
     /// <summary>
     /// O tipo do item no dia da publicação: vigora no catálogo e não congela configuração. O catálogo diz se o
@@ -229,10 +222,6 @@ public sealed class ConferenciaDoProdutoDoEdital(
         ConfiguracaoPublicada configuracaoPublicada,
         CiclosDosItensDoEdital ciclos)
     {
-        ArgumentNullException.ThrowIfNull(produto);
-        ArgumentNullException.ThrowIfNull(configuracaoPublicada);
-        ArgumentNullException.ThrowIfNull(ciclos);
-
         ImpedimentoDoProdutoDto? impedimento = ProjecaoDosProdutosPrevistos
             .ImpedimentoDe(produto, ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(produto.Item.Chave)), configuracaoPublicada, ciclos);
 
@@ -251,9 +240,6 @@ public sealed class ConferenciaDoProdutoDoEdital(
         ConfiguracaoPublicada configuracaoPublicada,
         CiclosDosItensDoEdital ciclos)
     {
-        ArgumentNullException.ThrowIfNull(produto);
-        ArgumentNullException.ThrowIfNull(configuracaoPublicada);
-        ArgumentNullException.ThrowIfNull(ciclos);
         AtoDoProcesso? original = ciclos.Cadeias.OriginalDoAto(produto.Item, atoCorrigidoId);
         if (original is null)
         {

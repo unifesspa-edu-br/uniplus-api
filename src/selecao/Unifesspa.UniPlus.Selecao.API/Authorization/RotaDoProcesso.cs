@@ -36,6 +36,8 @@ internal static class RotaDoProcesso
 
     public static Guid BancaId(AuthorizationFilterContext context) => Id(context, "bancaId");
 
+    public static Guid ItemPrevistoId(AuthorizationFilterContext context) => Id(context, "produtoId");
+
     public static string Edicao(AuthorizationFilterContext context) =>
         context.RouteData.Values.TryGetValue(ParametroDaEdicao, out object? edicao) ? edicao?.ToString() ?? string.Empty : string.Empty;
 

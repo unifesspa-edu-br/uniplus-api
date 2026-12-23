@@ -115,6 +115,17 @@ public sealed class AcessoPorPermissaoNoModuloEndpointTests : IAsyncLifetime
         comAsDuas.StatusCode.Should().NotBe(HttpStatusCode.NotFound).And.NotBe(HttpStatusCode.Forbidden).And.NotBe(HttpStatusCode.Unauthorized);
     }
 
+    [Fact(DisplayName = "Publicação do item previsto: sem login responde 401")]
+    public async Task PublicacaoDoItemPrevisto_SemLogin_401()
+    {
+        (Guid processo, _) = await SemearAsync();
+        string rota = $"/api/selecao/processos-seletivos/{processo}/produtos-previstos/{Guid.CreateVersion7()}/publicacoes";
+
+        using HttpResponseMessage semLogin = await EnviarAsync(null, "POST", rota);
+
+        semLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
     [Theory(DisplayName = "Recurso do processo: sem login responde 401")]
     [MemberData(nameof(RecursosDoProcesso))]
     public async Task Processo_SemLogin_401(string recurso, string metodo, string rota, PermissaoSelecao permissao)
