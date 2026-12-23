@@ -38,6 +38,18 @@ internal static class SessaoEsperandoBloqueio
         await EsperaPorCondicao.AguardarAsync(async token => await comando.ExecuteScalarAsync(token) is true, prazo.Token, intervaloEmMilissegundos);
     }
 
+    /// <summary>Espera até que uma sessão bloqueada por <paramref name="pidBloqueador"/> esteja pedindo o que <paramref name="trechoDoComando"/> cita.</summary>
+    public static async Task AguardarBloqueadaPorAsync(string conexaoDoBanco, int pidBloqueador, string trechoDoComando)
+    {
+        await using NpgsqlConnection conexao = new(conexaoDoBanco);
+        await conexao.OpenAsync();
+        await using NpgsqlCommand comando = CriarComando(conexao, "@pid = ANY(pg_blocking_pids(pid)) AND query LIKE '%' || @trecho || '%'");
+        comando.Parameters.AddWithValue("pid", pidBloqueador);
+        comando.Parameters.AddWithValue("trecho", trechoDoComando);
+        await EsperaPorCondicao.AguardarAsync(async token => await comando.ExecuteScalarAsync(token) is true, Limite,
+            () => Task.FromResult($"Nenhuma sessão bloqueada pela {pidBloqueador} pediu '{trechoDoComando}' dentro de {Limite}."));
+    }
+
     private static async Task<bool> HaSessaoEsperandoAsync(NpgsqlConnection conexao, string trechoDoComando)
     {
         await using NpgsqlCommand comando = CriarComando(conexao, "query LIKE '%' || @trecho || '%'");

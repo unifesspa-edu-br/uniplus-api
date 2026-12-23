@@ -14,13 +14,16 @@ internal sealed record ApontamentoConferido(CalculoDaClassificacao? Calculo, IRe
 
 /// <summary>Confere, na versão do edital que autorizou o ato, o cálculo e o alvo do apontamento, e se o mesmo erro já foi apontado.</summary>
 internal sealed class ConferenciaDoApontamento(DisponibilidadeDasInscricoes disponibilidade, ConferenciaDoCalculoDaBanca conferenciaDoCalculo,
-    IApontamentosDeErroRepository apontamentos, ComparacaoDoParecer comparacaoDoTexto)
+    IApontamentosDeErroRepository apontamentos, ComparacaoDoParecer comparacaoDoTexto, LeituraDoResultadoPublicado resultadoPublicado)
 {
     private static readonly FieldError PessoaIndisponivel = new("inscricaoId", new DomainError(
         ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel, "A inscrição não está disponível neste curso para o apontamento."));
 
     private static readonly FieldError Repetido = new("textoDoErro", new DomainError(
         ApontamentoDaClassificacaoErrorCodes.Repetido, "Este erro já foi apontado neste cálculo, com o mesmo texto."));
+
+    private static readonly FieldError JaPublicado = new(null, new DomainError(
+        ApontamentoDaClassificacaoErrorCodes.ResultadoJaPublicado, "O resultado deste cálculo já foi publicado e não aceita apontamento."));
 
     internal async Task<ApontamentoConferido> ConferirAsync(
         ApontarErroNaClassificacaoCommand command, ConfiguracaoVigente versao, CancellationToken ct)
@@ -30,9 +33,21 @@ internal sealed class ConferenciaDoApontamento(DisponibilidadeDasInscricoes disp
             command.ProcessoSeletivoId, versao, command.AtoAutorizado, apontadas, ct).ConfigureAwait(false);
         CalculoConferido conferido = await conferenciaDoCalculo.ConferirAsync(command.CalculoId, command.AtoAutorizado,
             command.ProcessoSeletivoId, versao, alcancadas, ct).ConfigureAwait(false);
-        return conferido.Calculo is null || conferido.Recusas.Count > 0
-            ? new(null, conferido.Recusas)
-            : new(conferido.Calculo, await RecusasDoAlvoAsync(command.Pedido, conferido.Calculo, alcancadas, ct).ConfigureAwait(false));
+        if (conferido.Calculo is null || conferido.Recusas.Count > 0)
+            return new(null, conferido.Recusas);
+        if (await RecusaDaPublicacaoAsync(conferido.Calculo, versao, ct).ConfigureAwait(false) is { } publicado)
+            return new(null, [publicado]);
+        return new(conferido.Calculo, await RecusasDoAlvoAsync(command.Pedido, conferido.Calculo, alcancadas, ct).ConfigureAwait(false));
+    }
+
+    // Publicado o resultado do item, com cálculo ligado ao ato ou não, não se aponta erro nele. A falha da leitura é recusa.
+    private async Task<FieldError?> RecusaDaPublicacaoAsync(CalculoDaClassificacao calculo, ConfiguracaoVigente versao, CancellationToken ct)
+    {
+        Result<ResultadoPublicadoDoItem> lido = await resultadoPublicado.LerAsync(calculo.ProcessoSeletivoId,
+            IdentidadeDoItemDoEdital.DaChaveGravada(calculo.ItemDoEdital), versao.NumeroDaVersao, ct).ConfigureAwait(false);
+        if (lido.IsFailure)
+            return new(null, lido.Error!);
+        return lido.Value is ResultadoPublicadoDoItem.NaoPublicado ? null : JaPublicado;
     }
 
     private async Task<IReadOnlyList<FieldError>> RecusasDoAlvoAsync(

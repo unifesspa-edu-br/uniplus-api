@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.PareceresDaClassificacao;
@@ -26,6 +27,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscri
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using DocumentoCongelado = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao.DocumentoCongelado;
+
 /// <summary>
 /// Um processo publicado em que a fase e a etapa dela decidem a classificação, com uma banca avaliadora na fase, e um cálculo concluído de
 /// nove pessoas: as cinco primeiras com resultado favorável, três eliminadas pelas mesmas causas e a última por outra. Uma décima pessoa não está no cálculo.
@@ -39,6 +42,7 @@ internal sealed class CenarioDoParecerDaClassificacao
     internal static readonly DateTimeOffset Instante = CenarioDosProdutosPrevistos.Agora;
 
     private readonly CenarioDosProdutosPrevistos _produtos = new();
+    private readonly IPublicacoesDoCalculoRepository _publicacoes = Substitute.For<IPublicacoesDoCalculoRepository>();
     private readonly List<MotivoDeDecisaoDoProcesso> _escolhas = [];
 
     internal readonly ILeitorDoCalculoDasInscricoes Calculos = Substitute.For<ILeitorDoCalculoDasInscricoes>();
@@ -183,6 +187,29 @@ internal sealed class CenarioDoParecerDaClassificacao
         new(new(Inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>()));
 
     internal ConferenciaDoCalculoDaBanca ConferenciaDoCalculoDaBanca() => new(Calculos, Ultimos);
+
+    internal LeituraDoResultadoPublicado ResultadoPublicado() => new(
+        new LeituraDosCiclosDosItens(_produtos.Atos, new DeclaracoesDeCicloNovoDasVersoes(_produtos.Processos, _produtos.Codecs)), _publicacoes);
+
+    internal void Publicar(string item, bool comCalculoLigado = false)
+    {
+        AtoDoProcesso ato = _produtos.Publicar("RESULTADO_CLASSIFICACAO", null, publicacao:
+            PublicacaoDoItemDoEdital.Original(IdentidadeDoItemDoEdital.DaChaveGravada(item), 1, null));
+        if (comCalculoLigado)
+            _publicacoes.ObterDoAtoAsync(ato.Id, Arg.Any<CancellationToken>()).Returns(PublicacaoDoCalculo.Registrar(
+                ato, Guid.CreateVersion7(), OcorrenciaDoItemDoEdital.Criar(ProcessoId, ato.ItemDoEdital!, ato.CicloDoItem!.Value)));
+    }
+
+    /// <summary>Acrescenta às versões do processo uma que não se decodifica, sem mudar a versão que o ato da banca confere.</summary>
+    internal void TornarAPublicacaoIlegivel()
+    {
+        VersaoConfiguracao ilegivel = VersaoConfiguracao.Abrir(ProcessoId,
+            new DocumentoCongelado([2], CenarioDosProdutosPrevistos.Versao, "canonical-json/sha256@v1", new string('b', 64)),
+            Guid.CreateVersion7(), "conta-ficticia", Instante);
+        Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([ilegivel]);
+        _produtos.Codecs.Reidratar(ilegivel).Returns(
+            Result<EnvelopeReidratado>.Failure(new DomainError(ErrosCodecEnvelope.IntegridadeViolada, "Hash diferente.")));
+    }
 
     internal ConferenciaDoCalculoDoParecer ConferenciaDoCalculo() => new(ConferenciaDoCalculoDaBanca());
 

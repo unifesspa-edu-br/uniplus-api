@@ -7,6 +7,7 @@ using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ApontamentosDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ApontamentosDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.PareceresDaClassificacao;
@@ -36,6 +37,32 @@ public sealed class RegistroDoApontamentoDeErroTests
         (gravado.InscricaoId, gravado.OfertaCursoOrigemId).Should().Be((pessoa?.InscricaoId, pessoa?.OfertaCursoOrigemId));
         (gravado.ApontadoPorConta, gravado.ApontadoPorNome).Should().Be(("conta-da-banca", "Avaliadora de Teste"));
         gravado.TextoDoErro.ParaBytes().Should().Equal(CenarioDoParecerDaClassificacao.Cifrado(Texto).ParaBytes());
+    }
+
+    [Theory(DisplayName = "Publicado o resultado do item do cálculo, o apontamento é recusado; o de outro item não impede")]
+    [InlineData("PRELIMINAR", false, true)]
+    [InlineData("PRELIMINAR", true, true)]
+    [InlineData("DEFINITIVO", false, false)]
+    public async Task RegistrarAsync_ResultadoPublicado_RecusaSoODoItem(string papelPublicado, bool comCalculoLigado, bool recusa)
+    {
+        CenarioDoApontamento c = await CriarAsync();
+        c.Banca.Publicar(c.Banca.Calculo.ItemDoEdital.Replace("PRELIMINAR", papelPublicado, StringComparison.Ordinal), comCalculoLigado);
+
+        Result<ReciboDoApontamentoDto> resultado = await RegistrarAsync(c, c.Comando());
+
+        resultado.IsFailure.Should().Be(recusa);
+        c.Gravados.Should().HaveCount(recusa ? 0 : 1);
+        if (recusa)
+            resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ApontamentoDaClassificacaoErrorCodes.ResultadoJaPublicado);
+    }
+
+    [Fact(DisplayName = "Se a publicação do item não se lê, o apontamento é recusado em vez de tratar como não publicado")]
+    public async Task RegistrarAsync_PublicacaoIlegivel_Recusa()
+    {
+        CenarioDoApontamento c = await CriarAsync();
+        c.Banca.TornarAPublicacaoIlegivel();
+
+        await DeveRecusarAsync(c, c.Comando(), (null, ErrosCodecEnvelope.IntegridadeViolada));
     }
 
     [Fact(DisplayName = "O texto, o par incompleto, o cálculo não informado e a designação saem juntos")]
