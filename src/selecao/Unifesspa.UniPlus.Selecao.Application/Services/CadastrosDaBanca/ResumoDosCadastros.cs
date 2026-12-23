@@ -16,9 +16,14 @@ public sealed class ResumoDosCadastros(ICadastrosDaBancaReader reader, Configura
             configuracoes, processoId, origens.Select(static origem => origem.VersaoConfiguracaoId), cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, int> emAnalise = await reader.ContarEmAnaliseAsync([leitor.DesignacaoId], cancellationToken).ConfigureAwait(false);
         return new(emAnalise.GetValueOrDefault(leitor.DesignacaoId), leitor.Conduz, Modalidades(origens, versoes),
-            [.. origens.DistinctBy(static origem => origem.ChamadaId).OrderBy(static origem => origem.ChamadaId)
+            [.. EmOrdemDeNumero(origens)
                 .Select(origem => Chamada(origem, BancaQueAvaliaCadastros.Buscar(versoes[origem.VersaoConfiguracaoId].Configuracao, leitor.BancaId)))]);
     }
+
+    private static IOrderedEnumerable<OrigemDosCadastros> EmOrdemDeNumero(IReadOnlyList<OrigemDosCadastros> origens) =>
+        origens.DistinctBy(static origem => origem.ChamadaId)
+            .OrderBy(static origem => origem.NumeroDaChamada.Valor)
+            .ThenBy(static origem => origem.ChamadaId);
 
     /// <summary>A modalidade que aparece em mais de uma versão leva o nome da versão mais recente.</summary>
     private static ModalidadeDoCadastroDto[] Modalidades(
@@ -29,7 +34,7 @@ public sealed class ResumoDosCadastros(ICadastrosDaBancaReader reader, Configura
             .Select(origem => ModalidadesDaVersao.Projetar(versoes[origem.VersaoConfiguracaoId], origem.Modalidade))];
 
     private static ChamadaNoResumoDto Chamada(OrigemDosCadastros origem, BancaDaEtapa? banca) =>
-        new(origem.ChamadaId, PermiteAssumir(banca), banca?.Distribuicao.LimiteDeCadastrosPorAvaliador);
+        new(origem.ChamadaId, origem.NumeroDaChamada.Valor, PermiteAssumir(banca), banca?.Distribuicao.LimiteDeCadastrosPorAvaliador);
 
     /// <summary>
     /// Se quem avalia pode assumir os cadastros disponíveis da chamada, pela mesma regra que recusa o pedido de assumir. O limite por pessoa

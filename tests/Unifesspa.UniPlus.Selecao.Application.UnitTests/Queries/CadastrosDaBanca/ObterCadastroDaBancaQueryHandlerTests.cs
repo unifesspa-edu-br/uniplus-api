@@ -30,7 +30,8 @@ public sealed class ObterCadastroDaBancaQueryHandlerTests
         CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
 
         aberto.Should().BeEquivalentTo(new CadastroAbertoDto(
-            cadastro.Avaliacao.Id, new("LB_PPI", "LB_PPI"), new(cadastro.Encaminhamento.ChamadaId), "EM_ANALISE", true, null)
+            cadastro.Avaliacao.Id, new("LB_PPI", "LB_PPI"),
+            new(cadastro.Encaminhamento.ChamadaId, CenarioDaConsultaDosCadastros.NumeroDaChamadaRecebida), "EM_ANALISE", true, null)
         {
             MotivosDeDecisao = [],
             ItensDeConferencia = [],

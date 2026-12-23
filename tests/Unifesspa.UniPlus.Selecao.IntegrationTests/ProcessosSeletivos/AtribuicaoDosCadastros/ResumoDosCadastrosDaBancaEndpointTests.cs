@@ -31,6 +31,8 @@ public sealed class ResumoDosCadastrosDaBancaEndpointTests(CascadingFixture fixt
         JsonElement[] chamadas = [.. resumo.GetProperty("chamadas").EnumerateArray()];
         chamadas.Should().HaveCount(2).And.OnlyContain(static chamada =>
             chamada.GetProperty("permiteAssumir").GetBoolean() && chamada.GetProperty("limite").GetInt32() == 4);
+        chamadas.Should().OnlyContain(static chamada =>
+            chamada.GetProperty("numero").GetInt32() == EncaminhamentosDeTeste.NumeroDaChamadaDeTeste.Valor);
     }
 
     [Fact]

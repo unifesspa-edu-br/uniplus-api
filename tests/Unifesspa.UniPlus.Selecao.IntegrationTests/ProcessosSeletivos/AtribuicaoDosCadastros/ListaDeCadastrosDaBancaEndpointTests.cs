@@ -72,6 +72,7 @@ public sealed class ListaDeCadastrosDaBancaEndpointTests(CascadingFixture fixtur
         item.GetProperty("modalidade").GetProperty("codigo").GetString().Should().Be("AC");
         item.GetProperty("modalidade").GetProperty("nome").GetString().Should().Be("Ampla concorrência");
         item.GetProperty("chamada").GetProperty("id").GetGuid().Should().Be(encaminhamento.ChamadaId);
+        item.GetProperty("chamada").GetProperty("numero").GetInt32().Should().Be(EncaminhamentosDeTeste.NumeroDaChamadaDeTeste.Valor);
         lista.GetRawText().Should().NotContain(encaminhamento.InscricaoId.ToString()).And.NotContain(encaminhamento.ConvocacaoId.ToString());
     }
 

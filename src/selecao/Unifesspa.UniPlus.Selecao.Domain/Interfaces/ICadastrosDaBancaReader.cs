@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 
 /// <summary>Consulta dos cadastros que a banca recebeu, sem os carregar para alterar.</summary>
 public interface ICadastrosDaBancaReader
@@ -38,5 +39,5 @@ public sealed record CadastroRecebido(AvaliacaoDaConvocacao Avaliacao, Encaminha
 public sealed record PaginaDeCadastros(IReadOnlyList<CadastroRecebido> Itens, (string SortKey, Guid Id)? Anterior,
     (string SortKey, Guid Id)? Proximo, int? Total);
 
-/// <summary>Uma chamada de que a banca recebeu cadastros, com a versão da configuração que ela segue e uma modalidade.</summary>
-public sealed record OrigemDosCadastros(Guid ChamadaId, Guid VersaoConfiguracaoId, string Modalidade);
+/// <summary>Uma chamada de que a banca recebeu cadastros, com o número dela, a versão da configuração que ela segue e uma modalidade.</summary>
+public sealed record OrigemDosCadastros(Guid ChamadaId, NumeroDaChamada NumeroDaChamada, Guid VersaoConfiguracaoId, string Modalidade);

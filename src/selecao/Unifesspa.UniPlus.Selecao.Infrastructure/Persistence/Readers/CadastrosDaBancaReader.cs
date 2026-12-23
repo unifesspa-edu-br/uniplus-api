@@ -35,13 +35,23 @@ public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastr
     {
         ArgumentNullException.ThrowIfNull(visiveis);
         IQueryable<AvaliacaoDaConvocacao> avaliacoes = Avaliacoes(visiveis, SemFiltro);
-        return await contexto.EncaminhamentosDaConvocacao
-            .Where(encaminhamento => avaliacoes.Any(avaliacao => avaliacao.EncaminhamentoId == encaminhamento.Id))
-            .Select(encaminhamento => new { encaminhamento.ChamadaId, encaminhamento.VersaoConfiguracaoId, encaminhamento.ModalidadeDeOrigemCodigo })
-            .Distinct()
-            .Select(origem => new OrigemDosCadastros(origem.ChamadaId, origem.VersaoConfiguracaoId, origem.ModalidadeDeOrigemCodigo))
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        IQueryable<EncaminhamentoDaConvocacao> visiveisNaBanca = contexto.EncaminhamentosDaConvocacao
+            .Where(encaminhamento => avaliacoes.Any(avaliacao => avaliacao.EncaminhamentoId == encaminhamento.Id));
+        return await OrigensSemRepeticao(visiveisNaBanca).ToListAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    private static IQueryable<OrigemDosCadastros> OrigensSemRepeticao(IQueryable<EncaminhamentoDaConvocacao> encaminhamentos) =>
+        encaminhamentos
+            .Select(encaminhamento => new
+            {
+                encaminhamento.ChamadaId,
+                encaminhamento.NumeroDaChamada,
+                encaminhamento.VersaoConfiguracaoId,
+                encaminhamento.ModalidadeDeOrigemCodigo,
+            })
+            .Distinct()
+            .Select(origem => new OrigemDosCadastros(
+                origem.ChamadaId, origem.NumeroDaChamada, origem.VersaoConfiguracaoId, origem.ModalidadeDeOrigemCodigo));
 
     public async Task<IReadOnlyDictionary<Guid, int>> ContarEmAnaliseAsync(
         IReadOnlyCollection<Guid> designacaoIds, CancellationToken cancellationToken) =>
