@@ -34,7 +34,6 @@ internal sealed class CenarioDoJulgamentoEmCurso
     private readonly InscricaoDbFixture _fixture;
     private readonly CenarioDoRecursoGravado _recurso;
     private readonly RecursoApresentado _apresentado;
-    private readonly Guid _bancaId = Guid.CreateVersion7();
 
     private CenarioDoJulgamentoEmCurso(InscricaoDbFixture fixture, CenarioDoRecursoGravado recurso, RecursoApresentado apresentado)
     {
@@ -45,6 +44,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
         Motivo = MotivoFicticioDeTeste.Novo(apresentado.Decisoes[0].TipoDeDecisao);
     }
 
+    internal Guid BancaId { get; } = Guid.CreateVersion7();
     internal DesignacaoNaBanca Presidencia { get; }
     internal DesignacaoNaBanca Vice { get; }
     internal DesignacaoNaBanca Integrante { get; }
@@ -129,10 +129,10 @@ internal sealed class CenarioDoJulgamentoEmCurso
     }
 
     internal async Task<JulgamentoDeRecurso> ObterAsync(JulgamentosDeRecursoRepository repositorio, Guid julgamentoId) =>
-        (await repositorio.ObterAsync(_apresentado.ProcessoSeletivoId, julgamentoId))!;
+        (await repositorio.ObterAsync(_apresentado.ProcessoSeletivoId, BancaId, julgamentoId))!;
 
     internal Result<EncaminhamentoDoRecurso> Encaminhar(JulgamentoDeRecurso julgamento) =>
-        Aceito(julgamento.Encaminhar(_bancaId, _recurso.Prazo.VersaoConfiguracaoId, null, FimDoPrazo));
+        Aceito(julgamento.Encaminhar(BancaId, _recurso.Prazo.VersaoConfiguracaoId, null, FimDoPrazo));
 
     internal void Propor(JulgamentoDeRecurso julgamento, bool itemMelhora) =>
         Aceito(julgamento.Propor(itemMelhora, new AutoriaDoRegistro("conta-de-teste", "Pessoa de Teste", FimDoPrazo)));
@@ -183,7 +183,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
 
     private AtuacaoNoJulgamento Atuacao(DesignacaoNaBanca quem)
     {
-        ComposicaoDaBanca composicao = new(_bancaId, [Presidencia, Vice, Integrante], []);
+        ComposicaoDaBanca composicao = new(BancaId, [Presidencia, Vice, Integrante], []);
         return new(quem.Pessoa, LugaresDaBanca.Em(composicao, FimDoPrazo), Regra(), FimDoPrazo, Impedida: false, FimDoPrazo);
     }
 
@@ -194,7 +194,7 @@ internal sealed class CenarioDoJulgamentoEmCurso
 
     private DesignacaoNaBanca Titular(string conta, FuncaoNaBanca funcao)
     {
-        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(_bancaId, new("emissor", conta), TitularidadeNaBanca.Titular, funcao, FimDoPrazo.AddDays(-1));
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(BancaId, new("emissor", conta), TitularidadeNaBanca.Titular, funcao, FimDoPrazo.AddDays(-1));
         designacao.Designar(Guid.CreateVersion7(), Guid.CreateVersion7(), Autora, FimDoPrazo.AddDays(-1));
         return designacao;
     }
@@ -202,13 +202,13 @@ internal sealed class CenarioDoJulgamentoEmCurso
     // O banco só aceita, sem a declaração dela na fase ou na etapa, a banca já retirada; e só aceita designação antes da retirada.
     private string InserirBanca() => $"""
         INSERT INTO selecao.bancas (id, processo_seletivo_id, chave_local, lugar, filtro_de_modalidades_declarado)
-        VALUES ('{_bancaId}', '{_apresentado.ProcessoSeletivoId}', 'banca_de_recurso', 'FASE', false);
+        VALUES ('{BancaId}', '{_apresentado.ProcessoSeletivoId}', 'banca_de_recurso', 'FASE', false);
         INSERT INTO selecao.designacoes_na_banca
             (id, banca_id, pessoa_emissor, pessoa_conta_id, titularidade, funcao_na_banca, vigente_de, created_at)
         VALUES {string.Join(", ", new[] { Presidencia, Vice, Integrante }.Select(LinhaDaDesignacao))};
-        UPDATE selecao.bancas SET retirada_na_versao = 1 WHERE id = '{_bancaId}';
+        UPDATE selecao.bancas SET retirada_na_versao = 1 WHERE id = '{BancaId}';
         """;
 
     private string LinhaDaDesignacao(DesignacaoNaBanca designacao) =>
-        $"('{designacao.Id}', '{_bancaId}', '{designacao.Pessoa.Emissor}', '{designacao.Pessoa.ContaId}', 'TITULAR', '{designacao.FuncaoNaBanca.Codigo()}', now(), now())";
+        $"('{designacao.Id}', '{BancaId}', '{designacao.Pessoa.Emissor}', '{designacao.Pessoa.ContaId}', 'TITULAR', '{designacao.FuncaoNaBanca.Codigo()}', now(), now())";
 }

@@ -42,10 +42,11 @@ public interface IJulgamentosDeRecurso
     Task AdicionarAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// O julgamento completo, só se ele é do processo informado. O que se acrescentar a ele entra na transação atual. Como o
-    /// resultado volta decifrado, chame depois das travas e de conferir a autorização.
+    /// O julgamento completo, só se ele é do processo e o último encaminhamento dele é da banca; de outra banca, nada se lê. O que
+    /// se acrescentar a ele entra na transação atual. Como o resultado volta decifrado, chame depois de conferir a autorização e,
+    /// para gravar, depois das travas.
     /// </summary>
-    Task<JulgamentoDeRecurso?> ObterAsync(Guid processoSeletivoId, Guid julgamentoId, CancellationToken cancellationToken = default);
+    Task<JulgamentoDeRecurso?> ObterAsync(Guid processoSeletivoId, Guid bancaId, Guid julgamentoId, CancellationToken cancellationToken = default);
 
     /// <summary>As decisões que o recurso contesta e que nenhum julgamento reuniu ainda, na ordem em que entraram no recurso.</summary>
     Task<IReadOnlyList<DecisaoContestadaNoRecurso>> ListarDecisoesSemJulgamentoAsync(

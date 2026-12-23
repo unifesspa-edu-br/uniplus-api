@@ -69,14 +69,15 @@ public sealed class CicloDoJulgamentoGravadoTests(InscricaoDbFixture fixture) : 
             () => cenario.AdicionarAsync(decidido.AbrirSeguinte(decidido.AbertoEm)), IJulgamentosDeRecurso.ChaveDoJulgamentoAnterior);
     }
 
-    [Fact(DisplayName = "O julgamento de outro processo não é encontrado")]
-    public async Task OutroProcesso_NaoEncontra()
+    [Fact(DisplayName = "O julgamento de outro processo ou de outra banca não é encontrado")]
+    public async Task OutroProcessoOuOutraBanca_NaoEncontra()
     {
         CenarioDoJulgamentoEmCurso cenario = await CenarioDoJulgamentoEmCurso.CriarAsync(fixture, TipoMotivoDeDecisao.Classificacao);
         Guid id = await cenario.AbrirAsync();
         await using UniPlusDbContext contexto = cenario.CriarContexto();
 
-        (await cenario.Repositorio(contexto).ObterAsync(Guid.CreateVersion7(), id)).Should().BeNull();
+        (await cenario.Repositorio(contexto).ObterAsync(Guid.CreateVersion7(), cenario.BancaId, id)).Should().BeNull();
+        (await cenario.Repositorio(contexto).ObterAsync(cenario.Apresentado.ProcessoSeletivoId, Guid.CreateVersion7(), id)).Should().BeNull();
     }
 
     private static async Task VotarSemMelhoraEDevolverAsync(CenarioDoJulgamentoEmCurso cenario, Guid id)

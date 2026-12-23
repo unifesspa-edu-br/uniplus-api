@@ -24,10 +24,11 @@ internal sealed class JulgamentosDeRecursoRepository(
     }
 
     // A leitura é rastreada para que o EF inclua sozinho o que cada ato acrescenta, sem alterar nenhuma linha lida.
-    public async Task<JulgamentoDeRecurso?> ObterAsync(Guid processoSeletivoId, Guid julgamentoId, CancellationToken cancellationToken = default)
+    public async Task<JulgamentoDeRecurso?> ObterAsync(
+        Guid processoSeletivoId, Guid bancaId, Guid julgamentoId, CancellationToken cancellationToken = default)
     {
-        JulgamentoDeRecurso? julgamento = await Completos()
-            .SingleOrDefaultAsync(julgamento => julgamento.Id == julgamentoId && julgamento.ProcessoSeletivoId == processoSeletivoId, cancellationToken)
+        JulgamentoDeRecurso? julgamento = await CompletosDaBanca(processoSeletivoId, bancaId)
+            .SingleOrDefaultAsync(julgamento => julgamento.Id == julgamentoId, cancellationToken)
             .ConfigureAwait(false);
         if (julgamento is not null)
         {
@@ -121,19 +122,23 @@ internal sealed class JulgamentosDeRecursoRepository(
     }
 
     // Uma só consulta traz os recursos e os encaminhamentos do mesmo instante.
-    private IQueryable<JulgamentoDeRecurso> DaBanca(Guid processoSeletivoId, Guid bancaId)
-    {
-        IQueryable<EncaminhamentoDoRecurso> daBanca = EncaminhamentosQueValem().Where(encaminhamento => encaminhamento.BancaId == bancaId);
-        return context.JulgamentosDeRecurso.AsNoTracking()
-            .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId
-                && daBanca.Any(encaminhamento => encaminhamento.JulgamentoId == julgamento.Id))
+    private IQueryable<JulgamentoDeRecurso> DaBanca(Guid processoSeletivoId, Guid bancaId) =>
+        EncaminhadosABanca(processoSeletivoId, bancaId).AsNoTracking()
             .Include(static julgamento => julgamento.Recursos)
             .Include(static julgamento => julgamento.Encaminhamentos)
             .Include(static julgamento => julgamento.Decisao)
             .AsSingleQuery();
+
+    private IQueryable<JulgamentoDeRecurso> EncaminhadosABanca(Guid processoSeletivoId, Guid bancaId)
+    {
+        IQueryable<EncaminhamentoDoRecurso> daBanca = EncaminhamentosQueValem().Where(encaminhamento => encaminhamento.BancaId == bancaId);
+        return context.JulgamentosDeRecurso
+            .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId
+                && daBanca.Any(encaminhamento => encaminhamento.JulgamentoId == julgamento.Id));
     }
 
-    private IQueryable<JulgamentoDeRecurso> Completos() => context.JulgamentosDeRecurso
+    // Uma só consulta, porque quem só lê não trava o processo: em várias, um voto poderia entrar entre uma e outra.
+    private IQueryable<JulgamentoDeRecurso> CompletosDaBanca(Guid processoSeletivoId, Guid bancaId) => EncaminhadosABanca(processoSeletivoId, bancaId)
         .AsTracking()
         .Include(static julgamento => julgamento.Recursos)
         .Include(static julgamento => julgamento.Encaminhamentos)
@@ -141,5 +146,5 @@ internal sealed class JulgamentosDeRecursoRepository(
         .Include(static julgamento => julgamento.Propostas).ThenInclude(static proposta => proposta.Votacao)
         .Include(static julgamento => julgamento.Propostas).ThenInclude(static proposta => proposta.Devolucao)
         .Include(static julgamento => julgamento.Decisao)
-        .AsSplitQuery();
+        .AsSingleQuery();
 }
