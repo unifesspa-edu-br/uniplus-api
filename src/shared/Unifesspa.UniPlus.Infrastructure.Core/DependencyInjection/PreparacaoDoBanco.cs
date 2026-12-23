@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 
 /// <summary>
-/// A preparaÃ§Ã£o do banco, sempre na mesma ordem e sob a trava do banco: scripts <c>Pre</c>, migrations do EF, scripts pós e,
+/// A preparação do banco, sempre na mesma ordem e sob a trava do banco: scripts <c>Pre</c>, migrations do EF, scripts pós e,
 /// por fim, a etapa posterior. Roda também sem migration pendente.
 /// </summary>
 internal static class PreparacaoDoBanco
@@ -19,6 +19,7 @@ internal static class PreparacaoDoBanco
         DbContext contexto,
         ILogger logger,
         IReadOnlyList<Assembly> assembliesDosScripts,
+        EsperaNaPreparacaoDoBancoOptions espera,
         Func<CancellationToken, Task>? etapaPosterior,
         CancellationToken cancellationToken)
     {
@@ -32,23 +33,23 @@ internal static class PreparacaoDoBanco
             .ConfigureAwait(false);
         await using (trava.ConfigureAwait(false))
         {
-            await AplicarFasesAsync(contexto, cadeia, logger, scripts, etapaPosterior, cancellationToken).ConfigureAwait(false);
+            await AplicarFasesAsync(contexto, new ExecutorDeScriptsSql(cadeia, espera, logger), logger, scripts, etapaPosterior, cancellationToken).ConfigureAwait(false);
         }
     }
 
     private static async Task AplicarFasesAsync(
         DbContext contexto,
-        string cadeia,
+        ExecutorDeScriptsSql executor,
         ILogger logger,
         IReadOnlyList<ScriptsSqlDoModulo> scripts,
         Func<CancellationToken, Task>? etapaPosterior,
         CancellationToken cancellationToken)
     {
-        await ExecutorDeScriptsSql.ExecutarAsync(cadeia, [.. scripts.SelectMany(s => s.Pre)], logger, cancellationToken)
+        await executor.ExecutarAsync([.. scripts.SelectMany(s => s.Pre)], cancellationToken)
             .ConfigureAwait(false);
         await MigrationServiceCollectionExtensions.AplicarMigrationsPendentesAsync(contexto, logger, cancellationToken)
             .ConfigureAwait(false);
-        await ExecutorDeScriptsSql.ExecutarAsync(cadeia, [.. scripts.SelectMany(s => s.Pos)], logger, cancellationToken)
+        await executor.ExecutarAsync([.. scripts.SelectMany(s => s.Pos)], cancellationToken)
             .ConfigureAwait(false);
         if (etapaPosterior is not null)
         {
