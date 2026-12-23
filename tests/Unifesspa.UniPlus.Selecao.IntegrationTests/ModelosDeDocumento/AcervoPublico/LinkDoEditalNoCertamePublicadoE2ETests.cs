@@ -22,11 +22,12 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>O edital publicado é baixado anonimamente pelo link do certame.</summary>
+/// <summary>O edital publicado, na abertura e na retificação, é baixado anonimamente pelo link do certame.</summary>
 [Collection(AcervoPublicoE2ECollection.Name)]
 public sealed class LinkDoEditalNoCertamePublicadoE2ETests(AcervoPublicoE2EFixture fixture)
 {
     private static readonly byte[] PdfDoEdital = "%PDF-1.4\n% edital\n%%EOF\n"u8.ToArray();
+    private static readonly byte[] PdfDaRetificacao = "%PDF-1.4\n% edital de retificacao\n%%EOF\n"u8.ToArray();
 
     [Fact(DisplayName = "Publicado o edital, o link no certame público baixa anonimamente o arquivo")]
     public async Task LinkDoEdital_BaixaAnonimamenteOArquivoPublicado()
@@ -36,9 +37,27 @@ public sealed class LinkDoEditalNoCertamePublicadoE2ETests(AcervoPublicoE2EFixtu
         (Guid processoId, Guid documentoEditalId) = await SemearProcessoAsync(api, fixture.Armazenamento);
         using HttpClient client = api.CreateClient();
         await PublicarComSucessoAsync(client, processoId, documentoEditalId);
-        await AtoNoRegistroCentral.LerAsync(api, await AtoDaVersaoAsync(api, processoId));
-        using JsonDocument certame = await CertameDivulgadoAsync(client, processoId);
-        await ConferirDownloadDoEditalAsync(certame);
+        Guid abertura = await AtoDaVersaoVigenteAsync(api, processoId);
+        await AtoNoRegistroCentral.LerAsync(api, abertura);
+        Uri link = await LinkDoEditalDivulgadoAsync(client, processoId, abertura);
+        await ConferirDownloadAnonimoAsync(link, PdfDoEdital);
+    }
+
+    [Fact(DisplayName = "Retificado o edital, o link no certame público baixa anonimamente o arquivo da retificação, e o da abertura continua no ar")]
+    public async Task LinkDoEdital_DepoisDaRetificacao_BaixaAnonimamenteOArquivoNovo()
+    {
+        AcervoPublicoApiFactory api = fixture.Factory;
+        await TiposDeAtoSeeder.SemearAsync(api.Services);
+        (Guid processoId, Guid documentoEditalId) = await SemearProcessoAsync(api, fixture.Armazenamento);
+        using HttpClient client = api.CreateClient();
+        await PublicarComSucessoAsync(client, processoId, documentoEditalId);
+        Uri linkDaAbertura = await LinkDoEditalDivulgadoAsync(client, processoId, await AtoDaVersaoVigenteAsync(api, processoId));
+
+        await RetificarComSucessoAsync(client, processoId, await SemearEditalDaRetificacaoAsync(api, fixture.Armazenamento, processoId));
+
+        Uri linkDaRetificacao = await LinkDoEditalDivulgadoAsync(client, processoId, await AtoDaVersaoVigenteAsync(api, processoId));
+        await ConferirDownloadAnonimoAsync(linkDaRetificacao, PdfDaRetificacao);
+        await ConferirDownloadAnonimoAsync(linkDaAbertura, PdfDoEdital);
     }
 
     private static async Task PublicarComSucessoAsync(HttpClient client, Guid processoId, Guid documentoEditalId)
@@ -47,11 +66,23 @@ public sealed class LinkDoEditalNoCertamePublicadoE2ETests(AcervoPublicoE2EFixtu
         publicacao.StatusCode.Should().Be(HttpStatusCode.NoContent, await publicacao.Content.ReadAsStringAsync());
     }
 
-    private static async Task ConferirDownloadDoEditalAsync(JsonDocument certame)
+    private static async Task RetificarComSucessoAsync(HttpClient client, Guid processoId, Guid documentoEditalId)
     {
-        Uri url = new(certame.RootElement.GetProperty("documentoEdital").GetProperty("urlDownload").GetString()!);
+        object corpo = new
+        {
+            motivo = "Correção do prazo de inscrição",
+            numero = "002/2027",
+            documentoEditalId,
+            ato = CriarAto(DadosDoAtoDeTeste.TipoRetificacao),
+        };
+        using HttpResponseMessage retificacao = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(client, processoId, corpo);
+        retificacao.StatusCode.Should().Be(HttpStatusCode.NoContent, await retificacao.Content.ReadAsStringAsync());
+    }
+
+    private static async Task ConferirDownloadAnonimoAsync(Uri link, byte[] esperado)
+    {
         using HttpClient anonimo = new();
-        (await anonimo.GetByteArrayAsync(url)).Should().Equal(PdfDoEdital);
+        (await anonimo.GetByteArrayAsync(link)).Should().Equal(esperado);
     }
 
     private static async Task<(Guid ProcessoId, Guid DocumentoEditalId)> SemearProcessoAsync(
@@ -61,19 +92,31 @@ public sealed class LinkDoEditalNoCertamePublicadoE2ETests(AcervoPublicoE2EFixtu
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         (ProcessoSeletivo processo, _) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db,
             new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS com edital no acervo {Guid.CreateVersion7()}" });
-        DocumentoAPublicar documento = CriarEditalConfirmado(processo.Id);
+        DocumentoAPublicar documento = CriarEditalConfirmado(processo.Id, PdfDoEdital);
         db.DocumentosAPublicar.Add(documento);
         await db.SaveChangesAsync();
         await armazenamento.GravarVerificadoAsync(documento.ObjectKeyConfirmado!, PdfDoEdital, TiposDeMidiaDeArquivo.Pdf);
         return (processo.Id, documento.Id);
     }
 
-    private static DocumentoAPublicar CriarEditalConfirmado(Guid processoId)
+    private static async Task<Guid> SemearEditalDaRetificacaoAsync(
+        AcervoPublicoApiFactory api, ArmazenamentoVerificadoDeTeste armazenamento, Guid processoId)
+    {
+        await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
+        UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        DocumentoAPublicar documento = CriarEditalConfirmado(processoId, PdfDaRetificacao);
+        db.DocumentosAPublicar.Add(documento);
+        await db.SaveChangesAsync();
+        await armazenamento.GravarVerificadoAsync(documento.ObjectKeyConfirmado!, PdfDaRetificacao, TiposDeMidiaDeArquivo.Pdf);
+        return documento.Id;
+    }
+
+    private static DocumentoAPublicar CriarEditalConfirmado(Guid processoId, byte[] pdf)
     {
         DocumentoAPublicar documento = DocumentoAPublicar.IniciarPendente(processoId, FinalidadeDoDocumento.DocumentoDoEdital,
             "edital.pdf", TiposDeMidiaDeArquivo.Pdf, TimeProvider.System, TimeSpan.FromMinutes(15)).Value!;
-        string hash = Convert.ToHexStringLower(SHA256.HashData(PdfDoEdital));
-        new DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(PdfDoEdital.Length, hash, TimeProvider.System).IsSuccess.Should().BeTrue();
+        string hash = Convert.ToHexStringLower(SHA256.HashData(pdf));
+        new DocumentoAPublicarConfirmadoDeTeste(documento).Confirmar(pdf.Length, hash, TimeProvider.System).IsSuccess.Should().BeTrue();
         return documento;
     }
 
@@ -95,45 +138,46 @@ public sealed class LinkDoEditalNoCertamePublicadoE2ETests(AcervoPublicoE2EFixtu
             {
                 numero = "001/2027",
                 documentoEditalId,
-                ato = CriarAto(),
+                ato = CriarAto(DadosDoAtoDeTeste.TipoAbertura),
             }),
         };
     }
 
-    private static object CriarAto() => new
+    private static object CriarAto(string tipo) => new
     {
         orgao = "CEPS",
         serie = "EDITAL",
         ano = 2027,
         dataDoAto = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         assinante = "Diretor do CEPS",
-        tipoAtoCodigo = DadosDoAtoDeTeste.TipoAbertura,
+        tipoAtoCodigo = tipo,
     };
 
-    private static async Task<Guid> AtoDaVersaoAsync(AcervoPublicoApiFactory api, Guid processoId)
+    private static async Task<Guid> AtoDaVersaoVigenteAsync(AcervoPublicoApiFactory api, Guid processoId)
     {
         await using AsyncServiceScope scope = api.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         return await db.VersoesConfiguracao.AsNoTracking()
             .Where(v => v.ProcessoSeletivoId == processoId)
+            .OrderByDescending(v => v.NumeroVersao)
             .Select(v => v.AtoCriadorId)
-            .SingleAsync();
+            .FirstAsync();
     }
 
     /// <summary>
-    /// O contrato público do certame, lido sem credencial. A divulgação chega pela fila depois do
-    /// registro do ato, então o certame pode ainda responder 404 por alguns instantes.
+    /// O link do edital do ato no contrato público do certame, lido sem credencial. A divulgação chega pela fila depois do
+    /// registro do ato: por alguns instantes o certame pode responder 404 ou ainda mostrar o ato anterior.
     /// </summary>
-    private static async Task<JsonDocument> CertameDivulgadoAsync(HttpClient client, Guid processoId)
+    private static async Task<Uri> LinkDoEditalDivulgadoAsync(HttpClient client, Guid processoId, Guid atoId)
     {
         DateTimeOffset limite = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(30);
         while (true)
         {
             using HttpResponseMessage resposta = await client.GetAsync(new Uri($"/api/selecao/certames/{processoId}", UriKind.Relative));
-            JsonDocument? certame = resposta.StatusCode == HttpStatusCode.OK ? await ComEnderecoDoEditalAsync(resposta) : null;
-            if (certame is not null)
+            Uri? link = resposta.StatusCode == HttpStatusCode.OK ? await LinkDoEditalDoAtoAsync(resposta, atoId) : null;
+            if (link is not null)
             {
-                return certame;
+                return link;
             }
 
             DateTimeOffset.UtcNow.Should().BeBefore(limite, "a cópia dos documentos ao acervo público não terminou depois da publicação");
@@ -141,15 +185,10 @@ public sealed class LinkDoEditalNoCertamePublicadoE2ETests(AcervoPublicoE2EFixtu
         }
     }
 
-    private static async Task<JsonDocument?> ComEnderecoDoEditalAsync(HttpResponseMessage resposta)
+    private static async Task<Uri?> LinkDoEditalDoAtoAsync(HttpResponseMessage resposta, Guid atoId)
     {
-        JsonDocument certame = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
-        if (certame.RootElement.GetProperty("documentoEdital").GetProperty("urlDownload").ValueKind == JsonValueKind.String)
-        {
-            return certame;
-        }
-
-        certame.Dispose();
-        return null;
+        using JsonDocument certame = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        string? link = certame.RootElement.GetProperty("documentoEdital").GetProperty("urlDownload").GetString();
+        return link is not null && certame.RootElement.GetProperty("atoCriadorId").GetGuid() == atoId ? new Uri(link) : null;
     }
 }
