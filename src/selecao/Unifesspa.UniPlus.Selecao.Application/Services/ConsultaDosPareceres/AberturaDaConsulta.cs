@@ -3,12 +3,12 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDosPareceres;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
-using Unifesspa.UniPlus.Selecao.Application.Services.PareceresDaClassificacao;
+using Unifesspa.UniPlus.Selecao.Application.Services.ClassificacaoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 /// <summary>Lê o edital em vigor e o cálculo pedido, e recusa a consulta que misturaria editais ou cálculos.</summary>
 internal sealed class AberturaDaConsulta(ConfiguracaoVigenteDoProcesso configuracoes, ILeitorDoCalculoDasInscricoes calculos,
-    ConferenciaDoCalculoDoParecer conferencia, TimeProvider relogio)
+    ConferenciaDoCalculoDaBanca conferencia, TimeProvider relogio)
 {
     /// <returns>O edital em vigor; a recusa, quando ele já não é o do acesso decidido.</returns>
     internal async Task<Result<ConfiguracaoVigente>> EditalAsync(
@@ -29,10 +29,10 @@ internal sealed class AberturaDaConsulta(ConfiguracaoVigenteDoProcesso configura
         Guid processoSeletivoId, AtoAutorizadoDaBanca ato, Guid calculoId, ConfiguracaoVigente versao, CancellationToken ct)
     {
         CalculoDaClassificacao? calculo = await calculos.LerAsync(processoSeletivoId, calculoId, [], ct).ConfigureAwait(false);
-        if (calculo is null || ConferenciaDoCalculoDoParecer.LugarNaFase(calculo.ItemDoEdital, ato.TipoFaseOrigemId, versao.Configuracao) is null)
-            return Result<CalculoDaClassificacao>.ValidationFailure([ConferenciaDoCalculoDoParecer.InformadoInvalido]);
+        if (calculo is null || LugaresDaClassificacaoNaFase.DoItem(calculo.ItemDoEdital, ato.TipoFaseOrigemId, versao.Configuracao) is null)
+            return Result<CalculoDaClassificacao>.ValidationFailure([ConferenciaDoCalculoDaBanca.InformadoInvalido]);
         return await conferencia.EhOMaisRecenteAsync(calculo, ct).ConfigureAwait(false)
             ? Result<CalculoDaClassificacao>.Success(calculo)
-            : Result<CalculoDaClassificacao>.ValidationFailure([ConferenciaDoCalculoDoParecer.Substituido]);
+            : Result<CalculoDaClassificacao>.ValidationFailure([ConferenciaDoCalculoDaBanca.Substituido]);
     }
 }

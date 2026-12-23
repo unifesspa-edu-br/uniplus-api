@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
-using Unifesspa.UniPlus.Selecao.Application.Services.PareceresDaClassificacao;
+using Unifesspa.UniPlus.Selecao.Application.Services.ClassificacaoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -41,7 +41,7 @@ internal sealed class SituacaoDosResultadosDaBanca(LeituraDaOcorrenciaDoItem oco
         foreach (ProjecaoDosProdutosPrevistos.Declarado item in ProjecaoDosProdutosPrevistos.Declarados(versao.Configuracao)
             .Where(static item => item.DecideClassificacao).OrderBy(static item => item.Papel))
         {
-            if (ConferenciaDoCalculoDoParecer.LugarNaFase(item.Item.Chave, ato.TipoFaseOrigemId, versao.Configuracao) is { } lugar)
+            if (LugaresDaClassificacaoNaFase.DoItem(item.Item.Chave, ato.TipoFaseOrigemId, versao.Configuracao) is { } lugar)
                 yield return new(item.Id, item.Papel!.Value, lugar);
         }
     }

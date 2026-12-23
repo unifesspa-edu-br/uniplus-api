@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Services;
 using Services.AcessoPelaBanca;
+using Services.ApontamentosDaClassificacao;
+using Services.ClassificacaoPelaBanca;
 using Services.Comprovantes;
 using Services.ConsultaDosPareceres;
 using Services.DecisaoDaHomologacao;
@@ -20,7 +22,7 @@ public static class RegistroDasInscricoesNaApplication
     {
         ArgumentNullException.ThrowIfNull(services);
         AddDecisoesDaHomologacao(services);
-        AddPareceresDaClassificacao(services);
+        AddClassificacaoPelaBanca(services);
         AddTitularPeriodoEVersaoDaInscricao(services);
         AddInicioDescarteECancelamentoDaInscricao(services);
         AddEnvioDaInscricao(services);
@@ -31,8 +33,7 @@ public static class RegistroDasInscricoesNaApplication
         AddDescricaoDosRascunhos(services);
         AddAcessoAoCampoEAoDocumentoDaInscricao(services);
         AddConsultaAdministrativaDasInscricoes(services);
-        services.AddConvocacoesDaInscricao();
-        return services;
+        return services.AddConvocacoesDaInscricao();
     }
 
     private static void AddDecisoesDaHomologacao(IServiceCollection services)
@@ -44,9 +45,16 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<GravacaoDasDecisoes>();
     }
 
-    private static void AddPareceresDaClassificacao(IServiceCollection services)
+    private static void AddClassificacaoPelaBanca(IServiceCollection services)
     {
         services.AddScoped<ResolvedorDoAtoDaBancaDaClassificacao>();
+        services.AddScoped<ConferenciaDoCalculoDaBanca>();
+        AddPareceresDaClassificacao(services);
+        AddApontamentosDaClassificacao(services);
+    }
+
+    private static void AddPareceresDaClassificacao(IServiceCollection services)
+    {
         services.AddScoped<ConferenciaDoCalculoDoParecer>();
         services.AddScoped<ComparacaoDoParecerDaClassificacao>();
         services.AddScoped<ConferenciaDasPessoasDoParecer>();
@@ -66,6 +74,13 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<IReleituraDoParecer, ReleituraDoParecer>();
         services.AddScoped<ProjetorDosPareceres>();
         services.AddScoped<IConsultaDosPareceresDaClassificacao, ConsultaDosPareceresDaClassificacao>();
+    }
+
+    private static void AddApontamentosDaClassificacao(IServiceCollection services)
+    {
+        services.AddScoped<ConferenciaDoApontamento>();
+        services.AddScoped<GravacaoDoApontamento>();
+        services.AddScoped<IRegistroDoApontamentoDeErro, RegistroDoApontamentoDeErro>();
     }
 
     private static void AddTitularPeriodoEVersaoDaInscricao(IServiceCollection services)

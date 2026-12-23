@@ -26,6 +26,19 @@ internal sealed class DisponibilidadeDasInscricoes(InscricoesDaApuracao inscrico
         SelecionarAsync(processoId, AlcanceDaBancaNasInscricoes.FiltroDa(versao, ato)
             ?? throw new InvalidOperationException("A banca do ato não está na versão que o autorizou."), ids, ct);
 
+    /// <summary>
+    /// Das inscrições informadas, as que a banca do ato alcança na versão. Quem lê um cálculo da classificação para a banca lê só essas, e a
+    /// resposta não diz nada sobre as outras.
+    /// </summary>
+    internal async Task<IReadOnlyCollection<Guid>> AlcancadasPelaBancaAsync(
+        Guid processoId, ConfiguracaoVigente versao, AtoAutorizadoDaBanca ato, IReadOnlyList<Guid> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0)
+            return [];
+        InscricoesDisponiveis selecionadas = await SelecionarAsync(processoId, versao, ato, ids, ct).ConfigureAwait(false);
+        return [.. selecionadas.Disponiveis.Select(static inscricao => inscricao.Resumo.Id)];
+    }
+
     private static InscricoesDisponiveis Avaliar(IReadOnlyList<Guid> ids, Dictionary<Guid, ResumoDaInscricaoDoProcesso> encontrados,
         IReadOnlyDictionary<Guid, CodigosDeModalidadeDaInscricao> modalidades, FiltroDeModalidades filtro)
     {

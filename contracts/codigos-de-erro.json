@@ -4512,6 +4512,21 @@
       "titulo": "O modelo é de outro tipo de processo"
     },
     {
+      "codigo": "uniplus.selecao.apontamento_da_classificacao.alvo_incompleto",
+      "status": 422,
+      "titulo": "Inscrição e curso incompletos"
+    },
+    {
+      "codigo": "uniplus.selecao.apontamento_da_classificacao.repetido",
+      "status": 409,
+      "titulo": "Erro já apontado"
+    },
+    {
+      "codigo": "uniplus.selecao.apontamento_da_classificacao.texto_invalido",
+      "status": 422,
+      "titulo": "Texto do erro inválido"
+    },
+    {
       "codigo": "uniplus.selecao.apuracao_da_homologacao.filtro_de_situacao_do_parecer_invalido",
       "status": 400,
       "titulo": "Situação do parecer do filtro da apuração inválida"
