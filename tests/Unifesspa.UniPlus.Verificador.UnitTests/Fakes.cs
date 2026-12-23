@@ -30,6 +30,8 @@ internal sealed class ArmazenamentoFalso : IArmazenamentoDeArquivos
 
     public string? Sha256Promovido { get; private set; }
 
+    public InicioEsperado? InicioPromovido { get; private set; }
+
     public byte[] ConteudoPromovido { get; private set; } = [];
 
     private Stream? _origemLida;
@@ -58,8 +60,9 @@ internal sealed class ArmazenamentoFalso : IArmazenamentoDeArquivos
         return true;
     }
 
-    public Task PromoverAsync(string chaveDeEnvio, string etag, string chaveDefinitiva, string contentType, string sha256, CancellationToken cancellationToken)
+    public Task PromoverAsync(string chaveDeEnvio, string etag, string chaveDefinitiva, string contentType, string sha256, InicioEsperado? inicioConferido, CancellationToken cancellationToken)
     {
+        InicioPromovido = inicioConferido;
         Promocoes++;
         ContentTypePromovido = contentType;
         Sha256Promovido = sha256;

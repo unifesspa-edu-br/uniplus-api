@@ -202,7 +202,7 @@ public sealed class VerificarArquivoHandlerTests
         public Task<bool> LerEnvioAsync(string chave, string etag, Stream destino, CancellationToken cancellationToken) =>
             throw new ArmazenamentoException("403");
 
-        public Task PromoverAsync(string chaveDeEnvio, string etag, string chaveDefinitiva, string contentType, string sha256, CancellationToken cancellationToken) =>
+        public Task PromoverAsync(string chaveDeEnvio, string etag, string chaveDefinitiva, string contentType, string sha256, InicioEsperado? inicioConferido, CancellationToken cancellationToken) =>
             throw new ArmazenamentoException("403");
 
         public Task RemoverEnvioAsync(string chave, string etag, CancellationToken cancellationToken) =>

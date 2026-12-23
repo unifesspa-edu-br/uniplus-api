@@ -16,4 +16,10 @@ public enum MotivoDaRecusa
 
     /// <summary>O antivírus apontou ameaça, inclusive por heurística ou limite de varredura.</summary>
     NaoPassouNaVerificacaoDeSeguranca = 4,
+
+    /// <summary>O arquivo não começa com o original esperado: é outro arquivo, ou o original foi alterado.</summary>
+    OriginalNaoCorresponde = 5,
+
+    /// <summary>O arquivo é o original esperado, sem nada acrescentado.</summary>
+    OriginalSemAcrescimo = 6,
 }
