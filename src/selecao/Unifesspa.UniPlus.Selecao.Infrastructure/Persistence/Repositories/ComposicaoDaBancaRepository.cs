@@ -79,11 +79,18 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IOp
     private async Task<ComposicaoDaBanca?> BuscarComposicaoAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken)
     {
-        if (!await BancaNoLugarAsync(processoId, faseId, etapaId, bancaId, true, cancellationToken).ConfigureAwait(false)) { return null; }
+        return await BancaNoLugarAsync(processoId, faseId, etapaId, bancaId, true, cancellationToken).ConfigureAwait(false)
+            ? await ObterDaBancaAsync(bancaId, cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
+    public async Task<ComposicaoDaBanca> ObterDaBancaAsync(Guid bancaId, CancellationToken cancellationToken)
+    {
         List<DesignacaoNaBanca> designacoes = await contexto.Set<DesignacaoNaBanca>().Where(d => d.BancaId == bancaId).OrderBy(d => d.CreatedAt).ThenBy(d => d.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         List<SubstituicaoNaBanca> substituicoes = await contexto.Set<SubstituicaoNaBanca>().Where(s => s.BancaId == bancaId).OrderBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
         return new ComposicaoDaBanca(bancaId, designacoes, substituicoes);
     }
+
     private async Task<bool> BancaNoLugarAsync(Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId,
         bool verificarIdentidade, CancellationToken cancellationToken)
     {

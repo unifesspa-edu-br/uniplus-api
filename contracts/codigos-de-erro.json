@@ -4762,6 +4762,11 @@
       "titulo": "A designação ainda está em montagem"
     },
     {
+      "codigo": "uniplus.selecao.banca.designacao_incompleta",
+      "status": 422,
+      "titulo": "Banca incompleta"
+    },
+    {
       "codigo": "uniplus.selecao.banca.designacao_ja_registrada",
       "status": 422,
       "titulo": "A designação já foi registrada"
@@ -4975,6 +4980,11 @@
       "codigo": "uniplus.selecao.banca.presidencia_fora_do_declarado",
       "status": 422,
       "titulo": "A presidência não confere com o declarado pela banca"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.presidente_sem_voto",
+      "status": 422,
+      "titulo": "Falta o voto da presidência"
     },
     {
       "codigo": "uniplus.selecao.banca.quorum_fora_do_intervalo",
@@ -8922,6 +8932,11 @@
       "titulo": "O resultado definitivo indica bancas diferentes das do resultado preliminar"
     },
     {
+      "codigo": "uniplus.selecao.recurso.deliberacao_nao_suportada",
+      "status": 422,
+      "titulo": "Forma de decisão ainda não disponível"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.fora_do_prazo",
       "status": 422,
       "titulo": "O prazo do recurso terminou"
@@ -8932,9 +8947,29 @@
       "titulo": "A forma de abertura do recurso não é aceita"
     },
     {
+      "codigo": "uniplus.selecao.recurso.impedido_de_julgar",
+      "status": 403,
+      "titulo": "Impedimento para julgar"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.ja_apresentado",
       "status": 409,
       "titulo": "Recurso já apresentado"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.julgamento_concluido",
+      "status": 409,
+      "titulo": "Julgamento já decidido"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.julgamento_nao_encontrado",
+      "status": 404,
+      "titulo": "Julgamento não encontrado"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.lugar_ja_votou",
+      "status": 409,
+      "titulo": "Voto já registrado"
     },
     {
       "codigo": "uniplus.selecao.recurso.nao_apresentado",
@@ -8945,6 +8980,11 @@
       "codigo": "uniplus.selecao.recurso.nao_participou_do_resultado",
       "status": 422,
       "titulo": "Você não participou deste resultado"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.prazo_em_curso",
+      "status": 422,
+      "titulo": "Prazo de recurso em curso"
     },
     {
       "codigo": "uniplus.selecao.recurso.prazo_nao_encontrado",
@@ -8967,6 +9007,16 @@
       "titulo": "O resultado preliminar por banca não indica as bancas que o publicam"
     },
     {
+      "codigo": "uniplus.selecao.recurso.proposta_mudou",
+      "status": 409,
+      "titulo": "A proposta mudou"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.quorum_nao_atingido",
+      "status": 422,
+      "titulo": "Quórum não atingido"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.resultado_ainda_nao_disponivel",
       "status": 422,
       "titulo": "Ainda não é possível recorrer pelo sistema"
@@ -8987,9 +9037,39 @@
       "titulo": "Recurso sem justificativa"
     },
     {
+      "codigo": "uniplus.selecao.recurso.sem_lugar_na_votacao",
+      "status": 422,
+      "titulo": "Sem lugar na votação"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.sentido_invalido",
+      "status": 422,
+      "titulo": "Voto inválido"
+    },
+    {
       "codigo": "uniplus.selecao.recurso.versao_nao_encontrada",
       "status": 404,
       "titulo": "Versão do recurso não encontrada"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.votacao_encerrada",
+      "status": 409,
+      "titulo": "Votação encerrada"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.votacao_sem_maioria",
+      "status": 422,
+      "titulo": "Votação sem maioria"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.voto_repetido",
+      "status": 409,
+      "titulo": "Voto repetido"
+    },
+    {
+      "codigo": "uniplus.selecao.recurso.voto_sem_proposta",
+      "status": 422,
+      "titulo": "Julgamento sem proposta"
     },
     {
       "codigo": "uniplus.selecao.recurso_da_etapa.alvo_do_procedimento_de_recurso_inexistente",

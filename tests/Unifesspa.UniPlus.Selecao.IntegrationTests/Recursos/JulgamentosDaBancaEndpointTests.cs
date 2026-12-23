@@ -17,7 +17,6 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
@@ -138,7 +137,7 @@ public sealed class JulgamentosDaBancaEndpointTests(CascadingFixture fixture)
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioAsync();
         VinculosDaBanca banca = await cenario.BancaDeRecursoAsync();
         string conta = await DesignadaAsync(cenario, banca);
-        await InscreverAsync(cenario, conta);
+        await cenario.InscreverAsync(Pessoa(conta));
 
         await ExigirRecusaAsync(Rota(cenario, banca), conta, HttpStatusCode.Forbidden);
     }
@@ -208,15 +207,6 @@ public sealed class JulgamentosDaBancaEndpointTests(CascadingFixture fixture)
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, corpo);
         using JsonDocument documento = JsonDocument.Parse(corpo);
         return [.. documento.RootElement.EnumerateArray().Select(static item => item.Clone())];
-    }
-
-    private static async Task InscreverAsync(CenarioDeDesignacaoParaAutorizacao cenario, string conta)
-    {
-        InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(cenario.ProcessoId, DateTimeOffset.UtcNow);
-        inscricao.ContaId = conta;
-        inscricao.EmissorToken = TestAuthHandler.DefaultIssuer;
-        cenario.Contexto.Add(inscricao);
-        await cenario.Contexto.SaveChangesAsync();
     }
 
     private Task<CenarioDeDesignacaoParaAutorizacao> CenarioAsync() =>

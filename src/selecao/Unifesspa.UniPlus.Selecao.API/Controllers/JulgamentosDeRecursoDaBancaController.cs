@@ -4,17 +4,24 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
+using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
+using Unifesspa.UniPlus.Infrastructure.Core.Idempotency;
+using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.API.Contracts.Requests;
+using Unifesspa.UniPlus.Selecao.Application.Commands.JulgamentosDeRecurso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.Recursos;
 
-/// <summary>Consulta os julgamentos de recurso da banca.</summary>
+/// <summary>Os julgamentos de recurso da banca: a consulta, o voto e o encerramento da votação.</summary>
 [ApiController]
 [Authorize]
 [Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/bancas/{bancaId:guid}")]
-public sealed class JulgamentosDeRecursoDaBancaController(IQueryBus queryBus) : ControllerBase
+public sealed class JulgamentosDeRecursoDaBancaController(ICommandBus commandBus, IQueryBus queryBus, IDomainErrorMapper mapper) : ControllerBase
 {
     /// <summary>
     /// Lista os julgamentos de recurso encaminhados à banca, decididos ou não, ordenados pelo identificador. O julgamento que foi
@@ -27,7 +34,7 @@ public sealed class JulgamentosDeRecursoDaBancaController(IQueryBus queryBus) : 
     /// <param name="cancellationToken">Token de cancelamento.</param>
     [HttpGet("julgamentos-de-recurso")]
     [EndpointName("ListarJulgamentosDeRecursoDaBanca")]
-    [ExigeAtoDaBancaDeRecurso]
+    [ExigeAtoDaBancaDeRecurso(PermissaoSelecao.RecursosJulgar)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "julgamento-de-recurso-da-banca", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<JulgamentoDeRecursoDaBancaDto>), StatusCodes.Status200OK)]
@@ -48,5 +55,103 @@ public sealed class JulgamentosDeRecursoDaBancaController(IQueryBus queryBus) : 
             cancellationToken).ConfigureAwait(false);
         return await this.OkPaginatedAsync(resultado.Items, resultado.Anterior, resultado.Proximo, page, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Consulta um julgamento encaminhado à banca: a proposta, a participação de quem consulta, quantos votos há e faltam em cada
+    /// função e os motivos com que ele pode ser decidido. Não diz de quem é o recurso, quem votou nem o voto de outra pessoa.
+    /// </summary>
+    /// <param name="processoSeletivoId">O processo seletivo.</param>
+    /// <param name="faseId">A fase da banca.</param>
+    /// <param name="bancaId">A banca que julga o recurso.</param>
+    /// <param name="julgamentoId">O julgamento.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    [HttpGet("julgamentos-de-recurso/{julgamentoId:guid}")]
+    [EndpointName("ObterJulgamentoDeRecursoDaBanca")]
+    [ExigeAtoDaBancaDeRecurso(PermissaoSelecao.RecursosJulgar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "julgamento-de-recurso-para-a-banca", Versions = [1])]
+    [ProducesResponseType(typeof(JulgamentoDeRecursoParaABancaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    public async Task<IActionResult> Obter(Guid processoSeletivoId, Guid faseId, Guid bancaId, Guid julgamentoId, CancellationToken cancellationToken)
+    {
+        Result<JulgamentoDeRecursoParaABancaDto> resultado = await queryBus.Send(
+            new ObterJulgamentoDeRecursoDaBancaQuery(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId),
+            cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>
+    /// Registra o voto de quem faz o pedido na proposta que ele leu. Votar de novo, com outro sentido, muda o voto enquanto a
+    /// votação está aberta. Quando a banca encerra com o voto de todos, o último voto encerra a votação.
+    /// </summary>
+    /// <param name="processoSeletivoId">O processo seletivo.</param>
+    /// <param name="faseId">A fase da banca.</param>
+    /// <param name="bancaId">A banca que julga o recurso.</param>
+    /// <param name="julgamentoId">O julgamento.</param>
+    /// <param name="propostaId">A proposta em votação.</param>
+    /// <param name="request">O sentido do voto.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    [HttpPost("julgamentos-de-recurso/{julgamentoId:guid}/propostas/{propostaId:guid}/votos")]
+    [EndpointName("VotarNoJulgamentoDeRecurso")]
+    [ExigeAtoDaBancaDeRecurso(PermissaoSelecao.RecursosJulgar)]
+    [RequiresIdempotencyKey]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "recibo-do-voto", Versions = [1])]
+    [ProducesResponseType(typeof(ReciboDoVotoDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Votar(Guid processoSeletivoId, Guid faseId, Guid bancaId, Guid julgamentoId, Guid propostaId,
+        [FromBody] VotarNoJulgamentoRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Result<ReciboDoVotoDto> resultado = await commandBus.Send(
+            new VotarNoJulgamentoCommand(new(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId), propostaId, request.Sentido),
+            cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess
+            ? CreatedAtAction(nameof(Obter), new { processoSeletivoId, faseId, bancaId, julgamentoId }, resultado.Value)
+            : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>Encerra a votação da proposta e apura o resultado. Cabe a quem conduz o julgamento, na presidência ou na vice.</summary>
+    /// <param name="processoSeletivoId">O processo seletivo.</param>
+    /// <param name="faseId">A fase da banca.</param>
+    /// <param name="bancaId">A banca que julga o recurso.</param>
+    /// <param name="julgamentoId">O julgamento.</param>
+    /// <param name="propostaId">A proposta em votação.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    [HttpPost("julgamentos-de-recurso/{julgamentoId:guid}/propostas/{propostaId:guid}/encerramento")]
+    [EndpointName("EncerrarVotacaoDoJulgamentoDeRecurso")]
+    [ExigeAtoDaBancaDeRecurso(PermissaoSelecao.RecursosPresidirJulgamento)]
+    [RequiresIdempotencyKey]
+    [EmiteEsperaEsgotadaPelaTrava]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "recibo-do-encerramento-da-votacao", Versions = [1])]
+    [ProducesResponseType(typeof(ReciboDoEncerramentoDaVotacaoDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Encerrar(
+        Guid processoSeletivoId, Guid faseId, Guid bancaId, Guid julgamentoId, Guid propostaId, CancellationToken cancellationToken)
+    {
+        Result<ReciboDoEncerramentoDaVotacaoDto> resultado = await commandBus.Send(
+            new EncerrarVotacaoDoJulgamentoCommand(new(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), julgamentoId), propostaId),
+            cancellationToken).ConfigureAwait(false);
+        return resultado.IsSuccess
+            ? CreatedAtAction(nameof(Obter), new { processoSeletivoId, faseId, bancaId, julgamentoId }, resultado.Value)
+            : resultado.ToActionResult(mapper);
     }
 }

@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Authorization;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -160,6 +161,16 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
         linha.Designar(Presidencia.PortariaId!.Value, VersaoId, Presidente, Inicio.AddDays(-1));
         await Contexto.SaveChangesAsync();
         return linha;
+    }
+
+    /// <summary>Grava a inscrição, já enviada, da pessoa neste processo.</summary>
+    internal async Task InscreverAsync(PessoaDaBanca pessoa)
+    {
+        InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(ProcessoId, DateTimeOffset.UtcNow);
+        inscricao.ContaId = pessoa.ContaId;
+        inscricao.EmissorToken = pessoa.Emissor;
+        Contexto.Add(inscricao);
+        await Contexto.SaveChangesAsync();
     }
 
     internal Task<bool> TemDesignacaoNaBancaAsync(VinculosDaBanca banca, PessoaDaBanca pessoa, DateTimeOffset instante) =>
