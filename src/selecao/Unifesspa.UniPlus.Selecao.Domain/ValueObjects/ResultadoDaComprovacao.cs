@@ -22,4 +22,11 @@ public sealed record ResultadoDaComprovacao(
     IReadOnlyList<PendenciaDeOrientacao> PendenciasDeOrientacao,
     IReadOnlyList<SituacaoDaExigenciaPorOcorrencia> SituacoesDeExigenciaPorOcorrencia,
     IReadOnlyList<SituacaoDaRegraPorOcorrencia> SituacoesDeRegraPorOcorrencia,
-    IReadOnlySet<Guid> RegrasComConsequenciaAdiada);
+    IReadOnlySet<Guid> RegrasComConsequenciaAdiada)
+{
+    /// <summary>
+    /// As regras pendentes, indeterminadas ou sem possibilidade de cumprimento, na ordem da avaliação e uma vez por ocorrência.
+    /// O grupo que exige todos os itens dá lugar aos itens dele, e a regra que aguarda dados de outra fase fica de fora.
+    /// </summary>
+    public IReadOnlyList<RegraNaoAtendida> RegrasNaoAtendidas { get; init; } = [];
+}

@@ -59,9 +59,8 @@ public static class AvaliacaoDaInscricao
         IReadOnlySet<Guid> deFasePosterior = entrada.NaFaseDaInscricao
             ? ExigenciasDeFasePosterior.Na(configuracao, entrada.DadosConhecidos)
             : new HashSet<Guid>();
-        Result<ResultadoDaComprovacao> resultadoDaComprovacao = AvaliadorDaComprovacao.Resolver(
-            configuracao.RegrasAvaliadas, formulario.Dados, EnvioDasExigencias.ApresentacoesDeCadaExigencia(configuracao.RegrasAvaliadas.Exigencias(), entrada.Apresentacoes),
-            OcorrenciasVisiveis(formulario), deFasePosterior);
+        Result<ResultadoDaComprovacao> resultadoDaComprovacao = AvaliarComprovacao(configuracao.RegrasAvaliadas, formulario,
+            EnvioDasExigencias.ApresentacoesDeCadaExigencia(configuracao.RegrasAvaliadas.Exigencias(), entrada.Apresentacoes), deFasePosterior);
         return ComporSeResolvida(configuracao, formulario, resultadoDaComprovacao, deFasePosterior);
     }
 
@@ -77,6 +76,17 @@ public static class AvaliacaoDaInscricao
             : Result<IReadOnlyList<DocumentoAvaliado>>.Success(
                 ColetarDocumentos(regras, formulario, comprovacao.Value!, FrozenSet<Guid>.Empty));
     }
+
+    /// <summary>Avalia as regras de comprovação pelos documentos enviados, com os dados e as ocorrências visíveis do formulário já avaliado.</summary>
+    internal static Result<ResultadoDaComprovacao> AvaliarComprovacao(
+        RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario,
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, IReadOnlySet<Guid>? exigenciasDeFasePosterior = null) =>
+        AvaliadorDaComprovacao.Resolver(regras, formulario.Dados, apresentacoes, OcorrenciasVisiveis(formulario), exigenciasDeFasePosterior);
+
+    /// <summary>Avalia as regras de comprovação pelo critério de quem chama, com os dados e as ocorrências visíveis do formulário já avaliado.</summary>
+    internal static Result<ResultadoDaComprovacao> AvaliarComprovacao(
+        RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, ExigenciaCumprida cumprida) =>
+        AvaliadorDaComprovacao.Resolver(regras, formulario.Dados, cumprida, OcorrenciasVisiveis(formulario));
 
     private static Result<ResultadoDaAvaliacaoDaInscricao> ComporSeResolvida(
         ConfiguracaoAvaliavel configuracao, AvaliacaoFormulario formulario,
