@@ -51,10 +51,10 @@ public sealed class HistoricoDosDadosCalculadosNoEnvioTests(InscricaoDbFixture f
         await using UniPlusDbContext db = cenario.Cenario.CriarDbContext();
         GravacaoDosDadosCalculados gravacao = new(db, cenario.Cenario.NovoRepositorioDeInscricao(db),
             new HistoricoDaInscricaoRepository(db), RepositoriosDaInscricaoDeTeste.Valores(fixture));
-        IReadOnlyList<Guid> mudaram = await gravacao.GravarAsync(
+        IReadOnlyDictionary<Guid, int> lidas = await gravacao.PrepararAsync(
             [new(enviada.Id, enviada.Revisao, FaixaEtaria, JsonSerializer.SerializeToElement(26), new DateOnly(2026, 12, 1))], cenario.UltimoEnvio.AddSeconds(1));
-        mudaram.Should().BeEmpty();
         await db.SaveChangesAsync();
+        (await gravacao.TentarAvancarRevisoesAsync(lidas)).Should().BeTrue();
     }
 
     [Fact(DisplayName = "Mudar o nascimento de uma pessoa da família registra a idade recalculada, e o comprovante anterior não guarda idade, documento nem dado de cifra individual dela")]

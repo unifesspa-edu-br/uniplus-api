@@ -5,17 +5,29 @@ using System.Text.Json;
 /// <summary>
 /// Grava os dados calculados que a resolução dos dados citados calculou e que a inscrição enviada ainda não tinha, como a
 /// faixa etária que uma retificação passou a citar (ADR-0181). Quem grava é o primeiro ato bem-sucedido que efetiva uma
-/// decisão com base neles, na mesma transação dele e sob a trava exclusiva do processo mantida desde a leitura.
+/// decisão com base neles, na mesma transação dele e com as travas mantidas desde a leitura: a exclusiva do processo, ou a
+/// compartilhada dele com a exclusiva do cálculo da classificação.
 /// </summary>
 /// <remarks>
-/// Cada inscrição disputa a revisão com quem a grava pelo agregado (ADR-0141): a revisão avança, e a inscrição que mudou
-/// desde a leitura não recebe nada. A gravação não salva por conta própria; quem chama confirma a transação.
+/// A inscrição disputa a revisão com quem a grava pelo agregado (ADR-0141). São três passos, nesta ordem: preparar, salvar, que é
+/// de quem chama, e avançar as revisões. O avanço vem por último porque retém as inscrições até o fim da transação.
 /// </remarks>
 public interface IGravacaoDosDadosCalculados
 {
-    /// <returns>As inscrições que mudaram desde a leitura, sem nada gravado: quem chama apura de novo.</returns>
-    Task<IReadOnlyList<Guid>> GravarAsync(
+    /// <summary>
+    /// Acrescenta ao contexto as respostas que faltam e o histórico delas, sem salvar e sem reter as inscrições. A resposta que já
+    /// existe prevalece.
+    /// </summary>
+    /// <returns>As inscrições que recebem alguma resposta, cada uma com a revisão em que foi lida.</returns>
+    Task<IReadOnlyDictionary<Guid, int>> PrepararAsync(
         IReadOnlyList<DadoCalculadoAGravar> calculados, DateTimeOffset instante, CancellationToken cancellationToken = default);
+
+    /// <summary>Avança a revisão das inscrições que receberam resposta, depois de salvas as respostas.</summary>
+    /// <returns>
+    /// Falso quando alguma inscrição mudou desde a leitura ou foi cancelada. As respostas já estão na transação: quem chama precisa
+    /// desfazê-la por inteiro.
+    /// </returns>
+    Task<bool> TentarAvancarRevisoesAsync(IReadOnlyDictionary<Guid, int> revisoesLidas, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
