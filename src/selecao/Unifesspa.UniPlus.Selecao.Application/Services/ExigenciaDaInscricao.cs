@@ -30,15 +30,16 @@ public static class ExigenciaDaInscricao
     }
 
     /// <summary>
-    /// A exigência que se repete pede a ocorrência de uma das que a inscrição tem no grupo; a que não
-    /// se repete não admite ocorrência.
+    /// A exigência que se repete pede uma das ocorrências que há no grupo, entre os grupos recebidos; a
+    /// que não se repete não admite ocorrência.
     /// </summary>
-    public static DomainError? RecusaDaOcorrencia(Inscricao inscricao, string? grupoRepetido, string? ocorrenciaId)
+    public static DomainError? RecusaDaOcorrencia(
+        IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos, string? grupoRepetido, string? ocorrenciaId)
     {
-        ArgumentNullException.ThrowIfNull(inscricao);
+        ArgumentNullException.ThrowIfNull(grupos);
         bool valida = grupoRepetido is null
             ? string.IsNullOrWhiteSpace(ocorrenciaId)
-            : inscricao.Formulario.Preenchimento.Grupos.TryGetValue(grupoRepetido, out IReadOnlyList<OcorrenciaDeGrupoInscricao>? ocorrencias)
+            : grupos.TryGetValue(grupoRepetido, out IReadOnlyList<OcorrenciaDeGrupoInscricao>? ocorrencias)
                 && ocorrencias.Any(o => string.Equals(o.Id, ocorrenciaId, StringComparison.Ordinal));
         return valida
             ? null
