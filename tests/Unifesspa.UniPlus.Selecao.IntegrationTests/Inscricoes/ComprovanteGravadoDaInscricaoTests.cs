@@ -102,7 +102,7 @@ public sealed class ComprovanteGravadoDaInscricaoTests
         ComprovanteInscricao envio = Enviar(original, "000901", new ConteudoDoEnvio
         {
             Respostas = Respostas(("NOME_SOCIAL", "Ariel")),
-            Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with { Modalidades = ModalidadesConcorrendo(modalidades) },
+            Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with { Modalidades = Concorrendo(modalidades) },
         }).Value!;
         await _cenario.GravarAsync(original, envio);
 
@@ -119,7 +119,7 @@ public sealed class ComprovanteGravadoDaInscricaoTests
         Guid segundaOferta = Guid.CreateVersion7();
         ModalidadeDeConcorrencia[] daSegunda = [new("AC", "Ampla concorrência", 0)];
         Inscricao original = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
-        ComprovanteInscricao envio = Enviar(original, "000902", EnvioComDuasOpcoes(segundaOferta, daSegunda)).Value!;
+        ComprovanteInscricao envio = Enviar(original, "000902", ComNomeSocialEDuasOpcoes(segundaOferta, daSegunda)).Value!;
         await _cenario.GravarAsync(original, envio);
 
         Inscricao lida = await _cenario.LerAtivaAsync(original, PersonasDeTeste.FernandaDrumond);
@@ -164,28 +164,17 @@ public sealed class ComprovanteGravadoDaInscricaoTests
         Instante = instante,
         Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with
         {
-            Modalidades = ModalidadesConcorrendo([new(codigo, codigo, 0)]),
+            Modalidades = Concorrendo(new ModalidadeDeConcorrencia(codigo, codigo, 0)),
         },
     };
 
     private static ConteudoDoEnvio ComNomeSocial(string nomeSocial, DateTimeOffset instante) =>
         new() { Respostas = Respostas(("NOME_SOCIAL", nomeSocial)), Instante = instante };
 
-    private static ConteudoDoEnvio EnvioComDuasOpcoes(Guid segundaOferta, ModalidadeDeConcorrencia[] daSegunda) =>
-        new()
-        {
-            Respostas = Respostas(("NOME_SOCIAL", "Ariel")),
-            Admitidas = Admitidas with { OfertasDeCurso = new HashSet<Guid> { OfertaDoProcesso, segundaOferta }, OpcoesDeCurso = new(2, false) },
-            SegundaOfertaDeCurso = segundaOferta,
-            Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with
-            {
-                Modalidades = ModalidadesConcorrendo([new("AC", "Ampla concorrência", 0), new("LI_EP", "Egressos de escola pública", 4)]),
-                ModalidadesSegundaOpcao = ModalidadesConcorrendo(daSegunda),
-            },
-        };
-
-    private static ModalidadesDeConcorrencia ModalidadesConcorrendo(ModalidadeDeConcorrencia[] modalidades) =>
-        new(SituacaoDasModalidades.Concorre, modalidades, [], new DependenciasDaAvaliacao([], []));
+    private static ConteudoDoEnvio ComNomeSocialEDuasOpcoes(Guid segundaOferta, ModalidadeDeConcorrencia[] daSegunda) =>
+        EnvioComDuasOpcoes(
+            segundaOferta, [new("AC", "Ampla concorrência", 0), new("LI_EP", "Egressos de escola pública", 4)], daSegunda) with
+        { Respostas = Respostas(("NOME_SOCIAL", "Ariel")) };
 
     private static ConteudoDoEnvio EnvioComOLaudoSatisfeito()
     {

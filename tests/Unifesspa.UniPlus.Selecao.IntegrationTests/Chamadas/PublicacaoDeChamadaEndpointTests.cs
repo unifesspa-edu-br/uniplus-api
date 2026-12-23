@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static CenarioDaPublicacaoDeChamada;
+using static ConferenciaDaRecusa;
 
 /// <summary>A publicação da chamada pela proposta, pela rota do Ingresso, sobre um processo publicado pela Seleção.</summary>
 [Collection(CascadingCollection.Name)]
@@ -308,12 +309,5 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         gravada.VersaoConfiguracaoId.Should().Be(await cenario.VersaoVigenteAsync());
         gravada.AtoDaClassificacaoId.Should().Be(cenario.Resultado!.Resposta.Classificacao!.AtoId);
         gravada.Convocacoes.Should().HaveCount(2).And.OnlyContain(c => c.Tipo == TipoDaConvocacao.Vaga);
-    }
-
-    private static async Task ConferirRecusaAsync(HttpResponseMessage resposta, HttpStatusCode status, string codigo)
-    {
-        string corpo = await resposta.Content.ReadAsStringAsync();
-        resposta.StatusCode.Should().Be(status, corpo);
-        (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be(codigo);
     }
 }

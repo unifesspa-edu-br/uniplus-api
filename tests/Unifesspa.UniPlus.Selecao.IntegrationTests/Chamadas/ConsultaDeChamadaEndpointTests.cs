@@ -235,10 +235,8 @@ public sealed class ConsultaDeChamadaEndpointTests(CascadingFixture fixture)
 
     private static async Task ConferirRecusaAsync(HttpResponseMessage resposta, HttpStatusCode status, string codigo)
     {
-        string corpo = await resposta.Content.ReadAsStringAsync();
-        resposta.StatusCode.Should().Be(status, corpo);
+        await ConferenciaDaRecusa.ConferirRecusaAsync(resposta, status, codigo);
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
-        (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be(codigo);
     }
 
     private static string Proxima(HttpResponseMessage resposta)

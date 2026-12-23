@@ -123,6 +123,22 @@ internal sealed class CenarioDaInscricaoGravada
             new ApuracaoDoEnvio(envio.Avaliacao, envio.Derivados, envio.DefinicoesDosDerivados, envio.Arquivos, null), PrecondicaoDe(inscricao), envio.Instante);
     }
 
+    internal static ModalidadesDeConcorrencia Concorrendo(params ModalidadeDeConcorrencia[] modalidades) =>
+        new(SituacaoDasModalidades.Concorre, modalidades, [], new DependenciasDaAvaliacao([], []));
+
+    /// <summary>O envio com a oferta do processo na 1ª opção de curso e outra na 2ª, com as modalidades de cada uma.</summary>
+    internal static ConteudoDoEnvio EnvioComDuasOpcoes(
+        Guid segundaOferta, ModalidadeDeConcorrencia[] daPrimeira, ModalidadeDeConcorrencia[] daSegunda) => new()
+        {
+            Admitidas = Admitidas with { OfertasDeCurso = new HashSet<Guid> { OfertaDoProcesso, segundaOferta }, OpcoesDeCurso = new(2, false) },
+            SegundaOfertaDeCurso = segundaOferta,
+            Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with
+            {
+                Modalidades = Concorrendo(daPrimeira),
+                ModalidadesSegundaOpcao = Concorrendo(daSegunda),
+            },
+        };
+
     public UniPlusDbContext CriarDbContext() => _fixture.CreateDbContext();
 
     public MonolitoDbContext CriarDbContext(DbCommandInterceptor interceptor)
@@ -162,6 +178,15 @@ internal sealed class CenarioDaInscricaoGravada
         }
 
         await contexto.SaveChangesAsync();
+    }
+
+    /// <summary>Grava uma inscrição, num processo só dela, com um comprovante por envio.</summary>
+    public async Task<Inscricao> GravarEnviadaAsync(string numero, params ConteudoDoEnvio[] envios)
+    {
+        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
+        ComprovanteInscricao[] comprovantes = [.. envios.Select(envio => Enviar(inscricao, numero, envio).Value!)];
+        await GravarAsync(inscricao, comprovantes);
+        return inscricao;
     }
 
     public async Task<Inscricao> LerAsync(Guid inscricaoId)

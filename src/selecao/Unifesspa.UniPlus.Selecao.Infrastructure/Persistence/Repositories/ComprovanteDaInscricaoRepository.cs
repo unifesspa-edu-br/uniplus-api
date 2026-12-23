@@ -42,11 +42,8 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
         IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inscricoes);
-        var comprovantes = await _dbContext.ComprovantesInscricao.AsNoTracking()
-            .Where(c => inscricoes.Contains(c.InscricaoId))
-            .GroupBy(c => c.InscricaoId)
-            .Select(g => g.OrderByDescending(c => c.Instante).ThenByDescending(c => c.Id)
-                .Select(c => new { c.InscricaoId, c.Modalidades, c.ModalidadesSegundaOpcao }).First())
+        var comprovantes = await UltimoDeCadaInscricao(inscricoes)
+            .Select(c => new { c.InscricaoId, c.Modalidades, c.ModalidadesSegundaOpcao })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return comprovantes.Where(c => c.Modalidades is not null || c.ModalidadesSegundaOpcao is not null)
             .ToDictionary(c => c.InscricaoId, c => new CodigosDeModalidadeDaInscricao(
@@ -57,10 +54,8 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
         IReadOnlyCollection<Guid> inscricoes, Guid ofertaCursoId, DateTimeOffset instante, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inscricoes);
-        var comprovantes = await EmitidosAte(inscricoes, instante)
-            .Select(g => g.OrderByDescending(c => c.Instante).ThenByDescending(c => c.Id)
-                .Select(c => new { c.InscricaoId, c.OfertaCursoId, c.Modalidades, c.OfertaCursoSegundaOpcaoId, c.ModalidadesSegundaOpcao })
-                .First())
+        var comprovantes = await UltimoDeCadaInscricao(inscricoes, instante)
+            .Select(c => new { c.InscricaoId, c.OfertaCursoId, c.Modalidades, c.OfertaCursoSegundaOpcaoId, c.ModalidadesSegundaOpcao })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         return comprovantes
@@ -75,9 +70,8 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
     {
         ArgumentNullException.ThrowIfNull(inscricoes);
         ArgumentException.ThrowIfNullOrWhiteSpace(dadoCodigo);
-        var vigentes = await EmitidosAte(inscricoes, instante)
-            .Select(g => g.OrderByDescending(c => c.Instante).ThenByDescending(c => c.Id)
-                .Select(c => new { c.Id, c.InscricaoId }).First())
+        var vigentes = await UltimoDeCadaInscricao(inscricoes, instante)
+            .Select(c => new { c.Id, c.InscricaoId })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         HashSet<Guid> disseramSim = [.. await ComRespostaSim([.. vigentes.Select(static c => c.Id)], dadoCodigo)
             .ToListAsync(cancellationToken).ConfigureAwait(false)];
@@ -121,11 +115,22 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
         _dbContext.ComprovantesInscricao.Add(comprovante);
     }
 
-    private IQueryable<IGrouping<Guid, ComprovanteInscricao>> EmitidosAte(
-        IReadOnlyCollection<Guid> inscricoes, DateTimeOffset instante) =>
-        _dbContext.ComprovantesInscricao.AsNoTracking()
-            .Where(c => inscricoes.Contains(c.InscricaoId) && c.Instante <= instante)
-            .GroupBy(c => c.InscricaoId);
+    // Sem instante limite, vale o último de todos. Quem chama projeta as colunas, para não trazer as respostas.
+    private IQueryable<ComprovanteInscricao> UltimoDeCadaInscricao(
+        IReadOnlyCollection<Guid> inscricoes, DateTimeOffset? instanteLimite = null)
+    {
+        IQueryable<ComprovanteInscricao> comprovantes = _dbContext.ComprovantesInscricao.AsNoTracking()
+            .Where(c => inscricoes.Contains(c.InscricaoId));
+        if (instanteLimite is { } limite)
+        {
+            comprovantes = comprovantes.Where(c => c.Instante <= limite);
+        }
+
+        return comprovantes.Select(c => c.InscricaoId).Distinct().SelectMany(inscricao => comprovantes
+            .Where(c => c.InscricaoId == inscricao)
+            .OrderByDescending(c => c.Instante).ThenByDescending(c => c.Id)
+            .Take(1));
+    }
 
     // O banco compara e devolve só a inscrição: as colunas guardam todas as respostas, inclusive as que quem consulta
     // não pode ver.
