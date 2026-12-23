@@ -29,6 +29,8 @@ internal static class OfertasDeTeste
 
     internal static ReferenciaRegra NaHora => DistribuicaoDeVagasDeTeste.Regra(RegraDoMomentoDoRemanejamento.NaHora.Codigo());
 
+    internal static ReferenciaRegra DepoisDaSegundaOpcao => DistribuicaoDeVagasDeTeste.Regra(RegraDoMomentoDoRemanejamento.DepoisDaSegundaOpcao.Codigo());
+
     internal static VagasDeclaradas Vagas(params Linha[] linhas) => VagasCom(linhas, Preenchimento(linhas, NaOrdemDeclarada, NaHora));
 
     internal static VagasDeclaradas VagasCom(Linha[] linhas, PreenchimentoDasVagas? preenchimento) => new(

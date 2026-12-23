@@ -58,5 +58,10 @@ internal static class SementeDasRegrasDoPreenchimentoDasVagas
             """{}""",
             """["processam-se as 1ªs opções de todos os cursos, cada vaga na própria modalidade","a vaga que sobra é oferecida à 2ª opção, na mesma modalidade, com a mesma ordem de ocupação e de classificação da 1ª opção","ninguém classificado na 1ª opção perde a vaga","o remanejamento só alcança a vaga que sobra depois das duas opções, no momento declarado pelo processo","quem não é classificado em nenhuma opção vai à lista de espera do curso que indicou, com a 1ª opção antes da 2ª"]""",
             "UNI-REQ-0045, processamento da 1ª opção antes da 2ª; ordem declarada pelo processo no edital"),
+
+        new(Guid.Parse("d0a00000-0000-7000-8000-000000000055"), RegraDoMomentoDoRemanejamento.DepoisDaSegundaOpcao.Codigo(), RegraCatalogoSeed.VersaoV1, TipoRegra.RegraMomentoRemanejamento,
+            """{}""",
+            """["a vaga só é remanejada depois de oferecida às duas opções, em todos os cursos","a vaga remanejada é oferecida primeiro às pessoas de 1ª opção e depois às de 2ª","os destinos são tentados na ordem do quadro de remanejamento do processo"]""",
+            "UNI-REQ-0045, processamento da 1ª opção antes da 2ª; ordem declarada pelo processo no edital"),
     ];
 }

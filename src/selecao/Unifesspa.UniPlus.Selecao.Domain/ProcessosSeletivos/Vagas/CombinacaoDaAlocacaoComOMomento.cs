@@ -17,6 +17,8 @@ public static class CombinacaoDaAlocacaoComOMomento
     {
         ((RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), VersoesDasRegrasDoCatalogo.Primeira),
             (RegraDoMomentoDoRemanejamento.NaHora.Codigo(), VersoesDasRegrasDoCatalogo.Primeira)),
+        ((RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), VersoesDasRegrasDoCatalogo.Segunda),
+            (RegraDoMomentoDoRemanejamento.DepoisDaSegundaOpcao.Codigo(), VersoesDasRegrasDoCatalogo.Primeira)),
     }.ToFrozenSet();
 
     public static bool Aceita(ReferenciaRegra alocacao, ReferenciaRegra momento)

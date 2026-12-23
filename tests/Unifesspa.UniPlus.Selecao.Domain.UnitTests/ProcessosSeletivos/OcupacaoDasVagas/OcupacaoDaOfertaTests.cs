@@ -70,6 +70,14 @@ public sealed class OcupacaoDaOfertaTests
         Recusar(VagasCom(linhas, Preenchimento(linhas, NaOrdemDeclarada, desconhecida)), "*REGRA_SEM_FUNCAO*v1*", "AC");
     }
 
+    [Fact(DisplayName = "O remanejamento depois da 2ª opção não tem cálculo aqui: a ocupação para, em vez de deixar vaga sem remanejar")]
+    public void Ocupar_RemanejamentoDepoisDaSegundaOpcao_Lanca()
+    {
+        Linha[] linhas = [new("AC", 1)];
+
+        Recusar(VagasCom(linhas, Preenchimento(linhas, NaOrdemDeclarada, DepoisDaSegundaOpcao)), "*REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO*v1*", "AC");
+    }
+
     [Fact(DisplayName = "Modalidade da oferta fora da ordem, ou da pessoa fora da oferta, é defeito de quem chama")]
     public void Ocupar_ModalidadeForaDoLugar_Lanca()
     {
