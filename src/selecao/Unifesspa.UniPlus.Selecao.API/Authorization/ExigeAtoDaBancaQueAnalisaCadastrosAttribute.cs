@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
 /// <summary>
-/// Exige uma permissão da Seleção sobre a banca de etapa da rota que lê cadastros, na versão vigente da configuração, para os atos
+/// Exige uma permissão da Seleção sobre a banca de etapa da rota que analisa cadastros, na versão vigente da configuração, para os atos
 /// que valem na banca que decide por votação. Como o cadastro se decide, quem diz é o ato, pela versão que a chamada segue. Roda
 /// como filtro de autorização, antes do <i>model binding</i>.
 /// </summary>
@@ -18,11 +18,11 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 /// processo inexistente. O impedimento por inscrição no processo responde <c>403</c>.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
-public sealed class ExigeAtoDaBancaQueLeCadastrosAttribute : Attribute, IAsyncAuthorizationFilter, IExigeAutorizacaoAlemDoLogin
+public sealed class ExigeAtoDaBancaQueAnalisaCadastrosAttribute : Attribute, IAsyncAuthorizationFilter, IExigeAutorizacaoAlemDoLogin
 {
     /// <summary>Cria a exigência.</summary>
     /// <param name="permissao">Permissão exigida no ato da banca, na unidade responsável pela fase.</param>
-    public ExigeAtoDaBancaQueLeCadastrosAttribute(PermissaoSelecao permissao) => Permissao = permissao;
+    public ExigeAtoDaBancaQueAnalisaCadastrosAttribute(PermissaoSelecao permissao) => Permissao = permissao;
 
     /// <summary>A permissão que esta exigência confere.</summary>
     public PermissaoSelecao Permissao { get; }
@@ -33,7 +33,7 @@ public sealed class ExigeAtoDaBancaQueLeCadastrosAttribute : Attribute, IAsyncAu
         ArgumentNullException.ThrowIfNull(context);
         Guid processoId = RotaDoProcesso.Id(context, RotaDoProcesso.ParametroAninhado);
         AtoAutorizadoDaBanca? ato = await context.HttpContext.RequestServices.GetRequiredService<ResolvedorDoAtoDaBancaDaEtapa>()
-            .ResolverParaALeituraAsync(processoId, RotaDoProcesso.FaseId(context), RotaDoProcesso.EtapaId(context), RotaDoProcesso.BancaId(context),
+            .ResolverParaAAnaliseAsync(processoId, RotaDoProcesso.FaseId(context), RotaDoProcesso.EtapaId(context), RotaDoProcesso.BancaId(context),
                 context.HttpContext.RequestAborted)
             .ConfigureAwait(false);
         await DecisaoDoAcessoAoAtoDaBanca.DecidirAsync(context, ato, processoId, Permissao,

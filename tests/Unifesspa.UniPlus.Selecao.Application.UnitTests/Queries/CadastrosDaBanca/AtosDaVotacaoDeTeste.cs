@@ -64,7 +64,8 @@ internal sealed class AtosDaVotacaoDeTeste
         CadastroRecebido cadastro = _consulta.Receber(versaoId);
         if (enviado) _consulta.EnviarHabilitacao(cadastro.Encaminhamento.ConvocacaoId, "900");
         _consulta.Avaliacoes.ObterNaBancaAsync(cadastro.Avaliacao.Id, Banca.Id, Arg.Any<CancellationToken>())
-            .Returns(new CadastroNaBanca(cadastro.Avaliacao, versaoId, cadastro.Encaminhamento.ChamadaId));
+            .Returns(new CadastroNaBanca(cadastro.Avaliacao, versaoId, cadastro.Encaminhamento.ChamadaId,
+                cadastro.Encaminhamento.ConvocacaoId, cadastro.Encaminhamento.InscricaoId));
         return cadastro;
     }
 

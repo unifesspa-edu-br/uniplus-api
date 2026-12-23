@@ -117,22 +117,31 @@ public sealed record AtoAutorizadoDaBanca
         return ContextosDaDecisao(vigente, TipoMotivoDeDecisao.HomologacaoDasInscricoes, static fase => fase.RegraDeHomologacao is not null);
     }
 
-    /// <summary>A banca de etapa que distribui cadastros, ou nulo quando ela não está na fase e na etapa ou não os distribui.</summary>
+    /// <summary>A banca de etapa que avalia cadastros, ou nulo quando ela não está na fase e na etapa ou não os avalia.</summary>
     internal static AtoAutorizadoDaBanca? DaAvaliacaoDosCadastros(ConfiguracaoVigente vigente, Guid faseId, Guid etapaId, Guid bancaId)
     {
         ArgumentNullException.ThrowIfNull(vigente);
         return NoLugar(DasBancasDeEtapa(vigente, BancaQueAnalisaCadastros.QueDistribuem(vigente.Configuracao)), faseId, etapaId, bancaId);
     }
 
-    /// <summary>A banca de etapa que lê cadastros, ou nulo quando ela não está na fase e na etapa ou não os analisa.</summary>
+    /// <summary>A banca de etapa que lê cadastros, ou nulo quando ela não está na fase e na etapa ou não os lê.</summary>
     internal static AtoAutorizadoDaBanca? DaLeituraDosCadastros(ConfiguracaoVigente vigente, Guid faseId, Guid etapaId, Guid bancaId) =>
         NoLugar(ContextosDaLeituraDosCadastros(vigente), faseId, etapaId, bancaId);
 
-    /// <summary>Os atos das bancas de etapa que analisam cadastros, por ato individual ou por votação, um por banca.</summary>
+    /// <summary>
+    /// A banca de etapa que analisa cadastros, por ato individual ou por votação, ou nulo quando ela não está na fase e na etapa ou não os analisa.
+    /// </summary>
+    internal static AtoAutorizadoDaBanca? DaAnaliseDosCadastros(ConfiguracaoVigente vigente, Guid faseId, Guid etapaId, Guid bancaId)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        return NoLugar(DasBancasDeEtapa(vigente, BancaQueAnalisaCadastros.QueAnalisam(vigente.Configuracao)), faseId, etapaId, bancaId);
+    }
+
+    /// <summary>Os atos das bancas de etapa que leem cadastros, um por banca.</summary>
     internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaLeituraDosCadastros(ConfiguracaoVigente vigente)
     {
         ArgumentNullException.ThrowIfNull(vigente);
-        return DasBancasDeEtapa(vigente, BancaQueAnalisaCadastros.QueAnalisam(vigente.Configuracao));
+        return DasBancasDeEtapa(vigente, BancaQueAnalisaCadastros.QueLeem(vigente.Configuracao));
     }
 
     /// <summary>Os contextos das bancas de etapa que fazem a avaliação biopsicossocial, um por banca.</summary>
@@ -173,6 +182,13 @@ public sealed record AtoAutorizadoDaBanca
 
     private static AtoAutorizadoDaBanca? NoLugar(IReadOnlyList<AtoAutorizadoDaBanca> atos, Guid faseId, Guid etapaId, Guid bancaId) =>
         atos.FirstOrDefault(ato => ato.Fase.FaseId == faseId && ato.Vinculos.EtapaId == etapaId && ato.Vinculos.BancaId == bancaId);
+
+    /// <summary>A banca de etapa em que se assume cadastro, ou nulo quando ela não está na fase e na etapa ou ninguém assume nela.</summary>
+    internal static AtoAutorizadoDaBanca? DeQuemAssumeCadastro(ConfiguracaoVigente vigente, Guid faseId, Guid etapaId, Guid bancaId)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        return NoLugar(DasBancasDeEtapa(vigente, BancaEmQueSeAssumeCadastro.Das(vigente.Configuracao)), faseId, etapaId, bancaId);
+    }
 
     /// <summary>
     /// A banca de etapa que marca sessões, ou nulo quando ela não está na fase e na etapa ou não recebe convocados. Não exige a forma da

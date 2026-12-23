@@ -15,10 +15,15 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// <summary>Acrescenta ao processo de teste a etapa de conferência, com a banca de pré-análise, e faz a etapa de análise apontar para ela.</summary>
 internal static class PreAnaliseDeTeste
 {
-    internal static void Declarar(ProcessoSeletivo processo)
+    private const int LimitePorPessoa = 5;
+
+    internal static void Declarar(ProcessoSeletivo processo) => DeclararSobreAFase(processo, "fase");
+
+    /// <summary>A banca de pré-análise confere os formulários da fase informada.</summary>
+    internal static void DeclararSobreAFase(ProcessoSeletivo processo, string faseProdutora)
     {
         EtapaProcesso analise = processo.Etapas.Single();
-        EtapaProcesso conferencia = EtapaDeConferencia(analise.FaseCodigo);
+        EtapaProcesso conferencia = EtapaDeConferencia(analise.FaseCodigo, faseProdutora);
         analise.AtualizarDados(
             new IdentificacaoDaEtapa(analise.Nome, analise.Carater, analise.TipoEtapa, analise.Ordem, analise.FaseCodigo,
                 new VinculosDaPreAnalise(null, null, conferencia.Chave.Valor)),
@@ -76,18 +81,25 @@ internal static class PreAnaliseDeTeste
         TiposDeBancaCopiadosDeTeste.De(tipo, Guid.CreateVersion7()), RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
             ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!);
 
-    private static EtapaProcesso EtapaDeConferencia(string? faseCodigo)
+    private static EtapaProcesso EtapaDeConferencia(string? faseCodigo, string faseProdutora)
     {
         TipoEtapaSnapshot tipo = TipoEtapaSnapshot.CriarComCaracteristicas(Guid.CreateVersion7(), "CONFERENCIA_DOCUMENTAL",
             "Conferência documental", new(false, false, false, false, true)).Value!;
         EtapaProcesso conferencia = EtapaProcesso.Criar(ChaveLocal.Criar("conferir").Value!,
             new IdentificacaoDaEtapa("Conferência documental", CaraterEtapa.Conferencia, tipo, 2, faseCodigo,
-                new VinculosDaPreAnalise("fase", null, null)),
+                new VinculosDaPreAnalise(faseProdutora, null, null)),
             new DeclaracaoDaAvaliacaoDaEtapa(null, null, null, null, null, null, null)).Value!;
-        conferencia.DefinirBancas([BancaDaEtapa.Criar(ChaveLocal.Criar("banca_pre_analise").Value!,
+        conferencia.DefinirBancas([BancaDePreAnalise()]);
+        return conferencia;
+    }
+
+    private static BancaDaEtapa BancaDePreAnalise()
+    {
+        BancaDaEtapa banca = BancaDaEtapa.Criar(ChaveLocal.Criar("banca_pre_analise").Value!,
             TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.PreAnaliseDocumental, PapelDaBanca.ConfereEPedeReenvio, Guid.CreateVersion7()),
             RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
-                ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!)]);
-        return conferencia;
+                ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!);
+        banca.DeclararDistribuicaoDosCadastros(LimitePorPessoa, "ESCOLHA_DO_AVALIADOR", "Conferência documental").IsSuccess.Should().BeTrue();
+        return banca;
     }
 }

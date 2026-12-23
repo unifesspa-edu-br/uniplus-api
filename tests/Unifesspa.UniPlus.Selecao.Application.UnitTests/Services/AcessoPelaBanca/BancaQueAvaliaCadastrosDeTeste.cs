@@ -37,6 +37,6 @@ internal static class BancaQueAvaliaCadastrosDeTeste
         ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), 3, 1, new(2, CriterioDeVotacao.MaioriaSimples.Codigo(),
             DesempateDaVotacao.VotoDaPresidencia.Codigo(), EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null))).Value!;
 
-    private static RegraDeDeliberacao AtoIndividual() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+    internal static RegraDeDeliberacao AtoIndividual() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
         ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
 }

@@ -30,6 +30,14 @@ internal static class BancaQueAnalisaCadastros
     internal static IEnumerable<BancaDaEtapa> QueFazemAvaliacaoBiopsicossocial(ConfiguracaoPublicada configuracao) =>
         QueAnalisam(configuracao).Where(static banca => banca.Tipo.Codigo == TipoDeBanca.AvaliacaoBiopsicossocial);
 
+    /// <summary>A banca na configuração, ou nula quando ela não lê cadastros.</summary>
+    internal static BancaDaEtapa? QueLe(ConfiguracaoPublicada configuracao, Guid bancaId) =>
+        QueLeem(configuracao).FirstOrDefault(banca => banca.Id == bancaId);
+
+    /// <summary>As bancas da configuração que leem cadastros: as que os analisam e a de pré-análise, que os confere e pede reenvio.</summary>
+    internal static IEnumerable<BancaDaEtapa> QueLeem(ConfiguracaoPublicada configuracao) =>
+        QueAnalisam(configuracao).Union(BancaEmQueSeAssumeCadastro.Das(configuracao));
+
     /// <summary>As bancas da configuração que analisam cadastros, por ato individual ou por votação.</summary>
     internal static IEnumerable<BancaDaEtapa> QueAnalisam(ConfiguracaoPublicada configuracao)
     {

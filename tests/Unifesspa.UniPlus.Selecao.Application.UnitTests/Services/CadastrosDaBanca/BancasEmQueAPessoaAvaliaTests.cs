@@ -111,6 +111,19 @@ public sealed class BancasEmQueAPessoaAvaliaTests
     }
 
     [Fact]
+    public async Task Consultar_BancaDePreAnalise_TrazABancaComOPapelDela()
+    {
+        BancaDaEtapa preAnalise = BancaDePreAnaliseDeTeste.Criar();
+        Vigente(BancaQueAvaliaCadastrosDeTeste.Configuracao(preAnalise));
+        Designar(preAnalise);
+
+        IReadOnlyList<BancaDeAvaliacaoDto> bancas = await ConsultarAsync(
+            Acesso(PermissaoSelecao.AvaliacoesAvaliar).DesignadaA(preAnalise.Id));
+
+        bancas.Select(static banca => (banca.BancaId, banca.Papel)).Should().Equal((preAnalise.Id, "CONFERE_E_PEDE_REENVIO"));
+    }
+
+    [Fact]
     public async Task Consultar_BancaQueVota_EntraEAsQueNaoAnalisamFicamDeFora()
     {
         BancaDaEtapa votacao = BancasDeTeste.DaEtapa(TipoDeBanca.Heteroidentificacao);

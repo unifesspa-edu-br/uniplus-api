@@ -85,6 +85,17 @@ public sealed class ObterResumoDosCadastrosQueryHandlerTests
     }
 
     [Fact]
+    public async Task Handle_BancaDePreAnalise_PermiteAssumir()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(BancaDePreAnaliseDeTeste.Criar(), PermissaoSelecao.AvaliacoesAvaliar);
+        Receber(cenario, Origem(PrimeiraChamada, 1, cenario.Publicar(), "AC"));
+
+        ResumoDosCadastrosDto resumo = (await cenario.ResumirAsync()).Value!;
+
+        resumo.Chamadas.Should().Equal(new ChamadaNoResumoDto(PrimeiraChamada, 1, true, null, null));
+    }
+
+    [Fact]
     public async Task Handle_VersaoDaChamadaSemABanca_NaoPermiteAssumir()
     {
         CenarioDaConsultaDosCadastros cenario = new(PermissaoSelecao.AvaliacoesAvaliar);

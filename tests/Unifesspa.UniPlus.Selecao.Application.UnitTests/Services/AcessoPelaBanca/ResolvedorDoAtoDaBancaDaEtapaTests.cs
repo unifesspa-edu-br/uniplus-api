@@ -86,6 +86,28 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapaTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResolverParaAssumir_BancaDePreAnaliseOuDeAvaliacao_ResolveOLugarNaVersaoVigente(bool preAnalise)
+    {
+        BancaDaEtapa banca = preAnalise ? BancaDePreAnaliseDeTeste.Criar() : BancaQueAvaliaCadastrosDeTeste.Criar();
+        ConfiguracaoPublicada configuracao = Vigente(banca);
+
+        AtoAutorizadoDaBanca ato = (await ResolverParaAssumirAsync(configuracao, banca.Id))!;
+
+        ato.VersaoConfiguracaoId.Should().Be(_versao.Id);
+        ato.Vinculos.Should().BeEquivalentTo(new { FaseId = FaseDe(configuracao), EtapaId = (Guid?)EtapaDe(configuracao), BancaId = banca.Id });
+    }
+
+    [Fact]
+    public async Task Resolver_BancaDePreAnalise_NaoTemAtoDeAtribuirNemDeDecidir()
+    {
+        BancaDaEtapa banca = BancaDePreAnaliseDeTeste.Criar();
+
+        (await ResolverAsync(Vigente(banca), banca.Id)).Should().BeNull();
+    }
+
+    [Theory]
     [InlineData(TipoDeBanca.AnaliseDeRecursos)]
     [InlineData(TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia)]
     [InlineData(TipoDeBanca.ImportacaoDasNotasDoInep)]
@@ -98,11 +120,43 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapaTests
     }
 
     [Fact]
-    public async Task ResolverParaALeitura_BancaQueConfereEPedeReenvio_NaoTemAto()
+    public async Task ResolverParaALeitura_BancaDePreAnalise_ResolveOLugarSemVotacao()
     {
-        BancaDaEtapa banca = BancaQueAvaliaCadastrosDeTeste.QueConfereEPedeReenvio();
+        BancaDaEtapa banca = BancaDePreAnaliseDeTeste.Criar();
+        ConfiguracaoPublicada configuracao = Vigente(banca);
+
+        AtoAutorizadoDaBanca ato = (await ResolverParaALeituraAsync(configuracao, banca.Id))!;
+
+        ato.DecidePorVotacao.Should().BeFalse();
+        ato.Vinculos.Should().BeEquivalentTo(new { FaseId = FaseDe(configuracao), EtapaId = (Guid?)EtapaDe(configuracao), BancaId = banca.Id });
+    }
+
+    [Fact(DisplayName = "A pré-análise que decide por votação não lê cadastros, porque só o ato individual existe nela")]
+    public async Task ResolverParaALeitura_BancaDePreAnaliseQueVota_NaoTemAto()
+    {
+        BancaDaEtapa banca = BancaDePreAnaliseDeTeste.Criar(deliberacao: BancasDeTeste.Regra());
 
         (await ResolverParaALeituraAsync(Vigente(banca), banca.Id)).Should().BeNull();
+    }
+
+    [Theory(DisplayName = "Votar, devolver e revelar o CPF são só da banca que analisa os cadastros, nos dois modos de decidir")]
+    [InlineData(ModoDeDeliberacao.AtoIndividual)]
+    [InlineData(ModoDeDeliberacao.ColegiadaComVotacao)]
+    public async Task ResolverParaAAnalise_BancaQueAnalisa_ResolveOLugar(ModoDeDeliberacao modo)
+    {
+        BancaDaEtapa banca = BancaQueAvaliaCadastrosDeTeste.Criar(modo: modo);
+
+        AtoAutorizadoDaBanca? ato = await ResolverParaAAnaliseAsync(Vigente(banca), banca.Id);
+
+        ato!.Vinculos.BancaId.Should().Be(banca.Id);
+    }
+
+    [Fact]
+    public async Task ResolverParaAAnalise_BancaDePreAnalise_NaoTemAto()
+    {
+        BancaDaEtapa banca = BancaDePreAnaliseDeTeste.Criar();
+
+        (await ResolverParaAAnaliseAsync(Vigente(banca), banca.Id)).Should().BeNull();
     }
 
     [Fact]
@@ -111,6 +165,29 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapaTests
         ConfiguracaoPublicada configuracao = Vigente(BancaQueAvaliaCadastrosDeTeste.Criar(modo: ModoDeDeliberacao.ColegiadaComVotacao));
 
         (await ResolverParaALeituraAsync(configuracao, configuracao.Cronograma.CronogramaFases.Single().BancasRequeridas.Single().Id)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(TipoDeBanca.AnaliseDeRecursos)]
+    [InlineData(TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia)]
+    [InlineData(TipoDeBanca.ImportacaoDasNotasDoInep)]
+    [InlineData(TipoDeBanca.ImportacaoDeCandidatos)]
+    public async Task ResolverParaAssumir_BancaDeOutroPapel_NaoTemAto(TipoDeBanca tipo)
+    {
+        BancaDaEtapa banca = BancaQueAvaliaCadastrosDeTeste.Criar(tipo: tipo);
+
+        (await ResolverParaAssumirAsync(Vigente(banca), banca.Id)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResolverParaAssumir_BancaQueDecidePorVotacao_NaoTemAto(bool preAnalise)
+    {
+        BancaDaEtapa banca = preAnalise
+            ? BancaDePreAnaliseDeTeste.Criar(deliberacao: BancasDeTeste.Regra()) : BancasDeTeste.DaEtapa(TipoDeBanca.Entrevista);
+
+        (await ResolverParaAssumirAsync(Vigente(banca), banca.Id)).Should().BeNull();
     }
 
     [Fact]
@@ -163,6 +240,12 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapaTests
 
     private Task<AtoAutorizadoDaBanca?> ResolverParaALeituraAsync(ConfiguracaoPublicada configuracao, Guid bancaId) =>
         Resolvedor().ResolverParaALeituraAsync(_processoId, FaseDe(configuracao), EtapaDe(configuracao), bancaId, CancellationToken.None);
+
+    private Task<AtoAutorizadoDaBanca?> ResolverParaAAnaliseAsync(ConfiguracaoPublicada configuracao, Guid bancaId) =>
+        Resolvedor().ResolverParaAAnaliseAsync(_processoId, FaseDe(configuracao), EtapaDe(configuracao), bancaId, CancellationToken.None);
+
+    private Task<AtoAutorizadoDaBanca?> ResolverParaAssumirAsync(ConfiguracaoPublicada configuracao, Guid bancaId) =>
+        Resolvedor().ResolverParaAssumirAsync(_processoId, FaseDe(configuracao), EtapaDe(configuracao), bancaId, CancellationToken.None);
 
     private ConfiguracaoPublicada Vigente(BancaDaEtapa banca)
     {

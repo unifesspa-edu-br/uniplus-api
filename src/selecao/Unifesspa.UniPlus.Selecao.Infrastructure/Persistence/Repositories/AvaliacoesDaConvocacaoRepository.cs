@@ -38,7 +38,8 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
         await (from avaliacao in contexto.AvaliacoesDaConvocacao
                join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
                where avaliacaoIds.Contains(avaliacao.Id) && encaminhamento.BancaId == bancaId
-               select new CadastroNaBanca(avaliacao, encaminhamento.VersaoConfiguracaoId, encaminhamento.ChamadaId))
+               select new CadastroNaBanca(avaliacao, encaminhamento.VersaoConfiguracaoId, encaminhamento.ChamadaId,
+                   encaminhamento.ConvocacaoId, encaminhamento.InscricaoId))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<int> ContarDaDesignacaoAsync(Guid designacaoId, CancellationToken cancellationToken) =>

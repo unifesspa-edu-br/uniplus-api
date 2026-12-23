@@ -6,7 +6,6 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
-using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
@@ -17,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -37,9 +37,9 @@ internal sealed class CenarioDaAssuncaoDeTeste
     private readonly Guid _processoId = Guid.CreateVersion7();
     private readonly VersaoConfiguracao _versaoDaChamada;
     private readonly BancaDaEtapa _banca;
-    private readonly Guid _chamadaId = Guid.CreateVersion7();
+    private readonly CadastroNaBanca _cadastro;
 
-    internal CenarioDaAssuncaoDeTeste(BancaDaEtapa? naVersaoDaChamada = null)
+    internal CenarioDaAssuncaoDeTeste(BancaDaEtapa? naVersaoDaChamada = null, ConfiguracaoPublicada? daChamada = null)
     {
         _banca = naVersaoDaChamada ?? BancaQueAvaliaCadastrosDeTeste.Criar(limite: 2);
         _versaoDaChamada = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_processoId);
@@ -47,12 +47,13 @@ internal sealed class CenarioDaAssuncaoDeTeste
         Ato = new(VersaoVigente.Id, new UnidadeDaFase(Guid.CreateVersion7(), UnidadesDeTeste.Ceps.OrigemId), Guid.CreateVersion7(),
             VinculosDaBanca.From(Guid.CreateVersion7(), _banca.Id, Guid.CreateVersion7(), VersaoVigente.Id).Value!);
         Designacao = DesignacaoNaBanca.Criar(_banca.Id, Pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Instante);
-        Avaliacao = AvaliacaoDaConvocacao.Do(EncaminhamentoDaConvocacao.Criar(new(_chamadaId, NumeroDaChamada.Criar(1).Value!, _processoId, _versaoDaChamada.Id),
-            new(Guid.CreateVersion7(), Guid.CreateVersion7(), "AC"), _banca.Id, _banca.Id, Instante));
-        _usuario.Issuer.Returns(Pessoa.Emissor);
-        _usuario.UserId.Returns(Pessoa.ContaId);
-        Relogio.GetUtcNow().Returns(Instante);
-        PrepararLeituras();
+        EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(new(Guid.CreateVersion7(), NumeroDaChamada.Criar(1).Value!, _processoId, _versaoDaChamada.Id),
+            new(Guid.CreateVersion7(), Guid.CreateVersion7(), "AC"), _banca.Id, _banca.Id, Instante);
+        _cadastro = new(AvaliacaoDaConvocacao.Do(encaminhamento), _versaoDaChamada.Id, encaminhamento.ChamadaId,
+            encaminhamento.ConvocacaoId, encaminhamento.InscricaoId);
+        Momento = new(_cadastro);
+        PrepararQuemAssume();
+        PrepararLeituras(daChamada ?? BancaQueAvaliaCadastrosDeTeste.Configuracao(_banca));
     }
 
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
@@ -60,20 +61,20 @@ internal sealed class CenarioDaAssuncaoDeTeste
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
     internal IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
-    internal IChamadasPublicadasReader Chamadas { get; } = Substitute.For<IChamadasPublicadasReader>();
     internal IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
     internal TimeProvider Relogio { get; } = Substitute.For<TimeProvider>();
     internal VersaoConfiguracao VersaoVigente { get; }
     internal AtoAutorizadoDaBanca Ato { get; }
     internal DesignacaoNaBanca Designacao { get; }
-    internal AvaliacaoDaConvocacao Avaliacao { get; }
+    internal AvaliacaoDaConvocacao Avaliacao => _cadastro.Avaliacao;
+    internal MomentoDeAssumirDeTeste Momento { get; }
     internal Guid ProcessoId => _processoId;
 
     internal Task<Result<CadastroAssumidoDto>> AssumirAsync()
     {
         ConferenciaDaAssuncao conferencia = new(Processos,
             new BuscaDoCadastroSobTrava(Avaliacoes, new ConfiguracaoVigenteDoProcesso(Processos, _codecs)), Avaliacoes,
-            new InicioDaAnaliseDaConvocacao(Chamadas, Processos, _codecs, DivulgacaoDeTeste.Fuso()));
+            Momento.Conferencia(Processos, _codecs));
         return AssumirCadastroCommandHandler.Handle(new(_processoId, Ato, Avaliacao.Id), new(Processos, Composicoes, Designacoes, Avaliacoes),
             new(new(Verificador, Designacoes), conferencia, Avaliacoes, Unidade), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
     }
@@ -97,21 +98,27 @@ internal sealed class CenarioDaAssuncaoDeTeste
         Avaliacoes.ContarDaDesignacaoAsync(Designacao.Id, Arg.Any<CancellationToken>()).Returns(quantidade);
 
     /// <summary>O fim do período de envio da chamada do cadastro; sem chamar, ele terminou na véspera.</summary>
-    internal void EncerrarOEnvioEm(DateTimeOffset fim) => Chamadas.DoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns(
-        [new ChamadaPublicadaView(_chamadaId, 1, BancaQueAvaliaCadastrosDeTeste.ChaveDaFase, _versaoDaChamada.Id, fim.AddDays(-5), fim.AddDays(-5), fim, Excluida: false)]);
+    internal void EncerrarOEnvioEm(DateTimeOffset fim) => Momento.PublicarChamada(_processoId, fim);
 
     internal void TornarIlegivelAVersaoDaChamada() =>
         Processos.ObterVersaoDoProcessoAsync(_processoId, _versaoDaChamada.Id, Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);
 
-    private void PrepararLeituras()
+    private void PrepararQuemAssume()
+    {
+        _usuario.Issuer.Returns(Pessoa.Emissor);
+        _usuario.UserId.Returns(Pessoa.ContaId);
+        Relogio.GetUtcNow().Returns(Instante);
+    }
+
+    private void PrepararLeituras(ConfiguracaoPublicada daChamada)
     {
         DecidirAcesso(ResultadoDoAcesso.Permitido);
         DefinirVigente(VersaoVigente);
-        DivulgacaoDeTeste.ConfigurarDivulgada(Processos, _codecs, _versaoDaChamada, BancaQueAvaliaCadastrosDeTeste.Configuracao(_banca));
+        DivulgacaoDeTeste.ConfigurarVersao(Processos, _codecs, _versaoDaChamada, daChamada);
         Processos.ObterVersaoDoProcessoAsync(_processoId, _versaoDaChamada.Id, Arg.Any<CancellationToken>()).Returns(_versaoDaChamada);
         Processos.ObterVersoesAsync(_processoId, Arg.Any<CancellationToken>()).Returns([_versaoDaChamada, VersaoVigente]);
         EncerrarOEnvioEm(Instante.AddDays(-1));
         Designacoes.ObterEmExercicioAsync(_banca.Id, Pessoa, Instante, Arg.Any<CancellationToken>()).Returns(Designacao);
-        Avaliacoes.ObterNaBancaAsync(Avaliacao.Id, _banca.Id, Arg.Any<CancellationToken>()).Returns(new CadastroNaBanca(Avaliacao, _versaoDaChamada.Id, _chamadaId));
+        Avaliacoes.ObterNaBancaAsync(Avaliacao.Id, _banca.Id, Arg.Any<CancellationToken>()).Returns(_cadastro);
     }
 }

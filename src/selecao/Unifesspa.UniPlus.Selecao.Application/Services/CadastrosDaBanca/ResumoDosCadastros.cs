@@ -48,11 +48,11 @@ public sealed class ResumoDosCadastros(ICadastrosDaBancaReader reader, Configura
             .OrderBy(static origem => origem.Modalidade, StringComparer.Ordinal)
             .Select(origem => ModalidadesDaVersao.Projetar(versoes[origem.VersaoConfiguracaoId], origem.Modalidade))];
 
-    // Assumir e o limite são só da banca que distribui; o dia em que a análise começa vale também para a que vota.
+    // Assumir e o limite são só da banca em que cada cadastro fica com uma pessoa; o dia em que a análise começa vale também para a que vota.
     private static ChamadaNoResumoDto Chamada(
         OrigemDosCadastros origem, ConfiguracaoPublicada configuracao, Guid bancaId, InicioDaAnalise inicio)
     {
-        BancaDaEtapa? queDistribui = BancaQueAnalisaCadastros.QueDistribui(configuracao, bancaId);
+        BancaDaEtapa? queDistribui = BancaEmQueSeAssumeCadastro.Buscar(configuracao, bancaId);
         bool analisa = BancaQueAnalisaCadastros.QueAnalisa(configuracao, bancaId) is not null;
         return new(origem.ChamadaId, origem.NumeroDaChamada.Valor, PermiteAssumir(queDistribui, inicio),
             queDistribui?.Distribuicao.LimiteDeCadastrosPorAvaliador, analisa ? inicio.PrimeiroDia : null);
@@ -63,5 +63,5 @@ public sealed class ResumoDosCadastros(ICadastrosDaBancaReader reader, Configura
     /// não entra: ele depende de quantos cadastros ela já tem.
     /// </summary>
     private static bool PermiteAssumir(BancaDaEtapa? banca, InicioDaAnalise inicio) =>
-        banca is not null && inicio.Recusa() is null && banca.Distribuicao.RecusaDaFormaAoAssumir() is null;
+        banca is not null && inicio.RecusaPara(banca) is null && banca.Distribuicao.RecusaDaFormaAoAssumir() is null;
 }

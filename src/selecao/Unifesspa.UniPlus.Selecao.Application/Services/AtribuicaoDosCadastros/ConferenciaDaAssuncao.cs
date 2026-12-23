@@ -16,14 +16,14 @@ internal sealed record AssuncaoConferida(AvaliacaoDaConvocacao? Avaliacao, IRead
 /// período de envio impedem as conferências que dependem deles.
 /// </summary>
 public sealed class ConferenciaDaAssuncao(IProcessoSeletivoRepository processos, BuscaDoCadastroSobTrava busca,
-    IAvaliacoesDaConvocacaoRepository avaliacoes, InicioDaAnaliseDaConvocacao inicioDaAnalise)
+    IAvaliacoesDaConvocacaoRepository avaliacoes, ConferenciaDoMomentoDeAssumir doMomento)
 {
     internal async Task<AssuncaoConferida> ConferirAsync(AssumirCadastroCommand pedido, DesignacaoNaBanca designacao,
         DateTimeOffset instante, CancellationToken cancellationToken)
     {
         DomainError? daVersao = await ConfiguracaoDaBancaDoAto.RecusaDaVersaoAsync(
             processos, pedido.AtoAutorizado, pedido.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
-        CadastroEncontrado? cadastro = await busca.EncontrarAsync(
+        CadastroEncontrado? cadastro = await busca.EncontrarParaAssumirAsync(
             pedido.AtoAutorizado, pedido.ProcessoSeletivoId, pedido.AvaliacaoId, cancellationToken).ConfigureAwait(false);
         IEnumerable<DomainError?> doCadastro = cadastro is null
             ? [AvaliacaoDaConvocacaoErrors.NaoEncontrada()]
@@ -34,16 +34,16 @@ public sealed class ConferenciaDaAssuncao(IProcessoSeletivoRepository processos,
     private async Task<IEnumerable<DomainError?>> RecusasDoCadastroAsync(Guid processoId, CadastroEncontrado cadastro,
         DesignacaoNaBanca designacao, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        Result<InicioDaAnalise> inicio = await inicioDaAnalise.LerDaChamadaAsync(
-            processoId, cadastro.ChamadaId, instante, cancellationToken).ConfigureAwait(false);
-        if (inicio.IsFailure)
+        Result<IReadOnlyList<DomainError>> doMomentoDeAssumir = await doMomento
+            .ConferirAsync(processoId, cadastro.Banca, cadastro.Lido, instante, cancellationToken).ConfigureAwait(false);
+        if (doMomentoDeAssumir.IsFailure)
         {
-            return [inicio.Error];
+            return [doMomentoDeAssumir.Error];
         }
 
         int emAnalise = await avaliacoes.ContarDaDesignacaoAsync(designacao.Id, cancellationToken).ConfigureAwait(false);
         DistribuicaoDosCadastrosDaBanca distribuicao = cadastro.Banca.Distribuicao;
-        return [inicio.Value!.Recusa(), distribuicao.RecusaDaFormaAoAssumir(), cadastro.Avaliacao.RecusaParaAssumir(),
+        return [.. doMomentoDeAssumir.Value!, distribuicao.RecusaDaFormaAoAssumir(), cadastro.Avaliacao.RecusaParaAssumir(),
             distribuicao.RecusaDoLimiteAoAssumir(emAnalise)];
     }
 }

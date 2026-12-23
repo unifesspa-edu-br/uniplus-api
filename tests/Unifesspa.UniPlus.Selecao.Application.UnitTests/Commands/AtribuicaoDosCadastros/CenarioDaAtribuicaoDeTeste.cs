@@ -92,11 +92,12 @@ internal sealed class CenarioDaAtribuicaoDeTeste
         DateTimeOffset fim = fimDoEnvio ?? Instante.AddDays(-1);
         ChamadaPublicadaView chamada = new(
             Guid.CreateVersion7(), 1, BancaQueAvaliaCadastrosDeTeste.ChaveDaFase, versaoId, fim.AddDays(-5), fim.AddDays(-5), fim, Excluida: false);
-        AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(EncaminhamentoDaConvocacao.Criar(
-            new(chamada.ChamadaId, NumeroDaChamada.Criar(1).Value!, ProcessoId, versaoId), new(Guid.CreateVersion7(), Guid.CreateVersion7(), "AC"), _banca.Id, _banca.Id, Instante));
+        EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(
+            new(chamada.ChamadaId, NumeroDaChamada.Criar(1).Value!, ProcessoId, versaoId), new(Guid.CreateVersion7(), Guid.CreateVersion7(), "AC"), _banca.Id, _banca.Id, Instante);
+        AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(encaminhamento);
         if (com is not null) avaliacao.Assumir(com, Instante);
         _chamadas.Add(chamada);
-        _cadastros.Add(new(avaliacao, versaoId, chamada.ChamadaId));
+        _cadastros.Add(new(avaliacao, versaoId, chamada.ChamadaId, encaminhamento.ConvocacaoId, encaminhamento.InscricaoId));
         return avaliacao;
     }
 

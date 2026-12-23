@@ -25,7 +25,7 @@ public sealed class EnvioDoFormularioDaConvocacao(
     {
         ArgumentNullException.ThrowIfNull(pedido);
         ArgumentNullException.ThrowIfNull(recebido);
-        // Depois do processo e antes do relógio e da revisão da inscrição: a mesma ordem de quem decide sobre o cadastro.
+        // Depois do processo e antes do relógio e da revisão da inscrição: a mesma ordem de quem atribui ou decide sobre o cadastro.
         await avaliacoes.TravarDaInscricaoParaLeituraAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
         if (pedido.Revisao.Conferir(precondicao) is { } desatualizado)
         {

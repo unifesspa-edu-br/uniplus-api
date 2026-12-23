@@ -34,7 +34,7 @@ public sealed class DevolucoesDaBancaController(ICommandBus commandBus, IDomainE
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpPost]
     [EndpointName("DevolverCadastroDaBanca")]
-    [ExigeAtoDaBancaQueLeCadastros(PermissaoSelecao.AvaliacoesConduzir)]
+    [ExigeAtoDaBancaQueAnalisaCadastros(PermissaoSelecao.AvaliacoesConduzir)]
     [ExigeOIfMatchDaAvaliacao]
     [PrecondicaoObrigatoria]
     [RequiresIdempotencyKey]

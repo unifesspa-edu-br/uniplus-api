@@ -23,8 +23,8 @@ internal sealed record CadastroPermitido(LeitorDosCadastros Leitor, CadastroRece
 /// <summary>
 /// Diz quem lê os cadastros da banca: o que a lista e o resumo precisam saber de quem consulta e se a pessoa abre um cadastro, para quem
 /// mostra o conteúdo dele ou abre um arquivo. Na banca de ato individual, a pessoa abre o que está com ela, e quem conduz abre todos; na
-/// que decide por votação, todos os que a compõem abrem todos. O modo é o da versão que a chamada segue. Quem pode abrir o cadastro espera
-/// o fim do período de envio.
+/// que decide por votação, todos os que a compõem abrem todos. O modo é o da versão que a chamada segue. Quem pode abrir o cadastro na
+/// banca que decide espera o fim do período de envio.
 /// </summary>
 public sealed class AcessoAoCadastro(QuemLeOsCadastros quemLe, ICadastrosDaBancaReader reader, IVerificadorDeAcesso verificador,
     ConfiguracaoVigenteDoProcesso configuracoes, InicioDaAnaliseDaConvocacao inicioDaAnalise, TimeProvider relogio)
@@ -118,7 +118,7 @@ public sealed class AcessoAoCadastro(QuemLeOsCadastros quemLe, ICadastrosDaBanca
         EncaminhamentoDaConvocacao encaminhamento = cadastro.Recebido.Encaminhamento;
         Result<InicioDaAnalise> inicio = await inicioDaAnalise.LerDaChamadaAsync(
             encaminhamento.ProcessoSeletivoId, encaminhamento.ChamadaId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
-        DomainError? recusa = inicio.IsFailure ? inicio.Error : inicio.Value!.Recusa();
+        DomainError? recusa = inicio.IsFailure ? inicio.Error : inicio.Value!.RecusaPara(cadastro.NaVersao.Banca);
         return recusa is null ? Result<CadastroPermitido>.Success(cadastro) : Result<CadastroPermitido>.Failure(recusa);
     }
 
@@ -155,7 +155,7 @@ public sealed class AcessoAoCadastro(QuemLeOsCadastros quemLe, ICadastrosDaBanca
 
         EncaminhamentoDaConvocacao encaminhamento = cadastro.Encaminhamento;
         ConfiguracaoVigente versao = await LerVersaoDaChamadaAsync(encaminhamento, cancellationToken).ConfigureAwait(false);
-        if (BancaQueAnalisaCadastros.QueAnalisa(versao.Configuracao, encaminhamento.BancaId) is not { } banca) return null;
+        if (BancaQueAnalisaCadastros.QueLe(versao.Configuracao, encaminhamento.BancaId) is not { } banca) return null;
 
         LeitorDosCadastros comOModo = leitor with
         {

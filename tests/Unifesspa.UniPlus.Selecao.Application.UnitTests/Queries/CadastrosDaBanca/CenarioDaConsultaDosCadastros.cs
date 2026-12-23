@@ -341,7 +341,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
         ConteudoLidoPelaBanca conteudos = new(Motivos, itens, new ItensDoCadastroAberto(new(acesso, leitura, apuracao)));
         return ObterCadastroDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId),
             new AberturaDoCadastro(Cadastros(), new(Designacoes, Numeros, Identificacao), conteudos,
-                new(Avaliacoes, Cifrador, Designacoes, itens), DoParecer(), DaDevolucao()),
+                new(Avaliacoes, Cifrador, Designacoes, itens), new(DoParecer(), DaDevolucao())),
             CancellationToken.None);
     }
 

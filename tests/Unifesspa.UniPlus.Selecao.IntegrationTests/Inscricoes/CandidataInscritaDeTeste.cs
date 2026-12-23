@@ -59,6 +59,9 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
 
     public Guid InscricaoId { get; private set; }
 
+    /// <summary>O host da candidata, para quem mais age no processo com o mesmo relógio.</summary>
+    public WebApplicationFactory<HostAssemblyMarker> Host => _host;
+
     private string Rota => $"/api/selecao/processos-seletivos/{Processo.Id}/inscricao";
 
     public static Task<CandidataInscritaDeTeste> CriarAsync(CascadingFixture fixture, string nomeDoProcesso) =>
@@ -161,7 +164,7 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     public Task<HttpResponseMessage> SalvarAsync(Guid convocacaoId, string formulario, object rascunho, string? etag) => InscricaoPelaBordaDeTeste.EnviarAsync(
         _cliente, HttpMethod.Put, $"{Rota}/convocacoes/{convocacaoId}/formularios/{formulario}", "formulario-da-convocacao", rascunho, etag, null);
 
-    /// <summary>Envia o formulário da convocação; sem ETag, o pedido vai sem a precondição.</summary>
+    /// <summary>Envia o formulário da convocação; sem ETag, o pedido vai sem a precondição, e sem cliente, usa o do host da candidata.</summary>
     public Task<HttpResponseMessage> EnviarFormularioAsync(
         Guid convocacaoId, string formulario, object corpo, string? etag, string? chave = null, HttpClient? cliente = null) =>
         InscricaoPelaBordaDeTeste.EnviarAsync(cliente ?? _cliente, HttpMethod.Post, RotaDoEnvio(convocacaoId, formulario), "recibo-da-convocacao", corpo, etag, chave);
@@ -221,8 +224,8 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
 
     public WebApplicationFactory<HostAssemblyMarker> HostComTransacoesDoPedido(string rota) => TransacoesDoPedido.Instalar(_host, rota);
 
-    /// <summary>O mesmo host, com um interceptador que segura um comando do banco.</summary>
-    public WebApplicationFactory<HostAssemblyMarker> HostComPausa(DbCommandInterceptor pausa) => HostComInterceptador(pausa);
+    /// <summary>O mesmo host, com um interceptador que segura um comando ou uma confirmação do banco.</summary>
+    public WebApplicationFactory<HostAssemblyMarker> HostComPausa(IInterceptor pausa) => HostComInterceptador(pausa);
 
     /// <summary>O mesmo host, com um interceptador das operações do banco.</summary>
     public WebApplicationFactory<HostAssemblyMarker> HostComInterceptador(IInterceptor interceptador) =>

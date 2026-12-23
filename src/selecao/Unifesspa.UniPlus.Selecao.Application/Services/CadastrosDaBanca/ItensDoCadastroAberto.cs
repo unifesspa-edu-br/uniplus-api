@@ -4,7 +4,9 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -58,7 +60,7 @@ public sealed class ItensDoCadastroAberto(DocumentosDoCadastro documentos)
 
     private static ItensDoCadastro Montar(CadastroALer pedido, DocumentosEDadosDoCadastro lido)
     {
-        ItensDaAnalise analise = lido.ParaAAnalise(pedido.Cadastro.Banca.EtapaProcessoId, pedido.AvaliacaoId);
+        ItensDaAnalise analise = lido.ParaAAnalise(pedido.Cadastro.Banca, pedido.AvaliacaoId);
         Dictionary<Guid, ItemDaAnalise> aDecidir = analise.ADecidir.ToDictionary(static item => item.ItemId);
         DadosDaVersao versao = DadosDaVersao.DosFormularios(pedido.Cadastro.Versao.Lida, [.. pedido.Cadastro.Versao.Configuracao.Coleta.Formularios]);
         return new(pedido.AvaliacaoId, [.. lido.Documentos.Select(documento => Item(documento, pedido, aDecidir) with

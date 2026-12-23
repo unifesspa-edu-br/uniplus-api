@@ -8772,6 +8772,11 @@
       "titulo": "O valor do prazo de emissão deve ser maior que zero"
     },
     {
+      "codigo": "uniplus.selecao.pre_analise.prazo_encerrado",
+      "status": 422,
+      "titulo": "Prazo de envio encerrado"
+    },
+    {
       "codigo": "uniplus.selecao.precondicao_falhou",
       "status": 412,
       "titulo": "O processo seletivo foi alterado depois que você o abriu"

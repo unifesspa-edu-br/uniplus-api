@@ -188,7 +188,7 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     /// </summary>
     [HttpPost("avaliacoes/{avaliacaoId:guid}/cpf/revelacao")]
     [EndpointName("RevelarCpfDoCadastroDaBanca")]
-    [ExigeLeituraDosCadastrosDaBanca]
+    [ExigeLeituraDosCadastrosDaBanca(SoDaBancaQueAnalisa = true)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "cpf-revelado-pela-banca", Versions = [1])]
     [ProducesResponseType(typeof(CampoReveladoDto), StatusCodes.Status200OK)]
