@@ -1087,6 +1087,154 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/calculos-da-classificacao": {
+      "post": {
+        "tags": [
+          "CalculosDaClassificacao"
+        ],
+        "operationId": "CalcularClassificacao",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.calculo-da-classificacao.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculoDaClassificacaoDto"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/vnd.uniplus.calculo-da-classificacao.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculoDaClassificacaoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Outra opera\u00E7\u00E3o ret\u00E9m o processo al\u00E9m do limite de espera (uniplus.concorrencia.espera_esgotada). Nada foi gravado, mas a recusa fica guardada pela Idempotency-Key: releia o estado do processo e envie com uma nova chave.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-idempotent": true
+      }
+    },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/calculos-da-classificacao/pendencias": {
       "get": {
         "tags": [
@@ -21019,6 +21167,41 @@
           }
         }
       },
+      "CalculoDaClassificacaoDto": {
+        "required": [
+          "id",
+          "cicloDoItem",
+          "numeroDoCalculo",
+          "situacao",
+          "calculadoEm",
+          "totais"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cicloDoItem": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "numeroDoCalculo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoCalculo"
+          },
+          "calculadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totais": {
+            "$ref": "#/components/schemas/TotaisDoCalculoDto"
+          }
+        }
+      },
       "CampoApresentado": {
         "required": [
           "dadoCodigo",
@@ -39961,6 +40144,29 @@
         "type": "string",
         "description": "- \u0060PENDENTE\u0060: Pendente \u2014 O envio do arquivo est\u00E1 pendente.\n- \u0060EM_VERIFICACAO\u0060: Em verifica\u00E7\u00E3o \u2014 O arquivo est\u00E1 em verifica\u00E7\u00E3o.\n- \u0060VERIFICADO\u0060: Verificado \u2014 O arquivo foi verificado.\n- \u0060RECUSADO\u0060: Recusado \u2014 O arquivo foi recusado.\n- \u0060REENVIO_NECESSARIO\u0060: Reenvio necess\u00E1rio \u2014 O arquivo precisa ser enviado novamente.\n- \u0060SUBSTITUIDO\u0060: Substitu\u00EDdo \u2014 O arquivo foi substitu\u00EDdo.\n- \u0060RETIRADO\u0060: Retirado \u2014 O arquivo foi retirado."
       },
+      "SituacaoDoCalculo": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDoCalculoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDoCalculoCodigo": {
+        "enum": [
+          "CONCLUIDO",
+          "INTERROMPIDO_POR_EMPATE"
+        ],
+        "type": "string",
+        "description": "- \u0060CONCLUIDO\u0060: Conclu\u00EDdo\n- \u0060INTERROMPIDO_POR_EMPATE\u0060: Interrompido por empate"
+      },
       "SituacaoDoCertame": {
         "required": [
           "codigo",
@@ -41039,6 +41245,51 @@
         ],
         "type": "string",
         "description": "- \u0060TITULAR\u0060: Titular \u2014 Titular\n- \u0060SUPLENTE\u0060: Suplente \u2014 Suplente"
+      },
+      "TotaisDoCalculoDto": {
+        "required": [
+          "inscricoes",
+          "comVaga",
+          "emListaDeEspera",
+          "eliminadas",
+          "vagasSemCandidato",
+          "vagasSemDecisao",
+          "cursosInterrompidosPorEmpate"
+        ],
+        "type": "object",
+        "properties": {
+          "inscricoes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "comVaga": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "emListaDeEspera": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "eliminadas": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vagasSemCandidato": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "vagasSemDecisao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cursosInterrompidosPorEmpate": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "TurnoDaOfertaDto": {
         "required": [

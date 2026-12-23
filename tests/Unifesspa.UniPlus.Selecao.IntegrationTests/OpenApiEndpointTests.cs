@@ -76,6 +76,7 @@ public sealed class OpenApiEndpointTests
     [InlineData("/api/selecao/processos-seletivos/{id}/etapas", "put")]
     [InlineData("/api/selecao/processos-seletivos/{id}/classificacao", "put")]
     [InlineData("/api/selecao/processos-seletivos/{id}/cronograma-fases", "put")]
+    [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/calculos-da-classificacao", "post")]
     [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/envios-ao-inep", "post")]
     [InlineData("/api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/conflitos/{ocorrenciaId}/cursos/{ofertaCursoId}/decisoes", "post")]
     public async Task MutacaoComChave_DeclaraEsperaEsgotadaGuardadaSemRetryAfter(string rota, string metodo)

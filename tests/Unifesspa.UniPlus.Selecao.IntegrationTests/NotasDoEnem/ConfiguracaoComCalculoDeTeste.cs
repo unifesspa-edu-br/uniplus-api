@@ -18,7 +18,20 @@ internal static class ConfiguracaoComCalculoDeTeste
     /// <param name="fases">Fases acrescentadas ao cronograma publicado, como a do resultado da classificação.</param>
     internal static ConfiguracaoPublicada De(ConfiguracaoPublicada publicada, params FaseCronograma[] fases) => new(
         SemHomologacao(publicada.Cronograma, fases), NaEscalaDoEnem(publicada.Avaliacao), publicada.Vagas,
-        publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel);
+        publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel)
+    {
+        DatasDeReferenciaDosDados = publicada.DatasDeReferenciaDosDados,
+    };
+
+    /// <summary>A mesma configuração com uma única opção de curso, a que o cálculo sabe preencher.</summary>
+    internal static ConfiguracaoPublicada ComUmaOpcao(ConfiguracaoPublicada publicada) => new(publicada.Cronograma, publicada.Avaliacao,
+        ComUmaOpcao(publicada.Vagas), publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel)
+    {
+        DatasDeReferenciaDosDados = publicada.DatasDeReferenciaDosDados,
+    };
+
+    private static VagasDeclaradas ComUmaOpcao(VagasDeclaradas vagas) => new(vagas.DistribuicaoVagas, new(1, false),
+        vagas.AplicaFada, vagas.Fada, vagas.Cascata, vagas.AtendimentoEspecializado, vagas.Preenchimento);
 
     private static CronogramaDeclarado SemHomologacao(CronogramaDeclarado cronograma, FaseCronograma[] outras) => new(
         cronograma.Localidade, cronograma.AlgoritmoContagemPrazo, [.. cronograma.CronogramaFases.Where(static fase => fase.RegraDeHomologacao is null), .. outras]);
