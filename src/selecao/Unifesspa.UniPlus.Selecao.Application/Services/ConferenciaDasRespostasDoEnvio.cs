@@ -90,7 +90,7 @@ public sealed class ConferenciaDasRespostasDoEnvio(
         bool nomeSocialRecusado = ConferenciaDosNomesDoTitular.RecusasDoNomeSocialAoEnviar(respostas.Mesclado.Respostas, contexto.Admitidas).Any();
         HashSet<string> camposDoGeo = [.. municipiosConferidos.Recusas.Select(static r => r.Field).OfType<string>()];
         IEnumerable<FieldError> doFormulario = VeredictoDeSubmissao.AvaliarDistinguindoOGeo(
-                AvaliacaoDaInscricao.DosFormulariosAvaliados(contexto.Configuracao, formulario), contexto.Admitidas.Termos, respostas.Recebido.Aceites, dia, dependencia)
+                AvaliacaoDaInscricao.DosFormulariosAvaliados(contexto.Configuracao, formulario), contexto.Admitidas.Termos, respostas.Recebido.Aceites, dia, dependencia, respostas.Envio)
             .Where(static r => !r.DependeDoGeo).Select(static r => r.Recusa)
             .Where(e => !nomeSocialRecusado || !string.Equals(e.Field, ConjuntoBasicoDaInscricao.NomeSocial, StringComparison.Ordinal))
             .Where(e => e.Field is null || !camposDoGeo.Contains(e.Field))

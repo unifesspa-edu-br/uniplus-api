@@ -20,12 +20,18 @@ public static class ArquivoEnviadoEmOutraConvocacao
     {
         ArgumentNullException.ThrowIfNull(situacoes);
 
+        return SoOutraEnviou(convocacaoId, formularioCodigo, situacoes)
+            ? new DomainError(
+                PreenchimentoDaConvocacaoErrorCodes.EnviadoEmOutraConvocacao,
+                "Este formulário foi enviado em outra convocação sua. Nesta convocação, não é possível acrescentar nem remover os arquivos dele.")
+            : null;
+    }
+
+    internal static bool SoOutraEnviou(
+        Guid convocacaoId, string formularioCodigo, IReadOnlyCollection<SituacaoDoPreenchimentoDaConvocacao> situacoes)
+    {
         SituacaoDoPreenchimentoDaConvocacao[] envios =
             [.. situacoes.Where(s => s.FormularioCodigo == formularioCodigo && s.Situacao == SituacaoDoPreenchimento.Enviado)];
-        return envios.Length == 0 || envios.Any(s => s.ConvocacaoId == convocacaoId)
-            ? null
-            : new DomainError(
-                PreenchimentoDaConvocacaoErrorCodes.EnviadoEmOutraConvocacao,
-                "Este formulário foi enviado em outra convocação sua. Nesta convocação, não é possível acrescentar nem remover os arquivos dele.");
+        return envios.Length > 0 && envios.All(s => s.ConvocacaoId != convocacaoId);
     }
 }

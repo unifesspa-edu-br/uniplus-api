@@ -35,9 +35,10 @@ internal static class TermosEDocumentosDoComprovante
         return nomes;
     }
 
-    public static IReadOnlyList<DocumentoDoComprovanteDto> Documentos(ComprovanteLido lido, DadosDaVersao dados)
+    /// <param name="grupos">Os grupos por que as exigências podem se repetir, que dão o título de cada pessoa.</param>
+    public static IReadOnlyList<DocumentoDoComprovanteDto> Documentos(ComprovanteLido lido, IReadOnlyList<GrupoDoProcesso> grupos)
     {
-        Dictionary<string, string> integrantes = TitulosDasOcorrencias.Dos(dados.Grupos, lido.Comprovante.Grupos);
+        Dictionary<string, string> integrantes = TitulosDasOcorrencias.Dos(grupos, lido.Comprovante.Grupos);
 
         return [.. lido.Comprovante.Documentos.Select(d => Documento(d, integrantes))];
     }

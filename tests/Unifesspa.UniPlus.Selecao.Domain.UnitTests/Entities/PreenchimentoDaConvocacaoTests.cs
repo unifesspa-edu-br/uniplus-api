@@ -21,8 +21,8 @@ public sealed class PreenchimentoDaConvocacaoTests
 
     private static readonly DateTimeOffset Inicio = new(2026, 2, 2, 12, 0, 0, TimeSpan.Zero);
     private static readonly JanelaDeTempo Prazo = new(Inicio, Inicio.AddDays(8));
-    private static readonly MomentoDoRascunho NoPrazo = new(Prazo, Inicio.AddDays(1), TimeZoneInfo.Utc);
-    private static readonly MomentoDoRascunho DepoisDoPrazo = NoPrazo with { Agora = Inicio.AddDays(9) };
+    private static readonly MomentoDoPreenchimento NoPrazo = new(Prazo, Inicio.AddDays(1), TimeZoneInfo.Utc);
+    private static readonly MomentoDoPreenchimento DepoisDoPrazo = NoPrazo with { Agora = Inicio.AddDays(9) };
 
     [Fact(DisplayName = "A resposta ausente fica como estava, a nula é retirada e a enviada substitui")]
     public void SalvarRascunho_RespostaAusenteNulaEEnviada_AplicaCadaUma()

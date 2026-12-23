@@ -26611,15 +26611,16 @@
         "UNI-REQ-0552"
       ],
       "oQueAconteceu": [
-        "O formulário foi enviado em outra convocação da mesma inscrição. Nesta\nconvocação, não é possível acrescentar nem remover os arquivos dele."
+        "O formulário foi enviado em outra convocação da mesma inscrição. Nesta\nconvocação, não é possível enviá-lo de novo nem acrescentar ou remover os arquivos\ndele."
       ],
       "comoResolver": [
-        "Consulte os arquivos que já constam do formulário enviado. Para alterá-los, use\na convocação em que ele foi enviado, enquanto o prazo dela estiver aberto."
+        "Consulte o que já consta do formulário enviado. Para enviá-lo de novo ou alterar os\narquivos, use a convocação em que ele foi enviado, enquanto o prazo dela estiver\naberto."
       ],
       "ondeAparece": [
         "Início do envio de um documento do formulário de uma convocação",
         "Confirmação do envio de um documento do formulário de uma convocação",
-        "Remoção de um arquivo do formulário de uma convocação"
+        "Remoção de um arquivo do formulário de uma convocação",
+        "Envio do formulário de uma convocação"
       ]
     },
     {

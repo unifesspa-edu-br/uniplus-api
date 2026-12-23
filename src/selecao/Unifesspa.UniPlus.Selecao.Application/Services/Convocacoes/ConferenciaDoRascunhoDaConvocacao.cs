@@ -53,7 +53,7 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
 
     private async Task<IReadOnlyList<FieldError>> RecusasAoSalvarAsync(PreenchimentoAbertoDaConvocacao rascunho, CorpoDoRascunho corpo, CancellationToken cancellationToken)
     {
-        corpo = ComONumeroDaCinDoTitular(rascunho, corpo);
+        corpo = rascunho.ComONumeroDaCinDoTitular(corpo);
         Result<AvaliacaoDaConvocacao> avaliacao = await AvaliarAsync(rascunho, corpo, cancellationToken).ConfigureAwait(false);
         if (avaliacao.IsFailure)
         {
@@ -64,12 +64,6 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
         recusas.AddRange(await RecusasDosEnderecosAsync(corpo, rascunho.Contexto.Admitidas, recusas, cancellationToken).ConfigureAwait(false));
         return recusas;
     }
-
-    private static CorpoDoRascunho ComONumeroDaCinDoTitular(PreenchimentoAbertoDaConvocacao rascunho, CorpoDoRascunho corpo) => corpo with
-    {
-        Respostas = NumeroDaCinDoTitular.Aplicar(corpo.Respostas, rascunho.Preenchimento.Conteudo.Preenchimento.Respostas,
-            rascunho.Contexto.Admitidas, rascunho.Pedido.Inscricao.Titular),
-    };
 
     // As restrições se conferem sobre o que ficaria guardado; o tipo e as opções, só no que foi recebido, porque a resposta
     // guardada que deixou de ser opção na versão da chamada vale como não respondida.
@@ -87,13 +81,8 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
 
     private Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(PreenchimentoAbertoDaConvocacao rascunho, CorpoDoRascunho corpo, CancellationToken cancellationToken)
     {
-        RespostasAdmitidas admitidas = rascunho.Contexto.Admitidas;
-        Dictionary<string, JsonElement> respostas = corpo.Respostas.Where(r => admitidas.DoNivelSuperior.Contains(r.Key))
-            .ToDictionary(static r => r.Key, static r => r.Value, StringComparer.Ordinal);
-        Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = corpo.Grupos.Where(g => admitidas.SubitensPorGrupo.ContainsKey(g.Key))
-            .ToDictionary(static g => g.Key, static g => g.Value, StringComparer.Ordinal);
-        RespostasEmPreenchimento emPreenchimento = RespostasEmPreenchimento.NaTela(
-            rascunho.Preenchimento.Conteudo.Preenchimento, respostas, InscricaoRequestMapper.ParaAvaliacao(grupos));
+        RespostasEmPreenchimento emPreenchimento = RespostasEmPreenchimento.DoCorpo(
+            rascunho.Preenchimento.Conteudo.Preenchimento, corpo, rascunho.Contexto.Admitidas);
         return AvaliacaoDoFormularioDaConvocacao.AvaliarAsync(
             rascunho.Contexto, rascunho.Pedido, emPreenchimento with { Envio = rascunho.Envio }, preenchimentos, cancellationToken);
     }

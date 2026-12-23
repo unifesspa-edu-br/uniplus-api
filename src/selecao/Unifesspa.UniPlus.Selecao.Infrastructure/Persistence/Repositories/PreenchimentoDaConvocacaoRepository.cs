@@ -37,8 +37,18 @@ public sealed class PreenchimentoDaConvocacaoRepository(
     {
         ArgumentNullException.ThrowIfNull(preenchimento);
 
-        return new GravacaoDoRascunhoDaConvocacao(contexto, _traducao, documentos)
+        return new GravacaoDoPreenchimentoDaConvocacao(contexto, _traducao, documentos)
             .GravarAsync(preenchimento, relogio.GetUtcNow(), cancellationToken);
+    }
+
+    public async Task<Guid> GravarEnvioAsync(PreenchimentoDaConvocacao preenchimento, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(preenchimento);
+
+        PreenchimentoDoFormularioRecord registro = await new GravacaoDoPreenchimentoDaConvocacao(contexto, _traducao, documentos)
+            .GravarAsync(preenchimento, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        RegistroDoPreenchimentoDaConvocacao.MarcarEnviado(registro, preenchimento);
+        return registro.Id;
     }
 
     public async Task<Guid> ObterOuCriarAsync(

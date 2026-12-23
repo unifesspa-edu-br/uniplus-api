@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
@@ -35,5 +36,16 @@ internal static class RegistroDoPreenchimentoDaConvocacao
         registro.ModalidadeCodigo = convocacao.Modalidade.Codigo;
         registro.ModalidadeNome = convocacao.Modalidade.Nome;
         registro.UpdatedAt = agora;
+    }
+
+    /// <summary>Marca o primeiro envio; o novo envio conserva quando e por quem o formulário foi enviado.</summary>
+    public static void MarcarEnviado(PreenchimentoDoFormularioRecord registro, PreenchimentoDaConvocacao preenchimento)
+    {
+        if (registro.Situacao == SituacaoDoPreenchimento.Rascunho)
+        {
+            registro.Situacao = SituacaoDoPreenchimento.Enviado;
+            registro.EnviadoEm = preenchimento.EnviadoEm;
+            registro.EnviadoPor = preenchimento.ContaId;
+        }
     }
 }

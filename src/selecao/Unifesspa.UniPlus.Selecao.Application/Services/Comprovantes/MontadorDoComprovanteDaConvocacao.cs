@@ -35,9 +35,14 @@ public sealed class MontadorDoComprovanteDaConvocacao(IProcessoSeletivoRepositor
             Inscricao = Inscricao(pedido.Inscricao.Id, posicao),
             Processo = processo,
             Convocacao = Convocacao(pedido.Convocacao, posicao),
-            Formulario = FormularioDoComprovante.De(lido, DadosDaVersao.DosFormularios(versaoLida, [pedido.Pedido.Formulario])),
+            Formulario = FormularioDoComprovante.De(
+                lido, DadosDaVersao.DosFormularios(versaoLida, [pedido.Pedido.Formulario]), GruposDaVersao(versaoLida)),
         };
     }
+
+    // O documento pode se repetir pelas pessoas de um grupo de outro formulário, como a família informada na inscrição.
+    private static IReadOnlyList<GrupoDoProcesso> GruposDaVersao(EnvelopeReidratado versaoLida) =>
+        DadosDaVersao.DosFormularios(versaoLida, [.. versaoLida.Configuracao.Coleta.Formularios]).Grupos;
 
     private static InscricaoNoComprovanteDaConvocacaoDto Inscricao(Guid inscricaoId, ComprovanteNaPosicao posicao) => new()
     {

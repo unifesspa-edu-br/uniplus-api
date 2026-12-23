@@ -10,6 +10,9 @@ using Kernel.Results;
 /// </summary>
 public sealed record RespostasDoEnvio(CorpoDoRascunho Recebido, CorpoDoRascunho Mesclado, List<FieldError> Recusas)
 {
+    /// <summary>Como as recusas chamam o que se envia.</summary>
+    public OQueSeEnvia Envio { get; init; } = OQueSeEnvia.Inscricao;
+
     /// <summary>Os campos já recusados, que não se conferem de novo no Geo.</summary>
     public HashSet<string> CamposRecusados => [.. Recusas.Select(static r => r.Field).OfType<string>()];
 

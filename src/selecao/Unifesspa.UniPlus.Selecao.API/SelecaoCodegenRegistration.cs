@@ -144,6 +144,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ILoteDeNotasDoEnemRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIndiceCegoDoCpf>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAplicacaoDaCorrecaoNoEnvio>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IVinculoDosDocumentosNoEnvio>();
     }
 
     // Portas registradas por fábrica, opacas ao codegen (ADR-0098): o acervo público adia a resolução do storage

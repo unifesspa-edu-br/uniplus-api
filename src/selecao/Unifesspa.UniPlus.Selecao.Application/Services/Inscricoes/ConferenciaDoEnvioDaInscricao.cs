@@ -56,7 +56,7 @@ public sealed class ConferenciaDoEnvioDaInscricao(
         ArquivosDaInscricao arquivos = await documentos.CarregarAsync(entrada.Pedido.Inscricao.Id, entrada.Pedido.Correcoes, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> avaliacao = AvaliacaoDaInscricaoPorOpcao.Avaliar(entrada.Pedido.Contexto, EntradaDaAvaliacaoDaInscricao.Montar(
             DerivadosDoSistemaInscricao.ComOsDerivados(entrada.Pedido.Contexto.Admitidas.Definicoes), new EntradaDaAvaliacaoDaInscricao(entrada.Mesclado.Respostas,
-            CalculosGravadosDaFamilia.Incorporar(InscricaoRequestMapper.ParaAvaliacao(entrada.Mesclado.Grupos), entrada.Pedido.Inscricao.Formulario.Preenchimento), DadosConhecidos(entrada.Derivados),
+            CalculosGravadosDaFamilia.Incorporar(InscricaoRequestMapper.ParaAvaliacao(entrada.Mesclado.Grupos), entrada.Pedido.Inscricao.Formulario.Preenchimento), entrada.Derivados.ComoDadosConhecidos(),
             AvaliacaoDaInscricao.CodigosDasPaginasAvaliadas(entrada.Pedido.Contexto.Configuracao),
             entrada.Envio, arquivos.ApresentacoesVerificadas(), NaFaseDaInscricao: true)));
         return avaliacao.IsFailure
@@ -100,16 +100,6 @@ public sealed class ConferenciaDoEnvioDaInscricao(
                 new ApuracaoDoEnvio(envio.Avaliacao, envio.Entrada.Derivados.Valores, DerivadosDoSistemaInscricao.DefinicoesDasRespostas, []), envio.Arquivos.EmVerificacao())
             .Concat(ModalidadesDoEnvio.DaAvaliacao(dependencia?.SemAsModalidadesDoGeo(envio.Avaliacao,
                 pedido.Contexto.ConfiguracaoDaPrimeiraOpcao, pedido.Contexto.ConfiguracaoDaSegundaOpcao) ?? envio.Avaliacao, opcoes).Recusas(opcoes, envio.Admitidas));
-    }
-
-    private static Dictionary<string, DadoResolvido> DadosConhecidos(DerivadosCalculados derivados)
-    {
-        Dictionary<string, DadoResolvido> dados = derivados.Valores.ToDictionary(static d => d.Key, static d => DadoResolvido.Resolvido(d.Value), StringComparer.Ordinal);
-        foreach (string indeterminado in derivados.Indeterminados)
-        {
-            dados[indeterminado] = DadoResolvido.Indeterminado();
-        }
-        return dados;
     }
 }
 

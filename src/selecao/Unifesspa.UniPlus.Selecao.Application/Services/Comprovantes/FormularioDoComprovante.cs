@@ -6,11 +6,13 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Comprovantes;
 internal static class FormularioDoComprovante
 {
     /// <param name="dados">Os dados dos formulários a que o comprovante se refere, na versão dele.</param>
-    public static FormularioNoComprovanteDto De(ComprovanteLido lido, DadosDaVersao dados) => new()
-    {
-        Secoes = ItensDoComprovante.Secoes(lido, dados),
-        Derivados = ItensDoComprovante.Derivados(lido, dados),
-        TermosAceitos = TermosEDocumentosDoComprovante.Termos(lido),
-        Documentos = TermosEDocumentosDoComprovante.Documentos(lido, dados),
-    };
+    /// <param name="gruposDosDocumentos">Os grupos por que os documentos podem se repetir.</param>
+    public static FormularioNoComprovanteDto De(
+        ComprovanteLido lido, DadosDaVersao dados, IReadOnlyList<GrupoDoProcesso> gruposDosDocumentos) => new()
+        {
+            Secoes = ItensDoComprovante.Secoes(lido, dados),
+            Derivados = ItensDoComprovante.Derivados(lido, dados),
+            TermosAceitos = TermosEDocumentosDoComprovante.Termos(lido),
+            Documentos = TermosEDocumentosDoComprovante.Documentos(lido, gruposDosDocumentos),
+        };
 }
