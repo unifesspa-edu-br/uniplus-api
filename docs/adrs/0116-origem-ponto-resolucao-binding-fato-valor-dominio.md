@@ -309,3 +309,17 @@ Sem esses cinco elementos, o binding não deve ser adotado — é preferível ma
 ## Emenda (2026-11-15) — nome do atendimento especializado
 
 O texto cita `OfertaAtendimentoEspecializado` e `OfertaTipoDeficiencia`. As entidades passaram a se chamar `AtendimentoEspecializado` e `DeficienciaAtendida`, como as tabelas `atendimentos_especializados` e `deficiencias_atendidas`. A decisão não muda; só o nome no código.
+
+## Emenda (2026-12-22) — dado de integração semeado antes da integração
+
+Esta emenda substitui duas frases com o mesmo sentido: na seção «Neutras», «`Integracao` fica sem fato semeado até a integração SIGAA (#874) existir»; e, na classificação dos dados, «`Integracao` fica reservada, sem fato semeado».
+
+O dado de origem `Integracao` pode ser semeado antes de a consulta que o preenche existir, para que o edital já possa citá-lo, quando as três condições valem:
+
+1. **Proteção pendente.** O dado entra com a proteção de dados pendente de aprovação. Enquanto ela não é aprovada, a publicação e a retificação que o citam são recusadas ([ADR-0153](0153-projecao-por-protecao.md)).
+2. **Consulta com issue e prazo.** A consulta que preenche o dado tem issue aberta e prazo anterior à abertura da primeira fase que depende dele.
+3. **Nenhuma fase antes da consulta.** Nenhuma fase que dependa do dado abre antes de a consulta funcionar em produção.
+
+Até a consulta existir, o dado não tem valor. A exigência que depende dele fica indicada como dependente de fase posterior e não impede o envio da inscrição. A ausência de valor nunca é lida como «não».
+
+O primeiro caso é `VINCULO_ATIVO_GRADUACAO_UNIFESSPA` ([api#3964](https://github.com/unifesspa-edu-br/uniplus-api/issues/3964)), usado na habilitação.
