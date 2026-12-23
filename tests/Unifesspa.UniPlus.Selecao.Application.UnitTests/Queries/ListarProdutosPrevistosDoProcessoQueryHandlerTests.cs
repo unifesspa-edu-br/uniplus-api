@@ -7,6 +7,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Publicacoes.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -36,6 +37,24 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
         _cenario.Cronograma([Fase("HOMOLOGACAO_INSCRICOES", 1, preliminar)]);
         (await _cenario.Consultar()).Value!.PoliticaDeDivulgacao.CamposPublicos
             .Should().Equal(ConfiguracaoDivulgacao.NumeroInscricao);
+    }
+
+    [Fact(DisplayName = "Só o resultado, preliminar ou definitivo, da fase que decide a classificação tem cálculo")]
+    public async Task Consultar_DizQueItemDecideAClassificacao()
+    {
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
+        ProdutoDaFase semPapel = ProdutoDaFase.Criar(OutraMateria, null);
+        (ProdutoDaFase deOutraFase, _) = Par();
+        _cenario.Cronograma(
+        [
+            FaseComTiposDeDecisaoBuilder.Reconstituir(Fase("CLASSIFICACAO", 1, preliminar, definitivo, semPapel), ["CLASSIFICACAO"]),
+            Fase("HOMOLOGACAO_INSCRICOES", 2, deOutraFase),
+        ]);
+
+        ProdutoPrevistoDto[] produtos = [.. (await _cenario.Consultar()).Value!.Fases.SelectMany(static fase => fase.Produtos)];
+
+        produtos.Where(static produto => produto.DecideClassificacao).Select(static produto => produto.Id).Should().BeEquivalentTo([preliminar.Id, definitivo.Id]);
+        produtos.Should().HaveCount(4);
     }
 
     [Fact(DisplayName = "Preliminar e definitivo da mesma matéria vêm abertos, e o definitivo diz que espera o preliminar")]

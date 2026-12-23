@@ -59,7 +59,7 @@ public sealed class AlcanceNaListaDosProdutosPrevistosTests
 
         Campos(item).Should().Equal(
             "id", "tipoCodigo", "tipoNome", "papel", "situacao", "ciclo", "ato", "publicacoesAnteriores", "correcoes", "podePublicar", "impedimento",
-            "cicloNovoNaRetificacao", "prazoDeRecurso");
+            "cicloNovoNaRetificacao", "prazoDeRecurso", "decideClassificacao");
         item["situacao"]!["codigo"]!.GetValue<string>().Should().Be("PUBLICADO");
         item["ato"]!["id"]!.GetValue<Guid>().Should().Be(_cenario.AtosDoProcesso.Single().Id);
     }
