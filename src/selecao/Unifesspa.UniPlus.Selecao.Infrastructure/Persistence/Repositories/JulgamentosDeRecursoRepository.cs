@@ -3,7 +3,9 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
+using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
@@ -66,14 +68,22 @@ internal sealed class JulgamentosDeRecursoRepository(
 
     public async Task<IReadOnlySet<Guid>> ListarBancasComRecursoPendenteAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default)
     {
-        IQueryable<EncaminhamentoDoRecurso> encaminhamentos = context.EncaminhamentosDoRecurso;
+        IQueryable<EncaminhamentoDoRecurso> queValem = EncaminhamentosQueValem();
         return await context.JulgamentosDeRecurso.AsNoTracking()
             .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId && julgamento.Decisao == null)
-            .SelectMany(julgamento => encaminhamentos.Where(encaminhamento => encaminhamento.JulgamentoId == julgamento.Id))
-            .Where(encaminhamento => !encaminhamentos.Any(seguinte =>
-                seguinte.JulgamentoId == encaminhamento.JulgamentoId && seguinte.Numero > encaminhamento.Numero))
+            .SelectMany(julgamento => queValem.Where(encaminhamento => encaminhamento.JulgamentoId == julgamento.Id))
             .Select(static encaminhamento => encaminhamento.BancaId)
             .ToHashSetAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<(IReadOnlyList<JulgamentoDeRecurso> Itens, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo)> ListarDaBancaAsync(
+        Guid processoSeletivoId, Guid bancaId, string? afterSortKey, Guid? afterId, int limit, PaginationDirection direction,
+        CancellationToken cancellationToken = default)
+    {
+        OrderedKeysetPage<JulgamentoDeRecurso> pagina = await CursorKeyset
+            .ApplyAsync(DaBanca(processoSeletivoId, bancaId), CondicoesDoFiltro.Nenhuma, afterSortKey, afterId, limit, direction, cancellationToken)
+            .ConfigureAwait(false);
+        return (pagina.Items, pagina.Previous, pagina.Next);
     }
 
     public async Task PrepararGravacaoAsync(JulgamentoDeRecurso julgamento, CancellationToken cancellationToken = default)
@@ -99,6 +109,27 @@ internal sealed class JulgamentosDeRecursoRepository(
             .Where(julgamento => julgamento.TipoFaseOrigemId == fase && julgamento.EtapaProcessoId == etapa)
             .Where(julgamento => julgamento.TipoDeDecisao == contestada.TipoDeDecisao && julgamento.ChamadaId == contestada.ChamadaId)
             .Where(julgamento => julgamento.TipoDoAlvo == tipoDoAlvo && julgamento.Alvo == alvo);
+    }
+
+    // Em cada julgamento vale o encaminhamento de maior número.
+    private IQueryable<EncaminhamentoDoRecurso> EncaminhamentosQueValem()
+    {
+        IQueryable<EncaminhamentoDoRecurso> encaminhamentos = context.EncaminhamentosDoRecurso;
+        return encaminhamentos.Where(encaminhamento => !encaminhamentos.Any(seguinte =>
+            seguinte.JulgamentoId == encaminhamento.JulgamentoId && seguinte.Numero > encaminhamento.Numero));
+    }
+
+    // Uma só consulta traz os recursos e os encaminhamentos do mesmo instante.
+    private IQueryable<JulgamentoDeRecurso> DaBanca(Guid processoSeletivoId, Guid bancaId)
+    {
+        IQueryable<EncaminhamentoDoRecurso> daBanca = EncaminhamentosQueValem().Where(encaminhamento => encaminhamento.BancaId == bancaId);
+        return context.JulgamentosDeRecurso.AsNoTracking()
+            .Where(julgamento => julgamento.ProcessoSeletivoId == processoSeletivoId
+                && daBanca.Any(encaminhamento => encaminhamento.JulgamentoId == julgamento.Id))
+            .Include(static julgamento => julgamento.Recursos)
+            .Include(static julgamento => julgamento.Encaminhamentos)
+            .Include(static julgamento => julgamento.Decisao)
+            .AsSingleQuery();
     }
 
     private IQueryable<JulgamentoDeRecurso> Completos() => context.JulgamentosDeRecurso

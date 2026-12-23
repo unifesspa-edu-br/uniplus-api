@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Abstractions;
 
+using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
@@ -63,6 +64,14 @@ public interface IJulgamentosDeRecurso
     /// identificadores e pode ser chamada antes de conferir a autorização.
     /// </summary>
     Task<IReadOnlySet<Guid>> ListarBancasComRecursoPendenteAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Uma página dos julgamentos do processo, decididos ou não, cujo último encaminhamento é da banca, ordenados pelo
+    /// identificador, que acompanha a abertura sem a garantir entre julgamentos abertos no mesmo milissegundo. Cada um vem só com os recursos, os encaminhamentos e a decisão. Nada é decifrado nem fica rastreado.
+    /// </summary>
+    Task<(IReadOnlyList<JulgamentoDeRecurso> Itens, (string SortKey, Guid Id)? Anterior, (string SortKey, Guid Id)? Proximo)> ListarDaBancaAsync(
+        Guid processoSeletivoId, Guid bancaId, string? afterSortKey, Guid? afterId, int limit, PaginationDirection direction,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Dá a forma de gravação ao que se acrescentou ao julgamento obtido. Chame depois do último ato e antes de concluir a

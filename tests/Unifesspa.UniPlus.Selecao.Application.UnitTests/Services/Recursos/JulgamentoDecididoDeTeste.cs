@@ -19,10 +19,14 @@ internal static class JulgamentoDecididoDeTeste
     private const string Justificativa = "Justificativa de teste.";
     private static readonly DateTimeOffset FimDoPrazo = BancaDeTeste.Dia(1);
 
-    internal static JulgamentoDeRecurso Da(DecisaoContestada contestada)
+    internal static JulgamentoDeRecurso Da(DecisaoContestada contestada) =>
+        Decidir(JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), contestada, BancaDeTeste.Dia(0)));
+
+    /// <summary>Encaminha o julgamento aberto e o decide, com os recursos que ele já reúne.</summary>
+    internal static JulgamentoDeRecurso Decidir(JulgamentoDeRecurso julgamento)
     {
-        JulgamentoDeRecurso julgamento = JulgamentoDeRecurso.Abrir(Guid.CreateVersion7(), Guid.CreateVersion7(), contestada, BancaDeTeste.Dia(0));
         julgamento.Encaminhar(Guid.CreateVersion7(), Guid.CreateVersion7(), null, FimDoPrazo);
+        DecisaoContestada contestada = julgamento.Contestada;
         (AtuacaoNoJulgamento presidencia, Guid proposta) = VotarEEncerrar(julgamento);
         MotivoDeDecisao motivo = MotivoDeDecisao.Criar(new CamposDoMotivo(
             contestada.TipoDeDecisao.Codigo(), "MOTIVO_DE_TESTE", "Motivo fictício", null, SentidoDoMotivo.Favoravel)).ValorEsperado();
