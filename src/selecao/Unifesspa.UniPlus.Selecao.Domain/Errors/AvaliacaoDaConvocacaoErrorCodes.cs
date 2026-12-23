@@ -29,4 +29,7 @@ public static class AvaliacaoDaConvocacaoErrorCodes
 
     /// <summary>O cadastro passou a outra pessoa enquanto o pedido esperava.</summary>
     public const string AtribuicaoMudou = "AvaliacaoDaConvocacao.AtribuicaoMudou";
+
+    /// <summary>Nenhum documento do cadastro cabe à banca, e por isso não há parecer a registrar.</summary>
+    public const string SemItemADecidir = "AvaliacaoDaConvocacao.SemItemADecidir";
 }

@@ -1,0 +1,19 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
+
+using Unifesspa.UniPlus.Kernel.Results;
+
+/// <summary>As recusas das respostas à lista de conferência, com o texto que quem avalia lê.</summary>
+public static class ConferenciaDaBancaErrors
+{
+    public static DomainError ItemDeConferenciaNaoInformado() => new(CodigosDeValidacao.Obrigatorio, "Informe de qual item de conferência é a resposta.");
+
+    public static DomainError RespostaNaoInformada() => new(CodigosDeValidacao.Obrigatorio, "Informe a resposta do item de conferência.");
+
+    public static DomainError MarcacaoNaoSeAplica() => new(ConferenciaDaBancaErrorCodes.MarcacaoNaoSeAplica, "Retire a marcação deste item.");
+
+    public static DomainError MarcacaoRepetida() => new(ConferenciaDaBancaErrorCodes.MarcacaoRepetida, "Informe uma só resposta para cada item.");
+
+    public static DomainError RespostaInvalida() => new(ConferenciaDaBancaErrorCodes.RespostaInvalida, "Informe ATENDIDO, NAO_ATENDIDO ou NAO_SE_APLICA.");
+
+    public static DomainError ItemSemMarcacao() => new(ConferenciaDaBancaErrorCodes.ItemSemMarcacao, "Responda a todos os itens de conferência.");
+}
