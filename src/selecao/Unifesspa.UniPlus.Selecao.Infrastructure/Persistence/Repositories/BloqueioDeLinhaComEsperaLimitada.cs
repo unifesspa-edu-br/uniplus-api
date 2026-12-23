@@ -25,6 +25,9 @@ internal sealed class BloqueioDeLinhaComEsperaLimitada(UniPlusDbContext context,
     public async Task AdquirirAsync(InstrucaoDeBloqueio instrucao, Guid bancaId, PessoaDaBanca pessoa, CancellationToken cancellationToken)
         => await AdquirirAsync(instrucao, [bancaId, pessoa.Emissor, pessoa.ContaId], cancellationToken).ConfigureAwait(false);
 
+    public async Task AdquirirAsync(InstrucaoDeBloqueio instrucao, IReadOnlyCollection<Guid> ids, Guid idDeQuemContem, CancellationToken cancellationToken)
+        => await AdquirirAsync(instrucao, [ids.ToArray(), idDeQuemContem], cancellationToken).ConfigureAwait(false);
+
     private async Task AdquirirAsync(InstrucaoDeBloqueio instrucao, object[] identificadores, CancellationToken cancellationToken)
     {
         try

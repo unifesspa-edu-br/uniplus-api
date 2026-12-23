@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
-using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -19,8 +18,8 @@ public sealed class ConferenciaDaAssuncao(IProcessoSeletivoRepository processos,
     internal async Task<AssuncaoConferida> ConferirAsync(AssumirCadastroCommand pedido, DesignacaoNaBanca designacao,
         DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        VersaoConfiguracao? vigente = await processos.ObterVersaoVigenteAsync(pedido.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
-        DomainError? daVersao = pedido.AtoAutorizado.RecusaPorConfiguracaoAlterada(vigente?.Id ?? Guid.Empty);
+        DomainError? daVersao = await ConfiguracaoDaBancaDoAto.RecusaDaVersaoAsync(
+            processos, pedido.AtoAutorizado, pedido.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
         CadastroNaBanca? cadastro = await avaliacoes
             .ObterNaBancaAsync(pedido.AvaliacaoId, pedido.AtoAutorizado.Vinculos.BancaId, cancellationToken).ConfigureAwait(false);
         IEnumerable<DomainError?> doCadastro = cadastro is null
@@ -32,7 +31,8 @@ public sealed class ConferenciaDaAssuncao(IProcessoSeletivoRepository processos,
     private async Task<IEnumerable<DomainError?>> RecusasDoCadastroAsync(AssumirCadastroCommand pedido, CadastroNaBanca cadastro,
         DesignacaoNaBanca designacao, CancellationToken cancellationToken)
     {
-        BancaDaEtapa? banca = await BancaDaChamadaAsync(pedido, cadastro.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
+        BancaDaEtapa? banca = await ConfiguracaoDaBancaDoAto.BancaDaChamadaAsync(
+            configuracoes, pedido.AtoAutorizado, pedido.ProcessoSeletivoId, cadastro.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
         if (banca is null)
         {
             return [AvaliacaoDaConvocacaoErrors.NaoEncontrada()];
@@ -40,14 +40,5 @@ public sealed class ConferenciaDaAssuncao(IProcessoSeletivoRepository processos,
 
         int emAnalise = await avaliacoes.ContarDaDesignacaoAsync(designacao.Id, cancellationToken).ConfigureAwait(false);
         return [banca.Distribuicao.RecusaDaFormaAoAssumir(), cadastro.Avaliacao.RecusaParaAssumir(), banca.Distribuicao.RecusaDoLimiteAoAssumir(emAnalise)];
-    }
-
-    private async Task<BancaDaEtapa?> BancaDaChamadaAsync(AssumirCadastroCommand pedido, Guid versaoDaChamadaId, CancellationToken cancellationToken)
-    {
-        Result<ConfiguracaoVigente> versao = await configuracoes
-            .LerDaVersaoAsync(pedido.ProcessoSeletivoId, versaoDaChamadaId, cancellationToken).ConfigureAwait(false);
-        return versao.IsSuccess
-            ? BancaQueAvaliaCadastros.Buscar(versao.Value!.Configuracao, pedido.AtoAutorizado.Vinculos.BancaId)
-            : throw new InvalidOperationException($"A configuração que a chamada segue não pôde ser lida ({versao.Error!.Code}).");
     }
 }

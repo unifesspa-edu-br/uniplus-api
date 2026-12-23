@@ -14621,7 +14621,8 @@
         "Geração do arquivo de envio ao INEP",
         "Importação do arquivo de retorno do INEP",
         "Consulta dos envios, dos lotes de notas e das inscrições ainda sem linha",
-        "Assunção de um cadastro da banca por quem avalia"
+        "Assunção de um cadastro da banca por quem avalia",
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
       ]
     },
     {
@@ -14635,7 +14636,8 @@
       ],
       "ondeAparece": [
         "Registro do parecer da banca sobre as inscrições na homologação",
-        "Assunção de um cadastro da banca por quem avalia"
+        "Assunção de um cadastro da banca por quem avalia",
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
       ]
     },
     {
@@ -15112,29 +15114,74 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.atribuicao_mudou",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Enquanto o pedido era processado, outra pessoa assumiu ou redistribuiu um dos cadastros. Nenhum cadastro do pedido foi atribuído."
+      ],
+      "comoResolver": [
+        "Atualize a lista, confira com quem o cadastro está agora e repita a atribuição, se ela ainda for necessária."
+      ],
+      "ondeAparece": [
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.destino_indisponivel",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A pessoa escolhida para receber os cadastros não está em exercício nesta banca: a designação não é da banca, ainda não começou, terminou, foi revogada ou está substituída por outra pessoa."
+      ],
+      "comoResolver": [
+        "Escolha uma pessoa que esteja em exercício na banca."
+      ],
+      "ondeAparece": [
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao.ja_atribuida",
       "requisitos": [],
       "oQueAconteceu": [
-        "O cadastro já está com uma pessoa avaliadora da banca. Isso também acontece quando duas pessoas tentam assumir o mesmo cadastro ao mesmo tempo: só a primeira fica com ele."
+        "O cadastro já está com uma pessoa avaliadora da banca. Isso também acontece quando duas pessoas tentam assumir o mesmo cadastro ao mesmo tempo: só a primeira fica com ele.",
+        "Na atribuição por quem conduz a banca, o cadastro já está com a pessoa escolhida para recebê-lo."
       ],
       "comoResolver": [
-        "Atualize a lista e escolha um cadastro que ainda não tenha pessoa avaliadora."
+        "Atualize a lista e escolha um cadastro que ainda não tenha pessoa avaliadora.",
+        "Na atribuição, retire esse cadastro do pedido ou escolha outra pessoa."
       ],
       "ondeAparece": [
-        "Assunção de um cadastro da banca por quem avalia"
+        "Assunção de um cadastro da banca por quem avalia",
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.justificativa_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A justificativa da atribuição não foi informada ou passa de 500 caracteres."
+      ],
+      "comoResolver": [
+        "Escreva o motivo da atribuição, com no máximo 500 caracteres."
+      ],
+      "ondeAparece": [
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
       ]
     },
     {
       "codigo": "uniplus.selecao.avaliacao.limite_atingido",
       "requisitos": [],
       "oQueAconteceu": [
-        "A pessoa já está com a quantidade máxima de cadastros em análise que o edital permite para cada pessoa avaliadora da banca. O limite vem na mensagem da resposta."
+        "A pessoa já está com a quantidade máxima de cadastros em análise que o edital permite para cada pessoa avaliadora da banca. O limite vem na mensagem da resposta.",
+        "Na atribuição por quem conduz a banca, os cadastros do pedido, somados aos que a pessoa escolhida já tem, passam desse limite."
       ],
       "comoResolver": [
-        "Conclua a análise de um dos cadastros que estão com você antes de assumir outro, ou fale com a presidência da banca."
+        "Conclua a análise de um dos cadastros que estão com você antes de assumir outro, ou fale com a presidência da banca.",
+        "Na atribuição, envie menos cadastros ou escolha outra pessoa."
       ],
       "ondeAparece": [
-        "Assunção de um cadastro da banca por quem avalia"
+        "Assunção de um cadastro da banca por quem avalia",
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
       ]
     },
     {
@@ -15147,7 +15194,47 @@
         "Atualize a lista de cadastros da banca e escolha um deles."
       ],
       "ondeAparece": [
-        "Assunção de um cadastro da banca por quem avalia"
+        "Assunção de um cadastro da banca por quem avalia",
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.nenhuma_informada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido de atribuição não traz nenhum cadastro."
+      ],
+      "comoResolver": [
+        "Escolha ao menos um cadastro e envie o pedido de novo."
+      ],
+      "ondeAparece": [
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.quantidade_acima_do_limite",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido de atribuição traz mais de 100 cadastros."
+      ],
+      "comoResolver": [
+        "Divida a atribuição em pedidos de no máximo 100 cadastros."
+      ],
+      "ondeAparece": [
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.repetida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O mesmo cadastro aparece mais de uma vez no pedido de atribuição. O campo da recusa indica a posição repetida."
+      ],
+      "comoResolver": [
+        "Deixe cada cadastro uma só vez no pedido."
+      ],
+      "ondeAparece": [
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
       ]
     },
     {
@@ -15711,15 +15798,16 @@
       "codigo": "uniplus.selecao.banca.impedida_por_inscricao_no_processo",
       "requisitos": [],
       "oQueAconteceu": [
-        "A pessoa tem uma inscrição enviada no processo seletivo e não pode ser incluída na banca desse processo."
+        "A pessoa tem uma inscrição enviada no processo seletivo e não pode ser incluída na banca desse processo nem receber cadastros dela."
       ],
       "comoResolver": [
-        "Escolha outra pessoa para compor a banca."
+        "Escolha outra pessoa."
       ],
       "ondeAparece": [
         "Ao incluir uma pessoa na composição da banca",
         "Ao confirmar a composição da banca",
-        "Ao registrar a substituição na banca"
+        "Ao registrar a substituição na banca",
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
       ]
     },
     {
@@ -31840,7 +31928,8 @@
         "PUT /api/selecao/admin/processos-seletivos/`{id}`/formularios/`{codigo}`/termos",
         "PUT /api/selecao/processos-seletivos/`{id}`/etapas",
         "PUT /api/selecao/processos-seletivos/`{id}`/cronograma-fases",
-        "Outras operações com validação da mesma categoria"
+        "Outras operações com validação da mesma categoria",
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
       ]
     },
     {

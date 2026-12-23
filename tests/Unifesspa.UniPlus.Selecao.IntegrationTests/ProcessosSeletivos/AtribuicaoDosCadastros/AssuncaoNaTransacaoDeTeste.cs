@@ -26,7 +26,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal static class AssuncaoNaTransacaoDeTeste
 {
-    private static readonly IOptions<TravaDoProcessoOptions> Espera =
+    internal static readonly IOptions<TravaDoProcessoOptions> Espera =
         Options.Create(new TravaDoProcessoOptions { EsperaMaxima = ApoioDoBloqueioDaBanca.EsperaMaxima });
 
     internal static async Task<Result<CadastroAssumidoDto>> AssumirAsync(
@@ -44,7 +44,7 @@ internal static class AssuncaoNaTransacaoDeTeste
             new AutoriaDoAto(Usuario(pessoa), TimeProvider.System), CancellationToken.None);
     }
 
-    private static async Task<AtoAutorizadoDaBanca> AtoAsync(ConfiguracaoVigenteDoProcesso configuracoes, CenarioDeCadastrosDaBanca cenario) =>
+    internal static async Task<AtoAutorizadoDaBanca> AtoAsync(ConfiguracaoVigenteDoProcesso configuracoes, CenarioDeCadastrosDaBanca cenario) =>
         await new ResolvedorDoAtoDaBancaDaEtapa(configuracoes, TimeProvider.System).ResolverAsync(
             cenario.ProcessoId, cenario.Banca.FaseId, cenario.Banca.EtapaId!.Value, cenario.Banca.BancaId, CancellationToken.None)
         ?? throw new InvalidOperationException("A banca do cenário não distribui cadastros.");
@@ -57,7 +57,7 @@ internal static class AssuncaoNaTransacaoDeTeste
         return verificador;
     }
 
-    private static IUserContext Usuario(PessoaDaBanca pessoa)
+    internal static IUserContext Usuario(PessoaDaBanca pessoa)
     {
         IUserContext usuario = Substitute.For<IUserContext>();
         usuario.Issuer.Returns(pessoa.Emissor);

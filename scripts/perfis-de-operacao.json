@@ -153,10 +153,11 @@
   },
   {
     "nome": "Análise dos convocados",
-    "descricao": "Assume os cadastros dos convocados que a banca da etapa recebeu e alcança a avaliação deles, na unidade responsável pela fase, somente para quem está designado à banca.",
+    "descricao": "Assume os cadastros dos convocados que a banca da etapa recebeu, os atribui e redistribui quando a pessoa está na presidência ou na vice-presidência ou substitui uma delas, e alcança a avaliação deles, na unidade responsável pela fase, somente para quem está designado à banca.",
     "alcance": "UNIDADE",
     "permissoes": [
       "selecao:avaliacoes:avaliar",
+      "selecao:avaliacoes:conduzir",
       "selecao:avaliacoes:consultar"
     ]
   }

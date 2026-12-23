@@ -184,6 +184,9 @@ internal static class CenariosDeDecisao
         public bool ExercicioDaPresidencia { get; set; }
         public (string Metodo, string Emissor, string ContaId, Guid ProcessoId, VinculosDaBanca Banca, DateTimeOffset Instante, CancellationToken Token)? ConsultaDePresidencia { get; private set; }
 
+        public bool ConducaoDoTrabalhoDaBanca { get; set; }
+        public (string Emissor, string ContaId, Guid ProcessoId, VinculosDaBanca Banca, DateTimeOffset Instante, CancellationToken Token)? ConsultaDeConducao { get; private set; }
+
         public DesignacoesEmMemoria Designar(Guid processoId, VinculosDaBanca banca, DateTimeOffset? inicio = null, DateTimeOffset? fim = null)
         {
             _designacoes[(processoId, banca)] = (inicio ?? DateTimeOffset.MinValue, fim ?? DateTimeOffset.MaxValue);
@@ -205,6 +208,14 @@ internal static class CenariosDeDecisao
             Consultas++;
             ConsultaDePresidencia = (nameof(ExercePresidenciaAsync), emissor, contaId, processoId, banca, instante, cancellationToken);
             return Task.FromResult(ExercicioDaPresidencia);
+        }
+
+        public Task<bool> ConduzOTrabalhoDaBancaAsync(string emissor, string contaId, Guid processoId,
+            VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
+        {
+            Consultas++;
+            ConsultaDeConducao = (emissor, contaId, processoId, banca, instante, cancellationToken);
+            return Task.FromResult(ConducaoDoTrabalhoDaBanca);
         }
 
         public Task<bool> ExisteDesignacaoVigenteAsync(Guid bancaId, DateTimeOffset instante, CancellationToken cancellationToken) =>

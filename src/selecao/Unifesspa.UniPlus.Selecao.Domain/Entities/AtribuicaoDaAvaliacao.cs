@@ -25,17 +25,38 @@ public sealed class AtribuicaoDaAvaliacao : IForensicEntity
     /// <summary>O registro de quem tomou para si o cadastro; <see cref="AvaliacaoDaConvocacao.Assumir"/> o torna a atribuição vigente.</summary>
     public static AtribuicaoDaAvaliacao DeQuemAssume(AvaliacaoDaConvocacao avaliacao, DesignacaoNaBanca designacao, DateTimeOffset instante)
     {
-        ArgumentNullException.ThrowIfNull(avaliacao);
         ArgumentNullException.ThrowIfNull(designacao);
+        return Registrar(avaliacao, designacao, designacao.Pessoa, justificativa: null, instante);
+    }
+
+    /// <summary>
+    /// O registro de quem conduz a banca e passou o cadastro a outra pessoa ou a si, com a justificativa;
+    /// <see cref="AvaliacaoDaConvocacao.Atribuir"/> o torna a atribuição vigente.
+    /// </summary>
+    public static AtribuicaoDaAvaliacao DeQuemConduz(AvaliacaoDaConvocacao avaliacao, DesignacaoNaBanca destino, PessoaDaBanca quemAtribui,
+        TextoSensivelCifrado justificativa, DateTimeOffset instante)
+    {
+        ArgumentNullException.ThrowIfNull(destino);
+        ArgumentNullException.ThrowIfNull(quemAtribui);
+        ArgumentNullException.ThrowIfNull(justificativa);
+        return Registrar(avaliacao, destino, quemAtribui, justificativa, instante);
+    }
+
+    private static AtribuicaoDaAvaliacao Registrar(AvaliacaoDaConvocacao avaliacao, DesignacaoNaBanca destino, PessoaDaBanca quemAtribui,
+        TextoSensivelCifrado? justificativa, DateTimeOffset instante)
+    {
+        ArgumentNullException.ThrowIfNull(avaliacao);
         ArgumentOutOfRangeException.ThrowIfEqual(instante, default);
         return new()
         {
             Id = Guid.CreateVersion7(),
             AvaliacaoId = avaliacao.Id,
-            DesignacaoId = designacao.Id,
-            AtribuidaPorEmissor = designacao.Pessoa.Emissor,
-            AtribuidaPorContaId = designacao.Pessoa.ContaId,
+            DesignacaoId = destino.Id,
+            AtribuicaoAnteriorId = avaliacao.AtribuicaoVigenteId,
+            AtribuidaPorEmissor = quemAtribui.Emissor,
+            AtribuidaPorContaId = quemAtribui.ContaId,
             AtribuidaEm = JanelaDeTempo.EmUtc(instante)!.Value,
+            Justificativa = justificativa,
         };
     }
 }

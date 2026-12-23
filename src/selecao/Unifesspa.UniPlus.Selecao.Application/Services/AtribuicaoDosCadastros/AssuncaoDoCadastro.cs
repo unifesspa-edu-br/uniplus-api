@@ -1,10 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
-using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Commands;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
@@ -18,8 +16,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class AssuncaoDoCadastro(IVerificadorDeAcesso verificador, IDesignacoesDeQuemAvaliaRepository designacoes,
     ConferenciaDaAssuncao conferencia, IAvaliacoesDaConvocacaoRepository avaliacoes, IUnitOfWork unidade)
 {
-    private const string PrimeiraAtribuicao = "ux_atribuicoes_da_avaliacao_primeira";
-
     public async Task<Result<CadastroAssumidoDto>> AssumirAsync(AssumirCadastroCommand pedido, PessoaDaBanca pessoa,
         DateTimeOffset instante, CancellationToken cancellationToken)
     {
@@ -51,15 +47,11 @@ public sealed class AssuncaoDoCadastro(IVerificadorDeAcesso verificador, IDesign
         AtribuicaoDaAvaliacao atribuicao = assumida.Value!;
         avaliacoes.Adicionar(atribuicao);
         try { await unidade.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false); }
-        catch (Exception excecao) when (OutraPessoaAssumiu(excecao))
+        catch (Exception excecao) when (DisputaPeloCadastro.Perdida(excecao))
         {
             unidade.DescartarAlteracoesNaoSalvas();
             return Result<CadastroAssumidoDto>.Failure(AvaliacaoDaConvocacaoErrors.JaAtribuida());
         }
         return Result<CadastroAssumidoDto>.Success(new(avaliacao.Id, atribuicao.Id, atribuicao.AtribuidaEm));
     }
-
-    // A avaliação só muda quando passa a alguém: a versão da linha alterada e a segunda primeira atribuição são a mesma disputa perdida.
-    private static bool OutraPessoaAssumiu(Exception excecao) => OptimisticConcurrencyViolation.Is(excecao) ||
-        ConstraintVioladaNaGravacao.NomeDaConstraintDeUnicidadeViolada(excecao) == PrimeiraAtribuicao;
 }
