@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 internal sealed class RecursoDoJulgamentoConfiguration : IEntityTypeConfiguration<RecursoDoJulgamento>
@@ -36,7 +37,7 @@ internal sealed class RecursoDoJulgamentoConfiguration : IEntityTypeConfiguratio
             .HasPrincipalKey(decisao => new { decisao.Id, decisao.ProcessoSeletivoId, decisao.InscricaoId })
             .HasConstraintName("fk_recursos_do_julgamento_decisao_recorrida").OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(recurso => new { recurso.DecisaoRecorridaId, recurso.ProcessoSeletivoId, recurso.InscricaoId }).IsUnique()
-            .HasDatabaseName("ux_recursos_do_julgamento_decisao");
+            .HasDatabaseName(IJulgamentosDeRecurso.ChaveDaDecisaoRecorrida);
         builder.HasIndex(recurso => new { recurso.JulgamentoId, recurso.ProcessoSeletivoId, recurso.InscricaoId })
             .HasDatabaseName("ix_recursos_do_julgamento_julgamento");
     }

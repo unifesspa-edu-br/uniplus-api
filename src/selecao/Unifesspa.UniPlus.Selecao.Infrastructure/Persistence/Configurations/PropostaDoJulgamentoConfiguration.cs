@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 internal sealed class PropostaDoJulgamentoConfiguration : IEntityTypeConfiguration<PropostaDoJulgamento>
@@ -75,7 +76,7 @@ internal sealed class PropostaDoJulgamentoConfiguration : IEntityTypeConfigurati
             .HasPrincipalKey(encaminhamento => new { encaminhamento.Id, encaminhamento.JulgamentoId })
             .HasConstraintName("fk_propostas_do_julgamento_encaminhamento").OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(proposta => new { proposta.JulgamentoId, proposta.Numero }).IsUnique()
-            .HasDatabaseName("ux_propostas_do_julgamento_numero");
+            .HasDatabaseName(IJulgamentosDeRecurso.ChaveDoNumeroDaProposta);
         builder.HasIndex(proposta => new { proposta.EncaminhamentoId, proposta.JulgamentoId })
             .HasDatabaseName("ix_propostas_do_julgamento_encaminhamento");
     }

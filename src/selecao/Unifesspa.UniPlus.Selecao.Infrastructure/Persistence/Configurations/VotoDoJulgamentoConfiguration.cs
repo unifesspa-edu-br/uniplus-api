@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -45,7 +46,7 @@ internal sealed class VotoDoJulgamentoConfiguration : IEntityTypeConfiguration<V
         builder.Property(voto => voto.FuncaoDoVoto).HasMaxLength(20).HasComment("Função do lugar na banca.");
         builder.Property(voto => voto.DeixouOLugar).HasComment("Se a pessoa passou a votar por outro lugar e deixou este livre; o registro então não tem sentido.");
         builder.HasIndex(voto => new { voto.PropostaId, voto.LugarId, voto.NumeroNoLugar }).IsUnique()
-            .HasDatabaseName("ux_votos_do_julgamento_lugar");
+            .HasDatabaseName(IJulgamentosDeRecurso.ChaveDoLugarDoVoto);
     }
 
     private static void ConfigurarSentido(EntityTypeBuilder<VotoDoJulgamento> builder)

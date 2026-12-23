@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -41,7 +42,7 @@ internal sealed class VotacaoDoJulgamentoConfiguration : IEntityTypeConfiguratio
         builder.Property(votacao => votacao.Id).ValueGeneratedNever().HasComment("Identificador da votação encerrada.");
         builder.Property(votacao => votacao.PropostaId).HasComment("Proposta votada.");
         builder.Property(votacao => votacao.Ausentes).HasComment("Quantidade de integrantes da banca que não votaram.");
-        builder.HasIndex(votacao => votacao.PropostaId).IsUnique().HasDatabaseName("ux_votacoes_do_julgamento_proposta");
+        builder.HasIndex(votacao => votacao.PropostaId).IsUnique().HasDatabaseName(IJulgamentosDeRecurso.ChaveDaVotacaoDaProposta);
     }
 
     private static void ConfigurarResultado(EntityTypeBuilder<VotacaoDoJulgamento> builder)

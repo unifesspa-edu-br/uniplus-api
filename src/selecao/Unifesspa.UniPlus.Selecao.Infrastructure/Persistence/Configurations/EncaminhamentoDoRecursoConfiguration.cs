@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 internal sealed class EncaminhamentoDoRecursoConfiguration : IEntityTypeConfiguration<EncaminhamentoDoRecurso>
@@ -63,7 +64,7 @@ internal sealed class EncaminhamentoDoRecursoConfiguration : IEntityTypeConfigur
     {
         // O processo depende do julgamento; na chave única, ele só faz o índice servir também à chave estrangeira composta.
         builder.HasIndex(encaminhamento => new { encaminhamento.JulgamentoId, encaminhamento.ProcessoSeletivoId, encaminhamento.Numero })
-            .IsUnique().HasDatabaseName("ux_encaminhamentos_do_recurso_numero");
+            .IsUnique().HasDatabaseName(IJulgamentosDeRecurso.ChaveDoNumeroDoEncaminhamento);
         builder.HasIndex(encaminhamento => new { encaminhamento.BancaId, encaminhamento.ProcessoSeletivoId })
             .HasDatabaseName("ix_encaminhamentos_do_recurso_banca_processo");
         builder.HasIndex(encaminhamento => new { encaminhamento.VersaoRegenteId, encaminhamento.ProcessoSeletivoId })

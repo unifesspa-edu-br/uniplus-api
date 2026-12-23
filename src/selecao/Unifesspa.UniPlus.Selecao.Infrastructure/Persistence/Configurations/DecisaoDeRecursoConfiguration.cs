@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.CodigosDeContrato;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -83,7 +84,7 @@ internal sealed class DecisaoDeRecursoConfiguration : IEntityTypeConfiguration<D
 
     private static void ConfigurarIndices(EntityTypeBuilder<DecisaoDeRecurso> builder)
     {
-        builder.HasIndex(decisao => decisao.JulgamentoId).IsUnique().HasDatabaseName("ux_decisoes_de_recurso_julgamento");
+        builder.HasIndex(decisao => decisao.JulgamentoId).IsUnique().HasDatabaseName(IJulgamentosDeRecurso.ChaveDaDecisaoDoJulgamento);
         builder.HasIndex(decisao => new { decisao.PropostaId, decisao.JulgamentoId }).HasDatabaseName("ix_decisoes_de_recurso_proposta_julgamento");
         builder.HasIndex(decisao => new { decisao.VotacaoId, decisao.PropostaId }).HasDatabaseName("ix_decisoes_de_recurso_votacao_proposta");
         builder.HasIndex(decisao => decisao.MotivoIdEmClaro).HasDatabaseName("ix_decisoes_de_recurso_motivo");

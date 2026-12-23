@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
@@ -100,9 +101,9 @@ internal sealed class JulgamentoDeRecursoConfiguration : IEntityTypeConfiguratio
             julgamento.TipoDoAlvo,
             julgamento.Alvo,
             julgamento.ChamadaId,
-        }).IsUnique().AreNullsDistinct(false).HasFilter("anterior_id IS NULL").HasDatabaseName("ux_julgamentos_de_recurso_decisao");
+        }).IsUnique().AreNullsDistinct(false).HasFilter("anterior_id IS NULL").HasDatabaseName(IJulgamentosDeRecurso.ChaveDaDecisaoContestada);
         builder.HasIndex(julgamento => new { julgamento.AnteriorId, julgamento.ProcessoSeletivoId, julgamento.InscricaoId }).IsUnique()
-            .HasDatabaseName("ux_julgamentos_de_recurso_anterior");
+            .HasDatabaseName(IJulgamentosDeRecurso.ChaveDoJulgamentoAnterior);
         builder.HasIndex(julgamento => new { julgamento.InscricaoId, julgamento.ProcessoSeletivoId })
             .HasDatabaseName("ix_julgamentos_de_recurso_inscricao_processo");
     }

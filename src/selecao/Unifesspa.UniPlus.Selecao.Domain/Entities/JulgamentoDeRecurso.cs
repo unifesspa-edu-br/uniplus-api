@@ -138,7 +138,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     /// Registra o voto da pessoa pelo lugar que ela ocupa. No encerramento por todos os titulares, o último voto esperado
     /// encerra a votação.
     /// </summary>
-    internal Result<VotoDoJulgamento> Votar(AtuacaoNoJulgamento atuacao, Guid propostaId, SentidoDoMotivo? sentido)
+    public Result<VotoDoJulgamento> Votar(AtuacaoNoJulgamento atuacao, Guid propostaId, SentidoDoMotivo? sentido)
     {
         ArgumentNullException.ThrowIfNull(atuacao);
         List<FieldError> recusas = RecusasDoVoto(atuacao, propostaId, sentido);
@@ -149,7 +149,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
         return Result<VotoDoJulgamento>.Success(voto);
     }
 
-    internal Result<VotacaoDoJulgamento> Encerrar(AtuacaoNoJulgamento atuacao, Guid propostaId)
+    public Result<VotacaoDoJulgamento> Encerrar(AtuacaoNoJulgamento atuacao, Guid propostaId)
     {
         ArgumentNullException.ThrowIfNull(atuacao);
         ResultadoDaContagem? contagem = PropostaEmVotacao(propostaId)?.VotosRegistrados.Contar(atuacao);
@@ -182,7 +182,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     }
 
     /// <summary>Devolve a proposta. O julgamento fica sem proposta até que se registre outra, com votação própria.</summary>
-    internal Result<DevolucaoDaProposta> Devolver(AtuacaoNoJulgamento atuacao, Guid propostaId, string? justificativa, TextoSensivelCifrado cifrada)
+    public Result<DevolucaoDaProposta> Devolver(AtuacaoNoJulgamento atuacao, Guid propostaId, string? justificativa, TextoSensivelCifrado cifrada)
     {
         IReadOnlyList<FieldError> recusas = ConferirDevolucao(atuacao, propostaId, justificativa);
         return recusas.Count == 0
@@ -212,7 +212,7 @@ public sealed class JulgamentoDeRecurso : IForensicEntity
     }
 
     /// <summary>Decide o recurso no sentido apurado e conclui o julgamento.</summary>
-    internal Result<DecisaoDeRecurso> Decidir(AtuacaoNoJulgamento atuacao, PedidoDeDecisao pedido,
+    public Result<DecisaoDeRecurso> Decidir(AtuacaoNoJulgamento atuacao, PedidoDeDecisao pedido,
         IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, TextoSensivelCifrado cifrada)
     {
         IReadOnlyList<FieldError> recusas = ConferirDecisao(atuacao, pedido, motivos);

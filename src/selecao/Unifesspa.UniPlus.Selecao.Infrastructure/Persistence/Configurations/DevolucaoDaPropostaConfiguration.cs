@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Protecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -33,7 +34,7 @@ internal sealed class DevolucaoDaPropostaConfiguration : IEntityTypeConfiguratio
             .HasConversion(texto => texto.ParaBytes(), bytes => TextoSensivelCifrado.Reidratar(bytes))
             .HasColumnType("bytea").IsRequired().ClassificaComo(ClassificacaoDeProtecao.Sensivel)
             .HasComment("Justificativa da devolução, guardada cifrada.");
-        builder.HasIndex(devolucao => devolucao.PropostaId).IsUnique().HasDatabaseName("ux_devolucoes_da_proposta_proposta");
+        builder.HasIndex(devolucao => devolucao.PropostaId).IsUnique().HasDatabaseName(IJulgamentosDeRecurso.ChaveDaDevolucaoDaProposta);
     }
 
     private static void ConfigurarAutoria(EntityTypeBuilder<DevolucaoDaProposta> builder)

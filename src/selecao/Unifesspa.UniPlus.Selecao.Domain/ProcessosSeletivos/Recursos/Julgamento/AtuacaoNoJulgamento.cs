@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="FimDoPrazo">O instante em que o prazo de recurso termina; a partir dele a banca julga.</param>
 /// <param name="Impedida">Se a pessoa ou a banca está impedida de julgar este recurso.</param>
 /// <param name="Instante">O instante do ato.</param>
-internal sealed record AtuacaoNoJulgamento(PessoaDaBanca Pessoa, LugaresDaBanca Lugares, RegraDeDeliberacao Regra,
+public sealed record AtuacaoNoJulgamento(PessoaDaBanca Pessoa, LugaresDaBanca Lugares, RegraDeDeliberacao Regra,
     DateTimeOffset FimDoPrazo, bool Impedida, DateTimeOffset Instante)
 {
     internal LugarDeVoto? Lugar => Lugares.DaPessoa(Pessoa);

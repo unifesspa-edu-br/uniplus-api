@@ -14,7 +14,7 @@ public sealed record LugarDeVoto(Guid LugarId, Guid DesignacaoDeQuemVotaId, Func
 /// Os lugares dos titulares da banca num instante e quem vota por eles (UNI-REQ-0276 e UNI-REQ-0648). Enquanto o vice
 /// substitui a presidência, ele vota só pelo próprio lugar, e ninguém vota pelo da presidência.
 /// </summary>
-internal sealed class LugaresDaBanca
+public sealed class LugaresDaBanca
 {
     private readonly List<DesignacaoNaBanca> _vigentes;
     private readonly List<SubstituicaoNaBanca> _substituicoesEmCurso;
@@ -32,7 +32,7 @@ internal sealed class LugaresDaBanca
         QuePodemVotar = _quemVota.Select(voto => voto.Lugar.LugarId).ToHashSet();
     }
 
-    internal static LugaresDaBanca Em(ComposicaoDaBanca composicao, DateTimeOffset instante)
+    public static LugaresDaBanca Em(ComposicaoDaBanca composicao, DateTimeOffset instante)
     {
         ArgumentNullException.ThrowIfNull(composicao);
         return new(composicao, instante);
