@@ -20,12 +20,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <b>Matéria.</b> O catálogo nomeia a matéria pelo tipo do ato, e o edital a declara uma vez como
 /// preliminar e outra como definitivo. O definitivo só sai depois que o preliminar do mesmo tipo,
 /// declarado onde <see cref="PreliminaresDaMateria"/> diz, foi publicado, isto é, confirmado pelo
-/// registro central. Item sem preliminar declarado não espera nada.
+/// registro central. Item sem preliminar declarado não espera nada. Havendo recurso contra o preliminar, o definitivo espera
+/// também o fim do prazo (<see cref="RecursosContraOsPreliminares"/>).
 /// </para>
 /// <para>
 /// A recusa de publicar o que o edital não declara, o processo fora da página pública e o tipo
 /// único já usado são conferências do comando de publicação: esta projeção só reflete as que
-/// dependem do cronograma e do catálogo vigente.
+/// dependem do cronograma, do catálogo vigente e dos recursos.
 /// </para>
 /// </remarks>
 internal static class ProjecaoDosProdutosPrevistos
@@ -55,13 +56,16 @@ internal static class ProjecaoDosProdutosPrevistos
     }
 
     /// <summary>O produto que o cronograma declara com o identificador dado; nulo quando a versão não o declara.</summary>
-    internal static Declarado? ProdutoDeclarado(ConfiguracaoPublicada configuracaoPublicada, Guid produtoId)
+    internal static Declarado? ProdutoDeclarado(ConfiguracaoPublicada configuracaoPublicada, Guid produtoId) =>
+        Declarados(configuracaoPublicada).FirstOrDefault(p => p.Id == produtoId);
+
+    /// <summary>Os produtos que o cronograma declara publicar, os das fases e os das etapas.</summary>
+    internal static IEnumerable<Declarado> Declarados(ConfiguracaoPublicada configuracaoPublicada)
     {
         ArgumentNullException.ThrowIfNull(configuracaoPublicada);
 
         return configuracaoPublicada.Cronograma.CronogramaFases.SelectMany(static f => f.Produtos.Select(p => DeclaradoDaFase(f, p)))
-            .Concat(configuracaoPublicada.Avaliacao.Etapas.SelectMany(static e => e.Produtos.Select(p => DeclaradoDaEtapa(e, p))))
-            .FirstOrDefault(p => p.Id == produtoId);
+            .Concat(configuracaoPublicada.Avaliacao.Etapas.SelectMany(static e => e.Produtos.Select(p => DeclaradoDaEtapa(e, p))));
     }
 
     /// <summary>As identidades dos itens que o cronograma declara publicar.</summary>
@@ -126,7 +130,7 @@ internal static class ProjecaoDosProdutosPrevistos
         LeituraDosProdutosPrevistos leitura = contexto.Leitura;
         CicloVigenteDoItem ciclo = leitura.Ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(produto.Item.Chave));
         string? nomeDoTipo = leitura.Vigente.TiposDeAto.GetValueOrDefault(produto.AtoCodigo)?.Nome ?? (ciclo.Publicacao ?? ciclo.PublicacaoSubstituida)?.TipoNome;
-        ImpedimentoDoProdutoDto? impedimento = ImpedimentoParaPublicar(produto, ciclo, leitura.Vigente, leitura.Ciclos, leitura.TiposVigentes, nomeDoTipo);
+        ImpedimentoDoProdutoDto? impedimento = ImpedimentoParaPublicar(produto, ciclo, leitura, nomeDoTipo);
         PublicacoesDoProduto publicacoes = PublicacoesDoItem(produto, ciclo, leitura.Ciclos, leitura.ProjetarAto);
         return new ProdutoPrevistoDto(
             produto.Id, produto.AtoCodigo, nomeDoTipo, ProjecaoDoPapelDaPublicacao.De(produto.Papel),
@@ -135,7 +139,7 @@ internal static class ProjecaoDosProdutosPrevistos
             PodePublicar: impedimento is null,
             impedimento,
             CicloNovoNaRetificacao(produto, contexto),
-            PrazoDeRecurso(ciclo, leitura.PrazosPorAto));
+            PrazoDeRecurso(ciclo, leitura.Recursos.PrazosPorAto));
     }
 
     private static CicloNovoNaRetificacaoDto? CicloNovoNaRetificacao(Declarado produto, Contexto contexto) =>
@@ -192,15 +196,16 @@ internal static class ProjecaoDosProdutosPrevistos
         return null;
     }
 
+    // A lista mostra um impedimento só: o do item, o do tipo e, por último, o primeiro dos recursos.
     private static ImpedimentoDoProdutoDto? ImpedimentoParaPublicar(
-        Declarado produto,
-        CicloVigenteDoItem ciclo,
-        ConfiguracaoVigente vigente,
-        CiclosDosItensDoEdital ciclos,
-        IReadOnlySet<string> tiposVigentes,
-        string? nomeDoTipo) =>
-        ImpedimentoDe(produto, ciclo, vigente.Configuracao, ciclos)
-            ?? ImpedimentoDaVigencia(tiposVigentes.Contains(produto.AtoCodigo), nomeDoTipo);
+        Declarado produto, CicloVigenteDoItem ciclo, LeituraDosProdutosPrevistos leitura, string? nomeDoTipo)
+    {
+        ConfiguracaoPublicada configuracao = leitura.Vigente.Configuracao;
+
+        return ImpedimentoDe(produto, ciclo, configuracao, leitura.Ciclos)
+            ?? ImpedimentoDaVigencia(leitura.TiposVigentes.Contains(produto.AtoCodigo), nomeDoTipo)
+            ?? (leitura.Recursos.ImpedimentosDoDefinitivo(produto, configuracao, leitura.Ciclos) is [var doRecurso, ..] ? doRecurso : null);
+    }
 
     private static ImpedimentoDoProdutoDto? ImpedimentoDaVigencia(bool tipoVigente, string? nomeDoTipo) =>
         tipoVigente

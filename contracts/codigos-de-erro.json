@@ -4682,6 +4682,16 @@
       "titulo": "A publicação de resultado exige a confirmação da política de divulgação do certame"
     },
     {
+      "codigo": "uniplus.selecao.ato_do_processo.prazo_de_recurso_aberto",
+      "status": 422,
+      "titulo": "O prazo de recurso contra o resultado preliminar ainda não terminou"
+    },
+    {
+      "codigo": "uniplus.selecao.ato_do_processo.prazo_de_recurso_nao_registrado",
+      "status": 422,
+      "titulo": "O prazo de recurso contra o resultado preliminar não foi registrado"
+    },
+    {
       "codigo": "uniplus.selecao.ato_do_processo.preliminar_fechado_pelo_definitivo",
       "status": 422,
       "titulo": "O resultado preliminar não se corrige depois do definitivo; corrija o definitivo"

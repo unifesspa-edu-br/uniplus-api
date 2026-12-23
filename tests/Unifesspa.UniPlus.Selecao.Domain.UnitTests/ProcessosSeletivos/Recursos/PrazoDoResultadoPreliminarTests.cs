@@ -64,6 +64,20 @@ public sealed class PrazoDoResultadoPreliminarTests
         prazo.Value.Should().BeNull();
     }
 
+    [Fact(DisplayName = "O recurso é previsto só contra o item que a fase ou a etapa aponta")]
+    public void Previsto_SoParaOItemApontadoPeloRecurso()
+    {
+        ProdutoDaFase daFase = ProdutoDaFase.Criar("RESULTADO", PapelDaPublicacaoPrevista.Preliminar);
+        ProdutoDaEtapa daEtapa = ProdutoDaEtapa.Criar("GABARITO", PapelDaPublicacaoPrevista.Preliminar);
+        ProdutoDaEtapa semRecurso = ProdutoDaEtapa.Criar("RESULTADO", PapelDaPublicacaoPrevista.Preliminar);
+        ConfiguracaoPublicada configuracao = Configuracao(
+            [Fase([daFase], daFase.Id)], [Etapa([daEtapa, semRecurso], [Recurso(daEtapa.Id, 3m)])]);
+
+        PrazoDoResultadoPreliminar.Previsto(configuracao, daFase.Id)!.Valor.Should().Be(2m);
+        PrazoDoResultadoPreliminar.Previsto(configuracao, daEtapa.Id)!.Valor.Should().Be(3m);
+        PrazoDoResultadoPreliminar.Previsto(configuracao, semRecurso.Id).Should().BeNull();
+    }
+
     [Fact(DisplayName = "O calendário da versão que não cobre o prazo inteiro recusa a publicação")]
     public void Calcular_SemCobertura_Recusa()
     {

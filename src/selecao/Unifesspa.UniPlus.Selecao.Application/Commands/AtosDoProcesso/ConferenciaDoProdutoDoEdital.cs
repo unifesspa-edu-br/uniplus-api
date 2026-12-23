@@ -48,6 +48,9 @@ internal sealed record ProdutoDoEditalConferido(
     PrazoAAbrir? Prazo = null)
 {
     public static ProdutoDoEditalConferido NaoConsultado { get; } = new([], [], []);
+
+    /// <summary>O item como a versão vigente o declara; nulo quando não foi lido.</summary>
+    public ItemDeclaradoPelaVersaoVigente? Declarado { get; init; }
 }
 
 /// <summary>
@@ -59,9 +62,9 @@ internal sealed record ProdutoDoEditalConferido(
 /// <para>
 /// A situação e o impedimento do item são os mesmos que a consulta dos itens previstos mostra, e o
 /// pareamento entre preliminar e definitivo vem de <see cref="PreliminaresDaMateria"/>: o que a tela diz
-/// que não pode sair é o que o comando recusa. O prazo de recurso que o preliminar abre é calculado aqui. O
-/// definitivo confere só a ordem depois do preliminar, e não o fim do prazo nem os julgamentos, que o sistema ainda
-/// não controla.
+/// que não pode sair é o que o comando recusa. O prazo de recurso que o preliminar abre é calculado aqui. Do
+/// definitivo, aqui se confere a ordem depois do preliminar; o fim do prazo de recurso é conferido por
+/// <see cref="ConferenciaDosRecursosAntesDoDefinitivo"/>, e os julgamentos o sistema ainda não confere.
 /// </para>
 /// <para>
 /// O tipo vem do item, e o administrador não o escolhe. Nenhum código compara o tipo com um literal: a versão
@@ -129,7 +132,8 @@ public sealed class ConferenciaDoProdutoDoEdital(
 
         return new(
             [.. tipo.Errors, .. primeiraPublicacao, .. prazo.Errors], politica.Recusas, [.. doAtoCorrigido, .. correcaoDoItem],
-            PublicacaoDoItem(item, correcao), tipo.Value, politica.ContaId, prazo.Value);
+            PublicacaoDoItem(item, correcao), tipo.Value, politica.ContaId, prazo.Value)
+        { Declarado = item };
     }
 
     /// <summary>O ato corrigido é conferido sem depender do item: a conferência não lê o que o item declara.</summary>
@@ -250,9 +254,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
         ImpedimentoDoProdutoDto? impedimento = ProjecaoDosProdutosPrevistos
             .ImpedimentoDe(produto, ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(produto.Item.Chave)), configuracaoPublicada, ciclos);
 
-        return impedimento is null
-            ? []
-            : [new FieldError(null, new DomainError(CodigoDoImpedimento(CatalogoDe<ImpedimentoDoProduto>.Obter(impedimento.Motivo.Codigo)), impedimento.Mensagem))];
+        return impedimento is null ? [] : [RecusaDoImpedimento(impedimento)];
     }
 
     /// <summary>
@@ -282,12 +284,18 @@ public sealed class ConferenciaDoProdutoDoEdital(
     private static FieldError RecusaDoAtoCorrigido(string codigo, string mensagem) =>
         new(AtoDoProcesso.CampoDoAtoCorrigido, new DomainError(codigo, mensagem));
 
+    /// <summary>A recusa de publicar pelo impedimento do item, sem campo, porque o item vem da rota.</summary>
+    internal static FieldError RecusaDoImpedimento(ImpedimentoDoProdutoDto impedimento) =>
+        new(null, new DomainError(CodigoDoImpedimento(CatalogoDe<ImpedimentoDoProduto>.Obter(impedimento.Motivo.Codigo)), impedimento.Mensagem));
+
     private static string CodigoDoImpedimento(ImpedimentoDoProduto motivo) =>
         motivo switch
         {
             ImpedimentoDoProduto.JaPublicado => AtoDoProcessoErrorCodes.ProdutoJaPublicado,
             ImpedimentoDoProduto.PreliminarNaoPublicado => AtoDoProcessoErrorCodes.PreliminarNaoPublicado,
             ImpedimentoDoProduto.TipoDeAtoNaoVigente => "ProcessoSeletivo.TipoDeAtoSemVersaoVigente",
+            ImpedimentoDoProduto.PrazoDeRecursoNaoRegistrado => AtoDoProcessoErrorCodes.PrazoDeRecursoNaoRegistrado,
+            ImpedimentoDoProduto.PrazoDeRecursoAberto => AtoDoProcessoErrorCodes.PrazoDeRecursoAberto,
             _ => throw new ArgumentOutOfRangeException(nameof(motivo), motivo, "Impedimento do item sem código de erro."),
         };
 }

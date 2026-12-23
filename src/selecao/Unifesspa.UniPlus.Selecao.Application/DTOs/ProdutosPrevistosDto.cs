@@ -32,6 +32,14 @@ public enum ImpedimentoDoProduto
     /// <summary>O catálogo de Publicações não tem versão vigente do tipo do ato.</summary>
     [CodigoDeContrato("TIPO_DE_ATO_NAO_VIGENTE", "Tipo de ato não vigente", Descricao = "O tipo de ato não tem versão vigente.")]
     TipoDeAtoNaoVigente,
+
+    /// <summary>O edital previa recurso contra o preliminar, e a publicação dele não registrou o prazo.</summary>
+    [CodigoDeContrato("PRAZO_DE_RECURSO_NAO_REGISTRADO", "Prazo de recurso não registrado", Descricao = "O prazo de recurso contra o resultado preliminar não foi registrado.")]
+    PrazoDeRecursoNaoRegistrado,
+
+    /// <summary>O definitivo só sai depois que termina o prazo de recurso contra o preliminar.</summary>
+    [CodigoDeContrato("PRAZO_DE_RECURSO_ABERTO", "Prazo de recurso aberto", Descricao = "O prazo de recurso contra o resultado preliminar ainda não terminou.")]
+    PrazoDeRecursoAberto,
 }
 
 /// <summary>O motivo pelo qual o item não pode ser publicado agora.</summary>

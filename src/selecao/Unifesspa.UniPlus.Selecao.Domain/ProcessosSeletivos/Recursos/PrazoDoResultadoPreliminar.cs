@@ -12,6 +12,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public static class PrazoDoResultadoPreliminar
 {
     /// <summary>
+    /// O prazo de interposição do recurso que a versão prevê contra o item; nulo quando não cabe recurso contra ele. É a mesma
+    /// pergunta que decide, na publicação, se um prazo é aberto.
+    /// </summary>
+    public static PrazoDoRecurso? Previsto(ConfiguracaoPublicada configuracao, Guid itemPublicadoId) =>
+        RecursoContraOResultado.Do(configuracao, itemPublicadoId)?.Parametros.PrazoDeInterposicao;
+
+    /// <summary>
     /// Conta o prazo a partir da publicação, com a convenção, a localidade e o calendário da versão publicada. Sem recurso contra
     /// o item, não há prazo e o valor é nulo. O calendário que não cobre o prazo inteiro é recusado.
     /// </summary>
@@ -26,7 +33,7 @@ public static class PrazoDoResultadoPreliminar
         ArgumentNullException.ThrowIfNull(configuracao);
         ArgumentNullException.ThrowIfNull(fuso);
 
-        if (RecursoContraOResultado.Do(configuracao, itemPublicadoId)?.Parametros.PrazoDeInterposicao is not { } prazo)
+        if (Previsto(configuracao, itemPublicadoId) is not { } prazo)
         {
             return Result<PeriodoDoPrazoDeRecurso?>.Success(null);
         }

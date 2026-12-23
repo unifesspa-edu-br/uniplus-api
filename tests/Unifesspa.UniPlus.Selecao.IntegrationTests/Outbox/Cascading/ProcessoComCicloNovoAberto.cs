@@ -41,6 +41,8 @@ internal sealed class ProcessoComCicloNovoAberto
     internal static ProcessoComCicloNovoAberto Sobre(ProcessoComResultadosPreliminares processo, Guid publicacaoDoCicloUm) =>
         new(processo, publicacaoDoCicloUm);
 
+    internal ProcessoComCicloNovoAberto Por(HttpClient client) => new(Processo.Por(client), PublicacaoDoCicloUm);
+
     internal static async Task<ProcessoComCicloNovoAberto> CriarAsync(CascadingFixture fixture, string nome)
     {
         ProcessoComResultadosPreliminares processo = await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nome);

@@ -20,5 +20,7 @@ public sealed class CodigosDasPublicacoesPrevistasTests
             .Should().Equal(
                 (ImpedimentoDoProduto.JaPublicado, "JA_PUBLICADO"),
                 (ImpedimentoDoProduto.PreliminarNaoPublicado, "PRELIMINAR_NAO_PUBLICADO"),
-                (ImpedimentoDoProduto.TipoDeAtoNaoVigente, "TIPO_DE_ATO_NAO_VIGENTE"));
+                (ImpedimentoDoProduto.TipoDeAtoNaoVigente, "TIPO_DE_ATO_NAO_VIGENTE"),
+                (ImpedimentoDoProduto.PrazoDeRecursoNaoRegistrado, "PRAZO_DE_RECURSO_NAO_REGISTRADO"),
+                (ImpedimentoDoProduto.PrazoDeRecursoAberto, "PRAZO_DE_RECURSO_ABERTO"));
 }

@@ -41,7 +41,11 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
         Codecs.LeAVersao(Versao).Returns(true);
         Usuario.UserId.Returns(ContaId);
         Tipo(Materia, resultado: true);
+        Recursos = new(this);
     }
+
+    /// <summary>Os prazos de recurso, as versões de cada data e a lista dos itens do mesmo processo.</summary>
+    internal CenarioDosRecursosContraOsItens Recursos { get; }
 
     private void ConfigurarCertameDivulgado()
     {
@@ -120,7 +124,8 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
                     new ConferenciaDoProcessoDivulgado(Processos, Divulgados),
                     new LeituraDoInstanteDoComando(relogio ?? new RelogioFixo(Agora), fuso ?? new ResolvedorFusoDeTeste()),
                     new ConferenciaDosDocumentosDoAto(Documentos, Atos)),
-                Conferencia()),
+                Conferencia(),
+                new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens())),
             new PublicacaoDoAtoDoProcesso(Atos, Prazos, Registro, UnitOfWork), CancellationToken.None);
 
     public ConferenciaDoProdutoDoEdital Conferencia() =>
@@ -143,11 +148,11 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(
             ProcessoId, new DocumentoCongelado([1], Versao, "canonical-json/sha256@v1", new string('a', 64)),
             Guid.CreateVersion7(), "sub", Agora);
-        Processos.ObterVersaoVigenteAsync(ProcessoId, Agora, Arg.Any<CancellationToken>()).Returns(versao);
+        Processos.ObterVersaoVigenteAsync(ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
         Codecs.Reidratar(versao).Returns(_ => Result<EnvelopeReidratado>.Success(Envelope(processo, fases)));
     }
 
-    private EnvelopeReidratado Envelope(ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases) =>
+    internal EnvelopeReidratado Envelope(ProcessoSeletivo processo, IReadOnlyList<FaseCronograma> fases) =>
         new(new ConfiguracaoPublicada(
             new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, Convencao, fases),
             new AvaliacaoDeclarada([.. processo.Etapas], [.. processo.CriteriosDesempate], processo.Classificacao!),
@@ -160,12 +165,13 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
             DadosEdital.Criar("001/2027", Agora, Agora.AddDays(30), Guid.CreateVersion7()).Value!,
             new string('a', 64), "America/Sao_Paulo", retificacao: null, conformidade: null, dadosDeCatalogo: new DadosDeCatalogoDaConfiguracaoPublicada(CalendarioDiasUteis: Calendario, TiposDeAtoCongelados: new Dictionary<string, TipoDeAtoCongelado>(StringComparer.Ordinal) { [Materia] = Congelado }));
 
-    public static FaseCronograma Fase(string codigo, int ordem, params ProdutoDaFase[] produtos) => Fase(codigo, ordem, null, produtos);
+    public static FaseCronograma Fase(string codigo, int ordem, params ProdutoDaFase[] produtos) =>
+        FaseDaOrigem(Guid.CreateVersion7(), codigo, ordem, recurso: null, produtos);
 
-    private static FaseCronograma Fase(string codigo, int ordem, RegraRecursoFase? recurso, ProdutoDaFase[] produtos) =>
+    internal static FaseCronograma FaseDaOrigem(Guid origem, string codigo, int ordem, RegraRecursoFase? recurso, params ProdutoDaFase[] produtos) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
-                Guid.CreateVersion7(), codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+                origem, codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: Agora, Fim: Agora.AddDays(10), UnidadesDeTeste.Ceps),
             new PublicacoesDaFase(produtos, recurso),
             bancasRequeridas: []).Value!;
@@ -184,13 +190,11 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public (ProdutoDaFase Preliminar, ProdutoDaFase Definitivo) ParComRecurso(DateOnly fimDaCobertura)
     {
         (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = Par();
-        RegraRecursoFase recurso = RegraRecursoFase.Criar(
-            RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis), preliminar.Id).Value!;
         Convencao = ReferenciaRegra.De(ConvencaoDeContagemDoPrazo.ExcluiDiaInicial.Codigo(), "v1", new string('c', 64));
         Calendario = CalendarioDiasUteisCongelado.Criar(
             Guid.CreateVersion7(), "1", CoberturaDoCalendarioCongelada.Criar(new DateOnly(2027, 1, 1), fimDaCobertura).Value!,
             [DiaNaoUtilCongelado.Criar(new DateOnly(2027, 1, 1), "NACIONAL", null, null, null).Value!]).Value!;
-        Cronograma(Fase("HOMOLOGACAO_INSCRICOES", 1, recurso, [preliminar, definitivo]));
+        Cronograma(Recursos.FaseComRecurso(preliminar, definitivo));
         return (preliminar, definitivo);
     }
 
@@ -200,7 +204,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
         AtoDoProcesso ato = AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(
                 Guid.CreateVersion7(), ProcessoId, tipo, tipo, "1/2027", DataDoAto, "Diretor do CEPS", "ceps", "psm-medicina-2027",
-                Guid.CreateVersion7(), [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(ItensDoCronograma[produtoId], ciclo, substitui?.Id)),
+                Principal.Id, [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(ItensDoCronograma[produtoId], ciclo, substitui?.Id)),
             Agora.AddMinutes(-60 + AtosDoProcesso.Count)).Value!;
         _divulgado.AbrirEntradaDoAto(CertameDivulgadoDeTeste.Ato(ato.Id, null));
         AtosDoProcesso.Add(ato);

@@ -52,6 +52,17 @@ public sealed class PrazoDeRecursoTests
         prazo.InicioDaAdmissao.Should().Be(PublicadoEm);
     }
 
+    [Theory(DisplayName = "O prazo termina no instante exato do fim gravado, e não antes")]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    public void TerminouEm_ContaOInstanteDoFim(int microssegundosDepoisDoFim, bool terminou)
+    {
+        PrazoDeRecurso prazo = PrazoDeRecurso.Abrir(Ato(), Guid.CreateVersion7(), Periodo(PublicadoEm));
+
+        prazo.Periodo.TerminouEm(prazo.FimExclusivo.AddMicroseconds(microssegundosDepoisDoFim)).Should().Be(terminou);
+    }
+
     private static PeriodoDoPrazoDeRecurso Periodo(DateTimeOffset admissao) => new(admissao, PublicadoEm.AddHours(10), PublicadoEm.AddHours(58));
 
     private static AtoDoProcesso Ato(Guid? corrige = null, DateTimeOffset? publicadoEm = null) => AtoDoProcesso.Registrar(

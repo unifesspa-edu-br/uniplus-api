@@ -21,7 +21,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.RecusaL
 /// <summary>
 /// O resultado preliminar que a retificação mandou publicar de novo, pelos endpoints no host real: a consulta mostra o item aberto
 /// no ciclo 2, a publicação é aceita e grava o ciclo e a publicação que substitui, a segunda publicação do mesmo ciclo é recusada,
-/// o definitivo espera o novo preliminar, e a consulta e o envio respondem o mesmo sobre o que se pode publicar.
+/// o definitivo espera o novo preliminar e o fim do prazo de recurso dele, e a consulta e o envio respondem o mesmo sobre o que se pode publicar.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "OutboxCapability")]
@@ -89,25 +89,26 @@ public sealed class CicloNovoDoResultadoPreliminarEndpointTests
         }
 
         await cenario.Processo.PublicarOItemAsync(cenario.PreliminarDaFase);
-        Guid definitivo = await cenario.Processo.PublicarOItemAsync(cenario.DefinitivoDaFase);
+        Guid definitivo = await cenario.Processo.PublicarDepoisDosPrazosDeRecursoAsync(cenario.DefinitivoDaFase);
 
         (await cenario.ItemAsync(cenario.DefinitivoDaFase)).AtoId.Should().Be(definitivo);
     }
 
-    [Fact(DisplayName = "A consulta e o envio respondem o mesmo sobre o que se pode publicar, antes e depois do novo preliminar")]
+    [Fact(DisplayName = "A consulta e o envio respondem o mesmo sobre o que se pode publicar, antes do novo preliminar, com o prazo de recurso aberto e depois do fim dele")]
     public async Task ConsultaEEnvio_DaoAMesmaRespostaSobrePublicavel()
     {
         ProcessoComCicloNovoAberto cenario = await CriarAsync(nameof(ConsultaEEnvio_DaoAMesmaRespostaSobrePublicavel));
+        await using HostComRelogioAdiantavel host = new(cenario.Processo.Api);
+        ProcessoComCicloNovoAberto peloHost = cenario.Por(host.Client);
+        List<bool> publicaveis = [];
+        foreach (Guid item in new[] { cenario.DefinitivoDaFase, cenario.PreliminarDaFase, cenario.PreliminarDaFase, cenario.DefinitivoDaFase })
+        {
+            publicaveis.Add(await ConferirEnvioContraAConsultaAsync(peloHost, item));
+        }
 
-        bool[] publicaveis =
-        [
-            await ConferirEnvioContraAConsultaAsync(cenario, cenario.DefinitivoDaFase),
-            await ConferirEnvioContraAConsultaAsync(cenario, cenario.PreliminarDaFase),
-            await ConferirEnvioContraAConsultaAsync(cenario, cenario.PreliminarDaFase),
-            await ConferirEnvioContraAConsultaAsync(cenario, cenario.DefinitivoDaFase),
-        ];
-
-        publicaveis.Should().Equal(false, true, false, true);
+        await host.AvancarAteOFimDosPrazosAsync(cenario.Processo.ProcessoId);
+        publicaveis.Add(await ConferirEnvioContraAConsultaAsync(peloHost, cenario.DefinitivoDaFase));
+        publicaveis.Should().Equal(false, true, false, false, true);
     }
 
     [Fact(DisplayName = "Sem a permissão de publicar, o pedido é recusado como processo inexistente antes de ler o corpo, e nada muda no ciclo aberto")]
@@ -150,6 +151,7 @@ public sealed class CicloNovoDoResultadoPreliminarEndpointTests
     {
         "JA_PUBLICADO" => ProdutoJaPublicado,
         "PRELIMINAR_NAO_PUBLICADO" => PreliminarNaoPublicado,
+        "PRAZO_DE_RECURSO_ABERTO" => "uniplus.selecao.ato_do_processo.prazo_de_recurso_aberto",
         _ => throw new InvalidOperationException($"Impedimento sem recusa conhecida: {impedimento}."),
     };
 

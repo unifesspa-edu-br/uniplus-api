@@ -29,5 +29,8 @@ public readonly record struct PeriodoDoPrazoDeRecurso
     public DateTimeOffset FimExclusivo { get; }
 
     /// <summary>Informa se o instante está no período de admissão.</summary>
-    public bool Admite(DateTimeOffset instante) => instante >= InicioDaAdmissao && instante < FimExclusivo;
+    public bool Admite(DateTimeOffset instante) => instante >= InicioDaAdmissao && !TerminouEm(instante);
+
+    /// <summary>Informa se o período já terminou no instante. No instante exato do fim ele já terminou.</summary>
+    public bool TerminouEm(DateTimeOffset instante) => instante >= FimExclusivo;
 }
