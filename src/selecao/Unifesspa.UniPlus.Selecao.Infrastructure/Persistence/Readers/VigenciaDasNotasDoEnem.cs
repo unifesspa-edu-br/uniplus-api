@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Configurations;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>Consulta compartilhada da presença e vigência das inscrições nos lotes.</summary>
 internal static class VigenciaDasNotasDoEnem
@@ -15,11 +16,21 @@ internal static class VigenciaDasNotasDoEnem
         return InscricoesVigentes(context, context.LotesDeNotasDoEnem);
     }
 
-    public static IQueryable<PresencaNoLote> InscricoesVigentes(UniPlusDbContext context, IQueryable<LoteDeNotasDoEnem> lotes)
+    public static IQueryable<PresencaNoLote> InscricoesVigentes(UniPlusDbContext context, IQueryable<LoteDeNotasDoEnem> lotes) =>
+        Vigentes(context, lotes, ComNota(context).Union(EmConflito(context)));
+
+    /// <summary>
+    /// Só as inscrições em conflito. Quem já parte de um conflito não precisa das que vieram com nota, e o banco o procura pelo índice.
+    /// </summary>
+    public static IQueryable<PresencaNoLote> ConflitosVigentes(UniPlusDbContext context) =>
+        Vigentes(context, context.LotesDeNotasDoEnem, EmConflito(context));
+
+    private static IQueryable<PresencaNoLote> Vigentes(
+        UniPlusDbContext context, IQueryable<LoteDeNotasDoEnem> lotes, IQueryable<PresencaNoLote> presencas)
     {
         IQueryable<InscritoDoLoteDeNotas> inscritos = context.Set<InscritoDoLoteDeNotas>();
         IQueryable<OcorrenciaDoLoteDeNotas> conflitos = Conflitos(context);
-        return from presenca in IndicarConflito(context, ComNota(context).Union(EmConflito(context)))
+        return from presenca in IndicarConflito(context, presencas)
                join lote in lotes on presenca.LoteId equals lote.Id
                where !lotes.Any(posterior => posterior.ProcessoSeletivoId == lote.ProcessoSeletivoId
                    && posterior.EtapaProcessoId == lote.EtapaProcessoId && posterior.EdicaoCodigo == lote.EdicaoCodigo
@@ -30,17 +41,19 @@ internal static class VigenciaDasNotasDoEnem
                select presenca;
     }
 
-    /// <summary>
-    /// Presenças em todas as importações do escopo, para conferir se a inscrição já apareceu. A mesma inscrição pode vir repetida.
-    /// </summary>
-    public static IQueryable<PresencaNoLote> PresencasDoEscopo(
-        UniPlusDbContext context, Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo) =>
-        from presenca in IndicarConflito(context, ComNota(context).Concat(EmConflito(context)))
-        join lote in context.LotesDeNotasDoEnem on presenca.LoteId equals lote.Id
-        where lote.ProcessoSeletivoId == processoSeletivoId
-            && lote.EtapaProcessoId == etapaProcessoId
-            && lote.EdicaoCodigo == edicaoCodigo
-        select presenca;
+    /// <summary>As inscrições que não apareceram em nenhuma importação da edição, com nota ou em conflito.</summary>
+    /// <remarks>As duas buscas são separadas para o banco procurar cada inscrição pelo índice, sem juntar antes as duas tabelas.</remarks>
+    public static IQueryable<InscricaoRecord> SemPresencaNoEscopo(
+        UniPlusDbContext context, IQueryable<InscricaoRecord> inscricoes, Guid processoSeletivoId, Guid etapaProcessoId, string edicaoCodigo)
+    {
+        IQueryable<Guid> lotes = context.LotesDeNotasDoEnem
+            .Where(l => l.ProcessoSeletivoId == processoSeletivoId && l.EtapaProcessoId == etapaProcessoId && l.EdicaoCodigo == edicaoCodigo)
+            .Select(l => l.Id);
+        IQueryable<PresencaNoLote> comNota = ComNota(context);
+        IQueryable<PresencaNoLote> emConflito = EmConflito(context);
+        return inscricoes.Where(inscricao => !comNota.Any(p => p.InscricaoId == inscricao.Id && lotes.Contains(p.LoteId))
+            && !emConflito.Any(p => p.InscricaoId == inscricao.Id && lotes.Contains(p.LoteId)));
+    }
 
     private static IQueryable<PresencaNoLote> ComNota(UniPlusDbContext context) =>
         context.Set<InscritoDoLoteDeNotas>()

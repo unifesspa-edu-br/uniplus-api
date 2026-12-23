@@ -35,13 +35,24 @@ public sealed class VigenciaDasNotasDoEnemQueryTests
     }
 
     [Fact]
-    public void PresencasDoEscopo_InscritosEConflitos_JuntaSemEliminarRepetidas()
+    public void SemPresencaNoEscopo_InscritosEConflitos_ProcuraCadaInscricaoSemJuntarAsTabelas()
     {
         using Contexto contexto = CriarContexto();
 
-        string sql = VigenciaDasNotasDoEnem.PresencasDoEscopo(contexto, Guid.CreateVersion7(), Guid.CreateVersion7(), "2025").ToQueryString();
+        string sql = VigenciaDasNotasDoEnem.SemPresencaNoEscopo(
+            contexto, contexto.Inscricoes, Guid.CreateVersion7(), Guid.CreateVersion7(), "2025").ToQueryString();
 
-        sql.Should().Contain("UNION ALL").And.NotContain("IS NULL");
+        sql.Should().Contain("NOT EXISTS").And.NotContain("UNION").And.NotContain("inscricao_id IS NULL");
+    }
+
+    [Fact]
+    public void ConflitosVigentes_SoConflitos_NaoJuntaAsInscricoesComNota()
+    {
+        using Contexto contexto = CriarContexto();
+
+        string sql = VigenciaDasNotasDoEnem.ConflitosVigentes(contexto).ToQueryString();
+
+        sql.Should().Contain("NOT EXISTS").And.NotContain("UNION").And.NotContain("inscricao_id IS NULL");
     }
 
     private static Contexto CriarContexto() => new(new DbContextOptionsBuilder<Contexto>()

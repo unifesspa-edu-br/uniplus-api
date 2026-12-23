@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -42,11 +43,12 @@ public sealed class VigenciaDasNotasDoEnemPorEscopoTests(InscricaoDbFixture fixt
         await ConferirQueAsDuasValemAsync(escopo, outroProcesso with { EtapaId = escopo.EtapaId }, Edicao);
     }
 
-    [Fact(DisplayName = "Linha do arquivo sem inscrição não conta como presença no escopo")]
-    public async Task PresencasDoEscopo_LinhaSemInscricao_FicaDeFora()
+    [Fact(DisplayName = "Só quem veio no arquivo deixa de contar como ainda sem linha")]
+    public async Task SemPresencaNoEscopo_UmaComNotaELinhaSemInscricao_DevolveSoAAusente()
     {
         Escopo escopo = await NovoEscopoAsync(fixture);
         Guid inscricao = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[0]);
+        Guid ausente = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[1]);
         ResultadoDoCruzamento cruzamento = ComNota((inscricao, "240000000001", 600m)) with
         {
             LinhasSemInscrito = [new LinhaSemInscritoNoCruzamento(2, "***.***.***-**", "Pessoa fictícia", null)],
@@ -54,10 +56,29 @@ public sealed class VigenciaDasNotasDoEnemPorEscopoTests(InscricaoDbFixture fixt
         await SalvarAsync(fixture, NovoLote(escopo, cruzamento, Hash, Instante));
 
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        List<PresencaNoLote> presencas = await VigenciaDasNotasDoEnem
-            .PresencasDoEscopo(contexto, escopo.ProcessoId, escopo.EtapaId, Edicao).ToListAsync();
+        List<Guid> semPresenca = await VigenciaDasNotasDoEnem.SemPresencaNoEscopo(
+                contexto, contexto.Inscricoes.Where(i => i.ProcessoSeletivoId == escopo.ProcessoId), escopo.ProcessoId, escopo.EtapaId, Edicao)
+            .Select(i => i.Id).ToListAsync();
 
-        presencas.Should().ContainSingle().Which.InscricaoId.Should().Be(inscricao);
+        semPresenca.Should().Equal(ausente);
+    }
+
+    [Fact(DisplayName = "Quem só veio no arquivo de outra etapa ou de outra edição continua como ainda sem linha")]
+    public async Task SemPresencaNoEscopo_ImportadaEmOutraEtapaEOutraEdicao_DevolveAInscricao()
+    {
+        Escopo escopo = await NovoEscopoAsync(fixture);
+        Guid inscricao = await InscreverAsync(fixture, escopo, PersonasDeTeste.Candidatas[0]);
+        ResultadoDoCruzamento cruzamento = ComNotaEConflito(inscricao);
+        await SalvarAsync(fixture,
+            NovoLote(escopo with { EtapaId = Guid.CreateVersion7() }, cruzamento, Hash, Instante),
+            NovoLote(escopo, cruzamento, new string('b', 64), Instante.AddDays(1), edicao: "2024"));
+
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        List<Guid> semPresenca = await VigenciaDasNotasDoEnem.SemPresencaNoEscopo(
+                contexto, contexto.Inscricoes.Where(i => i.ProcessoSeletivoId == escopo.ProcessoId), escopo.ProcessoId, escopo.EtapaId, Edicao)
+            .Select(i => i.Id).ToListAsync();
+
+        semPresenca.Should().Equal(inscricao);
     }
 
     [Fact(DisplayName = "Inscrição com nota e com conflito na mesma importação aparece uma vez, em conflito, e sem repetir as notas")]
