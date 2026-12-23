@@ -2726,6 +2726,7 @@
         "Autorização, providências - `POST /api/autorizacao/providencias`, `POST /api/autorizacao/providencias/{id}/resposta` e `POST /api/autorizacao/providencias/{id}/atendimento`",
         "Autorização, revisões de acessos - `POST /api/autorizacao/revisoes/{id}/itens/{item}/confirmacao` e `POST /api/autorizacao/revisoes/{id}/itens/{item}/revogacao`",
         "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições",
         "Seleção, escolha da linha do retorno do INEP por curso - `POST /api/selecao/processos-seletivos/{processoSeletivoId}/etapas/{etapaId}/edicoes-do-enem/{edicao}/conflitos/{ocorrenciaId}/cursos/{ofertaCursoId}/decisoes`"
       ]
     },
@@ -14620,7 +14621,9 @@
       "ondeAparece": [
         "Geração do arquivo de envio ao INEP",
         "Importação do arquivo de retorno do INEP",
-        "Consulta dos envios, dos lotes de notas e das inscrições ainda sem linha"
+        "Consulta dos envios, dos lotes de notas e das inscrições ainda sem linha",
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
@@ -14633,7 +14636,8 @@
         "Repita a operação. Se o problema persistir, confira a designação na banca."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
@@ -16776,6 +16780,84 @@
       ],
       "ondeAparece": [
         "Configuração do processo seletivo"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.calculo_informado_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido não informou o cálculo, ou o cálculo informado não existe ou não é de um resultado da fase da banca. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Consulte a classificação da fase, use o cálculo que ela mostra e envie o pedido novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre a classificação das inscrições"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.calculo_nao_chegou_ao_fim",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cálculo da classificação parou antes do fim: há curso com empate que nenhum critério do edital resolve na última vaga, ou vaga que por isso não foi calculada. A banca só dá parecer sobre um cálculo completo. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Resolva o empate como o edital determina, calcule a classificação de novo e envie o pedido com o cálculo novo."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre a classificação das inscrições"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.calculo_substituido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cálculo informado não é mais o que vale: a classificação foi calculada de novo, ou o edital foi retificado depois dele. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Atualize a consulta da classificação, confira o resultado do cálculo mais recente e envie o pedido com ele. Se o edital foi retificado, calcule a classificação de novo antes."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre a classificação das inscrições"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.causas_diferentes",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido reúne pessoas eliminadas por causas diferentes. Um mesmo parecer só serve a pessoas eliminadas pelas mesmas causas. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Separe as inscrições pela causa da eliminação e faça um pedido para cada grupo."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre a classificação das inscrições"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.itens_descumpridos_invalidos",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Um dos itens do edital informados está vazio, tem mais de 20 caracteres ou aparece mais de uma vez. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Corrija ou retire o item na posição apontada e envie o pedido novamente. Informar itens do edital não é obrigatório."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre a classificação das inscrições"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.itens_descumpridos_nao_admitidos",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido traz itens do edital descumpridos com um motivo favorável. Os itens só são permitidos no parecer desfavorável. Nenhum parecer do pedido foi registrado."
+      ],
+      "comoResolver": [
+        "Retire os itens do edital do pedido, ou escolha um motivo desfavorável se as pessoas foram eliminadas, e envie novamente."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
@@ -26172,7 +26254,8 @@
         "Confira a lista de inscrições da banca e refaça o pedido com as inscrições disponíveis."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
@@ -26185,7 +26268,8 @@
         "Retire as repetições da lista e envie o pedido novamente."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
@@ -26198,33 +26282,36 @@
         "Divida as inscrições em pedidos de até 1.000 inscrições e envie novamente."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_com_sentido_incompativel",
       "requisitos": [],
       "oQueAconteceu": [
-        "O motivo não corresponde ao resultado: deve ser favorável para deferimento e desfavorável para indeferimento. Nenhum parecer do pedido foi registrado."
+        "O motivo não corresponde ao resultado. O motivo favorável serve para o deferimento e para quem não foi eliminado na classificação; o desfavorável, para o indeferimento e para quem foi eliminado em todas as opções de curso. Nenhum parecer do pedido foi registrado."
       ],
       "comoResolver": [
-        "Escolha um motivo compatível com o resultado e envie o pedido novamente."
+        "Escolha um motivo compatível com o resultado e envie o pedido novamente. Na classificação, faça um pedido para as inscrições eliminadas e outro para as demais."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_nao_aceito",
       "requisitos": [],
       "oQueAconteceu": [
-        "O motivo informado não pode ser usado nesta fase. Nenhum parecer do pedido foi registrado."
+        "O motivo informado não está entre os que o edital escolheu para esta decisão na fase ou na etapa. Nenhum parecer do pedido foi registrado."
       ],
       "comoResolver": [
-        "Escolha um motivo aceito para esta fase e envie o pedido novamente."
+        "Escolha um motivo aceito na fase ou na etapa e envie o pedido novamente."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
@@ -26237,20 +26324,22 @@
         "Informe o motivo do parecer e envie o pedido novamente."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.parecer_repetido",
       "requisitos": [],
       "oQueAconteceu": [
-        "A inscrição já tem este parecer, com o mesmo resultado, motivo e texto. Nenhum parecer do pedido foi registrado."
+        "A inscrição já tem este parecer, com o mesmo conteúdo: o resultado, o motivo, o texto complementar e, na classificação, os itens do edital. Nenhum parecer do pedido foi registrado."
       ],
       "comoResolver": [
-        "Para mudar o parecer, informe outro resultado, motivo ou texto e envie o pedido novamente."
+        "Para mudar o parecer, informe um conteúdo diferente. Se ele já está como deve, retire a inscrição do pedido e envie novamente."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
@@ -26289,7 +26378,8 @@
         "Selecione ao menos uma inscrição e envie o pedido novamente."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
@@ -26302,20 +26392,22 @@
         "Retire o texto complementar ou informe um texto não vazio com até 500 caracteres e envie o pedido novamente."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.texto_nao_admitido_no_deferimento",
       "requisitos": [],
       "oQueAconteceu": [
-        "O pedido de deferimento contém texto complementar, que só é permitido no indeferimento. Nenhum parecer do pedido foi registrado."
+        "O pedido tem texto complementar, que só é permitido no parecer desfavorável. Nenhum parecer do pedido foi registrado."
       ],
       "comoResolver": [
-        "Retire o texto complementar do pedido de deferimento e envie novamente."
+        "Retire o texto complementar do pedido e envie novamente."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições"
       ]
     },
     {

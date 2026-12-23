@@ -17470,6 +17470,42 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ItemDescumpridoDoParecer", b =>
+                {
+                    b.Property<Guid>("ParecerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parecer_id")
+                        .HasComment("Parecer que aponta o item.");
+
+                    b.Property<int>("Ordem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordem")
+                        .HasComment("Posição do item no parecer, a partir de 1.");
+
+                    b.Property<string>("Item")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("item")
+                        .HasComment("Item do edital como a banca o informou, sem espaços nas pontas.");
+
+                    b.HasKey("ParecerId", "Ordem")
+                        .HasName("pk_itens_descumpridos_do_parecer");
+
+                    b.HasIndex("ParecerId", "Item")
+                        .IsUnique()
+                        .HasDatabaseName("ux_itens_descumpridos_do_parecer_item");
+
+                    b.ToTable("itens_descumpridos_do_parecer", "selecao", t =>
+                        {
+                            t.HasComment("Itens do edital que um parecer desfavorável sobre a classificação aponta como descumpridos. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_itens_descumpridos_do_parecer_item", "item <> '' AND item = btrim(item)");
+
+                            t.HasCheckConstraint("ck_itens_descumpridos_do_parecer_ordem", "ordem >= 1");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", b =>
                 {
                     b.Property<Guid>("Id")
@@ -18684,6 +18720,146 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_paginas_do_formulario_codigo_formato", "codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
                             t.HasCheckConstraint("ck_paginas_do_formulario_tipo", "tipo IN ('SECAO', 'BLOCO')");
+                        });
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaClassificacao", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do parecer.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca que deu o parecer.");
+
+                    b.Property<Guid>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação sobre o qual o parecer foi dado.");
+
+                    b.Property<int>("CicloDoItem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ciclo_do_item")
+                        .HasComment("Ciclo de divulgação do item do edital, a partir de 1.");
+
+                    b.Property<DateTimeOffset>("DecididoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decidido_em")
+                        .HasComment("Instante do parecer.");
+
+                    b.Property<string>("DecididoPorConta")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("decidido_por_conta")
+                        .HasComment("Conta do integrante da banca que assinou o parecer.");
+
+                    b.Property<string>("DecididoPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("decidido_por_nome")
+                        .HasComment("Nome de quem assinou, no momento do parecer.");
+
+                    b.Property<Guid>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição avaliada.");
+
+                    b.Property<string>("ItemDoEdital")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("item_do_edital")
+                        .HasComment("Chave do item do edital que publicará o resultado, a mesma do cálculo.");
+
+                    b.Property<Guid>("MotivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("motivo_id")
+                        .HasComment("Motivo do cadastro escolhido no parecer.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo do parecer.");
+
+                    b.Property<string>("Sentido")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("sentido")
+                        .HasComment("Sentido do parecer, que vem do cálculo: desfavorável só para quem foi eliminado em todas as ofertas de curso em que participa. Códigos: FAVORAVEL, DESFAVORAVEL.");
+
+                    b.Property<Guid?>("SubstituiId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("substitui_id")
+                        .HasComment("Parecer anterior da mesma inscrição, no mesmo item e ciclo; nulo no primeiro.");
+
+                    b.Property<byte[]>("TextoComplementar")
+                        .HasColumnType("bytea")
+                        .HasColumnName("texto_complementar_cifrado")
+                        .HasComment("Texto complementar do parecer desfavorável, guardado cifrado.");
+
+                    b.Property<Guid>("VersaoConfiguracaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("versao_configuracao_id")
+                        .HasComment("Versão publicada da configuração que o cálculo leu, a que os itens do edital se referem.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pareceres_da_classificacao");
+
+                    b.HasAlternateKey("Id", "InscricaoId", "ItemDoEdital", "CicloDoItem")
+                        .HasName("uq_pareceres_da_classificacao_ocorrencia");
+
+                    b.HasIndex("InscricaoId")
+                        .HasDatabaseName("ix_pareceres_da_classificacao_inscricao");
+
+                    b.HasIndex("MotivoId")
+                        .HasDatabaseName("ix_pareceres_da_classificacao_motivo");
+
+                    b.HasIndex("SubstituiId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_pareceres_da_classificacao_substitui")
+                        .HasFilter("substitui_id IS NOT NULL");
+
+                    b.HasIndex("BancaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_pareceres_da_classificacao_banca");
+
+                    b.HasIndex("CalculoId", "InscricaoId")
+                        .HasDatabaseName("ix_pareceres_da_classificacao_calculo_inscricao");
+
+                    b.HasIndex("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_pareceres_da_classificacao_versao");
+
+                    b.HasIndex("InscricaoId", "ItemDoEdital", "CicloDoItem")
+                        .IsUnique()
+                        .HasDatabaseName("ux_pareceres_da_classificacao_primeiro")
+                        .HasFilter("substitui_id IS NULL");
+
+                    b.HasIndex("ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
+                        .HasDatabaseName("ix_pareceres_da_classificacao_processo_item_ciclo");
+
+                    b.HasIndex("CalculoId", "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
+                        .HasDatabaseName("ix_pareceres_da_classificacao_calculo_item");
+
+                    b.HasIndex("SubstituiId", "InscricaoId", "ItemDoEdital", "CicloDoItem")
+                        .HasDatabaseName("ix_pareceres_da_classificacao_anterior");
+
+                    b.ToTable("pareceres_da_classificacao", "selecao", t =>
+                        {
+                            t.HasComment("Pareceres da banca sobre o resultado de cada inscrição num cálculo da classificação. Só recebe linhas: um parecer novo substitui o anterior.");
+
+                            t.HasCheckConstraint("ck_pareceres_da_classificacao_ciclo", "ciclo_do_item >= 1");
+
+                            t.HasCheckConstraint("ck_pareceres_da_classificacao_cifra", "octet_length(texto_complementar_cifrado) > 0 AND octet_length(texto_complementar_cifrado) <= 2800");
+
+                            t.HasCheckConstraint("ck_pareceres_da_classificacao_sentido", "sentido IN ('FAVORAVEL', 'DESFAVORAVEL')");
+
+                            t.HasCheckConstraint("ck_pareceres_da_classificacao_substitui", "substitui_id <> id");
+
+                            t.HasCheckConstraint("ck_pareceres_da_classificacao_texto", "sentido = 'DESFAVORAVEL' OR texto_complementar_cifrado IS NULL");
                         });
                 });
 
@@ -28381,6 +28557,16 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .HasConstraintName("fk_itens_de_avaliacao_da_etapa_etapa_processo");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ItemDescumpridoDoParecer", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaClassificacao", null)
+                        .WithMany("ItensDescumpridos")
+                        .HasForeignKey("ParecerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_itens_descumpridos_do_parecer_parecer");
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.LancamentoDeNota", b =>
                 {
                     b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.LoteDeNotasDoEnem", null)
@@ -28590,6 +28776,61 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_paginas_do_formulario_formulario_processo");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaClassificacao", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.MotivoDeDecisao", null)
+                        .WithMany()
+                        .HasForeignKey("MotivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pareceres_da_classificacao_motivo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany()
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pareceres_da_classificacao_processo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pareceres_da_classificacao_banca");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.InscricaoNoCalculo", null)
+                        .WithMany()
+                        .HasForeignKey("CalculoId", "InscricaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pareceres_da_classificacao_inscricao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.VersaoConfiguracao", null)
+                        .WithMany()
+                        .HasForeignKey("VersaoConfiguracaoId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pareceres_da_classificacao_versao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", null)
+                        .WithMany()
+                        .HasForeignKey("CalculoId", "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pareceres_da_classificacao_calculo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaClassificacao", null)
+                        .WithMany()
+                        .HasForeignKey("SubstituiId", "InscricaoId", "ItemDoEdital", "CicloDoItem")
+                        .HasPrincipalKey("Id", "InscricaoId", "ItemDoEdital", "CicloDoItem")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pareceres_da_classificacao_anterior");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipacaoNoCalculo", b =>
@@ -30276,6 +30517,11 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.Navigation("Participacoes");
 
                     b.Navigation("Vagas");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParecerDaClassificacao", b =>
+                {
+                    b.Navigation("ItensDescumpridos");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipacaoNoCalculo", b =>

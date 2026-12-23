@@ -85,6 +85,14 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IRascunhoDeProcessoSeletivoRepository, RascunhoDeProcessoSeletivoRepository>();
         services.AddScoped<RespostasCifradasLidas>();
         services.AddInscricoesEPrazos();
+        services.AddPareceresDaClassificacao();
+    }
+
+    private static void AddPareceresDaClassificacao(this IServiceCollection services)
+    {
+        services.AddScoped<IPareceresDaClassificacaoRepository, PareceresDaClassificacaoRepository>();
+        services.AddScoped<ILeitorDoCalculoDasInscricoes, LeitorDoCalculoDasInscricoes>();
+        services.AddScoped<IFonteDaAvaliacaoIniciadaNoLugar, FonteDaAvaliacaoDaClassificacao>();
     }
 
     private static void AddInscricoesEPrazos(this IServiceCollection services)

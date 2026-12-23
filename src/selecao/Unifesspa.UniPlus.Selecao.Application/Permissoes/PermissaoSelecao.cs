@@ -372,4 +372,20 @@ public enum PermissaoSelecao
         VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
     NotasEnemResolverConflito = 31,
 
+    /// <summary>Emitir, por inscrição, o parecer sobre a classificação calculada.</summary>
+    [Permissao(
+        "selecao:inscricoes:emitir-parecer-de-classificacao",
+        "Emitir o parecer sobre a inscrição na classificação",
+        "Emite, por inscrição, o parecer sobre a classificação calculada, na unidade responsável pela fase, quando a pessoa está designada à banca que avalia a classificação.",
+        ClassificacaoDeProtecao.Pessoal,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
+    InscricoesEmitirParecerDeClassificacao = 34,
 }

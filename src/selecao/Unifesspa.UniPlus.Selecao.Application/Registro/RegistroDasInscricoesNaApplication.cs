@@ -11,6 +11,7 @@ using Services.InscricaoAdministrativa;
 using Services.Inscricoes;
 using Services.ListagemDeInscricoes;
 using Services.ParecerDaBanca;
+using Services.PareceresDaClassificacao;
 
 public static class RegistroDasInscricoesNaApplication
 {
@@ -18,6 +19,7 @@ public static class RegistroDasInscricoesNaApplication
     {
         ArgumentNullException.ThrowIfNull(services);
         AddDecisoesDaHomologacao(services);
+        AddPareceresDaClassificacao(services);
         AddTitularPeriodoEVersaoDaInscricao(services);
         AddInicioDescarteECancelamentoDaInscricao(services);
         AddEnvioDaInscricao(services);
@@ -38,6 +40,17 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<ConferenciaDasCondicoesDoAto>();
         services.AddScoped<IDecisaoDaHomologacaoDasInscricoes, DecisaoDaHomologacaoDasInscricoes>();
         services.AddScoped<GravacaoDasDecisoes>();
+    }
+
+    private static void AddPareceresDaClassificacao(IServiceCollection services)
+    {
+        services.AddScoped<ResolvedorDoAtoDaBancaDaClassificacao>();
+        services.AddScoped<ConferenciaDoCalculoDoParecer>();
+        services.AddScoped<ComparacaoDoParecerDaClassificacao>();
+        services.AddScoped<ConferenciaDasPessoasDoParecer>();
+        services.AddScoped<ConferenciaDoParecer>();
+        services.AddScoped<GravacaoDosPareceres>();
+        services.AddScoped<IEmissaoDosPareceresDaClassificacao, EmissaoDosPareceresDaClassificacao>();
     }
 
     private static void AddTitularPeriodoEVersaoDaInscricao(IServiceCollection services)

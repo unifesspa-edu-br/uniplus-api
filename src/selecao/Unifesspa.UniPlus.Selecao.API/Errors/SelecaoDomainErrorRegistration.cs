@@ -53,11 +53,17 @@ internal sealed class SelecaoDomainErrorRegistration : IDomainErrorRegistration
         .. ErrosDasRegrasDeComprovacao.Mapeamentos(),
         .. ErrosDaAdministracaoDoProcesso.Mapeamentos(),
         .. ErrosDasIntegracoesExternas.Mapeamentos(),
-        .. ErrosDoAtoDaBanca.Mapeamentos(),
-        .. ErrosDoParecerDaInscricao.Mapeamentos(),
         .. ErrosDoDocumentoDaConfiguracao.Mapeamentos(),
         .. ErrosDoRascunhoDeProcessoSeletivo.Mapeamentos(),
-        .. ErrosDaComposicaoDaBanca.Mapeamentos(),
+        .. DasBancas(),
         .. ErrosDaConsultaDeConta.Mapeamentos(),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DasBancas() =>
+    [
+        .. ErrosDaComposicaoDaBanca.Mapeamentos(),
+        .. ErrosDoAtoDaBanca.Mapeamentos(),
+        .. ErrosDoParecerDaInscricao.Mapeamentos(),
+        .. ErrosDoParecerDaClassificacao.Mapeamentos(),
     ];
 }

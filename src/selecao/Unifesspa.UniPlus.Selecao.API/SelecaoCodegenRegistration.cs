@@ -35,6 +35,7 @@ public static class SelecaoCodegenRegistration
         OptInDasPortasDePublicacoes(opts);
         OptInDasPortasInternasDaSelecao(opts);
         OptInDasDecisoesDaHomologacao(opts);
+        OptInDosPareceresDaClassificacao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDaConsultaDaComposicao(opts);
         OptInDasPortasDeUnidadeConcessaoERespostas(opts);
@@ -126,6 +127,13 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeTextoSensivel>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IGravacaoDosDadosCalculados>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ILeitorDasRespostasDasInscricoes>();
+    }
+
+    // O serviço que confere e grava os pareceres e o repositório deles são internos, e o código gerado do handler não consegue construí-los.
+    private static void OptInDosPareceresDaClassificacao(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.PareceresDaClassificacao.IEmissaoDosPareceresDaClassificacao>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IPareceresDaClassificacaoRepository>();
     }
 
     private static void OptInDasPortasInternasDaSelecao(WolverineOptions opts)

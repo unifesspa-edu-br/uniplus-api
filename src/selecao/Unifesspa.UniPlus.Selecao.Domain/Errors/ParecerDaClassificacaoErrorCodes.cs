@@ -6,4 +6,7 @@ public static class ParecerDaClassificacaoErrorCodes
     public const string ItensDescumpridosInvalidos = "uniplus.selecao.classificacao.itens_descumpridos_invalidos";
     public const string ItensDescumpridosNaoAdmitidos = "uniplus.selecao.classificacao.itens_descumpridos_nao_admitidos";
     public const string CausasDiferentes = "uniplus.selecao.classificacao.causas_diferentes";
+    public const string CalculoInformadoInvalido = "uniplus.selecao.classificacao.calculo_informado_invalido";
+    public const string CalculoSubstituido = "uniplus.selecao.classificacao.calculo_substituido";
+    public const string CalculoNaoChegouAoFim = "uniplus.selecao.classificacao.calculo_nao_chegou_ao_fim";
 }

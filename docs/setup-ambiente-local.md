@@ -138,7 +138,7 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
    | Consulta sem dados pessoais | unidade CEPS | `erick.ramos` |
    | Gestor de proteção de dados (já vem da migration) | instituição | `marlene.martins` |
 
-   «Publicação de documentos da fase» e «Banca de avaliação» também são criados, mas a base local não tem concessão deles. A «Banca de avaliação» tem permissão para emitir o parecer sobre as inscrições na homologação das inscrições.
+   «Publicação de documentos da fase» e «Banca de avaliação» também são criados, mas a base local não tem concessão deles. A «Banca de avaliação» tem permissão para emitir o parecer sobre as inscrições na homologação das inscrições e na classificação.
 
 3. **Criar os dois processos de exemplo,** com a persona administradora. No multicurso, informe o período de inscrição com data, hora e fuso de Belém:
    ```bash

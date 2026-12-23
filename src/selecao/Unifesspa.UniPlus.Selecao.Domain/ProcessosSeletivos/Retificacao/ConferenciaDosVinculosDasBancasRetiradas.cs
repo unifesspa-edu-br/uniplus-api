@@ -41,6 +41,7 @@ public static class ConferenciaDosVinculosDasBancasRetiradas
     {
         List<string> tipos = [];
         if (atos.ComDecisaoDaHomologacao.Contains(banca.Id)) tipos.Add("decisão da homologação das inscrições");
+        if (atos.ComParecerDaClassificacao.Contains(banca.Id)) tipos.Add("parecer da classificação");
         if (atos.ComPublicacao.Contains(banca.Id)) tipos.Add("publicação");
         if (atos.ComEnvioAoInepGravado.Contains(banca.Id)) tipos.Add("envio ao INEP gerado");
         if (cronograma is null || etapas is null) return tipos;

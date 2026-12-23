@@ -5182,6 +5182,36 @@
       "titulo": "A chave local é inválida"
     },
     {
+      "codigo": "uniplus.selecao.classificacao.calculo_informado_invalido",
+      "status": 422,
+      "titulo": "Cálculo informado inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.calculo_nao_chegou_ao_fim",
+      "status": 422,
+      "titulo": "Cálculo incompleto"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.calculo_substituido",
+      "status": 409,
+      "titulo": "Cálculo substituído"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.causas_diferentes",
+      "status": 422,
+      "titulo": "Causas de eliminação diferentes"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.itens_descumpridos_invalidos",
+      "status": 422,
+      "titulo": "Item do edital inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.itens_descumpridos_nao_admitidos",
+      "status": 422,
+      "titulo": "Itens do edital não admitidos"
+    },
+    {
       "codigo": "uniplus.selecao.condicao_gatilho.clausula_invalida",
       "status": 422,
       "titulo": "O ordinal da cláusula não pode ser negativo"
@@ -7839,7 +7869,7 @@
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_nao_aceito",
       "status": 422,
-      "titulo": "Motivo não aceito nesta fase"
+      "titulo": "Motivo não aceito"
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.motivo_nao_informado",

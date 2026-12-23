@@ -20,7 +20,7 @@ internal static class ErrosDoParecerDaInscricao
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> CondicoesEInscricoes() =>
     [
         new(ParecerDaInscricaoErrorCodes.MotivoNaoInformado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.MotivoNaoInformado, "Motivo não informado")),
-        new(ParecerDaInscricaoErrorCodes.MotivoNaoAceito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.MotivoNaoAceito, "Motivo não aceito nesta fase")),
+        new(ParecerDaInscricaoErrorCodes.MotivoNaoAceito, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.MotivoNaoAceito, "Motivo não aceito")),
         new(ParecerDaInscricaoErrorCodes.MotivoComSentidoIncompativel, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.MotivoComSentidoIncompativel, "Motivo incompatível com o resultado")),
         new(ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel, "Inscrição indisponível")),
         new(ParecerDaInscricaoErrorCodes.DeferimentoSemSugestao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, ParecerDaInscricaoErrorCodes.DeferimentoSemSugestao, "Deferimento sem sugestão favorável")),
