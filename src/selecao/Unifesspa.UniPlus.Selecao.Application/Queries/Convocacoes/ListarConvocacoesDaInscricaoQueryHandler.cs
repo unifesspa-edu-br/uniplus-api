@@ -5,7 +5,6 @@ using Domain.ValueObjects;
 
 using DTOs;
 
-using Services;
 using Services.Convocacoes;
 
 using Unifesspa.UniPlus.Application.Abstractions.Authentication;
@@ -48,17 +47,8 @@ public static class ListarConvocacoesDaInscricaoQueryHandler
             daPessoa.Convocacao.NumeroDaChamada,
             daPessoa.Convocacao.FaseChave,
             daPessoa.Convocacao.GrupoDeVagasDeOrigem.OfertaCursoId,
-            NomeDoCurso(daPessoa),
+            daPessoa.NomeDoCurso(),
             daPessoa.Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo,
             daPessoa.Convocacao.GrupoDeVagasDeOrigem.ModalidadeNome,
             [.. daPessoa.Formularios.Select(f => ResumoDoFormularioDaConvocacao.De(daPessoa.Convocacao.Id, f, situacoes, agora))]);
-
-    // A oferta vem da versão fixada na chamada: a mudança de nome numa versão posterior não alcança quem já foi convocado.
-    private static string NomeDoCurso(ConvocacaoDaPessoa daPessoa)
-    {
-        Guid oferta = daPessoa.Convocacao.GrupoDeVagasDeOrigem.OfertaCursoId;
-        return ContextoDaVersaoFixadaResolver.OfertasDaVersao(daPessoa.Versao.Lida.Configuracao)
-            .FirstOrDefault(o => o.OfertaCursoOrigemId == oferta)?.Nome
-            ?? throw new InvalidOperationException($"A versão fixada na convocação {daPessoa.Convocacao.Id} não tem a oferta {oferta}.");
-    }
 }

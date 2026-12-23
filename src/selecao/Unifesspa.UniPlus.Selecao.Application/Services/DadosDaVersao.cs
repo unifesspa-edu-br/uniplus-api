@@ -34,11 +34,19 @@ internal sealed record DadosDaVersao(
     {
         ArgumentNullException.ThrowIfNull(envelope);
 
+        return DosFormularios(envelope, FormulariosDaInscricaoNaVersao.De(envelope.Configuracao));
+    }
+
+    /// <summary>Extrai da versão lida os dados dos formulários informados, como os de uma convocação.</summary>
+    public static DadosDaVersao DosFormularios(EnvelopeReidratado envelope, IReadOnlyList<FormularioProcesso> formularios)
+    {
+        ArgumentNullException.ThrowIfNull(envelope);
+        ArgumentNullException.ThrowIfNull(formularios);
+
         Dictionary<string, Dictionary<string, string>> declaradas = OpcoesDeclaradasPorDado(envelope);
         Dictionary<string, DadoDoProcesso> derivados = envelope.DadosDeCatalogo.DadosDerivadosCongelados!.ToDictionary(
             static d => d.Key, d => Derivado(d.Value, envelope), StringComparer.Ordinal);
 
-        IReadOnlyList<FormularioProcesso> formularios = FormulariosDaInscricaoNaVersao.De(envelope.Configuracao);
         return new DadosDaVersao(
             ColetadosForaDeGrupo(envelope, formularios, declaradas), GruposDaInscricao(envelope, formularios, declaradas), derivados, TitulosDasPaginas(formularios));
     }

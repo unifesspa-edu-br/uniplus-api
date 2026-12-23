@@ -4,9 +4,6 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -92,24 +89,6 @@ public sealed class ComprovanteInscricaoTests
         contexto.Entry(comprovante).Property(c => c.OfertaCursoListaDeEsperaId).CurrentValue = Escolha(adulterada);
 
         comprovante.IntegridadeConfere().Should().BeFalse();
-    }
-
-    private sealed class ContextoDeAdulteracao : DbContext
-    {
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => optionsBuilder.UseNpgsql();
-
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            EntityTypeBuilder<ComprovanteInscricao> comprovante = modelBuilder.Entity<ComprovanteInscricao>();
-            comprovante.Ignore(c => c.Respostas);
-            comprovante.Ignore(c => c.Derivados);
-            comprovante.Ignore(c => c.Grupos);
-            comprovante.Ignore(c => c.Aceites);
-            comprovante.Ignore(c => c.Documentos);
-            comprovante.Ignore(c => c.RespostasSensiveis);
-            comprovante.Ignore(c => c.Modalidades);
-            comprovante.Ignore(c => c.ModalidadesSegundaOpcao);
-        }
     }
 
     [Fact(DisplayName = "O mesmo conteúdo dá o mesmo hash, em qualquer emissão")]

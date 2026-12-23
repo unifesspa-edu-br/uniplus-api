@@ -3,7 +3,10 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Prepara a persistência e lê as evidências imutáveis de cada envio da inscrição, sem confirmar a transação.</summary>
+/// <summary>
+/// Prepara a persistência e lê as evidências imutáveis de cada envio da inscrição e dos formulários das convocações dela, sem
+/// confirmar a transação. As leituras da inscrição não enxergam o comprovante de convocação.
+/// </summary>
 public interface IComprovanteDaInscricaoRepository
 {
     /// <summary>
@@ -11,6 +14,20 @@ public interface IComprovanteDaInscricaoRepository
     /// desempatar), com o total emitido. Só ele é lido e decifrado; <see langword="null"/> quando a posição não existe.
     /// </summary>
     Task<ComprovanteNaPosicao?> ObterComprovanteAsync(Guid inscricaoId, int numero, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// O comprovante que ocupa a posição <paramref name="numero"/> na ordem de emissão do formulário na convocação, com o
+    /// total emitido por ele nela. Só ele é lido e decifrado; <see langword="null"/> quando a posição não existe.
+    /// </summary>
+    Task<ComprovanteNaPosicao?> ObterComprovanteDaConvocacaoAsync(
+        Guid inscricaoId, Guid convocacaoId, string formularioCodigo, int numero, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Quantos comprovantes cada formulário emitiu em cada convocação da inscrição, sem carregar nem decifrar o conteúdo. O
+    /// formulário que não foi enviado não consta.
+    /// </summary>
+    Task<IReadOnlyList<ComprovantesDoFormularioNaConvocacao>> ContarComprovantesDasConvocacoesAsync(
+        Guid inscricaoId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Quando cada inscrição emitiu cada comprovante, em ordem de emissão, lido só por projeção, sem carregar nem decifrar o
@@ -30,6 +47,6 @@ public interface IComprovanteDaInscricaoRepository
     Task<IReadOnlyDictionary<Guid, CodigosDeModalidadeDaInscricao>> ObterModalidadesDoComprovanteMaisRecenteAsync(
         IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken = default);
 
-    /// <summary>Grava o comprovante emitido por <see cref="Inscricao.Submeter"/> — nunca pela navegação do agregado.</summary>
+    /// <summary>Grava o comprovante emitido, da inscrição ou de uma convocação — nunca pela navegação do agregado.</summary>
     Task AdicionarComprovanteAsync(ComprovanteInscricao comprovante, CancellationToken cancellationToken = default);
 }

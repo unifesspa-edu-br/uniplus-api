@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Registro;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Services.Comprovantes;
 using Services.Convocacoes;
 
 public static class RegistroDasConvocacoesNaApplication
@@ -18,6 +19,7 @@ public static class RegistroDasConvocacoesNaApplication
         services.AddScoped<InicioDoEnvioNaConvocacao>();
         services.AddScoped<ArquivoEnviadoNaConvocacao>();
         services.AddScoped<ArquivosDoFormularioDaConvocacao>();
+        services.AddScoped<MontadorDoComprovanteDaConvocacao>();
         return services;
     }
 }
