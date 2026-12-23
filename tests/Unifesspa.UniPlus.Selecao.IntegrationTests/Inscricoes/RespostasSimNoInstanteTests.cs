@@ -7,7 +7,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.CenarioDaInscricaoGravada;
 
@@ -18,6 +17,8 @@ public sealed class RespostasSimNoInstanteTests(InscricaoDbFixture fixture)
 {
     // Um dado próprio: os do formulário de teste trazem regra atrelada, como o nome social, obrigatório a quem o deseja.
     private const string Dado = "SOLICITA_FADA";
+
+    private const string Numero = "000906";
 
     private static readonly DateTimeOffset Calculo = new(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);
 
@@ -40,8 +41,8 @@ public sealed class RespostasSimNoInstanteTests(InscricaoDbFixture fixture)
     [InlineData(false, true)]
     public async Task Obter_ComprovantePosterior_Ignorado(bool noCalculo, bool depois)
     {
-        Inscricao inscricao = await GravarAsync(
-            Envio(Calculo.AddDays(-2), depois), Envio(Calculo, noCalculo), Envio(Calculo.AddMinutes(1), depois));
+        Inscricao inscricao = await _cenario.GravarEnviadaAsync(
+            Numero, Envio(Calculo.AddDays(-2), depois), Envio(Calculo, noCalculo), Envio(Calculo.AddMinutes(1), depois));
 
         (await LerAsync(inscricao))[inscricao.Id].Should().Be(noCalculo);
     }
@@ -49,7 +50,7 @@ public sealed class RespostasSimNoInstanteTests(InscricaoDbFixture fixture)
     [Fact(DisplayName = "A resposta derivada pelo sistema vale como a informada")]
     public async Task Obter_DadoDerivado_Sim()
     {
-        Inscricao inscricao = await GravarAsync(new ConteudoDoEnvio
+        Inscricao inscricao = await _cenario.GravarEnviadaAsync(Numero, new ConteudoDoEnvio
         {
             Instante = Calculo,
             Admitidas = ComODado,
@@ -63,19 +64,11 @@ public sealed class RespostasSimNoInstanteTests(InscricaoDbFixture fixture)
     [Fact(DisplayName = "Quem não respondeu não disse sim, e quem só enviou depois do cálculo não aparece")]
     public async Task Obter_SemRespostaOuSemEnvio()
     {
-        Inscricao semResposta = await GravarAsync(new ConteudoDoEnvio { Instante = Calculo });
-        Inscricao enviadaDepois = await GravarAsync(Envio(Calculo.AddMinutes(1), true));
+        Inscricao semResposta = await _cenario.GravarEnviadaAsync(Numero, new ConteudoDoEnvio { Instante = Calculo });
+        Inscricao enviadaDepois = await _cenario.GravarEnviadaAsync(Numero, Envio(Calculo.AddMinutes(1), true));
 
         (await LerAsync(semResposta))[semResposta.Id].Should().BeFalse();
         (await LerAsync(enviadaDepois)).Should().BeEmpty();
-    }
-
-    private async Task<Inscricao> GravarAsync(params ConteudoDoEnvio[] envios)
-    {
-        Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
-        ComprovanteInscricao[] comprovantes = [.. envios.Select(envio => Enviar(inscricao, "000906", envio).Value!)];
-        await _cenario.GravarAsync(inscricao, comprovantes);
-        return inscricao;
     }
 
     private async Task<IReadOnlyDictionary<Guid, bool>> LerAsync(Inscricao inscricao)

@@ -102,7 +102,7 @@ public sealed class ComprovanteGravadoDaInscricaoTests
         ComprovanteInscricao envio = Enviar(original, "000901", new ConteudoDoEnvio
         {
             Respostas = Respostas(("NOME_SOCIAL", "Ariel")),
-            Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with { Modalidades = ModalidadesConcorrendo(modalidades) },
+            Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with { Modalidades = Concorrendo(modalidades) },
         }).Value!;
         await _cenario.GravarAsync(original, envio);
 
@@ -119,7 +119,7 @@ public sealed class ComprovanteGravadoDaInscricaoTests
         Guid segundaOferta = Guid.CreateVersion7();
         ModalidadeDeConcorrencia[] daSegunda = [new("AC", "Ampla concorrência", 0)];
         Inscricao original = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
-        ComprovanteInscricao envio = Enviar(original, "000902", EnvioComDuasOpcoes(segundaOferta, daSegunda)).Value!;
+        ComprovanteInscricao envio = Enviar(original, "000902", ComNomeSocialEDuasOpcoes(segundaOferta, daSegunda)).Value!;
         await _cenario.GravarAsync(original, envio);
 
         Inscricao lida = await _cenario.LerAtivaAsync(original, PersonasDeTeste.FernandaDrumond);
@@ -152,7 +152,7 @@ public sealed class ComprovanteGravadoDaInscricaoTests
         Guid segundaOferta = Guid.CreateVersion7();
         Inscricao inscricao = NovaInscricao(PersonasDeTeste.FernandaDrumond, Guid.CreateVersion7());
         DateTimeOffset instante = new(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);
-        ComprovanteInscricao envio = Enviar(inscricao, "000905", EnvioComDuasOpcoes(segundaOferta, [new("AC", "Ampla concorrência", 0)]) with { Instante = instante }).Value!;
+        ComprovanteInscricao envio = Enviar(inscricao, "000905", ComNomeSocialEDuasOpcoes(segundaOferta, [new("AC", "Ampla concorrência", 0)]) with { Instante = instante }).Value!;
         ComprovanteInscricao correcao = Enviar(inscricao, "000905", CorrecaoNasDuasOpcoes(segundaOferta, instante.AddHours(1))).Value!;
         await _cenario.GravarAsync(inscricao, envio, correcao);
 
@@ -181,38 +181,27 @@ public sealed class ComprovanteGravadoDaInscricaoTests
         Instante = instante,
         Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with
         {
-            Modalidades = ModalidadesConcorrendo([new(codigo, codigo, 0)]),
+            Modalidades = Concorrendo(new ModalidadeDeConcorrencia(codigo, codigo, 0)),
         },
     };
 
     private static ConteudoDoEnvio ComNomeSocial(string nomeSocial, DateTimeOffset instante) =>
         new() { Respostas = Respostas(("NOME_SOCIAL", nomeSocial)), Instante = instante };
 
-    private static ConteudoDoEnvio EnvioComDuasOpcoes(Guid segundaOferta, ModalidadeDeConcorrencia[] daSegunda) =>
-        new()
-        {
-            Respostas = Respostas(("NOME_SOCIAL", "Ariel")),
-            Admitidas = Admitidas with { OfertasDeCurso = new HashSet<Guid> { OfertaDoProcesso, segundaOferta }, OpcoesDeCurso = new(2, false) },
-            SegundaOfertaDeCurso = segundaOferta,
-            Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with
-            {
-                Modalidades = ModalidadesConcorrendo([new("AC", "Ampla concorrência", 0), new("LI_EP", "Egressos de escola pública", 4)]),
-                ModalidadesSegundaOpcao = ModalidadesConcorrendo(daSegunda),
-            },
-        };
+    private static ConteudoDoEnvio ComNomeSocialEDuasOpcoes(Guid segundaOferta, ModalidadeDeConcorrencia[] daSegunda) =>
+        EnvioComDuasOpcoes(
+            segundaOferta, [new("AC", "Ampla concorrência", 0), new("LI_EP", "Egressos de escola pública", 4)], daSegunda) with
+        { Respostas = Respostas(("NOME_SOCIAL", "Ariel")) };
 
     private static ConteudoDoEnvio CorrecaoNasDuasOpcoes(Guid segundaOferta, DateTimeOffset instante)
     {
-        ConteudoDoEnvio corrigido = EnvioComDuasOpcoes(segundaOferta, [new("LB_PPI", "Baixa renda, pretos, pardos e indígenas", 1)]);
+        ConteudoDoEnvio corrigido = ComNomeSocialEDuasOpcoes(segundaOferta, [new("LB_PPI", "Baixa renda, pretos, pardos e indígenas", 1)]);
         return corrigido with
         {
             Instante = instante,
-            Avaliacao = corrigido.Avaliacao with { Modalidades = ModalidadesConcorrendo([new("LI_PCD", "Pessoa com deficiência", 2)]) },
+            Avaliacao = corrigido.Avaliacao with { Modalidades = Concorrendo(new ModalidadeDeConcorrencia("LI_PCD", "Pessoa com deficiência", 2)) },
         };
     }
-
-    private static ModalidadesDeConcorrencia ModalidadesConcorrendo(ModalidadeDeConcorrencia[] modalidades) =>
-        new(SituacaoDasModalidades.Concorre, modalidades, [], new DependenciasDaAvaliacao([], []));
 
     private static ConteudoDoEnvio EnvioComOLaudoSatisfeito()
     {

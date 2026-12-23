@@ -205,20 +205,8 @@ public sealed class DistribuicoesDoProcessoReaderTests(InscricaoDbFixture fixtur
         await _cenario.GravarAsync(rascunho);
     }
 
-    private static ConteudoDoEnvio Envio(Guid segunda, DateTimeOffset instante, ModalidadeDeConcorrencia[] modalidades) => new()
-    {
-        Instante = instante,
-        SegundaOfertaDeCurso = segunda,
-        Admitidas = Admitidas with { OfertasDeCurso = new HashSet<Guid> { OfertaDoProcesso, segunda }, OpcoesDeCurso = new(2, false) },
-        Avaliacao = FormularioDeTeste.AvaliacaoSemOcultos with
-        {
-            Modalidades = Concorrencia(modalidades),
-            ModalidadesSegundaOpcao = Concorrencia([new("AC", "Ampla concorrência", 0)]),
-        },
-    };
-
-    private static ModalidadesDeConcorrencia Concorrencia(ModalidadeDeConcorrencia[] modalidades) =>
-        new(SituacaoDasModalidades.Concorre, modalidades, [], new DependenciasDaAvaliacao([], []));
+    private static ConteudoDoEnvio Envio(Guid segunda, DateTimeOffset instante, ModalidadeDeConcorrencia[] modalidades) =>
+        EnvioComDuasOpcoes(segunda, modalidades, [new("AC", "Ampla concorrência", 0)]) with { Instante = instante };
 
     private static void ConferirOpcao(ContagensDasDistribuicoes resultado, Guid oferta, int ordem, string[] codigos)
     {

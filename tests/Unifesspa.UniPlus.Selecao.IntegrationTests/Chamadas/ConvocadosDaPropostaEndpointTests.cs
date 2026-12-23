@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static CenarioDaPublicacaoDeChamada;
+using static ConferenciaDaRecusa;
 
 /// <summary>A lista, com os dados das pessoas, que a unidade confere antes de publicar a chamada.</summary>
 [Collection(CascadingCollection.Name)]
@@ -221,13 +222,6 @@ public sealed class ConvocadosDaPropostaEndpointTests(CascadingFixture fixture)
         registros.Should().OnlyContain(registro => registro.Permitido && registro.Permissao == permissao);
         registros.Select(registro => registro.InscricaoId)
             .Should().BeEquivalentTo(new Guid?[] { cenario.PrimeiraInscricaoId, cenario.SegundaInscricaoId });
-    }
-
-    private static async Task ConferirRecusaAsync(HttpResponseMessage resposta, HttpStatusCode status, string codigo)
-    {
-        string corpo = await resposta.Content.ReadAsStringAsync();
-        resposta.StatusCode.Should().Be(status, corpo);
-        (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be(codigo);
     }
 
     private IReadOnlyList<RegistroDecisaoAcesso> RegistrosDasInscricoes(CenarioDaPublicacaoDeChamada cenario) =>

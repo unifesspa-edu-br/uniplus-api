@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 using static CenarioDaPublicacaoDeChamada;
+using static ConferenciaDaRecusa;
 
 /// <summary>A consulta da unidade aos totais da lista que a próxima chamada teria, pela rota do Ingresso.</summary>
 [Collection(CascadingCollection.Name)]
@@ -158,12 +159,5 @@ public sealed class PropostaDeChamadaEndpointTests(CascadingFixture fixture)
     {
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
         return await resposta.Content.ReadFromJsonAsync<JsonElement>();
-    }
-
-    private static async Task ConferirRecusaAsync(HttpResponseMessage resposta, HttpStatusCode status, string codigo)
-    {
-        string corpo = await resposta.Content.ReadAsStringAsync();
-        resposta.StatusCode.Should().Be(status, corpo);
-        (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be(codigo);
     }
 }
