@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Inscricoes;
 
-using Commands.DocumentosDaInscricao;
-
 using Kernel.Results;
 
 /// <summary>
@@ -9,30 +7,30 @@ using Kernel.Results;
 /// antes de qualquer leitura ou alteração da inscrição, e as demais etapas só trabalham com o pedido completo.
 /// </summary>
 internal sealed record PedidoDeEnvioCompleto(
-    Guid ProcessoSeletivoId, Guid ExigenciaId, string? OcorrenciaId, Guid? ApresentacaoId, string? TipoDeMidia, long TamanhoBytes)
+    Guid ExigenciaId, string? OcorrenciaId, Guid? ApresentacaoId, string? TipoDeMidia, long TamanhoBytes)
 {
     /// <summary>O pedido completo, ou as recusas de cada campo obrigatório ausente, juntas.</summary>
-    public static Result<PedidoDeEnvioCompleto> Conferir(IniciarEnvioDeDocumentoDaInscricaoCommand command)
+    public static Result<PedidoDeEnvioCompleto> Conferir(PedidoDeEnvioRecebido recebido)
     {
-        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(recebido);
 
-        if (command is { ExigenciaId: { } exigenciaId, TamanhoBytes: { } tamanhoBytes })
+        if (recebido is { ExigenciaId: { } exigenciaId, TamanhoBytes: { } tamanhoBytes })
         {
             return Result<PedidoDeEnvioCompleto>.Success(new PedidoDeEnvioCompleto(
-                command.ProcessoSeletivoId, exigenciaId, command.OcorrenciaId, command.ApresentacaoId, command.TipoDeMidia, tamanhoBytes));
+                exigenciaId, recebido.OcorrenciaId, recebido.ApresentacaoId, recebido.TipoDeMidia, tamanhoBytes));
         }
 
-        return Result<PedidoDeEnvioCompleto>.ValidationFailure([.. Ausencias(command)]);
+        return Result<PedidoDeEnvioCompleto>.ValidationFailure([.. Ausencias(recebido)]);
     }
 
-    private static IEnumerable<FieldError> Ausencias(IniciarEnvioDeDocumentoDaInscricaoCommand command)
+    private static IEnumerable<FieldError> Ausencias(PedidoDeEnvioRecebido recebido)
     {
-        if (command.ExigenciaId is null)
+        if (recebido.ExigenciaId is null)
         {
             yield return Ausencia("exigenciaId", "Informe a exigência do documento.");
         }
 
-        if (command.TamanhoBytes is null)
+        if (recebido.TamanhoBytes is null)
         {
             yield return Ausencia("tamanhoBytes", "Informe o tamanho do arquivo, em bytes.");
         }
