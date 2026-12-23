@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 using AwesomeAssertions;
 
@@ -94,7 +95,7 @@ internal static class ProcessoDoEnemPublicadoDeTeste
 
         await AguardarRegistroAsync(fixture, publicado.ProcessoId);
 
-        await AguardarDivulgacaoAsync(client, publicado.ProcessoId);
+        await AguardarDivulgacaoComDocumentosCopiadosAsync(client, publicado.ProcessoId);
         return publicado;
     }
 
@@ -316,20 +317,30 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         };
     }
 
-    private static async Task AguardarDivulgacaoAsync(HttpClient client, Guid processoId)
+    /// <summary>
+    /// Espera a divulgação com o endereço do edital. A cópia dos documentos ao acervo termina depois da publicação e grava o
+    /// endereço na divulgação: o teste que retificasse antes disso disputaria a mesma linha com ela.
+    /// </summary>
+    private static async Task AguardarDivulgacaoComDocumentosCopiadosAsync(HttpClient client, Guid processoId)
     {
         DateTimeOffset limite = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(30);
-        while (true)
+        while (!await TemEnderecoDoEditalAsync(client, processoId))
         {
-            using HttpResponseMessage resposta = await client.GetAsync(
-                new Uri($"/api/selecao/certames/{processoId}", UriKind.Relative), CancellationToken.None);
-            if (resposta.StatusCode == HttpStatusCode.OK)
-            {
-                return;
-            }
-
-            DateTimeOffset.UtcNow.Should().BeBefore(limite, "a divulgação do certame não existe depois da publicação");
-            await Task.Delay(TimeSpan.FromMilliseconds(300));
+            DateTimeOffset.UtcNow.Should().BeBefore(limite, "a cópia dos documentos ao acervo público não terminou depois da publicação");
+            await Task.Delay(TimeSpan.FromMilliseconds(100));
         }
+    }
+
+    private static async Task<bool> TemEnderecoDoEditalAsync(HttpClient client, Guid processoId)
+    {
+        using HttpResponseMessage resposta = await client.GetAsync(
+            new Uri($"/api/selecao/certames/{processoId}", UriKind.Relative), CancellationToken.None);
+        if (resposta.StatusCode != HttpStatusCode.OK)
+        {
+            return false;
+        }
+
+        using JsonDocument certame = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        return certame.RootElement.GetProperty("documentoEdital").GetProperty("urlDownload").ValueKind == JsonValueKind.String;
     }
 }
