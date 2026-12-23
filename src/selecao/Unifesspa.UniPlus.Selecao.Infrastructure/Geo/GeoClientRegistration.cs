@@ -42,7 +42,7 @@ public static class GeoClientRegistration
             .BindConfiguration(GeoOptions.SectionName)
             .ValidateDataAnnotations()
             .Validate(
-                static opcoes => EnderecoHttpAbsoluto(opcoes.BaseUrl),
+                static opcoes => ConexaoComServicoExterno.EnderecoHttpAbsoluto(opcoes.BaseUrl),
                 "Geo:BaseUrl precisa ser uma URI absoluta http ou https (ex.: http://geo-api:8080).")
             .ValidateOnStart();
     }
@@ -50,7 +50,7 @@ public static class GeoClientRegistration
     private static void RegistrarClienteDeAutenticacao(IServiceCollection services)
     {
         services.AddHttpClient(GeoTokenProvider.NomeDoClienteHttp, ConfigurarTimeoutDoClienteDeAutenticacao)
-            .ConfigurePrimaryHttpMessageHandler(SemSeguirRedirecionamento)
+            .ConfigurePrimaryHttpMessageHandler(ConexaoComServicoExterno.SemSeguirRedirecionamento)
             .RedactLoggedHeaders(["Authorization"])
             .AddStandardResilienceHandler()
             .Configure(ConfigurarResilienciaDaAutenticacao);
@@ -71,21 +71,12 @@ public static class GeoClientRegistration
 
         IHttpClientBuilder cliente = services.AddRefitGeneratedClient<IGeoApi>()
             .ConfigureHttpClient(ConfigurarEndereco)
-            .ConfigurePrimaryHttpMessageHandler(SemSeguirRedirecionamento)
+            .ConfigurePrimaryHttpMessageHandler(ConexaoComServicoExterno.SemSeguirRedirecionamento)
             .RedactLoggedHeaders(["Authorization"]);
 
         cliente.AddResilienceHandler(PoliticaDeConsulta, ConfigurarResilienciaDaConsulta);
         cliente.AddHttpMessageHandler<GeoAuthenticationHandler>();
     }
-
-    // O endereço mal formado precisa barrar o startup: aceito aqui, ele só estouraria na criação do
-    // cliente, fora da tradução de falha da conferência.
-    private static bool EnderecoHttpAbsoluto(string? endereco) =>
-        Uri.TryCreate(endereco, UriKind.Absolute, out Uri? uri)
-        && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
-
-    private static System.Net.Http.HttpMessageHandler SemSeguirRedirecionamento() =>
-        new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false };
 
     private static void ConfigurarEndereco(IServiceProvider provedor, HttpClient cliente)
     {
