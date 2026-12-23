@@ -16340,6 +16340,101 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ErroApontadoNoCalculo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador do apontamento.");
+
+                    b.Property<DateTimeOffset>("ApontadoEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("apontado_em")
+                        .HasComment("Instante do apontamento.");
+
+                    b.Property<string>("ApontadoPorConta")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("apontado_por_conta")
+                        .HasComment("Conta do integrante da banca que apontou o erro.");
+
+                    b.Property<string>("ApontadoPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("apontado_por_nome")
+                        .HasComment("Nome de quem apontou, no momento do apontamento.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Banca que apontou o erro.");
+
+                    b.Property<Guid>("CalculoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("calculo_id")
+                        .HasComment("Cálculo da classificação em que o erro foi apontado.");
+
+                    b.Property<int>("CicloDoItem")
+                        .HasColumnType("integer")
+                        .HasColumnName("ciclo_do_item")
+                        .HasComment("Ciclo de divulgação do item do edital, a partir de 1.");
+
+                    b.Property<Guid?>("InscricaoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inscricao_id")
+                        .HasComment("Inscrição apontada; vazia, como o curso, quando o erro é do cálculo inteiro.");
+
+                    b.Property<string>("ItemDoEdital")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("item_do_edital")
+                        .HasComment("Chave do item do edital que publicará o resultado, a mesma do cálculo.");
+
+                    b.Property<Guid?>("OfertaCursoOrigemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("oferta_curso_origem_id")
+                        .HasComment("Oferta de curso da inscrição apontada; vazia quando o erro é do cálculo inteiro.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo do apontamento.");
+
+                    b.Property<byte[]>("TextoDoErro")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("texto_do_erro_cifrado")
+                        .HasComment("Texto do erro apontado, guardado cifrado.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_erros_apontados_no_calculo");
+
+                    b.HasIndex("ProcessoSeletivoId")
+                        .HasDatabaseName("ix_erros_apontados_no_calculo_processo");
+
+                    b.HasIndex("BancaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_erros_apontados_no_calculo_banca");
+
+                    b.HasIndex("CalculoId", "InscricaoId", "OfertaCursoOrigemId")
+                        .HasDatabaseName("ix_erros_apontados_no_calculo_participacao");
+
+                    b.HasIndex("CalculoId", "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
+                        .HasDatabaseName("ix_erros_apontados_no_calculo_calculo");
+
+                    b.ToTable("erros_apontados_no_calculo", "selecao", t =>
+                        {
+                            t.HasComment("Erros que a banca aponta por escrito nos cálculos da classificação. Só recebe linhas.");
+
+                            t.HasCheckConstraint("ck_erros_apontados_no_calculo_alvo", "num_nulls(inscricao_id, oferta_curso_origem_id) IN (0, 2)");
+
+                            t.HasCheckConstraint("ck_erros_apontados_no_calculo_ciclo", "ciclo_do_item >= 1");
+
+                            t.HasCheckConstraint("ck_erros_apontados_no_calculo_cifra", "octet_length(texto_do_erro_cifrado) > 0 AND octet_length(texto_do_erro_cifrado) <= 2800");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", b =>
                 {
                     b.Property<Guid>("Id")
@@ -27847,6 +27942,38 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_eliminacoes_da_classificacao_edicao");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.ErroApontadoNoCalculo", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ProcessoSeletivo", null)
+                        .WithMany()
+                        .HasForeignKey("ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_erros_apontados_no_calculo_processo");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_erros_apontados_no_calculo_banca");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.ParticipacaoNoCalculo", null)
+                        .WithMany()
+                        .HasForeignKey("CalculoId", "InscricaoId", "OfertaCursoOrigemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_erros_apontados_no_calculo_participacao");
+
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.CalculoDaClassificacao", null)
+                        .WithMany()
+                        .HasForeignKey("CalculoId", "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId", "ItemDoEdital", "CicloDoItem")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_erros_apontados_no_calculo_calculo");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.EtapaProcesso", b =>

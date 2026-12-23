@@ -89,6 +89,16 @@ public sealed class CalculoDaClassificacao : IForensicEntity
         CalculadoPorNome = autoria.RegistradoPorNome;
     }
 
+    /// <summary>Se a pessoa participa do cálculo no curso informado.</summary>
+    /// <remarks>O cálculo precisa vir com as participações da inscrição.</remarks>
+    public bool Participa(PessoaNoCurso pessoa)
+    {
+        ArgumentNullException.ThrowIfNull(pessoa);
+        return _ofertas.Where(oferta => oferta.OfertaCursoOrigemId == pessoa.OfertaCursoOrigemId)
+            .SelectMany(static oferta => oferta.Participacoes)
+            .Any(participacao => participacao.InscricaoId == pessoa.InscricaoId);
+    }
+
     /// <summary>
     /// A recusa de quem só pode agir sobre um cálculo que chegou ao fim: diz quantos cursos pararam num empate e quantas vagas ficaram sem
     /// cálculo. Nula quando ele chegou.

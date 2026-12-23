@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Services;
 using Services.AcessoPelaBanca;
+using Services.ApontamentosDaClassificacao;
+using Services.ClassificacaoPelaBanca;
 using Services.Comprovantes;
 using Services.DecisaoDaHomologacao;
 using Services.GradeDeInscricoes;
@@ -19,7 +21,7 @@ public static class RegistroDasInscricoesNaApplication
     {
         ArgumentNullException.ThrowIfNull(services);
         AddDecisoesDaHomologacao(services);
-        AddPareceresDaClassificacao(services);
+        AddClassificacaoPelaBanca(services);
         AddTitularPeriodoEVersaoDaInscricao(services);
         AddInicioDescarteECancelamentoDaInscricao(services);
         AddEnvioDaInscricao(services);
@@ -42,15 +44,29 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<GravacaoDasDecisoes>();
     }
 
-    private static void AddPareceresDaClassificacao(IServiceCollection services)
+    private static void AddClassificacaoPelaBanca(IServiceCollection services)
     {
         services.AddScoped<ResolvedorDoAtoDaBancaDaClassificacao>();
+        services.AddScoped<ConferenciaDoCalculoDaBanca>();
+        AddPareceresDaClassificacao(services);
+        AddApontamentosDaClassificacao(services);
+    }
+
+    private static void AddPareceresDaClassificacao(IServiceCollection services)
+    {
         services.AddScoped<ConferenciaDoCalculoDoParecer>();
         services.AddScoped<ComparacaoDoParecerDaClassificacao>();
         services.AddScoped<ConferenciaDasPessoasDoParecer>();
         services.AddScoped<ConferenciaDoParecer>();
         services.AddScoped<GravacaoDosPareceres>();
         services.AddScoped<IEmissaoDosPareceresDaClassificacao, EmissaoDosPareceresDaClassificacao>();
+    }
+
+    private static void AddApontamentosDaClassificacao(IServiceCollection services)
+    {
+        services.AddScoped<ConferenciaDoApontamento>();
+        services.AddScoped<GravacaoDoApontamento>();
+        services.AddScoped<IRegistroDoApontamentoDeErro, RegistroDoApontamentoDeErro>();
     }
 
     private static void AddTitularPeriodoEVersaoDaInscricao(IServiceCollection services)

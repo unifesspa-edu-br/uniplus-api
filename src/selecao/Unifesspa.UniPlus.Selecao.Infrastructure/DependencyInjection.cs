@@ -99,6 +99,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IPareceresDaClassificacaoRepository, PareceresDaClassificacaoRepository>();
         services.AddScoped<ILeitorDoCalculoDasInscricoes, LeitorDoCalculoDasInscricoes>();
         services.AddScoped<IFonteDaAvaliacaoIniciadaNoLugar, FonteDaAvaliacaoDaClassificacao>();
+        services.AddScoped<IApontamentosDeErroRepository, ApontamentosDeErroRepository>();
     }
 
     private static void AddInscricoesEPrazos(this IServiceCollection services)

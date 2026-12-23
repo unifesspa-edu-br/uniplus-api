@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.ClassificacaoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.DecisaoDaHomologacao;
 using Unifesspa.UniPlus.Selecao.Application.Services.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
@@ -171,12 +172,19 @@ internal sealed class CenarioDoParecerDaClassificacao
         IUserContext usuario = Substitute.For<IUserContext>();
         usuario.UserId.Returns("conta-da-banca");
         usuario.NomeCompleto.Returns("Avaliadora de Teste");
-        ConferenciaDoParecer conferencia = new(new(new(Inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>())), ConferenciaDoCalculo(),
-            new(Motivos), new(Pareceres, new(new ComparacaoDoParecer(Cifrador))));
-        return new(new(new(_produtos.Processos, _produtos.Codecs)), conferencia, Acesso, new(Cifrador, Pareceres, usuario));
+        ConferenciaDoParecer conferencia = new(Disponibilidade(), ConferenciaDoCalculo(), new(Motivos),
+            new(Pareceres, new(new ComparacaoDoParecer(Cifrador))));
+        return new(ConferenciaDaVersao(), conferencia, Acesso, new(Cifrador, Pareceres, usuario));
     }
 
-    internal ConferenciaDoCalculoDoParecer ConferenciaDoCalculo() => new(Calculos, Ultimos);
+    internal ConferenciaDaVersaoDoAto ConferenciaDaVersao() => new(new(_produtos.Processos, _produtos.Codecs));
+
+    internal DisponibilidadeDasInscricoes Disponibilidade() =>
+        new(new(Inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>()));
+
+    internal ConferenciaDoCalculoDaBanca ConferenciaDoCalculoDaBanca() => new(Calculos, Ultimos);
+
+    internal ConferenciaDoCalculoDoParecer ConferenciaDoCalculo() => new(ConferenciaDoCalculoDaBanca());
 
     internal EmitirPareceresDaClassificacaoCommand Comando(
         int[] pessoas, Guid? motivo = null, string?[]? itens = null, string? texto = null, Guid? calculoId = null, AtoAutorizadoDaBanca? ato = null) =>

@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.ClassificacaoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class EmissaoDosPareceresDaClassificacao(ConferenciaDaVersaoDoAto conferenciaDaVersao, ConferenciaDoParecer conferencia,
@@ -25,7 +26,7 @@ internal sealed class EmissaoDosPareceresDaClassificacao(ConferenciaDaVersaoDoAt
 
     private static List<FieldError> RecusasDaDeclaracao(EmitirPareceresDaClassificacaoCommand command) =>
         command.CalculoId == Guid.Empty
-            ? [.. command.Pedido.RecusasDaDeclaracao(), ConferenciaDoCalculoDoParecer.InformadoInvalido]
+            ? [.. command.Pedido.RecusasDaDeclaracao(), ConferenciaDoCalculoDaBanca.InformadoInvalido]
             : [.. command.Pedido.RecusasDaDeclaracao()];
 
     // Com outra versão em vigor, o cálculo, o motivo e as inscrições seriam conferidos contra um edital que não é o do acesso decidido.
