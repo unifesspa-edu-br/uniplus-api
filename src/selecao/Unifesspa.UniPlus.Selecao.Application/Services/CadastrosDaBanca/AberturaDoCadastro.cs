@@ -45,7 +45,7 @@ public sealed class AberturaDoCadastro(ICadastrosDaBancaReader reader, IVerifica
         IReadOnlyDictionary<Guid, ConfiguracaoVigente> versoes = await ConfiguracaoDaBancaDoAto.VersoesDasChamadasAsync(
             configuracoes, encaminhamento.ProcessoSeletivoId, [encaminhamento.VersaoConfiguracaoId], cancellationToken).ConfigureAwait(false);
         ConfiguracaoVigente versao = versoes[encaminhamento.VersaoConfiguracaoId];
-        if (BancaQueAvaliaCadastros.Buscar(versao.Configuracao, encaminhamento.BancaId) is not { } banca)
+        if (BancaQueAnalisaCadastros.QueDistribui(versao.Configuracao, encaminhamento.BancaId) is not { } banca)
         {
             return Result<CadastroAbertoDto>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
         }

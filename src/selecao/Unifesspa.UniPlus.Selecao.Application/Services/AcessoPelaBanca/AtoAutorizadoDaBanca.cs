@@ -119,7 +119,7 @@ public sealed record AtoAutorizadoDaBanca
     {
         ArgumentNullException.ThrowIfNull(vigente);
         ConfiguracaoPublicada configuracao = vigente.Configuracao;
-        return BancaQueAvaliaCadastros.Buscar(configuracao, bancaId) is not null &&
+        return BancaQueAnalisaCadastros.QueDistribui(configuracao, bancaId) is not null &&
             BancasResolvidasDaConfiguracao.Das(configuracao).Buscar(bancaId) is { } banca &&
             banca.FaseId == faseId && banca.EtapaId == etapaId
                 ? Montar(vigente.VersaoConfiguracaoId, configuracao, faseId, bancaId, etapaId) : null;

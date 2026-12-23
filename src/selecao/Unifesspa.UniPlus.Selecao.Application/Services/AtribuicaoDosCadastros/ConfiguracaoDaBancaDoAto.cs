@@ -22,7 +22,7 @@ internal static class ConfiguracaoDaBancaDoAto
         Guid processoId, Guid versaoDaChamadaId, CancellationToken cancellationToken)
     {
         ConfiguracaoVigente versao = await VersaoDaChamadaAsync(configuracoes, processoId, versaoDaChamadaId, cancellationToken).ConfigureAwait(false);
-        return BancaQueAvaliaCadastros.Buscar(versao.Configuracao, ato.Vinculos.BancaId);
+        return BancaQueAnalisaCadastros.QueDistribui(versao.Configuracao, ato.Vinculos.BancaId);
     }
 
     /// <summary>As versões que as chamadas seguem, por identificador, cada uma lida uma só vez.</summary>

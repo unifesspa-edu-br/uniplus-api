@@ -17,7 +17,7 @@ public sealed class ResumoDosCadastros(ICadastrosDaBancaReader reader, Configura
         IReadOnlyDictionary<Guid, int> emAnalise = await reader.ContarEmAnaliseAsync([leitor.DesignacaoId], cancellationToken).ConfigureAwait(false);
         return new(emAnalise.GetValueOrDefault(leitor.DesignacaoId), leitor.Conduz, Modalidades(origens, versoes),
             [.. EmOrdemDeNumero(origens)
-                .Select(origem => Chamada(origem, BancaQueAvaliaCadastros.Buscar(versoes[origem.VersaoConfiguracaoId].Configuracao, leitor.BancaId)))]);
+                .Select(origem => Chamada(origem, BancaQueAnalisaCadastros.QueDistribui(versoes[origem.VersaoConfiguracaoId].Configuracao, leitor.BancaId)))]);
     }
 
     private static IOrderedEnumerable<OrigemDosCadastros> EmOrdemDeNumero(IReadOnlyList<OrigemDosCadastros> origens) =>
