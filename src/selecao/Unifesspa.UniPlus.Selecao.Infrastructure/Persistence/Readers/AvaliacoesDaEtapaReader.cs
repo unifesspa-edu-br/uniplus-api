@@ -59,6 +59,8 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
             .Concat(decididas).OrderBy(a => a.InscricaoId).ThenBy(a => a.OfertaCursoId).ThenBy(a => a.Edicao.Ano)
             .ThenBy(a => a.Edicao.Codigo, StringComparer.Ordinal)];
 
+    // O filtro é sobre a presença, embora a junção já iguale as duas inscrições: assim o banco lê só as presenças
+    // das inscrições pedidas, em vez de calcular a vigência de todas.
     private async Task<List<AvaliacaoDecididaDoConflito>> ConsultarDecisoesAsync(
         Guid etapa, Guid[] ids, IQueryable<RespostaDaInscricaoRecord> edicoes, CancellationToken cancellationToken)
     {
@@ -67,7 +69,7 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
             join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
                 on new { decisao.LoteId, decisao.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
             join lote in _context.LotesDeNotasDoEnem on decisao.LoteId equals lote.Id
-            where lote.EtapaProcessoId == etapa && ids.Contains(decisao.InscricaoId)
+            where lote.EtapaProcessoId == etapa && ids.Contains(presenca.InscricaoId)
                 && edicoes.Any(r => r.InscricaoId == decisao.InscricaoId && r.ValorCodigo == lote.EdicaoCodigo)
                 && _context.Set<InscricaoRecord>().Any(i => i.Id == decisao.InscricaoId
                     && (i.OfertaCursoId == decisao.Avaliacao.OfertaCursoId || i.OfertaCursoSegundaOpcaoId == decisao.Avaliacao.OfertaCursoId))
@@ -98,14 +100,16 @@ public sealed class AvaliacoesDaEtapaReader : IAvaliacoesDaEtapaReader
             EdicaoDoEnemDaNota.De(codigo), SituacaoDaAvaliacao.Apurada, new MediaPonderada(avaliacao.SomaPonderada, avaliacao.SomaDosPesos), areas);
     }
 
+    // O filtro de inscrição é sobre a presença pelo mesmo motivo de ConsultarDecisoesAsync. A etapa se filtra pela importação, que a
+    // chave estrangeira garante ser a mesma: filtrada na avaliação, um banco sem estatísticas relê a importação a cada inscrição.
     private IQueryable<AvaliacaoComEdicao> ConsultarVigentes(
         Guid etapaProcessoId, Guid[] ids, IQueryable<RespostaDaInscricaoRecord> edicoes) =>
         from avaliacao in _context.AvaliacoesDaEtapa.AsNoTracking()
         join presenca in VigenciaDasNotasDoEnem.InscricoesVigentes(_context)
             on new { avaliacao.LoteId, avaliacao.InscricaoId } equals new { presenca.LoteId, presenca.InscricaoId }
         join lote in _context.LotesDeNotasDoEnem on avaliacao.LoteId equals lote.Id
-        where avaliacao.EtapaProcessoId == etapaProcessoId
-            && ids.Contains(avaliacao.InscricaoId)
+        where lote.EtapaProcessoId == etapaProcessoId
+            && ids.Contains(presenca.InscricaoId)
             && edicoes.Any(r => r.InscricaoId == avaliacao.InscricaoId
                 && r.ValorCodigo == lote.EdicaoCodigo)
             && _context.Set<InscricaoRecord>().Any(i => i.Id == avaliacao.InscricaoId

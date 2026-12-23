@@ -24,6 +24,26 @@ public sealed class VigenciaDasNotasDoEnemQueryTests
         sql.Should().Contain("UNION").And.Contain("NOT EXISTS").And.Contain("ordem_de_registro");
     }
 
+    [Fact]
+    public void InscricoesVigentes_ComparacaoDaInscricao_NaoAcrescentaAlternativaParaNulos()
+    {
+        using Contexto contexto = CriarContexto();
+
+        string sql = VigenciaDasNotasDoEnem.InscricoesVigentes(contexto).ToQueryString();
+
+        sql.Should().Contain("inscricao_id IS NOT NULL").And.NotContain("IS NULL");
+    }
+
+    [Fact]
+    public void PresencasDoEscopo_InscritosEConflitos_JuntaSemEliminarRepetidas()
+    {
+        using Contexto contexto = CriarContexto();
+
+        string sql = VigenciaDasNotasDoEnem.PresencasDoEscopo(contexto, Guid.CreateVersion7(), Guid.CreateVersion7(), "2025").ToQueryString();
+
+        sql.Should().Contain("UNION ALL").And.NotContain("IS NULL");
+    }
+
     private static Contexto CriarContexto() => new(new DbContextOptionsBuilder<Contexto>()
         .UseNpgsql("Host=modelo-sem-banco;Database=modelo").UseSnakeCaseNamingConvention().Options);
 
