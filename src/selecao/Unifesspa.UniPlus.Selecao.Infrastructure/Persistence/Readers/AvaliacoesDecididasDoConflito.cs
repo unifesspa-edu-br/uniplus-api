@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 internal static class AvaliacoesDecididasDoConflito
 {
@@ -13,11 +14,13 @@ internal static class AvaliacoesDecididasDoConflito
         join avaliacao in context.Set<AvaliacaoDoConflito>().AsNoTracking()
             on new { decisao.OcorrenciaId, decisao.OfertaCursoId, decisao.LinhaDoConflitoId }
             equals new { avaliacao.OcorrenciaId, avaliacao.OfertaCursoId, avaliacao.LinhaDoConflitoId }
-        where ocorrencia.InscricaoId != null
+            // A chave vem da inscrição porque a coluna da ocorrência aceita nulo, e o EF compararia com "OU os dois são nulos",
+            // o que impede o banco de usar o índice.
+        join inscricao in context.Set<InscricaoRecord>().AsNoTracking() on ocorrencia.InscricaoId equals (Guid?)inscricao.Id
         select new AvaliacaoDecididaDoConflito
         {
             LoteId = ocorrencia.LoteId,
-            InscricaoId = ocorrencia.InscricaoId!.Value,
+            InscricaoId = inscricao.Id,
             Avaliacao = avaliacao,
         };
 }
