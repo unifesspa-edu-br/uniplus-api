@@ -218,7 +218,7 @@ public sealed class EnquadramentoDaInscricaoTests
 
     private static EnquadramentoDaInscricao Avaliar(ContextoDaVersaoFixada contexto, CondicaoDeHomologacao condicao,
         RespostasLidas lida, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>? datas = null) =>
-        EnquadramentoDaInscricao.De(Regra(condicao), DadosCitados(contexto, condicao).Resolver(lida, envio: null, datas ?? []));
+        EnquadramentoDaInscricao.De(Regra(condicao), DadosCitados(contexto, condicao).Resolver(lida, envio: null, datas ?? [], new Dictionary<string, DadoResolvido>()));
 
     private static DadosCitadosNaVersaoFixada DadosCitados(ContextoDaVersaoFixada contexto, CondicaoDeHomologacao condicao) =>
         new(contexto, EnquadramentoDaInscricao.DadosCitados(Regra(condicao)));
