@@ -13,11 +13,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class TermosEDocumentosDoComprovante
 {
-    public static IReadOnlyList<TermoAceitoDoComprovanteDto> Termos(InsumosDoComprovante insumos)
+    public static IReadOnlyList<TermoAceitoDoComprovanteDto> Termos(ComprovanteLido lido)
     {
-        Dictionary<TermoNoFormulario, string> nomes = NomesDosTermos(insumos.Envelope.Configuracao.Coleta);
+        Dictionary<TermoNoFormulario, string> nomes = NomesDosTermos(lido.Envelope.Configuracao.Coleta);
 
-        return [.. insumos.Comprovante.Aceites.Select(a => new TermoAceitoDoComprovanteDto(
+        return [.. lido.Comprovante.Aceites.Select(a => new TermoAceitoDoComprovanteDto(
             a.FormularioCodigo, a.Codigo, nomes.GetValueOrDefault(new TermoNoFormulario(a.FormularioCodigo, a.Codigo), a.Codigo), a.VersaoId, a.HashVersao))];
     }
 
@@ -35,11 +35,11 @@ internal static class TermosEDocumentosDoComprovante
         return nomes;
     }
 
-    public static IReadOnlyList<DocumentoDoComprovanteDto> Documentos(InsumosDoComprovante insumos, DadosDaVersao dados)
+    public static IReadOnlyList<DocumentoDoComprovanteDto> Documentos(ComprovanteLido lido, DadosDaVersao dados)
     {
-        Dictionary<string, string> integrantes = TitulosDasOcorrencias.Dos(dados.Grupos, insumos.Comprovante.Grupos);
+        Dictionary<string, string> integrantes = TitulosDasOcorrencias.Dos(dados.Grupos, lido.Comprovante.Grupos);
 
-        return [.. insumos.Comprovante.Documentos.Select(d => Documento(d, integrantes))];
+        return [.. lido.Comprovante.Documentos.Select(d => Documento(d, integrantes))];
     }
 
     private static DocumentoDoComprovanteDto Documento(DocumentoDoComprovante documento, Dictionary<string, string> integrantes) =>

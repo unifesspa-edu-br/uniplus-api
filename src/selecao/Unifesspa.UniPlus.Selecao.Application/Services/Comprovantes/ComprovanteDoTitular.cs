@@ -14,11 +14,11 @@ internal static class ComprovanteDoTitular
 
         return new()
         {
-            Candidato = CandidatoDoComprovante.De(insumos),
+            Candidato = CandidatoDoComprovante.De(insumos.Lido),
             Inscricao = MontarInscricao(insumos),
             Processo = insumos.Processo,
             EscolhasDeCurso = OpcoesDeCursoDoComprovante.Montar(insumos),
-            Formulario = MontarFormulario(insumos),
+            Formulario = FormularioDoComprovante.De(insumos.Lido, DadosDaVersao.De(insumos.Envelope)),
         };
     }
 
@@ -34,16 +34,4 @@ internal static class ComprovanteDoTitular
         Cancelamento = insumos.Cancelamento,
         PrazoDaCorrecao = insumos.Prazo,
     };
-
-    private static FormularioNoComprovanteDto MontarFormulario(InsumosDoComprovante insumos)
-    {
-        DadosDaVersao dados = DadosDaVersao.De(insumos.Envelope);
-        return new()
-        {
-            Secoes = ItensDoComprovante.Secoes(insumos, dados),
-            Derivados = ItensDoComprovante.Derivados(insumos, dados),
-            TermosAceitos = TermosEDocumentosDoComprovante.Termos(insumos),
-            Documentos = TermosEDocumentosDoComprovante.Documentos(insumos, dados),
-        };
-    }
 }

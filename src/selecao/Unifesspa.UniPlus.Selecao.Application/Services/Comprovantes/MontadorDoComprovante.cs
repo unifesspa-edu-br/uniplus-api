@@ -9,8 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Reúne o que o comprovante precisa fora do próprio comprovante, a versão fixada da inscrição, o nome do processo
-/// e o da unidade administradora (cópias congeladas na criação), o prazo da correção e o cancelamento, e o monta. A versão fixada é a que o primeiro envio congelou: o texto do documento não acompanha a
+/// Reúne o que o comprovante da inscrição precisa fora do próprio comprovante, a versão fixada, o processo, o prazo da correção
+/// e o cancelamento, e o monta. A versão fixada é a que o primeiro envio congelou: o texto do documento não acompanha a
 /// retificação do edital.
 /// </summary>
 public sealed class MontadorDoComprovante
@@ -57,17 +57,10 @@ public sealed class MontadorDoComprovante
     private async Task<InsumosDoComprovante> InsumosAsync(
         Inscricao inscricao, ComprovanteNaPosicao posicao, EnvelopeReidratado envelope, CancelamentoNoComprovanteDto? cancelamento, VisaoDoComprovante visao, CancellationToken cancellationToken)
     {
-        string nome = await _processoSeletivoRepository.ObterNomeAsync(inscricao.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false) ?? string.Empty;
-        string unidade = await _processoSeletivoRepository.ObterNomeDaUnidadeAdministradoraAsync(inscricao.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false) ?? string.Empty;
+        ProcessoNoComprovanteDto processo = await ProcessoDoComprovante
+            .LerAsync(_processoSeletivoRepository, inscricao.ProcessoSeletivoId, envelope, cancellationToken).ConfigureAwait(false);
         PrazoDaCorrecaoDto? prazo = await _prazoDaCorrecao.LerAsync(inscricao, posicao.Vale, cancellationToken).ConfigureAwait(false);
 
-        ProcessoNoComprovanteDto processo = new()
-        {
-            ProcessoSeletivoId = inscricao.ProcessoSeletivoId,
-            NomeDoProcesso = nome,
-            IdentificadorDoProcesso = envelope.Configuracao.IdentificadorLegivel?.Valor,
-            UnidadeAdministradora = unidade,
-        };
         return new InsumosDoComprovante(inscricao, posicao, envelope, processo, visao, prazo, cancelamento);
     }
 
