@@ -54,7 +54,7 @@ public sealed class RecusasDoEnvioComCorrecaoPendenteTests
         IResolvedorFusoInstitucional fuso = DivulgacaoDeTeste.Fuso();
         DocumentosEnviadosDaInscricao documentos = new(Substitute.For<IDocumentoDaInscricaoRepository>(), correcoes,
             new PermissaoParaAlterarArquivosResolver(cenario.Processos, cenario.Codecs, new PeriodoDaInscricaoResolver(cenario.Processos, cenario.Codecs, fuso), fuso));
-        return new(new ConferenciaDoEnderecoDaInscricao(geo), new ConferenciaDosMunicipiosDaInscricao(geo), documentos, fuso, SubmeterDeTeste.UsuarioComCpf(cenario.Cpf));
+        return new(new ConferenciaDasRespostasDoEnvio(new ConferenciaDoEnderecoDaInscricao(geo), new ConferenciaDosMunicipiosDaInscricao(geo)), documentos, fuso, SubmeterDeTeste.UsuarioComCpf(cenario.Cpf));
     }
 
     private static (IReadOnlyList<DocumentoExigido>, IReadOnlyList<RegraDeComprovacao>) Exigencia(ProcessoSeletivo processo)

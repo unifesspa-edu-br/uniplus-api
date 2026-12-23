@@ -40,6 +40,16 @@ public sealed class DocumentosDaInscricaoTests
     }
 
     [Fact]
+    public void RecusasDosAusentes_EmVerificacao_DizOQueSeTentaEnviar()
+    {
+        DocumentoExigido certidao = Documento("CERTIDAO", "Certidão");
+        HashSet<(Guid, string?)> emVerificacao = [(certidao.Id, null)];
+        FieldError recusa = Documentos(null, certidao).RecusasDosAusentes(emVerificacao, "o formulário").Single();
+
+        recusa.Error.Message.Should().Be("Aguarde a verificação completa dos documentos obrigatórios para enviar o formulário.");
+    }
+
+    [Fact]
     public void RecusasDosAusentes_ExigenciaUnica_OrientaEnvioDoDocumento()
     {
         FieldError recusa = Documentos(null, Documento("CERTIDAO", "Certidão")).RecusasDosAusentes().Single();

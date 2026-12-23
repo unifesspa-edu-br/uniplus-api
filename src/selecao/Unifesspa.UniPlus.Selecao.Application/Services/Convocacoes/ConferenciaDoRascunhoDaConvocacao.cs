@@ -18,10 +18,10 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
 /// Confere o que a pessoa convocada quer guardar e devolve o preenchimento já com as respostas. O prazo, o formulário já
-/// enviado e as recusas das respostas saem juntos. O instante se lê aqui, depois de o processo estar travado.
+/// enviado e as recusas das respostas saem juntos.
 /// </summary>
 public sealed class ConferenciaDoRascunhoDaConvocacao(
-    IPreenchimentoDaConvocacaoRepository preenchimentos, ConferenciaDoEnderecoDaInscricao conferenciaDoEndereco, RelogioDoEnvio relogio)
+    AberturaDoPreenchimentoDaConvocacao abertura, IPreenchimentoDaConvocacaoRepository preenchimentos, ConferenciaDoEnderecoDaInscricao conferenciaDoEndereco)
 {
     public async Task<Result<PreenchimentoDaConvocacao>> ConferirAsync(
         FormularioDeUmaConvocacao pedido, RascunhoDaConvocacaoRequest recebido, IUserContext userContext, CancellationToken cancellationToken)
@@ -29,37 +29,15 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
         ArgumentNullException.ThrowIfNull(pedido);
         ArgumentNullException.ThrowIfNull(recebido);
         ArgumentNullException.ThrowIfNull(userContext);
-        Result<EnvioDasRespostas> envio = relogio.Agora();
-        Result<ContextoDaVersaoFixada> contexto = AvaliacaoDoFormularioDaConvocacao.Contexto(pedido);
-        if (envio.IsFailure || contexto.IsFailure)
-        {
-            return Result<PreenchimentoDaConvocacao>.ValidationFailure([.. envio.Errors, .. contexto.Errors]);
-        }
-
-        Rascunho rascunho = await AbrirAsync(pedido, contexto.Value!, envio.Value!, userContext, cancellationToken).ConfigureAwait(false);
-        return await ConferirAsync(rascunho, recebido, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<Rascunho> AbrirAsync(
-        FormularioDeUmaConvocacao pedido, ContextoDaVersaoFixada contexto, EnvioDasRespostas envio, IUserContext userContext, CancellationToken cancellationToken)
-    {
-        string formulario = pedido.Pedido.Formulario.Codigo.Valor;
-        PreenchimentoDoCandidato guardado = await preenchimentos.ObterConteudoAsync(
-            pedido.Inscricao.Id, [formulario], pedido.Convocacao.Convocacao.Id, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> situacoes = await preenchimentos
-            .ListarSituacoesAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
-        RespostasAdmitidas admitidas = contexto.Admitidas with
-        {
-            NomeCivilDoLogin = userContext.NomeCompleto,
-            NomeSocialDoLogin = userContext.NomeSocial,
-        };
-        return new(pedido, contexto with { Admitidas = admitidas }, envio,
-            PreenchimentoDaConvocacao.Abrir(pedido.Inscricao, pedido.Convocacao.ParaOPreenchimento(), formulario, guardado, situacoes, admitidas));
+        Result<PreenchimentoAbertoDaConvocacao> aberto = await abertura.AbrirAsync(pedido, userContext, cancellationToken).ConfigureAwait(false);
+        return aberto.IsFailure
+            ? Result<PreenchimentoDaConvocacao>.ValidationFailure(aberto.Errors)
+            : await ConferirAsync(aberto.Value!, recebido, cancellationToken).ConfigureAwait(false);
     }
 
     // O corpo que não se lê, ou a pessoa sem identificador próprio, impede avaliar as respostas; o prazo e o envio, não.
     private async Task<Result<PreenchimentoDaConvocacao>> ConferirAsync(
-        Rascunho rascunho, RascunhoDaConvocacaoRequest recebido, CancellationToken cancellationToken)
+        PreenchimentoAbertoDaConvocacao rascunho, RascunhoDaConvocacaoRequest recebido, CancellationToken cancellationToken)
     {
         Result<CorpoDoRascunho> corpo = CorpoDoRascunho.De(recebido.Respostas, recebido.Grupos, recebido.Aceites);
         IReadOnlyList<FieldError> doCorpo = corpo.IsFailure
@@ -73,7 +51,7 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
             : Result<PreenchimentoDaConvocacao>.Success(rascunho.Preenchimento);
     }
 
-    private async Task<IReadOnlyList<FieldError>> RecusasAoSalvarAsync(Rascunho rascunho, CorpoDoRascunho corpo, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<FieldError>> RecusasAoSalvarAsync(PreenchimentoAbertoDaConvocacao rascunho, CorpoDoRascunho corpo, CancellationToken cancellationToken)
     {
         corpo = ComONumeroDaCinDoTitular(rascunho, corpo);
         Result<AvaliacaoDaConvocacao> avaliacao = await AvaliarAsync(rascunho, corpo, cancellationToken).ConfigureAwait(false);
@@ -87,7 +65,7 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
         return recusas;
     }
 
-    private static CorpoDoRascunho ComONumeroDaCinDoTitular(Rascunho rascunho, CorpoDoRascunho corpo) => corpo with
+    private static CorpoDoRascunho ComONumeroDaCinDoTitular(PreenchimentoAbertoDaConvocacao rascunho, CorpoDoRascunho corpo) => corpo with
     {
         Respostas = NumeroDaCinDoTitular.Aplicar(corpo.Respostas, rascunho.Preenchimento.Conteudo.Preenchimento.Respostas,
             rascunho.Contexto.Admitidas, rascunho.Pedido.Inscricao.Titular),
@@ -95,7 +73,7 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
 
     // As restrições se conferem sobre o que ficaria guardado; o tipo e as opções, só no que foi recebido, porque a resposta
     // guardada que deixou de ser opção na versão da chamada vale como não respondida.
-    private static List<FieldError> RecusasDasRespostas(Rascunho rascunho, CorpoDoRascunho corpo, AvaliacaoFormulario formulario)
+    private static List<FieldError> RecusasDasRespostas(PreenchimentoAbertoDaConvocacao rascunho, CorpoDoRascunho corpo, AvaliacaoFormulario formulario)
     {
         PreenchimentoDoCandidato recebido = PreenchimentoDoCandidato
             .ParaValidacao(OpcoesDeCursoDaInscricao.Reidratar(null, null), corpo.Respostas, corpo.Grupos, corpo.Aceites)
@@ -104,10 +82,10 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
         List<FieldError> recusas = [.. salvo.Errors
             .Concat(RecusasDasRespostasDoRascunho.Conferir(corpo.Respostas, corpo.Grupos, rascunho.Contexto, formulario, rascunho.Envio.Dia))
             .Distinct()];
-        return [.. recusas.Where(recusa => ConferenciaDoEnvioDaInscricao.ManterRecusa(recusa, recusas))];
+        return [.. recusas.Where(recusa => ConferenciaDasRespostasDoEnvio.ManterRecusa(recusa, recusas))];
     }
 
-    private Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(Rascunho rascunho, CorpoDoRascunho corpo, CancellationToken cancellationToken)
+    private Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(PreenchimentoAbertoDaConvocacao rascunho, CorpoDoRascunho corpo, CancellationToken cancellationToken)
     {
         RespostasAdmitidas admitidas = rascunho.Contexto.Admitidas;
         Dictionary<string, JsonElement> respostas = corpo.Respostas.Where(r => admitidas.DoNivelSuperior.Contains(r.Key))
@@ -130,11 +108,5 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
         ConferenciaDosEnderecos conferencia = await conferenciaDoEndereco
             .ConferirAsync(aceitas, admitidas, aoEnviar: false, cancellationToken).ConfigureAwait(false);
         return conferencia.Recusas;
-    }
-
-    private sealed record Rascunho(
-        FormularioDeUmaConvocacao Pedido, ContextoDaVersaoFixada Contexto, EnvioDasRespostas Envio, PreenchimentoDaConvocacao Preenchimento)
-    {
-        public MomentoDoRascunho Momento => new(Pedido.Pedido.Prazo, Envio.Instante, Envio.Fuso);
     }
 }
