@@ -58,7 +58,7 @@ internal sealed class DadosQueAEtapaAnalisa
         if (documentos.IsFailure) return DadosAnalisados.Nenhum;
 
         return Reunir(formulario.Dados, [
-            .. (_publico?.DadosCitados ?? []).Select(static dado => (Dado: dado, Membro: (OcorrenciaDoGrupo?)null)),
+            .. (_publico?.DadosCitados ?? []).Select(static dado => (Dado: dado, Membro: (MembroDoGrupo?)null)),
             .. DadosDosDocumentos(documentos.Value!, Membros(formulario)),
         ]);
     }
@@ -68,19 +68,21 @@ internal sealed class DadosQueAEtapaAnalisa
             .SelectMany(static grupo => grupo.Value.Select(membro => (Grupo: grupo.Key, Membro: membro)))
             .ToDictionary(static item => (item.Grupo, item.Membro.OcorrenciaId), static item => item.Membro);
 
-    private IEnumerable<(string Dado, OcorrenciaDoGrupo? Membro)> DadosDosDocumentos(
+    private IEnumerable<(string Dado, MembroDoGrupo? Membro)> DadosDosDocumentos(
         IReadOnlyList<DocumentoAvaliado> documentos, Dictionary<(string Grupo, string Ocorrencia), OcorrenciaDoGrupo> membros) =>
         documentos.Where(static documento => SeAplica(documento.Situacao)).SelectMany(documento => DadosDaExigencia(
             documento.Documento.Id,
-            documento is { GrupoCodigo: { } grupo, OcorrenciaId: { } ocorrencia } ? membros[(grupo, ocorrencia)] : null));
+            documento is { GrupoCodigo: { } grupo, OcorrenciaId: { } ocorrencia }
+                ? new MembroDoGrupo((grupo, ocorrencia), membros[(grupo, ocorrencia)].Atributos)
+                : null));
 
     private static bool SeAplica(SituacaoDoDocumento situacao) =>
         situacao is SituacaoDoDocumento.Satisfeita or SituacaoDoDocumento.Pendente;
 
-    private IEnumerable<(string Dado, OcorrenciaDoGrupo? Membro)> DadosDaExigencia(Guid exigenciaId, OcorrenciaDoGrupo? membro) =>
+    private IEnumerable<(string Dado, MembroDoGrupo? Membro)> DadosDaExigencia(Guid exigenciaId, MembroDoGrupo? membro) =>
         _exigencias.TryGetValue(exigenciaId, out DocumentoExigido? exigencia)
             ? exigencia.Condicoes.Select(static condicao => condicao.Dado).Where(dado => DocumentoProtege(exigencia, dado))
-                .Select(dado => (dado, membro is not null && membro.Atributos.ContainsKey(dado) ? membro : null))
+                .Select(dado => (dado, membro is not null && membro.Dados.ContainsKey(dado) ? membro : null))
             : [];
 
     private bool DocumentoProtege(DocumentoExigido exigencia, string dado) =>
@@ -88,14 +90,16 @@ internal sealed class DadosQueAEtapaAnalisa
         && ProtecaoDasExigencias.Protege(exigencia.ClassificacaoProtecao, nivel);
 
     private static DadosAnalisados Reunir(
-        IReadOnlyDictionary<string, DadoResolvido> dados, IReadOnlyList<(string Dado, OcorrenciaDoGrupo? Membro)> citados)
+        IReadOnlyDictionary<string, DadoResolvido> dados, IReadOnlyList<(string Dado, MembroDoGrupo? Membro)> citados)
     {
-        ILookup<string, string> resolvidos = citados
-            .Where(citado => (citado.Membro?.Atributos ?? dados).GetValueOrDefault(citado.Dado)?.Estado == EstadoDado.Resolvido)
-            .ToLookup(static citado => citado.Membro?.OcorrenciaId ?? string.Empty, static citado => citado.Dado, StringComparer.Ordinal);
+        ILookup<(string Grupo, string OcorrenciaId)?, string> resolvidos = citados
+            .Where(citado => (citado.Membro?.Dados ?? dados).GetValueOrDefault(citado.Dado)?.Estado == EstadoDado.Resolvido)
+            .ToLookup(static citado => citado.Membro?.Chave, static citado => citado.Dado);
         return new(
-            resolvidos[string.Empty].ToHashSet(StringComparer.Ordinal),
-            resolvidos.Where(static membro => membro.Key.Length > 0).ToDictionary(
-                static membro => membro.Key, static membro => (IReadOnlySet<string>)membro.ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal));
+            resolvidos[null].ToHashSet(StringComparer.Ordinal),
+            resolvidos.Where(static membro => membro.Key is not null).ToDictionary(
+                static membro => membro.Key!.Value, static membro => (IReadOnlySet<string>)membro.ToHashSet(StringComparer.Ordinal)));
     }
+
+    private sealed record MembroDoGrupo((string Grupo, string OcorrenciaId) Chave, IReadOnlyDictionary<string, DadoResolvido> Dados);
 }

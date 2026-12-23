@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -29,12 +30,17 @@ public sealed class DadosQueAEtapaAnalisaTests
     private const string Escola = "TIPO_ESCOLA";
     private const string Renda = "RENDA_PER_CAPITA";
     private const string Parentesco = "PARENTESCO_MEMBRO_FAMILIA";
+    private const string CpfDoDependente = "CPF_DEPENDENTE";
     private const string Mae = "MAE";
     private const string Pai = "PAI";
+
+    private static readonly string Cpf = PersonasDeTeste.FernandaDrumond.Valor;
+    private static readonly string OutroCpf = PersonasDeTeste.KevinCarvalho.Valor;
 
     private static readonly DadoColetado[] Campos =
     [
         Campo(CorOuRaca, "SENSIVEL"), Campo(Deficiencia, "SENSIVEL"), Campo(Escola, "PESSOAL"), Campo(Parentesco, "PESSOAL"),
+        Campo(CpfDoDependente, "IDENTIFICADOR"),
     ];
 
     private static readonly Dictionary<string, ClassificacaoDeProtecao> Derivados = new(StringComparer.Ordinal)
@@ -176,6 +182,46 @@ public sealed class DadosQueAEtapaAnalisaTests
         analisados.Inclui(Escola, Mae).Should().BeTrue();
     }
 
+    [Fact(DisplayName = "O dado de cada pessoa fica no grupo dela, inclusive quando a repetição é da regra que contém a exigência")]
+    public void Membro_FicaNoGrupoDaPessoa()
+    {
+        DadosAnalisados analisados = ApurarOsGrupos(
+            static etapa => [PorMembro(Familia, etapa, ClassificacaoDeProtecao.Pessoal, (Parentesco, Mae)),
+                TodosPorMembro(Dependentes, Exigir(etapa, ClassificacaoDeProtecao.Identificador, (CpfDoDependente, Cpf)))],
+            (Familia, new("1", Resolvidos((Parentesco, Mae)))), (Dependentes, new("2", Resolvidos((CpfDoDependente, Cpf)))));
+
+        analisados.DoCandidato.Should().BeEmpty();
+        analisados.PorOcorrencia.Should().HaveCount(2);
+        analisados.PorOcorrencia[(Familia, "1")].Should().BeEquivalentTo([Parentesco]);
+        analisados.PorOcorrencia[(Dependentes, "2")].Should().BeEquivalentTo([CpfDoDependente]);
+    }
+
+    [Fact(DisplayName = "Pessoas de grupos diferentes com o mesmo identificador não se misturam: cada uma abre só o dado do grupo dela")]
+    public void Membro_MesmoIdentificadorEmDoisGrupos_NaoSeMistura()
+    {
+        DadosAnalisados analisados = ApurarOsGrupos(
+            static etapa => [PorMembro(Familia, etapa, ClassificacaoDeProtecao.Pessoal, (Parentesco, Mae)),
+                PorMembro(Dependentes, etapa, ClassificacaoDeProtecao.Identificador, (CpfDoDependente, Cpf))],
+            (Familia, new("1", Resolvidos((Parentesco, Mae)))), (Dependentes, new("1", Resolvidos((CpfDoDependente, Cpf)))));
+
+        analisados.PorOcorrencia.Should().HaveCount(2);
+        analisados.PorOcorrencia[(Familia, "1")].Should().BeEquivalentTo([Parentesco]);
+        analisados.PorOcorrencia[(Dependentes, "1")].Should().BeEquivalentTo([CpfDoDependente]);
+    }
+
+    [Fact(DisplayName = "A exigência que se aplica à pessoa de um grupo não abre o dado da pessoa de outro grupo com o mesmo identificador")]
+    public void Membro_ExigenciaDeUmGrupo_NaoAbreODeOutro()
+    {
+        DadosAnalisados analisados = ApurarOsGrupos(
+            static etapa => [PorMembro(Familia, etapa, ClassificacaoDeProtecao.Pessoal, (Parentesco, Mae)),
+                PorMembro(Dependentes, etapa, ClassificacaoDeProtecao.Identificador, (CpfDoDependente, Cpf))],
+            (Familia, new("1", Resolvidos((Parentesco, Mae)))), (Dependentes, new("1", Resolvidos((CpfDoDependente, OutroCpf)))));
+
+        analisados.Inclui(Parentesco, "1").Should().BeTrue();
+        analisados.Inclui(CpfDoDependente, "1").Should().BeFalse();
+        analisados.PorOcorrencia.Keys.Should().BeEquivalentTo([(Familia, "1")]);
+    }
+
     [Fact(DisplayName = "Só se citam os dados do público e das exigências da etapa, e a idade é a de cada membro")]
     public void Citacoes_SoDaEtapa()
     {
@@ -209,6 +255,17 @@ public sealed class DadosQueAEtapaAnalisaTests
     private static AvaliacaoGrupo GrupoVisivel(string codigo, OcorrenciaDoGrupo[] membros) =>
         new(codigo, "PAGINA", Ternario.Verdadeiro, Ternario.Falso, EstadoDado.Resolvido, ContagemValida: true, OcorrenciaDoCandidatoValida: true,
             [.. membros.Select(static membro => new AvaliacaoOcorrencia(membro.OcorrenciaId, [], membro.Atributos, EstadoDado.Resolvido))]);
+
+    private static DadosAnalisados ApurarOsGrupos(
+        Func<Guid, RegraDeComprovacao[]> exigencias, params (string Grupo, OcorrenciaDoGrupo Pessoa)[] pessoas)
+    {
+        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null);
+        return Regra(etapa, exigencias(etapa.Id)).Apurar(
+            Formulario(Resolvidos(), [.. pessoas.Select(static p => (p.Grupo, new[] { p.Pessoa }))]));
+    }
+
+    private static RegraDeComprovacao TodosPorMembro(string grupo, params RegraDeComprovacao[] itens) =>
+        RegraDeComprovacao.CriarGrupo(new(FormaDeComprovacao.TodosOsItens, null, null), 0, [], itens, grupo).Value!;
 
     private static DadosQueAEtapaAnalisa Regra(EtapaProcesso etapa, params RegraDeComprovacao[] exigencias) =>
         new(etapa, ConfiguracaoPublicadaDeTeste.ComExigencias(VersoesPublicadasDeTeste.Versao([], Campos), exigencias), Derivados);

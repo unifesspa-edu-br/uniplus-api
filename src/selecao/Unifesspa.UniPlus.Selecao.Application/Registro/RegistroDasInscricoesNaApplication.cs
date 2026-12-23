@@ -119,6 +119,7 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<ClassificacaoDaExigenciaDoArquivo>();
         services.AddScoped<DecisaoDoAcessoAoDocumento>();
         services.AddScoped<EmissaoDoAcessoAoArquivo>();
+        services.AddScoped<DadosAnalisadosPelaBanca>();
         services.AddScoped<AcessoARevelacaoPelaBanca>();
     }
 
