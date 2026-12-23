@@ -6,7 +6,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Confere as respostas da lista de conferência: primeiro cada marcação, na posição em que foi enviada, e depois os itens sem resposta.
+/// Confere as respostas da lista de conferência: primeiro cada marcação, na posição em que foi enviada, e depois, no registro final, os itens
+/// sem resposta.
 /// </summary>
 /// <remarks>
 /// O item que não existe e o que quem avalia não pode ver recebem a mesma recusa, para que ela não revele que o item existe
@@ -38,6 +39,46 @@ internal static class ConferenciaDasMarcacoes
         .. chavesAplicaveis.Select(chave =>
             new MarcacaoConferida(chave, marcacoes.Single(marcacao => marcacao.Chave == chave).RespostaReconhecida!.Value)),
     ];
+
+    /// <summary>A conferência da gravação parcial: a lista pode vir incompleta, e a resposta nula desmarca.</summary>
+    internal static IReadOnlyList<FieldError> ConferirMudancas(
+        IReadOnlyList<MarcacaoInformada> mudancas, IReadOnlyList<string> chavesAplicaveis)
+    {
+        if (ForaDoTamanho(mudancas.Count) is { } recusa)
+        {
+            return [new FieldError(Lista, recusa)];
+        }
+
+        HashSet<string> respondidas = new(StringComparer.Ordinal);
+        return
+        [
+            .. DaLista(chavesAplicaveis),
+            .. mudancas.SelectMany((mudanca, posicao) => DaMudanca(mudanca, $"{Lista}[{posicao}]", respondidas, chavesAplicaveis)),
+        ];
+    }
+
+    // Acima do limite não se confere uma a uma: a resposta levaria um erro por elemento enviado.
+    private static DomainError? ForaDoTamanho(int quantas) => quantas switch
+    {
+        0 => ConferenciaDaBancaErrors.NenhumaMarcacaoInformada(),
+        > ConteudoCifradoDasMarcacoes.MaximoDeRespostas => ConferenciaDaBancaErrors.ListaAcimaDoLimite(),
+        _ => null,
+    };
+
+    private static FieldError[] DaMudanca(
+        MarcacaoInformada mudanca, string campo, HashSet<string> respondidas, IReadOnlyList<string> chavesAplicaveis)
+    {
+        IReadOnlyList<IdentificadorDoItem>? identificadores = Identificar(mudanca.Chave);
+        bool respostaDesconhecida = mudanca.Resposta is not null && mudanca.RespostaReconhecida is null;
+
+        return
+        [
+            .. DaChave(mudanca.Chave, respondidas, chavesAplicaveis).Select(recusa => new FieldError($"{campo}.chave", recusa, Identificadores: identificadores)),
+            .. respostaDesconhecida
+                ? [new FieldError($"{campo}.resposta", ConferenciaDaBancaErrors.RespostaInvalida(), Identificadores: identificadores)]
+                : Array.Empty<FieldError>(),
+        ];
+    }
 
     private static IEnumerable<FieldError> DaLista(IReadOnlyList<string> chavesAplicaveis) =>
         chavesAplicaveis.Count > ConteudoCifradoDasMarcacoes.MaximoDeRespostas

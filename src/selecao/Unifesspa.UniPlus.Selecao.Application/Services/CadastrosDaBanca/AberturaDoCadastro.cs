@@ -13,7 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 /// impede agora quem consulta de registrar o parecer ou de devolver o cadastro.
 /// </summary>
 public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadastros projecao, ConteudoLidoPelaBanca conteudos,
-    LeituraDaAnaliseDoCadastro analises, ImpedimentosDoCadastro impedimentos)
+    LeituraDaAnaliseDoCadastro analises, LeituraDasMarcacoesSalvas marcacoes, LeituraDaPreAnalise preAnalise,
+    ImpedimentosDoCadastro impedimentos)
 {
     internal async Task<Result<CadastroAbertoDto>> AbrirAsync(ObterCadastroDaBancaQuery query, CancellationToken cancellationToken)
     {
@@ -53,14 +54,19 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
         (IReadOnlyList<ImpedimentoDoParecerDto>? DoParecer, IReadOnlyList<ImpedimentoDoAtoDto>? DaDevolucao) lidos,
         CancellationToken cancellationToken)
     {
-        Result<AnaliseLida> analise = await analises.LerAsync(
-            new(cadastro.Leitor, cadastro.Recebido.Avaliacao, cadastro.NaVersao, conteudo), cancellationToken).ConfigureAwait(false);
-        if (analise.IsFailure)
-        {
-            return Result<CadastroAbertoDto>.Failure(analise.Error!);
-        }
+        CadastroAbertoParaLer paraLer = new(cadastro.Leitor, cadastro.Recebido.Avaliacao, cadastro.NaVersao, conteudo);
+        Result<AnaliseLida> analise = await analises.LerAsync(paraLer, cancellationToken).ConfigureAwait(false);
+        if (analise.IsFailure) return Result<CadastroAbertoDto>.Failure(analise.Error!);
+        Result<MarcacoesSalvas?> salvas = await marcacoes.LerAsync(paraLer, cancellationToken).ConfigureAwait(false);
+        if (salvas.IsFailure) return Result<CadastroAbertoDto>.Failure(salvas.Error!);
 
-        CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise.Value!, Versao(cadastro, conteudo), lidos);
+        PreAnaliseLida daPreAnalise = await preAnalise
+            .LerAsync(conteudo, cadastro.Recebido.Encaminhamento, salvas.Value, cancellationToken).ConfigureAwait(false);
+        CadastroAbertoDto aberto = Aberto(daLista, conteudo, (analise.Value!, salvas.Value), Versao(cadastro, conteudo), lidos) with
+        {
+            PreAnalise = daPreAnalise.PreAnalise,
+            RascunhoDaConferencia = daPreAnalise.Rascunho,
+        };
         return Result<CadastroAbertoDto>.Success(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao,
             await PodeRevelarCpfAsync(ato, cadastro.NaVersao, cancellationToken).ConfigureAwait(false)));
     }
@@ -77,16 +83,18 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
     private static CadastroAbertoDto ComQuemEAPessoa(CadastroAbertoDto aberto, IdentificacaoNoCadastro pessoa, bool? podeRevelarCpf) =>
         aberto with { NomeCivil = pessoa.NomeCivil, NomeSocial = pessoa.NomeSocial, Cpf = pessoa.Cpf, PodeRevelarCpf = podeRevelarCpf };
 
-    private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, AnaliseLida analise,
-        string versao,
+    // O rascunho é mais novo que o parecer: quando há os dois, as respostas são as dele.
+    private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo,
+        (AnaliseLida Analise, MarcacoesSalvas? Salvas) lidas, string versao,
         (IReadOnlyList<ImpedimentoDoParecerDto>? DoParecer, IReadOnlyList<ImpedimentoDoAtoDto>? DaDevolucao) impedimentos) =>
         new(daLista.AvaliacaoId, daLista.NumeroInscricao, daLista.Nome, daLista.Modalidade, daLista.Chamada, daLista.Situacao,
             daLista.AtribuidaAMim, daLista.AtribuidaA, versao)
         {
             MotivosDeDecisao = conteudo.Motivos,
-            ItensDeConferencia = analise.Responder(conteudo.ItensDeConferencia),
-            ParecerVigente = analise.Parecer?.ParaQuemLe(conteudo),
-            UltimaDevolucao = analise.UltimaDevolucao,
+            ItensDeConferencia = lidas.Salvas?.Responder(conteudo.ItensDeConferencia, conteudo.Documentos.EnviadoEm)
+                ?? lidas.Analise.Responder(conteudo.ItensDeConferencia),
+            ParecerVigente = lidas.Analise.Parecer?.ParaQuemLe(conteudo),
+            UltimaDevolucao = lidas.Analise.UltimaDevolucao,
             Itens = conteudo.Documentos.Itens,
             EnviadoEm = conteudo.Documentos.EnviadoEm,
             ImpedimentosDoParecer = impedimentos.DoParecer,

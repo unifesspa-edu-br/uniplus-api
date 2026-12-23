@@ -138,7 +138,7 @@ public sealed class AcessoAoCadastro(QuemLeOsCadastros quemLe, ICadastrosDaBanca
     /// </param>
     /// <param name="cancellationToken">Cancelamento.</param>
     internal async Task<Result<CadastroNaVersao>> NaVersaoDaChamadaAsync(CadastroRecebido cadastro,
-        Func<ConfiguracaoPublicada, Guid, BancaDaEtapa?> queServe, CancellationToken cancellationToken)
+        BancaDoCadastro queServe, CancellationToken cancellationToken)
     {
         EncaminhamentoDaConvocacao encaminhamento = cadastro.Encaminhamento;
         ConfiguracaoVigente versao = await LerVersaoDaChamadaAsync(encaminhamento, cancellationToken).ConfigureAwait(false);

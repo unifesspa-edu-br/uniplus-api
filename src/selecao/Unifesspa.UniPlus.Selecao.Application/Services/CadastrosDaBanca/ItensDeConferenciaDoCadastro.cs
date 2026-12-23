@@ -22,8 +22,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Os itens que a banca confere num cadastro e a escolha da lista de que saíram.</summary>
 /// <param name="EscolhaDaListaId">A escolha feita pela unidade; nula quando os itens são os do edital ou não há lista.</param>
-/// <param name="Itens">Os itens, na ordem da lista.</param>
-internal sealed record ItensAConferirLidos(Guid? EscolhaDaListaId, IReadOnlyList<ItemAConferirDto> Itens);
+/// <param name="Itens">Os que valem para o cadastro e a pessoa vê, na ordem da lista.</param>
+/// <param name="Ocultas">
+/// As chaves dos itens do edital que ela não vê por falta de permissão sobre o dado: não se sabe se valem.
+/// </param>
+internal sealed record ItensAConferirLidos(Guid? EscolhaDaListaId, IReadOnlyList<ItemAConferirDto> Itens, IReadOnlyList<string> Ocultas);
 
 /// <summary>
 /// Os itens que a banca confere num cadastro: os da lista que a unidade escolheu para a análise ou, sem escolha, os do edital da chamada
@@ -40,14 +43,10 @@ public sealed class ItensDeConferenciaDoCadastro(LeituraDosCadastros leitura, Ap
     {
         if (await EscolhaEmVigorAsync(cadastro, cancellationToken).ConfigureAwait(false) is { } escolha)
         {
-            return Result<ItensAConferirLidos>.Success(new(escolha.Id, Copiados(escolha)));
+            return Result<ItensAConferirLidos>.Success(new(escolha.Id, Copiados(escolha), Ocultas: []));
         }
 
-        Result<IReadOnlyList<ItemAConferirDto>> doEdital = await DoEditalAsync(avaliacaoId, cadastro, leitor, cancellationToken)
-            .ConfigureAwait(false);
-        return doEdital.IsFailure
-            ? Result<ItensAConferirLidos>.Failure(doEdital.Error!)
-            : Result<ItensAConferirLidos>.Success(new(EscolhaDaListaId: null, doEdital.Value!));
+        return await DoEditalAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A lista que a unidade escolheu para a análise do cadastro; nula enquanto ela não escolheu.</summary>
@@ -58,11 +57,38 @@ public sealed class ItensDeConferenciaDoCadastro(LeituraDosCadastros leitura, Ap
 
     /// <summary>Os itens da lista que alguém leu ao marcar: os da escolha registrada ou, sem ela, os do edital.</summary>
     internal async Task<Result<IReadOnlyList<ItemAConferirDto>>> DaListaLidaAsync(Guid? escolhaDaListaId, Guid avaliacaoId,
-        CadastroNaVersao cadastro, LeitorDosCadastros leitor, CancellationToken cancellationToken) =>
-        escolhaDaListaId is { } id
-            ? Result<IReadOnlyList<ItemAConferirDto>>.Success(
-                Copiados((await escolhas.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false))!))
-            : await DoEditalAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
+        CadastroNaVersao cadastro, LeitorDosCadastros leitor, CancellationToken cancellationToken)
+    {
+        if (escolhaDaListaId is { } id)
+        {
+            return Result<IReadOnlyList<ItemAConferirDto>>.Success(
+                Copiados((await escolhas.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false))!));
+        }
+
+        Result<ItensAConferirLidos> doEdital = await DoEditalAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
+        return doEdital.IsFailure
+            ? Result<IReadOnlyList<ItemAConferirDto>>.Failure(doEdital.Error!)
+            : Result<IReadOnlyList<ItemAConferirDto>>.Success(doEdital.Value!.Itens);
+    }
+
+    /// <summary>
+    /// As chaves dos itens da lista atual que já estavam, com o mesmo texto, na lista lida ao marcar: só a resposta deles se conserva.
+    /// </summary>
+    internal async Task<Result<IReadOnlyList<string>>> ChavesQueContinuamAsync(
+        Guid? escolhaLida, CadastroAbertoParaLer aberto, CancellationToken cancellationToken)
+    {
+        if (escolhaLida == aberto.Conteudo.EscolhaDaListaId)
+        {
+            return Result<IReadOnlyList<string>>.Success(aberto.Conteudo.ChavesDeConferencia());
+        }
+
+        Result<IReadOnlyList<ItemAConferirDto>> lidos = await DaListaLidaAsync(
+            escolhaLida, aberto.Avaliacao.Id, aberto.NaVersao, aberto.Leitor, cancellationToken).ConfigureAwait(false);
+        return lidos.IsFailure
+            ? Result<IReadOnlyList<string>>.Failure(lidos.Error!)
+            : Result<IReadOnlyList<string>>.Success([.. aberto.Conteudo.ItensDeConferencia.Where(item =>
+                lidos.Value!.Any(lido => lido.Chave == item.Chave && lido.Texto == item.Texto)).Select(static item => item.Chave)]);
+    }
 
     /// <summary>Cada resposta com o texto do item na lista lida; a de item que a lista não traz para quem consulta não sai.</summary>
     internal static IReadOnlyList<MarcacaoDoParecerDto> ComTexto(
@@ -78,7 +104,7 @@ public sealed class ItensDeConferenciaDoCadastro(LeituraDosCadastros leitura, Ap
     private static IReadOnlyList<ItemAConferirDto> Copiados(EscolhaDaListaDeConferencia escolha) =>
         [.. escolha.Itens.Select(static item => new ItemAConferirDto(item.Chave.Valor, item.Texto))];
 
-    private async Task<Result<IReadOnlyList<ItemAConferirDto>>> DoEditalAsync(
+    private async Task<Result<ItensAConferirLidos>> DoEditalAsync(
         Guid avaliacaoId, CadastroNaVersao cadastro, LeitorDosCadastros leitor, CancellationToken cancellationToken)
     {
         ItemDeConferencia[] declarados = [.. (cadastro.Versao.Configuracao.Avaliacao.ConferenciasDasBancas.Buscar(cadastro.Banca.Chave)?.Itens ?? [])
@@ -87,10 +113,16 @@ public sealed class ItensDeConferenciaDoCadastro(LeituraDosCadastros leitura, Ap
             cadastro, leitor, [.. declarados.Where(static item => item.Predicado is not null)], cancellationToken).ConfigureAwait(false);
         Result<IReadOnlySet<ChaveLocal>> queValem = await QueValemAsync(avaliacaoId, cadastro, comCondicao, cancellationToken).ConfigureAwait(false);
         return queValem.IsFailure
-            ? Result<IReadOnlyList<ItemAConferirDto>>.Failure(queValem.Error!)
-            : Result<IReadOnlyList<ItemAConferirDto>>.Success([.. declarados.Where(item => item.Predicado is null || queValem.Value!.Contains(item.Chave))
-                .Select(static item => new ItemAConferirDto(item.Chave.Valor, item.Texto))]);
+            ? Result<ItensAConferirLidos>.Failure(queValem.Error!)
+            : Result<ItensAConferirLidos>.Success(Apurados(declarados, comCondicao, queValem.Value!));
     }
+
+    private static ItensAConferirLidos Apurados(
+        ItemDeConferencia[] declarados, ItemDeConferencia[] comCondicaoVisiveis, IReadOnlySet<ChaveLocal> queValem) => new(
+            EscolhaDaListaId: null,
+            [.. declarados.Where(item => item.Predicado is null || queValem.Contains(item.Chave))
+                .Select(static item => new ItemAConferirDto(item.Chave.Valor, item.Texto))],
+            [.. declarados.Where(item => item.Predicado is not null && !comCondicaoVisiveis.Contains(item)).Select(static item => item.Chave.Valor)]);
 
     private async Task<ItemDeConferencia[]> VisiveisAsync(
         CadastroNaVersao cadastro, LeitorDosCadastros leitor, ItemDeConferencia[] comCondicao, CancellationToken cancellationToken)

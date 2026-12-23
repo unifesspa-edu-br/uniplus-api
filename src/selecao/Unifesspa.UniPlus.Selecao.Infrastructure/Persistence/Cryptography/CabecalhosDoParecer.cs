@@ -3,11 +3,13 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 
 /// <summary>O que o conteúdo cifrado leva além do texto, a começar pelo identificador do registro a que pertence.</summary>
@@ -78,6 +80,84 @@ internal sealed record ResultadoGravado(int Sentido, int Forma, int Favoraveis, 
     internal ResultadoDaVotacao Ler() => Enum.IsDefined((SentidoDoMotivo)Sentido) && Enum.IsDefined((FormaDoResultado)Forma)
         ? new(new((SentidoDoMotivo)Sentido, Favoraveis, Desfavoraveis), (FormaDoResultado)Forma)
         : throw new InvalidOperationException("O conteúdo cifrado tem um resultado de votação que não existe.");
+}
+
+// Cada conjunto de envios vai uma vez, e a marcação aponta a posição dele: o maior rascunho precisa caber na coluna.
+internal sealed record CabecalhoDoRascunho(
+    Guid Id, IReadOnlyList<IReadOnlyList<Guid>> Envios, IReadOnlyList<MarcacaoDoRascunhoGravada> Marcacoes, Guid? EscolhaDaListaId)
+    : ICabecalhoCifrado
+{
+    // Ausentes no rascunho sem pedido: só a pré-análise os grava, e o das demais bancas fica do mesmo tamanho.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<PedidoGravado>? Pedidos { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ParecerPreliminarGravado? ParecerPreliminar { get; init; }
+
+    internal static CabecalhoDoRascunho De(ConteudoDoRascunho conteudo)
+    {
+        List<string> vistos = [.. conteudo.Marcacoes.Select(static marcacao => Chave(marcacao.Comprovantes)).Distinct(StringComparer.Ordinal)];
+        return new(conteudo.RascunhoId,
+            [.. vistos.Select(visto => conteudo.Marcacoes.First(marcacao => Chave(marcacao.Comprovantes) == visto).Comprovantes)],
+            [.. conteudo.Marcacoes.Select(marcacao => new MarcacaoDoRascunhoGravada(marcacao.Chave, (int)marcacao.Resposta,
+                marcacao.MarcadaEm.ToUnixTimeMilliseconds(), vistos.IndexOf(Chave(marcacao.Comprovantes))))], conteudo.EscolhaDaListaId)
+        {
+            Pedidos = conteudo.Pedidos.Count == 0 ? null : [.. conteudo.Pedidos.Select(PedidoGravado.De)],
+            ParecerPreliminar = ParecerPreliminarGravado.De(conteudo.ParecerPreliminar),
+        };
+    }
+
+    internal ConteudoDoRascunho Ler() => new(Id, EscolhaDaListaId, [.. Marcacoes.Select(gravada => gravada.Ler(Envios))])
+    {
+        Pedidos = [.. (Pedidos ?? []).Select(static gravado => gravado.Ler())],
+        ParecerPreliminar = ParecerPreliminar?.Ler(),
+    };
+
+    public override string ToString() => nameof(CabecalhoDoRascunho);
+
+    private static string Chave(IReadOnlyList<Guid> comprovantes) => string.Join(';', comprovantes);
+}
+
+internal sealed record MarcacaoDoRascunhoGravada(
+    [property: JsonPropertyName("c")] string Chave,
+    [property: JsonPropertyName("r")] int Resposta,
+    [property: JsonPropertyName("m")] long MarcadaEm,
+    [property: JsonPropertyName("e")] int Envios)
+{
+    internal MarcacaoDoRascunho Ler(IReadOnlyList<IReadOnlyList<Guid>> envios) =>
+        Enum.IsDefined((RespostaDaConferencia)Resposta) && Envios >= 0 && Envios < envios.Count
+            ? new(Chave, (RespostaDaConferencia)Resposta, DateTimeOffset.FromUnixTimeMilliseconds(MarcadaEm), envios[Envios])
+            : throw new InvalidOperationException("O conteúdo cifrado tem uma marcação que não existe.");
+
+    public override string ToString() => nameof(MarcacaoDoRascunhoGravada);
+}
+
+internal sealed record PedidoGravado(
+    [property: JsonPropertyName("x")] Guid? ExigenciaId,
+    [property: JsonPropertyName("d")] string? DadoCodigo,
+    [property: JsonPropertyName("o")] string? OcorrenciaId,
+    [property: JsonPropertyName("f")] string FormularioCodigo,
+    [property: JsonPropertyName("m")] Guid MotivoId,
+    [property: JsonPropertyName("t")] string? Explicacao)
+{
+    internal static PedidoGravado De(PedidoDoRascunho pedido) => new(pedido.Item.ExigenciaId, pedido.Item.DadoCodigo,
+        pedido.Item.OcorrenciaId, pedido.FormularioCodigo, pedido.MotivoId, pedido.Explicacao);
+
+    internal PedidoDoRascunho Ler() => new(new(ExigenciaId, DadoCodigo, OcorrenciaId), FormularioCodigo, MotivoId, Explicacao);
+
+    public override string ToString() => nameof(PedidoGravado);
+}
+
+internal sealed record ParecerPreliminarGravado(
+    [property: JsonPropertyName("m")] Guid MotivoId,
+    [property: JsonPropertyName("t")] string? Texto)
+{
+    internal static ParecerPreliminarGravado? De(ParecerPreliminarDoRascunho? parecer) =>
+        parecer is null ? null : new(parecer.MotivoId, parecer.Texto);
+
+    internal ParecerPreliminarDoRascunho Ler() => new(MotivoId, Texto);
+
+    public override string ToString() => nameof(ParecerPreliminarGravado);
 }
 
 /// <summary>Escreve e lê o cabeçalho em JSON. Mudar o nome de uma propriedade impede ler o que já está gravado.</summary>

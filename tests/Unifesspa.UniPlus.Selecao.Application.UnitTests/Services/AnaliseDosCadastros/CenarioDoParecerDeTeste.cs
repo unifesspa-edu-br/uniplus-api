@@ -23,6 +23,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.MarcacoesDaConferencia;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
@@ -55,13 +56,14 @@ internal sealed class CenarioDoParecerDeTeste
     private readonly Guid _comprovanteDaInscricaoId = Guid.CreateVersion7();
     private readonly VersaoConfiguracao _versaoDaChamada;
     private readonly VersaoConfiguracao _versaoVigente;
-    private readonly BancaDaEtapa _banca = BancaQueAvaliaCadastrosDeTeste.Criar();
+    private readonly BancaDaEtapa _banca;
     private readonly ProdutoDaEtapa _produto = ProdutoDaEtapa.Criar(CenarioDosProdutosPrevistos.Materia, PapelDaPublicacaoPrevista.Definitivo);
     private readonly EtapaProcesso _etapa;
     private string _faseChave = string.Empty;
 
-    internal CenarioDoParecerDeTeste()
+    internal CenarioDoParecerDeTeste(BancaDaEtapa? banca = null)
     {
+        _banca = banca ?? BancaQueAvaliaCadastrosDeTeste.Criar();
         _etapa = Etapa("entrevista", "ENTREVISTA", notaDeOrigemNoEnem: false, Fase, [_banca]);
         FaseCronograma fase = FaseSemHomologacao(Fase, BancaDeHomologacao("banca_da_fase"));
         _versaoDaChamada = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(_processoId);
@@ -69,8 +71,7 @@ internal sealed class CenarioDoParecerDeTeste
         Ato = new(_versaoVigente.Id, new UnidadeDaFase(fase.Id, UnidadesDeTeste.Ceps.OrigemId), fase.TipoFaseOrigemId,
             VinculosDaBanca.From(fase.Id, _banca.Id, _etapa.Id, _versaoVigente.Id).Value!);
         Designacao = DesignacaoNaBanca.Criar(_banca.Id, Pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Instante);
-        Encaminhamento = EncaminhamentoDaConvocacao.Criar(new(ChamadaId, NumeroDaChamada.Criar(1).Value!, _processoId, _versaoDaChamada.Id),
-            new(Guid.CreateVersion7(), Guid.CreateVersion7(), "AC"), _banca.Id, _banca.Id, Instante);
+        Encaminhamento = EncaminharABanca();
         Avaliacao = AvaliacaoDaConvocacao.Do(Encaminhamento);
         Avaliacao.Assumir(Designacao, Instante);
         Itens = ItensDaAnaliseDeTeste.ComUmDocumento(_etapa.Id, Avaliacao.Id);
@@ -113,6 +114,7 @@ internal sealed class CenarioDoParecerDeTeste
     internal ICifradorDoParecer Cifrador { get; } = Substitute.For<ICifradorDoParecer>();
     private readonly List<Guid> _enviosNovos = [];
 
+    internal IRascunhosDaConferenciaRepository Rascunhos { get; } = Substitute.For<IRascunhosDaConferenciaRepository>();
     internal IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
     internal IComprovanteDaInscricaoRepository Comprovantes { get; } = Substitute.For<IComprovanteDaInscricaoRepository>();
     internal IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
@@ -190,7 +192,7 @@ internal sealed class CenarioDoParecerDeTeste
     internal LeituraDaSituacaoDaBanca SituacaoDaBanca() => new(new ConfiguracaoVigenteDoProcesso(Processos, _codecs),
         new(new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, _codecs))));
 
-    internal Task<Result<ParecerDaBanca>> GravarAsync(ParecerPreparado preparado) => new GravacaoDoParecer(Avaliacoes, Unidade)
+    internal Task<Result<ParecerDaBanca>> GravarAsync(ParecerPreparado preparado) => new GravacaoDoParecer(Avaliacoes, Rascunhos, Unidade)
         .GravarAsync(new(Avaliacao, Designacao), preparado, ComprovantesLidos, Instante, CancellationToken.None);
 
     /// <summary>O registro inteiro, do cadastro já lido até a gravação.</summary>
@@ -198,7 +200,7 @@ internal sealed class CenarioDoParecerDeTeste
         ParecerInformado? parecer = null, bool comDocumentos = true, string? versaoDasMarcacoes = null)
     {
         PedidoSobreOCadastro pedido = Pedido(versaoDasMarcacoes: versaoDasMarcacoes);
-        ConclusaoDoParecer conclusao = new(Conferencia(), new(Cifrador, Avaliacoes), new(Avaliacoes, Unidade), Avaliacoes, new(Comprovantes),
+        ConclusaoDoParecer conclusao = new(Conferencia(), new(Cifrador, Avaliacoes), new(Avaliacoes, Rascunhos, Unidade), Avaliacoes, new(Comprovantes),
             new(Processos, Substitute.For<IComposicaoDaBancaRepository>(), Designacoes, Avaliacoes), Autoria());
         return conclusao.ConcluirAsync(
             new(_processoId, Ato, Avaliacao.Id, pedido.Precondicao, versaoDasMarcacoes, parecer ?? Aceite()),
@@ -209,10 +211,14 @@ internal sealed class CenarioDoParecerDeTeste
     internal void ReceberEnvio() => Comprovantes.ObterEmissoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
         .Returns([new EmissaoDoComprovante(Encaminhamento.InscricaoId, Instante)]);
 
-    private DocumentosDoParecer Documentos()
+    /// <summary>
+    /// Os documentos lidos antes das travas. Quem lê e a versão da chamada ficam de fora: só a lista do edital os usa, e o cenário não a lê.
+    /// </summary>
+    internal DocumentosDoParecer Documentos(IReadOnlyList<ItemAConferirDto>? itensDeConferencia = null)
     {
         CadastroLidoParaOParecer lido = Lido();
-        return new(lido.Itens, lido.ItensSemAcesso, lido.Arquivos, ComprovantesLidos, lido.Conteudo);
+        return new(lido.Itens, lido.ItensSemAcesso, lido.Arquivos, ComprovantesLidos,
+            new(null!, Avaliacao, null!, lido.Conteudo with { ItensDeConferencia = itensDeConferencia ?? [] }));
     }
 
     private static AutoriaDoAto Autoria()
@@ -224,6 +230,9 @@ internal sealed class CenarioDoParecerDeTeste
         relogio.GetUtcNow().Returns(Instante);
         return new(usuario, relogio);
     }
+
+    internal ConferenciaDoEstadoDoCadastro ConferenciaDeMarcacao() => new(
+        new(Verificador, Designacoes), Busca(), Avaliacoes, SituacaoDaBanca());
 
     internal void DecidirAcesso(ResultadoDoAcesso resultado) =>
         Verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
@@ -252,6 +261,10 @@ internal sealed class CenarioDoParecerDeTeste
             Etapa("entrevista", "ENTREVISTA", notaDeOrigemNoEnem: false, Fase, [mesmaBanca])));
     }
 
+    /// <summary>A configuração em vigor, que uma retificação deixou diferente da que a chamada segue.</summary>
+    internal void RetificarAVigente(ConfiguracaoPublicada configuracao) =>
+        DivulgacaoDeTeste.ConfigurarVersao(Processos, _codecs, _versaoVigente, configuracao);
+
     internal void CancelarAInscricao() => InscricaoNaSituacao(SituacaoInscricao.Cancelada);
 
     private void InscricaoNaSituacao(SituacaoInscricao situacao) =>
@@ -279,11 +292,10 @@ internal sealed class CenarioDoParecerDeTeste
     {
         Reader.ObterAsync(Arg.Any<CadastrosVisiveis>(), Avaliacao.Id, Arg.Any<CancellationToken>())
             .Returns(new CadastroRecebido(Avaliacao, Encaminhamento) { VersaoDaAvaliacao = VersaoDaLinha });
-        PedidoSobreOCadastro pedido = Pedido();
-        LeituraDoCadastroParaOParecer leitura = new(new QuemLeOsCadastros(Verificador, Designacoes, Autoria()), Reader,
+        LeituraDoCadastroAntesDasTravas leitura = new(new QuemLeOsCadastros(Verificador, Designacoes, Autoria()), Reader,
             new AcessoAoCadastro(new(Verificador, Designacoes, Autoria()), Reader, Verificador,
                 new ConfiguracaoVigenteDoProcesso(Processos, _codecs), InicioDaAnalise(), TimeProvider.System), null!, null!);
-        return leitura.LerAsync(new(_processoId, Ato, avaliacaoId, pedido.Precondicao, null, Aceite()), CancellationToken.None);
+        return leitura.LerAsync(Ato, _processoId, avaliacaoId, BancaQueAnalisaCadastros.QueDistribui, CancellationToken.None);
     }
 
     private ICadastrosDaBancaReader Reader { get; } = Substitute.For<ICadastrosDaBancaReader>();
@@ -299,16 +311,18 @@ internal sealed class CenarioDoParecerDeTeste
             AtoCorrigidoId: null, MotivoDaCorrecao: null),
         Instante).Value!;
 
+    private EncaminhamentoDaConvocacao EncaminharABanca() =>
+        EncaminhamentoDaConvocacao.Criar(new(ChamadaId, NumeroDaChamada.Criar(1).Value!, _processoId, _versaoDaChamada.Id),
+            new(Guid.CreateVersion7(), Guid.CreateVersion7(), "AC"), _banca.Id, _banca.Id, Instante);
+
     private void PrepararLeituras(FaseCronograma fase)
     {
         ConfiguracaoPublicada configuracao = Configuracao([fase], _etapa);
         DecidirAcesso(ResultadoDoAcesso.Permitido);
         DivulgacaoDeTeste.ConfigurarVersao(Processos, _codecs, _versaoDaChamada, configuracao);
         DivulgacaoDeTeste.ConfigurarDivulgada(Processos, _codecs, _versaoVigente, configuracao);
-        Processos.ObterVersoesAsync(_processoId, Arg.Any<CancellationToken>()).Returns([_versaoDaChamada, _versaoVigente]);
+        PrepararAsVersoesDoProcesso();
         PrepararOEnvioNaFase(fase);
-        Processos.ObterVersaoVigenteAsync(_processoId, Instante, Arg.Any<CancellationToken>()).Returns(_versaoVigente);
-        Processos.ObterVersaoDoProcessoAsync(_processoId, _versaoDaChamada.Id, Arg.Any<CancellationToken>()).Returns(_versaoDaChamada);
         Atos.ListarDoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns([]);
         Designacoes.ObterEmExercicioAsync(_banca.Id, Pessoa, Instante, Arg.Any<CancellationToken>()).Returns(Designacao);
         Avaliacoes.ObterNaBancaAsync(Avaliacao.Id, _banca.Id, Arg.Any<CancellationToken>()).Returns(new CadastroNaBanca(
@@ -322,6 +336,13 @@ internal sealed class CenarioDoParecerDeTeste
         _faseChave = fase.Chave.Valor;
         EncerrarOEnvioEm(Instante.AddDays(-1));
         InscricaoNaSituacao(SituacaoInscricao.Enviada);
+    }
+
+    private void PrepararAsVersoesDoProcesso()
+    {
+        Processos.ObterVersoesAsync(_processoId, Arg.Any<CancellationToken>()).Returns([_versaoDaChamada, _versaoVigente]);
+        Processos.ObterVersaoVigenteAsync(_processoId, Instante, Arg.Any<CancellationToken>()).Returns(_versaoVigente);
+        Processos.ObterVersaoDoProcessoAsync(_processoId, _versaoDaChamada.Id, Arg.Any<CancellationToken>()).Returns(_versaoDaChamada);
     }
 
     /// <summary>A cifra de teste: os identificadores são os do parecer, e o conteúdo é um byte qualquer.</summary>

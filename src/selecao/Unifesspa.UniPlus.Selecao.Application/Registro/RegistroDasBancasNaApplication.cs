@@ -9,9 +9,12 @@ using Services.AtribuicaoDosCadastros;
 using Services.CadastroDasBancas;
 using Services.CadastrosDaBanca;
 using Services.ComposicaoDasBancas;
+using Services.Convocacoes;
 using Services.ConvocadosDaBiopsicossocial;
 using Services.EncaminhamentoAsBancas;
 using Services.IndicacaoDaBanca;
+using Services.MarcacoesDaConferencia;
+using Services.PreAnalise;
 using Services.VotacaoNasBancas;
 
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
@@ -35,6 +38,7 @@ internal static class RegistroDasBancasNaApplication
         AddVotacaoDasBancas(services);
         services.AddAgendaDasBancas();
         AddConsultaDosCadastros(services);
+        AddPreAnalise(services);
     }
 
     private static void AddCadastroDasBancas(IServiceCollection services)
@@ -132,7 +136,10 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<ConferenciaDoEstadoParaOParecer>();
         services.AddScoped<GravacaoDoParecer>();
         services.AddScoped<ConclusaoDoParecer>();
-        services.AddScoped<LeituraDoCadastroParaOParecer>();
+        services.AddScoped<LeituraDoCadastroAntesDasTravas>();
+        services.AddScoped<PreparoDasMarcacoes>();
+        services.AddScoped<ConferenciaDoEstadoDoCadastro>();
+        services.AddScoped<GravacaoDasMarcacoes>();
     }
 
     private static void AddDevolucaoDoCadastro(IServiceCollection services)
@@ -172,6 +179,19 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<ImpedimentosDoCadastro>();
         services.AddScoped<AberturaDoArquivoDoCadastro>();
         services.AddScoped<RevelacaoDoCpfDoCadastro>();
+    }
+
+    private static void AddPreAnalise(IServiceCollection services)
+    {
+        services.AddScoped<FormulariosDaBancaNaConvocacao>();
+        services.AddScoped<ContextoDosPedidosDoCadastro>();
+        AddLeiturasDaPreAnalise(services);
+    }
+
+    private static void AddLeiturasDaPreAnalise(IServiceCollection services)
+    {
+        services.AddScoped<LeituraDasMarcacoesSalvas>();
+        services.AddScoped<LeituraDaPreAnalise>();
     }
 
     private static void AddComposicaoDasBancas(IServiceCollection services)

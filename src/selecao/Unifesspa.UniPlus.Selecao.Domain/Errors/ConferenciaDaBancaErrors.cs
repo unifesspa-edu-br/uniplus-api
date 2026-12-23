@@ -7,6 +7,10 @@ public static class ConferenciaDaBancaErrors
 {
     public static DomainError ItemDeConferenciaNaoInformado() => new(CodigosDeValidacao.Obrigatorio, "Informe de qual item de conferência é a resposta.");
 
+    public static DomainError NenhumaMarcacaoInformada() => new(CodigosDeValidacao.Obrigatorio, "Informe ao menos uma alteração.");
+
+    public static DomainError SomenteNaPreAnalise() => new(ConferenciaDaBancaErrorCodes.SomenteNaPreAnalise,
+        "Só a pré-análise pede reenvio e registra parecer preliminar.");
     public static DomainError RespostaNaoInformada() => new(CodigosDeValidacao.Obrigatorio, "Informe a resposta do item de conferência.");
 
     public static DomainError MarcacaoNaoSeAplica() => new(ConferenciaDaBancaErrorCodes.MarcacaoNaoSeAplica, "Retire a marcação deste item.");

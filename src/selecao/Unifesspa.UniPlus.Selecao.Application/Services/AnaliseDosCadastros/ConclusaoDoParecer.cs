@@ -45,27 +45,16 @@ public sealed class ConclusaoDoParecer(ConferenciaDoEstadoParaOParecer conferenc
     private async Task<Result<ParecerRegistradoDto>> ConferirAsync(RegistrarParecerDaBancaCommand command, CadastroLidoAntesDasTravas lido,
         Result<ParecerPreparado>? preparado, PessoaDaBanca pessoa, DateTimeOffset instante, CancellationToken cancellationToken)
     {
+        string? rascunho = await gravacao.VersaoDasMarcacoesAsync(lido.Avaliacao.AtribuicaoVigenteId, cancellationToken).ConfigureAwait(false);
         Result<CadastroLiberado> liberado = await conferencia.ConferirAsync(
             new(command.ProcessoSeletivoId, command.AtoAutorizado, command.AvaliacaoId, command.Precondicao, command.VersaoDasMarcacoes),
-            new(lido.Encaminhamento, await RelidosAsync(lido, cancellationToken).ConfigureAwait(false), null),
+            new(lido.Encaminhamento, await lido.RelerAsync(envios, cancellationToken).ConfigureAwait(false), rascunho),
             pessoa, instante, cancellationToken).ConfigureAwait(false);
         if (liberado.IsFailure) return Result<ParecerRegistradoDto>.ValidationFailure(liberado.Errors);
         // A conferência só libera o cadastro cujos documentos foram lidos, e com eles o parecer foi preparado.
         return preparado!.IsFailure
             ? Result<ParecerRegistradoDto>.ValidationFailure(preparado.Errors)
             : await GravarAsync(liberado.Value!, preparado.Value!, lido.Documentos!, instante, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<DocumentosRelidos?> RelidosAsync(CadastroLidoAntesDasTravas lido, CancellationToken cancellationToken)
-    {
-        if (lido is not { Documentos: { } documentos, Envios: { } vistos })
-        {
-            return null;
-        }
-
-        bool chegouOutro = await envios.ChegouOutroDepoisAsync(vistos, cancellationToken).ConfigureAwait(false);
-        return new(documentos.Itens, documentos.ComprovantesDaRevisao, documentos.Conteudo.EscolhaDaListaId,
-            documentos.Conteudo.Documentos.EnviadoEm is not null, EnvioDepoisDaLeitura: chegouOutro);
     }
 
     private async Task<Result<ParecerRegistradoDto>> GravarAsync(CadastroLiberado cadastro, ParecerPreparado preparado,

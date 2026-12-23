@@ -36,6 +36,18 @@ public sealed class LeituraDaSituacaoDaBanca(ConfiguracaoVigenteDoProcesso confi
                 new(ato.RecusaPorConfiguracaoAlterada(vigente.Value!.VersaoConfiguracaoId), publicado.Value));
     }
 
+    /// <summary>A situação da banca que não produz resultado: nenhuma publicação a impede. Falha quando a configuração não pode ser lida.</summary>
+    internal async Task<Result<SituacaoDaBancaNaChamada>> LerSemResultadoAsync(AtoAutorizadoDaBanca ato,
+        Guid processoSeletivoId, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        Result<ConfiguracaoVigente> vigente = await configuracoes
+            .LerAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
+        return vigente.IsFailure
+            ? Result<SituacaoDaBancaNaChamada>.Failure(vigente.Error!)
+            : Result<SituacaoDaBancaNaChamada>.Success(
+                new(ato.RecusaPorConfiguracaoAlterada(vigente.Value!.VersaoConfiguracaoId), ResultadoPublicado: false));
+    }
+
     private static BancaNaChamada Banca(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento) => new(
         encaminhamento.ProcessoSeletivoId, encaminhamento.ChamadaId, ato.Vinculos.BancaId, ato.TipoFaseOrigemId, ato.Vinculos.EtapaId);
 }

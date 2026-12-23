@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CadastrosDaBanca;
@@ -18,7 +19,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
-using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ParecerComMotivoDeFaltaDeEnvioTests
 {
@@ -37,7 +37,7 @@ public sealed class ParecerComMotivoDeFaltaDeEnvioTests
         ParecerInformado parecer = new(null, null,
             [new DecisaoInformada(item, "NAO_ACEITO", motivo.MotivoDeDecisaoOrigemId, "O documento não atende.", [], null, null)], []);
 
-        DocumentosDoParecer documentos = (await LerAsync(cenario, cadastro, parecer)).Value!.Documentos!;
+        DocumentosDoParecer documentos = (await LerAsync(cenario, cadastro)).Value!.Documentos!;
         Result<ParecerPreparado> preparado = await new PreparoDoParecer(cenario.Cifrador, cenario.Avaliacoes).PrepararAsync(parecer,
             new(cadastro.Avaliacao, cadastro.Avaliacao.DesignacaoId!.Value, documentos.Itens, documentos.ItensSemAcesso, documentos.Arquivos,
                 documentos.Conteudo), CancellationToken.None);
@@ -45,19 +45,16 @@ public sealed class ParecerComMotivoDeFaltaDeEnvioTests
         preparado.Errors.Any(static erro => erro.Error.Code == ParecerDaBancaErrorCodes.MotivoInvalido).Should().Be(recusado);
     }
 
-    private static Task<Result<CadastroLidoAntesDasTravas>> LerAsync(
-        CenarioDaConsultaDosCadastros cenario, CadastroRecebido cadastro, ParecerInformado parecer)
+    private static Task<Result<CadastroLidoAntesDasTravas>> LerAsync(CenarioDaConsultaDosCadastros cenario, CadastroRecebido cadastro)
     {
         (LeituraDosCadastros envios, ApuracaoDosCadastros apuracao) = cenario.LeituraDosEnvios();
         AcessoAoConteudoDoCadastro acesso = cenario.Conteudo();
         ConteudoLidoPelaBanca conteudos = new(cenario.Motivos, new ItensDeConferenciaDoCadastro(envios, apuracao, acesso, cenario.Escolhas),
             new ItensDoCadastroAberto(new(acesso, envios, apuracao)));
-        LeituraDoCadastroParaOParecer leitura = new(new(cenario.Verificador, cenario.Designacoes, cenario.Autoria()), cenario.Reader,
+        LeituraDoCadastroAntesDasTravas leitura = new(new(cenario.Verificador, cenario.Designacoes, cenario.Autoria()), cenario.Reader,
             cenario.Cadastros(), conteudos, new(cenario.Comprovantes));
-        PrecondicaoIfMatch precondicao = PrecondicaoIfMatch.DeTags(
-            [RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, cenario.ComprovantesDaLeitura(cadastro), null)]);
 
-        return leitura.LerAsync(new(cenario.Processo.ProcessoId, cenario.Ato, cadastro.Avaliacao.Id, precondicao, null, parecer),
+        return leitura.LerAsync(cenario.Ato, cenario.Processo.ProcessoId, cadastro.Avaliacao.Id, BancaQueAnalisaCadastros.QueDistribui,
             CancellationToken.None);
     }
 }

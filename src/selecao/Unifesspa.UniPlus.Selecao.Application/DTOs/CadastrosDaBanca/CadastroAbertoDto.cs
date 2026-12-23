@@ -63,6 +63,14 @@ public sealed record CadastroAbertoDto(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public UltimaDevolucaoDto? UltimaDevolucao { get; init; }
 
+    /// <summary>As marcações salvas antes do registro, só para quem está com o cadastro; ausente quando não há.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RascunhoDaConferenciaDto? RascunhoDaConferencia { get; init; }
+
+    /// <summary>Presente só na banca de pré-análise.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PreAnaliseDoCadastroDto? PreAnalise { get; init; }
+
     /// <summary>Os documentos que a banca analisa ou só confere, entregues ou não: os da pessoa candidata e os das pessoas da família, na ordem do edital.</summary>
     public required IReadOnlyList<ItemDoCadastroDto> Itens { get; init; }
 
@@ -149,4 +157,25 @@ public sealed record ItemAConferirDto(string Chave, string Texto)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [AceitaCodigosDe<RespostaDaConferencia>]
     public string? Resposta { get; init; }
+
+    /// <summary>Quando a resposta salva foi marcada; ausente no item sem marcação salva.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? MarcadaEm { get; init; }
+
+    /// <summary>Presente quando a pessoa convocada enviou de novo depois da marcação salva.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AnteriorAoReenvio { get; init; }
+}
+
+/// <summary>O rascunho das marcações.</summary>
+/// <param name="VersaoDasMarcacoes">A versão a informar na próxima gravação e no registro.</param>
+/// <param name="GravadoEm">Quando foi gravado pela última vez.</param>
+public sealed record RascunhoDaConferenciaDto(string VersaoDasMarcacoes, DateTimeOffset GravadoEm)
+{
+    /// <summary>Só na pré-análise: os pedidos ainda não entregues sobre o que quem lê pode ver.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<PedidoDoRascunhoDto>? Pedidos { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ParecerPreliminarDoRascunhoDto? ParecerPreliminar { get; init; }
 }

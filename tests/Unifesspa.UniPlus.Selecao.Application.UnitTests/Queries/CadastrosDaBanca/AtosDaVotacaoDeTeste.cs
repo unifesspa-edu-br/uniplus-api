@@ -188,6 +188,6 @@ internal sealed class AtosDaVotacaoDeTeste
         PreparoDoParecerDaVotacao preparo = new(_consulta.Cifrador, _consulta.Avaliacoes, _consulta.Votacoes);
         LeituraDosDocumentosEmVotacao documentos = Documentacao();
         return new(Leitura(), documentos, preparo, Trava(),
-            new ConclusaoPelaVotacao(Situacao(), documentos, preparo, new(_consulta.Avaliacoes, Unidade), _consulta.Avaliacoes));
+            new ConclusaoPelaVotacao(Situacao(), documentos, preparo, new(_consulta.Avaliacoes, _consulta.Rascunhos, Unidade), _consulta.Avaliacoes));
     }
 }

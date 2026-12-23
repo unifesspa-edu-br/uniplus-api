@@ -30,7 +30,7 @@ internal sealed class MomentoDeAssumirDeTeste
     internal IPreenchimentoDaConvocacaoRepository Preenchimentos { get; } = Substitute.For<IPreenchimentoDaConvocacaoRepository>();
 
     internal ConferenciaDoMomentoDeAssumir Conferencia(IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) =>
-        new(Convocacoes, processos, codecs, Preenchimentos,
+        new(new(Convocacoes, processos, codecs), Preenchimentos,
             new InicioDaAnaliseDaConvocacao(Chamadas, processos, codecs, DivulgacaoDeTeste.Fuso()));
 
     /// <summary>A chamada do cadastro, com o período de envio até <paramref name="fim"/>.</summary>
