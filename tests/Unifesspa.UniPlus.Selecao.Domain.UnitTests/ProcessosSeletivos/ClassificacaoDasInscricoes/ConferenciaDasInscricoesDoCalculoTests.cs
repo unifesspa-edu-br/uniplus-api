@@ -107,6 +107,19 @@ public sealed class ConferenciaDasInscricoesDoCalculoTests
             .Equal(aponta ? [(CausaDaPendenciaDoCalculo.DadoDeDesempateAusente, Fernanda, CursoA, null)] : []);
     }
 
+    [Fact(DisplayName = "Quem ficou sem vaga nos dois cursos e não indicou o da lista de espera aparece em ambos; quem tem vaga ou indicou, não")]
+    public void Conferir_SemCursoDaListaDeEspera_ApontaOsDoisCursos()
+    {
+        InscricoesConferidasParaOCalculo conferidas = Conferir(2, SemPendencia, [],
+            Pessoa(Fernanda, ComNota(900m)).Escolhendo(CursoA, CursoB), Pessoa(Marlene, ComNota(850m)).Escolhendo(CursoB),
+            Pessoa(Helena, ComNota(700m)).Escolhendo(CursoB, CursoA), Pessoa(Leandro, ComNota(600m)).Escolhendo(CursoA, CursoB).EsperandoEm(CursoB));
+
+        conferidas.Classificacao.Should().BeNull();
+        Resumidas(conferidas).Should().Equal(
+            (CausaDaPendenciaDoCalculo.SemCursoDaListaDeEspera, Helena, CursoA, null), (CausaDaPendenciaDoCalculo.SemCursoDaListaDeEspera, Helena, CursoB, null));
+        conferidas.Pendencias.Select(static item => item.Opcao).Should().Equal(2, 1);
+    }
+
     private static InscricoesConferidasParaOCalculo Conferir(int opcoes, PendenciasDasNotas pendencias, PessoaNoCalculo[] comPendencia, params PessoaNoCalculo[] semPendencia)
     {
         ConfiguracaoPublicada configuracao = new(new(ConfiguracaoPublicadaDeTeste.Localidade, null, []), Avaliacao(Corte), Cursos(opcoes, [new Linha("AC", 1)], CursoA, CursoB),

@@ -62,6 +62,9 @@ public static class ConferenciaDasInscricoesDoCalculo
                where !incertos.Contains(desempate.OfertaCursoOrigemId)
                from inscricao in desempate.Faltas.Select(static dado => dado.InscricaoId).Distinct()
                select new Falta(CausaDaPendenciaDoCalculo.DadoDeDesempateAusente, inscricao, desempate.OfertaCursoOrigemId, null),
+            .. from inscricao in impedida.SemCursoDaListaDeEspera
+               from curso in porId[inscricao].OfertasEscolhidas()
+               select new Falta(CausaDaPendenciaDoCalculo.SemCursoDaListaDeEspera, inscricao, curso, null),
         ];
     }
 

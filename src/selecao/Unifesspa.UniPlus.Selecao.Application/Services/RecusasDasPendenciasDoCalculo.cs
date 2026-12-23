@@ -37,6 +37,7 @@ internal static class RecusasDasPendenciasDoCalculo
         CausaDaPendenciaDoCalculo.NotaDivergente => (CalculoDaClassificacaoErrorCodes.NotaDivergeDosPesosVigentes, "com nota calculada com pesos diferentes dos atuais"),
         CausaDaPendenciaDoCalculo.DadoDeDesempateAusente => (CalculoDaClassificacaoErrorCodes.DadoDeDesempateAusente, "em empate sem o dado que o critério de desempate compara"),
         CausaDaPendenciaDoCalculo.LinhasDoInepEliminadas => (CalculoDaClassificacaoErrorCodes.LinhasDoInepEliminadas, "com todas as linhas do INEP eliminadas"),
+        CausaDaPendenciaDoCalculo.SemCursoDaListaDeEspera => (CalculoDaClassificacaoErrorCodes.CursoDaListaDeEsperaAusente, "sem vaga e sem a indicação do curso da lista de espera"),
         _ => throw new ArgumentOutOfRangeException(nameof(causa), causa, "Causa sem texto."),
     };
 }

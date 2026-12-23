@@ -17098,6 +17098,20 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.classificacao.curso_da_lista_de_espera_ausente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Uma pessoa escolheu dois cursos, ficou sem vaga nos dois, e a inscrição dela não indica em qual lista de espera ela fica. Sem essa indicação, as listas de espera não podem ser montadas."
+      ],
+      "comoResolver": [
+        "Veja quais são as inscrições na consulta de pendências. O sistema não escolhe o curso pela pessoa. A pendência só aparece depois de resolvidas as outras, porque depende de saber quem ficou sem vaga."
+      ],
+      "ondeAparece": [
+        "Pendências do cálculo da classificação",
+        "Cálculo da classificação"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.dado_de_desempate_ausente",
       "requisitos": [],
       "oQueAconteceu": [

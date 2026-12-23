@@ -21,6 +21,7 @@ internal static class ErrosDoCalculoDaClassificacao
         Impedido(CalculoDaClassificacaoErrorCodes.NotaDivergeDosPesosVigentes, "Há nota calculada com pesos diferentes dos atuais"),
         Impedido(CalculoDaClassificacaoErrorCodes.DadoDeDesempateAusente, "Falta o dado que o critério de desempate compara"),
         Impedido(CalculoDaClassificacaoErrorCodes.LinhasDoInepEliminadas, "Há inscrição com todas as linhas do INEP eliminadas em um curso escolhido"),
+        Impedido(CalculoDaClassificacaoErrorCodes.CursoDaListaDeEsperaAusente, "Há inscrição sem vaga e sem a indicação do curso da lista de espera"),
         new(CalculoDaClassificacaoErrorCodes.CausaDaPendenciaInvalida, new DomainErrorMapping(
             StatusCodes.Status400BadRequest, CalculoDaClassificacaoErrorCodes.CausaDaPendenciaInvalida, "A causa da pendência não foi informada ou não existe")),
     ];
