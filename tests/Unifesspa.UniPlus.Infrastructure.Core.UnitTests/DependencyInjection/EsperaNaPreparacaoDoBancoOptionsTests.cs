@@ -11,6 +11,10 @@ using Unifesspa.UniPlus.Infrastructure.Core.DependencyInjection;
 
 public sealed class EsperaNaPreparacaoDoBancoOptionsTests
 {
+    private const string PorTabelaEmUso = "UniPlus:Migrations:EsperaMaximaPorTabelaEmUso";
+
+    private const string PorOutraInstancia = "UniPlus:Migrations:EsperaMaximaPorOutraInstancia";
+
     [Fact(DisplayName = "Sem configuração, a preparação do banco espera um segundo por tabela em uso")]
     public void Opcoes_SemConfiguracao_EsperaUmSegundo() => Ler(null).EsperaPorTabelaEmUsoEmMilissegundos.Should().Be(1000);
 
@@ -28,13 +32,32 @@ public sealed class EsperaNaPreparacaoDoBancoOptionsTests
     {
         Action ler = () => Ler(configurado);
 
-        ler.Should().Throw<OptionsValidationException>().WithMessage("*UniPlus:Migrations:EsperaMaximaPorTabelaEmUso*");
+        ler.Should().Throw<OptionsValidationException>().Which.Failures.Should().ContainSingle().Which.Should().Contain(PorTabelaEmUso);
     }
 
-    private static EsperaNaPreparacaoDoBancoOptions Ler(string? configurado)
+    [Fact(DisplayName = "Sem configuração, a preparação do banco espera quatro minutos por outra instância")]
+    public void Opcoes_SemConfiguracao_EsperaQuatroMinutosPorOutraInstancia() =>
+        Ler(null).EsperaMaximaPorOutraInstancia.Should().Be(TimeSpan.FromMinutes(4));
+
+    [Fact(DisplayName = "O prazo por outra instância aceita até nove minutos")]
+    public void Opcoes_PrazoPorOutraInstanciaNoLimite_Vale() =>
+        Ler("00:09:00", PorOutraInstancia).EsperaPorOutraInstanciaEmMilissegundos.Should().Be(540_000);
+
+    [Theory(DisplayName = "O prazo por outra instância zerado, negativo ou acima de nove minutos é recusado, e só ele é citado")]
+    [InlineData("00:00:00")]
+    [InlineData("-00:00:01")]
+    [InlineData("00:09:00.001")]
+    public void Opcoes_PrazoPorOutraInstanciaForaDoLimite_Recusa(string configurado)
+    {
+        Action ler = () => Ler(configurado, PorOutraInstancia);
+
+        ler.Should().Throw<OptionsValidationException>().Which.Failures.Should().ContainSingle().Which.Should().Contain(PorOutraInstancia);
+    }
+
+    private static EsperaNaPreparacaoDoBancoOptions Ler(string? configurado, string opcao = PorTabelaEmUso)
     {
         IConfiguration configuracao = new ConfigurationBuilder()
-            .AddInMemoryCollection(configurado is null ? [] : [new("UniPlus:Migrations:EsperaMaximaPorTabelaEmUso", configurado)])
+            .AddInMemoryCollection(configurado is null ? [] : [new(opcao, configurado)])
             .Build();
         ServiceCollection servicos = new();
         servicos.AddSingleton(configuracao);
