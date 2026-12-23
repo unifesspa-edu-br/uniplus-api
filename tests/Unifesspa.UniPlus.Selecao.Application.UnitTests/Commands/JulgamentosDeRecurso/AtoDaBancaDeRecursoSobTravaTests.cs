@@ -125,12 +125,12 @@ public sealed class AtoDaBancaDeRecursoSobTravaTests
     {
         cenario.Propor();
 
-        Result<ReciboDoVotoDto> voto = await cenario.VotarAsync("FAVORAVEL");
-        Result<ReciboDoEncerramentoDaVotacaoDto> encerramento = await cenario.EncerrarAsync();
+        List<IReadOnlyList<FieldError>> recusas = [(await cenario.VotarAsync("FAVORAVEL")).Errors, (await cenario.EncerrarAsync()).Errors,
+            (await cenario.DevolverAsync()).Errors, (await cenario.DecidirAsync(Guid.CreateVersion7())).Errors];
 
-        voto.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(codigo);
-        encerramento.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(codigo);
+        recusas.Should().AllSatisfy(erros => erros.Should().ContainSingle().Which.Error.Code.Should().Be(codigo));
         cenario.Julgamentos.ReceivedCalls().Should().BeEmpty();
+        cenario.Motivos.ReceivedCalls().Should().BeEmpty();
         cenario.UnidadeDeTrabalho.ReceivedCalls().Should().BeEmpty();
     }
 

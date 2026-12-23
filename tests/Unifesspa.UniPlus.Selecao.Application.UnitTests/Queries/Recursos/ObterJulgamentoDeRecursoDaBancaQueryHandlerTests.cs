@@ -8,7 +8,6 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
@@ -105,10 +104,9 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
     [Fact(DisplayName = "Só vêm os motivos da versão que rege o julgamento que servem à decisão contestada")]
     public async Task MotivosAceitos()
     {
-        LugarDaDecisao lugar = _cenario.Julgamento.Contestada.Lugar;
-        MotivoDeDecisaoDoProcesso aceito = Motivo(TipoMotivoDeDecisao.Classificacao, lugar);
-        _cenario.Motivos.ListarDaVersaoPublicadaAsync(_cenario.Julgamento.ProcessoSeletivoId, _cenario.VersaoRegente.NumeroVersao, Arg.Any<CancellationToken>())
-            .Returns([aceito, Motivo(TipoMotivoDeDecisao.HomologacaoDasInscricoes, lugar), Motivo(TipoMotivoDeDecisao.Classificacao, LugarDaDecisao.DaFase(Guid.CreateVersion7()))]);
+        MotivoDeDecisaoDoProcesso aceito = _cenario.Motivo(SentidoDoMotivo.Favoravel);
+        _cenario.Escolher(aceito, _cenario.Motivo(SentidoDoMotivo.Favoravel, TipoMotivoDeDecisao.HomologacaoDasInscricoes),
+            _cenario.Motivo(SentidoDoMotivo.Favoravel, lugar: LugarDaDecisao.DaFase(Guid.CreateVersion7())));
 
         MotivoAceitoNoJulgamentoDto motivo = (await ConsultarAsync()).MotivosAceitos.Should().ContainSingle().Subject;
 
@@ -155,11 +153,6 @@ public sealed class ObterJulgamentoDeRecursoDaBancaQueryHandlerTests
     }
 
     private static IEnumerable<string> Campos(JsonNode? objeto) => objeto!.AsObject().Select(static campo => campo.Key);
-
-    private MotivoDeDecisaoDoProcesso Motivo(TipoMotivoDeDecisao tipo, LugarDaDecisao lugar) => MotivoDeDecisaoDoProcesso.Copiar(
-        _cenario.Julgamento.ProcessoSeletivoId, lugar,
-        MotivoDeDecisao.Criar(new CamposDoMotivo(tipo.Codigo(), "MOTIVO_DE_TESTE", "Motivo fictício", null, SentidoDoMotivo.Favoravel)).ValorEsperado(),
-        versaoDeEntrada: 1, justificativa: null);
 
     private async Task<JulgamentoDeRecursoParaABancaDto> ConsultarAsync() => (await _cenario.ConsultarAsync()).ValorEsperado();
 }

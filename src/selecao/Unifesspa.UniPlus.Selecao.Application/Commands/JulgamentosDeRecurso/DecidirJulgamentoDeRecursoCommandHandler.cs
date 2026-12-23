@@ -1,0 +1,49 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Commands.JulgamentosDeRecurso;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+public static class DecidirJulgamentoDeRecursoCommandHandler
+{
+    public static async Task<Result<ReciboDaDecisaoDoRecursoDto>> Handle(DecidirJulgamentoDeRecursoCommand command,
+        JulgamentoSobTrava sobTrava, MontagemDaAtuacaoNoJulgamento montagem, ICifradorDeTextoSensivel cifrador,
+        GravacaoDoJulgamento gravacao, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(sobTrava);
+        ArgumentNullException.ThrowIfNull(montagem);
+        ArgumentNullException.ThrowIfNull(cifrador);
+        ArgumentNullException.ThrowIfNull(gravacao);
+        Result<AtoNoJulgamento> obtido = await sobTrava.ObterAsync(command.Alvo, PermissaoSelecao.RecursosPresidirJulgamento, cancellationToken).ConfigureAwait(false);
+        if (obtido.Value is not { } ato) { return Result<ReciboDaDecisaoDoRecursoDto>.Failure(obtido.Error!); }
+
+        IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos = await montagem
+            .ListarMotivosAsync(ato.Julgamento, ato.NumeroDaVersaoRegente, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<FieldError> recusas = ato.Julgamento.ConferirDecisao(ato.Atuacao, command.Pedido, motivos);
+        return recusas.Count > 0
+            ? Result<ReciboDaDecisaoDoRecursoDto>.ValidationFailure(recusas)
+            : await DecidirAsync(command.Pedido, ato, motivos, cifrador, gravacao, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Só o pedido sem recusa chega aqui: nada se cifra para um pedido que não se grava.
+    private static async Task<Result<ReciboDaDecisaoDoRecursoDto>> DecidirAsync(PedidoDeDecisao pedido, AtoNoJulgamento ato,
+        IReadOnlyList<MotivoDeDecisaoDoProcesso> motivos, ICifradorDeTextoSensivel cifrador, GravacaoDoJulgamento gravacao,
+        CancellationToken cancellationToken)
+    {
+        TextoSensivelCifrado cifrada = await cifrador
+            .CifrarAsync(JustificativaDoJulgamento.Texto(pedido.Justificativa!), cancellationToken).ConfigureAwait(false);
+        Result<DecisaoDeRecurso> decisao = ato.Julgamento.Decidir(ato.Atuacao, pedido, motivos, cifrada);
+        if (decisao.IsFailure) { return Result<ReciboDaDecisaoDoRecursoDto>.ValidationFailure(decisao.Errors); }
+
+        Result gravado = await gravacao.GravarAsync(ato.Julgamento, cancellationToken).ConfigureAwait(false);
+        return gravado.IsSuccess
+            ? Result<ReciboDaDecisaoDoRecursoDto>.Success(new(decisao.Value!.Id))
+            : Result<ReciboDaDecisaoDoRecursoDto>.Failure(gravado.Error!);
+    }
+}

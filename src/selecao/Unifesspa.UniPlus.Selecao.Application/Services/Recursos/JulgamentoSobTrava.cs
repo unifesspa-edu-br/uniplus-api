@@ -17,7 +17,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 /// </summary>
 /// <remarks>
 /// A trava do processo é a exclusiva porque a compartilhada deixaria o ato correr junto com a chegada de outro recurso, que muda
-/// o prazo e a banca do julgamento.
+/// o prazo e a banca do julgamento, e junto com o cálculo da classificação, que trava o processo em modo compartilhado e não
+/// percebe uma decisão gravada enquanto ele lê.
 /// </remarks>
 public sealed class JulgamentoSobTrava(
     IProcessoSeletivoRepository processos,
@@ -50,8 +51,9 @@ public sealed class JulgamentoSobTrava(
             .ObterAsync(alvo.ProcessoSeletivoId, alvo.BancaId, alvo.JulgamentoId, cancellationToken).ConfigureAwait(false);
         if (julgamento is null) { return Result<AtoNoJulgamento>.Failure(JulgamentoDeRecursoErrors.JulgamentoNaoEncontrado()); }
 
-        return (await montagem.MontarAsync(julgamento, instante, cancellationToken).ConfigureAwait(false)).Atuacao is { } atuacao
-            ? Result<AtoNoJulgamento>.Success(new(julgamento, atuacao))
+        CondicoesDoJulgamento condicoes = await montagem.MontarAsync(julgamento, instante, cancellationToken).ConfigureAwait(false);
+        return condicoes.Atuacao is { } atuacao
+            ? Result<AtoNoJulgamento>.Success(new(julgamento, atuacao, condicoes.NumeroDaVersaoRegente))
             : Result<AtoNoJulgamento>.Failure(JulgamentoDeRecursoErrors.DeliberacaoNaoSuportada());
     }
 }

@@ -1,0 +1,223 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.JulgamentosDeRecurso;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+
+using Npgsql;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Authorization.Contracts;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.JulgamentosDeRecurso;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>A devolução da proposta e a decisão do recurso: o que cada uma grava, as recusas que saem juntas e o que se cifra.</summary>
+public sealed class DevolucaoEDecisaoDoJulgamentoTests
+{
+    private readonly CenarioDaBancaQueJulga _cenario = new();
+
+    [Fact(DisplayName = "A devolução grava a justificativa cifrada, em nome de quem conduz, no instante lido depois das travas")]
+    public async Task Devolucao_Registrada()
+    {
+        PropostaDoJulgamento proposta = _cenario.Propor();
+        _cenario.Atua(_cenario.Vice);
+
+        ReciboDaDevolucaoDaPropostaDto recibo = (await _cenario.DevolverAsync($"  {CenarioDaBancaQueJulga.Justificativa}  ")).ValorEsperado();
+
+        DevolucaoDaProposta devolucao = proposta.Devolucao!;
+        (devolucao.Id, devolucao.DevolvidaPorContaId, devolucao.DevolvidaEm, devolucao.Justificativa)
+            .Should().Be((recibo.Id, "vice", _cenario.Relogio.GetUtcNow(), CenarioDaBancaQueJulga.JustificativaCifrada));
+        await ConferirCifradoAsync(CenarioDaBancaQueJulga.Justificativa);
+        await _cenario.Acesso.Received(1).AvaliarAsync(
+            PermissaoSelecao.RecursosPresidirJulgamento.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "A proposta votada favoravelmente que não melhora o resultado não se defere, e se devolve")]
+    public async Task FavoravelSemMelhora_SoDevolve()
+    {
+        MotivoDeDecisaoDoProcesso motivo = _cenario.Motivo(SentidoDoMotivo.Favoravel);
+        _cenario.Escolher(motivo);
+        PropostaDoJulgamento proposta = await _cenario.VotarPropostaAsync(SentidoDoMotivo.Favoravel, itemMelhora: false);
+
+        DomainError recusa = (await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId)).Errors.Should().ContainSingle().Subject.Error;
+
+        recusa.Code.Should().Be(JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora);
+        recusa.Message.Should().NotContainEquivalentOf("nota");
+        (await _cenario.DevolverAsync()).IsSuccess.Should().BeTrue();
+        proposta.Devolucao.Should().NotBeNull();
+    }
+
+    [Fact(DisplayName = "A decisão sai no sentido apurado, com o motivo escolhido e a justificativa cifrada")]
+    public async Task Decisao_Registrada()
+    {
+        MotivoDeDecisaoDoProcesso motivo = _cenario.Motivo(SentidoDoMotivo.Desfavoravel);
+        _cenario.Escolher(motivo);
+        PropostaDoJulgamento proposta = await _cenario.VotarPropostaAsync(SentidoDoMotivo.Desfavoravel);
+        _cenario.Atua(_cenario.Vice);
+
+        ReciboDaDecisaoDoRecursoDto recibo = (await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId)).ValorEsperado();
+
+        DecisaoDeRecurso decisao = _cenario.Julgamento.Decisao!;
+        (decisao.Id, decisao.PropostaId, decisao.Sentido, decisao.MotivoId, decisao.DecididaPorContaId)
+            .Should().Be((recibo.Id, proposta.Id, SentidoDoMotivo.Desfavoravel, motivo.MotivoDeDecisaoOrigemId, "vice"));
+        (decisao.DecididaEm, decisao.Justificativa).Should().Be((_cenario.Relogio.GetUtcNow(), CenarioDaBancaQueJulga.JustificativaCifrada));
+        await ConferirCifradoAsync(CenarioDaBancaQueJulga.Justificativa);
+    }
+
+    [Fact(DisplayName = "A decisão aceita os motivos que a consulta oferece, e só eles")]
+    public async Task Decisao_AceitaOsMotivosDaConsulta()
+    {
+        MotivoDeDecisaoDoProcesso deferimento = _cenario.Motivo(SentidoDoMotivo.Favoravel);
+        MotivoDeDecisaoDoProcesso indeferimento = _cenario.Motivo(SentidoDoMotivo.Desfavoravel);
+        MotivoDeDecisaoDoProcesso deOutroTipo = _cenario.Motivo(SentidoDoMotivo.Favoravel, TipoMotivoDeDecisao.HomologacaoDasInscricoes);
+        MotivoDeDecisaoDoProcesso deOutraFase = _cenario.Motivo(SentidoDoMotivo.Favoravel, lugar: LugarDaDecisao.DaFase(Guid.CreateVersion7()));
+        _cenario.Escolher(deferimento, indeferimento, deOutroTipo, deOutraFase);
+        await _cenario.VotarPropostaAsync(SentidoDoMotivo.Favoravel);
+        IEnumerable<Guid> oferecidos = (await _cenario.ConsultarAsync()).ValorEsperado().MotivosAceitos.Select(static motivo => motivo.Id);
+
+        oferecidos.Should().BeEquivalentTo([deferimento.MotivoDeDecisaoOrigemId, indeferimento.MotivoDeDecisaoOrigemId]);
+        await ConferirRecusaDoMotivoAsync(deOutroTipo, JulgamentoDeRecursoErrorCodes.MotivoNaoAceito);
+        await ConferirRecusaDoMotivoAsync(deOutraFase, JulgamentoDeRecursoErrorCodes.MotivoNaoAceito);
+        await ConferirRecusaDoMotivoAsync(indeferimento, JulgamentoDeRecursoErrorCodes.MotivoIncoerente);
+        (await _cenario.DecidirAsync(deferimento.MotivoDeDecisaoOrigemId)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Decidir de novo o julgamento decidido é recusado, e a decisão gravada não muda")]
+    public async Task DecidirDeNovo_Recusa()
+    {
+        MotivoDeDecisaoDoProcesso motivo = _cenario.Motivo(SentidoDoMotivo.Favoravel);
+        _cenario.Escolher(motivo);
+        await _cenario.VotarPropostaAsync(SentidoDoMotivo.Favoravel);
+        ReciboDaDecisaoDoRecursoDto recibo = (await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId)).ValorEsperado();
+
+        Result<ReciboDaDecisaoDoRecursoDto> repetida = await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId);
+
+        repetida.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(JulgamentoDeRecursoErrorCodes.JulgamentoConcluido);
+        _cenario.Julgamento.Decisao!.Id.Should().Be(recibo.Id);
+    }
+
+    [Fact(DisplayName = "As recusas independentes da devolução saem juntas, e nada se cifra nem se grava")]
+    public async Task Devolucao_RecusasJuntas()
+    {
+        await _cenario.VotarPropostaAsync(SentidoDoMotivo.Favoravel);
+        _cenario.Receber(BancaDeTeste.Dia(5));
+        _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
+
+        Result<ReciboDaDevolucaoDaPropostaDto> resultado = await _cenario.DevolverAsync("   ");
+
+        Recusas(resultado.Errors).Should().Equal(
+            (null, JulgamentoDeRecursoErrorCodes.PrazoEmCurso),
+            (null, JulgamentoDeRecursoErrorCodes.VotacaoEncerrada),
+            ("justificativa", JulgamentoDeRecursoErrorCodes.JustificativaInvalida));
+        ConferirNadaCifradoNemGravado();
+    }
+
+    [Fact(DisplayName = "Antes da votação encerrada, a decisão junta o prazo, a votação em curso, o motivo e a justificativa")]
+    public async Task Decisao_RecusasJuntasComVotacaoAberta()
+    {
+        _cenario.Propor();
+        _cenario.Receber(BancaDeTeste.Dia(5));
+
+        Result<ReciboDaDecisaoDoRecursoDto> resultado = await _cenario.DecidirAsync(Guid.CreateVersion7(), new string('a', 2001));
+
+        Recusas(resultado.Errors).Should().Equal(
+            (null, JulgamentoDeRecursoErrorCodes.PrazoEmCurso),
+            (null, JulgamentoDeRecursoErrorCodes.VotacaoEmCurso),
+            ("motivoId", JulgamentoDeRecursoErrorCodes.MotivoNaoAceito),
+            ("justificativa", JulgamentoDeRecursoErrorCodes.JustificativaInvalida));
+        ConferirNadaCifradoNemGravado();
+    }
+
+    [Fact(DisplayName = "Depois da votação, a decisão junta o prazo, a falta de melhora, o motivo incoerente e a justificativa")]
+    public async Task Decisao_RecusasJuntasComVotacaoEncerrada()
+    {
+        MotivoDeDecisaoDoProcesso motivo = _cenario.Motivo(SentidoDoMotivo.Desfavoravel);
+        _cenario.Escolher(motivo);
+        await _cenario.VotarPropostaAsync(SentidoDoMotivo.Favoravel, itemMelhora: false);
+        _cenario.Receber(BancaDeTeste.Dia(5));
+        _cenario.UnidadeDeTrabalho.ClearReceivedCalls();
+
+        Result<ReciboDaDecisaoDoRecursoDto> resultado = await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId, justificativa: null);
+
+        Recusas(resultado.Errors).Should().Equal(
+            (null, JulgamentoDeRecursoErrorCodes.PrazoEmCurso),
+            (null, JulgamentoDeRecursoErrorCodes.DeferimentoSemMelhora),
+            ("motivoId", JulgamentoDeRecursoErrorCodes.MotivoIncoerente),
+            ("justificativa", JulgamentoDeRecursoErrorCodes.JustificativaInvalida));
+        ConferirNadaCifradoNemGravado();
+    }
+
+    [Theory(DisplayName = "Sem proposta, ou com outra que não a informada, devolver e decidir são recusados")]
+    [InlineData(false, JulgamentoDeRecursoErrorCodes.VotoSemProposta)]
+    [InlineData(true, JulgamentoDeRecursoErrorCodes.PropostaMudou)]
+    public async Task PropostaQueNaoEAAtual_Recusa(bool temProposta, string codigo)
+    {
+        if (temProposta) { _cenario.Propor(); }
+
+        Result<ReciboDaDevolucaoDaPropostaDto> devolucao = await _cenario.DevolverAsync(propostaId: Guid.CreateVersion7());
+        Result<ReciboDaDecisaoDoRecursoDto> decisao = await _cenario.DecidirAsync(motivoId: null, propostaId: Guid.CreateVersion7());
+
+        devolucao.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(codigo);
+        Recusas(decisao.Errors).Should().Equal((null, codigo), ("motivoId", JulgamentoDeRecursoErrorCodes.MotivoNaoInformado));
+    }
+
+    [Theory(DisplayName = "Se outro ato gravou antes, a operação vira conflito e o que não foi gravado é descartado")]
+    [InlineData(IJulgamentosDeRecurso.ChaveDaDevolucaoDaProposta)]
+    [InlineData(IJulgamentosDeRecurso.ChaveDaDecisaoDoJulgamento)]
+    public async Task OutroAtoGravouAntes_Conflito(string chave)
+    {
+        MotivoDeDecisaoDoProcesso motivo = _cenario.Motivo(SentidoDoMotivo.Favoravel);
+        _cenario.Escolher(motivo);
+        await _cenario.VotarPropostaAsync(SentidoDoMotivo.Favoravel);
+        DbUpdateException violacao = new("erro", new PostgresException("erro", "ERROR", "ERROR", "23505", constraintName: chave));
+        _cenario.UnidadeDeTrabalho.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).Returns<Task>(_ => throw violacao);
+
+        Result<ReciboDaDecisaoDoRecursoDto> resultado = await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId);
+
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be("uniplus.concorrencia.conflito");
+        _cenario.UnidadeDeTrabalho.Received(1).DescartarAlteracoesNaoSalvas();
+    }
+
+    [Fact(DisplayName = "A impressão dos pedidos não traz a justificativa nem o motivo")]
+    public void Pedidos_NaoImprimemDadoProtegido()
+    {
+        AlvoDoAtoNoJulgamento alvo = new(_cenario.Julgamento.ProcessoSeletivoId, _cenario.Ato, _cenario.Julgamento.Id);
+        Guid motivo = Guid.CreateVersion7();
+
+        DevolverPropostaDoJulgamentoCommand devolucao = new(alvo, Guid.CreateVersion7(), CenarioDaBancaQueJulga.Justificativa);
+        DecidirJulgamentoDeRecursoCommand decisao = new(alvo, new(Guid.CreateVersion7(), motivo, CenarioDaBancaQueJulga.Justificativa));
+
+        $"{devolucao} {decisao}".Should().NotContain(CenarioDaBancaQueJulga.Justificativa).And.NotContain(motivo.ToString());
+    }
+
+    private static IEnumerable<(string? Campo, string Codigo)> Recusas(IReadOnlyList<FieldError> recusas) =>
+        recusas.Select(static recusa => (recusa.Field, recusa.Error.Code));
+
+    private async Task ConferirRecusaDoMotivoAsync(MotivoDeDecisaoDoProcesso motivo, string codigo) =>
+        (await _cenario.DecidirAsync(motivo.MotivoDeDecisaoOrigemId)).Errors.Should().ContainSingle().Which.Error.Code.Should().Be(codigo);
+
+    private async Task ConferirCifradoAsync(string texto) => await _cenario.Cifrador.Received(1).CifrarAsync(
+        Arg.Is<TextoSensivel>(cifrado => cifrado.ParaTexto() == texto), Arg.Any<CancellationToken>());
+
+    private void ConferirNadaCifradoNemGravado()
+    {
+        _cenario.Cifrador.ReceivedCalls().Should().BeEmpty();
+        _cenario.UnidadeDeTrabalho.ReceivedCalls().Should().BeEmpty();
+    }
+}

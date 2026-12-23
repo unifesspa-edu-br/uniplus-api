@@ -12,11 +12,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Reúne o que a banca precisa para atuar em um julgamento: a regra de deliberação da versão que o rege, o fim do prazo de
-/// recurso, os lugares da banca e a pessoa que faz o pedido. Chame depois de conferir a autorização.
+/// Reúne o que a banca precisa para atuar em um julgamento: a regra de deliberação e os motivos da versão que o rege, o fim do
+/// prazo de recurso, os lugares da banca e a pessoa que faz o pedido. Chame depois de conferir a autorização.
 /// </summary>
-public sealed class MontagemDaAtuacaoNoJulgamento(
-    ConfiguracaoVigenteDoProcesso versoes, IPrazoDeRecursoRepository prazos, IComposicaoDaBancaRepository composicoes, IUserContext usuario)
+public sealed class MontagemDaAtuacaoNoJulgamento(ConfiguracaoVigenteDoProcesso versoes, IPrazoDeRecursoRepository prazos,
+    IComposicaoDaBancaRepository composicoes, IMotivoDeDecisaoDoProcessoRepository motivos, IUserContext usuario)
 {
     internal async Task<CondicoesDoJulgamento> MontarAsync(JulgamentoDeRecurso julgamento, DateTimeOffset instante, CancellationToken cancellationToken)
     {
@@ -31,6 +31,14 @@ public sealed class MontagemDaAtuacaoNoJulgamento(
             : null;
         return new(regente.NumeroDaVersao, fimDoPrazo, atuacao);
     }
+
+    /// <summary>
+    /// Os motivos que o processo escolheu na versão que rege o julgamento. A consulta os oferece e a decisão os aceita.
+    /// </summary>
+    internal async Task<IReadOnlyList<MotivoDeDecisaoDoProcesso>> ListarMotivosAsync(
+        JulgamentoDeRecurso julgamento, int numeroDaVersaoRegente, CancellationToken cancellationToken) =>
+        await motivos.ListarDaVersaoPublicadaAsync(julgamento.ProcessoSeletivoId, numeroDaVersaoRegente, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"A versão {numeroDaVersaoRegente}, que rege o julgamento {julgamento.Id}, não está publicada.");
 
     // A versão que rege o julgamento é publicada e não muda. Se não se deixa ler, é defeito.
     private async Task<ConfiguracaoVigente> LerRegenteAsync(Guid processoSeletivoId, Guid versaoRegenteId, CancellationToken cancellationToken)

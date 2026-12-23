@@ -10,6 +10,9 @@ internal static class JustificativaDoJulgamento
 
     internal static bool EhValida(string? texto) => TextoSensivel.EhValido(texto, TamanhoMaximoEmCaracteres);
 
+    /// <summary>O texto na forma que se cifra. Só a justificativa já conferida chega aqui.</summary>
+    internal static TextoSensivel Texto(string justificativa) => TextoSensivel.Criar(justificativa, TamanhoMaximoEmCaracteres);
+
     internal static IEnumerable<FieldError> Recusas(string? texto)
     {
         if (!EhValida(texto)) { yield return new("justificativa", JulgamentoDeRecursoErrors.JustificativaInvalida()); }

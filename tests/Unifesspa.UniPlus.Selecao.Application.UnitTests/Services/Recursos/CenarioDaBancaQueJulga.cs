@@ -8,7 +8,9 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.JulgamentosDeRecurso;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
@@ -19,7 +21,9 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos.Julgamento;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -34,6 +38,8 @@ internal sealed class CenarioDaBancaQueJulga
 {
     internal static readonly Guid BancaId = Guid.CreateVersion7();
     internal static readonly DateTimeOffset FimDoPrazo = BancaDeTeste.Dia(1);
+    internal static readonly TextoSensivelCifrado JustificativaCifrada = TextoSensivelCifrado.Reidratar([1]);
+    internal const string Justificativa = "Justificativa fictícia.";
 
     private readonly Dictionary<Guid, PrazoDaDecisaoRecorrida> _prazoDasDecisoes = [];
 
@@ -47,7 +53,8 @@ internal sealed class CenarioDaBancaQueJulga
             VinculosDaBanca.From(Guid.CreateVersion7(), BancaId, null, VersaoRegente.Id).Value!);
         Receber(FimDoPrazo);
         Julgamento.Encaminhar(BancaId, VersaoRegente.Id, null, BancaDeTeste.Dia(0));
-        Montagem = new(new ConfiguracaoVigenteDoProcesso(Processos, leituraDoEdital ?? new EnvelopeCodec()), Prazos, Composicoes, Usuario);
+        Montagem = new(new ConfiguracaoVigenteDoProcesso(Processos, leituraDoEdital ?? new EnvelopeCodec()), Prazos, Composicoes, Motivos, Usuario);
+        Cifrador.CifrarAsync(Arg.Any<TextoSensivel>(), Arg.Any<CancellationToken>()).Returns(JustificativaCifrada);
         ResponderAsLeituras();
         Atua(Presidencia);
         Permitir(ResultadoDoAcesso.Permitido);
@@ -72,6 +79,7 @@ internal sealed class CenarioDaBancaQueJulga
     internal IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
     internal IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();
     internal IUserContext Usuario { get; } = Substitute.For<IUserContext>();
+    internal ICifradorDeTextoSensivel Cifrador { get; } = Substitute.For<ICifradorDeTextoSensivel>();
 
     internal static byte[] EditalComABanca() =>
         RecursoContraAClassificacaoDoPsr.ComBancasDeRecurso(CenarioDoRecurso.BytesDoEdital(CenarioDoRecurso.Psr), BancaId);
@@ -84,8 +92,29 @@ internal sealed class CenarioDaBancaQueJulga
         Julgamento.Receber(recorrida);
     }
 
-    internal PropostaDoJulgamento Propor() =>
-        Julgamento.Propor(itemMelhora: true, new AutoriaDoRegistro("conta-de-teste", "Pessoa de Teste", BancaDeTeste.Dia(2))).ValorEsperado();
+    internal PropostaDoJulgamento Propor(bool itemMelhora = true) =>
+        Julgamento.Propor(itemMelhora, new AutoriaDoRegistro("conta-de-teste", "Pessoa de Teste", BancaDeTeste.Dia(2))).ValorEsperado();
+
+    /// <summary>A proposta votada pela presidência e pelo integrante no mesmo sentido, com a votação encerrada.</summary>
+    internal async Task<PropostaDoJulgamento> VotarPropostaAsync(SentidoDoMotivo sentido, bool itemMelhora = true)
+    {
+        PropostaDoJulgamento proposta = Propor(itemMelhora);
+        await VotarAsync(Integrante, sentido.Codigo()).ConfigureAwait(false);
+        await VotarAsync(Presidencia, sentido.Codigo()).ConfigureAwait(false);
+        (await EncerrarAsync().ConfigureAwait(false)).ValorEsperado();
+        return proposta;
+    }
+
+    /// <summary>Um motivo do cadastro que o processo escolheu; sem tipo e lugar informados, é o da decisão contestada.</summary>
+    internal MotivoDeDecisaoDoProcesso Motivo(SentidoDoMotivo sentido, TipoMotivoDeDecisao? tipo = null, LugarDaDecisao? lugar = null) =>
+        MotivoDeDecisaoDoProcesso.Copiar(Julgamento.ProcessoSeletivoId, lugar ?? Julgamento.Contestada.Lugar,
+            MotivoDeDecisao.Criar(new CamposDoMotivo(
+                (tipo ?? Julgamento.Contestada.TipoDeDecisao).Codigo(), "MOTIVO_DE_TESTE", "Motivo fictício", null, sentido)).ValorEsperado(),
+            versaoDeEntrada: 1, justificativa: null);
+
+    /// <summary>Os motivos que o processo escolheu na versão que rege o julgamento.</summary>
+    internal void Escolher(params MotivoDeDecisaoDoProcesso[] motivos) =>
+        Motivos.ListarDaVersaoPublicadaAsync(Julgamento.ProcessoSeletivoId, VersaoRegente.NumeroVersao, Arg.Any<CancellationToken>()).Returns(motivos);
 
     /// <summary>A pessoa que faz os próximos pedidos.</summary>
     internal void Atua(DesignacaoNaBanca quem)
@@ -103,7 +132,7 @@ internal sealed class CenarioDaBancaQueJulga
 
     internal Task<Result<JulgamentoDeRecursoParaABancaDto>> ConsultarAsync(Guid? julgamentoId = null) =>
         ObterJulgamentoDeRecursoDaBancaQueryHandler.Handle(new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id),
-            Julgamentos, Montagem, Motivos, Acesso, Relogio, CancellationToken.None);
+            Julgamentos, Montagem, Acesso, Relogio, CancellationToken.None);
 
     internal Task<Result<ReciboDoVotoDto>> VotarAsync(string? sentido, Guid? propostaId = null, Guid? julgamentoId = null) =>
         VotarNoJulgamentoCommandHandler.Handle(
@@ -119,6 +148,16 @@ internal sealed class CenarioDaBancaQueJulga
     internal Task<Result<ReciboDoEncerramentoDaVotacaoDto>> EncerrarAsync(Guid? propostaId = null) =>
         EncerrarVotacaoDoJulgamentoCommandHandler.Handle(
             new(Alvo(julgamentoId: null), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7()), SobTrava(), Gravacao(), CancellationToken.None);
+
+    internal Task<Result<ReciboDaDevolucaoDaPropostaDto>> DevolverAsync(string? justificativa = Justificativa, Guid? propostaId = null) =>
+        DevolverPropostaDoJulgamentoCommandHandler.Handle(
+            new(Alvo(julgamentoId: null), propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), justificativa),
+            SobTrava(), Cifrador, Gravacao(), CancellationToken.None);
+
+    internal Task<Result<ReciboDaDecisaoDoRecursoDto>> DecidirAsync(Guid? motivoId, string? justificativa = Justificativa, Guid? propostaId = null) =>
+        DecidirJulgamentoDeRecursoCommandHandler.Handle(
+            new(Alvo(julgamentoId: null), new(propostaId ?? Julgamento.PropostaAtual?.Id ?? Guid.CreateVersion7(), motivoId, justificativa)),
+            SobTrava(), Montagem, Cifrador, Gravacao(), CancellationToken.None);
 
     private AlvoDoAtoNoJulgamento Alvo(Guid? julgamentoId) => new(Julgamento.ProcessoSeletivoId, Ato, julgamentoId ?? Julgamento.Id);
 
