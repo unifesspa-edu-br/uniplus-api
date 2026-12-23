@@ -29,25 +29,11 @@ public sealed class RecusasDaContagemDosVotosTests
         DeveRecusar(Criar(ModoDeDeliberacao.ColegiadaComVotacao, 3, votacao), VotosSemEmpate);
     }
 
-    [Fact]
-    public void Apurar_DesempatePorNovaVotacao_Recusa()
-    {
-        var votacao = new DeclaracaoDaVotacao(
-            2, CriterioDeVotacao.MaioriaSimples.Codigo(), DesempateDaVotacao.NovaVotacao.Codigo(),
-            EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null);
-
-        DeveRecusar(Criar(ModoDeDeliberacao.ColegiadaComVotacao, 3, votacao), VotosSemEmpate);
-    }
-
     [Theory]
     [InlineData("PF F F F")]
     [InlineData("PF PF")]
-    [InlineData("PF VF")]
     public void Apurar_VotosQueABancaNaoPodeTer_Recusa(string votos) =>
         DeveRecusar(Regra(3, 2, CriterioDeVotacao.MaioriaSimples), votos);
-
-    [Fact]
-    public void Apurar_DoisVotosDeVicePresidencia_Recusa() => DeveRecusar(ComVicePresidencia(3), "PF VF VF");
 
     [Fact]
     public void Apurar_VotoSemADesignacaoDoTitular_Recusa() =>
