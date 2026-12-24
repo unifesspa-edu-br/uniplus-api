@@ -376,3 +376,31 @@ O `CpfValueConverter` e a convenção `ValueObjectConventions`, citados no conte
 A área cifrada do comprovante da inscrição reúne os dados de identificação e os dados sensíveis de cifra individual em um único conteúdo. Como exceção à decisão 3, todos os dados dessa área usam a chave `uniplus-selecao-sensiveis-aesgcm`. O HMAC existente, calculado com sua própria chave, vincula o conteúdo ao comprovante.
 
 O repositório decifra a área inteira para conferir o comprovante. A aplicação decide quais dados cada pessoa recebe. O uso da mesma chave reúne essas categorias sob a mesma proteção criptográfica, conforme decisão do líder técnico. As respostas gravadas individualmente na inscrição seguem a divisão por categoria.
+
+## Emenda 6 (2026-12-24) — a modalidade da pessoa e o critério do desempate ficam sem cifra individual no cálculo da classificação
+
+**Contexto.** O cálculo da classificação grava as modalidades em que cada pessoa concorre, a da vaga que ela ocupa, a que está em disputa e a da lista de espera. A modalidade pode indicar cor ou raça, renda ou deficiência.
+
+O cálculo grava também o critério que desempatou a pessoa: a ordem dele no edital, o código e a versão da regra e, quando for o caso, a área do ENEM. O critério pode ser uma condição sobre um dado da pessoa, como a renda. Exemplo: se o edital dá prioridade a quem tem renda até certo limite e esse critério decidiu o empate, o registro indica que a pessoa de cima atende à condição e a de baixo não.
+
+Os dois dados são classificados como `Sensivel`. A regra do projeto é a cifra individual do dado sensível.
+
+**Decisão.** Como exceção, a modalidade da pessoa e o critério do desempate são gravados sem cifra individual no registro do cálculo da classificação. As condições são:
+
+- os dois continuam classificados como `Sensivel`. O critério tem essa classe sempre, mesmo quando é uma nota ou a idade, para que a classe não indique que ele trata de renda;
+- nas consultas administrativas, os dois só saem ao lado da pessoa para quem tem a permissão de consultar dados sensíveis, além da permissão da própria consulta. A própria pessoa, a banca e os arquivos do resultado seguem as regras da [ADR-0153](0153-projecao-por-protecao.md);
+- o mesmo limite de consulta vale para a situação da pessoa no curso, a vaga ocupada, a disputa pela última vaga e a colocação na lista de espera, quando ligadas a uma pessoa. As quantidades por curso e modalidade não identificam pessoa e não entram nesta condição;
+- do desempate, o registro guarda só a ordem, o código, a versão e a área. Não guarda o texto da condição, a renda, a data de nascimento, a resposta da pessoa nem o identificador da pessoa com quem ela empatou;
+- nenhum dos dois aparece em log nem em mensagem de erro;
+- a condição que dá direito à modalidade e o documento que a comprova não são gravados no cálculo e continuam com a proteção que têm. O mesmo vale para o dado usado no desempate.
+
+A exceção vale só para o registro do cálculo da classificação. Outro uso precisa de decisão própria.
+
+**Por quê.** Os motivos são diferentes para cada dado.
+
+- **Modalidade.** O banco precisa filtrar e ordenar as listas por ela. O comprovante da inscrição já guarda as modalidades sem cifra individual.
+- **Critério do desempate.** O registro diz qual regra do edital decidiu, e não o valor do dado da pessoa. Ele é gravado para explicar a posição sem refazer o cálculo. O que ele revela é indireto e depende de comparar a pessoa com a que está logo acima. O acesso já é limitado pela permissão e pela classe. Cifrá-lo é possível, porque o banco não filtra nem ordena por ele, mas exigiria decifrar um valor por pessoa desempatada em cada lista, com pouca proteção a mais.
+
+**Consequências.** Quem lê o banco diretamente vê a modalidade e o critério do desempate ligados ao identificador da inscrição, sem nome nem CPF da pessoa candidata nas tabelas do cálculo. Junto com o edital e as posições, o critério pode indicar a faixa de renda das duas pessoas comparadas. Cifrar a modalidade depois exigiria mudar chaves e índices dessas tabelas. Cifrar o critério exigiria mudar só as colunas dele.
+
+A [ADR-0154](0154-classificacao-da-modalidade-e-dos-opt-ins.md), se aceita, reclassifica os fatos do catálogo e não estas colunas. Baixar a classe da modalidade nelas exige mudança no código e aprovação do Representante do controlador. Só então a exceção deixa de ser necessária para a modalidade. Para o critério do desempate, ela continua necessária.
