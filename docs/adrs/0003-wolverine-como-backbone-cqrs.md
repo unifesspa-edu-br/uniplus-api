@@ -141,3 +141,7 @@ Capacidades avançadas (sagas, process managers, scheduled messages, event sourc
 ## Emenda (2026-11-22) — conferência das dependências
 
 Em Ingresso, as referências dos projetos garantem a ausência de dependência de Wolverine; não há projeto de testes de arquitetura específico para o módulo.
+
+## Emenda (2026-12-24) — atributo de consulta no Ingresso
+
+O `Ingresso.Application` passa a referenciar o `WolverineFx` só por `Wolverine.Attributes`: a consulta que registra o acesso no Kafka precisa de `[NonTransactional]`, como na Seleção e no Portal. O teste de arquitetura do Ingresso continua recusando qualquer outro tipo do Wolverine no domínio e na aplicação.
