@@ -91,6 +91,26 @@ public sealed class ConsultasDaFormaDeEncaminhamentoEndpointTests(CascadingFixtu
         documento.RootElement.GetProperty("code").GetString().Should().Be(codigo);
     }
 
+    [Fact(DisplayName = "Sem modo definido, a pré-análise, que tem uma só banca, aparece no modo manual e com o aviso")]
+    public async Task Listar_PreAnaliseSemDefinicao_ApareceNoModoManual()
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        CenarioDasFormasDeEncaminhamento cenario = await CenarioDasFormasDeEncaminhamento.CriarAsync(fixture, cliente);
+        string conta = await cenario.ContaComAsync(PermissaoSelecao.BancasConsultar);
+
+        using HttpResponseMessage resposta = await cenario.ConsultarAsync(cenario.RotaDaLista, conta);
+
+        JsonElement lista = await CorpoAsync(resposta);
+        JsonElement analise = lista.GetProperty("analises").EnumerateArray()
+            .Single(item => item.GetProperty("bancaDeclaradaId").GetGuid() == cenario.PreAnalise);
+        analise.GetProperty("bancas").EnumerateArray().Select(static banca => banca.GetProperty("bancaId").GetGuid())
+            .Should().Equal(cenario.PreAnalise);
+        JsonElement forma = analise.GetProperty("formaDeEncaminhamento");
+        forma.GetProperty("forma").GetProperty("codigo").GetString().Should().Be("MANUAL");
+        forma.GetProperty("definida").GetBoolean().Should().BeFalse();
+        forma.GetProperty("aviso").GetString().Should().NotBeNullOrWhiteSpace();
+    }
+
     private static JsonElement Documental(JsonElement lista, CenarioDasFormasDeEncaminhamento cenario) =>
         lista.GetProperty("analises").EnumerateArray().Single(analise => analise.GetProperty("bancaDeclaradaId").GetGuid() == cenario.PrimeiraDocumental);
 
