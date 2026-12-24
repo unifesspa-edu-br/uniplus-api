@@ -20,4 +20,17 @@ public sealed class PortaDosDadosDosConvocados : IPortaDePermissaoPorPar
             (NaturezaDoItem.Dado, ClassificacaoDeProtecao.Sensivel) => PermissaoIngresso.DadosSensiveisConsultar.Requisito,
             _ => null,
         };
+
+    /// <summary>
+    /// A permissão que o registro de acesso cita: a da classe mais alta que a linha mostra ou, sem nenhuma permitida, a de
+    /// consultar os convocados.
+    /// </summary>
+    public static PermissionRequirement PermissaoExercida(DecisoesDaProjecao decisoes)
+    {
+        ArgumentNullException.ThrowIfNull(decisoes);
+
+        return decisoes.Permitidas
+            .Select(static permitida => permitida.Requisito)
+            .MaxBy(static requisito => requisito.Sensibilidade) ?? PermissaoIngresso.ConvocacoesConsultar.Requisito;
+    }
 }
