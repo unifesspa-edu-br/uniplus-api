@@ -19,11 +19,15 @@ public sealed class EnvioDosConvocados(ILeitorDosEnviosDasInscricoes leitor)
     internal async Task<IReadOnlySet<Guid>?> SemEnvioAsync(
         ChamadaLocalizada chamada, FormulariosDaChamada envio, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
     {
-        if (envio.EnvioAberto(chamada.Origem.Instante))
-        {
-            return null;
-        }
+        return envio.EnvioAberto(chamada.Origem.Instante)
+            ? null
+            : await SemConcluirAsync(chamada, envio, inscricaoIds, cancellationToken).ConfigureAwait(false);
+    }
 
+    /// <summary>As inscrições que não concluíram o envio até agora, esteja o prazo aberto ou não.</summary>
+    internal async Task<IReadOnlySet<Guid>> SemConcluirAsync(
+        ChamadaLocalizada chamada, FormulariosDaChamada envio, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
+    {
         EnviosDasInscricoes envios = await leitor.ListarAsync(inscricaoIds, cancellationToken).ConfigureAwait(false);
         ILookup<Guid, CodigoDoFormulario> porInscricao = envios.Formularios
             .Where(EhDeConvocacao).ToLookup(static enviado => enviado.InscricaoId, static enviado => CodigoDoFormulario.Criar(enviado.FormularioCodigo).Value!);

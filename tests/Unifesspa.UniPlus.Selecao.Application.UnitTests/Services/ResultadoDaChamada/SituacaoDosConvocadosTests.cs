@@ -1,0 +1,211 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ResultadoDaChamada;
+
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static CenarioDasPessoasDoResultado;
+using static CenarioDoResultadoDaChamada;
+
+/// <summary>A participação e as análises de cada pessoa do resultado preliminar.</summary>
+public sealed class SituacaoDosConvocadosTests
+{
+    private const string ComHeteroidentificacao = "LB_PPI";
+    private const string SemHeteroidentificacao = "LB_EP";
+
+    private readonly CenarioDasPessoasDoResultado _cenario = new();
+    private readonly BancaRequerida _documental = BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental);
+    private readonly EtapaProcesso _etapa = EtapaComResultado(BancasDeTeste.DaEtapa(TipoDeBanca.Heteroidentificacao));
+    private readonly FaseCronograma _habilitacao;
+    private readonly ChamadaPublicadaView _chamada;
+
+    public SituacaoDosConvocadosTests()
+    {
+        _habilitacao = FaseComBancas(_documental);
+        _chamada = ChamarCom(BancasDaChamadaDeTeste.Convocado(ComHeteroidentificacao));
+    }
+
+    [Fact(DisplayName = "Quem só passa por uma análise, já concluída, está avaliado e não mostra a análise por que não passa")]
+    public async Task Pessoa_SemOutraAnaliseDevida_Avaliada()
+    {
+        ConvocacaoView pessoa = _cenario.QueEnviou(_chamada, SemHeteroidentificacao);
+        _cenario.Concluir(pessoa, _documental.Id, deferida: true);
+
+        PessoaDoResultadoPreliminarDto dto = await ObterAsync();
+
+        dto.Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.Avaliada.Codigo());
+        AnaliseDaPessoaDto analise = dto.Analises.Should().ContainSingle().Subject;
+        analise.Assunto.Should().Be(CodigoComRotulo<TipoDeBanca>.De(TipoDeBanca.AnaliseDocumental));
+        analise.Situacao.Codigo.Should().Be(SituacaoDaAnaliseDaPessoa.Deferida.Codigo());
+        analise.Motivos.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Quem passa por outra análise e ainda não foi à banca dela está pendente, ainda que a primeira esteja concluída")]
+    public async Task Pessoa_DevidaSemEncaminhamento_Pendente()
+    {
+        ConvocacaoView pessoa = _cenario.QueEnviou(_chamada, ComHeteroidentificacao);
+        _cenario.Concluir(pessoa, _documental.Id, deferida: false);
+
+        await ConferirPendenteAsync(SituacaoDaAnaliseDaPessoa.Indeferida, SituacaoDaAnaliseDaPessoa.Pendente);
+    }
+
+    [Fact(DisplayName = "A avaliação que está na banca, sem parecer que vale, fica pendente e sem motivos")]
+    public async Task Pessoa_SemParecerVigente_Pendente()
+    {
+        _cenario.Encaminhar(_cenario.QueEnviou(_chamada, SemHeteroidentificacao), _documental.Id);
+
+        await ConferirPendenteAsync(SituacaoDaAnaliseDaPessoa.Pendente);
+        (await ObterAsync()).Analises!.Single().Motivos.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Quando as respostas não permitem saber se a pessoa passa pela análise, ela fica pendente")]
+    public async Task Pessoa_PassagemIndeterminada_Pendente()
+    {
+        ChamadaPublicadaView chamada = ChamarCom(ExibicaoDeTeste.Quando(CenarioDosDadosAnalisados.Deficiencia, Operador.Igual, "FISICA"));
+        _cenario.Concluir(_cenario.QueEnviou(chamada), _documental.Id, deferida: true);
+
+        (await ObterAsync(chamada)).Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.Pendente.Codigo());
+    }
+
+    [Fact(DisplayName = "Depois do prazo, quem não enviou sai sem envio e sem análises; quem enviou em outra convocação, pendente")]
+    public async Task Pessoa_SemEnvio_NaoTemAnalises()
+    {
+        _cenario.Chamadas.Convocar(_chamada);
+        (await ObterAsync()).Should().BeEquivalentTo(new
+        {
+            Participacao = CodigoComRotulo<ParticipacaoNoResultadoPreliminar>.De(ParticipacaoNoResultadoPreliminar.SemEnvio),
+            Analises = Array.Empty<AnaliseDaPessoaDto>(),
+        });
+
+        ConvocacaoView emOutra = _cenario.Chamadas.Convocados.Single();
+        _cenario.Chamadas.Enviar(emOutra.InscricaoId, Guid.CreateVersion7());
+        await ConferirPendenteAsync(SituacaoDaAnaliseDaPessoa.Pendente);
+    }
+
+    [Fact(DisplayName = "Com o envio ainda aberto, quem não enviou está pendente e sem análises")]
+    public async Task Pessoa_ComEnvioAberto_Pendente()
+    {
+        _cenario.Chamadas.Agora = FimDoEnvio;
+        _cenario.Chamadas.Convocar(_chamada);
+
+        await ConferirPendenteAsync();
+    }
+
+    [Fact(DisplayName = "O motivo de vários documentos não aceitos sai uma vez, com os itens do edital de todos; o do parecer não se repete")]
+    public async Task Motivos_DosDocumentos_SemRepeticao()
+    {
+        Guid ilegivel = _cenario.Escolher(DaFase, "DOC_ILEGIVEL", "O documento não pode ser lido");
+        Guid vencido = _cenario.Escolher(DaFase, "DOC_VENCIDO", "O documento está vencido");
+        _cenario.Concluir(_cenario.QueEnviou(_chamada), _documental.Id, deferida: false, vencido,
+            Documento(ResultadoDoItemDoParecer.NaoAceito, ilegivel, "9.1", "9.2"),
+            Documento(ResultadoDoItemDoParecer.Aceito),
+            Documento(ResultadoDoItemDoParecer.NaoAceito, ilegivel, "9.2", "9.3"));
+
+        MotivoDaAnaliseDto motivo = (await ObterAsync()).Analises!.Single().Motivos.Should().ContainSingle().Subject;
+
+        motivo.Should().BeEquivalentTo(new MotivoDaAnaliseDto("DOC_ILEGIVEL", "O documento não pode ser lido", ["9.1", "9.2", "9.3"]));
+    }
+
+    [Fact(DisplayName = "Sem documento não aceito, sai o motivo do parecer, com o texto que o edital deu à fase")]
+    public async Task Motivos_SemDocumentoNaoAceito_OMotivoDoParecer()
+    {
+        Guid motivo = _cenario.Escolher(DaFase, "NAO_ATENDE", "Não atende ao edital");
+        _cenario.Concluir(_cenario.QueEnviou(_chamada), _documental.Id, deferida: false, motivo, Documento(ResultadoDoItemDoParecer.Aceito));
+
+        (await ObterAsync()).Analises!.Single().Motivos.Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(new MotivoDaAnaliseDto("NAO_ATENDE", "Não atende ao edital", []));
+    }
+
+    [Fact(DisplayName = "O resultado da etapa só mostra a análise dela")]
+    public async Task Produto_DaEtapa_SoAAnaliseDela()
+    {
+        ConvocacaoView pessoa = _cenario.QueEnviou(_chamada, ComHeteroidentificacao);
+        _cenario.Encaminhar(pessoa, _documental.Id);
+        _cenario.Concluir(pessoa, _etapa.Bancas.Single().Id, deferida: true);
+
+        PessoaDoResultadoPreliminarDto dto = await ObterAsync(_chamada, _etapa.Produtos.Single().Id);
+
+        dto.Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.Avaliada.Codigo());
+        dto.Analises.Should().ContainSingle().Which.Assunto.Codigo.Should().Be(TipoDeBanca.Heteroidentificacao.Codigo());
+    }
+
+    [Fact(DisplayName = "Com o envio aberto, quem não enviou nem passa por análise da etapa não sai como avaliado")]
+    public async Task Produto_DaEtapa_SemAnaliseESemEnvio_Pendente()
+    {
+        _cenario.Chamadas.Agora = FimDoEnvio;
+        _cenario.Chamadas.Convocar(_chamada, modalidade: SemHeteroidentificacao);
+
+        PessoaDoResultadoPreliminarDto dto = await ObterAsync(_chamada, _etapa.Produtos.Single().Id);
+
+        dto.Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.Pendente.Codigo());
+        dto.Analises.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A retificação posterior não muda as análises que o resultado da chamada espera")]
+    public async Task Retificacao_Posterior_NaoMudaAsAnalises()
+    {
+        _cenario.Concluir(_cenario.QueEnviou(_chamada, SemHeteroidentificacao), _documental.Id, deferida: true);
+        FaseCronograma retificada = Fase(Habilitacao, "HABILITACAO", 1, _habilitacao.TipoFaseOrigemId, UnidadesDeTeste.Cga,
+            BancasDeTeste.DaFase(TipoDeBanca.Heteroidentificacao));
+        _cenario.Chamadas.Publicar(new(retificada) { VigenteAPartirDe = Publicacao.AddDays(1) });
+
+        PaginaDePessoasDoResultadoDto pagina =
+            (await _cenario.ListarAsync(retificada, _chamada, _habilitacao.Produtos.Single().Id)).Value!;
+
+        pagina.Itens.Single().Analises.Should().ContainSingle().Which.Assunto.Codigo.Should().Be(TipoDeBanca.AnaliseDocumental.Codigo());
+    }
+
+    [Fact(DisplayName = "O corpo não leva texto nem autoria do parecer, e a representação em texto não mostra dado da pessoa")]
+    public async Task Pessoa_Serializada_SemTextoDoParecer()
+    {
+        Guid motivo = _cenario.Escolher(DaFase, "NAO_ATENDE", "Não atende ao edital");
+        _cenario.Concluir(_cenario.QueEnviou(_chamada), _documental.Id, deferida: false, motivo);
+
+        PessoaDoResultadoPreliminarDto dto = await ObterAsync();
+
+        JsonSerializer.Serialize(dto, JsonSerializerOptions.Web).Should().NotContain("Texto ");
+        dto.ToString().Should().Be(nameof(PessoaDoResultadoPreliminarDto));
+        dto.Analises!.Single().ToString().Should().Be(nameof(AnaliseDaPessoaDto));
+        dto.Analises!.Single().Motivos.Single().ToString().Should().Be(nameof(MotivoDaAnaliseDto));
+    }
+
+    private LugarDaDecisao DaFase => LugarDaDecisao.DaFase(_habilitacao.TipoFaseOrigemId);
+
+    private ChamadaPublicadaView ChamarCom(PredicadoDnf publicoDaEtapa)
+    {
+        _etapa.DefinirCondicaoDoPublico(publicoDaEtapa);
+        return _cenario.Chamadas.Chamar(_cenario.Chamadas.Publicar(new(_habilitacao)
+        {
+            Etapas = [_etapa],
+            Formularios = [FormularioComFim(_habilitacao, FimDoEnvio)],
+        }));
+    }
+
+    private async Task ConferirPendenteAsync(params SituacaoDaAnaliseDaPessoa[] analises)
+    {
+        PessoaDoResultadoPreliminarDto pessoa = await ObterAsync();
+        pessoa.Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.Pendente.Codigo());
+        pessoa.Analises!.Select(static analise => analise.Situacao.Codigo).Should().Equal(analises.Select(static analise => analise.Codigo()));
+    }
+
+    private async Task<PessoaDoResultadoPreliminarDto> ObterAsync(ChamadaPublicadaView? chamada = null, Guid? produtoId = null)
+    {
+        Result<PaginaDePessoasDoResultadoDto> resultado = await _cenario.ListarAsync(_habilitacao, chamada ?? _chamada, produtoId);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        return resultado.Value!.Itens.Should().ContainSingle().Subject;
+    }
+}

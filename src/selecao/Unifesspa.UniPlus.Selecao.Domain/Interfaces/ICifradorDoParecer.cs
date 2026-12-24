@@ -27,6 +27,12 @@ public interface ICifradorDoParecer
     /// <summary>O parecer gravado inteiro, com os documentos decifrados em paralelo.</summary>
     Task<ParecerEmClaro> DecifrarAsync(ParecerDaBanca parecer, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// As decisões de vários pareceres gravados, um por parecer e na mesma ordem, sem decifrar as respostas da lista de conferência. A
+    /// falha de uma decifra falha todas.
+    /// </summary>
+    Task<IReadOnlyList<DecisoesDoParecer>> DecifrarDecisoesAsync(IReadOnlyList<ParecerDaBanca> pareceres, CancellationToken cancellationToken);
+
     Task<ConteudoDoParecer> DecifrarParecerAsync(Guid parecerId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken);
     Task<ConteudoDoItemDoParecer> DecifrarItemAsync(Guid itemDoParecerId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken);
     Task<ConteudoDasMarcacoes> DecifrarMarcacoesAsync(Guid registroId, ConteudoCifradoDasMarcacoes cifrado, CancellationToken cancellationToken);

@@ -7,11 +7,14 @@ using Microsoft.AspNetCore.Routing;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
+using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ResultadoDaChamada;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
 /// O resultado preliminar consolidado por chamada, para quem publica os documentos da fase na unidade que a conduz. Quem não tem a
@@ -73,5 +76,41 @@ public sealed class ResultadosPreliminaresController(IQueryBus consultas, IDomai
             .ConfigureAwait(false);
 
         return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
+    }
+
+    /// <summary>
+    /// Lista, em páginas por cursor, as pessoas convocadas na chamada, na ordem do número de inscrição, com a participação e as análises de
+    /// cada uma. Cada campo só vem para quem tem a permissão da classe dele na unidade que conduz a fase: o número de inscrição pede a de
+    /// dados internos, e a participação e as análises, a de dados sensíveis. Cada pessoa exibida fica no registro de acessos.
+    /// </summary>
+    [HttpGet(RotaDoResultado + "/pessoas")]
+    [EndpointName("ListarPessoasDoResultadoPreliminar")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ExigePermissaoNaFase(PermissaoSelecao.DocumentosDaFasePublicar)]
+    [VendorMediaType(Resource = "pessoas-do-resultado-preliminar", Versions = [1])]
+    [ProducesResponseType(typeof(IEnumerable<PessoaDoResultadoPreliminarDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status410Gone)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> ListarPessoas(
+        Guid processoSeletivoId, Guid faseId, Guid chamadaId, Guid produtoId,
+        [FromCursor("pessoas-do-resultado-preliminar", "processoSeletivoId", "faseId", "chamadaId", "produtoId")] PageRequest page,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        Result<PaginaDePessoasDoResultadoDto> resultado = await consultas
+            .Send(new ListarPessoasDoResultadoPreliminarQuery(processoSeletivoId, faseId, chamadaId, produtoId,
+                new PontoDaPagina(page.AfterSortKey, page.AfterId, page.Limit, page.Direction)), cancellationToken)
+            .ConfigureAwait(false);
+
+        return resultado.IsSuccess
+            ? await this.OkPaginatedAsync(resultado.Value!.Itens, resultado.Value.Anterior, resultado.Value.Proximo, page, cancellationToken: cancellationToken)
+                .ConfigureAwait(false)
+            : resultado.ToActionResult(mapper);
     }
 }
