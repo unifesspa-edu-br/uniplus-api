@@ -37,8 +37,6 @@ public sealed class EnviosDeFormularioRepositoryTests(InscricaoDbFixture fixture
         (await repositorio.PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id)).Should().ContainSingle(e => e.FormularioCodigo == enviado.FormularioCodigo);
         (await repositorio.PorInscricaoAsync(Guid.NewGuid(), inscricao.Id)).Should().BeEmpty();
         (await repositorio.PorInscricaoAsync(inscricao.ProcessoSeletivoId, Guid.NewGuid())).Should().BeEmpty();
-        (await repositorio.ExisteNoProcessoAsync(inscricao.ProcessoSeletivoId, enviado.FormularioCodigo!)).Should().BeTrue();
-        (await repositorio.ExisteNoProcessoAsync(inscricao.ProcessoSeletivoId, "OUTRO")).Should().BeFalse();
     }
 
     [Fact]
