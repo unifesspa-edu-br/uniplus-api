@@ -155,7 +155,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     internal PublicacaoDoAtoDoProcesso Publicacao() => new(Atos, Prazos, PublicacoesDoCalculo, Registro, UnitOfWork);
 
     public ConferenciaDoProdutoDoEdital Conferencia() =>
-        new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new ConferenciaDoTipoDeAto(Tipos),
+        new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new ConferenciaDoTipoDoItem(new ConferenciaDoTipoDeAto(Tipos)),
             new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), new ConferenciaDoAtoCorrigido(Atos, Processos), new CalculoDoPrazoDeRecurso(new ResolvedorFusoDeTeste()), Usuario);
 
     public PublicarProdutoDoEditalCommand Comando(Guid produtoId, bool politica = true, Guid? corrige = null) =>
