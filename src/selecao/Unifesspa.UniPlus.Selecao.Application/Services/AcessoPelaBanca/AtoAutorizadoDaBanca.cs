@@ -174,6 +174,28 @@ public sealed record AtoAutorizadoDaBanca
     private static AtoAutorizadoDaBanca? NoLugar(IReadOnlyList<AtoAutorizadoDaBanca> atos, Guid faseId, Guid etapaId, Guid bancaId) =>
         atos.FirstOrDefault(ato => ato.Fase.FaseId == faseId && ato.Vinculos.EtapaId == etapaId && ato.Vinculos.BancaId == bancaId);
 
+    /// <summary>
+    /// A banca de etapa que marca sessões, ou nulo quando ela não está na fase e na etapa ou não recebe convocados. Não exige a forma da
+    /// sessão: uma retificação pode retirá-la, e as sessões das chamadas anteriores continuam acessíveis.
+    /// </summary>
+    internal static AtoAutorizadoDaBanca? DaAgendaDasBancas(ConfiguracaoVigente vigente, Guid faseId, Guid etapaId, Guid bancaId)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        return BancaComSessoes.NaConfiguracao(vigente.Configuracao, bancaId) is { } daEtapa
+            ? NoLugar(DasBancasDeEtapa(vigente, [daEtapa]), faseId, etapaId, bancaId)
+            : null;
+    }
+
+    /// <summary>
+    /// As bancas de etapa da versão vigente que recebem convocados. A forma da sessão não é exigida aqui: uma chamada anterior pode seguir a
+    /// versão que a declara.
+    /// </summary>
+    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaAgendaDasBancas(ConfiguracaoVigente vigente)
+    {
+        ArgumentNullException.ThrowIfNull(vigente);
+        return DasBancasDeEtapa(vigente, BancaComSessoes.QueRecebemConvocados(vigente.Configuracao));
+    }
+
     private static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaDecisao(
         ConfiguracaoVigente vigente, TipoMotivoDeDecisao tipo, Func<FaseCronograma, bool> faseDecide)
     {

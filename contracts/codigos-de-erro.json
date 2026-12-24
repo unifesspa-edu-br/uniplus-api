@@ -10092,6 +10092,71 @@
       "titulo": "O término de uma fase em andamento não é antecipado"
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.acesso_invalido",
+      "status": 422,
+      "titulo": "Local da sessão inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido",
+      "status": 422,
+      "titulo": "Sessão antes do dia permitido"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.forma_nao_declarada",
+      "status": 422,
+      "titulo": "A banca não declara a forma da sessão"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.ja_iniciada",
+      "status": 409,
+      "titulo": "A sessão já começou ou já terminou"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.nao_encontrada",
+      "status": 404,
+      "titulo": "Sessão não encontrada"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.participacao_mudou",
+      "status": 409,
+      "titulo": "A participação da pessoa mudou"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.participante_fora_da_chamada",
+      "status": 422,
+      "titulo": "Pessoa de outra banca ou de outra chamada"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.participante_indisponivel",
+      "status": 422,
+      "titulo": "A pessoa não pode mudar de sessão agora"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.periodo_invalido",
+      "status": 422,
+      "titulo": "Data ou horário da sessão inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.precondicao_falhou",
+      "status": 412,
+      "titulo": "A sessão foi alterada depois que você a abriu"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.precondicao_requerida",
+      "status": 428,
+      "titulo": "Não foi possível conferir se a sessão está atualizada"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.sem_alteracao",
+      "status": 422,
+      "titulo": "Nenhum dado da sessão mudou"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.videoconferencia_com_varias_pessoas",
+      "status": 422,
+      "titulo": "Videoconferência com mais de uma pessoa"
+    },
+    {
       "codigo": "uniplus.selecao.snapshot.vigente_ausente",
       "status": 422,
       "titulo": "Nenhuma publicação vigente para o instante"

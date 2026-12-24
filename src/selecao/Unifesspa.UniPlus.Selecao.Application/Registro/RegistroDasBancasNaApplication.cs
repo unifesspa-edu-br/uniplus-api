@@ -20,7 +20,7 @@ using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
 /// Registra os serviços das bancas da Seleção: o cadastro pela unidade, a composição, o encaminhamento, a indicação pela unidade, a
-/// distribuição dos cadastros, o parecer, a devolução, a votação e a consulta dos cadastros.
+/// distribuição dos cadastros, o parecer, a devolução, a votação, a consulta dos cadastros e a agenda das sessões.
 /// </summary>
 internal static class RegistroDasBancasNaApplication
 {
@@ -33,6 +33,7 @@ internal static class RegistroDasBancasNaApplication
         AddConvocadosDaBiopsicossocial(services);
         AddAtribuicaoDosCadastros(services);
         AddVotacaoDasBancas(services);
+        services.AddAgendaDasBancas();
     }
 
     private static void AddCadastroDasBancas(IServiceCollection services)

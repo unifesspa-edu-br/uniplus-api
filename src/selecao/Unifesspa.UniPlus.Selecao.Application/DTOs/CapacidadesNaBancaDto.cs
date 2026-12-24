@@ -30,7 +30,27 @@ public sealed record CapacidadesNaBancaDto(
     IReadOnlyList<BancaParaEmitirParecerDto> BancasDeHomologacao,
     IReadOnlyList<BancaDeAvaliacaoDto> BancasDeAvaliacao,
     bool EmitirParecerDaClassificacao,
-    IReadOnlyList<BancaParaEmitirParecerDto> BancasDaClassificacao);
+    IReadOnlyList<BancaParaEmitirParecerDto> BancasDaClassificacao)
+{
+    /// <summary>
+    /// Bancas de etapa que marcam sessões com as pessoas convocadas e em cuja agenda a pessoa tem alguma permissão, na ordem das fases. A banca
+    /// em que ela não tem nenhuma não aparece. Quem só agenda pela unidade, sem estar designado à banca nem indicar a banca das
+    /// pessoas convocadas, não a vê aqui nem abre a agenda dela.
+    /// </summary>
+    public required IReadOnlyList<BancaComSessoesDto> BancasComSessoes { get; init; }
+}
+
+/// <summary>Uma banca em cuja agenda a pessoa tem alguma permissão.</summary>
+/// <param name="FaseId">Identificador da fase.</param>
+/// <param name="EtapaId">Identificador da etapa.</param>
+/// <param name="BancaId">Identificador da banca.</param>
+/// <param name="Nome">Citação da banca na configuração vigente.</param>
+/// <param name="PodeAgendar">
+/// Se a pessoa pode marcar e alterar as sessões: por conduzir a banca, ou por agendar pela unidade estando também designada a ela ou indicando a
+/// banca das pessoas convocadas.
+/// </param>
+/// <param name="PodeAbrirLinks">Se a pessoa pode abrir os links das salas, por estar designada à banca.</param>
+public sealed record BancaComSessoesDto(Guid FaseId, Guid EtapaId, Guid BancaId, string Nome, bool PodeAgendar, bool PodeAbrirLinks);
 
 /// <summary>Uma banca em que a pessoa pode emitir parecer.</summary>
 /// <param name="FaseId">Identificador da fase.</param>

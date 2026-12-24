@@ -57,16 +57,10 @@ public sealed class QuemLeOsCadastros(IVerificadorDeAcesso verificador, IDesigna
         DesignacaoNaBanca? designacao = await designacoes
             .ObterEmExercicioAsync(ato.Vinculos.BancaId, autoria.Autora(), autoria.Agora(), cancellationToken).ConfigureAwait(false);
         DecisaoPermitida? conducao = await ConducaoDaBanca.DecidirAsync(verificador, ato, processoId, cancellationToken).ConfigureAwait(false);
-        DecisaoPermitida? decisao = conducao ?? await AvaliarAsync(ato, processoId, cancellationToken).ConfigureAwait(false);
+        DecisaoPermitida? decisao = conducao ?? await PermissaoNaBanca
+            .DecidirAsync(verificador, ato, processoId, PermissaoSelecao.AvaliacoesAvaliar.Requisito, cancellationToken).ConfigureAwait(false);
         return designacao is null || decisao is null
             ? Result<LeitorDosCadastros>.Failure(AcessoAoProcesso.NaoEncontrado())
             : Result<LeitorDosCadastros>.Success(new(designacao.BancaId, designacao.Id, conducao is not null, decisao));
-    }
-
-    private async Task<DecisaoPermitida?> AvaliarAsync(AtoAutorizadoDaBanca ato, Guid processoId, CancellationToken cancellationToken)
-    {
-        PermissionRequirement avaliar = PermissaoSelecao.AvaliacoesAvaliar.Requisito;
-        return await verificador.AvaliarAsync(avaliar, ato.Recurso(processoId, avaliar.Sensibilidade).Value!, cancellationToken)
-            .ConfigureAwait(false) as DecisaoPermitida;
     }
 }

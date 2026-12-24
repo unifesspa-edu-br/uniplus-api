@@ -1,0 +1,133 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasBancas;
+
+using AwesomeAssertions;
+
+using Microsoft.EntityFrameworkCore;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasBancas.CenarioDaAgendaDeTeste;
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasBancas.ConferenciaDaAgendaDeTeste;
+
+public sealed class AlterarSessaoDaBancaCommandHandlerTests
+{
+    private static readonly DadosDaSessaoNoPedido UmaHoraDepois = Presencial with { Inicio = Inicio.AddHours(1), Termino = Termino.AddHours(1) };
+
+    [Fact]
+    public async Task Handle_OutroHorario_GravaASessaoEComoElaEstava()
+    {
+        CenarioDaAgendaDeTeste cenario = new();
+        SessaoAgendada sessao = cenario.NovaSessao().Sessao;
+        AlteracaoDaSessao? alteracao = null;
+        cenario.Agenda.Adicionar(Arg.Do<AlteracaoDaSessao>(gravada => alteracao = gravada));
+
+        Result<SessaoDaBancaGravadaDto> resultado = await cenario.AlterarAsync(sessao, UmaHoraDepois);
+
+        resultado.Value.Should().Be(new SessaoDaBancaGravadaDto(sessao.Id, 2));
+        sessao.IniciaEm.Should().Be(Inicio.AddHours(1));
+        (alteracao!.SessaoId, alteracao.Numero, alteracao.InicioAnterior, alteracao.AlteradaPorContaId, alteracao.AlteradaEm)
+            .Should().Be((sessao.Id, 1, Inicio, Presidencia.ContaId, Instante));
+        await cenario.Unidade.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_Alteracao_BloqueiaABancaEASessaoAntesDoRelogio()
+    {
+        CenarioDaAgendaDeTeste cenario = new();
+        SessaoAgendada sessao = cenario.NovaSessao().Sessao;
+
+        await cenario.AlterarAsync(sessao, UmaHoraDepois);
+
+        Received.InOrder(() =>
+        {
+            _ = cenario.Composicoes.TravarParaDecidirAsync(cenario.Banca.ProcessoSeletivoId, cenario.Banca.BancaId, Arg.Any<CancellationToken>());
+            _ = cenario.Agenda.TravarSessoesAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Single() == sessao.Id), cenario.Banca.BancaId, Arg.Any<CancellationToken>());
+            _ = cenario.Relogio.GetUtcNow();
+            _ = cenario.Processos.ObterVersaoVigenteAsync(cenario.Banca.ProcessoSeletivoId, Instante, Arg.Any<CancellationToken>());
+            _ = cenario.Agenda.ObterNaBancaAsync(sessao.Id, cenario.Banca.BancaId, Arg.Any<CancellationToken>());
+        });
+        await cenario.Avaliacoes.DidNotReceive().TravarAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "Versão vigente, existência da sessão e versão lida: a primeira recusa interrompe as outras")]
+    public async Task Handle_VersaoSessaoEPrecondicao_RecusaUmaDeCadaVezNaOrdem()
+    {
+        CenarioDaAgendaDeTeste cenario = new();
+        SessaoAgendada sessao = cenario.NovaSessao().Sessao;
+        PrecondicaoIfMatch antiga = PrecondicaoIfMatch.DeTags(["\"9\""]);
+        DadosDaSessaoNoPedido vazio = new(null, null, null);
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, vazio, antiga), (null, SessaoDaBancaErrorCodes.PrecondicaoFalhou));
+
+        cenario.Agenda.ObterNaBancaAsync(sessao.Id, cenario.Banca.BancaId, Arg.Any<CancellationToken>()).Returns((SessaoAgendada?)null);
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, vazio, antiga), (null, SessaoDaBancaErrorCodes.NaoEncontrada));
+
+        cenario.EntrarEmVigorOutraVersao();
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, vazio, antiga), (null, AtoDaBancaErrorCodes.ConfiguracaoMudou));
+    }
+
+    [Fact]
+    public async Task Handle_TudoErradoComOsDadosMudando_DevolveASequenciaCompleta()
+    {
+        CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
+        SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
+        DateTimeOffset antesDoDia = InstanteEmBelem.Em(2027, 2, 2, 9);
+
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, new(antesDoDia, antesDoDia, Local)),
+            ("termino", SessaoDaBancaErrorCodes.PeriodoInvalido),
+            ("local", SessaoDaBancaErrorCodes.AcessoInvalido),
+            ("inicio", SessaoDaBancaErrorCodes.AntesDoDiaPermitido));
+    }
+
+    [Fact]
+    public async Task Handle_SemInicioNemTermino_RecusaElesEOLocalSemConferirOPeriodo()
+    {
+        CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
+        SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
+
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, new(null, null, Local)),
+            ("inicio", CodigosDeValidacao.Obrigatorio), ("termino", CodigosDeValidacao.Obrigatorio), ("local", SessaoDaBancaErrorCodes.AcessoInvalido));
+    }
+
+    [Fact]
+    public async Task Handle_NadaMuda_Recusa()
+    {
+        CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
+        SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
+
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, Videoconferencia), (null, SessaoDaBancaErrorCodes.SemAlteracao));
+    }
+
+    [Fact(DisplayName = "O momento é o de depois dos bloqueios: a sessão que começou na espera não muda")]
+    public async Task Handle_SessaoEmAndamento_Recusa()
+    {
+        CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
+        SessaoAgendada sessao = cenario.NovaSessao(Videoconferencia).Sessao;
+        cenario.PassarOTempoAte(Inicio);
+
+        await ConferirSemGravarAsync(cenario, await cenario.AlterarAsync(sessao, Videoconferencia with { Termino = Termino.AddHours(1) }),
+            (null, SessaoDaBancaErrorCodes.JaIniciada));
+    }
+
+    [Fact]
+    public async Task Handle_OutraPessoaGravaAntes_DescartaERecusaAPrecondicao()
+    {
+        CenarioDaAgendaDeTeste cenario = new();
+        SessaoAgendada sessao = cenario.NovaSessao().Sessao;
+        cenario.FalharAoGravar(new DbUpdateConcurrencyException());
+
+        Result<SessaoDaBancaGravadaDto> resultado = await cenario.AlterarAsync(sessao, UmaHoraDepois);
+
+        resultado.Error!.Code.Should().Be(SessaoDaBancaErrorCodes.PrecondicaoFalhou);
+        cenario.Unidade.Received(1).DescartarAlteracoesNaoSalvas();
+    }
+}

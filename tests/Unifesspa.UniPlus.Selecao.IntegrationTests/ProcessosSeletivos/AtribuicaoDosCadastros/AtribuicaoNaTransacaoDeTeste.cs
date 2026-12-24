@@ -52,7 +52,8 @@ internal static class AtribuicaoNaTransacaoDeTeste
         new(processos, new ConferenciaDoDestino(designacoes, new InscricaoDoSujeitoNoProcesso(transacao.Contexto)),
             new ConferenciaDosCadastros(configuracoes, avaliacoes, Inicio(transacao, processos)));
 
-    private static IVerificadorDeAcesso Verificador(ConsultaDasDesignacoesNaBanca designacoes, PessoaDaBanca pessoa)
+    /// <summary>Permite o que a consulta real diz que a pessoa pode, por conduzir a banca naquele momento.</summary>
+    internal static IVerificadorDeAcesso Verificador(ConsultaDasDesignacoesNaBanca designacoes, PessoaDaBanca pessoa)
     {
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
         verificador.AvaliarAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())

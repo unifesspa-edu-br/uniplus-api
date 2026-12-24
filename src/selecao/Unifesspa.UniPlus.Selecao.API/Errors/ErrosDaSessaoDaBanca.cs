@@ -1,0 +1,42 @@
+namespace Unifesspa.UniPlus.Selecao.API.Errors;
+
+using Microsoft.AspNetCore.Http;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+
+/// <summary>Recusas da agenda das sessões das bancas.</summary>
+internal static class ErrosDaSessaoDaBanca
+{
+    internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
+    [
+        .. DaSessaoJaMarcada(),
+        .. DosDadosDaSessao(),
+        .. DosParticipantes(),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaSessaoJaMarcada() =>
+    [
+        new(SessaoDaBancaErrorCodes.NaoEncontrada, new DomainErrorMapping(StatusCodes.Status404NotFound, "uniplus.selecao.sessao_da_banca.nao_encontrada", "Sessão não encontrada")),
+        new(SessaoDaBancaErrorCodes.PrecondicaoRequerida, new DomainErrorMapping(StatusCodes.Status428PreconditionRequired, "uniplus.selecao.sessao_da_banca.precondicao_requerida", "Não foi possível conferir se a sessão está atualizada")),
+        new(SessaoDaBancaErrorCodes.PrecondicaoFalhou, new DomainErrorMapping(StatusCodes.Status412PreconditionFailed, "uniplus.selecao.sessao_da_banca.precondicao_falhou", "A sessão foi alterada depois que você a abriu")),
+        new(SessaoDaBancaErrorCodes.JaIniciada, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.sessao_da_banca.ja_iniciada", "A sessão já começou ou já terminou")),
+        new(SessaoDaBancaErrorCodes.SemAlteracao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.sem_alteracao", "Nenhum dado da sessão mudou")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DosDadosDaSessao() =>
+    [
+        new(SessaoDaBancaErrorCodes.PeriodoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.periodo_invalido", "Data ou horário da sessão inválido")),
+        new(SessaoDaBancaErrorCodes.AntesDoDiaPermitido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido", "Sessão antes do dia permitido")),
+        new(SessaoDaBancaErrorCodes.FormaNaoDeclarada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.forma_nao_declarada", "A banca não declara a forma da sessão")),
+        new(SessaoDaBancaErrorCodes.AcessoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.acesso_invalido", "Local da sessão inválido")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DosParticipantes() =>
+    [
+        new(SessaoDaBancaErrorCodes.ParticipanteForaDaChamada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.participante_fora_da_chamada", "Pessoa de outra banca ou de outra chamada")),
+        new(SessaoDaBancaErrorCodes.VideoconferenciaComVariasPessoas, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.videoconferencia_com_varias_pessoas", "Videoconferência com mais de uma pessoa")),
+        new(SessaoDaBancaErrorCodes.ParticipacaoMudou, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.sessao_da_banca.participacao_mudou", "A participação da pessoa mudou")),
+        new(SessaoDaBancaErrorCodes.ParticipanteIndisponivel, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.participante_indisponivel", "A pessoa não pode mudar de sessão agora")),
+    ];
+}

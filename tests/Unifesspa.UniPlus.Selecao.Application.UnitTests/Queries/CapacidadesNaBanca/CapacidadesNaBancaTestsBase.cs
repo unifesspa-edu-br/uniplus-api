@@ -31,8 +31,13 @@ public abstract class CapacidadesNaBancaTestsBase
     private protected readonly IVerificadorDeAcesso _verificador = Substitute.For<IVerificadorDeAcesso>();
     private protected readonly IDesignacoesDeQuemAvaliaRepository _designacoes = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     private protected readonly IUserContext _usuario = Substitute.For<IUserContext>();
+    private readonly ICadastrosDaBancaReader _cadastrosDaAgenda = Substitute.For<ICadastrosDaBancaReader>();
 
-    protected CapacidadesNaBancaTestsBase() => Responder(ResultadoDoAcesso.Negado);
+    protected CapacidadesNaBancaTestsBase()
+    {
+        Responder(ResultadoDoAcesso.Negado);
+        _cadastrosDaAgenda.ListarVersoesDasChamadasAsync(default, default).ReturnsForAnyArgs(Array.Empty<Guid>());
+    }
 
     private protected void Responder(ResultadoDoAcesso resultado) => _verificador
         .PodeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
@@ -68,9 +73,12 @@ public abstract class CapacidadesNaBancaTestsBase
         ObterCapacidadesNaBancaQueryHandler.Handle(
             new ObterCapacidadesNaBancaQuery(_processoId),
             new ResolvedorDoAtoDaBancaDoInep(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
-            new ResolvedorDoAtoDaBancaDaHomologacao(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
+            new BancasEmQueAPessoaEmiteParecer(
+                new ResolvedorDoAtoDaBancaDaHomologacao(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
+                ResolvedorDaClassificacao(), verificador),
             Avaliacao(verificador),
-            ResolvedorDaClassificacao(),
+            new ResolvedorDoAtoDaAgendaDasBancas(
+                new ConfiguracaoVigenteDoProcesso(_processos, _codecs), _cadastrosDaAgenda, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo)),
             verificador,
             CancellationToken.None);
 

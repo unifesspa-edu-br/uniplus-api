@@ -5,8 +5,9 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 
 /// <summary>Confere quem conduz o trabalho da banca no instante: a presidência, a vice-presidência ou quem substitui uma delas.</summary>
 /// <remarks>
-/// Vale só para o trabalho da banca: ver os cadastros, atribuir, redistribuir e devolver. Não serve para publicar o resultado nem para os
-/// atos do INEP, que a vice-presidência só pratica durante uma substituição; esses usam <see cref="ExercicioDaPresidenciaDaBancaCheck"/>.
+/// Vale só para o trabalho da banca: ver os cadastros, atribuir, redistribuir, devolver e agendar as sessões. Não serve para publicar o
+/// resultado nem para os atos do INEP, que a vice-presidência só pratica durante uma substituição; esses usam
+/// <see cref="ExercicioDaPresidenciaDaBancaCheck"/>.
 /// </remarks>
 public sealed class ConducaoDoTrabalhoDaBancaCheck : IPermissaoCheck
 {
