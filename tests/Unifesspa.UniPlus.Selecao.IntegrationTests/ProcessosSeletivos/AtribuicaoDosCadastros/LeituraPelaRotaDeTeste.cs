@@ -28,6 +28,10 @@ internal sealed class LeituraPelaRotaDeTeste(CascadingFixture fixture, AssuncaoP
         CascadingFixture fixture, int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR") =>
         new(fixture, await AssuncaoPelaRotaDeTeste.CriarAsync(fixture, limite, forma));
 
+    /// <summary>A mesma consulta na banca que decide por votação.</summary>
+    internal static async Task<LeituraPelaRotaDeTeste> CriarComVotacaoAsync(CascadingFixture fixture) => new(fixture,
+        new AssuncaoPelaRotaDeTeste(fixture, await CenarioDeCadastrosDaBanca.CriarComVotacaoAsync(() => AssuncaoPelaRotaDeTeste.CriarContexto(fixture))));
+
     /// <summary>A pessoa como integrante, que só avalia, ou na função informada, com as permissões da análise.</summary>
     internal async Task<DesignacaoNaBanca> HabilitarAsync(FuncaoNaBanca funcao = FuncaoNaBanca.Integrante)
     {

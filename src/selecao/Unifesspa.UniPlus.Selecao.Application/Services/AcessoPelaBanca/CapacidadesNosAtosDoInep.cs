@@ -68,33 +68,12 @@ internal static class CapacidadesNosAtosDoInep
     private static bool Permitida(Dictionary<PermissaoSelecao, ResultadoDoAcesso> desfechos, PermissaoSelecao permissao) =>
         desfechos[permissao] == ResultadoDoAcesso.Permitido;
 
-    /// <summary>
-    /// O desfecho da permissão nos contextos dados, sem registrar acesso: permitida em algum contexto, ou a recusa mais
-    /// específica que algum contexto deu. A identidade incompleta e a permissão concedida encerram a busca; o impedimento e o
-    /// aceite pendente valem quando nenhum contexto permite, e a ausência de concessão ou de contexto é negada.
-    /// </summary>
-    internal static async Task<ResultadoDoAcesso> PodeEmAlgumContextoAsync(
+    /// <summary>O desfecho da permissão nos contextos dados, sem registrar acesso: basta um contexto que a conceda.</summary>
+    internal static Task<ResultadoDoAcesso> PodeEmAlgumContextoAsync(
         IVerificadorDeAcesso verificador, Guid processoId, IReadOnlyList<AtoAutorizadoDaBanca> contextos,
-        PermissaoSelecao permissao, CancellationToken cancellationToken)
-    {
-        ResultadoDoAcesso recusa = ResultadoDoAcesso.Negado;
-        foreach (AtoAutorizadoDaBanca contexto in contextos)
-        {
-            ResultadoDoAcesso desfecho = await PodeNoContextoAsync(verificador, processoId, contexto, permissao, cancellationToken)
-                .ConfigureAwait(false);
-            if (desfecho is ResultadoDoAcesso.Permitido or ResultadoDoAcesso.IdentidadeIncompleta)
-            {
-                return desfecho;
-            }
-
-            recusa = RecusaMaisEspecifica(recusa, desfecho);
-        }
-
-        return recusa;
-    }
-
-    private static ResultadoDoAcesso RecusaMaisEspecifica(ResultadoDoAcesso recusaAtual, ResultadoDoAcesso desfecho) =>
-        desfecho is ResultadoDoAcesso.Negado ? recusaAtual : desfecho;
+        PermissaoSelecao permissao, CancellationToken cancellationToken) =>
+        ExigenciaDeAlgumaAlternativa.PodeAsync(
+            verificador, processoId, [.. contextos.Select(ato => new AlternativaDeAcesso(ato, permissao))], cancellationToken);
 
     /// <summary>
     /// O desfecho da permissão num só contexto, no recurso da banca do ato e com a classe de proteção que a permissão declara.

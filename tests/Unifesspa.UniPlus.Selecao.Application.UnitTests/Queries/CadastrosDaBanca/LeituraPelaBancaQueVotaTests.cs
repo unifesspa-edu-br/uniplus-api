@@ -92,6 +92,17 @@ public sealed class LeituraPelaBancaQueVotaTests
     }
 
     [Fact]
+    public async Task Ler_QuemSoConduz_VeEAbreTodosOsCadastros()
+    {
+        CenarioDaConsultaDosCadastros cenario = Cenario(PermissaoSelecao.AvaliacoesConduzir, PermissaoSelecao.AvaliacoesConsultar);
+        (Guid cadastro, Guid arquivo) = ReceberComArquivo(cenario);
+
+        (await cenario.ListarAsync()).IsSuccess.Should().BeTrue();
+        (await cenario.AbrirAsync(cadastro)).Value!.Situacao.Should().Be("EM_ANALISE");
+        (await cenario.AbrirArquivoAsync(cadastro, arquivo)).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task AbrirArquivo_CadastroQueNaoEstaComNinguem_QuemSoAvaliaAbre()
     {
         CenarioDaConsultaDosCadastros cenario = Cenario(DeQuemAvalia);

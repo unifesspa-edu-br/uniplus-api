@@ -63,7 +63,8 @@ internal sealed class DecisoesDeAcessoDeTeste
             : Decidir(requisito, resource).Resultado;
 
     private bool ForaDaDesignacao(PermissionRequirement requisito, ResourceContext resource) =>
-        requisito.VerificacoesDeContexto.Contains(DesignacaoNaBancaCheck.NomeCanonico)
+        requisito.VerificacoesDeContexto.Any(static verificacao =>
+            verificacao is DesignacaoNaBancaCheck.NomeCanonico or ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao)
         && (resource.Banca is not { } banca || !_bancasDesignadas.Contains(banca.BancaId));
 
     public DecisaoDeAcesso Decidir(PermissionRequirement requisito, ResourceContext resource)
