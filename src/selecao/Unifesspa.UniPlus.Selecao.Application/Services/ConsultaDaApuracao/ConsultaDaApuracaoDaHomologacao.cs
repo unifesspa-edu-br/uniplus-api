@@ -19,7 +19,7 @@ public sealed class ConsultaDaApuracaoDaHomologacao(ApuracaoPaginadaDaHomologaca
         if (resultado.IsFailure) return Result<ResultadoDaApuracaoPaginada<TItem>>.ValidationFailure(resultado.Errors);
         PaginaApuradaDaHomologacao apurada = resultado.Value!;
         TItem[] itens = apurada.Pagina.Itens.Select(converter).ToArray();
-        await projetor.RegistrarAsync(apurada.Decisoes, apurada.Pagina.Itens, cancellationToken).ConfigureAwait(false);
+        await projetor.RegistrarAsync(apurada.Exercida, apurada.Pagina.Itens, cancellationToken).ConfigureAwait(false);
         return Result<ResultadoDaApuracaoPaginada<TItem>>.Success(new(itens, apurada.Pagina.Anterior, apurada.Pagina.Proximo,
             apurada.Pagina.Total, apurada.VersaoRegenteId, apurada.Ciclo, apurada.ResultadoPublicado));
     }

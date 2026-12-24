@@ -10,26 +10,22 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-public sealed class ProjetorDaApuracao(ProjetorDeItens projetor, IVerificadorDeAcesso verificador)
+public sealed class ProjetorDaApuracao(ProjetorDeItens projetor, AcessoAsInscricoesExibidas acesso)
 {
-    internal async Task<DecisoesDaProjecao> DecidirAsync(Guid processoId, AtoAutorizadoDaBanca ato, CancellationToken cancellationToken)
+    internal async Task<Result<DecisaoPermitida>> DecidirAsync(Guid processoId, AtoAutorizadoDaBanca ato, CancellationToken cancellationToken)
     {
         PermissionRequirement permissao = PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Requisito;
         Result<ResourceContext> recurso = ato.Recurso(processoId, permissao.Sensibilidade);
-        if (recurso.IsFailure) return DecisoesDaProjecao.Vazia;
-        return await projetor.DecidirAsync(new PortaDoNumeroNaApuracao(), recurso.Value!,
+        if (recurso.IsFailure) return Result<DecisaoPermitida>.Failure(AcessoAoProcesso.NaoEncontrado());
+        DecisoesDaProjecao decisoes = await projetor.DecidirAsync(new PortaDoNumeroNaApuracao(), recurso.Value!,
             ProtecaoDeclaradaNoDto.Pares<ApuracaoDaInscricaoDto>()
                 .Concat(ProtecaoDeclaradaNoDto.Pares<IdentificadorDaInscricaoDto>()), cancellationToken).ConfigureAwait(false);
+        return await acesso.DecidirAsync(decisoes.DecisaoDo(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Interno),
+            permissao, recurso.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    internal async Task RegistrarAsync(DecisoesDaProjecao decisoes, IReadOnlyList<LinhaApurada> linhas, CancellationToken cancellationToken)
-    {
-        DecisaoPermitida? permitida = decisoes.DecisaoDo(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Interno);
-        Guid[] inscricoes = [.. linhas.Where(static linha => linha.NumeroDaInscricao is not null).Select(static linha => linha.InscricaoId)];
-        if (permitida is not null && inscricoes.Length > 0)
-            await verificador.RegistrarParaCadaAsync(permitida, ResourceTiposSelecao.Inscricao,
-                inscricoes, resourceEhInscricao: true, cancellationToken).ConfigureAwait(false);
-    }
+    internal Task RegistrarAsync(DecisaoPermitida exercida, IReadOnlyList<LinhaApurada> linhas, CancellationToken cancellationToken) =>
+        acesso.RegistrarAsync(exercida, linhas.Select(static linha => linha.InscricaoId), cancellationToken);
 }
 
 internal sealed class PortaDoNumeroNaApuracao : IPortaDePermissaoPorPar
