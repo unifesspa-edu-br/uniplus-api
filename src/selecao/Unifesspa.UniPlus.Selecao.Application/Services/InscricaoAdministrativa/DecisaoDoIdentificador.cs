@@ -22,17 +22,6 @@ public static class DecisaoDoIdentificador
             ?? await RecusaDeRevelarAsync(verificador, conferido, resource, naoEncontrado, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Se a pessoa poderia revelar o identificador: a classe e a permissão de revelar, sem registrar nada.</summary>
-    public static async Task<bool> PodeAsync(IVerificadorDeAcesso verificador, ResourceContext resource, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(verificador);
-
-        return await verificador.PodeAsync(PermissaoSelecao.DadosIdentificadoresConsultar.Requisito, resource, cancellationToken).ConfigureAwait(false)
-                == ResultadoDoAcesso.Permitido
-            && await verificador.PodeAsync(PermissaoSelecao.DadosIdentificadoresRevelar.Requisito, resource, cancellationToken).ConfigureAwait(false)
-                == ResultadoDoAcesso.Permitido;
-    }
-
     private static async Task<DomainError?> RecusaDaClasseAsync(
         IVerificadorDeAcesso verificador, ResourceContext resource, DomainError naoEncontrado, CancellationToken cancellationToken)
     {

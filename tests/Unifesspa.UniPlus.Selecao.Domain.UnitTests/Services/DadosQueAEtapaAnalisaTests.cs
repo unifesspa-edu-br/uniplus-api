@@ -128,11 +128,11 @@ public sealed class DadosQueAEtapaAnalisaTests
         DadosAnalisados analisados = Apurar(null, static etapa => [PorMembro(Familia, etapa, ClassificacaoDeProtecao.Pessoal, (Parentesco, Mae))], [],
             [new(Mae, Resolvidos((Parentesco, Mae), (IdadeDoMembro.Nascimento, "1980-01-01"))), new(Pai, Resolvidos((Parentesco, Pai)))]);
 
-        analisados.Inclui(Parentesco, Mae).Should().BeTrue();
-        analisados.Inclui(IdadeDoMembro.Nascimento, Mae).Should().BeFalse();
-        analisados.Inclui(Parentesco, Pai).Should().BeFalse();
-        analisados.Inclui(Parentesco, "OUTRA").Should().BeFalse();
-        analisados.Inclui(Parentesco, null).Should().BeFalse();
+        analisados.Inclui(Parentesco, Familia, Mae).Should().BeTrue();
+        analisados.Inclui(IdadeDoMembro.Nascimento, Familia, Mae).Should().BeFalse();
+        analisados.Inclui(Parentesco, Familia, Pai).Should().BeFalse();
+        analisados.Inclui(Parentesco, Familia, "OUTRA").Should().BeFalse();
+        analisados.DoCandidato.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A exigência repetida que cita dado da pessoa candidata abre o dado dela, e não do membro")]
@@ -150,23 +150,25 @@ public sealed class DadosQueAEtapaAnalisaTests
         Apurar(null, static etapa => [PorMembro(Familia, etapa, ClassificacaoDeProtecao.Pessoal, (Escola, "PUBLICA"))], Resolvidos((Escola, "PUBLICA")), [])
             .DoCandidato.Should().BeEmpty();
 
-    [Fact(DisplayName = "Ocorrências com o mesmo identificador não se distinguem, e a etapa não analisa nada")]
-    public void Membro_OcorrenciaRepetida_NaoAbre() =>
-        Apurar(ExibicaoDeTeste.Quando(Escola, Operador.Igual, "PUBLICA"), static _ => [], Resolvidos((Escola, "PUBLICA")),
-                [new(Mae, Resolvidos()), new(Mae, Resolvidos())])
-            .Should().BeSameAs(DadosAnalisados.Nenhum);
+    [Fact(DisplayName = "Ocorrências com o mesmo identificador não se distinguem, e a apuração falha")]
+    public void Membro_OcorrenciaRepetida_Falha() =>
+        Regra(ComBanca(ExibicaoDeTeste.Quando(Escola, Operador.Igual, "PUBLICA"))).ApurarComDocumentos(
+                Formulario(Resolvidos((Escola, "PUBLICA")), (Familia, [new(Mae, Resolvidos()), new(Mae, Resolvidos())])),
+                EntradaDaAvaliacaoDaInscricao.SemApresentacoes)
+            .IsFailure.Should().BeTrue();
 
     [Fact(DisplayName = "O mesmo identificador de ocorrência em dois grupos não troca o membro de um pelo do outro")]
     public void Membro_MesmoIdentificadorEmOutroGrupo_UsaODoGrupoDaExigencia()
     {
         EtapaProcesso etapa = ComBanca(null);
 
-        DadosAnalisados analisados = Regra(etapa, PorMembro(Dependentes, etapa.Id, ClassificacaoDeProtecao.Pessoal, (Escola, "PUBLICA"))).Apurar(
+        DadosAnalisados analisados = Regra(etapa, PorMembro(Dependentes, etapa.Id, ClassificacaoDeProtecao.Pessoal, (Escola, "PUBLICA"))).SemApresentarDocumento(
             Formulario(Resolvidos(),
                 (Familia, [new(Mae, Resolvidos((Parentesco, Mae)))]),
                 (Dependentes, [new(Mae, Resolvidos((Escola, "PUBLICA")))])));
 
-        analisados.Inclui(Escola, Mae).Should().BeTrue();
+        analisados.Inclui(Escola, Dependentes, Mae).Should().BeTrue();
+        analisados.PorOcorrencia.Should().ContainSingle();
     }
 
     [Fact(DisplayName = "O dado de cada pessoa fica no grupo dela, inclusive quando a repetição é da regra que contém a exigência")]
@@ -204,8 +206,8 @@ public sealed class DadosQueAEtapaAnalisaTests
                 PorMembro(Dependentes, etapa, ClassificacaoDeProtecao.Identificador, (CpfDoDependente, Cpf))],
             (Familia, new("1", Resolvidos((Parentesco, Mae)))), (Dependentes, new("1", Resolvidos((CpfDoDependente, OutroCpf)))));
 
-        analisados.Inclui(Parentesco, "1").Should().BeTrue();
-        analisados.Inclui(CpfDoDependente, "1").Should().BeFalse();
+        analisados.Inclui(Parentesco, Familia, "1").Should().BeTrue();
+        analisados.Inclui(CpfDoDependente, Dependentes, "1").Should().BeFalse();
         analisados.PorOcorrencia.Keys.Should().BeEquivalentTo([(Familia, "1")]);
     }
 
@@ -234,7 +236,7 @@ public sealed class DadosQueAEtapaAnalisaTests
         EtapaProcesso etapa = ComBanca(ExibicaoDeTeste.Quando(ConjuntoBasicoDaInscricao.Cpf, Operador.Igual, Cpf), tipo);
 
         DadosAnalisados analisados = Regra(etapa, Exigir(etapa.Id, ClassificacaoDeProtecao.Pessoal, (ConjuntoBasicoDaInscricao.Nome, "Pessoa de teste")),
-            PorMembro(Dependentes, etapa.Id, ClassificacaoDeProtecao.Pessoal, (CpfDoDependente, OutroCpf))).Apurar(Formulario(
+            PorMembro(Dependentes, etapa.Id, ClassificacaoDeProtecao.Pessoal, (CpfDoDependente, OutroCpf))).SemApresentarDocumento(Formulario(
                 Resolvidos((ConjuntoBasicoDaInscricao.Cpf, Cpf), (ConjuntoBasicoDaInscricao.Nome, "Pessoa de teste")),
                 (Dependentes, [new("1", Resolvidos((CpfDoDependente, OutroCpf)))])));
 
@@ -316,7 +318,7 @@ public sealed class DadosQueAEtapaAnalisaTests
         PredicadoDnf? publico, Func<Guid, RegraDeComprovacao[]> exigencias, Dictionary<string, DadoResolvido> dados, OcorrenciaDoGrupo[] familia)
     {
         EtapaProcesso etapa = ComBanca(publico);
-        return Regra(etapa, exigencias(etapa.Id)).Apurar(Formulario(dados, (Familia, familia)));
+        return Regra(etapa, exigencias(etapa.Id)).SemApresentarDocumento(Formulario(dados, (Familia, familia)));
     }
 
     private static AvaliacaoFormulario Formulario(
@@ -331,7 +333,7 @@ public sealed class DadosQueAEtapaAnalisaTests
         Func<Guid, RegraDeComprovacao[]> exigencias, params (string Grupo, OcorrenciaDoGrupo Pessoa)[] pessoas)
     {
         EtapaProcesso etapa = ComBanca(null);
-        return Regra(etapa, exigencias(etapa.Id)).Apurar(
+        return Regra(etapa, exigencias(etapa.Id)).SemApresentarDocumento(
             Formulario(Resolvidos(), [.. pessoas.Select(static p => (p.Grupo, new[] { p.Pessoa }))]));
     }
 

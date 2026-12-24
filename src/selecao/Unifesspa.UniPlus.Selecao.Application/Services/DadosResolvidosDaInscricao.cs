@@ -18,12 +18,12 @@ internal sealed record DadosResolvidosDaInscricao(
     /// <summary>As respostas pedidas à parte, como foram gravadas fora de grupo; a que a pessoa não deu não consta.</summary>
     internal IReadOnlyDictionary<string, JsonElement> RespostasDiretas { get; init; } = FrozenDictionary<string, JsonElement>.Empty;
 
-    /// <summary>O formulário avaliado, com os dados de cada ocorrência dos grupos; só consta no pedido que o pede.</summary>
-    /// <exception cref="InvalidOperationException">O pedido não pediu o formulário avaliado.</exception>
+    /// <summary>O formulário avaliado, com os dados de cada ocorrência dos grupos; a resolução de muitas inscrições juntas não o retém.</summary>
+    /// <exception cref="InvalidOperationException">O formulário avaliado não foi retido.</exception>
     [AllowNull]
     internal AvaliacaoFormulario FormularioAvaliado
     {
-        get => field ?? throw new InvalidOperationException("O formulário avaliado da inscrição não foi pedido.");
+        get => field ?? throw new InvalidOperationException("O formulário avaliado da inscrição não foi retido.");
         init;
     }
 

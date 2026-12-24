@@ -35,12 +35,6 @@ internal sealed record PedidoDeDadosDasInscricoes(
 
     /// <summary>As respostas lidas como foram gravadas, sem avaliar o formulário, na mesma leitura das de que os dados citados dependem.</summary>
     internal IReadOnlySet<string> RespostasDiretas { get; init; } = FrozenSet<string>.Empty;
-
-    /// <summary>Os dados que não vêm das inscrições e valem para todas as do pedido.</summary>
-    internal IReadOnlyDictionary<string, DadoResolvido> Informados { get; init; } = FrozenDictionary<string, DadoResolvido>.Empty;
-
-    /// <summary>Devolve também o formulário avaliado de cada inscrição; quem resolve muitas não o pede, para não o reter.</summary>
-    internal bool ComFormularioAvaliado { get; init; }
 }
 
 /// <summary>
@@ -140,10 +134,12 @@ public sealed class ResolucaoDosDadosDasInscricoes(
         internal void Resolver(InscricaoALer inscricao, RespostasLidas lida)
         {
             EnvioDasRespostas? envio = inscricao.Inscricao.EnviadaEm is { } instante ? new(instante, fuso) : null;
-            DadosResolvidosDaInscricao resolvidos = inscricao.Citados.Dados.Resolver(lida, envio, inscricao.Citados.Datas, pedido.Informados);
+            DadosResolvidosDaInscricao resolvidos = inscricao.Citados.Dados.Resolver(
+                lida, envio, inscricao.Citados.Datas, FrozenDictionary<string, DadoResolvido>.Empty);
             Resolvidos[inscricao.Inscricao.Id] = Result<DadosResolvidosDaInscricao>.Success(resolvidos with
             {
-                FormularioAvaliado = pedido.ComFormularioAvaliado ? resolvidos.FormularioAvaliado : null,
+                // São muitas inscrições juntas: o formulário inteiro de cada uma não se retém.
+                FormularioAvaliado = null,
                 RespostasDiretas = lida.Formulario.Preenchimento.Respostas.Where(resposta => pedido.RespostasDiretas.Contains(resposta.Key))
                     .ToDictionary(static resposta => resposta.Key, static resposta => resposta.Value, StringComparer.Ordinal),
             });

@@ -119,8 +119,6 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<ClassificacaoDaExigenciaDoArquivo>();
         services.AddScoped<DecisaoDoAcessoAoDocumento>();
         services.AddScoped<EmissaoDoAcessoAoArquivo>();
-        services.AddScoped<DadosAnalisadosPelaBanca>();
-        services.AddScoped<AcessoARevelacaoPelaBanca>();
     }
 
     // Salvar o rascunho: as portas entram por construtor de cada serviço, e o handler os recebe prontos, sem service location.
