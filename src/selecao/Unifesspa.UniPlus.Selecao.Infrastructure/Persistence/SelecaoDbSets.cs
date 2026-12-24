@@ -74,6 +74,16 @@ public static class SelecaoDbSets
 
         public DbSet<DefinicaoDaFormaDeEncaminhamento> FormasDeEncaminhamento => contexto.Set<DefinicaoDaFormaDeEncaminhamento>();
 
+        public DbSet<CadastroDaBanca> CadastrosDasBancas => contexto.Set<CadastroDaBanca>();
+
+        public DbSet<PeriodoDeTrabalhoDaBanca> PeriodosDeTrabalhoDasBancas => contexto.Set<PeriodoDeTrabalhoDaBanca>();
+
+        /// <summary>Só inclusão: vale a definição de maior número de cada análise.</summary>
+        public DbSet<DefinicaoDaDuracaoDaEntrevista> DuracoesDaEntrevista => contexto.Set<DefinicaoDaDuracaoDaEntrevista>();
+
+        /// <summary>Só inclusão: as mudanças do cadastro das bancas, gravadas com ele.</summary>
+        public DbSet<AlteracaoDaBanca> AlteracoesDasBancas => contexto.Set<AlteracaoDaBanca>();
+
         public DbSet<ApresentacaoDeDocumento> ApresentacoesDeDocumento => contexto.Set<ApresentacaoDeDocumento>();
 
         public DbSet<ArquivoAApagar> ArquivosAApagar => contexto.Set<ArquivoAApagar>();

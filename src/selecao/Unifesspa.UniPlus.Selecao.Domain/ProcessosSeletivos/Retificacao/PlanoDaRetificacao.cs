@@ -43,7 +43,19 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
     internal void RetirarBancas(List<IdentidadeDaBanca> existentes)
     {
         foreach (BancaRetirada retirada in BancasRetiradas)
+        {
             existentes.Single(identidade => identidade.Id == retirada.Id).RetirarNaVersao(NumeroDaVersaoNova);
+            RetirarAsCadastradasAoLadoDe(retirada.Id, existentes);
+        }
+    }
+
+    // A banca que a unidade cadastrou só existe ao lado da declarada: sai na mesma versão que ela.
+    private void RetirarAsCadastradasAoLadoDe(Guid origem, List<IdentidadeDaBanca> existentes)
+    {
+        foreach (IdentidadeDaBanca cadastrada in existentes.Where(identidade => identidade.BancaDeOrigemId == origem && !identidade.EstaRetirada()))
+        {
+            cadastrada.RetirarNaVersao(NumeroDaVersaoNova);
+        }
     }
 
     internal ConferenciasDasBancasPorChave ConferenciasDasBancas(List<IdentidadeDaBanca> existentes) =>

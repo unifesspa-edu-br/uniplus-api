@@ -383,15 +383,15 @@ A `20261208042154_RenomeiaFaseDaListaDeEsperaParaConfirmacaoDeInteresse` troca o
 
 ### Exemplo: identidade única das bancas (`selecao.bancas`)
 
-Cada banca do processo, de fase ou de etapa, tem uma linha em `selecao.bancas`. A declaração da banca continua na tabela da fase ou da etapa ([ADR-0170](adrs/0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md), Emenda 5).
+Cada banca do processo, de fase ou de etapa, tem uma linha em `selecao.bancas`. A declaração da banca do edital continua na tabela da fase ou da etapa ([ADR-0170](adrs/0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md), Emenda 5).
 
 | Tabela | Colunas principais | Chaves e restrições |
 |---|---|---|
-| `selecao.bancas` | `id` (uuid, o UUID permanente da banca), `processo_seletivo_id`, `chave_local`, `lugar` (`FASE` ou `ETAPA`) | Chave primária `id`; único `(processo_seletivo_id, chave_local)` no processo inteiro; chave alternativa `(id, processo_seletivo_id, lugar)`; exclusão em cascata a partir do processo |
+| `selecao.bancas` | `id` (uuid, o UUID permanente da banca), `processo_seletivo_id`, `chave_local`, `lugar` (`FASE` ou `ETAPA`), `banca_de_origem_id` (só na banca que a unidade cadastra: a banca do edital ao lado da qual ela foi criada) | Chave primária `id`; único `(processo_seletivo_id, chave_local)` no processo inteiro; chave alternativa `(id, processo_seletivo_id, lugar)`; chave estrangeira `(banca_de_origem_id, processo_seletivo_id, lugar)` para a própria tabela; exclusão em cascata a partir do processo |
 | `selecao.bancas_requeridas` (fase) | mesmo `id` da banca, vínculo com a fase, declaração; `lugar` gerado e armazenado = `FASE` | Chave estrangeira `(id, processo_seletivo_id, lugar)` para `bancas`, `NO ACTION DEFERRABLE INITIALLY DEFERRED` |
 | `selecao.bancas_da_etapa` (etapa) | mesmo `id` da banca, vínculo com a etapa, declaração; `lugar` gerado e armazenado = `ETAPA` | Chave estrangeira `(id, processo_seletivo_id, lugar)` para `bancas`, `NO ACTION DEFERRABLE INITIALLY DEFERRED` |
 
-As chaves estrangeiras adiadas e o gatilho de restrição adiado `trg_bancas_uma_declaracao` (exatamente uma declaração por banca, conferida ao confirmar a transação) ficam no script pós-migration `Persistence/Scripts/010_identidade_unica_das_bancas.sql`, e não no mapeamento do EF. O script pode ser reaplicado e, se achar colisão de UUID ou de chave local entre fase e etapa, recusa sem gravar nada. Por serem adiadas, a identidade e a declaração podem ser gravadas ou removidas em qualquer ordem dentro da mesma transação.
+As chaves estrangeiras adiadas e o gatilho de restrição adiado `trg_bancas_uma_declaracao` (exatamente uma declaração por banca do edital e nenhuma na banca cadastrada pela unidade, conferida ao confirmar a transação) ficam no script pós-migration `Persistence/Scripts/010_identidade_unica_das_bancas.sql`, e não no mapeamento do EF. O script pode ser reaplicado e, se achar colisão de UUID ou de chave local entre fase e etapa, recusa sem gravar nada. Por serem adiadas, a identidade e a declaração podem ser gravadas ou removidas em qualquer ordem dentro da mesma transação.
 
 ## 12. Rodar local
 

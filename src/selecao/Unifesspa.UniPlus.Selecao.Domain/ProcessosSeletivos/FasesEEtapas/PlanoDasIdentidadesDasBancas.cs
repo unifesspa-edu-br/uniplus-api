@@ -39,13 +39,17 @@ internal static class PlanoDasIdentidadesDasBancas
         fases.SelectMany(static fase => fase.BancasRequeridas).Select(static banca => IdentidadeDaBanca.Criar(banca.Id, banca.Chave, LugarDaBanca.Fase))
             .Concat(etapas.SelectMany(static etapa => etapa.Bancas).Select(static banca => IdentidadeDaBanca.Criar(banca.Id, banca.Chave, LugarDaBanca.Etapa)));
 
+    /// <summary>
+    /// Compara as bancas gravadas com as declaradas. A banca cadastrada pela unidade não tem declaração e fica fora da comparação:
+    /// a edição do cronograma e a retificação não a retiram.
+    /// </summary>
     internal static Troca<IdentidadeDaBanca> Planejar(
         IEnumerable<IdentidadeDaBanca> atuais, IEnumerable<FaseCronograma> fases, IEnumerable<EtapaProcesso> etapas,
         ConferenciasDasBancasPorChave conferencias, LugarDaBanca? lugar = null)
     {
         ArgumentNullException.ThrowIfNull(conferencias);
         IdentidadeDaBanca[] declaradas = [.. Declaradas(fases, etapas)];
-        IdentidadeDaBanca[] existentes = [.. atuais.Where(static identidade => !identidade.EstaRetirada())];
+        IdentidadeDaBanca[] existentes = [.. atuais.Where(static identidade => !identidade.EstaRetirada() && !identidade.EhCadastradaPelaUnidade())];
         ConciliarConferencias(declaradas, existentes, conferencias, lugar);
 
         HashSet<Guid> idsDeclarados = [.. declaradas.Select(static identidade => identidade.Id)];

@@ -20,6 +20,7 @@ public sealed class IdentidadeDaBancaConfiguration : IEntityTypeConfiguration<Id
         ArgumentNullException.ThrowIfNull(builder);
         builder.ClassificaPorPadrao(ClassificacaoDeProtecao.Interno);
         ConfigurarIdentidade(builder);
+        ConfigurarOrigem(builder);
         ModalidadesDaBancaNoModelo.Configurar(builder, b => b.FiltroDeModalidadesDeclarado, b => b.ModalidadesDaConvocacao, "modalidades_da_banca", "BancaId");
         ItensDeConferenciaNoModelo.Configurar(builder, b => b.ItensDeConferencia, "itens_de_conferencia_da_banca", "BancaId");
     }
@@ -28,9 +29,10 @@ public sealed class IdentidadeDaBancaConfiguration : IEntityTypeConfiguration<Id
     {
         builder.ToTable("bancas", tabela =>
         {
-            tabela.HasComment("Identifica as bancas do processo seletivo, declaradas numa fase ou numa etapa.");
+            tabela.HasComment("Identifica as bancas do processo seletivo, declaradas numa fase ou numa etapa do edital ou cadastradas pela unidade ao lado de uma declarada.");
             tabela.HasCheckConstraint("ck_bancas_lugar", $"lugar IN ({SqlDosCodigosDeContrato.Lista<LugarDaBanca>()})");
             tabela.HasCheckConstraint("ck_bancas_retirada_na_versao", "retirada_na_versao IS NULL OR retirada_na_versao > 0");
+            tabela.HasCheckConstraint("ck_bancas_banca_de_origem", "banca_de_origem_id <> id");
         });
         builder.HasKey(b => b.Id).HasName("pk_bancas");
         builder.Property(b => b.Id).ValueGeneratedNever().HasComment("Identifica a banca no processo seletivo.");
@@ -46,5 +48,16 @@ public sealed class IdentidadeDaBancaConfiguration : IEntityTypeConfiguration<Id
             .HasDatabaseName("ux_bancas_processo_chave_local");
         builder.HasAlternateKey(b => new { b.Id, b.ProcessoSeletivoId, b.Lugar }).HasName("uq_bancas_id_processo_lugar");
         builder.HasAlternateKey(b => new { b.Id, b.ProcessoSeletivoId }).HasName("uq_bancas_id_processo");
+    }
+
+    // A chave composta impede que a banca cadastrada tenha origem em outro processo ou em outro lugar.
+    private static void ConfigurarOrigem(EntityTypeBuilder<IdentidadeDaBanca> builder)
+    {
+        builder.Property(b => b.BancaDeOrigemId)
+            .HasComment("Banca do edital ao lado da qual a unidade cadastrou esta, vazia na banca que o próprio edital declara.");
+        builder.HasOne<IdentidadeDaBanca>().WithMany().HasForeignKey(b => new { b.BancaDeOrigemId, b.ProcessoSeletivoId, b.Lugar })
+            .HasPrincipalKey(b => new { b.Id, b.ProcessoSeletivoId, b.Lugar })
+            .HasConstraintName("fk_bancas_banca_de_origem").OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(b => new { b.BancaDeOrigemId, b.ProcessoSeletivoId, b.Lugar }).HasDatabaseName("ix_bancas_banca_de_origem");
     }
 }
