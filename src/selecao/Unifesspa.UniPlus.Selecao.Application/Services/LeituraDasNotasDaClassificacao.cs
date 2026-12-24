@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// processo inteiro.
 /// </remarks>
 public sealed class LeituraDasNotasDaClassificacao(
-    ILeitorDaEvidenciaDoRetornoDoInep retornos, ConfirmacaoDoConflitoPendente confirmacao, AvaliacoesVigentesDaEtapa avaliacoes)
+    ILeitorDaEvidenciaDoRetornoDoInep retornos, AvaliacoesVigentesDaEtapa avaliacoes)
 {
     /// <param name="inscricoes">Todas as que participam: o resultado só traz estas.</param>
     /// <exception cref="InvalidOperationException">
@@ -31,10 +31,9 @@ public sealed class LeituraDasNotasDaClassificacao(
         // Sem a lista de inscrições: o leitor devolve todas as enviadas do processo, sem receber milhares de identificadores.
         IReadOnlyList<EvidenciasDaInscricaoDoInep> lidas = await retornos.LerAsync(
             new(processoSeletivoId, etapa, periodo, instante, edicoes), cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<EvidenciasDaInscricaoDoInep> confirmadas = await confirmacao.ConfirmarAsync(
-            lidas, configuracao, processoSeletivoId, etapa, cancellationToken).ConfigureAwait(false);
         AvaliacoesVigentesLidas notas = await avaliacoes.ListarAsync(
             configuracao, processoSeletivoId, etapa, [.. inscricoes.Select(static inscricao => inscricao.InscricaoId)], cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<EvidenciasDaInscricaoDoInep> confirmadas = ConfirmacaoDoConflitoPendente.Confirmar(lidas, configuracao, etapa, notas.ConflitosPorAno);
         return ConferenciaDasNotasDoEnem.Conferir(inscricoes, new(notas.Avaliacoes, confirmadas, notas.CursosSemLinhaConcorrente), EditalParaApuracaoDaNota.De(configuracao));
     }
 }

@@ -9,7 +9,9 @@ using Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Services;
 
 /// <param name="CursosSemLinhaConcorrente">Os cursos em que o edital elimina todas as linhas divergentes do arquivo do INEP: não têm avaliação.</param>
-public sealed record AvaliacoesVigentesLidas(IReadOnlyList<AvaliacaoVigente> Avaliacoes, IReadOnlyList<PendenciaNoCurso> CursosSemLinhaConcorrente);
+/// <param name="ConflitosPorAno">Os conflitos do retorno do INEP lidos em cada edição; a edição sem conflito vigente não aparece.</param>
+public sealed record AvaliacoesVigentesLidas(IReadOnlyList<AvaliacaoVigente> Avaliacoes, IReadOnlyList<PendenciaNoCurso> CursosSemLinhaConcorrente,
+    IReadOnlyDictionary<int, IReadOnlyList<ConflitoDoRetornoDoInep>> ConflitosPorAno);
 
 public sealed class AvaliacoesVigentesDaEtapa(
     IAvaliacoesDaEtapaReader avaliacoes, ILeitorDosConflitosDoRetornoDoInep conflitos)
@@ -22,32 +24,37 @@ public sealed class AvaliacoesVigentesDaEtapa(
         IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default)
     {
         AvaliacoesDaEtapaLidas lidas = await avaliacoes.ListarAsync(etapaProcessoId, inscricaoIds, cancellationToken).ConfigureAwait(false);
-        List<CursoComConflito> cursos = [];
-        foreach (IGrouping<string, ConflitoDaInscricao> grupo in lidas.Conflitos.GroupBy(static chave => chave.Edicao.Codigo, StringComparer.Ordinal))
-            cursos.AddRange(await LerDaEdicaoAsync(configuracao, processoSeletivoId, etapaProcessoId, grupo, cancellationToken).ConfigureAwait(false));
+        Dictionary<int, IReadOnlyList<ConflitoDoRetornoDoInep>> conflitosPorAno = await LerConflitosAsync(processoSeletivoId, etapaProcessoId, lidas.Conflitos, cancellationToken).ConfigureAwait(false);
+        CursoComConflito[] cursos = [.. lidas.Conflitos.GroupBy(static chave => chave.Edicao).SelectMany(grupo => CursosDaEdicao(
+            conflitosPorAno[grupo.Key.Ano], grupo, LinhasQueConcorremNoCurso.De(configuracao, etapaProcessoId, grupo.Key.Ano)))];
         IEnumerable<AvaliacaoVigente> dosConflitos = cursos.Where(static curso => curso.Linha.Destino is DestinoDaLinhaNoCurso.Vale or DestinoDaLinhaNoCurso.AguardaDecisao).Select(Criar);
         return new(EmOrdem(lidas.Apuradas.Concat(dosConflitos)), [.. cursos.Where(static curso => curso.Linha.Destino == DestinoDaLinhaNoCurso.NenhumaConcorre)
-            .Select(static curso => new PendenciaNoCurso(curso.Conflito.Inscricao.Id, curso.CursoId, curso.Edicao))]);
+            .Select(static curso => new PendenciaNoCurso(curso.Conflito.Inscricao.Id, curso.CursoId, curso.Edicao))], conflitosPorAno);
     }
 
     private static AvaliacaoVigente[] EmOrdem(IEnumerable<AvaliacaoVigente> avaliacoes) =>
         [.. avaliacoes.OrderBy(static a => a.InscricaoId).ThenBy(static a => a.OfertaCursoId)
             .ThenBy(static a => a.Edicao.Ano).ThenBy(static a => a.Edicao.Codigo, StringComparer.Ordinal)];
 
-    private async Task<IReadOnlyList<CursoComConflito>> LerDaEdicaoAsync(
-        ConfiguracaoPublicada configuracao, Guid processoSeletivoId, Guid etapaProcessoId,
-        IGrouping<string, ConflitoDaInscricao> grupo, CancellationToken cancellationToken)
+    // A leitura abrange o processo na edição; quem chama filtra pelas inscrições.
+    private async Task<Dictionary<int, IReadOnlyList<ConflitoDoRetornoDoInep>>> LerConflitosAsync(
+        Guid processoSeletivoId, Guid etapaProcessoId, IReadOnlyList<ConflitoDaInscricao> chaves, CancellationToken cancellationToken)
     {
-        EdicaoDoEnemDaNota edicao = EdicaoDoEnemDaNota.De(grupo.Key);
+        Dictionary<int, IReadOnlyList<ConflitoDoRetornoDoInep>> porAno = [];
+        foreach (EdicaoDoEnemDaNota edicao in chaves.Select(static chave => chave.Edicao).Distinct())
+            porAno[edicao.Ano] = await conflitos.ListarAsync(processoSeletivoId, etapaProcessoId, edicao.Codigo, cancellationToken).ConfigureAwait(false);
+        return porAno;
+    }
+
+    private static CursoComConflito[] CursosDaEdicao(IReadOnlyList<ConflitoDoRetornoDoInep> encontrados,
+        IGrouping<EdicaoDoEnemDaNota, ConflitoDaInscricao> grupo, LinhasQueConcorremNoCurso apuracao)
+    {
         HashSet<Guid> ids = grupo.Select(static chave => chave.InscricaoId).ToHashSet();
-        // A leitura abrange o processo na edição; os identificadores filtram o resultado.
-        IReadOnlyList<ConflitoDoRetornoDoInep> encontrados = await conflitos.ListarAsync(processoSeletivoId, etapaProcessoId, grupo.Key, cancellationToken).ConfigureAwait(false);
-        LinhasQueConcorremNoCurso apuracao = LinhasQueConcorremNoCurso.De(configuracao, etapaProcessoId, edicao.Ano);
         return [.. from encontrado in encontrados
                    where encontrado.Vigente && ids.Contains(encontrado.Inscricao.Id)
                    let conflito = apuracao.Completar(encontrado)
                    from curso in conflito.CursosAtuais
-                   select new CursoComConflito(conflito, curso, edicao, apuracao.LinhaQueVale(conflito, curso))];
+                   select new CursoComConflito(conflito, curso, grupo.Key, apuracao.LinhaQueVale(conflito, curso))];
     }
 
     private static AvaliacaoVigente Criar(CursoComConflito curso)

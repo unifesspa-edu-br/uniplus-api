@@ -177,7 +177,7 @@ public sealed class LeituraDasNotasDaClassificacaoTests(InscricaoDbFixture fixtu
         Guid segunda = segundaOpcao ?? CursoB;
         LeitorDosConflitosDoRetornoDoInep conflitos = new(contexto);
         LeituraDasNotasDaClassificacao leitura = new(new LeitorDaEvidenciaDoRetornoDoInep(contexto, new LeitorDasEdicoesDoEnem(contexto)),
-            new ConfirmacaoDoConflitoPendente(conflitos), new AvaliacoesVigentesDaEtapa(new AvaliacoesDaEtapaReader(contexto), conflitos));
+            new AvaliacoesVigentesDaEtapa(new AvaliacoesDaEtapaReader(contexto), conflitos));
         return await leitura.LerAsync(cenario.Escopo.ProcessoId, ConfiguracaoDasAvaliacoesDeTeste.ParaCursos([CursoA, segunda], comEliminacao, cenario.Etapa),
             ApoioDaEvidenciaDoInepDeTeste.Periodo, Fim.AddDays(9), [.. cenario.Inscricoes.Select(id => Dados(id, segunda))], CancellationToken.None);
     }
