@@ -26,9 +26,7 @@ public sealed class LugarDaBancaNaVersao(ConfiguracaoVigenteDoProcesso configura
         BancasResolvidasDaConfiguracao? bancas = await BancasDaVersaoAsync(processoId, versaoConfiguracaoId, cancellationToken)
             .ConfigureAwait(false);
 
-        return bancas?.Buscar(banca.BancaId) is { } resolvida &&
-            resolvida.FaseId == banca.FaseId &&
-            resolvida.EtapaId == banca.EtapaId;
+        return bancas?.NoLugar(banca.BancaId, banca.FaseId, banca.EtapaId) is not null;
     }
 
     private async Task<BancasResolvidasDaConfiguracao?> BancasDaVersaoAsync(
