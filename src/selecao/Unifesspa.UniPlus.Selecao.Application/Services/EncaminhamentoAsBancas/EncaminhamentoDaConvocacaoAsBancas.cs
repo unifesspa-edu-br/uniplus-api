@@ -108,12 +108,13 @@ public sealed class EncaminhamentoDaConvocacaoAsBancas(AnalisesDevidasDaConvocac
         return prontas;
     }
 
-    private void Adicionar(ConvocacaoView convocacao, AnaliseDevida analise, Guid banca, DateTimeOffset instante)
+    /// <param name="indicadaPor">A conta de quem indicou a banca; nula quando o sistema a escolheu.</param>
+    internal void Adicionar(ConvocacaoView convocacao, AnaliseDevida analise, Guid banca, DateTimeOffset instante, string? indicadaPor = null)
     {
         ChamadaDosConvocados chamada = new(convocacao.ChamadaId, NumeroDaChamada.Criar(convocacao.NumeroDaChamada).Value!,
             convocacao.ProcessoSeletivoId, convocacao.VersaoConfiguracaoId);
         EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(chamada,
-            new(convocacao.Id, convocacao.InscricaoId, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo), banca, analise.PrimeiraBancaId, instante);
+            new(convocacao.Id, convocacao.InscricaoId, convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo), banca, analise.PrimeiraBancaId, instante, indicadaPor);
         encaminhamentos.Adicionar(encaminhamento, AvaliacaoDaConvocacao.Do(encaminhamento));
     }
 }

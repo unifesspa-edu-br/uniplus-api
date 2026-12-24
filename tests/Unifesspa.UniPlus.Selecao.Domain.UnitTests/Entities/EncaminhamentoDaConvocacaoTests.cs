@@ -27,6 +27,22 @@ public sealed class EncaminhamentoDaConvocacaoTests
     }
 
     [Fact]
+    public void Criar_BancaIndicada_GuardaAContaDeQuemIndicou()
+    {
+        EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(
+            Chamada, Convocacao, Guid.CreateVersion7(), PrimeiraDaAnalise, Instante, "conta-de-quem-indica");
+
+        encaminhamento.EncaminhadaPor.Should().Be("conta-de-quem-indica");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Criar_ContaDeQuemIndicouEmBranco_Recusa(string conta) =>
+        FluentActions.Invoking(() => EncaminhamentoDaConvocacao.Criar(
+            Chamada, Convocacao, Guid.CreateVersion7(), PrimeiraDaAnalise, Instante, conta)).Should().Throw<ArgumentException>();
+
+    [Fact]
     public void Criar_DadosCompletos_GuardaAConvocacao()
     {
         EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(Chamada, Convocacao, Guid.CreateVersion7(), PrimeiraDaAnalise, Instante);
