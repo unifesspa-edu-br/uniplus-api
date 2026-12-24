@@ -56,6 +56,7 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
 
         lida.ChamadaId.Should().Be(chamada);
         lida.Numero.Should().Be(1);
+        lida.InicioDoEnvio.Should().BeBefore(FimPublicado, "o adiamento só muda o fim");
         lida.FimDoEnvio.Should().Be(NovoFim);
     }
 

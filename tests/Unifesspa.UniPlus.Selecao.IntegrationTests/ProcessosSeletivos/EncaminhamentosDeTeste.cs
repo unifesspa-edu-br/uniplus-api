@@ -26,11 +26,12 @@ internal static class EncaminhamentosDeTeste
         return new(Guid.CreateVersion7(), inscricao.Id, "AC");
     }
 
-    // Sem informar a primeira banca da análise, cada banca é a sua própria análise.
+    // Sem informar a primeira banca da análise, cada banca é a sua própria análise. Quem lê o período de envio precisa da chamada gravada.
     internal static AvaliacaoDaConvocacao Incluir(
-        CenarioDeDesignacaoParaAutorizacao cenario, ConvocacaoDaChamada convocacao, Guid banca, Guid? primeiraDaAnalise = null, Guid? versao = null)
+        CenarioDeDesignacaoParaAutorizacao cenario, ConvocacaoDaChamada convocacao, Guid banca, Guid? primeiraDaAnalise = null, Guid? versao = null,
+        Guid? chamadaId = null)
     {
-        ChamadaDosConvocados chamada = new(Guid.CreateVersion7(), NumeroDaChamadaDeTeste, cenario.ProcessoId, versao ?? cenario.VersaoId);
+        ChamadaDosConvocados chamada = new(chamadaId ?? Guid.CreateVersion7(), NumeroDaChamadaDeTeste, cenario.ProcessoId, versao ?? cenario.VersaoId);
         EncaminhamentoDaConvocacao encaminhamento =
             EncaminhamentoDaConvocacao.Criar(chamada, convocacao, banca, primeiraDaAnalise ?? banca, TimeProvider.System.GetUtcNow());
         AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(encaminhamento);
@@ -38,17 +39,23 @@ internal static class EncaminhamentosDeTeste
         return avaliacao;
     }
 
-    internal static Task IncluirAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid versao, ConvocacaoDaChamada convocacao, params Guid[] bancas)
+    internal static Task IncluirAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid versao, ConvocacaoDaChamada convocacao, params Guid[] bancas) =>
+        IncluirDaChamadaAsync(cenario, versao, Guid.CreateVersion7(), convocacao, bancas);
+
+    /// <summary>Inclui o encaminhamento da convocação a cada banca, com a chamada dela.</summary>
+    internal static Task IncluirDaChamadaAsync(
+        CenarioDeDesignacaoParaAutorizacao cenario, Guid versao, Guid chamadaId, ConvocacaoDaChamada convocacao, params Guid[] bancas)
     {
         foreach (Guid banca in bancas)
-            Incluir(cenario, convocacao, banca, versao: versao);
+            Incluir(cenario, convocacao, banca, versao: versao, chamadaId: chamadaId);
         return Task.CompletedTask;
     }
 
     /// <summary>Grava o encaminhamento de uma convocação à banca informada ou, sem ela, à banca da fase.</summary>
-    internal static async Task<AvaliacaoDaConvocacao> GravarUmAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid? bancaId = null)
+    internal static async Task<AvaliacaoDaConvocacao> GravarUmAsync(
+        CenarioDeDesignacaoParaAutorizacao cenario, Guid? bancaId = null, Guid? chamadaId = null)
     {
-        AvaliacaoDaConvocacao avaliacao = Incluir(cenario, await ConvocarAsync(cenario), bancaId ?? cenario.Banca.BancaId);
+        AvaliacaoDaConvocacao avaliacao = Incluir(cenario, await ConvocarAsync(cenario), bancaId ?? cenario.Banca.BancaId, chamadaId: chamadaId);
         await cenario.Contexto.SaveChangesAsync();
         return avaliacao;
     }

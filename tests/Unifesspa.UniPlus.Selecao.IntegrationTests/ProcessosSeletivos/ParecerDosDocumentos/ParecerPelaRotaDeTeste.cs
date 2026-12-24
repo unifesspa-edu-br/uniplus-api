@@ -83,8 +83,8 @@ internal sealed class ParecerPelaRotaDeTeste(
     /// <param name="fimDoEnvio">O fim do período de envio da convocação; sem ele, o período já terminou.</param>
     internal async Task<CadastroParaParecer> NovoCadastroAsync(DesignacaoNaBanca designacao, DateTimeOffset? fimDoEnvio = null)
     {
-        (Guid convocacao, Guid inscricao) = await ConvocarAsync(fimDoEnvio ?? ProcessoComHabilitacaoDeTeste.FimDoEnvio);
-        AvaliacaoDaConvocacao avaliacao = await EncaminharAsync(convocacao, inscricao);
+        (Guid chamada, Guid convocacao, Guid inscricao) = await ConvocarAsync(fimDoEnvio ?? ProcessoComHabilitacaoDeTeste.FimDoEnvio);
+        AvaliacaoDaConvocacao avaliacao = await EncaminharAsync(chamada, convocacao, inscricao);
         Guid comprovante = await IncluirComprovanteAsync(Banco, convocacao, inscricao);
         Banco.Add(avaliacao.Assumir(designacao, DateTimeOffset.UtcNow).Value!);
         await Banco.SaveChangesAsync();
@@ -281,24 +281,24 @@ internal sealed class ParecerPelaRotaDeTeste(
         """);
 
     // A consulta do cadastro lê a oferta de curso no Ingresso: a convocação precisa existir lá.
-    private async Task<(Guid Convocacao, Guid Inscricao)> ConvocarAsync(DateTimeOffset fimDoEnvio)
+    private async Task<(Guid Chamada, Guid Convocacao, Guid Inscricao)> ConvocarAsync(DateTimeOffset fimDoEnvio)
     {
         InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(Designacoes.ProcessoId, CenarioDeDesignacaoParaAutorizacao.Inicio);
         Banco.Add(inscricao);
         await Banco.SaveChangesAsync();
-        IReadOnlyList<Guid> convocacoes = await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(Banco,
-            ChamadaComEnvioAte(fimDoEnvio),
+        Chamada chamada = ChamadaComEnvioAte(fimDoEnvio);
+        IReadOnlyList<Guid> convocacoes = await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(Banco, chamada,
             () => ProcessoComHabilitacaoDeTeste.Grupo(ofertaDeCurso, Modalidade), [inscricao.Id]);
-        return (convocacoes[0], inscricao.Id);
+        return (chamada.Id, convocacoes[0], inscricao.Id);
     }
 
     private Chamada ChamadaComEnvioAte(DateTimeOffset fim) => Chamada.Criar(Designacoes.ProcessoId, ChaveLocal.Criar("fase").Value!,
         Designacoes.VersaoId, ++_chamadas, ProcessoComHabilitacaoDeTeste.InicioDoEnvio, fim,
         ProcessoComHabilitacaoDeTeste.InicioDoEnvio.AddDays(-1)).Value!;
 
-    private async Task<AvaliacaoDaConvocacao> EncaminharAsync(Guid convocacao, Guid inscricao)
+    private async Task<AvaliacaoDaConvocacao> EncaminharAsync(Guid chamada, Guid convocacao, Guid inscricao)
     {
-        await EncaminhamentosDeTeste.IncluirAsync(Designacoes, Designacoes.VersaoId,
+        await EncaminhamentosDeTeste.IncluirDaChamadaAsync(Designacoes, Designacoes.VersaoId, chamada,
             new ConvocacaoDaChamada(convocacao, inscricao, Modalidade), leitura.Cenario.Banca.BancaId);
         await Banco.SaveChangesAsync();
         Guid encaminhamento = Banco.EncaminhamentosDaConvocacao.Local.Single(e => e.ConvocacaoId == convocacao).Id;

@@ -10,39 +10,66 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
-/// Lê o período de envio de uma convocação, o da chamada e o dos formulários obrigatórios dela, e diz a partir de que dia o cadastro
-/// pode ser analisado: enquanto a pessoa convocada pode mudar o que enviou, não há parecer.
+/// Lê o período de envio das chamadas, o de cada uma e o dos formulários obrigatórios dela, e diz a partir de que dia os cadastros podem
+/// ser analisados: enquanto a pessoa convocada pode mudar o que enviou, a banca que decide não assume, não recebe, não abre nem dá parecer.
 /// </summary>
-public sealed class InicioDaAnaliseDaConvocacao(IConvocacaoReader convocacoes, IProcessoSeletivoRepository processos,
+public sealed class InicioDaAnaliseDaConvocacao(IChamadasPublicadasReader chamadas, IProcessoSeletivoRepository processos,
     IRegistroCodecsEnvelope registroCodecs, IResolvedorFusoInstitucional fuso)
 {
-    /// <summary>Falha quando a versão da chamada ou o fuso não podem ser lidos: nunca se libera a análise sem saber o prazo.</summary>
-    internal async Task<Result<InicioDaAnalise>> LerAsync(
-        EncaminhamentoDaConvocacao encaminhamento, DateTimeOffset instante, CancellationToken cancellationToken)
+    /// <summary>O início de uma chamada só, com as mesmas falhas da leitura de várias.</summary>
+    internal async Task<Result<InicioDaAnalise>> LerDaChamadaAsync(
+        Guid processoId, Guid chamadaId, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        Result<ConvocacaoDaPessoa> convocacao = await ConvocacaoAsync(encaminhamento, cancellationToken).ConfigureAwait(false);
-        return convocacao.IsFailure
-            ? Result<InicioDaAnalise>.Failure(convocacao.Error!)
-            : NoFusoInstitucional(convocacao.Value!.FimDoEnvio(), instante);
+        Result<IReadOnlyDictionary<Guid, InicioDaAnalise>> lidos = await LerDasChamadasAsync(
+            processoId, [chamadaId], instante, cancellationToken).ConfigureAwait(false);
+        return lidos.IsFailure
+            ? Result<InicioDaAnalise>.Failure(lidos.Error!)
+            : Result<InicioDaAnalise>.Success(lidos.Value![chamadaId]);
     }
 
-    private async Task<Result<ConvocacaoDaPessoa>> ConvocacaoAsync(
-        EncaminhamentoDaConvocacao encaminhamento, CancellationToken cancellationToken)
+    /// <summary>
+    /// O início da análise de cada chamada informada. Falha quando a versão de uma delas ou o fuso não podem ser lidos: nunca se libera a
+    /// análise sem saber o prazo.
+    /// </summary>
+    internal async Task<Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>> LerDasChamadasAsync(
+        Guid processoId, IReadOnlyCollection<Guid> chamadaIds, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        IReadOnlyList<ConvocacaoView> daInscricao = await convocacoes
-            .DaInscricaoAsync(encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false);
-        ConvocacaoView convocacao = daInscricao.FirstOrDefault(lida => lida.Id == encaminhamento.ConvocacaoId)
-            ?? throw new InvalidOperationException($"A convocação {encaminhamento.ConvocacaoId} do cadastro não foi encontrada.");
-        IReadOnlyList<VersaoConfiguracao> versoes = await processos
-            .ObterVersoesAsync(encaminhamento.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-        return FormulariosDaConvocacao.De(convocacao, new VersoesDoProcessoLidas(versoes, registroCodecs));
-    }
+        if (chamadaIds.Count == 0)
+        {
+            return Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Success(new Dictionary<Guid, InicioDaAnalise>());
+        }
 
-    private Result<InicioDaAnalise> NoFusoInstitucional(DateTimeOffset fimDoEnvio, DateTimeOffset instante)
-    {
         Result<TimeZoneInfo> zona = fuso.Resolver();
-        return zona.IsFailure
-            ? Result<InicioDaAnalise>.Failure(zona.Error!)
-            : Result<InicioDaAnalise>.Success(new(zona.Value!.DiaCivilDe(fimDoEnvio).AddDays(1), zona.Value!.DiaCivilDe(instante)));
+        if (zona.IsFailure)
+        {
+            return Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Failure(zona.Error!);
+        }
+
+        IReadOnlyList<ChamadaPublicadaView> publicadas = await chamadas.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<VersaoConfiguracao> versoes = await processos.ObterVersoesAsync(processoId, cancellationToken).ConfigureAwait(false);
+        return Inicios(chamadaIds.Distinct().Select(id => Publicada(publicadas, id)), new(versoes, registroCodecs), zona.Value!, instante);
     }
+
+    private static Result<IReadOnlyDictionary<Guid, InicioDaAnalise>> Inicios(IEnumerable<ChamadaPublicadaView> publicadas,
+        VersoesDoProcessoLidas versoes, TimeZoneInfo zona, DateTimeOffset instante)
+    {
+        DateOnly hoje = zona.DiaCivilDe(instante);
+        Dictionary<Guid, InicioDaAnalise> inicios = [];
+        foreach (ChamadaPublicadaView chamada in publicadas)
+        {
+            Result<FormulariosDaChamada> pedidos = FormulariosDaConvocacao.DaChamada(PedidoDaChamada.De(chamada), versoes);
+            if (pedidos.IsFailure)
+            {
+                return Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Failure(pedidos.Error!);
+            }
+
+            inicios.Add(chamada.ChamadaId, new(zona.DiaCivilDe(pedidos.Value!.FimDoEnvio()).AddDays(1), hoje));
+        }
+
+        return Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Success(inicios);
+    }
+
+    private static ChamadaPublicadaView Publicada(IReadOnlyList<ChamadaPublicadaView> publicadas, Guid chamadaId) =>
+        publicadas.FirstOrDefault(chamada => chamada.ChamadaId == chamadaId)
+            ?? throw new InvalidOperationException($"A chamada {chamadaId} do cadastro não foi encontrada entre as publicadas.");
 }

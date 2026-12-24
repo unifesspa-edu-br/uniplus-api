@@ -31,11 +31,12 @@ public sealed class InicioDaAnaliseDaConvocacaoTests
     private static readonly DateTimeOffset Inicio = Belem("2026-02-01T08:00:00");
     private static readonly DateTimeOffset FimDaChamada = Belem("2026-02-10T18:00:00");
 
-    private readonly IConvocacaoReader _convocacoes = Substitute.For<IConvocacaoReader>();
+    private readonly IChamadasPublicadasReader _chamadas = Substitute.For<IChamadasPublicadasReader>();
     private readonly IProcessoSeletivoRepository _processos = Substitute.For<IProcessoSeletivoRepository>();
     private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
     private readonly Guid _processoId = Guid.CreateVersion7();
     private readonly List<VersaoConfiguracao> _versoes = [];
+    private readonly List<ChamadaPublicadaView> _publicadas = [];
 
     [Theory]
     [InlineData("2026-02-10T18:01:00", true)]
@@ -43,9 +44,9 @@ public sealed class InicioDaAnaliseDaConvocacaoTests
     [InlineData("2026-02-11T00:00:00", false)]
     public async Task Ler_AteOUltimoDiaDoEnvioInclusive_RecusaNoFusoDeBelem(string instante, bool recusa)
     {
-        EncaminhamentoDaConvocacao encaminhamento = Convocar(Publicar(Versao()));
+        Guid chamada = Chamar(Publicar(Versao()));
 
-        InicioDaAnalise inicio = await LerAsync(encaminhamento, Belem(instante));
+        InicioDaAnalise inicio = await LerAsync(chamada, Belem(instante));
 
         inicio.PrimeiroDia.Should().Be(new DateOnly(2026, 2, 11));
         (inicio.Recusa()?.Code).Should().Be(recusa ? AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento : null);
@@ -56,9 +57,9 @@ public sealed class InicioDaAnaliseDaConvocacaoTests
     [InlineData("2026-02-08T18:00:00", "2026-02-11")]
     public async Task Ler_FormularioObrigatorioComFimProprio_ValeOFimMaiorEntreEleEODaChamada(string fimDoFormulario, string primeiroDia)
     {
-        EncaminhamentoDaConvocacao encaminhamento = Convocar(Publicar(Versao(daHabilitacao: Belem(fimDoFormulario))));
+        Guid chamada = Chamar(Publicar(Versao(daHabilitacao: Belem(fimDoFormulario))));
 
-        InicioDaAnalise inicio = await LerAsync(encaminhamento, Inicio);
+        InicioDaAnalise inicio = await LerAsync(chamada, Inicio);
 
         inicio.PrimeiroDia.Should().Be(Dia(primeiroDia));
     }
@@ -71,9 +72,9 @@ public sealed class InicioDaAnaliseDaConvocacaoTests
     {
         VersaoConfiguracao daChamada = Publicar(Versao(daHabilitacao: Belem("2026-02-13T18:00:00")));
         Publicar(Versao(daHabilitacao: Belem("2026-02-17T18:00:00")), Belem(publicadaEm));
-        EncaminhamentoDaConvocacao encaminhamento = Convocar(daChamada);
+        Guid chamada = Chamar(daChamada);
 
-        InicioDaAnalise inicio = await LerAsync(encaminhamento, Inicio);
+        InicioDaAnalise inicio = await LerAsync(chamada, Inicio);
 
         inicio.PrimeiroDia.Should().Be(Dia(primeiroDia));
     }
@@ -81,9 +82,9 @@ public sealed class InicioDaAnaliseDaConvocacaoTests
     [Fact]
     public async Task Ler_FormularioFacultativoQueTerminaDepois_NaoConta()
     {
-        EncaminhamentoDaConvocacao encaminhamento = Convocar(Publicar(Versao(daFacultativa: Belem("2026-02-20T18:00:00"))));
+        Guid chamada = Chamar(Publicar(Versao(daFacultativa: Belem("2026-02-20T18:00:00"))));
 
-        InicioDaAnalise inicio = await LerAsync(encaminhamento, Inicio);
+        InicioDaAnalise inicio = await LerAsync(chamada, Inicio);
 
         inicio.PrimeiroDia.Should().Be(new DateOnly(2026, 2, 11));
     }
@@ -92,54 +93,68 @@ public sealed class InicioDaAnaliseDaConvocacaoTests
     public async Task Ler_FormularioDeOutraFase_NaoConta()
     {
         EnvelopeReidratado envelope = ComOutraFase(Versao(daHabilitacao: Belem("2026-02-20T18:00:00")));
-        EncaminhamentoDaConvocacao encaminhamento = Convocar(Publicar(envelope), BancasDaChamadaDeTeste.ChaveDaFase.Valor);
+        Guid chamada = Chamar(Publicar(envelope), BancasDaChamadaDeTeste.ChaveDaFase.Valor);
 
-        InicioDaAnalise inicio = await LerAsync(encaminhamento, Inicio);
-
-        inicio.PrimeiroDia.Should().Be(new DateOnly(2026, 2, 11));
-    }
-
-    [Fact]
-    public async Task Ler_OutraConvocacaoDaInscricaoAindaAberta_NaoInterfere()
-    {
-        EncaminhamentoDaConvocacao encaminhamento = Convocar(Publicar(Versao()));
-        ConvocacaoView daConvocacao = (await _convocacoes.DaInscricaoAsync(encaminhamento.InscricaoId, CancellationToken.None))[0];
-        ConvocacaoView posterior = daConvocacao with { Id = Guid.CreateVersion7(), PeriodoDeEnvio = new(Inicio, FimDaChamada.AddDays(30)) };
-        _convocacoes.DaInscricaoAsync(encaminhamento.InscricaoId, Arg.Any<CancellationToken>()).Returns([daConvocacao, posterior]);
-
-        InicioDaAnalise inicio = await LerAsync(encaminhamento, Inicio);
+        InicioDaAnalise inicio = await LerAsync(chamada, Inicio);
 
         inicio.PrimeiroDia.Should().Be(new DateOnly(2026, 2, 11));
     }
 
     [Fact]
-    public async Task Ler_ConvocacaoQueALeituraNaoTraz_InterrompeComoErro()
+    public async Task Ler_DuasChamadasComFinsDiferentes_CadaUmaTemOSeuInicio()
     {
-        EncaminhamentoDaConvocacao encaminhamento = Convocar(Publicar(Versao()));
-        _convocacoes.DaInscricaoAsync(encaminhamento.InscricaoId, Arg.Any<CancellationToken>()).Returns([]);
+        VersaoConfiguracao versao = Publicar(Versao());
+        Guid primeira = Chamar(versao);
+        Guid segunda = Chamar(versao, fim: FimDaChamada.AddDays(30));
 
-        Func<Task> ler = () => LerAsync(encaminhamento, Inicio);
+        Result<IReadOnlyDictionary<Guid, InicioDaAnalise>> inicios = await Leitura()
+            .LerDasChamadasAsync(_processoId, [primeira, segunda, primeira], Inicio, CancellationToken.None);
 
-        await ler.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{encaminhamento.ConvocacaoId}*");
+        inicios.Value!.Should().HaveCount(2);
+        inicios.Value![primeira].PrimeiroDia.Should().Be(new DateOnly(2026, 2, 11));
+        inicios.Value![segunda].PrimeiroDia.Should().Be(new DateOnly(2026, 3, 13));
+    }
+
+    [Fact]
+    public async Task Ler_NenhumaChamada_NaoConsultaNada()
+    {
+        Result<IReadOnlyDictionary<Guid, InicioDaAnalise>> inicios = await Leitura()
+            .LerDasChamadasAsync(_processoId, [], Inicio, CancellationToken.None);
+
+        inicios.Value.Should().BeEmpty();
+        await _chamadas.DidNotReceiveWithAnyArgs().DoProcessoAsync(default, default);
+    }
+
+    [Fact]
+    public async Task Ler_ChamadaQueALeituraNaoTraz_InterrompeComoErro()
+    {
+        Guid chamada = Chamar(Publicar(Versao()));
+        _publicadas.Clear();
+
+        Func<Task> ler = () => LerAsync(chamada, Inicio);
+
+        await ler.Should().ThrowAsync<InvalidOperationException>().WithMessage($"*{chamada}*");
     }
 
     [Fact]
     public async Task Ler_FusoInstitucionalIndisponivel_FalhaSemLiberarAAnalise()
     {
-        EncaminhamentoDaConvocacao encaminhamento = Convocar(Publicar(Versao()));
+        Guid chamada = Chamar(Publicar(Versao()));
         DomainError indisponivel = new("Fuso.Indisponivel", "Fuso indisponível.");
         IResolvedorFusoInstitucional fuso = Substitute.For<IResolvedorFusoInstitucional>();
         fuso.Resolver().Returns(Result<TimeZoneInfo>.Failure(indisponivel));
 
-        Result<InicioDaAnalise> resultado = await new InicioDaAnaliseDaConvocacao(_convocacoes, _processos, _codecs, fuso)
-            .LerAsync(encaminhamento, Inicio, CancellationToken.None);
+        Result<InicioDaAnalise> resultado = await Leitura(fuso)
+            .LerDaChamadaAsync(_processoId, chamada, Inicio, CancellationToken.None);
 
         resultado.Error.Should().Be(indisponivel);
     }
 
-    private async Task<InicioDaAnalise> LerAsync(EncaminhamentoDaConvocacao encaminhamento, DateTimeOffset instante) =>
-        (await new InicioDaAnaliseDaConvocacao(_convocacoes, _processos, _codecs, DivulgacaoDeTeste.Fuso())
-            .LerAsync(encaminhamento, instante, CancellationToken.None)).Value!;
+    private async Task<InicioDaAnalise> LerAsync(Guid chamada, DateTimeOffset instante) =>
+        (await Leitura().LerDaChamadaAsync(_processoId, chamada, instante, CancellationToken.None)).Value!;
+
+    private InicioDaAnaliseDaConvocacao Leitura(IResolvedorFusoInstitucional? fuso = null) =>
+        new(_chamadas, _processos, _codecs, fuso ?? DivulgacaoDeTeste.Fuso());
 
     private static DateTimeOffset Belem(string local) =>
         DateTimeOffset.Parse($"{local}-03:00", CultureInfo.InvariantCulture);
@@ -182,19 +197,15 @@ public sealed class InicioDaAnaliseDaConvocacaoTests
         return versao;
     }
 
-    /// <summary>A convocação para a fase do primeiro formulário, ou para a fase informada.</summary>
-    private EncaminhamentoDaConvocacao Convocar(VersaoConfiguracao daChamada, string? faseChave = null)
+    /// <summary>Uma chamada da fase do primeiro formulário, ou da fase informada.</summary>
+    private Guid Chamar(VersaoConfiguracao versao, string? faseChave = null, DateTimeOffset? fim = null)
     {
-        ConfiguracaoPublicada configuracao = _codecs.Reidratar(daChamada).Value!.Configuracao;
+        ConfiguracaoPublicada configuracao = _codecs.Reidratar(versao).Value!.Configuracao;
         string fase = faseChave
             ?? configuracao.Cronograma.CronogramaFases.Single(f => f.Id == configuracao.Coleta.Formularios[0].FaseId).Chave.Valor;
-        Guid banca = Guid.CreateVersion7();
-        EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(
-            new(Guid.CreateVersion7(), NumeroDaChamada.Criar(1).Value!, _processoId, daChamada.Id),
-            new(Guid.CreateVersion7(), Guid.CreateVersion7(), "AC"), banca, banca, Inicio);
-        _convocacoes.DaInscricaoAsync(encaminhamento.InscricaoId, Arg.Any<CancellationToken>()).Returns([new ConvocacaoView(
-            encaminhamento.ConvocacaoId, encaminhamento.ChamadaId, encaminhamento.InscricaoId, 1, _processoId, fase, daChamada.Id, new PeriodoDeEnvioView(Inicio, FimDaChamada),
-            new GrupoDeVagasDeOrigemView(Guid.CreateVersion7(), "AC", "Ampla concorrência"))]);
-        return encaminhamento;
+        Guid chamada = Guid.CreateVersion7();
+        _publicadas.Add(new(chamada, _publicadas.Count + 1, fase, versao.Id, Inicio, Inicio, fim ?? FimDaChamada));
+        _chamadas.DoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns(_ => [.. _publicadas]);
+        return chamada;
     }
 }

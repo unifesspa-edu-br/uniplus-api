@@ -115,7 +115,7 @@ internal sealed class CenarioDoParecerDeTeste
     internal IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
     internal IComprovanteDaInscricaoRepository Comprovantes { get; } = Substitute.For<IComprovanteDaInscricaoRepository>();
     internal IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
-    internal IConvocacaoReader Convocacoes { get; } = Substitute.For<IConvocacaoReader>();
+    internal IChamadasPublicadasReader Chamadas { get; } = Substitute.For<IChamadasPublicadasReader>();
     internal EncaminhamentoDaConvocacao Encaminhamento { get; }
     internal AtoAutorizadoDaBanca Ato { get; }
     internal DesignacaoNaBanca Designacao { get; }
@@ -176,7 +176,7 @@ internal sealed class CenarioDoParecerDeTeste
         Conferencia().ConferirAsync(pedido ?? Pedido(), relido ?? Relido(), Pessoa, Instante, CancellationToken.None);
 
     private ConferenciaDoEstadoParaOParecer Conferencia() => new(new(Verificador, Designacoes), Busca(), Avaliacoes,
-        SituacaoDaBanca(), new InicioDaAnaliseDaConvocacao(Convocacoes, Processos, _codecs, DivulgacaoDeTeste.Fuso()), new(Inscricoes));
+        SituacaoDaBanca(), new InicioDaAnaliseDaConvocacao(Chamadas, Processos, _codecs, DivulgacaoDeTeste.Fuso()), new(Inscricoes));
 
     internal BuscaDoCadastroSobTrava Busca() => new(Avaliacoes, new ConfiguracaoVigenteDoProcesso(Processos, _codecs));
 
@@ -223,9 +223,9 @@ internal sealed class CenarioDoParecerDeTeste
             .Returns(chamada => DecisaoDeAcessoDeTeste.Tomada(resultado, chamada.Arg<PermissionRequirement>(), chamada.Arg<ResourceContext?>()));
 
     /// <summary>O fim do período de envio da convocação do cadastro; sem chamar, ele terminou na véspera.</summary>
-    internal void EncerrarOEnvioEm(DateTimeOffset fim) => Convocacoes.DaInscricaoAsync(Encaminhamento.InscricaoId, Arg.Any<CancellationToken>())
-        .Returns([new ConvocacaoView(Encaminhamento.ConvocacaoId, Encaminhamento.ChamadaId, Encaminhamento.InscricaoId, 1, _processoId, _faseChave, _versaoDaChamada.Id,
-            new PeriodoDeEnvioView(fim.AddDays(-5), fim), new GrupoDeVagasDeOrigemView(Guid.CreateVersion7(), "AC", "Ampla concorrência"))]);
+    internal void EncerrarOEnvioEm(DateTimeOffset fim) => Chamadas.DoProcessoAsync(_processoId, Arg.Any<CancellationToken>())
+        .Returns([new ChamadaPublicadaView(
+            Encaminhamento.ChamadaId, 1, _faseChave, _versaoDaChamada.Id, fim.AddDays(-5), fim.AddDays(-5), fim)]);
 
     internal void EntrarEmVigorOutraVersao()
     {
