@@ -50,13 +50,12 @@ public sealed class ImpedimentosDoParecerNoCadastroAbertoTests
         CenarioDaConsultaDosCadastros cenario = new(DeQuemAvalia);
         CadastroRecebido cadastro = ComDocumentoADecidir(cenario);
         cenario.PublicarResultado(cadastro);
-        cenario.ReabrirOEnvio(cadastro);
 
         CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
 
         aberto.PodeRegistrarParecer.Should().BeFalse();
-        Codigos(aberto).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado,
-            AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento, AvaliacaoDaConvocacaoErrorCodes.SemEnvio);
+        Codigos(aberto).Should().Equal(
+            AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado, AvaliacaoDaConvocacaoErrorCodes.SemEnvio);
     }
 
     [Fact]
@@ -106,12 +105,10 @@ public sealed class ImpedimentosDoParecerNoCadastroAbertoTests
         CenarioDaConsultaDosCadastros cenario = new([.. DeQuemAvalia, PermissaoSelecao.AvaliacoesConduzir]);
         CadastroRecebido cadastro = cenario.Receber(cenario.Publicar());
         cenario.PublicarResultado(cadastro);
-        cenario.ReabrirOEnvio(cadastro);
 
         CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
 
-        Codigos(aberto).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado,
-            AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento, AvaliacaoDaConvocacaoErrorCodes.NaoAtribuidaAVoce);
+        Codigos(aberto).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado, AvaliacaoDaConvocacaoErrorCodes.NaoAtribuidaAVoce);
     }
 
     [Fact]

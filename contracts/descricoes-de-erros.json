@@ -15449,12 +15449,16 @@
       "codigo": "uniplus.selecao.avaliacao.envio_em_andamento",
       "requisitos": [],
       "oQueAconteceu": [
-        "O período de envio dos documentos e formulários desta convocação ainda não terminou, e a pessoa convocada ainda pode mudar o que enviou. O parecer não foi registrado."
+        "O período de envio dos documentos e formulários desta convocação ainda não terminou, e a pessoa convocada ainda pode mudar o que enviou. Até o fim do período, a banca não assume, não recebe, não abre nem avalia o cadastro. Nada foi alterado."
       ],
       "comoResolver": [
-        "Registre o parecer a partir da data informada na mensagem."
+        "Repita a operação a partir da data informada na mensagem."
       ],
       "ondeAparece": [
+        "Consulta de um cadastro da banca",
+        "Abertura de um arquivo do cadastro pela banca",
+        "Assunção de um cadastro da banca por quem avalia",
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz",
         "Registro do parecer da banca sobre os documentos de um cadastro"
       ]
     },

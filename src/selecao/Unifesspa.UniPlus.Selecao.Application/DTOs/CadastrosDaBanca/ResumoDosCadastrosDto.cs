@@ -10,9 +10,13 @@ public sealed record ResumoDosCadastrosDto(int MinhasEmAnalise, bool PodeConduzi
 
 /// <param name="Id">O identificador da chamada.</param>
 /// <param name="Numero">O número da chamada no processo, a partir de 1. A lista vem em ordem de número.</param>
-/// <param name="PermiteAssumir">Se quem avalia pode assumir os cadastros disponíveis da chamada; o limite por pessoa não entra nesta resposta.</param>
+/// <param name="PermiteAssumir">Se quem avalia pode assumir os cadastros disponíveis da chamada, o que só ocorre depois do período de envio dela; o limite por pessoa não entra nesta resposta.</param>
 /// <param name="Limite">Quantos cadastros em análise cada pessoa pode ter; nulo quando a banca não limita.</param>
-public sealed record ChamadaNoResumoDto(Guid Id, int Numero, bool PermiteAssumir, int? Limite);
+/// <param name="AnaliseComecaEm">
+/// O primeiro dia em que a banca analisa os cadastros da chamada, o seguinte ao fim do período de envio dela e dos formulários
+/// dela; continua informado depois que chega. Nulo na banca que não distribui cadastros na versão da chamada.
+/// </param>
+public sealed record ChamadaNoResumoDto(Guid Id, int Numero, bool PermiteAssumir, int? Limite, DateOnly? AnaliseComecaEm);
 
 /// <summary>Uma pessoa em exercício na banca, que pode receber cadastros.</summary>
 /// <param name="DesignacaoId">A designação da pessoa na banca.</param>

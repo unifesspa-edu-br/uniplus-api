@@ -28,7 +28,8 @@ public sealed class ObterResumoDosCadastrosQueryHandlerTests
 
         ResumoDosCadastrosDto resumo = (await cenario.ResumirAsync()).Value!;
 
-        resumo.Chamadas.Should().Equal(new ChamadaNoResumoDto(PrimeiraChamada, 1, true, 5), new ChamadaNoResumoDto(SegundaChamada, 2, true, 5));
+        resumo.Chamadas.Should().Equal(new ChamadaNoResumoDto(PrimeiraChamada, 1, true, 5, Hoje),
+            new ChamadaNoResumoDto(SegundaChamada, 2, true, 5, Hoje));
         resumo.Modalidades.Should().Equal(new ModalidadeDoCadastroDto("AC", "AC"), new ModalidadeDoCadastroDto("LB_PPI", "LB_PPI"));
         resumo.MinhasEmAnalise.Should().Be(3);
     }
@@ -69,7 +70,18 @@ public sealed class ObterResumoDosCadastrosQueryHandlerTests
 
         ResumoDosCadastrosDto resumo = (await cenario.ResumirAsync()).Value!;
 
-        resumo.Chamadas.Should().Equal(new ChamadaNoResumoDto(PrimeiraChamada, 1, false, null));
+        resumo.Chamadas.Should().Equal(new ChamadaNoResumoDto(PrimeiraChamada, 1, false, null, Hoje));
+    }
+
+    [Fact]
+    public async Task Handle_EnvioEmAndamento_DizODiaEmQueAAnaliseComecaENaoPermiteAssumir()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(PermissaoSelecao.AvaliacoesAvaliar);
+        cenario.ReceberDasChamadas(new DateTimeOffset(2027, 2, 5, 23, 59, 0, TimeSpan.Zero), Origem(PrimeiraChamada, 1, cenario.Publicar(), "AC"));
+
+        ResumoDosCadastrosDto resumo = (await cenario.ResumirAsync()).Value!;
+
+        resumo.Chamadas.Should().Equal(new ChamadaNoResumoDto(PrimeiraChamada, 1, false, 5, new DateOnly(2027, 2, 6)));
     }
 
     [Fact]
@@ -80,7 +92,7 @@ public sealed class ObterResumoDosCadastrosQueryHandlerTests
 
         ResumoDosCadastrosDto resumo = (await cenario.ResumirAsync()).Value!;
 
-        resumo.Chamadas.Should().Equal(new ChamadaNoResumoDto(PrimeiraChamada, 1, false, null));
+        resumo.Chamadas.Should().Equal(new ChamadaNoResumoDto(PrimeiraChamada, 1, false, null, null));
     }
 
     [Fact]
@@ -91,9 +103,12 @@ public sealed class ObterResumoDosCadastrosQueryHandlerTests
         (await cenario.ResumirAsync()).Error.Should().Be(AcessoAoProcesso.NaoEncontrado());
     }
 
+    // O envio das chamadas do cenário terminou na véspera da consulta.
+    private static readonly DateOnly Hoje = new(2027, 2, 2);
+
     private static OrigemDosCadastros Origem(Guid chamada, int numero, Guid versao, string modalidade) =>
         new(chamada, NumeroDaChamada.Criar(numero).Value!, versao, modalidade);
 
     private static void Receber(CenarioDaConsultaDosCadastros cenario, params OrigemDosCadastros[] origens) =>
-        cenario.Reader.ListarOrigensAsync(default!, default).ReturnsForAnyArgs(origens);
+        cenario.ReceberDasChamadas(fimDoEnvio: null, origens);
 }

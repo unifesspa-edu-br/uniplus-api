@@ -60,17 +60,19 @@ public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
     }
 
     [Fact]
-    public async Task Registrar_EnvioAindaAberto_AConsultaAvisaEORegistroRecusaSemGravar()
+    public async Task Registrar_EnvioAindaAberto_AConsultaEORegistroRecusamSemGravar()
     {
         await using ParecerPelaRotaDeTeste cenario = await ParecerPelaRotaDeTeste.CriarAsync(fixture);
         CadastroParaParecer cadastro = await cenario.NovoCadastroAsync(cenario.Designacao, fimDoEnvio: DateTimeOffset.UtcNow.AddDays(3));
 
-        JsonElement aberto = await cenario.Leitura.CorpoAsync(
-            LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId), "cadastro-da-banca-aberto");
+        using HttpResponseMessage consulta = await cenario.Leitura.ObterAsync(LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId));
+        using HttpResponseMessage arquivo = await cenario.Leitura.ObterAsync(
+            ArquivosDoCadastroDeTeste.Caminho(cadastro.AvaliacaoId, Guid.CreateVersion7()));
         using HttpResponseMessage resposta = await cenario.RegistrarAsync(
-            cadastro, cenario.CorpoIndeferido(cadastro, Explicacao), await cenario.ETagAsync(cadastro));
+            cadastro, cenario.CorpoIndeferido(cadastro, Explicacao), await cenario.ETagCalculadoAsync(cadastro));
 
-        ConferirAvisoDoEnvioAberto(aberto);
+        await ConferirRecusaAsync(consulta, HttpStatusCode.Conflict, "uniplus.selecao.avaliacao.envio_em_andamento");
+        await ConferirRecusaAsync(arquivo, HttpStatusCode.Conflict, "uniplus.selecao.avaliacao.envio_em_andamento");
         await ConferirRecusaAsync(resposta, HttpStatusCode.Conflict, "uniplus.selecao.avaliacao.envio_em_andamento");
         (await cenario.PareceresAsync(cadastro)).Should().Be(0);
     }
@@ -185,13 +187,6 @@ public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
         CadastroParaParecer reenviado = await cenario.ReenviarAsync(cadastro);
         retido.Liberar();
         return (await registro, reenviado);
-    }
-
-    private static void ConferirAvisoDoEnvioAberto(JsonElement aberto)
-    {
-        aberto.GetProperty("podeRegistrarParecer").GetBoolean().Should().BeFalse();
-        aberto.GetProperty("impedimentosDoParecer").EnumerateArray().Should().ContainSingle()
-            .Which.GetProperty("codigo").GetString().Should().Be("uniplus.selecao.avaliacao.envio_em_andamento");
     }
 
     private static object CorpoInvalido(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro) => new
