@@ -4,7 +4,8 @@ name: Publish Images
 #
 # Trigger único: push em tag v* (ex.: v0.1.0). Push em main NÃO publica —
 # disciplina de release explícito, sem rolling tag mutável. Tags devem
-# apontar para commits em main (operacional, não enforçado pelo workflow).
+# apontar para commits em main; só a correção de uma versão publicada pode vir
+# de fora dela, com a mesma mudança de commits que já entraram em main.
 #
 # Tags publicadas para cada release v<X>.<Y>.<Z>:
 #   - sha-<7>             identidade imutável do commit
@@ -109,23 +110,29 @@ jobs:
         # ADR-0050 exige tags `v<X>.<Y>.<Z>` com X/Y/Z numéricos. O glob no
         # trigger filtra por estrutura (3 partes ponto-separadas), mas aceita
         # `v1.2.x`, `v1.0.0-rc1`, `vfoo.bar.baz`, etc. Esta regex restringe
-        # a SemVer puro. Roda antes do `git fetch` por ser muito mais barato
-        # — falha cedo em tags malformadas sem custo de rede.
+        # a SemVer puro, sem zero à esquerda. Roda antes do `git fetch` por ser
+        # muito mais barato — falha cedo em tags malformadas sem custo de rede.
         run: |
           set -euo pipefail
           TAG="${GITHUB_REF#refs/tags/}"
-          if ! echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if ! echo "$TAG" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
             echo "::error::Tag '$TAG' não segue o padrão v<X>.<Y>.<Z> exigido pela ADR-0050."
             echo "::error::Tags pré-release (v1.0.0-rc1) ou genéricas (vtest) não publicam imagem."
             exit 1
           fi
           echo "✓ Tag em formato semver: $TAG"
 
-      - name: Validar que a tag aponta para commit em main
-        # ADR-0050 exige que toda imagem publicada venha de commit já
-        # mergeado em main. Sem este gate, um operador poderia tagear um
+      - name: Validar a origem do commit da tag
+        # ADR-0050 exige que toda imagem publicada venha de mudança já
+        # mergeada em main. Sem este gate, um operador poderia tagear um
         # commit de feature branch e publicar silenciosamente. Falha cedo
         # antes de qualquer build.
+        #
+        # Fora de main, só passa a correção v<X>.<Y>.<Z>, com Z maior que zero,
+        # que parte de uma v<X>.<Y>.0 de main, não tem merge e só acrescenta
+        # commits com a mesma mudança de um commit de main. O `git cherry` marca
+        # com `+` o commit sem igual em main, e o `git patch-id --verbatim`
+        # compara também os espaços.
         #
         # `${GITHUB_REF}^{commit}` peel o tag object para o commit subjacente.
         # Em tags anotadas (`git tag -a`) o ref aponta para um tag object
@@ -143,12 +150,44 @@ jobs:
           set -euo pipefail
           git fetch origin main
           TAG_COMMIT=$(git rev-parse "${GITHUB_REF}^{commit}")
-          if ! git merge-base --is-ancestor "$TAG_COMMIT" origin/main; then
-            echo "::error::Tag ${GITHUB_REF#refs/tags/} aponta para commit $TAG_COMMIT fora de origin/main."
-            echo "::error::Tags v* só podem ser aplicadas a commits já mergeados em main (ADR-0050)."
-            exit 1
+          TAG="${GITHUB_REF#refs/tags/}"
+          if git merge-base --is-ancestor "$TAG_COMMIT" origin/main; then
+            echo "✓ Tag aponta para commit em main: $TAG_COMMIT"
+            exit 0
           fi
-          echo "✓ Tag aponta para commit em main: $TAG_COMMIT"
+
+          recusar() {
+            echo "::error::Tag $TAG aponta para commit $TAG_COMMIT fora de origin/main."
+            echo "::error::$1 (ADR-0050)."
+            exit 1
+          }
+          BASE="${TAG%.*}.0"
+          [ "$TAG" != "$BASE" ] || recusar "Só correção de versão publicada pode vir de fora de main"
+          BASE_COMMIT=$(git rev-parse --verify --quiet "refs/tags/$BASE^{commit}") \
+            || recusar "A tag $BASE não existe"
+          git merge-base --is-ancestor "$BASE_COMMIT" origin/main \
+            || recusar "A tag $BASE está fora de main"
+          git merge-base --is-ancestor "$BASE_COMMIT" "$TAG_COMMIT" \
+            || recusar "O commit não parte de $BASE"
+          MERGES=$(git rev-list --merges "$BASE_COMMIT..$TAG_COMMIT")
+          [ -z "$MERGES" ] || recusar "A correção não pode conter merge"
+          SO_NA_CORRECAO=$(git cherry -v origin/main "$TAG_COMMIT" | sed -n 's/^+ //p')
+          if [ -n "$SO_NA_CORRECAO" ]; then
+            echo "$SO_NA_CORRECAO"
+            recusar "Os commits acima não têm igual em main"
+          fi
+
+          mudancas() {
+            git rev-list "$BASE_COMMIT..$1" | git diff-tree --stdin -p | git patch-id --verbatim | sort
+          }
+          NA_CORRECAO=$(mudancas "$TAG_COMMIT")
+          EM_MAIN=$(mudancas origin/main)
+          DIFERENTES=$(join -v 1 -o 1.2 <(echo "$NA_CORRECAO") <(echo "$EM_MAIN"))
+          if [ -n "$DIFERENTES" ]; then
+            echo "$DIFERENTES"
+            recusar "Os commits acima diferem dos de main nos espaços"
+          fi
+          echo "✓ Correção de $BASE, com commits que já estão em main: $TAG_COMMIT"
 
       - name: Login no Docker Hub
         if: ${{ env.DOCKERHUB_TOKEN != '' }}
