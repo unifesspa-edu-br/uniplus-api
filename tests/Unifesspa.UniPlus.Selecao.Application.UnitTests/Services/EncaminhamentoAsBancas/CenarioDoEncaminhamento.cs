@@ -99,7 +99,7 @@ internal sealed class CenarioDoEncaminhamento
     {
         AnalisesDevidasDaConvocacao analises = new(_dados.Configuracoes, _preenchimentos, Encaminhamentos,
             new(_dados.Inscricoes, _dados.Resolucao()));
-        return new(analises, Composicoes, _formas, Encaminhamentos, new FakeTimeProvider(Agora));
+        return new(analises, new(Composicoes), Composicoes, _formas, Encaminhamentos, new FakeTimeProvider(Agora));
     }
 
     private FormaEmVigor Forma(Guid primeiraBanca) =>

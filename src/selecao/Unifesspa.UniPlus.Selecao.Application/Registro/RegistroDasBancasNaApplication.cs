@@ -29,6 +29,7 @@ internal static class RegistroDasBancasNaApplication
     {
         services.AddScoped<PassagemDoConvocadoPelosLugares>();
         services.AddScoped<AnalisesDevidasDaConvocacao>();
+        services.AddScoped<BancasProntasParaReceberConvocados>();
         services.AddScoped<EncaminhamentoDaConvocacaoAsBancas>();
     }
 

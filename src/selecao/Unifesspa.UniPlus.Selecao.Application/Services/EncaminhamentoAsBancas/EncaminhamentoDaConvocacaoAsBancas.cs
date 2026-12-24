@@ -20,8 +20,8 @@ internal sealed record ResultadoDoEncaminhamento(int Encaminhadas, int SemBancaP
 /// todos, e só então lê quem já recebeu e quem está pronto: dois convocados ao mesmo tempo contam um ao outro, e o mesmo
 /// convocado vai uma só vez. A análise sem banca pronta, ou cuja banca a unidade indica, espera sem impedir as demais.
 /// </summary>
-public sealed class EncaminhamentoDaConvocacaoAsBancas(AnalisesDevidasDaConvocacao analises, IComposicaoDaBancaRepository composicoes,
-    IFormaDeEncaminhamentoRepository formas, IEncaminhamentosDaConvocacaoRepository encaminhamentos, TimeProvider relogio)
+public sealed class EncaminhamentoDaConvocacaoAsBancas(AnalisesDevidasDaConvocacao analises, BancasProntasParaReceberConvocados prontas,
+    IComposicaoDaBancaRepository composicoes, IFormaDeEncaminhamentoRepository formas, IEncaminhamentosDaConvocacaoRepository encaminhamentos, TimeProvider relogio)
 {
     /// <remarks>Quem chama já abriu a transação, travou o processo para leitura e confirma o que foi incluído.</remarks>
     internal async Task<ResultadoDoEncaminhamento> EncaminharAsync(ConvocacaoView convocacao, CancellationToken cancellationToken)
@@ -89,24 +89,14 @@ public sealed class EncaminhamentoDaConvocacaoAsBancas(AnalisesDevidasDaConvocac
         ConvocacaoView convocacao, AnaliseDevida analise, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         Guid[] naOrdem = [.. analise.Bancas.Select(static banca => banca.Id)];
-        HashSet<Guid> prontas = await ProntasAsync(convocacao.ProcessoSeletivoId, analise, instante, cancellationToken).ConfigureAwait(false);
+        IReadOnlySet<Guid> emCondicoes = await ProntasAsync(convocacao.ProcessoSeletivoId, analise, instante, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, int> recebidas = await encaminhamentos
             .ContarPessoasPorBancaAsync(convocacao.ChamadaId, naOrdem, cancellationToken).ConfigureAwait(false);
-        return EscolhaDaBanca.Escolher(naOrdem, prontas, recebidas);
+        return EscolhaDaBanca.Escolher(naOrdem, emCondicoes, recebidas);
     }
 
-    /// <summary>A banca que o processo não tem mais fica sem composição e não está pronta.</summary>
-    private async Task<HashSet<Guid>> ProntasAsync(Guid processoId, AnaliseDevida analise, DateTimeOffset instante, CancellationToken cancellationToken)
-    {
-        HashSet<Guid> prontas = [];
-        foreach (BancaDaAnalise banca in analise.Bancas)
-        {
-            ComposicaoDaBanca? composicao = await composicoes
-                .ObterParaLeituraAsync(processoId, analise.FaseId, analise.EtapaId, banca.Id, cancellationToken).ConfigureAwait(false);
-            if (composicao?.ProntaParaReceberConvocados(banca.Composicao, instante) == true) prontas.Add(banca.Id);
-        }
-        return prontas;
-    }
+    private Task<IReadOnlySet<Guid>> ProntasAsync(Guid processoId, AnaliseDevida analise, DateTimeOffset instante, CancellationToken cancellationToken) =>
+        prontas.DentreAsync(processoId, analise.FaseId, analise.EtapaId, analise.Bancas, instante, cancellationToken);
 
     /// <param name="indicadaPor">A conta de quem indicou a banca; nula quando o sistema a escolheu.</param>
     internal void Adicionar(ConvocacaoView convocacao, AnaliseDevida analise, Guid banca, DateTimeOffset instante, string? indicadaPor = null)
