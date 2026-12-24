@@ -95,13 +95,9 @@ public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
         CadastroParaParecer cadastro = await cenario.NovoCadastroAsync(cenario.Designacao);
         object corpo = cenario.CorpoIndeferido(cadastro, Explicacao);
         string chave = Guid.NewGuid().ToString();
-        await using HostComPreparoRetido retido = new(fixture);
 
-        Task<HttpResponseMessage> registro = cenario.RegistrarAsync(cadastro, corpo, await cenario.ETagAsync(cadastro), chave, retido.Host);
-        await retido.AguardarOPreparoAsync();
-        CadastroParaParecer reenviado = await cenario.ReenviarAsync(cadastro);
-        retido.Liberar();
-        using HttpResponseMessage recusado = await registro;
+        (HttpResponseMessage resposta, CadastroParaParecer reenviado) = await RegistrarComReenvioDuranteOPreparoAsync(cenario, cadastro, corpo, chave);
+        using HttpResponseMessage recusado = resposta;
         await ConferirRecusaAsync(recusado, HttpStatusCode.PreconditionFailed, "uniplus.selecao.avaliacao.precondicao_falhou");
         (await cenario.PareceresAsync(cadastro)).Should().Be(0);
 
@@ -141,15 +137,13 @@ public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
         await using ParecerPelaRotaDeTeste cenario = await ParecerPelaRotaDeTeste.CriarAsync(fixture);
         CadastroParaParecer cadastro = await cenario.NovoCadastroAsync(cenario.Designacao);
         object corpo = cenario.CorpoIndeferido(cadastro, Explicacao);
-        using HttpResponseMessage primeiro = await cenario.RegistrarAsync(cadastro, corpo, await cenario.ETagAsync(cadastro));
-        primeiro.StatusCode.Should().Be(HttpStatusCode.Created, await primeiro.Content.ReadAsStringAsync());
+        await RegistrarComSucessoAsync(cenario, cadastro, corpo);
 
         using HttpResponseMessage repetido = await cenario.RegistrarAsync(cadastro, corpo, await cenario.ETagAsync(cadastro));
         await ConferirRecusaAsync(repetido, HttpStatusCode.Conflict, "uniplus.selecao.parecer_da_banca.repetido");
         CadastroParaParecer reenviado = await cenario.ReenviarAsync(cadastro);
-        using HttpResponseMessage depois = await cenario.RegistrarAsync(reenviado, corpo, await cenario.ETagAsync(reenviado));
+        await RegistrarComSucessoAsync(cenario, reenviado, corpo);
 
-        depois.StatusCode.Should().Be(HttpStatusCode.Created, await depois.Content.ReadAsStringAsync());
         IReadOnlyList<IReadOnlyList<Guid>> comprovantes = await cenario.ComprovantesPorParecerAsync(cadastro);
         comprovantes.Should().HaveCount(2);
         comprovantes[0].Should().NotContain(reenviado.ComprovanteId);
@@ -170,6 +164,24 @@ public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
 
         await ConferirRepeticaoAsync(primeira, segunda);
         (await cenario.PareceresAsync(cadastro)).Should().Be(1);
+    }
+
+    private static async Task RegistrarComSucessoAsync(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro, object corpo)
+    {
+        using HttpResponseMessage resposta = await cenario.RegistrarAsync(cadastro, corpo, await cenario.ETagAsync(cadastro));
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>A pessoa candidata reenvia enquanto o registro do parecer está retido no preparo.</summary>
+    private async Task<(HttpResponseMessage Resposta, CadastroParaParecer Reenviado)> RegistrarComReenvioDuranteOPreparoAsync(
+        ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro, object corpo, string chave)
+    {
+        await using HostComPreparoRetido retido = new(fixture);
+        Task<HttpResponseMessage> registro = cenario.RegistrarAsync(cadastro, corpo, await cenario.ETagAsync(cadastro), chave, retido.Host);
+        await retido.AguardarOPreparoAsync();
+        CadastroParaParecer reenviado = await cenario.ReenviarAsync(cadastro);
+        retido.Liberar();
+        return (await registro, reenviado);
     }
 
     private static void ConferirAvisoDoEnvioAberto(JsonElement aberto)

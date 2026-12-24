@@ -32,12 +32,7 @@ public sealed class EncaminhamentosDaConvocacaoRestricoesTests(ProcessoSeletivoD
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario =
             await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture.CreateDbContext, comSegundaBancaDeEtapa: true);
-        Guid[] bancas =
-        [
-            cenario.Banca.BancaId,
-            (await cenario.BancaDaEtapaAsync()).BancaId,
-            (await cenario.BancaDaEtapaAsync(TipoDeBanca.Heteroidentificacao)).BancaId,
-        ];
+        Guid[] bancas = await BancasDeTresAnalisesAsync(cenario);
         ConvocacaoDaChamada convocacao = await EncaminhamentosDeTeste.ConvocarAsync(cenario);
 
         foreach (Guid banca in bancas)
@@ -46,6 +41,13 @@ public sealed class EncaminhamentosDaConvocacaoRestricoesTests(ProcessoSeletivoD
 
         (await BancasGravadasAsync(convocacao.Id)).Should().BeEquivalentTo(bancas);
     }
+
+    private static async Task<Guid[]> BancasDeTresAnalisesAsync(CenarioDeDesignacaoParaAutorizacao cenario) =>
+    [
+        cenario.Banca.BancaId,
+        (await cenario.BancaDaEtapaAsync()).BancaId,
+        (await cenario.BancaDaEtapaAsync(TipoDeBanca.Heteroidentificacao)).BancaId,
+    ];
 
     [Fact]
     public async Task Incluir_SegundaBancaNaMesmaAnalise_RecusaPeloIndiceUnico()
