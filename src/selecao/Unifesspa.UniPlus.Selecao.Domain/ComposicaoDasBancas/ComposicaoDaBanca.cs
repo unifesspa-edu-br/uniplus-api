@@ -63,6 +63,21 @@ public sealed class ComposicaoDaBanca
 
     internal IReadOnlyList<DesignacaoNaBanca> ConjuntoEm(DateTimeOffset instante) => _designacoes.Conjunto(instante);
 
+    /// <summary>
+    /// Se a banca pode receber convocados no instante: tem quem atue pelos titulares que o edital exige e, quando exigida, quem
+    /// exerça a presidência. O substituto em exercício conta pelo lugar de quem ele substitui; a designação que ainda vai
+    /// começar não conta. Sem composição declarada, basta um lugar atendido.
+    /// </summary>
+    internal bool ProntaParaReceberConvocados(ComposicaoDeclarada? declarada, DateTimeOffset instante)
+    {
+        LugaresDaBanca lugares = LugaresDaBanca.Em(this, instante);
+        bool temPresidencia = lugares.LugarDeQuemExerceAPresidencia is not null;
+
+        // O lugar da presidência está atendido enquanto alguém a exerce, seja a titular, seja o vice em exercício.
+        int atendidos = lugares.ComQuemVote.Count(static lugar => lugar.FuncaoDoVoto != FuncaoNaBanca.Presidencia) + (temPresidencia ? 1 : 0);
+        return atendidos > 0 && (declarada?.Completa(atendidos, temPresidencia) ?? true);
+    }
+
     internal IReadOnlyList<FieldError> ConferirConfirmacao(FatosDaConfirmacao fatos, DateTimeOffset instante) =>
         ConferenciaDaConfirmacao.Erros(_designacoes, fatos, instante);
 
