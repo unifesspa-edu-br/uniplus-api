@@ -5,14 +5,11 @@ using System.Text.Json.Nodes;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
 
@@ -66,19 +63,8 @@ public sealed class TrocaDoRemanejamentoPublicadoTests
     {
         CenarioDeRetificacaoPublicada cenario = CenarioDeRetificacaoPublicada.Publicado();
         cenario.ComCronogramaPublicadoIgualAoDoProcesso();
-        cenario.ComRemanejamentoAntigoPublicado(RemanejamentoAntigo(nome));
+        cenario.ComRemanejamentoAntigoPublicado(EditalPublicadoDeTeste.Configuracao(nome).Vagas.Cascata!);
         return cenario;
-    }
-
-    private static ConfiguracaoCascataRemanejamento RemanejamentoAntigo(string nome)
-    {
-        byte[] bytes = Ler(nome, "envelope");
-        string hash = JsonNode.Parse(bytes)!["hashesEdital"]!["hashSha256"]!.GetValue<string>();
-        DocumentoCongelado documento = new(bytes, "0.0.59", PerfilCanonicoV1.Instancia.Algoritmo, hash);
-        VersaoConfiguracao versao = VersaoConfiguracao.Abrir(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), documento, Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), "usuario-ficticio", DateTimeOffset.UnixEpoch);
-        Result<EnvelopeReidratado> resultado = new EnvelopeCodec().Reidratar(versao);
-        resultado.IsSuccess.Should().BeTrue();
-        return resultado.Value!.Configuracao.Vagas.Cascata!;
     }
 
     private static JsonObject DocumentoAnterior() => JsonNode.Parse("""{"cronograma":{"fases":[{"chave":"fase","inicio":"2026-01-01T00:00:00Z","fim":"2026-01-31T00:00:00Z"}]},"ordemDeRemanejamento":{"destinoFinalCodigo":"AC"}}""")!.AsObject();
@@ -87,7 +73,7 @@ public sealed class TrocaDoRemanejamentoPublicadoTests
     {
         JsonObject documento = DocumentoAnterior();
         documento.Remove("ordemDeRemanejamento");
-        JsonNode ordem = JsonNode.Parse(Ler(nome, "exportacao"))!["ordemDeRemanejamento"]!;
+        JsonNode ordem = JsonNode.Parse(EditalPublicadoDeTeste.Bytes(nome, "exportacao"))!["ordemDeRemanejamento"]!;
         string final = ordem["destinoFinalCodigo"]!.GetValue<string>();
         JsonArray linhas = new();
         foreach (IGrouping<string, JsonNode?> grupo in ordem["destinos"]!.AsArray().GroupBy(destino => destino!["modalidadeOrigemCodigo"]!.GetValue<string>()))
@@ -103,6 +89,4 @@ public sealed class TrocaDoRemanejamentoPublicadoTests
         (Result resposta, _) = await cenario.Servicos.RetificarAsync(comando, EsquemaDoDocumentoDeTeste.ComFasesEEtapasPorChave(), anterior);
         return resposta;
     }
-
-    private static byte[] Ler(string nome, string tipo) => File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "historicos-prd", $"{nome}-publicado-em-producao.{tipo}.json"));
 }
