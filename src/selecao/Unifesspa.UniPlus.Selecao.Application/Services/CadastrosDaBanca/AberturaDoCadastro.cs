@@ -8,11 +8,11 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
-/// Abre um cadastro para quem o avalia ou conduz a banca, com o que a banca usa para decidir, o parecer que vale e o que impede agora quem
-/// consulta de registrar outro.
+/// Abre um cadastro para quem o avalia ou conduz a banca, com o que a banca usa para decidir, o parecer que vale ou a última devolução e o que
+/// impede agora quem consulta de registrar o parecer.
 /// </summary>
 public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadastros projecao, ConteudoLidoPelaBanca conteudos,
-    LeituraDoParecerVigente pareceres, ImpedimentosDoParecer impedimentos)
+    LeituraDaAnaliseDoCadastro analises, ImpedimentosDoParecer impedimentos)
 {
     internal async Task<Result<CadastroAbertoDto>> AbrirAsync(ObterCadastroDaBancaQuery query, LeitorDosCadastros leitor, CancellationToken cancellationToken)
     {
@@ -46,19 +46,20 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             return Result<CadastroAbertoDto>.Failure(impedido.Error!);
         }
 
-        ParecerVigenteLido? parecer = await pareceres.LerAsync(leitor, cadastro.Avaliacao, cancellationToken).ConfigureAwait(false);
+        AnaliseLida analise = await analises.LerAsync(leitor, cadastro.Avaliacao, cancellationToken).ConfigureAwait(false);
         string versao = RevisaoDoCadastro.ETagDe(cadastro.VersaoDaAvaliacao, conteudo.Documentos.Lido.ComprovantesDaRevisao);
-        return Result<CadastroAbertoDto>.Success(Aberto(daLista, conteudo, parecer, (versao, impedido.Value!)));
+        return Result<CadastroAbertoDto>.Success(Aberto(daLista, conteudo, analise, (versao, impedido.Value!)));
     }
 
-    private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, ParecerVigenteLido? parecer,
+    private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, AnaliseLida analise,
         (string ETag, IReadOnlyList<ImpedimentoDoParecerDto> Impedimentos) registro) =>
         new(daLista.AvaliacaoId, daLista.NumeroInscricao, daLista.Nome, daLista.Modalidade, daLista.Chamada, daLista.Situacao,
             daLista.AtribuidaAMim, daLista.AtribuidaA, registro.ETag)
         {
             MotivosDeDecisao = conteudo.Motivos,
-            ItensDeConferencia = parecer?.Responder(conteudo.ItensDeConferencia) ?? conteudo.ItensDeConferencia,
-            ParecerVigente = parecer?.ParaQuemLe(conteudo),
+            ItensDeConferencia = analise.Parecer?.Responder(conteudo.ItensDeConferencia) ?? conteudo.ItensDeConferencia,
+            ParecerVigente = analise.Parecer?.ParaQuemLe(conteudo),
+            UltimaDevolucao = analise.UltimaDevolucao,
             Itens = conteudo.Documentos.Itens,
             EnviadoEm = conteudo.Documentos.EnviadoEm,
             ImpedimentosDoParecer = registro.Impedimentos,

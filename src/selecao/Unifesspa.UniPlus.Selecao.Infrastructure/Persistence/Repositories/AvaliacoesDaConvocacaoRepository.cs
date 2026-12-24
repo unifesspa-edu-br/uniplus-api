@@ -73,6 +73,12 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
         contexto.PareceresDaBanca.Add(parecer);
     }
 
+    public Task<DevolucaoDaAvaliacao?> ObterUltimaDevolucaoAsync(Guid avaliacaoId, CancellationToken cancellationToken) =>
+        contexto.DevolucoesDaAvaliacao.AsNoTracking()
+            .Where(devolucao => devolucao.AvaliacaoId == avaliacaoId)
+            .OrderByDescending(devolucao => devolucao.DevolvidaEm).ThenByDescending(devolucao => devolucao.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public void AdicionarDevolucao(DevolucaoDaAvaliacao devolucao)
     {
         ArgumentNullException.ThrowIfNull(devolucao);

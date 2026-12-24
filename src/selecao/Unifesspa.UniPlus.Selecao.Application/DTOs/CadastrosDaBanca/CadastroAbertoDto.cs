@@ -40,6 +40,10 @@ public sealed record CadastroAbertoDto(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ParecerVigenteDto? ParecerVigente { get; init; }
 
+    /// <summary>A última devolução do cadastro para nova análise; ausente quando há parecer vigente e quando ele nunca foi devolvido.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UltimaDevolucaoDto? UltimaDevolucao { get; init; }
+
     /// <summary>Os documentos que a banca analisa ou só confere, entregues ou não: os da pessoa candidata e os das pessoas da família, na ordem do edital.</summary>
     public required IReadOnlyList<ItemDoCadastroDto> Itens { get; init; }
 

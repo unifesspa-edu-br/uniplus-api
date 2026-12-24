@@ -125,6 +125,22 @@ public sealed class DevolucoesDaBancaEndpointTests(CascadingFixture fixture)
     }
 
     [Fact]
+    public async Task Consultar_CadastroDevolvido_MostraADevolucaoMaisRecenteAteONovoParecer()
+    {
+        await using ParecerPelaRotaDeTeste cenario = await ParecerPelaRotaDeTeste.CriarAsync(fixture, FuncaoNaBanca.Presidencia);
+        CadastroParaParecer cadastro = await cenario.NovoCadastroAsync(cenario.Designacao);
+        await DevolverAsync(cenario, cadastro, "Primeiro motivo.");
+        await DevolverAsync(cenario, cadastro, Motivo);
+
+        JsonElement devolucao = (await AbertoAsync(cenario, cadastro)).GetProperty("ultimaDevolucao");
+        await cenario.ConcluirAsync(cadastro);
+
+        devolucao.GetProperty("justificativa").GetString().Should().Be(Motivo);
+        devolucao.GetProperty("devolvidaPor").GetProperty("designacaoId").GetGuid().Should().Be(cenario.Designacao.Id);
+        (await AbertoAsync(cenario, cadastro)).TryGetProperty("ultimaDevolucao", out _).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Devolver_ResultadoPublicadoSemChamada_RecusaADevolucaoEOParecerEAvisaNaConsulta()
     {
         await using ParecerPelaRotaDeTeste cenario = await ParecerPelaRotaDeTeste.CriarAsync(fixture, FuncaoNaBanca.Presidencia);
@@ -151,10 +167,18 @@ public sealed class DevolucoesDaBancaEndpointTests(CascadingFixture fixture)
         corpo.GetProperty("situacao").GetString().Should().Be("EM_ANALISE");
     }
 
+    private static async Task DevolverAsync(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro, string motivo)
+    {
+        using HttpResponseMessage resposta = await cenario.DevolverAsync(cadastro, motivo, await cenario.ConcluirAsync(cadastro));
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+    }
+
+    private static Task<JsonElement> AbertoAsync(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro) =>
+        cenario.Leitura.CorpoAsync(LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId), "cadastro-da-banca-aberto");
+
     private static async Task ConferirEmAnaliseAsync(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro)
     {
-        JsonElement aberto = await cenario.Leitura.CorpoAsync(
-            LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId), "cadastro-da-banca-aberto");
+        JsonElement aberto = await AbertoAsync(cenario, cadastro);
         aberto.GetProperty("situacao").GetString().Should().Be("EM_ANALISE");
         aberto.TryGetProperty("parecerVigente", out _).Should().BeFalse();
         (await cenario.EmAnaliseAsync(cenario.Designacao)).Should().Be(1);
@@ -162,8 +186,7 @@ public sealed class DevolucoesDaBancaEndpointTests(CascadingFixture fixture)
 
     private static async Task ConferirImpedimentoAsync(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro, string codigo)
     {
-        JsonElement aberto = await cenario.Leitura.CorpoAsync(
-            LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId), "cadastro-da-banca-aberto");
+        JsonElement aberto = await AbertoAsync(cenario, cadastro);
         aberto.GetProperty("impedimentosDoParecer").EnumerateArray()
             .Select(static impedimento => impedimento.GetProperty("codigo").GetString()).Should().Contain(codigo);
     }
