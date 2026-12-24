@@ -173,11 +173,13 @@ public sealed class PlanoComInclusoesDaRetificacaoTests
 
     private static void ConferirConteudo(ProcessoSeletivo processo, FormularioProcesso incluido)
     {
-        processo.Campos.Should().ContainSingle().Which.DadoCodigo.Should().Be(Renda);
+        processo.Campos.Select(static c => c.DadoCodigo).Should().BeEquivalentTo(Renda, RendaDoMembro);
+        processo.DadosColetados.Should().ContainSingle().Which.DadoCodigo.Should().Be(Renda);
         processo.Campos.Should().OnlyContain(c => c.FormularioId == incluido.Id && c.ProcessoSeletivoId == processo.Id);
         processo.GruposColetados.Should().ContainSingle().Which.ProcessoSeletivoId.Should().Be(processo.Id);
         processo.GruposColetados.Single().FormularioId.Should().Be(incluido.Id);
-        processo.GruposColetados.Single().Subitens.Should().ContainSingle().Which.DadoCodigo.Should().Be(RendaDoMembro);
+        processo.GruposColetados.Single().Subitens.Should().ContainSingle()
+            .Which.Should().BeSameAs(processo.Campos.Single(static c => c.DadoCodigo == RendaDoMembro));
         processo.TermosExigidos.Should().ContainSingle().Which.ProcessoSeletivoId.Should().Be(processo.Id);
         processo.TermosExigidos.Single().FormularioId.Should().Be(incluido.Id);
     }

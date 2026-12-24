@@ -11,6 +11,10 @@ internal static class PartesDeclaradasDoFormulario
     internal static IEnumerable<DadoColetado> Itens(this FormularioLido formulario) =>
         formulario.Recusado ? [] : formulario.Itens.Select(static item => item.Item).OfType<DadoColetado>();
 
+    /// <summary>Todo campo que o formulário coleta: os itens e os campos dos grupos, que se distinguem pelo grupo.</summary>
+    internal static IEnumerable<DadoColetado> Campos(this FormularioLido formulario) =>
+        [.. formulario.Itens(), .. formulario.Grupos().SelectMany(static grupo => grupo.Subitens)];
+
     internal static IEnumerable<GrupoColetado> Grupos(this FormularioLido formulario) =>
         formulario.Recusado ? [] : formulario.Grupos.Select(static grupo => grupo.Grupo).OfType<GrupoColetado>();
 
