@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 
 using Domain.Entities;
 using Domain.Errors;
-using Domain.Interfaces;
 using Domain.Services;
 using Domain.ValueObjects;
 
@@ -19,7 +18,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 /// </summary>
 public sealed class ConferenciaDoEnvioDaConvocacao(
     AberturaDoPreenchimentoDaConvocacao abertura, ConferenciaDasRespostasDoEnvio conferencia,
-    ArquivosDoFormularioDaConvocacao arquivos, IPreenchimentoDaConvocacaoRepository preenchimentos)
+    ArquivosDoFormularioDaConvocacao arquivos, AvaliacaoDoFormularioDaConvocacao avaliacaoDoFormulario)
 {
     internal async Task<Result<EnvioConferidoDaConvocacao>> ConferirAsync(
         FormularioDeUmaConvocacao pedido, RascunhoDaConvocacaoRequest recebido, IUserContext userContext, CancellationToken cancellationToken)
@@ -56,8 +55,8 @@ public sealed class ConferenciaDoEnvioDaConvocacao(
     {
         PreenchimentoAbertoDaConvocacao aberto = envio.Aberto;
         ArquivosLidosDaConvocacao lidos = await arquivos.CarregarNoInstanteAsync(aberto.Pedido, aberto.Envio, cancellationToken).ConfigureAwait(false);
-        Result<AvaliacaoDaConvocacao> avaliacao = await AvaliacaoDoFormularioDaConvocacao.AvaliarAsync(
-            aberto.Contexto, aberto.Pedido, envio.ParaAvaliar(lidos.Arquivos), preenchimentos, cancellationToken).ConfigureAwait(false);
+        Result<AvaliacaoDaConvocacao> avaliacao = await avaliacaoDoFormulario.AvaliarAsync(
+            aberto.Contexto, aberto.Pedido, envio.ParaAvaliar(lidos.Arquivos), cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Interrompido(aberto, [.. envio.Respostas.Recusas, .. avaliacao.Errors])
             : await ConcluirAsync(envio, lidos, avaliacao.Value!.Resultado, cancellationToken).ConfigureAwait(false);

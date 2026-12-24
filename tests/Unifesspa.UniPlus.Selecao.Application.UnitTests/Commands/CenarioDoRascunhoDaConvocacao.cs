@@ -41,9 +41,8 @@ internal sealed class CenarioDoRascunhoDaConvocacao
 
     private readonly Guid _inscricaoId = Guid.CreateVersion7();
     private readonly EnvelopeReidratado _versaoLida;
-    private readonly VersaoConfiguracao _versao = VersaoConfiguracao.Abrir(Guid.CreateVersion7(),
-        new DocumentoCongelado(Encoding.UTF8.GetBytes("{}"), "0.0.22", "canonical-json/sha256@v1", new string('a', 64)),
-        Guid.CreateVersion7(), "user-conta-1", Inicio.AddDays(-30));
+    private readonly VersaoConfiguracao _versao;
+    private readonly List<VersaoConfiguracao> _versoes = [];
 
     private readonly IConsultasDaInscricaoDoDono _consultas = Substitute.For<IConsultasDaInscricaoDoDono>();
     private readonly IConvocacaoReader _convocacoes = Substitute.For<IConvocacaoReader>();
@@ -51,12 +50,13 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     private readonly IUserContext _usuario = SalvarDeTeste.UsuarioComCpf(Titular);
 
     /// <param name="versaoLida">A versão que a chamada fixou; sem ela, a do formulário da habilitação sem documentos.</param>
-    internal CenarioDoRascunhoDaConvocacao(EnvelopeReidratado? versaoLida = null)
+    /// <param name="anteriores">As versões divulgadas antes da que a chamada fixou, da primeira para a última.</param>
+    internal CenarioDoRascunhoDaConvocacao(EnvelopeReidratado? versaoLida = null, params IReadOnlyList<EnvelopeReidratado> anteriores)
     {
         _versaoLida = versaoLida ?? EnvelopeDoFormulario();
         _registro.LeAVersao(Arg.Any<string>()).Returns(true);
-        _registro.Reidratar(_versao).Returns(Result<EnvelopeReidratado>.Success(_versaoLida));
-        Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns([_versao]);
+        _versao = anteriores.Append(_versaoLida).Select(Divulgar).ToList()[^1];
+        Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_versoes);
         _convocacoes.DaInscricaoAsync(_inscricaoId, Arg.Any<CancellationToken>()).Returns(_ => [Convocacao()]);
         Consultas.ObterDonoDaUltimaPorProcessoECpfAsync(ProcessoId, Titular, Arg.Any<CancellationToken>())
             .Returns(new DonoDaInscricao(_inscricaoId, "conta-1"));
@@ -69,7 +69,25 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         Comprovantes.ContarComprovantesDasConvocacoesAsync(_inscricaoId, Arg.Any<CancellationToken>()).Returns(_ => Emitidos);
     }
 
+    private VersaoConfiguracao Divulgar(EnvelopeReidratado lida)
+    {
+        DocumentoCongelado documento = new(Encoding.UTF8.GetBytes("{}"), "0.0.22", "canonical-json/sha256@v1", new string('a', 64));
+        VersaoConfiguracao versao = _versoes.Count == 0
+            ? VersaoConfiguracao.Abrir(Guid.CreateVersion7(), documento, Guid.CreateVersion7(), "user-conta-1", Inicio.AddDays(-30))
+            : VersaoConfiguracao.Suceder(_versoes[^1], documento, Guid.CreateVersion7(), "user-conta-1", Inicio.AddDays(_versoes.Count - 30));
+        _registro.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(lida));
+        _versoes.Add(versao);
+        return versao;
+    }
+
+    /// <summary>A versão da posição dada, na ordem da divulgação, passa a não se ler.</summary>
+    internal void TornarIlegivel(int posicao) => _registro.Reidratar(_versoes[posicao]).Returns(
+        Result<EnvelopeReidratado>.Failure(new DomainError(ErrosCodecEnvelope.EnvelopeMalformado, "Chave ausente.")));
+
     internal const int Revisao = 4;
+
+    /// <summary>A primeira versão divulgada do processo; sem versões anteriores, é a que a chamada fixou.</summary>
+    internal Guid PrimeiraVersaoId => _versoes[0].Id;
 
     internal static EnvelopeReidratado EnvelopeDoFormulario() =>
         FormularioDaInscricaoDeTeste.EnvelopeCom(new FormularioDaInscricaoDeTeste(Formulario, Obrigatorio: true, [Dado], []));
@@ -133,8 +151,9 @@ internal sealed class CenarioDoRascunhoDaConvocacao
 
     /// <summary>O que a inscrição enviada guarda, com o que se calculou no envio dela e as datas de referência dos cálculos.</summary>
     internal static FormularioDaInscricao Gravado(
-        Dictionary<string, JsonElement> respostas, Dictionary<string, JsonElement>? calculados = null, Dictionary<string, DateOnly>? datas = null) =>
-        FormularioDaInscricao.Reidratar(Guid.CreateVersion7(),
+        Dictionary<string, JsonElement> respostas, Dictionary<string, JsonElement>? calculados = null, Dictionary<string, DateOnly>? datas = null,
+        Guid? versaoFixada = null) =>
+        FormularioDaInscricao.Reidratar(versaoFixada ?? Guid.CreateVersion7(),
             PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), respostas,
                 new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>(), []),
             calculados ?? [], new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio, datas);
@@ -145,7 +164,7 @@ internal sealed class CenarioDoRascunhoDaConvocacao
         IEnderecoNoAcervoPublico acervo = Substitute.For<IEnderecoNoAcervoPublico>();
         Result<FormularioDaConvocacaoDto> salvo = await SalvarRascunhoDaConvocacaoCommandHandler.Handle(
             new(ProcessoId, new(ConvocacaoPedida, FormularioPedido), Recebido, Precondicao),
-            Processos, Acesso(), Salvamento(), new(Preenchimentos, _registro, acervo, SemArquivos(), Comprovantes), _usuario, CancellationToken.None);
+            Processos, Acesso(), Salvamento(), new(Preenchimentos, _registro, acervo, SemArquivos(), Comprovantes, Avaliacao()), _usuario, CancellationToken.None);
         return [.. salvo.Errors.Select(static e => e.Error.Code)];
     }
 
@@ -169,9 +188,11 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     internal AcessoAConvocacao Acesso() =>
         new(new InscricaoAtivaDoCandidato(new InscricaoDoDono(Consultas, _usuario)), _convocacoes, Processos, _registro);
 
+    internal AvaliacaoDoFormularioDaConvocacao Avaliacao() => new(Preenchimentos, new DatasDeReferenciaDasVersoesDivulgadas(Processos, _registro));
+
     private SalvamentoDoRascunhoDaConvocacao Salvamento() => new(
         new ConferenciaDoRascunhoDaConvocacao(new AberturaDoPreenchimentoDaConvocacao(Preenchimentos, new RelogioDoEnvio(new RelogioFixo(Agora), DivulgacaoDeTeste.Fuso())),
-            Preenchimentos, new ConferenciaDoEnderecoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>())),
+            Avaliacao(), new ConferenciaDoEnderecoDaInscricao(Substitute.For<IConferenciaEnderecoGeo>())),
         Inscricoes, Preenchimentos, UnidadeDeTrabalho);
 
     private ICorrecaoPendenteRepository SemCorrecoes()

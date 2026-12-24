@@ -21,7 +21,8 @@ public sealed class AberturaDoFormularioDaConvocacao(
     IRegistroCodecsEnvelope registroCodecs,
     IEnderecoNoAcervoPublico acervo,
     ArquivosDoFormularioDaConvocacao arquivosDoFormulario,
-    IComprovanteDaInscricaoRepository comprovantes)
+    IComprovanteDaInscricaoRepository comprovantes,
+    AvaliacaoDoFormularioDaConvocacao avaliacaoDoFormulario)
 {
     public async Task<Result<FormularioDaConvocacaoDto>> AbrirAsync(
         FormularioDeUmaConvocacao pedido, CancellationToken cancellationToken)
@@ -43,8 +44,8 @@ public sealed class AberturaDoFormularioDaConvocacao(
         {
             Apresentacoes = lidos.Arquivos.ApresentacoesVerificadas(),
         };
-        Result<AvaliacaoDaConvocacao> avaliacao = await AvaliacaoDoFormularioDaConvocacao
-            .AvaliarAsync(pedido, emPreenchimento, preenchimentos, cancellationToken).ConfigureAwait(false);
+        Result<AvaliacaoDaConvocacao> avaliacao = await avaliacaoDoFormulario
+            .AvaliarAsync(pedido, emPreenchimento, cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<FormularioDaConvocacaoDto>.Failure(avaliacao.Error!)
             : Montar(pedido, guardado, avaliacao.Value!, lidos.Arquivos,

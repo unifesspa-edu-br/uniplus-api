@@ -18,7 +18,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// <summary>Os documentos que o edital exige diante do que está na tela, sem gravar nada.</summary>
 public sealed class PreviaDoFormularioDaConvocacao(
     IPreenchimentoDaConvocacaoRepository preenchimentos, IEnderecoNoAcervoPublico acervo,
-    ArquivosDoFormularioDaConvocacao arquivosDoFormulario)
+    ArquivosDoFormularioDaConvocacao arquivosDoFormulario, AvaliacaoDoFormularioDaConvocacao avaliacaoDoFormulario)
 {
     public async Task<Result<DocumentosDaInscricaoDto>> AvaliarAsync(
         FormularioDeUmaConvocacao pedido, AvaliacaoDaConvocacaoRequest recebido, CancellationToken cancellationToken)
@@ -56,8 +56,8 @@ public sealed class PreviaDoFormularioDaConvocacao(
         {
             Apresentacoes = arquivos.ApresentacoesVerificadas(),
         };
-        Result<AvaliacaoDaConvocacao> avaliacao = await AvaliacaoDoFormularioDaConvocacao.AvaliarAsync(
-            pedido, naTela, preenchimentos, cancellationToken).ConfigureAwait(false);
+        Result<AvaliacaoDaConvocacao> avaliacao = await avaliacaoDoFormulario.AvaliarAsync(
+            pedido, naTela, cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<DocumentosDaInscricaoDto>.Failure(avaliacao.Error!)
             : DocumentosDaConvocacao.Projetar(pedido, avaliacao.Value!, acervo, arquivos);
