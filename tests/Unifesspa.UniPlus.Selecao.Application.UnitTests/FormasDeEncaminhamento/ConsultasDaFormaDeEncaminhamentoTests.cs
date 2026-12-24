@@ -55,6 +55,42 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
         (await cenario.Obter(bancas.DaFase("pre_analise"))).Value!.Forma.Forma.Codigo.Should().Be("MANUAL");
     }
 
+    [Fact(DisplayName = "A retificação que muda as modalidades e mantém a primeira banca mantém o modo definido")]
+    public async Task Retificacao_MudaModalidades_MantemOModo()
+    {
+        ConfiguracaoComBancasDeTeste bancas = new ConfiguracaoComBancasDeTeste()
+            .ComBancaNaFase("primeira", TipoDeBanca.AnaliseDocumental, Modalidades);
+        CenarioDaFormaDeEncaminhamento antes = new(bancas);
+        antes.Definir(bancas.DaFase("primeira"), FormaDeEncaminhamento.Automatica);
+
+        bancas.MudarModalidades("primeira", ["LB_PPI"]);
+        CenarioDaFormaDeEncaminhamento depois = new(bancas, antes.ProcessoId);
+        depois.Formas.Definicoes.AddRange(antes.Formas.Definicoes);
+
+        AnaliseComBancasDto analise = (await depois.Listar()).Value!.Analises.Should().ContainSingle().Which;
+        analise.Modalidades.Should().Equal("LB_PPI");
+        (analise.FormaDeEncaminhamento.Forma.Codigo, analise.FormaDeEncaminhamento.Definida).Should().Be(("AUTOMATICA", true));
+    }
+
+    [Fact(DisplayName = "Retirada a primeira banca, a análise volta a ficar sem modo definido, com o aviso")]
+    public async Task Retificacao_RetiraAPrimeiraBanca_VoltaASemDefinicao()
+    {
+        ConfiguracaoComBancasDeTeste bancas = new ConfiguracaoComBancasDeTeste()
+            .ComBancaNaFase("primeira", TipoDeBanca.AnaliseDocumental, Modalidades)
+            .ComBancaNaFase("segunda", TipoDeBanca.AnaliseDocumental, Modalidades);
+        CenarioDaFormaDeEncaminhamento antes = new(bancas);
+        antes.Definir(bancas.DaFase("primeira"), FormaDeEncaminhamento.Automatica);
+
+        bancas.RetirarDaFase("primeira");
+        CenarioDaFormaDeEncaminhamento depois = new(bancas, antes.ProcessoId);
+        depois.Formas.Definicoes.AddRange(antes.Formas.Definicoes);
+
+        AnaliseComBancasDto analise = (await depois.Listar()).Value!.Analises.Should().ContainSingle().Which;
+        analise.BancaDeclaradaId.Should().Be(bancas.DaFase("segunda"));
+        (analise.FormaDeEncaminhamento.Forma.Codigo, analise.FormaDeEncaminhamento.Definida, analise.FormaDeEncaminhamento.Aviso)
+            .Should().Be(("MANUAL", false, Aviso));
+    }
+
     [Fact(DisplayName = "A lista traz as análises da fase e das etapas, com as bancas numeradas e o modo de cada uma")]
     public async Task Listar_FaseEEtapa_ComBancasNumeradas()
     {

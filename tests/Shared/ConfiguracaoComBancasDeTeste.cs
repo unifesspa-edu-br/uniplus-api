@@ -40,6 +40,16 @@ internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = t
         return this;
     }
 
+    /// <summary>Muda as modalidades que a banca atende, mantendo a banca, como numa retificação.</summary>
+    internal void MudarModalidades(string chave, string[] modalidades)
+    {
+        _conferencias.RemoveAll(conferencia => conferencia.Chave == Chave(chave));
+        _conferencias.Add(Conferencia(chave, modalidades));
+    }
+
+    /// <summary>Retira a banca da fase, como numa retificação.</summary>
+    internal void RetirarDaFase(string chave) => _daFase.RemoveAll(banca => banca.Chave == Chave(chave));
+
     internal IReadOnlyList<AnaliseComBancas> Analises()
     {
         ConfiguracaoPublicada configuracao = Configuracao();
