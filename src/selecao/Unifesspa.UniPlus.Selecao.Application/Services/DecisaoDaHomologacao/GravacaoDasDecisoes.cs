@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.DecisoesDaHomologacao;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -57,5 +58,5 @@ internal sealed class GravacaoDasDecisoes(ICifradorDeTextoSensivel cifrador, IDe
         return registro.Value ?? throw new InvalidOperationException("A decisão conferida é inválida.");
     }
 
-    private static readonly DomainError Conflito = new("uniplus.concorrencia.conflito", "A inscrição mudou antes de o parecer ser registrado. Repita a operação.");
+    private static readonly DomainError Conflito = new(ConcorrenciaErrorCodes.Conflito, "A inscrição mudou antes de o parecer ser registrado. Repita a operação.");
 }

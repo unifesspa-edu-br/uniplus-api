@@ -85,7 +85,7 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
             .Select(static linha => linha.Valor.NumeroDaLinha).ToHashSet();
     }
 
-    private static DomainError Conflito() => new("uniplus.concorrencia.conflito",
+    private static DomainError Conflito() => new(ConcorrenciaErrorCodes.Conflito,
         "Outra escolha de linha para este candidato e curso foi registrada ao mesmo tempo. Confira a escolha atual e repita a operação.");
 
     private static bool InterrompePorEscopo(DomainError erro) => erro.Code is not

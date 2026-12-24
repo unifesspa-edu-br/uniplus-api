@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
@@ -34,7 +35,7 @@ public sealed class GravacaoDoCalculoDaClassificacao(
     private Result<RegistroDaClassificacao> InscricaoMudou()
     {
         unidade.DescartarAlteracoesNaoSalvas();
-        return Result<RegistroDaClassificacao>.Failure(new("uniplus.concorrencia.conflito",
+        return Result<RegistroDaClassificacao>.Failure(new(ConcorrenciaErrorCodes.Conflito,
             "Uma inscrição mudou enquanto a classificação era calculada, e nada foi gravado. Repita a operação."));
     }
 }
