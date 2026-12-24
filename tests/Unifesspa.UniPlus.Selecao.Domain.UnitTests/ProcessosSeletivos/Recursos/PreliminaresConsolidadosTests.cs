@@ -1,0 +1,122 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Recursos;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Etapas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using Xunit;
+
+public sealed class PreliminaresConsolidadosTests
+{
+    private const string Fase = "HABILITACAO";
+
+    private readonly ProdutoDaFase _item = ModeloDeFase.Preliminar("RESULTADO");
+    private readonly BancaRequerida _documental = BancaDaFase(PapelDaBanca.AvaliaOMerito);
+    private readonly BancaRequerida _preAnalise = BancaDaFase(PapelDaBanca.ConfereEPedeReenvio);
+
+    [Fact(DisplayName = "O resultado da fase reúne as bancas de mérito da fase e das etapas dela, sem a pré-análise")]
+    public void Da_PreliminarDaFase_ReuneAsBancasDeMerito()
+    {
+        BancaDaEtapa daEtapa = BancaDaEtapaDeMerito();
+        BancaDaEtapa deOutraFase = BancaDaEtapaDeMerito();
+        ConfiguracaoPublicada configuracao = Configuracao(
+            EmChamadas(Consolidado(_item.Id)), [Etapa(Fase, [daEtapa]), Etapa("OUTRA", [deOutraFase])]);
+
+        PreliminarConsolidado consolidado = PreliminaresConsolidados.Da(configuracao).Should().ContainSingle().Subject;
+
+        consolidado.ItemId.Should().Be(_item.Id);
+        consolidado.EtapaId.Should().BeNull();
+        consolidado.BancasDeMeritoIds.Should().BeEquivalentTo([_documental.Id, daEtapa.Id]);
+    }
+
+    [Fact(DisplayName = "O resultado de uma etapa não soma a banca da fase nem a de outra etapa")]
+    public void Da_PreliminarDaEtapa_SoTemAsBancasDaEtapa()
+    {
+        ProdutoDaEtapa item = ProdutoDaEtapa.Criar("RESULTADO", PapelDaPublicacaoPrevista.Preliminar);
+        BancaDaEtapa daEtapa = BancaDaEtapaDeMerito();
+        EtapaProcesso comItem = Etapa(Fase, [daEtapa], item, FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado);
+        ConfiguracaoPublicada configuracao = Configuracao(EmChamadas(recurso: null), [comItem, Etapa(Fase, [BancaDaEtapaDeMerito()])]);
+
+        PreliminarConsolidado consolidado = PreliminaresConsolidados.Da(configuracao).Should().ContainSingle().Subject;
+
+        consolidado.EtapaId.Should().Be(comItem.Id);
+        consolidado.BancasDeMeritoIds.Should().Equal(daEtapa.Id);
+    }
+
+    [Theory(DisplayName = "Recurso por banca ou sem forma declarada não torna o resultado consolidado")]
+    [InlineData(FormaDeAberturaDoRecurso.ResultadoPorBanca)]
+    [InlineData(null)]
+    public void Da_OutraFormaDeRecurso_NaoEntra(FormaDeAberturaDoRecurso? forma)
+    {
+        ConfiguracaoPublicada configuracao = Configuracao(EmChamadas(Recurso(_item.Id, forma)), []);
+
+        PreliminaresConsolidados.Da(configuracao).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A fase que não é organizada em chamadas não tem resultado consolidado por chamada")]
+    public void Da_FaseSemChamadas_NaoEntra()
+    {
+        ConfiguracaoPublicada configuracao = Configuracao(FaseCom(Consolidado(_item.Id), emChamadas: false), []);
+
+        PreliminaresConsolidados.Da(configuracao).Should().BeEmpty();
+    }
+
+    private static RegraRecursoFase Recurso(Guid itemId, FormaDeAberturaDoRecurso? forma) => RegraRecursoFase.Criar(
+        ApoioFaseCronograma.RegraAncorada(),
+        ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormaDeAberturaDoRecurso = forma?.Codigo() },
+        itemId).Value!;
+
+    private static RegraRecursoFase Consolidado(Guid itemId) => Recurso(itemId, FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado);
+
+    private FaseCronograma EmChamadas(RegraRecursoFase? recurso) => FaseCom(recurso, emChamadas: true);
+
+    private FaseCronograma FaseCom(RegraRecursoFase? recurso, bool emChamadas)
+    {
+        ModeloDeFase modelo = new ModeloDeFase(Fase, 1) { Bancas = [_documental, _preAnalise], RegraRecurso = recurso }.Publicando(recurso is null ? [] : [_item]);
+
+        return FaseCronograma.Criar(
+            ChaveLocal.Criar("fase").Value!, modelo.Origem() with { OrganizadaEmChamadas = emChamadas }, modelo.Decisoes(), modelo.Publicacoes(), modelo.Bancas).Value!;
+    }
+
+    private static EtapaProcesso Etapa(string faseCodigo, BancaDaEtapa[] bancas, ProdutoDaEtapa? item = null, FormaDeAberturaDoRecurso? forma = null)
+    {
+        EtapaProcesso etapa = (new ModeloDeEtapa("Avaliação") { Bancas = bancas, FaseCodigo = faseCodigo }).SemNota().Criar();
+        if (item is not null)
+        {
+            etapa.DefinirProdutos([item]).IsSuccess.Should().BeTrue();
+            etapa.DefinirRecursos([RecursoDaEtapa.Criar(
+                ApoioFaseCronograma.RegraAncorada(),
+                ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with { FormaDeAberturaDoRecurso = forma?.Codigo() },
+                item.Id).Value!]).IsSuccess.Should().BeTrue();
+        }
+
+        return etapa;
+    }
+
+    private static BancaRequerida BancaDaFase(PapelDaBanca papel) => BancaRequerida.Criar(
+        ChaveLocal.Criar($"banca-{(int)papel}").Value,
+        TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, papel),
+        [],
+        BancasDeTeste.Regra());
+
+    private static BancaDaEtapa BancaDaEtapaDeMerito() => BancaDaEtapa.Criar(
+        ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.Avaliadora(), BancasDeTeste.Regra());
+
+    private static ConfiguracaoPublicada Configuracao(FaseCronograma fase, EtapaProcesso[] etapas) => new(
+        new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, null, [fase]),
+        new AvaliacaoDeclarada(etapas, [], null),
+        new VagasDeclaradas([], new(1, false), false, null, null, null, null),
+        new ExigenciasDeclaradas([], []),
+        new ColetaDeclarada([], [], [], [], [], [], null),
+        new DivulgacaoETaxaDeclaradas(null, null), null);
+}
