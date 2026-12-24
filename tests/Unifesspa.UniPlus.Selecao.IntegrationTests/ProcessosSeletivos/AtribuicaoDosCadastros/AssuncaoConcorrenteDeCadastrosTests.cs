@@ -2,12 +2,15 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Atribuic
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ApoioDoBloqueioDaBanca;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros.AssuncaoNaTransacaoDeTeste;
@@ -81,6 +84,45 @@ public sealed class AssuncaoConcorrenteDeCadastrosTests(ProcessoSeletivoDbFixtur
 
         revogacao.IsSuccess.Should().BeTrue();
         (await cenario.CadastroAsync(cadastro)).DesignacaoId.Should().Be(designacao.Id);
+    }
+
+    [Fact]
+    public async Task Assumir_EnvioAdiadoDuranteAEspera_RecusaPeloPrazoNovo()
+    {
+        await using CenarioDeCadastrosDaBanca cenario = await CenarioDeCadastrosDaBanca.CriarAsync(fixture.CreateDbContext);
+        await cenario.DesignarAsync(Avaliadora);
+        Guid cadastro = await cenario.NovoCadastroAsync();
+
+        Result<CadastroAssumidoDto> assuncao = await DisputarAsync(
+            transacao => AdiarOEnvioAsync(transacao, cenario),
+            transacao => AssumirAsync(transacao, cenario, Avaliadora, cadastro));
+
+        assuncao.Errors.Select(recusa => recusa.Error.Code).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento);
+        (await cenario.AtribuicoesAsync(cadastro)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AdiarOEnvio_PessoaQueEstaAssumindo_EsperaAAssuncaoTerminar()
+    {
+        await using CenarioDeCadastrosDaBanca cenario = await CenarioDeCadastrosDaBanca.CriarAsync(fixture.CreateDbContext);
+        DesignacaoNaBanca designacao = await cenario.DesignarAsync(Avaliadora);
+        Guid cadastro = await cenario.NovoCadastroAsync();
+
+        int adiadas = await DisputarAsync(
+            transacao => AssumirComSucessoAsync(transacao, cenario, Avaliadora, cadastro),
+            transacao => AdiarOEnvioAsync(transacao, cenario));
+
+        adiadas.Should().Be(1);
+        (await cenario.CadastroAsync(cadastro)).DesignacaoId.Should().Be(designacao.Id);
+    }
+
+    // A mesma trava e a mesma mudança do adiamento da chamada.
+    private static async Task<int> AdiarOEnvioAsync(TransacaoQueRetemBloqueios transacao, CenarioDeCadastrosDaBanca cenario)
+    {
+        await ProcessoSeletivoRepositoryDeTeste.Criar(transacao.Contexto, Espera).TravarAsync(cenario.ProcessoId);
+        DateTimeOffset fim = DateTimeOffset.UtcNow.AddDays(3);
+        return await transacao.Contexto.Database.ExecuteSqlAsync(
+            $"UPDATE ingresso.chamadas SET fim_do_envio = {fim} WHERE processo_seletivo_id = {cenario.ProcessoId}");
     }
 
     private static async Task AssumirComSucessoAsync(

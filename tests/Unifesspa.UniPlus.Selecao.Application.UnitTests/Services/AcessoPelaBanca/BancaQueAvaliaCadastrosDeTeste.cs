@@ -14,6 +14,9 @@ internal static class BancaQueAvaliaCadastrosDeTeste
 {
     internal const string Fase = "ANALISE";
 
+    /// <summary>A chave da fase da configuração, que a chamada informa.</summary>
+    internal const string ChaveDaFase = "fase_nota";
+
     internal static BancaDaEtapa Criar(int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR", TipoDeBanca tipo = TipoDeBanca.Entrevista,
         ModoDeDeliberacao modo = ModoDeDeliberacao.AtoIndividual)
     {

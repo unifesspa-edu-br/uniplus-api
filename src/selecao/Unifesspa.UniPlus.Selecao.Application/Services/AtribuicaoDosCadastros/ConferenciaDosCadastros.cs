@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -15,12 +16,16 @@ internal sealed record CadastrosConferidos(IReadOnlyList<AvaliacaoDaConvocacao> 
 /// O cadastro não encontrado só deixa fora das demais conferências a si próprio; sem designação de destino, não se confere o que depende
 /// dela. O cadastro que já tem parecer é recusado com ou sem destino.
 /// </summary>
-public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso configuracoes, IAvaliacoesDaConvocacaoRepository avaliacoes)
+public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso configuracoes, IAvaliacoesDaConvocacaoRepository avaliacoes,
+    InicioDaAnaliseDaConvocacao inicioDaAnalise)
 {
-    private sealed record Encontrado(CadastroDoPedido Pedido, AvaliacaoDaConvocacao Avaliacao, DistribuicaoDosCadastrosDaBanca Distribuicao);
+    private sealed record Encontrado(CadastroDoPedido Pedido, CadastroNaBanca Lido, DistribuicaoDosCadastrosDaBanca Distribuicao)
+    {
+        internal AvaliacaoDaConvocacao Avaliacao => Lido.Avaliacao;
+    }
 
     internal async Task<CadastrosConferidos> ConferirAsync(AtribuirCadastrosCommand command, AtribuicaoPreparada preparada,
-        DesignacaoNaBanca? destino, CancellationToken cancellationToken)
+        DesignacaoNaBanca? destino, DateTimeOffset instante, CancellationToken cancellationToken)
     {
         List<Encontrado> encontrados = await EncontrarAsync(command, preparada.Pedido, cancellationToken).ConfigureAwait(false);
         List<FieldError> recusas =
@@ -30,6 +35,7 @@ public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso config
             .. encontrados.Where(cadastro => preparada.AtribuicoesAntesDaEspera.GetValueOrDefault(cadastro.Avaliacao.Id) != cadastro.Avaliacao.AtribuicaoVigenteId)
                 .Select(static cadastro => cadastro.Pedido.Recusado(AvaliacaoDaConvocacaoErrors.AtribuicaoMudou())),
         ];
+        recusas.AddRange(await RecusasPeloInicioDaAnaliseAsync(command.ProcessoSeletivoId, encontrados, instante, cancellationToken).ConfigureAwait(false));
         recusas.AddRange(destino is null
             ? RecusasPorParecerRegistrado(encontrados)
             : await RecusasPeloDestinoAsync(encontrados, destino, cancellationToken).ConfigureAwait(false));
@@ -48,7 +54,7 @@ public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso config
             .. from item in pedido.Cadastros
                join cadastro in lidos on item.AvaliacaoId equals cadastro.Avaliacao.Id
                where distribuicoes.ContainsKey(cadastro.VersaoConfiguracaoId)
-               select new Encontrado(item, cadastro.Avaliacao, distribuicoes[cadastro.VersaoConfiguracaoId]),
+               select new Encontrado(item, cadastro, distribuicoes[cadastro.VersaoConfiguracaoId]),
         ];
     }
 
@@ -64,6 +70,20 @@ public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso config
         }
 
         return distribuicoes;
+    }
+
+    // Sem saber o prazo de uma das chamadas, nenhum cadastro é atribuído: a falha da leitura sai uma vez, sem posição.
+    private async Task<IEnumerable<FieldError>> RecusasPeloInicioDaAnaliseAsync(Guid processoId, List<Encontrado> encontrados,
+        DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        Result<IReadOnlyDictionary<Guid, InicioDaAnalise>> inicios = await inicioDaAnalise.LerDasChamadasAsync(
+            processoId, [.. encontrados.Select(static cadastro => cadastro.Lido.ChamadaId)], instante, cancellationToken).ConfigureAwait(false);
+        return inicios.IsFailure
+            ? [new(null, inicios.Error!)]
+            : from cadastro in encontrados
+              let recusa = inicios.Value![cadastro.Lido.ChamadaId].Recusa()
+              where recusa is not null
+              select cadastro.Pedido.Recusado(recusa);
     }
 
     private static IEnumerable<FieldError> RecusasPorParecerRegistrado(List<Encontrado> encontrados) =>

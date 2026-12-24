@@ -142,16 +142,42 @@ public sealed class AssumirCadastroCommandHandlerTests
         (await cenario.AssumirAsync()).IsSuccess.Should().BeTrue();
     }
 
+    // O último dia do envio é 15/01/2026 em Belém; o instante do pedido é o mesmo dia, depois do horário do fim.
+    [Theory]
+    [InlineData(-1, true)]
+    [InlineData(-13, false)]
+    public async Task Handle_AteOFimDoUltimoDiaDoEnvio_Recusa(int horas, bool recusa)
+    {
+        CenarioDaAssuncaoDeTeste cenario = new();
+        cenario.EncerrarOEnvioEm(CenarioDaAssuncaoDeTeste.Instante.AddHours(horas));
+
+        if (recusa)
+            await ConferirRecusasAsync(cenario, AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento);
+        else
+            (await cenario.AssumirAsync()).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_CadastroDeOutraBancaDuranteOEnvio_RecusaSoComoNaoEncontrado()
+    {
+        CenarioDaAssuncaoDeTeste cenario = new();
+        cenario.EncerrarOEnvioEm(CenarioDaAssuncaoDeTeste.Instante.AddDays(3));
+        cenario.RetirarOCadastroDaBanca();
+
+        await ConferirRecusasAsync(cenario, AvaliacaoDaConvocacaoErrorCodes.NaoEncontrada);
+    }
+
     [Fact]
     public async Task Handle_TodasAsRecusasQueOcorremJuntas_DevolveASequenciaCompletaDoContrato()
     {
         CenarioDaAssuncaoDeTeste cenario = new(BancaQueAvaliaCadastrosDeTeste.Criar(limite: 1, forma: "MANUAL"));
         cenario.EntrarEmVigorOutraVersao();
+        cenario.EncerrarOEnvioEm(CenarioDaAssuncaoDeTeste.Instante.AddDays(3));
         cenario.EntregarAOutraPessoa();
         cenario.ComCadastrosEmAnalise(1);
 
-        await ConferirRecusasAsync(cenario, AtoDaBancaErrorCodes.ConfiguracaoMudou, BancaErrorCodes.NaoPermiteAssumir,
-            AvaliacaoDaConvocacaoErrorCodes.JaAtribuida, AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido);
+        await ConferirRecusasAsync(cenario, AtoDaBancaErrorCodes.ConfiguracaoMudou, AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento,
+            BancaErrorCodes.NaoPermiteAssumir, AvaliacaoDaConvocacaoErrorCodes.JaAtribuida, AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido);
     }
 
     [Fact]
