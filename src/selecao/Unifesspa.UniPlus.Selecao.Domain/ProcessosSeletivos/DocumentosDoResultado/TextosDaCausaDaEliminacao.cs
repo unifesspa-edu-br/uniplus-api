@@ -30,7 +30,7 @@ public static class TextosDaCausaDaEliminacao
 
     private static string DaRegra(ParametrosRegraEliminacao parametros, AvaliacaoDeclarada avaliacao) => parametros switch
     {
-        ParametrosEliminacaoPorCorteEmAreaDoEnem corte => NotaAbaixoDe(corte.Minimo, Area(corte.AreaCodigo, avaliacao)),
+        ParametrosEliminacaoPorCorteEmAreaDoEnem corte => NotaAbaixoDe(corte.Minimo, avaliacao.NomeDaAreaDoEnem(corte.AreaCodigo)),
         ParametrosEliminacaoPorZeroEmAreaDoEnem => "Nota zero em área do ENEM",
         ParametrosEliminacaoPorFaltaEmDiaDeProvaDoEnem => "Falta em dia de prova do ENEM",
         ParametrosEliminacaoPorNotaMinimaNaEtapa minima => NotaAbaixoDe(minima.NotaMinima, Etapa(minima.EtapaId, avaliacao)),
@@ -39,11 +39,6 @@ public static class TextosDaCausaDaEliminacao
     };
 
     private static string NotaAbaixoDe(decimal minimo, string lugar) => $"Nota abaixo de {minimo.ToString(FormatoDoNumero, Portugues)} em {lugar}";
-
-    private static string Area(string codigo, AvaliacaoDeclarada avaliacao) =>
-        avaliacao.Classificacao?.QuadroPesoAreaEnem.SelectMany(static grupo => grupo.Areas)
-            .FirstOrDefault(area => string.Equals(area.Codigo, codigo, StringComparison.Ordinal))?.Rotulo
-        ?? throw new ArgumentException($"A área {codigo} não está no quadro de pesos por área da avaliação informada.", nameof(codigo));
 
     private static string Etapa(Guid id, AvaliacaoDeclarada avaliacao) =>
         avaliacao.Etapas.FirstOrDefault(etapa => etapa.Id == id)?.Nome

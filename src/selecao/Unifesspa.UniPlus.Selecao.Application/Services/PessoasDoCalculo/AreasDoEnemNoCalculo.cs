@@ -7,6 +7,5 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal static class AreasDoEnemNoCalculo
 {
     /// <param name="avaliacao">A da versão publicada que o cálculo leu.</param>
-    internal static AreaDoEnemNoCalculoDto Da(string codigo, AvaliacaoDeclarada avaliacao) => new(codigo, avaliacao.Classificacao!.QuadroPesoAreaEnem
-        .SelectMany(static grupo => grupo.Areas).First(area => string.Equals(area.Codigo, codigo, StringComparison.Ordinal)).Rotulo);
+    internal static AreaDoEnemNoCalculoDto Da(string codigo, AvaliacaoDeclarada avaliacao) => new(codigo, avaliacao.NomeDaAreaDoEnem(codigo));
 }

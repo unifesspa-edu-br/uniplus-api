@@ -44,4 +44,12 @@ public sealed class AvaliacaoDeclarada
     /// </summary>
     public decimal CalcularDivisorMedia() =>
         Etapas.Where(e => e.ComponeNota).Sum(e => e.Peso!.Value);
+
+    /// <summary>O nome que o quadro de pesos por área do edital dá à área do ENEM.</summary>
+    /// <param name="codigo">O código da área, como <c>REDACAO</c>.</param>
+    /// <exception cref="ArgumentException">A avaliação não tem a área no quadro.</exception>
+    public string NomeDaAreaDoEnem(string codigo) =>
+        Classificacao?.QuadroPesoAreaEnem.SelectMany(static grupo => grupo.Areas)
+            .FirstOrDefault(area => string.Equals(area.Codigo, codigo, StringComparison.Ordinal))?.Rotulo
+        ?? throw new ArgumentException($"A área {codigo} não está no quadro de pesos por área da avaliação informada.", nameof(codigo));
 }
