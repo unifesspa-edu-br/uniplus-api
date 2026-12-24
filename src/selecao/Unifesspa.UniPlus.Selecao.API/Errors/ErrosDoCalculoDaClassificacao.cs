@@ -31,6 +31,7 @@ internal static class ErrosDoCalculoDaClassificacao
         Recusado(StatusCodes.Status404NotFound, CalculoDaClassificacaoErrorCodes.CalculoNaoEncontrado, "Cálculo da classificação não encontrado"),
         Recusado(StatusCodes.Status400BadRequest, CalculoDaClassificacaoErrorCodes.CausaDaPendenciaInvalida, "A causa da pendência não foi informada ou não existe"),
         Recusado(StatusCodes.Status404NotFound, CalculoDaClassificacaoErrorCodes.CursoForaDoCalculo, "O curso não faz parte do cálculo da classificação"),
+        Recusado(StatusCodes.Status404NotFound, CalculoDaClassificacaoErrorCodes.PessoaNaoEncontradaNoCurso, "A pessoa não foi encontrada no curso"),
         Recusado(StatusCodes.Status422UnprocessableEntity, CalculoDaClassificacaoErrorCodes.SituacaoNoCursoInvalida, "A situação no curso não existe"),
     ];
 

@@ -52,6 +52,15 @@ public sealed class NotasDasAreasDoEnemTests
         NotasDasAreasDoEnem.De(areas).Should().Be(NotasDasAreasDoEnem.De(Areas()));
     }
 
+    [Fact(DisplayName = "As cinco áreas saem na ordem padrão, cada uma com a sua nota e a sua presença")]
+    public void PorArea_NaOrdemPadrao()
+    {
+        IReadOnlyList<AreaDaAvaliacao> porArea = NotasDasAreasDoEnem.De([.. Areas().Reverse()]).PorArea();
+
+        porArea.Select(static area => area.AreaCodigo).Should().Equal(AreaDoEnem.Todas);
+        porArea.Should().BeEquivalentTo(Areas());
+    }
+
     [Fact(DisplayName = "A representação em texto não mostra nota")]
     public void ToString_NaoMostraNota() => NotasDasAreasDoEnem.De(Areas()).ToString().Should().Be("NotasDasAreasDoEnem");
 

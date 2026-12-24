@@ -32,6 +32,10 @@ internal sealed class MontagemDasPessoasDoCalculo(CursoNoCalculoLido curso, Deci
             : semDadoSensivel;
     }
 
+    /// <summary>O mesmo que <see cref="Montar"/>, com as edições do ENEM, que não dizem a modalidade de ninguém.</summary>
+    internal DetalheDaPessoaDoCalculoDto Detalhar(PessoaDoCurso pessoa, ParticipacaoNoCalculo participacao) =>
+        DetalheDaPessoaDoCalculoDto.De(Montar(pessoa, participacao), EdicoesDaPessoaNoCalculo.De(participacao, curso.Configuracao.Avaliacao));
+
     private PessoaDoCalculoDto SemDadoSensivel(PessoaDoCurso pessoa, ParticipacaoNoCalculo participacao) => new()
     {
         InscricaoId = pessoa.InscricaoId,
@@ -48,10 +52,7 @@ internal sealed class MontagemDasPessoasDoCalculo(CursoNoCalculoLido curso, Deci
     };
 
     private DesempateDaPessoaDto Desempate(CriterioQueDesempatou criterio) => new(criterio.Codigo,
-        CatalogoDe<RegraDeDesempate>.Obter(criterio.Codigo).Rotulo(), criterio.AreaDoEnem is { } area ? new(area, RotuloDaArea(area)) : null);
-
-    private string RotuloDaArea(string codigo) => curso.Configuracao.Avaliacao.Classificacao!.QuadroPesoAreaEnem
-        .SelectMany(static grupo => grupo.Areas).First(area => string.Equals(area.Codigo, codigo, StringComparison.Ordinal)).Rotulo;
+        CatalogoDe<RegraDeDesempate>.Obter(criterio.Codigo).Rotulo(), criterio.AreaDoEnem is { } area ? AreasDoEnemNoCalculo.Da(area, curso.Configuracao.Avaliacao) : null);
 
     private ModalidadeDaPessoaNoCalculoDto Modalidade(string codigo) =>
         _modalidades.Single(modalidade => string.Equals(modalidade.Codigo, codigo, StringComparison.Ordinal));

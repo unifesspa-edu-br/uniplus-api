@@ -19,6 +19,8 @@ public sealed record CursoDeUmCalculo(Guid CalculoId, Guid OfertaCursoOrigemId);
 /// <param name="Remanejadas">Só quem ocupou vaga de outra modalidade.</param>
 public sealed record FiltroDasPessoasDoCalculo(SituacaoNoCurso? Situacao, string? Modalidade, bool Remanejadas)
 {
+    public static FiltroDasPessoasDoCalculo Nenhum { get; } = new(null, null, false);
+
     /// <summary>Se o resultado do filtro diz a situação ou a modalidade de alguém. A eliminação aparece em toda resposta.</summary>
     public bool RevelaDadoSensivel => this is not { Situacao: null or SituacaoNoCurso.Eliminada, Modalidade: null, Remanejadas: false };
 }

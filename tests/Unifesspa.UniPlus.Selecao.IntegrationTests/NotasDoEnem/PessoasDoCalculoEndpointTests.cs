@@ -32,7 +32,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDoCalculoPelaRota;
 
-/// <summary>A lista das pessoas de um curso num cálculo registrado, pela rota, com o Postgres e a autorização reais.</summary>
+/// <summary>A lista das pessoas de um curso num cálculo registrado e o detalhe de cada uma, pelas rotas, com o Postgres e a autorização reais.</summary>
 [Trait("Category", "Integration")]
 [Collection(CascadingCollection.Name)]
 public sealed class PessoasDoCalculoEndpointTests(CascadingFixture fixture) : IAsyncLifetime
@@ -154,9 +154,7 @@ public sealed class PessoasDoCalculoEndpointTests(CascadingFixture fixture) : IA
 
         Guid mostrada = (await IdsAsync(await ConsultarAsync(_host, Rota(cenario, calculo) + "?limit=1", Consulta))).Single();
 
-        RegistroDecisaoAcesso registro = fixture.Factory.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados
-            .Concat(_host.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados).Distinct()
-            .Where(r => r.AtorContaId == Consulta && r.ProcessoId == cenario.Processo.ProcessoId && r.InscricaoId is not null).Should().ContainSingle().Which;
+        RegistroDecisaoAcesso registro = AcessosRegistrados(cenario).Should().ContainSingle().Which;
         (registro.InscricaoId, registro.Permissao).Should().Be((mostrada, PermissaoSelecao.DadosSensiveisConsultar.Codigo));
     }
 
@@ -164,8 +162,7 @@ public sealed class PessoasDoCalculoEndpointTests(CascadingFixture fixture) : IA
     public async Task Listar_RegistroNaoGravado()
     {
         (Cenario cenario, Guid calculo) = await PrepararAsync(identificadores: true, sensiveis: true);
-        await using WebApplicationFactory<HostAssemblyMarker> semRegistro = _host.WithWebHostBuilder(static builder => builder.ConfigureTestServices(
-            static servicos => servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroQueFalha>())));
+        await using WebApplicationFactory<HostAssemblyMarker> semRegistro = SemRegistro();
 
         using HttpResponseMessage resposta = await ConsultarAsync(semRegistro, Rota(cenario, calculo), Consulta);
 
@@ -173,6 +170,91 @@ public sealed class PessoasDoCalculoEndpointTests(CascadingFixture fixture) : IA
         (await resposta.Content.ReadAsStringAsync()).Should().NotContainAny(cenario.Inscricoes.Values.Select(static id => id.ToString()))
             .And.NotContainAny(Pessoas.Select(static pessoa => pessoa.Nome));
     }
+
+    [Theory(DisplayName = "O detalhe traz a linha da lista que a mesma conta vê, mais as edições, e nunca o CPF")]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task Obter_CadaPermissao_ALinhaDaListaMaisAsEdicoes(bool identificadores, bool sensiveis)
+    {
+        (Cenario cenario, Guid calculo) = await PrepararAsync(identificadores, sensiveis);
+        JsonElement naLista = (await CorpoAsync(await ConsultarAsync(_host, Rota(cenario, calculo), Consulta), HttpStatusCode.OK))[0];
+
+        using HttpResponseMessage resposta = await ConsultarAsync(_host, $"{Rota(cenario, calculo)}/{naLista.GetProperty("inscricaoId").GetGuid()}", Consulta);
+        JsonElement detalhe = await CorpoAsync(resposta, HttpStatusCode.OK);
+
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.detalhe-da-pessoa-do-calculo-da-classificacao.v1+json");
+        detalhe.EnumerateObject().Select(static campo => campo.Name).Should()
+            .BeEquivalentTo([.. naLista.EnumerateObject().Select(static campo => campo.Name), "edicoes"]);
+        DeveTrazerSoAEdicaoUsada(detalhe);
+        DeveOmitirOCpf(detalhe.GetRawText());
+    }
+
+    private static void DeveTrazerSoAEdicaoUsada(JsonElement detalhe)
+    {
+        JsonElement edicao = detalhe.GetProperty("edicoes").EnumerateArray().Should().ContainSingle().Which;
+        (edicao.GetProperty("situacao").GetProperty("codigo").GetString(), edicao.GetProperty("usada").GetBoolean()).Should().Be(("VALIDA", true));
+        edicao.GetProperty("valor").GetDecimal().Should().Be(detalhe.GetProperty("notaFinal").GetDecimal());
+        edicao.GetProperty("notasDasAreas").GetArrayLength().Should().Be(5);
+    }
+
+    [Fact(DisplayName = "A edição sem resultado vem com os valores nulos, sem notas e com a causa")]
+    public async Task Obter_EdicaoSemResultado()
+    {
+        (Cenario cenario, _) = await PrepararAsync(identificadores: false, sensiveis: false);
+        Guid calculo = await RegistrarComUmaEliminadaAsync(cenario);
+
+        JsonElement detalhe = await CorpoAsync(await ConsultarAsync(_host, $"{Rota(cenario, calculo)}/{cenario.Inscricoes[0]}", Consulta), HttpStatusCode.OK);
+
+        JsonElement edicao = detalhe.GetProperty("edicoes").EnumerateArray().Should().ContainSingle().Which;
+        edicao.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("SEM_RESULTADO");
+        new[] { "valor", "valorSemAcrescimo", "motivoDaEscolha", "areaDoDesempate" }.Should().OnlyContain(campo => edicao.GetProperty(campo).ValueKind == JsonValueKind.Null);
+        edicao.GetProperty("notasDasAreas").GetArrayLength().Should().Be(0);
+        edicao.GetProperty("causas")[0].GetProperty("codigo").GetString().Should().Be("SEM_RESULTADO");
+    }
+
+    [Fact(DisplayName = "A inscrição que está em outro curso recebe a mesma resposta da que não existe, sem registro de acesso")]
+    public async Task Obter_InscricaoForaDoCurso()
+    {
+        (Cenario cenario, Guid calculo) = await PrepararAsync(identificadores: true, sensiveis: true);
+        string outroCurso = Rota(cenario, calculo, cenario.Processo.OfertaHumanisticaId);
+
+        JsonElement deOutroCurso = await CorpoAsync(await ConsultarAsync(_host, $"{outroCurso}/{cenario.Inscricoes[0]}", Consulta), HttpStatusCode.NotFound);
+        JsonElement inexistente = await CorpoAsync(await ConsultarAsync(_host, $"{outroCurso}/{Guid.CreateVersion7()}", Consulta), HttpStatusCode.NotFound);
+
+        deOutroCurso.GetProperty("code").GetString().Should().Be("uniplus.selecao.classificacao.pessoa_nao_encontrada_no_curso");
+        foreach (string campo in new[] { "type", "title", "status", "detail", "code" })
+            deOutroCurso.GetProperty(campo).GetRawText().Should().Be(inexistente.GetProperty(campo).GetRawText(), campo);
+        AcessosRegistrados(cenario).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O detalhe registra um acesso, à pessoa pedida; se não pode registrar, responde 503 sem os dados dela")]
+    public async Task Obter_RegistroDoAcesso()
+    {
+        (Cenario cenario, Guid calculo) = await PrepararAsync(identificadores: true, sensiveis: false);
+        string rota = $"{Rota(cenario, calculo)}/{cenario.Inscricoes[1]}";
+        await using WebApplicationFactory<HostAssemblyMarker> semRegistro = SemRegistro();
+
+        using HttpResponseMessage recusada = await ConsultarAsync(semRegistro, rota, Consulta);
+        await CorpoAsync(await ConsultarAsync(_host, rota, Consulta), HttpStatusCode.OK);
+
+        recusada.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        (await recusada.Content.ReadAsStringAsync()).Should().NotContain(Pessoas[1].Nome).And.NotContain("edicoes");
+        RegistroDecisaoAcesso registro = AcessosRegistrados(cenario).Should().ContainSingle().Which;
+        (registro.InscricaoId, registro.Permissao).Should().Be((cenario.Inscricoes[1], PermissaoSelecao.DadosIdentificadoresConsultar.Codigo));
+    }
+
+    private WebApplicationFactory<HostAssemblyMarker> SemRegistro() => _host.WithWebHostBuilder(static builder => builder.ConfigureTestServices(
+        static servicos => servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroQueFalha>())));
+
+    private RegistroDecisaoAcesso[] AcessosRegistrados(Cenario cenario) =>
+    [
+        .. fixture.Factory.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados
+            .Concat(_host.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados).Distinct()
+            .Where(r => r.AtorContaId == Consulta && r.ProcessoId == cenario.Processo.ProcessoId && r.InscricaoId is not null),
+    ];
 
     private async Task<(Cenario Cenario, Guid Calculo)> PrepararAsync(bool identificadores, bool sensiveis)
     {

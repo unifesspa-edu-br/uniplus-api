@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// Uma pessoa candidata num curso, num cálculo da classificação registrado. O campo que quem consulta não pode ver não vem na resposta
 /// (ADR-0153). Nunca traz o CPF.
 /// </summary>
-public sealed record PessoaDoCalculoDto
+public record PessoaDoCalculoDto
 {
     public required Guid InscricaoId { get; init; }
     public required string? NumeroInscricao { get; init; }
@@ -66,7 +66,7 @@ public sealed record PessoaDoCalculoDto
     public required IReadOnlyList<EliminacaoNaEdicaoDto> CausasDaEliminacao { get; init; }
 
     /// <summary>Sem o nome nem a modalidade, que não podem sair em registro nem em mensagem.</summary>
-    public override string ToString() => $"{nameof(PessoaDoCalculoDto)} {InscricaoId}";
+    public override string ToString() => $"{GetType().Name} {InscricaoId}";
 }
 
 public sealed record ModalidadeDaPessoaNoCalculoDto(string Codigo, string Nome);
@@ -85,10 +85,10 @@ public sealed record ColocacaoNaListaDeEsperaDto(ModalidadeDaPessoaNoCalculoDto 
 /// <param name="Codigo">O da regra de desempate.</param>
 /// <param name="Rotulo">O que a regra prioriza.</param>
 /// <param name="Area">A área do ENEM que separou as duas; nula quando a regra não compara as áreas.</param>
-public sealed record DesempateDaPessoaDto([property: AceitaCodigosDe<RegraDeDesempate>] string Codigo, string Rotulo, AreaDoDesempateDto? Area);
+public sealed record DesempateDaPessoaDto([property: AceitaCodigosDe<RegraDeDesempate>] string Codigo, string Rotulo, AreaDoEnemNoCalculoDto? Area);
 
 /// <param name="Rotulo">O nome da área no edital que o cálculo leu.</param>
-public sealed record AreaDoDesempateDto(string Codigo, string Rotulo);
+public sealed record AreaDoEnemNoCalculoDto(string Codigo, string Rotulo);
 
 /// <summary>Por que uma edição do ENEM não serviu à pessoa eliminada.</summary>
 /// <param name="ZeroPorAusencia">Se o zero da Redação vem da ausência nessa prova, e não de uma nota obtida.</param>

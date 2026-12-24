@@ -54,5 +54,15 @@ public sealed record NotasDasAreasDoEnem
         SituacaoDeMatematica = areas[AreaDoEnem.Matematica].Situacao,
     };
 
+    /// <summary>As cinco áreas, na ordem de <see cref="AreaDoEnem.Todas"/>.</summary>
+    public IReadOnlyList<AreaDaAvaliacao> PorArea() =>
+    [
+        new(AreaDoEnem.Redacao, Redacao, SituacaoDaRedacao),
+        new(AreaDoEnem.CienciasDaNatureza, CienciasDaNatureza, SituacaoDeCienciasDaNatureza),
+        new(AreaDoEnem.CienciasHumanas, CienciasHumanas, SituacaoDeCienciasHumanas),
+        new(AreaDoEnem.Linguagens, Linguagens, SituacaoDeLinguagens),
+        new(AreaDoEnem.Matematica, Matematica, SituacaoDeMatematica),
+    ];
+
     public override string ToString() => nameof(NotasDasAreasDoEnem);
 }
