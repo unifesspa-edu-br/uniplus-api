@@ -292,6 +292,16 @@ internal sealed class CenarioDaConsultaDosCadastros
             _usuario, logger ?? NullLogger.Instance, CancellationToken.None);
     }
 
+    /// <summary>A leitura que a devolução faz antes dos bloqueios, sobre os mesmos envios e permissões da consulta.</summary>
+    internal Task<Result<CadastroLidoParaADevolucao>> LerParaADevolucaoAsync(Guid avaliacaoId)
+    {
+        (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = Leitura();
+        LeituraDoCadastroParaADevolucao daDevolucao = new(QuemLe(), Reader, Cadastros(), new(new(Conteudo(), leitura, apuracao)),
+            new(Substitute.For<IComprovanteDaInscricaoRepository>()));
+        return daDevolucao.LerAsync(new(Processo.ProcessoId, Ato, avaliacaoId, PrecondicaoIfMatch.DeTags(["\"qualquer\""]), "Motivo de teste."),
+            CancellationToken.None);
+    }
+
     private AcessoAoCadastro Cadastros() => new(Reader, Verificador, Processo.Configuracoes);
 
     private AcessoAoConteudoDoCadastro Conteudo() => new(Verificador, Substitute.For<IDecisoesDaRequisicao>());
@@ -303,7 +313,7 @@ internal sealed class CenarioDaConsultaDosCadastros
         new ConferenciaDoEstadoParaOParecer(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes), Avaliacoes,
             new(Processo.Configuracoes,
                 new(new LeituraDosCiclosDosItens(_atos, new DeclaracoesDeCicloNovoDasVersoes(Processo.Processos, Processo.Codecs)))),
-            new InicioDaAnaliseDaConvocacao(_convocacoes, Processo.Processos, Processo.Codecs, Processo.Fuso), Processo.Inscricoes),
+            new InicioDaAnaliseDaConvocacao(_convocacoes, Processo.Processos, Processo.Codecs, Processo.Fuso), new(Processo.Inscricoes)),
         _relogio);
 
     // Toda inscrição convocada tem o envio dela.

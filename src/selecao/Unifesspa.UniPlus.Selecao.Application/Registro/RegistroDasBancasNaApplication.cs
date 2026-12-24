@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 
 /// <summary>
-/// Registra os serviços das bancas da Seleção: a composição, a distribuição dos cadastros, o parecer e a consulta dos cadastros.
+/// Registra os serviços das bancas da Seleção: a composição, a distribuição dos cadastros, o parecer, a devolução e a consulta dos cadastros.
 /// </summary>
 internal static class RegistroDasBancasNaApplication
 {
@@ -34,22 +34,38 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<ConferenciaDosCadastros>();
         services.AddScoped<ConferenciaDaAtribuicao>();
         services.AddScoped<AtribuicaoAPessoaEscolhida>();
+        AddAnaliseDosCadastros(services);
         AddParecerDaBanca(services);
+        AddDevolucaoDoCadastro(services);
         AddConsultaDosCadastros(services);
     }
 
-    private static void AddParecerDaBanca(IServiceCollection services)
+    private static void AddAnaliseDosCadastros(IServiceCollection services)
     {
         services.AddScoped<ResultadoPublicadoDaChamada>();
         services.AddScoped<LeituraDaSituacaoDaBanca>();
         services.AddScoped<BuscaDoCadastroSobTrava>();
+        services.AddScoped<ConferenciaDaInscricaoDoCadastro>();
+        services.AddScoped<EnviosDaInscricao>();
+    }
+
+    private static void AddParecerDaBanca(IServiceCollection services)
+    {
         services.AddScoped<InicioDaAnaliseDaConvocacao>();
         services.AddScoped<PreparoDoParecer>();
         services.AddScoped<ConferenciaDoEstadoParaOParecer>();
         services.AddScoped<GravacaoDoParecer>();
         services.AddScoped<ConclusaoDoParecer>();
-        services.AddScoped<EnviosDaInscricao>();
         services.AddScoped<LeituraDoCadastroParaOParecer>();
+    }
+
+    private static void AddDevolucaoDoCadastro(IServiceCollection services)
+    {
+        services.AddScoped<LeituraDoCadastroParaADevolucao>();
+        services.AddScoped<PreparoDaDevolucao>();
+        services.AddScoped<ConferenciaDaDevolucao>();
+        services.AddScoped<GravacaoDaDevolucao>();
+        services.AddScoped<DevolucaoDoCadastro>();
     }
 
     private static void AddConsultaDosCadastros(IServiceCollection services)

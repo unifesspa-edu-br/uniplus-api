@@ -46,7 +46,7 @@ internal sealed record CadastroLiberado(AvaliacaoDaConvocacao Avaliacao, Designa
 /// </summary>
 public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTrava quemAvalia, BuscaDoCadastroSobTrava busca,
     IAvaliacoesDaConvocacaoRepository avaliacoes, LeituraDaSituacaoDaBanca situacaoDaBanca, InicioDaAnaliseDaConvocacao inicioDaAnalise,
-    IInscricaoRepository inscricoes)
+    ConferenciaDaInscricaoDoCadastro inscricao)
 {
     internal async Task<Result<CadastroLiberado>> ConferirAsync(PedidoSobreOCadastro pedido, CadastroRelido relido, PessoaDaBanca pessoa,
         DateTimeOffset instante, CancellationToken cancellationToken)
@@ -109,18 +109,12 @@ public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTra
             return Result.Failure(situacao.Error!);
         }
 
-        DomainError? cancelada = await RecusaDaInscricaoCanceladaAsync(relido.Encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false);
+        DomainError? cancelada = await inscricao
+            .RecusaDaCanceladaAsync(relido.Encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false);
         return Juntas([
             .. situacao.Value!.Recusas(cadastro.Avaliacao, cadastro.Designacao.Id, relido.Documentos),
             .. cancelada is null ? Array.Empty<DomainError>() : [cancelada],
         ]);
-    }
-
-    private async Task<DomainError?> RecusaDaInscricaoCanceladaAsync(Guid inscricaoId, CancellationToken cancellationToken)
-    {
-        VinculoDaInscricao inscricao = await inscricoes.ObterVinculoAsync(inscricaoId, cancellationToken).ConfigureAwait(false)
-            ?? throw new InvalidOperationException($"A inscrição {inscricaoId} do cadastro não foi encontrada.");
-        return inscricao.ConferirNaoCancelada();
     }
 
     private static Result Juntas(DomainError[] recusas)

@@ -14861,7 +14861,8 @@
         "Consulta dos envios, dos lotes de notas e das inscrições ainda sem linha",
         "Assunção de um cadastro da banca por quem avalia",
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
-        "Registro do parecer da banca sobre os documentos de um cadastro"
+        "Registro do parecer da banca sobre os documentos de um cadastro",
+        "Devolução de um cadastro para nova análise"
       ]
     },
     {
@@ -14877,7 +14878,8 @@
         "Registro do parecer da banca sobre as inscrições na homologação",
         "Assunção de um cadastro da banca por quem avalia",
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
-        "Registro do parecer da banca sobre os documentos de um cadastro"
+        "Registro do parecer da banca sobre os documentos de um cadastro",
+        "Devolução de um cadastro para nova análise"
       ]
     },
     {
@@ -15505,13 +15507,14 @@
         "UNI-REQ-0647"
       ],
       "oQueAconteceu": [
-        "A justificativa da atribuição não foi informada ou passa de 500 caracteres."
+        "A justificativa da atribuição ou da devolução não foi informada ou passa de 500 caracteres."
       ],
       "comoResolver": [
-        "Escreva o motivo da atribuição, com no máximo 500 caracteres."
+        "Escreva o motivo da atribuição ou da devolução, com no máximo 500 caracteres."
       ],
       "ondeAparece": [
-        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz",
+        "Devolução de um cadastro para nova análise"
       ]
     },
     {
@@ -15547,7 +15550,9 @@
     },
     {
       "codigo": "uniplus.selecao.avaliacao.nao_concluida",
-      "requisitos": [],
+      "requisitos": [
+        "UNI-REQ-0647"
+      ],
       "oQueAconteceu": [
         "O cadastro ainda não tem parecer registrado, e só um cadastro com parecer pode ser devolvido para nova análise. Nada foi alterado."
       ],
@@ -15576,7 +15581,8 @@
         "Abertura de um arquivo do cadastro pela banca",
         "Assunção de um cadastro da banca por quem avalia",
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
-        "Registro do parecer da banca sobre os documentos de um cadastro"
+        "Registro do parecer da banca sobre os documentos de um cadastro",
+        "Devolução de um cadastro para nova análise"
       ]
     },
     {
@@ -15596,13 +15602,14 @@
       "codigo": "uniplus.selecao.avaliacao.precondicao_falhou",
       "requisitos": [],
       "oQueAconteceu": [
-        "O cadastro mudou depois que foi aberto: a pessoa convocada reenviou um documento, ou o cadastro foi alterado por outra operação. O parecer não foi registrado."
+        "O cadastro mudou depois que foi aberto: a pessoa convocada reenviou um documento, ou o cadastro foi alterado por outra operação. Nada do que foi pedido foi registrado."
       ],
       "comoResolver": [
-        "Abra o cadastro de novo, confira os documentos e registre o parecer."
+        "Abra o cadastro de novo, confira os documentos e a situação dele e repita a operação."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre os documentos de um cadastro"
+        "Registro do parecer da banca sobre os documentos de um cadastro",
+        "Devolução de um cadastro para nova análise"
       ]
     },
     {
@@ -15616,7 +15623,8 @@
         "Para quem integra: envie no cabeçalho `If-Match` o `ETag` recebido na consulta do cadastro. O curinga `*` não é aceito."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre os documentos de um cadastro"
+        "Registro do parecer da banca sobre os documentos de um cadastro",
+        "Devolução de um cadastro para nova análise"
       ]
     },
     {
@@ -15649,13 +15657,14 @@
       "codigo": "uniplus.selecao.avaliacao.resultado_publicado",
       "requisitos": [],
       "oQueAconteceu": [
-        "O resultado desta chamada já foi publicado. Depois da publicação, o parecer não pode ser registrado nem alterado."
+        "O resultado desta chamada já foi publicado. Depois da publicação, o parecer não pode ser registrado nem alterado, e o cadastro não pode ser devolvido para nova análise."
       ],
       "comoResolver": [
         "Um resultado publicado só se contesta pelo recurso previsto no edital. Em caso de dúvida, procure quem conduz a banca."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre os documentos de um cadastro"
+        "Registro do parecer da banca sobre os documentos de um cadastro",
+        "Devolução de um cadastro para nova análise"
       ]
     },
     {
@@ -24654,7 +24663,8 @@
       ],
       "ondeAparece": [
         "Operação do candidato sobre a inscrição já cancelada",
-        "Registro do parecer da banca sobre os documentos de um cadastro."
+        "Registro do parecer da banca sobre os documentos de um cadastro.",
+        "Devolução de um cadastro para nova análise"
       ]
     },
     {
@@ -27721,7 +27731,8 @@
         "Publicação do rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos/{id}/publicacao`)",
         "Retificação do processo publicado (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)",
         "Operações da inscrição (`PUT /api/selecao/processos-seletivos/{id}/inscricao`, `DELETE /api/selecao/processos-seletivos/{id}/inscricao`, `POST /api/selecao/processos-seletivos/{id}/inscricao/envio` e `POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)",
-        "Registro do parecer da banca sobre os documentos de um cadastro"
+        "Registro do parecer da banca sobre os documentos de um cadastro",
+        "Devolução de um cadastro para nova análise"
       ]
     },
     {

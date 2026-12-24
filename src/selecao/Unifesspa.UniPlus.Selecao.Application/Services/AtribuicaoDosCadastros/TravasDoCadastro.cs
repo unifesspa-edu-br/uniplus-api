@@ -6,8 +6,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Os bloqueios de quem assume, atribui ou avalia cadastros, sempre na mesma ordem, para que dois pedidos nunca esperem um pelo outro. O instante do ato e
-/// toda leitura que decide vêm depois do último.
+/// Os bloqueios de quem assume, atribui, avalia ou devolve cadastros, sempre na mesma ordem, para que dois pedidos nunca esperem um pelo
+/// outro. O instante do ato e toda leitura que decide vêm depois do último.
 /// </summary>
 /// <remarks>
 /// O processo e a banca, compartilhados, seguram a retificação e a revogação da designação. A designação de quem assume faz os pedidos da
@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class TravasDoCadastro(IProcessoSeletivoRepository processos, IComposicaoDaBancaRepository composicoes,
     IDesignacoesDeQuemAvaliaRepository designacoes, IAvaliacoesDaConvocacaoRepository avaliacoes)
 {
-    /// <summary>Os bloqueios de quem avalia sobre um cadastro: o que o assume e o que registra o parecer.</summary>
+    /// <summary>Os bloqueios sobre um cadastro para assumi-lo, registrar o parecer ou devolvê-lo; a designação bloqueada é a de quem faz o pedido.</summary>
     public async Task TomarAsync(AtoAutorizadoDaBanca ato, Guid processoSeletivoId, Guid avaliacaoId, PessoaDaBanca pessoa,
         CancellationToken cancellationToken)
     {
