@@ -423,3 +423,18 @@ Os testes cobrem:
 - a falha do registro impede a entrega do endereço;
 - o arquivo não pode ser lido sem conta antes da publicação efetivada;
 - nenhum arquivo contém CPF, nem o nome civil de quem preferiu o nome social.
+
+## Emenda (2026-12-24) — o que as bancas da habilitação veem
+
+**Contexto.** Regras anteriores desta ADR impediam a banca de ver dados e documentos de que precisa. Para as bancas da habilitação, elas deixam de valer.
+
+**Decisão.**
+
+1. A banca vê todos os dados e documentos de que precisa para a análise dela, das pessoas encaminhadas a ela, enquanto durar a designação.
+2. Todo integrante vê a lista completa da banca: número da inscrição, nome, modalidade, chamada, situação e com quem está cada pessoa. A lista tem busca por nome ou número.
+3. Na análise documental, o avaliador abre o cadastro que está com ele; a presidência e a vice abrem todos. Na banca com votação, todos os integrantes abrem.
+4. O cadastro mostra o nome civil e o social. Na análise documental, mostra também o CPF parcialmente oculto e, quando se pede documento da família, o nome e o CPF parcialmente oculto dos familiares. O CPF completo só é mostrado em caso de dúvida, um por vez.
+5. O documento que não abre aparece com aviso. O parecer é recusado se esse documento precisa ser julgado.
+6. Quem se declara impedido não abre o cadastro, não precisa explicar o motivo e continua vendo o nome na lista.
+7. Até o encerramento, cada um vê só o próprio voto, inclusive a presidência.
+8. Quem indica a banca vê, pelo número da inscrição, as pessoas que esperam a indicação. Na avaliação biopsicossocial, vê também o tipo de deficiência, o CID, o laudo médico e o laudo psicológico, e nenhum outro dado.
