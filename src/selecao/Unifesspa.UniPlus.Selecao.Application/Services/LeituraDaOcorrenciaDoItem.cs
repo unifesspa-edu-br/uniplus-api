@@ -14,8 +14,12 @@ public sealed class LeituraDaOcorrenciaDoItem(LeituraDosCiclosDosItens ciclos)
     {
         Result<CiclosDosItensDoEdital> lidos = await ciclos.LerAsync(processoSeletivoId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
         if (lidos.IsFailure) return Result<OcorrenciaDoItemDoEdital>.Failure(lidos.Error!);
-        string item = IdentidadeDoItemDoEdital.Dos(vigente.Configuracao.Cronograma.CronogramaFases, vigente.Configuracao.Avaliacao.Etapas)[produtoId].Chave;
+        string item = Chave(produtoId, vigente);
         return Result<OcorrenciaDoItemDoEdital>.Success(OcorrenciaDoItemDoEdital.Criar(
             processoSeletivoId, item, lidos.Value!.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(item)).Numero));
     }
+
+    /// <summary>A identidade que o item mantém entre versões.</summary>
+    internal static string Chave(Guid produtoId, ConfiguracaoVigente vigente) =>
+        IdentidadeDoItemDoEdital.Dos(vigente.Configuracao.Cronograma.CronogramaFases, vigente.Configuracao.Avaliacao.Etapas)[produtoId].Chave;
 }

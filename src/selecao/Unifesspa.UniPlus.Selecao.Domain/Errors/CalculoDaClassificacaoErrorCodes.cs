@@ -21,4 +21,10 @@ public static class CalculoDaClassificacaoErrorCodes
 
     /// <summary>A consulta de pendências sem causa, ou com causa que não existe.</summary>
     public const string CausaDaPendenciaInvalida = "uniplus.selecao.classificacao.causa_da_pendencia_invalida";
+
+    /// <summary>O cálculo existe, mas o curso pedido não está nele.</summary>
+    public const string CursoForaDoCalculo = "uniplus.selecao.classificacao.curso_fora_do_calculo";
+
+    /// <summary>A consulta das pessoas de um curso filtrada por situação que não existe.</summary>
+    public const string SituacaoNoCursoInvalida = "uniplus.selecao.classificacao.situacao_no_curso_invalida";
 }

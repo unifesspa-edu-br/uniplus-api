@@ -18,8 +18,14 @@ public sealed record CalculoDaClassificacaoDoItemDto(Guid Id, int CicloDoItem, i
 /// <summary>Um cálculo da classificação registrado, com as quantidades de cada curso e modalidade: nenhuma inscrição é identificada.</summary>
 /// <param name="Totais">As quantidades do processo inteiro.</param>
 /// <param name="Cursos">Todos os cursos do edital que o cálculo leu, na ordem dele.</param>
+/// <param name="PodeVerNome">Se a lista das pessoas de um curso traz o nome para quem consulta.</param>
+/// <param name="PodeVerModalidade">
+/// Se a lista das pessoas de um curso traz, para quem consulta, a situação, as modalidades, a vaga, as colocações na lista de espera e o
+/// desempate, e se aceita filtrar por eles.
+/// </param>
 public sealed record DetalheDoCalculoDaClassificacaoDto(Guid Id, int CicloDoItem, int NumeroDoCalculo, CodigoComRotulo<SituacaoDoCalculo> Situacao,
-    DateTimeOffset CalculadoEm, string? CalculadoPorNome, bool Vigente, TotaisDoCalculoDto Totais, IReadOnlyList<CursoNoCalculoDto> Cursos);
+    DateTimeOffset CalculadoEm, string? CalculadoPorNome, bool Vigente, TotaisDoCalculoDto Totais, IReadOnlyList<CursoNoCalculoDto> Cursos,
+    bool PodeVerNome, bool PodeVerModalidade);
 
 /// <summary>As quantidades de um curso num cálculo. As vagas são a soma das preenchidas, sem candidato, em disputa e não calculadas.</summary>
 /// <param name="Nome">O nome do curso no edital que o cálculo leu.</param>

@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.OfertasDeCurso;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -12,6 +13,9 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.PessoasDoCalculo;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.PessoasDoCalculo;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -43,9 +47,31 @@ public sealed class ConsultaDosCalculosDaClassificacaoTests
         curso.Modalidades.Should().ContainSingle().Which.Nome.Should().Be("Ampla concorrência original");
     }
 
-    private ConsultaDosCalculosDaClassificacao Consulta() => new(new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.Codecs),
+    [Theory(DisplayName = "O detalhe diz, pela permissão de cada um, se a lista das pessoas traz o nome e o que indica a modalidade, sem registrar acesso")]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task DetalharAsync_DizOQueAContaPodeVer(bool podeVerNome, bool podeVerModalidade)
+    {
+        VersaoConfiguracao versao = await PublicarAsync(OfertaCursoDeTeste.Medicina, "Ampla concorrência");
+        DecisoesDeAcessoDeTeste conta = ConsultaDasPessoasDoCalculoTests.Conta(podeVerNome, podeVerModalidade);
+
+        Result<DetalheDoCalculoDaClassificacaoDto> detalhe = await Consulta(conta).DetalharAsync(new(_cenario.ProcessoId,
+            new(_item.Id, versao.Id, new(Guid.CreateVersion7(), UnidadesDeTeste.Ceps.OrigemId)), Registrar(versao.Id).Id), CancellationToken.None);
+
+        (detalhe.Value!.PodeVerNome, detalhe.Value.PodeVerModalidade).Should().Be((podeVerNome, podeVerModalidade));
+        await conta.NaoExigiuNadaAsync();
+        await conta.NaoRegistrouNadaAsync();
+        await conta.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
+    }
+
+    private ConsultaDosCalculosDaClassificacao Consulta() => Consulta(ConsultaDasPessoasDoCalculoTests.Conta());
+
+    private ConsultaDosCalculosDaClassificacao Consulta(DecisoesDeAcessoDeTeste conta) => new(new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.Codecs),
         new LeituraDaOcorrenciaDoItem(new LeituraDosCiclosDosItens(_cenario.Atos, new DeclaracoesDeCicloNovoDasVersoes(_cenario.Processos, _cenario.Codecs))),
-        Substitute.For<ILeitorDoUltimoCalculoDaClassificacao>(), _calculos, new LeituraDireta());
+        Substitute.For<ILeitorDoUltimoCalculoDaClassificacao>(), _calculos, new LeituraDireta(),
+        new ProjetorDasPessoasDoCalculo(new ProjetorDeItens(conta.Verificador, Substitute.For<IDecisoesDaRequisicao>()), conta.Verificador));
 
     private CalculoDaClassificacao Registrar(Guid versao)
     {

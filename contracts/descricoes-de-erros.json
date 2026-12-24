@@ -17110,7 +17110,8 @@
         "Abra de novo a lista de cálculos do item do edital e escolha um deles."
       ],
       "ondeAparece": [
-        "Detalhe de um cálculo da classificação"
+        "Detalhe de um cálculo da classificação",
+        "Pessoas de um curso num cálculo da classificação"
       ]
     },
     {
@@ -17138,6 +17139,19 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.curso_fora_do_calculo",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cálculo da classificação existe, mas o curso pedido não faz parte dele: não estava no edital que o cálculo leu."
+      ],
+      "comoResolver": [
+        "Abra o detalhe do cálculo e escolha um dos cursos que ele traz."
+      ],
+      "ondeAparece": [
+        "Pessoas de um curso num cálculo da classificação"
       ]
     },
     {
@@ -17236,6 +17250,19 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.situacao_no_curso_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A consulta pediu só as pessoas de uma situação, e o código informado não é um dos publicados."
+      ],
+      "comoResolver": [
+        "Informe no parâmetro situacao um dos códigos publicados na especificação da API, ou não o informe para ver todas as pessoas do curso."
+      ],
+      "ondeAparece": [
+        "Pessoas de um curso num cálculo da classificação"
       ]
     },
     {

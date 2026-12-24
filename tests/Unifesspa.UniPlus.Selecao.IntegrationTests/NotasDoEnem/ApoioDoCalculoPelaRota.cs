@@ -114,17 +114,18 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/produtos-previstos/{HostComCalculoDeTeste.Resultado.Id}/calculos-da-classificacao";
 
     internal static Task<HttpResponseMessage> PedirAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, string? chave = null) =>
-        EnviarAsync(host, HttpMethod.Post, RotaDosCalculos(cenario), chave ?? Guid.NewGuid().ToString());
+        EnviarAsync(host, HttpMethod.Post, RotaDosCalculos(cenario), Marlene, chave ?? Guid.NewGuid().ToString());
 
-    internal static Task<HttpResponseMessage> ConsultarAsync(WebApplicationFactory<HostAssemblyMarker> host, string rota) =>
-        EnviarAsync(host, HttpMethod.Get, rota, chave: null);
+    internal static Task<HttpResponseMessage> ConsultarAsync(WebApplicationFactory<HostAssemblyMarker> host, string rota, string conta = Marlene) =>
+        EnviarAsync(host, HttpMethod.Get, rota, conta, chave: null);
 
-    private static async Task<HttpResponseMessage> EnviarAsync(WebApplicationFactory<HostAssemblyMarker> host, HttpMethod metodo, string rota, string? chave)
+    private static async Task<HttpResponseMessage> EnviarAsync(
+        WebApplicationFactory<HostAssemblyMarker> host, HttpMethod metodo, string rota, string conta, string? chave)
     {
         using HttpClient cliente = host.CreateClient();
         using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.RelativeOrAbsolute));
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
-        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, Marlene);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
         if (chave is not null) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
         return await cliente.SendAsync(pedido);
     }

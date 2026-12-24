@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <Compile Include="../Shared/RegrasDoPreenchimentoDeTeste.cs" Link="RegrasDoPreenchimentoDeTeste.cs" />
+    <Compile Include="../Unifesspa.UniPlus.Selecao.IntegrationTests/ProcessosSeletivos/ResultadosDaClassificacaoDeTeste.cs" Link="ResultadosDaClassificacaoDeTeste.cs" />
     <Compile Include="../Shared/DocumentoAPublicarConfirmadoDeTeste.cs" Link="DocumentoAPublicarConfirmadoDeTeste.cs" />
     <Compile Include="../Shared/CondicaoDeHomologacaoComDefeitoDeTeste.cs" Link="CondicaoDeHomologacaoComDefeitoDeTeste.cs" />
     <Compile Include="../Shared/OrigensDoTipoDeFaseDeTeste.cs" Link="OrigensDoTipoDeFaseDeTeste.cs" />

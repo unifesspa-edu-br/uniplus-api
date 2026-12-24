@@ -28,10 +28,13 @@ public sealed class LeitorDosCalculosDaClassificacao(UniPlusDbContext dbContext)
     public Task<int> ContarAsync(Guid processoSeletivoId, string itemDoEdital, CancellationToken cancellationToken) =>
         DoItem(processoSeletivoId, itemDoEdital).CountAsync(cancellationToken);
 
+    public Task<CalculoDaClassificacao?> ObterSemQuantidadesAsync(
+        Guid processoSeletivoId, string itemDoEdital, Guid calculoId, CancellationToken cancellationToken) =>
+        DoItem(processoSeletivoId, itemDoEdital).SingleOrDefaultAsync(c => c.Id == calculoId, cancellationToken);
+
     public async Task<QuantidadesDoCalculo?> ObterAsync(Guid processoSeletivoId, string itemDoEdital, Guid calculoId, CancellationToken cancellationToken)
     {
-        CalculoDaClassificacao? calculo = await DoItem(processoSeletivoId, itemDoEdital)
-            .SingleOrDefaultAsync(c => c.Id == calculoId, cancellationToken).ConfigureAwait(false);
+        CalculoDaClassificacao? calculo = await ObterSemQuantidadesAsync(processoSeletivoId, itemDoEdital, calculoId, cancellationToken).ConfigureAwait(false);
         if (calculo is null) return null;
         IReadOnlyList<QuantidadesDaOferta> ofertas = await OfertasAsync(calculoId, cancellationToken).ConfigureAwait(false);
         return new(calculo, await TotaisAsync(calculo, ofertas, cancellationToken).ConfigureAwait(false), ofertas);
