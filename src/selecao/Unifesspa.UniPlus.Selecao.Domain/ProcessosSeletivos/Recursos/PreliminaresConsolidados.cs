@@ -6,8 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Um resultado preliminar que sai consolidado por chamada e as bancas que avaliam o mérito dele.</summary>
 /// <param name="ItemId">O item do edital, na versão publicada.</param>
-/// <param name="EtapaId">A etapa que o declara; nula quando é a própria fase.</param>
-public sealed record PreliminarConsolidado(Guid ItemId, string AtoCodigo, Guid FaseId, Guid? EtapaId, IReadOnlyList<Guid> BancasDeMeritoIds);
+public sealed record PreliminarConsolidado(Guid ItemId, string AtoCodigo, Guid FaseId, IReadOnlyList<Guid> BancasDeMeritoIds);
 
 /// <summary>
 /// Os resultados preliminares que a versão publicada prevê consolidados por chamada: os das fases organizadas em chamadas, e
@@ -15,11 +14,14 @@ public sealed record PreliminarConsolidado(Guid ItemId, string AtoCodigo, Guid F
 /// </summary>
 public static class PreliminaresConsolidados
 {
-    public static IReadOnlyList<PreliminarConsolidado> Da(ConfiguracaoPublicada configuracao)
+    /// <summary>Os da fase de chave informada, que é como a chamada identifica a fase dela.</summary>
+    public static IReadOnlyList<PreliminarConsolidado> DaFaseDaChamada(ConfiguracaoPublicada configuracao, string faseChave)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
 
-        return [.. configuracao.Cronograma.CronogramaFases.Where(static fase => fase.OrganizadaEmChamadas).SelectMany(fase => DaFase(configuracao, fase))];
+        return [.. configuracao.Cronograma.CronogramaFases
+            .Where(fase => fase.OrganizadaEmChamadas && string.Equals(fase.Chave.Valor, faseChave, StringComparison.Ordinal))
+            .SelectMany(fase => DaFase(configuracao, fase))];
     }
 
     // O resultado da fase reúne as bancas dela e das etapas dela; o de uma etapa, só as da etapa.
@@ -29,9 +31,9 @@ public static class PreliminaresConsolidados
         Guid[] bancasDaFase = [.. DeMerito(fase), .. etapas.SelectMany(DeMerito)];
 
         return Consolidados(configuracao, fase.Produtos)
-            .Select(item => new PreliminarConsolidado(item.Id, item.AtoCodigo, fase.Id, EtapaId: null, bancasDaFase))
+            .Select(item => new PreliminarConsolidado(item.Id, item.AtoCodigo, fase.Id, bancasDaFase))
             .Concat(etapas.SelectMany(etapa => Consolidados(configuracao, etapa.Produtos)
-                .Select(item => new PreliminarConsolidado(item.Id, item.AtoCodigo, fase.Id, etapa.Id, [.. DeMerito(etapa)]))));
+                .Select(item => new PreliminarConsolidado(item.Id, item.AtoCodigo, fase.Id, [.. DeMerito(etapa)]))));
     }
 
     private static IEnumerable<IProdutoPublicado> Consolidados(ConfiguracaoPublicada configuracao, IEnumerable<IProdutoPublicado> itens) =>

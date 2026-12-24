@@ -25,50 +25,58 @@ public sealed class PreliminaresConsolidadosTests
     private readonly BancaRequerida _preAnalise = BancaDaFase(PapelDaBanca.ConfereEPedeReenvio);
 
     [Fact(DisplayName = "O resultado da fase reúne as bancas de mérito da fase e das etapas dela, sem a pré-análise")]
-    public void Da_PreliminarDaFase_ReuneAsBancasDeMerito()
+    public void DaFaseDaChamada_PreliminarDaFase_ReuneAsBancasDeMerito()
     {
         BancaDaEtapa daEtapa = BancaDaEtapaDeMerito();
         BancaDaEtapa deOutraFase = BancaDaEtapaDeMerito();
         ConfiguracaoPublicada configuracao = Configuracao(
             EmChamadas(Consolidado(_item.Id)), [Etapa(Fase, [daEtapa]), Etapa("OUTRA", [deOutraFase])]);
 
-        PreliminarConsolidado consolidado = PreliminaresConsolidados.Da(configuracao).Should().ContainSingle().Subject;
+        PreliminarConsolidado consolidado = PreliminaresConsolidados.DaFaseDaChamada(configuracao, "fase").Should().ContainSingle().Subject;
 
         consolidado.ItemId.Should().Be(_item.Id);
-        consolidado.EtapaId.Should().BeNull();
         consolidado.BancasDeMeritoIds.Should().BeEquivalentTo([_documental.Id, daEtapa.Id]);
     }
 
     [Fact(DisplayName = "O resultado de uma etapa não soma a banca da fase nem a de outra etapa")]
-    public void Da_PreliminarDaEtapa_SoTemAsBancasDaEtapa()
+    public void DaFaseDaChamada_PreliminarDaEtapa_SoTemAsBancasDaEtapa()
     {
         ProdutoDaEtapa item = ProdutoDaEtapa.Criar("RESULTADO", PapelDaPublicacaoPrevista.Preliminar);
         BancaDaEtapa daEtapa = BancaDaEtapaDeMerito();
         EtapaProcesso comItem = Etapa(Fase, [daEtapa], item, FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado);
         ConfiguracaoPublicada configuracao = Configuracao(EmChamadas(recurso: null), [comItem, Etapa(Fase, [BancaDaEtapaDeMerito()])]);
 
-        PreliminarConsolidado consolidado = PreliminaresConsolidados.Da(configuracao).Should().ContainSingle().Subject;
+        PreliminarConsolidado consolidado = PreliminaresConsolidados.DaFaseDaChamada(configuracao, "fase").Should().ContainSingle().Subject;
 
-        consolidado.EtapaId.Should().Be(comItem.Id);
+        consolidado.ItemId.Should().Be(item.Id);
         consolidado.BancasDeMeritoIds.Should().Equal(daEtapa.Id);
     }
 
     [Theory(DisplayName = "Recurso por banca ou sem forma declarada não torna o resultado consolidado")]
     [InlineData(FormaDeAberturaDoRecurso.ResultadoPorBanca)]
     [InlineData(null)]
-    public void Da_OutraFormaDeRecurso_NaoEntra(FormaDeAberturaDoRecurso? forma)
+    public void DaFaseDaChamada_OutraFormaDeRecurso_NaoEntra(FormaDeAberturaDoRecurso? forma)
     {
         ConfiguracaoPublicada configuracao = Configuracao(EmChamadas(Recurso(_item.Id, forma)), []);
 
-        PreliminaresConsolidados.Da(configuracao).Should().BeEmpty();
+        PreliminaresConsolidados.DaFaseDaChamada(configuracao, "fase").Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A fase que não é organizada em chamadas não tem resultado consolidado por chamada")]
-    public void Da_FaseSemChamadas_NaoEntra()
+    public void DaFaseDaChamada_FaseSemChamadas_NaoEntra()
     {
         ConfiguracaoPublicada configuracao = Configuracao(FaseCom(Consolidado(_item.Id), emChamadas: false), []);
 
-        PreliminaresConsolidados.Da(configuracao).Should().BeEmpty();
+        PreliminaresConsolidados.DaFaseDaChamada(configuracao, "fase").Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Pela chave da fase da chamada vêm só os resultados dela")]
+    public void DaFaseDaChamada_PelaChave_SoOsDaFase()
+    {
+        ConfiguracaoPublicada configuracao = Configuracao(EmChamadas(Consolidado(_item.Id)), []);
+
+        PreliminaresConsolidados.DaFaseDaChamada(configuracao, "fase").Should().ContainSingle().Which.ItemId.Should().Be(_item.Id);
+        PreliminaresConsolidados.DaFaseDaChamada(configuracao, "outra").Should().BeEmpty();
     }
 
     private static RegraRecursoFase Recurso(Guid itemId, FormaDeAberturaDoRecurso? forma) => RegraRecursoFase.Criar(
