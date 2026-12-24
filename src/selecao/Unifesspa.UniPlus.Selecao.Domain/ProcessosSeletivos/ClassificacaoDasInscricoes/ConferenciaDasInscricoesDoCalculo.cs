@@ -41,15 +41,9 @@ public static class ConferenciaDasInscricoesDoCalculo
         select new Falta(CausaDaPendenciaDoCalculo.SemModalidade, inscricao.InscricaoId, curso, null);
 
     private static IEnumerable<Falta> DasNotas(PendenciasDasNotas? notas, Dictionary<Guid, DadosDaInscricaoNoCalculo> porId) => notas is null ? [] :
-    [
-        .. notas.ConflitosSemDecisao.Select(static item => new Falta(CausaDaPendenciaDoCalculo.ConflitoDoInep, item.InscricaoId, item.OfertaCursoOrigemId, item.Edicao)),
-        .. from item in notas.ConsultasIncompletas
-           from curso in porId[item.InscricaoId].OfertasEscolhidas()
-           select new Falta(CausaDaPendenciaDoCalculo.ConsultaAoInepIncompleta, item.InscricaoId, curso, item.Edicao),
-        .. notas.NotasAusentes.Select(static item => new Falta(CausaDaPendenciaDoCalculo.NotaAusente, item.InscricaoId, item.OfertaCursoOrigemId, item.Edicao)),
-        .. notas.NotasDivergentes.Select(static item => new Falta(CausaDaPendenciaDoCalculo.NotaDivergente, item.InscricaoId, item.OfertaCursoOrigemId, item.Edicao)),
-        .. notas.CursosSemLinhaConcorrente.Select(static item => new Falta(CausaDaPendenciaDoCalculo.LinhasDoInepEliminadas, item.InscricaoId, item.OfertaCursoOrigemId, item.Edicao)),
-    ];
+        from item in notas.Todas
+        from curso in item.OfertaCursoOrigemId is { } unico ? [unico] : porId[item.InscricaoId].OfertasEscolhidas()
+        select new Falta(item.Causa, item.InscricaoId, curso, item.Edicao);
 
     // No curso escolhido por quem tem pendência, o empate pode deixar de existir quando ela for resolvida: a falta ali ainda não é certa.
     private static Falta[] DoCalculo(ClassificacaoImpedida impedida, List<Falta> anteriores, Dictionary<Guid, DadosDaInscricaoNoCalculo> porId)
