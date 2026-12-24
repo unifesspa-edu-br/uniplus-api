@@ -67,6 +67,10 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
             .OrderByDescending(parecer => parecer.Numero)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public Task<ParecerDaBanca> ObterParecerAsync(Guid parecerId, CancellationToken cancellationToken) =>
+        contexto.PareceresDaBanca.AsNoTracking().Include(parecer => parecer.Itens)
+            .SingleAsync(parecer => parecer.Id == parecerId, cancellationToken);
+
     public void AdicionarParecer(ParecerDaBanca parecer)
     {
         ArgumentNullException.ThrowIfNull(parecer);

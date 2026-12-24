@@ -47,6 +47,20 @@ public sealed class ParecerVigenteNoCadastroAbertoTests
     }
 
     [Fact]
+    public async Task Handle_OutroParecerRegistradoDepoisDaLeitura_TrazOQueOCadastroLidoIndica()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(DeQuemAvalia);
+        CadastroRecebido cadastro = Receber(cenario);
+        ParecerDaBanca indicado = Registrar(cenario, cadastro.Avaliacao);
+        ParecerDaBanca seguinte = Registrar(cenario, Receber(cenario).Avaliacao);
+        cenario.Avaliacoes.ObterUltimoParecerAsync(cadastro.Avaliacao.Id, Arg.Any<CancellationToken>()).Returns(seguinte);
+
+        CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
+
+        aberto.ParecerVigente!.ParecerId.Should().Be(indicado.Id);
+    }
+
+    [Fact]
     public async Task Handle_CadastroDevolvidoDuasVezes_NaoTemParecerVigente()
     {
         CenarioDaConsultaDosCadastros cenario = new([.. DeQuemAvalia, PermissaoSelecao.AvaliacoesConduzir]);
@@ -147,6 +161,7 @@ public sealed class ParecerVigenteNoCadastroAbertoTests
         ParecerDaBanca parecer = avaliacao.Concluir(cenario.Designacao!, conferido, cifrado,
             [.. cifrado.Itens.Select(static item => item.ComprovanteId)], anterior, Instante).Value!;
         cenario.Avaliacoes.ObterUltimoParecerAsync(avaliacao.Id, Arg.Any<CancellationToken>()).Returns(parecer);
+        cenario.Avaliacoes.ObterParecerAsync(parecer.Id, Arg.Any<CancellationToken>()).Returns(parecer);
         cenario.Cifrador.DecifrarAsync(parecer, Arg.Any<CancellationToken>()).Returns(new ParecerEmClaro(
             new(parecer.Id, conferido.Deferida, conferido.MotivoFavoravelId, conferido.TextoDoAceite), [], new(parecer.Id, conferido.Marcacoes)));
         cenario.Cifrador.DecifrarMarcacoesAsync(parecer.Id, parecer.Marcacoes, Arg.Any<CancellationToken>())
