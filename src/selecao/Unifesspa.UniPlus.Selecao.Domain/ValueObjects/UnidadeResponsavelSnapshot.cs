@@ -1,8 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Snapshot-copy (ADR-0061) da unidade que responde por uma
-/// <see cref="Entities.FaseCronograma"/>, congelado ao definir o cronograma. Guarda o id
+/// Cópia por valor (ADR-0061) da unidade que responde por uma <see cref="Entities.FaseCronograma"/> ou que cuida das bancas de uma
+/// <see cref="Entities.EtapaProcesso"/>, feita ao definir o cronograma ou as etapas. Guarda o id
 /// de origem sem chave estrangeira e a cópia de código, sigla e nome; decisões comparam pelo
 /// <see cref="OrigemId"/>, nunca pela sigla (ADR-0129).
 /// </summary>
@@ -31,4 +31,7 @@ public sealed record UnidadeResponsavelSnapshot
     public string Codigo { get; private set; } = string.Empty;
     public string Sigla { get; private set; } = string.Empty;
     public string Nome { get; private set; } = string.Empty;
+
+    /// <summary>Outra instância com os mesmos valores: cada dono guarda a sua, e o mapeamento não aceita a mesma em dois donos.</summary>
+    internal UnidadeResponsavelSnapshot NovaCopia() => new(OrigemId, Codigo, Sigla, Nome);
 }

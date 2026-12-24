@@ -16961,6 +16961,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             t.HasCheckConstraint("ck_etapas_processo_tipo_etapa_codigo_formato", "tipo_etapa_codigo ~ '^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$'");
 
                             t.HasCheckConstraint("ck_etapas_processo_uma_so_produtora_de_dados", "fase_produtora_chave IS NULL OR etapa_produtora_chave IS NULL");
+
+                            t.HasCheckConstraint("ck_etapas_processo_unidade_das_bancas_completa", "num_nulls(unidade_das_bancas_origem_id, unidade_das_bancas_codigo, unidade_das_bancas_sigla, unidade_das_bancas_nome) IN (0, 4)");
                         });
                 });
 
@@ -28561,6 +28563,47 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                                 .HasConstraintName("fk_etapas_processo_etapas_processo_id");
                         });
 
+                    b.OwnsOne("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.UnidadeResponsavelSnapshot", "UnidadeDasBancas", b1 =>
+                        {
+                            b1.Property<Guid>("EtapaProcessoId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("Codigo")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("unidade_das_bancas_codigo")
+                                .HasComment("Código da unidade que cuida das bancas da etapa: cópia do cadastro feita ao salvar a etapa; ausente quando não declarada.");
+
+                            b1.Property<string>("Nome")
+                                .IsRequired()
+                                .HasMaxLength(250)
+                                .HasColumnType("character varying(250)")
+                                .HasColumnName("unidade_das_bancas_nome")
+                                .HasComment("Nome da unidade que cuida das bancas da etapa: cópia do cadastro feita ao salvar a etapa; ausente quando não declarada.");
+
+                            b1.Property<Guid>("OrigemId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("unidade_das_bancas_origem_id")
+                                .HasComment("Identificador da unidade que cuida das bancas da etapa, copiado ao salvar a etapa; ausente quando não declarada.");
+
+                            b1.Property<string>("Sigla")
+                                .IsRequired()
+                                .HasMaxLength(50)
+                                .HasColumnType("character varying(50)")
+                                .HasColumnName("unidade_das_bancas_sigla")
+                                .HasComment("Sigla da unidade que cuida das bancas da etapa: cópia do cadastro feita ao salvar a etapa; ausente quando não declarada.");
+
+                            b1.HasKey("EtapaProcessoId");
+
+                            b1.ToTable("etapas_processo", "selecao");
+
+                            b1.WithOwner()
+                                .HasForeignKey("EtapaProcessoId")
+                                .HasConstraintName("fk_etapas_processo_etapas_processo_id");
+                        });
+
                     b.OwnsMany("Unifesspa.UniPlus.Selecao.Domain.ValueObjects.NivelDeAtendimento", "EscalaDeAtendimento", b1 =>
                         {
                             b1.Property<int>("Id")
@@ -28687,6 +28730,8 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                     b.Navigation("TipoEtapa")
                         .IsRequired();
+
+                    b.Navigation("UnidadeDasBancas");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.FaseCronograma", b =>

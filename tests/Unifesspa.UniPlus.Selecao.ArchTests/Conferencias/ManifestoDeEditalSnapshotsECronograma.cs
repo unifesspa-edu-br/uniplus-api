@@ -131,7 +131,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
             ["Tipo", "EdicaoDoExame", "MotivoDesfavoravelCodigo", "Enquadramento"],
             []),
 
-        // Cópia da unidade responsável pela fase (ADR-0061), congelada na publicação.
+        // Cópia da unidade responsável pela fase e da que cuida das bancas da etapa (ADR-0061), congelada na publicação.
         [typeof(UnidadeResponsavelSnapshot)] = (["OrigemId", "Codigo", "Sigla", "Nome"], []),
 
         // O produto que a fase publica. O Id ENTRA no envelope, ao contrário do das demais

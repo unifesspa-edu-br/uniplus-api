@@ -91,6 +91,9 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
 
     public PredicadoDnf? CondicaoDoPublico { get; private set; }
 
+    /// <summary>Cópia por valor da unidade que cuida das bancas da etapa; ausente quando a etapa não a declara.</summary>
+    public UnidadeResponsavelSnapshot? UnidadeDasBancas { get; private set; }
+
     public int Ordem { get; private set; }
 
     /// <summary>Como a etapa resolve a divisão de votos; ausente quando não declara (comportamento anterior).</summary>
@@ -309,6 +312,26 @@ public sealed class EtapaProcesso : EntityBase, IParteDoProcesso
         if (CondicaoDoPublico is null || condicao is null || !CondicaoDoPublico.MesmoConteudo(condicao))
         {
             CondicaoDoPublico = condicao;
+        }
+    }
+
+    /// <summary>Declara a unidade que cuida das bancas da etapa; nula, retira a declaração. A etapa guarda uma cópia só dela.</summary>
+    public void DefinirUnidadeDasBancas(UnidadeResponsavelSnapshot? unidade)
+    {
+        if (UnidadeDasBancas != unidade)
+        {
+            UnidadeDasBancas = unidade?.NovaCopia();
+        }
+    }
+
+    /// <summary>Refaz a cópia de código, sigla e nome da unidade que a etapa já tem, pelo valor vivo do cadastro.</summary>
+    internal void RecopiarUnidadeDasBancas(UnidadeResponsavelSnapshot viva)
+    {
+        ArgumentNullException.ThrowIfNull(viva);
+
+        if (UnidadeDasBancas?.OrigemId == viva.OrigemId)
+        {
+            DefinirUnidadeDasBancas(viva);
         }
     }
 

@@ -58,7 +58,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         _banco.Anterior.Should().Be(MigrationDeOrigem, "o retrato exige a migration de origem");
         string[] pendentes = [.. migracoes.SkipWhile(migration => migration != _banco.Atual)];
         ConferirMigracoesPendentes(pendentes);
-        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(MigracoesEsperadas.Length));
+        (await _banco.Contexto.Database.GetAppliedMigrationsAsync()).Should().Equal(migracoes.SkipLast(MigracoesPendentes.Length));
         (await _banco.Contexto.Database.GetPendingMigrationsAsync()).Should().Equal(pendentes);
     }
 
@@ -105,7 +105,9 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
     ];
 
     private static void ConferirMigracoesPendentes(string[] pendentes) =>
-        pendentes.Select(migracao => migracao[(migracao.IndexOf('_', StringComparison.Ordinal) + 1)..]).Should().Equal(MigracoesEsperadas);
+        pendentes.Select(migracao => migracao[(migracao.IndexOf('_', StringComparison.Ordinal) + 1)..]).Should().Equal(MigracoesPendentes);
+
+    private static string[] MigracoesPendentes => [.. MigracoesEsperadas, "AdicionaAUnidadeDasBancasDaEtapa"];
 
     public Task DisposeAsync() => _apoio.DisposeAsync();
     public void Dispose() => _apoio.Dispose();

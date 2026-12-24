@@ -1993,6 +1993,10 @@ selecao.etapas_processo.tipo_etapa_nome: Interno
 selecao.etapas_processo.tipo_etapa_nota_de_origem_no_enem: Interno
 selecao.etapas_processo.tipo_etapa_origem_id: Interno
 selecao.etapas_processo.tipos_de_decisao: Interno
+selecao.etapas_processo.unidade_das_bancas_codigo: Interno
+selecao.etapas_processo.unidade_das_bancas_nome: Interno
+selecao.etapas_processo.unidade_das_bancas_origem_id: Interno
+selecao.etapas_processo.unidade_das_bancas_sigla: Interno
 selecao.etapas_processo.updated_at: Interno
 selecao.fases_cronograma.agrupa_etapas: Interno
 selecao.fases_cronograma.assinantes: Pessoal

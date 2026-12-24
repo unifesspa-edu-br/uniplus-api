@@ -32,18 +32,21 @@ internal static class EtapasLidasDeTeste
     internal static CadastrosCitadosNoDocumento CadastrosDasEtapas() => new(LidoEm)
     {
         VagasEExigencias = Cadastros("AC").VagasEExigencias,
+        Unidades = Cadastros().Unidades,
         TiposDeEtapa = new Dictionary<string, TipoEtapaSnapshot> { [TipoDeEtapa] = TipoDeEtapaDoCadastro() },
-        TiposDeBanca = new Dictionary<string, TipoDeBancaCopiado>
-        {
-            ["ANALISE_RECURSOS"] = TiposDeBancaCopiadosDeTeste.DeRecursos(),
-            [TipoDeBancaAvaliadora] = TiposDeBancaCopiadosDeTeste.Avaliadora(),
-        },
+        TiposDeBanca = TiposDeBancaDasEtapas(),
         Catalogo = new()
         {
             Regras = RegrasDasEtapas(),
             TiposDeAto = Cadastros().Catalogo.TiposDeAto,
             DadosDoCandidato = new Dictionary<string, DadoDoCandidatoCitado> { ["MODALIDADE"] = ColetaLidaDeTeste.Dado("MODALIDADE", TipoDoDado.Texto) },
         },
+    };
+
+    private static Dictionary<string, TipoDeBancaCopiado> TiposDeBancaDasEtapas() => new()
+    {
+        ["ANALISE_RECURSOS"] = TiposDeBancaCopiadosDeTeste.DeRecursos(),
+        [TipoDeBancaAvaliadora] = TiposDeBancaCopiadosDeTeste.Avaliadora(),
     };
 
     private static Dictionary<(string Codigo, string Versao), RegraDoCatalogoCitada> RegrasDasEtapas() =>

@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O que a Application já conferiu e o agregado refaz antes de canonicalizar a versão: as cópias que os
-/// itens tiram do catálogo, a sigla e o nome das unidades responsáveis das fases e a proteção vigente das
+/// itens tiram do catálogo, a sigla e o nome das unidades das fases e das etapas e a proteção vigente das
 /// exigências. A canonicalização e os gates leem a cópia já refeita.
 /// </summary>
 /// <param name="CopiasDoCatalogo">A cópia que o catálogo de hoje tem de cada dado, por código.</param>

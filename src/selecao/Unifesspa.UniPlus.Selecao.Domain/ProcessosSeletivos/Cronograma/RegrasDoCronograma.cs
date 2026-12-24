@@ -81,18 +81,24 @@ internal static class RegrasDoCronograma
         return [.. configuracao.Exigencias.DocumentosExigidos.Where(d => fasesQueFicam.Contains(d.ExigidoNaFaseId))];
     }
 
-    internal static void AplicarUnidadesVivas(IEnumerable<FaseCronograma> fases, IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot> vivas)
+    internal static void AplicarUnidadesVivas(
+        IEnumerable<FaseCronograma> fases, IEnumerable<EtapaProcesso> etapas, IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot> vivas)
     {
         ArgumentNullException.ThrowIfNull(vivas);
 
         foreach (FaseCronograma fase in fases)
         {
-            if (fase.UnidadeResponsavel?.OrigemId is { } origemId && vivas.TryGetValue(origemId, out UnidadeResponsavelSnapshot? viva))
-            {
-                fase.RecopiarUnidadeResponsavel(viva);
-            }
+            if (Viva(fase.UnidadeResponsavel, vivas) is { } viva) fase.RecopiarUnidadeResponsavel(viva);
+        }
+
+        foreach (EtapaProcesso etapa in etapas)
+        {
+            if (Viva(etapa.UnidadeDasBancas, vivas) is { } viva) etapa.RecopiarUnidadeDasBancas(viva);
         }
     }
+
+    private static UnidadeResponsavelSnapshot? Viva(UnidadeResponsavelSnapshot? copia, IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot> vivas) =>
+        copia is null ? null : vivas.GetValueOrDefault(copia.OrigemId);
 
     private static PlanoDoCronograma MontarPlano(ConfiguracaoDeclarada configuracao, IReadOnlyList<FaseCronograma> fases)
     {
