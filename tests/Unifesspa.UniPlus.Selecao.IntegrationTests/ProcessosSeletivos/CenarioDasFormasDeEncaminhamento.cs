@@ -40,6 +40,9 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
 
     internal Guid BancaDeRecursos { get; private set; }
 
+    /// <summary>A única banca da pré-análise, que confere e pede reenvio sem decidir.</summary>
+    internal Guid PreAnalise { get; private set; }
+
     internal static async Task<CenarioDasFormasDeEncaminhamento> CriarAsync(CascadingFixture fixture, HttpClient cliente)
     {
         CenarioDasFormasDeEncaminhamento cenario = new(fixture, cliente);
@@ -50,6 +53,7 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
         (cenario.ProcessoId, cenario.FaseId) = (publicado.ProcessoId, processo.CronogramaFases.Single().Id);
         cenario.PrimeiraDocumental = bancas.Single(static banca => banca.Chave.Valor == "documental_1").Id;
         cenario.SegundaDocumental = bancas.Single(static banca => banca.Chave.Valor == "documental_2").Id;
+        cenario.PreAnalise = bancas.Single(static banca => banca.Chave.Valor == "pre_analise").Id;
         cenario.BancaDeRecursos = bancas.Single(static banca => banca.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos).Id;
         return cenario;
     }
@@ -117,6 +121,7 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
         HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: HomologacaoDasInscricoesDeTeste.FormularioDoRecurso),
         [
             Documental("documental_1"), Documental("documental_2"),
+            BancasDeTeste.DaFase(TipoDeBanca.PreAnaliseDocumental, ChaveLocal.Criar("pre_analise").Value!, PapelDaBanca.ConfereEPedeReenvio),
             BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase(),
         ]).Value!;
 

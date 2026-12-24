@@ -150,6 +150,19 @@ public sealed class DefinicaoDaFormaDeEncaminhamentoEndpointTests(CascadingFixtu
         (await VersoesAsync(cenario)).Should().Be(2);
     }
 
+    [Fact(DisplayName = "A pré-análise, que tem uma só banca, aceita o modo automático")]
+    public async Task Definir_PreAnaliseComUmaSoBanca_GravaOModo()
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        (CenarioDasFormasDeEncaminhamento cenario, string conta) = await CriarAsync(cliente);
+
+        using HttpResponseMessage definida = await DefinirAsync(cenario, conta, Automatica, "\"0\"", cenario.PreAnalise);
+
+        definida.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await DefinicoesAsync(cenario)).Should().ContainSingle()
+            .Which.Forma.Should().Be(FormaDeEncaminhamento.Automatica);
+    }
+
     private async Task<(CenarioDasFormasDeEncaminhamento Cenario, string Conta)> CriarAsync(HttpClient cliente)
     {
         CenarioDasFormasDeEncaminhamento cenario = await CenarioDasFormasDeEncaminhamento.CriarAsync(fixture, cliente);

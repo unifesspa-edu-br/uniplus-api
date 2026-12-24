@@ -50,6 +50,10 @@ internal static class BancasDeTeste
     /// <summary>Uma banca da etapa com chave local explícita.</summary>
     public static BancaDaEtapa DaEtapa(TipoDeBanca tipo, ChaveLocal chave) => BancaDaEtapa.Criar(chave, TiposDeBancaCopiadosDeTeste.De(tipo), Regra());
 
+    /// <summary>Uma banca da fase com o papel pedido, diferente do habitual do tipo.</summary>
+    public static BancaRequerida DaFase(TipoDeBanca tipo, ChaveLocal chave, PapelDaBanca papel) =>
+        BancaRequerida.Criar(chave, TiposDeBancaCopiadosDeTeste.Com(tipo, papel), [], Regra());
+
     public static BancaRequerida DaFase(TipoDeBanca tipo, ChaveLocal chave, bool exige, IReadOnlyList<CategoriaJulgada> categorias) =>
         BancaRequerida.Criar(chave, TiposDeBancaCopiadosDeTeste.Com(tipo, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: exige), categorias, Regra());
 
