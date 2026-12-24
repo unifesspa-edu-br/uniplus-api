@@ -16319,10 +16319,10 @@
         "UNI-REQ-0276"
       ],
       "oQueAconteceu": [
-        "A composição não confere com a presidência que a banca declara. Quando a função da banca exige presidência, a composição precisa ter exatamente uma pessoa titular na presidência; quando a função dispensa, pode ter no máximo uma. A presidência é sempre titular."
+        "A composição não confere com a presidência que a banca declara. Há no máximo uma presidência por vez. Quando a função da banca exige presidência, ela precisa estar na banca ao mesmo tempo que o mínimo de titulares. A presidência é sempre titular."
       ],
       "comoResolver": [
-        "Inclua ou retire a presidência até que reste uma só, titular, e confirme de novo. Se a recusa vier de uma confirmação simultânea, consulte a composição e tente novamente."
+        "Ajuste as designações de presidência para que não haja duas ao mesmo tempo e, se a banca a exige, para que ela coincida com o mínimo de titulares, e confirme de novo. Se a recusa vier de uma confirmação simultânea, consulte a composição e tente novamente."
       ],
       "ondeAparece": [
         "Ao confirmar a composição da banca",
@@ -16509,10 +16509,10 @@
         "UNI-REQ-0477"
       ],
       "oQueAconteceu": [
-        "A composição tem mais suplentes do que o máximo que a banca declara. O máximo vale mesmo quando os suplentes ficam só na portaria geral: a banca pode ter menos suplentes designados, inclusive nenhum, mas não mais do que o declarado."
+        "Em algum momento, a composição tem ao mesmo tempo mais suplentes do que o máximo que a banca declara. O máximo vale mesmo quando os suplentes ficam só na portaria geral: a banca pode ter menos suplentes designados, inclusive nenhum, mas não mais do que o declarado."
       ],
       "comoResolver": [
-        "Retire os suplentes que passam do máximo e confirme de novo, ou peça a retificação do processo seletivo para ampliar o máximo de suplentes da banca."
+        "Retire os suplentes que passam do máximo ou ajuste os períodos para que não coincidam, e confirme de novo; ou peça a retificação do processo seletivo para ampliar o máximo de suplentes da banca."
       ],
       "ondeAparece": [
         "Ao confirmar a composição da banca",
@@ -16591,15 +16591,31 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.banca.titular_fora_da_banca_completa",
+      "requisitos": [
+        "UNI-REQ-0276",
+        "UNI-REQ-0477"
+      ],
+      "oQueAconteceu": [
+        "Uma pessoa incluída como titular só estaria na banca em períodos em que ela não está completa, isto é, sem o mínimo de titulares ou sem a presidência que a banca exige. A recusa diz qual é a designação."
+      ],
+      "comoResolver": [
+        "Ajuste o período da designação indicada, ou o das demais, para que essa pessoa participe de ao menos um momento em que a banca está completa, ou retire a designação, e confirme de novo."
+      ],
+      "ondeAparece": [
+        "Ao confirmar a composição da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.banca.titulares_fora_do_declarado",
       "requisitos": [
         "UNI-REQ-0276"
       ],
       "oQueAconteceu": [
-        "O número de titulares da composição, contando a presidência e a vice-presidência, não confere com o que a banca declara: o número exato ou o intervalo que o processo seletivo publicou. O mínimo de integrantes que o quórum e os corretores pedem já foi conferido na publicação sobre o limite inferior declarado."
+        "O maior número de titulares na banca ao mesmo tempo, do momento da confirmação em diante, contando a presidência e a vice-presidência, não confere com o que a banca declara: o número exato ou o intervalo que o processo seletivo publicou. O mínimo de integrantes que o quórum e os corretores pedem já foi conferido na publicação sobre o limite inferior declarado."
       ],
       "comoResolver": [
-        "Inclua ou retire titulares até o número declarado, e confirme de novo."
+        "Ajuste os titulares ou os períodos deles para que, em ao menos um momento, a banca tenha o número declarado e, em nenhum momento, tenha mais, e confirme de novo."
       ],
       "ondeAparece": [
         "Ao confirmar a composição da banca"
@@ -16624,10 +16640,10 @@
         "UNI-REQ-0276"
       ],
       "oQueAconteceu": [
-        "A composição não confere com a vice-presidência que a banca declara. Só pode haver vice-presidência quando a banca a declara, no máximo uma, e sempre titular."
+        "A composição não confere com a vice-presidência que a banca declara. Só pode haver vice-presidência quando a banca a declara, no máximo uma ao mesmo tempo, e sempre titular."
       ],
       "comoResolver": [
-        "Retire a vice-presidência que a banca não declara ou que passa de uma e confirme de novo. Se a recusa vier de uma confirmação simultânea, consulte a composição e tente novamente."
+        "Retire a vice-presidência que a banca não declara ou ajuste os períodos para que não haja duas ao mesmo tempo, e confirme de novo. Se a recusa vier de uma confirmação simultânea, consulte a composição e tente novamente."
       ],
       "ondeAparece": [
         "Ao confirmar a composição da banca",

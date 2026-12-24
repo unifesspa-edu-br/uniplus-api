@@ -35,4 +35,5 @@ public static class ComposicaoDaBancaErrorCodes
     public const string PresidenciaForaDoDeclarado = "Banca.PresidenciaForaDoDeclarado";
     public const string ViceForaDoDeclarado = "Banca.ViceForaDoDeclarado";
     public const string TitularEmBancaParalela = "Banca.TitularEmBancaParalela";
+    public const string TitularForaDaBancaCompleta = "Banca.TitularForaDaBancaCompleta";
 }

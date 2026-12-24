@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -255,6 +256,27 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
             ComposicaoDaBancaErrorCodes.SubstituidaNaoETitular);
     }
 
+    [Theory]
+    [InlineData(24)]
+    [InlineData(36, ComposicaoDaBancaErrorCodes.SuplentesAcimaDoDeclarado)]
+    public async Task Registrar_NovoSuplenteComOAnteriorNaComposicao_SoRecusaQuandoOsPeriodosSeCruzam(int horasDoFimDoAnterior, params string[] recusas)
+    {
+        Cenario c = await Cenario.ComBancaParaleraAsync(comSuplente: true, suplentesDeclarados: 1);
+        c.Atuacoes.ObterEmOutrasBancasAsync(default, default, default!, default!, default).ReturnsForAnyArgs([]);
+        c.Repositorio.GarantirPortariaAsync(default!, default, default).ReturnsForAnyArgs(chamada => chamada.Arg<PortariaDeDesignacao>().Id);
+        DesignacaoNaBanca titular = c.Criar(TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante);
+        DesignacaoNaBanca anterior = c.Criar(TitularidadeNaBanca.Suplente, FuncaoNaBanca.Integrante, horasDoFimDoAnterior);
+        c.Compor(titular, anterior);
+        c.Comando = c.ComSuplenteDaPortaria(titular.Id, "outra", "portaria 1") with
+        {
+            Dados = c.Comando.Dados with { Inicio = c.Comando.Dados.Inicio.AddHours(24), Fim = c.Comando.Dados.Fim.AddHours(23) },
+        };
+
+        Result<Guid> resultado = await c.Registrar();
+
+        resultado.Errors.Select(e => e.Error.Code).Should().Equal(recusas);
+    }
+
     private sealed class Cenario
     {
         private readonly Guid _processo = Guid.NewGuid();
@@ -299,29 +321,36 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
                 new SubstituicaoComSuplenteDaPortaria(Repositorio, new LeituraDaDesignacao(Processos, Codecs, Inscricoes, Atuacoes), autoria, Cifrador), Unidade);
         }
 
-        public static async Task<Cenario> ComBancaParaleraAsync(bool comSuplente)
+        public static async Task<Cenario> ComBancaParaleraAsync(bool comSuplente, int suplentesDeclarados = 0)
         {
             ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU",
-                [BancasDeTeste.DaFase(TipoDeBanca.HomologacaoDasInscricoes, ChaveLocal.Criar("homologacao_2").Value!)], out _);
+                [BancaComSuplentes(suplentesDeclarados)], out _);
             EnvelopeReidratado envelope = ApoioDoFormularioApresentado.EnvelopeDoProcesso(processo, []);
             Guid[] bancas = [.. envelope.Configuracao.Cronograma.CronogramaFases.SelectMany(f => f.BancasRequeridas).Select(b => b.Id)];
-            Cenario cenario = new(bancas[0], comSuplente) { OutraBanca = bancas[1] };
+            // A banca que o construtor do processo declara não admite suplente; a acrescentada admite os pedidos.
+            (Guid composta, Guid outra) = suplentesDeclarados > 0 ? (bancas[1], bancas[0]) : (bancas[0], bancas[1]);
+            Cenario cenario = new(composta, comSuplente) { OutraBanca = outra };
             VersaoConfiguracao? versao = await ApoioDoFormularioApresentado.MockComVersaoVigente(cenario._processo, "{}")
                 .ObterVersaoAtualAsync(cenario._processo, CancellationToken.None);
             cenario.Processos.ObterVersaoAtualAsync(default, default).ReturnsForAnyArgs(versao);
             cenario.Codecs.Reidratar(default!).ReturnsForAnyArgs(Result<EnvelopeReidratado>.Success(envelope));
             cenario.Atuacoes.ObterEmOutrasBancasAsync(default, default, default!, default!, default).ReturnsForAnyArgs(
-                [new AtuacaoDaPessoaEmBanca(bancas[1], cenario._agora.AddDays(-1), null)]);
+                [new AtuacaoDaPessoaEmBanca(outra, cenario._agora.AddDays(-1), null)]);
             return cenario;
         }
+
+        private static BancaRequerida BancaComSuplentes(int suplentes) => BancaRequerida.Criar(ChaveLocal.Criar("homologacao_2").Value!,
+            TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), [], RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+                ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), 3, suplentes, new(2, CriterioDeVotacao.MaioriaSimples.Codigo(),
+                DesempateDaVotacao.VotoDaPresidencia.Codigo(), EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), SemUnanimidade: null))).Value!);
 
         public void Compor(params DesignacaoNaBanca[] designacoes) =>
             Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(_processo, _fase, null, _banca, Arg.Any<CancellationToken>()).Returns(new ComposicaoDaBanca(_banca, designacoes, []));
 
-        public DesignacaoNaBanca Criar(TitularidadeNaBanca titularidade, FuncaoNaBanca funcao)
+        public DesignacaoNaBanca Criar(TitularidadeNaBanca titularidade, FuncaoNaBanca funcao, int horasAteOFim = 48)
         {
             PessoaDaBanca autora = new("emissor", "conta");
-            DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(_banca, autora, titularidade, funcao, _agora.AddDays(-1), _agora.AddDays(2));
+            DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(_banca, autora, titularidade, funcao, _agora.AddDays(-1), _agora.AddHours(horasAteOFim));
             designacao.Designar(Guid.NewGuid(), Guid.NewGuid(), autora, _agora.AddDays(-1));
             return designacao;
         }

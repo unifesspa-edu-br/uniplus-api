@@ -23,7 +23,7 @@ internal static class ConferenciaDaConfirmacao
         IReadOnlyList<DesignacaoNaBanca> montagem = designacoes.EmMontagem;
         List<FieldError> erros = [];
         if (montagem.Count == 0) { erros.Add(new(null, ComposicaoDaBancaErrors.SemDesignacaoEmMontagem())); }
-        if (fatos.Declarada is { } declarada) { erros.AddRange(ConferenciaDaComposicaoDeclarada.Erros(declarada, designacoes.Conjunto(instante))); }
+        if (fatos.Declarada is { } declarada) { erros.AddRange(ConferenciaDaComposicaoDeclarada.Erros(declarada, designacoes.Conjunto(instante), montagem, instante)); }
         erros.AddRange(ImpedidasPorInscricao(montagem, fatos));
         erros.AddRange(TitularesEmParalela(montagem, fatos.Titulares));
         return erros;
