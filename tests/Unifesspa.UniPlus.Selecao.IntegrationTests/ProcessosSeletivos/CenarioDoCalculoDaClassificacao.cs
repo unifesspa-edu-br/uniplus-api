@@ -18,6 +18,7 @@ internal sealed record CenarioDoCalculoDaClassificacao(Guid ProcessoId, Guid Ver
     [
         "calculos_da_classificacao", "ofertas_do_calculo", "vagas_da_oferta_no_calculo", "participacoes_na_classificacao",
         "edicoes_comparadas_na_nota", "eliminacoes_da_classificacao", "classificados_nas_vagas", "colocacoes_na_lista_de_espera",
+        "inscricoes_no_calculo",
     ];
 
     internal static async Task<CenarioDoCalculoDaClassificacao> CriarAsync(ProcessoSeletivoDbFixture fixture)
@@ -57,7 +58,7 @@ internal sealed record CenarioDoCalculoDaClassificacao(Guid ProcessoId, Guid Ver
         OcorrenciaDoItemDoEdital.Criar(ProcessoId, "resultado-preliminar", 1), numero, new(VersaoId, Guid.CreateVersion7(), new string('b', 64)),
         resultado, new("conta-ficticia", "Servidora de Teste", CenarioDeDesignacaoParaAutorizacao.Inicio));
 
-    /// <summary>Grava, pelo repositório, um cálculo concluído que tem linhas nas oito tabelas.</summary>
+    /// <summary>Grava, pelo repositório, um cálculo concluído que tem linhas nas nove tabelas.</summary>
     internal async Task<CalculoDaClassificacao> GravarConcluidoAsync(UniPlusDbContext contexto)
     {
         Guid[] inscricoes = await InscreverAsync(contexto, ResultadosDaClassificacaoDeTeste.InscricoesDaConcluida);
@@ -75,6 +76,7 @@ internal sealed record CenarioDoCalculoDaClassificacao(Guid ProcessoId, Guid Ver
     /// <summary>Lê o cálculo com todas as partes dele, sem o que o contexto já tenha em memória.</summary>
     internal static Task<CalculoDaClassificacao> LerAsync(UniPlusDbContext contexto, Guid id) =>
         contexto.CalculosDaClassificacao.AsNoTracking().AsSplitQuery()
+            .Include(static c => c.Inscricoes)
             .Include(static c => c.Ofertas).ThenInclude(static o => o.Vagas)
             .Include(static c => c.Ofertas).ThenInclude(static o => o.Participacoes).ThenInclude(static p => p.Edicoes).ThenInclude(static e => e.Eliminacoes)
             .Include(static c => c.Ofertas).ThenInclude(static o => o.Participacoes).ThenInclude(static p => p.Vaga)

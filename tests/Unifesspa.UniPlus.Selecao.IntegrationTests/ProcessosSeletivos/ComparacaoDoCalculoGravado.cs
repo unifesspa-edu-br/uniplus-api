@@ -12,11 +12,10 @@ internal static class ComparacaoDoCalculoGravado
 {
     internal static void ExigirIguais(CalculoDaClassificacao lido, CalculoDaClassificacao gravado)
     {
-        lido.Should().BeEquivalentTo(gravado, static opcoes => opcoes.Excluding(static calculo => calculo.Ofertas));
-        Comparar(lido, gravado, "ofertas", static c => c.Ofertas.Select(static o => (o.CalculoId, o.OfertaCursoOrigemId, o.Situacao)));
-        Comparar(lido, gravado, "vagas da oferta", static c => c.Ofertas.SelectMany(static o => o.Vagas).Select(static v => (
-            (v.CalculoId, v.OfertaCursoOrigemId, v.Modalidade),
-            (v.Ofertadas, v.Preenchidas, v.SemCandidato, v.EmDisputa, v.NaoCalculadas, v.ModalidadeUtilizadaNaDisputa))));
+        lido.Should().BeEquivalentTo(gravado, static opcoes => opcoes
+            .Excluding(static calculo => calculo.Ofertas).Excluding(static calculo => calculo.Inscricoes));
+        CompararInscricoes(lido, gravado);
+        CompararOfertas(lido, gravado);
         Comparar(lido, gravado, "participações", static c => Participacoes(c).Select(static p => (
             (p.CalculoId, p.InscricaoId, p.OfertaCursoOrigemId, p.NumeroDaOpcao, p.Situacao, string.Join(' ', p.Modalidades)),
             (p.NotaFinal, p.NotaSemAcrescimo, p.AcrescimoAplicado, p.Posicao, p.EmpateSemCriterio, p.EmDisputaPelaUltimaVaga))));
@@ -26,6 +25,18 @@ internal static class ComparacaoDoCalculoGravado
         Comparar(lido, gravado, "lista de espera", static c => Participacoes(c).SelectMany(static p => p.Colocacoes).Select(static l => (
             l.CalculoId, l.OfertaCursoOrigemId, l.Modalidade, l.Colocacao, l.InscricaoId)));
     }
+
+    private static void CompararOfertas(CalculoDaClassificacao lido, CalculoDaClassificacao gravado)
+    {
+        Comparar(lido, gravado, "ofertas", static c => c.Ofertas.Select(static o => (o.CalculoId, o.OfertaCursoOrigemId, o.Situacao)));
+        Comparar(lido, gravado, "vagas da oferta", static c => c.Ofertas.SelectMany(static o => o.Vagas).Select(static v => (
+            (v.CalculoId, v.OfertaCursoOrigemId, v.Modalidade),
+            (v.Ofertadas, v.Preenchidas, v.SemCandidato, v.EmDisputa, v.NaoCalculadas, v.ModalidadeUtilizadaNaDisputa))));
+    }
+
+    private static void CompararInscricoes(CalculoDaClassificacao lido, CalculoDaClassificacao gravado) =>
+        Comparar(lido, gravado, "inscrições", static c => c.Inscricoes.Select(static i => (
+            i.CalculoId, i.InscricaoId, i.Sentido, i.ResumoDaSituacao, i.TemVaga)));
 
     private static void CompararEdicoes(CalculoDaClassificacao lido, CalculoDaClassificacao gravado)
     {

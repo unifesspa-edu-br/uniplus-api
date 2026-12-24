@@ -81,6 +81,9 @@ public sealed class CalculoDaClassificacaoConfiguration : IEntityTypeConfigurati
         builder.HasMany(c => c.Ofertas).WithOne().HasForeignKey(o => o.CalculoId)
             .HasConstraintName("fk_ofertas_do_calculo_calculo").OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(c => c.Ofertas).UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.HasMany(c => c.Inscricoes).WithOne().HasForeignKey(i => i.CalculoId)
+            .HasConstraintName("fk_inscricoes_no_calculo_calculo").OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(c => c.Inscricoes).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
     private static void ConfigurarIndices(EntityTypeBuilder<CalculoDaClassificacao> builder)
