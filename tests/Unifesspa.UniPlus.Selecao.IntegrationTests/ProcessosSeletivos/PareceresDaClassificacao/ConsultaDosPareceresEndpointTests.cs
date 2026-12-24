@@ -22,7 +22,7 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "A banca vê a situação, dá o parecer a um grupo de causas inteiro e vê os totais mudarem")]
     public async Task Consultar_DaSituacaoAoParecerDoGrupo_AtualizaOsTotais()
     {
-        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarAsync(fixture);
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarParaConsultaAsync(fixture);
         CalculoDaClassificacao calculo = await banca.Cenario.CalcularAsync(await banca.Cenario.InscreverAsync(9), soPelaRedacao: 1);
         string conta = await banca.IntegranteAsync();
         JsonElement antes = await SituacaoDoPreliminarAsync(banca, conta);
@@ -41,7 +41,7 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "Sem cálculo, a situação não traz totais e não aceita parecer")]
     public async Task Situacao_SemCalculo_NaoAceitaParecer()
     {
-        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarAsync(fixture);
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarParaConsultaAsync(fixture);
 
         JsonElement[] resultados = [.. (await LerAsync(banca, await banca.IntegranteAsync(), "/situacao")).EnumerateArray()];
 
@@ -54,10 +54,10 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
         });
     }
 
-    [Fact(DisplayName = "A lista mostra o curso, as causas por extenso e o parecer, sem o texto nem o que revela a modalidade")]
-    public async Task Listar_ComParecer_MostraSoOPrevisto()
+    [Fact(DisplayName = "A lista mostra o resultado de cada curso, as causas por extenso e o parecer, sem o texto nem as edições")]
+    public async Task Listar_ComParecer_MostraOResultadoDoCurso()
     {
-        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarAsync(fixture);
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarParaConsultaAsync(fixture);
         Guid[] pessoas = await banca.Cenario.InscreverAsync(6);
         CalculoDaClassificacao calculo = await banca.Cenario.CalcularAsync(pessoas);
         string conta = await banca.IntegranteAsync();
@@ -67,6 +67,8 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
 
         lista.EnumerateArray().Select(Numero).Should().BeInAscendingOrder(StringComparer.Ordinal).And.HaveCount(6);
         DeveMostrarSoOPrevisto(lista.EnumerateArray().Single(item => Id(item) == pessoas[5]));
+        DeveMostrarAVagaRemanejada(lista.EnumerateArray().Single(item => Id(item) == pessoas[3]));
+        DeveMostrarAListaDeEspera(lista.EnumerateArray().Single(item => Id(item) == pessoas[4]));
         lista.GetRawText().Should().NotContain(Texto);
     }
 
@@ -74,16 +76,29 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
     {
         eliminada.EnumerateObject().Select(static campo => campo.Name).Should().BeEquivalentTo(
             "inscricaoId", "numeroInscricao", "sentido", "grupoDeCausas", "causas", "cursos", "parecer");
-        eliminada.GetProperty("cursos")[0].EnumerateObject().Select(static campo => campo.Name).Should().BeEquivalentTo("opcao", "nome", "eliminada");
-        eliminada.GetProperty("causas").EnumerateArray().Select(static causa => causa.GetProperty("descricao").GetString())
-            .Should().Equal("Nota abaixo de 4 em Prova Objetiva", "Ausência em Prova Objetiva", "Sem resultado no INEP");
+        eliminada.GetProperty("cursos")[0].EnumerateObject().Select(static campo => campo.Name).Should().BeEquivalentTo(
+            "ofertaCursoOrigemId", "opcao", "nome", "eliminada", "posicao", "notaFinal", "notaSemAcrescimo", "acrescimoAplicado", "situacao",
+            "modalidades", "vaga", "colocacoesNaListaDeEspera", "desempate", "empateSemCriterio", "causas");
+        eliminada.GetProperty("causas").EnumerateArray().Select(static causa => causa.GetProperty("codigo").GetString())
+            .Should().Equal("ELIMINACAO_FALTA_EM_DIA_DE_PROVA_ENEM", "ELIMINACAO_CORTE_EM_AREA", "SEM_RESULTADO");
         eliminada.GetProperty("parecer").GetProperty("temTextoComplementar").GetBoolean().Should().BeTrue();
     }
+
+    private static void DeveMostrarAVagaRemanejada(JsonElement comVaga)
+    {
+        JsonElement vaga = comVaga.GetProperty("cursos")[0].GetProperty("vaga");
+        vaga.GetProperty("modalidadeDaVaga").GetProperty("codigo").GetString().Should().Be("LB_Q");
+        vaga.GetProperty("modalidadeUtilizada").GetProperty("codigo").GetString().Should().Be("LI_EP");
+    }
+
+    private static void DeveMostrarAListaDeEspera(JsonElement naEspera) =>
+        naEspera.GetProperty("cursos")[0].GetProperty("colocacoesNaListaDeEspera").EnumerateArray()
+            .Select(static item => item.GetProperty("modalidade").GetProperty("codigo").GetString()).Should().Equal("LI_EP", "AC");
 
     [Fact(DisplayName = "Outro integrante da mesma banca relê o texto, e o acesso fica registrado sem o número nem o texto")]
     public async Task Reler_MesmaBanca_DevolveOTextoERegistra()
     {
-        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarAsync(fixture);
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarParaConsultaAsync(fixture);
         Guid[] pessoas = await banca.Cenario.InscreverAsync(6);
         CalculoDaClassificacao calculo = await banca.Cenario.CalcularAsync(pessoas);
         using HttpResponseMessage parecer = await banca.DesfavoravelAsync(await banca.IntegranteAsync(), calculo, Texto, pessoas[5]);
@@ -92,6 +107,7 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
         JsonElement relido = await LerAsync(banca, outro, $"/{pessoas[5]}?calculoId={calculo.Id}");
 
         relido.GetProperty("textoComplementar").GetString().Should().Be(Texto);
+        relido.GetProperty("cursos")[0].GetProperty("edicoes").EnumerateArray().Should().HaveCount(2);
         banca.AcessosAsInscricoes(outro).Should().ContainSingle().Which.InscricaoId.Should().Be(pessoas[5]);
         JsonSerializer.Serialize(banca.AcessosAsInscricoes(outro)).Should().NotContain(Numero(relido)).And.NotContain(Texto);
         using HttpResponseMessage desconhecida = await banca.ConsultarAsync(outro, $"/{Guid.NewGuid()}?calculoId={calculo.Id}");
@@ -101,7 +117,7 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "Revogar a designação corta o acesso no pedido seguinte")]
     public async Task Consultar_DesignacaoRevogada_NaoEncontrado()
     {
-        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarAsync(fixture);
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarParaConsultaAsync(fixture);
         Guid[] pessoas = await banca.Cenario.InscreverAsync(6);
         CalculoDaClassificacao calculo = await banca.Cenario.CalcularAsync(pessoas);
         string conta = await banca.ComPermissaoAsync();
@@ -127,7 +143,7 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "Com um cálculo mais recente, a lista do anterior é recusada e os pareceres dele deixam de valer")]
     public async Task Listar_CalculoRefeito_ConflitoEDeixaDeValer()
     {
-        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarAsync(fixture);
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarParaConsultaAsync(fixture);
         Guid[] pessoas = await banca.Cenario.InscreverAsync(6);
         CalculoDaClassificacao anterior = await banca.Cenario.CalcularAsync(pessoas);
         string conta = await banca.IntegranteAsync();
@@ -147,7 +163,7 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
     [InlineData("situacaoDoParecer=OUTRA")]
     public async Task Listar_FiltroInvalido_Recusa(string filtro)
     {
-        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarAsync(fixture);
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarParaConsultaAsync(fixture);
 
         using HttpResponseMessage resposta = await banca.ConsultarAsync(await banca.IntegranteAsync(), $"?calculoId={Guid.NewGuid()}&{filtro}");
 
@@ -157,7 +173,7 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
     [Fact(DisplayName = "As páginas dos pendentes seguem do mesmo lugar depois de um parecer, e cada acesso fica registrado")]
     public async Task Listar_ParecerEntreDuasPaginas_NaoPulaNemRepete()
     {
-        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarAsync(fixture);
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarParaConsultaAsync(fixture);
         CalculoDaClassificacao calculo = await banca.Cenario.CalcularAsync(await banca.Cenario.InscreverAsync(5 + 1));
         string conta = await banca.IntegranteAsync();
         using HttpResponseMessage primeira = await banca.ConsultarAsync(conta, $"?calculoId={calculo.Id}&situacaoDoParecer=PENDENTE&sentido=FAVORAVEL&limit=2");

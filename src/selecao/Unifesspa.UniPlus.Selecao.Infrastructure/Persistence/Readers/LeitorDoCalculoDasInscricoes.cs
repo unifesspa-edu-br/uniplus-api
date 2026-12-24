@@ -21,6 +21,9 @@ public sealed class LeitorDoCalculoDasInscricoes(UniPlusDbContext dbContext) : I
             .Include(static c => c.Ofertas).ThenInclude(static o => o.Vagas)
             .Include(static c => c.Ofertas).ThenInclude(o => o.Participacoes.Where(p => inscricaoIds.Contains(p.InscricaoId)))
                 .ThenInclude(static p => p.Edicoes).ThenInclude(static e => e.Eliminacoes)
+            // O filtro das participações vale para as três inclusões: o EF Core o declara uma vez só.
+            .Include(static c => c.Ofertas).ThenInclude(static o => o.Participacoes).ThenInclude(static p => p.Vaga)
+            .Include(static c => c.Ofertas).ThenInclude(static o => o.Participacoes).ThenInclude(static p => p.Colocacoes)
             .SingleOrDefaultAsync(c => c.Id == calculoId && c.ProcessoSeletivoId == processoId, cancellationToken);
     }
 }

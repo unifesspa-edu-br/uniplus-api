@@ -32,7 +32,7 @@ using DocumentoCongelado = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.P
 
 /// <summary>
 /// O cálculo de <see cref="CenarioDoParecerDaClassificacao"/> como a banca o consulta, num edital que elimina por nota abaixo de 400 na
-/// Redação e por falta. O número de cada inscrição segue a ordem inversa da lista de pessoas.
+/// Redação e por falta, com três modalidades. O número de cada inscrição segue a ordem inversa da lista de pessoas.
 /// </summary>
 internal sealed class CenarioDaConsultaDosPareceres
 {
@@ -42,6 +42,9 @@ internal sealed class CenarioDaConsultaDosPareceres
 
     internal CenarioDoParecerDaClassificacao Parecer { get; private init; } = null!;
     internal IVerificadorDeAcesso Acesso => _pessoa.Verificador;
+
+    /// <summary>Onde a consulta guarda o que decidiu mostrar, para a escrita da resposta.</summary>
+    internal IDecisoesDaRequisicao Decisoes { get; set; } = Substitute.For<IDecisoesDaRequisicao>();
 
     internal static async Task<CenarioDaConsultaDosPareceres> CriarAsync()
     {
@@ -137,7 +140,7 @@ internal sealed class CenarioDaConsultaDosPareceres
         new SituacaoDosPareceresDoCalculo(Parecer.Calculos, Parecer.ConferenciaDoCalculo(), Inscricoes(), Detalhes())
             .ObterAsync(Parecer.ProcessoId, Parecer.Calculo.Id, Parecer.Ato, Parecer.Vigente, publicado, default);
 
-    private ProjetorDosPareceres Projetor() => new(new ProjetorDeItens(Acesso, Substitute.For<IDecisoesDaRequisicao>()), new AcessoAsInscricoesExibidas(Acesso));
+    private ProjetorDosPareceres Projetor() => new(new ProjetorDeItens(Acesso, Decisoes), new AcessoAsInscricoesExibidas(Acesso));
 
     private ConfiguracaoVigenteDoProcesso Configuracoes() => new(Parecer.Processos, Parecer.Codecs);
 
@@ -160,32 +163,11 @@ internal sealed class CenarioDaConsultaDosPareceres
     {
         VersaoConfiguracao versao = await VersaoVigenteAsync();
         EnvelopeReidratado lido = Parecer.Codecs.Reidratar(versao).Value!;
-        Parecer.Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(new(ComRegrasECurso(lido.Configuracao),
+        ConfiguracaoPublicada comModalidades = VersaoComTresModalidades.De(lido.Configuracao, [Parecer.Calculo.Ofertas.Single().OfertaCursoOrigemId]);
+        Parecer.Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(new(comModalidades,
             lido.Dados, lido.HashDocumento, lido.FusoHorario, lido.Retificacao, lido.Conformidade, lido.DadosDeCatalogo)));
         Parecer.Processos.ObterVersaoDoProcessoAsync(Parecer.ProcessoId, versao.Id, Arg.Any<CancellationToken>()).Returns(versao);
     }
-
-    private ConfiguracaoPublicada ComRegrasECurso(ConfiguracaoPublicada publicada) => new(
-        publicada.Cronograma, new AvaliacaoDeclarada(publicada.Avaliacao.Etapas, publicada.Avaliacao.CriteriosDesempate, ClassificacaoComEliminacao()),
-        new VagasDeclaradas([ProcessoSeletivoConformeBuilder.DistribuicaoAmplaConcorrencia(ofertaCursoOrigemId: Parecer.Calculo.Ofertas.Single().OfertaCursoOrigemId)],
-            publicada.Vagas.OpcoesDeCurso, publicada.Vagas.AplicaFada, publicada.Vagas.Fada, null, publicada.Vagas.AtendimentoEspecializado, null),
-        publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel);
-
-    private static ConfiguracaoClassificacao ClassificacaoComEliminacao() => ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
-    {
-        RegraCalculo = RegrasDoCatalogoDeTeste.MediaPonderada.Referencia(),
-        RegraArredondamento = RegrasDoCatalogoDeTeste.Truncar.Referencia(),
-        CasasArredondamento = 2,
-        RegraOrdemAlocacao = RegrasDoCatalogoDeTeste.PrimeiraOpcaoPrioritaria.Referencia(),
-        BaseadoEmEnem = true,
-        ResolucaoPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Resolucao,
-        QuadroPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Completo(),
-        EscalaNotaFinal = 100m,
-        RegrasEliminacao = [Regra(ResultadosDaClassificacaoDeTeste.Corte), Regra(ResultadosDaClassificacaoDeTeste.Falta)],
-    }).Value!;
-
-    private static RegraEliminacao Regra(Domain.ProcessosSeletivos.Eliminacao.EliminacaoAtingida atingida) =>
-        RegraEliminacao.Criar(atingida.Regra, atingida.Parametros).Value!;
 
     private sealed class LeituraDireta : ILeituraNoMesmoInstante
     {

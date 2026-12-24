@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDosPareceres;
 
-using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
@@ -16,12 +16,12 @@ internal sealed class ReleituraDoParecer(AberturaDaConsulta abertura, Inscricoes
 {
     public async Task<Result<ParecerRelidoDto>> RelerAsync(PedidoDeReleitura pedido, CancellationToken ct)
     {
-        Result<DecisaoPermitida> permitida = await projetor.DecidirReleituraAsync(pedido.ProcessoSeletivoId, pedido.Ato, ct).ConfigureAwait(false);
-        if (permitida.IsFailure) return Result<ParecerRelidoDto>.Failure(permitida.Error!);
-        Result<ParecerLido> lido = await leitura.LerAsync(cancelamento => LerAsync(pedido, cancelamento), ct).ConfigureAwait(false);
+        Result<DecisoesDaProjecao> decisoes = await projetor.DecidirAsync(pedido.ProcessoSeletivoId, pedido.Ato, ct).ConfigureAwait(false);
+        if (decisoes.IsFailure) return Result<ParecerRelidoDto>.Failure(decisoes.Error!);
+        Result<ParecerLido> lido = await leitura.LerAsync(cancelamento => LerAsync(pedido, decisoes.Value!, cancelamento), ct).ConfigureAwait(false);
         if (lido.IsFailure) return Result<ParecerRelidoDto>.ValidationFailure(lido.Errors);
         // O acesso fica registrado antes de o texto ser decifrado: se o registro falhar, nada é lido.
-        await projetor.RegistrarAsync(permitida.Value!, [lido.Value!.Linha], ct).ConfigureAwait(false);
+        await projetor.RegistrarAsync(decisoes.Value!, [lido.Value!.Linha], ct).ConfigureAwait(false);
         string? texto = lido.Value.Texto is { } cifrado
             ? (await cifrador.DecifrarAsync(cifrado, ct).ConfigureAwait(false)).ParaTexto()
             : null;
@@ -29,7 +29,7 @@ internal sealed class ReleituraDoParecer(AberturaDaConsulta abertura, Inscricoes
     }
 
     /// <returns>A inscrição fora do alcance da banca é tratada como inexistente.</returns>
-    private async Task<Result<ParecerLido>> LerAsync(PedidoDeReleitura pedido, CancellationToken ct)
+    private async Task<Result<ParecerLido>> LerAsync(PedidoDeReleitura pedido, DecisoesDaProjecao decisoes, CancellationToken ct)
     {
         Result<ConfiguracaoVigente> edital = await abertura.EditalAsync(pedido.ProcessoSeletivoId, pedido.Ato, ct).ConfigureAwait(false);
         if (edital.IsFailure) return Result<ParecerLido>.Failure(edital.Error!);
@@ -40,8 +40,8 @@ internal sealed class ReleituraDoParecer(AberturaDaConsulta abertura, Inscricoes
             calculo.Value!, pedido.Ato, edital.Value!, pedido.InscricaoId, ct).ConfigureAwait(false);
         if (linha is null) return Result<ParecerLido>.Failure(AcessoAoProcesso.NaoEncontrado());
         ParecerDaClassificacao? parecer = linha.Parecer is null ? null : await ParecerAsync(calculo.Value!, pedido.InscricaoId, ct).ConfigureAwait(false);
-        IReadOnlyList<InscricaoComParecerDto> detalhada = await detalhes.DetalharAsync(calculo.Value!, [linha], ct).ConfigureAwait(false);
-        return Result<ParecerLido>.Success(new(linha, detalhada.Single(), parecer?.TextoComplementar));
+        InscricaoComParecerDto detalhada = await detalhes.DetalharUmaAsync(calculo.Value!, linha, decisoes, ct).ConfigureAwait(false);
+        return Result<ParecerLido>.Success(new(linha, detalhada, parecer?.TextoComplementar));
     }
 
     private async Task<ParecerDaClassificacao> ParecerAsync(CalculoDaClassificacao calculo, Guid inscricaoId, CancellationToken ct) =>

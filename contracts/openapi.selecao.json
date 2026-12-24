@@ -31489,12 +31489,23 @@
       },
       "CursoDaInscricaoAvaliadaDto": {
         "required": [
+          "ofertaCursoOrigemId",
           "opcao",
           "nome",
-          "eliminada"
+          "eliminada",
+          "posicao",
+          "notaFinal",
+          "notaSemAcrescimo",
+          "acrescimoAplicado",
+          "empateSemCriterio",
+          "causas"
         ],
         "type": "object",
         "properties": {
+          "ofertaCursoOrigemId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "opcao": {
             "type": "integer",
             "format": "int32"
@@ -31504,6 +31515,103 @@
           },
           "eliminada": {
             "type": "boolean"
+          },
+          "posicao": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "notaFinal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "notaSemAcrescimo": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "acrescimoAplicado": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "situacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SituacaoNoCurso"
+              }
+            ]
+          },
+          "modalidades": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ModalidadeDaPessoaNoCalculoDto"
+            }
+          },
+          "vaga": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VagaDaPessoaNoCalculoDto"
+              }
+            ]
+          },
+          "colocacoesNaListaDeEspera": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ColocacaoNaListaDeEsperaDto"
+            }
+          },
+          "desempate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DesempateDaPessoaDto"
+              }
+            ]
+          },
+          "empateSemCriterio": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "causas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EliminacaoNaEdicaoDto"
+            }
+          },
+          "edicoes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/EdicaoDaPessoaNoCalculoDto"
+            }
           }
         }
       },
