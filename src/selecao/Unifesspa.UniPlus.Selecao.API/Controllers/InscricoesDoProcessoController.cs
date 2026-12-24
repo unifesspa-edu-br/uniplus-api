@@ -73,13 +73,13 @@ public sealed class InscricoesDoProcessoController : ControllerBase
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        ListarInscricoesDoProcessoResult resultado = await _queryBus
+        Result<ListarInscricoesDoProcessoResult> resultado = await _queryBus
             .Send(new ListarInscricoesDoProcessoQuery(id, page.AfterSortKey, page.AfterId, page.Limit, page.Direction), cancellationToken)
             .ConfigureAwait(false);
 
-        return await this.OkPaginatedAsync(
-            resultado.Items, resultado.Anterior, resultado.Proximo, page,
-            cancellationToken: cancellationToken);
+        return resultado.IsFailure ? resultado.ToActionResult(_mapper)
+            : await this.OkPaginatedAsync(resultado.Value!.Items, resultado.Value!.Anterior, resultado.Value!.Proximo, page,
+                cancellationToken: cancellationToken);
     }
 
     /// <summary>

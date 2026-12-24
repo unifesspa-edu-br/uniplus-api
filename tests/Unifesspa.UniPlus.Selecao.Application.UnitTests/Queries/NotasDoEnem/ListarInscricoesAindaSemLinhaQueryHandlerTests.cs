@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.NotasDoEnem;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.ListagemDeInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.NotasDoEnem;
@@ -197,6 +198,29 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
     }
 
     [Fact]
+    public async Task Listar_ConsultaNegada_RecusaSemLerInscricoesERegistraANegativa()
+    {
+        PrepararPagina([Guid.NewGuid()], null);
+        DecisoesDeAcessoDeTeste persona = new DecisoesDeAcessoDeTeste("diogo.souza").DesignadaA(BancaDoAto);
+        Result<ListarInscricoesAindaSemLinhaResult> resultado = await ListarAsync(persona);
+        resultado.Error!.Code.Should().Be(AcessoAoProcesso.NaoEncontrado().Code);
+        await _leitor.DidNotReceiveWithAnyArgs().ListarAsync(default!, default);
+        await persona.Verificador.Received(1).RegistrarDesfechoAsync(
+            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(d => d.Single() is DecisaoNegada), IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Listar_RegistroNaoGravado_NaoEntregaAPagina()
+    {
+        PrepararPagina([Guid.NewGuid()], null);
+        DecisoesDeAcessoDeTeste persona = Persona(true, true);
+        persona.Verificador.RegistrarParaCadaAsync(default!, default!, default!, default, default)
+            .ReturnsForAnyArgs(_ => Task.FromException(new InvalidOperationException("Falha no registro.")));
+        Func<Task> consulta = async () => await ListarAsync(persona);
+        await consulta.Should().ThrowAsync<InvalidOperationException>().WithMessage("Falha no registro.");
+    }
+
+    [Fact]
     public async Task Listar_PaginaVazia_NaoRegistraAcesso()
     {
         PrepararPagina([], 0);
@@ -235,8 +259,8 @@ public sealed class ListarInscricoesAindaSemLinhaQueryHandlerTests
             .Dado("NOME", _classeNome, TipoDeCampo.Texto, null).Montar();
         _versaoAvaliada = mundo.Processos.ObterVersoesAsync(_cenario.ProcessoId, default).Result[0].Id;
         IDecisoesDaRequisicao requisicao = Substitute.For<IDecisoesDaRequisicao>();
-        ProjetorDaListagemDeInscricoes projetor = new(persona.Verificador, new ProjetorDeItens(persona.Verificador, requisicao),
-            new PortaDePermissaoPorPar<PermissaoSelecao>(), mundo.Processos, mundo.Codecs);
+        ProjetorDaListagemDeInscricoes projetor = new(new ProjetorDeItens(persona.Verificador, requisicao),
+            new PortaDePermissaoPorPar<PermissaoSelecao>(), mundo.Processos, mundo.Codecs, new AcessoAsInscricoesExibidas(persona.Verificador));
         return ListarInscricoesAindaSemLinhaQueryHandler.Handle(
             new(_cenario.ProcessoId, etapa ?? _cenario.EtapaDoEnem.Id, "2025", AtoDaBanca(versao ?? _cenario.VersaoId), chave, cursorId, 100, PaginationDirection.Next, incluirTotal),
             Escopos(), _leitor, _inscricoes, mundo.Processos, projetor, CancellationToken.None);

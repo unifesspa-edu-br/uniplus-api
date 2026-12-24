@@ -114,6 +114,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ImportacaoDasNotasDoEnem>();
         services.AddScoped<RecebimentoDoRetornoDoInep>();
         services.AddScoped<DetalheDoLoteDeNotasMontador>();
+        services.AddScoped<AcessoAsInscricoesExibidas>();
         AddEnvioAoInep(services);
     }
 

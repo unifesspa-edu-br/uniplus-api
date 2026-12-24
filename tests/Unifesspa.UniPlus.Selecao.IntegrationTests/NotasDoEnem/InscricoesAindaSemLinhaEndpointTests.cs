@@ -5,12 +5,16 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
+using Outbox.Cascading.AcessoAosDadosDoProcesso;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
@@ -197,6 +201,59 @@ public sealed class InscricoesAindaSemLinhaEndpointTests(CascadingFixture fixtur
         using HttpRequestMessage pedido = RequisicaoDaPessoa(cenario.RotaDasInscricoesAindaSemLinha, pessoa);
         using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
         await ConferirProjecaoAsync(resposta, cenario, identificador);
+    }
+
+    [Fact]
+    public async Task Listar_RegistroDeInscricaoNaoGravado_NaoEntregaAPagina()
+    {
+        (Cenario cenario, string pessoa) = await CenarioComPermissoesAsync();
+        await using WebApplicationFactory<HostAssemblyMarker> host = ComServicos(static services => services.RecusarRegistroDeInscricao());
+
+        using HttpResponseMessage resposta = await ListarAsync(host, cenario, pessoa);
+
+        await ConferirSemInscricaoAsync(resposta, HttpStatusCode.ServiceUnavailable, cenario);
+    }
+
+    [Fact]
+    public async Task Listar_PermissaoRetiradaDepoisDoFiltro_RecusaERegistra()
+    {
+        (Cenario cenario, string pessoa) = await CenarioComPermissoesAsync();
+        LeiturasDasConcessoes? leituras = null;
+        await using WebApplicationFactory<HostAssemblyMarker> host = ComServicos(services => leituras = services.RetirarConcessoesDepoisDaPrimeiraLeitura());
+
+        using HttpResponseMessage resposta = await ListarAsync(host, cenario, pessoa);
+
+        await ConferirSemInscricaoAsync(resposta, HttpStatusCode.NotFound, cenario);
+        leituras!.Total.Should().BeGreaterThan(1, "o filtro da banca permitiu, e a recusa é da decisão que a consulta exerce");
+        host.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados
+            .Where(r => r.AtorContaId == pessoa && !r.Permitido && r.Permissao == PermissaoSelecao.LotesDoRetornoDoInepConsultar.Codigo)
+            .Should().ContainSingle();
+    }
+
+    private async Task<(Cenario Cenario, string Pessoa)> CenarioComPermissoesAsync()
+    {
+        Cenario cenario = await _apoio.NovoCenarioAsync(0);
+        string pessoa = $"consulta.enem.{Guid.NewGuid():N}";
+        await ConcederPermissoesAsync(cenario, pessoa, true, true);
+        return (cenario, pessoa);
+    }
+
+    private WebApplicationFactory<HostAssemblyMarker> ComServicos(Action<IServiceCollection> trocar) =>
+        fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(trocar));
+
+    private static async Task<HttpResponseMessage> ListarAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, string pessoa)
+    {
+        using HttpClient cliente = host.CreateClient();
+        using HttpRequestMessage pedido = RequisicaoDaPessoa(cenario.RotaDasInscricoesAindaSemLinha, pessoa);
+        return await cliente.SendAsync(pedido);
+    }
+
+    private static async Task ConferirSemInscricaoAsync(HttpResponseMessage resposta, HttpStatusCode esperado, Cenario cenario)
+    {
+        string corpo = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(esperado, corpo);
+        corpo.Should().NotContain(cenario.Inscricoes[0].ToString()).And.NotContain(Pessoas[0].Nome)
+            .And.NotContain(Pessoas[0].Cpf).And.NotContain(PessoaDaBancaDeTeste.CpfMascarado(Pessoas[0]));
     }
 
     private async Task ConcederPermissoesAsync(Cenario cenario, string pessoa, bool pessoal, bool identificador)

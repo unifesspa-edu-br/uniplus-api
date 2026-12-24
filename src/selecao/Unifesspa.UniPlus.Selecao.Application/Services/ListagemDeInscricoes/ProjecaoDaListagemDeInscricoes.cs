@@ -14,15 +14,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class ProjecaoDaListagemDeInscricoes
 {
     private readonly DecisoesDaProjecao _decisoes;
-    private readonly (NaturezaDoItem, ClassificacaoDeProtecao)[] _classes;
     private readonly LeituraDasVersoes _versoes;
     private readonly NomeClassificadoDto _modeloDoNome;
 
-    internal ProjecaoDaListagemDeInscricoes(DecisoesDaProjecao decisoes,
-        (NaturezaDoItem, ClassificacaoDeProtecao)[] classes, LeituraDasVersoes versoes)
+    internal ProjecaoDaListagemDeInscricoes(DecisoesDaProjecao decisoes, DecisaoPermitida exercida, LeituraDasVersoes versoes)
     {
         _decisoes = decisoes;
-        _classes = classes;
+        DecisaoExercida = exercida;
         _versoes = versoes;
         _modeloDoNome = new(versoes.ClassificacaoDoNome, versoes.BaseLegalDoNome) { Valor = string.Empty };
     }
@@ -30,8 +28,7 @@ public sealed class ProjecaoDaListagemDeInscricoes
     public bool SaiONome => _versoes.NomeEntraNosPares && _decisoes.ItemSai(_modeloDoNome);
     public bool SaiOCpf => Permite(nameof(InscricaoDoProcessoDto.Cpf));
     public DadosPessoaisLidosNaListagem DadosPessoaisLidos => new(SaiONome, SaiOCpf, SaiONome ? _versoes.NomesDasOfertasPorVersao.Keys.ToArray() : []);
-    internal DecisaoDeAcesso? DecisaoExercida => _classes.Select(par => _decisoes.DecisaoDo(par.Item1, par.Item2))
-        .FirstOrDefault(static decisao => decisao is not null);
+    internal DecisaoPermitida DecisaoExercida { get; }
 
     public InscricaoDoProcessoDto Projetar(ResumoDaInscricaoDoProcesso inscricao, ProcessoDaInscricaoDto processo)
     {

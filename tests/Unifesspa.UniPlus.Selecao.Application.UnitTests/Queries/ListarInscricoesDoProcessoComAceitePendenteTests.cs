@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ListagemDeInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -48,19 +49,19 @@ public sealed class ListarInscricoesDoProcessoComAceitePendenteTests
         return persona;
     }
 
-    private static Task<ListarInscricoesDoProcessoResult> ListarAsync(Guid processoId, DecisoesDeAcessoDeTeste persona)
+    private static async Task<ListarInscricoesDoProcessoResult> ListarAsync(Guid processoId, DecisoesDeAcessoDeTeste persona)
     {
         InscricaoAdministrativaDeTeste.Mundo mundo = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond, processoId: processoId)
             .Dado("NOME", "PESSOAL", TipoDeCampo.Texto, null)
             .Montar();
         IInscricaoRepository inscricoes = Inscricoes(processoId);
         IDecisoesDaRequisicao requisicao = Substitute.For<IDecisoesDaRequisicao>();
-        ProjetorDaListagemDeInscricoes projetor = new(persona.Verificador, new ProjetorDeItens(persona.Verificador, requisicao),
-            new PortaDePermissaoPorPar<PermissaoSelecao>(), mundo.Processos, mundo.Codecs);
+        ProjetorDaListagemDeInscricoes projetor = new(new ProjetorDeItens(persona.Verificador, requisicao),
+            new PortaDePermissaoPorPar<PermissaoSelecao>(), mundo.Processos, mundo.Codecs, new AcessoAsInscricoesExibidas(persona.Verificador));
 
-        return ListarInscricoesDoProcessoQueryHandler.Handle(
+        return (await ListarInscricoesDoProcessoQueryHandler.Handle(
             new ListarInscricoesDoProcessoQuery(processoId, null, null, 100, PaginationDirection.Next),
-            projetor, mundo.Processos, inscricoes, CancellationToken.None);
+            projetor, mundo.Processos, inscricoes, CancellationToken.None)).Value!;
     }
     private static IInscricaoRepository Inscricoes(Guid processoId)
     {
