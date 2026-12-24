@@ -13,10 +13,6 @@ using Unifesspa.UniPlus.Kernel.Domain.Cadastros;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Performance",
-    "CA1812:Avoid uninstantiated internal classes",
-    Justification = "Instanciada via EF Core ModelBuilder.ApplyConfigurationsFromAssembly por reflection.")]
 internal sealed class CategoriaDocumentoConfiguration : IEntityTypeConfiguration<CategoriaDocumento>
 {
     private const int CodigoMaxLength = TamanhosMaximosDosDocumentos.CodigoDaCategoria;

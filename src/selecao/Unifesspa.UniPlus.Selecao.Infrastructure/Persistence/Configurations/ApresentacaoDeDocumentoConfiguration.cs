@@ -11,10 +11,6 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
-[System.Diagnostics.CodeAnalysis.SuppressMessage(
-    "Performance",
-    "CA1812:Avoid uninstantiated internal classes",
-    Justification = "Instanciada via EF Core ModelBuilder.ApplyConfigurationsFromAssembly por reflection.")]
 internal sealed class ApresentacaoDeDocumentoConfiguration : IEntityTypeConfiguration<ApresentacaoDeDocumento>
 {
     public void Configure(EntityTypeBuilder<ApresentacaoDeDocumento> builder)
