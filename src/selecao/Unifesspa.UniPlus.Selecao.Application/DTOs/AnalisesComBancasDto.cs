@@ -36,7 +36,16 @@ public sealed record AnaliseComBancasDto(
 /// <param name="ProntaParaReceber">
 /// Se a banca tem agora a composição que o edital em vigor exige. É só aviso: a indicação confere de novo, pelo edital que a chamada segue.
 /// </param>
-public sealed record BancaDaAnaliseDto(Guid BancaId, int Numero, bool ProntaParaReceber);
+/// <param name="Integrantes">
+/// Quem está em exercício agora: a presidência, a vice-presidência, se houver, e os demais, em ordem alfabética; vazia quando a banca não
+/// tem ninguém designado.
+/// </param>
+public sealed record BancaDaAnaliseDto(Guid BancaId, int Numero, bool ProntaParaReceber, IReadOnlyList<IntegranteDaBancaDto> Integrantes);
+
+/// <summary>Quem está em exercício na banca.</summary>
+/// <param name="Nome">O nome gravado na designação; nulo quando não foi informado.</param>
+/// <param name="Funcao">A função exercida agora; a consulta da composição traz a função designada.</param>
+public sealed record IntegranteDaBancaDto(string? Nome, CodigoComRotulo<FuncaoNaBanca> Funcao);
 
 /// <summary>O modo de distribuição das pessoas que vale agora para uma análise da lista.</summary>
 /// <param name="Forma">O modo que vale; manual enquanto a unidade não definir.</param>

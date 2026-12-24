@@ -40,12 +40,20 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         Formas = new(Roteiro);
         PrepararVersao(configuracao);
         PrepararAcesso(configuracao);
+        PrepararAsBancas();
+        Analises = new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new RelogioFixo(Agora));
+    }
+
+    private void PrepararAsBancas()
+    {
         Composicoes.ListarParaLeituraAsync(
                 ProcessoId, FaseId, Arg.Any<Guid?>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(chamada => _completas
                 .Where(item => item.EtapaId == chamada.ArgAt<Guid?>(2) && chamada.Arg<IReadOnlyCollection<Guid>>().Contains(item.Composicao.BancaId))
                 .ToDictionary(static item => item.Composicao.BancaId, static item => item.Composicao));
-        Analises = new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new RelogioFixo(Agora));
+        Designacoes.ListarEmExercicioAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Agora, Arg.Any<CancellationToken>())
+            .Returns(chamada => [.. _completas.Where(item => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(item.Composicao.BancaId))
+                .SelectMany(static item => item.Composicao.Designacoes)]);
     }
 
     internal Guid ProcessoId { get; }
@@ -70,10 +78,12 @@ internal sealed class CenarioDaFormaDeEncaminhamento
 
     internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
 
+    internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
+
     internal AnalisesNaVersaoVigente Analises { get; }
 
     internal Task<Result<AnalisesComBancasDto>> Listar(Guid? faseId = null) =>
-        new ListarAnalisesComBancasQueryHandler(new(Acesso, Analises), Acesso, Formas, new(Composicoes), new RelogioFixo(Agora))
+        new ListarAnalisesComBancasQueryHandler(new(Acesso, Analises), Acesso, Formas, new(Composicoes, Designacoes), new RelogioFixo(Agora))
             .Handle(new(ProcessoId, faseId ?? FaseId), CancellationToken.None);
 
     internal Task<Result<FormaDeEncaminhamentoLidaDto>> Obter(Guid banca, Guid? etapaId = null, Guid? faseId = null) =>
@@ -104,14 +114,14 @@ internal sealed class CenarioDaFormaDeEncaminhamento
     /// <summary>Designa à banca os três titulares que o edital de teste exige, com a presidência.</summary>
     internal void Completar(Guid banca, Guid? etapaId = null)
     {
-        DesignacaoNaBanca[] titulares = [Titular(banca, "a", FuncaoNaBanca.Presidencia), Titular(banca, "b"), Titular(banca, "c")];
+        DesignacaoNaBanca[] titulares = [Titular(banca, "b"), Titular(banca, "a"), Titular(banca, "c", FuncaoNaBanca.Presidencia)];
         _completas.Add((etapaId, new(banca, titulares, [])));
     }
 
     private static DesignacaoNaBanca Titular(Guid banca, string conta, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante)
     {
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(
-            banca, new("emissor", conta), TitularidadeNaBanca.Titular, funcao, Agora.AddDays(-30));
+            banca, new("emissor", conta, $"Pessoa {conta}"), TitularidadeNaBanca.Titular, funcao, Agora.AddDays(-30));
         designacao.Designar(Guid.CreateVersion7(), Guid.CreateVersion7(), new("emissor", "autora"), Agora.AddDays(-30));
         return designacao;
     }

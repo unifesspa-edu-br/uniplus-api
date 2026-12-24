@@ -13,8 +13,12 @@ internal sealed class BancaDeTeste
     private readonly Guid _bancaId = Guid.CreateVersion7();
     private readonly List<DesignacaoNaBanca> _designacoes = [];
     private readonly List<SubstituicaoNaBanca> _substituicoes = [];
+    private readonly Dictionary<string, string> _nomes = [];
 
     internal static DateTimeOffset Dia(int dia) => Inicio.AddDays(dia);
+
+    /// <summary>Dá nome à conta nas designações criadas depois; a conta sem nome dado fica sem ele.</summary>
+    internal void Nomear(string conta, string nome) => _nomes[conta] = nome;
 
     internal DesignacaoNaBanca Titular(string conta, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante, int designadaNoDia = 0, int? de = null, int? ate = null)
     {
@@ -48,7 +52,7 @@ internal sealed class BancaDeTeste
 
     private DesignacaoNaBanca EmMontagem(string conta, TitularidadeNaBanca titularidade, FuncaoNaBanca funcao, (int De, int? Ate) dias)
     {
-        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(_bancaId, new("emissor", conta), titularidade, funcao,
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(_bancaId, new("emissor", conta, _nomes.GetValueOrDefault(conta)), titularidade, funcao,
             Dia(dias.De), dias.Ate is { } ate ? Dia(ate) : null);
         _designacoes.Add(designacao);
         return designacao;

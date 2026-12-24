@@ -29,7 +29,7 @@ using CodigoDeContrato = Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato.Codig
 
 /// <summary>
 /// Um processo publicado cuja fase, organizada em chamadas, tem duas bancas de análise documental que fazem a mesma análise e a banca
-/// de recursos, que não recebe convocados.
+/// de recursos, que não recebe convocados. O teste pode pedir mais bancas de análise documental.
 /// </summary>
 internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture, HttpClient cliente)
 {
@@ -51,11 +51,11 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
     /// <summary>A etapa da fase e a banca de heteroidentificação dela, quando o cenário as declara.</summary>
     internal (Guid EtapaId, Guid BancaId) DaEtapa { get; private set; }
 
-    internal static async Task<CenarioDasFormasDeEncaminhamento> CriarAsync(CascadingFixture fixture, HttpClient cliente, bool comBancaNaEtapa = false)
+    internal static async Task<CenarioDasFormasDeEncaminhamento> CriarAsync(CascadingFixture fixture, HttpClient cliente, bool comBancaNaEtapa = false, int documentais = 2)
     {
         CenarioDasFormasDeEncaminhamento cenario = new(fixture, cliente);
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(
-            $"Modo de distribuição {Guid.CreateVersion7()}", fase: FaseEmChamadas());
+            $"Modo de distribuição {Guid.CreateVersion7()}", fase: FaseEmChamadas(documentais));
         if (comBancaNaEtapa)
         {
             cenario.DaEtapa = DeclararBancaNaEtapa(processo);
@@ -140,7 +140,7 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
         return (etapa.Id, etapa.Bancas.Single().Id);
     }
 
-    private static FaseCronograma FaseEmChamadas() => FaseCronograma.Criar(
+    private static FaseCronograma FaseEmChamadas(int documentais) => FaseCronograma.Criar(
         ChaveLocal.Criar("fase").Value!,
         OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital, agrupaEtapas: true,
             permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false).ComChamadas(true),
@@ -148,7 +148,7 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
             1, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadesDeTeste.Ceps),
         PublicacoesComAnaliseDocumental(),
         [
-            Documental("documental_1"), Documental("documental_2"),
+            .. Enumerable.Range(1, documentais).Select(static numero => Documental($"documental_{numero}")),
             BancasDeTeste.DaFase(TipoDeBanca.PreAnaliseDocumental, ChaveLocal.Criar("pre_analise").Value!, PapelDaBanca.ConfereEPedeReenvio),
             BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase(),
         ]).Value!;

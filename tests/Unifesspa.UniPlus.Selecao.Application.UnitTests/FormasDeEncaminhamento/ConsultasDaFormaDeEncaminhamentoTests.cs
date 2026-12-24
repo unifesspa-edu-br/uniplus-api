@@ -104,7 +104,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
         lista.Analises.Select(static analise => (analise.BancaDeclaradaId, analise.EtapaId, analise.Tipo.Codigo)).Should().Equal(
             (bancas.DaFase("primeira"), null, "BANCA_ANALISE_DOCUMENTAL"),
             (bancas.DaEtapa("hetero"), bancas.EtapaDa("hetero"), "BANCA_HETEROIDENTIFICACAO"));
-        lista.Analises[0].Bancas.Should().Equal(new BancaDaAnaliseDto(bancas.DaFase("primeira"), 1, false), new BancaDaAnaliseDto(bancas.DaFase("segunda"), 2, false));
+        lista.Analises[0].Bancas.Select(static banca => (banca.BancaId, banca.Numero)).Should().Equal((bancas.DaFase("primeira"), 1), (bancas.DaFase("segunda"), 2));
         lista.Analises[0].Modalidades.Should().Equal(Modalidades);
         lista.Analises.Select(static analise => (analise.FormaDeEncaminhamento.Forma.Codigo, analise.FormaDeEncaminhamento.Etag, analise.FormaDeEncaminhamento.Aviso))
             .Should().Equal(("AUTOMATICA", "\"1\"", null), ("MANUAL", "\"0\"", Aviso));
@@ -122,6 +122,20 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
 
         lista.Analises.SelectMany(static analise => analise.Bancas).Where(static banca => banca.ProntaParaReceber)
             .Select(static banca => banca.BancaId).Should().Equal(bancas.DaFase("segunda"), bancas.DaEtapa("hetero"));
+    }
+
+    [Fact(DisplayName = "Cada banca traz o nome e a função de quem está em exercício, com a presidência primeiro")]
+    public async Task Listar_TrazOsIntegrantesDeCadaBanca()
+    {
+        ConfiguracaoComBancasDeTeste bancas = DaFaseEDaEtapa();
+        CenarioDaFormaDeEncaminhamento cenario = new(bancas);
+        cenario.Completar(bancas.DaFase("segunda"));
+
+        IReadOnlyList<BancaDaAnaliseDto> daFase = (await cenario.Listar()).Value!.Analises[0].Bancas;
+
+        daFase[0].Integrantes.Should().BeEmpty();
+        daFase[1].Integrantes.Select(static integrante => (integrante.Nome, integrante.Funcao.Codigo)).Should().Equal(
+            ("Pessoa c", "PRESIDENCIA"), ("Pessoa a", "INTEGRANTE"), ("Pessoa b", "INTEGRANTE"));
     }
 
     [Fact(DisplayName = "Quem não pode consultar é recusado antes de ler a composição de qualquer banca")]
