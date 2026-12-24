@@ -36,6 +36,9 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// <summary>Quantos cadastros em análise estão com a designação. O que já tem parecer vigente não conta.</summary>
     Task<int> ContarDaDesignacaoAsync(Guid designacaoId, CancellationToken cancellationToken);
 
+    /// <summary>Quantas avaliações da chamada cada banca recebeu e concluiu, só com as bancas que receberam alguma.</summary>
+    Task<IReadOnlyList<AvaliacoesDaBanca>> ContarPorBancaAsync(ChamadaAvaliada chamada, CancellationToken cancellationToken);
+
     /// <summary>Inclui o registro do histórico na transação atual, sem confirmá-la.</summary>
     void Adicionar(AtribuicaoDaAvaliacao atribuicao);
 

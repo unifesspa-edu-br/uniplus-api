@@ -32822,7 +32822,8 @@
         "Se a fase é da sua unidade e a lista não a mostra, peça à administração de acessos a permissão de publicar os documentos da fase."
       ],
       "ondeAparece": [
-        "Lista dos resultados preliminares por chamada do processo"
+        "Lista dos resultados preliminares por chamada do processo",
+        "Conferência do resultado preliminar de uma chamada"
       ]
     },
     {

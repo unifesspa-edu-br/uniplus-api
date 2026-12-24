@@ -32,8 +32,7 @@ public sealed class LocalizacaoDaChamadaTests
     [Fact(DisplayName = "O resultado encontrado traz a chamada, a versão que ela fixou, o produto e os convocados")]
     public async Task Localizar_Existente_DevolveTudo()
     {
-        ConvocacaoView convocado = Convocado();
-        _cenario.Convocacoes.DaChamadaAsync(_chamada.ChamadaId, Arg.Any<CancellationToken>()).Returns([convocado]);
+        ConvocacaoView convocado = _cenario.Convocar(_chamada);
 
         ChamadaLocalizada localizada = (await LocalizarAsync(_habilitacao.Id, _chamada.ChamadaId, ProdutoId)).Value!;
 
@@ -94,8 +93,4 @@ public sealed class LocalizacaoDaChamadaTests
 
     private Task<Result<ChamadaLocalizada>> LocalizarAsync(Guid faseId, Guid chamadaId, Guid produtoId) =>
         _cenario.Localizacao().LocalizarAsync(_cenario.ProcessoId, faseId, chamadaId, produtoId, CancellationToken.None);
-
-    private ConvocacaoView Convocado() => new(
-        Guid.CreateVersion7(), Guid.CreateVersion7(), _chamada.ChamadaId, _chamada.Numero, _cenario.ProcessoId, Habilitacao, _versao.Id,
-        new PeriodoDeEnvioView(Publicacao, FimDoEnvio), new GrupoDeVagasDeOrigemView(Guid.CreateVersion7(), "LB_EP", "Baixa renda e escola pública"));
 }

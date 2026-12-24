@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 
 /// <summary>
@@ -19,42 +20,44 @@ public sealed class LocalizacaoDaChamada(
     /// Tudo o que não se encontra devolve a mesma recusa, a de quem não tem acesso. A versão que existe e não pôde ser lida é falha
     /// própria, e nunca resultado não encontrado. Os convocados só são lidos depois de o resultado ser encontrado.
     /// </summary>
-    public async Task<Result<ChamadaLocalizada>> LocalizarAsync(
+    internal async Task<Result<ChamadaLocalizada>> LocalizarAsync(
         Guid processoId, Guid faseId, Guid chamadaId, Guid produtoId, CancellationToken cancellationToken)
     {
         DateTimeOffset agora = relogio.GetUtcNow();
-        Result<string> faseChave = await FaseChaveAsync(processoId, faseId, agora, cancellationToken).ConfigureAwait(false);
-        if (faseChave.IsFailure)
+        Result<FaseNaVigente> fase = await FaseAsync(processoId, faseId, agora, cancellationToken).ConfigureAwait(false);
+        if (fase.IsFailure)
         {
-            return Result<ChamadaLocalizada>.Failure(faseChave.Error!);
+            return Result<ChamadaLocalizada>.Failure(fase.Error!);
         }
 
         ChamadasLidas lidas = await chamadas.LerAsync(processoId, agora, cancellationToken).ConfigureAwait(false);
+        OrigemDaConsulta origem = new(processoId, fase.Value!.Fase, fase.Value.NumeroDaVersao, lidas.Versoes, agora);
 
-        return lidas.Chamadas.FirstOrDefault(lida => lida.ChamadaId == chamadaId && lida.FaseChave == faseChave.Value) is { } chamada
-            ? await ComConvocadosAsync(chamada, lidas.Versoes, produtoId, cancellationToken).ConfigureAwait(false)
+        return lidas.Chamadas.FirstOrDefault(lida => lida.ChamadaId == chamadaId && lida.FaseChave == fase.Value.Chave) is { } chamada
+            ? await ComConvocadosAsync(chamada, origem, produtoId, cancellationToken).ConfigureAwait(false)
             : NaoEncontrado<ChamadaLocalizada>();
     }
 
-    private async Task<Result<string>> FaseChaveAsync(
+    private async Task<Result<FaseNaVigente>> FaseAsync(
         Guid processoId, Guid faseId, DateTimeOffset agora, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoVigente> vigente = await vigentes.LerAsync(processoId, agora, cancellationToken).ConfigureAwait(false);
         if (vigente.IsFailure)
         {
-            return ConfiguracaoVigenteDoProcesso.EhAusencia(vigente.Error!) ? NaoEncontrado<string>() : Result<string>.Failure(vigente.Error!);
+            return ConfiguracaoVigenteDoProcesso.EhAusencia(vigente.Error!) ? NaoEncontrado<FaseNaVigente>() : Result<FaseNaVigente>.Failure(vigente.Error!);
         }
 
-        return vigente.Value!.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == faseId) is { } daRota
-            ? Result<string>.Success(daRota.Chave.Valor)
-            : NaoEncontrado<string>();
+        return vigente.Value!.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == faseId)
+            is { UnidadeResponsavel: { } unidade } daRota
+            ? Result<FaseNaVigente>.Success(new(daRota.Chave.Valor, new UnidadeDaFase(faseId, unidade.OrigemId), vigente.Value.NumeroDaVersao))
+            : NaoEncontrado<FaseNaVigente>();
     }
 
     private async Task<Result<ChamadaLocalizada>> ComConvocadosAsync(
-        ChamadaPublicadaView chamada, VersoesDoProcessoLidas versoes, Guid produtoId, CancellationToken cancellationToken)
+        ChamadaPublicadaView chamada, OrigemDaConsulta origem, Guid produtoId, CancellationToken cancellationToken)
     {
-        VersaoConfiguracao fixada = versoes.Fixada(chamada.VersaoConfiguracaoId);
-        Result<EnvelopeReidratado> lida = versoes.Ler(fixada);
+        VersaoConfiguracao fixada = origem.Versoes.Fixada(chamada.VersaoConfiguracaoId);
+        Result<EnvelopeReidratado> lida = origem.Versoes.Ler(fixada);
         if (lida.IsFailure)
         {
             return Result<ChamadaLocalizada>.Failure(lida.Error!);
@@ -62,7 +65,7 @@ public sealed class LocalizacaoDaChamada(
 
         return Produto(lida.Value!, chamada.FaseChave, produtoId) is { } produto
             ? Result<ChamadaLocalizada>.Success(new(chamada, new VersaoDaChamada(fixada, lida.Value!), produto,
-                await convocacoes.DaChamadaAsync(chamada.ChamadaId, cancellationToken).ConfigureAwait(false)))
+                await convocacoes.DaChamadaAsync(chamada.ChamadaId, cancellationToken).ConfigureAwait(false), origem))
             : NaoEncontrado<ChamadaLocalizada>();
     }
 
@@ -70,4 +73,6 @@ public sealed class LocalizacaoDaChamada(
         PreliminaresConsolidados.DaFaseDaChamada(lida.Configuracao, faseChave).FirstOrDefault(item => item.ItemId == produtoId);
 
     private static Result<T> NaoEncontrado<T>() => Result<T>.Failure(ResultadoDaChamadaErrors.NaoEncontrado());
+
+    private sealed record FaseNaVigente(string Chave, UnidadeDaFase Fase, int NumeroDaVersao);
 }
