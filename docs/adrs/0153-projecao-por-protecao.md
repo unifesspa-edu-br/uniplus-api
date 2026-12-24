@@ -376,3 +376,50 @@ Sem a permissão da classe, o dado é omitido, sem indicação, e não é lido n
 Publicar a chamada passa a exigir também as três permissões da tabela, porque quem publica precisa poder ver os dados de quem convoca. A publicação não entrega esses dados: das três, só a recusa fica no registro de acessos.
 
 **Consequências.** As duas permissões novas (dado identificador e dado sensível) ficam no perfil «Conferência da lista de convocados», separado do de publicação, e a concessão passa pelo Representante do controlador (ADRs 0152 e 0162). O servidor garante que quem publica pode ver a lista, não que a abriu. Os testes cobrem a omissão e a ausência de leitura por classe, o registro único por inscrição, a falha do registro e o nome social sem indicação do nome civil.
+
+## Emenda (2026-12-24) — dados das pessoas na consulta da classificação e nos arquivos do resultado
+
+**Contexto.** A unidade responsável pela fase confere o cálculo da classificação, resolve as pendências que o impedem e confere os arquivos do resultado antes de publicá-los. Para isso, precisa localizar cada inscrição e identificar a pessoa. O número da inscrição é dado `Interno`. O nome pode estar classificado como `Identificador` na versão publicada. As modalidades, ao lado da pessoa, revelam a cota e são tratadas como dado `Sensivel`. Outros dados revelam o mesmo de forma indireta. Exemplo: num curso com 20 vagas de ampla concorrência, quem está na 35ª posição e aparece como «classificada» provavelmente entrou por cota. O critério que desempatou duas pessoas também pode revelar a renda. A emenda de 2026-12-21 permite o nome completo em três consultas, e nenhuma delas é a da classificação ([api#3930](https://github.com/unifesspa-edu-br/uniplus-api/issues/3930), [api#3932](https://github.com/unifesspa-edu-br/uniplus-api/issues/3932)).
+
+**Decisão.** As regras das partes 1 e 2 valem na unidade responsável pela fase do item. Quem está inscrito no processo é recusado. O nome segue a ADR-0082: sai o nome social quando a pessoa o preferiu. O CPF não sai em nenhum caso.
+
+### 1. Consulta do cálculo e consulta das pendências
+
+- **Número da inscrição.** O par (dado, `Interno`) é decidido por `selecao:classificacao:consultar`. É a exceção por consulta prevista em «Por módulo, não por resource». Nenhuma outra consulta passa a mostrar o número por causa dessa permissão.
+- **Dados pessoais do resultado.** Pela mesma exceção, `selecao:classificacao:consultar` mostra a opção de curso, a posição, as notas, o acréscimo, as edições do ENEM comparadas, o empate que nenhum critério resolve, se a pessoa foi eliminada e as causas da eliminação. As regras de eliminação do cálculo tratam só de nota e de falta, e por isso não revelam a cota.
+- **Nome.** O nome civil e o nome social classificados como `Identificador` podem sair completos na consulta do cálculo, com `selecao:dados-identificadores:consultar`. A consulta das pendências continua sem nome.
+- **Dados que revelam cota ou renda.** Saem só com `selecao:dados-sensiveis:consultar`: as modalidades, a situação da pessoa no curso, a vaga ocupada, a disputa pela última vaga, a colocação na lista de espera e o critério do desempate. O critério exige a permissão sempre, mesmo quando é uma nota, para que a falta do campo não indique que ele trata de renda.
+- **Filtro.** Filtrar por um desses dados exige a mesma permissão. Sem ela, o pedido é recusado com 403. O filtro das pessoas eliminadas continua permitido.
+- **Campo omitido.** O detalhe do cálculo informa, uma vez para a consulta inteira, se quem consulta pode ver o nome e se pode ver os dados que revelam cota ou renda. A informação vem da permissão de quem consulta, e nunca de existir ou não o dado de uma pessoa. O item omitido continua saindo sem indicador próprio.
+- As respostas levam `Cache-Control: no-store`.
+
+### 2. Arquivo do resultado ainda não publicado
+
+- **O que é.** O arquivo é gerado pelo sistema e reúne dados do cálculo. Não é documento enviado pelo candidato. Por isso, valem as permissões de dado, e não as de documento.
+- **Quem abre.** Exige, em conjunto, `selecao:documentos-da-fase:publicar`, `selecao:dados-identificadores:consultar` e `selecao:dados-sensiveis:consultar`. Faltando uma, a resposta é 404. Não há versão parcial do arquivo.
+- **O que as três permissões cobrem.** Nesses arquivos, e só neles, cobrem também o número da inscrição, a nota, a situação e o motivo.
+- **Registro.** O acesso é registrado para cada inscrição do arquivo antes da entrega do endereço, que é temporário. Se o registro falhar, a resposta é 503, sem endereço.
+- **Guarda.** O arquivo fica em armazenamento privado. A lista comum de documentos a publicar não o mostra, não o abre e não o remove. O arquivo não aproveitado é apagado.
+
+### 3. Arquivo do resultado já publicado
+
+- **Quem lê.** Qualquer pessoa, sem conta, sem permissão e sem registro de acesso. A projeção desta ADR não se aplica: valem a forma do nome declarada na divulgação publicada do processo (ADR-0082) e as regras do acervo público (ADR-0132).
+- **Forma do nome.** O nome completo só sai quando a divulgação publicada o declara, com justificativa.
+- **Quando se torna público.** Somente depois que a publicação é efetivada. O arquivo publicado é o mesmo que foi conferido.
+- **Depois de publicado.** A correção do ato não apaga o arquivo antigo, que continua público com o aviso de correção (UNI-REQ-0635). Retirá-lo exige ato deliberado, nos termos da ADR-0132.
+
+**Consequências.** Quem só consulta a classificação vê a posição e a nota, mas não sabe quem foi classificado: para isso, precisa da permissão de dados sensíveis. Quem publica documentos da fase não passa a ver dados pessoais só por isso: precisa receber também as duas permissões de dados. Essas permissões valem para os demais dados da mesma classe nas outras consultas que a pessoa já alcança na unidade, e por isso devem ser concedidas a poucas pessoas. O registro de acesso guarda uma entrada por inscrição, sem o valor do campo. A finalidade e a base legal passam pela aprovação do Representante do controlador (ADR-0162).
+
+Os testes cobrem:
+
+- quem só consulta a classificação vê o número, a posição, a nota e se a pessoa foi eliminada;
+- a mesma pessoa não vê nome, modalidade, situação, vaga, disputa, colocação na lista de espera nem critério do desempate;
+- sem a permissão de dados sensíveis, o filtro por situação ou modalidade é recusado, e o das pessoas eliminadas funciona;
+- o critério do desempate é omitido também quando é uma nota;
+- `selecao:classificacao:consultar` não mostra o número em outra consulta;
+- a falta de cada uma das três permissões impede abrir o arquivo;
+- a permissão em outra unidade não vale;
+- quem está inscrito no processo é recusado;
+- a falha do registro impede a entrega do endereço;
+- o arquivo não pode ser lido sem conta antes da publicação efetivada;
+- nenhum arquivo contém CPF, nem o nome civil de quem preferiu o nome social.
