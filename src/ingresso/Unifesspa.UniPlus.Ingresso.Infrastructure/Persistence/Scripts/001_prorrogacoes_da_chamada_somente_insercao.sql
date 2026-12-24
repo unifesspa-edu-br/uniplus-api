@@ -10,15 +10,9 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_prorrogacoes_da_chamada_somente_insercao ON ingresso.prorrogacoes_da_chamada;
-CREATE TRIGGER trg_prorrogacoes_da_chamada_somente_insercao
-    BEFORE UPDATE OR DELETE ON ingresso.prorrogacoes_da_chamada
-    FOR EACH ROW
-    EXECUTE FUNCTION ingresso.fn_prorrogacoes_da_chamada_somente_insercao();
+SELECT plataforma.garantir_gatilho('ingresso.prorrogacoes_da_chamada', 'trg_prorrogacoes_da_chamada_somente_insercao',
+    $definicao$CREATE TRIGGER trg_prorrogacoes_da_chamada_somente_insercao BEFORE DELETE OR UPDATE ON ingresso.prorrogacoes_da_chamada FOR EACH ROW EXECUTE FUNCTION ingresso.fn_prorrogacoes_da_chamada_somente_insercao()$definicao$);
 
 -- TRUNCATE não é DELETE: não dispara o gatilho de linha.
-DROP TRIGGER IF EXISTS trg_prorrogacoes_da_chamada_bloqueia_truncate ON ingresso.prorrogacoes_da_chamada;
-CREATE TRIGGER trg_prorrogacoes_da_chamada_bloqueia_truncate
-    BEFORE TRUNCATE ON ingresso.prorrogacoes_da_chamada
-    FOR EACH STATEMENT
-    EXECUTE FUNCTION ingresso.fn_prorrogacoes_da_chamada_somente_insercao();
+SELECT plataforma.garantir_gatilho('ingresso.prorrogacoes_da_chamada', 'trg_prorrogacoes_da_chamada_bloqueia_truncate',
+    $definicao$CREATE TRIGGER trg_prorrogacoes_da_chamada_bloqueia_truncate BEFORE TRUNCATE ON ingresso.prorrogacoes_da_chamada FOR EACH STATEMENT EXECUTE FUNCTION ingresso.fn_prorrogacoes_da_chamada_somente_insercao()$definicao$);
