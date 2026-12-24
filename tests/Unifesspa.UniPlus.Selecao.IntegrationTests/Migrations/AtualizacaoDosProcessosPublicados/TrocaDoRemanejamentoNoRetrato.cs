@@ -104,7 +104,7 @@ internal static class TrocaDoRemanejamentoNoRetrato
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         VersaoConfiguracao versao = await banco.VersoesConfiguracao.Where(item => item.ProcessoSeletivoId == processo)
             .OrderByDescending(item => item.NumeroVersao).FirstAsync();
-        versao.SchemaVersion.Should().Be("0.0.66");
+        versao.SchemaVersion.Should().Be("0.0.67");
         JsonNode preenchimento = JsonNode.Parse(versao.ConfiguracaoCongelada)!["preenchimentoDasVagas"]!;
         preenchimento["regraDeOcupacao"]!["codigo"]!.GetValue<string>().Should().Be(RegraDeOcupacaoDasVagas.Lei12711ComAmplaConcorrenciaEPessoaComDeficiencia.Codigo());
         preenchimento["regraDeOcupacao"]!["versao"]!.GetValue<string>().Should().Be("v2");

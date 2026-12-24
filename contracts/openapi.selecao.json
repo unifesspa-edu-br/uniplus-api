@@ -32111,6 +32111,25 @@
             "maxLength": 200,
             "readOnly": true
           },
+          "unidadeDasBancasCodigo": {
+            "title": "Unidade que cuida das bancas da etapa",
+            "description": "C\u00F3digo est\u00E1vel da unidade que cuida das bancas da etapa. Opcional: a etapa que n\u00E3o a declara segue como antes.",
+            "$ref": "#/components/schemas/DocumentoDaConfiguracaoComunsCodigoDeCatalogo"
+          },
+          "unidadeDasBancasNome": {
+            "title": "Nome da unidade que cuida das bancas",
+            "description": "Nome da unidade que cuida das bancas da etapa, guardado no processo. Campo s\u00F3 de leitura: a exporta\u00E7\u00E3o o traz para quem l\u00EA o arquivo, e ele \u00E9 ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 unidadeDasBancasCodigo.",
+            "type": "string",
+            "maxLength": 250,
+            "readOnly": true
+          },
+          "unidadeDasBancasSigla": {
+            "title": "Sigla da unidade que cuida das bancas",
+            "description": "Sigla da unidade que cuida das bancas da etapa, guardada no processo. Campo s\u00F3 de leitura: a exporta\u00E7\u00E3o o traz para quem l\u00EA o arquivo, e ele \u00E9 ignorado na importa\u00E7\u00E3o; a refer\u00EAncia \u00E9 unidadeDasBancasCodigo.",
+            "type": "string",
+            "maxLength": 50,
+            "readOnly": true
+          },
           "peso": {
             "title": "Peso",
             "description": "Peso da etapa na nota final, com at\u00E9 quatro casas decimais.",

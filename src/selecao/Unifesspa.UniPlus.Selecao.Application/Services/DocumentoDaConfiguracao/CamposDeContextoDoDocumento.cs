@@ -32,6 +32,7 @@ internal static class CamposDeContextoDoDocumento
     [
         new("/identificacao", "tipoProcessoCodigo", TiposDeProcesso, ["tipoProcessoNome"]),
         new("/cronograma/fases/*", "unidadeResponsavelCodigo", Unidades, ["unidadeResponsavelNome", "unidadeResponsavelSigla"]),
+        new("/etapas/*", "unidadeDasBancasCodigo", Unidades, ["unidadeDasBancasNome", "unidadeDasBancasSigla"]),
         new(AlteracoesDoDocumento.BlocoDosDocumentosExigidos + "/exigencias/*", "tipoDocumentoCodigo", TiposDeDocumento,
             ["tipoDocumentoNome", "tipoDocumentoCategoria", "classificacaoProtecao", "finalidadeTratamento", "hipoteseLegal"]),
         new("/motivosDeDecisao/*", "codigo", MotivosDeDecisao,

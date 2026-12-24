@@ -60,8 +60,8 @@ internal sealed record CodigosCitadosPorCadastro(
 
 /// <summary>
 /// Junta, nas declarações da identificação, do cronograma e da avaliação, os códigos distintos que o documento cita em cada cadastro: a unidade
-/// administradora e as responsáveis pelas fases compartilham o cadastro de unidades, e a regra vem do algoritmo de contagem, da regra
-/// de recurso e dos procedimentos. As etapas e a classificação entram pela união com o que elas citam
+/// administradora, as responsáveis pelas fases e as que cuidam das bancas das etapas compartilham o cadastro de unidades, e a
+/// regra vem do algoritmo de contagem, da regra de recurso e dos procedimentos. As etapas e a classificação entram pela união com o que elas citam
 /// (<see cref="CodigosCitadosNaAvaliacao"/>), e a coleta, pelo que os formulários e os cálculos citam (<see cref="CodigosCitadosNaColeta"/>). Não confere o que cada código é.
 /// </summary>
 internal static class CodigosCitadosNoDocumento
@@ -111,7 +111,7 @@ internal static class CodigosCitadosNoDocumento
         citados = CitadosPelasBancasDasInclusoes(novas, citados);
         citados = mudamAsExigencias ? Unir(citados, NasExigencias(declaracoes)) : citados;
         CodigosDaColetaCitados coleta = CodigosCitadosNaColeta.Em(partes with { Formularios = novas.FormulariosNovos });
-        return citados with
+        return ComAsUnidadesDasBancas(citados, declaracoes.Etapas) with
         {
             DadosDoCandidato = CodigosDistintos.De([.. citados.DadosDoCandidato, .. avaliacao.DadosDoCandidato, .. coleta.DadosDoCandidato]),
             VersoesDeTermo = coleta.VersoesDeTermo,
@@ -183,7 +183,7 @@ internal static class CodigosCitadosNoDocumento
         BancaNoDocumento[] bancas = [.. fases.SelectMany(static fase => fase.Bancas)];
 
         return new(
-            CodigosDistintos.De([identificacao.UnidadeAdministradoraCodigo, .. fases.Select(static fase => fase.Referencias.UnidadeResponsavelCodigo)]),
+            CodigosDistintos.De([identificacao.UnidadeAdministradoraCodigo, .. fases.Select(static fase => fase.Referencias.UnidadeResponsavelCodigo), .. UnidadesDasBancas(declaracoes.Etapas)]),
             identificacao.TipoProcessoCodigo,
             CodigosDistintos.De(fases.Select(static fase => fase.Referencias.TipoFaseCodigo)),
             CodigosDistintos.De(bancas.Select(static banca => banca.TipoBancaCodigo)),
@@ -192,6 +192,12 @@ internal static class CodigosCitadosNoDocumento
             CodigosDistintos.DasRegras(ReferenciasDeRegra(identificacao, fases)),
             CodigosDistintos.De(fases.SelectMany(static fase => fase.Publicacoes.Produtos).Select(static produto => produto.AtoCodigo)));
     }
+
+    private static CodigosCitadosPorCadastro ComAsUnidadesDasBancas(CodigosCitadosPorCadastro citados, IEnumerable<EtapaNoDocumento> etapas) =>
+        citados with { Unidades = CodigosDistintos.De([.. citados.Unidades, .. UnidadesDasBancas(etapas)]) };
+
+    private static IEnumerable<string?> UnidadesDasBancas(IEnumerable<EtapaNoDocumento> etapas) =>
+        etapas.Select(static etapa => etapa.UnidadeDasBancasCodigo);
 
     private static IEnumerable<ReferenciaDeRegraNoDocumento> ReferenciasDeRegra(IdentificacaoNoDocumento identificacao, FaseNoDocumento[] fases)
     {
