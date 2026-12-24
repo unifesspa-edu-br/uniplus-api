@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CadastrosDaBanca;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using NSubstitute;
@@ -7,10 +9,12 @@ using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -48,16 +52,28 @@ public sealed class ItensDeConferenciaDoCadastroTests
         (await ItensAsync(cenario, versao)).Should().Equal(vem ? ["assinatura", "escola"] : ["assinatura"]);
     }
 
-    [Fact]
-    public async Task Abrir_ItemSobreDadoQueAVersaoNaoClassifica_NaoVemNemTemARespostaLida()
+    [Theory(DisplayName = "O item que também cita dado que a versão não coleta nem calcula só vem quando outra alternativa da condição se cumpre")]
+    [InlineData("PUBLICA", true)]
+    [InlineData("PRIVADA", false)]
+    [InlineData(null, false)]
+    public async Task Abrir_ItemComAlternativaSobreDadoForaDaVersao_SegueAOutraAlternativa(string? escola, bool vem)
     {
         CenarioDaConsultaDosCadastros cenario = Cenario();
-        Guid versao = cenario.Publicar(Item("desconhecido", 1, ExibicaoDeTeste.Quando("DADO_SEM_CLASSE", Operador.Igual, "SIM")));
+        if (escola is not null) cenario.Processo.Responder(CenarioDosDadosAnalisados.Escola, escola);
+        PredicadoDnf condicao = PredicadoDnf.CriarDeCondicoesAgrupadas([
+            (0, Condicao(CenarioDosDadosAnalisados.Escola, "PUBLICA")), (1, Condicao(VinculoComAUnifesspaDeTeste.Codigo, true))]).Value!;
+        Guid versao = cenario.Publicar(Item("vinculo", 1, condicao));
 
-        (await ItensAsync(cenario, versao)).Should().BeEmpty();
+        (await ItensAsync(cenario, versao)).Should().Equal(vem ? ["vinculo"] : []);
+    }
 
-        await cenario.Processo.Respostas.DidNotReceive().LerDosEnviosAsync(Arg.Any<IReadOnlyCollection<RespostasDeEnvios>>(),
-            Arg.Is<RespostasPedidas>(pedidas => pedidas.Dados.Contains("DADO_SEM_CLASSE")), Arg.Any<CancellationToken>());
+    [Fact(DisplayName = "O item que só depende de dado que a versão não coleta nem calcula não vem")]
+    public async Task Abrir_ItemSoSobreDadoForaDaVersao_NaoVem()
+    {
+        CenarioDaConsultaDosCadastros cenario = Cenario();
+        Guid versao = cenario.Publicar(Item("assinatura", 1), Item("vinculo", 2, ExibicaoDeTeste.Quando(VinculoComAUnifesspaDeTeste.Codigo, Operador.Igual, true)));
+
+        (await ItensAsync(cenario, versao)).Should().Equal("assinatura");
     }
 
     [Fact]
@@ -167,6 +183,9 @@ public sealed class ItensDeConferenciaDoCadastroTests
         aberto.IsFailure.Should().BeTrue();
         aberto.Error.Should().Be(falha);
     }
+
+    private static CondicaoDnf Condicao(string dado, object valor) =>
+        CondicaoDnf.Criar(dado, Operador.Igual, JsonSerializer.SerializeToElement(valor)).Value!;
 
     private static CenarioDaConsultaDosCadastros Cenario() => new([PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConsultar]);
 

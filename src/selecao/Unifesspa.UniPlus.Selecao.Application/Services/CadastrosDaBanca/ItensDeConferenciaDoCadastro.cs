@@ -18,7 +18,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Os itens que a banca confere num cadastro: os do edital da chamada que valem para a pessoa candidata e que quem consulta pode ver
-/// (UNI-REQ-0652). O item sobre dado que a versão não classifica nem chega a ser avaliado, e a resposta não diz que ele existe.
+/// (UNI-REQ-0652). O item vale quando a condição dele é verdadeira, ainda que outra alternativa dela cite dado que a versão não coleta nem
+/// calcula.
 /// </summary>
 public sealed class ItensDeConferenciaDoCadastro(
     LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao, AcessoAoConteudoDoCadastro acesso)
@@ -43,23 +44,23 @@ public sealed class ItensDeConferenciaDoCadastro(
         CadastroNaVersao cadastro, LeitorDosCadastros leitor, ItemDeConferencia[] comCondicao, CancellationToken cancellationToken)
     {
         if (comCondicao.Length == 0) return [];
-        Dictionary<string, ClassificacaoDeProtecao?> classes = ClassesDosDados(cadastro.Versao, comCondicao);
+        Dictionary<string, ClassificacaoDeProtecao> classes = ClassesDosDados(cadastro.Versao, comCondicao);
         IPermissoesDaProjecao decisoes = await acesso.DecidirAsync(leitor, [cadastro.Encaminhamento.InscricaoId],
-            classes.Values.OfType<ClassificacaoDeProtecao>().Select(static classe => (NaturezaDoItem.Dado, classe)), cancellationToken).ConfigureAwait(false);
-        return [.. comCondicao.Where(item => DadosDaPessoa(item).All(dado =>
-            classes[dado] is { } classe && decisoes.Permite(NaturezaDoItem.Dado, classe)))];
+            classes.Values.Select(static classe => (NaturezaDoItem.Dado, classe)), cancellationToken).ConfigureAwait(false);
+        return [.. comCondicao.Where(item => DadosDaPessoa(item).All(dado => decisoes.Permite(NaturezaDoItem.Dado, classes[dado])))];
     }
 
     // A modalidade da convocação não entra: ela já está no próprio cadastro, para quem o abre.
     private static IEnumerable<string> DadosDaPessoa(ItemDeConferencia item) =>
         item.Predicado!.DadosCitados.Where(static dado => !string.Equals(dado, ModalidadeDoCandidato.DadoDaConvocacao, StringComparison.Ordinal));
 
-    /// <summary>A classe que a versão congelou para cada dado citado; nula quando ela não a declara, e então o item não aparece.</summary>
-    private static Dictionary<string, ClassificacaoDeProtecao?> ClassesDosDados(ConfiguracaoVigente versao, ItemDeConferencia[] comCondicao)
+    /// <summary>A classe que a versão congelou para cada dado citado; o que ela não classifica conta como sensível.</summary>
+    private static Dictionary<string, ClassificacaoDeProtecao> ClassesDosDados(ConfiguracaoVigente versao, ItemDeConferencia[] comCondicao)
     {
         Dictionary<string, ClassificacaoDeProtecao> derivados = ProtecaoVigenteDasExigenciasDoProcesso.ClassificacaoDosDerivados(versao.DadosDerivados);
         return comCondicao.SelectMany(DadosDaPessoa).Distinct(StringComparer.Ordinal).ToDictionary(static dado => dado,
-            dado => ProtecaoDasExigencias.NivelDoDado(versao.Configuracao.Coleta.Campos, derivados, dado), StringComparer.Ordinal);
+            dado => ClassificacoesDeProtecao.Resolvida(ProtecaoDasExigencias.NivelDoDado(versao.Configuracao.Coleta.Campos, derivados, dado)),
+            StringComparer.Ordinal);
     }
 
     private async Task<Result<IReadOnlySet<ChaveLocal>>> QueValemAsync(
