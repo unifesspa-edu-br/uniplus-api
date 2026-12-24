@@ -12133,6 +12133,355 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/calculos-da-classificacao/{calculoId}/cursos/{ofertaCursoOrigemId}/pessoas": {
+      "get": {
+        "tags": [
+          "PessoasDoCalculoDaClassificacao"
+        ],
+        "operationId": "ListarPessoasDoCalculoDaClassificacao",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "calculoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ofertaCursoOrigemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "situacao",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/SituacaoNoCursoCodigo"
+            }
+          },
+          {
+            "name": "modalidade",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "remanejadas",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "include_total",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Cursor opaco AES-GCM emitido pelo servidor no header Link da p\u00E1gina anterior. Ausente na primeira p\u00E1gina. Cliente trata como string opaca \u2014 n\u00E3o decodificar (ADR-0026, ADR-0031).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Tamanho m\u00E1ximo da p\u00E1gina de resultados. Limites configurados em CursorPaginationOptions; valores fora do intervalo retornam 422 com code uniplus.pagination.limit_invalido (ADR-0026).",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "Dire\u00E7\u00E3o de navega\u00E7\u00E3o keyset (ADR-0089): \u0027next\u0027 (default) avan\u00E7a, \u0027prev\u0027 retrocede. Normalmente o cliente apenas segue o cursor opaco do rel=\u0022prev\u0022/rel=\u0022next\u0022 do header Link \u2014 que j\u00E1 inclui o direction correto.",
+            "schema": {
+              "enum": [
+                "next",
+                "prev"
+              ],
+              "type": "string",
+              "default": "next"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "headers": {
+              "Link": {
+                "description": "Links de navega\u00E7\u00E3o da pagina\u00E7\u00E3o (RFC 5988/8288). rel=\u0022self\u0022 sempre presente; rel=\u0022prev\u0022/rel=\u0022next\u0022 quando h\u00E1 p\u00E1gina anterior/pr\u00F3xima (ADR-0089). Cada link carrega o cursor opaco no par\u00E2metro \u0060cursor\u0060 e o \u0060direction\u0060 correspondente (ADR-0026).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "X-Page-Size": {
+                "description": "Quantidade de itens retornados na p\u00E1gina atual (sempre menor ou igual ao limit efetivo).",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              },
+              "X-Total-Count": {
+                "description": "Total de registros que atendem \u00E0 consulta \u2014 filtros e busca inclusive, nunca a tabela inteira. Presente apenas na resposta de quem pediu \u0060include_total=true\u0060; ausente nas demais (ADR-0026).",
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.uniplus.pessoa-do-calculo-da-classificacao.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PessoaDoCalculoDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-paginated": true
+      }
+    },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/calculos-da-classificacao/{calculoId}/cursos/{ofertaCursoOrigemId}/pessoas/{inscricaoId}": {
+      "get": {
+        "tags": [
+          "PessoasDoCalculoDaClassificacao"
+        ],
+        "operationId": "ObterPessoaDoCalculoDaClassificacao",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "calculoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "ofertaCursoOrigemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "inscricaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.detalhe-da-pessoa-do-calculo-da-classificacao.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetalheDaPessoaDoCalculoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos": {
       "post": {
         "tags": [
@@ -17466,7 +17815,7 @@
             }
           },
           "404": {
-            "description": "O processo n\u00E3o existe, ou a pessoa n\u00E3o o acompanha nem publica na unidade de alguma fase dele (uniplus.selecao.processo_seletivo.nao_encontrado).",
+            "description": "O processo n\u00E3o existe, ou a pessoa n\u00E3o o acompanha, nem publica ou consulta a classifica\u00E7\u00E3o na unidade de alguma fase dele (uniplus.selecao.processo_seletivo.nao_encontrado).",
             "content": {
               "application/problem\u002Bjson": {
                 "schema": {
@@ -21652,6 +22001,21 @@
           }
         }
       },
+      "AreaDoEnemNoCalculoDto": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
       "AreaPesoAreaEnemCongeladaDto": {
         "required": [
           "codigo",
@@ -23528,6 +23892,25 @@
         "type": "string",
         "description": "- \u0060ETAPA\u0060: Etapa \u2014 Regra sobre as etapas do processo seletivo.\n- \u0060MODALIDADE\u0060: Modalidade \u2014 Regra sobre as modalidades de concorr\u00EAncia e a reserva de vagas.\n- \u0060DESEMPATE\u0060: Desempate \u2014 Regra sobre os crit\u00E9rios de desempate.\n- \u0060DOCUMENTO\u0060: Documento \u2014 Regra sobre os documentos exigidos dos candidatos.\n- \u0060FADA\u0060: Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso (FADA) \u2014 Regra sobre o Fator de Atenua\u00E7\u00E3o das Desigualdades de Acesso (FADA).\n- \u0060ATENDIMENTO\u0060: Atendimento \u2014 Regra sobre o atendimento especializado.\n- \u0060OUTROS\u0060: Outros \u2014 Regra que n\u00E3o pertence a nenhuma das outras categorias."
       },
+      "CausaDaEliminacaoDto": {
+        "required": [
+          "codigo",
+          "rotulo",
+          "descricao"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          }
+        }
+      },
       "CausaDaPendenciaDoCalculoCodigo": {
         "enum": [
           "CONFLITO_DO_INEP",
@@ -23915,6 +24298,22 @@
             "items": {
               "$ref": "#/components/schemas/GrupoColetadoDto"
             }
+          }
+        }
+      },
+      "ColocacaoNaListaDeEsperaDto": {
+        "required": [
+          "modalidade",
+          "colocacao"
+        ],
+        "type": "object",
+        "properties": {
+          "modalidade": {
+            "$ref": "#/components/schemas/ModalidadeDaPessoaNoCalculoDto"
+          },
+          "colocacao": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -26586,6 +26985,32 @@
           }
         }
       },
+      "DesempateDaPessoaDto": {
+        "required": [
+          "codigo",
+          "rotulo",
+          "area"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/RegraDeDesempateCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "area": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AreaDoEnemNoCalculoDto"
+              }
+            ]
+          }
+        }
+      },
       "DesempateDaVotacao": {
         "required": [
           "codigo",
@@ -26705,6 +27130,141 @@
           }
         }
       },
+      "DetalheDaPessoaDoCalculoDto": {
+        "required": [
+          "edicoes",
+          "inscricaoId",
+          "numeroInscricao",
+          "opcao",
+          "eliminada",
+          "posicao",
+          "notaFinal",
+          "notaSemAcrescimo",
+          "acrescimoAplicado",
+          "empateSemCriterio",
+          "causasDaEliminacao"
+        ],
+        "type": "object",
+        "properties": {
+          "edicoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EdicaoDaPessoaNoCalculoDto"
+            }
+          },
+          "inscricaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroInscricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "opcao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "eliminada": {
+            "type": "boolean"
+          },
+          "posicao": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "notaFinal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "notaSemAcrescimo": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "acrescimoAplicado": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "situacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SituacaoNoCurso"
+              }
+            ]
+          },
+          "modalidades": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ModalidadeDaPessoaNoCalculoDto"
+            }
+          },
+          "vaga": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VagaDaPessoaNoCalculoDto"
+              }
+            ]
+          },
+          "colocacoesNaListaDeEspera": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ColocacaoNaListaDeEsperaDto"
+            }
+          },
+          "desempate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DesempateDaPessoaDto"
+              }
+            ]
+          },
+          "empateSemCriterio": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "causasDaEliminacao": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EliminacaoNaEdicaoDto"
+            }
+          }
+        }
+      },
       "DetalheDoCalculoDaClassificacaoDto": {
         "required": [
           "id",
@@ -26715,7 +27275,9 @@
           "calculadoPorNome",
           "vigente",
           "totais",
-          "cursos"
+          "cursos",
+          "podeVerNome",
+          "podeVerModalidade"
         ],
         "type": "object",
         "properties": {
@@ -26755,6 +27317,12 @@
             "items": {
               "$ref": "#/components/schemas/CursoNoCalculoDto"
             }
+          },
+          "podeVerNome": {
+            "type": "boolean"
+          },
+          "podeVerModalidade": {
+            "type": "boolean"
           }
         }
       },
@@ -31925,6 +32493,81 @@
           }
         }
       },
+      "EdicaoDaPessoaNoCalculoDto": {
+        "required": [
+          "edicao",
+          "situacao",
+          "valor",
+          "valorSemAcrescimo",
+          "notasDasAreas",
+          "usada",
+          "motivoDaEscolha",
+          "areaDoDesempate",
+          "zeroPorAusencia",
+          "causas"
+        ],
+        "type": "object",
+        "properties": {
+          "edicao": {
+            "type": "string"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDaEdicaoComparada"
+          },
+          "valor": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "valorSemAcrescimo": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "notasDasAreas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotaDaAreaNoCalculoDto"
+            }
+          },
+          "usada": {
+            "type": "boolean"
+          },
+          "motivoDaEscolha": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MotivoDaEscolhaDaEdicao"
+              }
+            ]
+          },
+          "areaDoDesempate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AreaDoEnemNoCalculoDto"
+              }
+            ]
+          },
+          "zeroPorAusencia": {
+            "type": "boolean"
+          },
+          "causas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CausaDaEliminacaoDto"
+            }
+          }
+        }
+      },
       "EdicaoDoEnemDto": {
         "required": [
           "edicao",
@@ -32092,6 +32735,28 @@
           },
           "descricao": {
             "type": "string"
+          }
+        }
+      },
+      "EliminacaoNaEdicaoDto": {
+        "required": [
+          "edicao",
+          "zeroPorAusencia",
+          "causas"
+        ],
+        "type": "object",
+        "properties": {
+          "edicao": {
+            "type": "string"
+          },
+          "zeroPorAusencia": {
+            "type": "boolean"
+          },
+          "causas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CausaDaEliminacaoDto"
+            }
           }
         }
       },
@@ -36361,6 +37026,21 @@
           }
         }
       },
+      "ModalidadeDaPessoaNoCalculoDto": {
+        "required": [
+          "codigo",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
       "ModalidadeDistribuidaDto": {
         "required": [
           "codigo",
@@ -36726,6 +37406,31 @@
         "type": "string",
         "description": "- \u0060EDITAL_RETIFICADO\u0060: O edital foi retificado depois do c\u00E1lculo\n- \u0060FORMA_DE_CALCULAR_ALTERADA\u0060: A forma de calcular do sistema mudou depois do c\u00E1lculo\n- \u0060DADOS_COM_PENDENCIA\u0060: H\u00E1 pend\u00EAncia que impede calcular de novo\n- \u0060DADOS_ALTERADOS\u0060: Os dados usados mudaram depois do c\u00E1lculo"
       },
+      "MotivoDaEscolhaDaEdicao": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/MotivoDaEscolhaDaEdicaoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "MotivoDaEscolhaDaEdicaoCodigo": {
+        "enum": [
+          "SO_UMA_EDICAO_VALIDA",
+          "MAIOR_NOTA",
+          "DESEMPATE_POR_AREA",
+          "EDICAO_MAIS_RECENTE"
+        ],
+        "type": "string",
+        "description": "- \u0060SO_UMA_EDICAO_VALIDA\u0060: S\u00F3 uma edi\u00E7\u00E3o v\u00E1lida\n- \u0060MAIOR_NOTA\u0060: Maior nota\n- \u0060DESEMPATE_POR_AREA\u0060: Desempate por \u00E1rea\n- \u0060EDICAO_MAIS_RECENTE\u0060: Edi\u00E7\u00E3o mais recente"
+      },
       "MotivoDaIndicacaoDaNota": {
         "required": [
           "codigo",
@@ -37056,6 +37761,26 @@
         "properties": {
           "valor": {
             "type": "string"
+          }
+        }
+      },
+      "NotaDaAreaNoCalculoDto": {
+        "required": [
+          "area",
+          "nota",
+          "presente"
+        ],
+        "type": "object",
+        "properties": {
+          "area": {
+            "$ref": "#/components/schemas/AreaDoEnemNoCalculoDto"
+          },
+          "nota": {
+            "type": "number",
+            "format": "double"
+          },
+          "presente": {
+            "type": "boolean"
           }
         }
       },
@@ -38821,6 +39546,134 @@
           "fim": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PessoaDoCalculoDto": {
+        "required": [
+          "inscricaoId",
+          "numeroInscricao",
+          "opcao",
+          "eliminada",
+          "posicao",
+          "notaFinal",
+          "notaSemAcrescimo",
+          "acrescimoAplicado",
+          "empateSemCriterio",
+          "causasDaEliminacao"
+        ],
+        "type": "object",
+        "properties": {
+          "inscricaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numeroInscricao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "opcao": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "eliminada": {
+            "type": "boolean"
+          },
+          "posicao": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "notaFinal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "notaSemAcrescimo": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "acrescimoAplicado": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "situacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SituacaoNoCurso"
+              }
+            ]
+          },
+          "modalidades": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ModalidadeDaPessoaNoCalculoDto"
+            }
+          },
+          "vaga": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/VagaDaPessoaNoCalculoDto"
+              }
+            ]
+          },
+          "colocacoesNaListaDeEspera": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ColocacaoNaListaDeEsperaDto"
+            }
+          },
+          "desempate": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DesempateDaPessoaDto"
+              }
+            ]
+          },
+          "empateSemCriterio": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "causasDaEliminacao": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EliminacaoNaEdicaoDto"
+            }
           }
         }
       },
@@ -41623,6 +42476,17 @@
           }
         }
       },
+      "RegraDeDesempateCodigo": {
+        "enum": [
+          "DESEMPATE_MAIOR_NOTA_ETAPA",
+          "DESEMPATE_MAIOR_IDADE",
+          "DESEMPATE_IDOSO",
+          "DESEMPATE_CONDICAO_SOBRE_DADO",
+          "DESEMPATE_MAIOR_NOTA_AREA_ENEM"
+        ],
+        "type": "string",
+        "description": "- \u0060DESEMPATE_MAIOR_NOTA_ETAPA\u0060: Prioriza a maior nota na etapa \u2014 Ordena pela nota de uma etapa do processo.\n- \u0060DESEMPATE_MAIOR_IDADE\u0060: Prioriza a maior idade \u2014 Ordena pela data de nascimento.\n- \u0060DESEMPATE_IDOSO\u0060: Prioriza a pessoa idosa \u2014 Prioriza quem atinge a idade m\u00EDnima definida.\n- \u0060DESEMPATE_CONDICAO_SOBRE_DADO\u0060: Prioriza quem atende a uma condi\u00E7\u00E3o \u2014 Prioriza quem atende a uma condi\u00E7\u00E3o sobre um dado do candidato.\n- \u0060DESEMPATE_MAIOR_NOTA_AREA_ENEM\u0060: Prioriza a maior nota por \u00E1rea do ENEM \u2014 Ordena pela maior nota nas \u00E1reas do ENEM, na ordem declarada."
+      },
       "RegraDeDivisaoDeVotos": {
         "required": [
           "codigo",
@@ -42759,6 +43623,30 @@
         ],
         "type": "string"
       },
+      "SituacaoDaEdicaoComparada": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDaEdicaoComparadaCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDaEdicaoComparadaCodigo": {
+        "enum": [
+          "VALIDA",
+          "ELIMINADA",
+          "SEM_RESULTADO"
+        ],
+        "type": "string",
+        "description": "- \u0060VALIDA\u0060: V\u00E1lida\n- \u0060ELIMINADA\u0060: Eliminada\n- \u0060SEM_RESULTADO\u0060: Sem resultado no INEP"
+      },
       "SituacaoDaOfertaNoCalculo": {
         "required": [
           "codigo",
@@ -43092,6 +43980,34 @@
         ],
         "type": "string",
         "description": "- \u0060RASCUNHO\u0060: Rascunho \u2014 A inscri\u00E7\u00E3o est\u00E1 em preenchimento.\n- \u0060ENVIADA\u0060: Enviada \u2014 A inscri\u00E7\u00E3o foi enviada.\n- \u0060CANCELADA\u0060: Cancelada \u2014 A inscri\u00E7\u00E3o enviada foi cancelada."
+      },
+      "SituacaoNoCurso": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoNoCursoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoNoCursoCodigo": {
+        "enum": [
+          "ELIMINADA",
+          "CLASSIFICADA",
+          "EM_DISPUTA",
+          "LISTA_DE_ESPERA",
+          "CLASSIFICADA_EM_OUTRO_CURSO",
+          "RESULTADO_NAO_DEFINIDO",
+          "NAO_CLASSIFICADA"
+        ],
+        "type": "string",
+        "description": "- \u0060ELIMINADA\u0060: Eliminada\n- \u0060CLASSIFICADA\u0060: Classificada\n- \u0060EM_DISPUTA\u0060: Em disputa pela \u00FAltima vaga\n- \u0060LISTA_DE_ESPERA\u0060: Na lista de espera\n- \u0060CLASSIFICADA_EM_OUTRO_CURSO\u0060: Classificada em outro curso\n- \u0060RESULTADO_NAO_DEFINIDO\u0060: Resultado ainda n\u00E3o definido\n- \u0060NAO_CLASSIFICADA\u0060: N\u00E3o classificada"
       },
       "SnapshotVigenteDto": {
         "required": [
@@ -44341,6 +45257,25 @@
           }
         }
       },
+      "VagaDaPessoaNoCalculoDto": {
+        "required": [
+          "modalidadeDaVaga",
+          "modalidadeUtilizada",
+          "remanejada"
+        ],
+        "type": "object",
+        "properties": {
+          "modalidadeDaVaga": {
+            "$ref": "#/components/schemas/ModalidadeDaPessoaNoCalculoDto"
+          },
+          "modalidadeUtilizada": {
+            "$ref": "#/components/schemas/ModalidadeDaPessoaNoCalculoDto"
+          },
+          "remanejada": {
+            "type": "boolean"
+          }
+        }
+      },
       "VagaOfertadaDto": {
         "required": [
           "id",
@@ -44684,6 +45619,9 @@
     },
     {
       "name": "ObrigatoriedadeLegal"
+    },
+    {
+      "name": "PessoasDoCalculoDaClassificacao"
     },
     {
       "name": "ProcessoSeletivo"
