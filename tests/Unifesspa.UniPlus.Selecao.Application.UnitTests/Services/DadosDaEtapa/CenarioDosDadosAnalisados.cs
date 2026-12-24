@@ -22,8 +22,8 @@ using DocumentoDaVersao = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Pu
 
 /// <summary>
 /// Um processo com as versões que o teste publicar, cada uma com as etapas e as exigências dela, em que a inscrição pergunta o CPF,
-/// a cor ou raça, a deficiência, o CID, a escola, o nome da mãe, o RG, a data de nascimento, os membros da família e os dependentes, e uma
-/// inscrição enviada com as respostas que o teste der.
+/// os nomes, a cor ou raça, a deficiência, o CID, a escola, o nome da mãe, o RG, o número da CIN, a data de nascimento, os membros da família
+/// e os dependentes, e uma inscrição enviada com as respostas que o teste der.
 /// </summary>
 internal sealed class CenarioDosDadosAnalisados
 {
@@ -34,6 +34,8 @@ internal sealed class CenarioDosDadosAnalisados
     internal const string Escola = "TIPO_ESCOLA";
     internal const string Familia = "COMPOSICAO_FAMILIAR";
     internal const string NomeDoMembro = "NOME_MEMBRO_FAMILIA";
+    internal const string CpfDoMembro = "CPF_MEMBRO_FAMILIA";
+    internal const string NomeDeQuemEDaFamilia = "Pessoa de teste";
     internal const string Dependentes = "DEPENDENTES";
     internal const string CpfDoDependente = "CPF_DEPENDENTE";
     internal const string RendaDeclarada = "RENDA_DECLARADA";
@@ -92,6 +94,9 @@ internal sealed class CenarioDosDadosAnalisados
     /// <summary>Se a própria pessoa candidata é um dos membros da família na próxima versão publicada.</summary>
     internal bool FamiliaIncluiCandidato { get; set; }
 
+    /// <summary>Se o CPF de cada familiar é obrigatório na próxima versão publicada.</summary>
+    internal bool CpfDoMembroObrigatorio { get; set; }
+
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
 
     internal IInscricaoRepository Inscricoes { get; } = Substitute.For<IInscricaoRepository>();
@@ -141,7 +146,22 @@ internal sealed class CenarioDosDadosAnalisados
     }
 
     internal CenarioDosDadosAnalisados ComMembro(string id, string parentesco, string nascimento) => ComPessoa(Familia, id,
-        (CandidatoComoMembro.DadoParentesco, parentesco), (IdadeDoMembro.Nascimento, nascimento), (NomeDoMembro, "Pessoa de teste"));
+        (CandidatoComoMembro.DadoParentesco, parentesco), (IdadeDoMembro.Nascimento, nascimento), (NomeDoMembro, NomeDeQuemEDaFamilia));
+
+    /// <summary>O familiar com o nome e o CPF dele.</summary>
+    internal CenarioDosDadosAnalisados ComFamiliar(string id, string parentesco, string nome, string cpf) => ComPessoa(Familia, id,
+        (CandidatoComoMembro.DadoParentesco, parentesco), (NomeDoMembro, nome), (CpfDoMembro, cpf));
+
+    /// <summary>A própria pessoa candidata como membro da família, sem o nome nem o CPF, que o formulário não pergunta de novo.</summary>
+    internal CenarioDosDadosAnalisados ComMembroCandidato(string id) =>
+        ComPessoa(Familia, id, (CandidatoComoMembro.DadoParentesco, CandidatoComoMembro.ProprioCandidato));
+
+    /// <summary>A resposta à pergunta sobre usar o nome social, com os dois nomes.</summary>
+    internal CenarioDosDadosAnalisados ComNomes(string civil, string social, bool desejaNomeSocial)
+    {
+        _respostas[ConjuntoBasicoDaInscricao.DesejaNomeSocial] = JsonSerializer.SerializeToElement(desejaNomeSocial);
+        return Responder(ConjuntoBasicoDaInscricao.Nome, civil).Responder(ConjuntoBasicoDaInscricao.NomeSocial, social);
+    }
 
     /// <summary>O familiar com a idade ou a maioridade que o envio gravou, na data em que foi calculada.</summary>
     internal CenarioDosDadosAnalisados ComMembroComIdadeGravada(string id, string nascimento, string dado, object valor, DateOnly referencia)
@@ -196,7 +216,7 @@ internal sealed class CenarioDosDadosAnalisados
         FormularioProcesso[] daHabilitacao = ComHabilitacao ? [Formulario(PapelDoFormularioDeTeste.Habilitacao, chamada)] : [];
         ConfiguracaoPublicada comPerguntas = VersoesPublicadasDeTeste.Versao([formulario, .. daHabilitacao],
             [.. Perguntas(formulario), .. daHabilitacao.Select(static habilitacao => Pergunta(RendaDeclarada, 1, "PESSOAL", habilitacao).DeTexto("LIVRE").Construir())],
-            [GrupoDaFamilia(formulario, FamiliaIncluiCandidato), GrupoDosDependentes(formulario)], [inscricao]);
+            [GrupoDaFamilia(formulario, FamiliaIncluiCandidato, CpfDoMembroObrigatorio), GrupoDosDependentes(formulario)], [inscricao]);
         ConfiguracaoPublicada comEtapas = BancasDaChamadaDeTeste.Configuracao(chamada, etapas,
             ItensDeConferencia.Keys.ToDictionary(static chave => chave, static _ => (string[]?)null),
             ConfiguracaoPublicadaDeTeste.ComExigencias(comPerguntas, exigencias), ItensDeConferencia);
@@ -222,18 +242,24 @@ internal sealed class CenarioDosDadosAnalisados
         Pergunta(NomeDaMae, 8, "PESSOAL", formulario).DeTexto("NOME_PESSOA").Construir(),
         Pergunta(NumeroDoRg, 9, "IDENTIFICADOR", formulario).DeTexto("LIVRE").Construir(),
         Pergunta(Nascimento, 10, "PESSOAL", formulario).DoTipo(TipoDeCampo.Data).Construir(),
+        Pergunta(ConjuntoBasicoDaInscricao.Nome, 11, "IDENTIFICADOR", formulario).DeTexto("NOME_PESSOA").Construir(),
+        Pergunta(ConjuntoBasicoDaInscricao.DesejaNomeSocial, 12, "PESSOAL", formulario).Construir(),
+        Pergunta(ConjuntoBasicoDaInscricao.NomeSocial, 13, "IDENTIFICADOR", formulario).DeTexto("NOME_PESSOA").Construir(),
+        Pergunta(ConjuntoBasicoDaInscricao.CinNumero, 14, "IDENTIFICADOR", formulario).DeTexto("CPF").Construir(),
     ];
 
     private static DadoColetadoDeTeste Pergunta(string codigo, int ordem, string classe, FormularioProcesso formulario) =>
         DadoColetadoDeTeste.Coletando(codigo, ordem).ComClassificacao(classe).NaSecao(FormularioDeTeste.Secao).NoFormulario(formulario);
 
-    private static GrupoColetado GrupoDaFamilia(FormularioProcesso formulario, bool incluiCandidato) =>
+    private static GrupoColetado GrupoDaFamilia(FormularioProcesso formulario, bool incluiCandidato, bool cpfObrigatorio) =>
         GrupoColetadoDeTeste.Agrupando(Familia, 6).NoFormulario(formulario).IncluindoOCandidato(incluiCandidato)
             .ComOcorrencias(incluiCandidato ? 1 : 0, 5).ComCampos(
             DadoColetadoDeTeste.Coletando(CandidatoComoMembro.DadoParentesco, 0).ComClassificacao("PESSOAL").DoTipo(TipoDeCampo.EscolhaUnica)
                 .ComObrigatoriedade(incluiCandidato ? Obrigatoriedade.Sempre : Obrigatoriedade.Nunca).Construir(),
-            DadoColetadoDeTeste.Coletando(NomeDoMembro, 1).ComClassificacao("IDENTIFICADOR").DeTexto("LIVRE").Construir(),
-            DadoColetadoDeTeste.Coletando(IdadeDoMembro.Nascimento, 2).ComClassificacao("PESSOAL").DoTipo(TipoDeCampo.Data).Construir()).Construir();
+            DadoColetadoDeTeste.Coletando(NomeDoMembro, 1).ComClassificacao("IDENTIFICADOR").DeTexto("NOME_PESSOA").Construir(),
+            DadoColetadoDeTeste.Coletando(IdadeDoMembro.Nascimento, 2).ComClassificacao("PESSOAL").DoTipo(TipoDeCampo.Data).Construir(),
+            DadoColetadoDeTeste.Coletando(CpfDoMembro, 3).ComClassificacao("IDENTIFICADOR").DeTexto("CPF")
+                .ComObrigatoriedade(cpfObrigatorio ? Obrigatoriedade.Sempre : Obrigatoriedade.Nunca).Construir()).Construir();
 
     private static GrupoColetado GrupoDosDependentes(FormularioProcesso formulario) =>
         GrupoColetadoDeTeste.Agrupando(Dependentes, 7).NoFormulario(formulario).ComCampos(

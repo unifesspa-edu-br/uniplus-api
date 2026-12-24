@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
@@ -27,6 +28,9 @@ internal sealed record DocumentosEDadosDoCadastro(
 {
     /// <summary>O valor desses dados: o que a pessoa candidata declarou e os dados calculados.</summary>
     internal required DadosAnalisadosLidos DadosLidos { get; init; }
+
+    /// <summary>Os nomes da pessoa candidata e, para a banca que os vê, o CPF dela e as pessoas da família.</summary>
+    internal required IdentificacaoNoCadastro Identificacao { get; init; }
 
     /// <summary>O comprovante mais recente de cada envio cujas respostas a leitura usa, mesmo sem documento.</summary>
     internal IReadOnlyList<Guid> ComprovantesDasRespostas { get; init; } = [];
@@ -63,12 +67,15 @@ internal sealed record DocumentoDoCadastro(DocumentoExigido Exigencia, string? G
 {
     /// <summary>
     /// Se ainda não se sabe se a exigência se aplica, por faltar resposta ou por depender de fase posterior, ou se a pessoa passa pela etapa.
-    /// Nenhum dado se abre por causa dela.
+    /// A condição dela não abre nenhum dado.
     /// </summary>
     internal bool Indefinida { get; init; }
 
-    /// <summary>Como a pessoa do grupo é identificada para a banca; nulo quando o documento é de exigência que não se repete por pessoa.</summary>
-    internal string? RotuloDaPessoa { get; init; }
+    /// <summary>A pessoa do grupo, como a banca a identifica; nula quando o documento é de exigência que não se repete por pessoa.</summary>
+    internal PessoaDoItemDto? Pessoa { get; init; }
+
+    /// <summary>Os dados que o documento comprova; nulo quando a exigência não declara nenhum ou não se sabe se a pessoa passa pela etapa.</summary>
+    internal DadosComprovadosPeloDocumento? Comprovados { get; init; }
 
     internal bool ConteudoPrecisaSerJulgado => Arquivos.Count > 0;
 

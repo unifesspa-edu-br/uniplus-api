@@ -157,6 +157,7 @@ internal sealed class CenarioDoParecerDeTeste
         ComprovantesDasRespostas = ComprovantesLidos,
         Comprovacao = ItensDaAnaliseDeTeste.ComTudoEnviado(),
         PublicoIndefinido = false,
+        Identificacao = new(null, null, null, new Dictionary<(string Grupo, string OcorrenciaId), IdentificacaoDoFamiliar>()),
         DadosLidos = new(
             new(new Dictionary<string, JsonElement>(), new Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>>()),
             [], new Dictionary<(string Grupo, string OcorrenciaId), string>(), DecisoesDaProjecao.Vazia),

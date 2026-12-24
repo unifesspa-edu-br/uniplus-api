@@ -66,6 +66,7 @@ public sealed class ExigenciasDaBancaTests
         daBanca.Abre(_renda.Id).Should().BeTrue();
         daBanca.Abre(_laudo.Id).Should().BeTrue();
         daBanca.Abre(_doRecurso.Id).Should().BeFalse();
+        daBanca.MostraCpfEFamilia.Should().BeTrue();
     }
 
     [Fact(DisplayName = "A heteroidentificação e a biopsicossocial ligadas à pré-análise abrem só as próprias exigências")]
@@ -88,11 +89,12 @@ public sealed class ExigenciasDaBancaTests
         daBanca.Abre(_daInscricao.Id).Should().BeFalse();
     }
 
-    [Fact(DisplayName = "A banca da pré-análise abre só o que os formulários da produtora dela pedem")]
+    [Fact(DisplayName = "A banca da pré-análise abre só o que os formulários da produtora dela pedem, e vê o CPF e a família")]
     public void De_BancaDaPreAnalise_AbreSoAsDaProdutora()
     {
         ExigenciasDaBanca daBanca = De(_preAnalise);
 
+        daBanca.MostraCpfEFamilia.Should().BeTrue();
         daBanca.SoParaConferir.Should().BeEmpty();
         daBanca.Abre(_laudo.Id).Should().BeTrue();
         daBanca.Abre(_daInscricao.Id).Should().BeFalse();
@@ -103,6 +105,7 @@ public sealed class ExigenciasDaBancaTests
     {
         daBanca.DaEtapa.Should().BeEquivalentTo(proprias.Select(static documento => documento.Id));
         daBanca.SoParaConferir.Should().BeEmpty();
+        daBanca.MostraCpfEFamilia.Should().BeFalse();
     }
 
     private ExigenciasDaBanca De(EtapaProcesso etapa) => ExigenciasDaBanca.De(_configuracao, etapa.Bancas.Single());

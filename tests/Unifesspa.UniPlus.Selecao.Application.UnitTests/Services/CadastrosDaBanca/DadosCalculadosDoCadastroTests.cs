@@ -73,7 +73,8 @@ public sealed class DadosCalculadosDoCadastroTests
         IReadOnlyList<DadosCalculadosDaPessoaDto> calculados = await _cenario.ListarCalculadosAsync(cadastro);
 
         DadosCalculadosDaPessoaDto mae = calculados.Should().ContainSingle().Subject;
-        mae.Pessoa.Should().Be(new PessoaDoItemDto("m-2", "Integrante 2")).And.Be((await _cenario.ListarItensAsync(cadastro)).Itens.Single().Pessoa);
+        mae.Pessoa.Should().Be(new PessoaDoItemDto("m-2", "Integrante 2") { GrupoCodigo = Familia });
+        (await _cenario.ListarItensAsync(cadastro)).Itens.Single().Pessoa.Should().Be(mae.Pessoa! with { Nome = NomeDeQuemEDaFamilia });
         (mae.Itens.Single().DadoCodigo, mae.Itens.Single().Valor!.Value.GetString()).Should().Be((IdadeDoMembro.Idade, "47"));
         Json(calculados).Should().NotContain("m-1").And.NotContain("1980").And.NotContain("NASCIMENTO");
     }
@@ -114,7 +115,7 @@ public sealed class DadosCalculadosDoCadastroTests
             _cenario, DeCadaFamiliar((IdadeDoMembro.Maioridade, true)), DaEtapa(ClassificacaoDeProtecao.Pessoal, (IdadeNoEnvio, 18)));
 
         (await _cenario.ListarCalculadosAsync(cadastro)).Select(static calculado => calculado.Pessoa)
-            .Should().Equal(null, new PessoaDoItemDto("z", "Integrante 1"), new PessoaDoItemDto("a", "Integrante 2"));
+            .Should().Equal(null, new PessoaDoItemDto("z", "Integrante 1") { GrupoCodigo = Familia }, new PessoaDoItemDto("a", "Integrante 2") { GrupoCodigo = Familia });
     }
 
     [Fact(DisplayName = "A pessoa candidata que é um dos familiares tem ali a idade calculada da data de nascimento dela")]
@@ -126,7 +127,7 @@ public sealed class DadosCalculadosDoCadastroTests
 
         DadosCalculadosDaPessoaDto candidata = (await _cenario.ListarCalculadosAsync(cadastro)).Should().ContainSingle().Subject;
 
-        (candidata.Pessoa, candidata.Itens.Single().Valor!.Value.GetString()).Should().Be((new PessoaDoItemDto("eu", "Pessoa candidata"), "18"));
+        (candidata.Pessoa, candidata.Itens.Single().Valor!.Value.GetString()).Should().Be((new PessoaDoItemDto("eu", "Pessoa candidata") { GrupoCodigo = Familia }, "18"));
     }
 
     [Fact(DisplayName = "A idade que diz quem passa pela etapa aparece, ainda que nenhuma exigência a cite")]

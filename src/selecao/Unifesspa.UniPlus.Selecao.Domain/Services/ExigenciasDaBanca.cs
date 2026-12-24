@@ -26,22 +26,31 @@ internal sealed class ExigenciasDaBanca
     /// </summary>
     internal IReadOnlySet<Guid> SoParaConferir { get; }
 
+    /// <summary>
+    /// Se a banca vê o CPF, da pessoa candidata ou de outra, e os dados de cada pessoa da família: a que analisa os documentos da habilitação e
+    /// a que os confere antes dela, na pré-análise.
+    /// </summary>
+    internal bool MostraCpfEFamilia { get; private init; }
+
     internal static ExigenciasDaBanca De(ConfiguracaoPublicada configuracao, BancaDaEtapa banca)
     {
-        // Heteroidentificação e biopsicossocial abrem só os da própria etapa: laudos e documentos de renda não lhes cabem.
-        if (!banca.Tipo.AvaliaODecisao(TipoMotivoDeDecisao.AnaliseDocumental))
-        {
-            return SoDaEtapa(configuracao, banca.EtapaProcessoId);
-        }
+        bool analisaDocumentos = banca.Tipo.AvaliaODecisao(TipoMotivoDeDecisao.AnaliseDocumental);
+        bool mostraCpfEFamilia = analisaDocumentos || banca.Tipo.Papel == PapelDaBanca.ConfereEPedeReenvio;
+
+        // Pré-análise, heteroidentificação e biopsicossocial abrem só os da própria etapa: os demais da habilitação não lhes cabem.
+        if (!analisaDocumentos) return SoDaEtapa(configuracao, banca.EtapaProcessoId, mostraCpfEFamilia);
 
         HashSet<Guid> daEtapa = DadosQueAEtapaAnalisa.ExigenciasDaEtapa(configuracao, banca.EtapaProcessoId);
         EtapaProcesso etapa = configuracao.Avaliacao.Etapas.Single(candidata => candidata.Id == banca.EtapaProcessoId);
-        return new(daEtapa, DaFaseDaEtapa(configuracao, etapa).Union(DaPreAnalise(configuracao, etapa)).Except(daEtapa).ToHashSet());
+        return new(daEtapa, DaFaseDaEtapa(configuracao, etapa).Union(DaPreAnalise(configuracao, etapa)).Except(daEtapa).ToHashSet())
+        {
+            MostraCpfEFamilia = mostraCpfEFamilia,
+        };
     }
 
     /// <summary>Só as exigências da etapa, para a banca que não confere os demais documentos da habilitação.</summary>
-    internal static ExigenciasDaBanca SoDaEtapa(ConfiguracaoPublicada configuracao, Guid etapaId) =>
-        new(DadosQueAEtapaAnalisa.ExigenciasDaEtapa(configuracao, etapaId), new HashSet<Guid>());
+    internal static ExigenciasDaBanca SoDaEtapa(ConfiguracaoPublicada configuracao, Guid etapaId, bool mostraCpfEFamilia = false) =>
+        new(DadosQueAEtapaAnalisa.ExigenciasDaEtapa(configuracao, etapaId), new HashSet<Guid>()) { MostraCpfEFamilia = mostraCpfEFamilia };
 
     /// <summary>Se a banca abre o documento da exigência, para decidir ou só para conferir.</summary>
     internal bool Abre(Guid exigenciaId) => DaEtapa.Contains(exigenciaId) || SoParaConferir.Contains(exigenciaId);

@@ -207,7 +207,9 @@ public sealed class ItensDoCadastroAbertoTests
         IReadOnlyList<ItemDoCadastroDto> itens = (await _cenario.ListarItensAsync(cadastro)).Itens;
 
         itens.Select(static item => item.Pessoa).Should().Equal(
-            new PessoaDoItemDto("m-1", "Integrante 1"), new PessoaDoItemDto("eu", "Pessoa candidata"), new PessoaDoItemDto("m-2", "Integrante 2"));
+            DaFamilia("m-1", "Integrante 1") with { Nome = CenarioDosDadosAnalisados.NomeDeQuemEDaFamilia },
+            DaFamilia("eu", "Pessoa candidata"),
+            DaFamilia("m-2", "Integrante 2") with { Nome = CenarioDosDadosAnalisados.NomeDeQuemEDaFamilia });
         itens.Select(static item => item.ItemId).Should().OnlyHaveUniqueItems().And.NotContainNulls();
     }
 
@@ -220,6 +222,8 @@ public sealed class ItensDoCadastroAbertoTests
 
         (await _cenario.ListarItensAsync(cadastro)).Itens.Select(static item => item.Exigencia.Id).Should().Equal(daEtapa.DocumentoExigido!.Id);
     }
+
+    private static PessoaDoItemDto DaFamilia(string ocorrenciaId, string rotulo) => new(ocorrenciaId, rotulo) { GrupoCodigo = CenarioDosDadosAnalisados.Familia };
 
     private Guid Publicar(params RegraDeComprovacao[] regras) => _cenario.Processo.Publicar([_cenario.Etapa], regras);
 

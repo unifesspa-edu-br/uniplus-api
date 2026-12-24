@@ -38,8 +38,8 @@ public sealed class DocumentosDoCadastro(AcessoAoConteudoDoCadastro acesso, Leit
         return Result<IReadOnlyDictionary<Guid, DocumentosEDadosDoCadastro>>.Success(obtidos);
     }
 
-    private static (Guid, Guid, string, string) ChaveDaVersao(CadastroALer pedido) => (pedido.Cadastro.Versao.VersaoConfiguracaoId,
-        pedido.Cadastro.Banca.EtapaProcessoId, Juntas(pedido.Exigencias.DaEtapa), Juntas(pedido.Exigencias.SoParaConferir));
+    private static (Guid, Guid, string, string, bool) ChaveDaVersao(CadastroALer pedido) => (pedido.Cadastro.Versao.VersaoConfiguracaoId,
+        pedido.Cadastro.Banca.EtapaProcessoId, Juntas(pedido.Exigencias.DaEtapa), Juntas(pedido.Exigencias.SoParaConferir), pedido.Exigencias.MostraCpfEFamilia);
 
     private static string Juntas(IReadOnlySet<Guid> exigencias) => string.Join('|', exigencias.Order());
 
@@ -52,6 +52,7 @@ public sealed class DocumentosDoCadastro(AcessoAoConteudoDoCadastro acesso, Leit
             Comprovacao = apurado.Etapa.Comprovacao,
             PublicoIndefinido = apurado.Etapa.PublicoIndefinido,
             ComprovantesDasRespostas = [.. lido.Envios.ComprovantesDasRespostas.Select(static comprovante => comprovante.Id)],
+            Identificacao = apurado.Identificacao,
             DadosLidos = new(apurado.Respostas, apurado.Calculados, apurado.Rotulos, permissoes),
         };
     }
@@ -66,7 +67,8 @@ public sealed class DocumentosDoCadastro(AcessoAoConteudoDoCadastro acesso, Leit
             preenchimentoId is { } envio ? lido.Envios.ComprovanteDe(envio) : null)
         {
             Indefinida = apurado.Etapa.Indefinida(avaliado),
-            RotuloDaPessoa = apurado.RotuloDe(avaliado),
+            Pessoa = apurado.PessoaDe(avaliado),
+            Comprovados = apurado.Comprovados.GetValueOrDefault((avaliado.Documento.Id, avaliado.OcorrenciaId)),
         };
     }
 

@@ -51,8 +51,12 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
 
         AnaliseLida analise = await analises.LerAsync(leitor, cadastro.Avaliacao, cancellationToken).ConfigureAwait(false);
         string versao = RevisaoDoCadastro.ETagDe(cadastro.VersaoDaAvaliacao, conteudo.Documentos.Lido.ComprovantesDaRevisao);
-        return Result<CadastroAbertoDto>.Success(Aberto(daLista, conteudo, analise, versao, parecer.Value!, devolucao.Value));
+        CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise, versao, parecer.Value!, devolucao.Value);
+        return Result<CadastroAbertoDto>.Success(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao));
     }
+
+    private static CadastroAbertoDto ComQuemEAPessoa(CadastroAbertoDto aberto, IdentificacaoNoCadastro pessoa) =>
+        aberto with { NomeCivil = pessoa.NomeCivil, NomeSocial = pessoa.NomeSocial, Cpf = pessoa.Cpf };
 
     private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, AnaliseLida analise,
         string versao, IReadOnlyList<ImpedimentoDoParecerDto> doParecer, IReadOnlyList<ImpedimentoDaDevolucaoDto>? daDevolucao) =>

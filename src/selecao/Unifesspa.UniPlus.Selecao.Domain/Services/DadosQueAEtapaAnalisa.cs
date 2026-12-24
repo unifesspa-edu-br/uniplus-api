@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -17,7 +18,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>
 /// Diz quais documentos e dados uma etapa analisa, na versão da configuração informada. Os dados são os da condição do público dela, que
 /// a própria etapa declara, e os das condições das exigências dela que se aplicam à pessoa. O que não se resolve não abre nada, e o dado
-/// de que outro se calcula não entra por causa dele. O documento que a banca só confere abre também o dado da condição dele.
+/// de que outro se calcula não entra por causa dele. O documento que a banca só confere abre também o dado da condição dele. O CPF
+/// e os dados das pessoas da família só são analisados pela banca que os vê, ainda que uma condição os cite ou um documento os comprove.
 /// </summary>
 internal sealed class DadosQueAEtapaAnalisa
 {
@@ -28,6 +30,7 @@ internal sealed class DadosQueAEtapaAnalisa
     private readonly IReadOnlyList<DadoColetado> _campos;
     private readonly IReadOnlyDictionary<string, ClassificacaoDeProtecao> _derivados;
     private readonly DadosDeFasePosterior _deFasePosterior;
+    private readonly HashSet<string> _cpfs;
 
     /// <param name="publico">A condição que diz quem passa pela etapa; nula quando todos passam.</param>
     /// <param name="exigencias">As exigências cujos documentos se veem, com as que só se conferem à parte.</param>
@@ -44,7 +47,67 @@ internal sealed class DadosQueAEtapaAnalisa
         _campos = configuracao.Coleta.Campos;
         _derivados = derivados;
         _deFasePosterior = deFasePosterior;
+        _cpfs = _campos.Where(EhCpf).Select(static campo => campo.DadoCodigo).ToHashSet(StringComparer.Ordinal);
+        CamposDosFamiliares = CamposQueIdentificam(configuracao.Coleta.GruposColetados);
+        DadosComprovados = _documentos.Where(static exigencia => exigencia.DadosComprovados.Length > 0)
+            .ToDictionary(static exigencia => exigencia.Id, exigencia => ComprovadosPor(exigencia, configuracao.Coleta));
     }
+
+    /// <summary>Se a banca vê o CPF e as pessoas da família.</summary>
+    internal bool MostraCpfEFamilia => _exigencias.MostraCpfEFamilia;
+
+    /// <summary>
+    /// Por grupo do formulário, os campos do nome e do CPF de cada pessoa de quem a banca vê documento, pelo formato que a versão deu a eles;
+    /// nulo o que o grupo não pergunta. Vazio para a banca que não vê as pessoas da família.
+    /// </summary>
+    internal IReadOnlyDictionary<string, (string? Nome, string? Cpf)> CamposDosFamiliares { get; }
+
+    /// <summary>
+    /// Os dados com que a banca identifica a pessoa candidata, dos que a versão coleta: os nomes, com a escolha de usar o social, e o
+    /// CPF, para a banca que o vê.
+    /// </summary>
+    internal IEnumerable<string> DadosDeIdentificacao =>
+        PreferenciaDoNome.DadosDoNome.Concat(MostraCpfEFamilia ? [ConjuntoBasicoDaInscricao.Cpf] : [])
+            .Where(dado => _campos.Any(campo => string.Equals(campo.DadoCodigo, dado, StringComparison.Ordinal)));
+
+    private Dictionary<string, (string? Nome, string? Cpf)> CamposQueIdentificam(IReadOnlyList<GrupoColetado> grupos)
+    {
+        if (!MostraCpfEFamilia) return [];
+        IReadOnlyCollection<string> comDocumento = GruposComDocumento(_exigencias.Abre);
+        return grupos.Where(grupo => comDocumento.Contains(grupo.Codigo)).DistinctBy(static grupo => grupo.Codigo)
+            .ToDictionary(static grupo => grupo.Codigo, static grupo => (
+                grupo.Subitens.FirstOrDefault(EhNomeDePessoa)?.DadoCodigo, grupo.Subitens.FirstOrDefault(EhCpf)?.DadoCodigo), StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Por exigência que a banca abre, os dados que a versão declara que o documento comprova e que cabem à banca. O dado de familiar traz
+    /// os grupos em que se lê, nenhum quando o documento não se repete por pessoa; o da pessoa candidata os traz nulos.
+    /// </summary>
+    internal IReadOnlyDictionary<Guid, IReadOnlyList<(string Dado, IReadOnlyList<string>? Grupos)>> DadosComprovados { get; }
+
+    private IReadOnlyList<(string Dado, IReadOnlyList<string>? Grupos)> ComprovadosPor(DocumentoExigido exigencia, ColetaDeclarada coleta)
+    {
+        IReadOnlyCollection<string> repetidos = GruposComDocumento(id => id == exigencia.Id);
+        HashSet<string> daPessoa = [.. coleta.Itens.Select(static campo => campo.DadoCodigo),
+            .. _derivados.Keys.Where(static dado => !IdadeDoMembro.EhCalculado(dado))];
+        return [.. exigencia.DadosComprovados
+            .Select(dado => (Dado: dado, Grupos: GruposComODado(dado, coleta.GruposColetados.Where(grupo => repetidos.Contains(grupo.Codigo)))))
+            .Select(lido => (lido.Dado, Grupos: lido.Grupos.Count == 0 && daPessoa.Contains(lido.Dado) ? null : lido.Grupos))
+            .Where(lido => CabeABanca(lido.Dado, deFamiliar: lido.Grupos is not null))];
+    }
+
+    private static IReadOnlyList<string> GruposComODado(string dado, IEnumerable<GrupoColetado> grupos) =>
+        [.. grupos.Where(grupo => IdadeDoMembro.EhCalculado(dado)
+                || grupo.Subitens.Any(campo => string.Equals(campo.DadoCodigo, dado, StringComparison.Ordinal)))
+            .Select(static grupo => grupo.Codigo).Distinct(StringComparer.Ordinal)];
+
+    private IReadOnlyCollection<string> GruposComDocumento(Func<Guid, bool> incluir) =>
+        new ColetorDeCitacoes(new DefinicaoFormulario([], [], []), incluir).Coletar(_regras.RegrasSemGrupo).Repetidos;
+
+    private static bool EhNomeDePessoa(DadoColetado campo) =>
+        string.Equals(campo.Formato, FormatoTexto.NomePessoa.Codigo(), StringComparison.Ordinal);
+
+    private static bool EhCpf(DadoColetado campo) => ConjuntoBasicoDaInscricao.EhCpf(campo.DadoCodigo, campo.Formato);
 
     /// <summary>
     /// As exigências cujos documentos a etapa analisa. A etapa de conferência que tem produtora confere tudo o que os formulários dela
@@ -88,15 +151,18 @@ internal sealed class DadosQueAEtapaAnalisa
 
     /// <summary>
     /// A classe de cada dado da pessoa que a avaliação dos documentos cita, inclusive o que só se lê para saber se a exigência se aplica e
-    /// não é mostrado; o que a versão não classifica conta como sensível. A modalidade da convocação fica fora: ela já está no próprio
-    /// cadastro.
+    /// não é mostrado, a dos dados que identificam a pessoa candidata e as da família e a dos que os documentos comprovam; o que a versão não
+    /// classifica conta como sensível. A modalidade da convocação fica fora: ela já está no próprio cadastro.
     /// </summary>
     internal IEnumerable<ClassificacaoDeProtecao> ClassesDosDados()
     {
         HashSet<Guid> avaliadas = ExigenciasQueDecidemADispensa();
         return _regras.Exigencias().Where(exigencia => avaliadas.Contains(exigencia.Id))
             .SelectMany(static exigencia => exigencia.Condicoes).Select(static condicao => condicao.Dado)
-            .Concat(_publico?.DadosCitados ?? []).Except([ModalidadeDoCandidato.DadoDaConvocacao], StringComparer.Ordinal)
+            .Concat(_publico?.DadosCitados ?? []).Concat(DadosDeIdentificacao)
+            .Concat(CamposDosFamiliares.Values.SelectMany(static campos => new[] { campos.Nome, campos.Cpf }).OfType<string>())
+            .Concat(DadosComprovados.Values.SelectMany(static comprovados => comprovados).Select(static comprovado => comprovado.Dado))
+            .Except([ModalidadeDoCandidato.DadoDaConvocacao], StringComparer.Ordinal)
             .Select(dado => ClassificacoesDeProtecao.Resolvida(ProtecaoDasExigencias.NivelDoDado(_campos, _derivados, dado))).Distinct();
     }
 
@@ -144,10 +210,12 @@ internal sealed class DadosQueAEtapaAnalisa
             : new(vistos, DadosAnalisados.Nenhum, PublicoIndefinido: true, comprovacao);
     }
 
-    private DadosAnalisados DadosDe(AvaliacaoFormulario formulario, DocumentoAvaliado[] vistos) => Reunir(formulario.Dados, [
-        .. (_publico?.DadosCitados ?? []).Select(static dado => (Dado: dado, Membro: (MembroDoGrupo?)null)),
-        .. DadosDosDocumentos([.. vistos.Where(DocumentosDaEtapa.SeAplica)], Membros(formulario)),
-    ]);
+    private DadosAnalisados DadosDe(AvaliacaoFormulario formulario, DocumentoAvaliado[] vistos) => Reunir(formulario.Dados,
+        (_publico?.DadosCitados ?? []).Select(static dado => (Dado: dado, Membro: (MembroDoGrupo?)null))
+            .Concat(DadosDosDocumentos([.. vistos.Where(DocumentosDaEtapa.SeAplica)], Membros(formulario)))
+            .Where(citado => CabeABanca(citado.Dado, deFamiliar: citado.Membro is not null)));
+
+    private bool CabeABanca(string dado, bool deFamiliar) => MostraCpfEFamilia || (!deFamiliar && !_cpfs.Contains(dado));
 
     // As que se veem e, no grupo que se cumpre com parte dos documentos, as que estão com elas, ainda que a banca não as veja.
     private HashSet<Guid> ExigenciasQueDecidemADispensa() =>
@@ -180,7 +248,7 @@ internal sealed class DadosQueAEtapaAnalisa
             .Select(dado => (dado, membro is not null && membro.Dados.ContainsKey(dado) ? membro : null));
 
     private static DadosAnalisados Reunir(
-        IReadOnlyDictionary<string, DadoResolvido> dados, IReadOnlyList<(string Dado, MembroDoGrupo? Membro)> citados)
+        IReadOnlyDictionary<string, DadoResolvido> dados, IEnumerable<(string Dado, MembroDoGrupo? Membro)> citados)
     {
         ILookup<(string Grupo, string OcorrenciaId)?, string> resolvidos = citados
             .Where(citado => (citado.Membro?.Dados ?? dados).GetValueOrDefault(citado.Dado)?.Estado == EstadoDado.Resolvido)

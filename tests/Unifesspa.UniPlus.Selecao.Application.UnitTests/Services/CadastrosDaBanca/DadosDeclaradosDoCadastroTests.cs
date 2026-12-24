@@ -17,7 +17,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa.CenarioDosDadosAnalisados;
 using static Unifesspa.UniPlus.Testes.Compartilhado.ExigenciaDaEtapaDeTeste;
 
-/// <summary>O que a pessoa declarou, no cadastro aberto: só o que a etapa da banca analisa, sem nome nem CPF e sem número de documento completo.</summary>
+/// <summary>O que a pessoa declarou, no cadastro aberto: só o que a etapa da banca analisa, com o CPF completo quando a banca o vê.</summary>
 public sealed class DadosDeclaradosDoCadastroTests
 {
     private const string Rg = "12.868.927-4";
@@ -86,37 +86,72 @@ public sealed class DadosDeclaradosDoCadastroTests
         (await cenario.ListarDeclaradosAsync(cadastro)).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O número de documento sai mascarado, sem o número completo em lugar nenhum")]
-    public async Task NumeroDeDocumento_Mascarado()
+    [Fact(DisplayName = "O número do RG que a exigência cita sai por extenso")]
+    public async Task NumeroDoRg_PorExtenso()
     {
         _cenario.Processo.Responder(NumeroDoRg, Rg);
         CadastroALer cadastro = await ConvocarAsync(_cenario, DaEtapa(ClassificacaoDeProtecao.Identificador, (NumeroDoRg, Rg)));
 
+        DadoAnalisadoDto rg = (await _cenario.ListarDeclaradosAsync(cadastro)).Single().Itens.Should().ContainSingle().Subject;
+
+        (rg.DadoCodigo, rg.SemAcesso, rg.Valor!.Value.GetString()).Should().Be((NumeroDoRg, false, Rg));
+    }
+
+    [Theory(DisplayName = "Na análise documental, o nome que a exigência cita sai por extenso, e o CPF e o número da CIN, completos")]
+    [InlineData(null, Cpf, "332.573.503-76")]
+    [InlineData(null, ConjuntoBasicoDaInscricao.CinNumero, "332.573.503-76")]
+    [InlineData(null, NomeDaMae, NomeDeQuemEDaFamilia)]
+    [InlineData(null, ConjuntoBasicoDaInscricao.Nome, NomeDeQuemEDaFamilia)]
+    [InlineData(Familia, NomeDoMembro, NomeDeQuemEDaFamilia)]
+    [InlineData(Dependentes, CpfDoDependente, "332.573.503-76")]
+    public async Task NomeECpf_NaAnaliseDocumental(string? grupo, string dado, string esperado)
+    {
+        ResponderNomesECpfs(_cenario);
+        CadastroALer cadastro = await ConvocarAsync(_cenario, CitandoORespondido(_cenario, grupo, dado));
+
         IReadOnlyList<SecaoDeclaradaDto> secoes = await _cenario.ListarDeclaradosAsync(cadastro);
 
-        DadoAnalisadoDto rg = secoes.Single().Itens.Should().ContainSingle().Subject;
-        (rg.DadoCodigo, rg.SemAcesso, rg.Valor!.Value.GetString()).Should().Be((NumeroDoRg, false, "•••••••"));
-        Json(secoes).Should().NotContain(Rg).And.NotContain("868").And.NotContain("null");
+        SecaoDeclaradaDto secao = secoes.Should().ContainSingle().Subject;
+        DadoAnalisadoDto declarado = secao.Itens.Concat(secao.Grupos.SelectMany(static g => g.Ocorrencias).SelectMany(static pessoa => pessoa.Itens))
+            .Should().ContainSingle().Subject;
+        (declarado.DadoCodigo, declarado.SemAcesso, declarado.Valor!.Value.GetString()).Should().Be((dado, false, esperado));
     }
 
-    [Theory(DisplayName = "O nome e o CPF, da pessoa candidata ou de outra, não aparecem nem mascarados, ainda que uma exigência os cite")]
-    [InlineData(null, Cpf)]
-    [InlineData(null, NomeDaMae)]
-    [InlineData(Familia, NomeDoMembro)]
-    [InlineData(Dependentes, CpfDoDependente)]
-    public async Task NomeECpf_NaoAparecem(string? grupo, string dado)
+    [Theory(DisplayName = "Na heteroidentificação e na biopsicossocial, o CPF e os dados da família não aparecem, ainda que uma exigência os cite")]
+    [InlineData(TipoDeBanca.Heteroidentificacao, null, Cpf)]
+    [InlineData(TipoDeBanca.Heteroidentificacao, null, ConjuntoBasicoDaInscricao.CinNumero)]
+    [InlineData(TipoDeBanca.Heteroidentificacao, Familia, NomeDoMembro)]
+    [InlineData(TipoDeBanca.AvaliacaoBiopsicossocial, null, Cpf)]
+    [InlineData(TipoDeBanca.AvaliacaoBiopsicossocial, Familia, CandidatoComoMembro.DadoParentesco)]
+    [InlineData(TipoDeBanca.AvaliacaoBiopsicossocial, Dependentes, CpfDoDependente)]
+    public async Task CpfEFamilia_NasOutrasBancas(TipoDeBanca tipo, string? grupo, string dado)
+    {
+        CenarioDosDocumentosDoCadastro cenario = new(tipo: tipo);
+        ResponderNomesECpfs(cenario);
+        CadastroALer cadastro = await ConvocarAsync(cenario, CitandoORespondido(cenario, grupo, dado));
+
+        ItensDoCadastro itens = await cenario.ListarItensAsync(cadastro);
+
+        itens.Itens.Should().ContainSingle().Which.Indefinida.Should().BeFalse();
+        SecoesDeclaradasDoCadastro.Montar(cadastro.Cadastro.Versao, itens.Lido.DadosLidos).Should().BeEmpty();
+    }
+
+    private static void ResponderNomesECpfs(CenarioDosDocumentosDoCadastro cenario)
     {
         string cpf = PersonasDeTeste.KevinCarvalho.Valor;
-        _cenario.Processo.Responder(Cpf, cpf).Responder(NomeDaMae, "Pessoa de teste").ComMembro("m-1", "MAE", "1980-01-01").ComDependente("d-1", cpf);
-        CadastroALer cadastro = await ConvocarAsync(_cenario, PorMembro(grupo, _cenario.Etapa.Id, ClassificacaoDeProtecao.Sensivel,
-            (dado, dado is Cpf or CpfDoDependente ? cpf : "Pessoa de teste")));
-
-        ItensDoCadastro itens = await _cenario.ListarItensAsync(cadastro);
-        DadosAnalisadosLidos lidos = itens.Lido.DadosLidos;
-
-        (itens.Itens.Single().Indefinida, lidos.Respostas.DoCandidato.Count + lidos.Respostas.PorGrupo.Count).Should().Be((false, 1));
-        SecoesDeclaradasDoCadastro.Montar(cadastro.Cadastro.Versao, lidos).Should().BeEmpty();
+        cenario.Processo.ComNomes(NomeDeQuemEDaFamilia, "Nome social de teste", desejaNomeSocial: false)
+            .Responder(Cpf, cpf).Responder(ConjuntoBasicoDaInscricao.CinNumero, cpf).Responder(NomeDaMae, NomeDeQuemEDaFamilia)
+            .ComMembro("m-1", "MAE", "1980-01-01").ComDependente("d-1", cpf);
     }
+
+    /// <summary>A exigência que se aplica pela resposta dada ao dado.</summary>
+    private static RegraDeComprovacao CitandoORespondido(CenarioDosDocumentosDoCadastro cenario, string? grupo, string dado) =>
+        PorMembro(grupo, cenario.Etapa.Id, ClassificacaoDeProtecao.Sensivel, (dado, dado switch
+        {
+            Cpf or CpfDoDependente or ConjuntoBasicoDaInscricao.CinNumero => PersonasDeTeste.KevinCarvalho.Valor,
+            CandidatoComoMembro.DadoParentesco => "MAE",
+            _ => NomeDeQuemEDaFamilia,
+        }));
 
     [Fact(DisplayName = "A pessoa da família aparece com a referência e o rótulo dos documentos dela, na numeração de todas as informadas")]
     public async Task Familia_MesmaPessoaDosDocumentos()
@@ -126,9 +161,9 @@ public sealed class DadosDeclaradosDoCadastroTests
         GrupoDeclaradoDto familia = (await _cenario.ListarDeclaradosAsync(cadastro)).Single().Grupos.Single();
 
         familia.Codigo.Should().Be(Familia);
-        PessoaDoItemDto[] pessoas = [.. familia.Ocorrencias.Select(static pessoa => new PessoaDoItemDto(pessoa.Id, pessoa.Titulo))];
-        pessoas.Should().Equal(new PessoaDoItemDto("eu", "Pessoa candidata"), new PessoaDoItemDto("m-2", "Integrante 2"));
-        pessoas.Should().Equal((await _cenario.ListarItensAsync(cadastro)).Itens.Select(static item => item.Pessoa!));
+        (string Id, string Titulo)[] pessoas = [.. familia.Ocorrencias.Select(static pessoa => (pessoa.Id, pessoa.Titulo))];
+        pessoas.Should().Equal(("eu", "Pessoa candidata"), ("m-2", "Integrante 2"));
+        pessoas.Should().Equal((await _cenario.ListarItensAsync(cadastro)).Itens.Select(static item => (item.Pessoa!.OcorrenciaId, item.Pessoa.Rotulo)));
     }
 
     [Fact(DisplayName = "De cada pessoa da família só sai o que a exigência dela cita, e de quem não tem exigência não sai nada")]
@@ -138,7 +173,7 @@ public sealed class DadosDeclaradosDoCadastroTests
 
         secoes.Single().Grupos.Single().Ocorrencias.Should().HaveCount(2).And
             .OnlyContain(static pessoa => pessoa.Itens.Single().DadoCodigo == CandidatoComoMembro.DadoParentesco);
-        Json(secoes).Should().NotContain("m-1").And.NotContain("2010").And.NotContain("Pessoa de teste");
+        Json(secoes).Should().NotContain("m-1").And.NotContain("2010").And.NotContain(NomeDeQuemEDaFamilia);
     }
 
     [Fact(DisplayName = "A idade calculada não é declaração: aparece nos dados calculados, e a data de nascimento lida para calculá-la não aparece")]

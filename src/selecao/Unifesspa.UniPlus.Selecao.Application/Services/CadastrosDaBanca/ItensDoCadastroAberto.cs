@@ -55,7 +55,9 @@ public sealed class ItensDoCadastroAberto(DocumentosDoCadastro documentos)
     {
         ItensDaAnalise analise = lido.ParaAAnalise(pedido.Cadastro.Banca.EtapaProcessoId, pedido.AvaliacaoId);
         Dictionary<Guid, ItemDaAnalise> aDecidir = analise.ADecidir.ToDictionary(static item => item.ItemId);
-        return new(pedido.AvaliacaoId, [.. lido.Documentos.Select(documento => Item(documento, pedido, aDecidir))], analise, lido);
+        DadosDaVersao versao = DadosDaVersao.DosFormularios(pedido.Cadastro.Versao.Lida, [.. pedido.Cadastro.Versao.Configuracao.Coleta.Formularios]);
+        return new(pedido.AvaliacaoId, [.. lido.Documentos.Select(documento => Item(documento, pedido, aDecidir) with
+            { DadosComprovados = documento.Comprovados?.ComoAparecem(versao, lido.DadosLidos) })], analise, lido);
     }
 
     private static ItemDoCadastroDto Item(DocumentoDoCadastro documento, CadastroALer pedido, Dictionary<Guid, ItemDaAnalise> aDecidir)
@@ -76,7 +78,7 @@ public sealed class ItensDoCadastroAberto(DocumentosDoCadastro documentos)
     private static ItemDoCadastroDto DaExigencia(DocumentoDoCadastro documento, SituacaoDaEntrega situacao, bool soParaConferir) => new()
     {
         Exigencia = new(documento.Exigencia.Id, documento.Exigencia.TipoDocumentoNome),
-        Pessoa = documento.RotuloDaPessoa is { } rotulo ? new(documento.OcorrenciaId!, rotulo) : null,
+        Pessoa = documento.Pessoa,
         FormularioCodigo = documento.Exigencia.FormularioCodigo.Valor,
         Obrigatoria = documento.Exigencia.Obrigatorio,
         Dispensada = documento.Dispensada,

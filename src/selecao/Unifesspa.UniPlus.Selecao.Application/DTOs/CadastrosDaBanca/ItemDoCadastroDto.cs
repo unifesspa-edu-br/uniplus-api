@@ -49,6 +49,14 @@ public sealed record ItemDoCadastroDto
     /// </summary>
     public required bool SoParaConferir { get; init; }
 
+    /// <summary>
+    /// O que a pessoa declarou e o documento precisa comprovar, para comparar com ele, entregue ou não. O dado sem `valor` e com `semAcesso`
+    /// falso não foi informado. Ausente quando o edital não declara dado para o documento ou quando ainda não se sabe se a pessoa passa pela
+    /// etapa.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<DadoAnalisadoDto>? DadosComprovados { get; init; }
+
     /// <summary>A entrega do documento.</summary>
     public required CodigoComRotulo<SituacaoDaEntrega> Situacao { get; init; }
 
@@ -67,7 +75,25 @@ public sealed record ExigenciaDoItemDto(Guid Id, string Nome);
 
 /// <param name="OcorrenciaId">A referência da pessoa no formulário.</param>
 /// <param name="Rotulo">Como a pessoa é identificada na ordem em que foi informada, como «Integrante 1».</param>
-public sealed record PessoaDoItemDto(string OcorrenciaId, string Rotulo);
+public sealed record PessoaDoItemDto(string OcorrenciaId, string Rotulo)
+{
+    // A impressão padrão do registro levaria o nome e o CPF aos logs.
+    public override string ToString() => nameof(PessoaDoItemDto);
+
+    /// <summary>O código do grupo do formulário em que a pessoa foi informada; a referência dela só é única dentro do grupo.</summary>
+    public required string GrupoCodigo { get; init; }
+
+    /// <summary>
+    /// O nome da pessoa da família. Só aparece nos documentos, na análise documental e na pré-análise documental; ausente quando não foi
+    /// informado e quando a pessoa é a própria candidata, cujos nomes estão no cadastro.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Nome { get; init; }
+
+    /// <summary>O CPF completo da pessoa da família, como «999.999.999-99»; ausente nos mesmos casos do nome.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Cpf { get; init; }
+}
 
 /// <param name="ArquivoId">O identificador do arquivo.</param>
 /// <param name="Rotulo">O nome com que a pessoa candidata também vê o arquivo, como «Arquivo 1».</param>
