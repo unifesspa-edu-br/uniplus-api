@@ -77,8 +77,8 @@ public sealed class ConsultaDosCalculosDaClassificacao(ConfiguracaoVigenteDoProc
             [.. vagas.DistribuicaoVagas.Join(lido.Ofertas, static oferta => oferta.OfertaCursoOrigemId, static oferta => oferta.OfertaCursoOrigemId,
                 (oferta, quantidades) => Curso(quantidades, nomes[oferta.OfertaCursoOrigemId],
                     NaOrdemDoEdital(oferta, vagas.Preenchimento!, quantidades, calculo.Situacao == SituacaoDoCalculo.Concluido)))],
-            decisoes.PermitePropriedade<PessoaDoCalculoDto>(nameof(PessoaDoCalculoDto.Nome)),
-            decisoes.PermitePropriedade<PessoaDoCalculoDto>(nameof(PessoaDoCalculoDto.Modalidades)));
+            decisoes.PermitePropriedade<PessoaNoCalculoDto>(nameof(PessoaNoCalculoDto.Nome)),
+            decisoes.PermitePropriedade<PessoaNoCalculoDto>(nameof(PessoaNoCalculoDto.Modalidades)));
     }
 
     private static CursoNoCalculoDto Curso(QuantidadesDaOferta oferta, string nome, IReadOnlyList<ModalidadeNoCalculoDto> modalidades) => new(

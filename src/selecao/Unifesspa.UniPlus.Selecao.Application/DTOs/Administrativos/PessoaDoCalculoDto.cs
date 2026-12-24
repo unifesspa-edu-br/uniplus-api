@@ -7,15 +7,18 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
-/// Uma pessoa candidata num curso, num cálculo da classificação registrado. O campo que quem consulta não pode ver não vem na resposta
-/// (ADR-0153). Nunca traz o CPF.
+/// O que a lista e o detalhe mostram de uma pessoa candidata num curso, num cálculo da classificação registrado, com a proteção de cada
+/// campo. O campo que quem consulta não pode ver não vem na resposta (ADR-0153). Nunca traz o CPF.
 /// </summary>
-public record PessoaDoCalculoDto
+public abstract record PessoaNoCalculoDto
 {
     public required Guid InscricaoId { get; init; }
     public required string? NumeroInscricao { get; init; }
 
-    /// <summary>O nome social, quando a pessoa o preferiu. Não vem para quem não pode consultar dados identificadores.</summary>
+    /// <summary>
+    /// O nome social, quando a pessoa o preferiu. Não vem para quem não pode consultar dados identificadores, ou dados sensíveis quando
+    /// alguma versão publicada do processo classificou o nome como sensível.
+    /// </summary>
     [ProtegidoComo(ClassificacaoDeProtecao.Identificador)]
     public string? Nome { get; init; }
 
@@ -65,9 +68,12 @@ public record PessoaDoCalculoDto
     /// <summary>Uma por edição do ENEM que a pessoa indicou; vazia para quem não foi eliminado.</summary>
     public required IReadOnlyList<EliminacaoNaEdicaoDto> CausasDaEliminacao { get; init; }
 
-    /// <summary>Sem o nome nem a modalidade, que não podem sair em registro nem em mensagem.</summary>
-    public override string ToString() => $"{GetType().Name} {InscricaoId}";
+    /// <summary>Sem o nome, a modalidade nem as notas, que não podem sair em registro nem em mensagem.</summary>
+    public sealed override string ToString() => $"{GetType().Name} {InscricaoId}";
 }
+
+/// <summary>Uma pessoa candidata na lista das pessoas de um curso.</summary>
+public sealed record PessoaDoCalculoDto : PessoaNoCalculoDto;
 
 public sealed record ModalidadeDaPessoaNoCalculoDto(string Codigo, string Nome);
 
