@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -10,8 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.AtuacaoEmBancaParalela.BancaResolvida;
 
 /// <summary>
-/// A versão publicada vigente do processo, as bancas que ela declara, achadas pelo identificador, e a unidade que conduz cada
-/// fase, lida da mesma versão: a banca e a unidade dela nunca vêm de leituras diferentes.
+/// A versão publicada vigente do processo, as bancas que ela declara e as que a unidade cadastrou ao lado delas, achadas pelo
+/// identificador, e a unidade que conduz cada fase, lida da mesma versão: a banca e a unidade dela nunca vêm de leituras diferentes.
 /// </summary>
 internal sealed record BancasPublicadas(
     Guid VersaoConfiguracaoId,
@@ -33,7 +34,7 @@ internal sealed record BancasPublicadas(
         etapaId is { } etapa ? UnidadesDeclaradasNasEtapas.GetValueOrDefault(etapa)?.OrigemId : null;
 }
 
-/// <summary>Lê, uma vez, a versão publicada vigente do processo e as bancas declaradas nela.</summary>
+/// <summary>Lê, uma vez, a versão publicada vigente do processo e as bancas dela, com as que a unidade cadastrou.</summary>
 internal static class BancasPublicadasDoProcesso
 {
     /// <summary>As bancas publicadas, ou nulo quando o processo não tem versão publicada vigente.</summary>
@@ -43,9 +44,11 @@ internal static class BancasPublicadasDoProcesso
         VersaoConfiguracao? versao = await processos.ObterVersaoAtualAsync(processoId, cancellationToken).ConfigureAwait(false);
         if (versao is null) { return Result<BancasPublicadas?>.Success(null); }
         Result<EnvelopeReidratado> versaoReidratada = codecs.Reidratar(versao);
-        return versaoReidratada.IsFailure
-            ? Result<BancasPublicadas?>.Failure(versaoReidratada.Error!)
-            : Result<BancasPublicadas?>.Success(Montar(versao, versaoReidratada.Value!.Configuracao));
+        if (versaoReidratada.IsFailure) { return Result<BancasPublicadas?>.Failure(versaoReidratada.Error!); }
+
+        ConfiguracaoPublicada configuracao = versaoReidratada.Value!.Configuracao;
+        (await BancasDaUnidade.LerAsync(processos, processoId, cancellationToken).ConfigureAwait(false)).AcrescentarA(configuracao);
+        return Result<BancasPublicadas?>.Success(Montar(versao, configuracao));
     }
 
     private static BancasPublicadas Montar(VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) =>

@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -75,6 +76,7 @@ internal sealed class CenarioDosDadosAnalisados
         Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => _versoes.ToList());
         Processos.ObterVersaoDoProcessoAsync(ProcessoId, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(chamada => _versoes.SingleOrDefault(versao => versao.Id == chamada.ArgAt<Guid>(1)));
+        Processos.ListarBancasNoCadastroDaUnidadeAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => BancasDaUnidade.ToList());
         Respostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
             .Returns(chamada => (IReadOnlyList<RespostasLidas>)[Lida(chamada.Arg<RespostasPedidas>())]);
         Inscricoes.ObterResumosAsync(ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), new(false, false), Arg.Any<CancellationToken>())
@@ -104,6 +106,9 @@ internal sealed class CenarioDosDadosAnalisados
 
     /// <summary>Se a próxima versão publicada exige a resposta de cor ou raça.</summary>
     internal bool CorOuRacaObrigatoria { get; set; }
+
+    /// <summary>As bancas que a unidade mantém no processo, na ordem do cadastro.</summary>
+    internal List<BancaNoCadastroDaUnidade> BancasDaUnidade { get; } = [];
 
     /// <summary>Se a própria pessoa candidata é um dos membros da família na próxima versão publicada.</summary>
     internal bool FamiliaIncluiCandidato { get; set; }

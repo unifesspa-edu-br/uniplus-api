@@ -11,6 +11,9 @@ public interface ICadastroDaBancaRepository
     /// </summary>
     Task<CadastroDaBanca?> ObterAsync(Guid processoId, Guid bancaId, CancellationToken cancellationToken);
 
+    /// <summary>Das bancas informadas, as que a unidade encerrou, lidas do banco a cada chamada.</summary>
+    Task<IReadOnlySet<Guid>> ListarEncerradasAsync(Guid processoId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken);
+
     /// <summary>Acrescenta à transação atual o cadastro de uma banca que já existe.</summary>
     void Adicionar(CadastroDaBanca cadastro);
 

@@ -10,8 +10,24 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <summary>Uma banca ausente do documento enviado, identificada pela versão base.</summary>
 public sealed record BancaRetirada(LugarDaBanca Lugar, string ChaveDoLugar, ChaveLocal Banca, Guid Id, string Ponteiro)
 {
+    /// <summary>Se é uma banca que a unidade cadastrou ao lado da que o documento retira; a chave é a da origem, a única que o edital tem.</summary>
+    public bool CadastradaPelaUnidade { get; private init; }
+
     /// <summary>Identifica a banca nas mensagens de recusa.</summary>
-    public string Citacao => $"banca de nome-chave '{ValorCitadoNaRecusa.De(Banca.Valor)}'";
+    public string Citacao => CadastradaPelaUnidade
+        ? $"banca que a unidade cadastrou ao lado da banca de nome-chave '{ValorCitadoNaRecusa.De(Banca.Valor)}'"
+        : $"banca de nome-chave '{ValorCitadoNaRecusa.De(Banca.Valor)}'";
+
+    /// <summary>As bancas que a unidade cadastrou ao lado das retiradas e que por isso saem com elas, no mesmo ponto do documento.</summary>
+    public static IReadOnlyList<BancaRetirada> DasCadastradasAoLado(
+        IReadOnlyList<BancaRetirada> retiradas, IReadOnlyCollection<IdentidadeDaBanca> bancasDoProcesso)
+    {
+        ArgumentNullException.ThrowIfNull(retiradas);
+        ArgumentNullException.ThrowIfNull(bancasDoProcesso);
+        return [.. retiradas.SelectMany(retirada => bancasDoProcesso
+            .Where(banca => banca.BancaDeOrigemId == retirada.Id && !banca.EstaRetirada())
+            .Select(banca => retirada with { Id = banca.Id, CadastradaPelaUnidade = true }))];
+    }
 
     /// <summary>Encontra as bancas das fases e etapas retiradas.</summary>
     public static IReadOnlyList<BancaRetirada> DosLugaresRetirados(AlteracoesDoDocumento alteracoes, ConfiguracaoDeclarada configuracao)

@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -57,6 +58,19 @@ public sealed class ResultadoPublicadoDaChamadaTests
         Publicar(_daEtapa.Id, _chamadaId, _bancaId);
 
         (await PublicadoAsync()).Should().BeTrue();
+    }
+
+    [Theory(DisplayName = "O resultado publicado pela banca do edital vale para a que a unidade cadastrou ao lado dela, e só para essa")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ResultadoDaOrigem_ValeParaACadastrada(bool publicadoPelaOrigem)
+    {
+        Guid origem = Guid.CreateVersion7();
+        _cenario.Processos.ListarBancasNoCadastroDaUnidadeAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>())
+            .Returns([new BancaNoCadastroDaUnidade(_bancaId, origem, null)]);
+        Publicar(_daEtapa.Id, _chamadaId, publicadoPelaOrigem ? origem : Guid.CreateVersion7());
+
+        (await PublicadoAsync()).Should().Be(publicadoPelaOrigem);
     }
 
     [Fact(DisplayName = "A publicação de outra chamada não conta")]

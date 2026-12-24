@@ -1,17 +1,17 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Uma banca em que o ato pode ser praticado, como a configuração vigente a declara.</summary>
+/// <summary>Uma banca em que o ato pode ser praticado, com as regras que a configuração vigente declara.</summary>
 /// <param name="Ato">O ato sobre o qual o acesso se decide.</param>
 /// <param name="OrdemDaFase">A ordem da fase da banca no cronograma.</param>
-/// <param name="Banca">A banca declarada na fase ou na etapa.</param>
-internal sealed record ContextoDaBanca(AtoAutorizadoDaBanca Ato, int OrdemDaFase, BancaDeclarada Banca)
+/// <param name="Banca">A banca da fase ou da etapa, com a posição dela entre as do mesmo tipo.</param>
+/// <param name="Nome">O nome que a unidade deu à banca ou, sem ele, a citação dela na configuração.</param>
+internal sealed record ContextoDaBanca(AtoAutorizadoDaBanca Ato, int OrdemDaFase, BancaDeclarada Banca, string Nome)
 {
     /// <summary>
     /// As bancas dos atos, na ordem das fases e, em cada uma, pelo tipo e pela posição da banca. O processo sem configuração vigente
@@ -24,7 +24,7 @@ internal sealed record ContextoDaBanca(AtoAutorizadoDaBanca Ato, int OrdemDaFase
             ? Result<IReadOnlyList<AtoAutorizadoDaBanca>>.Success(atos(vigente.Value!))
             : ResolvedorDoAtoDaBancaDoInep.SemContextosOuRecusa(vigente.Error!);
         return resolvidos.IsSuccess
-            ? Result<IReadOnlyList<ContextoDaBanca>>.Success(EmOrdem(resolvidos.Value!.Select(ato => Do(vigente.Value!.Configuracao, ato))))
+            ? Result<IReadOnlyList<ContextoDaBanca>>.Success(EmOrdem(resolvidos.Value!.Select(ato => Do(vigente.Value!, ato))))
             : Result<IReadOnlyList<ContextoDaBanca>>.Failure(resolvidos.Error!);
     }
 
@@ -33,23 +33,14 @@ internal sealed record ContextoDaBanca(AtoAutorizadoDaBanca Ato, int OrdemDaFase
             .ThenBy(static contexto => contexto.Banca.Tipo.Codigo.Rotulo(), StringComparer.Ordinal)
             .ThenBy(static contexto => contexto.Banca.PosicaoNoTipo).ThenBy(static contexto => contexto.Ato.Vinculos.BancaId)];
 
-    private static ContextoDaBanca Do(ConfiguracaoPublicada configuracao, AtoAutorizadoDaBanca ato)
+    private static ContextoDaBanca Do(ConfiguracaoVigente vigente, AtoAutorizadoDaBanca ato)
     {
+        ConfiguracaoPublicada configuracao = vigente.Configuracao;
         FaseCronograma fase = configuracao.Cronograma.CronogramaFases.First(candidata => candidata.Id == ato.Fase.FaseId);
-        return new(ato, fase.Ordem, ato.Vinculos.EtapaId is { } etapaId
-            ? DaEtapa(configuracao.Avaliacao.Etapas.First(etapa => etapa.Id == etapaId), ato.Vinculos.BancaId)
-            : DaFase(fase, ato.Vinculos.BancaId));
-    }
-
-    private static BancaDeclarada DaEtapa(EtapaProcesso etapa, Guid bancaId)
-    {
-        ChaveLocal chave = etapa.Bancas.First(banca => banca.Id == bancaId).Chave;
-        return etapa.Declaracao().Bancas.Declaradas.First(banca => banca.Chave == chave);
-    }
-
-    private static BancaDeclarada DaFase(FaseCronograma fase, Guid bancaId)
-    {
-        ChaveLocal chave = fase.BancasRequeridas.First(banca => banca.Id == bancaId).Chave;
-        return fase.Declaracao().Bancas.Declaradas.First(banca => banca.Chave == chave);
+        IReadOnlyList<BancaDeclarada> doLugar = ato.Vinculos.EtapaId is { } etapaId
+            ? configuracao.Avaliacao.Etapas.First(etapa => etapa.Id == etapaId).Declaracao().Bancas.Declaradas
+            : fase.Declaracao().Bancas.Declaradas;
+        BancaDeclarada banca = doLugar.First(banca => banca.Id == ato.Vinculos.BancaId);
+        return new(ato, fase.Ordem, banca, vigente.BancasDaUnidade.NomeDa(banca.Id) ?? banca.Citacao);
     }
 }

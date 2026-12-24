@@ -22,6 +22,24 @@ public sealed class DesignacoesDasBancasNaConferenciaDaRetificacaoTests
         await cenario.Servicos.ComposicaoDasBancas.Received(1).ResumirAsync(Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.Contains(banca.Id)), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "A designação da banca cadastrada ao lado da retirada é lida e recusa a retificação, sem recusar a origem")]
+    public async Task Conferir_CadastradaComDesignacao_Recusa()
+    {
+        CenarioDoCicloNovoNaConferencia cenario = ConferenciaDaRetiradaDeBancaDeTeste.Preparar(true, out BancaRequerida banca);
+        IdentidadeDaBanca cadastrada = CadastradaAoLadoDe(banca, cenario.Processo);
+        cenario.Servicos.ComposicaoDasBancas.ResumirAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(new Dictionary<Guid, ResumoDaComposicaoDaBanca> { [cadastrada.Id] = new(true, true, 0, 0) });
+
+        Guid[] esperadas = [.. cenario.FaseDaBase.BancasRequeridas.Select(static daFase => daFase.Id), cadastrada.Id];
+
+        CondicoesConferidas resultado = await ConferenciaDaRetiradaDeBancaDeTeste.ConferirAsync(cenario, cadastrada);
+
+        resultado.Alteracoes.Where(static erro => erro.Error.Code == RetificacaoErrorCodes.BancaComDesignacaoNaoSai)
+            .Should().ContainSingle().Which.Error.Message.Should().StartWith("A banca que a unidade cadastrou ao lado");
+        await cenario.Servicos.ComposicaoDasBancas.Received(1).ResumirAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(esperadas)), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
     [Fact]
     public async Task Conferir_BancaRetiradaComAto_RecusaNoPonteiroDaLista()
     {
@@ -48,4 +66,10 @@ public sealed class DesignacoesDasBancasNaConferenciaDaRetificacaoTests
         await cenario.Servicos.AtosDasBancas.Received(1).LerAsync(cenario.Processo.Id, bancas, CancellationToken.None);
     }
 
+    private static IdentidadeDaBanca CadastradaAoLadoDe(BancaRequerida banca, ProcessoSeletivo processo)
+    {
+        IdentidadeDaBanca origem = IdentidadesDasBancasDeTeste.Da(banca);
+        ((IParteDoProcesso)origem).VincularProcesso(processo.Id);
+        return IdentidadeDaBanca.CadastrarAoLadoDe(origem);
+    }
 }

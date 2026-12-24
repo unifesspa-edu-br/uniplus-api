@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
+using Domain.ComposicaoDasBancas;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Interfaces;
@@ -293,6 +294,15 @@ public sealed class ProcessoSeletivoRepository : IProcessoSeletivoRepository
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
     }
+
+    public async Task<IReadOnlyList<BancaNoCadastroDaUnidade>> ListarBancasNoCadastroDaUnidadeAsync(
+        Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
+        await _context.CadastrosDasBancas.AsNoTracking()
+            .Where(cadastro => cadastro.ProcessoSeletivoId == processoSeletivoId)
+            .Join(_context.Set<IdentidadeDaBanca>(), static cadastro => cadastro.Id, static banca => banca.Id, static (cadastro, banca) => new { cadastro, banca })
+            .OrderBy(static par => par.cadastro.CadastradaEm).ThenBy(static par => par.banca.Id)
+            .Select(static par => new BancaNoCadastroDaUnidade(par.banca.Id, par.banca.BancaDeOrigemId, par.cadastro.Nome))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public Task<string?> ObterNomeAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
         _context.ProcessosSeletivos

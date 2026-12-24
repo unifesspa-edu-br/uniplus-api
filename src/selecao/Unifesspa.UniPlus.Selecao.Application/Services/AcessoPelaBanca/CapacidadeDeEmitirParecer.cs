@@ -21,7 +21,7 @@ internal static class CapacidadeDeEmitirParecer
                 .PodeNoContextoAsync(verificador, processoId, banca.Ato, permissao, cancellationToken).ConfigureAwait(false);
             if (resultado is ResultadoDoAcesso.IdentidadeIncompleta) return Result<IReadOnlyList<BancaParaEmitirParecerDto>>.Failure(AcessoAoProcesso.Recusa(resultado));
             if (resultado is ResultadoDoAcesso.Permitido)
-                permitidas.Add(new(banca.Ato.Fase.FaseId, banca.Ato.Vinculos.BancaId, banca.Banca.Citacao));
+                permitidas.Add(new(banca.Ato.Fase.FaseId, banca.Ato.Vinculos.BancaId, banca.Nome));
         }
 
         return Result<IReadOnlyList<BancaParaEmitirParecerDto>>.Success(permitidas);

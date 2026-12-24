@@ -59,7 +59,7 @@ public sealed class AnalisesComBancasDoProcessoTests
         analise.Rotulo.Should().Be(TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental).Nome);
     }
 
-    [Fact(DisplayName = "Quem consulta numa só unidade recebe o que ela cuida em todas as fases, pela versão publicada e numa só leitura")]
+    [Fact(DisplayName = "Quem consulta numa só unidade recebe o que ela cuida em todas as fases, pela versão publicada, lida uma só vez")]
     public async Task Listar_UmaUnidade_SoOQueElaCuida()
     {
         ConfiguracaoComBancasDeTeste bancas = DuasFasesDeDuasUnidades();
@@ -68,7 +68,9 @@ public sealed class AnalisesComBancasDoProcessoTests
         cenario.SoNaUnidade(Cga, PermissaoSelecao.BancasConsultar);
         IReadOnlyList<AnaliseComBancasDoProcessoDto> daCga = (await cenario.ListarDoProcesso()).Value!.Analises;
         cenario.Processos.ReceivedCalls().Select(static chamada => chamada.GetMethodInfo().Name)
-            .Should().Equal(nameof(IProcessoSeletivoRepository.ObterVersaoVigenteAsync));
+            .Should().Equal(
+                nameof(IProcessoSeletivoRepository.ObterVersaoVigenteAsync),
+                nameof(IProcessoSeletivoRepository.ListarBancasNoCadastroDaUnidadeAsync));
         cenario.SoNaUnidade(Ceps, PermissaoSelecao.BancasConsultar);
         IReadOnlyList<AnaliseComBancasDoProcessoDto> doCeps = (await cenario.ListarDoProcesso()).Value!.Analises;
 

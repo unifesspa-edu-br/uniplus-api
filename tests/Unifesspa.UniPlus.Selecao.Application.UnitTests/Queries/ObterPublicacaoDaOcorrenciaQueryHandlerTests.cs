@@ -94,6 +94,18 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandlerTests
         (await cenario.Consultar(cenario.BancaId)).Value!.Single().Id.Should().Be(daBanca.Id);
     }
 
+    [Fact(DisplayName = "A banca que a unidade cadastrou recebe a publicação da banca do edital que é a origem dela")]
+    public async Task Handle_BancaCadastrada_DevolveAPublicacaoDaOrigem()
+    {
+        CenarioDaConsultaDaOcorrencia cenario = new();
+        AtoDoProcesso original = cenario.Publicar(cenario.BancaId);
+        cenario.ConfigurarPublicacao(cenario.BancaId, 1, original);
+
+        Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await cenario.Consultar(cenario.Cadastrar(), publicaPor: cenario.BancaId);
+
+        resultado.Value!.Single().Id.Should().Be(original.Id);
+    }
+
     [Fact]
     public async Task Handle_ChamadaOuBancaInexistente_RecusaDaMesmaForma()
     {

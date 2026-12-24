@@ -9,6 +9,7 @@ using NSubstitute;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -58,7 +59,7 @@ public sealed class FormulariosDaConvocacaoTests
         IRegistroCodecsEnvelope registro = Registro((fixada, daChamada));
 
         ConvocacaoDaPessoa daPessoa = FormulariosDaConvocacao.De(
-            Convocacao(daChamada, fixada), new VersoesDoProcessoLidas([fixada, retificada], registro)).Value!;
+            Convocacao(daChamada, fixada), new VersoesDoProcessoLidas([fixada, retificada], registro, BancasDaUnidade.Nenhuma)).Value!;
 
         daPessoa.Formularios[0].Prazo.Fim.Should().Be(Fim);
         registro.DidNotReceive().Reidratar(retificada);
@@ -90,7 +91,7 @@ public sealed class FormulariosDaConvocacaoTests
         VersaoConfiguracao.Abrir(Guid.CreateVersion7(), Documento(), Guid.CreateVersion7(), "user-conta-1", Inicio.AddDays(-30));
 
     private static VersoesDoProcessoLidas Lidas(params (VersaoConfiguracao Versao, EnvelopeReidratado Lida)[] versoes) =>
-        new([.. versoes.Select(static v => v.Versao)], Registro(versoes));
+        new([.. versoes.Select(static v => v.Versao)], Registro(versoes), BancasDaUnidade.Nenhuma);
 
     private static IRegistroCodecsEnvelope Registro(params (VersaoConfiguracao Versao, EnvelopeReidratado Lida)[] versoes)
     {

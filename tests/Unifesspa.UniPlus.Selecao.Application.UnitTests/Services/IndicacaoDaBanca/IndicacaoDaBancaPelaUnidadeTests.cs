@@ -153,6 +153,49 @@ public sealed class IndicacaoDaBancaPelaUnidadeTests
         _cenario.Encaminhamentos.Gravados.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "A banca que a unidade cadastrou recebe quem ela indicar, na análise da banca de origem")]
+    public async Task Indicar_BancaCadastrada_Grava()
+    {
+        BancaDaEtapa ppi = Documental("ppi", Ppi);
+        _cenario.ComEtapas(CenarioDaIndicacao.Etapa(1, ppi));
+        Guid cadastrada = _cenario.Cadastrar(ppi);
+
+        Result<BancaIndicadaDto> resultado = await _cenario.IndicarAsync(ppi.Id, cadastrada, _cenario.QueEnviou(Ppi).Id);
+
+        resultado.IsSuccess.Should().BeTrue();
+        _cenario.Encaminhamentos.Gravados.Select(static g => (g.BancaId, g.PrimeiraBancaDaAnaliseId)).Should().Equal((cadastrada, ppi.Id));
+    }
+
+    [Theory(DisplayName = "A banca encerrada é recusada pelo encerramento, tenha ou não a composição, junto com as recusas das pessoas")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Indicar_BancaEncerrada_RecusaComAsDemais(bool completa)
+    {
+        (BancaDaEtapa a, BancaDaEtapa b) = DuasDocumentais(Documental("pcd_a", Pcd), Documental("pcd_b", Pcd));
+        Guid[] pedido = PedidoComDefeitos(a);
+        _cenario.Encerrar(b.Id);
+        if (!completa) _cenario.SemComposicao(b);
+
+        Result<BancaIndicadaDto> resultado = await _cenario.IndicarAsync(a.Id, b.Id, pedido);
+
+        Recusas(resultado).Should().Equal([("bancaId", IndicacaoDaBancaErrorCodes.BancaEncerrada), .. RecusasDoPedidoComDefeitos.Skip(1)]);
+        await _cenario.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact(DisplayName = "O encerramento é lido depois da trava das bancas da análise")]
+    public async Task Indicar_LeOEncerramentoDepoisDaTrava()
+    {
+        (BancaDaEtapa a, _) = DuasDocumentais();
+
+        await _cenario.IndicarAsync(a.Id, a.Id, _cenario.QueEnviou(Ppi).Id);
+
+        Received.InOrder(() =>
+        {
+            _ = _cenario.Composicoes.TravarParaEncaminharAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+            _ = _cenario.Cadastros.ListarEncerradasAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        });
+    }
+
     [Fact(DisplayName = "As recusas da banca e das pessoas voltam juntas, por motivo e depois por posição, e ninguém é gravado")]
     public async Task Indicar_VariosDefeitos_RecusaNaOrdem()
     {

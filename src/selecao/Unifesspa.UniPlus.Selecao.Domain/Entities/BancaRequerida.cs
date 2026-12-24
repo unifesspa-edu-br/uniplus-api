@@ -123,6 +123,24 @@ public sealed class BancaRequerida : EntityBase, IBancaDoLugar<BancaRequerida>
         return Montar(chave, id, tipo, candidatosAtendidos, regraDeDeliberacao, id, consequenciaDaAusencia);
     }
 
+    /// <summary>
+    /// Outra banca com as regras publicadas desta: a chave, o tipo e tudo o que o edital declara, com as categorias que ela julga.
+    /// Só existe em memória, na leitura da configuração publicada; a chave repetida é o que leva a banca cadastrada às conferências
+    /// da origem.
+    /// </summary>
+    internal BancaRequerida ComAsMesmasRegras(Guid id)
+    {
+        CategoriaJulgada[] categorias = [.. _candidatosAtendidos
+            .Select(static categoria => CategoriaJulgada.Criar(categoria.CategoriaDocumentoOrigemId, categoria.Codigo, categoria.Nome))];
+        BancaRequerida copia = ReconstruirDosDadosSalvos(Chave, id, Tipo, categorias, RegraDeDeliberacao, ConsequenciaDaAusencia);
+        copia.DeclararDistribuicaoDosCadastros(Distribuicao);
+        copia.DeclararSessaoELiberacao(Sessao, Liberacao);
+        copia.DeclararImpedimentoDeQuemAvaliou(ImpedeQuemAvaliouDeJulgarORecurso);
+        copia.TipoDocumentoDoTermoCodigo = TipoDocumentoDoTermoCodigo;
+        copia.TipoDocumentoDoTermoOrigemId = TipoDocumentoDoTermoOrigemId;
+        return copia;
+    }
+
     private static BancaRequerida Montar(
         ChaveLocal chave,
         Guid id,

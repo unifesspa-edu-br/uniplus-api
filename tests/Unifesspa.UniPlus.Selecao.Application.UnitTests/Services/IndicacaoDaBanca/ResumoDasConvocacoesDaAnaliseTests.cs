@@ -62,6 +62,17 @@ public sealed class ResumoDasConvocacoesDaAnaliseTests
         resumo.TiposDeDeficiencia.Should().BeNull();
     }
 
+    [Fact(DisplayName = "As bancas cadastradas são oferecidas depois das do edital, na ordem do cadastro")]
+    public async Task Resumir_ComBancasCadastradas_VemDepoisDasDoEdital()
+    {
+        Guid[] cadastradas = [_cenario.Cadastrar(_segunda), _cenario.Cadastrar(_primeira)];
+
+        ResumoDasConvocacoesDaAnaliseDto resumo = (await ComUmaChamada()).Value!;
+
+        resumo.Bancas.Should().Equal(new BancaDaConvocacaoDto(_primeira.Id, 1), new BancaDaConvocacaoDto(_segunda.Id, 2),
+            new BancaDaConvocacaoDto(cadastradas[0], 3), new BancaDaConvocacaoDto(cadastradas[1], 4));
+    }
+
     [Theory(DisplayName = "Cada filtro restringe as quantidades e não encolhe as opções")]
     [InlineData("chamada", 1)]
     [InlineData("banca", 1)]

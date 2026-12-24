@@ -21,7 +21,9 @@ internal sealed record AnaliseNoLugar(LugarQueRecebeConvocados Lugar, AnaliseCom
 
     internal AnaliseDevida ComoDevida() => new(Lugar.FaseId, Lugar.EtapaId, Id, Analise.Bancas);
 
-    /// <summary>As bancas da análise, numeradas na ordem em que o edital as declara.</summary>
+    /// <summary>
+    /// As bancas da análise, numeradas: primeiro as do edital, na ordem dele, e depois as que a unidade cadastrou, na ordem do cadastro.
+    /// </summary>
     internal IEnumerable<BancaDaConvocacaoDto> BancasNumeradas() =>
         Analise.Bancas.Select(static (banca, posicao) => new BancaDaConvocacaoDto(banca.Id, posicao + 1));
 }

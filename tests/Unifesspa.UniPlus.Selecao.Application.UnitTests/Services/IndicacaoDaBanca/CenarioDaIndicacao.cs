@@ -55,6 +55,7 @@ internal sealed class CenarioDaIndicacao
     private readonly HashSet<Guid> _bancasDeclaradas = [];
     private readonly Dictionary<Guid, Guid> _unidadesDasBancas = [];
     private readonly HashSet<Guid> _foraDoAlcance = [];
+    private readonly HashSet<Guid> _encerradas = [];
     private Guid _versaoId;
 
     internal CenarioDaIndicacao()
@@ -65,14 +66,20 @@ internal sealed class CenarioDaIndicacao
         _preenchimentos.ListarSituacoesDasConvocacoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(chamada => (IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao>)
                 [.. _envios.Where(envio => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(envio.ConvocacaoId))]);
-        Composicoes.ListarParaLeituraAsync(
-                ProcessoId, Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static banca => banca, Composicao));
+        ConfigurarAsBancas();
         PrepararAsLeiturasDasInscricoes();
         _dados.Ofertas.Add(OfertasDaIndicacaoDeTeste.Oferta(OfertaId, "Medicina", "Marabá", "LB_PPI", "LI_PCD"));
         ComModo(FormaDeEncaminhamento.Manual);
         Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(chamada => DecisaoDeAcessoDeTeste.Tomada(
             ResultadoDoAcesso.Permitido, chamada.Arg<PermissionRequirement>(), chamada.Arg<ResourceContext>()));
+    }
+
+    private void ConfigurarAsBancas()
+    {
+        Composicoes.ListarParaLeituraAsync(ProcessoId, Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static banca => banca, Composicao));
+        Cadastros.ListarEncerradasAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => chamada.Arg<IReadOnlyCollection<Guid>>().Where(_encerradas.Contains).ToHashSet());
     }
 
     internal Guid ProcessoId => _dados.ProcessoId;
@@ -87,6 +94,8 @@ internal sealed class CenarioDaIndicacao
     internal EncaminhamentosEmMemoria Encaminhamentos { get; } = new();
 
     internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
+
+    internal ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
 
     internal IFormaDeEncaminhamentoRepository Formas { get; } = Substitute.For<IFormaDeEncaminhamentoRepository>();
 
@@ -198,6 +207,16 @@ internal sealed class CenarioDaIndicacao
             .Returns(chamada => (IReadOnlyDictionary<Guid, FormaEmVigor>)chamada.Arg<IReadOnlyCollection<Guid>>()
                 .ToDictionary(static analise => analise, static _ => FormaEmVigor.SemDefinicao));
 
+    /// <summary>A banca que a unidade cadastra, sem retificar, ao lado da que o edital declara.</summary>
+    internal Guid Cadastrar(BancaDaEtapa origem)
+    {
+        Guid cadastrada = Guid.CreateVersion7();
+        _dados.BancasDaUnidade.Add(new(cadastrada, origem.Id, "Banca cadastrada"));
+        return cadastrada;
+    }
+
+    internal void Encerrar(Guid banca) => _encerradas.Add(banca);
+
     internal void SemComposicao(params BancaDaEtapa[] bancas) => _semComposicao.UnionWith(bancas.Select(static banca => banca.Id));
 
     internal ConvocacaoView Convocada(string modalidade, Guid? inscricaoId = null, Guid? ofertaId = null)
@@ -239,13 +258,13 @@ internal sealed class CenarioDaIndicacao
     internal Task<Result<BancaIndicadaDto>> IndicarAsync(Guid? analiseId, Guid? bancaId, params Guid[] convocacaoIds)
     {
         FakeTimeProvider relogio = new(Agora);
-        IndicacaoDaBancaPelaUnidade indicacao = new(Analises(), Cabem(), new(Convocados(), new(Composicoes)), Composicoes,
+        IndicacaoDaBancaPelaUnidade indicacao = new(Analises(), Cabem(), new(Convocados(), new(Composicoes, Cadastros)), Composicoes,
             Encaminhamento(relogio), new AutoriaDoAto(_usuario, relogio), Unidade);
         return indicacao.IndicarAsync(new IndicarBancaCommand(Chamada, analiseId, bancaId, convocacaoIds), CancellationToken.None);
     }
 
     private EncaminhamentoDaConvocacaoAsBancas Encaminhamento(TimeProvider relogio) => new(new(_dados.Configuracoes, _preenchimentos,
-        Encaminhamentos, new(_dados.Inscricoes, _dados.Resolucao())), new(Composicoes), Composicoes, Formas, Encaminhamentos, relogio);
+        Encaminhamentos, new(_dados.Inscricoes, _dados.Resolucao())), new(Composicoes, Cadastros), Composicoes, Formas, Encaminhamentos, relogio);
 
     private LeituraDasAnalisesDaChamada Analises() => new(_dados.Configuracoes);
 

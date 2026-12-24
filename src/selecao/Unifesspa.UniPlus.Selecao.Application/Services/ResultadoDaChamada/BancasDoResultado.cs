@@ -14,9 +14,11 @@ internal sealed record BancaDoResultado(Guid Id, TipoDeBancaCopiado Tipo, int Po
 internal sealed class BancasDoResultado
 {
     private readonly BancaDoResultado[] _bancas;
+    private readonly Func<Guid, string?> _nomeDadoPelaUnidade;
 
-    internal BancasDoResultado(ItemDoResultado item)
+    internal BancasDoResultado(ItemDoResultado item, Func<Guid, string?> nomeDadoPelaUnidade)
     {
+        _nomeDadoPelaUnidade = nomeDadoPelaUnidade;
         HashSet<Guid> deMerito = [.. item.Item.BancasDeMeritoIds];
         _bancas = [.. DaFase(item.Fase).Concat(item.Versao.Configuracao.Avaliacao.Etapas.SelectMany(DaEtapa)).Where(banca => deMerito.Contains(banca.Id))];
     }
@@ -27,7 +29,7 @@ internal sealed class BancasDoResultado
             join contagem in contagens on banca.Id equals contagem.BancaId into daBanca
             let avaliacoes = daBanca.SingleOrDefault() ?? new AvaliacoesDaBanca(banca.Id, Total: 0, Concluidas: 0)
             select new BancaDoResultadoPreliminarDto(
-                banca.Id, Nome(banca), avaliacoes.Total, avaliacoes.Concluidas, avaliacoes.Total - avaliacoes.Concluidas)];
+                banca.Id, _nomeDadoPelaUnidade(banca.Id) ?? Nome(banca), avaliacoes.Total, avaliacoes.Concluidas, avaliacoes.Total - avaliacoes.Concluidas)];
 
     // A posição só distingue as bancas do mesmo lugar: quando o tipo está em mais de um, o nome diz também o lugar.
     private string Nome(BancaDoResultado banca)

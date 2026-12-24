@@ -35,6 +35,6 @@ public sealed class BancasEmQueAPessoaAvalia(ResolvedorDoAtoDaBancaDaEtapa resol
     }
 
     private static BancaDeAvaliacaoDto Projetar(ContextoDaBanca contexto, LeitorDosCadastros leitor) => new(
-        contexto.Ato.Fase.FaseId, contexto.Ato.Vinculos.EtapaId!.Value, leitor.BancaId, contexto.Banca.Citacao, leitor.Conduz,
+        contexto.Ato.Fase.FaseId, contexto.Ato.Vinculos.EtapaId!.Value, leitor.BancaId, contexto.Nome, leitor.Conduz,
         contexto.Banca.Tipo.Papel.Codigo(), contexto.Banca.Regra!.Modo.Codigo());
 }

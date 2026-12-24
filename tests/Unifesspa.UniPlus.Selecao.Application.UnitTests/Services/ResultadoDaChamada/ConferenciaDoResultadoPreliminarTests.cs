@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -80,6 +81,21 @@ public sealed class ConferenciaDoResultadoPreliminarTests
             new BancaDoResultadoPreliminarDto(etapa.Bancas.Single().Id, "Banca de heteroidentificação", 0, 0, 0));
         (await ObterAsync(chamada, etapa.Produtos.Single().Id)).Bancas.Should().ContainSingle()
             .Which.BancaId.Should().Be(etapa.Bancas.Single().Id);
+    }
+
+    [Fact(DisplayName = "A banca que a unidade cadastrou entra na contagem por banca, com o nome que a unidade lhe deu")]
+    public async Task Obter_BancaCadastradaPelaUnidade_EntraNaContagemComONome()
+    {
+        VersaoConfiguracao versao = _cenario.Publicar(new(_habilitacao));
+        ChamadaPublicadaView chamada = _cenario.Chamar(versao);
+        Guid cadastrada = Guid.CreateVersion7();
+        _cenario.Processos.ListarBancasNoCadastroDaUnidadeAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>())
+            .Returns([new BancaNoCadastroDaUnidade(cadastrada, _documental.Id, "Banca do campus")]);
+        _cenario.Avaliacoes.ContarPorBancaAsync(new ChamadaAvaliada(_cenario.ProcessoId, versao.Id, chamada.ChamadaId), Arg.Any<CancellationToken>())
+            .Returns([new AvaliacoesDaBanca(cadastrada, 2, 1)]);
+
+        (await ObterAsync(chamada)).Bancas.Should().ContainSingle(banca => banca.BancaId == cadastrada)
+            .Which.Should().Be(new BancaDoResultadoPreliminarDto(cadastrada, "Banca do campus", 2, 1, 1));
     }
 
     [Fact(DisplayName = "Bancas do mesmo tipo saem numeradas, e com a fase ou etapa quando o tipo está em mais de uma")]

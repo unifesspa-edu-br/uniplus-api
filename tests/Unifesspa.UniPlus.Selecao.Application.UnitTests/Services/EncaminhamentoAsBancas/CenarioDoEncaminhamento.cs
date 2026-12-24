@@ -34,6 +34,7 @@ internal sealed class CenarioDoEncaminhamento
     private readonly IFormaDeEncaminhamentoRepository _formas = Substitute.For<IFormaDeEncaminhamentoRepository>();
     private readonly HashSet<Guid> _semComposicao = [];
     private readonly HashSet<Guid> _semModoAutomatico = [];
+    private readonly HashSet<Guid> _encerradas = [];
     private readonly Guid _chamadaId = Guid.CreateVersion7();
     private Guid _versaoId;
 
@@ -43,6 +44,8 @@ internal sealed class CenarioDoEncaminhamento
         Composicoes.ListarParaLeituraAsync(
                 ProcessoId, Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static banca => banca, Composicao));
+        Cadastros.ListarEncerradasAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => chamada.Arg<IReadOnlyCollection<Guid>>().Where(_encerradas.Contains).ToHashSet());
         _formas.ObterEmVigorAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(chamada => chamada.ArgAt<IReadOnlyCollection<Guid>>(1).ToDictionary(static banca => banca, Forma));
     }
@@ -52,6 +55,8 @@ internal sealed class CenarioDoEncaminhamento
     internal EncaminhamentosEmMemoria Encaminhamentos { get; } = new();
 
     internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
+
+    internal ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
 
     /// <summary>As bancas que receberam alguém, na ordem.</summary>
     internal IEnumerable<Guid> QueReceberam => Encaminhamentos.Gravados.Select(static gravado => gravado.BancaId);
@@ -72,6 +77,16 @@ internal sealed class CenarioDoEncaminhamento
 
     internal static EtapaProcesso EtapaDe(int ordem, PredicadoDnf publico, params BancaDaEtapa[] bancas) =>
         BancasDaChamadaDeTeste.Etapa(ordem, publico, bancas);
+
+    /// <summary>A banca que a unidade cadastra, sem retificar, ao lado da que o edital declara.</summary>
+    internal Guid Cadastrar(BancaDaEtapa origem)
+    {
+        Guid cadastrada = Guid.CreateVersion7();
+        _dados.BancasDaUnidade.Add(new(cadastrada, origem.Id, "Banca cadastrada"));
+        return cadastrada;
+    }
+
+    internal void Encerrar(Guid banca) => _encerradas.Add(banca);
 
     internal void SemComposicao(params BancaDaEtapa[] bancas) => _semComposicao.UnionWith(bancas.Select(static banca => banca.Id));
 
@@ -102,7 +117,7 @@ internal sealed class CenarioDoEncaminhamento
 
     internal Task<ResultadoDoEncaminhamento> EncaminharAsync(ConvocacaoView convocacao) => Servico().EncaminharAsync(convocacao, CancellationToken.None);
 
-    internal EncaminhamentoDaConvocacaoAsBancas Servico() => new(Analises(), new(Composicoes), Composicoes, _formas, Encaminhamentos, new FakeTimeProvider(Agora));
+    internal EncaminhamentoDaConvocacaoAsBancas Servico() => new(Analises(), new(Composicoes, Cadastros), Composicoes, _formas, Encaminhamentos, new FakeTimeProvider(Agora));
 
     /// <summary>A fase da chamada e as etapas dela, como a versão publicada as declara.</summary>
     internal async Task<IReadOnlyList<LugarQueRecebeConvocados>> LugaresAsync()
@@ -125,7 +140,7 @@ internal sealed class CenarioDoEncaminhamento
             BancasDaChamadaDeTeste.ChaveDaFase.Valor).Id, modalidades);
 
     internal Task<AnalisesSemBanca?> SemBancaNaFaseAsync(Guid faseId, params string[] modalidades) =>
-        new AnalisesSemBancaDosConvocados(_dados.Configuracoes, new(Composicoes), NullLogger<AnalisesSemBancaDosConvocados>.Instance)
+        new AnalisesSemBancaDosConvocados(_dados.Configuracoes, new(Composicoes, Cadastros), NullLogger<AnalisesSemBancaDosConvocados>.Instance)
             .ApurarAsync(ProcessoId, faseId, _versaoId, modalidades, Agora);
 
     /// <summary>Se alguma inscrição foi lida.</summary>

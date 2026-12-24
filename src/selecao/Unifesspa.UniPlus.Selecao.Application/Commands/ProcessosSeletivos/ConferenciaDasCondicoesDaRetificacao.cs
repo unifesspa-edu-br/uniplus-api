@@ -48,7 +48,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
             origem.Documento.IdentificadoresDasBancasRetiradas, instante.Instante, cancellationToken).ConfigureAwait(false);
         AtosDasBancas atos = await dados.LerAtosAsync(processoId, origem.Documento.IdentificadoresDasBancasRetiradas, cancellationToken).ConfigureAwait(false);
         return new CondicoesConferidas([.. AlteracoesAceitasNaRetificacao.Conferir(origem.Documento.Alteracoes, null, null),
-            .. ConferenciaDosVinculosDasBancasRetiradas.Conferir(origem.Documento.BancasRetiradas, registradas, emMontagem, atos)], [], []);
+            .. ConferenciaDosVinculosDasBancasRetiradas.Conferir(origem.Documento.BancasQueDeixamDeAtuar, registradas, emMontagem, atos)], [], []);
     }
 
     private async Task<CondicoesConferidas> ConferirContraAVersaoVigenteAsync(
@@ -78,7 +78,7 @@ public sealed class ConferenciaDasCondicoesDaRetificacao(LeituraDosDadosDaExecuc
         DeclaracoesDoDocumento? declaracoesDaBase = DeclaracoesDaBase(origem);
         MudancaNosMotivos? mudanca = ApurarMudancaNosMotivos(origem, processo, daBase, declaracoesDaBase);
         IReadOnlyList<FieldError> alteracoesConferidas = [.. ConferirAlteracoesDoDocumento(origem, daBase, andamento, processo),
-            .. ConferenciaDosVinculosDasBancasRetiradas.Conferir(origem.Documento.BancasRetiradas, lidos,
+            .. ConferenciaDosVinculosDasBancasRetiradas.Conferir(origem.Documento.BancasQueDeixamDeAtuar, lidos,
                 CronogramaDoProcesso.Do(daBase.Cronograma.CronogramaFases), EtapasDoProcesso.Das(daBase.Avaliacao.Etapas)),
             .. ConferirComprovacao(origem, processo, daBase, andamento, declaracoesDaBase),
             .. (mudanca is null ? [] : ConferenciaDosMotivosDaRetificacao.Conferir(mudanca, andamento))];

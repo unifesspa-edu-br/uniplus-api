@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
+using ComposicaoDasBancas;
+
 using Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
@@ -192,6 +194,13 @@ public interface IProcessoSeletivoRepository : IRepository<ProcessoSeletivo>
     Task<VersaoConfiguracao?> ObterVersaoPorAtoCriadorAsync(
         Guid atoCriadorId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// As bancas que a unidade cadastrou no processo ou às quais deu nome, na ordem do cadastro e, no mesmo instante, do
+    /// identificador. Inclui as encerradas e as retiradas do edital, porque uma versão anterior ainda pode declarar a origem delas.
+    /// </summary>
+    Task<IReadOnlyList<BancaNoCadastroDaUnidade>> ListarBancasNoCadastroDaUnidadeAsync(
+        Guid processoSeletivoId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Título do processo. <see langword="null"/> quando ele não existe.

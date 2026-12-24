@@ -82,10 +82,13 @@ internal sealed class CenarioDaFormaDeEncaminhamento
 
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
 
+    internal ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
+
     internal AnalisesNaVersaoVigente Analises { get; }
 
     internal Task<Result<AnalisesComBancasDto>> Listar(Guid? faseId = null) =>
-        new ListarAnalisesComBancasQueryHandler(new(Analises), Acesso, Formas, new(Composicoes, Designacoes), new RelogioFixo(Agora))
+        new ListarAnalisesComBancasQueryHandler(
+                new(Analises), Acesso, Formas, new(Composicoes, Designacoes, Cadastros), new RelogioFixo(Agora))
             .Handle(new(ProcessoId, faseId ?? FaseId), CancellationToken.None);
 
     internal Task<Result<AnalisesComBancasDoProcessoDto>> ListarDoProcesso() =>

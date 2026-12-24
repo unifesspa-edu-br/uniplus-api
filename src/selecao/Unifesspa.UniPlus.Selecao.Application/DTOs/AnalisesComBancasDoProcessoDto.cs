@@ -41,6 +41,6 @@ public sealed record EtapaDasBancasDto(Guid Id, string Nome);
 public sealed record UnidadeQueCuidaDasBancasDto(string Sigla, string Nome);
 
 /// <summary>Uma banca da análise.</summary>
-/// <param name="BancaId">A banca que o edital declara.</param>
+/// <param name="BancaId">A banca que o edital declara ou que a unidade cadastrou.</param>
 /// <param name="Numero">A posição da banca entre as da mesma análise, a partir de 1.</param>
 public sealed record BancaDaAnaliseNoProcessoDto(Guid BancaId, int Numero);

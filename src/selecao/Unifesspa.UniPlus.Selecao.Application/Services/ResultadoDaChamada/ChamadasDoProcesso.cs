@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
-using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>As chamadas que podem ter resultado e as versões do edital que elas fixaram.</summary>
@@ -20,9 +19,10 @@ public sealed class ChamadasDoProcesso(
     {
         // As chamadas são lidas antes das versões: a versão que uma chamada fixou já existe quando ela é publicada.
         IReadOnlyList<ChamadaPublicadaView> publicadas = await chamadas.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<VersaoConfiguracao> versoes = await processos.ObterVersoesAsync(processoId, cancellationToken).ConfigureAwait(false);
+        VersoesDoProcessoLidas versoes = await VersoesDoProcessoLidas
+            .DoProcessoAsync(processos, registroCodecs, processoId, cancellationToken).ConfigureAwait(false);
 
-        return new([.. publicadas.Where(chamada => PodeTerResultado(chamada, instante))], new(versoes, registroCodecs));
+        return new([.. publicadas.Where(chamada => PodeTerResultado(chamada, instante))], versoes);
     }
 
     /// <summary>Só a chamada publicada até o instante e não excluída tem resultado.</summary>

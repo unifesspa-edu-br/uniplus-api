@@ -60,6 +60,63 @@ public sealed class EncaminhamentoDaConvocacaoAsBancasTests
         _cenario.Encaminhamentos.Gravados.Select(static gravado => gravado.PrimeiraBancaDaAnaliseId).Should().Equal(c.Id, a.Id, c.Id, a.Id, c.Id, a.Id);
     }
 
+    [Fact(DisplayName = "A banca que a unidade cadastra depois do primeiro envio passa a receber pela mesma alternância")]
+    public async Task Encaminhar_BancaCadastradaNoMeio_PassaAReceber()
+    {
+        BancaDaEtapa a = _cenario.Banca("a", TipoDeBanca.Heteroidentificacao, Ppi);
+        _cenario.ComEtapas(CenarioDoEncaminhamento.Etapa(1, a));
+        await _cenario.EncaminharAsync(_cenario.QueEnviou(Ppi));
+
+        Guid cadastrada = _cenario.Cadastrar(a);
+        foreach (string modalidade in new[] { Ppi, Ppi }) await _cenario.EncaminharAsync(_cenario.QueEnviou(modalidade));
+
+        _cenario.QueReceberam.Should().Equal(a.Id, cadastrada, a.Id);
+        _cenario.Encaminhamentos.Gravados.Should().OnlyContain(gravado => gravado.PrimeiraBancaDaAnaliseId == a.Id);
+    }
+
+    [Fact(DisplayName = "A banca encerrada não recebe ninguém, e as demais continuam se revezando")]
+    public async Task Encaminhar_BancaEncerrada_NaoRecebe()
+    {
+        BancaDaEtapa a = _cenario.Banca("a", TipoDeBanca.Heteroidentificacao, Ppi);
+        BancaDaEtapa b = _cenario.Banca("b", TipoDeBanca.Heteroidentificacao, Ppi);
+        _cenario.ComEtapas(CenarioDoEncaminhamento.Etapa(1, a, b));
+        Guid cadastrada = _cenario.Cadastrar(a);
+        _cenario.Encerrar(b.Id);
+
+        foreach (string modalidade in new[] { Ppi, Ppi, Ppi }) await _cenario.EncaminharAsync(_cenario.QueEnviou(modalidade));
+
+        _cenario.QueReceberam.Should().Equal(a.Id, cadastrada, a.Id);
+    }
+
+    [Fact(DisplayName = "Com todas as bancas encerradas, a pessoa fica sem banca e nada é gravado")]
+    public async Task Encaminhar_TodasEncerradas_FicaSemBanca()
+    {
+        BancaDaEtapa a = _cenario.Banca("a", TipoDeBanca.Heteroidentificacao, Ppi);
+        _cenario.ComEtapas(CenarioDoEncaminhamento.Etapa(1, a));
+        _cenario.Encerrar(a.Id);
+
+        await _cenario.EncaminharAsync(_cenario.QueEnviou(Ppi));
+
+        _cenario.QueReceberam.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O encerramento é lido depois da trava das bancas, inclusive da cadastrada")]
+    public async Task Encaminhar_LeOEncerramentoDepoisDaTrava()
+    {
+        BancaDaEtapa a = _cenario.Banca("a", TipoDeBanca.Heteroidentificacao, Ppi);
+        _cenario.ComEtapas(CenarioDoEncaminhamento.Etapa(1, a));
+        Guid cadastrada = _cenario.Cadastrar(a);
+
+        await _cenario.EncaminharAsync(_cenario.QueEnviou(Ppi));
+
+        Received.InOrder(() =>
+        {
+            _ = _cenario.Composicoes.TravarParaEncaminharAsync(_cenario.ProcessoId,
+                Arg.Is<IReadOnlyCollection<Guid>>(bancas => bancas.Contains(a.Id) && bancas.Contains(cadastrada)), Arg.Any<CancellationToken>());
+            _ = _cenario.Cadastros.ListarEncerradasAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        });
+    }
+
     [Fact(DisplayName = "Com duas bancas documentais de modalidades diferentes, cada pessoa vai só à da modalidade dela e não fica devendo a outra")]
     public async Task Encaminhar_DuasDocumentaisDeModalidadesDiferentes_CadaPessoaVaiSoASua()
     {

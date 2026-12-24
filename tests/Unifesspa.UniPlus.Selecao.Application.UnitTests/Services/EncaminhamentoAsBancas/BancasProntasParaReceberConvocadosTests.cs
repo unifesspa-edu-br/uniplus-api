@@ -21,6 +21,7 @@ public sealed class BancasProntasParaReceberConvocadosTests
     private readonly Guid _processo = Guid.CreateVersion7();
     private readonly Guid _fase = Guid.CreateVersion7();
     private readonly IComposicaoDaBancaRepository _composicoes = Substitute.For<IComposicaoDaBancaRepository>();
+    private readonly ICadastroDaBancaRepository _cadastros = Substitute.For<ICadastroDaBancaRepository>();
     private readonly Dictionary<Guid, ComposicaoDaBanca> _lidas = [];
 
     public BancasProntasParaReceberConvocadosTests() => _composicoes
@@ -39,19 +40,36 @@ public sealed class BancasProntasParaReceberConvocadosTests
     [Fact(DisplayName = "A banca sem composição encontrada não está pronta")]
     public async Task Dentre_SemComposicao_NaoEstaPronta() => (await ProntasAsync(Banca())).Should().BeEmpty();
 
+    [Fact(DisplayName = "A banca encerrada não recebe, mesmo completa, e é dita encerrada, e não incompleta")]
+    public async Task Ler_Encerrada_NaoEstaPronta()
+    {
+        BancaDaAnalise aberta = BancaCom(("a", FuncaoNaBanca.Presidencia), ("b", FuncaoNaBanca.Integrante));
+        BancaDaAnalise encerrada = BancaCom(("c", FuncaoNaBanca.Presidencia), ("d", FuncaoNaBanca.Integrante));
+        _cadastros.ListarEncerradasAsync(_processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new HashSet<Guid> { encerrada.Id });
+
+        CondicaoDasBancas condicao = await LerAsync(aberta, encerrada);
+
+        condicao.Prontas.Should().BeEquivalentTo([aberta.Id]);
+        condicao.Encerradas.Should().BeEquivalentTo([encerrada.Id]);
+    }
+
     [Theory(DisplayName = "A quantidade de leituras é a mesma para uma ou para muitas bancas")]
     [InlineData(1)]
     [InlineData(40)]
-    public async Task Dentre_QualquerQuantidade_LeTodasJuntas(int quantidade)
+    public async Task Ler_QualquerQuantidade_LeTodasJuntas(int quantidade)
     {
         BancaDaAnalise[] bancas = [.. Enumerable.Range(0, quantidade).Select(_ => BancaCom(("a", FuncaoNaBanca.Presidencia), ("b", FuncaoNaBanca.Integrante)))];
 
         (await ProntasAsync(bancas)).Should().HaveCount(quantidade);
         _composicoes.ReceivedCalls().Should().ContainSingle();
+        _cadastros.ReceivedCalls().Should().ContainSingle();
     }
 
+    private Task<CondicaoDasBancas> LerAsync(params BancaDaAnalise[] bancas) => new BancasProntasParaReceberConvocados(_composicoes, _cadastros)
+        .LerAsync(_processo, _fase, null, bancas, Agora, CancellationToken.None);
+
     private Task<IReadOnlySet<Guid>> ProntasAsync(params BancaDaAnalise[] bancas) =>
-        new BancasProntasParaReceberConvocados(_composicoes).DentreAsync(_processo, _fase, null, bancas, Agora, CancellationToken.None);
+        new BancasProntasParaReceberConvocados(_composicoes, _cadastros).DentreAsync(_processo, _fase, null, bancas, Agora, CancellationToken.None);
 
     private BancaDaAnalise BancaCom(params (string Conta, FuncaoNaBanca Funcao)[] titulares)
     {

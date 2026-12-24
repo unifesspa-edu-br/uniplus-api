@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// documento e as mesmas modalidades. Cada pessoa vai a uma só delas.
 /// </summary>
 /// <param name="EtapaId">A etapa em que a análise acontece; nula quando ela acontece na própria fase.</param>
-/// <param name="Bancas">Uma ou mais bancas, na ordem do edital.</param>
+/// <param name="Bancas">Uma ou mais bancas: as do edital, na ordem dele, e depois as que a unidade cadastrou, na ordem do cadastro.</param>
 /// <param name="AceitaFormaDeEncaminhamento">Se a unidade define como as pessoas são distribuídas entre as bancas: só na fase organizada em chamadas e quando as bancas recebem convocados.</param>
 internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnalise> Bancas, bool AceitaFormaDeEncaminhamento)
 {
@@ -90,9 +90,11 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
     private static BancaDaAnalise[] DaFase(FaseCronograma fase, ConferenciasDasBancasPorChave conferencias) =>
         [.. fase.BancasRequeridas.Select(banca =>
             new BancaDaAnalise(banca.Id, banca.Tipo, banca.ChaveDosCandidatosAtendidos(), conferencias.FiltroDaBanca(banca.Chave),
-                ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao)))];
+                ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
+            { Chave = banca.Chave })];
 
     private static BancaDaAnalise[] DaEtapa(EtapaProcesso etapa, ConferenciasDasBancasPorChave conferencias) =>
         [.. etapa.Bancas.Select(banca => new BancaDaAnalise(banca.Id, banca.Tipo, [], conferencias.FiltroDaBanca(banca.Chave),
-            ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao)))];
+            ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
+        { Chave = banca.Chave })];
 }

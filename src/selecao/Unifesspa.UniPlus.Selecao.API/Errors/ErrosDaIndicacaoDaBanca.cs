@@ -24,6 +24,7 @@ internal static class ErrosDaIndicacaoDaBanca
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaConferencia() =>
     [
         new(IndicacaoDaBancaErrorCodes.BancaDeOutraAnalise, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.indicacao_de_banca.banca_de_outra_analise", "A banca é de outra análise")),
+        new(IndicacaoDaBancaErrorCodes.BancaEncerrada, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.indicacao_de_banca.banca_encerrada", "A banca foi encerrada")),
         new(IndicacaoDaBancaErrorCodes.BancaNaoPronta, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.indicacao_de_banca.banca_nao_pronta", "A banca não está pronta")),
         new(IndicacaoDaBancaErrorCodes.ConvocacaoDeOutraChamada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.indicacao_de_banca.convocacao_de_outra_chamada", "Pessoa de outra chamada")),
         new(IndicacaoDaBancaErrorCodes.JaTemBanca, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.indicacao_de_banca.ja_tem_banca", "A pessoa já tem banca")),
