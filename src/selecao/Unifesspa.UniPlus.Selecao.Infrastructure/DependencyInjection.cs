@@ -82,10 +82,14 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IDocumentoDaInscricaoRepository, DocumentoDaInscricaoRepository>();
         services.AddScoped<ICorrecaoPendenteRepository, CorrecaoPendenteRepository>();
         services.AddScoped<IRascunhoDeProcessoSeletivoRepository, RascunhoDeProcessoSeletivoRepository>();
+        services.AddInscricoesEPrazos();
+    }
+
+    private static void AddRespostasDaInscricao(this IServiceCollection services)
+    {
         services.AddScoped<RespostasCifradasLidas>();
         services.AddScoped<ValorGravadoDaResposta>();
         services.AddGravacaoDoEnvio();
-        services.AddInscricoesEPrazos();
     }
 
     // O que o envio de um formulário grava junto com as respostas.
@@ -227,6 +231,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddProcessoSeletivoEAsLeiturasDaVersaoPublicada();
         services.AddCertameDivulgadoESnapshotDaVersao();
         services.AddRepositoriosDoModulo();
+        services.AddRespostasDaInscricao();
         services.AddPortasDasNotasDoEnem();
         services.AddPortasELeitoresDoModulo();
         services.AddArmazenamentoDosArquivos();
