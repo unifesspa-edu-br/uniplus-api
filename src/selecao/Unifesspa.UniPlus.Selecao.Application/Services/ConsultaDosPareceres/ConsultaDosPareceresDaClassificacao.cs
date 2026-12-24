@@ -25,8 +25,7 @@ internal sealed class ConsultaDosPareceresDaClassificacao(AberturaDaConsulta abe
         }, ct);
 
     public Task<Result<PaginaDaConsulta<InscricaoComParecerDto>>> ListarAsync(PedidoDeConsulta pedido, CancellationToken ct) =>
-        PaginarAsync(
-            pedido, (calculo, linhas, cancelamento) => detalhes.DetalharAsync(calculo, linhas, pedido.Ato.Vinculos.BancaId, cancelamento), ct);
+        PaginarAsync(pedido, detalhes.DetalharAsync, ct);
 
     public Task<Result<PaginaDaConsulta<IdentificadorDaInscricaoAvaliadaDto>>> ListarIdentificadoresAsync(PedidoDeConsulta pedido, CancellationToken ct) =>
         PaginarAsync(pedido, static (_, linhas, _) => Task.FromResult<IReadOnlyList<IdentificadorDaInscricaoAvaliadaDto>>(

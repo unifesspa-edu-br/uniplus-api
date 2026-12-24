@@ -105,8 +105,11 @@ public sealed class ConsultaDosPareceresDaClassificacaoController(IQueryBus quer
         return await ResponderAsync(resultado, page, pedido.IncluirTotal, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Mostra uma inscrição com o texto complementar do parecer, só à banca que o deu.</summary>
-    /// <remarks>A inscrição que a banca não avalia e o parecer de outra banca têm a mesma resposta de algo que não existe.</remarks>
+    /// <summary>Mostra uma inscrição que a banca avalia, com o texto complementar do parecer.</summary>
+    /// <remarks>
+    /// O parecer vem com o texto, seja qual for a banca que o deu. A inscrição que a banca não avalia tem a mesma resposta de algo que não
+    /// existe.
+    /// </remarks>
     [HttpGet("{inscricaoId:guid}")]
     [EndpointName("RelerParecerDaClassificacao")]
     [ExigeAtoDaBancaDaClassificacao]

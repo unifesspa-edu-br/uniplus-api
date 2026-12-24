@@ -17,9 +17,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed class DetalheDasInscricoesDaBanca(ILeitorDoCalculoDasInscricoes calculos, IPareceresDaClassificacaoRepository pareceres,
     IMotivoDeDecisaoDoProcessoRepository motivos, ConfiguracaoVigenteDoProcesso configuracoes)
 {
-    /// <param name="bancaId">A banca que consulta: só ela relê o texto dos pareceres que deu.</param>
     internal async Task<IReadOnlyList<InscricaoComParecerDto>> DetalharAsync(
-        CalculoDaClassificacao calculo, IReadOnlyList<LinhaDoParecer> linhas, Guid bancaId, CancellationToken ct)
+        CalculoDaClassificacao calculo, IReadOnlyList<LinhaDoParecer> linhas, CancellationToken ct)
     {
         if (linhas.Count == 0) return [];
         Guid[] ids = [.. linhas.Select(static linha => linha.InscricaoId)];
@@ -32,7 +31,7 @@ internal sealed class DetalheDasInscricoesDaBanca(ILeitorDoCalculoDasInscricoes 
         return [.. linhas.Select(linha => new InscricaoComParecerDto(linha.InscricaoId, linha.NumeroDaInscricao,
             CodigoComRotulo<SentidoDoMotivo>.De(linha.Sentido), linha.Grupo,
             CausasDaEliminacaoNoCalculo.Das(linha.Causas, edital.Configuracao.Avaliacao), [.. cursos[linha.InscricaoId]],
-            linha.Parecer is { } situacao ? Parecer(vigentes[linha.InscricaoId].Parecer, situacao, escolhidos, bancaId) : null))];
+            linha.Parecer is { } situacao ? Parecer(vigentes[linha.InscricaoId].Parecer, situacao, escolhidos) : null))];
     }
 
     /// <summary>O edital que o cálculo leu, e não o atual: as posições das regras e os nomes dos cursos são os dele.</summary>
@@ -78,12 +77,12 @@ internal sealed class DetalheDasInscricoesDaBanca(ILeitorDoCalculoDasInscricoes 
     }
 
     private static ParecerDaInscricaoAvaliadaDto Parecer(ParecerDaClassificacao parecer, SituacaoDoParecerNoCalculo situacao,
-        Dictionary<(Guid VersaoId, Guid MotivoId), MotivoDeDecisaoDoProcesso> escolhidos, Guid bancaId) => new(
+        Dictionary<(Guid VersaoId, Guid MotivoId), MotivoDeDecisaoDoProcesso> escolhidos) => new(
             parecer.Id, CodigoComRotulo<SituacaoDoParecerNoCalculo>.De(situacao),
             situacao == SituacaoDoParecerNoCalculo.Vale ? null : CodigoComRotulo<MotivoDeOParecerNaoValer>.De(MotivoDeOParecerNaoValer.CalculoRefeito),
             Motivo(escolhidos[(parecer.VersaoConfiguracaoId, parecer.MotivoId)]),
             [.. parecer.ItensDescumpridos.OrderBy(static descumprido => descumprido.Ordem).Select(static descumprido => descumprido.Item)],
-            parecer.TextoComplementar is not null && parecer.BancaId == bancaId, parecer.DecididoEm, parecer.DecididoPorNome);
+            parecer.TextoComplementar is not null, parecer.DecididoEm, parecer.DecididoPorNome);
 
     internal static MotivoDoParecerDto Motivo(MotivoDeDecisaoDoProcesso motivo) => new(
         motivo.MotivoDeDecisaoOrigemId, motivo.Codigo.Valor, motivo.Descricao, CodigoComRotulo<SentidoDoMotivo>.De(motivo.Sentido));
