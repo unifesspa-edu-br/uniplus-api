@@ -1,0 +1,210 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AgendaDasBancas;
+
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using JasperFx.CodeGeneration;
+
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Host;
+using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
+
+using Wolverine;
+
+/// <summary>Uma pessoa que usa a agenda da banca pela API, com as permissões e a designação que o teste lhe dá.</summary>
+internal sealed class AgendaPelaRotaDeTeste(
+    CascadingFixture fixture, WebApplicationFactory<HostAssemblyMarker> host, CenarioDeDesignacaoParaAutorizacao cenario, VinculosDaBanca banca) : IAsyncDisposable
+{
+    internal const string Sessoes = "sessoes";
+    internal const string SemSessao = "convocacoes-sem-sessao";
+    internal const string Resumo = "resumo-das-sessoes";
+    internal const string LinkDaEntrevista = "https://salas.example.org/entrevista";
+    internal const string LinkDaDiscussao = "https://salas.example.org/discussao";
+    internal static readonly DateTimeOffset Inicio = DateTimeOffset.UtcNow.AddDays(10);
+
+    internal string Conta { get; private set; } = NovaConta();
+    internal Guid ChamadaId { get; } = Guid.CreateVersion7();
+    internal CenarioDeDesignacaoParaAutorizacao Cenario => cenario;
+    internal VinculosDaBanca Banca => banca;
+    internal IServiceProvider Servicos => host.Services;
+
+    internal IEnumerable<RegistroDecisaoAcesso> Registros =>
+        host.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados.Where(registro => registro.AtorContaId == Conta);
+
+    /// <summary>A API com o envio dos documentos terminado na véspera e, se pedido, com o registro de acesso fora do ar.</summary>
+    internal static async Task<AgendaPelaRotaDeTeste> CriarAsync(ApisDaAgenda apis, CascadingFixture fixture, bool porVideoconferencia = false,
+        bool registroForaDoAr = false, bool comSegundaBanca = false)
+    {
+        WebApplicationFactory<HostAssemblyMarker> host = apis.Obter(registroForaDoAr, () => fixture.Factory.WithWebHostBuilder(
+            construtor => construtor.ConfigureServices(servicos => TrocarServicos(servicos, fixture, registroForaDoAr))));
+        CenarioDeDesignacaoParaAutorizacao cenario =
+            await AgendaDasBancasNoBancoDeTeste.PublicarAsync(
+                () => AssuncaoPelaRotaDeTeste.CriarContexto(fixture), porVideoconferencia, comSegundaBanca);
+        return new(fixture, host, cenario, await cenario.BancaDaEtapaAsync());
+    }
+
+    private static void TrocarServicos(IServiceCollection servicos, CascadingFixture fixture, bool registroForaDoAr)
+    {
+        servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IChamadasPublicadasReader>(
+            new EnvioTerminadoNaVespera(() => AssuncaoPelaRotaDeTeste.CriarContexto(fixture))));
+        // O código já gerado cria o leitor original: aqui ele é gerado de novo, para usar o trocado.
+        servicos.ConfigureWolverine(static opcoes =>
+        {
+            opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
+            opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IChamadasPublicadasReader>();
+        });
+        if (registroForaDoAr) servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroQueFalha>());
+    }
+
+    /// <summary>Daqui em diante os pedidos são de outra pessoa, ainda sem permissão nem designação.</summary>
+    internal void EntrarOutraPessoa() => Conta = NovaConta();
+
+    internal Task ConcederAsync(params PermissaoSelecao[] permissoes) => ConcederNaUnidadeAsync(UnidadesDeTeste.Ceps.OrigemId, permissoes);
+
+    internal Task ConcederNaUnidadeAsync(Guid unidadeId, params PermissaoSelecao[] permissoes) => ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(
+        fixture.Factory.Services, Conta, unidadeId, [.. permissoes.Select(static permissao => permissao.Codigo)]);
+
+    /// <summary>Designa a pessoa à banca dos pedidos ou à informada.</summary>
+    internal Task<DesignacaoNaBanca> DesignarAsync(FuncaoNaBanca funcao = FuncaoNaBanca.Integrante, VinculosDaBanca? em = null) =>
+        cenario.DesignarAsync(em ?? banca, new PessoaDaBanca(TestAuthHandler.DefaultIssuer, Conta), funcao);
+
+    /// <summary>A pessoa com a permissão de conduzir na unidade da fase e a função informada na banca.</summary>
+    internal async Task HabilitarParaConduzirAsync(FuncaoNaBanca funcao, VinculosDaBanca? em = null)
+    {
+        await ConcederAsync(PermissaoSelecao.SessoesDaBancaConduzir);
+        await DesignarAsync(funcao, em);
+    }
+
+    /// <summary>A pessoa, integrante da banca, substitui desde ontem quem a preside.</summary>
+    internal async Task SubstituirAPresidenciaAsync()
+    {
+        DesignacaoNaBanca presidencia = await cenario.DesignarAsync(banca, new("emissor-de-outra", NovaConta()), FuncaoNaBanca.Presidencia);
+        DesignacaoNaBanca substituta = await DesignarAsync();
+        DateTimeOffset agora = DateTimeOffset.UtcNow;
+        cenario.Contexto.Add(SubstituicaoNaBanca.Criar(banca.BancaId, presidencia.Id, substituta.Id,
+            PeriodoDaSubstituicao.Criar(agora.AddDays(-1), agora.AddDays(30)), presidencia.Pessoa, TextoSensivelCifrado.Reidratar([1, 2, 3]), agora));
+        await cenario.Contexto.SaveChangesAsync();
+    }
+
+    /// <summary>A pessoa designada à banca, com a permissão de consultar na unidade da fase.</summary>
+    internal async Task HabilitarParaConsultarAsync()
+    {
+        await ConcederAsync(PermissaoSelecao.SessoesDaBancaConsultar);
+        await DesignarAsync();
+    }
+
+    internal Task<ConvocacaoDaChamada> NovaConvocacaoAsync(Guid? chamadaId = null) =>
+        AgendaDasBancasNoBancoDeTeste.EncaminharNaChamadaAsync(cenario, banca.BancaId, chamadaId ?? ChamadaId);
+
+    /// <summary>Marca pela API uma sessão com a convocação informada, na forma que a banca declara, e devolve o identificador dela.</summary>
+    internal async Task<Guid> AgendarAsync(Guid convocacaoId, bool porVideoconferencia = false, DateTimeOffset? inicio = null)
+    {
+        using HttpResponseMessage resposta = await GravarAsync(Sessoes, PedidoDeSessao(convocacaoId, porVideoconferencia, inicio));
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        return (await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta)).GetProperty("id").GetGuid();
+    }
+
+    /// <summary>Põe na sessão, direto no banco, os dois links cifrados com a chave da API.</summary>
+    internal async Task GravarLinksAsync(Guid sessaoId)
+    {
+        await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
+        ICifradorDeLinkDaSala cifrador = escopo.ServiceProvider.GetRequiredService<ICifradorDeLinkDaSala>();
+        LinkDaSalaCifrado daEntrevista = await cifrador.CifrarAsync(LinkDaSala.Ler(LinkDaEntrevista)!, CancellationToken.None);
+        LinkDaSalaCifrado daDiscussao = await cifrador.CifrarAsync(LinkDaSala.Ler(LinkDaDiscussao)!, CancellationToken.None);
+        await AgendaDasBancasNoBancoDeTeste.GravarLinksAsync(cenario.Contexto, sessaoId, daEntrevista.ParaBytes(), daDiscussao.ParaBytes());
+    }
+
+    internal object PedidoDeSessao(Guid convocacaoId, bool porVideoconferencia = false, DateTimeOffset? inicio = null) => new
+    {
+        chamadaId = ChamadaId,
+        inicio = inicio ?? Inicio,
+        termino = (inicio ?? Inicio).AddHours(1),
+        local = porVideoconferencia ? null : "Sala 3 do prédio de teste",
+        participantes = new[] { new { convocacaoId } },
+    };
+
+    internal string Rota(string caminho, Guid? processoId = null) => RotaNaBanca(banca, caminho, processoId);
+
+    internal string RotaNaBanca(VinculosDaBanca lugar, string caminho, Guid? processoId = null) => LeituraPelaRotaDeTeste.RotaDe(
+        processoId ?? cenario.ProcessoId, lugar.FaseId, lugar.EtapaId!.Value, lugar.BancaId, caminho);
+
+    internal Task<HttpResponseMessage> ObterAsync(string caminho) => EnviarAsync(HttpMethod.Get, Rota(caminho));
+
+    /// <summary>As bancas cuja agenda a pessoa pode abrir, como a consulta das capacidades as devolve.</summary>
+    internal async Task<JsonElement[]> BancasComSessoesAsync()
+    {
+        using HttpResponseMessage resposta = await EnviarAsync(
+            HttpMethod.Get, $"/api/selecao/processos-seletivos/{cenario.ProcessoId}/capacidades-na-banca");
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        return [.. (await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta)).GetProperty("bancasComSessoes").EnumerateArray()];
+    }
+
+    internal Task<HttpResponseMessage> GravarAsync(string caminho, object corpo, string? ifMatch = null, string? chave = null,
+        VinculosDaBanca? em = null) =>
+        EnviarAsync(HttpMethod.Post, RotaNaBanca(em ?? banca, caminho), corpo, pedido =>
+        {
+            pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.NewGuid().ToString());
+            if (ifMatch is not null) pedido.Headers.TryAddWithoutValidation("If-Match", ifMatch);
+        });
+
+    internal async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string rota, object? corpo = null,
+        Action<HttpRequestMessage>? completar = null, bool autenticada = true)
+    {
+        using HttpClient cliente = host.CreateClient();
+        using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.Relative));
+        if (corpo is not null) pedido.Content = JsonContent.Create(corpo);
+        if (autenticada)
+        {
+            pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+            pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, Conta);
+        }
+
+        completar?.Invoke(pedido);
+        return await cliente.SendAsync(pedido);
+    }
+
+    /// <summary>O corpo da resposta 200 do tipo informado, depois de conferir que ela não se guarda.</summary>
+    internal async Task<JsonElement> CorpoAsync(string caminho, string tipo)
+    {
+        using HttpResponseMessage resposta = await ObterAsync(caminho);
+        return await CorpoAsync(resposta, HttpStatusCode.OK, tipo);
+    }
+
+    internal static async Task<JsonElement> CorpoAsync(HttpResponseMessage resposta, HttpStatusCode status, string tipo)
+    {
+        resposta.StatusCode.Should().Be(status, await resposta.Content.ReadAsStringAsync());
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        resposta.Content.Headers.ContentType!.MediaType.Should().Be($"application/vnd.uniplus.{tipo}.v1+json");
+        return await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta);
+    }
+
+    public ValueTask DisposeAsync() => cenario.DisposeAsync();
+
+    private static string NovaConta() => $"pessoa.ficticia.{Guid.NewGuid():N}";
+
+    private sealed class RegistroQueFalha : IRegistroOperacionalRestrito
+    {
+        public Task RegistrarAsync(IReadOnlyList<RegistroDecisaoAcesso> registros, CancellationToken cancellationToken) =>
+            throw new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("o registro não pôde ser gravado"));
+    }
+}

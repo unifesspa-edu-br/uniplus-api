@@ -63,7 +63,10 @@ internal static class CapacidadesNosAtosDoInep
         BancasDeHomologacao: [],
         BancasDeAvaliacao: [],
         EmitirParecerDaClassificacao: false,
-        BancasDaClassificacao: []);
+        BancasDaClassificacao: [])
+    {
+        BancasComSessoes = [],
+    };
 
     private static bool Permitida(Dictionary<PermissaoSelecao, ResultadoDoAcesso> desfechos, PermissaoSelecao permissao) =>
         desfechos[permissao] == ResultadoDoAcesso.Permitido;

@@ -415,4 +415,36 @@ public enum PermissaoSelecao
         ],
         VerificacoesDeContexto = [IntegranteDaBancaCheck.NomeDaVerificacao])]
     ConvocadosDaAvaliacaoBiopsicossocialConsultar = 41,
+
+    /// <summary>Agendar as sessões das bancas com as pessoas convocadas.</summary>
+    [Permissao(
+        "selecao:sessoes-da-banca:agendar",
+        "Agendar as sessões das bancas",
+        "Marca e altera as sessões em que as bancas recebem as pessoas convocadas, na unidade que cuida das bancas. Sozinha, não abre a agenda de nenhuma banca: é preciso também estar designado à banca ou ter a permissão de indicar a banca das pessoas convocadas, porque a agenda mostra quem está em cada banca. Não abre os links das salas.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        EscopoNaBanca = EscopoNaBanca.Etapa)]
+    SessoesDaBancaAgendar = 42,
+
+    /// <summary>Consultar as sessões da banca a que a pessoa está designada.</summary>
+    [Permissao(
+        "selecao:sessoes-da-banca:consultar",
+        "Consultar as sessões da banca",
+        "Vê as sessões da banca, o número de inscrição e o nome de quem participa de cada uma e os links das salas, na unidade que cuida das bancas, quando a pessoa está designada à banca da etapa. Serve para a banca saber quem recebe, quando e onde.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        EscopoNaBanca = EscopoNaBanca.Etapa,
+        VerificacoesDeContexto = [DesignacaoNaBancaCheck.NomeCanonico])]
+    SessoesDaBancaConsultar = 43,
+
+    /// <summary>Agendar as sessões da banca que a pessoa conduz.</summary>
+    [Permissao(
+        "selecao:sessoes-da-banca:conduzir",
+        "Agendar as sessões da banca que conduz",
+        "Marca e altera as sessões em que a banca recebe as pessoas convocadas, escolhe quem participa de cada uma, vê o número de inscrição e o nome de quem tem e de quem não tem sessão, na unidade que cuida das bancas, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas. Serve para a banca organizar o próprio atendimento e não abre os links das salas.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        EscopoNaBanca = EscopoNaBanca.Etapa,
+        VerificacoesDeContexto = [ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao])]
+    SessoesDaBancaConduzir = 44,
 }

@@ -48,6 +48,7 @@ public static class RegistroDasInscricoesNaApplication
     private static void AddClassificacaoPelaBanca(IServiceCollection services)
     {
         services.AddScoped<ResolvedorDoAtoDaBancaDaClassificacao>();
+        services.AddScoped<BancasEmQueAPessoaEmiteParecer>();
         services.AddScoped<ConferenciaDoCalculoDaBanca>();
         AddPareceresDaClassificacao(services);
         AddApontamentosDaClassificacao(services);

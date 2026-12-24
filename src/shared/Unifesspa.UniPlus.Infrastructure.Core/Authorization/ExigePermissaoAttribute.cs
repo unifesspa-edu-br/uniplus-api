@@ -128,10 +128,10 @@ public sealed class ExigePermissaoAttribute<TPermissao> : Attribute, IAsyncAutho
     {
         DecisaoDeAcesso principal = await acesso.AvaliarAsync(Definicao.Requisito, ResourceDe(Definicao), cancellationToken).ConfigureAwait(false);
         List<DecisaoDeAcesso> decisoes = [principal];
-        if (PodeAvaliarAlternativa(principal.Resultado))
+        if (DesfechoCombinadoDoAcesso.AdmiteOutraPermissao(principal.Resultado))
         {
             decisoes.AddRange(await AvaliarAlternativaAsync(acesso, cancellationToken).ConfigureAwait(false));
-            if (PodeAvaliarAlternativa(DesfechoCombinadoDoAcesso.De(decisoes)) && SegundaAlternativaEmUnidade is not null)
+            if (DesfechoCombinadoDoAcesso.AdmiteOutraPermissao(DesfechoCombinadoDoAcesso.De(decisoes)) && SegundaAlternativaEmUnidade is not null)
             {
                 decisoes.AddRange(await acesso.AvaliarEmAlgumaUnidadeAsync(SegundaAlternativaEmUnidade.Requisito, cancellationToken).ConfigureAwait(false));
             }
@@ -150,9 +150,6 @@ public sealed class ExigePermissaoAttribute<TPermissao> : Attribute, IAsyncAutho
             ? []
             : [await acesso.AvaliarAsync(AlternativaNoResource.Requisito, ResourceDe(AlternativaNoResource), cancellationToken).ConfigureAwait(false)];
     }
-
-    private static bool PodeAvaliarAlternativa(ResultadoDoAcesso resultado) =>
-        resultado is ResultadoDoAcesso.Negado or ResultadoDoAcesso.AceiteDoTermoDeConfidencialidadePendente;
 
     // Cada permissão leva ao resource a própria sensibilidade, para que a decisão e o registro da alternativa tragam a
     // classe dela, e não a da principal.

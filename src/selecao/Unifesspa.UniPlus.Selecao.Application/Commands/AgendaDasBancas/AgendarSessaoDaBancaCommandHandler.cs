@@ -1,0 +1,21 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
+
+public static class AgendarSessaoDaBancaCommandHandler
+{
+    public static async Task<Result<SessaoDaBancaGravadaDto>> Handle(AgendarSessaoDaBancaCommand command, TravasDaAgenda travas,
+        AgendamentoDaSessao agendamento, AutoriaDoAto autoria, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(travas);
+        ArgumentNullException.ThrowIfNull(agendamento);
+        ArgumentNullException.ThrowIfNull(autoria);
+        PedidoDeAgendamento pedido = PedidoDeAgendamento.De(command);
+        await travas.TomarAsync(pedido.Banca, pedido.Participantes.AConsultar, cancellationToken).ConfigureAwait(false);
+        return await agendamento.AgendarAsync(pedido, autoria.Autora(), autoria.Agora(), cancellationToken).ConfigureAwait(false);
+    }
+}

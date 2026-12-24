@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -123,6 +124,7 @@ public sealed class InicioDaAnaliseDaConvocacaoTests
             .LerDasChamadasAsync(_processoId, [], Inicio, CancellationToken.None);
 
         inicios.Value.Should().BeEmpty();
+        (await Leitura().LerPrimeirosDiasAsync(_processoId, [], CancellationToken.None)).Value.Should().BeEmpty();
         await _chamadas.DidNotReceiveWithAnyArgs().DoProcessoAsync(default, default);
     }
 
@@ -149,6 +151,40 @@ public sealed class InicioDaAnaliseDaConvocacaoTests
             .LerDaChamadaAsync(_processoId, chamada, Inicio, CancellationToken.None);
 
         resultado.Error.Should().Be(indisponivel);
+    }
+
+    [Fact]
+    public async Task Ler_FaseDaChamadaAusenteNaVersao_InterrompeComoErro()
+    {
+        Guid chamada = Chamar(Publicar(Versao()), "outra_fase");
+
+        Func<Task> ler = () => LerAsync(chamada, Inicio);
+
+        await ler.Should().ThrowAsync<InvalidOperationException>().WithMessage("*outra_fase*");
+    }
+
+    [Fact]
+    public async Task LerPrimeirosDias_DuasChamadas_CadaUmaTemODiaSeguinteAoFimDoSeuEnvio()
+    {
+        VersaoConfiguracao versao = Publicar(Versao(daHabilitacao: Belem("2026-02-13T18:00:00")));
+        Guid primeira = Chamar(versao);
+        Guid segunda = Chamar(versao, fim: FimDaChamada.AddDays(30));
+
+        Result<IReadOnlyDictionary<Guid, PrimeiroDiaPermitido>> dias = await Leitura()
+            .LerPrimeirosDiasAsync(_processoId, [primeira, segunda], CancellationToken.None);
+
+        (dias.Value![primeira].Dia, dias.Value![segunda].Dia).Should().Be((Dia("2026-02-14"), Dia("2026-03-13")));
+    }
+
+    [Fact]
+    public async Task LerPrimeirosDias_FusoInstitucionalIndisponivel_Falha()
+    {
+        Guid chamada = Chamar(Publicar(Versao()));
+
+        Result<IReadOnlyDictionary<Guid, PrimeiroDiaPermitido>> dias = await Leitura(new ResolvedorFusoIndisponivelDeTeste())
+            .LerPrimeirosDiasAsync(_processoId, [chamada], CancellationToken.None);
+
+        dias.IsFailure.Should().BeTrue();
     }
 
     private async Task<InicioDaAnalise> LerAsync(Guid chamada, DateTimeOffset instante) =>

@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Governance.Contracts;
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -36,8 +37,7 @@ public static class SelecaoCodegenRegistration
         OptInDosPareceresDaClassificacao(opts);
         OptInDosApontamentosDaClassificacao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
-        OptInDaConsultaDaComposicao(opts);
-        OptInDosCadastrosDaBanca(opts);
+        OptInDasBancas(opts);
         OptInDasPortasDeUnidadeConcessaoERespostas(opts);
         OptInDasPortasDoEnvioDoFormulario(opts);
         OptInDaAgendaDeLimpezaDeArquivos(opts);
@@ -69,6 +69,13 @@ public static class SelecaoCodegenRegistration
 
     private static void OptInDaAgendaDeLimpezaDeArquivos(WolverineOptions opts) =>
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IArquivosAApagarRepository>();
+
+    private static void OptInDasBancas(WolverineOptions opts)
+    {
+        OptInDaConsultaDaComposicao(opts);
+        OptInDosCadastrosDaBanca(opts);
+        OptInDaAgendaDasBancas(opts);
+    }
 
     private static void OptInDaConsultaDaComposicao(WolverineOptions opts)
     {
@@ -105,6 +112,15 @@ public static class SelecaoCodegenRegistration
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IEscolhaDaListaDeConferenciaRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Configuracao.Contracts.IListaDeConferenciaReader>();
+    }
+
+    private static void OptInDaAgendaDasBancas(WolverineOptions opts)
+    {
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IAgendaDasBancasRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IAgendaDasBancasReader>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDeLinkDaSala>();
+        // O concreto é público, mas os testes o trocam, e ele não pode ser de instância única porque usa o contexto do banco do escopo.
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IConvocacaoReader>();
     }
 
     // Leituras de catálogos da Configuração consumidas pelos handlers do processo (ADR-0056): o contrato é

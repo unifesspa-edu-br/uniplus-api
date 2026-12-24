@@ -1,0 +1,248 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.AgendaDasBancas;
+
+using System.Diagnostics.CodeAnalysis;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using InicioDaAnaliseDaConvocacao = Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros.InicioDaAnaliseDaConvocacao;
+
+/// <summary>
+/// A banca que declara a forma da sessão na versão que a chamada segue, anterior à vigente, e a pessoa que agenda, pela unidade, se o
+/// teste não disser outra coisa. O envio dos documentos terminou em 02/02/2027, e o pedido é de 01/02. Cada teste cria as pessoas e as
+/// sessões e altera só a condição que confere.
+/// </summary>
+internal sealed class CenarioDaAgendaDeTeste
+{
+    internal const string Local = "Sala 3 do prédio de teste";
+    internal const string LinkDaEntrevista = "https://salas.example.org/entrevista";
+    internal const string LinkDaDiscussao = "https://salas.example.org/discussao";
+    internal static readonly PessoaDaBanca Presidencia = new("emissor-de-teste", "presidencia");
+    internal static readonly DateTimeOffset Instante = InstanteEmBelem.Em(2027, 2, 1, 12);
+    internal static readonly DateTimeOffset Inicio = InstanteEmBelem.Em(2027, 2, 3, 9);
+    internal static readonly DateTimeOffset Termino = InstanteEmBelem.Em(2027, 2, 3, 10);
+    private readonly IRegistroCodecsEnvelope _codecs = Substitute.For<IRegistroCodecsEnvelope>();
+    private readonly IUserContext _usuario = Substitute.For<IUserContext>();
+    private readonly DecisoesDeAcessoDeTeste _permissoes = new("presidencia", PermissaoSelecao.SessoesDaBancaConduzir, PermissaoSelecao.SessoesDaBancaAgendar,
+        PermissaoSelecao.SessoesDaBancaConsultar, PermissaoSelecao.BancasIndicar);
+    private readonly List<AvaliacaoNaAgenda> _pessoas = [];
+    private readonly List<Guid> _chamadasPublicadas = [];
+    private DateTimeOffset _fimDoEnvio;
+
+    internal CenarioDaAgendaDeTeste(string? forma = "PRESENCIAL")
+    {
+        BancaDaEtapa daEtapa = BancaQueAvaliaCadastrosDeTeste.Criar();
+        daEtapa.DeclararSessaoELiberacao(FormaDeclarada(forma), null);
+        Banca = new(Guid.CreateVersion7(), daEtapa.Id, Guid.CreateVersion7());
+        VersaoDaChamada = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(Banca.ProcessoSeletivoId);
+        VersaoConfiguracao vigente = DivulgacaoDeTeste.VersaoSemReferenciaTemporal(Banca.ProcessoSeletivoId);
+        Ato = AtoNaVersao(vigente.Id);
+        _permissoes.DesignadaA(Banca.BancaId);
+        EntrarPor(PermissaoSelecao.SessoesDaBancaAgendar);
+        DivulgacaoDeTeste.ConfigurarVersao(Processos, _codecs, VersaoDaChamada, BancaQueAvaliaCadastrosDeTeste.Configuracao(daEtapa));
+        Processos.ObterVersaoDoProcessoAsync(Banca.ProcessoSeletivoId, VersaoDaChamada.Id, Arg.Any<CancellationToken>()).Returns(VersaoDaChamada);
+        DefinirVigente(vigente);
+        PassarOTempoAte(Instante);
+        TerminarOEnvioEm(InstanteEmBelem.Em(2027, 2, 2, 23, 59));
+        PrepararLeituras();
+    }
+
+    internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
+    internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
+    internal IAgendaDasBancasRepository Agenda { get; } = Substitute.For<IAgendaDasBancasRepository>();
+    internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+    internal IChamadasPublicadasReader ChamadasPublicadas { get; } = Substitute.For<IChamadasPublicadasReader>();
+    internal ICifradorDeLinkDaSala Cifrador { get; } = Substitute.For<ICifradorDeLinkDaSala>();
+    internal IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
+    internal TimeProvider Relogio { get; } = Substitute.For<TimeProvider>();
+    internal BancaNaChamada Banca { get; }
+    internal VersaoConfiguracao VersaoDaChamada { get; }
+    internal AtoAutorizadoDaBanca Ato { get; }
+    internal AcessoAAgendaDasBancas Acesso { get; private set; } = null!;
+    internal IVerificadorDeAcesso Verificador => _permissoes.Verificador;
+
+    internal static DadosDaSessaoNoPedido Presencial { get; } = new(Inicio, Termino, Local);
+    internal static DadosDaSessaoNoPedido Videoconferencia { get; } = new(Inicio, Termino, null);
+
+    private AtoAutorizadoDaBanca AtoNaVersao(Guid versaoId) => new(versaoId,
+        new UnidadeDaFase(Guid.CreateVersion7(), UnidadesDeTeste.Ceps.OrigemId), Guid.CreateVersion7(),
+        VinculosDaBanca.From(Guid.CreateVersion7(), Banca.BancaId, Guid.CreateVersion7(), versaoId).Value!);
+
+    /// <summary>Quem pede passa a ter entrado pela permissão informada.</summary>
+    internal void EntrarPor(PermissaoSelecao permissao) => Acesso = new(Ato, (DecisaoPermitida)_permissoes.Decidir(
+        permissao.Requisito, Ato.Recurso(Banca.ProcessoSeletivoId, permissao.Requisito.Sensibilidade).Value!));
+
+    /// <summary>Quem entrou só para marcar passa a ler quem está na banca pela permissão informada, como na segunda conferência da rota.</summary>
+    internal void LerPor(PermissaoSelecao permissao) => Acesso = Acesso with
+    {
+        DecisaoDaLeitura = (DecisaoPermitida)_permissoes.Decidir(
+            permissao.Requisito, Ato.Recurso(Banca.ProcessoSeletivoId, permissao.Requisito.Sensibilidade).Value!),
+    };
+
+    /// <summary>Depois de a rota dar o acesso, a permissão deixa de valer, como quando a designação termina.</summary>
+    internal void Perder(PermissaoSelecao permissao) => _permissoes.Retirar(permissao);
+
+    internal Task<Result<SessaoDaBancaGravadaDto>> AgendarAsync(DadosDaSessaoNoPedido dados, params ParticipantePedido[]? participantes) =>
+        AgendarNaChamadaAsync(Banca.ChamadaId, dados, participantes);
+
+    internal Task<Result<SessaoDaBancaGravadaDto>> AgendarNaChamadaAsync(
+        Guid? chamadaId, DadosDaSessaoNoPedido dados, params ParticipantePedido[]? participantes) =>
+        AgendarSessaoDaBancaCommandHandler.Handle(new(Banca.ProcessoSeletivoId, Acesso, chamadaId, dados, participantes), Travas(),
+            new(SobTrava(), Agenda, Chamadas(), new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
+
+    internal Task<Result<SessaoDaBancaGravadaDto>> AlterarAsync(SessaoAgendada sessao, DadosDaSessaoNoPedido dados, PrecondicaoIfMatch? precondicao = null) =>
+        AlterarSessaoDaBancaCommandHandler.Handle(new(Alvo(sessao, precondicao), dados), Travas(),
+            new(new(SobTrava(), Agenda), Chamadas(), Agenda, new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
+
+    internal Task<Result<SessaoDaBancaGravadaDto>> IncluirAsync(SessaoAgendada sessao, params ParticipantePedido[]? participantes) =>
+        IncluirComPrecondicaoAsync(sessao, null, participantes);
+
+    internal Task<Result<SessaoDaBancaGravadaDto>> IncluirComPrecondicaoAsync(
+        SessaoAgendada sessao, PrecondicaoIfMatch? precondicao, params ParticipantePedido[]? participantes) =>
+        IncluirParticipantesNaSessaoCommandHandler.Handle(new(Alvo(sessao, precondicao), participantes), Travas(),
+            new(new(SobTrava(), Agenda), Chamadas(), Agenda, new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
+
+    internal ConfiguracaoVigenteDoProcesso Configuracoes() => new(Processos, _codecs);
+
+    internal LeituraDasRegrasDaChamada Chamadas(IResolvedorFusoInstitucional? fuso = null) =>
+        new(Agenda, Configuracoes(), new InicioDaAnaliseDaConvocacao(ChamadasPublicadas, Processos, _codecs, fuso ?? new ResolvedorFusoDeTeste()));
+
+    /// <summary>Uma convocação da chamada encaminhada à banca, ainda sem sessão.</summary>
+    internal ParticipantePedido NovaPessoa()
+    {
+        AvaliacaoNaAgenda avaliacao = new(Guid.CreateVersion7(), Guid.CreateVersion7(), Banca.BancaId, Banca.ChamadaId, null);
+        _pessoas.Add(avaliacao);
+        return new(avaliacao.ConvocacaoId, null);
+    }
+
+    /// <summary>Uma sessão já marcada com uma pessoa, como o banco a guarda, e o pedido que a leva a outra sessão.</summary>
+    internal (SessaoAgendada Sessao, ParticipantePedido Pessoa) NovaSessao(DadosDaSessaoNoPedido? dados = null)
+    {
+        ParticipantePedido pessoa = NovaPessoa();
+        AvaliacaoNaAgenda avaliacao = _pessoas[^1];
+        (SessaoAgendada sessao, IReadOnlyList<ParticipanteDaSessao> participantes) = Agendada(dados ?? Presencial, pessoa, avaliacao);
+        _pessoas[^1] = avaliacao with { ParticipacaoVigente = new(participantes[0].Id, sessao) };
+        Agenda.ObterNaBancaAsync(sessao.Id, Banca.BancaId, Arg.Any<CancellationToken>()).Returns(sessao);
+        Agenda.ListarConvocacoesQueJaParticiparamAsync(sessao.Id, Arg.Any<CancellationToken>()).Returns([pessoa.ConvocacaoId]);
+        return (sessao, pessoa with { ParticipacaoAnteriorId = participantes[0].Id });
+    }
+
+    /// <summary>Uma videoconferência cujos links o banco já guarda.</summary>
+    internal SessaoAgendada NovaSessaoComLinks(string? entrevista, string? discussao)
+    {
+        SessaoAgendada sessao = NovaSessao(Videoconferencia).Sessao;
+        Agenda.ObterLinksAsync(sessao.Id, Banca.BancaId, Arg.Any<CancellationToken>()).Returns(new LinksCifradosDaSessao(Cifrar(entrevista), Cifrar(discussao)));
+        return sessao;
+    }
+
+    /// <summary>O pedido que leva a outra sessão quem está em uma sessão em andamento.</summary>
+    internal ParticipantePedido PessoaDeSessaoEmAndamento() =>
+        NovaSessao(Presencial with { Inicio = Instante.AddHours(-1), Termino = Instante.AddHours(1) }).Pessoa;
+
+    internal Guid AvaliacaoDe(ParticipantePedido pessoa) => _pessoas.Single(avaliacao => avaliacao.ConvocacaoId == pessoa.ConvocacaoId).AvaliacaoId;
+
+    internal void DefinirVigente(VersaoConfiguracao? versao) =>
+        Processos.ObterVersaoVigenteAsync(Banca.ProcessoSeletivoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
+
+    internal void EntrarEmVigorOutraVersao() => DefinirVigente(DivulgacaoDeTeste.VersaoSemReferenciaTemporal(Banca.ProcessoSeletivoId));
+
+    internal void PassarOTempoAte(DateTimeOffset instante) => Relogio.GetUtcNow().Returns(instante);
+
+    internal void TerminarOEnvioEm(DateTimeOffset fim) => _fimDoEnvio = fim;
+
+    internal void PublicarChamada(Guid chamadaId) => _chamadasPublicadas.Add(chamadaId);
+
+    internal void FalharAoGravar(Exception excecao) =>
+        Unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).Returns(Task.FromException<int>(excecao));
+
+    private static SessaoDaBanca? FormaDeclarada(string? forma) => forma switch
+    {
+        null => null,
+        "PRESENCIAL" => SessaoDaBanca.Criar(forma, Local, null, "banca").Value!,
+        _ => SessaoDaBanca.Criar(forma, null, "https://salas.example.org/banca", "banca").Value!,
+    };
+
+    private SessaoAAlterar Alvo(SessaoAgendada sessao, PrecondicaoIfMatch? precondicao) =>
+        new(Banca.ProcessoSeletivoId, Acesso, sessao.Id, precondicao ?? PrecondicaoIfMatch.DeTags([sessao.ETag]));
+
+    private TravasDaAgenda Travas() => new(Composicoes, Agenda, Avaliacoes);
+
+    private AcessoAAgendaSobTrava SobTrava() => new(Verificador, Processos);
+
+    private (SessaoAgendada Sessao, IReadOnlyList<ParticipanteDaSessao> Participantes) Agendada(
+        DadosDaSessaoNoPedido dados, ParticipantePedido pessoa, AvaliacaoNaAgenda avaliacao)
+    {
+        SessaoPedida pedida = new(new(dados.Inicio, dados.Termino), dados.Local);
+        RegrasDaChamada regras = new(VersaoDaChamada.Id,
+            dados.Local is null ? FormaDaSessao.Videoconferencia : FormaDaSessao.Presencial,
+            PrimeiroDiaPermitido.DepoisDoEnvio(dados.Inicio!.Value.AddDays(-1), new ResolvedorFusoDeTeste().Resolver().Value!));
+        AgendamentoConferido conferido = SessaoAgendada
+            .ConferirAgendamento(Banca, pedida, [pessoa], [avaliacao], regras, [], dados.Inicio!.Value.AddDays(-2)).Value!;
+        return SessaoAgendada.Agendar(conferido, Presidencia);
+    }
+
+    // O substituto da cifra põe um byte na frente do link, para o teste distinguir o que está cifrado do que está em claro.
+    [return: NotNullIfNotNull(nameof(link))]
+    internal static LinkDaSalaCifrado? Cifrar(string? link) => link is null ? null : LinkDaSalaCifrado.Reidratar([1, .. LinkDaSala.Ler(link)!.ParaBytes()]);
+
+    private ChamadaPublicadaView Publicada(Guid chamadaId, DateTimeOffset fimDoEnvio) => new(chamadaId, 1,
+        BancaQueAvaliaCadastrosDeTeste.ChaveDaFase, VersaoDaChamada.Id, fimDoEnvio.AddDays(-5), fimDoEnvio.AddDays(-5), fimDoEnvio, Excluida: false);
+
+    private void PrepararLeituras()
+    {
+        _usuario.Issuer.Returns(Presidencia.Emissor);
+        _usuario.UserId.Returns(Presidencia.ContaId);
+        Cifrador.DecifrarAsync(Arg.Any<LinkDaSalaCifrado>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => LinkDaSala.DeBytes(chamada.Arg<LinkDaSalaCifrado>().ParaBytes()[1..]));
+        PrepararChamadas();
+        PrepararAgenda();
+    }
+
+    // A outra chamada, que termina depois, mostra que o prazo lido é o da chamada pedida.
+    private void PrepararChamadas()
+    {
+        Guid outra = Guid.CreateVersion7();
+        PublicarChamada(Banca.ChamadaId);
+        ChamadasPublicadas.DoProcessoAsync(Banca.ProcessoSeletivoId, Arg.Any<CancellationToken>()).Returns(_ =>
+            [Publicada(outra, _fimDoEnvio.AddDays(30)), .. _chamadasPublicadas.Select(id => Publicada(id, _fimDoEnvio))]);
+    }
+
+    private void PrepararAgenda()
+    {
+        Agenda.ObterChamadaAsync(Banca, Arg.Any<CancellationToken>()).Returns(new ChamadaNaBanca(VersaoDaChamada.Id));
+        Agenda.ListarAvaliacoesNaAgendaAsync(Banca, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => [.. Citadas(chamada).Reverse()]);
+        Agenda.ListarAvaliacoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Banca.BancaId, Arg.Any<CancellationToken>())
+            .Returns(chamada => [.. Citadas(chamada).Select(avaliacao => avaliacao.AvaliacaoId)]);
+        Agenda.ListarSessoesDasParticipacoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Banca.BancaId, Arg.Any<CancellationToken>())
+            .Returns(chamada => [.. _pessoas.Select(avaliacao => avaliacao.ParticipacaoVigente).OfType<ParticipacaoNaAgenda>()
+                .Where(vigente => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(vigente.ParticipacaoId)).Select(vigente => vigente.Sessao.Id).Distinct()]);
+    }
+
+    private IEnumerable<AvaliacaoNaAgenda> Citadas(NSubstitute.Core.CallInfo chamada) =>
+        _pessoas.Where(avaliacao => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(avaliacao.ConvocacaoId));
+}

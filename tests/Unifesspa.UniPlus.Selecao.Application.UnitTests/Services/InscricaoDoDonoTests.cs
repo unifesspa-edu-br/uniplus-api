@@ -86,6 +86,36 @@ public sealed class InscricaoDoDonoTests
     }
 
     [Fact]
+    public async Task ObterIdDaAtivaAsync_Dono_DevolveOIdentificadorSemLerConteudo()
+    {
+        Inscricao inscricao = PrepararInscricao("conta-original");
+
+        (await ObterIdAsync()).Value.Should().Be(inscricao.Id);
+
+        await NaoLeuConteudoAsync();
+    }
+
+    [Theory]
+    [InlineData("outra-conta", "Inscricao.DonoDivergente")]
+    [InlineData(null, "Inscricao.ContaIdObrigatorio")]
+    public async Task ObterIdDaAtivaAsync_ContaInvalida_Recusa(string? conta, string erro)
+    {
+        PrepararInscricao(conta);
+
+        (await ObterIdAsync()).Error!.Code.Should().Be(erro);
+    }
+
+    [Theory]
+    [InlineData(true, "Inscricao.NaoEncontrada")]
+    [InlineData(false, "Inscricao.CpfAusenteNoToken")]
+    public async Task ObterIdDaAtivaAsync_SemInscricaoOuSemCpf_Recusa(bool comCpf, string erro)
+    {
+        _usuario.Cpf.Returns(comCpf ? PersonasDeTeste.FernandaDrumond.Valor : null);
+
+        (await ObterIdAsync()).Error!.Code.Should().Be(erro);
+    }
+
+    [Fact]
     public async Task ObterUltimaAsync_SemInscricao_RecusaSemLerConteudo()
     {
         Result<Inscricao> resultado = await ObterUltimaAsync(PersonasDeTeste.FernandaDrumond);
@@ -157,6 +187,9 @@ public sealed class InscricaoDoDonoTests
 
     private Task<Result<Inscricao>> ObterUltimaAsync(Cpf cpf) =>
         new InscricaoDoDono(_inscricoes, _usuario).ObterUltimaAsync(_processoId, cpf, CancellationToken.None);
+
+    private Task<Result<Guid>> ObterIdAsync() =>
+        new InscricaoDoDono(_inscricoes, _usuario).ObterIdDaAtivaAsync(_processoId, "consultar as próprias sessões", CancellationToken.None);
 
     private Inscricao PrepararInscricao(string? conta)
     {

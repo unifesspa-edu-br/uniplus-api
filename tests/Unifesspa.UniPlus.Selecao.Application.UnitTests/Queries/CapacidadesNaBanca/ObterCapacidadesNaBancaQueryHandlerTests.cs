@@ -50,7 +50,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests : CapacidadesNaBanc
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, true, false, [], [], false, []));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, true, false, [], [], false, []) { BancasComSessoes = [] });
     }
 
     [Fact(DisplayName = "a permissão negada impede resolver conflito")]
@@ -84,7 +84,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests : CapacidadesNaBanc
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(true, true, false, false, false, false, [], [], false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(true, true, false, false, false, false, [], [], false, []) { BancasComSessoes = [] }, opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
     }
 
     [Fact(DisplayName = "a designação à banca liga a consulta do retorno e a dos envios, e não gerar nem importar")]
@@ -96,7 +96,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests : CapacidadesNaBanc
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, true, true, false, false, [], [], false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, true, true, false, false, [], [], false, []) { BancasComSessoes = [] }, opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
     }
 
     [Fact(DisplayName = "emitir o parecer sobre a inscrição na homologação vem verdadeiro quando a permissão é concedida")]
@@ -107,7 +107,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests : CapacidadesNaBanc
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(true, true, true, true, true, true, [], [], false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(true, true, true, true, true, true, [], [], false, []) { BancasComSessoes = [] }, opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
     }
 
     [Fact(DisplayName = "basta uma banca elegível: a permissão concedida só na segunda banca liga a capacidade")]
@@ -171,7 +171,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests : CapacidadesNaBanc
         CapacidadesNaBancaDto capacidades = (await ConsultarAsync(acesso)).Value!;
 
         capacidades.BancasDeAvaliacao.Should().ContainSingle().Which.BancaId.Should().Be(banca.Id);
-        capacidades.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], [], false, []),
+        capacidades.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], [], false, []) { BancasComSessoes = [] },
             opcoes => opcoes.Excluding(x => x.BancasDeAvaliacao));
     }
 
@@ -226,7 +226,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests : CapacidadesNaBanc
 
         resultado.IsSuccess.Should().BeTrue();
         resultado.Value!.BancasDeHomologacao.Should().BeEmpty();
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], [], false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], [], false, []) { BancasComSessoes = [] }, opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
     }
 
     [Fact(DisplayName = "a identidade incompleta recusa a consulta, como em qualquer decisão de acesso")]
@@ -259,7 +259,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests : CapacidadesNaBanc
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, true, [], [], false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, true, [], [], false, []) { BancasComSessoes = [] }, opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
         string permissao = PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Requisito.Permissao;
         await _verificador.Received().PodeAsync(
             Arg.Is<PermissionRequirement>(requisito => requisito.Permissao == permissao),
@@ -277,7 +277,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests : CapacidadesNaBanc
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], [], false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], [], false, []) { BancasComSessoes = [] }, opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
     }
 
     [Fact(DisplayName = "o processo sem versão vigente responde tudo falso, sem perguntar ao acesso")]
@@ -288,7 +288,7 @@ public sealed class ObterCapacidadesNaBancaQueryHandlerTests : CapacidadesNaBanc
 
         Result<CapacidadesNaBancaDto> resultado = await ConsultarAsync();
 
-        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], [], false, []), opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
+        resultado.Value.Should().BeEquivalentTo(new CapacidadesNaBancaDto(false, false, false, false, false, false, [], [], false, []) { BancasComSessoes = [] }, opcoes => opcoes.Excluding(x => x.BancasDeHomologacao));
         await _verificador.DidNotReceiveWithAnyArgs().PodeAsync(default!, default, default);
     }
 

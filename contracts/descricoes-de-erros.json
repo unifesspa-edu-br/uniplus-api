@@ -14922,7 +14922,10 @@
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
         "Registro do parecer da banca sobre os documentos de um cadastro",
         "Devolução de um cadastro para nova análise",
-        "Confirmação da importação das notas"
+        "Confirmação da importação das notas",
+        "Agendamento de sessão da banca",
+        "Alteração de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
       ]
     },
     {
@@ -14942,7 +14945,10 @@
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
         "Registro do parecer da banca sobre os documentos de um cadastro",
         "Devolução de um cadastro para nova análise",
-        "Confirmação da importação das notas"
+        "Confirmação da importação das notas",
+        "Agendamento de sessão da banca",
+        "Alteração de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
       ]
     },
     {
@@ -33509,6 +33515,219 @@
       ],
       "comoResolver": [
         "Informe um término igual ou posterior ao da versão publicada para a fase em andamento."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.acesso_invalido",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "O local não combina com a forma da sessão ou não é aceito. A sessão presencial exige o local, com até 300 caracteres. A sessão por videoconferência não tem local. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Informe o local da sessão presencial ou, na videoconferência, retire-o do pedido."
+      ],
+      "ondeAparece": [
+        "Agendamento de sessão da banca",
+        "Alteração de sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido",
+      "requisitos": [
+        "UNI-REQ-0550",
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A sessão começa antes do dia seguinte ao fim do envio dos documentos da chamada. Até lá, a pessoa convocada ainda pode enviar documentos. Nada foi gravado.",
+        "Quando o envio é prorrogado, o primeiro dia permitido também muda, e a sessão já marcada pode ficar antes dele. Nesse caso, ela não recebe novas pessoas até ser remarcada."
+      ],
+      "comoResolver": [
+        "Marque o início no dia informado na mensagem ou depois dele. Para incluir pessoas em uma sessão que ficou antes desse dia, remarque-a primeiro."
+      ],
+      "ondeAparece": [
+        "Agendamento de sessão da banca",
+        "Alteração de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.forma_nao_declarada",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A banca não declara, na configuração publicada que rege a chamada, se as sessões são presenciais ou por videoconferência. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Confira a banca e a chamada escolhidas. Se estiverem certas, a forma da sessão precisa ser declarada por retificação, que vale para as chamadas publicadas depois dela."
+      ],
+      "ondeAparece": [
+        "Agendamento de sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.ja_iniciada",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "O momento da sessão não permite a operação. A data, o horário e o local não mudam enquanto a sessão está em andamento, e não se incluem pessoas depois do início. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Para mudar a data, o horário ou o local, espere o término da sessão. Para incluir pessoas, use uma sessão que ainda não começou."
+      ],
+      "ondeAparece": [
+        "Alteração de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.nao_encontrada",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A sessão não existe ou é de outra banca."
+      ],
+      "comoResolver": [
+        "Atualize a agenda da banca e escolha uma das sessões da lista."
+      ],
+      "ondeAparece": [
+        "Alteração de sessão da banca",
+        "Inclusão de pessoas em sessão da banca",
+        "Abertura dos links de uma sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.participacao_mudou",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A participação informada não é a que vale agora para a pessoa convocada. Isso acontece quando outra pessoa a pôs em uma sessão ou a trocou de sessão depois que a agenda foi aberta, ou quando o pedido não diz que ela já tem sessão. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Atualize a agenda, confira em que sessão a pessoa está e repita o pedido, se ele ainda for necessário.",
+        "Para quem integra: envie em `participacaoAnteriorId` o `participacaoId` que a agenda traz, e omita-o para quem não tem sessão."
+      ],
+      "ondeAparece": [
+        "Agendamento de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.participante_fora_da_chamada",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A convocação informada não é desta chamada ou não foi encaminhada a esta banca. A chamada que não existe recebe a mesma resposta. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Atualize a lista de pessoas sem sessão e escolha pessoas da chamada e da banca."
+      ],
+      "ondeAparece": [
+        "Agendamento de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.participante_indisponivel",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A pessoa não pode mudar de sessão agora: a sessão em que ela está marcada está em andamento, ou é a mesma para a qual o pedido a leva. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Espere o término da sessão em andamento. Se a pessoa já está na sessão escolhida, retire-a do pedido."
+      ],
+      "ondeAparece": [
+        "Agendamento de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.periodo_invalido",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "O início da sessão não é posterior ao momento do pedido, ou o término não é posterior ao início. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Informe um início futuro e um término posterior a ele."
+      ],
+      "ondeAparece": [
+        "Agendamento de sessão da banca",
+        "Alteração de sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.precondicao_falhou",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A sessão mudou depois que a agenda foi aberta: outra pessoa alterou os dados, incluiu alguém ou levou alguém para outra sessão. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Atualize a agenda, confira como a sessão ficou e refaça a operação.",
+        "Para quem integra: envie em `If-Match` a versão atual da sessão entre aspas, por exemplo `\"3\"`, lida de `versaoDaSessao` na agenda."
+      ],
+      "ondeAparece": [
+        "Alteração de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.precondicao_requerida",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "O pedido não informou a versão da sessão que serviu de base. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Atualize a agenda e tente de novo.",
+        "Para quem integra: envie em `If-Match` a versão da sessão entre aspas, por exemplo `\"3\"`, lida de `versaoDaSessao` na agenda."
+      ],
+      "ondeAparece": [
+        "Alteração de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.sem_alteracao",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "A sessão já está como o pedido informa: a data, o horário e o local são os mesmos. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Altere ao menos um dado da sessão."
+      ],
+      "ondeAparece": [
+        "Alteração de sessão da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.videoconferencia_com_varias_pessoas",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "Na videoconferência, cada pessoa convocada tem a própria sala. O pedido traz mais de uma pessoa, ou a sessão já é ou já foi de outra pessoa. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Marque uma sessão para cada pessoa."
+      ],
+      "ondeAparece": [
+        "Agendamento de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
       ]
     },
     {
