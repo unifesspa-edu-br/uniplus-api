@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -30,8 +29,7 @@ public static class ArquivoEnviadoEmOutraConvocacao
     internal static bool SoOutraEnviou(
         Guid convocacaoId, string formularioCodigo, IReadOnlyCollection<SituacaoDoPreenchimentoDaConvocacao> situacoes)
     {
-        SituacaoDoPreenchimentoDaConvocacao[] envios =
-            [.. situacoes.Where(s => s.FormularioCodigo == formularioCodigo && s.Situacao == SituacaoDoPreenchimento.Enviado)];
+        SituacaoDoPreenchimentoDaConvocacao[] envios = [.. situacoes.Where(s => s.EnvioDe(formularioCodigo))];
         return envios.Length > 0 && envios.All(s => s.ConvocacaoId != convocacaoId);
     }
 }

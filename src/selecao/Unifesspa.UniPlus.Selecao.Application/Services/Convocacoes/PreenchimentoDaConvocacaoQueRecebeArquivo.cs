@@ -9,6 +9,8 @@ using Inscricoes;
 
 using Kernel.Results;
 
+using Unifesspa.UniPlus.Regras.Formularios;
+
 /// <summary>O preenchimento do formulário de uma convocação, que recebe os arquivos dos documentos dele.</summary>
 internal sealed class PreenchimentoDaConvocacaoQueRecebeArquivo(
     FormularioDeUmaConvocacao pedido, DomainError? foraDoPrazo, EnviosJaFeitos enviados,
@@ -26,6 +28,15 @@ internal sealed class PreenchimentoDaConvocacaoQueRecebeArquivo(
     public IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> Situacoes => enviados.Situacoes;
 
     public bool EnviadoEmOutraConvocacao => RecusaDoEnvioEmOutraConvocacao() is not null;
+
+    /// <summary>Lê o que a inscrição já enviou e confere o prazo do formulário no instante dado.</summary>
+    public static async Task<PreenchimentoDaConvocacaoQueRecebeArquivo> LerAsync(FormularioDeUmaConvocacao pedido, EnvioDasRespostas envio,
+        IPreenchimentoDaConvocacaoRepository preenchimentos, ICorrecaoPendenteRepository correcoes, CancellationToken cancellationToken)
+    {
+        DomainError? foraDoPrazo = PrazosDeEnvioDosFormularios.RecusaDoEnvio(pedido.Pedido.Prazo, envio.Instante, envio.Fuso);
+        EnviosJaFeitos enviados = await EnviosJaFeitos.LerAsync(pedido, preenchimentos, correcoes, cancellationToken).ConfigureAwait(false);
+        return new(pedido, foraDoPrazo, enviados, preenchimentos);
+    }
 
     /// <summary>As recusas que não dependem do arquivo pedido: o prazo e o envio em outra convocação saem juntos.</summary>
     public IReadOnlyList<FieldError> RecusasDoMomento() =>

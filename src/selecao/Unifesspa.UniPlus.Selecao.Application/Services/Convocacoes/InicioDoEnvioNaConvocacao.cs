@@ -5,7 +5,6 @@ using Commands.Convocacoes;
 using Domain.Entities;
 using Domain.Errors;
 using Domain.Interfaces;
-using Domain.ProcessosSeletivos.Formularios;
 using Domain.ValueObjects;
 
 using DTOs;
@@ -38,16 +37,9 @@ public sealed class InicioDoEnvioNaConvocacao(
         }
 
         PedidoDeEnvioRecebido recebido = new(command.ExigenciaId, command.OcorrenciaId, command.ApresentacaoId, command.TipoDeMidia, command.TamanhoBytes);
-        PreenchimentoDaConvocacaoQueRecebeArquivo preenchimento = await PreenchimentoAsync(pedido, envio.Value!, cancellationToken).ConfigureAwait(false);
+        PreenchimentoDaConvocacaoQueRecebeArquivo preenchimento = await PreenchimentoDaConvocacaoQueRecebeArquivo
+            .LerAsync(pedido, envio.Value!, preenchimentos, correcoes, cancellationToken).ConfigureAwait(false);
         return await ConferirEIniciarAsync(preenchimento, recebido, contexto.Value!, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<PreenchimentoDaConvocacaoQueRecebeArquivo> PreenchimentoAsync(
-        FormularioDeUmaConvocacao pedido, EnvioDasRespostas envio, CancellationToken cancellationToken)
-    {
-        DomainError? foraDoPrazo = PrazosDeEnvioDosFormularios.RecusaDoEnvio(pedido.Pedido.Prazo, envio.Instante, envio.Fuso);
-        EnviosJaFeitos enviados = await EnviosJaFeitos.LerAsync(pedido, preenchimentos, correcoes, cancellationToken).ConfigureAwait(false);
-        return new(pedido, foraDoPrazo, enviados, preenchimentos);
     }
 
     private async Task<Result<IniciarEnvioDeDocumentoDaInscricaoDto>> ConferirEIniciarAsync(

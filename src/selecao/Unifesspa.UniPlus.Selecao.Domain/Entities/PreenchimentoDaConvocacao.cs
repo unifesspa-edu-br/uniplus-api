@@ -28,7 +28,7 @@ public sealed class PreenchimentoDaConvocacao
         Convocacao = convocacao;
         FormularioCodigo = formularioCodigo;
         Conteudo = conteudo;
-        _enviadoEmAlgumaConvocacao = situacoes.Any(s => s.FormularioCodigo == formularioCodigo && s.Situacao == SituacaoDoPreenchimento.Enviado);
+        _enviadoEmAlgumaConvocacao = situacoes.Any(s => s.EnvioDe(formularioCodigo));
         _enviadoEmOutraConvocacao = FormularioEnviadoEmOutraConvocacao.RecusaDoEnvio(convocacao.Id, formularioCodigo, situacoes);
     }
 

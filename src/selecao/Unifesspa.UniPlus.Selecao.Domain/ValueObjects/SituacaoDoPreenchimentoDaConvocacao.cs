@@ -8,4 +8,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="Situacao">Rascunho ou enviado.</param>
 /// <param name="EnviadoEm">O instante do envio; nulo no rascunho.</param>
 public sealed record SituacaoDoPreenchimentoDaConvocacao(
-    Guid ConvocacaoId, string FormularioCodigo, SituacaoDoPreenchimento Situacao, DateTimeOffset? EnviadoEm);
+    Guid ConvocacaoId, string FormularioCodigo, SituacaoDoPreenchimento Situacao, DateTimeOffset? EnviadoEm)
+{
+    /// <summary>Se é o envio do formulário dado, por qualquer convocação.</summary>
+    public bool EnvioDe(string formularioCodigo) => FormularioCodigo == formularioCodigo && Situacao == SituacaoDoPreenchimento.Enviado;
+}
