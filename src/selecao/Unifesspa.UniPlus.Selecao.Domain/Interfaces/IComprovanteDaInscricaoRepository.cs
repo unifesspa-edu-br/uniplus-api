@@ -48,14 +48,6 @@ public interface IComprovanteDaInscricaoRepository
         IReadOnlyCollection<Guid> inscricoes, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Os códigos das modalidades em que cada inscrição concorria no curso no instante informado: os do último comprovante
-    /// emitido até ele, na opção em que o curso foi escolhido. O comprovante posterior não conta. Lê por projeção, sem
-    /// decifrar, e omite a inscrição que não tinha o curso ou a modalidade derivada.
-    /// </summary>
-    Task<IReadOnlyDictionary<Guid, IReadOnlyList<string>>> ObterModalidadesDoCursoNoInstanteAsync(
-        IReadOnlyCollection<Guid> inscricoes, Guid ofertaCursoId, DateTimeOffset instante, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Se cada inscrição tinha respondido sim ao dado no instante informado, pelo último comprovante emitido até ele, seja a
     /// resposta informada, seja a derivada. O comprovante posterior não conta, e a falta de resposta é não. O dado de número
     /// de documento ou de cifra individual não é lido aqui. Lê por projeção, sem decifrar, e omite a inscrição que não tinha
