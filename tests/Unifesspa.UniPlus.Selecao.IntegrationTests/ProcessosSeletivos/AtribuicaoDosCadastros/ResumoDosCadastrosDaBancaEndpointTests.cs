@@ -28,6 +28,11 @@ public sealed class ResumoDosCadastrosDaBancaEndpointTests(CascadingFixture fixt
         resumo.GetProperty("minhasEmAnalise").GetInt32().Should().Be(1);
         resumo.GetProperty("podeConduzir").GetBoolean().Should().BeFalse();
         resumo.GetProperty("modalidades").EnumerateArray().Single().GetProperty("codigo").GetString().Should().Be("AC");
+        ConferirAsDuasChamadasQueVe(resumo);
+    }
+
+    private static void ConferirAsDuasChamadasQueVe(JsonElement resumo)
+    {
         JsonElement[] chamadas = [.. resumo.GetProperty("chamadas").EnumerateArray()];
         chamadas.Should().HaveCount(2).And.OnlyContain(static chamada =>
             chamada.GetProperty("permiteAssumir").GetBoolean() && chamada.GetProperty("limite").GetInt32() == 4);

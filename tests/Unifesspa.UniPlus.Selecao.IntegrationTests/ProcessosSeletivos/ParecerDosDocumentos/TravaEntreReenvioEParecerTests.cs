@@ -23,18 +23,21 @@ public sealed class TravaEntreReenvioEParecerTests(ProcessoSeletivoDbFixture fix
             cenario.Contexto.EncaminhamentosDaConvocacao.Local.Single(e => e.Id == cadastro.Avaliacao.EncaminhamentoId);
         await using TransacaoQueRetemBloqueios retida = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
         await using TransacaoQueRetemBloqueios espera = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
-        Task DoParecer(TransacaoQueRetemBloqueios transacao) =>
-            Avaliacoes(transacao).TravarAsync(cadastro.Avaliacao.Id, encaminhamento.BancaId, default);
-        Task DoReenvio(TransacaoQueRetemBloqueios transacao) =>
-            Avaliacoes(transacao).TravarDaInscricaoParaLeituraAsync(encaminhamento.InscricaoId, default);
 
-        await (parecerPrimeiro ? DoParecer(retida) : DoReenvio(retida));
-        Task bloqueio = parecerPrimeiro ? DoReenvio(espera) : DoParecer(espera);
+        await TravarAsync(retida, encaminhamento, cadastro.Avaliacao.Id, parecerPrimeiro);
+        Task bloqueio = TravarAsync(espera, encaminhamento, cadastro.Avaliacao.Id, !parecerPrimeiro);
         await AguardarBloqueioAsync(fixture.ConnectionString, espera.Contexto);
         await retida.ConfirmarAsync();
 
         await bloqueio.WaitAsync(EsperaMaxima);
     }
+
+    /// <summary>O bloqueio que o parecer toma sobre a avaliação ou o que o reenvio toma sobre a inscrição.</summary>
+    private static Task TravarAsync(
+        TransacaoQueRetemBloqueios transacao, EncaminhamentoDaConvocacao encaminhamento, Guid avaliacaoId, bool doParecer) =>
+        doParecer
+            ? Avaliacoes(transacao).TravarAsync(avaliacaoId, encaminhamento.BancaId, default)
+            : Avaliacoes(transacao).TravarDaInscricaoParaLeituraAsync(encaminhamento.InscricaoId, default);
 
     private static AvaliacoesDaConvocacaoRepository Avaliacoes(TransacaoQueRetemBloqueios transacao) =>
         new(transacao.Contexto, Options.Create(new TravaDoProcessoOptions { EsperaMaxima = EsperaMaxima }));
