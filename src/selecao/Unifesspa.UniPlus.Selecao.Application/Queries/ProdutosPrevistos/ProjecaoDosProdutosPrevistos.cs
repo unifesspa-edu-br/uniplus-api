@@ -108,6 +108,7 @@ internal static class ProjecaoDosProdutosPrevistos
             configuracao.Cronograma.CronogramaFases, configuracao.Avaliacao.Etapas, leitura.Ciclos.Cadeias.ItensPublicados(configuracao)), alcance);
 
         return new ProdutosPrevistosDoProcessoDto(
+            leitura.NomeDoProcesso,
             leitura.Vigente.NumeroDaVersao,
             PoliticaDeDivulgacaoDaVersao(configuracao),
             Fases(configuracao, contexto),

@@ -30,20 +30,20 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
     LeituraDoInstanteDoComando instantes)
 {
     public async Task<Result<ProdutosPrevistosDoProcessoDto>> Handle(
-        ListarProdutosPrevistosDoProcessoQuery query, AcessoALeituraDasPublicacoes acesso, CancellationToken cancellationToken)
+        ListarProdutosPrevistosDoProcessoQuery query, AcessoALeituraDasPublicacoes acesso, IProcessoSeletivoRepository processos, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(acesso);
+        ArgumentNullException.ThrowIfNull(processos);
 
         Result<AlcanceDasPublicacoes> alcance = await acesso.DosItensPrevistosAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-
         return alcance.IsFailure
             ? Result<ProdutosPrevistosDoProcessoDto>.Failure(alcance.Error!)
-            : await ListarAsync(query.ProcessoSeletivoId, alcance.Value!, cancellationToken).ConfigureAwait(false);
+            : await ListarAsync(query.ProcessoSeletivoId, alcance.Value!, processos, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ProdutosPrevistosDoProcessoDto>> ListarAsync(
-        Guid processoId, AlcanceDasPublicacoes alcance, CancellationToken cancellationToken)
+        Guid processoSeletivoId, AlcanceDasPublicacoes alcance, IProcessoSeletivoRepository processos, CancellationToken cancellationToken)
     {
         Result<InstanteDoComando> instante = instantes.Ler();
         if (instante.IsFailure)
@@ -51,38 +51,46 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
             return Result<ProdutosPrevistosDoProcessoDto>.Failure(instante.Error!);
         }
 
-        Result<ConfiguracaoVigente> vigente = await configuracoes.LerAsync(processoId, instante.Value.Instante, cancellationToken).ConfigureAwait(false);
+        return await processos.ObterNomeAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false) is { } nome
+            ? await LerEProjetarAsync((processoSeletivoId, nome), instante.Value, alcance, cancellationToken).ConfigureAwait(false)
+            : Result<ProdutosPrevistosDoProcessoDto>.Failure(AcessoAoProcesso.NaoEncontrado());
+    }
+
+    private async Task<Result<ProdutosPrevistosDoProcessoDto>> LerEProjetarAsync(
+        (Guid Id, string Nome) processo, InstanteDoComando instante, AlcanceDasPublicacoes alcance, CancellationToken cancellationToken)
+    {
+        Result<ConfiguracaoVigente> vigente = await configuracoes.LerAsync(processo.Id, instante.Instante, cancellationToken).ConfigureAwait(false);
         return vigente.IsFailure
             ? Result<ProdutosPrevistosDoProcessoDto>.Failure(vigente.Error!)
-            : await ProjetarAsync(processoId, vigente.Value!, instante.Value, alcance, cancellationToken).ConfigureAwait(false);
+            : await ProjetarAsync(processo, vigente.Value!, instante, alcance, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<ProdutosPrevistosDoProcessoDto>> ProjetarAsync(
-        Guid processoId, ConfiguracaoVigente vigente, InstanteDoComando instante, AlcanceDasPublicacoes alcance, CancellationToken cancellationToken)
+        (Guid Id, string Nome) processo, ConfiguracaoVigente vigente, InstanteDoComando instante, AlcanceDasPublicacoes alcance, CancellationToken cancellationToken)
     {
-        Result<CiclosDosItensDoEdital> ciclos = await leituraDosCiclos.LerAsync(processoId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
+        Result<CiclosDosItensDoEdital> ciclos = await leituraDosCiclos.LerAsync(processo.Id, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
         if (ciclos.IsFailure)
         {
             return Result<ProdutosPrevistosDoProcessoDto>.Failure(ciclos.Error!);
         }
 
         Result<RecursosContraOsPreliminares> doRecurso = await recursos
-            .LerAsync(processoId, instante.Instante, vigente.Configuracao, ciclos.Value!, cancellationToken).ConfigureAwait(false);
+            .LerAsync(processo.Id, instante.Instante, vigente.Configuracao, ciclos.Value!, cancellationToken).ConfigureAwait(false);
         return doRecurso.IsFailure
             ? Result<ProdutosPrevistosDoProcessoDto>.Failure(doRecurso.Error!)
             : Result<ProdutosPrevistosDoProcessoDto>.Success(ProjecaoDosProdutosPrevistos.Projetar(
-                await LerOQueSeProjetaAsync(processoId, vigente, ciclos.Value!, doRecurso.Value!, instante.Dia, alcance, cancellationToken).ConfigureAwait(false),
+                await LerOQueSeProjetaAsync(processo, vigente, ciclos.Value!, doRecurso.Value!, instante.Dia, alcance, cancellationToken).ConfigureAwait(false),
                 alcance));
     }
 
     private async Task<LeituraDosProdutosPrevistos> LerOQueSeProjetaAsync(
-        Guid processoId, ConfiguracaoVigente vigente, CiclosDosItensDoEdital ciclos,
+        (Guid Id, string Nome) processo, ConfiguracaoVigente vigente, CiclosDosItensDoEdital ciclos,
         RecursosContraOsPreliminares doRecurso, DateOnly hoje, AlcanceDasPublicacoes alcance, CancellationToken cancellationToken)
     {
-        Dictionary<Guid, DocumentoAPublicar> documentosPorId = await LerDocumentosAsync(processoId, vigente.Configuracao, ciclos.Cadeias, alcance, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, DocumentoAPublicar> documentosPorId = await LerDocumentosAsync(processo.Id, vigente.Configuracao, ciclos.Cadeias, alcance, cancellationToken).ConfigureAwait(false);
         IReadOnlySet<string> tipos = await LerTiposVigentesAsync(vigente, hoje, cancellationToken).ConfigureAwait(false);
-        Dictionary<Guid, AtoDivulgado> divulgados = await LerDivulgadosAsync(processoId, cancellationToken).ConfigureAwait(false);
-        return new(vigente, ciclos, tipos, ato => ProjecaoDosAtosDoProcesso.Projetar(ato, documentosPorId, divulgados), doRecurso);
+        Dictionary<Guid, AtoDivulgado> divulgados = await LerDivulgadosAsync(processo.Id, cancellationToken).ConfigureAwait(false);
+        return new(processo.Nome, vigente, ciclos, tipos, ato => ProjecaoDosAtosDoProcesso.Projetar(ato, documentosPorId, divulgados), doRecurso);
     }
 
     private async Task<Dictionary<Guid, AtoDivulgado>> LerDivulgadosAsync(Guid processoId, CancellationToken cancellationToken) =>

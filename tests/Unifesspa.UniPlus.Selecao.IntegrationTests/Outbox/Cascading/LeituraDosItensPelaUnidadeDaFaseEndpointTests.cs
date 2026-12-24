@@ -65,7 +65,7 @@ public sealed class LeituraDosItensPelaUnidadeDaFaseEndpointTests : IAsyncLifeti
 
         JsonObject resposta = await ItensAsync(processo.Client, NaDona, processo.ProcessoId);
 
-        Campos(resposta).Should().BeEquivalentTo("numeroDaVersao", "politicaDeDivulgacao", "fases", "etapasSemFase");
+        Campos(resposta).Should().BeEquivalentTo("nomeDoProcesso", "numeroDaVersao", "politicaDeDivulgacao", "fases", "etapasSemFase");
         JsonObject[] fases = Fases(resposta);
         fases.Should().HaveCount(2).And.AllSatisfy(static fase => Campos(fase).Should().BeEquivalentTo(
             "id", "codigo", "ordem", "produtos", "etapas", "unidadeResponsavel", "temPermissaoParaPublicar"));

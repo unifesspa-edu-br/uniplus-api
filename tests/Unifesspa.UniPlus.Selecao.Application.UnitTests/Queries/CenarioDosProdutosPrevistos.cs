@@ -29,6 +29,7 @@ internal sealed class CenarioDosProdutosPrevistos
     internal const string Materia = "RESULTADO_HOMOLOGACAO";
     internal const string OutraMateria = "RESULTADO_ISENCAO";
     internal const string Versao = "0.0.10";
+    internal const string NomeDoProcesso = "PS 2027 — Medicina";
     internal static readonly DateTimeOffset Agora = new(2027, 1, 20, 12, 0, 0, TimeSpan.Zero);
 
     internal readonly Guid ProcessoId = Guid.CreateVersion7();
@@ -50,6 +51,7 @@ internal sealed class CenarioDosProdutosPrevistos
     {
         Acesso = new CenarioDoAcessoAsPublicacoes(ProcessoId).QueAcompanhaOProcesso();
         Processos.ExisteAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(true);
+        Processos.ObterNomeAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(NomeDoProcesso);
         Atos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => AtosDoProcesso.ToList());
         Documentos.ListarDoProcessoAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(_ => DocumentosDoProcesso.ToList());
@@ -66,7 +68,7 @@ internal sealed class CenarioDosProdutosPrevistos
 
     internal void Cronograma(IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso>? etapas = null, ConfiguracaoDivulgacao? divulgacao = null, ConferenciasDasBancasPorChave? conferencias = null)
     {
-        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2027 — Medicina");
+        ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar(NomeDoProcesso);
         ItensDoCronograma = IdentidadeDoItemDoEdital.Dos(fases, etapas ?? [.. processo.Etapas]);
         Acesso.Publicar(fases, etapas ?? [.. processo.Etapas]);
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(
@@ -154,7 +156,7 @@ internal sealed class CenarioDosProdutosPrevistos
     internal async Task<Result<ProdutosPrevistosDoProcessoDto>> Consultar() =>
         await new ListarProdutosPrevistosDoProcessoQueryHandler(
             new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), Documentos, Certames, Tipos, new RecursoContraOsItensPrevistos(Prazos, new ConfiguracaoVigenteDoProcesso(Processos, Codecs)), new LeituraDoInstanteDoComando(new RelogioFixo(Agora), _fuso))
-            .Handle(new ListarProdutosPrevistosDoProcessoQuery(ProcessoId), Acesso.Servico(), CancellationToken.None);
+            .Handle(new ListarProdutosPrevistosDoProcessoQuery(ProcessoId), Acesso.Servico(), Processos, CancellationToken.None);
 
     internal async Task<ProdutoPrevistoDto> ItemDaFase(Guid produtoId)
     {

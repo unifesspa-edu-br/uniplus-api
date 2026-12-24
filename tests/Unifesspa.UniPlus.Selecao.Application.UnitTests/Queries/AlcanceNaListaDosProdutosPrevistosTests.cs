@@ -43,7 +43,7 @@ public sealed class AlcanceNaListaDosProdutosPrevistosTests
     {
         JsonObject resposta = await RespostaAsync();
 
-        Campos(resposta).Should().Equal("numeroDaVersao", "politicaDeDivulgacao", "fases", "etapasSemFase");
+        Campos(resposta).Should().Equal("nomeDoProcesso", "numeroDaVersao", "politicaDeDivulgacao", "fases", "etapasSemFase");
         resposta["fases"]!.AsArray().Select(static f => f!["codigo"]!.GetValue<string>()).Should().Equal("INSCRICAO", "HABILITACAO", "MATRICULA");
         resposta["fases"]!.AsArray().Should().AllSatisfy(static f => Campos(f!.AsObject()).Should().Equal(
             "id", "codigo", "ordem", "produtos", "etapas", "unidadeResponsavel", "temPermissaoParaPublicar"));
