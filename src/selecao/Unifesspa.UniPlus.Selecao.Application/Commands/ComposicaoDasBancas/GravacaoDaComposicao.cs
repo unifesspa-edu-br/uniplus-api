@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class GravacaoDaComposicao
 {
-    public static PessoaDaBanca Autor(IUserContext usuario) => new(usuario.Issuer!, usuario.UserId!);
+    public static PessoaDaBanca Autor(IUserContext usuario, string? nome = null) => new(usuario.Issuer!, usuario.UserId!, nome);
 
     public static async Task<Result> GravarAsync(IUnitOfWork unidade, CancellationToken cancellationToken)
     {

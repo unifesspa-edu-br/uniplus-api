@@ -27,5 +27,8 @@ public sealed record ConferenciasDasBancasPorChave
 
     public ConferenciaDaBancaDeclarada? Buscar(ChaveLocal chave) => _conferencias.GetValueOrDefault(chave);
 
+    /// <summary>As modalidades que a banca atende; ausentes quando a configuração não as declara para ela.</summary>
+    internal FiltroDeModalidades FiltroDaBanca(ChaveLocal chave) => Buscar(chave)?.Filtro ?? FiltroDeModalidades.Ausente;
+
     internal ConferenciaDaBancaDeclarada Da(ChaveLocal chave) => _conferencias[chave];
 }
