@@ -71,7 +71,8 @@ internal sealed class CenarioDaAssuncaoDeTeste
 
     internal Task<Result<CadastroAssumidoDto>> AssumirAsync()
     {
-        ConferenciaDaAssuncao conferencia = new(Processos, new ConfiguracaoVigenteDoProcesso(Processos, _codecs), Avaliacoes,
+        ConferenciaDaAssuncao conferencia = new(Processos,
+            new BuscaDoCadastroSobTrava(Avaliacoes, new ConfiguracaoVigenteDoProcesso(Processos, _codecs)), Avaliacoes,
             new InicioDaAnaliseDaConvocacao(Chamadas, Processos, _codecs, DivulgacaoDeTeste.Fuso()));
         return AssumirCadastroCommandHandler.Handle(new(_processoId, Ato, Avaliacao.Id), new(Processos, Composicoes, Designacoes, Avaliacoes),
             new(new(Verificador, Designacoes), conferencia, Avaliacoes, Unidade), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
