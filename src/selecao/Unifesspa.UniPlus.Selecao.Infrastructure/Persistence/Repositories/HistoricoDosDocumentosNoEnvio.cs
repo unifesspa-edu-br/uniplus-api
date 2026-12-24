@@ -36,19 +36,24 @@ internal sealed class HistoricoDosDocumentosNoEnvio(UniPlusDbContext contexto, I
 
     private async Task<List<ArquivoNoEnvio>> ArquivosAsync(Guid inscricaoId, CancellationToken cancellationToken)
     {
-        await contexto.ArquivosDaApresentacao.Where(a => a.InscricaoId == inscricaoId).LoadAsync(cancellationToken).ConfigureAwait(false);
+        await contexto.ArquivosDaApresentacao.ForaDeRecurso(contexto.ApresentacoesDeDocumento)
+            .Where(a => a.InscricaoId == inscricaoId).LoadAsync(cancellationToken).ConfigureAwait(false);
         Dictionary<Guid, ApresentacaoDeDocumento> documentos = (await ComMudancasAsync(
-            contexto.ApresentacoesDeDocumento.Where(d => d.InscricaoId == inscricaoId), cancellationToken).ConfigureAwait(false)).ToDictionary(static d => d.Id);
-        List<ArquivoNoEnvio> arquivos = [];
-        foreach (EntityEntry<ArquivoDaApresentacao> entrada in contexto.ChangeTracker.Entries<ArquivoDaApresentacao>().Where(e => e.Entity.InscricaoId == inscricaoId))
-        {
-            Guid? antes = entrada.Property(static a => a.ApresentacaoId).OriginalValue;
-            Guid? depois = entrada.State == EntityState.Deleted ? null : entrada.Entity.ApresentacaoId;
-            if ((depois ?? antes) is { } documentoId)
-                arquivos.Add(new(entrada.Entity, documentos[documentoId], Saiu: depois is null, Integrado: depois is not null && antes != depois));
-        }
+            contexto.ApresentacoesDeDocumento.ForaDeRecurso().Where(d => d.InscricaoId == inscricaoId), cancellationToken).ConfigureAwait(false))
+            .Where(static d => d.RecursoId is null).ToDictionary(static d => d.Id);
+        return [.. contexto.ChangeTracker.Entries<ArquivoDaApresentacao>()
+            .Where(e => e.Entity.InscricaoId == inscricaoId && e.Entity.RecursoId is null)
+            .Select(e => NoEnvio(e, documentos)).OfType<ArquivoNoEnvio>()];
+    }
 
-        return arquivos;
+    /// <summary>Nulo quando o arquivo não pertence a documento da inscrição, nem antes nem depois do envio.</summary>
+    private static ArquivoNoEnvio? NoEnvio(EntityEntry<ArquivoDaApresentacao> entrada, Dictionary<Guid, ApresentacaoDeDocumento> documentos)
+    {
+        Guid? antes = entrada.Property(static a => a.ApresentacaoId).OriginalValue;
+        Guid? depois = entrada.State == EntityState.Deleted ? null : entrada.Entity.ApresentacaoId;
+        return (depois ?? antes) is { } documentoId && documentos.TryGetValue(documentoId, out ApresentacaoDeDocumento? documento)
+            ? new(entrada.Entity, documento, Saiu: depois is null, Integrado: depois is not null && antes != depois)
+            : null;
     }
 
     /// <summary>As linhas do banco e as que o envio acrescentou, alterou ou marcou para apagar, todas ainda por gravar.</summary>

@@ -35,7 +35,7 @@ public sealed class DescarteDaInscricao(
     private async Task<Result> RemoverAsync(Inscricao inscricao, CancellationToken cancellationToken)
     {
         IReadOnlyList<ArquivoDaApresentacao> arquivos = await documentos
-            .ListarArquivosDaInscricaoAsync(inscricao.Id, cancellationToken).ConfigureAwait(false);
+            .ListarArquivosParaLimpezaAsync(inscricao.Id, cancellationToken).ConfigureAwait(false);
         foreach (ArquivoDaApresentacao arquivo in arquivos)
         {
             // A URL de envio ainda vale até ExpiraEm e pode recriar o objeto no armazenamento.

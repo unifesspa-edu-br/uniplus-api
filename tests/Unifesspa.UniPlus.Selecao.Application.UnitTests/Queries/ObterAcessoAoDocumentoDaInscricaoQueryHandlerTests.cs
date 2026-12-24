@@ -113,6 +113,22 @@ public sealed class ObterAcessoAoDocumentoDaInscricaoQueryHandlerTests
         await erick.NaoRegistrouNadaAsync();
     }
 
+    [Fact(DisplayName = "O documento de recurso não é documento da inscrição: a abertura é recusada sem decidir nem registrar nada")]
+    public async Task ArquivoDeRecurso_RecusadoSemDecisao()
+    {
+        InscricaoAdministrativaDeTeste cenario = CenarioComLaudo();
+        InscricaoAdministrativaDeTeste.Mundo mundo = await Mundo(cenario);
+        DocumentoDeRecursoDeTeste.LigarAoRecurso((await mundo.Documentos.ListarApresentacoesDaInscricaoAsync(cenario.InscricaoId, CancellationToken.None)).Single());
+        DecisoesDeAcessoDeTeste erick = new("erick.araujo", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DocumentosSensiveisConsultar);
+
+        Result<AcessoArquivoDoCandidatoDto> resultado = await Abrir(cenario, mundo, erick.Verificador, cenario.ArquivoDe("LAUDO_MEDICO"));
+
+        resultado.Error!.Code.Should().Be(CodigoDoArquivoNaoEncontrado);
+        await erick.NaoExigiuNadaAsync();
+        await erick.NaoRegistrouNadaAsync();
+        await _storage.DidNotReceiveWithAnyArgs().GerarUrlLeituraAsync(default!, default!, default, default);
+    }
+
     [Theory(DisplayName = "O impedimento e a identidade incompleta respondem o que são, e não a recusa do documento")]
     [InlineData(ResultadoDoAcesso.Impedido, ProcessoSeletivoErrorCodes.ImpedidoPorInscricaoNoProcesso)]
     [InlineData(ResultadoDoAcesso.IdentidadeIncompleta, ProcessoSeletivoErrorCodes.IdentidadeIncompleta)]

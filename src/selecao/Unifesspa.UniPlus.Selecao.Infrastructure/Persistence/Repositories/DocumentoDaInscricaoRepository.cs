@@ -46,7 +46,8 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
     }
 
     public async Task<IReadOnlyDictionary<Guid, string>> ListarFormulariosDosPreenchimentosAsync(Guid inscricaoId, CancellationToken cancellationToken = default) =>
-        await _context.PreenchimentosDoFormulario.AsNoTracking().Where(p => p.InscricaoId == inscricaoId && p.FormularioCodigo != null)
+        await _context.PreenchimentosDoFormulario.AsNoTracking()
+            .Where(p => p.InscricaoId == inscricaoId && p.FormularioCodigo != null && p.RecursoId == null)
             .ToDictionaryAsync(p => p.Id, p => p.FormularioCodigo!, cancellationToken).ConfigureAwait(false);
 
     public async Task<Guid?> ObterPreenchimentoAsync(Guid inscricaoId, string formularioCodigo, CancellationToken cancellationToken = default)
@@ -136,12 +137,22 @@ public sealed class DocumentoDaInscricaoRepository : IDocumentoDaInscricaoReposi
     public async Task<IReadOnlyList<ApresentacaoDeDocumento>> ListarApresentacoesDaInscricaoAsync(
         Guid inscricaoId, CancellationToken cancellationToken = default) =>
         await _context.ApresentacoesDeDocumento
+            .ForaDeRecurso()
             .AsNoTracking()
             .Where(p => p.InscricaoId == inscricaoId)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
     public async Task<IReadOnlyList<ArquivoDaApresentacao>> ListarArquivosDaInscricaoAsync(
+        Guid inscricaoId, CancellationToken cancellationToken = default) =>
+        await _context.ArquivosDaApresentacao
+            .ForaDeRecurso(_context.ApresentacoesDeDocumento)
+            .AsNoTracking()
+            .Where(a => a.InscricaoId == inscricaoId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<ArquivoDaApresentacao>> ListarArquivosParaLimpezaAsync(
         Guid inscricaoId, CancellationToken cancellationToken = default) =>
         await _context.ArquivosDaApresentacao
             .AsNoTracking()
