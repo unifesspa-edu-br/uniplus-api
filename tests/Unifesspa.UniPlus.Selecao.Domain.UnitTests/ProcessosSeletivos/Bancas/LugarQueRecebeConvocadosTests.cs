@@ -89,7 +89,7 @@ public sealed class LugarQueRecebeConvocadosTests
         AnalisesDaModalidade daPessoa = lugar.DaModalidade("AC");
 
         daPessoa.ComBanca.Should().BeEmpty();
-        daPessoa.SemBanca.Should().Equal(TipoDeBanca.Heteroidentificacao);
+        daPessoa.SemBanca.Should().ContainSingle().Which.Should().BeSameAs(lugar.Analises[0].Tipo);
     }
 
     [Fact(DisplayName = "Bancas do mesmo tipo com categorias de documento diferentes dão uma análise por grupo de categorias")]

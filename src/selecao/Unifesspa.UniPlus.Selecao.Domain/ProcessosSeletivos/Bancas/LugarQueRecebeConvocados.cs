@@ -38,10 +38,10 @@ internal sealed record LugarQueRecebeConvocados(Guid FaseId, Guid? EtapaId, Pred
     /// </summary>
     internal AnalisesDaModalidade DaModalidade(string modalidade)
     {
-        (TipoDeBanca Tipo, AnaliseComBancas? QueAtende)[] grupos =
+        (TipoDeBancaCopiado Tipo, AnaliseComBancas? QueAtende)[] grupos =
         [
             .. GrupoDeCandidatosAtendidos.Agrupar([.. Analises.Select(static analise => (analise.Tipo.Codigo, analise.Categorias))])
-                .Select(grupo => (grupo.Tipo, grupo.Posicoes.Select(posicao => Analises[posicao]).FirstOrDefault(analise => analise.Atende(modalidade)))),
+                .Select(grupo => (Analises[grupo.Posicoes[0]].Tipo, grupo.Posicoes.Select(posicao => Analises[posicao]).FirstOrDefault(analise => analise.Atende(modalidade)))),
         ];
         return new([.. grupos.Select(static grupo => grupo.QueAtende).OfType<AnaliseComBancas>()],
             [.. grupos.Where(static grupo => grupo.QueAtende is null).Select(static grupo => grupo.Tipo)]);

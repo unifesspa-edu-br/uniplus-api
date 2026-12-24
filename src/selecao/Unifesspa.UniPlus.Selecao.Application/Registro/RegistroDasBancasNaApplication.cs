@@ -14,6 +14,7 @@ using Services.VotacaoNasBancas;
 
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
 /// Registra os serviços das bancas da Seleção: a composição, o encaminhamento, a indicação pela unidade, a distribuição dos cadastros,
@@ -37,6 +38,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<AnalisesDevidasDaConvocacao>();
         services.AddScoped<BancasProntasParaReceberConvocados>();
         services.AddScoped<SituacaoAtualDasBancas>();
+        services.AddScoped<IAnalisesSemBancaDosConvocados, AnalisesSemBancaDosConvocados>();
         services.AddScoped<EncaminhamentoDaConvocacaoAsBancas>();
     }
 

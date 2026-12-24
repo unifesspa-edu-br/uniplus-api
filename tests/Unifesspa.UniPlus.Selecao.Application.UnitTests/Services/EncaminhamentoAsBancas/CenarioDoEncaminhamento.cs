@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.EncaminhamentoAsBancas;
 
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
@@ -7,9 +8,11 @@ using NSubstitute;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -102,6 +105,19 @@ internal sealed class CenarioDoEncaminhamento
             new(_dados.Inscricoes, _dados.Resolucao()));
         return new(analises, new(Composicoes), Composicoes, _formas, Encaminhamentos, new FakeTimeProvider(Agora));
     }
+
+    /// <summary>As análises da fase da chamada sem banca para as modalidades dadas.</summary>
+    internal async Task<AnalisesSemBanca?> SemBancaAsync(params string[] modalidades) =>
+        await SemBancaNaFaseAsync(FaseDaChamada.Na(
+            (await _dados.Configuracoes.LerDaVersaoAsync(ProcessoId, _versaoId, CancellationToken.None)).Value!.Configuracao,
+            BancasDaChamadaDeTeste.ChaveDaFase.Valor).Id, modalidades);
+
+    internal Task<AnalisesSemBanca?> SemBancaNaFaseAsync(Guid faseId, params string[] modalidades) =>
+        new AnalisesSemBancaDosConvocados(_dados.Configuracoes, new(Composicoes), NullLogger<AnalisesSemBancaDosConvocados>.Instance)
+            .ApurarAsync(ProcessoId, faseId, _versaoId, modalidades, Agora);
+
+    /// <summary>Se alguma inscrição foi lida.</summary>
+    internal bool LeuInscricoes => _dados.Inscricoes.ReceivedCalls().Any() || _dados.Respostas.ReceivedCalls().Any();
 
     private FormaEmVigor Forma(Guid primeiraBanca) =>
         _semModoAutomatico.Contains(primeiraBanca) ? FormaEmVigor.SemDefinicao : new(FormaDeEncaminhamento.Automatica, 1);
