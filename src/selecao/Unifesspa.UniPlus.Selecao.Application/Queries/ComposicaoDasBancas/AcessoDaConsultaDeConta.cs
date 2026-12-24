@@ -11,9 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
-/// Decide se quem consulta a conta pode designar na banca do endereço: confere o lugar da banca e a unidade da fase, lidos
-/// juntos da versão publicada vigente, e a permissão de designar na unidade da fase, que vale para qualquer banca dessa
-/// unidade. Fase, etapa ou banca que não se resolve, endereço divergente e permissão só em outra unidade recebem a mesma
+/// Decide se quem consulta a conta pode designar na banca do endereço: confere o lugar da banca e a unidade que cuida dela,
+/// lidos juntos da versão publicada vigente, e a permissão de designar nessa unidade, que vale para qualquer banca dela. Fase, etapa ou banca que não se resolve, endereço divergente e permissão só em outra unidade recebem a mesma
 /// recusa de banca não encontrada. A versão publicada que não se lê devolve a falha da leitura, sem a recusa de banca e sem
 /// decisão de acesso a registrar. A recusa é registrada uma só vez, com a busca não executada; a decisão permitida segue
 /// para o registro da consulta.
