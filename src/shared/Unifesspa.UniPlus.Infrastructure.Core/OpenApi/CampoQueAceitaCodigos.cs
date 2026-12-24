@@ -12,18 +12,19 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
 /// <summary>
-/// O campo de pedido ou o parâmetro de consulta marcado com <see cref="AceitaCodigosDeAttribute{TEnum}"/>: o enum cujos
+/// O campo de pedido ou o parâmetro de consulta marcado com <see cref="AceitaCodigosDeAttribute{TEnum}"/>: os enums cujos
 /// códigos ele aceita e se ele é um texto ou uma coleção de textos.
 /// </summary>
 internal sealed class CampoQueAceitaCodigos
 {
-    private CampoQueAceitaCodigos(Type enumDeContrato, bool ehColecao)
+    private CampoQueAceitaCodigos(IReadOnlyList<Type> enumsDoCampo, bool ehColecao)
     {
-        EnumDeContrato = enumDeContrato;
+        Enums = enumsDoCampo;
         EhColecao = ehColecao;
     }
 
-    public Type EnumDeContrato { get; }
+    /// <summary>Os enums do campo, em ordem de nome, para o contrato não depender da ordem em que a reflexão os lê.</summary>
+    public IReadOnlyList<Type> Enums { get; }
 
     public bool EhColecao { get; }
 
@@ -32,7 +33,7 @@ internal sealed class CampoQueAceitaCodigos
     {
         ArgumentNullException.ThrowIfNull(enumDeContrato);
 
-        return new CampoQueAceitaCodigos(enumDeContrato, ehColecao: false);
+        return new CampoQueAceitaCodigos([enumDeContrato], ehColecao: false);
     }
 
     /// <summary>A propriedade que declara o atributo, ou nada se ela não o declara.</summary>
@@ -41,8 +42,8 @@ internal sealed class CampoQueAceitaCodigos
     {
         ArgumentNullException.ThrowIfNull(propriedade);
 
-        return EnumDoAtributo(AtributosDa(propriedade)) is { } enumDeContrato
-            ? Criar($"{propriedade.DeclaringType.Name}.{propriedade.Name}", propriedade.PropertyType, enumDeContrato)
+        return EnumsDosAtributos(AtributosDa(propriedade)) is { Count: > 0 } enumsDoCampo
+            ? Criar($"{propriedade.DeclaringType.Name}.{propriedade.Name}", propriedade.PropertyType, enumsDoCampo)
             : null;
     }
 
@@ -54,19 +55,46 @@ internal sealed class CampoQueAceitaCodigos
     {
         ArgumentNullException.ThrowIfNull(parametro);
 
-        return EnumDoAtributo(AtributosDo(parametro)) is { } enumDeContrato
-            ? Criar($"{operacao}, parâmetro {parametro.Name}", parametro.Type, enumDeContrato)
+        return EnumsDosAtributos(AtributosDo(parametro)) is { Count: > 0 } enumsDoCampo
+            ? Criar($"{operacao}, parâmetro {parametro.Name}", parametro.Type, enumsDoCampo)
             : null;
     }
 
-    private static CampoQueAceitaCodigos Criar(string nome, Type tipo, Type enumDeContrato)
+    private static CampoQueAceitaCodigos Criar(string nome, Type tipo, IReadOnlyList<Type> enumsDoCampo)
     {
         bool ehColecao = tipo != typeof(string) && ItemDaColecao(tipo) == typeof(string);
 
-        return tipo == typeof(string) || ehColecao
-            ? new CampoQueAceitaCodigos(enumDeContrato, ehColecao)
-            : throw new InvalidOperationException(
-                $"O campo {nome}, do tipo {tipo.Name}, declara AceitaCodigosDe<{enumDeContrato.Name}>, que vale só para texto ou coleção de texto.");
+        if (tipo != typeof(string) && !ehColecao)
+        {
+            throw new InvalidOperationException(
+                $"O campo {nome}, do tipo {tipo.Name}, declara AceitaCodigosDe<{enumsDoCampo[0].Name}>, que vale só para texto ou coleção de texto.");
+        }
+
+        if (enumsDoCampo.Count > 1)
+        {
+            ExigirQueAUniaoSirva(nome, ehColecao, enumsDoCampo);
+        }
+
+        return new CampoQueAceitaCodigos(enumsDoCampo, ehColecao);
+    }
+
+    // O contrato publica a união como oneOf, que exige conjuntos sem código em comum, e só o campo de texto a usa.
+    private static void ExigirQueAUniaoSirva(string nome, bool ehColecao, IReadOnlyList<Type> enumsDoCampo)
+    {
+        if (ehColecao)
+        {
+            throw new InvalidOperationException($"O campo {nome} é uma coleção e declara mais de um AceitaCodigosDe, o que vale só para texto.");
+        }
+
+        string? repetido = enumsDoCampo
+            .SelectMany(static e => EnumsDeContrato.Declarados(e).Select(static d => d.Codigo))
+            .GroupBy(static codigo => codigo, StringComparer.Ordinal)
+            .FirstOrDefault(static grupo => grupo.Count() > 1)?.Key;
+
+        if (repetido is not null)
+        {
+            throw new InvalidOperationException($"O campo {nome} declara enums que repetem o código {repetido}.");
+        }
     }
 
     // O parâmetro do construtor que o serializador liga à propriedade é o que carrega o atributo de um registro posicional;
@@ -91,8 +119,8 @@ internal sealed class CampoQueAceitaCodigos
         return [.. atributos, .. AtributosDe(propriedade?.AssociatedParameter?.AttributeProvider)];
     }
 
-    private static Type? EnumDoAtributo(IEnumerable<object>? atributos) =>
-        atributos?.OfType<IAceitaCodigosDe>().FirstOrDefault()?.EnumDeContrato;
+    private static IReadOnlyList<Type> EnumsDosAtributos(IEnumerable<object> atributos) =>
+        [.. atributos.OfType<IAceitaCodigosDe>().Select(static a => a.EnumDeContrato).Distinct().OrderBy(static e => e.Name, StringComparer.Ordinal)];
 
     private static Type? ItemDaColecao(Type tipo) =>
         tipo.IsArray

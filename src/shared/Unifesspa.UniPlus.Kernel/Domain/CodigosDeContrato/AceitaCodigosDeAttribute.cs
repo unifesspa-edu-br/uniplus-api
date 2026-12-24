@@ -10,10 +10,11 @@ namespace Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <remarks>
 /// Na leitura da consulta, o texto chega como foi enviado; o atributo não valida a requisição. Quem recusa o código desconhecido é o domínio, no pedido, e a
 /// consulta, no filtro. Numa coleção, o contrato publica só os códigos válidos como item: o item nulo que o domínio recebe
-/// para recusar não é publicado como aceito. Num registro posicional, vale no parâmetro do construtor e na propriedade
+/// para recusar não é publicado como aceito. O campo de texto que aceita códigos de mais de um enum leva uma marca por
+/// enum, sem código repetido entre eles, e o contrato publica a união dos componentes. Num registro posicional, vale no parâmetro do construtor e na propriedade
 /// (<c>[property: ...]</c>).
 /// </remarks>
-[AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter)]
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter, AllowMultiple = true)]
 public sealed class AceitaCodigosDeAttribute<TEnum> : Attribute, IAceitaCodigosDe
     where TEnum : struct, Enum
 {
