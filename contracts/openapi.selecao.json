@@ -20499,6 +20499,39 @@
         }
       }
     },
+    "/api/selecao/vocabularios/causas-pendencia-calculo": {
+      "get": {
+        "tags": [
+          "Vocabularios"
+        ],
+        "operationId": "ListarCausasDaPendenciaDoCalculo",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.causa-pendencia-calculo.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CausaDaPendenciaDoCalculoComDescricao"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/selecao/vocabularios/formas-comprovacao": {
       "get": {
         "tags": [
@@ -23508,6 +23541,25 @@
         ],
         "type": "string",
         "description": "- \u0060CONFLITO_DO_INEP\u0060: Conflito do INEP sem decis\u00E3o \u2014 O INEP devolveu linhas diferentes para a mesma pessoa, e a banca ainda n\u00E3o decidiu qual vale.\n- \u0060CONSULTA_AO_INEP_INCOMPLETA\u0060: Consulta ao INEP incompleta \u2014 A consulta ao INEP que alcan\u00E7a a inscri\u00E7\u00E3o ainda n\u00E3o foi gerada ou n\u00E3o foi toda respondida.\n- \u0060SEM_MODALIDADE\u0060: Sem modalidade de concorr\u00EAncia \u2014 A inscri\u00E7\u00E3o n\u00E3o tem modalidade de concorr\u00EAncia em um curso escolhido.\n- \u0060NOTA_AUSENTE\u0060: Nota ausente \u2014 A inscri\u00E7\u00E3o n\u00E3o tem nota em um curso escolhido, e nenhuma regra do edital a elimina por isso.\n- \u0060NOTA_DIVERGENTE\u0060: Nota diferente dos pesos atuais \u2014 A nota gravada n\u00E3o corresponde aos pesos que a vers\u00E3o vigente do edital d\u00E1 ao curso.\n- \u0060DADO_DE_DESEMPATE_AUSENTE\u0060: Dado de desempate ausente \u2014 H\u00E1 empate, e falta o dado que o crit\u00E9rio de desempate compara.\n- \u0060LINHAS_DO_INEP_ELIMINADAS\u0060: Linhas do INEP todas eliminadas \u2014 O INEP devolveu linhas diferentes para a mesma pessoa, e todas s\u00E3o eliminadas neste curso pelas regras do edital. O sistema ainda n\u00E3o calcula este caso.\n- \u0060SEM_CURSO_DA_LISTA_DE_ESPERA\u0060: Sem curso da lista de espera \u2014 A pessoa ficou sem vaga, e a inscri\u00E7\u00E3o n\u00E3o indica em qual curso ela fica na lista de espera."
+      },
+      "CausaDaPendenciaDoCalculoComDescricao": {
+        "required": [
+          "codigo",
+          "rotulo",
+          "descricao"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/CausaDaPendenciaDoCalculoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          }
+        }
       },
       "CausaDaRecusaDaApuracao": {
         "required": [

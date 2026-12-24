@@ -78,6 +78,7 @@ public sealed class VocabulariosEndpointTests
     [InlineData("/api/selecao/vocabularios/participacoes-reserva", "participacao-da-reserva", new[] { "ANTECIPA_A_HABILITACAO", "ASSUME_NA_MESMA_CHAMADA" })]
     [InlineData("/api/selecao/vocabularios/manifestacoes-interesse", "manifestacao-de-interesse", new[] { "UMA_VEZ", "CONFIRMA_A_CADA_CHAMADA" })]
     [InlineData("/api/selecao/vocabularios/subclassificacoes-analise-documental", "subclassificacao-analise-documental", new[] { "SEM_ENVIO" })]
+    [InlineData("/api/selecao/vocabularios/causas-pendencia-calculo", "causa-pendencia-calculo", new[] { "CONFLITO_DO_INEP", "CONSULTA_AO_INEP_INCOMPLETA", "SEM_MODALIDADE", "NOTA_AUSENTE", "NOTA_DIVERGENTE", "DADO_DE_DESEMPATE_AUSENTE", "LINHAS_DO_INEP_ELIMINADAS", "SEM_CURSO_DA_LISTA_DE_ESPERA" })]
     public async Task Vocabularios_DevolvemCodigoERotulo(string rota, string recurso, string[] codigos)
     {
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -102,13 +103,14 @@ public sealed class VocabulariosEndpointTests
         opcao.GetProperty("descricao").GetString().Should().Be("O que foi exigido continua avaliado e validado pela banca; o não envio, a ausência ou a não aceitação não muda o resultado da pessoa candidata.");
     }
 
-    [Theory(DisplayName = "As opções de efeito suspensivo, de guarda da vaga, de participação da reserva e de manifestação de interesse devolvem a descrição do que cada uma significa")]
+    [Theory(DisplayName = "As opções de efeito suspensivo, de guarda da vaga, de participação da reserva e de manifestação de interesse e as causas que impedem o cálculo devolvem a descrição do que cada uma significa")]
     [InlineData("/api/selecao/efeitos-suspensivos", "efeito-suspensivo")]
     [InlineData("/api/selecao/guardas-da-vaga", "guarda-da-vaga")]
     [InlineData("/api/selecao/quem-pode-recorrer", "quem-pode-recorrer")]
     [InlineData("/api/selecao/vocabularios/participacoes-reserva", "participacao-da-reserva")]
     [InlineData("/api/selecao/vocabularios/manifestacoes-interesse", "manifestacao-de-interesse")]
     [InlineData("/api/selecao/vocabularios/consequencias-do-descumprimento", "consequencias-do-descumprimento")]
+    [InlineData("/api/selecao/vocabularios/causas-pendencia-calculo", "causa-pendencia-calculo")]
     public async Task VocabulariosComDescricao_DevolvemDescricaoPreenchida(string rota, string recurso)
     {
         OpcaoComDescricao[] opcoes = await LerVocabularioAsync<OpcaoComDescricao>(rota, $"application/vnd.uniplus.{recurso}.v1+json");
@@ -131,6 +133,7 @@ public sealed class VocabulariosEndpointTests
     [InlineData("/api/selecao/vocabularios/encerramentos-votacao", "encerramento-votacao")]
     [InlineData("/api/selecao/vocabularios/resultados-sem-unanimidade", "resultado-sem-unanimidade")]
     [InlineData("/api/selecao/vocabularios/subclassificacoes-analise-documental", "subclassificacao-analise-documental")]
+    [InlineData("/api/selecao/vocabularios/causas-pendencia-calculo", "causa-pendencia-calculo")]
     public async Task Vocabularios_VersaoDesconhecida_Recusa(string rota, string recurso)
     {
         using HttpClient client = _fixture.Factory.CreateClient();
