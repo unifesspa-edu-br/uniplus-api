@@ -53,9 +53,23 @@ public sealed class BancasResolvidasDaConfiguracaoTests
         bancas.AtuacaoNaBanca(lida).Should().BeNull();
     }
 
-    private static BancasResolvidasDaConfiguracao BancasDeUmaBancaDaFase()
+    [Fact]
+    public void ComComposicaoDeclarada_BancaSemRegraDeDeliberacao_NaoTrazBanca()
     {
-        BancaRequerida banca = BancasDeTeste.DaFase(TipoDeBanca.HomologacaoDasInscricoes, ChaveLocal.Criar("homologacao_2").Value!);
+        BancaRequerida semRegra = BancaRequerida.Criar(
+            ChaveLocal.Criar("homologacao_2").Value!, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.HomologacaoDasInscricoes), []);
+
+        BancasResolvidasDaConfiguracao bancas = BancasDe(semRegra);
+
+        bancas.Buscar(semRegra.Id).Should().NotBeNull();
+        bancas.ComComposicaoDeclarada(semRegra.Id).Should().BeNull();
+    }
+
+    private static BancasResolvidasDaConfiguracao BancasDeUmaBancaDaFase() =>
+        BancasDe(BancasDeTeste.DaFase(TipoDeBanca.HomologacaoDasInscricoes, ChaveLocal.Criar("homologacao_2").Value!));
+
+    private static BancasResolvidasDaConfiguracao BancasDe(BancaRequerida banca)
+    {
         ProcessoSeletivo processo = ProcessoSeletivoConformeBuilder.Criar("PS 2026 — SiSU", [banca], out _);
         return BancasResolvidasDaConfiguracao.Das(ApoioDoFormularioApresentado.EnvelopeDoProcesso(processo, []).Configuracao);
     }

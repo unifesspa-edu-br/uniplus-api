@@ -40,7 +40,7 @@ public sealed class ConfirmacaoDaComposicaoHandler(IVerificadorDeAcesso acesso, 
         DateTimeOffset instante = autoria.Agora();
         Result<BancasPublicadas?> publicadas = await leitura.BancasPublicadasAsync(comando.ProcessoId, cancellationToken).ConfigureAwait(false);
         if (publicadas.IsFailure) { return Result.Failure(publicadas.Error!); }
-        BancaResolvida? banca = publicadas.Value?.Bancas.Buscar(comando.BancaId) is { Composicao: not null } publicada ? publicada : null;
+        BancaResolvida? banca = publicadas.Value?.Bancas.ComComposicaoDeclarada(comando.BancaId);
         Result<PortariaDeDesignacao> portaria = PortariaDeDesignacao.Criar(comando.ProcessoId, comando.NumeroDaPortaria);
         FatosDaConfirmacao fatos = await FatosAsync(comando, composicao, publicadas.Value, banca, cancellationToken).ConfigureAwait(false);
         List<FieldError> erros = [.. ErrosDoEstadoEDaPortaria(banca, portaria), .. composicao.ConferirConfirmacao(fatos, instante)];
@@ -60,7 +60,7 @@ public sealed class ConfirmacaoDaComposicaoHandler(IVerificadorDeAcesso acesso, 
         IReadOnlyList<DesignacaoNaBanca> montagem = composicao.EmMontagem;
         HashSet<Guid> impedidas = await leitura.ImpedidasPorInscricaoAsync(comando.ProcessoId, montagem, cancellationToken).ConfigureAwait(false);
         AtuacaoEmBancaParalela.ContextoDosTitulares? titulares = banca is null ? null : await leitura.TitularesEmOutrasBancasAsync(
-            comando.ProcessoId, publicadas!, comando.BancaId, [.. montagem.Where(l => l.Titularidade == TitularidadeNaBanca.Titular)],
+            comando.ProcessoId, publicadas!, banca, [.. montagem.Where(l => l.Titularidade == TitularidadeNaBanca.Titular)],
             cancellationToken).ConfigureAwait(false);
         return new(banca?.Composicao, impedidas, titulares);
     }
