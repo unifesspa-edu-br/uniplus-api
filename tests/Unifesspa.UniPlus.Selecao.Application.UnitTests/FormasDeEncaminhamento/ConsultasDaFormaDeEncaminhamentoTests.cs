@@ -100,7 +100,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
 
         AnalisesComBancasDto lista = (await cenario.Listar()).Value!;
 
-        lista.PodeAlterar.Should().BeTrue();
+        lista.Analises.Should().OnlyContain(static analise => analise.PodeAlterar);
         lista.Analises.Select(static analise => (analise.BancaDeclaradaId, analise.EtapaId, analise.Tipo.Codigo)).Should().Equal(
             (bancas.DaFase("primeira"), null, "BANCA_ANALISE_DOCUMENTAL"),
             (bancas.DaEtapa("hetero"), bancas.EtapaDa("hetero"), "BANCA_HETEROIDENTIFICACAO"));
@@ -128,7 +128,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
         CenarioDaFormaDeEncaminhamento cenario = new(DaFaseEDaEtapa());
         cenario.Responder(PermissaoSelecao.BancasDesignar, ResultadoDoAcesso.Negado);
 
-        (await cenario.Listar()).Value!.PodeAlterar.Should().BeFalse();
+        (await cenario.Listar()).Value!.Analises.Should().NotBeEmpty().And.OnlyContain(static analise => !analise.PodeAlterar);
     }
 
     [Fact(DisplayName = "Fora de fase organizada em chamadas, a lista vem vazia e a análise não é encontrada")]
@@ -188,7 +188,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
         cenario.Roteiro.Should().NotContain("lê as mudanças");
     }
 
-    [Fact(DisplayName = "Sem a permissão, a fase existente responde como a inexistente e nada é lido")]
+    [Fact(DisplayName = "Sem a permissão, a fase existente responde como a inexistente e nenhum modo é lido")]
     public async Task SemPermissao_IgualAoInexistente_SemLeitura()
     {
         ConfiguracaoComBancasDeTeste bancas = DaFaseEDaEtapa();
@@ -204,7 +204,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
         (lista.Code, lista.Message).Should().Be((faseInexistente.Code, faseInexistente.Message)).And.Be(("ProcessoSeletivo.NaoEncontrado", lista.Message));
         (analise.Code, analise.Message).Should().Be((bancaDeFaseInexistente.Code, bancaDeFaseInexistente.Message));
         analise.Code.Should().Be(ComposicaoDaBancaErrorCodes.ComposicaoNaoEncontrada);
-        cenario.Roteiro.Should().BeEmpty();
+        cenario.Roteiro.Should().OnlyContain(static passo => passo == "lê a versão vigente");
     }
 
     [Fact(DisplayName = "Quem tem a permissão, mas está inscrito no processo, recebe a recusa do impedimento")]
@@ -216,7 +216,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
 
         (await cenario.Listar()).Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.ImpedidoPorInscricaoNoProcesso);
         (await cenario.Obter(bancas.DaFase("primeira"))).Error!.Code.Should().Be(ProcessoSeletivoErrorCodes.ImpedidoPorInscricaoNoProcesso);
-        cenario.Roteiro.Should().BeEmpty();
+        cenario.Roteiro.Should().OnlyContain(static passo => passo == "lê a versão vigente");
     }
 
     private static ConfiguracaoComBancasDeTeste DaFaseEDaEtapa() => new ConfiguracaoComBancasDeTeste()

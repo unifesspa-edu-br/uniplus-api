@@ -25,8 +25,8 @@ public sealed class ConsultasDaFormaDeEncaminhamentoEndpointTests(CascadingFixtu
         JsonElement lista = await CorpoAsync(resposta);
         resposta.Headers.CacheControl!.ToString().Should().Be("no-store");
         resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.analises-com-bancas.v1+json");
-        lista.GetProperty("podeAlterar").GetBoolean().Should().BeFalse();
         JsonElement analise = Documental(lista, cenario);
+        analise.GetProperty("podeAlterar").GetBoolean().Should().BeFalse();
         analise.GetProperty("etapaId").ValueKind.Should().Be(JsonValueKind.Null);
         analise.GetProperty("modalidades").EnumerateArray().Select(static item => item.GetString()).Should().Equal("AC");
         analise.GetProperty("bancas").EnumerateArray().Select(static banca => (banca.GetProperty("bancaId").GetGuid(), banca.GetProperty("numero").GetInt32()))
@@ -57,7 +57,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoEndpointTests(CascadingFixtu
         mudanca.GetProperty("formaAnterior").ValueKind.Should().Be(JsonValueKind.Null);
         mudanca.GetProperty("definidaPorNome").GetString().Should().Be(ApoioDasFormasDeEncaminhamento.Autora.Nome);
         JsonElement lista = await CorpoAsync(listada);
-        lista.GetProperty("podeAlterar").GetBoolean().Should().BeTrue();
+        Documental(lista, cenario).GetProperty("podeAlterar").GetBoolean().Should().BeTrue();
         Documental(lista, cenario).GetProperty("formaDeEncaminhamento").GetProperty("etag").GetString().Should().Be("\"1\"");
     }
 

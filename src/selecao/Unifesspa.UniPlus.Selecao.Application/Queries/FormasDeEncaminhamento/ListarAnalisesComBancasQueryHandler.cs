@@ -7,38 +7,48 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ListarAnalisesComBancasQueryHandler(
-    IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases, AnalisesNaVersaoVigente analises, IFormaDeEncaminhamentoRepository formas)
+    AcessoAsAnalisesDaFase acesso, IVerificadorDeAcesso verificador, IFormaDeEncaminhamentoRepository formas)
 {
     public async Task<Result<AnalisesComBancasDto>> Handle(ListarAnalisesComBancasQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        ResultadoDoAcesso decisao = await AcessoAoProcesso.ExigirNaFaseAsync(
-            acesso, fases, query.ProcessoId, query.FaseId, PermissaoSelecao.BancasConsultar.Requisito, cancellationToken).ConfigureAwait(false);
-        if (decisao != ResultadoDoAcesso.Permitido)
-        {
-            return Result<AnalisesComBancasDto>.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(decisao, AcessoAoProcesso.NaoEncontrado()));
-        }
+        AnalisesAlcancadas alcancadas = await acesso.ExigirAsync(
+            query.ProcessoId, query.FaseId, PermissaoSelecao.BancasConsultar,
+            unidade => AcessoAoProcesso.ResourceDaFase(unidade, query.ProcessoId), cancellationToken).ConfigureAwait(false);
 
-        Result<IReadOnlyList<AnaliseComBancas>> daFase = await analises.DaFaseAsync(query.ProcessoId, query.FaseId, cancellationToken).ConfigureAwait(false);
-        return daFase.IsFailure
-            ? Result<AnalisesComBancasDto>.Failure(daFase.Error!)
-            : Result<AnalisesComBancasDto>.Success(await ProjetarAsync(query, daFase.Value!, cancellationToken).ConfigureAwait(false));
+        return alcancadas.Resultado == ResultadoDoAcesso.Permitido
+            ? Result<AnalisesComBancasDto>.Success(await ProjetarAsync(query, alcancadas.Analises, cancellationToken).ConfigureAwait(false))
+            : Result<AnalisesComBancasDto>.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(alcancadas.Resultado, AcessoAoProcesso.NaoEncontrado()));
     }
 
     private async Task<AnalisesComBancasDto> ProjetarAsync(
-        ListarAnalisesComBancasQuery query, IReadOnlyList<AnaliseComBancas> daFase, CancellationToken cancellationToken)
+        ListarAnalisesComBancasQuery query, IReadOnlyList<AnaliseNaUnidade> alcancadas, CancellationToken cancellationToken)
     {
-        AnaliseComBancas[] comForma = [.. daFase.Where(static analise => analise.AceitaFormaDeEncaminhamento)];
         IReadOnlyDictionary<Guid, FormaEmVigor> emVigor = await formas.ObterEmVigorAsync(
-            query.ProcessoId, [.. comForma.Select(static analise => analise.PrimeiraBancaId)], cancellationToken).ConfigureAwait(false);
-        ResultadoDoAcesso alteracao = await AcessoAoProcesso.PodeNaFaseAsync(
-            acesso, fases, query.ProcessoId, query.FaseId, PermissaoSelecao.BancasDesignar, cancellationToken).ConfigureAwait(false);
-        return new(
-            alteracao == ResultadoDoAcesso.Permitido,
-            [.. comForma.Select(analise => ProjecaoDaFormaDeEncaminhamento.NaLista(analise, emVigor[analise.PrimeiraBancaId]))]);
+            query.ProcessoId, [.. alcancadas.Select(static item => item.Analise.PrimeiraBancaId)], cancellationToken).ConfigureAwait(false);
+        HashSet<UnidadeDaFase> ondeAltera = await OndePodeAlterarAsync(query.ProcessoId, alcancadas, cancellationToken).ConfigureAwait(false);
+
+        return new([.. alcancadas.Select(item => ProjecaoDaFormaDeEncaminhamento.NaLista(
+            item.Analise, emVigor[item.Analise.PrimeiraBancaId], ondeAltera.Contains(item.Unidade)))]);
+    }
+
+    private async Task<HashSet<UnidadeDaFase>> OndePodeAlterarAsync(
+        Guid processoId, IReadOnlyList<AnaliseNaUnidade> alcancadas, CancellationToken cancellationToken)
+    {
+        HashSet<UnidadeDaFase> permitidas = [];
+        foreach (UnidadeDaFase unidade in alcancadas.Select(static item => item.Unidade).Distinct())
+        {
+            ResultadoDoAcesso alteracao = await verificador.PodeAsync(
+                PermissaoSelecao.BancasDesignar.Requisito, AcessoAoProcesso.ResourceDaFase(unidade, processoId), cancellationToken).ConfigureAwait(false);
+            if (alteracao == ResultadoDoAcesso.Permitido)
+            {
+                permitidas.Add(unidade);
+            }
+        }
+
+        return permitidas;
     }
 }

@@ -24707,6 +24707,7 @@
       },
       "AnaliseComBancasDto": {
         "required": [
+          "podeAlterar",
           "bancaDeclaradaId",
           "etapaId",
           "rotulo",
@@ -24717,6 +24718,9 @@
         ],
         "type": "object",
         "properties": {
+          "podeAlterar": {
+            "type": "boolean"
+          },
           "bancaDeclaradaId": {
             "type": "string",
             "format": "uuid"
@@ -24780,14 +24784,10 @@
       },
       "AnalisesComBancasDto": {
         "required": [
-          "podeAlterar",
           "analises"
         ],
         "type": "object",
         "properties": {
-          "podeAlterar": {
-            "type": "boolean"
-          },
           "analises": {
             "type": "array",
             "items": {

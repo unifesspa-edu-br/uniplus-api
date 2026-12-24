@@ -78,10 +78,10 @@ public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso v
     private static ResultadoDoAcesso NegadoOuFalhaDeLeitura(DomainError erro) =>
         EhProcessoSemConfiguracaoVigente(erro) ? ResultadoDoAcesso.Negado : throw FalhaDeLeitura(erro);
 
-    private static InvalidOperationException FalhaDeLeitura(DomainError erro) =>
+    internal static InvalidOperationException FalhaDeLeitura(DomainError erro) =>
         new($"A configuração vigente do processo existe e não pôde ser lida ({erro.Code}).");
 
-    private static bool EhProcessoSemConfiguracaoVigente(DomainError erro) =>
+    internal static bool EhProcessoSemConfiguracaoVigente(DomainError erro) =>
         erro.Code.EndsWith(".VigenteAusente", StringComparison.Ordinal) ||
         string.Equals(erro.Code, AcessoAoProcesso.NaoEncontrado().Code, StringComparison.Ordinal);
 }
