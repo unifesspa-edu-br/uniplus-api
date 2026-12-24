@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.PessoasDoCalculo;
@@ -60,6 +61,9 @@ internal sealed class CenarioDasPessoasDoCalculo
         PedidoDaPaginaEmMemoria? pagina = null, Guid? calculo = null, Guid? curso = null) =>
         Consulta(persona).ListarAsync(new(_publicado.ProcessoId, _doItem, new(calculo ?? Calculo.Id, curso ?? Curso),
             filtro ?? new(null, null, false), pagina ?? new(null, null, 50, PaginationDirection.Next)), CancellationToken.None);
+
+    internal Task<Result<DetalheDaPessoaDoCalculoDto>> ObterAsync(DecisoesDeAcessoDeTeste persona, Guid inscricao, Guid? calculo = null, Guid? curso = null) =>
+        Consulta(persona).ObterAsync(new(_publicado.ProcessoId, _doItem, new(calculo ?? Calculo.Id, curso ?? Curso), inscricao), CancellationToken.None);
 
     private ConsultaDasPessoasDoCalculo Consulta(DecisoesDeAcessoDeTeste persona) => new(
         new ProjetorDasPessoasDoCalculo(new ProjetorDeItens(persona.Verificador, Resposta.Decisoes), persona.Verificador),

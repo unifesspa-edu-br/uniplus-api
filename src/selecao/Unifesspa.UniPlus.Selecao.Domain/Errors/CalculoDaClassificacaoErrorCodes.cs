@@ -25,6 +25,9 @@ public static class CalculoDaClassificacaoErrorCodes
     /// <summary>O cálculo existe, mas o curso pedido não está nele.</summary>
     public const string CursoForaDoCalculo = "uniplus.selecao.classificacao.curso_fora_do_calculo";
 
+    /// <summary>O curso está no cálculo, mas a inscrição pedida não está no curso, exista ela ou não.</summary>
+    public const string PessoaNaoEncontradaNoCurso = "uniplus.selecao.classificacao.pessoa_nao_encontrada_no_curso";
+
     /// <summary>A consulta das pessoas de um curso filtrada por situação que não existe.</summary>
     public const string SituacaoNoCursoInvalida = "uniplus.selecao.classificacao.situacao_no_curso_invalida";
 }

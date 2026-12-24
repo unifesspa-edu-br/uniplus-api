@@ -14,8 +14,11 @@ internal static class CausasDaEliminacaoNoCalculo
     /// <param name="avaliacao">A da versão publicada que o cálculo leu.</param>
     internal static IReadOnlyList<EliminacaoNaEdicaoDto> De(ParticipacaoNoCalculo participacao, AvaliacaoDeclarada avaliacao) =>
         [.. participacao.Edicoes.OrderBy(static edicao => edicao.EdicaoCodigo, StringComparer.Ordinal).Select(edicao => new EliminacaoNaEdicaoDto(
-            edicao.EdicaoCodigo, edicao.FaltouARedacao,
-            [.. CausaDaEliminacao.NaOrdemDeApresentacao(CausaDaEliminacao.Da(edicao), avaliacao).Select(causa => Causa(causa, avaliacao))]))];
+            edicao.EdicaoCodigo, edicao.FaltouARedacao, Da(edicao, avaliacao)))];
+
+    /// <summary>As de uma edição só; vazia na edição válida.</summary>
+    internal static IReadOnlyList<CausaDaEliminacaoDto> Da(EdicaoComparadaNaNota edicao, AvaliacaoDeclarada avaliacao) =>
+        [.. CausaDaEliminacao.NaOrdemDeApresentacao(CausaDaEliminacao.Da(edicao), avaliacao).Select(causa => Causa(causa, avaliacao))];
 
     private static CausaDaEliminacaoDto Causa(CausaDaEliminacao causa, AvaliacaoDeclarada avaliacao)
     {

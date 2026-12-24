@@ -17111,7 +17111,8 @@
       ],
       "ondeAparece": [
         "Detalhe de um cálculo da classificação",
-        "Pessoas de um curso num cálculo da classificação"
+        "Pessoas de um curso num cálculo da classificação",
+        "Uma pessoa de um curso num cálculo da classificação"
       ]
     },
     {
@@ -17151,7 +17152,8 @@
         "Abra o detalhe do cálculo e escolha um dos cursos que ele traz."
       ],
       "ondeAparece": [
-        "Pessoas de um curso num cálculo da classificação"
+        "Pessoas de um curso num cálculo da classificação",
+        "Uma pessoa de um curso num cálculo da classificação"
       ]
     },
     {
@@ -17236,6 +17238,19 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.pessoa_nao_encontrada_no_curso",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O curso faz parte do cálculo da classificação, mas a pessoa pedida não foi encontrada nele."
+      ],
+      "comoResolver": [
+        "Abra a lista das pessoas do curso nesse cálculo e escolha uma delas."
+      ],
+      "ondeAparece": [
+        "Uma pessoa de um curso num cálculo da classificação"
       ]
     },
     {

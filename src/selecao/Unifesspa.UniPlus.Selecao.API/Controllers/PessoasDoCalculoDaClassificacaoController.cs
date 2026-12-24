@@ -59,4 +59,31 @@ public sealed class PessoasDoCalculoDaClassificacaoController(IQueryBus queryBus
                 pedido.IncluirTotal ? pagina.Total : null, cancellationToken).ConfigureAwait(false)
             : resultado.ToActionResult(mapper);
     }
+
+    /// <summary>
+    /// Detalha uma pessoa do curso no cálculo pedido: o mesmo que a lista traz dela, mais as edições do ENEM que o cálculo comparou.
+    /// </summary>
+    /// <remarks>
+    /// Os campos que dependem de permissão são os da lista, e o que a conta não pode ver não vem na resposta. As edições vêm para quem pode
+    /// consultar a classificação.
+    /// </remarks>
+    [HttpGet("{inscricaoId:guid}")]
+    [EndpointName("ObterPessoaDoCalculoDaClassificacao")]
+    [ExigePermissaoNoItemDaClassificacao(PermissaoSelecao.ClassificacaoConsultar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "detalhe-da-pessoa-do-calculo-da-classificacao", Versions = [1])]
+    [ProducesResponseType(typeof(DetalheDaPessoaDoCalculoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Obter(
+        Guid processoSeletivoId, Guid calculoId, Guid ofertaCursoOrigemId, Guid inscricaoId, CancellationToken cancellationToken)
+    {
+        Result<DetalheDaPessoaDoCalculoDto> resultado = await queryBus.Send(new ObterPessoaDoCalculoQuery(processoSeletivoId,
+            ExigePermissaoNoItemDaClassificacaoAttribute.ItemAutorizado(HttpContext), new(calculoId, ofertaCursoOrigemId), inscricaoId),
+            cancellationToken).ConfigureAwait(false);
+        return resultado.Value is { } pessoa ? Ok(pessoa) : resultado.ToActionResult(mapper);
+    }
 }
