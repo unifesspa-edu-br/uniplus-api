@@ -32,6 +32,10 @@ public sealed record EtapaProcessoDto(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public IReadOnlyList<IReadOnlyList<CondicaoPrecondicaoInput>>? CondicaoDoPublico { get; init; }
 
+    /// <summary>A unidade que cuida das bancas da etapa; ausente quando não declarada.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public UnidadeResponsavelDto? UnidadeDasBancas { get; init; }
+
     /// <summary>Como a etapa resolve a divisão de votos, com código e rótulo; nulo quando não declara.</summary>
     public CodigoComRotulo<RegraDeDivisaoDeVotos>? RegraDeDivisaoDeVotos { get; init; }
 }

@@ -129,7 +129,8 @@ public sealed class DefinicaoDasEtapas(
         new(
             new DeclaracaoDosProdutosDaEtapa(edicao.Atos),
             new DeclaracaoDasBancasDaEtapa(edicao.Cadastros.TiposDeBanca, edicao.Cadastros.ModalidadesDaConvocacao, ChavesDasBancasNaEdicao.DasEtapas(edicao.Processo, edicao.Command.Etapas), edicao.Cadastros.Catalogos, edicao.Processo),
-            new DeclaracaoDosRecursosDaEtapa(edicao.Atos, edicao.Cadastros.Regras, etapas.Exists(static e => e.DeclaraNotaDoEnem)));
+            new DeclaracaoDosRecursosDaEtapa(edicao.Atos, edicao.Cadastros.Regras, etapas.Exists(static e => e.DeclaraNotaDoEnem)),
+            edicao.Cadastros.Unidades);
 
     private sealed record EdicaoDasEtapas(
         ProcessoSeletivo Processo, DefinirEtapasCommand Command, CadastrosDasEtapas Cadastros, AtosConsultadosNaEdicao Atos);
