@@ -20,7 +20,7 @@ public sealed class EdicaoComparadaNaNotaConfiguration : IEntityTypeConfiguratio
     internal const int TamanhoDaEdicao = 60;
     private const int TamanhoDaSituacao = 15;
     private const int TamanhoDoMotivo = 30;
-    private const int TamanhoDaArea = 30;
+    internal const int TamanhoDaArea = 30;
     private const int TamanhoDaPresenca = 8;
     private const int DigitosDaNota = 7;
 
@@ -54,8 +54,7 @@ public sealed class EdicaoComparadaNaNotaConfiguration : IEntityTypeConfiguratio
             tabela.HasComment("As edições do ENEM comparadas para dar a nota de cada participação, em um cálculo da classificação. Só recebe linhas.");
             tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_situacao", $"situacao IN ({SqlDosCodigosDeContrato.Lista<SituacaoDaEdicaoComparada>()})");
             tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_motivo", $"motivo_da_escolha IN ({SqlDosCodigosDeContrato.Lista<MotivoDaEscolhaDaEdicao>()})");
-            tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_valor", "valor_comparado >= 0");
-            tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_valor_ausente", $"(situacao = {SemResultado}) = (valor_comparado IS NULL)");
+            ConfigurarRestricoesDosValores(tabela);
             tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_redacao", $"faltou_a_redacao = (situacao_redacao IS NOT DISTINCT FROM {Ausente})");
             ConfigurarRestricoesDasNotasDasAreas(tabela);
             tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_usada", $"NOT usada OR situacao = {Valida}");
@@ -63,6 +62,14 @@ public sealed class EdicaoComparadaNaNotaConfiguration : IEntityTypeConfiguratio
             tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_area",
                 $"(area_do_desempate IS NOT NULL) = (motivo_da_escolha IS NOT DISTINCT FROM {DesempatePorArea})");
         });
+
+    private static void ConfigurarRestricoesDosValores(TableBuilder<EdicaoComparadaNaNota> tabela)
+    {
+        tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_valor", "valor_comparado >= 0");
+        tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_valor_ausente", $"(situacao = {SemResultado}) = (valor_comparado IS NULL)");
+        tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_sem_acrescimo", "valor_sem_acrescimo >= 0");
+        tabela.HasCheckConstraint("ck_edicoes_comparadas_na_nota_sem_acrescimo_ausente", "(valor_sem_acrescimo IS NULL) = (valor_comparado IS NULL)");
+    }
 
     private static void ConfigurarRestricoesDasNotasDasAreas(TableBuilder<EdicaoComparadaNaNota> tabela)
     {
@@ -90,6 +97,8 @@ public sealed class EdicaoComparadaNaNotaConfiguration : IEntityTypeConfiguratio
         builder.Property(e => e.Situacao).HasMaxLength(TamanhoDaSituacao).HasComment("O que o cálculo apurou da edição.");
         builder.Property(e => e.ValorComparado).HasPrecision(NotaFinal.Precisao, NotaFinal.Escala)
             .HasComment("Valor usado para comparar as edições entre si; vazio só na edição sem resultado.");
+        builder.Property(e => e.ValorSemAcrescimo).HasPrecision(NotaFinal.Precisao, NotaFinal.Escala)
+            .HasComment("Valor da edição sem o acréscimo do Fator de Atenuação das Desigualdades de Acesso; vazio só na edição sem resultado.");
         builder.Property(e => e.FaltouARedacao).HasComment("Se o zero da Redação vem da ausência nessa prova, e não de uma nota obtida.");
         builder.Property(e => e.Usada).HasComment("Se a nota da participação é a desta edição.");
         builder.Property(e => e.MotivoDaEscolha).HasMaxLength(TamanhoDoMotivo).HasComment("Por que a edição foi a usada; vazio nas demais.");

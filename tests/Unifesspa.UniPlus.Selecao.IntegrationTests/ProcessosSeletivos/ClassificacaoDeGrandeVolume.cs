@@ -60,18 +60,18 @@ internal static class ClassificacaoDeGrandeVolume
 
     private static ParticipacaoNaClassificacao Classificada(Pessoa pessoa, int curso, int posicao) => new(
         pessoa.Inscricao, pessoa.OpcaoNo(curso), pessoa.Concorre, EdicoesDaClassificada(pessoa),
-        pessoa.TemAcrescimo ? new(pessoa.Nota, Math.Round(pessoa.Nota / 1.15m, 2), true) : new(pessoa.Nota, pessoa.Nota, false),
-        new(posicao, pessoa.Inscricao, null), false);
+        pessoa.NotaFinal,
+        new(posicao, pessoa.Inscricao, null, null), false);
 
     private static ParticipacaoNaClassificacao Eliminada(Pessoa pessoa, int curso) => new(
         pessoa.Inscricao, pessoa.OpcaoNo(curso), pessoa.Concorre, new(EdicoesDaEliminada(pessoa), null), null, null, false);
 
     private static ResultadoDaEscolhaDaEdicao EdicoesDaClassificada(Pessoa pessoa)
     {
-        EdicaoDoEnemComparada usada = Valida(2025, pessoa.Nota);
+        EdicaoDoEnemComparada usada = new(ComResultado(2025), pessoa.NotaFinal, []);
         return (pessoa.Turma % 4) switch
         {
-            0 => SoUmaValida(usada, new EdicaoDoEnemComparada(ComResultado(2024), pessoa.Nota - 10m, [Corte])),
+            0 => SoUmaValida(usada, EliminadaPeloCorte(2024, pessoa.Nota - 10m)),
             1 => new([Valida(2024, pessoa.Nota - 10m), usada], new(usada, MotivoDaEscolhaDaEdicao.MaiorNota, null)),
             2 => new([Valida(2024, pessoa.Nota), usada], new(usada, MotivoDaEscolhaDaEdicao.DesempatePorArea, AreaDoEnem.Redacao)),
             _ => new([Valida(2024, pessoa.Nota), usada], new(usada, MotivoDaEscolhaDaEdicao.EdicaoMaisRecente, null)),
@@ -80,8 +80,8 @@ internal static class ClassificacaoDeGrandeVolume
 
     // Metade não tem nota em nenhuma das edições: numa faltou à Redação e na outra não há resultado do INEP.
     private static EdicaoDoEnemComparada[] EdicoesDaEliminada(Pessoa pessoa) => pessoa.Turma % 20 == 0
-        ? [new(ComResultado(2024, faltouARedacao: true), 380m, [Corte, Falta]), new(SemResultado(2025), null, [Falta])]
-        : [new(ComResultado(2024), 390m, [Corte]), new(ComResultado(2025), 395m, [Corte])];
+        ? [new(ComResultado(2024, faltouARedacao: true), SemOFator(380m), [Corte, Falta]), new(SemResultado(2025), null, [Falta])]
+        : [EliminadaPeloCorte(2024, 390m), EliminadaPeloCorte(2025, 395m)];
 
     private static VagasDaModalidadeNoCalculo VagasDa(string modalidade) => modalidade == Modalidades[^1]
         ? new(modalidade, VagasPorModalidade, VagasRemanejadas, VagasPorModalidade - VagasRemanejadas, 0, 0, null)
@@ -108,6 +108,8 @@ internal static class ClassificacaoDeGrandeVolume
 
         // 7919 não tem divisor em comum com 20.000: cada pessoa fica com uma nota diferente, de 590,02 a 990,00, fora da ordem de inscrição.
         internal decimal Nota => 990m - (Indice * 7919 % Inscricoes * 0.02m);
+
+        internal NotaFinalDaOferta NotaFinal => TemAcrescimo ? new(Nota, Math.Round(Nota / 1.15m, 2), true) : SemOFator(Nota);
 
         internal IReadOnlyList<string> Concorre => [.. Modalidades.Where((_, ordem) => ConcorreNa(ordem)).Order(StringComparer.Ordinal)];
 

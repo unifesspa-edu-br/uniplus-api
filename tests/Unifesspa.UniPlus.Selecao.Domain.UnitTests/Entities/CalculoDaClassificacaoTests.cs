@@ -90,6 +90,18 @@ public sealed class CalculoDaClassificacaoTests
             ("2025", 1, "ELIMINACAO_FALTA_EM_DIA_DE_PROVA_ENEM", "v1"));
     }
 
+    [Fact(DisplayName = "Cada edição guarda o valor sem o acréscimo, também a eliminada; na usada, é a nota sem o acréscimo da participação")]
+    public void Registrar_CadaEdicao_GuardaOValorSemAcrescimo()
+    {
+        CalculoDaClassificacao calculo = Registrar(Concluida());
+
+        ValoresDasEdicoes(calculo, Leandro).Should().Equal((805.00m, 700.00m));
+        ValoresDasEdicoes(calculo, Fernanda).Should().Equal((796.00m, 796.00m), (800.00m, 800.00m));
+        ValoresDasEdicoes(calculo, SemEdicaoValida).Should().Equal((380.00m, 380.00m), (null, null));
+        ParticipacaoNoCalculo[] classificaveis = [.. calculo.Ofertas.Single().Participacoes.Where(static p => p.NotaFinal is not null)];
+        classificaveis.Select(static p => p.Edicoes.Single(static e => e.Usada).ValorSemAcrescimo).Should().Equal(classificaveis.Select(static p => p.NotaSemAcrescimo));
+    }
+
     [Fact(DisplayName = "Cada edição guarda as notas das áreas que deram o valor, também a eliminada; a sem resultado não tem nenhuma")]
     public void Registrar_CadaEdicao_GuardaAsNotasDasAreas()
     {
@@ -119,6 +131,21 @@ public sealed class CalculoDaClassificacaoTests
         calculo.Ofertas.SelectMany(static oferta => oferta.Participacoes)
             .Select(static p => (Numero(p.InscricaoId), p.Posicao, p.EmpateSemCriterio, p.EmDisputaPelaUltimaVaga, p.Vaga is not null, p.Colocacoes.Count))
             .Should().Equal((Fernanda, 1, 1, true, false, 0), (Helena, 2, 1, true, false, 0), (Leandro, 1, null, false, true, 0));
+    }
+
+    [Fact(DisplayName = "A participação guarda uma cópia do critério que desempatou, e quem a nota separou ou foi eliminado não tem critério")]
+    public void Registrar_ComDesempate_GuardaOCriterio()
+    {
+        CriterioQueDesempatou pelaIdade = new(2, "DESEMPATE_MAIOR_IDADE", "v1", null);
+        ClassificacaoConcluida resultado = Concluida();
+        ClassificacaoDaOferta oferta = resultado.Ofertas.Single();
+        ParticipacaoNaClassificacao[] participacoes = [.. oferta.Participacoes
+            .Select(p => p.InscricaoId == Identidade(Helena) ? p with { Posicao = p.Posicao! with { Desempate = pelaIdade } } : p)];
+
+        CalculoDaClassificacao calculo = Registrar(resultado with { Ofertas = [oferta with { Participacoes = participacoes }] });
+
+        calculo.Ofertas.Single().Participacoes.Select(static p => p.Desempate).Should().Equal(null, null, null, pelaIdade, null, null);
+        Participacao(calculo, Helena).Desempate.Should().NotBeSameAs(pelaIdade);
     }
 
     [Fact(DisplayName = "Todas as partes do registro trazem o identificador do cálculo, e as edições, a etapa que dá a nota")]
@@ -212,6 +239,9 @@ public sealed class CalculoDaClassificacaoTests
     private static IEnumerable<(string Edicao, SituacaoDaEdicaoComparada Situacao, decimal? Valor, bool Usada, MotivoDaEscolhaDaEdicao? Motivo, string? Area)> Edicoes(
         int pessoa) => Participacao(Registrar(Concluida()), pessoa).Edicoes
             .Select(static e => (e.EdicaoCodigo, e.Situacao, e.ValorComparado, e.Usada, e.MotivoDaEscolha, e.AreaDoDesempate));
+
+    private static IEnumerable<(decimal? Comparado, decimal? SemAcrescimo)> ValoresDasEdicoes(CalculoDaClassificacao calculo, int pessoa) =>
+        Participacao(calculo, pessoa).Edicoes.Select(static e => (e.ValorComparado, e.ValorSemAcrescimo));
 
     private static ParticipacaoNoCalculo Participacao(CalculoDaClassificacao calculo, int pessoa) =>
         calculo.Ofertas.Single().Participacoes.Single(participacao => participacao.InscricaoId == Identidade(pessoa));

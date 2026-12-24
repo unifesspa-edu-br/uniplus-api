@@ -173,6 +173,7 @@ public sealed class EscolhaDaEdicaoDoEnemTests
         EdicaoDoEnemComparada unica = resultado.Comparadas.Should().ContainSingle().Subject;
         unica.Valida.Should().BeFalse();
         unica.ValorComparado.Should().BeNull();
+        unica.Nota.Should().BeNull();
         unica.Eliminacoes.Should().BeEmpty();
     }
 
@@ -186,6 +187,18 @@ public sealed class EscolhaDaEdicaoDoEnemTests
 
         AnoUsado(resultado).Should().Be(2025);
         CalculoDaNotaFinal.Calcular(resultado.Usada!.Comparada.Edicao.Media!, DuasCasas, acrescimo).Valor.Should().Be(920.00m);
+    }
+
+    [Fact(DisplayName = "Cada edição guarda a nota com e sem o acréscimo, também a eliminada, e a usada tem as mesmas notas da oferta")]
+    public void Escolher_ComAcrescimo_GuardaANotaDeCadaEdicao()
+    {
+        ConfiguracaoDoFada acrescimo = AcrescimoDeTeste.Com(1.15m);
+        ResultadoDaEscolhaDaEdicao resultado = EscolhaDaEdicaoDoEnem.Escolher(
+            new(Etapa, DuasCasas, [Corte], [AreaDoEnem.Redacao], acrescimo), [ComNota(2024, 380m), ComNota(2025, 800m), SemResultado(2026)], acrescimo);
+
+        resultado.Comparadas.Select(static c => c.Nota).Should().Equal(new NotaFinalDaOferta(437.00m, 380.00m, true), new NotaFinalDaOferta(920.00m, 800.00m, true), null);
+        resultado.Comparadas[0].Valida.Should().BeFalse();
+        resultado.Usada!.Comparada.Nota.Should().Be(CalculoDaNotaFinal.Calcular(resultado.Usada.Comparada.Edicao.Media!, DuasCasas, acrescimo));
     }
 
     [Fact(DisplayName = "A nota mínima da etapa elimina só a edição que não a alcança")]

@@ -18,7 +18,7 @@ internal static class ComparacaoDoCalculoGravado
         CompararOfertas(lido, gravado);
         Comparar(lido, gravado, "participações", static c => Participacoes(c).Select(static p => (
             (p.CalculoId, p.InscricaoId, p.OfertaCursoOrigemId, p.NumeroDaOpcao, p.Situacao, string.Join(' ', p.Modalidades)),
-            (p.NotaFinal, p.NotaSemAcrescimo, p.AcrescimoAplicado, p.Posicao, p.EmpateSemCriterio, p.EmDisputaPelaUltimaVaga))));
+            (p.NotaFinal, p.NotaSemAcrescimo, p.AcrescimoAplicado, p.Posicao, p.EmpateSemCriterio, p.Desempate, p.EmDisputaPelaUltimaVaga))));
         CompararEdicoes(lido, gravado);
         Comparar(lido, gravado, "vagas ocupadas", static c => Participacoes(c).Select(static p => p.Vaga).OfType<ClassificadoNaVaga>().Select(static v => (
             v.CalculoId, v.InscricaoId, v.OfertaCursoOrigemId, v.ModalidadeDaVaga, v.ModalidadeUtilizada, v.OrdemDoPreenchimento)));
@@ -42,7 +42,7 @@ internal static class ComparacaoDoCalculoGravado
     {
         Comparar(lido, gravado, "edições comparadas", static c => Edicoes(c).Select(static e => (
             (e.CalculoId, e.InscricaoId, e.OfertaCursoOrigemId, e.EtapaId, e.EdicaoCodigo),
-            (e.Situacao, e.ValorComparado, e.NotasDasAreas, e.FaltouARedacao, e.Usada, e.MotivoDaEscolha, e.AreaDoDesempate))));
+            (e.Situacao, e.ValorComparado, e.ValorSemAcrescimo, e.NotasDasAreas, e.FaltouARedacao, e.Usada, e.MotivoDaEscolha, e.AreaDoDesempate))));
         Comparar(lido, gravado, "eliminações", static c => Edicoes(c).SelectMany(static e => e.Eliminacoes).Select(static e => (
             (e.CalculoId, e.InscricaoId, e.OfertaCursoOrigemId, e.EtapaId, e.EdicaoCodigo), (e.PosicaoDaRegra, e.RegraCodigo, e.RegraVersao))));
     }

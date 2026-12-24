@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OcupacaoDasVagas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using static PessoasDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.OrdemDosCandidatos.CandidatosDeTeste;
@@ -15,11 +16,12 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Ordem
 public sealed class ResumoDoResultadoTests
 {
     private static readonly EdicaoDoEnemComparada Eliminada =
-        new(ComNota(380m, 2024), 380.00m, [new EliminacaoAtingida(0, ProcessosDeTeste.Corte.Regra, ProcessosDeTeste.Corte.Parametros)]);
-    private static readonly EdicaoDoEnemComparada Valida = new(ComNota(800m, 2025), 800.00m, []);
+        new(ComNota(380m, 2024), new(380.00m, 380.00m, false), [new EliminacaoAtingida(0, ProcessosDeTeste.Corte.Regra, ProcessosDeTeste.Corte.Parametros)]);
+    private static readonly EdicaoDoEnemComparada Valida = new(ComNota(800m, 2025), new(800.00m, 800.00m, false), []);
     private static readonly EdicaoDoEnemUsada Usada = new(Valida, MotivoDaEscolhaDaEdicao.SoUmaEdicaoValida, null);
     private static readonly ParticipacaoNaClassificacao Participacao = new(
-        Identidade(Leandro), 1, ["AC"], new([Eliminada, Valida], Usada), new(920.00m, 800.00m, true), new(1, Identidade(Leandro), null), false);
+        Identidade(Leandro), 1, ["AC"], new([Eliminada, Valida], Usada), new(920.00m, 800.00m, true), new(1, Identidade(Leandro), null, null), false);
+    private static readonly CriterioQueDesempatou PelaRedacao = new(1, "DESEMPATE_MAIOR_NOTA_AREA_ENEM", "v1", "REDACAO");
     private static readonly VagasDaModalidadeNoCalculo Vagas = new("AC", 1, 1, 0, 0, 0, null);
     private static readonly VagaPreenchida Preenchida = new(1, Identidade(Leandro), "AC", "AC");
     private static readonly ClassificacaoDaOferta Oferta = new(Identidade(1), [Participacao], [Vagas], [Preenchida], null);
@@ -49,11 +51,18 @@ public sealed class ResumoDoResultadoTests
         Com(Participacao with { Nota = new(920m, 800.01m, true) }),
         Com(Participacao with { Nota = new(920m, 800m, false) }),
         Com(Participacao with { Nota = null }),
-        Com(Participacao with { Posicao = new(2, Identidade(Leandro), null) }),
-        Com(Participacao with { Posicao = new(1, Identidade(Leandro), 1) }),
+        Com(Participacao with { Posicao = new(2, Identidade(Leandro), null, null) }),
+        Com(Participacao with { Posicao = new(1, Identidade(Leandro), 1, null) }),
+        ComDesempate(PelaRedacao),
+        ComDesempate(PelaRedacao with { Ordem = 2 }),
+        ComDesempate(PelaRedacao with { Codigo = "DESEMPATE_MAIOR_IDADE" }),
+        ComDesempate(PelaRedacao with { Versao = "v2" }),
+        ComDesempate(PelaRedacao with { AreaDoEnem = "MATEMATICA" }),
+        ComDesempate(PelaRedacao with { AreaDoEnem = null }),
         Com(Participacao with { Edicoes = new([Valida], Usada) }),
         Com(Participacao with { Edicoes = new([Eliminada with { Eliminacoes = [] }, Valida], Usada) }),
-        Com(Participacao with { Edicoes = new([Eliminada with { ValorComparado = 381m }, Valida], Usada) }),
+        Com(Participacao with { Edicoes = new([Eliminada with { Nota = new(381m, 380m, false) }, Valida], Usada) }),
+        Com(Participacao with { Edicoes = new([Eliminada with { Nota = new(380m, 379m, false) }, Valida], Usada) }),
         Com(Participacao with { Edicoes = new([Eliminada with { Edicao = FaltandoARedacao(2024) }, Valida], Usada) }),
         Com(Participacao with { Edicoes = new([Eliminada, Valida], Usada with { Motivo = MotivoDaEscolhaDaEdicao.MaiorNota }) }),
         Com(Participacao with { Edicoes = new([Eliminada, Valida], Usada with { AreaQueDecidiu = "REDACAO" }) }),
@@ -66,7 +75,7 @@ public sealed class ResumoDoResultadoTests
 
     [Fact(DisplayName = "O resumo de um resultado conhecido não muda: trocar um nome ou a forma mudaria o de cálculos já feitos")]
     public void De_ResultadoConhecido_MantemOResumo() =>
-        De(Oferta).Should().Be("43dc1e304dea3eeda76718bb633fa1c9fc525d40ab5d9f9f8acc03caabedaa24");
+        De(Oferta).Should().Be("bb79c40de063f29cfdc9d16444b6a43694d802e3c1ba7896e7a8e9a1cd3b289e");
 
     [Fact(DisplayName = "800 e 800,00 dão o mesmo resumo")]
     public void De_NotaComOutrasCasas_MesmoResumo() =>
@@ -115,6 +124,9 @@ public sealed class ResumoDoResultadoTests
     }
 
     private static ClassificacaoDaOferta Com(ParticipacaoNaClassificacao participacao) => Oferta with { Participacoes = [participacao] };
+
+    private static ClassificacaoDaOferta ComDesempate(CriterioQueDesempatou criterio) =>
+        Com(Participacao with { Posicao = new(2, Identidade(Leandro), null, criterio) });
 
     private static string De(ClassificacaoDaOferta oferta) => De(oferta, Lista);
 

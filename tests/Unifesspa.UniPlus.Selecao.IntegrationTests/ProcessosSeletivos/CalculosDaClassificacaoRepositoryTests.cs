@@ -26,6 +26,8 @@ public sealed class CalculosDaClassificacaoRepositoryTests(ProcessoSeletivoDbFix
         lido.Should().BeEquivalentTo(gravado);
         ParticipacaoNoCalculo[] participacoes = [.. lido.Ofertas.Single().Participacoes];
         participacoes.Should().ContainSingle(static p => p.Vaga != null && p.Vaga.ModalidadeDaVaga == "LB_Q" && p.Vaga.ModalidadeUtilizada == "LI_EP");
+        participacoes.Where(static p => p.Desempate is not null).Select(static p => (p.Posicao, p.Desempate!.Ordem, p.Desempate.Codigo, p.Desempate.Versao, p.Desempate.AreaDoEnem))
+            .Should().BeEquivalentTo([(4, 1, "DESEMPATE_MAIOR_NOTA_AREA_ENEM", "v1", "MATEMATICA"), (5, 2, "DESEMPATE_MAIOR_IDADE", "v1", (string?)null)]);
         participacoes.SelectMany(static p => p.Colocacoes).Select(static c => (c.Modalidade, c.Colocacao)).Should().BeEquivalentTo([("AC", 1), ("LI_EP", 1)]);
         participacoes.Single(static p => p.Situacao == SituacaoDaParticipacao.Eliminada).Edicoes
             .Select(static e => (e.Situacao, e.FaltouARedacao, e.Eliminacoes.Count)).Should().BeEquivalentTo(

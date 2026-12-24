@@ -53,7 +53,7 @@ internal static class OfertasDeTeste
         vagas, Oferta, Ordem(modalidadesDeCadaPessoa.Length, posicao => empatadas.Contains(posicao) ? 1 : null), Modalidades(modalidadesDeCadaPessoa));
 
     internal static OrdemCalculada Ordem(int pessoas, Func<int, int?> empate) =>
-        new([.. Enumerable.Range(1, pessoas).Select(posicao => new PosicaoNaOrdem(posicao, Identidade(posicao), empate(posicao)))]);
+        new([.. Enumerable.Range(1, pessoas).Select(posicao => new PosicaoNaOrdem(posicao, Identidade(posicao), empate(posicao), Desempate: null))]);
 
     internal static Dictionary<Guid, IReadOnlySet<string>> Modalidades(string[] modalidadesDeCadaPessoa) => modalidadesDeCadaPessoa
         .Select(static (modalidades, indice) => (Pessoa: Identidade(indice + 1), Modalidades: modalidades.Split(' ')))

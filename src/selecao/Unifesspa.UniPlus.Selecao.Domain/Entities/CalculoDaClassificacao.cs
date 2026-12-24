@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
@@ -142,7 +143,7 @@ public sealed class CalculoDaClassificacao : IForensicEntity
     }
 
     private static IEnumerable<decimal> Notas(ParticipacaoNaClassificacao participacao) =>
-        new[] { participacao.Nota?.Valor, participacao.Nota?.SemAcrescimo }
-            .Concat(participacao.Edicoes.Comparadas.Select(static edicao => edicao.ValorComparado))
-            .OfType<decimal>();
+        participacao.Edicoes.Comparadas.Select(static edicao => edicao.Nota).Append(participacao.Nota)
+            .OfType<NotaFinalDaOferta>()
+            .SelectMany(static nota => new[] { nota.Valor, nota.SemAcrescimo });
 }
