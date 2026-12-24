@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Ingresso.Infrastructure.Readers;
 
-using System.Globalization;
-
 using Domain.Interfaces;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
@@ -13,7 +11,7 @@ internal static class OrdemDosConvocados
         [
             KeysetSortColumn<ConvocadoDaChamada>.For("codigoDaOferta", c => c.CodigoDaOferta, c => c.CodigoDaOferta),
             KeysetSortColumn<ConvocadoDaChamada>.For("modalidade", c => c.ModalidadeCodigo, c => c.ModalidadeCodigo),
-            KeysetSortColumn<ConvocadoDaChamada>.For("posicao", c => c.Posicao, c => c.Posicao.ToString(CultureInfo.InvariantCulture)),
+            KeysetSortColumn<ConvocadoDaChamada>.For("posicao", c => c.Posicao, c => NumeroDoCursor.Escrever(c.Posicao)),
         ],
         DoCursor,
         CondicoesDoFiltro.Nenhuma);
@@ -23,8 +21,6 @@ internal static class OrdemDosConvocados
         Id = id,
         CodigoDaOferta = partes[0],
         ModalidadeCodigo = partes[1],
-        Posicao = int.TryParse(partes[2], NumberStyles.None, CultureInfo.InvariantCulture, out int posicao)
-            ? posicao
-            : throw new CursorAnchorMismatchException(),
+        Posicao = NumeroDoCursor.Ler(partes[2]),
     };
 }

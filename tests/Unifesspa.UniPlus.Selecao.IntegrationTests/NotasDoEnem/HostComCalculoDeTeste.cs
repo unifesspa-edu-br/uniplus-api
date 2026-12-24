@@ -11,11 +11,9 @@ using Outbox.Cascading;
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
@@ -31,15 +29,9 @@ using Wolverine;
 /// </summary>
 internal static class HostComCalculoDeTeste
 {
-    internal static readonly ProdutoDaFase Resultado = ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Preliminar);
+    internal static ProdutoDaFase Resultado => FaseDoResultadoDeTeste.Resultado;
 
-    internal static readonly ProdutoDaFase Definitivo = ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo);
-
-    internal static readonly FaseCronograma FaseDoResultado = FaseCronograma.Reidratar(ChaveLocal.Criar("resultado").Value!, Guid.CreateVersion7(),
-        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO", OrigemDataFase.NoEdital, agrupaEtapas: false,
-            permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-        new DecisoesDeCronogramaDaFase(99, DateTimeOffset.UtcNow.AddDays(30), DateTimeOffset.UtcNow.AddDays(31), UnidadesDeTeste.Cga),
-        new PublicacoesDaFase([Resultado, Definitivo], null, ["CLASSIFICACAO"], null), [], null);
+    internal static ProdutoDaFase Definitivo => FaseDoResultadoDeTeste.Definitivo;
 
     /// <param name="umaOpcao">Se o processo passa a ter uma única opção de curso, e então o cálculo pode ser gravado.</param>
     /// <param name="antesDeGravar">O que acontece depois da leitura das inscrições e antes da gravação do cálculo.</param>
@@ -51,7 +43,7 @@ internal static class HostComCalculoDeTeste
         {
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(_ => new CodecComCalculo(umaOpcao)));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IUnidadeDaFaseNaVersaoVigente>(static escopo =>
-                new UnidadesComAFaseAcrescentada(ActivatorUtilities.CreateInstance<UnidadeDaFaseNaVersaoVigente>(escopo), FaseDoResultado)));
+                new UnidadesComAFaseAcrescentada(ActivatorUtilities.CreateInstance<UnidadeDaFaseNaVersaoVigente>(escopo), FaseDoResultadoDeTeste.Fase)));
             if (antesDeGravar is not null) TrocarLeitorDoUltimoCalculo(servicos, antesDeGravar);
             if (antesDeAvancarAsRevisoes is not null) TrocarGravacaoDosDadosCalculados(servicos, antesDeAvancarAsRevisoes);
             servicos.ConfigureWolverine(static opcoes =>
@@ -128,7 +120,7 @@ internal static class HostComCalculoDeTeste
 
         private ConfiguracaoPublicada ComCalculo(ConfiguracaoPublicada publicada)
         {
-            ConfiguracaoPublicada comCalculo = ConfiguracaoComCalculoDeTeste.De(publicada, FaseDoResultado);
+            ConfiguracaoPublicada comCalculo = ConfiguracaoComCalculoDeTeste.De(publicada, FaseDoResultadoDeTeste.Fase);
             return umaOpcao ? ConfiguracaoComCalculoDeTeste.ComUmaOpcao(comCalculo) : comCalculo;
         }
     }

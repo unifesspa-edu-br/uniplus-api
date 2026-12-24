@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Autorizacao.Infrastructure.Persistence.Repositories;
 
-using System.Globalization;
-
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.Entities;
@@ -59,8 +57,8 @@ public sealed class TermoDeConfidencialidadeRepository : ITermoDeConfidencialida
             .ConfigureAwait(false);
 
     private static readonly KeysetSort<VersaoDoTermoDeConfidencialidade> OrdemDasVersoes = new(
-        [KeysetSortColumn<VersaoDoTermoDeConfidencialidade>.For("numero", v => v.Numero, v => v.Numero.ToString(CultureInfo.InvariantCulture))],
-        static (partes, id) => new { Numero = NumeroDaChave(partes[0]), Id = id },
+        [KeysetSortColumn<VersaoDoTermoDeConfidencialidade>.For("numero", v => v.Numero, v => NumeroDoCursor.Escrever(v.Numero))],
+        static (partes, id) => new { Numero = NumeroDoCursor.Ler(partes[0]), Id = id },
         CondicoesDoFiltro.Nenhuma);
 
     public async Task<VersaoDoTermoDeConfidencialidade?> ObterVersaoAsync(Guid id, CancellationToken cancellationToken = default) =>
@@ -91,9 +89,6 @@ public sealed class TermoDeConfidencialidadeRepository : ITermoDeConfidencialida
         ArgumentNullException.ThrowIfNull(versao);
         await _context.VersoesDoTermo.AddAsync(versao, cancellationToken).ConfigureAwait(false);
     }
-
-    private static int NumeroDaChave(string chave) =>
-        int.TryParse(chave, NumberStyles.None, CultureInfo.InvariantCulture, out int numero) ? numero : throw new CursorAnchorMismatchException();
 
     private Task<int> TravarAsync(string sql, CancellationToken cancellationToken) =>
         _context.Database.ExecuteSqlRawAsync(sql, [TermoDeConfidencialidade.RegistroUnicoId], cancellationToken);

@@ -114,7 +114,7 @@ public sealed class NotasDepoisDoPreliminarDaClassificacaoTests(CascadingFixture
     public async Task DuranteAPublicacao_EsperaERecusa(bool importacao)
     {
         (Cenario cenario, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
-        RetencaoDaConfirmacaoDaPublicacaoDoItem retencao = new();
+        RetencaoDaConfirmacao retencao = RetencaoDaConfirmacao.DaPublicacaoDoItem();
         await using WebApplicationFactory<HostAssemblyMarker> host = ComInterceptor(retencao);
         using HttpClient cliente = host.CreateClient();
         await DecidirAceitandoAsync(cliente, cenario, ocorrencia, 1, "Primeira escolha.");
@@ -134,7 +134,7 @@ public sealed class NotasDepoisDoPreliminarDaClassificacaoTests(CascadingFixture
     {
         Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
         await cenario.EnvioAsync();
-        RetencaoDaConfirmacaoDaImportacaoDeNotas retencao = new();
+        RetencaoDaConfirmacao retencao = RetencaoDaConfirmacao.DaImportacaoDeNotas();
         await using WebApplicationFactory<HostAssemblyMarker> host = ComInterceptor(retencao);
         using HttpClient cliente = host.CreateClient();
         Guid documento = await DocumentoAsync(cenario);
@@ -161,7 +161,7 @@ public sealed class NotasDepoisDoPreliminarDaClassificacaoTests(CascadingFixture
     {
         int quemSegura = await retida;
         Task<HttpResponseMessage> pedido = pedir();
-        await SessaoEsperandoBloqueio.AguardarBloqueadaPorAsync(fixture.ConnectionString, quemSegura, TravaDoProcesso);
+        await SessaoEsperandoBloqueio.AguardarBloqueadaPorAsync(fixture.Factory.Services, quemSegura, TravaDoProcesso);
         liberar();
         return await pedido;
     }

@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using Npgsql;
 
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 /// <summary>Confere, no catálogo do banco, que alguma sessão está parada esperando o bloqueio de uma linha.</summary>
@@ -42,16 +43,11 @@ internal static class SessaoEsperandoBloqueio
     }
 
     /// <summary>Espera até que uma sessão bloqueada por <paramref name="pidBloqueador"/> esteja pedindo o que <paramref name="trechoDoComando"/> cita.</summary>
-    public static async Task AguardarBloqueadaPorAsync(string conexaoDoBanco, int pidBloqueador, string trechoDoComando)
-    {
-        await using NpgsqlConnection conexao = new(conexaoDoBanco);
-        await conexao.OpenAsync();
-        await using NpgsqlCommand comando = CriarComando(conexao, "@pid = ANY(pg_blocking_pids(pid)) AND query LIKE '%' || @trecho || '%'");
-        comando.Parameters.AddWithValue("pid", pidBloqueador);
-        comando.Parameters.AddWithValue("trecho", trechoDoComando);
-        await EsperaPorCondicao.AguardarAsync(async token => await comando.ExecuteScalarAsync(token) is true, Limite,
+    public static Task AguardarBloqueadaPorAsync(IServiceProvider servicos, int pidBloqueador, string trechoDoComando) =>
+        EsperaPorCondicao.AguardarAsync(
+            async token => await EstadoDaRetificacaoNoBanco.SessoesEsperandoAsync(
+                servicos, pidBloqueador, $"%{trechoDoComando}%", null, true, false, token) > 0, Limite,
             () => Task.FromResult($"Nenhuma sessão bloqueada pela {pidBloqueador} pediu '{trechoDoComando}' dentro de {Limite}."));
-    }
 
     private static async Task<bool> HaSessoesEsperandoAsync(NpgsqlConnection conexao, string trechoDoComando, int quantas)
     {

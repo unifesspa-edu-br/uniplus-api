@@ -152,7 +152,7 @@ public sealed class ApontamentosPeloEndpointTests(CascadingFixture fixture)
             await banca.Cenario.PublicarAsync(calculo);
             pedido = pedir();
             await SessaoEsperandoBloqueio.AguardarBloqueadaPorAsync(
-                fixture.ConnectionString, ApoioDoBloqueioDaBanca.PidDoBackend(banca.Cenario.Contexto), "selecao.processos_seletivos");
+                fixture.Factory.Services, ApoioDoBloqueioDaBanca.PidDoBackend(banca.Cenario.Contexto), "selecao.processos_seletivos");
             await transacao.CommitAsync();
         }
 

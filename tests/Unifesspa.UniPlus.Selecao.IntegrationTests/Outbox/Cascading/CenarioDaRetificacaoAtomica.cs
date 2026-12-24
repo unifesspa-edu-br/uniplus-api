@@ -65,7 +65,7 @@ internal sealed class CenarioDaRetificacaoAtomica : IAsyncDisposable
     public ConexoesDasRetificacoes Conexoes { get; } = new();
 
     /// <summary>A confirmação da inscrição, que o teste pode reter; só vale no cenário que inclui a inscrição.</summary>
-    public RetencaoDaConfirmacaoDaInscricao RetencaoDaInscricao { get; } = new();
+    public RetencaoDaConfirmacao RetencaoDaInscricao { get; } = RetencaoDaConfirmacao.DaInscricao();
 
     /// <summary>O relógio do host, que o teste avança; só existe no cenário que inclui a inscrição.</summary>
     public FakeTimeProvider? Relogio { get; }

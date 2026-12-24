@@ -10,11 +10,9 @@ using Outbox.Cascading;
 
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
-using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
@@ -29,15 +27,9 @@ using Wolverine;
 /// </summary>
 internal static class HostComResultadoDaClassificacaoDeTeste
 {
-    internal static readonly ProdutoDaFase Resultado = ProdutoDaFase.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Preliminar);
+    internal static ProdutoDaFase Resultado => FaseDoResultadoDeTeste.Resultado;
 
-    private static readonly FaseCronograma Fase = FaseCronograma.Reidratar(ChaveLocal.Criar("resultado").Value!, Guid.CreateVersion7(),
-        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO", OrigemDataFase.NoEdital, agrupaEtapas: false,
-            permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
-        new DecisoesDeCronogramaDaFase(99, DateTimeOffset.UtcNow.AddDays(30), DateTimeOffset.UtcNow.AddDays(31), UnidadesDeTeste.Cga),
-        new PublicacoesDaFase([Resultado], null, ["CLASSIFICACAO"], null), [], null);
-
-    internal static IdentidadeDoItemDoEdital Item => IdentidadeDoItemDoEdital.Dos([Fase], [])[Resultado.Id];
+    internal static IdentidadeDoItemDoEdital Item => IdentidadeDoItemDoEdital.Dos([FaseDoResultadoDeTeste.Fase], [])[Resultado.Id];
 
     // O código que o Wolverine compila antes, com o Host, já cria os serviços originais: aqui ele é gerado de novo, com os trocados.
     internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture) =>
@@ -45,7 +37,7 @@ internal static class HostComResultadoDaClassificacaoDeTeste
         {
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(static _ => new CodecComResultado()));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IUnidadeDaFaseNaVersaoVigente>(
-                static escopo => new UnidadesComAFaseAcrescentada(ActivatorUtilities.CreateInstance<UnidadeDaFaseNaVersaoVigente>(escopo), Fase)));
+                static escopo => new UnidadesComAFaseAcrescentada(ActivatorUtilities.CreateInstance<UnidadeDaFaseNaVersaoVigente>(escopo), FaseDoResultadoDeTeste.Fase)));
             servicos.ConfigureWolverine(static opcoes =>
             {
                 opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
@@ -74,8 +66,11 @@ internal static class HostComResultadoDaClassificacaoDeTeste
 
         private static ConfiguracaoPublicada ComOResultado(ConfiguracaoPublicada publicada) => new(
             new CronogramaDeclarado(publicada.Cronograma.Localidade, publicada.Cronograma.AlgoritmoContagemPrazo,
-                [.. publicada.Cronograma.CronogramaFases, Fase]),
-            publicada.Avaliacao, publicada.Vagas, publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel);
+                [.. publicada.Cronograma.CronogramaFases, FaseDoResultadoDeTeste.Fase]),
+            publicada.Avaliacao, publicada.Vagas, publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel)
+        {
+            DatasDeReferenciaDosDados = publicada.DatasDeReferenciaDosDados,
+        };
 
         // Sem o tipo do ato congelado, o resultado acrescentado ao cronograma não poderia ser publicado.
         private static DadosDeCatalogoDaConfiguracaoPublicada ComOTipoDoResultado(DadosDeCatalogoDaConfiguracaoPublicada dados) => dados with
