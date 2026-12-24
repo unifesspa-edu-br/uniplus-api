@@ -42,7 +42,7 @@ internal static class ApoioDoBloqueioDaBanca
         RegistrarSubstituicaoNaBancaCommand comando, IUniPlusEncryptionService cifra, IVerificadorDeAcesso? acesso = null)
     {
         VinculosDaBanca banca = VinculosDaBanca.From(comando.FaseId, comando.BancaId, comando.EtapaId).Value!;
-        (IVerificadorDeAcesso acessoPadrao, IUnidadeDaFaseNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, banca);
+        (IVerificadorDeAcesso acessoPadrao, IUnidadeDasBancasNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, banca);
         AtuacoesDaPessoaNasBancas leituraDasAtuacoes = new(t.Contexto);
         (ProcessoSeletivoRepository processos, LeituraDaDesignacao leitura) = MontarLeituraDaDesignacao(t, leituraDasAtuacoes);
         AtuacoesDaSubstitutaNasBancas atuacoes = new(processos, ExemploDeProcessoSeletivo.Registro, leituraDasAtuacoes);
@@ -54,7 +54,7 @@ internal static class ApoioDoBloqueioDaBanca
 
     internal static Task<Result> ConfirmarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, DateTimeOffset instante)
     {
-        (IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, b);
+        (IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, b);
         (_, LeituraDaDesignacao leitura) = MontarLeituraDaDesignacao(t, new AtuacoesDaPessoaNasBancas(t.Contexto));
         ConfirmacaoDaComposicaoHandler handler = new(acesso, fases, Repositorio(t, EsperaMaxima), leitura,
             new AutoriaDoAto(usuario, new FakeTimeProvider(instante)), unidade);
@@ -73,7 +73,7 @@ internal static class ApoioDoBloqueioDaBanca
     internal static Task<Result> AnteciparAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, Guid id)
     {
         VinculosDaBanca b = c.Banca;
-        (IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases, _, IUnitOfWork unidade) = Colaboradores(t, b);
+        (IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, _, IUnitOfWork unidade) = Colaboradores(t, b);
         AntecipacaoDoFimDaSubstituicaoHandler handler = new(acesso, fases, Repositorio(t, EsperaMaxima),
             new FakeTimeProvider(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(3)), unidade);
         return handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, id), default);
@@ -81,17 +81,17 @@ internal static class ApoioDoBloqueioDaBanca
 
     internal static Task<Result> RevogarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, Guid id, TimeProvider? relogio = null)
     {
-        (IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, b);
+        (IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, b);
         RevogacaoDaDesignacaoNaBancaHandler handler = new(acesso, fases, Repositorio(t, EsperaMaxima), usuario,
             relogio ?? new FakeTimeProvider(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1)), unidade);
         return handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, id), default);
     }
 
-    internal static (IVerificadorDeAcesso, IUnidadeDaFaseNaVersaoVigente, IUserContext, IUnitOfWork) Colaboradores(TransacaoQueRetemBloqueios t, VinculosDaBanca b)
+    internal static (IVerificadorDeAcesso, IUnidadeDasBancasNaVersaoVigente, IUserContext, IUnitOfWork) Colaboradores(TransacaoQueRetemBloqueios t, VinculosDaBanca b)
     {
         IVerificadorDeAcesso acesso = Substitute.For<IVerificadorDeAcesso>();
         acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
-        IUnidadeDaFaseNaVersaoVigente fases = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+        IUnidadeDasBancasNaVersaoVigente fases = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
         fases.DaEtapaAsync(default, default, default).ReturnsForAnyArgs(new UnidadeDaFase(b.FaseId, Guid.NewGuid()));
         fases.DaFaseAsync(default, default, default).ReturnsForAnyArgs(new UnidadeDaFase(b.FaseId, Guid.NewGuid()));
         IUserContext usuario = Substitute.For<IUserContext>();

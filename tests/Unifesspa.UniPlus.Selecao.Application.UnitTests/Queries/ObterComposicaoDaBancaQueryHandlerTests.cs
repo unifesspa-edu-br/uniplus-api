@@ -110,7 +110,7 @@ public sealed class ObterComposicaoDaBancaQueryHandlerTests
         public DateTimeOffset Agora { get; } = new(2026, 1, 10, 0, 0, 0, TimeSpan.Zero);
         public IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
         public IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();
-        private readonly IUnidadeDaFaseNaVersaoVigente _fases = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+        private readonly IUnidadeDasBancasNaVersaoVigente _fases = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
         private readonly TimeProvider _relogio = Substitute.For<TimeProvider>();
 
         public Cenario()

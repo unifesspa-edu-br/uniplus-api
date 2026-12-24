@@ -260,7 +260,7 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
             IUserContext usuario = Substitute.For<IUserContext>();
             usuario.Issuer.Returns("emissor");
             usuario.UserId.Returns("conta");
-            IUnidadeDaFaseNaVersaoVigente fases = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+            IUnidadeDasBancasNaVersaoVigente fases = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
             fases.DaFaseAsync(Processo, Fase, Arg.Any<CancellationToken>()).Returns(new UnidadeDaFase(Fase, UnidadeDaFase));
             Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(ResultadoDoAcesso.Permitido);
             Repositorio.GarantirPortariaAsync(default!, default, default).ReturnsForAnyArgs(PortariaId);
