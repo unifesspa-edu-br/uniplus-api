@@ -15,14 +15,14 @@ internal static class ProjecaoDaFormaDeEncaminhamento
         "A unidade ainda não definiu o modo de distribuição das pessoas entre as bancas desta análise. Enquanto não definir, vale o modo "
         + "manual: a unidade indica a banca de cada pessoa.";
 
-    internal static AnaliseComBancasDto NaLista(AnaliseComBancas analise, FormaEmVigor emVigor, bool podeAlterar) => new(
+    internal static AnaliseComBancasDto NaLista(AnaliseComBancas analise, FormaEmVigor emVigor, bool podeAlterar, IReadOnlySet<Guid> prontas) => new(
         podeAlterar,
         analise.PrimeiraBancaId,
         analise.EtapaId,
         analise.Tipo.Nome,
         CodigoComRotulo<TipoDeBanca>.De(analise.Tipo.Codigo),
         analise.Modalidades,
-        [.. analise.Bancas.Select(static (banca, posicao) => new BancaDaAnaliseDto(banca.Id, posicao + 1))],
+        [.. analise.Bancas.Select((banca, posicao) => new BancaDaAnaliseDto(banca.Id, posicao + 1, prontas.Contains(banca.Id)))],
         new(CodigoComRotulo<FormaDeEncaminhamento>.De(emVigor.Forma), emVigor.Definida, emVigor.ETag, Aviso(emVigor)));
 
     /// <param name="mudancas">As definições da análise, da mais recente à mais antiga: a primeira é a que vale.</param>
