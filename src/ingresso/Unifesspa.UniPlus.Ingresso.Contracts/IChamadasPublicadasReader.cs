@@ -4,8 +4,9 @@ namespace Unifesspa.UniPlus.Ingresso.Contracts;
 public interface IChamadasPublicadasReader
 {
     /// <summary>
-    /// As chamadas que o processo publicou, inclusive as canceladas e as excluídas: a fase delas começou. A excluída não
-    /// tem convocados em <see cref="IConvocacaoReader.DaChamadaAsync"/>.
+    /// As chamadas que o processo publicou, inclusive as canceladas e as excluídas: a fase delas começou. A excluída vem
+    /// marcada em <see cref="ChamadaPublicadaView.Excluida"/> e não tem convocados em
+    /// <see cref="IConvocacaoReader.DaChamadaAsync"/>.
     /// </summary>
     Task<IReadOnlyList<ChamadaPublicadaView>> DoProcessoAsync(Guid processoSeletivoId, CancellationToken cancellationToken);
 }

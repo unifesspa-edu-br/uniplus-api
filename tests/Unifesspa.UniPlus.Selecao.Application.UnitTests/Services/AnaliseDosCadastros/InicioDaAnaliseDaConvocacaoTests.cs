@@ -205,7 +205,7 @@ public sealed class InicioDaAnaliseDaConvocacaoTests
         string fase = faseChave
             ?? configuracao.Cronograma.CronogramaFases.Single(f => f.Id == configuracao.Coleta.Formularios[0].FaseId).Chave.Valor;
         Guid chamada = Guid.CreateVersion7();
-        _publicadas.Add(new(chamada, _publicadas.Count + 1, fase, versao.Id, Inicio, Inicio, fim ?? FimDaChamada));
+        _publicadas.Add(new(chamada, _publicadas.Count + 1, fase, versao.Id, Inicio, Inicio, fim ?? FimDaChamada, Excluida: false));
         _chamadas.DoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns(_ => [.. _publicadas]);
         return chamada;
     }

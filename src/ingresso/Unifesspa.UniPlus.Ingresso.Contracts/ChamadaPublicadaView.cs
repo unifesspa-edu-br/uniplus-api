@@ -8,6 +8,7 @@ namespace Unifesspa.UniPlus.Ingresso.Contracts;
 /// <param name="PublicadaEm">O instante da publicação.</param>
 /// <param name="InicioDoEnvio">O início do período de envio.</param>
 /// <param name="FimDoEnvio">O fim do período de envio que vale hoje, já com os adiamentos.</param>
+/// <param name="Excluida">A chamada foi excluída: a fase dela começou, mas ela não tem convocados nem resultado.</param>
 public sealed record ChamadaPublicadaView(
     Guid ChamadaId, int Numero, string FaseChave, Guid VersaoConfiguracaoId, DateTimeOffset PublicadaEm,
-    DateTimeOffset InicioDoEnvio, DateTimeOffset FimDoEnvio);
+    DateTimeOffset InicioDoEnvio, DateTimeOffset FimDoEnvio, bool Excluida);
