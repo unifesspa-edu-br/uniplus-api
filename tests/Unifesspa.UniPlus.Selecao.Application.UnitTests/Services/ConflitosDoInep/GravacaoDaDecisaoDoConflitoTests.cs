@@ -88,7 +88,6 @@ public sealed class GravacaoDaDecisaoDoConflitoTests
     [Theory]
     [InlineData(false, true, true)]
     [InlineData(true, false, true)]
-    [InlineData(true, true, false)]
     public async Task ConferirVigenteAsync_DadosAusentes_NaoConsulta(bool atual, bool temLinha, bool temTexto)
     {
         LinhaDoConflito? linha = temLinha ? Linha(Guid.NewGuid()) : null;
@@ -97,6 +96,16 @@ public sealed class GravacaoDaDecisaoDoConflitoTests
         vigente.Should().BeNull();
         repetida.Should().BeFalse();
         await _decisoes.DidNotReceiveWithAnyArgs().ObterVigenteAsync(default, default, default);
+    }
+
+    [Fact]
+    public async Task ConferirVigenteAsync_SemJustificativaValida_ConsultaAEscolhaVigenteSemCompararOTexto()
+    {
+        (DecisaoDoConflitoDoInep? vigente, bool repetida) = await Servico().ConferirVigenteAsync(default, default, true, Linha(Guid.NewGuid()), null, default);
+        vigente.Should().BeNull();
+        repetida.Should().BeFalse();
+        await _decisoes.Received(1).ObterVigenteAsync(default, default, default);
+        await _cifrador.DidNotReceiveWithAnyArgs().DecifrarAsync(default!, default);
     }
 
     private static LinhaDoConflito Linha(Guid id) => new(id, 1, "fictício", [], []);

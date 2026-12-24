@@ -25847,6 +25847,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.escolha_da_linha_depois_da_publicacao",
+      "requisitos": [
+        "UNI-REQ-0281"
+      ],
+      "oQueAconteceu": [
+        "O resultado preliminar da classificação já foi publicado, e o pedido escolhe uma linha diferente da que valia para o curso. A escolha anterior continua valendo."
+      ],
+      "comoResolver": [
+        "A correção de um caso individual é feita por recurso, quando o edital o prevê contra o resultado preliminar. A mudança de regra ou dos dados de entrada é feita por retificação do edital, que leva a novo resultado preliminar."
+      ],
+      "ondeAparece": [
+        "Escolha da linha do retorno do INEP de um curso"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.escolha_repetida",
       "requisitos": [
         "UNI-REQ-0174"

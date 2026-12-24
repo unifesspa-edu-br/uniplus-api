@@ -24,7 +24,7 @@ public sealed class AcessoAIdentificadoresDoConflitoTests
     {
         EtapaProcesso etapa = EtapaDaNota("NOTA");
         FaseCronograma fase = FaseSemHomologacao("NOTA", BancaDeImportacao("importacao"));
-        EscopoDeNotasDoEnem escopo = new(Guid.NewGuid(), etapa.Id, "2025", Guid.NewGuid(), Configuracao([fase], etapa), null);
+        EscopoDeNotasDoEnem escopo = new(Guid.NewGuid(), etapa.Id, "2025", Guid.NewGuid(), Configuracao([fase], etapa), null, 1);
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
         verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(new DecisaoPermitida(null!, null!, null!));
         verificador.AvaliarAsync(PermissaoSelecao.DadosIdentificadoresConsultar.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())

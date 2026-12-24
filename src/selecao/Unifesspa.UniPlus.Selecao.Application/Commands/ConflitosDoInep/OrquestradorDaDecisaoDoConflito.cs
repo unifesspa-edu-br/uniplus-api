@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConflitosDoInep;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -18,7 +19,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoEnem escopos,
     ILeitorDosConflitosDoRetornoDoInep leitor,
-    GravacaoDaDecisaoDoConflito gravacao, IUnitOfWork unitOfWork, TimeProvider relogio, IVerificadorDeAcesso verificador)
+    GravacaoDaDecisaoDoConflito gravacao, IUnitOfWork unitOfWork, TimeProvider relogio, IVerificadorDeAcesso verificador,
+    ConferenciaDoPreliminarDaClassificacao preliminar)
 {
     public async Task<Result<DecisaoVigenteDoConflitoDto>> DecidirAsync(DecidirConflitoDoRetornoDoInepCommand command,
         Result<TextoSensivel> justificativa, TextoSensivel? textoParaComparacao, CancellationToken cancellationToken)
@@ -41,18 +43,42 @@ public sealed class OrquestradorDaDecisaoDoConflito(ResolvedorDoEscopoDeNotasDoE
         if (!await DesignacaoSobTrava.ConferirAsync(verificador, command.AtoAutorizado, command.ProcessoSeletivoId,
             PermissaoSelecao.NotasEnemResolverConflito.Requisito, cancellationToken).ConfigureAwait(false))
             return Result<DecisaoVigenteDoConflitoDto>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
-        ConflitoDoRetornoDoInep? conflito = await leitor.ObterParaDecisaoAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
-            command.Edicao, command.OcorrenciaId, cancellationToken).ConfigureAwait(false);
         LinhasQueConcorremNoCurso? apuracao = CriarApuracao(escopo);
-        conflito = conflito is null ? null : apuracao?.Completar(conflito) ?? conflito;
+        ConflitoDoRetornoDoInep? conflito = await LerComAsAvaliacoesAsync(command, apuracao, cancellationToken).ConfigureAwait(false);
         LinhaDoConflito? linha = conflito?.Linhas.FirstOrDefault(item => item.NumeroDaLinha == command.NumeroDaLinha && item.Avaliacoes.Any(avaliacao => avaliacao.OfertaCursoId == command.OfertaCursoId));
         (DecisaoDoConflitoDoInep? vigente, bool repetida) = await gravacao.ConferirVigenteAsync(command.OcorrenciaId, command.OfertaCursoId,
             conflito?.CursosAtuais.Contains(command.OfertaCursoId) == true, linha,
             TextoParaComparacao(justificativa, textoParaComparacao), cancellationToken).ConfigureAwait(false);
         recusas.AddRange(ConferenciaDaDecisaoDoConflito.Conferir(conflito, command.OfertaCursoId, command.NumeroDaLinha, repetida, LinhasEliminadas(apuracao, conflito, command.OfertaCursoId), linha));
+        recusas.AddRange(await RecusasDaTrocaDeLinhaAsync(escopo, vigente, linha, cancellationToken).ConfigureAwait(false));
         if (recusas.Count > 0) return Result<DecisaoVigenteDoConflitoDto>.ValidationFailure(recusas);
         return await GravarESalvarAsync(command, conflito!, linha!, justificativa.Value!, instante, vigente?.Id, cancellationToken).ConfigureAwait(false);
     }
+
+    private async Task<ConflitoDoRetornoDoInep?> LerComAsAvaliacoesAsync(DecidirConflitoDoRetornoDoInepCommand command,
+        LinhasQueConcorremNoCurso? apuracao, CancellationToken cancellationToken)
+    {
+        ConflitoDoRetornoDoInep? conflito = await leitor.ObterParaDecisaoAsync(command.ProcessoSeletivoId, command.EtapaProcessoId,
+            command.Edicao, command.OcorrenciaId, cancellationToken).ConfigureAwait(false);
+        return conflito is null ? null : apuracao?.Completar(conflito) ?? conflito;
+    }
+
+    private static bool TrocaALinha(DecisaoDoConflitoDoInep? vigente, LinhaDoConflito linha) =>
+        vigente is not null && vigente.LinhaDoConflitoId != linha.Id;
+
+    private async Task<IEnumerable<FieldError>> RecusasDaTrocaDeLinhaAsync(Result<EscopoDeNotasDoEnem> escopo,
+        DecisaoDoConflitoDoInep? vigente, LinhaDoConflito? linha, CancellationToken cancellationToken)
+    {
+        if (escopo.IsFailure || linha is null || !TrocaALinha(vigente, linha)) return [];
+        EscopoDeNotasDoEnem valor = escopo.Value!;
+        Result<bool> publicado = await preliminar.JaPublicadoAsync(
+            valor.ProcessoSeletivoId, valor.NumeroDaVersao, valor.Configuracao, cancellationToken).ConfigureAwait(false);
+        if (publicado.IsFailure) return [new(Field: null, publicado.Error!)];
+        return publicado.Value ? [new(Field: null, TrocaDepoisDaPublicacao())] : [];
+    }
+
+    private static DomainError TrocaDepoisDaPublicacao() => new(NotasDoEnemErrorCodes.EscolhaDaLinhaDepoisDaPublicacao,
+        "A escolha da linha não pode mudar depois de publicado o resultado preliminar da classificação. A correção de um caso individual é feita por recurso, quando o edital o prevê contra o resultado preliminar.");
 
     private static TextoSensivel? TextoParaComparacao(Result<TextoSensivel> justificativa, TextoSensivel? texto) =>
         justificativa.IsSuccess ? justificativa.Value : texto;

@@ -7732,6 +7732,11 @@
       "titulo": "O envio ao INEP não foi encontrado"
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.escolha_da_linha_depois_da_publicacao",
+      "status": 422,
+      "titulo": "A escolha da linha não pode mais mudar"
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.escolha_repetida",
       "status": 422,
       "titulo": "Esta mesma linha, com esta mesma justificativa, já é a decisão vigente deste curso."
