@@ -104,6 +104,9 @@ public sealed class DesignacaoNaBanca : EntityBase
 
     public bool VigenteEm(DateTimeOffset instante) => VigenteNoInstante(instante).Compile()(this);
 
+    /// <summary>Se o período da designação alcança o instante, registrada ou ainda em montagem.</summary>
+    public bool NoPeriodoEm(DateTimeOffset instante) => VigenteDe <= instante && (VigenteAte is null || instante < VigenteAte);
+
     private static void ValidarFuncao(FuncaoNaBanca funcao, TitularidadeNaBanca titularidade, string parametro)
     {
         if (!FuncaoCompativel(titularidade, funcao))

@@ -128,7 +128,7 @@ public sealed class SubstituicaoComSuplenteDaPortaria(IComposicaoDaBancaReposito
     }
 
     private static IEnumerable<FieldError> Excesso(Entrada entrada, IReadOnlyCollection<DesignacaoNaBanca> conjunto) =>
-        entrada.Banca is null ? [] : ConferenciaDaComposicaoDeclarada.SuplentesAcima(entrada.Banca.Composicao!, conjunto) is { } excesso ? [excesso] : [];
+        entrada.Banca is null ? [] : ConferenciaDaComposicaoDeclarada.SuplentesAcima(entrada.Banca.Composicao!, conjunto, entrada.Instante) is { } excesso ? [excesso] : [];
 
     private async Task<Result<Preparada>> FinalizarAsync(RegistrarSubstituicaoNaBancaCommand comando, ComposicaoDaBanca composicao,
         (DesignacaoNaBanca Suplente, Entrada Entrada) conferida, CancellationToken cancellationToken)

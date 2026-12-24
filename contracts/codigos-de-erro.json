@@ -5127,6 +5127,11 @@
       "titulo": "A pessoa já é titular de outra banca paralela"
     },
     {
+      "codigo": "uniplus.selecao.banca.titular_fora_da_banca_completa",
+      "status": 422,
+      "titulo": "O titular não participa da banca completa"
+    },
+    {
       "codigo": "uniplus.selecao.banca.titulares_fora_do_declarado",
       "status": 422,
       "titulo": "Os titulares não conferem com o declarado pela banca"

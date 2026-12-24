@@ -34,12 +34,18 @@ public static class ComposicaoDaBancaErrors
     public static DomainError ConfiguracaoNaoPublicada() => new(ComposicaoDaBancaErrorCodes.ConfiguracaoNaoPublicada, "A banca não consta na configuração publicada do processo.");
     public static DomainError PortariaInvalida() => new(ComposicaoDaBancaErrorCodes.PortariaInvalida, "Informe o número da portaria com 1 a 60 caracteres válidos.");
     public static DomainError SemDesignacaoEmMontagem() => new(ComposicaoDaBancaErrorCodes.SemDesignacaoEmMontagem, "A banca não tem designação em montagem para confirmar.");
-    public static DomainError TitularesForaDoDeclarado(int titulares, int minimo, int maximo) =>
-        new(ComposicaoDaBancaErrorCodes.TitularesForaDoDeclarado, $"A composição tem {titulares} titulares, e a banca declara {Declarado(minimo, maximo)}.");
-    public static DomainError SuplentesAcimaDoDeclarado(int suplentes, int maximo) => new(ComposicaoDaBancaErrorCodes.SuplentesAcimaDoDeclarado, $"A composição tem {suplentes} suplentes, e a banca declara no máximo {maximo}.");
-    public static DomainError PresidenciaForaDoDeclarado() => new(ComposicaoDaBancaErrorCodes.PresidenciaForaDoDeclarado, "A composição deve ter uma presidência titular quando a banca a exige, e no máximo uma em qualquer caso.");
-    public static DomainError ViceForaDoDeclarado() => new(ComposicaoDaBancaErrorCodes.ViceForaDoDeclarado, "A composição só pode ter vice-presidência titular quando a banca a declara, e no máximo uma.");
+    public static DomainError TitularesForaDoDeclarado(int titulares, int minimo, int maximo) => new(ComposicaoDaBancaErrorCodes.TitularesForaDoDeclarado,
+        $"O maior número de titulares ao mesmo tempo na composição é {titulares}, e a banca declara {Declarado(minimo, maximo)}.");
+    public static DomainError SuplentesAcimaDoDeclarado(int suplentes, int maximo) => new(ComposicaoDaBancaErrorCodes.SuplentesAcimaDoDeclarado,
+        $"O maior número de suplentes ao mesmo tempo na composição é {suplentes}, e a banca declara no máximo {maximo}.");
+    public static DomainError PresidenciaForaDoDeclarado() => new(ComposicaoDaBancaErrorCodes.PresidenciaForaDoDeclarado,
+        "Quando a banca exige presidência, ela precisa estar na banca ao mesmo tempo que o mínimo de titulares, e há no máximo uma presidência por vez.");
+    public static DomainError ViceForaDoDeclarado() => new(ComposicaoDaBancaErrorCodes.ViceForaDoDeclarado,
+        "A composição só pode ter vice-presidência titular quando a banca a declara, e no máximo uma ao mesmo tempo.");
     public static DomainError TitularEmBancaParalela(Guid id) => new(ComposicaoDaBancaErrorCodes.TitularEmBancaParalela, $"A designação {id} é de pessoa que já é titular de outra banca paralela do mesmo tipo e da mesma competência.");
+
+    public static DomainError TitularForaDaBancaCompleta(Guid id) => new(ComposicaoDaBancaErrorCodes.TitularForaDaBancaCompleta,
+        $"A designação {id} é de titular que, a partir de agora, não participa da banca em nenhum momento em que ela está completa.");
 
     private static string Declarado(int minimo, int maximo) => minimo == maximo ? $"{minimo}" : $"de {minimo} a {maximo}";
 }

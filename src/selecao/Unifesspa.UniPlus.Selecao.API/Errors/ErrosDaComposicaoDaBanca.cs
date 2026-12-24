@@ -34,6 +34,7 @@ internal static class ErrosDaComposicaoDaBanca
         new(ComposicaoDaBancaErrorCodes.PresidenciaForaDoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.presidencia_fora_do_declarado", "A presidência não confere com o declarado pela banca")),
         new(ComposicaoDaBancaErrorCodes.ViceForaDoDeclarado, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.vice_fora_do_declarado", "A vice-presidência não confere com o declarado pela banca")),
         new(ComposicaoDaBancaErrorCodes.TitularEmBancaParalela, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.titular_em_banca_paralela", "A pessoa já é titular de outra banca paralela")),
+        new(ComposicaoDaBancaErrorCodes.TitularForaDaBancaCompleta, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.banca.titular_fora_da_banca_completa", "O titular não participa da banca completa")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDaSubstituicao() =>
