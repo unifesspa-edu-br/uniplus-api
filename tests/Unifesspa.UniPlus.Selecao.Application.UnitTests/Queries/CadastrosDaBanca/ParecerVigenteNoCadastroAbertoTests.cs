@@ -134,10 +134,10 @@ public sealed class ParecerVigenteNoCadastroAbertoTests
             new(parecer.Id, false, null, TextoDoAceite), [documento], new(parecer.Id, [])));
     }
 
-    private static CadastroRecebido Receber(CenarioDaConsultaDosCadastros cenario) => cenario.Receber(
+    internal static CadastroRecebido Receber(CenarioDaConsultaDosCadastros cenario) => cenario.Receber(
         cenario.Publicar(CenarioDaConsultaDosCadastros.Item(ItemVisivel, 1)), cenario.Designacao);
 
-    private static ParecerDaBanca Registrar(
+    internal static ParecerDaBanca Registrar(
         CenarioDaConsultaDosCadastros cenario, AvaliacaoDaConvocacao avaliacao, ParecerDaBanca? anterior = null)
     {
         ParecerConferido conferido = Conferir(avaliacao.Id);

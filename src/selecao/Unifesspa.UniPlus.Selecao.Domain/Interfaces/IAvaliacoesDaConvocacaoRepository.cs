@@ -52,6 +52,9 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// <summary>Inclui o parecer e as decisões dele na transação atual, sem confirmá-la.</summary>
     void AdicionarParecer(ParecerDaBanca parecer);
 
+    /// <summary>A devolução mais recente do cadastro, sem a carregar para alterar; nula quando ele nunca foi devolvido.</summary>
+    Task<DevolucaoDaAvaliacao?> ObterUltimaDevolucaoAsync(Guid avaliacaoId, CancellationToken cancellationToken);
+
     /// <summary>Inclui o registro da devolução na transação atual, sem confirmá-la.</summary>
     void AdicionarDevolucao(DevolucaoDaAvaliacao devolucao);
 

@@ -25099,6 +25099,16 @@
               }
             ]
           },
+          "ultimaDevolucao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UltimaDevolucaoDto"
+              }
+            ]
+          },
           "itens": {
             "type": "array",
             "items": {
@@ -47713,6 +47723,32 @@
           },
           "rotulo": {
             "type": "string"
+          }
+        }
+      },
+      "UltimaDevolucaoDto": {
+        "required": [
+          "devolvidaEm",
+          "justificativa"
+        ],
+        "type": "object",
+        "properties": {
+          "devolvidaEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "justificativa": {
+            "type": "string"
+          },
+          "devolvidaPor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AvaliadorDoCadastroDto"
+              }
+            ]
           }
         }
       },

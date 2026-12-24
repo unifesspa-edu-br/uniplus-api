@@ -89,7 +89,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<ConteudoLidoPelaBanca>();
         services.AddScoped<AcessoAoCadastro>();
         services.AddScoped<AberturaDoCadastro>();
-        services.AddScoped<LeituraDoParecerVigente>();
+        services.AddScoped<LeituraDaAnaliseDoCadastro>();
         services.AddScoped<ImpedimentosDoParecer>();
         services.AddScoped<AberturaDoArquivoDoCadastro>();
     }

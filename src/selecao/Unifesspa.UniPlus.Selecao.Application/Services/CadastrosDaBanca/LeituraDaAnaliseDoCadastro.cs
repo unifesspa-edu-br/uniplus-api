@@ -36,17 +36,54 @@ internal sealed record ParecerVigenteLido(ParecerVigenteDto Parecer, bool DaAtri
     public override string ToString() => nameof(ParecerVigenteLido);
 }
 
-/// <summary>Lê o parecer que vale sobre o cadastro, com os textos decifrados. Quem pode abrir o cadastro já foi conferido.</summary>
-public sealed class LeituraDoParecerVigente(IAvaliacoesDaConvocacaoRepository avaliacoes, ICifradorDoParecer cifrador,
+/// <summary>O que a banca já fez no cadastro: o parecer que vale ou, sem ele, a última devolução; os dois nulos quando não há nenhum.</summary>
+internal sealed record AnaliseLida(ParecerVigenteLido? Parecer, UltimaDevolucaoDto? UltimaDevolucao);
+
+/// <summary>
+/// Lê o parecer que vale sobre o cadastro ou, quando nenhum vale, a última devolução, com os textos decifrados. Quem pode abrir o
+/// cadastro já foi conferido.
+/// </summary>
+public sealed class LeituraDaAnaliseDoCadastro(IAvaliacoesDaConvocacaoRepository avaliacoes, ICifradorDoParecer cifrador,
     IDesignacoesDeQuemAvaliaRepository designacoes)
 {
-    internal async Task<ParecerVigenteLido?> LerAsync(LeitorDosCadastros leitor, AvaliacaoDaConvocacao avaliacao, CancellationToken cancellationToken)
+    internal async Task<AnaliseLida> LerAsync(LeitorDosCadastros leitor, AvaliacaoDaConvocacao avaliacao, CancellationToken cancellationToken) =>
+        avaliacao.ParecerVigenteId is { } vigente
+            ? new(await LerParecerAsync(leitor, avaliacao, vigente, cancellationToken).ConfigureAwait(false), UltimaDevolucao: null)
+            : new(Parecer: null, await LerDevolucaoAsync(leitor, avaliacao.Id, cancellationToken).ConfigureAwait(false));
+
+    private async Task<UltimaDevolucaoDto?> LerDevolucaoAsync(LeitorDosCadastros leitor, Guid avaliacaoId, CancellationToken cancellationToken)
     {
-        if (avaliacao.ParecerVigenteId is not { } vigente)
+        DevolucaoDaAvaliacao? devolucao = await avaliacoes.ObterUltimaDevolucaoAsync(avaliacaoId, cancellationToken).ConfigureAwait(false);
+        if (devolucao is null)
         {
             return null;
         }
 
+        ConteudoDaDevolucao claro = await cifrador
+            .DecifrarDevolucaoAsync(devolucao.Id, devolucao.Justificativa, cancellationToken).ConfigureAwait(false);
+        return new(devolucao.DevolvidaEm, claro.Justificativa.ParaTexto())
+        {
+            DevolvidaPor = await QuemDevolveuAsync(leitor, devolucao, cancellationToken).ConfigureAwait(false),
+        };
+    }
+
+    // A devolução guarda a conta de quem devolveu; a designação é a que a pessoa exercia na banca naquele instante.
+    private async Task<AvaliadorDoCadastroDto?> QuemDevolveuAsync(
+        LeitorDosCadastros leitor, DevolucaoDaAvaliacao devolucao, CancellationToken cancellationToken)
+    {
+        if (!leitor.Conduz)
+        {
+            return null;
+        }
+
+        DesignacaoNaBanca? designacao = await designacoes.ObterEmExercicioAsync(leitor.BancaId,
+            new(devolucao.DevolvidaPorEmissor, devolucao.DevolvidaPorContaId), devolucao.DevolvidaEm, cancellationToken).ConfigureAwait(false);
+        return designacao is null ? null : new(designacao.Id, designacao.Pessoa.Nome);
+    }
+
+    private async Task<ParecerVigenteLido> LerParecerAsync(
+        LeitorDosCadastros leitor, AvaliacaoDaConvocacao avaliacao, Guid vigente, CancellationToken cancellationToken)
+    {
         ParecerDaBanca parecer = await ObterAsync(avaliacao.Id, vigente, cancellationToken).ConfigureAwait(false);
         ParecerEmClaro claro = await cifrador.DecifrarAsync(parecer, cancellationToken).ConfigureAwait(false);
         AvaliadorDoCadastroDto? autor = await AutorAsync(leitor, parecer, cancellationToken).ConfigureAwait(false);
