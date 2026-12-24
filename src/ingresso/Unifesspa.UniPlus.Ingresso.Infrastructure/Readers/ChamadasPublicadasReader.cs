@@ -17,14 +17,14 @@ public sealed class ChamadasPublicadasReader(UniPlusDbContext contexto) : IChama
             .AsNoTracking()
             .IgnoreQueryFilters()
             .Where(c => c.ProcessoSeletivoId == processoSeletivoId)
-            .Select(c => new { c.Id, c.FaseChave, c.VersaoConfiguracaoId, c.DataPublicacao, FimDoEnvio = c.PeriodoDeEnvio.Fim })
+            .Select(c => new { c.Id, c.Numero, c.FaseChave, c.VersaoConfiguracaoId, c.DataPublicacao, FimDoEnvio = c.PeriodoDeEnvio.Fim })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
         return
         [
             .. lidas.Select(static c => new ChamadaPublicadaView(
-                c.Id, c.FaseChave.Valor, c.VersaoConfiguracaoId, c.DataPublicacao, c.FimDoEnvio)),
+                c.Id, c.Numero, c.FaseChave.Valor, c.VersaoConfiguracaoId, c.DataPublicacao, c.FimDoEnvio)),
         ];
     }
 }
