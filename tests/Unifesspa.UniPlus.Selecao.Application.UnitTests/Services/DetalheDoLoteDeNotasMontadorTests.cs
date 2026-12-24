@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
@@ -30,11 +31,17 @@ public sealed class DetalheDoLoteDeNotasMontadorTests
         IRegistroCodecsEnvelope codecs = Substitute.For<IRegistroCodecsEnvelope>();
         ConfigurarVersoes(processos, codecs, versaoA, versaoB, ofertaId);
         ILoteDeNotasDoEnemRepository lotes = Lotes(inscricaoA, inscricaoB, versaoA.Id, versaoB.Id, ofertaId);
-        LoteDeNotasDoEnemDto resultado = await new DetalheDoLoteDeNotasMontador(lotes, new ContextoDaVersaoFixadaResolver(processos, codecs), new AcessoAosIdentificadoresDoInscritoPeloInep(Substitute.For<IVerificadorDeAcesso>()))
-            .MontarAsync(Lote(processoId, versaoA.Id), null, CancellationToken.None);
+        LoteDeNotasDoEnemDto resultado = await new DetalheDoLoteDeNotasMontador(lotes, new ContextoDaVersaoFixadaResolver(processos, codecs), Acesso())
+            .MontarAsync(Lote(processoId, versaoA.Id), new(new DecisaoPermitida(null!, null!, null!), VeIdentificadores: false), CancellationToken.None);
         ConferirOfertas(resultado, inscricaoA, inscricaoB, ofertaId);
         codecs.Received(1).Reidratar(versaoA);
         codecs.Received(1).Reidratar(versaoB);
+    }
+
+    private static AcessoAosIdentificadoresDoInscritoPeloInep Acesso()
+    {
+        IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
+        return new(verificador, new AcessoAsInscricoesExibidas(verificador));
     }
 
     private static void ConferirOfertas(LoteDeNotasDoEnemDto resultado, Guid inscricaoA, Guid inscricaoB, Guid ofertaId)

@@ -6,8 +6,10 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
@@ -24,10 +26,13 @@ public sealed class AcessoAIdentificadoresDoConflitoTests
         FaseCronograma fase = FaseSemHomologacao("NOTA", BancaDeImportacao("importacao"));
         EscopoDeNotasDoEnem escopo = new(Guid.NewGuid(), etapa.Id, "2025", Guid.NewGuid(), Configuracao([fase], etapa), null);
         IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
-        verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(acesso == ResultadoDoAcesso.Permitido
-            ? new DecisaoPermitida(null!, null!, null!) : new DecisaoNegada(null!, null!, null!));
-        DecisaoPermitida? resultado = await new AcessoAosIdentificadoresDoInscritoPeloInep(verificador).DecidirIdentificadorAsync(escopo, CancellationToken.None);
-        (resultado is not null).Should().Be(esperado);
+        verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(new DecisaoPermitida(null!, null!, null!));
+        verificador.AvaliarAsync(PermissaoSelecao.DadosIdentificadoresConsultar.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+            .Returns(acesso == ResultadoDoAcesso.Permitido
+                ? new DecisaoPermitida(null!, null!, null!) : new DecisaoNegada(null!, null!, null!));
+        Result<AcessoAosInscritosDoInep> resultado = await new AcessoAosIdentificadoresDoInscritoPeloInep(verificador, new AcessoAsInscricoesExibidas(verificador))
+            .DecidirConsultaAsync(escopo, CancellationToken.None);
+        resultado.Value!.VeIdentificadores.Should().Be(esperado);
         await verificador.Received(1).AvaliarAsync(PermissaoSelecao.DadosIdentificadoresConsultar.Requisito,
             Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
     }

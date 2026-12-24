@@ -64,6 +64,9 @@ public sealed class ConsultaDeConflitosDoRetornoEndpointTests(CascadingFixture f
             r.AtorContaId == pessoa && r.InscricaoId == inscricaoId &&
             r.Permissao == PermissaoSelecao.DadosIdentificadoresConsultar.Codigo && r.Permitido);
         quantidade.Should().Be(identificador ? 2 : 0);
+        fixture.Factory.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados.Count(r =>
+            r.InscricaoId == inscricaoId && r.Permissao == PermissaoSelecao.LotesDoRetornoDoInepConsultar.Codigo
+            && r.AtorContaId == pessoa).Should().Be(identificador ? 0 : 2);
     }
 
     private async Task EncerrarFaseAsync(Cenario cenario)
