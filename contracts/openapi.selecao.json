@@ -41004,6 +41004,7 @@
       },
       "ProdutosPrevistosDoProcessoDto": {
         "required": [
+          "nomeDoProcesso",
           "numeroDaVersao",
           "politicaDeDivulgacao",
           "fases",
@@ -41011,6 +41012,9 @@
         ],
         "type": "object",
         "properties": {
+          "nomeDoProcesso": {
+            "type": "string"
+          },
           "numeroDaVersao": {
             "type": "integer",
             "format": "int32"
