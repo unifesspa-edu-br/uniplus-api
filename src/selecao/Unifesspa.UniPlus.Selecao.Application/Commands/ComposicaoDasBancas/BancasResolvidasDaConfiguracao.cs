@@ -34,6 +34,10 @@ internal sealed class BancasResolvidasDaConfiguracao
     /// <summary>A banca e as regras dela, ou nulo quando a configuração não tem a banca.</summary>
     internal BancaResolvida? Buscar(Guid bancaId) => _bancas.GetValueOrDefault(bancaId);
 
+    /// <summary>A banca, quando ela está na fase e na etapa dadas; a banca da fase não tem etapa.</summary>
+    internal BancaResolvida? NoLugar(Guid bancaId, Guid faseId, Guid? etapaId) =>
+        Buscar(bancaId) is { } banca && banca.FaseId == faseId && banca.EtapaId == etapaId ? banca : null;
+
     /// <summary>A atuação lida com a banca resolvida, ou nulo quando a banca dela não é da configuração.</summary>
     internal Atuacao? AtuacaoNaBanca(AtuacaoDaPessoaEmBanca lida)
     {
