@@ -7564,7 +7564,7 @@
     {
       "codigo": "uniplus.selecao.motivo_de_decisao.subclassificacao_nao_admitida",
       "status": 422,
-      "titulo": "O tipo não tem subclassificação"
+      "titulo": "Subclassificação não admitida"
     },
     {
       "codigo": "uniplus.selecao.motivo_de_decisao.subclassificacao_obrigatoria",

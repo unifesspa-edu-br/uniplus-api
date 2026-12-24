@@ -36,4 +36,11 @@ public sealed class FiltroDaListagemDeMotivosTests
         Result<FiltroDosMotivos> resultado = FiltroDaListagemDeMotivos.Ler(null, "CADASTRO_UNICO", false);
         resultado.Value!.Subclassificacao.Should().Be("CADASTRO_UNICO");
     }
+
+    [Fact(DisplayName = "Aceita a subclassificação da análise documental")]
+    public void Ler_FaltaDeEnvio_UsaCodigoPublicado()
+    {
+        Result<FiltroDosMotivos> resultado = FiltroDaListagemDeMotivos.Ler("ANALISE_DOCUMENTAL", "SEM_ENVIO", false);
+        resultado.Value!.Subclassificacao.Should().Be("SEM_ENVIO");
+    }
 }

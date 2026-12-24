@@ -16,15 +16,32 @@ public static class FiltroDaListagemDeMotivos
     {
         Result<TipoMotivoDeDecisao?> tipoLido = FiltroPorCodigoPedido.Ler<TipoMotivoDeDecisao>(tipo,
             new DomainError(TipoInvalido, "Tipo inválido. Use um dos códigos publicados para o tipo de motivo."));
-        Result<FundamentoIsencao?> fundamento = FiltroPorCodigoPedido.Ler<FundamentoIsencao>(subclassificacao,
-            new DomainError(SubclassificacaoInvalida, "Subclassificação inválida. Use um dos códigos publicados para o fundamento de isenção."));
-        List<FieldError> recusas = Recusas(tipoLido, fundamento);
+        Result<string?> subclassificacaoLida = LerSubclassificacao(subclassificacao);
+        List<FieldError> recusas = Recusas(tipoLido, subclassificacaoLida);
         return recusas.Count > 0
             ? Result<FiltroDosMotivos>.ValidationFailure(recusas)
-            : Result<FiltroDosMotivos>.Success(new FiltroDosMotivos(tipoLido.Value, fundamento.Value?.Codigo(), apenasAtivos));
+            : Result<FiltroDosMotivos>.Success(new FiltroDosMotivos(tipoLido.Value, subclassificacaoLida.Value, apenasAtivos));
     }
 
-    private static List<FieldError> Recusas(Result<TipoMotivoDeDecisao?> tipo, Result<FundamentoIsencao?> fundamento)
+    // A subclassificação é o fundamento, na isenção da taxa, ou a da análise documental: vale o código de qualquer dos dois.
+    private static Result<string?> LerSubclassificacao(string? subclassificacao)
+    {
+        DomainError invalida = new(SubclassificacaoInvalida,
+            "Subclassificação inválida. Use um dos códigos publicados para o fundamento de isenção ou para a análise documental.");
+        Result<FundamentoIsencao?> fundamento = FiltroPorCodigoPedido.Ler<FundamentoIsencao>(subclassificacao, invalida);
+        if (fundamento.IsSuccess)
+        {
+            return Result<string?>.Success(fundamento.Value?.Codigo());
+        }
+
+        Result<SubclassificacaoDaAnaliseDocumental?> daAnalise =
+            FiltroPorCodigoPedido.Ler<SubclassificacaoDaAnaliseDocumental>(subclassificacao, invalida);
+        return daAnalise.IsSuccess
+            ? Result<string?>.Success(daAnalise.Value?.Codigo())
+            : Result<string?>.Failure(invalida);
+    }
+
+    private static List<FieldError> Recusas(Result<TipoMotivoDeDecisao?> tipo, Result<string?> subclassificacao)
     {
         List<FieldError> recusas = [];
         if (tipo.IsFailure)
@@ -32,9 +49,9 @@ public static class FiltroDaListagemDeMotivos
             recusas.Add(new FieldError("tipo", tipo.Error!));
         }
 
-        if (fundamento.IsFailure)
+        if (subclassificacao.IsFailure)
         {
-            recusas.Add(new FieldError("subclassificacao", fundamento.Error!));
+            recusas.Add(new FieldError("subclassificacao", subclassificacao.Error!));
         }
 
         return recusas;

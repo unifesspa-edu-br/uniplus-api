@@ -77,6 +77,7 @@ public sealed class VocabulariosEndpointTests
     [InlineData("/api/selecao/vocabularios/resultados-sem-unanimidade", "resultado-sem-unanimidade", new[] { "FAVORAVEL", "DESFAVORAVEL", "NOVA_VOTACAO" })]
     [InlineData("/api/selecao/vocabularios/participacoes-reserva", "participacao-da-reserva", new[] { "ANTECIPA_A_HABILITACAO", "ASSUME_NA_MESMA_CHAMADA" })]
     [InlineData("/api/selecao/vocabularios/manifestacoes-interesse", "manifestacao-de-interesse", new[] { "UMA_VEZ", "CONFIRMA_A_CADA_CHAMADA" })]
+    [InlineData("/api/selecao/vocabularios/subclassificacoes-analise-documental", "subclassificacao-analise-documental", new[] { "SEM_ENVIO" })]
     public async Task Vocabularios_DevolvemCodigoERotulo(string rota, string recurso, string[] codigos)
     {
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -129,6 +130,7 @@ public sealed class VocabulariosEndpointTests
     [InlineData("/api/selecao/vocabularios/desempates-votacao", "desempate-votacao")]
     [InlineData("/api/selecao/vocabularios/encerramentos-votacao", "encerramento-votacao")]
     [InlineData("/api/selecao/vocabularios/resultados-sem-unanimidade", "resultado-sem-unanimidade")]
+    [InlineData("/api/selecao/vocabularios/subclassificacoes-analise-documental", "subclassificacao-analise-documental")]
     public async Task Vocabularios_VersaoDesconhecida_Recusa(string rota, string recurso)
     {
         using HttpClient client = _fixture.Factory.CreateClient();
@@ -155,6 +157,7 @@ public sealed class VocabulariosEndpointTests
     [InlineData("/api/selecao/vocabularios/resultados-sem-unanimidade")]
     [InlineData("/api/selecao/vocabularios/participacoes-reserva")]
     [InlineData("/api/selecao/vocabularios/manifestacoes-interesse")]
+    [InlineData("/api/selecao/vocabularios/subclassificacoes-analise-documental")]
     public async Task Vocabularios_NaoTemRotaDeEscrita(string rota)
     {
         using HttpClient client = _fixture.Factory.CreateClient();
