@@ -113,12 +113,14 @@ public sealed class ObterAcessoAoDocumentoDaInscricaoQueryHandlerTests
         await erick.NaoRegistrouNadaAsync();
     }
 
-    [Fact(DisplayName = "O documento de recurso não é documento da inscrição: a abertura é recusada sem decidir nem registrar nada")]
-    public async Task ArquivoDeRecurso_RecusadoSemDecisao()
+    [Theory(DisplayName = "O arquivo que não está num documento da inscrição é recusado como o inexistente, sem decidir nem registrar nada")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ArquivoForaDosDocumentosDaInscricao_RecusaSemDecisao(bool retirado)
     {
         InscricaoAdministrativaDeTeste cenario = CenarioComLaudo();
         InscricaoAdministrativaDeTeste.Mundo mundo = await Mundo(cenario);
-        DocumentoDeRecursoDeTeste.LigarAoRecurso((await mundo.Documentos.ListarApresentacoesDaInscricaoAsync(cenario.InscricaoId, CancellationToken.None)).Single());
+        await TirarDosDocumentosDaInscricaoAsync(cenario, mundo, retirado);
         DecisoesDeAcessoDeTeste erick = new("erick.araujo", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DocumentosSensiveisConsultar);
 
         Result<AcessoArquivoDoCandidatoDto> resultado = await Abrir(cenario, mundo, erick.Verificador, cenario.ArquivoDe("LAUDO_MEDICO"));
@@ -126,6 +128,20 @@ public sealed class ObterAcessoAoDocumentoDaInscricaoQueryHandlerTests
         resultado.Error!.Code.Should().Be(CodigoDoArquivoNaoEncontrado);
         await erick.NaoExigiuNadaAsync();
         await erick.NaoRegistrouNadaAsync();
+        await _storage.DidNotReceiveWithAnyArgs().GerarUrlLeituraAsync(default!, default!, default, default);
+    }
+
+    [Fact(DisplayName = "O arquivo de documento da inscrição que ainda está em verificação é recusado por não estar verificado, e não como inexistente")]
+    public async Task ArquivoEmVerificacaoNoDocumentoDaInscricao_RecusaPorNaoVerificado()
+    {
+        InscricaoAdministrativaDeTeste cenario = CenarioComLaudo();
+        InscricaoAdministrativaDeTeste.Mundo mundo = await Mundo(cenario);
+        ArquivoDaApresentacao arquivo = await EmVerificacaoNoMesmoDocumentoAsync(cenario, mundo);
+        DecisoesDeAcessoDeTeste erick = new("erick.araujo", PermissaoSelecao.InscricoesConsultar, PermissaoSelecao.DocumentosSensiveisConsultar);
+
+        Result<AcessoArquivoDoCandidatoDto> resultado = await Abrir(cenario, mundo, erick.Verificador, arquivo.Id);
+
+        resultado.Error!.Code.Should().Be(ArquivoDaApresentacao.NaoVerificado.Code);
         await _storage.DidNotReceiveWithAnyArgs().GerarUrlLeituraAsync(default!, default!, default, default);
     }
 
@@ -171,6 +187,32 @@ public sealed class ObterAcessoAoDocumentoDaInscricaoQueryHandlerTests
         await operador.NaoAvaliouNadaAsync();
         await operador.NaoRegistrouNadaAsync();
         await _storage.DidNotReceiveWithAnyArgs().GerarUrlLeituraAsync(default!, default!, default, default);
+    }
+
+    /// <summary>O arquivo é retirado do documento, ou o documento é de recurso ou de formulário de convocação e a lista da inscrição não o traz.</summary>
+    private static async Task TirarDosDocumentosDaInscricaoAsync(
+        InscricaoAdministrativaDeTeste cenario, InscricaoAdministrativaDeTeste.Mundo mundo, bool retirado)
+    {
+        if (retirado)
+        {
+            ApresentacaoDeDocumento documento = (await mundo.Documentos.ListarApresentacoesDaInscricaoAsync(cenario.InscricaoId)).Single();
+            (await mundo.Documentos.ObterArquivoAsync(cenario.ArquivoDe("LAUDO_MEDICO")))!.Retirar(documento);
+            return;
+        }
+
+        mundo.Documentos.ListarApresentacoesDaInscricaoAsync(cenario.InscricaoId, Arg.Any<CancellationToken>()).Returns([]);
+    }
+
+    private static async Task<ArquivoDaApresentacao> EmVerificacaoNoMesmoDocumentoAsync(
+        InscricaoAdministrativaDeTeste cenario, InscricaoAdministrativaDeTeste.Mundo mundo)
+    {
+        ApresentacaoDeDocumento documento = (await mundo.Documentos.ListarApresentacoesDaInscricaoAsync(cenario.InscricaoId)).Single();
+        RelogioFixo relogio = new(DateTimeOffset.UnixEpoch);
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id), cenario.InscricaoId,
+            CenarioDosDocumentosDaInscricaoDeTeste.Exigencia("LAUDO"), "application/pdf", 1024, relogio, TimeSpan.FromMinutes(15)).Value!;
+        arquivo.Confirmar("\"etag\"", relogio).IsSuccess.Should().BeTrue();
+        mundo.Documentos.ObterArquivoAsync(arquivo.Id, Arg.Any<CancellationToken>()).Returns(arquivo);
+        return arquivo;
     }
 
     private static ArquivoDaApresentacao ArquivoDaCorrecao(InscricaoAdministrativaDeTeste cenario, InscricaoAdministrativaDeTeste.Mundo mundo)

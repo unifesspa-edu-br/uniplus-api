@@ -146,8 +146,9 @@ public sealed class InscricoesDoProcessoController : ControllerBase
     /// a da classificação congelada da exigência a que o arquivo responde, uma para cada uma das cinco classes (pública,
     /// interna, pessoal, identificadora e sensível), sem hierarquia entre elas. A classificação que não se resolve vale
     /// como sensível, e consultar as inscrições não abre arquivo algum.
-    /// O arquivo que não existe, o de outro processo e o que a pessoa não pode abrir respondem o mesmo 404. A URL é
-    /// credencial de acesso, então a resposta vai com <c>no-store</c>.
+    /// A rota atende só os arquivos da inscrição. O arquivo que não existe, o de outro processo, o de formulário de
+    /// convocação e o que a pessoa não pode abrir respondem o mesmo 404. A URL é credencial de acesso, então a resposta vai
+    /// com <c>no-store</c>.
     /// </summary>
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpGet("{inscricaoId:guid}/documentos/arquivos/{arquivoId:guid}/acesso")]
