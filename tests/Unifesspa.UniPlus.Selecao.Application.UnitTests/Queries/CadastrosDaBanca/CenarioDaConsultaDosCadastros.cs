@@ -61,6 +61,7 @@ internal sealed class CenarioDaConsultaDosCadastros
     private readonly Dictionary<Guid, string> _rendaPorEnvio = [];
     private readonly List<ConvocacaoView> _convocadas = [];
     private readonly IConvocacaoReader _convocacoes = Substitute.For<IConvocacaoReader>();
+    private readonly IChamadasPublicadasReader _chamadas = Substitute.For<IChamadasPublicadasReader>();
     private readonly IAtoDoProcessoRepository _atos = Substitute.For<IAtoDoProcessoRepository>();
 
     internal CenarioDaConsultaDosCadastros(params PermissaoSelecao[] permissoes)
@@ -242,6 +243,9 @@ internal sealed class CenarioDaConsultaDosCadastros
         _convocacoes.OfertasDeCursoAsync(default!, default).ReturnsForAnyArgs(
             chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static id => id, static _ => Guid.CreateVersion7()));
         _convocacoes.DaInscricaoAsync(default, default).ReturnsForAnyArgs(_ => [.. _convocadas]);
+        _chamadas.DoProcessoAsync(default, default).ReturnsForAnyArgs(_ => [.. _convocadas.Select(static convocada => new ChamadaPublicadaView(
+            convocada.ChamadaId, convocada.NumeroDaChamada, convocada.FaseChave, convocada.VersaoConfiguracaoId, convocada.PeriodoDeEnvio.Inicio,
+            convocada.PeriodoDeEnvio.Inicio, convocada.PeriodoDeEnvio.Fim))]);
         _atos.ListarDoProcessoAsync(Processo.ProcessoId, Arg.Any<CancellationToken>()).Returns([]);
         Processo.Processos.ObterVersaoVigenteAsync(Processo.ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(_ => Processo.Vigente);
@@ -339,7 +343,7 @@ internal sealed class CenarioDaConsultaDosCadastros
 
     private ImpedimentosDoParecer DoParecer() => new(
         new ConferenciaDoEstadoParaOParecer(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes), Avaliacoes, SituacaoDaBanca(),
-            new InicioDaAnaliseDaConvocacao(_convocacoes, Processo.Processos, Processo.Codecs, Processo.Fuso), new(Processo.Inscricoes)),
+            new InicioDaAnaliseDaConvocacao(_chamadas, Processo.Processos, Processo.Codecs, Processo.Fuso), new(Processo.Inscricoes)),
         _relogio);
 
     // Toda inscrição convocada tem o envio dela.

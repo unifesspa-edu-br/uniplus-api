@@ -19,6 +19,8 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
+
 /// <summary>Um cadastro que a banca analisa, com os arquivos que a pessoa enviou na inscrição ou na convocação.</summary>
 internal sealed record CadastroComArquivos(Guid CadastroId, Guid InscricaoId, IReadOnlyList<ArquivoDaApresentacao> Arquivos);
 
@@ -85,9 +87,9 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         inscricao.VersaoFormularioId = Designacoes.VersaoId;
         Designacoes.Contexto.Add(inscricao);
         await Designacoes.Contexto.SaveChangesAsync();
-        Guid convocacao = await ConvocarAsync(inscricao.Id);
+        (Guid chamada, Guid convocacao) = await ConvocarAsync(inscricao.Id);
         IReadOnlyList<ArquivoDaApresentacao> arquivos = await EnviarAsync(inscricao, convocacao, situacoes);
-        return new(await EncaminharAsync(convocacao, inscricao.Id, com), inscricao.Id, arquivos);
+        return new(await EncaminharAsync(chamada, convocacao, inscricao.Id, com), inscricao.Id, arquivos);
     }
 
     /// <summary>Grava, no envio da inscrição, a opção que a pessoa respondeu.</summary>
@@ -219,14 +221,18 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         return arquivo;
     }
 
-    private async Task<Guid> ConvocarAsync(Guid inscricaoId) => (await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(Designacoes.Contexto,
-        ProcessoComHabilitacaoDeTeste.NovaChamada(Designacoes.ProcessoId, Designacoes.VersaoId, "fase", ++_chamadas),
-        () => ProcessoComHabilitacaoDeTeste.Grupo(_ofertaCursoId, Ampla), [inscricaoId])).Single();
-
-    private async Task<Guid> EncaminharAsync(Guid convocacao, Guid inscricaoId, DesignacaoNaBanca com)
+    private async Task<(Guid Chamada, Guid Convocacao)> ConvocarAsync(Guid inscricaoId)
     {
-        await EncaminhamentosDeTeste.IncluirAsync(
-            Designacoes, Designacoes.VersaoId, new(convocacao, inscricaoId, Ampla), Leitura.Cenario.Banca.BancaId);
+        Chamada chamada = ProcessoComHabilitacaoDeTeste.NovaChamada(Designacoes.ProcessoId, Designacoes.VersaoId, "fase", ++_chamadas);
+        IReadOnlyList<Guid> convocacoes = await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(
+            Designacoes.Contexto, chamada, () => ProcessoComHabilitacaoDeTeste.Grupo(_ofertaCursoId, Ampla), [inscricaoId]);
+        return (chamada.Id, convocacoes.Single());
+    }
+
+    private async Task<Guid> EncaminharAsync(Guid chamada, Guid convocacao, Guid inscricaoId, DesignacaoNaBanca com)
+    {
+        await EncaminhamentosDeTeste.IncluirDaChamadaAsync(
+            Designacoes, Designacoes.VersaoId, chamada, new(convocacao, inscricaoId, Ampla), Leitura.Cenario.Banca.BancaId);
         await Designacoes.Contexto.SaveChangesAsync();
         Guid encaminhamento = Designacoes.Contexto.EncaminhamentosDaConvocacao.Local.Single(e => e.ConvocacaoId == convocacao).Id;
         AvaliacaoDaConvocacao avaliacao = Designacoes.Contexto.AvaliacoesDaConvocacao.Local.Single(a => a.EncaminhamentoId == encaminhamento);

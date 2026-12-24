@@ -20,6 +20,8 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static LeituraPelaRotaDeTeste;
 
+using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
+
 [Collection(CascadingCollection.Name)]
 public sealed class MotivosDaVersaoDaChamadaEndpointTests(CascadingFixture fixture)
 {
@@ -92,8 +94,8 @@ public sealed class MotivosDaVersaoDaChamadaEndpointTests(CascadingFixture fixtu
     private static async Task<Guid> NovoCadastroNaVersaoAsync(CenarioDeCadastrosDaBanca cenario, Guid versao, DesignacaoNaBanca com)
     {
         CenarioDeDesignacaoParaAutorizacao designacoes = cenario.Designacoes;
-        ConvocacaoDaChamada convocacao = await ConvocarNaVersaoAsync(designacoes, versao);
-        await EncaminhamentosDeTeste.IncluirAsync(designacoes, versao, convocacao, cenario.Banca.BancaId);
+        (Guid chamada, ConvocacaoDaChamada convocacao) = await ConvocarNaVersaoAsync(designacoes, versao);
+        await EncaminhamentosDeTeste.IncluirDaChamadaAsync(designacoes, versao, chamada, convocacao, cenario.Banca.BancaId);
         await designacoes.Contexto.SaveChangesAsync();
         Guid encaminhamento = designacoes.Contexto.EncaminhamentosDaConvocacao.Local.Single(e => e.ConvocacaoId == convocacao.Id).Id;
         AvaliacaoDaConvocacao avaliacao = designacoes.Contexto.AvaliacoesDaConvocacao.Local.Single(a => a.EncaminhamentoId == encaminhamento);
@@ -103,16 +105,17 @@ public sealed class MotivosDaVersaoDaChamadaEndpointTests(CascadingFixture fixtu
     }
 
     // A chamada tem o período de envio já encerrado, como a dos demais cadastros.
-    private static async Task<ConvocacaoDaChamada> ConvocarNaVersaoAsync(CenarioDeDesignacaoParaAutorizacao designacoes, Guid versao)
+    private static async Task<(Guid Chamada, ConvocacaoDaChamada Convocacao)> ConvocarNaVersaoAsync(
+        CenarioDeDesignacaoParaAutorizacao designacoes, Guid versao)
     {
         ConvocacaoDaChamada convocacao = await EncaminhamentosDeTeste.ConvocarAsync(designacoes);
         Guid oferta = await designacoes.Contexto.Set<ConfiguracaoDistribuicaoVagas>().AsNoTracking()
             .Where(distribuicao => distribuicao.ProcessoSeletivoId == designacoes.ProcessoId)
             .Select(distribuicao => distribuicao.OfertaCursoOrigemId).SingleAsync();
-        IReadOnlyList<Guid> convocacoes = await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(designacoes.Contexto,
-            ProcessoComHabilitacaoDeTeste.NovaChamada(designacoes.ProcessoId, versao, "fase", ChamadaDaRetificacao),
+        Chamada chamada = ProcessoComHabilitacaoDeTeste.NovaChamada(designacoes.ProcessoId, versao, "fase", ChamadaDaRetificacao);
+        IReadOnlyList<Guid> convocacoes = await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(designacoes.Contexto, chamada,
             () => ProcessoComHabilitacaoDeTeste.Grupo(oferta, "AC"), [convocacao.InscricaoId]);
-        return convocacao with { Id = convocacoes[0] };
+        return (chamada.Id, convocacao with { Id = convocacoes[0] });
     }
 
     private async Task RemoverMotivosAsync(UniPlusDbContext db)

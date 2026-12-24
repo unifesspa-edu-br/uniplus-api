@@ -13,6 +13,24 @@ public sealed record FormularioDaChamada(FormularioProcesso Formulario, JanelaDe
 /// <summary>A versão do edital fixada numa chamada: os bytes congelados e o que se lê deles.</summary>
 public sealed record VersaoDaChamada(VersaoConfiguracao Congelada, EnvelopeReidratado Lida);
 
+/// <summary>O que decide quais formulários uma chamada pede e até quando: a fase, a versão do edital que ela fixou e o período de envio.</summary>
+public sealed record PedidoDaChamada(string FaseChave, Guid VersaoConfiguracaoId, JanelaDeTempo PeriodoDeEnvio)
+{
+    internal static PedidoDaChamada De(ChamadaPublicadaView chamada) =>
+        new(chamada.FaseChave, chamada.VersaoConfiguracaoId, new JanelaDeTempo(chamada.InicioDoEnvio, chamada.FimDoEnvio));
+
+    internal static PedidoDaChamada De(ConvocacaoView convocacao) => new(convocacao.FaseChave, convocacao.VersaoConfiguracaoId,
+        new JanelaDeTempo(convocacao.PeriodoDeEnvio.Inicio, convocacao.PeriodoDeEnvio.Fim));
+}
+
+/// <summary>Os formulários obrigatórios que uma chamada pede, na versão do edital que ela fixou, cada um com o prazo.</summary>
+public sealed record FormulariosDaChamada(PedidoDaChamada Chamada, VersaoDaChamada Versao, IReadOnlyList<FormularioDaChamada> Formularios)
+{
+    /// <summary>O último instante em que quem foi convocado envia algo: o fim da chamada ou o de um formulário que termine depois.</summary>
+    public DateTimeOffset FimDoEnvio() => Formularios.Aggregate(Chamada.PeriodoDeEnvio.Fim!.Value,
+        static (fim, pedido) => pedido.Prazo.Fim is { } doFormulario && doFormulario > fim ? doFormulario : fim);
+}
+
 /// <summary>Uma convocação da pessoa, com a versão do edital fixada na chamada e os formulários que ela pede.</summary>
 public sealed record ConvocacaoDaPessoa(
     ConvocacaoView Convocacao, VersaoDaChamada Versao, IReadOnlyList<FormularioDaChamada> Formularios)
@@ -21,10 +39,6 @@ public sealed record ConvocacaoDaPessoa(
     public ConvocacaoDoPreenchimento ParaOPreenchimento() => new(
         Convocacao.Id, Convocacao.VersaoConfiguracaoId, Convocacao.FaseChave,
         new(Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, Convocacao.GrupoDeVagasDeOrigem.ModalidadeNome));
-
-    /// <summary>O último instante em que a pessoa convocada envia algo: o fim da chamada ou o de um formulário que termine depois.</summary>
-    public DateTimeOffset FimDoEnvio() => Formularios.Aggregate(Convocacao.PeriodoDeEnvio.Fim,
-        static (fim, pedido) => pedido.Prazo.Fim is { } doFormulario && doFormulario > fim ? doFormulario : fim);
 
     /// <summary>
     /// O curso pelo qual a pessoa foi convocada, como a versão fixada na chamada o nomeia: a mudança de nome numa versão

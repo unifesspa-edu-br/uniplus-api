@@ -93,7 +93,7 @@ public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTra
         }
 
         Result<InicioDaAnalise> inicio = await inicioDaAnalise
-            .LerAsync(encaminhamento, instante, cancellationToken).ConfigureAwait(false);
+            .LerDaChamadaAsync(encaminhamento.ProcessoSeletivoId, encaminhamento.ChamadaId, instante, cancellationToken).ConfigureAwait(false);
         return inicio.IsFailure
             ? Result<SituacaoParaOParecer>.Failure(inicio.Error!)
             : Result<SituacaoParaOParecer>.Success(new(daBanca.Value!, inicio.Value!));
