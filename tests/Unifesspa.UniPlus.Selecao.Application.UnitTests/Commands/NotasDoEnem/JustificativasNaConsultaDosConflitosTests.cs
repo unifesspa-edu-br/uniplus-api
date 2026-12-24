@@ -36,7 +36,7 @@ public sealed class JustificativasNaConsultaDosConflitosTests
     public async Task Listar_SemPermissao_NaoDecifraEOmiteJustificativa()
     {
         PrepararConflito();
-        _cenario.Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(new DecisaoNegada(null!, null!, null!));
+        _cenario.ComPermissoes(consultar: true, verIdentificadores: false);
         IReadOnlyList<ConflitoDoRetornoDoInepDto> resultado = await ConsultarAsync();
         resultado.Single().Cursos.Should().OnlyContain(c => c.DecisaoVigente != null && c.DecisaoVigente.Justificativa == null);
         JsonSerializer.Serialize(resultado, JsonSerializerOptions.Web).Should().NotContain("justificativa");

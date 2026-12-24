@@ -86,21 +86,28 @@ public sealed class ConsultaDoLoteDeNotasEndpointTests
 
     private void ConferirRegistros(JsonElement raiz, Cenario cenario, string? pessoa, bool permitido, int posicaoInicial)
     {
-        Guid[] inscricoes = [.. raiz.GetProperty("ocorrencias").EnumerateArray()
+        Guid[] inscricoes = InscricoesExibidas(raiz);
+        inscricoes.Should().BeEquivalentTo(new[] { cenario.Inscricoes[0], cenario.Inscricoes[1], cenario.Inscricoes[4] });
+        RegistroDecisaoAcesso[] registros = Registros(PermissaoSelecao.DadosIdentificadoresConsultar, posicaoInicial);
+        if (permitido) registros.Select(r => r.AtorContaId).Should().OnlyContain(ator => ator == pessoa);
+        else
+        {
+            registros.Where(r => r.InscricaoId is not null).Should().BeEmpty();
+            registros = [.. Registros(PermissaoSelecao.LotesDoRetornoDoInepConsultar, posicaoInicial).Where(r => r.InscricaoId is not null)];
+        }
+
+        registros.Select(r => r.InscricaoId).Should().BeEquivalentTo(inscricoes.Select(id => (Guid?)id));
+    }
+
+    private static Guid[] InscricoesExibidas(JsonElement raiz) =>
+        [.. raiz.GetProperty("ocorrencias").EnumerateArray()
             .Where(o => o.TryGetProperty("inscricaoId", out JsonElement id) && id.ValueKind == JsonValueKind.String)
             .Select(o => o.GetProperty("inscricaoId").GetGuid())
             .Concat(raiz.GetProperty("ausentes").EnumerateArray().Select(a => a.GetProperty("inscricaoId").GetGuid())).Distinct()];
-        inscricoes.Should().BeEquivalentTo(new[] { cenario.Inscricoes[0], cenario.Inscricoes[1], cenario.Inscricoes[4] });
-        RegistroDecisaoAcesso[] registros = _fixture.Factory.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados
-            .Skip(posicaoInicial).Where(r => r.Permissao == PermissaoSelecao.DadosIdentificadoresConsultar.Codigo && r.Permitido)
-            .ToArray();
-        if (!permitido) registros.Where(r => r.InscricaoId is not null).Should().BeEmpty();
-        else
-        {
-            registros.Select(r => r.AtorContaId).Should().OnlyContain(ator => ator == pessoa);
-            registros.Select(r => r.InscricaoId).Should().BeEquivalentTo(inscricoes.Select(id => (Guid?)id));
-        }
-    }
+
+    private RegistroDecisaoAcesso[] Registros(PermissaoSelecao permissao, int posicaoInicial) =>
+        [.. _fixture.Factory.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados
+            .Skip(posicaoInicial).Where(r => r.Permissao == permissao.Codigo && r.Permitido)];
 
     private static byte[] ArquivoDeTeste() => Bytes(
     [

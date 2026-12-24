@@ -15,8 +15,6 @@ using Kernel.Results;
 using Services;
 using Services.AcessoPelaBanca;
 
-using Unifesspa.UniPlus.Authorization.Contracts;
-
 /// <summary>O detalhe de um lote de notas do ENEM, com as ocorrências.</summary>
 public static class ObterLoteDeNotasQueryHandler
 {
@@ -48,7 +46,6 @@ public static class ObterLoteDeNotasQueryHandler
         ILoteDeNotasDoEnemRepository lotes, DetalheDoLoteDeNotasMontador detalhes,
         AcessoAosIdentificadoresDoInscritoPeloInep acesso, EscopoDeNotasDoEnem escopo, CancellationToken cancellationToken)
     {
-
         LoteDeNotasDoEnem? lote = await lotes
             .ObterComOcorrenciasAsync(query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, query.LoteId, cancellationToken)
             .ConfigureAwait(false);
@@ -59,7 +56,8 @@ public static class ObterLoteDeNotasQueryHandler
                 "O lote informado não pertence a esta edição do processo."));
         }
 
-        DecisaoPermitida? decisao = await acesso.DecidirIdentificadorAsync(escopo, cancellationToken).ConfigureAwait(false);
-        return Result<LoteDeNotasDoEnemDto>.Success(await detalhes.MontarAsync(lote, decisao, cancellationToken).ConfigureAwait(false));
+        Result<AcessoAosInscritosDoInep> consulta = await acesso.DecidirConsultaAsync(escopo, cancellationToken).ConfigureAwait(false);
+        return consulta.IsFailure ? Result<LoteDeNotasDoEnemDto>.Failure(consulta.Error!)
+            : Result<LoteDeNotasDoEnemDto>.Success(await detalhes.MontarAsync(lote, consulta.Value!, cancellationToken).ConfigureAwait(false));
     }
 }

@@ -28,31 +28,41 @@ public sealed class ObterLoteDeNotasQueryHandlerTests
     private readonly Guid _ausente = Guid.NewGuid();
 
     [Fact]
-    public async Task Handle_SemPermissao_OcultaIdentificadoresENaoRegistraAcesso()
+    public async Task Handle_SemIdentificadores_OcultaNomeECpfERegistraCadaInscricao()
     {
         PrepararLote();
-        _cenario.Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(new DecisaoNegada(null!, null!, null!));
         LoteDeNotasDoEnemDto resultado = (await ConsultarAsync()).Value!;
         resultado.Ocorrencias.Should().HaveCount(2).And.OnlyContain(o => o.NomeDoCandidato == null && o.CpfMascarado == null);
         resultado.Ausentes.Should().HaveCount(2).And.OnlyContain(a => a.NomeDoCandidato == null && a.CpfMascarado == null);
         await _cenario.Lotes.DidNotReceiveWithAnyArgs().ObterIdentificacoesAsync(default!, default);
-        await _cenario.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
+        await _cenario.Verificador.Received(1).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), Arg.Any<string>(),
+            Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 2 && ids.Contains(_inscricao) && ids.Contains(_ausente)), true, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Handle_SemPermissao_RespostaSerializadaNaoExpoeIdentificadores()
+    public async Task Handle_SemIdentificadores_RespostaSerializadaNaoExpoeIdentificadores()
     {
         PrepararLote();
-        _cenario.Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(new DecisaoNegada(null!, null!, null!));
         string json = JsonSerializer.Serialize((await ConsultarAsync()).Value!, JsonSerializerOptions.Web);
         json.Should().NotContain("Maria Teste Silva").And.NotContain("Pessoa Teste Arquivo").And.NotContain("***.123.456-**");
+    }
+
+    [Fact]
+    public async Task Handle_ConsultaNegada_RecusaSemLerInscritos()
+    {
+        PrepararLote();
+        _cenario.ComPermissoes(consultar: false, verIdentificadores: false);
+        Result<LoteDeNotasDoEnemDto> resultado = await ConsultarAsync();
+        resultado.Error!.Code.Should().Be(AcessoAoProcesso.NaoEncontrado().Code);
+        await _cenario.Lotes.DidNotReceiveWithAnyArgs().ObterInscritosAsync(default!, default);
+        await _cenario.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
     }
 
     [Fact]
     public async Task Handle_FalhaAoRegistrarAcesso_NaoLeIdentificacoes()
     {
         PrepararLote();
-        _cenario.Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(new DecisaoPermitida(null!, null!, null!));
+        _cenario.ComPermissoes(consultar: true, verIdentificadores: true);
         _cenario.Verificador.RegistrarParaCadaAsync(default!, default!, default!, default, default)
             .ReturnsForAnyArgs(_ => Task.FromException(new InvalidOperationException("Falha no registro.")));
         Func<Task> consulta = async () => await ConsultarAsync();
@@ -64,7 +74,7 @@ public sealed class ObterLoteDeNotasQueryHandlerTests
     public async Task Handle_ComPermissao_ExibeIdentificadoresERegistraInscricoesDistintas()
     {
         PrepararLote();
-        _cenario.Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(new DecisaoPermitida(null!, null!, null!));
+        _cenario.ComPermissoes(consultar: true, verIdentificadores: true);
         LoteDeNotasDoEnemDto resultado = (await ConsultarAsync()).Value!;
         resultado.Ocorrencias!.Single(o => o.InscricaoId == _inscricao).NomeDoCandidato.Should().Be("Maria Teste Silva");
         resultado.Ocorrencias!.Single(o => o.InscricaoId == _inscricao).CpfMascarado.Should().Be("***.123.456-**");
@@ -79,7 +89,7 @@ public sealed class ObterLoteDeNotasQueryHandlerTests
     public async Task Handle_ComPermissao_RegistraAcessoAntesDeLerIdentificacoes()
     {
         PrepararLote();
-        _cenario.Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(new DecisaoPermitida(null!, null!, null!));
+        _cenario.ComPermissoes(consultar: true, verIdentificadores: true);
         await ConsultarAsync();
         Received.InOrder(() =>
         {
@@ -120,7 +130,7 @@ public sealed class ObterLoteDeNotasQueryHandlerTests
 
     private Task<Result<LoteDeNotasDoEnemDto>> ConsultarAsync()
     {
-        var acesso = new AcessoAosIdentificadoresDoInscritoPeloInep(_cenario.Verificador);
+        AcessoAosIdentificadoresDoInscritoPeloInep acesso = _cenario.Acesso();
         var detalhes = new DetalheDoLoteDeNotasMontador(_cenario.Lotes, new ContextoDaVersaoFixadaResolver(_cenario.Processos, _cenario.Codecs), acesso);
         var query = new ObterLoteDeNotasQuery(_cenario.Enem.ProcessoId, _cenario.Enem.EtapaDoEnem.Id, "2025", _cenario.Enem.VersaoId, Guid.NewGuid());
         return ObterLoteDeNotasQueryHandler.Handle(query, _cenario.Enem.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _cenario.Lotes, detalhes, acesso, CancellationToken.None);

@@ -30,13 +30,13 @@ public sealed class DetalheDoLoteIdentificadoresTests
         Guid inscricao = Guid.NewGuid();
         _lotes.ObterAusentesDoLoteAsync(default, default).ReturnsForAnyArgs(new Dictionary<Guid, IReadOnlyList<string>> { [inscricao] = ["LC"] });
         _lotes.ObterIdentificacoesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, IdentificacaoDoInscrito> { [inscricao] = new("Maria Teste Silva", "***.123.456-**") });
-        LoteDeNotasDoEnemDto resultado = await Montador().MontarAsync(LoteComOcorrencias(inscricao), permitido ? new DecisaoPermitida(null!, null!, null!) : null, CancellationToken.None);
+        LoteDeNotasDoEnemDto resultado = await Montador().MontarAsync(LoteComOcorrencias(inscricao), Consulta(permitido), CancellationToken.None);
         resultado.Ocorrencias!.Single(o => o.InscricaoId == inscricao).NomeDoCandidato.Should().Be(permitido ? "Maria Teste Silva" : null);
         resultado.Ocorrencias!.Single(o => o.InscricaoId == inscricao).CpfMascarado.Should().Be(permitido ? "***.123.456-**" : null);
         resultado.Ausentes!.Single().NomeDoCandidato.Should().Be(permitido ? "Maria Teste Silva" : null);
         resultado.Ausentes!.Single().CpfMascarado.Should().Be(permitido ? "***.123.456-**" : null);
         await _lotes.Received(permitido ? 1 : 0).ObterIdentificacoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
-        await _verificador.Received(permitido ? 1 : 0).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids.Contains(inscricao)), true, Arg.Any<CancellationToken>());
+        await _verificador.Received(1).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids.Contains(inscricao)), true, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed class DetalheDoLoteIdentificadoresTests
         Guid inscricao = Guid.NewGuid();
         _lotes.ObterAusentesDoLoteAsync(default, default).ReturnsForAnyArgs(new Dictionary<Guid, IReadOnlyList<string>> { [inscricao] = ["LC"] });
         _lotes.ObterIdentificacoesAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, IdentificacaoDoInscrito> { [inscricao] = new(null, "***.123.456-**") });
-        LoteDeNotasDoEnemDto resultado = await Montador().MontarAsync(Lote(), new DecisaoPermitida(null!, null!, null!), CancellationToken.None);
+        LoteDeNotasDoEnemDto resultado = await Montador().MontarAsync(Lote(), Consulta(verIdentificadores: true), CancellationToken.None);
         resultado.Ausentes!.Single().NomeDoCandidato.Should().BeNull();
         resultado.Ausentes!.Single().CpfMascarado.Should().Be("***.123.456-**");
     }
@@ -66,7 +66,10 @@ public sealed class DetalheDoLoteIdentificadoresTests
 
     private DetalheDoLoteDeNotasMontador Montador() => new(_lotes,
         new ContextoDaVersaoFixadaResolver(Substitute.For<IProcessoSeletivoRepository>(), Substitute.For<Unifesspa.UniPlus.Selecao.Application.Abstractions.IRegistroCodecsEnvelope>()),
-        new AcessoAosIdentificadoresDoInscritoPeloInep(_verificador));
+        new AcessoAosIdentificadoresDoInscritoPeloInep(_verificador, new AcessoAsInscricoesExibidas(_verificador)));
+
+    private static AcessoAosInscritosDoInep Consulta(bool verIdentificadores) =>
+        new(new DecisaoPermitida(null!, null!, null!), verIdentificadores);
 
     private static LoteDeNotasDoEnem LoteComOcorrencias(Guid inscricao) => LoteDeNotasDoEnem.Registrar(
         new(Guid.NewGuid(), Guid.NewGuid(), "2025"), new("INEP_ENEM_RETORNO", "v1", new string('a', 64), new string('b', 64)),

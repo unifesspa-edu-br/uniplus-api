@@ -59,15 +59,14 @@ public sealed class ConsultasDeConflitosDoInepTests
         await _cenario.Leitor.Received(1).ObterAsync(query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, query.OcorrenciaId, Arg.Any<CancellationToken>());
     }
     [Theory]
-    [InlineData(ResultadoDoAcesso.Permitido, true)]
-    [InlineData(ResultadoDoAcesso.Negado, false)]
-    public async Task Listar_PermissaoDeIdentificadores_ProjetaMascara(ResultadoDoAcesso acesso, bool mascara)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Listar_PermissaoDeIdentificadores_ProjetaMascara(bool mascara)
     {
         LinhaDoConflito linha = new(Guid.NewGuid(), 1, "111111111111", [], []);
         ConflitoDoRetornoDoInep conflito = new(Guid.NewGuid(), Guid.NewGuid(), new(Guid.NewGuid(), null, Guid.NewGuid(), null, null), true, [], [linha], []);
         _cenario.Leitor.ListarAsync(default, default, default!, default).ReturnsForAnyArgs(new[] { conflito });
-        _cenario.Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(acesso == ResultadoDoAcesso.Permitido
-            ? new DecisaoPermitida(null!, null!, null!) : new DecisaoNegada(null!, null!, null!));
+        _cenario.ComPermissoes(consultar: true, verIdentificadores: mascara);
         ListarConflitosDoRetornoDoInepQuery query = _cenario.Query("2025");
         Result<IReadOnlyList<ConflitoDoRetornoDoInepDto>> resultado = await ListarConflitosDoRetornoDoInepQueryHandler.Handle(query,
             _cenario.Consulta(), CancellationToken.None);
@@ -75,14 +74,7 @@ public sealed class ConsultasDeConflitosDoInepTests
         resultado.Value![0].Linhas[0].NumeroDeInscricaoNoEnemMascarado.Should().Be(mascara ? "•••••••" : null);
         json.Should().NotContain("111111111111");
         if (!mascara) json.Should().NotContain("NumeroDeInscricaoNoEnemMascarado");
-        await ConferirRegistroAsync(mascara, conflito.Inscricao.Id);
-    }
-    private async Task ConferirRegistroAsync(bool mascara, Guid inscricaoId)
-    {
-        if (mascara)
-            await _cenario.Verificador.Received(1).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(),
-                Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(ids => ids.Contains(inscricaoId)), true, Arg.Any<CancellationToken>());
-        else
-            await _cenario.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
+        await _cenario.Verificador.Received(1).RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(),
+            Arg.Any<string>(), Arg.Is<IReadOnlyList<Guid>>(ids => ids.Contains(conflito.Inscricao.Id)), true, Arg.Any<CancellationToken>());
     }
 }
