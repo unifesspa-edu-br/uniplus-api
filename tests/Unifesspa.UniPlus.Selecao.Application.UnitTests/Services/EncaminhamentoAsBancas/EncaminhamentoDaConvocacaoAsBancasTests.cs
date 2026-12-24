@@ -171,6 +171,7 @@ public sealed class EncaminhamentoDaConvocacaoAsBancasTests
         ConvocacaoView convocacao = _cenario.QueEnviou(Ppi);
 
         (await _cenario.EncaminharAsync(convocacao)).Should().Be(new ResultadoDoEncaminhamento(1, 0, 0, 0));
+        (await _cenario.Servico().TemParaOndeIrAsync(convocacao, CancellationToken.None)).Should().BeFalse();
 
         _cenario.QueReceberam.Should().Equal(entrevista.Id);
     }
@@ -210,6 +211,14 @@ public sealed class EncaminhamentoDaConvocacaoAsBancasTests
 
         _cenario.QueReceberam.Should().Equal(entrevista.Id);
     }
+
+    [Theory(DisplayName = "O intervalo e a página da conferência dos pendentes têm mínimo")]
+    [InlineData(9, 1, false)]
+    [InlineData(10, 0, false)]
+    [InlineData(10, 1, true)]
+    public void Opcoes_ConfereOIntervaloEAPagina(int segundos, int pagina, bool validas) =>
+        new EncaminhamentoAsBancasOptions { Intervalo = TimeSpan.FromSeconds(segundos), TamanhoDaPagina = pagina }
+            .Validas.Should().Be(validas);
 
     private Task NaoTravouAsync() => _cenario.Composicoes.DidNotReceive()
         .TravarParaEncaminharAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());

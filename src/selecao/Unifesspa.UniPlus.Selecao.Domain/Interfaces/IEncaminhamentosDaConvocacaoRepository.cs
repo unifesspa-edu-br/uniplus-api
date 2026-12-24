@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>As convocações que foram às bancas e a avaliação de cada uma.</summary>
 public interface IEncaminhamentosDaConvocacaoRepository
@@ -17,4 +18,15 @@ public interface IEncaminhamentosDaConvocacaoRepository
     /// </summary>
     Task<IReadOnlyDictionary<Guid, int>> ContarPessoasPorBancaAsync(
         Guid chamadaId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// As convocações com formulário enviado, em ordem de identificador e a partir da seguinte à informada, encaminhadas ou não.
+    /// </summary>
+    Task<IReadOnlyList<EnvioAConferir>> ListarEnviosAConferirAsync(
+        Guid? depoisDaConvocacaoId, int limite, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Tenta ficar com a conferência dos encaminhamentos pendentes até o fim da transação atual; falso quando outra réplica a faz.
+    /// </summary>
+    Task<bool> TentarExclusividadeDaConferenciaAsync(CancellationToken cancellationToken);
 }

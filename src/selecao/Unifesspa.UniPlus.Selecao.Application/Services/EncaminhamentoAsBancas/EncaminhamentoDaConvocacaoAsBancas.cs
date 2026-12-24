@@ -32,6 +32,21 @@ public sealed class EncaminhamentoDaConvocacaoAsBancas(AnalisesDevidasDaConvocac
         return new(encaminhadas, esperam, apuradas.SemBancaPrevista, apuradas.EtapasIndeterminadas);
     }
 
+    /// <summary>
+    /// Se a convocação já tem banca pronta para alguma análise que o sistema distribui e que ainda espera. Não trava: serve só para
+    /// decidir pedir o encaminhamento, que confere tudo de novo.
+    /// </summary>
+    internal async Task<bool> TemParaOndeIrAsync(ConvocacaoView convocacao, CancellationToken cancellationToken)
+    {
+        AnalisesDevidas apuradas = await analises.ApurarAsync(convocacao, cancellationToken).ConfigureAwait(false);
+        DateTimeOffset instante = relogio.GetUtcNow();
+        foreach (AnaliseDevida analise in await NoAutomaticoAsync(convocacao.ProcessoSeletivoId, apuradas.Devidas, cancellationToken).ConfigureAwait(false))
+        {
+            if ((await ProntasAsync(convocacao.ProcessoSeletivoId, analise, instante, cancellationToken).ConfigureAwait(false)).Count > 0) return true;
+        }
+        return false;
+    }
+
     private async Task<(int Encaminhadas, int Esperam)> EncaminharSobTravaAsync(
         ConvocacaoView convocacao, IReadOnlyList<AnaliseDevida> devidas, CancellationToken cancellationToken)
     {
