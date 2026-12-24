@@ -47,7 +47,7 @@ Requisitos: UNI-REQ-0232, 0233, 0174, 0504, 0496 a 0500, 0056 e 0141.
 
 **Escolhida:** a opção 3. O cálculo é um registro completo, por processo inteiro, e nunca é alterado depois de gravado.
 
-1. **Pedido.** O cálculo é pedido para um item de resultado do edital, na fase que decide a classificação, e usa a versão vigente do processo, lida sob a trava do processo. *Esclarecido pela emenda de 19/12/2026 em Mais informações.*
+1. **Pedido.** O cálculo é pedido para um item de resultado do edital, na fase que decide a classificação, e usa a versão vigente do processo, lida sob a trava do processo. *Esclarecido pela emenda de 19/12/2026 em Mais informações.* *Esclarecido também pela emenda de 2026-12-24.*
 2. **Uma função para cada regra.** Cada regra citada na configuração, por código e versão, tem uma função pura. Regra citada sem função impede o cálculo.
 3. **Bloco único de preenchimento das vagas.** O processo declara, num bloco só, a ordem de ocupação, o quadro de remanejamento e o momento do remanejamento, cada um citando uma regra do catálogo. Nos conjuntos fechados, a regra traz a lista de modalidades e o processo a repete. A ordem de ocupação, o quadro e as ofertas tratam das mesmas modalidades.
 4. **Só o quadro do processo.** O cálculo lê apenas o quadro de remanejamento do processo. A coerência desse quadro com o cadastro de modalidades é conferida por teste sobre os dados semeados, não pelo cálculo.
@@ -67,7 +67,7 @@ Requisitos: UNI-REQ-0232, 0233, 0174, 0504, 0496 a 0500, 0056 e 0141.
 - Como a segunda opção de curso ocupa a vaga que sobra.
 - Empate que persiste depois de todos os critérios.
 - Forma de deliberação da banca sobre o parecer e efeito de eventual divergência da banca em relação ao cálculo.
-- Valor comparado entre as edições do ENEM quando há Fator de Atenuação das Desigualdades de Acesso.
+- Valor comparado entre as edições do ENEM quando há Fator de Atenuação das Desigualdades de Acesso. *Resolvida pela emenda de 2026-12-24.*
 
 A pendência sobre a origem do motivo de cada eliminação fica resolvida pelo item 8.
 
@@ -98,6 +98,8 @@ A pendência sobre a origem do motivo de cada eliminação fica resolvida pelo i
 - Teste sobre os dados semeados que confere a coerência entre o quadro de remanejamento e o cadastro de modalidades.
 - Teste que recusa a publicação quando as entradas mudaram e quando falta parecer conferido.
 - Teste de que o cálculo gravado não é alterado por um segundo cálculo e de que o Ingresso lê só o definitivo publicado.
+- Teste de que a unidade proprietária que não responde pela fase não pede nem consulta o cálculo.
+- Teste de que as edições são comparadas já com o Fator.
 
 ## Prós e contras das opções
 
@@ -156,3 +158,30 @@ Decisão do PO (CEPS) de 21/12/2026, registrada na [api#4039](https://github.com
 **Versões já publicadas.** São lidas como foram publicadas: valem a ordem da época e a regra do momento que cada uma tiver declarado, inclusive nenhuma.
 
 **Mais informações.** Deixa de existir a divergência registrada sobre os UNI-REQ-0266 e 0268: a AC_PCD volta a ser ocupada depois das cotas da lei. O UNI-REQ-0056 ainda diz «quando houver» sobre a regra do momento; o portal precisa passar a dizer que ela é obrigatória.
+
+### Emenda (2026-12-24) — pedido, conteúdo e parecer do cálculo registrado
+
+**Contexto.** A ADR não dizia qual unidade pede o cálculo, o que o registro guarda quando há empate nem o que identifica as entradas. Deixava aberto o valor com que se comparam as edições do ENEM. Esta emenda decide, para a [api#3930](https://github.com/unifesspa-edu-br/uniplus-api/issues/3930), quem pede e consulta o cálculo, a gravação da modalidade e o valor comparado entre as edições. Os demais itens detalham o registro já decidido nesta ADR e o UNI-REQ-0680.
+
+**Quem pede e consulta (item 1).** O cálculo é pedido e consultado na unidade responsável pela fase que declara o item de resultado, mesmo quando ela não é a unidade proprietária do processo. Ser a unidade proprietária não basta. Pedir e consultar têm permissões separadas. Quem está inscrito no processo é recusado. O que cada permissão mostra segue a [ADR-0153](0153-projecao-por-protecao.md). A banca vê o que precisa para dar o parecer pelas regras dela, e a pessoa candidata vê o próprio resultado depois da divulgação.
+
+**O que é registrado (item 7).**
+
+- O cálculo que para por empate na última vaga é registrado, com as vagas e as pessoas em disputa. Ele não tem lista de espera, não recebe parecer e não pode ser publicado.
+- O cálculo que não chega ao fim por falta de nota, de dado de desempate ou do curso da lista de espera não é registrado. O pedido é recusado com a relação do que falta.
+- O registro guarda, por curso, as vagas sem candidato, em disputa e não calculadas. Guarda também, por edição do ENEM comparada, as regras de eliminação atingidas, a falta de resultado no INEP e a falta à Redação.
+- As entradas são identificadas pela versão da configuração, pela versão do cálculo e pelos dados usados. Mudar uma fórmula muda a versão do cálculo. Pedir de novo com as entradas do último cálculo devolve o cálculo que já existe.
+- A modalidade de cada pessoa e o critério que a desempatou são gravados sem cifra individual, conforme a [ADR-0121](0121-criptografia-de-dados-sensiveis-em-repouso.md), Emenda 6.
+
+**Comparação entre edições do ENEM.** Quando a pessoa tem direito ao Fator de Atenuação das Desigualdades de Acesso, as edições são comparadas pela nota já com o Fator, cortada na precisão do edital. É a nota que classifica. Exemplo: 800,019 e 800,011 empatam em 800,01 sem o Fator; com ele, valem 920,02 e 920,01. Fica resolvida a pendência «Valor comparado entre as edições do ENEM».
+
+**Parecer (item 8).**
+
+- O parecer depende de cálculo que chegou ao fim, feito sobre a versão vigente e o mais recente do item e do ciclo.
+
+**Ato de resultado (item 9).**
+
+- A publicação é recusada quando não há cálculo, quando ele não chegou ao fim ou quando está desatualizado. No resultado preliminar, também é recusada quando falta parecer que valha.
+- Depois da publicação, os pareceres que ela conferiu não mudam.
+
+**Consequências.** A comissão vê a disputa no próprio cálculo. Toda retificação, mesmo a de uma data, exige pedir o cálculo de novo. A forma de resolver o empate continua pendente.
