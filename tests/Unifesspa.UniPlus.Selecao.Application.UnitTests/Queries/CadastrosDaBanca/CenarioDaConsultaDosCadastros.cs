@@ -61,6 +61,7 @@ internal sealed class CenarioDaConsultaDosCadastros
     private readonly Dictionary<Guid, string> _rendaPorEnvio = [];
     private readonly List<ConvocacaoView> _convocadas = [];
     private readonly List<ChamadaPublicadaView> _chamadasDoResumo = [];
+    private readonly HashSet<Guid> _versoesDasChamadas = [];
     private readonly IConvocacaoReader _convocacoes = Substitute.For<IConvocacaoReader>();
     private readonly IChamadasPublicadasReader _chamadas = Substitute.For<IChamadasPublicadasReader>();
     private readonly IAtoDoProcessoRepository _atos = Substitute.For<IAtoDoProcessoRepository>();
@@ -117,6 +118,7 @@ internal sealed class CenarioDaConsultaDosCadastros
             chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static id => id, static _ => NumeroDaInscricao));
         Identificacao.LerNomesAsync(default, default!, default).ReturnsForAnyArgs(
             new Dictionary<Guid, string> { [Processo.InscricaoId] = NomeDaPessoa });
+        Reader.ListarVersoesDasChamadasAsync(Banca.Id, Arg.Any<CancellationToken>()).Returns(_ => [.. _versoesDasChamadas]);
         Reader.ContarEmAnaliseAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, int>());
     }
 
@@ -202,6 +204,7 @@ internal sealed class CenarioDaConsultaDosCadastros
         if (com is not null) avaliacao.Assumir(com, Instante);
         CadastroRecebido cadastro = new(avaliacao, encaminhamento) { VersaoDaAvaliacao = VersaoDaLinha };
         _convocadas.Add(Convocada(encaminhamento, Instante.AddDays(-1)));
+        _versoesDasChamadas.Add(versaoId);
         Reader.ObterAsync(Arg.Is<CadastrosVisiveis>(visiveis => visiveis.BancaId == Banca.Id), avaliacao.Id, Arg.Any<CancellationToken>()).Returns(cadastro);
         return cadastro;
     }
@@ -281,7 +284,7 @@ internal sealed class CenarioDaConsultaDosCadastros
             {
                 AtribuidaAMim = atribuidaAMim,
             },
-            QuemLe(), new ListagemDosCadastros(Reader, Processo.Configuracoes, new(Designacoes, Numeros, Identificacao), new(Verificador)),
+            Cadastros(), new ListagemDosCadastros(Reader, Processo.Configuracoes, new(Designacoes, Numeros, Identificacao), new(Verificador)),
             CancellationToken.None);
 
     /// <summary>Os cadastros que a banca tem dentro dos filtros, entre os quais a busca por nome procura.</summary>
@@ -291,12 +294,12 @@ internal sealed class CenarioDaConsultaDosCadastros
         Reader.ListarPorNumeroAsync(default!, default!, default!, default, default).ReturnsForAnyArgs(cadastros);
 
     internal Task<Result<ResultadoDaBuscaNosCadastrosDto>> BuscarAsync(PedidoDeBuscaNosCadastros pedido) =>
-        BuscarCadastrosDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, pedido), QuemLe(),
+        BuscarCadastrosDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, pedido), Cadastros(),
             new BuscaNosCadastros(Reader, Processo.Configuracoes, new(Designacoes, Numeros, Identificacao), new(Verificador), Verificador),
             CancellationToken.None);
 
     internal Task<Result<ResumoDosCadastrosDto>> ResumirAsync() => ObterResumoDosCadastrosQueryHandler.Handle(
-        new(Processo.ProcessoId, Ato), QuemLe(), new ResumoDosCadastros(Reader, Processo.Configuracoes, Inicio(), _relogio), CancellationToken.None);
+        new(Processo.ProcessoId, Ato), Cadastros(), new ResumoDosCadastros(Reader, Processo.Configuracoes, Inicio(), _relogio), CancellationToken.None);
 
     internal Task<IReadOnlyList<DesignacaoEmExercicioDto>> ListarDesignacoesAsync() =>
         ListarDesignacoesEmExercicioQueryHandler.Handle(new(Ato), Designacoes, Reader, _relogio, CancellationToken.None);
@@ -307,7 +310,7 @@ internal sealed class CenarioDaConsultaDosCadastros
         (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = Leitura();
         ConteudoLidoPelaBanca conteudos = new(Motivos, new ItensDeConferenciaDoCadastro(leitura, apuracao, acesso),
             new ItensDoCadastroAberto(new(acesso, leitura, apuracao)));
-        return ObterCadastroDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId), QuemLe(),
+        return ObterCadastroDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId),
             new AberturaDoCadastro(Cadastros(), new(Designacoes, Numeros, Identificacao), conteudos, new(Avaliacoes, Cifrador, Designacoes), DoParecer(), DaDevolucao()),
             CancellationToken.None);
     }
@@ -319,13 +322,13 @@ internal sealed class CenarioDaConsultaDosCadastros
         (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = Leitura();
         EmissaoDoAcessoAoArquivo emissao = new(new DocumentosEnviadosDaInscricao(Documentos.Repositorio, Substitute.For<ICorrecaoPendenteRepository>(),
             new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()), Armazenamento, _relogio);
-        return ObterAcessoAoArquivoDaAvaliacaoQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId, arquivoId, forma), QuemLe(),
+        return ObterAcessoAoArquivoDaAvaliacaoQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId, arquivoId, forma),
             new AberturaDoArquivoDoCadastro(Cadastros(), Documentos.Repositorio, acesso, new(new(acesso, leitura, apuracao)), emissao),
             _usuario, logger ?? NullLogger.Instance, CancellationToken.None);
     }
 
     internal Task<Result<CampoReveladoDto>> RevelarCpfAsync(Guid avaliacaoId, ILogger? logger = null) =>
-        RevelarCpfDoCadastroQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId), QuemLe(),
+        RevelarCpfDoCadastroQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId),
             new RevelacaoDoCpfDoCadastro(Cadastros(), Leitura().Leitura, Processo.Respostas), _usuario, logger ?? NullLogger.Instance, CancellationToken.None);
 
     /// <summary>A leitura que a devolução faz antes dos bloqueios, sobre os mesmos envios e permissões da consulta.</summary>
@@ -338,7 +341,7 @@ internal sealed class CenarioDaConsultaDosCadastros
             CancellationToken.None);
     }
 
-    private AcessoAoCadastro Cadastros() => new(Reader, Verificador, Processo.Configuracoes, Inicio(), _relogio);
+    private AcessoAoCadastro Cadastros() => new(QuemLe(), Reader, Verificador, Processo.Configuracoes, Inicio(), _relogio);
 
     private InicioDaAnaliseDaConvocacao Inicio() => new(_chamadas, Processo.Processos, Processo.Codecs, Processo.Fuso);
 

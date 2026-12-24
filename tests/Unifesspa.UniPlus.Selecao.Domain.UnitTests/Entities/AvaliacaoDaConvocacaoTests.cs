@@ -57,6 +57,28 @@ public sealed class AvaliacaoDaConvocacaoTests
         cadastro.Avaliacao.Situacao.Should().Be(SituacaoDoCadastroNaBanca.EmAnalise);
     }
 
+    [Fact]
+    public void SituacaoNaVotacao_SemAvaliador_FicaEmAnaliseENuncaDisponivel()
+    {
+        AvaliacaoDaConvocacao avaliacao = Avaliacao();
+
+        avaliacao.SituacaoNaVotacao.Should().Be(SituacaoDoCadastroNaBanca.EmAnalise);
+        SituacoesNaVotacao(avaliacao).Should().Equal(SituacaoDoCadastroNaBanca.EmAnalise);
+    }
+
+    [Fact]
+    public void SituacaoNaVotacao_ComParecer_FicaConcluida()
+    {
+        CadastroConcluidoDeTeste cadastro = new();
+        cadastro.Concluir();
+
+        cadastro.Avaliacao.SituacaoNaVotacao.Should().Be(SituacaoDoCadastroNaBanca.Concluida);
+        SituacoesNaVotacao(cadastro.Avaliacao).Should().Equal(SituacaoDoCadastroNaBanca.Concluida);
+    }
+
+    private static IEnumerable<SituacaoDoCadastroNaBanca> SituacoesNaVotacao(AvaliacaoDaConvocacao avaliacao) =>
+        Enum.GetValues<SituacaoDoCadastroNaBanca>().Where(situacao => AvaliacaoDaConvocacao.NaSituacaoDaVotacao(situacao).Compile()(avaliacao));
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

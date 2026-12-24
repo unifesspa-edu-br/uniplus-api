@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>Quem consulta os cadastros da banca.</summary>
@@ -16,15 +17,32 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// <param name="Decisao">A permissão que lhe abre os cadastros: a de conduzir ou, para quem só avalia, a de avaliar.</param>
 internal sealed record LeitorDosCadastros(Guid BancaId, Guid DesignacaoId, bool Conduz, DecisaoPermitida Decisao)
 {
-    internal CadastrosVisiveis Visiveis => new(BancaId);
+    /// <summary>
+    /// As versões da configuração, entre as que as chamadas da banca seguem, em que ela decide por votação. O leitor que sai direto de
+    /// <see cref="QuemLeOsCadastros"/> vem com a lista vazia: a listagem, o resumo e a busca pedem o leitor a
+    /// <see cref="AcessoAoCadastro.IdentificarLeitorAsync"/>, que a preenche.
+    /// </summary>
+    internal IReadOnlyCollection<Guid> VersoesComVotacao { get; init; } = [];
+
+    internal CadastrosVisiveis Visiveis => new(BancaId) { VersoesComVotacao = VersoesComVotacao };
 
     internal bool EstaCom(AvaliacaoDaConvocacao avaliacao) => avaliacao.DesignacaoId == DesignacaoId;
 
     /// <summary>O filtro restrito aos cadastros que estão com quem consulta.</summary>
     internal FiltroDeCadastros SoOsDele(FiltroDeCadastros filtro) => filtro with { DesignacaoId = DesignacaoId };
 
-    /// <summary>Quem avalia só abre o cadastro que está com ele; os demais apenas vê na lista.</summary>
-    internal bool PodeAbrir(AvaliacaoDaConvocacao avaliacao) => Conduz || EstaCom(avaliacao);
+    /// <summary>
+    /// Quem avalia só abre o cadastro que está com ele; os demais apenas vê na lista. O que a banca decide por votação abre para todos os
+    /// que a compõem.
+    /// </summary>
+    internal bool PodeAbrir(CadastroRecebido cadastro) => Conduz || EstaCom(cadastro.Avaliacao) || DecidePorVotacao(cadastro.Encaminhamento);
+
+    /// <summary>Em que ponto o cadastro está, pelo modo de decidir da banca na versão que a chamada segue.</summary>
+    internal SituacaoDoCadastroNaBanca SituacaoDe(CadastroRecebido cadastro) =>
+        DecidePorVotacao(cadastro.Encaminhamento) ? cadastro.Avaliacao.SituacaoNaVotacao : cadastro.Avaliacao.Situacao;
+
+    /// <summary>Se a banca decide por votação o cadastro da chamada que a trouxe.</summary>
+    internal bool DecidePorVotacao(EncaminhamentoDaConvocacao encaminhamento) => VersoesComVotacao.Contains(encaminhamento.VersaoConfiguracaoId);
 }
 
 /// <summary>Diz por qual designação e com que permissão a pessoa consulta os cadastros da banca.</summary>

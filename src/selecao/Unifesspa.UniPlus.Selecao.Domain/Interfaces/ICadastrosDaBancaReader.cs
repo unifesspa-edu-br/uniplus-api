@@ -27,13 +27,22 @@ public interface ICadastrosDaBancaReader
     /// <summary>Cada chamada e cada modalidade dos cadastros da banca, sem repetição.</summary>
     Task<IReadOnlyList<OrigemDosCadastros>> ListarOrigensAsync(CadastrosVisiveis visiveis, CancellationToken cancellationToken);
 
+    /// <summary>As versões da configuração que as chamadas da banca seguem, sem repetição.</summary>
+    Task<IReadOnlyList<Guid>> ListarVersoesDasChamadasAsync(Guid bancaId, CancellationToken cancellationToken);
+
     /// <summary>Quantos cadastros em análise estão com cada designação informada; a que não tem nenhum fica fora do resultado.</summary>
     Task<IReadOnlyDictionary<Guid, int>> ContarEmAnaliseAsync(IReadOnlyCollection<Guid> designacaoIds, CancellationToken cancellationToken);
 }
 
 /// <summary>Os cadastros que a banca recebeu. Toda pessoa com designação vigente nela os vê na lista.</summary>
 /// <param name="BancaId">A banca que recebeu os cadastros.</param>
-public sealed record CadastrosVisiveis(Guid BancaId);
+public sealed record CadastrosVisiveis(Guid BancaId)
+{
+    /// <summary>
+    /// As versões da configuração em que a banca decide por votação. O cadastro da chamada que segue uma delas nunca fica disponível.
+    /// </summary>
+    public IReadOnlyCollection<Guid> VersoesComVotacao { get; init; } = [];
+}
 
 /// <summary>O que quem consulta escolheu ver; cada filtro nulo não restringe.</summary>
 public sealed record FiltroDeCadastros(SituacaoDoCadastroNaBanca? Situacao, string? Modalidade, Guid? ChamadaId)

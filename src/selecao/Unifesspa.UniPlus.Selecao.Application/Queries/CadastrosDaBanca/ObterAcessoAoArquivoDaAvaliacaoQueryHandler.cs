@@ -20,17 +20,13 @@ public static partial class ObterAcessoAoArquivoDaAvaliacaoQueryHandler
     /// <c>[NonTransactional]</c>: a consulta não grava no banco, e a transação seguraria a conexão até o registro do acesso ser confirmado.
     /// </summary>
     [NonTransactional]
-    public static async Task<Result<AcessoArquivoDoCandidatoDto>> Handle(ObterAcessoAoArquivoDaAvaliacaoQuery query, QuemLeOsCadastros quemLe,
+    public static async Task<Result<AcessoArquivoDoCandidatoDto>> Handle(ObterAcessoAoArquivoDaAvaliacaoQuery query,
         AberturaDoArquivoDoCadastro abertura, IUserContext userContext, ILogger logger, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        ArgumentNullException.ThrowIfNull(quemLe);
         ArgumentNullException.ThrowIfNull(abertura);
         ArgumentNullException.ThrowIfNull(userContext);
-        Result<LeitorDosCadastros> leitor = await quemLe.IdentificarAsync(query.AtoAutorizado, query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-        if (leitor.IsFailure) return Result<AcessoArquivoDoCandidatoDto>.Failure(leitor.Error!);
-
-        Result<AcessoArquivoDoCandidatoDto> acesso = await abertura.AbrirAsync(query, leitor.Value!, cancellationToken).ConfigureAwait(false);
+        Result<AcessoArquivoDoCandidatoDto> acesso = await abertura.AbrirAsync(query, cancellationToken).ConfigureAwait(false);
         if (acesso.IsSuccess) LogAcessoEmitido(logger, userContext.UserId ?? string.Empty, query.ArquivoId, query.AvaliacaoId, query.Forma);
         return acesso;
     }

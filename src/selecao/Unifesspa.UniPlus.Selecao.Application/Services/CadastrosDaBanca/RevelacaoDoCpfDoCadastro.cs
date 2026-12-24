@@ -20,10 +20,10 @@ public sealed class RevelacaoDoCpfDoCadastro(
 
     /// <returns>O CPF, ou a recusa do campo inexistente quando a pessoa não pode revelar ou o CPF não foi informado.</returns>
     internal async Task<Result<CampoReveladoDto>> RevelarAsync(
-        RevelarCpfDoCadastroQuery query, LeitorDosCadastros leitor, CancellationToken cancellationToken)
+        RevelarCpfDoCadastroQuery query, CancellationToken cancellationToken)
     {
         Result<CadastroPermitido> permitido = await cadastros
-            .ExigirAsync(query.AtoAutorizado, query.AvaliacaoId, leitor, cancellationToken).ConfigureAwait(false);
+            .ExigirAsync(query.AtoAutorizado, query.ProcessoSeletivoId, query.AvaliacaoId, cancellationToken).ConfigureAwait(false);
         if (permitido.IsFailure) return Result<CampoReveladoDto>.Failure(permitido.Error!);
 
         CadastroNaVersao cadastro = permitido.Value!.NaVersao;

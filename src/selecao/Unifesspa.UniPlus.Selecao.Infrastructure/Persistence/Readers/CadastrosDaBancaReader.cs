@@ -83,6 +83,10 @@ public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastr
             .Select(origem => new OrigemDosCadastros(
                 origem.ChamadaId, origem.NumeroDaChamada, origem.VersaoConfiguracaoId, origem.ModalidadeDeOrigemCodigo));
 
+    public async Task<IReadOnlyList<Guid>> ListarVersoesDasChamadasAsync(Guid bancaId, CancellationToken cancellationToken) =>
+        await contexto.EncaminhamentosDaConvocacao.Where(encaminhamento => encaminhamento.BancaId == bancaId)
+            .Select(encaminhamento => encaminhamento.VersaoConfiguracaoId).Distinct().ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<IReadOnlyDictionary<Guid, int>> ContarEmAnaliseAsync(
         IReadOnlyCollection<Guid> designacaoIds, CancellationToken cancellationToken) =>
         await contexto.AvaliacoesDaConvocacao
@@ -99,14 +103,32 @@ public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastr
     private IQueryable<AvaliacaoDaConvocacao> Avaliacoes(CadastrosVisiveis visiveis, FiltroDeCadastros filtro)
     {
         IQueryable<EncaminhamentoDaConvocacao> encaminhamentos = Encaminhamentos(visiveis.BancaId, filtro);
+        IQueryable<AvaliacaoDaConvocacao> avaliacoes = DosEncaminhamentos(encaminhamentos, filtro.DesignacaoId);
+        return (filtro.Situacao, visiveis.VersoesComVotacao.Count) switch
+        {
+            (null, _) => avaliacoes,
+            ({ } situacao, 0) => avaliacoes.Where(AvaliacaoDaConvocacao.NaSituacao(situacao)),
+            ({ } situacao, _) => NaSituacao(avaliacoes,
+                encaminhamentos.Where(encaminhamento => visiveis.VersoesComVotacao.Contains(encaminhamento.VersaoConfiguracaoId)), situacao),
+        };
+    }
+
+    private IQueryable<AvaliacaoDaConvocacao> DosEncaminhamentos(IQueryable<EncaminhamentoDaConvocacao> encaminhamentos, Guid? designacaoId)
+    {
         IQueryable<AvaliacaoDaConvocacao> avaliacoes = contexto.AvaliacoesDaConvocacao.AsNoTracking()
             .Where(avaliacao => encaminhamentos.Any(encaminhamento => encaminhamento.Id == avaliacao.EncaminhamentoId));
-        if (filtro.DesignacaoId is { } designacao)
-        {
-            avaliacoes = avaliacoes.Where(avaliacao => avaliacao.DesignacaoId == designacao);
-        }
+        return designacaoId is { } designacao ? avaliacoes.Where(avaliacao => avaliacao.DesignacaoId == designacao) : avaliacoes;
+    }
 
-        return filtro.Situacao is { } situacao ? avaliacoes.Where(AvaliacaoDaConvocacao.NaSituacao(situacao)) : avaliacoes;
+    // A situação é calculada de um modo no cadastro que uma pessoa assume e de outro no que a banca decide por votação.
+    private static IQueryable<AvaliacaoDaConvocacao> NaSituacao(IQueryable<AvaliacaoDaConvocacao> avaliacoes,
+        IQueryable<EncaminhamentoDaConvocacao> comVotacao, SituacaoDoCadastroNaBanca situacao)
+    {
+        IQueryable<AvaliacaoDaConvocacao> individuais = avaliacoes.Where(AvaliacaoDaConvocacao.NaSituacao(situacao));
+        IQueryable<AvaliacaoDaConvocacao> votadas = avaliacoes.Where(AvaliacaoDaConvocacao.NaSituacaoDaVotacao(situacao));
+        return avaliacoes.Where(avaliacao => comVotacao.Any(encaminhamento => encaminhamento.Id == avaliacao.EncaminhamentoId)
+            ? votadas.Any(votada => votada.Id == avaliacao.Id)
+            : individuais.Any(individual => individual.Id == avaliacao.Id));
     }
 
     private IQueryable<AvaliacaoDaConvocacao> ComONumero(IQueryable<AvaliacaoDaConvocacao> avaliacoes, string trechoDoNumero)

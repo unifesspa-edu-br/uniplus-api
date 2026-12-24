@@ -12,11 +12,14 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// </summary>
 public sealed class ImpedimentosDaDevolucao(ConferenciaDaDevolucao conferencia, TimeProvider relogio)
 {
-    /// <summary>Sem erro e com o valor nulo quando quem lê não conduz a banca e, por isso, não devolve cadastros.</summary>
+    /// <summary>
+    /// Sem erro e com o valor nulo quando quem lê não conduz a banca ou quando o cadastro é decidido por votação: nos dois casos não há
+    /// devolução a pedir.
+    /// </summary>
     internal async Task<Result<IReadOnlyList<ImpedimentoDaDevolucaoDto>?>> ListarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor,
         CadastroRecebido cadastro, CancellationToken cancellationToken)
     {
-        if (!leitor.Conduz)
+        if (!leitor.Conduz || leitor.DecidePorVotacao(cadastro.Encaminhamento))
         {
             return Result<IReadOnlyList<ImpedimentoDaDevolucaoDto>?>.Success(null);
         }

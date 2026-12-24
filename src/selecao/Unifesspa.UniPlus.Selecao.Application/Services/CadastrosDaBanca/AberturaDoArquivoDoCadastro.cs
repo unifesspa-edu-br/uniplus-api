@@ -22,12 +22,13 @@ public sealed class AberturaDoArquivoDoCadastro(AcessoAoCadastro cadastros, IDoc
     AcessoAoConteudoDoCadastro conteudo, ItensDoCadastroAberto itens, EmissaoDoAcessoAoArquivo emissao)
 {
     internal async Task<Result<AcessoArquivoDoCandidatoDto>> AbrirAsync(
-        ObterAcessoAoArquivoDaAvaliacaoQuery query, LeitorDosCadastros leitor, CancellationToken cancellationToken)
+        ObterAcessoAoArquivoDaAvaliacaoQuery query, CancellationToken cancellationToken)
     {
         Result<CadastroPermitido> permitido = await cadastros
-            .ExigirAsync(query.AtoAutorizado, query.AvaliacaoId, leitor, cancellationToken).ConfigureAwait(false);
+            .ExigirAsync(query.AtoAutorizado, query.ProcessoSeletivoId, query.AvaliacaoId, cancellationToken).ConfigureAwait(false);
         if (permitido.IsFailure) return Result<AcessoArquivoDoCandidatoDto>.Failure(permitido.Error!);
 
+        LeitorDosCadastros leitor = permitido.Value!.Leitor;
         CadastroNaVersao cadastro = permitido.Value!.NaVersao;
         ArquivoDaApresentacao? arquivo = await QuePodeSerAbertoAsync(query.ArquivoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
         if (arquivo is null) return NaoEncontrado();

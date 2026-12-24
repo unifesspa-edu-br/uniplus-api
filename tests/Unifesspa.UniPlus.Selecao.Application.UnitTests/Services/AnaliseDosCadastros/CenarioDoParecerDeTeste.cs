@@ -237,6 +237,16 @@ internal sealed class CenarioDoParecerDeTeste
         Processos.ObterVersaoVigenteAsync(_processoId, Instante, Arg.Any<CancellationToken>()).Returns(outra);
     }
 
+    /// <summary>Na versão que a chamada segue, a mesma banca passa a decidir por votação; a vigente continua de ato individual.</summary>
+    internal void VotarNaVersaoDaChamada()
+    {
+        BancaDaEtapa votacao = BancaQueAvaliaCadastrosDeTeste.Criar(modo: ModoDeDeliberacao.ColegiadaComVotacao);
+        BancaDaEtapa mesmaBanca = BancaDaEtapa.ReconstruirDosDadosSalvos(_banca.Chave, _banca.Id, votacao.Tipo, votacao.RegraDeDeliberacao);
+        DivulgacaoDeTeste.ConfigurarVersao(Processos, _codecs, _versaoDaChamada, Configuracao(
+            [FaseSemHomologacao(Fase, BancaDeHomologacao("banca_da_fase"))],
+            Etapa("entrevista", "ENTREVISTA", notaDeOrigemNoEnem: false, Fase, [mesmaBanca])));
+    }
+
     internal void CancelarAInscricao() => InscricaoNaSituacao(SituacaoInscricao.Cancelada);
 
     private void InscricaoNaSituacao(SituacaoInscricao situacao) =>
@@ -262,8 +272,8 @@ internal sealed class CenarioDoParecerDeTeste
             .Returns(new CadastroRecebido(Avaliacao, Encaminhamento) { VersaoDaAvaliacao = VersaoDaLinha });
         PedidoSobreOCadastro pedido = Pedido();
         LeituraDoCadastroParaOParecer leitura = new(new QuemLeOsCadastros(Verificador, Designacoes, Autoria()), Reader,
-            new AcessoAoCadastro(Reader, Verificador, new ConfiguracaoVigenteDoProcesso(Processos, _codecs), InicioDaAnalise(), TimeProvider.System),
-            null!, null!);
+            new AcessoAoCadastro(new(Verificador, Designacoes, Autoria()), Reader, Verificador,
+                new ConfiguracaoVigenteDoProcesso(Processos, _codecs), InicioDaAnalise(), TimeProvider.System), null!, null!);
         return leitura.LerAsync(new(_processoId, Ato, avaliacaoId, pedido.Precondicao, null, Aceite()), CancellationToken.None);
     }
 

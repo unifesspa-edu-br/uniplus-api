@@ -12,7 +12,10 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
@@ -49,6 +52,23 @@ public sealed class LeituraDoCadastroParaADevolucaoTests
 
         resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(AtoDaBancaErrorCodes.DesignacaoMudou);
         await cenario.Reader.DidNotReceiveWithAnyArgs().ObterAsync(default!, default, default);
+    }
+
+    [Fact]
+    public async Task Ler_ChamadaComVotacaoEVigenteIndividual_RespondeNaoEncontradoSemLerOsDocumentos()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(
+            BancaQueAvaliaCadastrosDeTeste.Criar(tipo: TipoDeBanca.AnaliseDocumental, modo: ModoDeDeliberacao.ColegiadaComVotacao), DeQuemConduz);
+        CadastroRecebido cadastro = cenario.Receber(cenario.Publicar());
+        BancaDaEtapa individual = BancaQueAvaliaCadastrosDeTeste.Criar(tipo: TipoDeBanca.AnaliseDocumental);
+        cenario.Processo.Publicar([BancasDaChamadaDeTeste.Etapa(1, null, BancaDaEtapa.ReconstruirDosDadosSalvos(
+            cenario.Banca.Chave, cenario.Banca.Id, individual.Tipo, individual.RegraDeDeliberacao))]);
+
+        Result<CadastroLidoParaADevolucao> resultado = await cenario.LerParaADevolucaoAsync(cadastro.Avaliacao.Id);
+
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(AvaliacaoDaConvocacaoErrorCodes.NaoEncontrada);
+        await cenario.Envios.DidNotReceiveWithAnyArgs().ListarAsync(default!, default);
+        await cenario.Envios.DidNotReceiveWithAnyArgs().ListarDocumentosAsync(default!, default);
     }
 
     [Fact]

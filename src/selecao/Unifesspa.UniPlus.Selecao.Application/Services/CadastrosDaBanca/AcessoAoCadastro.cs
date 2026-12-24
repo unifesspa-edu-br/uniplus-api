@@ -14,28 +14,48 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>Um cadastro que quem consulta pode abrir.</summary>
+/// <param name="Leitor">Quem consulta.</param>
 /// <param name="Recebido">O cadastro, com a convocação que a banca recebeu.</param>
 /// <param name="NaVersao">A banca na versão da configuração que a chamada segue.</param>
-internal sealed record CadastroPermitido(CadastroRecebido Recebido, CadastroNaVersao NaVersao);
+internal sealed record CadastroPermitido(LeitorDosCadastros Leitor, CadastroRecebido Recebido, CadastroNaVersao NaVersao);
 
 /// <summary>
-/// Decide se a pessoa pode abrir um cadastro, para quem mostra o conteúdo dele ou abre um arquivo. O que não existe, o de outra banca e o
-/// que a pessoa não pode abrir têm a mesma recusa. A consulta da avaliação da inscrição é decidida e registrada antes de ler a versão.
-/// Quem pode abrir o cadastro espera o fim do período de envio.
+/// Diz quem lê os cadastros da banca: o que a lista e o resumo precisam saber de quem consulta e se a pessoa abre um cadastro, para quem
+/// mostra o conteúdo dele ou abre um arquivo. Na banca de ato individual, a pessoa abre o que está com ela, e quem conduz abre todos; na
+/// que decide por votação, todos os que a compõem abrem todos. O modo é o da versão que a chamada segue. Quem pode abrir o cadastro espera
+/// o fim do período de envio.
 /// </summary>
-public sealed class AcessoAoCadastro(ICadastrosDaBancaReader reader, IVerificadorDeAcesso verificador,
+public sealed class AcessoAoCadastro(QuemLeOsCadastros quemLe, ICadastrosDaBancaReader reader, IVerificadorDeAcesso verificador,
     ConfiguracaoVigenteDoProcesso configuracoes, InicioDaAnaliseDaConvocacao inicioDaAnalise, TimeProvider relogio)
 {
-    internal async Task<Result<CadastroPermitido>> ExigirAsync(
-        AtoAutorizadoDaBanca ato, Guid avaliacaoId, LeitorDosCadastros leitor, CancellationToken cancellationToken)
+    /// <summary>Quem consulta a lista, o resumo e a busca, com as versões em que a banca vota, de que dependem a situação e o filtro por situação.</summary>
+    internal async Task<Result<LeitorDosCadastros>> IdentificarLeitorAsync(
+        AtoAutorizadoDaBanca ato, Guid processoId, CancellationToken cancellationToken)
     {
-        CadastroRecebido? cadastro = await reader.ObterAsync(leitor.Visiveis, avaliacaoId, cancellationToken).ConfigureAwait(false);
-        if (cadastro is null || !leitor.PodeAbrir(cadastro.Avaliacao))
-        {
-            return Result<CadastroPermitido>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
-        }
+        Result<LeitorDosCadastros> leitor = await quemLe.IdentificarAsync(ato, processoId, cancellationToken).ConfigureAwait(false);
+        return leitor.IsFailure
+            ? leitor
+            : Result<LeitorDosCadastros>.Success(leitor.Value! with
+            {
+                VersoesComVotacao = await VersoesComVotacaoAsync(leitor.Value!.BancaId, processoId, cancellationToken).ConfigureAwait(false),
+            });
+    }
 
-        DomainError? semAcesso = await RecusaDoAcessoAInscricaoAsync(ato, cadastro.Encaminhamento,
+    /// <summary>
+    /// O cadastro, para quem pode abri-lo. O que não existe, o de outra banca e o que a pessoa não pode abrir têm a mesma recusa. A versão
+    /// que a chamada segue é lida antes do registro do acesso, porque é ela que diz o modo de decidir, e a configuração não é dado da
+    /// pessoa. A consulta da avaliação da inscrição é decidida e registrada antes de o conteúdo do cadastro ser lido.
+    /// </summary>
+    internal async Task<Result<CadastroPermitido>> ExigirAsync(
+        AtoAutorizadoDaBanca ato, Guid processoId, Guid avaliacaoId, CancellationToken cancellationToken)
+    {
+        Result<LeitorDosCadastros> leitor = await quemLe.IdentificarAsync(ato, processoId, cancellationToken).ConfigureAwait(false);
+        if (leitor.IsFailure) return Result<CadastroPermitido>.Failure(leitor.Error!);
+
+        CadastroPermitido? cadastro = await QueAbreAsync(leitor.Value!, avaliacaoId, cancellationToken).ConfigureAwait(false);
+        if (cadastro is null) return Result<CadastroPermitido>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
+
+        DomainError? semAcesso = await RecusaDoAcessoAInscricaoAsync(ato, cadastro.Recebido.Encaminhamento,
             PermissaoSelecao.AvaliacoesConsultar.Requisito, cancellationToken).ConfigureAwait(false);
         return semAcesso is null
             ? await DepoisDoEnvioAsync(cadastro, cancellationToken).ConfigureAwait(false)
@@ -75,19 +95,13 @@ public sealed class AcessoAoCadastro(ICadastrosDaBancaReader reader, IVerificado
         return acesso == ResultadoDoAcesso.Permitido ? null : AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, naoEncontrado);
     }
 
-    private async Task<Result<CadastroPermitido>> DepoisDoEnvioAsync(CadastroRecebido cadastro, CancellationToken cancellationToken)
+    private async Task<Result<CadastroPermitido>> DepoisDoEnvioAsync(CadastroPermitido cadastro, CancellationToken cancellationToken)
     {
-        Result<CadastroPermitido> permitido = await NaVersaoDaChamadaAsync(cadastro, cancellationToken).ConfigureAwait(false);
-        if (permitido.IsFailure)
-        {
-            return permitido;
-        }
-
-        EncaminhamentoDaConvocacao encaminhamento = cadastro.Encaminhamento;
+        EncaminhamentoDaConvocacao encaminhamento = cadastro.Recebido.Encaminhamento;
         Result<InicioDaAnalise> inicio = await inicioDaAnalise.LerDaChamadaAsync(
             encaminhamento.ProcessoSeletivoId, encaminhamento.ChamadaId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         DomainError? recusa = inicio.IsFailure ? inicio.Error : inicio.Value!.Recusa();
-        return recusa is null ? permitido : Result<CadastroPermitido>.Failure(recusa);
+        return recusa is null ? Result<CadastroPermitido>.Success(cadastro) : Result<CadastroPermitido>.Failure(recusa);
     }
 
     private static ResourceContext Recurso(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento) => AcessoAoProcesso.AvaliacaoDaInscricao(
@@ -97,15 +111,46 @@ public sealed class AcessoAoCadastro(ICadastrosDaBancaReader reader, IVerificado
         Recurso(ato, encaminhamento).ComCampo(ConjuntoBasicoDaInscricao.Cpf, ocorrencia: null).Value!;
 
     /// <summary>
-    /// A banca na versão que a chamada segue; a que nela não distribui cadastros não tem este cadastro. Quem chama já conferiu o acesso.
+    /// A banca na versão que a chamada segue, para quem registra o parecer ou devolve o cadastro: a que nela não distribui cadastros não
+    /// tem este cadastro. Quem chama já conferiu o acesso.
     /// </summary>
-    internal async Task<Result<CadastroPermitido>> NaVersaoDaChamadaAsync(CadastroRecebido cadastro, CancellationToken cancellationToken)
+    internal async Task<Result<CadastroNaVersao>> NaVersaoDaChamadaAsync(CadastroRecebido cadastro, CancellationToken cancellationToken)
     {
         EncaminhamentoDaConvocacao encaminhamento = cadastro.Encaminhamento;
-        ConfiguracaoVigente versao = (await ConfiguracaoDaBancaDoAto.VersoesDasChamadasAsync(configuracoes, encaminhamento.ProcessoSeletivoId,
-            [encaminhamento.VersaoConfiguracaoId], cancellationToken).ConfigureAwait(false))[encaminhamento.VersaoConfiguracaoId];
+        ConfiguracaoVigente versao = await LerVersaoDaChamadaAsync(encaminhamento, cancellationToken).ConfigureAwait(false);
         return BancaQueAnalisaCadastros.QueDistribui(versao.Configuracao, encaminhamento.BancaId) is { } banca
-            ? Result<CadastroPermitido>.Success(new(cadastro, new(versao, banca, encaminhamento)))
-            : Result<CadastroPermitido>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
+            ? Result<CadastroNaVersao>.Success(new(versao, banca, encaminhamento))
+            : Result<CadastroNaVersao>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
+    }
+
+    // Só a versão que a chamada segue diz se o cadastro que não está com a pessoa abre para ela.
+    private async Task<CadastroPermitido?> QueAbreAsync(LeitorDosCadastros leitor, Guid avaliacaoId, CancellationToken cancellationToken)
+    {
+        CadastroRecebido? cadastro = await reader.ObterAsync(leitor.Visiveis, avaliacaoId, cancellationToken).ConfigureAwait(false);
+        if (cadastro is null) return null;
+
+        EncaminhamentoDaConvocacao encaminhamento = cadastro.Encaminhamento;
+        ConfiguracaoVigente versao = await LerVersaoDaChamadaAsync(encaminhamento, cancellationToken).ConfigureAwait(false);
+        if (BancaQueAnalisaCadastros.QueAnalisa(versao.Configuracao, encaminhamento.BancaId) is not { } banca) return null;
+
+        LeitorDosCadastros comOModo = leitor with
+        {
+            VersoesComVotacao = BancaQueAnalisaCadastros.DecidePorVotacao(banca) ? [encaminhamento.VersaoConfiguracaoId] : [],
+        };
+        return comOModo.PodeAbrir(cadastro) ? new(comOModo, cadastro, new(versao, banca, encaminhamento)) : null;
+    }
+
+    private async Task<ConfiguracaoVigente> LerVersaoDaChamadaAsync(
+        EncaminhamentoDaConvocacao encaminhamento, CancellationToken cancellationToken) =>
+        (await ConfiguracaoDaBancaDoAto.VersoesDasChamadasAsync(configuracoes, encaminhamento.ProcessoSeletivoId,
+            [encaminhamento.VersaoConfiguracaoId], cancellationToken).ConfigureAwait(false))[encaminhamento.VersaoConfiguracaoId];
+
+    private async Task<IReadOnlyCollection<Guid>> VersoesComVotacaoAsync(Guid bancaId, Guid processoId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<Guid> dasChamadas = await reader.ListarVersoesDasChamadasAsync(bancaId, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, ConfiguracaoVigente> versoes = await ConfiguracaoDaBancaDoAto.VersoesDasChamadasAsync(
+            configuracoes, processoId, dasChamadas, cancellationToken).ConfigureAwait(false);
+        return versoes.Where(versao => BancaQueAnalisaCadastros.QueAnalisa(versao.Value.Configuracao, bancaId) is { } banca
+            && BancaQueAnalisaCadastros.DecidePorVotacao(banca)).Select(static versao => versao.Key).ToArray();
     }
 }

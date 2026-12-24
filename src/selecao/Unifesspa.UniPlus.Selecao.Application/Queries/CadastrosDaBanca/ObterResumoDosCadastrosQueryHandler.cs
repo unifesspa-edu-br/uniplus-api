@@ -10,12 +10,12 @@ public static class ObterResumoDosCadastrosQueryHandler
 {
     [NonTransactional]
     public static async Task<Result<ResumoDosCadastrosDto>> Handle(
-        ObterResumoDosCadastrosQuery query, QuemLeOsCadastros quemLe, ResumoDosCadastros resumo, CancellationToken cancellationToken)
+        ObterResumoDosCadastrosQuery query, AcessoAoCadastro acesso, ResumoDosCadastros resumo, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        ArgumentNullException.ThrowIfNull(quemLe);
+        ArgumentNullException.ThrowIfNull(acesso);
         ArgumentNullException.ThrowIfNull(resumo);
-        Result<LeitorDosCadastros> leitor = await quemLe.IdentificarAsync(query.AtoAutorizado, query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        Result<LeitorDosCadastros> leitor = await acesso.IdentificarLeitorAsync(query.AtoAutorizado, query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return leitor.IsFailure
             ? Result<ResumoDosCadastrosDto>.Failure(leitor.Error!)
             : await resumo.ResumirAsync(query.ProcessoSeletivoId, leitor.Value!, cancellationToken).ConfigureAwait(false);
