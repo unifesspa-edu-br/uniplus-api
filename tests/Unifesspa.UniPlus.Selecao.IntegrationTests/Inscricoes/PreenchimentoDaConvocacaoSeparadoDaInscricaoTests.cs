@@ -7,7 +7,9 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
@@ -62,18 +64,17 @@ public sealed class PreenchimentoDaConvocacaoSeparadoDaInscricaoTests(InscricaoD
         contagens.Opcoes.Should().ContainSingle().Which.OfertaCursoId.Should().Be(OfertaDoProcesso);
     }
 
-    [Fact(DisplayName = "O formulário enviado só para uma convocação conta como enviado no processo, mas não como envio da inscrição")]
-    public async Task Envios_SoDeConvocacao_ContamNoProcessoENaoNaInscricao()
+    [Fact(DisplayName = "O formulário enviado só para uma convocação não conta como envio da inscrição")]
+    public async Task Envios_SoDeConvocacao_NaoContamNaInscricao()
     {
         Inscricao inscricao = await GravarInscricaoAsync(comprovanteNumero: null);
         await new CenarioDaConvocacaoGravada(_cenario).GravarPreenchimentoAsync(inscricao.Id);
         await using UniPlusDbContext contexto = _cenario.CriarDbContext();
-        EnviosDeFormulario envios = new(contexto);
 
-        bool noProcesso = await envios.ExisteNoProcessoAsync(inscricao.ProcessoSeletivoId, FormularioDeTeste.CodigoDaInscricao, CancellationToken.None);
+        IReadOnlyList<EnvioDeFormulario> daInscricao = await new EnviosDeFormulario(contexto).PorInscricaoAsync(inscricao.ProcessoSeletivoId, inscricao.Id);
 
-        noProcesso.Should().BeTrue();
-        (await EnviosDeFormulario.Enviados(contexto.PreenchimentosDoFormulario).AnyAsync(p => p.InscricaoId == inscricao.Id)).Should().BeFalse();
+        (await contexto.PreenchimentosDoFormulario.CountAsync(p => p.InscricaoId == inscricao.Id && p.Situacao == SituacaoDoPreenchimento.Enviado)).Should().Be(1);
+        daInscricao.Should().BeEmpty();
     }
 
     [Theory(DisplayName = "O banco recusa preenchimento com a convocação pela metade")]
