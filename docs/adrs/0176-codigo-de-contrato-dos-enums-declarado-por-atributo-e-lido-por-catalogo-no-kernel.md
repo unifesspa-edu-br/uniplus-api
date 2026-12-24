@@ -141,3 +141,9 @@ O formato e as regras da emenda 5 valem também para o código da página, do gr
 **Decisão.** A quantidade que decide o rótulo vem do catálogo na Configuração e no rascunho da Seleção. No processo publicado, vem do conteúdo congelado: do tipo de campo do item coletado, do dado derivado congelado e do metadado do gatilho; nunca do catálogo vivo. O formulário portável e as regras do formulário apresentado levam só o código. Só o dado de opção tem vários valores, e o catálogo recusa o contrário.
 
 **Consequência.** Complementa a emenda 1. O congelamento não guarda a quantidade de cada dado: ela se deduz do que já é congelado.
+
+## Emenda 9 (2026-12-24) — campo que aceita códigos de mais de um enum
+
+**Decisão.** O campo de texto que aceita códigos de mais de um enum leva uma marca `AceitaCodigosDe<T>` por enum, e o contrato publica a união dos componentes dos códigos. Os códigos não se repetem entre esses enums, e só o campo de texto simples usa a união; coleção com mais de um enum faz a geração do contrato falhar.
+
+**Consequência.** Cada código e rótulo continua declarado num só lugar. O filtro marcado lê o texto em cada enum e recusa só quando nenhum o reconhece.
