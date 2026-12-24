@@ -21,7 +21,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 internal sealed class CiclosDosItensDoEdital
 {
-    private readonly ILookup<OcorrenciaDaPublicacao, long> _ordensDasDeclaracoes;
+    private readonly ILookup<string, long> _ordensDasDeclaracoes;
 
     public CiclosDosItensDoEdital(CadeiasDosProdutosPrevistos cadeias, IEnumerable<CicloNovoDeclaradoNaVersao> declaracoes)
     {
@@ -29,7 +29,7 @@ internal sealed class CiclosDosItensDoEdital
         ArgumentNullException.ThrowIfNull(declaracoes);
 
         Cadeias = cadeias;
-        _ordensDasDeclaracoes = declaracoes.ToLookup(static d => OcorrenciaDaPublicacao.DoItem(d.Item.Chave), static d => d.OrdemDeRegistroDoAtoDaRetificacao);
+        _ordensDasDeclaracoes = declaracoes.ToLookup(static d => d.Item.Chave, static d => d.OrdemDeRegistroDoAtoDaRetificacao, StringComparer.Ordinal);
     }
 
     /// <summary>Os atos do processo agrupados por item e ciclo, de onde os ciclos saem.</summary>
@@ -76,8 +76,9 @@ internal sealed class CiclosDosItensDoEdital
             .Any(definitivo => CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(itens[definitivo].Chave)).EstaPublicado);
     }
 
+    // A declaração é do item: vale para a publicação de cada chamada e banca dele.
     private bool DeclaradoDepoisDe(OcorrenciaDaPublicacao ocorrencia, AtoDoProcesso publicacao) =>
-        _ordensDasDeclaracoes[ocorrencia].Any(ordem => ordem > publicacao.OrdemDeRegistro);
+        _ordensDasDeclaracoes[ocorrencia.ItemDoEdital].Any(ordem => ordem > publicacao.OrdemDeRegistro);
 
     private static AtoDoProcesso? SubstituidaPor(IReadOnlyList<AtoDoProcesso> publicacoes, AtoDoProcesso publicacao) =>
         publicacao.IdDaPublicacaoSubstituida is { } substituida

@@ -78,6 +78,19 @@ public sealed class DeclaracoesDeCicloNovoDasVersoesTests
         ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(_preliminar.Chave)).Should().Be(new CicloVigenteDoItem(2, null, publicacao));
     }
 
+    [Fact(DisplayName = "A declaração é do item: o resultado publicado por chamada também passa ao ciclo seguinte")]
+    public void CicloVigente_PublicacaoPorChamada_SegueADeclaracaoDoItem()
+    {
+        Guid chamadaId = Guid.CreateVersion7();
+        AtoDoProcesso publicacao = NovoAto(Guid.CreateVersion7(), CenarioDaPublicacaoDoProdutoDoEdital.Materia,
+            PublicacaoDoItemDoEdital.Original(_preliminar, 1, contexto: new ContextoDaPublicacao(chamadaId, Guid.CreateVersion7())));
+        CiclosDosItensDoEdital ciclos = new(CadeiasDosProdutosPrevistos.De([publicacao]), [new(_preliminar, 1)]);
+        OcorrenciaDaPublicacao daChamada = new(_preliminar.Chave, chamadaId, BancaId: null);
+
+        ciclos.CicloVigenteDe(daChamada).Should().Be(new CicloVigenteDoItem(2, null, publicacao));
+        ciclos.PublicacoesSubstituidasDe(daChamada).Should().Equal(publicacao);
+    }
+
     [Fact(DisplayName = "Ato da retificação ausente do registro de atos falha em vez de virar nenhum ciclo")]
     public async Task LerAsync_AtoCriadorAusente_Falha()
     {
