@@ -11,6 +11,7 @@ public static class RegistroDasConvocacoesNaApplication
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddScoped<AcessoAConvocacao>();
+        services.AddScoped<AvaliacaoDoFormularioDaConvocacao>();
         services.AddScoped<AberturaDoFormularioDaConvocacao>();
         services.AddScoped<PreviaDoFormularioDaConvocacao>();
         services.AddScoped<AberturaDoPreenchimentoDaConvocacao>();

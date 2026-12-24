@@ -29,9 +29,9 @@ internal sealed class CenarioDoEnvioDoFormulario
     private readonly IDocumentoDaInscricaoRepository _repositorioDeDocumentos = Substitute.For<IDocumentoDaInscricaoRepository>();
     private readonly ICorrecaoPendenteRepository _correcoes = Substitute.For<ICorrecaoPendenteRepository>();
 
-    internal CenarioDoEnvioDoFormulario(EnvelopeReidratado? versaoLida = null)
+    internal CenarioDoEnvioDoFormulario(EnvelopeReidratado? versaoLida = null, params IReadOnlyList<EnvelopeReidratado> anteriores)
     {
-        Convocacao = new CenarioDoRascunhoDaConvocacao(versaoLida);
+        Convocacao = new CenarioDoRascunhoDaConvocacao(versaoLida, anteriores);
         Convocacao.ConvocacaoPedida = Convocacao.ConvocacaoId;
         Convocacao.Precondicao = Convocacao.PrecondicaoAtual;
         Convocacao.Recebido = new(CenarioDoRascunhoDaConvocacao.Resposta(CenarioDoRascunhoDaConvocacao.Dado, "Pescadora"));
@@ -84,7 +84,7 @@ internal sealed class CenarioDoEnvioDoFormulario
             _repositorioDeDocumentos, _correcoes, new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao());
         ConferenciaDoEnvioDaConvocacao conferencia = new(new AberturaDoPreenchimentoDaConvocacao(Convocacao.Preenchimentos, relogio),
             new ConferenciaDasRespostasDoEnvio(new ConferenciaDoEnderecoDaInscricao(Geo), new ConferenciaDosMunicipiosDaInscricao(Geo)),
-            new ArquivosDoFormularioDaConvocacao(enviados, Convocacao.Preenchimentos, _correcoes, relogio), Convocacao.Preenchimentos);
+            new ArquivosDoFormularioDaConvocacao(enviados, Convocacao.Preenchimentos, _correcoes, relogio), Convocacao.Avaliacao());
         return new(conferencia, Convocacao.Inscricoes, Avaliacoes,
             new RegistroDoEnvioDaConvocacao(Convocacao.Preenchimentos, Vinculo, HistoricoDosDocumentos, Comprovantes));
     }

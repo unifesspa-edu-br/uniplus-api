@@ -166,7 +166,7 @@ internal sealed class CenarioDoEnvioNaConvocacao
         Result<FormularioDeUmaConvocacao> pedido = await Convocacao.Acesso().ObterFormularioAsync(Convocacao.ProcessoId,
             new(Convocacao.ConvocacaoId, CenarioDoRascunhoDaConvocacao.Formulario), Convocacao.Usuario, CancellationToken.None);
         PreviaDoFormularioDaConvocacao previa = new(Convocacao.Preenchimentos, Substitute.For<IEnderecoNoAcervoPublico>(),
-            ArquivosDoFormulario(Enviados(), new RelogioFixo(Convocacao.Agora)));
+            ArquivosDoFormulario(Enviados(), new RelogioFixo(Convocacao.Agora)), Convocacao.Avaliacao());
         return await previa.AvaliarAsync(pedido.Value!, new(), CancellationToken.None);
     }
 

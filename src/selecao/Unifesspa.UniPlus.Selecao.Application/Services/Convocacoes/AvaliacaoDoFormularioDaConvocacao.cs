@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.ProcessosSeletivos.Dados;
 using Domain.Services;
 using Domain.ValueObjects;
 
@@ -21,43 +22,60 @@ internal sealed record AvaliacaoDaConvocacao(ContextoDaVersaoFixada Contexto, Re
 /// Avalia o formulário de uma convocação na versão fixada pela chamada: a modalidade é a da convocação, o que foi respondido
 /// na inscrição e nos formulários anteriores que alcançam este entra como já respondido, e só as respostas deste formulário
 /// estão em preenchimento. No envio, as páginas dele contam como concluídas. A idade, a faixa etária e a residência são sempre as da
-/// inscrição, que é onde se perguntam o nascimento e o endereço residencial.
+/// inscrição, que é onde se perguntam o nascimento e o endereço residencial. O que a inscrição não gravou se calcula com a mesma data de
+/// referência que a banca usa (ADR-0181).
 /// </summary>
-internal static class AvaliacaoDoFormularioDaConvocacao
+public sealed class AvaliacaoDoFormularioDaConvocacao(
+    IPreenchimentoDaConvocacaoRepository preenchimentos, DatasDeReferenciaDasVersoesDivulgadas versoes)
 {
     /// <summary>O que o formulário admite e as regras dele, na versão da chamada e para o curso da convocação.</summary>
-    public static Result<ContextoDaVersaoFixada> Contexto(FormularioDeUmaConvocacao pedido) => ContextoDaVersaoFixadaResolver.ParaAsOpcoes(
+    internal static Result<ContextoDaVersaoFixada> Contexto(FormularioDeUmaConvocacao pedido) => ContextoDaVersaoFixadaResolver.ParaAsOpcoes(
         pedido.Convocacao.Versao.Lida, pedido.Convocacao.Convocacao.GrupoDeVagasDeOrigem.OfertaCursoId, null, [pedido.Pedido.Formulario]);
 
     /// <summary>Lê o que os formulários anteriores guardaram e avalia as respostas em preenchimento diante disso.</summary>
-    public static async Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(
-        FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento,
-        IPreenchimentoDaConvocacaoRepository preenchimentos, CancellationToken cancellationToken)
+    internal async Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(
+        FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento, CancellationToken cancellationToken)
     {
         Result<ContextoDaVersaoFixada> contexto = Contexto(pedido);
         return contexto.IsFailure
             ? Result<AvaliacaoDaConvocacao>.Failure(contexto.Error!)
-            : await AvaliarAsync(contexto.Value!, pedido, preenchimento, preenchimentos, cancellationToken).ConfigureAwait(false);
+            : await AvaliarAsync(contexto.Value!, pedido, preenchimento, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A mesma avaliação, com o contexto já lido. O dia do preenchimento, quando há, decide os limites de data.</summary>
-    public static async Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(
-        ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento,
-        IPreenchimentoDaConvocacaoRepository preenchimentos, CancellationToken cancellationToken)
+    internal async Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(
+        ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento, CancellationToken cancellationToken)
     {
+        Result<IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>> datas = await DatasDaInscricaoAsync(contexto, pedido, cancellationToken).ConfigureAwait(false);
+        if (datas.IsFailure) return Result<AvaliacaoDaConvocacao>.Failure(datas.Error!);
+
         RespostasDosFormulariosAnteriores anteriores = await RespostasDosFormulariosAnteriores
             .LerAsync(pedido, preenchimentos, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> resultado = AvaliacaoDaInscricaoPorOpcao.Avaliar(
-            contexto, Entrada(contexto, pedido, preenchimento, anteriores));
+            contexto, Entrada(contexto, pedido, preenchimento, (anteriores, Conhecidos(pedido, datas.Value!))));
         return resultado.IsFailure
             ? Result<AvaliacaoDaConvocacao>.Failure(resultado.Error!)
             : Result<AvaliacaoDaConvocacao>.Success(new AvaliacaoDaConvocacao(contexto, resultado.Value!));
     }
 
+    // A data gravada na inscrição prevalece sobre as das versões, e a versão da chamada sem data nenhuma não cita dado que dependa dela:
+    // nos dois casos, as outras versões não precisam ser lidas.
+    private async Task<Result<IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>>> DatasDaInscricaoAsync(
+        ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido, CancellationToken cancellationToken)
+    {
+        if (pedido.Inscricao.Formulario.ReferenciaDaFaixaEtaria is not null || contexto.DatasDeReferenciaDosDados.Count == 0)
+            return Result<IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>>.Success([]);
+
+        DatasIntroduzidasPelasVersoes datas = await versoes.LerAsync(
+            pedido.Inscricao.ProcessoSeletivoId, pedido.Convocacao.Versao.Congelada.NumeroVersao, cancellationToken).ConfigureAwait(false);
+        return datas.ParaAInscricaoFixadaEm(pedido.Inscricao.Formulario.VersaoFormularioId);
+    }
+
     private static EntradaDaAvaliacaoDaInscricao Entrada(
         ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento,
-        RespostasDosFormulariosAnteriores anteriores)
+        (RespostasDosFormulariosAnteriores Anteriores, Dictionary<string, DadoResolvido> Conhecidos) lidos)
     {
+        RespostasDosFormulariosAnteriores anteriores = lidos.Anteriores;
         FormularioDaInscricao enviado = pedido.Inscricao.Formulario;
         RespostasEmPreenchimento daInscricao = RespostasEmPreenchimento.Guardadas(enviado.Preenchimento);
         RespostasEmPreenchimento dosAnteriores = RespostasEmPreenchimento.Guardadas(anteriores.Guardado);
@@ -66,7 +84,7 @@ internal static class AvaliacaoDoFormularioDaConvocacao
                 Somados(anteriores.Definicoes, enviado.DefinicoesDasRespostas, contexto.Admitidas.Definicoes)),
             new(Somados(daInscricao.Respostas, dosAnteriores.Respostas, preenchimento.Respostas),
                 Somados(daInscricao.Grupos, dosAnteriores.Grupos, preenchimento.Grupos),
-                Conhecidos(contexto, pedido),
+                lidos.Conhecidos,
                 PaginasConcluidas(contexto, pedido, preenchimento, anteriores),
                 preenchimento.Envio,
                 preenchimento.Apresentacoes));
@@ -87,10 +105,11 @@ internal static class AvaliacaoDoFormularioDaConvocacao
         return somados;
     }
 
-    private static Dictionary<string, DadoResolvido> Conhecidos(ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido)
+    private static Dictionary<string, DadoResolvido> Conhecidos(
+        FormularioDeUmaConvocacao pedido, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas)
     {
         Dictionary<string, DadoResolvido> conhecidos = new(
-            DerivadosDoSistemaInscricao.DaInscricaoEnviada(pedido.Inscricao.Formulario, contexto.DatasDeReferenciaDosDados,
+            DerivadosDoSistemaInscricao.DaInscricaoEnviada(pedido.Inscricao.Formulario, datas,
                 DerivadosDoSistema.Dependencias.Keys.ToHashSet(StringComparer.Ordinal)),
             StringComparer.Ordinal);
         conhecidos[ModalidadeDoCandidato.DadoDaConvocacao] = DadoResolvido.Resolvido(

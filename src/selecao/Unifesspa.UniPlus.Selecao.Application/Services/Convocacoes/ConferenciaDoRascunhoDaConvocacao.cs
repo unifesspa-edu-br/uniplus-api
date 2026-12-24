@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using System.Text.Json;
 
 using Domain.Entities;
-using Domain.Interfaces;
 using Domain.Services;
 using Domain.ValueObjects;
 
@@ -21,7 +20,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 /// enviado e as recusas das respostas saem juntos.
 /// </summary>
 public sealed class ConferenciaDoRascunhoDaConvocacao(
-    AberturaDoPreenchimentoDaConvocacao abertura, IPreenchimentoDaConvocacaoRepository preenchimentos, ConferenciaDoEnderecoDaInscricao conferenciaDoEndereco)
+    AberturaDoPreenchimentoDaConvocacao abertura, AvaliacaoDoFormularioDaConvocacao avaliacaoDoFormulario, ConferenciaDoEnderecoDaInscricao conferenciaDoEndereco)
 {
     public async Task<Result<PreenchimentoDaConvocacao>> ConferirAsync(
         FormularioDeUmaConvocacao pedido, RascunhoDaConvocacaoRequest recebido, IUserContext userContext, CancellationToken cancellationToken)
@@ -83,8 +82,8 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
     {
         RespostasEmPreenchimento emPreenchimento = RespostasEmPreenchimento.DoCorpo(
             rascunho.Preenchimento.Conteudo.Preenchimento, corpo, rascunho.Contexto.Admitidas);
-        return AvaliacaoDoFormularioDaConvocacao.AvaliarAsync(
-            rascunho.Contexto, rascunho.Pedido, emPreenchimento with { Envio = rascunho.Envio }, preenchimentos, cancellationToken);
+        return avaliacaoDoFormulario.AvaliarAsync(
+            rascunho.Contexto, rascunho.Pedido, emPreenchimento with { Envio = rascunho.Envio }, cancellationToken);
     }
 
     // Só o endereço que ninguém recusou se confere no Geo. Com o Geo fora do ar, a conferência fica para o envio.
