@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 public sealed record AnteciparFimDaSubstituicaoCommand(Guid ProcessoId, Guid FaseId, Guid? EtapaId,
     Guid BancaId, Guid SubstituicaoId) : ICommand<Result>;
 
-public sealed class AntecipacaoDoFimDaSubstituicaoHandler(IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases,
+public sealed class AntecipacaoDoFimDaSubstituicaoHandler(IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases,
     IComposicaoDaBancaRepository repositorio, TimeProvider relogio, IUnitOfWork unidade)
 {
     public async Task<Result> Handle(AnteciparFimDaSubstituicaoCommand comando, CancellationToken cancellationToken)

@@ -39,7 +39,7 @@ public sealed class RetiradaDeIntegranteEConfirmacaoConcorrentesTests(ProcessoSe
 
     private static Task<Result> RetirarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, Guid id)
     {
-        (IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases, IUserContext _, IUnitOfWork unidade) = Colaboradores(t, b);
+        (IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, IUserContext _, IUnitOfWork unidade) = Colaboradores(t, b);
         IntegrantesNaComposicaoHandler handler = new(acesso, fases, Repositorio(t, EsperaMaxima),
             Substitute.For<IInscricaoDoSujeitoNoProcesso>(), unidade);
         return handler.Handle(new RetirarIntegranteDaComposicaoCommand(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, id), default);

@@ -113,7 +113,7 @@ public sealed class AnteciparFimDaSubstituicaoTests
     private sealed class Cenario
     {
         public IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
-        public IUnidadeDaFaseNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+        public IUnidadeDasBancasNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
         public IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();
         public IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
         public SubstituicaoNaBanca Substituicao { get; }

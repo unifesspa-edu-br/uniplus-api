@@ -162,7 +162,7 @@ public sealed class AutorizacaoDaComposicaoDaBancaTests
         public Guid Banca { get; } = banca ?? Guid.NewGuid();
         public Guid Unidade { get; } = Guid.NewGuid();
         public Guid Designacao { get; } = Guid.NewGuid();
-        public IUnidadeDaFaseNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+        public IUnidadeDasBancasNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
         public IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
         public IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();
         public IUnitOfWork UnidadeDeTrabalho { get; } = Substitute.For<IUnitOfWork>();

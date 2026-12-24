@@ -16,7 +16,7 @@ using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.Atua
 /// Confirma a composição da banca: confere as linhas em montagem e o que já está registrado contra o que a configuração
 /// publicada declara e, sem nenhuma recusa, designa todas pela mesma portaria, no mesmo instante e pela mesma versão.
 /// </summary>
-public sealed class ConfirmacaoDaComposicaoHandler(IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases,
+public sealed class ConfirmacaoDaComposicaoHandler(IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases,
     IComposicaoDaBancaRepository repositorio, LeituraDaDesignacao leitura, AutoriaDoAto autoria, IUnitOfWork unidade)
 {
     private sealed record Preparada(PortariaDeDesignacao Portaria, Guid VersaoConfiguracaoId, DateTimeOffset Instante);

@@ -102,7 +102,7 @@ public sealed class RevogarDesignacaoNaBancaCommandHandlerTests
         private readonly Guid _banca = Guid.NewGuid();
         private readonly Guid _processo = Guid.NewGuid();
         private readonly Guid _fase = Guid.NewGuid();
-        private readonly IUnidadeDaFaseNaVersaoVigente _fases = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+        private readonly IUnidadeDasBancasNaVersaoVigente _fases = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
         private readonly IUserContext _usuario = Substitute.For<IUserContext>();
         internal IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
         internal IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();

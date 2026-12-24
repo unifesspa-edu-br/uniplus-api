@@ -19,7 +19,7 @@ public sealed record IncluirIntegranteNaComposicaoCommand(Guid ProcessoId, Guid 
 public sealed record RetirarIntegranteDaComposicaoCommand(Guid ProcessoId, Guid FaseId, Guid? EtapaId, Guid BancaId,
     Guid DesignacaoId) : ICommand<Result>;
 
-public sealed class IntegrantesNaComposicaoHandler(IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases,
+public sealed class IntegrantesNaComposicaoHandler(IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases,
     IComposicaoDaBancaRepository repositorio, IInscricaoDoSujeitoNoProcesso inscricoes, IUnitOfWork unidade)
 {
     public async Task<Result<Guid>> Handle(IncluirIntegranteNaComposicaoCommand comando, CancellationToken cancellationToken)

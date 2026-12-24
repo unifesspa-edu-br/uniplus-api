@@ -37,7 +37,7 @@ public sealed record RegistrarSubstituicaoNaBancaCommand(Guid ProcessoId, Guid F
     public override string ToString() => nameof(RegistrarSubstituicaoNaBancaCommand);
 }
 
-public sealed class RegistroDaSubstituicaoNaBancaHandler(IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases,
+public sealed class RegistroDaSubstituicaoNaBancaHandler(IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases,
     IComposicaoDaBancaRepository repositorio, SubstituicaoComDesignacaoExistente designacaoExistente,
     SubstituicaoComSuplenteDaPortaria suplenteDaPortaria, IUnitOfWork unidade)
 {

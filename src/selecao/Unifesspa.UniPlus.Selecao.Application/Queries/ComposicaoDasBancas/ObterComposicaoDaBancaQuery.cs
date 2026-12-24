@@ -31,7 +31,7 @@ public sealed record SubstituicaoNaBancaDto(Guid Id, Guid DesignacaoSubstituidaI
 public static class ObterComposicaoDaBancaQueryHandler
 {
     public static async Task<Result<ComposicaoDaBancaDto>> Handle(ObterComposicaoDaBancaQuery query,
-        IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases, IComposicaoDaBancaRepository repositorio,
+        IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, IComposicaoDaBancaRepository repositorio,
         TimeProvider relogio, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
