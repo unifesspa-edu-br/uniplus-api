@@ -236,11 +236,11 @@ public static class AcessoAoProcesso
     }
 
     /// <summary>
-    /// Decide o acesso à banca na unidade da fase que a contém, lida da fase ou da etapa na versão publicada vigente, e
-    /// preserva a recusa do recurso solicitado. A fase ou a etapa que não se resolve é negada sem consultar o ponto de decisão.
+    /// Decide o acesso à banca na unidade que cuida dela na versão publicada vigente: as ações de compor a banca seguem a unidade
+    /// que a etapa declara e, sem ela, a da fase. Preserva a recusa do recurso solicitado. A fase ou a etapa que não se resolve é negada sem consultar o ponto de decisão.
     /// </summary>
     public static async Task<Result> ExigirNaBancaAsync(
-        (IVerificadorDeAcesso Verificador, IUnidadeDaFaseNaVersaoVigente Fases) acesso,
+        (IVerificadorDeAcesso Verificador, IUnidadeDasBancasNaVersaoVigente Fases) acesso,
         (Guid ProcessoId, Guid FaseId, Guid? EtapaId, Guid BancaId) banca,
         PermissaoSelecao permissao, DomainError naoEncontrado, CancellationToken cancellationToken)
     {

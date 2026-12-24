@@ -283,7 +283,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
         private readonly Guid _fase = Guid.NewGuid();
         private readonly Guid _banca;
         private readonly DateTimeOffset _agora = DateTimeOffset.UtcNow;
-        private readonly IUnidadeDaFaseNaVersaoVigente _fases = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+        private readonly IUnidadeDasBancasNaVersaoVigente _fases = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
         private readonly IUserContext _usuario = Substitute.For<IUserContext>();
         public IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
         public IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();

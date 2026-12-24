@@ -146,7 +146,7 @@ public sealed class IntegranteNaComposicaoTests
         public Guid Processo => _processo;
         private readonly Guid _fase = Guid.NewGuid();
         private readonly Guid _banca = Guid.NewGuid();
-        private readonly IUnidadeDaFaseNaVersaoVigente _fases = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+        private readonly IUnidadeDasBancasNaVersaoVigente _fases = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
         public IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
         public IComposicaoDaBancaRepository Repositorio { get; } = Substitute.For<IComposicaoDaBancaRepository>();
         public IInscricaoDoSujeitoNoProcesso Inscricoes { get; } = Substitute.For<IInscricaoDoSujeitoNoProcesso>();

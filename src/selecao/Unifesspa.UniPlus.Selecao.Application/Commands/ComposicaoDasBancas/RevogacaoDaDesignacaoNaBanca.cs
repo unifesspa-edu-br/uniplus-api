@@ -13,13 +13,13 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 public sealed class RevogacaoDaDesignacaoNaBancaHandler
 {
     private readonly IVerificadorDeAcesso _acesso;
-    private readonly IUnidadeDaFaseNaVersaoVigente _fases;
+    private readonly IUnidadeDasBancasNaVersaoVigente _fases;
     private readonly IComposicaoDaBancaRepository _repositorio;
     private readonly IUserContext _usuario;
     private readonly TimeProvider _relogio;
     private readonly IUnitOfWork _unitOfWork;
 
-    public RevogacaoDaDesignacaoNaBancaHandler(IVerificadorDeAcesso acesso, IUnidadeDaFaseNaVersaoVigente fases,
+    public RevogacaoDaDesignacaoNaBancaHandler(IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases,
         IComposicaoDaBancaRepository repositorio, IUserContext usuario, TimeProvider relogio, IUnitOfWork unitOfWork)
     {
         ArgumentNullException.ThrowIfNull(acesso);
