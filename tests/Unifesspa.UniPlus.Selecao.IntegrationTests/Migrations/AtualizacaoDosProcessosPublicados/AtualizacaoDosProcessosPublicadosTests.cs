@@ -100,6 +100,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
         "DescreveOAceiteNoHistoricoDasRespostas",
         "GuardaTipoDaConvocacaoEAtoDaChamada",
         "GuardaAConvocacaoNoPreenchimentoENoComprovante",
+        "AdicionaORegistroDoCalculoDaClassificacao",
     ];
 
     private static void ConferirMigracoesPendentes(string[] pendentes) =>
