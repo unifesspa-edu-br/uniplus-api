@@ -24,9 +24,8 @@ internal static class ResumoDoFormularioDaConvocacao
         Guid convocacaoId, FormularioDaChamada pedido, EnviosNoResumo envios, DateTimeOffset agora)
     {
         string codigo = pedido.Formulario.Codigo.Valor;
-        SituacaoDoPreenchimentoDaConvocacao[] doFormulario = [.. envios.Situacoes.Where(s => s.FormularioCodigo == codigo)];
-        SituacaoDoPreenchimentoDaConvocacao? desta = doFormulario.SingleOrDefault(s => s.ConvocacaoId == convocacaoId);
-        bool jaEnviado = doFormulario.Any(static s => s.Situacao == SituacaoDoPreenchimento.Enviado);
+        SituacaoDoPreenchimentoDaConvocacao? desta = envios.Situacoes.SingleOrDefault(s => s.FormularioCodigo == codigo && s.ConvocacaoId == convocacaoId);
+        bool jaEnviado = envios.Situacoes.Any(s => s.EnvioDe(codigo));
         return new(codigo, pedido.Formulario.Titulo, pedido.Prazo.Inicio, pedido.Prazo.Fim,
             CodigoComRotulo<SituacaoDoPrazoDeEnvio>.De(PrazosDeEnvioDosFormularios.Situacao(pedido.Prazo, agora)),
             desta is null ? null : CodigoComRotulo<SituacaoDoPreenchimento>.De(desta.Situacao),

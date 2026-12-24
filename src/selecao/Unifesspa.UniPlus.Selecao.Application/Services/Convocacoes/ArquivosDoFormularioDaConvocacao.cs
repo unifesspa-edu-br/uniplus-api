@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 
 using Domain.Interfaces;
-using Domain.ProcessosSeletivos.Formularios;
 
 using Inscricoes;
 
@@ -30,9 +29,8 @@ public sealed class ArquivosDoFormularioDaConvocacao(
     internal async Task<ArquivosLidosDaConvocacao> CarregarNoInstanteAsync(
         FormularioDeUmaConvocacao pedido, EnvioDasRespostas envio, CancellationToken cancellationToken)
     {
-        DomainError? foraDoPrazo = PrazosDeEnvioDosFormularios.RecusaDoEnvio(pedido.Pedido.Prazo, envio.Instante, envio.Fuso);
-        EnviosJaFeitos jaFeitos = await EnviosJaFeitos.LerAsync(pedido, preenchimentos, correcoes, cancellationToken).ConfigureAwait(false);
-        PreenchimentoDaConvocacaoQueRecebeArquivo preenchimento = new(pedido, foraDoPrazo, jaFeitos, preenchimentos);
+        PreenchimentoDaConvocacaoQueRecebeArquivo preenchimento = await PreenchimentoDaConvocacaoQueRecebeArquivo
+            .LerAsync(pedido, envio, preenchimentos, correcoes, cancellationToken).ConfigureAwait(false);
         IPermissaoParaAlterarArquivos permissao = await preenchimento.PermissaoAsync(cancellationToken).ConfigureAwait(false);
         ArquivosDaInscricao arquivos = await enviados.CarregarDaConvocacaoAsync(
             pedido.Inscricao.Id, preenchimento.Correcoes, permissao, cancellationToken).ConfigureAwait(false);
