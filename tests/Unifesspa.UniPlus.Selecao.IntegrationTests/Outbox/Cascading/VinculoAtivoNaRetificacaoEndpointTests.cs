@@ -92,7 +92,10 @@ public sealed class VinculoAtivoNaRetificacaoEndpointTests(CascadingFixture fixt
     private void ConferirPreenchimentoMantido(JsonElement antes, JsonElement depois)
     {
         JsonElement formulario = depois.GetProperty("formulario");
-        formulario.GetProperty("respostas").GetRawText().Should().Be(antes.GetProperty("formulario").GetProperty("respostas").GetRawText());
+        JsonElement mantidas = formulario.GetProperty("respostas");
+        JsonElement anteriores = antes.GetProperty("formulario").GetProperty("respostas");
+        JsonElement.DeepEquals(mantidas, anteriores).Should().BeTrue(
+            "a retificação não muda as respostas do rascunho; antes: {0}; depois: {1}", anteriores.GetRawText(), mantidas.GetRawText());
         formulario.GetProperty("aceites").EnumerateArray().Should().ContainSingle()
             .Which.GetProperty("versaoId").GetGuid().Should().Be(_termo!.VersaoId);
     }
