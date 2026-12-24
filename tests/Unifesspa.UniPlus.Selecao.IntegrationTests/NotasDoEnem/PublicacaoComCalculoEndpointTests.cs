@@ -95,7 +95,7 @@ public sealed class PublicacaoComCalculoEndpointTests(CascadingFixture fixture) 
     public async Task Calcular_DuranteAPublicacao_NaoMudaOCalculoPublicado()
     {
         Cenario cenario = await _apoio.PrepararComNotasAsync();
-        RetencaoDaConfirmacaoDaPublicacaoDoItem retencao = new();
+        RetencaoDaConfirmacao retencao = RetencaoDaConfirmacao.DaPublicacaoDoItem();
         await using WebApplicationFactory<HostAssemblyMarker> host = HostQueSeguraAPublicacao(retencao);
         using HttpClient cliente = host.CreateClient();
         Guid publicado = await CalcularAsync(host, cenario);
@@ -109,19 +109,19 @@ public sealed class PublicacaoComCalculoEndpointTests(CascadingFixture fixture) 
         (await CalculosPorAtoAsync(cenario)).Should().BeEquivalentTo(new Dictionary<Guid, Guid> { [ato] = publicado });
     }
 
-    private WebApplicationFactory<HostAssemblyMarker> HostQueSeguraAPublicacao(RetencaoDaConfirmacaoDaPublicacaoDoItem retencao) =>
+    private WebApplicationFactory<HostAssemblyMarker> HostQueSeguraAPublicacao(RetencaoDaConfirmacao retencao) =>
         EsperaPelaTravaNoHost.Derivar(HostComCalculoDeTeste.Criar(fixture, umaOpcao: true)).WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(servicos => servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(retencao))));
 
     /// <summary>Com a publicação retida, muda um dado, pede outro cálculo e só solta a publicação quando ele espera por ela.</summary>
     /// <returns>O cálculo em andamento, dentro de outra tarefa para o chamador não esperar por ele.</returns>
     private async Task<Task<Guid>> CalcularEnquantoPublicaAsync(
-        WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, RetencaoDaConfirmacaoDaPublicacaoDoItem retencao)
+        WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, RetencaoDaConfirmacao retencao)
     {
         int quemSegura = await retencao.AguardarRetidaAsync();
         await _apoio.RenumerarAsync(cenario.Inscricoes[0], "UNI-99999999");
         Task<Guid> calculo = CalcularAsync(host, cenario);
-        await SessaoEsperandoBloqueio.AguardarBloqueadaPorAsync(fixture.ConnectionString, quemSegura, TravaDoProcesso);
+        await SessaoEsperandoBloqueio.AguardarBloqueadaPorAsync(fixture.Factory.Services, quemSegura, TravaDoProcesso);
         retencao.Liberar();
         return calculo;
     }
@@ -156,5 +156,5 @@ public sealed class PublicacaoComCalculoEndpointTests(CascadingFixture fixture) 
         .ToDictionaryAsync(static publicacao => publicacao.AtoDoProcessoId, static publicacao => publicacao.CalculoId));
 
     private static string ChaveDoPreliminar() =>
-        IdentidadeDoItemDoEdital.Dos([HostComCalculoDeTeste.FaseDoResultado], [])[HostComCalculoDeTeste.Resultado.Id].Chave;
+        IdentidadeDoItemDoEdital.Dos([FaseDoResultadoDeTeste.Fase], [])[HostComCalculoDeTeste.Resultado.Id].Chave;
 }

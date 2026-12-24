@@ -44,7 +44,7 @@ internal sealed class CenarioDaPublicacaoConcorrenteComARetificacao : IAsyncDisp
 
     internal ControleDaConfirmacaoDaRetificacao RetencaoDaRetificacao { get; } = new();
 
-    internal RetencaoDaConfirmacaoDaPublicacaoDoItem RetencaoDaPublicacao { get; } = new();
+    internal RetencaoDaConfirmacao RetencaoDaPublicacao { get; } = RetencaoDaConfirmacao.DaPublicacaoDoItem();
 
     internal ConexoesDasRetificacoes Conexoes { get; } = new();
 

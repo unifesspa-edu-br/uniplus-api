@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 
-using System.Globalization;
-
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
@@ -45,16 +43,11 @@ public sealed class LeitorDosCalculosDaClassificacao(UniPlusDbContext dbContext)
 
     private static KeysetSort<CalculoDaClassificacao> DoMaisRecenteAoMaisAntigo(Guid processoSeletivoId, string itemDoEdital) => new(
         [
-            KeysetSortColumn<CalculoDaClassificacao>.For("ciclo", c => c.CicloDoItem, static c => Texto(c.CicloDoItem), SortDirection.Descending),
-            KeysetSortColumn<CalculoDaClassificacao>.For("numero", c => c.NumeroDoCalculo, static c => Texto(c.NumeroDoCalculo), SortDirection.Descending),
+            KeysetSortColumn<CalculoDaClassificacao>.For("ciclo", c => c.CicloDoItem, static c => NumeroDoCursor.Escrever(c.CicloDoItem), SortDirection.Descending),
+            KeysetSortColumn<CalculoDaClassificacao>.For("numero", c => c.NumeroDoCalculo, static c => NumeroDoCursor.Escrever(c.NumeroDoCalculo), SortDirection.Descending),
         ],
-        static (partes, id) => new { CicloDoItem = Numero(partes[0]), NumeroDoCalculo = Numero(partes[1]), Id = id },
+        static (partes, id) => new { CicloDoItem = NumeroDoCursor.Ler(partes[0]), NumeroDoCalculo = NumeroDoCursor.Ler(partes[1]), Id = id },
         CondicoesDoFiltro.De(ParteDoFiltro.De(processoSeletivoId.ToString("D")), ParteDoFiltro.De(itemDoEdital)));
-
-    private static string Texto(int numero) => numero.ToString(CultureInfo.InvariantCulture);
-
-    private static int Numero(string parte) =>
-        int.TryParse(parte, NumberStyles.None, CultureInfo.InvariantCulture, out int numero) ? numero : throw new CursorAnchorMismatchException();
 
     private async Task<TotaisDoCalculoDto> TotaisAsync(CalculoDaClassificacao calculo, IReadOnlyList<QuantidadesDaOferta> ofertas, CancellationToken cancellationToken)
     {
