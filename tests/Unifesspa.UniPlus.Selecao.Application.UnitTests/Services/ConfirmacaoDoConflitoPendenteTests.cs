@@ -54,13 +54,15 @@ public sealed class ConfirmacaoDoConflitoPendenteTests
         resultado[0].Evidencias[0].Forma.Should().Be(FormaDaEvidenciaDoInep.ConflitoPendente);
     }
 
-    [Fact]
-    public async Task ConfirmarAsync_CursoNovoSemAvaliacao_MantemConflitoPendente()
+    [Theory]
+    [InlineData(false, FormaDaEvidenciaDoInep.ConflitoPendente)]
+    [InlineData(true, FormaDaEvidenciaDoInep.ComResultado)]
+    public async Task ConfirmarAsync_CursoNovoSemAvaliacao_SoPendeComLinhaConcorrente(bool eliminada, FormaDaEvidenciaDoInep esperada)
     {
-        (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, _) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo();
+        (ConflitoDoRetornoDoInep conflito, ConfiguracaoPublicada edital, _) = ConflitoDoRetornoDoInepMontadorTests.CenarioDeCursoNovo(eliminada);
         _leitor.ListarAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), "2024", Arg.Any<CancellationToken>()).Returns([conflito]);
         IReadOnlyList<EvidenciasDaInscricaoDoInep> resultado = await new ConfirmacaoDoConflitoPendente(_leitor).ConfirmarAsync([Evidencia(conflito.Inscricao.Id, true)], edital, Guid.NewGuid(), Guid.NewGuid());
-        resultado[0].Evidencias[0].Forma.Should().Be(FormaDaEvidenciaDoInep.ConflitoPendente);
+        resultado[0].Evidencias[0].Forma.Should().Be(esperada);
     }
 
     private Task<IReadOnlyList<EvidenciasDaInscricaoDoInep>> ConfirmarAsync(EvidenciasDaInscricaoDoInep[] evidencias)

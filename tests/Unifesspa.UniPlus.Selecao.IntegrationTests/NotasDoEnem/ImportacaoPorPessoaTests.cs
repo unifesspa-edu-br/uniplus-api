@@ -8,7 +8,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
 
-using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ApoioDaImportacaoDeNotasDeTeste;
@@ -30,7 +29,9 @@ public sealed class ImportacaoPorPessoaTests(CascadingFixture fixture)
         IReadOnlyList<LancamentoVigente> notas = await NotasAsync(cenario);
         notas.Should().HaveCount(15);
         notas.Select(n => n.InscricaoId).Distinct().Should().BeEquivalentTo([cenario.Inscricoes[0], cenario.Inscricoes[1], cenario.Inscricoes[2]]);
-        (await AvaliacoesAsync(cenario)).Should().NotContain(a => a.InscricaoId == cenario.Inscricoes[3]);
+        AvaliacoesDaEtapaLidas lidas = await AvaliacoesAsync(cenario);
+        lidas.Apuradas.Should().NotContain(a => a.InscricaoId == cenario.Inscricoes[3]);
+        lidas.Conflitos.Should().NotContain(c => c.InscricaoId == cenario.Inscricoes[3]);
     }
 
     [Fact]
@@ -71,8 +72,9 @@ public sealed class ImportacaoPorPessoaTests(CascadingFixture fixture)
         await ImportarAsync(client, cenario, Bytes([Linha(Pessoas[0], 1), Linha(Pessoas[0], 1, ["700", "700", "700", "700", "700"])]));
 
         (await NotasAsync(cenario)).Should().HaveCount(5).And.OnlyContain(n => n.InscricaoId == cenario.Inscricoes[1]);
-        (await AvaliacoesAsync(cenario)).Where(a => a.InscricaoId == cenario.Inscricoes[0])
-            .Should().HaveCount(2).And.OnlyContain(a => a.Situacao == SituacaoDaAvaliacao.EmConflito && a.Media == null && a.Areas.Count == 0);
+        AvaliacoesDaEtapaLidas lidas = await AvaliacoesAsync(cenario);
+        lidas.Apuradas.Should().NotContain(a => a.InscricaoId == cenario.Inscricoes[0]);
+        lidas.Conflitos.Should().ContainSingle(c => c.InscricaoId == cenario.Inscricoes[0]);
     }
 
     private async Task<IReadOnlyList<LancamentoVigente>> NotasAsync(Cenario cenario)
@@ -82,10 +84,10 @@ public sealed class ImportacaoPorPessoaTests(CascadingFixture fixture)
         return await leitor.ListarVigentesAsync(cenario.Processo.EtapaDoEnemId, [.. cenario.Inscricoes.Values]);
     }
 
-    private async Task<IReadOnlyList<AvaliacaoVigente>> AvaliacoesAsync(Cenario cenario)
+    private async Task<AvaliacoesDaEtapaLidas> AvaliacoesAsync(Cenario cenario)
     {
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         IAvaliacoesDaEtapaReader leitor = scope.ServiceProvider.GetRequiredService<IAvaliacoesDaEtapaReader>();
-        return await leitor.ListarVigentesAsync(cenario.Processo.EtapaDoEnemId, [.. cenario.Inscricoes.Values]);
+        return await leitor.ListarAsync(cenario.Processo.EtapaDoEnemId, [.. cenario.Inscricoes.Values]);
     }
 }

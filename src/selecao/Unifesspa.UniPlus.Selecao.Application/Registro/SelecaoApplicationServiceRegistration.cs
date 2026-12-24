@@ -226,8 +226,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<PreparacaoDaPublicacaoDoAtoAvulso>();
         services.AddScoped<ConfiguracaoVigenteDoProcesso>();
         AddPublicacaoPelaFase(services);
-        services.AddScoped<ConfirmacaoDoConflitoPendente>();
-        services.AddScoped<ConsultaDosConflitosDoInep>();
+        AddConflitosDoRetornoDoInep(services);
         AddCiclosEPrazosDeRecurso(services);
         AddApuracaoDaHomologacao(services);
     }
@@ -239,6 +238,13 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<IClassificacaoDefinitivaPublicada, ClassificacaoDefinitivaSemCalculoLigado>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
+    }
+
+    private static void AddConflitosDoRetornoDoInep(IServiceCollection services)
+    {
+        services.AddScoped<ConfirmacaoDoConflitoPendente>();
+        services.AddScoped<AvaliacoesVigentesDaEtapa>();
+        services.AddScoped<ConsultaDosConflitosDoInep>();
     }
 
     private static void AddCiclosEPrazosDeRecurso(IServiceCollection services)

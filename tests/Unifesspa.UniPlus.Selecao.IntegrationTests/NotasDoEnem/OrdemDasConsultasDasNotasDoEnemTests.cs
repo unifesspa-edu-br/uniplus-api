@@ -35,9 +35,9 @@ public sealed class OrdemDasConsultasDasNotasDoEnemTests(InscricaoDbFixture fixt
             ComAvaliacoes(escopo, 'a', 500m, cursos, inscricoes[1], inscricoes[0]),
             ComAvaliacoes(escopo, 'b', 700m, cursos, inscricoes[0]));
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        IReadOnlyList<AvaliacaoVigente> resultado = await new AvaliacoesDaEtapaReader(contexto)
-            .ListarVigentesAsync(escopo.EtapaId, [semResultado, inscricoes[1], inscricoes[0]]);
-        resultado.Select(a => (a.InscricaoId, a.OfertaCursoId, a.Media!.Valor)).Should().Equal(
+        AvaliacoesDaEtapaLidas lidas = await new AvaliacoesDaEtapaReader(contexto)
+            .ListarAsync(escopo.EtapaId, [semResultado, inscricoes[1], inscricoes[0]]);
+        lidas.Apuradas.Select(a => (a.InscricaoId, a.OfertaCursoId, a.Media!.Valor)).Should().Equal(
             (inscricoes[0], cursos[0], 700m), (inscricoes[0], cursos[1], 700m),
             (inscricoes[1], cursos[0], 500m), (inscricoes[1], cursos[1], 500m));
     }
