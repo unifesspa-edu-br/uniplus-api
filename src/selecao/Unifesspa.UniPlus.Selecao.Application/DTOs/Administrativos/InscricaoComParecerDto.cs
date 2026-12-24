@@ -8,7 +8,10 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
-/// <summary>Uma inscrição do cálculo, para a banca que avalia a classificação. Não traz nome, CPF, modalidade, vaga nem colocação.</summary>
+/// <summary>
+/// Uma inscrição do cálculo, para a banca que avalia a classificação, com o resultado calculado em cada curso. Não traz o nome nem o
+/// CPF.
+/// </summary>
 /// <param name="Sentido">O sentido que o parecer terá: desfavorável só para quem foi eliminado em todos os cursos.</param>
 /// <param name="GrupoDeCausas">Igual para as pessoas eliminadas pelas mesmas causas; nulo quando o sentido é favorável.</param>
 /// <param name="Causas">Por que a pessoa foi eliminada; vazia quando o sentido é favorável.</param>
@@ -22,12 +25,11 @@ public sealed record InscricaoComParecerDto(
     string? GrupoDeCausas,
     IReadOnlyList<CausaDaEliminacaoDto> Causas,
     IReadOnlyList<CursoDaInscricaoAvaliadaDto> Cursos,
-    ParecerDaInscricaoAvaliadaDto? Parecer);
-
-/// <summary>Um curso que a pessoa escolheu.</summary>
-/// <param name="Opcao">1 para a 1ª opção, 2 para a 2ª.</param>
-/// <param name="Eliminada">Se a pessoa foi eliminada neste curso.</param>
-public sealed record CursoDaInscricaoAvaliadaDto(int Opcao, string Nome, bool Eliminada);
+    ParecerDaInscricaoAvaliadaDto? Parecer)
+{
+    /// <summary>Sem as notas nem a modalidade, que não podem sair em registro nem em mensagem.</summary>
+    public override string ToString() => $"{nameof(InscricaoComParecerDto)} {InscricaoId}";
+}
 
 /// <summary>O último parecer da inscrição, de qualquer banca que a tenha avaliado.</summary>
 /// <param name="MotivoDeNaoValer">Nulo quando o parecer vale.</param>
@@ -40,7 +42,11 @@ public sealed record ParecerDaInscricaoAvaliadaDto(
     IReadOnlyList<string> ItensDescumpridos,
     bool TemTextoComplementar,
     DateTimeOffset DecididoEm,
-    string? DecididoPorNome);
+    string? DecididoPorNome)
+{
+    /// <summary>Sem o nome de quem assinou.</summary>
+    public override string ToString() => $"{nameof(ParecerDaInscricaoAvaliadaDto)} {Id}";
+}
 
 /// <summary>Um motivo que o edital oferece para o parecer.</summary>
 /// <param name="Sentido">No parecer já dado, é o sentido dele, que pode ser outro no cálculo atual.</param>

@@ -46,7 +46,9 @@ public sealed class ConsultaDosPareceresDaClassificacaoController(IQueryBus quer
         return Ok(resultado.Value!.Select(situacao => situacao.ComCodigosPublicos(mapper)).ToArray());
     }
 
-    /// <summary>Lista as inscrições de um cálculo que a banca avalia, com o parecer de cada uma.</summary>
+    /// <summary>
+    /// Lista as inscrições de um cálculo que a banca avalia, com o número, o resultado calculado em cada curso e o parecer de cada uma.
+    /// </summary>
     [HttpGet]
     [EndpointName("ListarPareceresDaClassificacao")]
     [ExigeAtoDaBancaDaClassificacao]
@@ -105,7 +107,7 @@ public sealed class ConsultaDosPareceresDaClassificacaoController(IQueryBus quer
         return await ResponderAsync(resultado, page, pedido.IncluirTotal, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Mostra uma inscrição que a banca avalia, com o texto complementar do parecer.</summary>
+    /// <summary>Mostra uma inscrição que a banca avalia, com as edições do ENEM de cada curso e o texto complementar do parecer.</summary>
     /// <remarks>
     /// O parecer vem com o texto, seja qual for a banca que o deu. A inscrição que a banca não avalia tem a mesma resposta de algo que não
     /// existe.

@@ -34,7 +34,7 @@ public sealed class ConsultaDosPareceresDaClassificacaoTests
         pagina.Itens.Select(static item => item.InscricaoId).Should().Equal(c.Parecer.NoCalculo.Reverse());
         pagina.Itens[0].NumeroInscricao.Should().Be(c.Numero(PorOutraCausa));
         pagina.Itens.Should().OnlyContain(static item => item.Parecer == null && item.Cursos.Count == 1);
-        pagina.Itens[^1].Cursos.Should().Equal(new CursoDaInscricaoAvaliadaDto(1, "Medicina", false));
+        pagina.Itens[^1].Cursos.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Opcao = 1, Nome = "Medicina", Eliminada = false });
         pagina.Total.Should().Be(9);
     }
 

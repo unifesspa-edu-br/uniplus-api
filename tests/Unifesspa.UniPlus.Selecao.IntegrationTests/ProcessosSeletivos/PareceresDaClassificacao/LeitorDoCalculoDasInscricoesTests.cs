@@ -15,19 +15,19 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 [Trait("Category", "Integration")]
 public sealed class LeitorDoCalculoDasInscricoesTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
-    [Fact(DisplayName = "Traz todas as opções, edições e eliminações das inscrições pedidas, e nada das outras")]
+    [Fact(DisplayName = "Traz todas as opções, edições, eliminações, vaga e colocações das inscrições pedidas, e nada das outras")]
     public async Task Ler_ParteDasInscricoes_TrazTudoDelasENadaDasOutras()
     {
         CenarioDoCalculoDaClassificacao cenario = await CenarioDoCalculoDaClassificacao.CriarAsync(fixture);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
         Guid[] inscricoes = await cenario.InscreverAsync(contexto, 8);
         CalculoDaClassificacao gravado = await cenario.GravarAsync(contexto, ComDuasOpcoes(inscricoes));
-        Guid[] pedidas = [inscricoes[1], inscricoes[5], inscricoes[7]];
+        Guid[] pedidas = [inscricoes[1], inscricoes[4], inscricoes[5], inscricoes[7]];
 
         CalculoDaClassificacao lido = (await LerAsync(cenario.ProcessoId, gravado.Id, pedidas))!;
 
         lido.Inscricoes.Select(static inscricao => inscricao.InscricaoId).Should().BeEquivalentTo(pedidas);
-        Participacoes(lido, pedidas).Should().BeEquivalentTo(Participacoes(gravado, pedidas)).And.HaveCount(6);
+        Participacoes(lido, pedidas).Should().BeEquivalentTo(Participacoes(gravado, pedidas)).And.HaveCount(8);
         lido.Ofertas.SelectMany(static oferta => oferta.Participacoes).Should().OnlyContain(participacao => pedidas.Contains(participacao.InscricaoId));
         foreach (Guid pedida in pedidas)
             SituacaoDaPessoaNoCalculo.DasPessoas(lido, [pedida]).Single().Causas.Should().BeEquivalentTo(SituacaoDaPessoaNoCalculo.DasPessoas(gravado, [pedida]).Single().Causas);
@@ -103,6 +103,8 @@ public sealed class LeitorDoCalculoDasInscricoesTests(ProcessoSeletivoDbFixture 
         {
             participacao.OfertaCursoOrigemId,
             participacao.InscricaoId,
+            Vaga = participacao.Vaga?.ModalidadeUtilizada,
+            Colocacoes = participacao.Colocacoes.Select(static item => new { item.Modalidade, item.Colocacao }).ToArray(),
             Edicoes = participacao.Edicoes.Select(static edicao => new
             {
                 edicao.EdicaoCodigo,

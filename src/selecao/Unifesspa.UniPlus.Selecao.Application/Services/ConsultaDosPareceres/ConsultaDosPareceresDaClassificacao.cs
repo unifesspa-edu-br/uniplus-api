@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDosPareceres;
 
-using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -28,23 +28,26 @@ internal sealed class ConsultaDosPareceresDaClassificacao(AberturaDaConsulta abe
         PaginarAsync(pedido, detalhes.DetalharAsync, ct);
 
     public Task<Result<PaginaDaConsulta<IdentificadorDaInscricaoAvaliadaDto>>> ListarIdentificadoresAsync(PedidoDeConsulta pedido, CancellationToken ct) =>
-        PaginarAsync(pedido, static (_, linhas, _) => Task.FromResult<IReadOnlyList<IdentificadorDaInscricaoAvaliadaDto>>(
+        PaginarAsync(pedido, static (_, linhas, _, _) => Task.FromResult<IReadOnlyList<IdentificadorDaInscricaoAvaliadaDto>>(
             [.. linhas.Select(static linha => new IdentificadorDaInscricaoAvaliadaDto(linha.InscricaoId, linha.NumeroDaInscricao))]), ct);
 
     private async Task<Result<PaginaDaConsulta<TItem>>> PaginarAsync<TItem>(PedidoDeConsulta pedido,
-        Func<CalculoDaClassificacao, IReadOnlyList<LinhaDoParecer>, CancellationToken, Task<IReadOnlyList<TItem>>> converter, CancellationToken ct)
+        Func<CalculoDaClassificacao, IReadOnlyList<LinhaDoParecer>, DecisoesDaProjecao, CancellationToken, Task<IReadOnlyList<TItem>>> converter,
+        CancellationToken ct)
     {
-        Result<DecisaoPermitida> permitida = await projetor.DecidirAsync(pedido.ProcessoSeletivoId, pedido.Ato, ct).ConfigureAwait(false);
-        if (permitida.IsFailure) return Result<PaginaDaConsulta<TItem>>.Failure(permitida.Error!);
-        Result<PaginaConvertida<TItem>> lida = await leitura.LerAsync(cancelamento => LerAsync(pedido, converter, cancelamento), ct).ConfigureAwait(false);
+        Result<DecisoesDaProjecao> decisoes = await projetor.DecidirAsync(pedido.ProcessoSeletivoId, pedido.Ato, ct).ConfigureAwait(false);
+        if (decisoes.IsFailure) return Result<PaginaDaConsulta<TItem>>.Failure(decisoes.Error!);
+        Result<PaginaConvertida<TItem>> lida = await leitura.LerAsync(
+            cancelamento => LerAsync(pedido, converter, decisoes.Value!, cancelamento), ct).ConfigureAwait(false);
         if (lida.IsFailure) return Result<PaginaDaConsulta<TItem>>.ValidationFailure(lida.Errors);
         (PaginaEmMemoria<LinhaDoParecer> pagina, IReadOnlyList<TItem> itens) = lida.Value!;
-        await projetor.RegistrarAsync(permitida.Value!, pagina.Itens, ct).ConfigureAwait(false);
+        await projetor.RegistrarAsync(decisoes.Value!, pagina.Itens, ct).ConfigureAwait(false);
         return Result<PaginaDaConsulta<TItem>>.Success(new(itens, pagina.Anterior, pagina.Proximo, pagina.Total));
     }
 
     private async Task<Result<PaginaConvertida<TItem>>> LerAsync<TItem>(PedidoDeConsulta pedido,
-        Func<CalculoDaClassificacao, IReadOnlyList<LinhaDoParecer>, CancellationToken, Task<IReadOnlyList<TItem>>> converter, CancellationToken ct)
+        Func<CalculoDaClassificacao, IReadOnlyList<LinhaDoParecer>, DecisoesDaProjecao, CancellationToken, Task<IReadOnlyList<TItem>>> converter,
+        DecisoesDaProjecao decisoes, CancellationToken ct)
     {
         Result<ConfiguracaoVigente> edital = await abertura.EditalAsync(pedido.ProcessoSeletivoId, pedido.Ato, ct).ConfigureAwait(false);
         if (edital.IsFailure) return Result<PaginaConvertida<TItem>>.ValidationFailure(edital.Errors);
@@ -53,7 +56,7 @@ internal sealed class ConsultaDosPareceresDaClassificacao(AberturaDaConsulta abe
         if (calculo.IsFailure) return Result<PaginaConvertida<TItem>>.ValidationFailure(calculo.Errors);
         IReadOnlyList<LinhaDoParecer> linhas = await inscricoes.ListarAsync(calculo.Value!, pedido.Ato, edital.Value!, ct).ConfigureAwait(false);
         PaginaEmMemoria<LinhaDoParecer> pagina = paginador.PaginarNaOrdem(linhas, pedido.Filtro.Admite, pedido.Pagina, Forma(pedido));
-        return Result<PaginaConvertida<TItem>>.Success(new(pagina, await converter(calculo.Value!, pagina.Itens, ct).ConfigureAwait(false)));
+        return Result<PaginaConvertida<TItem>>.Success(new(pagina, await converter(calculo.Value!, pagina.Itens, decisoes, ct).ConfigureAwait(false)));
     }
 
     // Quem recebe parecer entre duas páginas muda de situação, mas não de lugar: a continuação só é recusada se o pedido mudar.

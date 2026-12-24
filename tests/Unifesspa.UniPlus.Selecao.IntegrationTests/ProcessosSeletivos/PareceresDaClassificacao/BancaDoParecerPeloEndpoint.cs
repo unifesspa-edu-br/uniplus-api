@@ -4,11 +4,13 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
@@ -23,12 +25,17 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>Os integrantes da banca do cenário, com a permissão e a designação que cada teste pede, e os pedidos deles à rota do parecer.</summary>
-internal sealed class BancaDoParecerPeloEndpoint(CascadingFixture fixture, CenarioDoParecerSobreOCalculo cenario) : IAsyncDisposable
+internal sealed class BancaDoParecerPeloEndpoint(
+    CascadingFixture fixture, CenarioDoParecerSobreOCalculo cenario, WebApplicationFactory<HostAssemblyMarker> api) : IAsyncDisposable
 {
     internal CenarioDoParecerSobreOCalculo Cenario => cenario;
 
     internal static async Task<BancaDoParecerPeloEndpoint> CriarAsync(CascadingFixture fixture, DateTimeOffset? inicioDaFase = null) =>
-        new(fixture, await CenarioDoParecerSobreOCalculo.CriarAsync(() => CriarContexto(fixture), inicioDaFase));
+        new(fixture, await CenarioDoParecerSobreOCalculo.CriarAsync(() => CriarContexto(fixture), inicioDaFase), fixture.Factory);
+
+    /// <summary>A banca na API que lê o processo publicado como um processo pelo ENEM, o que a consulta das inscrições precisa.</summary>
+    internal static async Task<BancaDoParecerPeloEndpoint> CriarParaConsultaAsync(CascadingFixture fixture) =>
+        new(fixture, await CenarioDoParecerSobreOCalculo.CriarAsync(() => CriarContexto(fixture)), HostDaConsultaDosPareceresDeTeste.Criar(fixture));
 
     private static MonolitoDbContext CriarContexto(CascadingFixture fixture) => new(new DbContextOptionsBuilder<MonolitoDbContext>()
         .UseNpgsql(fixture.ConnectionString).UseSnakeCaseNamingConvention()
@@ -92,7 +99,7 @@ internal sealed class BancaDoParecerPeloEndpoint(CascadingFixture fixture, Cenar
     internal async Task<HttpResponseMessage> RequisitarAsync(
         HttpMethod metodo, Uri rota, string? conta, (string Corpo, string? Chave)? envio = null, HttpClient? servidor = null)
     {
-        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpClient cliente = api.CreateClient();
         using HttpRequestMessage pedido = new(metodo, rota);
         if (envio is { } enviado)
             pedido.Content = new StringContent(enviado.Corpo, Encoding.UTF8, "application/json");
@@ -109,7 +116,7 @@ internal sealed class BancaDoParecerPeloEndpoint(CascadingFixture fixture, Cenar
     /// <summary>Consulta a rota do parecer; o complemento é o que vem depois dela, como «/situacao» ou «?calculoId=…».</summary>
     internal async Task<HttpResponseMessage> ConsultarAsync(string conta, string complemento)
     {
-        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpClient cliente = api.CreateClient();
         using HttpRequestMessage pedido = new(HttpMethod.Get, new Uri(
             $"/api/selecao/processos-seletivos/{cenario.ProcessoId}/fases/{cenario.FaseId}/bancas/{cenario.BancaId}/pareceres-da-classificacao{complemento}",
             UriKind.Relative));
@@ -120,8 +127,13 @@ internal sealed class BancaDoParecerPeloEndpoint(CascadingFixture fixture, Cenar
 
     /// <summary>As inscrições a que o acesso da conta ficou registrado neste processo, na ordem dos registros.</summary>
     internal IReadOnlyList<RegistroDecisaoAcesso> AcessosAsInscricoes(string conta) =>
-        [.. fixture.Factory.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados
+        [.. api.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados
             .Where(registro => registro.AtorContaId == conta && registro.ProcessoId == cenario.ProcessoId && registro.InscricaoId is not null)];
 
-    public ValueTask DisposeAsync() => cenario.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        // A API da fixture é de todos os testes; só a criada para esta banca é descartada.
+        if (!ReferenceEquals(api, fixture.Factory)) await api.DisposeAsync();
+        await cenario.DisposeAsync();
+    }
 }

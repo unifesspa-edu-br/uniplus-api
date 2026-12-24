@@ -10,7 +10,8 @@ public interface ILeitorDoCalculoDasInscricoes
 {
     /// <returns>
     /// O cálculo do processo, ou nulo quando ele não existe. Traz todas as ofertas de curso com as vagas e, das inscrições informadas,
-    /// todas as participações, com as edições do ENEM e as eliminações. Das demais inscrições não traz nada.
+    /// todas as participações, com as edições do ENEM, as eliminações, a vaga e as colocações na lista de espera. Das demais inscrições não
+    /// traz nada.
     /// </returns>
     Task<CalculoDaClassificacao?> LerAsync(
         Guid processoId, Guid calculoId, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default);

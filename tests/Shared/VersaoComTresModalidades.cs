@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.PessoasDoCalculo;
+namespace Unifesspa.UniPlus.Testes.Compartilhado;
 
 using AwesomeAssertions;
 
@@ -8,7 +8,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>A configuração publicada com ampla concorrência e outras duas modalidades, e as regras de eliminação do resultado de teste.</summary>
 internal static class VersaoComTresModalidades

@@ -7,7 +7,10 @@ using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
-/// <summary>Uma inscrição como na lista da banca, com o texto complementar do parecer, seja qual for a banca que o deu.</summary>
+/// <summary>
+/// Uma inscrição como na lista da banca, com as edições do ENEM de cada curso e o texto complementar do parecer, seja qual for a banca
+/// que o deu.
+/// </summary>
 /// <param name="TextoComplementar">Ausente quando o parecer não tem texto ou a inscrição não tem parecer.</param>
 public sealed record ParecerRelidoDto(
     Guid InscricaoId,
@@ -24,4 +27,7 @@ public sealed record ParecerRelidoDto(
     internal static ParecerRelidoDto De(InscricaoComParecerDto inscricao, string? textoComplementar) => new(
         inscricao.InscricaoId, inscricao.NumeroInscricao, inscricao.Sentido, inscricao.GrupoDeCausas, inscricao.Causas, inscricao.Cursos,
         inscricao.Parecer, textoComplementar);
+
+    /// <summary>Sem o texto do parecer, as notas nem a modalidade, que não podem sair em registro nem em mensagem.</summary>
+    public override string ToString() => $"{nameof(ParecerRelidoDto)} {InscricaoId}";
 }
