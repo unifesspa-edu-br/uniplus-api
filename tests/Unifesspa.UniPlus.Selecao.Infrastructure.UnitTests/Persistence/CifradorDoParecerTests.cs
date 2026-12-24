@@ -58,6 +58,56 @@ public sealed class CifradorDoParecerTests
         (await _cifrador.DecifrarParecerAsync(Id, cifrado, CancellationToken.None)).Should().Be(original);
     }
 
+    [Fact]
+    public async Task ParecerDeVotacao_ComItensDoEdital_VoltaComEles()
+    {
+        ConteudoDoParecer original = new(Id, Deferida: false, MotivoId, "Fundamentação fictícia.") { ItensDoEdital = ["9.14", "10.2"] };
+
+        ConteudoCifradoDoParecer cifrado = await _cifrador.CifrarAsync(original, CancellationToken.None);
+
+        (await _cifrador.DecifrarParecerAsync(Id, cifrado, CancellationToken.None)).Should().BeEquivalentTo(original);
+    }
+
+    // O JSON é o gravado antes de o cabeçalho ter os itens do edital, escrito por extenso para que mudar um nome reprove o teste.
+    [Fact]
+    public async Task Parecer_GravadoSemOsItensDoEdital_ContinuaLido()
+    {
+        byte[] cabecalho = Encoding.UTF8.GetBytes($$"""{"id":"{{Id}}","deferida":true,"motivoId":"{{MotivoId}}"}""");
+        byte[] emClaro = new ConteudoCompletadoEmBlocos(cabecalho, "Texto fictício."u8.ToArray()).ParaBytes(1_024);
+        ConteudoCifradoDoParecer gravado = ConteudoCifradoDoParecer.Reidratar(
+            await _cifra.EncryptAsync(SelecaoEncryptionKeys.SensiveisAesGcm, emClaro, CancellationToken.None));
+
+        ConteudoDoParecer lido = await _cifrador.DecifrarParecerAsync(Id, gravado, CancellationToken.None);
+
+        lido.Should().Be(new ConteudoDoParecer(Id, true, MotivoId, "Texto fictício."));
+        lido.ItensDoEdital.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ParecerInteiro_DecifradoSemItensDoEdital_DizOMesmoQueOParecerNovo()
+    {
+        ConteudoDoParecer novo = new(Id, Deferida: true, MotivoId, "Texto.");
+        ConteudoCifradoDoParecer cifrado = await _cifrador.CifrarAsync(novo, CancellationToken.None);
+
+        ConteudoDoParecer lido = await _cifrador.DecifrarParecerAsync(Id, cifrado, CancellationToken.None);
+
+        lido.DizOMesmoQue(novo with { ParecerId = OutroId, ItensDoEdital = new List<string>() }).Should().BeTrue();
+        lido.DizOMesmoQue(novo with { ItensDoEdital = ["9.14"] }).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ParecerDeVotacao_ComOMaiorTextoEOsMaisItensDoEdital_CabeNaColuna()
+    {
+        ConteudoDoParecer original = new(Id, Deferida: true, MotivoId, new string('€', TextoDoParecer.ComprimentoMaximo))
+        {
+            ItensDoEdital = [.. Enumerable.Range(10, 20).Select(static numero => numero + new string('€', TextoDoParecer.ComprimentoMaximoDoItemDoEdital - 2))],
+        };
+
+        ConteudoCifradoDoParecer cifrado = await _cifrador.CifrarAsync(original, CancellationToken.None);
+
+        (await _cifrador.DecifrarParecerAsync(Id, cifrado, CancellationToken.None)).Should().BeEquivalentTo(original);
+    }
+
     private static ParecerEmClaro Inteiro(int documentos) => new(
         new(Id, false, null, null),
         [.. Enumerable.Range(0, documentos).Select(static _ =>

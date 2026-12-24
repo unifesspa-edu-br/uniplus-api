@@ -33,7 +33,7 @@ public sealed class ContagemDosVotosTests
     [InlineData("PF D", SentidoDoMotivo.Favoravel)]
     [InlineData("PD F", SentidoDoMotivo.Desfavoravel)]
     public void Apurar_EmpateComVotoDaPresidencia_PrevaleceOSentidoDela(string votos, SentidoDoMotivo vencedor) =>
-        Apurar(BancaDeRecurso, votos).Should().Be(new SentidoApurado(vencedor));
+        Apurar(BancaDeRecurso, votos).Should().Be(new SentidoApurado(vencedor) { PorDesempate = true });
 
     [Fact]
     public void Apurar_EmpateSemVotoDaPresidencia_EsperaOVotoDela() =>
@@ -47,16 +47,16 @@ public sealed class ContagemDosVotosTests
     [Fact]
     public void Apurar_EmpateDeDoisADoisEmBancaDeQuatro_PrevaleceOVotoDaPresidencia() =>
         Apurar(Regra(4, 3, CriterioDeVotacao.MaioriaSimples), "PD F F D")
-            .Should().Be(new SentidoApurado(SentidoDoMotivo.Desfavoravel));
+            .Should().Be(new SentidoApurado(SentidoDoMotivo.Desfavoravel) { PorDesempate = true });
 
     [Theory]
-    [InlineData(5, "PD F F F", SentidoDoMotivo.Favoravel)]
-    [InlineData(5, "PF D D D", SentidoDoMotivo.Desfavoravel)]
-    [InlineData(4, "PF F D D", SentidoDoMotivo.Favoravel)]
+    [InlineData(5, "PD F F F", SentidoDoMotivo.Favoravel, false)]
+    [InlineData(5, "PF D D D", SentidoDoMotivo.Desfavoravel, false)]
+    [InlineData(4, "PF F D D", SentidoDoMotivo.Favoravel, true)]
     public void Apurar_MaioriaAbsoluta_ExigeMaisDaMetadeDosIntegrantesOuOVotoDaPresidencia(
-        int integrantes, string votos, SentidoDoMotivo vencedor) =>
+        int integrantes, string votos, SentidoDoMotivo vencedor, bool porDesempate) =>
         Apurar(Regra(integrantes, 3, CriterioDeVotacao.MaioriaAbsoluta), votos)
-            .Should().Be(new SentidoApurado(vencedor));
+            .Should().Be(new SentidoApurado(vencedor) { PorDesempate = porDesempate });
 
     // Sem empate e sem a maioria exigida, a presidência decide mesmo do lado com menos votos.
     [Theory]
@@ -64,7 +64,7 @@ public sealed class ContagemDosVotosTests
     [InlineData("PF D D", SentidoDoMotivo.Favoravel)]
     [InlineData("PF F D", SentidoDoMotivo.Favoravel)]
     public void Apurar_MaioriaAbsolutaNaoAtingidaSemEmpate_PrevaleceOVotoDaPresidencia(string votos, SentidoDoMotivo vencedor) =>
-        Apurar(Regra(5, 3, CriterioDeVotacao.MaioriaAbsoluta), votos).Should().Be(new SentidoApurado(vencedor));
+        Apurar(Regra(5, 3, CriterioDeVotacao.MaioriaAbsoluta), votos).Should().Be(new SentidoApurado(vencedor) { PorDesempate = true });
 
     [Fact]
     public void Apurar_MaioriaAbsolutaNaoAtingidaSemVotoDaPresidencia_EsperaOVotoDela() =>

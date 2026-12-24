@@ -29,6 +29,13 @@ internal static class RegrasEVotosDeTeste
         new(3, CriterioDeVotacao.MaioriaAbsoluta.Codigo(), DesempateDaVotacao.NovaVotacao.Codigo(), EncerramentoDaVotacao.TodosOsTitulares.Codigo(), null),
         temVicePresidente: true);
 
+    internal static RegraDeDeliberacao PorUnanimidade(
+        int integrantes, int quorum, ResultadoSemUnanimidade? semUnanimidade,
+        EncerramentoDaVotacao encerramento = EncerramentoDaVotacao.PresidenciaNoQuorum) => Criar(
+        ModoDeDeliberacao.ColegiadaComVotacao, integrantes,
+        new(quorum, CriterioDeVotacao.Unanimidade.Codigo(), null, encerramento.Codigo(), semUnanimidade?.Codigo()),
+        temVicePresidente: integrantes > 1 ? true : null);
+
     internal static RegraDeDeliberacao Criar(
         ModoDeDeliberacao modo, int integrantes, DeclaracaoDaVotacao votacao, bool? temVicePresidente = null) =>
         RegraDeDeliberacao.Criar(new(modo.Codigo(), integrantes, 0, votacao, TemVicePresidente: temVicePresidente)).Value!;

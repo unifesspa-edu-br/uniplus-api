@@ -8,7 +8,7 @@ public sealed class TextoSensivelCifradoTests
 {
     [Theory]
     [InlineData(0)]
-    [InlineData(2801)]
+    [InlineData(10801)]
     public void Reidratar_ComTamanhoForaDoIntervalo_Recusa(int tamanho)
     {
         Action reidratar = () => TextoSensivelCifrado.Reidratar(new byte[tamanho]);
@@ -17,7 +17,7 @@ public sealed class TextoSensivelCifradoTests
 
     [Theory]
     [InlineData(1)]
-    [InlineData(2800)]
+    [InlineData(10800)]
     public void Reidratar_ComTamanhoNoLimite_Aceita(int tamanho)
     {
         TextoSensivelCifrado.Reidratar(new byte[tamanho]).ParaBytes().Should().HaveCount(tamanho);

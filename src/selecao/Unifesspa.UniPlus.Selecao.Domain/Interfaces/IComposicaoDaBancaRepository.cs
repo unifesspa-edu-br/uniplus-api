@@ -20,6 +20,11 @@ public interface IComposicaoDaBancaRepository
     /// </summary>
     Task TravarParaEncaminharAsync(Guid processoId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken);
     Task TravarParaRetiradaAsync(IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken);
+    /// <summary>
+    /// As designações e as substituições da banca, sem conferir se a configuração em edição ainda a tem em alguma fase ou etapa.
+    /// Serve a quem já conferiu a banca na versão publicada.
+    /// </summary>
+    Task<ComposicaoDaBanca> ObterDaBancaAsync(Guid bancaId, CancellationToken cancellationToken);
     Task<ComposicaoDaBanca?> ObterParaLeituraAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken);
 

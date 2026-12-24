@@ -2200,6 +2200,13 @@ selecao.inscritos_da_importacao.id: Pessoal
 selecao.inscritos_da_importacao.importacao_id: Pessoal
 selecao.inscritos_da_importacao.inscricao_id: Pessoal
 selecao.inscritos_da_importacao.numero_de_inscricao_no_enem: Identificador
+selecao.integrantes_da_votacao.designacao_id: Pessoal
+selecao.integrantes_da_votacao.id: Interno
+selecao.integrantes_da_votacao.integrou_ate: Pessoal
+selecao.integrantes_da_votacao.integrou_de: Pessoal
+selecao.integrantes_da_votacao.lugar_id: Pessoal
+selecao.integrantes_da_votacao.votacao_id: Interno
+selecao.integrantes_da_votacao.votou: Pessoal
 selecao.itens_de_avaliacao_da_etapa.chave_local: Interno
 selecao.itens_de_avaliacao_da_etapa.created_at: Interno
 selecao.itens_de_avaliacao_da_etapa.etapa_processo_id: Interno
@@ -2391,6 +2398,7 @@ selecao.pareceres_da_banca.parecer_substituido_id: Interno
 selecao.pareceres_da_banca.registrado_em: Pessoal
 selecao.pareceres_da_banca.registrado_por_conta_id: Pessoal
 selecao.pareceres_da_banca.registrado_por_emissor: Pessoal
+selecao.pareceres_da_banca.votacao_id: Interno
 selecao.pareceres_da_classificacao.banca_id: Interno
 selecao.pareceres_da_classificacao.calculo_id: Interno
 selecao.pareceres_da_classificacao.ciclo_do_item: Interno
@@ -2745,6 +2753,27 @@ selecao.versoes_configuracao.numero_versao: Interno
 selecao.versoes_configuracao.processo_seletivo_id: Interno
 selecao.versoes_configuracao.versao_do_formato: Interno
 selecao.versoes_configuracao.vigente_a_partir_de: Interno
+selecao.votacoes_da_avaliacao.avaliacao_id: Interno
+selecao.votacoes_da_avaliacao.encerrada_em: Pessoal
+selecao.votacoes_da_avaliacao.encerrada_por_conta_id: Pessoal
+selecao.votacoes_da_avaliacao.encerrada_por_emissor: Pessoal
+selecao.votacoes_da_avaliacao.id: Interno
+selecao.votacoes_da_avaliacao.numero: Interno
+selecao.votacoes_da_avaliacao.resultado_cifrado: Sensivel
+selecao.votos_da_avaliacao.avaliacao_id: Interno
+selecao.votos_da_avaliacao.comprovantes_lidos: Interno
+selecao.votos_da_avaliacao.conteudo_cifrado: Sensivel
+selecao.votos_da_avaliacao.designacao_de_quem_votou_id: Pessoal
+selecao.votos_da_avaliacao.funcao_do_voto: Pessoal
+selecao.votos_da_avaliacao.id: Interno
+selecao.votos_da_avaliacao.lugar_id: Pessoal
+selecao.votos_da_avaliacao.marcacoes_cifradas: Sensivel
+selecao.votos_da_avaliacao.numero_da_votacao: Interno
+selecao.votos_da_avaliacao.numero_na_votacao: Interno
+selecao.votos_da_avaliacao.numero_no_lugar: Interno
+selecao.votos_da_avaliacao.registrado_em: Pessoal
+selecao.votos_da_avaliacao.registrado_por_conta_id: Pessoal
+selecao.votos_da_avaliacao.registrado_por_emissor: Pessoal
 
 # PortalDbContext
 

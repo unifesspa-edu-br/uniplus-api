@@ -30,8 +30,7 @@ public sealed record ParecerConferido
         MotivoFavoravelId = parecer.MotivoFavoravelId;
         TextoDoAceite = TextoOuNulo(parecer.TextoDoAceite);
         Itens = [.. itens.Select(item => Decidido(item, parecer.Itens.Single(decisao => decisao.ItemId == item.ItemId)))];
-        Marcacoes = [.. chavesDeConferencia.Select(chave =>
-            new MarcacaoConferida(chave, parecer.Marcacoes.Single(marcacao => marcacao.Chave == chave).RespostaReconhecida!.Value))];
+        Marcacoes = ConferenciaDasMarcacoes.Conferidas(parecer.Marcacoes, chavesDeConferencia);
     }
 
     public Guid? MotivoFavoravelId { get; }

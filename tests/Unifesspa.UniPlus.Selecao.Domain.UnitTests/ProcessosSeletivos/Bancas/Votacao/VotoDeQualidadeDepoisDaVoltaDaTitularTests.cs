@@ -34,7 +34,7 @@ public sealed class VotoDeQualidadeDepoisDaVoltaDaTitularTests
         teste.Votar(teste.Vice, doVice, DiaDaSubstituicao);
         teste.Votar(teste.Integrante, doIntegrante, DiaDaSubstituicao);
 
-        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new SentidoApurado(doVice));
+        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new SentidoApurado(doVice) { PorDesempate = true });
     }
 
     [Fact(DisplayName = "O voto da titular que volta depois do voto do vice conta, e quem desempata continua sendo o vice")]
@@ -45,7 +45,7 @@ public sealed class VotoDeQualidadeDepoisDaVoltaDaTitularTests
         teste.Votar(teste.Presidencia, Desfavoravel, DiaDaVoltaDaTitular);
 
         teste.VotosQueContam.Should().BeEquivalentTo([(teste.Vice.Id, "vice", Favoravel), (teste.Presidencia.Id, "presidencia", Desfavoravel)]);
-        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new SentidoApurado(Favoravel));
+        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new SentidoApurado(Favoravel) { PorDesempate = true });
     }
 
     [Theory(DisplayName = "A titular que votou antes da substituição desempata, durante a substituição e depois dela")]
@@ -57,7 +57,7 @@ public sealed class VotoDeQualidadeDepoisDaVoltaDaTitularTests
         teste.Votar(teste.Presidencia, Desfavoravel, DiaAntesDaSubstituicao);
         teste.Votar(teste.Vice, Favoravel, DiaDaSubstituicao);
 
-        teste.Contar(teste.Vice, diaDaContagem).Should().Be(new SentidoApurado(Desfavoravel));
+        teste.Contar(teste.Vice, diaDaContagem).Should().Be(new SentidoApurado(Desfavoravel) { PorDesempate = true });
     }
 
     [Fact(DisplayName = "A titular que votou antes da substituição e muda o voto na volta continua desempatando")]
@@ -68,7 +68,7 @@ public sealed class VotoDeQualidadeDepoisDaVoltaDaTitularTests
         teste.Votar(teste.Vice, Favoravel, DiaDaSubstituicao);
         teste.Votar(teste.Presidencia, Desfavoravel, DiaDaVoltaDaTitular);
 
-        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new SentidoApurado(Desfavoravel));
+        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new SentidoApurado(Desfavoravel) { PorDesempate = true });
     }
 
     [Theory(DisplayName = "O voto que o vice deu fora da substituição não desempata depois que a titular volta")]
@@ -90,7 +90,7 @@ public sealed class VotoDeQualidadeDepoisDaVoltaDaTitularTests
         teste.Votar(teste.Vice, Favoravel, DiaAntesDaSubstituicao);
         teste.Votar(teste.Integrante, Desfavoravel, DiaDaSubstituicao);
 
-        teste.Contar(teste.Vice, DiaDaSubstituicao).Should().Be(new SentidoApurado(Favoravel));
+        teste.Contar(teste.Vice, DiaDaSubstituicao).Should().Be(new SentidoApurado(Favoravel) { PorDesempate = true });
     }
 
     [Fact(DisplayName = "O voto dado antes de a substituição ser registrada não desempata, ainda que o período dela comece antes do voto")]
@@ -122,7 +122,7 @@ public sealed class VotoDeQualidadeDepoisDaVoltaDaTitularTests
         teste.Votar(teste.Integrante, Desfavoravel, DiaDaSubstituicao);
         teste.Votar(teste.Vice, Favoravel, DiaDaSubstituicao);
 
-        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new SentidoApurado(Favoravel));
+        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new SentidoApurado(Favoravel) { PorDesempate = true });
     }
 
     [Theory(DisplayName = "O vice cujo voto não desempata pode mudá-lo depois da volta da titular")]

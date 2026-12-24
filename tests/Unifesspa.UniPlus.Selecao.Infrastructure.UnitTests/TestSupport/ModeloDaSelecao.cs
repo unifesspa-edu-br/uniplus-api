@@ -65,13 +65,15 @@ internal static class ModeloDaSelecao
 
     public static string? ComentarioDaTabela(Type entidade) => Montado.Value.FindEntityType(entidade)?.GetComment();
 
+    /// <summary>Um contexto que rastreia entidades, mas não tem banco para onde gravar.</summary>
+    public static UniPlusDbContext ContextoSemBanco() => new ContextoDaSelecao(new DbContextOptionsBuilder<ContextoDaSelecao>()
+        .UseNpgsql("Host=modelo-sem-banco;Database=modelo;Username=x;Password=x")
+        .UseSnakeCaseNamingConvention()
+        .Options);
+
     private static IModel Montar()
     {
-        DbContextOptions<ContextoDaSelecao> opcoes = new DbContextOptionsBuilder<ContextoDaSelecao>()
-            .UseNpgsql("Host=modelo-sem-banco;Database=modelo;Username=x;Password=x")
-            .UseSnakeCaseNamingConvention()
-            .Options;
-        using ContextoDaSelecao contexto = new(opcoes);
+        using UniPlusDbContext contexto = ContextoSemBanco();
 
         return contexto.GetService<IDesignTimeModel>().Model;
     }

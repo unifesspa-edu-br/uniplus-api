@@ -21,6 +21,7 @@ public sealed class ParecerDaBancaConfiguration : IEntityTypeConfiguration<Parec
         ConfigurarConteudo(builder);
         ConfigurarMarcacoes(builder);
         ConfigurarAtribuicao(builder);
+        ConfigurarVotacao(builder);
         ConfigurarSubstituicao(builder);
     }
 
@@ -28,8 +29,9 @@ public sealed class ParecerDaBancaConfiguration : IEntityTypeConfiguration<Parec
     {
         builder.ToTable("pareceres_da_banca", static tabela =>
         {
-            tabela.HasComment("Pareceres de quem avalia sobre os documentos de cada cadastro, inclusive os substituídos. Só recebe inclusão.");
+            tabela.HasComment("Pareceres sobre os documentos de cada cadastro, inclusive os substituídos. Só recebe inclusão.");
             tabela.HasCheckConstraint("ck_pareceres_da_banca_numero", "numero >= 1");
+            tabela.HasCheckConstraint("ck_pareceres_da_banca_atribuicao_ou_votacao", "num_nonnulls(atribuicao_id, votacao_id) = 1");
             tabela.HasCheckConstraint("ck_pareceres_da_banca_primeiro", "(numero = 1) = (parecer_substituido_id IS NULL)");
             tabela.HasCheckConstraint("ck_pareceres_da_banca_substituido", "parecer_substituido_id <> id");
             tabela.HasCheckConstraint("ck_pareceres_da_banca_cifra", RestricaoDoTextoCifrado.TamanhoDoParecer("conteudo_cifrado"));
@@ -47,7 +49,7 @@ public sealed class ParecerDaBancaConfiguration : IEntityTypeConfiguration<Parec
             .HasComment("Identificador do parecer.");
         builder.Property(p => p.AvaliacaoId).ClassificaComo(ClassificacaoDeProtecao.Interno).HasComment("Avaliação a que o parecer pertence.");
         builder.Property(p => p.AtribuicaoId).ClassificaComo(ClassificacaoDeProtecao.Interno)
-            .HasComment("Atribuição pela qual quem assina tinha o cadastro.");
+            .HasComment("Atribuição pela qual quem assina tinha o cadastro, vazia no parecer final de votação.");
         builder.Property(p => p.DesignacaoId).HasComment("Designação de quem assina o parecer.");
         builder.Property(p => p.Numero).ClassificaComo(ClassificacaoDeProtecao.Interno)
             .HasComment("Ordem do parecer entre os da mesma avaliação, começando em 1.");
@@ -77,7 +79,7 @@ public sealed class ParecerDaBancaConfiguration : IEntityTypeConfiguration<Parec
         builder.Property(p => p.Conteudo).HasColumnName("conteudo_cifrado").HasColumnType("bytea").IsRequired()
             .HasConversion(conteudo => conteudo.ParaBytes(), bytes => ConteudoCifradoDoParecer.Reidratar(bytes))
             .ClassificaComo(ClassificacaoDeProtecao.Sensivel)
-            .HasComment("Resultado, motivo favorável e texto do aceite, guardados cifrados.");
+            .HasComment("Resultado, motivo, texto e itens do edital do cadastro inteiro, guardados cifrados.");
         builder.Navigation(p => p.Itens).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 
@@ -95,6 +97,21 @@ public sealed class ParecerDaBancaConfiguration : IEntityTypeConfiguration<Parec
             .HasPrincipalKey(a => new { a.Id, a.AvaliacaoId, a.DesignacaoId })
             .HasConstraintName("fk_pareceres_da_banca_atribuicao").OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(p => new { p.AtribuicaoId, p.AvaliacaoId, p.DesignacaoId }).HasDatabaseName("ix_pareceres_da_banca_atribuicao");
+    }
+
+    // A votação é da própria avaliação. Não é única: corrigir o texto registra outro parecer da mesma votação.
+    private static void ConfigurarVotacao(EntityTypeBuilder<ParecerDaBanca> builder)
+    {
+        builder.Property(p => p.VotacaoId).ClassificaComo(ClassificacaoDeProtecao.Interno)
+            .HasComment("Votação encerrada que decidiu o cadastro, vazia no parecer do ato individual.");
+        builder.HasOne<VotacaoDaAvaliacao>().WithMany().HasForeignKey(p => new { p.VotacaoId, p.AvaliacaoId })
+            .HasPrincipalKey(v => new { v.Id, v.AvaliacaoId })
+            .HasConstraintName("fk_pareceres_da_banca_votacao").OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(p => new { p.VotacaoId, p.AvaliacaoId }).HasDatabaseName("ix_pareceres_da_banca_votacao");
+        // No parecer de votação a chave pela atribuição não confere nada: a designação de quem assina é conferida à parte.
+        builder.HasOne<DesignacaoNaBanca>().WithMany().HasForeignKey(p => p.DesignacaoId)
+            .HasConstraintName("fk_pareceres_da_banca_designacao").OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(p => p.DesignacaoId).HasDatabaseName("ix_pareceres_da_banca_designacao");
     }
 
     private static void ConfigurarSubstituicao(EntityTypeBuilder<ParecerDaBanca> builder)

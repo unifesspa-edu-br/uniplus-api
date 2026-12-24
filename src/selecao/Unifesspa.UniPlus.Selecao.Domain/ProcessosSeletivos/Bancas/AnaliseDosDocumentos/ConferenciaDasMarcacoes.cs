@@ -31,6 +31,14 @@ internal static class ConferenciaDasMarcacoes
         ];
     }
 
+    /// <summary>A resposta de cada item, na ordem da lista, das marcações que passaram por <see cref="Conferir"/>.</summary>
+    internal static IReadOnlyList<MarcacaoConferida> Conferidas(
+        IReadOnlyList<MarcacaoInformada> marcacoes, IReadOnlyList<string> chavesAplicaveis) =>
+    [
+        .. chavesAplicaveis.Select(chave =>
+            new MarcacaoConferida(chave, marcacoes.Single(marcacao => marcacao.Chave == chave).RespostaReconhecida!.Value)),
+    ];
+
     private static IEnumerable<FieldError> DaLista(IReadOnlyList<string> chavesAplicaveis) =>
         chavesAplicaveis.Count > ConteudoCifradoDasMarcacoes.MaximoDeRespostas
             ? [new FieldError(Lista, ConferenciaDaBancaErrors.ListaAcimaDoLimite())]

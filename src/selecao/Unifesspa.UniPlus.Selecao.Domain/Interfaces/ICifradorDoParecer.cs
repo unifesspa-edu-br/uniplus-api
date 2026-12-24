@@ -3,9 +3,10 @@ namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 
 /// <summary>
-/// Cifra e decifra o conteúdo do parecer e da devolução. Decifrar falha quando o conteúdo é de outro registro.
+/// Cifra e decifra o conteúdo do parecer, da devolução, do voto e da votação. Decifrar falha quando o conteúdo é de outro registro.
 /// </summary>
 public interface ICifradorDoParecer
 {
@@ -17,11 +18,19 @@ public interface ICifradorDoParecer
     /// <summary>O parecer inteiro, com os documentos cifrados em paralelo. A falha de uma cifra falha o parecer todo.</summary>
     Task<ParecerCifrado> CifrarAsync(ParecerEmClaro parecer, CancellationToken cancellationToken);
 
+    /// <summary>O voto inteiro cifrado, o conteúdo e as marcações. A falha de uma cifra falha o voto todo.</summary>
+    Task<VotoPreparado> CifrarAsync(VotoEmClaro voto, CancellationToken cancellationToken);
+
+    /// <summary>O resultado da votação encerrada, com o mesmo tamanho haja maioria ou não.</summary>
+    Task<TextoSensivelCifrado> CifrarAsync(ConteudoDaVotacao conteudo, CancellationToken cancellationToken);
+
     /// <summary>O parecer gravado inteiro, com os documentos decifrados em paralelo.</summary>
     Task<ParecerEmClaro> DecifrarAsync(ParecerDaBanca parecer, CancellationToken cancellationToken);
 
     Task<ConteudoDoParecer> DecifrarParecerAsync(Guid parecerId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken);
     Task<ConteudoDoItemDoParecer> DecifrarItemAsync(Guid itemDoParecerId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken);
     Task<ConteudoDasMarcacoes> DecifrarMarcacoesAsync(Guid registroId, ConteudoCifradoDasMarcacoes cifrado, CancellationToken cancellationToken);
+    Task<ConteudoDoVoto> DecifrarVotoAsync(Guid votoId, TextoSensivelCifrado cifrado, CancellationToken cancellationToken);
+    Task<ConteudoDaVotacao> DecifrarVotacaoAsync(Guid votacaoId, TextoSensivelCifrado cifrado, CancellationToken cancellationToken);
     Task<ConteudoDaDevolucao> DecifrarDevolucaoAsync(Guid devolucaoId, TextoSensivelCifrado cifrada, CancellationToken cancellationToken);
 }

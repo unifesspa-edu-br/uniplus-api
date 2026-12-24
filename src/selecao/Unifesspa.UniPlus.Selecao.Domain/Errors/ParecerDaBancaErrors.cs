@@ -30,11 +30,17 @@ public static class ParecerDaBancaErrors
 
     public static DomainError TextoDoAceiteNaoInformado() => new(CodigosDeValidacao.Obrigatorio, "Informe a justificativa do aceite.");
 
+    public static DomainError FundamentacaoNaoInformada() => new(CodigosDeValidacao.Obrigatorio, "Informe a fundamentação da decisão.");
+
+    public static DomainError MotivoDaDecisaoNaoInformado() => new(CodigosDeValidacao.Obrigatorio, "Informe o motivo da decisão.");
+
     public static DomainError TextoAcimaDoLimite() => new(CodigosDeValidacao.Tamanho, $"O texto deve ter no máximo {Numero(TextoDoParecer.ComprimentoMaximo)} caracteres.");
 
     public static DomainError ItemDoEditalAcimaDoLimite() => new(CodigosDeValidacao.Tamanho, $"O item do edital deve ter no máximo {Numero(TextoDoParecer.ComprimentoMaximoDoItemDoEdital)} caracteres.");
 
     public static DomainError ItensDoEditalAcimaDoLimite() => new(CodigosDeValidacao.Tamanho, $"Informe no máximo {Numero(ConferenciaDosItensDoParecer.MaximoDeItensDoEdital)} itens do edital por documento.");
+
+    public static DomainError ItensDoEditalDaDecisaoAcimaDoLimite() => new(CodigosDeValidacao.Tamanho, $"Informe no máximo {Numero(ConferenciaDosItensDoParecer.MaximoDeItensDoEdital)} itens do edital.");
 
     public static DomainError CaractereNaoAceito() =>
         new(CodigosDeValidacao.Formato, "O texto tem um caractere invisível que não é aceito. Apague o trecho e digite de novo.");

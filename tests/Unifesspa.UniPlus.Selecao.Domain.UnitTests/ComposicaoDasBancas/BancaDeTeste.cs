@@ -6,14 +6,15 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Uma banca com designações e substituições registradas, com as datas contadas em dias.</summary>
-internal sealed class BancaDeTeste
+internal sealed class BancaDeTeste(Guid? id = null)
 {
     private static readonly DateTimeOffset Inicio = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
     private static readonly PessoaDaBanca Autora = new("emissor", "autora");
-    private readonly Guid _bancaId = Guid.CreateVersion7();
     private readonly List<DesignacaoNaBanca> _designacoes = [];
     private readonly List<SubstituicaoNaBanca> _substituicoes = [];
     private readonly Dictionary<string, string> _nomes = [];
+
+    internal Guid Id { get; } = id ?? Guid.CreateVersion7();
 
     internal static DateTimeOffset Dia(int dia) => Inicio.AddDays(dia);
 
@@ -37,9 +38,22 @@ internal sealed class BancaDeTeste
     internal DesignacaoNaBanca TitularEmMontagem(string conta) =>
         EmMontagem(conta, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, (0, null));
 
-    internal void Substituir(DesignacaoNaBanca substituida, DesignacaoNaBanca substituta, int de, int ate, int? registradaNoDia = null) =>
-        _substituicoes.Add(SubstituicaoNaBanca.Criar(_bancaId, substituida.Id, substituta.Id, PeriodoDaSubstituicao.Criar(Dia(de), Dia(ate)),
-            Autora, TextoSensivelCifrado.Reidratar([1]), Dia(registradaNoDia ?? de)));
+    internal SubstituicaoNaBanca Substituir(
+        DesignacaoNaBanca substituida, DesignacaoNaBanca substituta, int de, int ate, int? registradaNoDia = null)
+    {
+        SubstituicaoNaBanca substituicao = SubstituicaoNaBanca.Criar(Id, substituida.Id, substituta.Id,
+            PeriodoDaSubstituicao.Criar(Dia(de), Dia(ate)), Autora, TextoSensivelCifrado.Reidratar([1]), Dia(registradaNoDia ?? de));
+        _substituicoes.Add(substituicao);
+        return substituicao;
+    }
+
+    internal void AnteciparFim(SubstituicaoNaBanca substituicao, int dia)
+    {
+        if (Composicao.AnteciparFimDaSubstituicao(substituicao.Id, Dia(dia)).IsFailure)
+        {
+            throw new InvalidOperationException("A antecipação do fim foi recusada.");
+        }
+    }
 
     internal void Revogar(DesignacaoNaBanca designacao, int dia)
     {
@@ -48,11 +62,11 @@ internal sealed class BancaDeTeste
 
     internal LugaresDaBanca LugaresNoDia(int dia) => LugaresDaBanca.Em(Composicao, Dia(dia));
 
-    internal ComposicaoDaBanca Composicao => new(_bancaId, _designacoes, _substituicoes);
+    internal ComposicaoDaBanca Composicao => new(Id, _designacoes, _substituicoes);
 
     private DesignacaoNaBanca EmMontagem(string conta, TitularidadeNaBanca titularidade, FuncaoNaBanca funcao, (int De, int? Ate) dias)
     {
-        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(_bancaId, new("emissor", conta, _nomes.GetValueOrDefault(conta)), titularidade, funcao,
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(Id, new("emissor", conta, _nomes.GetValueOrDefault(conta)), titularidade, funcao,
             Dia(dias.De), dias.Ate is { } ate ? Dia(ate) : null);
         _designacoes.Add(designacao);
         return designacao;

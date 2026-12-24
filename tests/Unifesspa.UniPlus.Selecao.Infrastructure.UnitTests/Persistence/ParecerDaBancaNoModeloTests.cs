@@ -36,6 +36,8 @@ public sealed class ParecerDaBancaNoModeloTests
     [InlineData(typeof(ItemDoParecer), "fk_itens_do_parecer_parecer", "ParecerId")]
     [InlineData(typeof(ItemDoParecer), "fk_itens_do_parecer_comprovante", "ComprovanteId")]
     [InlineData(typeof(DevolucaoDaAvaliacao), "fk_devolucoes_da_avaliacao_parecer", "ParecerId", "AvaliacaoId")]
+    [InlineData(typeof(ParecerDaBanca), "fk_pareceres_da_banca_votacao", "VotacaoId", "AvaliacaoId")]
+    [InlineData(typeof(AvaliacaoDaConvocacao), "fk_avaliacoes_da_convocacao_parecer_da_avaliacao", "ParecerVigenteId", "Id")]
     [InlineData(typeof(AvaliacaoDaConvocacao), "fk_avaliacoes_da_convocacao_parecer_vigente", "ParecerVigenteId", "Id", "DesignacaoId")]
     public void Vinculos_ConferemAAvaliacaoEQuemAssina(Type entidade, string nome, params string[] propriedades)
     {
@@ -49,9 +51,23 @@ public sealed class ParecerDaBancaNoModeloTests
     [InlineData(typeof(ParecerDaBanca), "ck_pareceres_da_banca_primeiro", "(numero = 1) = (parecer_substituido_id IS NULL)")]
     [InlineData(typeof(ParecerDaBanca), "ck_pareceres_da_banca_substituido", "parecer_substituido_id <> id")]
     [InlineData(typeof(ParecerDaBanca), "ck_pareceres_da_banca_comprovantes", "cardinality(comprovantes_conferidos) >= 1 AND array_position(comprovantes_conferidos, NULL) IS NULL")]
-    [InlineData(typeof(AvaliacaoDaConvocacao), "ck_avaliacoes_da_convocacao_parecer_vigente", "parecer_vigente_id IS NULL OR atribuicao_vigente_id IS NOT NULL")]
-    public void Restricoes_ConferemANumeracaoOsComprovantesEOParecerVigente(Type entidade, string nome, string sql) =>
+    [InlineData(typeof(ParecerDaBanca), "ck_pareceres_da_banca_atribuicao_ou_votacao", "num_nonnulls(atribuicao_id, votacao_id) = 1")]
+    public void Restricoes_ConferemANumeracaoOsComprovantesEOQuePermiteAssinar(Type entidade, string nome, string sql) =>
         ModeloDaSelecao.SqlDaRestricao(entidade, nome).Should().Be(sql);
+
+    [Fact]
+    public void Votacao_AceitaMaisDeUmParecer_ParaCorrigirOTexto()
+    {
+        IndiceDoModelo indice = ModeloDaSelecao.Indice("pareceres_da_banca", "ix_pareceres_da_banca_votacao");
+
+        indice.Unico.Should().BeFalse();
+        indice.Colunas.Should().Equal("votacao_id", "avaliacao_id");
+    }
+
+    [Fact]
+    public void ParecerVigente_NaoExigeAtribuicao_QueABancaQueVotaNaoTem() =>
+        ModeloDaSelecao.Entidade(typeof(AvaliacaoDaConvocacao)).GetCheckConstraints().Select(static restricao => restricao.Name)
+            .Should().Equal("ck_avaliacoes_da_convocacao_quem_avalia");
 
     [Fact]
     public void ConteudosCifrados_TemOTetoDoTipoDeles()
@@ -68,7 +84,7 @@ public sealed class ParecerDaBancaNoModeloTests
     }
 
     [Theory]
-    [InlineData(typeof(ParecerDaBanca), "pareceres_da_banca", 12)]
+    [InlineData(typeof(ParecerDaBanca), "pareceres_da_banca", 13)]
     [InlineData(typeof(ItemDoParecer), "itens_do_parecer", 6)]
     [InlineData(typeof(DevolucaoDaAvaliacao), "devolucoes_da_avaliacao", 7)]
     public void Tabelas_DescrevemTodasAsColunas(Type entidade, string tabela, int colunas) =>

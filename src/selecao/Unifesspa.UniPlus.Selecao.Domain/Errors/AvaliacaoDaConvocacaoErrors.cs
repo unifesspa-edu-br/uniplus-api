@@ -61,7 +61,7 @@ public static class AvaliacaoDaConvocacaoErrors
         new(AvaliacaoDaConvocacaoErrorCodes.SemEnvio, "Não há documentos enviados neste cadastro.");
 
     public static DomainError ResultadoPublicado() =>
-        new(AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado, "Depois da publicação, o parecer não pode ser registrado nem alterado, e o cadastro não pode ser devolvido.");
+        new(AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado, "Depois da publicação, não é possível votar, contar os votos, registrar ou alterar o parecer, nem devolver o cadastro.");
 
     public static DomainError EnvioEmAndamento(DateOnly primeiroDiaDaAnalise) => new(AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento,
         $"A análise deste cadastro pode começar em {primeiroDiaDaAnalise.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, "

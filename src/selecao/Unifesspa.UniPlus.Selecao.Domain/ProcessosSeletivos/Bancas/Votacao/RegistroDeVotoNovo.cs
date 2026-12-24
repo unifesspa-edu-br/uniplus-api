@@ -10,5 +10,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Sentido">O sentido do voto; nulo quando a pessoa deixa o lugar.</param>
 /// <param name="Pessoa">Quem registra.</param>
 /// <param name="Instante">O instante do ato.</param>
-internal sealed record RegistroDeVotoNovo(
-    LugarDeVoto Lugar, int NumeroNoLugar, SentidoDoMotivo? Sentido, PessoaDaBanca Pessoa, DateTimeOffset Instante);
+public sealed record RegistroDeVotoNovo(
+    LugarDeVoto Lugar, int NumeroNoLugar, SentidoDoMotivo? Sentido, PessoaDaBanca Pessoa, DateTimeOffset Instante)
+{
+    public override string ToString() => nameof(RegistroDeVotoNovo);
+}

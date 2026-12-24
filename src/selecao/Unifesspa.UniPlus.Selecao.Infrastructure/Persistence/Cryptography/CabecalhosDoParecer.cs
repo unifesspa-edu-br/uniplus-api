@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Converters;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 
 /// <summary>O que o conteúdo cifrado leva além do texto, a começar pelo identificador do registro a que pertence.</summary>
 internal interface ICabecalhoCifrado
@@ -15,7 +16,9 @@ internal interface ICabecalhoCifrado
     Guid Id { get; }
 }
 
-internal sealed record CabecalhoDoParecer(Guid Id, bool Deferida, Guid? MotivoId) : ICabecalhoCifrado;
+// Os itens do edital têm valor padrão porque o conteúdo gravado sem eles continua a ser lido.
+internal sealed record CabecalhoDoParecer(
+    Guid Id, bool Deferida, Guid? MotivoId, IReadOnlyList<string>? ItensDoEdital = null) : ICabecalhoCifrado;
 
 internal sealed record CabecalhoDoItem(
     Guid Id, ResultadoDoItemDoParecer Resultado, Guid? MotivoId, IReadOnlyList<string> ItensDoEdital, ArquivosAnalisados Arquivos,
@@ -58,6 +61,22 @@ internal sealed record MarcacaoGravada(string Chave, int Resposta)
 }
 
 internal sealed record CabecalhoDaDevolucao(Guid Id) : ICabecalhoCifrado;
+
+// O sentido vai como o número do enum, de um algarismo qualquer que seja ele, para o tamanho não dizer como a pessoa votou.
+internal sealed record CabecalhoDoVoto(Guid Id, int Sentido) : ICabecalhoCifrado;
+
+// Sem maioria, o resultado é nulo; o bloco esconde a diferença de tamanho.
+internal sealed record CabecalhoDaVotacao(Guid Id, ResultadoGravado? Resultado) : ICabecalhoCifrado;
+
+internal sealed record ResultadoGravado(int Sentido, int Forma, int Favoraveis, int Desfavoraveis)
+{
+    internal static ResultadoGravado De(ResultadoDaVotacao resultado) =>
+        new((int)resultado.Apuracao.Sentido, (int)resultado.Forma, resultado.Apuracao.Favoraveis, resultado.Apuracao.Desfavoraveis);
+
+    internal ResultadoDaVotacao Ler() => Enum.IsDefined((SentidoDoMotivo)Sentido) && Enum.IsDefined((FormaDoResultado)Forma)
+        ? new(new((SentidoDoMotivo)Sentido, Favoraveis, Desfavoraveis), (FormaDoResultado)Forma)
+        : throw new InvalidOperationException("O conteúdo cifrado tem um resultado de votação que não existe.");
+}
 
 /// <summary>Escreve e lê o cabeçalho em JSON. Mudar o nome de uma propriedade impede ler o que já está gravado.</summary>
 internal static class JsonDoCabecalho

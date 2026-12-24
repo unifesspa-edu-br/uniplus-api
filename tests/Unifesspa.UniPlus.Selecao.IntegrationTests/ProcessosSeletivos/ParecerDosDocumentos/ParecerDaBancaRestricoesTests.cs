@@ -33,6 +33,9 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
     [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","atribuicao_id":"$aleatorio"}""", "fk_pareceres_da_banca_atribuicao")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","designacao_id":"$vice"}""", "fk_pareceres_da_banca_atribuicao")]
     [InlineData("""{"numero":3,"parecer_substituido_id":"$deOutraAvaliacao"}""", "fk_pareceres_da_banca_substituido")]
+    [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","atribuicao_id":null}""", "ck_pareceres_da_banca_atribuicao_ou_votacao")]
+    [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","votacao_id":"$aleatorio"}""", "ck_pareceres_da_banca_atribuicao_ou_votacao")]
+    [InlineData("""{"numero":3,"parecer_substituido_id":"$vigente","atribuicao_id":null,"votacao_id":"$aleatorio"}""", "fk_pareceres_da_banca_votacao")]
     public async Task Incluir_ParecerInvalido_RecusaPelaRestricao(string troca, string restricao)
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
@@ -97,17 +100,6 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
         Registros registros = await GravarAsync(cenario);
 
         await ConferirRecusaAsync(cenario, CopiarDevolucao, registros.DevolucaoId, registros.Trocar(troca), restricao);
-    }
-
-    [Fact]
-    public async Task ParecerVigente_SemQuemAvalia_Recusa()
-    {
-        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
-        Guid avaliacao = (await GravarAsync(cenario)).Vigente.AvaliacaoId;
-
-        await ConferirViolacaoAsync(() => cenario.Contexto.Database.ExecuteSqlAsync(
-            $"UPDATE selecao.avaliacoes_da_convocacao SET designacao_id = NULL, atribuicao_vigente_id = NULL WHERE id = {avaliacao}"),
-            "ck_avaliacoes_da_convocacao_parecer_vigente");
     }
 
     [Fact]

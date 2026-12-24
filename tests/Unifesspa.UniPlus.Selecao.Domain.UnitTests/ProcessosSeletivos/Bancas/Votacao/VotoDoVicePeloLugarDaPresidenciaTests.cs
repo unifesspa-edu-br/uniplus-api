@@ -48,7 +48,7 @@ public sealed class VotoDoVicePeloLugarDaPresidenciaTests
         VotacaoDeTeste teste = ComVotoDoSuplente();
         teste.Votar(teste.Vice, Desfavoravel, DiaDoVice);
 
-        teste.Contar(teste.Vice, diaDaContagem).Should().Be(new SentidoApurado(Desfavoravel));
+        teste.Contar(teste.Vice, diaDaContagem).Should().Be(new SentidoApurado(Desfavoravel) { PorDesempate = true });
     }
 
     [Fact(DisplayName = "A titular que volta não vota de novo, e o vice não muda mais o voto")]
@@ -81,7 +81,7 @@ public sealed class VotoDoVicePeloLugarDaPresidenciaTests
 
         teste.Votar(teste.Presidencia, Desfavoravel, DiaDaVoltaDaTitular);
 
-        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new SentidoApurado(Desfavoravel));
+        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new SentidoApurado(Desfavoravel) { PorDesempate = true });
     }
 
     [Fact(DisplayName = "O vice muda o próprio voto no lugar da presidência, e repetir o mesmo voto é conflito")]
@@ -127,7 +127,7 @@ public sealed class VotoDoVicePeloLugarDaPresidenciaTests
 
         teste.Conflito(teste.Vice, Favoravel, DiaDoVice).Should().Be(ConflitoNoLugar.OutraPessoaJaVotou);
 
-        teste.Contar(teste.Vice, DiaDoVice).Should().Be(new SentidoApurado(Desfavoravel));
+        teste.Contar(teste.Vice, DiaDoVice).Should().Be(new SentidoApurado(Desfavoravel) { PorDesempate = true });
     }
 
     [Fact(DisplayName = "O vice que já votou pelo próprio lugar continua nele depois de assumir a presidência")]
@@ -141,7 +141,7 @@ public sealed class VotoDoVicePeloLugarDaPresidenciaTests
         teste.Votar(teste.Integrante, Favoravel, DiaDoVice);
 
         teste.VotosQueContam.Should().BeEquivalentTo([(teste.Vice.Id, "vice", Desfavoravel), (teste.Integrante.Id, "integrante", Favoravel)]);
-        teste.Contar(teste.Vice, DiaDoVice).Should().Be(new SentidoApurado(Desfavoravel));
+        teste.Contar(teste.Vice, DiaDoVice).Should().Be(new SentidoApurado(Desfavoravel) { PorDesempate = true });
     }
 
     [Fact(DisplayName = "O suplente que passa a votar por outro lugar não tira o voto do vice do lugar da presidência")]

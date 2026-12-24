@@ -1,12 +1,18 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 
+using System.Diagnostics;
+
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Conta os votos de uma votação pela regra de deliberação publicada com a banca (UNI-REQ-0275). Vale para as bancas com
-/// votação, por maioria simples ou absoluta, e só para as regras que <see cref="Atende"/> aceita. Sem maioria, a regra desempata
+/// votação, só para as regras que <see cref="Atende"/> aceita. Por maioria simples ou absoluta, sem maioria a regra desempata
 /// pelo voto da presidência ou manda votar de novo.
+/// <para>
+/// Por unanimidade, contam os votos registrados, atingido o quórum: todos no mesmo sentido decidem. Divididos, inclusive em
+/// empate, vale o que o edital declara para quando não há unanimidade, e o voto da presidência não desempata nem é exigido.
+/// </para>
 /// <para>
 /// O voto que desempata é o de qualidade: o de quem primeiro votou exercendo a presidência. Sem ele, é o do lugar da presidência
 /// ou, se ninguém votou por esse lugar, o do vice que a substitui, ainda que ele tenha votado antes de assumir.
@@ -14,12 +20,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </summary>
 internal static class ContagemDosVotos
 {
-    /// <summary>Se a regra declara uma votação que se sabe contar: por maioria, com quórum e número de integrantes definidos.</summary>
+    /// <summary>Se a regra declara uma votação que se sabe contar: com critério, quórum e número de integrantes definidos.</summary>
     internal static bool Atende(RegraDeDeliberacao regra)
     {
         ArgumentNullException.ThrowIfNull(regra);
-        return regra is { AtoIndividualSemVotacao: false, Integrantes: not null, Quorum: not null }
-            && regra.Criterio is CriterioDeVotacao.MaioriaSimples or CriterioDeVotacao.MaioriaAbsoluta;
+        return regra is { AtoIndividualSemVotacao: false, Integrantes: not null, Quorum: not null, Criterio: not null };
     }
 
     /// <param name="regra">A regra de deliberação publicada com a banca.</param>
@@ -43,6 +48,28 @@ internal static class ContagemDosVotos
     }
 
     private static ResultadoDaContagem ApurarComQuorum(
+        RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos, Guid? exercenteId) =>
+        regra.Criterio == CriterioDeVotacao.Unanimidade
+            ? PorUnanimidade(regra, votos)
+            : PorMaioria(regra, votos, exercenteId);
+
+    // A unanimidade é a dos votos registrados, e não a de todos os integrantes da banca.
+    private static ResultadoDaContagem PorUnanimidade(RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos) =>
+        votos.Select(static voto => voto.Sentido).Distinct().ToList() is [var unico]
+            ? new SentidoApurado(unico)
+            : SemUnanimidade(regra.SemUnanimidade);
+
+    private static ResultadoDaContagem SemUnanimidade(ResultadoSemUnanimidade? declarado) => declarado switch
+    {
+        ResultadoSemUnanimidade.Favoravel => PelaRegraDoEdital(SentidoDoMotivo.Favoravel),
+        ResultadoSemUnanimidade.Desfavoravel => PelaRegraDoEdital(SentidoDoMotivo.Desfavoravel),
+        ResultadoSemUnanimidade.NovaVotacao => new ExigeNovaVotacao(),
+        _ => throw new UnreachableException("A banca de unanimidade não declara o resultado para quando ela não é alcançada."),
+    };
+
+    private static SentidoApurado PelaRegraDoEdital(SentidoDoMotivo sentido) => new(sentido) { PelaRegraSemUnanimidade = true };
+
+    private static ResultadoDaContagem PorMaioria(
         RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos, Guid? exercenteId) =>
         SentidoComMaioria(regra, votos) is { } sentido
             ? new SentidoApurado(sentido)
@@ -121,7 +148,7 @@ internal static class ContagemDosVotos
             ?? votos.SingleOrDefault(EDaPresidencia)
             ?? votos.SingleOrDefault(voto => voto.Funcao == FuncaoNaBanca.VicePresidencia && voto.DesignacaoDoTitularId == exercenteId);
 
-        return voto is null ? new FaltaVotoDaPresidencia() : new SentidoApurado(voto.Sentido);
+        return voto is null ? new FaltaVotoDaPresidencia() : new SentidoApurado(voto.Sentido) { PorDesempate = true };
     }
 
     private static bool EDaPresidencia(VotoDoTitular voto) => voto.Funcao == FuncaoNaBanca.Presidencia;
