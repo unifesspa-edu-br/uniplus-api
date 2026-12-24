@@ -523,3 +523,15 @@ A conferência das modalidades alcançadas pela condição e das bancas segue a 
 ## Emenda (2026-12-24) — a unidade das bancas no documento de configuração
 
 **Decisão.** A etapa aceita `unidadeDasBancasCodigo`, opcional, com o código de uma unidade do cadastro. Nome e sigla acompanham o código só para leitura e não contam como mudança na comparação. O campo cabe na `v1`: o documento sem ele continua válido e com o mesmo sentido. Omitir o campo retira a declaração. O código inexistente gera aviso no rascunho e recusa na publicação e na retificação. O acesso às bancas é definido pela ADR-0159.
+
+## Emenda (2026-12-24) — o modo de distribuição das pessoas entre as bancas sai do documento de configuração
+
+**Contexto.** A Emenda 17 previa declarar no edital a forma de encaminhamento entre as bancas de uma mesma competência, em `encaminhamentosEntreBancas`. O modo de distribuição das pessoas organiza o trabalho das bancas e pode mudar depois da publicação, o que exigiria retificar o edital a cada mudança.
+
+**Decisão.** Esta emenda decide que o modo de distribuição das pessoas é definido na operação das bancas, fora da publicação do edital. `encaminhamentosEntreBancas` não entra no documento de configuração nem na versão publicada. A unidade responsável pela fase define o modo de cada análise, automático ou manual, com os códigos `AUTOMATICA` e `MANUAL` em `formaDeEncaminhamento`. A análise é identificada pela primeira banca declarada entre as que têm o mesmo lugar (fase ou etapa), o mesmo tipo, as mesmas categorias de documento e as mesmas modalidades. Cada mudança é um registro que não se altera, em `selecao.formas_de_encaminhamento`. Quem define, o que vale sem definição e a quem a mudança se aplica estão na emenda de 2026-12-24 da [ADR-0187](0187-cada-convocacao-tem-a-propria-habilitacao.md).
+
+Esta emenda substitui, na Emenda 17, a linha de `encaminhamentosEntreBancas` na tabela de declarações e a previsão da tabela `selecao.encaminhamentos_entre_bancas`. `formaDeAtribuicaoAosAvaliadores`, que trata da divisão dos cadastros dentro da banca, não muda.
+
+**Consequências.** Mudar o modo não exige retificação. A tabela `selecao.encaminhamentos_entre_bancas` não será criada. Não mudam o formato 1, a `versaoFormato` nem o registro da configuração publicada.
+
+**Referências.** [api#4277](https://github.com/unifesspa-edu-br/uniplus-api/issues/4277); UNI-REQ-0651.
