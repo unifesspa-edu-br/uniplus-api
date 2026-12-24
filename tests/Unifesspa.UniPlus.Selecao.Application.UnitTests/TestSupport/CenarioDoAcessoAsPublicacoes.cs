@@ -73,16 +73,6 @@ internal sealed class CenarioDoAcessoAsPublicacoes
     internal void Publicar(IReadOnlyList<FaseCronograma> fases, IReadOnlyList<EtapaProcesso> etapas)
     {
         Fases.DoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns([.. fases.Select(f => DaVersaoPublicada(f, etapas))]);
-        foreach (FaseCronograma fase in fases)
-        {
-            UnidadeDaFase? unidade = UnidadeDaFase.Da(DaVersaoPublicada(fase, etapas));
-            IEnumerable<Guid> itens = fase.Produtos.Select(static p => p.Id)
-                .Concat(etapas.Where(e => e.FaseCodigo == fase.Codigo).SelectMany(static e => e.Produtos.Select(static p => p.Id)));
-            foreach (Guid item in itens)
-            {
-                Fases.DoItemPrevistoAsync(_processoId, item, Arg.Any<CancellationToken>()).Returns(unidade);
-            }
-        }
     }
 
     private static FaseDaVersaoPublicada DaVersaoPublicada(FaseCronograma fase, IReadOnlyList<EtapaProcesso> etapas) => new()

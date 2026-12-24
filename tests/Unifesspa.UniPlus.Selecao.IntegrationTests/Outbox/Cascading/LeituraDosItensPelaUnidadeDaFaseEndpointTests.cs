@@ -149,8 +149,12 @@ public sealed class LeituraDosItensPelaUnidadeDaFaseEndpointTests : IAsyncLifeti
         await ConcederAsync(NaFase, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.DocumentosDaFasePublicar);
         Guid item = processo.Itens.PreliminarDaFase;
 
-        using HttpResponseMessage deOutraFase = await LerAsync(processo.Client, NaFase, RotaDaPublicacao(processo.ProcessoId, item, porBanca), MidiaDaPublicacao);
-        using HttpResponseMessage semItem = await LerAsync(processo.Client, NaFase, RotaDaPublicacao(processo.ProcessoId, Guid.CreateVersion7(), porBanca), MidiaDaPublicacao);
+        Guid chamada = await PublicarChamadaAsync(processo.ProcessoId);
+
+        using HttpResponseMessage deOutraFase = await LerAsync(
+            processo.Client, NaFase, RotaDaPublicacao(processo.ProcessoId, item, porBanca, chamada), MidiaDaPublicacao);
+        using HttpResponseMessage semItem = await LerAsync(
+            processo.Client, NaFase, RotaDaPublicacao(processo.ProcessoId, Guid.CreateVersion7(), porBanca, chamada), MidiaDaPublicacao);
         using HttpResponseMessage semProcesso = await LerAsync(processo.Client, NaFase, RotaDaPublicacao(Guid.CreateVersion7(), item, porBanca), MidiaDaPublicacao);
 
         await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(deOutraFase, "uniplus.selecao.ato_do_processo.nao_encontrado", HttpStatusCode.NotFound);
@@ -212,8 +216,15 @@ public sealed class LeituraDosItensPelaUnidadeDaFaseEndpointTests : IAsyncLifeti
 
     private static string RotaDosItens(Guid processoId) => $"/api/selecao/processos-seletivos/{processoId}/produtos-previstos";
 
-    private static string RotaDaPublicacao(Guid processoId, Guid itemId, bool porBanca) =>
-        $"{RotaDosItens(processoId)}/{itemId}/chamadas/{Guid.CreateVersion7()}{(porBanca ? $"/bancas/{Guid.CreateVersion7()}" : "")}/ciclos/1/publicacao";
+    private async Task<Guid> PublicarChamadaAsync(Guid processoId)
+    {
+        Guid versao = await VersaoAsync(processoId);
+        await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
+        return await ChamadaDeTeste.PublicarAsync(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), processoId, versao);
+    }
+
+    private static string RotaDaPublicacao(Guid processoId, Guid itemId, bool porBanca, Guid? chamada = null) =>
+        $"{RotaDosItens(processoId)}/{itemId}/chamadas/{chamada ?? Guid.CreateVersion7()}{(porBanca ? $"/bancas/{Guid.CreateVersion7()}" : "")}/ciclos/1/publicacao";
 
     private static async Task<JsonObject> ItensAsync(HttpClient cliente, string contaId, Guid processoId)
     {

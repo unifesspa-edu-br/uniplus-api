@@ -45,6 +45,7 @@ internal sealed class CenarioDosProdutosPrevistos
     internal readonly List<AtoDoProcesso> AtosDoProcesso = [];
     internal readonly Dictionary<string, string> NomesDasCopias = new(StringComparer.Ordinal);
     internal Dictionary<Guid, IdentidadeDoItemDoEdital> ItensDoCronograma = [];
+    internal Guid VersaoPublicadaId { get; private set; }
     internal readonly CenarioDoAcessoAsPublicacoes Acesso;
 
     public CenarioDosProdutosPrevistos()
@@ -75,6 +76,8 @@ internal sealed class CenarioDosProdutosPrevistos
             ProcessoId, new DocumentoCongelado([1], Versao, "canonical-json/sha256@v1", new string('a', 64)),
             Guid.CreateVersion7(), "sub", Agora);
         Processos.ObterVersaoVigenteAsync(ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(versao);
+        Processos.ObterVersaoDoProcessoAsync(ProcessoId, versao.Id, Arg.Any<CancellationToken>()).Returns(versao);
+        VersaoPublicadaId = versao.Id;
         Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(RegistroReidratado(processo, fases, etapas, divulgacao, conferencias)));
     }
 

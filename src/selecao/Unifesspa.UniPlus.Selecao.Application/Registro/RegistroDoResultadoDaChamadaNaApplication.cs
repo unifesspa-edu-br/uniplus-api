@@ -12,6 +12,7 @@ internal static class RegistroDoResultadoDaChamadaNaApplication
     {
         services.AddScoped<AcessoEmAlgumaFase>();
         services.AddScoped<ChamadasDoProcesso>();
+        services.AddScoped<ItemDaChamada>();
         services.AddScoped<LocalizacaoDaChamada>();
         services.AddScoped<ConsultaDosResultadosPreliminares>();
         services.AddScoped<EnvioDosConvocados>();

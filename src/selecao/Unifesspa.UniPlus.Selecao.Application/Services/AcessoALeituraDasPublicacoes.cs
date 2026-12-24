@@ -40,39 +40,32 @@ public sealed class AcessoALeituraDasPublicacoes(
         AlcanceAsync(processoId, static (id, fases) => [.. PublicarNas(id, fases), .. ConsultarAClassificacaoNas(id, fases)], cancellationToken);
 
     /// <summary>
-    /// Se a pessoa lê as publicações do item previsto. Quem não as alcança recebe a recusa da publicação inexistente, seja
-    /// porque falta a permissão, seja porque o processo ou o item não existe.
-    /// </summary>
-    /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
-    public async Task<Result> DoItemPrevistoAsync(Guid processoId, Guid itemPrevistoId, CancellationToken cancellationToken)
-    {
-        if (await unidadesDonas.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false) is not { } unidadeDona)
-        {
-            return Result.Failure(ErrosDeAtoDoProcesso.NaoEncontrado());
-        }
-
-        UnidadeDaFase? fase = await fasesPublicadas.DoItemPrevistoAsync(processoId, itemPrevistoId, cancellationToken).ConfigureAwait(false);
-
-        return await DecidirUmaPublicacaoAsync((processoId, unidadeDona), fase is null ? [] : [fase], cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>
     /// Se a pessoa lê o ato, pela fase que declara o item dele na versão publicada vigente. O ato inexistente é decidido como o
     /// que não é de fase alguma, só na unidade dona; quem não o alcança recebe a recusa do ato inexistente.
     /// </summary>
     /// <param name="ato">O ato do processo; nulo quando o processo não tem o ato pedido.</param>
     /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
-    public async Task<Result> DoAtoAsync(Guid processoId, AtoDoProcesso? ato, CancellationToken cancellationToken)
+    public Task<Result> DoAtoAsync(Guid processoId, AtoDoProcesso? ato, CancellationToken cancellationToken) =>
+        DoItemDoEditalAsync(processoId, ato?.OcorrenciaDaPublicacao?.ItemDoEdital, cancellationToken);
+
+    /// <summary>
+    /// Se a pessoa lê as publicações do item do edital, pela fase que o declara na versão publicada vigente. Quem não as
+    /// alcança recebe a recusa da publicação inexistente, seja porque falta a permissão, seja porque o processo ou o item não
+    /// existe.
+    /// </summary>
+    /// <param name="itemDoEdital">A chave do item; nula quando não há item a alcançar, e então só a unidade dona decide.</param>
+    /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
+    public async Task<Result> DoItemDoEditalAsync(Guid processoId, string? itemDoEdital, CancellationToken cancellationToken)
     {
         if (await unidadesDonas.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false) is not { } unidadeDona)
         {
             return Result.Failure(ErrosDeAtoDoProcesso.NaoEncontrado());
         }
 
-        UnidadeDaFase[] fases = ato?.OcorrenciaDaPublicacao is { } ocorrencia
-            ? ComUnidade((await fasesPublicadas.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false))
-                .Where(f => f.ContemOLugarDe(ocorrencia.ItemDoEdital)))
-            : [];
+        UnidadeDaFase[] fases = itemDoEdital is null
+            ? []
+            : ComUnidade((await fasesPublicadas.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false))
+                .Where(f => f.ContemOLugarDe(itemDoEdital)));
 
         return await DecidirUmaPublicacaoAsync((processoId, unidadeDona), fases, cancellationToken).ConfigureAwait(false);
     }

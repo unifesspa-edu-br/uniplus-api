@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CenarioDosProdutosPrevistos;
@@ -35,6 +36,7 @@ public sealed class AcessoALeituraDasPublicacoesTests
     private readonly FaseCronograma _doCeps;
     private readonly FaseCronograma _daCga;
     private readonly FaseCronograma _semUnidade;
+    private readonly EtapaProcesso _etapaDaCga;
 
     public AcessoALeituraDasPublicacoesTests()
     {
@@ -42,7 +44,8 @@ public sealed class AcessoALeituraDasPublicacoesTests
         _doCeps = FaseDaUnidade(UnidadesDeTeste.Ceps, Guid.CreateVersion7(), "INSCRICAO", 1, _itemDoCeps);
         _daCga = FaseDaUnidade(UnidadesDeTeste.Cga, Guid.CreateVersion7(), "HABILITACAO", 2, _itemDaCga);
         _semUnidade = FaseDaUnidade(null, Guid.CreateVersion7(), "MATRICULA", 3);
-        _cenario.Publicar([_doCeps, _daCga, _semUnidade], [Etapa("Análise documental", "HABILITACAO", _itemDaEtapaDaCga)]);
+        _etapaDaCga = Etapa("Análise documental", "HABILITACAO", _itemDaEtapaDaCga);
+        _cenario.Publicar([_doCeps, _daCga, _semUnidade], [_etapaDaCga]);
     }
 
     [Fact(DisplayName = "Quem acompanha o processo na unidade dona alcança todas as fases, e só publica onde tem a permissão da fase")]
@@ -78,7 +81,7 @@ public sealed class AcessoALeituraDasPublicacoesTests
         _cenario.QuePublicaNaUnidade(UnidadesDeTeste.Cga.OrigemId);
 
         await DoProcessoAsync();
-        await DoItemAsync(_itemDaCga.Id);
+        await DoItemAsync(DaCga);
 
         _cenario.Registrados.Should().BeEmpty();
     }
@@ -101,12 +104,11 @@ public sealed class AcessoALeituraDasPublicacoesTests
         Guid inexistente = Guid.CreateVersion7();
 
         Result<AlcanceDasPublicacoes> daLista = await _cenario.Servico().DoProcessoAsync(inexistente, CancellationToken.None);
-        Result doItem = await _cenario.Servico().DoItemPrevistoAsync(inexistente, _itemDaCga.Id, CancellationToken.None);
+        Result doItem = await _cenario.Servico().DoItemDoEditalAsync(inexistente, DaCga, CancellationToken.None);
 
         daLista.Error.Should().Be((await DoProcessoAsync()).Error);
-        doItem.Error.Should().Be((await DoItemAsync(_itemDaCga.Id)).Error);
+        doItem.Error.Should().Be((await DoItemAsync(DaCga)).Error);
         await _cenario.Fases.DidNotReceive().DoProcessoAsync(inexistente, Arg.Any<CancellationToken>());
-        await _cenario.Fases.DidNotReceive().DoItemPrevistoAsync(inexistente, Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         _cenario.Registrados.Should().NotBeEmpty().And.OnlyContain(r => r.ProcessoId == _processoId);
     }
 
@@ -132,7 +134,7 @@ public sealed class AcessoALeituraDasPublicacoesTests
         _cenario.QueAcompanhaOProcesso(naDona).QuePublicaNaUnidade(UnidadesDeTeste.Cga.OrigemId, naFase);
 
         (await DoProcessoAsync()).Error!.Code.Should().Be(codigo);
-        (await DoItemAsync(_itemDaCga.Id)).Error!.Code.Should().Be(codigo);
+        (await DoItemAsync(DaCga)).Error!.Code.Should().Be(codigo);
     }
 
     [Fact(DisplayName = "O aceite pendente do termo mantém a recusa própria dele")]
@@ -160,9 +162,9 @@ public sealed class AcessoALeituraDasPublicacoesTests
     {
         _cenario.QuePublicaNaUnidade(UnidadesDeTeste.Cga.OrigemId);
 
-        (await DoItemAsync(_itemDaCga.Id)).IsSuccess.Should().BeTrue();
-        (await DoItemAsync(_itemDaEtapaDaCga.Id)).IsSuccess.Should().BeTrue();
-        (await DoItemAsync(_itemDoCeps.Id)).Error.Should().Be(ErrosDeAtoDoProcesso.NaoEncontrado());
+        (await DoItemAsync(DaCga)).IsSuccess.Should().BeTrue();
+        (await DoItemAsync(IdentidadeDoItemDoEdital.DaEtapa(_etapaDaCga, _itemDaEtapaDaCga).Chave)).IsSuccess.Should().BeTrue();
+        (await DoItemAsync(DoCeps)).Error.Should().Be(ErrosDeAtoDoProcesso.NaoEncontrado());
     }
 
     [Fact(DisplayName = "Quem acompanha o processo alcança qualquer item, inclusive o que a versão não declara, que a leitura responde como inexistente")]
@@ -170,17 +172,17 @@ public sealed class AcessoALeituraDasPublicacoesTests
     {
         _cenario.QueAcompanhaOProcesso();
 
-        (await DoItemAsync(_itemDoCeps.Id)).IsSuccess.Should().BeTrue();
-        (await DoItemAsync(Guid.CreateVersion7())).IsSuccess.Should().BeTrue();
+        (await DoItemAsync(DoCeps)).IsSuccess.Should().BeTrue();
+        (await DoItemAsync(null)).IsSuccess.Should().BeTrue();
     }
 
     [Fact(DisplayName = "A recusa do item registra a negativa na unidade dona e na da fase do item; sem fase, só a da dona")]
     public async Task Item_NegativasRegistradas()
     {
-        await DoItemAsync(_itemDaCga.Id);
+        await DoItemAsync(DaCga);
         _cenario.Registrados.Select(static r => (r.Permissao, r.ResourceId)).Should().Equal((Acompanhar, null), (Publicar, _daCga.Id));
 
-        Result semFase = await DoItemAsync(Guid.CreateVersion7());
+        Result semFase = await DoItemAsync(null);
         semFase.Error.Should().Be(ErrosDeAtoDoProcesso.NaoEncontrado());
         _cenario.Registrados.Skip(2).Should().ContainSingle().Which.Permissao.Should().Be(Acompanhar);
     }
@@ -192,7 +194,7 @@ public sealed class AcessoALeituraDasPublicacoesTests
             .ReturnsForAnyArgs(_ => Task.FromException(new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("registro indisponível"))));
 
         Func<Task> daLista = DoProcessoAsync;
-        Func<Task> doItem = () => DoItemAsync(_itemDaCga.Id);
+        Func<Task> doItem = () => DoItemAsync(DaCga);
 
         await daLista.Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
         await doItem.Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
@@ -200,5 +202,9 @@ public sealed class AcessoALeituraDasPublicacoesTests
 
     private Task<Result<AlcanceDasPublicacoes>> DoProcessoAsync() => _cenario.Servico().DoProcessoAsync(_processoId, CancellationToken.None);
 
-    private Task<Result> DoItemAsync(Guid itemId) => _cenario.Servico().DoItemPrevistoAsync(_processoId, itemId, CancellationToken.None);
+    private string DaCga => IdentidadeDoItemDoEdital.DaFase(_daCga, _itemDaCga).Chave;
+
+    private string DoCeps => IdentidadeDoItemDoEdital.DaFase(_doCeps, _itemDoCeps).Chave;
+
+    private Task<Result> DoItemAsync(string? chave) => _cenario.Servico().DoItemDoEditalAsync(_processoId, chave, CancellationToken.None);
 }
