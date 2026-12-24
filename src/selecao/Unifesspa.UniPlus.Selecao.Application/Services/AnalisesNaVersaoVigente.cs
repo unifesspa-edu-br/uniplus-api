@@ -39,8 +39,8 @@ public sealed class AnalisesNaVersaoVigente(ConfiguracaoVigenteDoProcesso config
             return vigente.Value!.Configuracao;
         }
 
-        return ResolvedorDoAtoDaBancaDoInep.EhProcessoSemConfiguracaoVigente(vigente.Error!)
-            ? null : throw ResolvedorDoAtoDaBancaDoInep.FalhaDeLeitura(vigente.Error!);
+        return ConfiguracaoVigenteDoProcesso.EhAusencia(vigente.Error!)
+            ? null : throw ConfiguracaoVigenteDoProcesso.FalhaDeLeitura(vigente.Error!);
     }
 
     /// <summary>A análise que a banca identifica no lugar pedido.</summary>

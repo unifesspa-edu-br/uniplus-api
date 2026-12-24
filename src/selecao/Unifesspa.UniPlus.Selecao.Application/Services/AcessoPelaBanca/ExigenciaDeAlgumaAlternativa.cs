@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 
 /// <summary>Uma das permissões que bastam para o pedido, na banca em que ela se decide.</summary>
@@ -21,21 +20,12 @@ internal static class ExigenciaDeAlgumaAlternativa
     /// monta o recurso é negada sem decisão, e sem nenhuma alternativa o pedido é negado sem registro, pois não há recurso a nomear.
     /// </summary>
     /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
-    internal static async Task<ResultadoDoAcesso> ExigirAsync(IVerificadorDeAcesso verificador, Guid processoId,
+    internal static Task<ResultadoDoAcesso> ExigirAsync(IVerificadorDeAcesso verificador, Guid processoId,
         IReadOnlyList<AlternativaDeAcesso> alternativas, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(verificador);
         ArgumentNullException.ThrowIfNull(alternativas);
 
-        DecisaoDeAcesso? decisiva = await DecisaoDeterminanteAsync(verificador, processoId, alternativas, cancellationToken).ConfigureAwait(false);
-        if (decisiva is null)
-        {
-            return ResultadoDoAcesso.Negado;
-        }
-
-        await verificador.RegistrarDesfechoAsync([decisiva], IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
-
-        return decisiva.Resultado;
+        return ExigenciaEmAlgumRecurso.ExigirAsync(verificador, ComRecurso(alternativas, processoId), cancellationToken);
     }
 
     /// <summary>
@@ -67,34 +57,16 @@ internal static class ExigenciaDeAlgumaAlternativa
     /// sujeito encerram a busca; sem elas vale a recusa mais específica, e a negada simples só fica enquanto nenhuma alternativa der
     /// impedimento ou aceite pendente. É nula sem alternativa ou quando nenhuma monta o recurso, e então o pedido é negado.
     /// </summary>
-    internal static async Task<DecisaoDeAcesso?> DecisaoDeterminanteAsync(IVerificadorDeAcesso verificador, Guid processoId,
-        IReadOnlyList<AlternativaDeAcesso> alternativas, CancellationToken cancellationToken)
-    {
-        DecisaoDeAcesso? recusa = null;
-        foreach (AlternativaDeAcesso alternativa in alternativas)
-        {
-            DecisaoDeAcesso? decisao = await AvaliarAsync(verificador, processoId, alternativa, cancellationToken).ConfigureAwait(false);
-            if (decisao is DecisaoPermitida or SemSujeito)
-            {
-                return decisao;
-            }
+    internal static Task<DecisaoDeAcesso?> DecisaoDeterminanteAsync(IVerificadorDeAcesso verificador, Guid processoId,
+        IReadOnlyList<AlternativaDeAcesso> alternativas, CancellationToken cancellationToken) =>
+        ExigenciaEmAlgumRecurso.DecisaoDeterminanteAsync(verificador, ComRecurso(alternativas, processoId), cancellationToken);
 
-            recusa = RecusaMaisEspecifica(recusa, decisao);
-        }
-
-        return recusa;
-    }
-
-    private static DecisaoDeAcesso? RecusaMaisEspecifica(DecisaoDeAcesso? atual, DecisaoDeAcesso? nova) =>
-        nova is null || (atual is not null && nova.Resultado is ResultadoDoAcesso.Negado) ? atual : nova;
-
-    private static async Task<DecisaoDeAcesso?> AvaliarAsync(
-        IVerificadorDeAcesso verificador, Guid processoId, AlternativaDeAcesso alternativa, CancellationToken cancellationToken)
-    {
-        PermissionRequirement requisito = alternativa.Permissao.Requisito;
-        Result<ResourceContext> recurso = alternativa.Ato.Recurso(processoId, requisito.Sensibilidade);
-        return recurso.IsSuccess
-            ? await verificador.AvaliarAsync(requisito, recurso.Value!, cancellationToken).ConfigureAwait(false)
-            : null;
-    }
+    // Sob demanda: cada recurso é montado só quando vai ser avaliado.
+    private static IEnumerable<(PermissionRequirement Requisito, ResourceContext Recurso)> ComRecurso(
+        IReadOnlyList<AlternativaDeAcesso> alternativas, Guid processoId) =>
+        from alternativa in alternativas
+        let requisito = alternativa.Permissao.Requisito
+        let recurso = alternativa.Ato.Recurso(processoId, requisito.Sensibilidade)
+        where recurso.IsSuccess
+        select (requisito, recurso.Value!);
 }

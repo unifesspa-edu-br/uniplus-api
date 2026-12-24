@@ -32809,6 +32809,23 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.resultado_da_chamada.nao_encontrado",
+      "requisitos": [
+        "UNI-REQ-0381"
+      ],
+      "oQueAconteceu": [
+        "Não há resultado preliminar para esta chamada, ou você não tem acesso a ele.",
+        "A resposta é a mesma quando o processo, a fase, a chamada ou o resultado não existe e quando falta a permissão de publicar os documentos da fase na unidade que a conduz."
+      ],
+      "comoResolver": [
+        "Abra o resultado pela lista de resultados preliminares do processo.",
+        "Se a fase é da sua unidade e a lista não a mostra, peça à administração de acessos a permissão de publicar os documentos da fase."
+      ],
+      "ondeAparece": [
+        "Lista dos resultados preliminares por chamada do processo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
       "requisitos": [
         "UNI-REQ-0106",

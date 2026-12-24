@@ -69,7 +69,7 @@ public sealed class AcessoAosConvocadosDaBiopsicossocial(
         Result<ConfiguracaoVigente> vigente = await vigentes.LerAsync(processoId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         if (vigente.IsSuccess)
             return [.. AtoAutorizadoDaBanca.ContextosDaAvaliacaoBiopsicossocial(vigente.Value!).Select(static ato => new AlternativaDeAcesso(ato, Permissao))];
-        return ResolvedorDoAtoDaBancaDoInep.EhProcessoSemConfiguracaoVigente(vigente.Error!)
-            ? [] : throw ResolvedorDoAtoDaBancaDoInep.FalhaDeLeitura(vigente.Error!);
+        return ConfiguracaoVigenteDoProcesso.EhAusencia(vigente.Error!)
+            ? [] : throw ConfiguracaoVigenteDoProcesso.FalhaDeLeitura(vigente.Error!);
     }
 }

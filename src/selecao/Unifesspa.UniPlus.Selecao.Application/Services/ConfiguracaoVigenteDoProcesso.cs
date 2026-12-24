@@ -70,6 +70,18 @@ public sealed class ConfiguracaoVigenteDoProcesso(
             : Result<(ConfiguracaoVigente, FaseCronograma)>.Success((vigente.Value!, fase));
     }
 
+    /// <summary>
+    /// Se a leitura falhou porque o processo não existe ou não tem versão vigente. Qualquer outra falha é de uma versão que existe
+    /// e não pôde ser lida, e quem lê não a trata como ausência.
+    /// </summary>
+    internal static bool EhAusencia(DomainError erro) =>
+        erro.Code.EndsWith(".VigenteAusente", StringComparison.Ordinal)
+        || string.Equals(erro.Code, AcessoAoProcesso.NaoEncontrado().Code, StringComparison.Ordinal);
+
+    /// <summary>A exceção de quem não tem como responder sem a versão vigente, que existe e não pôde ser lida.</summary>
+    internal static InvalidOperationException FalhaDeLeitura(DomainError erro) =>
+        new($"A configuração vigente do processo existe e não pôde ser lida ({erro.Code}).");
+
     internal async Task<Result<ConfiguracaoVigente>> LerPorNumeroAsync(
         Guid processoSeletivoId, int numeroDaVersao, CancellationToken cancellationToken)
     {
