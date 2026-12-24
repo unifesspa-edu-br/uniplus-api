@@ -2755,6 +2755,11 @@ selecao.respostas_da_inscricao.valor_numero: Sensivel
 selecao.respostas_da_inscricao.valor_rotulo: Sensivel
 selecao.respostas_da_inscricao.valor_sim_ou_nao: Sensivel
 selecao.respostas_da_inscricao.valor_texto: Sensivel
+selecao.resultados_das_avaliacoes.ato_id: Interno
+selecao.resultados_das_avaliacoes.avaliacao_id: Interno
+selecao.resultados_das_avaliacoes.id: Interno
+selecao.resultados_das_avaliacoes.origem: Sensivel
+selecao.resultados_das_avaliacoes.parecer_id: Interno
 selecao.sessoes_da_banca.agendada_em: Pessoal
 selecao.sessoes_da_banca.agendada_por_conta_id: Pessoal
 selecao.sessoes_da_banca.agendada_por_emissor: Pessoal

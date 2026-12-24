@@ -175,6 +175,7 @@ public static class SelecaoDbSets
         public DbSet<DevolucaoDaAvaliacao> DevolucoesDaAvaliacao => contexto.Set<DevolucaoDaAvaliacao>();
 
         public DbSet<PublicacaoDoCalculo> PublicacoesDoCalculo => contexto.Set<PublicacaoDoCalculo>();
+        public DbSet<ResultadoDaAvaliacao> ResultadosDasAvaliacoes => contexto.Set<ResultadoDaAvaliacao>();
 
         public DbSet<ParecerDaClassificacao> PareceresDaClassificacao => contexto.Set<ParecerDaClassificacao>();
 

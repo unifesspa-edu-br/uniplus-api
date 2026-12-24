@@ -1,0 +1,11 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.Enums;
+
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+
+/// <summary>De onde vem o resultado publicado de uma avaliação.</summary>
+public enum OrigemDoResultadoDaAvaliacao
+{
+    /// <summary>A banca avaliou: o resultado é o do parecer.</summary>
+    [CodigoDeContrato("PARECER", "Parecer da banca")]
+    Parecer = 1,
+}
