@@ -88,6 +88,9 @@ internal sealed class CenarioDosDadosAnalisados
     /// <summary>Por chave da banca, os itens que ela confere na próxima versão publicada.</summary>
     internal Dictionary<string, ItemDeConferencia[]> ItensDeConferencia { get; } = [];
 
+    /// <summary>Por chave da banca, as modalidades que ela atende na próxima versão publicada; a ausente não declara nenhuma.</summary>
+    internal Dictionary<string, string[]?> ModalidadesDasBancas { get; } = [];
+
     /// <summary>Se a versão tem também o formulário da habilitação, que pergunta a renda.</summary>
     internal bool ComHabilitacao { get; init; }
 
@@ -210,7 +213,7 @@ internal sealed class CenarioDosDadosAnalisados
             [.. Perguntas(formulario), .. daHabilitacao.Select(static habilitacao => Pergunta(RendaDeclarada, 1, "PESSOAL", habilitacao).DeTexto("LIVRE").Construir())],
             [GrupoDaFamilia(formulario, FamiliaIncluiCandidato, CpfDoMembroObrigatorio), GrupoDosDependentes(formulario)], [inscricao]);
         ConfiguracaoPublicada comEtapas = BancasDaChamadaDeTeste.Configuracao(chamada, etapas,
-            ItensDeConferencia.Keys.ToDictionary(static chave => chave, static _ => (string[]?)null),
+            ItensDeConferencia.Keys.Union(ModalidadesDasBancas.Keys).ToDictionary(static chave => chave, chave => ModalidadesDasBancas.GetValueOrDefault(chave)),
             ConfiguracaoPublicadaDeTeste.ComExigencias(comPerguntas, exigencias), ItensDeConferencia);
         return new(comEtapas.Cronograma, comEtapas.Avaliacao, comEtapas.Vagas, comEtapas.Exigencias, comEtapas.Coleta, comEtapas.DivulgacaoETaxa, null)
         {

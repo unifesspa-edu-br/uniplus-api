@@ -114,6 +114,7 @@ public static class SelecaoInfrastructureRegistration
     private static void AddCadastrosDasBancas(this IServiceCollection services)
     {
         services.AddScoped<IAvaliacoesDaConvocacaoRepository, AvaliacoesDaConvocacaoRepository>();
+        services.AddScoped<IEncaminhamentosDaConvocacaoRepository, EncaminhamentosDaConvocacaoRepository>();
         services.AddScoped<IDesignacoesDeQuemAvaliaRepository, DesignacoesDeQuemAvaliaRepository>();
         services.AddScoped<ICadastrosDaBancaReader, CadastrosDaBancaReader>();
         services.AddScoped<ILeitorDosEnviosDasInscricoes, LeitorDosEnviosDasInscricoes>();

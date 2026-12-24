@@ -11,6 +11,7 @@ using Serilog;
 
 using Unifesspa.UniPlus.Application.Abstractions.ArquivosEnviados;
 using Unifesspa.UniPlus.Infrastructure.Core.Messaging.SchemaRegistry;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosAPublicar;
 using Unifesspa.UniPlus.Selecao.Application.Commands.DocumentosDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -44,6 +45,9 @@ public static partial class SelecaoMessagingRegistration
 {
     /// <summary>Fila da reconferência dos documentos a publicar.</summary>
     public const string FilaDeReconferenciaDoDocumento = "selecao-reconferencia-documento";
+
+    /// <summary>Fila do encaminhamento dos convocados às bancas.</summary>
+    public const string FilaDoEncaminhamentoAsBancas = "selecao-encaminhamento-as-bancas";
 
     /// <summary>
     /// Registra o Schema Registry do módulo (cliente + schema Avro
@@ -100,6 +104,7 @@ public static partial class SelecaoMessagingRegistration
         ConfigurarFilaDosEventosDoProcesso(opts);
         ConfigurarFilaDaCopiaAoAcervo(opts);
         ConfigurarFilaDaRemocaoDosDocumentosRemovidos(opts);
+        ConfigurarFilaDoEncaminhamentoAsBancas(opts);
         ConfigurarVerificacaoDosArquivos(opts, configuration);
         ConfigurarPublicacaoAvroNoKafka(opts, configuration, srClient);
     }
@@ -135,6 +140,18 @@ public static partial class SelecaoMessagingRegistration
             .CustomizeOutgoing(static envelope => envelope.ScheduleDelayed(RemoverArquivosDosDocumentosRemovidos.Atraso));
         opts.ListenToPostgresqlQueue("selecao-remocao-arquivos-rascunho");
         opts.Policies.Add<ReentregaDaRemocaoDosArquivosDosDocumentosRemovidos>();
+    }
+
+    /// <summary>
+    /// O pedido de encaminhamento sai na transação que gravou o envio da pessoa. Cada réplica trata um por vez: os pedidos da mesma
+    /// chamada disputam as mesmas bancas, e em paralelo só esperariam uns pelos outros.
+    /// </summary>
+    private static void ConfigurarFilaDoEncaminhamentoAsBancas(WolverineOptions opts)
+    {
+        opts.PublishMessage<EncaminharConvocacaoAsBancas>().ToPostgresqlQueue(FilaDoEncaminhamentoAsBancas);
+        opts.ListenToPostgresqlQueue(FilaDoEncaminhamentoAsBancas).MaximumParallelMessages(1);
+        opts.Policies.Add<TransacaoDoEncaminhamentoAsBancas>();
+        opts.Policies.Add<ReentregaDoEncaminhamentoAsBancas>();
     }
 
     /// <summary>
