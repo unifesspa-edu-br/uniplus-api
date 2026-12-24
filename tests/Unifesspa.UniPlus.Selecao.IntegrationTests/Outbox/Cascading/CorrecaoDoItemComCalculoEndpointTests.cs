@@ -26,7 +26,7 @@ public sealed class CorrecaoDoItemComCalculoEndpointTests(CascadingFixture fixtu
             new Dictionary<Guid, Guid> { [item.Original] = item.Calculo, [primeira] = item.Calculo, [segunda] = item.Calculo });
     }
 
-    [Fact(DisplayName = "A primeira publicação não grava cálculo, e a correção dela também não")]
+    [Fact(DisplayName = "O item que não divulga a classificação sai sem cálculo, e a correção dele também")]
     public async Task PublicacaoSemCalculo_ECorrecaoDela_NaoGravamLigacao()
     {
         ProcessoComResultadosPreliminares processo = await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nameof(PublicacaoSemCalculo_ECorrecaoDela_NaoGravamLigacao));

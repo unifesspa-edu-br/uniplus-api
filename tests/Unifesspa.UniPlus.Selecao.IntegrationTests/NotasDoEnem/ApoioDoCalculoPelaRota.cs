@@ -111,11 +111,11 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         ValorData = new DateOnly(2001, 2, 3),
     };
 
-    internal static string RotaDosCalculos(Cenario cenario) =>
-        $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/produtos-previstos/{HostComCalculoDeTeste.Resultado.Id}/calculos-da-classificacao";
+    internal static string RotaDosCalculos(Cenario cenario, Guid? item = null) =>
+        $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/produtos-previstos/{item ?? HostComCalculoDeTeste.Resultado.Id}/calculos-da-classificacao";
 
-    internal static Task<HttpResponseMessage> PedirAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, string? chave = null) =>
-        EnviarAsync(host, HttpMethod.Post, RotaDosCalculos(cenario), Marlene, chave ?? Guid.NewGuid().ToString());
+    internal static Task<HttpResponseMessage> PedirAsync(WebApplicationFactory<HostAssemblyMarker> host, Cenario cenario, string? chave = null, Guid? item = null) =>
+        EnviarAsync(host, HttpMethod.Post, RotaDosCalculos(cenario, item), Marlene, chave ?? Guid.NewGuid().ToString());
 
     internal static Task<HttpResponseMessage> ConsultarAsync(WebApplicationFactory<HostAssemblyMarker> host, string rota, string conta = Marlene) =>
         EnviarAsync(host, HttpMethod.Get, rota, conta, chave: null);

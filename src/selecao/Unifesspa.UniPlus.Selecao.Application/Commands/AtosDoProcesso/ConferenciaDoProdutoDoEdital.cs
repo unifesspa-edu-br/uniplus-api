@@ -27,6 +27,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 internal sealed record ItemDeclaradoPelaVersaoVigente(
     ConfiguracaoVigente Vigente, ProjecaoDosProdutosPrevistos.Declarado Produto, CiclosDosItensDoEdital Ciclos)
 {
+    /// <summary>O item e o ciclo em que ele está.</summary>
+    public OcorrenciaDoItemDoEdital Ocorrencia(Guid processoSeletivoId) => OcorrenciaDoItemDoEdital.Criar(
+        processoSeletivoId, Produto.Item.Chave, Ciclos.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(Produto.Item.Chave)).Numero);
+
     /// <summary>A sigla da unidade que conduz a fase do item na versão vigente; o item de uma etapa segue a fase que a contém.</summary>
     public string SiglaDaUnidadeDaFase() =>
         ProjecaoDosProdutosPrevistos.FaseDoItem(Produto, Vigente.Configuracao)?.UnidadeResponsavel?.Sigla

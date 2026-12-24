@@ -70,6 +70,20 @@ public sealed class RecursosAntesDoDefinitivoTests
         (await _cenario.Recursos.ItemNaLista(definitivo.Id)).Impedimento!.Motivo.Codigo.Should().Be("PRAZO_DE_RECURSO_NAO_REGISTRADO");
     }
 
+    [Fact(DisplayName = "O prazo aberto sai antes do que impede publicar a classificação")]
+    public async Task PrazoAbertoEClassificacao_SaemJuntos()
+    {
+        (ProdutoDaFase preliminar, ProdutoDaFase definitivo) = _cenario.ParComRecurso(AnoInteiro);
+        FaseCronograma comRecurso = _cenario.Recursos.FaseComRecurso(preliminar, definitivo);
+        _cenario.Cronograma(FaseDaClassificacao(comRecurso.RegraRecurso, preliminar, definitivo));
+        _cenario.Recursos.ComPrazo(_cenario.Publicado(Materia, preliminar.Id), Agora.AddHours(1));
+
+        IReadOnlyList<FieldError> recusas = await _cenario.Recusas(_cenario.Comando(definitivo.Id));
+
+        recusas.Select(static r => r.Error.Code).Should().Equal(
+            AtoDoProcessoErrorCodes.PrazoDeRecursoAberto, PreenchimentoDasVagasErrorCodes.PreenchimentoNaoDeclarado);
+    }
+
     [Fact(DisplayName = "O preliminar já publicado não recebe as recusas do definitivo")]
     public async Task Preliminar_NaoEAfetado()
     {

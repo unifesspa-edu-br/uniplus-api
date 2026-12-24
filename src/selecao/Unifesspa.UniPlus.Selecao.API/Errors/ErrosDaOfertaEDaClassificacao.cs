@@ -20,5 +20,6 @@ internal static class ErrosDaOfertaEDaClassificacao
         .. ErrosDoPreenchimentoDasVagas.Mapeamentos(),
         .. ErrosDaClassificacao.Mapeamentos(),
         .. ErrosDoCalculoDaClassificacao.Mapeamentos(),
+        .. ErrosDaPublicacaoDoResultado.Mapeamentos(),
     ];
 }

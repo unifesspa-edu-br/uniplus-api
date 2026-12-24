@@ -245,6 +245,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoPreliminarDaClassificacao>();
         services.AddScoped<RecursoContraOsItensPrevistos>();
         services.AddScoped<ConferenciaDosRecursosAntesDoDefinitivo>();
+        services.AddScoped<ConferenciaDoCalculoNaPublicacao>();
     }
 
     private static void AddApuracaoDaHomologacao(IServiceCollection services)

@@ -17425,6 +17425,32 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.classificacao.calculo_ausente",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O resultado publicado é o do cálculo da classificação, e o item do edital ainda não tem cálculo no ciclo atual."
+      ],
+      "comoResolver": [
+        "Calcule a classificação do item e repita o pedido."
+      ],
+      "ondeAparece": [
+        "Publicação de item do edital"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.calculo_defasado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Os dados usados no cálculo da classificação mudaram depois dele, o edital foi retificado ou a forma de calcular mudou. A mensagem informa a causa."
+      ],
+      "comoResolver": [
+        "Resolva as pendências informadas, calcule a classificação de novo e repita o pedido."
+      ],
+      "ondeAparece": [
+        "Publicação de item do edital"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.calculo_local_nao_previsto",
       "requisitos": [],
       "oQueAconteceu": [
@@ -17436,6 +17462,19 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.calculo_nao_chegou_ao_fim",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O último cálculo da classificação parou num empate sem decisão na última vaga de um curso."
+      ],
+      "comoResolver": [
+        "Confira o empate na consulta do cálculo, resolva a causa, calcule a classificação de novo e repita o pedido."
+      ],
+      "ondeAparece": [
+        "Publicação de item do edital"
       ]
     },
     {

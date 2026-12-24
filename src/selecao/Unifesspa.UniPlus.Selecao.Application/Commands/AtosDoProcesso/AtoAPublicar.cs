@@ -29,6 +29,9 @@ internal sealed record AtoAPublicar(
     /// </summary>
     public string Orgao { get; init; } = Processo.Orgao;
 
+    /// <summary>O cálculo que a primeira publicação do item leva; nulo quando ela não exige cálculo e na correção.</summary>
+    public CalculoAPublicar? Calculo { get; init; }
+
     /// <summary>O cálculo da classificação que o ato corrigido publicou e a correção repete; nulo quando não há o que repetir.</summary>
     public PublicacaoDoCalculo? CalculoDoAtoCorrigido { get; init; }
 }
