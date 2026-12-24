@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Resume os cadastros da banca. As regras de cada chamada são as da versão que ela segue, e não as da vigente.</summary>
 public sealed class ResumoDosCadastros(ICadastrosDaBancaReader reader, ConfiguracaoVigenteDoProcesso configuracoes,
@@ -31,7 +32,7 @@ public sealed class ResumoDosCadastros(ICadastrosDaBancaReader reader, Configura
         IReadOnlyDictionary<Guid, int> emAnalise = await reader.ContarEmAnaliseAsync([leitor.DesignacaoId], cancellationToken).ConfigureAwait(false);
         return new(emAnalise.GetValueOrDefault(leitor.DesignacaoId), leitor.Conduz, Modalidades(origens, versoes),
             [.. EmOrdemDeNumero(origens).Select(origem => Chamada(origem,
-                BancaQueAnalisaCadastros.QueDistribui(versoes[origem.VersaoConfiguracaoId].Configuracao, leitor.BancaId), inicios[origem.ChamadaId]))]);
+                versoes[origem.VersaoConfiguracaoId].Configuracao, leitor.BancaId, inicios[origem.ChamadaId]))]);
     }
 
     private static IOrderedEnumerable<OrigemDosCadastros> EmOrdemDeNumero(IReadOnlyList<OrigemDosCadastros> origens) =>
@@ -47,9 +48,15 @@ public sealed class ResumoDosCadastros(ICadastrosDaBancaReader reader, Configura
             .OrderBy(static origem => origem.Modalidade, StringComparer.Ordinal)
             .Select(origem => ModalidadesDaVersao.Projetar(versoes[origem.VersaoConfiguracaoId], origem.Modalidade))];
 
-    private static ChamadaNoResumoDto Chamada(OrigemDosCadastros origem, BancaDaEtapa? banca, InicioDaAnalise inicio) =>
-        new(origem.ChamadaId, origem.NumeroDaChamada.Valor, PermiteAssumir(banca, inicio), banca?.Distribuicao.LimiteDeCadastrosPorAvaliador,
-            banca is null ? null : inicio.PrimeiroDia);
+    // Assumir e o limite são só da banca que distribui; o dia em que a análise começa vale também para a que vota.
+    private static ChamadaNoResumoDto Chamada(
+        OrigemDosCadastros origem, ConfiguracaoPublicada configuracao, Guid bancaId, InicioDaAnalise inicio)
+    {
+        BancaDaEtapa? queDistribui = BancaQueAnalisaCadastros.QueDistribui(configuracao, bancaId);
+        bool analisa = BancaQueAnalisaCadastros.QueAnalisa(configuracao, bancaId) is not null;
+        return new(origem.ChamadaId, origem.NumeroDaChamada.Valor, PermiteAssumir(queDistribui, inicio),
+            queDistribui?.Distribuicao.LimiteDeCadastrosPorAvaliador, analisa ? inicio.PrimeiroDia : null);
+    }
 
     /// <summary>
     /// Se quem avalia pode assumir os cadastros disponíveis da chamada, pelas mesmas regras que recusam o pedido de assumir. O limite por pessoa

@@ -120,17 +120,25 @@ public sealed record AtoAutorizadoDaBanca
     internal static AtoAutorizadoDaBanca? DaAvaliacaoDosCadastros(ConfiguracaoVigente vigente, Guid faseId, Guid etapaId, Guid bancaId)
     {
         ArgumentNullException.ThrowIfNull(vigente);
-        return ContextosDaAvaliacaoDosCadastros(vigente).FirstOrDefault(ato =>
-            ato.Fase.FaseId == faseId && ato.Vinculos.EtapaId == etapaId && ato.Vinculos.BancaId == bancaId);
+        return NoLugar(DasBancasDeEtapa(vigente, BancaQueAnalisaCadastros.QueDistribuem(vigente.Configuracao)), faseId, etapaId, bancaId);
     }
 
-    /// <summary>Os atos das bancas de etapa que distribuem cadastros, um por banca.</summary>
-    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaAvaliacaoDosCadastros(ConfiguracaoVigente vigente)
+    /// <summary>A banca de etapa que lê cadastros, ou nulo quando ela não está na fase e na etapa ou não os analisa.</summary>
+    internal static AtoAutorizadoDaBanca? DaLeituraDosCadastros(ConfiguracaoVigente vigente, Guid faseId, Guid etapaId, Guid bancaId) =>
+        NoLugar(ContextosDaLeituraDosCadastros(vigente), faseId, etapaId, bancaId);
+
+    /// <summary>Os atos das bancas de etapa que analisam cadastros, por ato individual ou por votação, um por banca.</summary>
+    internal static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaLeituraDosCadastros(ConfiguracaoVigente vigente)
     {
         ArgumentNullException.ThrowIfNull(vigente);
+        return DasBancasDeEtapa(vigente, BancaQueAnalisaCadastros.QueAnalisam(vigente.Configuracao));
+    }
+
+    private static IReadOnlyList<AtoAutorizadoDaBanca> DasBancasDeEtapa(ConfiguracaoVigente vigente, IEnumerable<BancaDaEtapa> daEtapa)
+    {
         ConfiguracaoPublicada configuracao = vigente.Configuracao;
         BancasResolvidasDaConfiguracao bancas = BancasResolvidasDaConfiguracao.Das(configuracao);
-        return [.. BancaQueAnalisaCadastros.QueDistribuem(configuracao).Select(banca => bancas.Buscar(banca.Id)).OfType<BancaResolvida>()
+        return [.. daEtapa.Select(banca => bancas.Buscar(banca.Id)).OfType<BancaResolvida>()
             .Select(banca => Montar(vigente.VersaoConfiguracaoId, configuracao, banca.FaseId, banca.BancaId, banca.EtapaId))
             .OfType<AtoAutorizadoDaBanca>()];
     }
@@ -151,6 +159,9 @@ public sealed record AtoAutorizadoDaBanca
         ArgumentNullException.ThrowIfNull(vigente);
         return ContextosDaDecisao(vigente, TipoMotivoDeDecisao.Classificacao, static _ => true);
     }
+
+    private static AtoAutorizadoDaBanca? NoLugar(IReadOnlyList<AtoAutorizadoDaBanca> atos, Guid faseId, Guid etapaId, Guid bancaId) =>
+        atos.FirstOrDefault(ato => ato.Fase.FaseId == faseId && ato.Vinculos.EtapaId == etapaId && ato.Vinculos.BancaId == bancaId);
 
     private static IReadOnlyList<AtoAutorizadoDaBanca> ContextosDaDecisao(
         ConfiguracaoVigente vigente, TipoMotivoDeDecisao tipo, Func<FaseCronograma, bool> faseDecide)

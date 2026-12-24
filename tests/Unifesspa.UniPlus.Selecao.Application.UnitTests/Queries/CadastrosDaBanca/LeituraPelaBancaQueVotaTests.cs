@@ -64,7 +64,7 @@ public sealed class LeituraPelaBancaQueVotaTests
     }
 
     [Fact]
-    public async Task Resumir_ChamadaComVotacao_NaoPermiteAssumirNemTemLimite()
+    public async Task Resumir_ChamadaComVotacao_InformaOInicioDaAnaliseSemPermitirAssumirNemLimite()
     {
         CenarioDaConsultaDosCadastros cenario = Cenario(DeQuemAvalia);
         CadastroRecebido cadastro = cenario.Receber(cenario.Publicar());
@@ -75,7 +75,7 @@ public sealed class LeituraPelaBancaQueVotaTests
         ResumoDosCadastrosDto resumo = (await cenario.ResumirAsync()).Value!;
 
         resumo.Chamadas.Should().Equal(new ChamadaNoResumoDto(
-            cadastro.Encaminhamento.ChamadaId, CenarioDaConsultaDosCadastros.NumeroDaChamadaRecebida, false, null, null));
+            cadastro.Encaminhamento.ChamadaId, CenarioDaConsultaDosCadastros.NumeroDaChamadaRecebida, false, null, new DateOnly(2027, 2, 2)));
         resumo.MinhasEmAnalise.Should().Be(0);
     }
 

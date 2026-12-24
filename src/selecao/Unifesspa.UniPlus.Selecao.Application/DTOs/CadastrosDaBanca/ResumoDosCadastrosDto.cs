@@ -14,7 +14,7 @@ public sealed record ResumoDosCadastrosDto(int MinhasEmAnalise, bool PodeConduzi
 /// <param name="Limite">Quantos cadastros em análise cada pessoa pode ter; nulo quando a banca não limita.</param>
 /// <param name="AnaliseComecaEm">
 /// O primeiro dia em que a banca analisa os cadastros da chamada, o seguinte ao fim do período de envio dela e dos formulários
-/// dela; continua informado depois que chega. Nulo na banca que não distribui cadastros na versão da chamada.
+/// dela; continua informado depois que chega. Nulo na banca que não analisa cadastros na versão da chamada.
 /// </param>
 public sealed record ChamadaNoResumoDto(Guid Id, int Numero, bool PermiteAssumir, int? Limite, DateOnly? AnaliseComecaEm);
 

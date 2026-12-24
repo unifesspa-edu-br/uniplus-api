@@ -81,7 +81,7 @@ public sealed class BancasEmQueAPessoaAvaliaTests
     }
 
     [Fact]
-    public async Task Consultar_BancasQueNaoDistribuemCadastros_FicamDeFora()
+    public async Task Consultar_BancaQueVota_EntraEAsQueNaoAnalisamFicamDeFora()
     {
         BancaDaEtapa votacao = BancasDeTeste.DaEtapa(TipoDeBanca.Heteroidentificacao);
         BancaDaEtapa recursos = BancasDeTeste.DaEtapa(TipoDeBanca.AnaliseDeRecursos);
@@ -94,7 +94,8 @@ public sealed class BancasEmQueAPessoaAvaliaTests
         IReadOnlyList<BancaDeAvaliacaoDto> bancas = await ConsultarAsync(
             Acesso(PermissaoSelecao.AvaliacoesAvaliar).DesignadaA(votacao.Id).DesignadaA(recursos.Id).DesignadaA(daFase.Id));
 
-        bancas.Select(static banca => banca.BancaId).Should().Equal(_banca.Id);
+        bancas.Select(static banca => (banca.BancaId, banca.ModoDeDeliberacao)).Should().BeEquivalentTo(
+            [(votacao.Id, "COLEGIADA_COM_VOTACAO"), (_banca.Id, "ATO_INDIVIDUAL")]);
     }
 
     [Fact]
