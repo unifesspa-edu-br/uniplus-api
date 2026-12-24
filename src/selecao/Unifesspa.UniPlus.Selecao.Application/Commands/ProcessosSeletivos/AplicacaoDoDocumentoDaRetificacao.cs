@@ -27,7 +27,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
         ConfiguracaoDeclarada configuracao = processo.Declaracao();
         PlanoDaRetificacao plano = PlanoLidoDoDocumento(documento, configuracao, motivosQueSaem, versaoBase.NumeroVersao);
         IReadOnlyList<MotivoNoDocumento> publicados = PublicadosDe(versaoBase);
-        if (!PrecisaLerOsCadastros(documento, publicados))
+        if (!documento.Alteracoes.MudaAUnidadeDasBancas && !PrecisaLerOsCadastros(documento, publicados))
             return await AplicarSemInclusoesAsync(reincluidas.Value!, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
         return await LerEAplicarInclusoesAsync(reincluidas.Value!, versaoBase, processo, configuracao, plano, instante, cancellationToken).ConfigureAwait(false);
     }

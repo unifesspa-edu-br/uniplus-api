@@ -23,6 +23,7 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
@@ -183,6 +184,38 @@ public sealed partial class PublicarProcessoSeletivoCommandHandlerTests
         resposta.Errors.Should().ContainSingle().Which.Field.Should().Be("/cronograma/fases/0/unidadeResponsavelCodigo");
         eventos.Should().BeEmpty();
         mocks.Canonicalizer.DidNotReceiveWithAnyArgs().Canonicalizar(default!);
+    }
+
+    [Fact(DisplayName = "A unidade que cuida das bancas da etapa e saiu do cadastro recusa a publicação")]
+    public async Task Handle_UnidadeDasBancasExcluidaDepoisDaEtapa_Recusa()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme(out _);
+        processo.Etapas.Single().DefinirUnidadeDasBancas(UnidadesDeTeste.Cga);
+        (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo);
+
+        (Result resposta, IEnumerable<object> eventos) = await HandleAsync(
+            mocks, processo, documento, unidades: ResolvedorDeUnidadeDeTeste.Com(UnidadesDeTeste.Ceps));
+
+        resposta.Errors.Select(static e => (e.Field, e.Error.Code)).Should().Equal(
+            ("/etapas/0/unidadeDasBancasCodigo", EtapaProcessoErrorCodes.UnidadeDasBancasNaoEncontrada));
+        eventos.Should().BeEmpty();
+        mocks.Canonicalizer.DidNotReceiveWithAnyArgs().Canonicalizar(default!);
+    }
+
+    [Fact(DisplayName = "A unidade que cuida das bancas e foi renomeada depois da etapa é publicada com o nome e a sigla do cadastro")]
+    public async Task Handle_UnidadeDasBancasRenomeadaDepoisDaEtapa_PublicaONomeESiglaDoCadastro()
+    {
+        ProcessoSeletivo processo = NovoProcessoConforme(out _);
+        processo.Etapas.Single().DefinirUnidadeDasBancas(UnidadesDeTeste.Cga);
+        EntradaCanonicalizacao? entrada = null;
+        (Mocks mocks, DocumentoAPublicar documento) = NovosMocks(processo, e => entrada = e);
+        UnidadeResponsavelSnapshot renomeada = new(UnidadesDeTeste.Cga.OrigemId, UnidadesDeTeste.Cga.Codigo, "NOVA", "Nome novo");
+
+        (Result resposta, IEnumerable<object> _) = await HandleAsync(
+            mocks, processo, documento, unidades: ResolvedorDeUnidadeDeTeste.Com(UnidadesDeTeste.Ceps, renomeada));
+
+        resposta.IsSuccess.Should().BeTrue(resposta.Error?.Message);
+        entrada!.Processo.Etapas.Single().UnidadeDasBancas.Should().Be(renomeada);
     }
 
     [Fact(DisplayName = "A unidade responsável renomeada depois do cronograma entra no snapshot com o nome de agora")]

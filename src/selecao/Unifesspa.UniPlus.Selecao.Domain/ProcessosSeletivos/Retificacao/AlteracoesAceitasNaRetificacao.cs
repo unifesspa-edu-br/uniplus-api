@@ -68,7 +68,7 @@ public static class AlteracoesAceitasNaRetificacao
         alteracao.Bloco == AlteracoesDoDocumento.BlocoDasFases && alteracao.Chave is not null && alteracao.Campo == "etapaDePreAnaliseChave";
 
     private static bool DeclaracaoDaFaseOuEtapa(AlteracoesDoDocumento.Alteracao alteracao) =>
-        ChaveDePreAnaliseDaFase(alteracao) || CondicaoDoPublicoDaEtapa(alteracao) || FaseDaEtapa(alteracao);
+        ChaveDePreAnaliseDaFase(alteracao) || CondicaoDoPublicoDaEtapa(alteracao) || FaseDaEtapa(alteracao) || UnidadeDasBancasDaEtapa(alteracao);
 
     internal static bool FaseDaEtapa(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Chave is not null
@@ -77,6 +77,12 @@ public static class AlteracoesAceitasNaRetificacao
     internal static bool CondicaoDoPublicoDaEtapa(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Chave is not null
         && (alteracao.Campo == "condicaoDoPublico" || alteracao.Campo?.StartsWith("condicaoDoPublico/", StringComparison.Ordinal) == true);
+
+    /// <summary>As alterações aceitas, com a unidade que cuida das bancas da etapa.</summary>
+    public const string ListaComAUnidadeDasBancas = ListaDasAlteracoesAceitas + ", e inclusão, troca e retirada da unidade que cuida das bancas de etapa em fase não iniciada";
+
+    internal static bool UnidadeDasBancasDaEtapa(AlteracoesDoDocumento.Alteracao alteracao) =>
+        alteracao.Bloco == AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Chave is not null && alteracao.Campo == "unidadeDasBancasCodigo";
 
     internal static bool ParteIncluida(AlteracoesDoDocumento.Alteracao alteracao) =>
         alteracao.Bloco is AlteracoesDoDocumento.BlocoDasFases or AlteracoesDoDocumento.BlocoDasEtapas && alteracao.Chave is not null
@@ -112,6 +118,6 @@ public static class AlteracoesAceitasNaRetificacao
         (alteracao.Tipo == TipoDaAlteracao.ParteRetirada || FormulariosAceitosNaRetificacao.CampoDoFormulario(alteracao, "obrigatorio")
             ? daBase?.Any(f => f.Codigo.Valor == alteracao.Chave && f.Obrigatorio) == true ? FormulariosAceitosNaRetificacao.Orientacao(alteracao) : null
             : FormulariosAceitosNaRetificacao.Orientacao(alteracao)) ?? (alteracao.Campo is null
-            ? $"A retificação aceita {ListaDasAlteracoesAceitas}."
-            : $"A retificação ainda não aceita mudar este valor. São aceitas {ListaDasAlteracoesAceitas}.");
+            ? $"A retificação aceita {ListaComAUnidadeDasBancas}."
+            : $"A retificação ainda não aceita mudar este valor. São aceitas {ListaComAUnidadeDasBancas}.");
 }
