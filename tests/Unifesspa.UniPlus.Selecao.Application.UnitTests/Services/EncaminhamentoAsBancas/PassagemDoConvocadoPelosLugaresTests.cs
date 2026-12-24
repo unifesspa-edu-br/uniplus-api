@@ -72,10 +72,15 @@ public sealed class PassagemDoConvocadoPelosLugaresTests
         (await ApurarAsync(ComDeficienciaFisica)).IsFailure.Should().BeTrue();
     }
 
-    private Task<Result<IReadOnlyList<Ternario>>> ApurarAsync(params PredicadoDnf?[] condicoes)
+    private async Task<Result<IReadOnlyList<Ternario>>> ApurarAsync(params PredicadoDnf?[] condicoes)
     {
         _cenario.Publicar([]);
-        return new PassagemDoConvocadoPelosLugares(_cenario.Inscricoes, _cenario.Resolucao()).ApurarAsync(_cenario.ProcessoId, 1,
-            [.. condicoes.Select(static condicao => new LugarQueRecebeConvocados(Guid.CreateVersion7(), null, condicao, [], []))], (_cenario.InscricaoId, Convocada), CancellationToken.None);
+        Result<IReadOnlyDictionary<Guid, IReadOnlyList<Ternario>>> porInscricao =
+            await new PassagemDoConvocadoPelosLugares(_cenario.Inscricoes, _cenario.Resolucao()).ApurarAsync(_cenario.ProcessoId, 1,
+                [.. condicoes.Select(static condicao => new LugarQueRecebeConvocados(Guid.CreateVersion7(), null, condicao, [], []))],
+                (Convocada, [_cenario.InscricaoId]), CancellationToken.None);
+        return porInscricao.IsSuccess
+            ? Result<IReadOnlyList<Ternario>>.Success(porInscricao.Value![_cenario.InscricaoId])
+            : Result<IReadOnlyList<Ternario>>.Failure(porInscricao.Error!);
     }
 }

@@ -44,7 +44,8 @@ public sealed class AnalisesDevidasDaConvocacao(ConfiguracaoVigenteDoProcesso co
         if (pendentes.Length == 0) return AnalisesDevidas.Nenhuma;
 
         IReadOnlyList<Ternario> passagens = Lido(await passagem.ApurarAsync(convocacao.ProcessoSeletivoId, versao.NumeroDaVersao,
-            [.. pendentes.Select(static pendente => pendente.Lugar)], (convocacao.InscricaoId, modalidade), cancellationToken).ConfigureAwait(false), convocacao);
+            [.. pendentes.Select(static pendente => pendente.Lugar)], (modalidade, [convocacao.InscricaoId]), cancellationToken)
+            .ConfigureAwait(false), convocacao)[convocacao.InscricaoId];
         LugarPendente[] daPessoa = [.. pendentes.Where((_, indice) => passagens[indice] == Ternario.Verdadeiro)];
 
         return new([.. daPessoa.SelectMany(static pendente => pendente.Devidas)], daPessoa.Sum(static pendente => pendente.SemBancaPrevista),
