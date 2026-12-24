@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -92,18 +93,29 @@ internal sealed class CenarioDoEncaminhamento
     internal ConvocacaoView Convocada(string modalidade) => new(Guid.CreateVersion7(), _chamadaId, Guid.CreateVersion7(), 1, ProcessoId,
         BancasDaChamadaDeTeste.ChaveDaFase.Valor, _versaoId, new(Agora.AddDays(-10), Agora.AddDays(5)), new(Guid.CreateVersion7(), modalidade, modalidade));
 
-    internal void Preencheu(ConvocacaoView convocacao, Guid naConvocacao, SituacaoDoPreenchimento situacao) =>
-        _preenchimentos.ListarSituacoesAsync(convocacao.InscricaoId, Arg.Any<CancellationToken>()).Returns(
-            [new SituacaoDoPreenchimentoDaConvocacao(naConvocacao, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao).Valor,
-                situacao, situacao == SituacaoDoPreenchimento.Enviado ? Agora : null)]);
+    internal void Preencheu(ConvocacaoView convocacao, Guid naConvocacao, SituacaoDoPreenchimento situacao)
+    {
+        SituacaoDoPreenchimentoDaConvocacao guardada = new(naConvocacao, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao).Valor,
+            situacao, situacao == SituacaoDoPreenchimento.Enviado ? Agora : null);
+        _preenchimentos.ListarSituacoesAsync(convocacao.InscricaoId, Arg.Any<CancellationToken>()).Returns([guardada]);
+    }
 
     internal Task<ResultadoDoEncaminhamento> EncaminharAsync(ConvocacaoView convocacao) => Servico().EncaminharAsync(convocacao, CancellationToken.None);
 
-    internal EncaminhamentoDaConvocacaoAsBancas Servico()
+    internal EncaminhamentoDaConvocacaoAsBancas Servico() => new(Analises(), new(Composicoes), Composicoes, _formas, Encaminhamentos, new FakeTimeProvider(Agora));
+
+    /// <summary>A fase da chamada e as etapas dela, como a versão publicada as declara.</summary>
+    internal async Task<IReadOnlyList<LugarQueRecebeConvocados>> LugaresAsync()
     {
-        AnalisesDevidasDaConvocacao analises = new(_dados.Configuracoes, _preenchimentos, Encaminhamentos,
-            new(_dados.Inscricoes, _dados.Resolucao()));
-        return new(analises, new(Composicoes), Composicoes, _formas, Encaminhamentos, new FakeTimeProvider(Agora));
+        if (_versaoId == Guid.Empty)
+        {
+            return [];
+        }
+
+        ConfiguracaoPublicada configuracao = (await _dados.Configuracoes.LerDaVersaoAsync(ProcessoId, _versaoId, CancellationToken.None)).Value!.Configuracao;
+
+        return LugarQueRecebeConvocados.Da(
+            configuracao.Cronograma.CronogramaFases.Single(static fase => fase.Chave.Valor == BancasDaChamadaDeTeste.ChaveDaFase.Valor), configuracao);
     }
 
     /// <summary>As análises da fase da chamada sem banca para as modalidades dadas.</summary>
@@ -118,6 +130,9 @@ internal sealed class CenarioDoEncaminhamento
 
     /// <summary>Se alguma inscrição foi lida.</summary>
     internal bool LeuInscricoes => _dados.Inscricoes.ReceivedCalls().Any() || _dados.Respostas.ReceivedCalls().Any();
+
+    internal AnalisesDevidasDaConvocacao Analises() =>
+        new(_dados.Configuracoes, _preenchimentos, Encaminhamentos, new(_dados.Inscricoes, _dados.Resolucao()));
 
     private FormaEmVigor Forma(Guid primeiraBanca) =>
         _semModoAutomatico.Contains(primeiraBanca) ? FormaEmVigor.SemDefinicao : new(FormaDeEncaminhamento.Automatica, 1);

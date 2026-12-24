@@ -52,6 +52,84 @@ public sealed class AnalisesDevidasDaConvocacao(ConfiguracaoVigenteDoProcesso co
             passagens.Count(static passa => passa == Ternario.Indeterminado));
     }
 
+    /// <summary>
+    /// Em que ponto está o encaminhamento de cada convocado recebido, todos de uma mesma chamada. Quem concluiu o envio é decidido por
+    /// quem chama. Conta também a análise cuja banca é indicada por uma pessoa, que o encaminhamento automático deixa de fora.
+    /// </summary>
+    /// <param name="convocacoes">As convocações de quem concluiu o envio.</param>
+    /// <param name="lugares">Os lugares e as análises que se apuram.</param>
+    /// <param name="cancellationToken">Cancelamento.</param>
+    /// <returns>Por convocação.</returns>
+    internal async Task<Result<IReadOnlyDictionary<Guid, ApuracaoDoEncaminhamento>>> ApurarSituacoesAsync(
+        IReadOnlyCollection<ConvocacaoView> convocacoes, IReadOnlyList<LugarQueRecebeConvocados> lugares, CancellationToken cancellationToken)
+    {
+        if (convocacoes.Count == 0) return Sucesso([]);
+        if (convocacoes.Select(static convocacao => convocacao.ChamadaId).Distinct().Skip(1).Any())
+            throw new ArgumentException("As convocações são de uma mesma chamada.", nameof(convocacoes));
+
+        ConvocacaoView daChamada = convocacoes.First();
+        ConfiguracaoVigente versao = await VersaoAsync(daChamada, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, IReadOnlySet<Guid>> encaminhadas = await EncaminhadasAsync(convocacoes, cancellationToken).ConfigureAwait(false);
+
+        return await ApurarPorModalidadeAsync(versao, lugares, convocacoes, encaminhadas, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<Result<IReadOnlyDictionary<Guid, ApuracaoDoEncaminhamento>>> ApurarPorModalidadeAsync(
+        ConfiguracaoVigente versao, IReadOnlyList<LugarQueRecebeConvocados> lugares, IReadOnlyCollection<ConvocacaoView> convocacoes,
+        IReadOnlyDictionary<Guid, IReadOnlySet<Guid>> encaminhadas, CancellationToken cancellationToken)
+    {
+        Dictionary<Guid, ApuracaoDoEncaminhamento> apuradas = [];
+        foreach (IGrouping<string, ConvocacaoView> daModalidade in convocacoes
+            .GroupBy(static convocacao => convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, StringComparer.Ordinal))
+        {
+            Result<IEnumerable<ApuracaoDoEncaminhamento>> situacoes =
+                await SituacoesDaModalidadeAsync(versao, lugares, daModalidade, encaminhadas, cancellationToken).ConfigureAwait(false);
+            if (situacoes.IsFailure) return Result<IReadOnlyDictionary<Guid, ApuracaoDoEncaminhamento>>.Failure(situacoes.Error!);
+            foreach (ApuracaoDoEncaminhamento situacao in situacoes.Value!) apuradas[situacao.ConvocacaoId] = situacao;
+        }
+
+        return Sucesso(apuradas);
+    }
+
+    private async Task<Result<IEnumerable<ApuracaoDoEncaminhamento>>> SituacoesDaModalidadeAsync(
+        ConfiguracaoVigente versao, IReadOnlyList<LugarQueRecebeConvocados> lugares, IGrouping<string, ConvocacaoView> daModalidade,
+        IReadOnlyDictionary<Guid, IReadOnlySet<Guid>> encaminhadas, CancellationToken cancellationToken)
+    {
+        AnalisesDaModalidade[] porLugar = [.. lugares.Select(lugar => lugar.DaModalidade(daModalidade.Key))];
+        Result<IReadOnlyDictionary<Guid, IReadOnlyList<Ternario>>> passagens = await passagem.ApurarAsync(
+            daModalidade.First().ProcessoSeletivoId, versao.NumeroDaVersao, lugares,
+            (daModalidade.Key, [.. daModalidade.Select(static convocacao => convocacao.InscricaoId)]), cancellationToken).ConfigureAwait(false);
+
+        return passagens.IsFailure
+            ? Result<IEnumerable<ApuracaoDoEncaminhamento>>.Failure(passagens.Error!)
+            : Result<IEnumerable<ApuracaoDoEncaminhamento>>.Success(daModalidade.Select(convocacao => Situacao(convocacao.Id, porLugar,
+                passagens.Value![convocacao.InscricaoId], encaminhadas.GetValueOrDefault(convocacao.Id))));
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, IReadOnlySet<Guid>>> EncaminhadasAsync(
+        IReadOnlyCollection<ConvocacaoView> convocacoes, CancellationToken cancellationToken)
+    {
+        IReadOnlyDictionary<(Guid ConvocacaoId, Guid PrimeiraBancaDaAnaliseId), Guid> bancas = await encaminhamentos
+            .ListarBancasDasConvocacoesAsync([.. convocacoes.Select(static convocacao => convocacao.Id)], cancellationToken).ConfigureAwait(false);
+        return bancas.Keys.GroupBy(static chave => chave.ConvocacaoId, static chave => chave.PrimeiraBancaDaAnaliseId)
+            .ToDictionary(static daConvocacao => daConvocacao.Key, static daConvocacao => (IReadOnlySet<Guid>)daConvocacao.ToHashSet());
+    }
+
+    private static ApuracaoDoEncaminhamento Situacao(Guid convocacaoId,
+        IReadOnlyList<AnalisesDaModalidade> porLugar, IReadOnlyList<Ternario> passagens, IReadOnlySet<Guid>? encaminhadas)
+    {
+        AnalisesDaModalidade[] Onde(Ternario passa) => [.. porLugar.Where((_, indice) => passagens[indice] == passa)];
+        bool FaltaIr(AnalisesDaModalidade analises) => analises.ComBanca.Any(analise => encaminhadas?.Contains(analise.PrimeiraBancaId) != true);
+        AnalisesDaModalidade[] daPessoa = Onde(Ternario.Verdadeiro);
+
+        return ApuracaoDoEncaminhamento.De(convocacaoId, daPessoa.Any(FaltaIr), daPessoa.Any(static analises => analises.SemBanca.Count > 0),
+            Onde(Ternario.Indeterminado).Any(analises => FaltaIr(analises) || analises.SemBanca.Count > 0));
+    }
+
+    private static Result<IReadOnlyDictionary<Guid, ApuracaoDoEncaminhamento>> Sucesso(Dictionary<Guid, ApuracaoDoEncaminhamento> apuradas) =>
+        Result<IReadOnlyDictionary<Guid, ApuracaoDoEncaminhamento>>.Success(apuradas);
+
     private async Task<ConfiguracaoVigente> VersaoAsync(ConvocacaoView convocacao, CancellationToken cancellationToken)
     {
         (Guid, Guid) chave = (convocacao.ProcessoSeletivoId, convocacao.VersaoConfiguracaoId);
