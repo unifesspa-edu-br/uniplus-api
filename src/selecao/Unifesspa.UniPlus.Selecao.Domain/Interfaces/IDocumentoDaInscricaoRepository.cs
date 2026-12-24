@@ -10,6 +10,10 @@ using Unifesspa.UniPlus.ArquivosEnviados;
 /// Os documentos que o candidato envia para atender as exigências da inscrição: a apresentação e os
 /// arquivos dela. Implementa também a limpeza dos pendentes vencidos.
 /// </summary>
+/// <remarks>
+/// Documento de recurso não faz parte da inscrição: as listagens por inscrição não o trazem. As buscas pelo
+/// identificador e a limpeza valem para qualquer arquivo.
+/// </remarks>
 public interface IDocumentoDaInscricaoRepository : IArquivoEnviadoRepository
 {
     Task<ApresentacaoDaCorrecaoPendente?> ObterDocumentoDaCorrecaoAsync(
@@ -22,6 +26,7 @@ public interface IDocumentoDaInscricaoRepository : IArquivoEnviadoRepository
 
     Task<ApresentacaoDeDocumento?> ObterApresentacaoAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>O formulário de cada preenchimento da inscrição.</summary>
     Task<IReadOnlyDictionary<Guid, string>> ListarFormulariosDosPreenchimentosAsync(Guid inscricaoId, CancellationToken cancellationToken = default);
 
     Task<Guid?> ObterPreenchimentoAsync(Guid inscricaoId, string formularioCodigo, CancellationToken cancellationToken = default);
@@ -69,6 +74,13 @@ public interface IDocumentoDaInscricaoRepository : IArquivoEnviadoRepository
 
     /// <summary>Os arquivos de todas as apresentações da inscrição, sem rastreamento.</summary>
     Task<IReadOnlyList<ArquivoDaApresentacao>> ListarArquivosDaInscricaoAsync(
+        Guid inscricaoId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Todo arquivo ligado à inscrição, inclusive o de documento de recurso, sem rastreamento: é o que o descarte
+    /// precisa limpar no armazenamento.
+    /// </summary>
+    Task<IReadOnlyList<ArquivoDaApresentacao>> ListarArquivosParaLimpezaAsync(
         Guid inscricaoId, CancellationToken cancellationToken = default);
 
     /// <summary>Os arquivos em verificação cuja próxima publicação já venceu em <paramref name="agora"/>, rastreados.</summary>

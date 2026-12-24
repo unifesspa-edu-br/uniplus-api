@@ -50,15 +50,15 @@ public sealed class AcessoAoDocumentoDaInscricao(
     }
 
     /// <summary>
-    /// O arquivo da inscrição, ou a recusa neutra: o arquivo inexistente e o de outra inscrição são
-    /// indistinguíveis.
+    /// O arquivo da inscrição, ou a recusa neutra: o arquivo inexistente, o de outra inscrição e o de recurso
+    /// são indistinguíveis.
     /// </summary>
     public async Task<Result<ArquivoDaApresentacao>> ResolverArquivoAsync(
         Guid arquivoId, Inscricao inscricao, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(inscricao);
 
-        ArquivoDaApresentacao? arquivo = await documentoRepository.ObterArquivoAsync(arquivoId, cancellationToken).ConfigureAwait(false);
+        ArquivoDaApresentacao? arquivo = await documentoRepository.ObterArquivoDaInscricaoAsync(arquivoId, cancellationToken).ConfigureAwait(false);
         return arquivo is null || arquivo.InscricaoId != inscricao.Id
             ? Result<ArquivoDaApresentacao>.Failure(ArquivoNaoEncontrado)
             : Result<ArquivoDaApresentacao>.Success(arquivo);
@@ -68,7 +68,7 @@ public sealed class AcessoAoDocumentoDaInscricao(
     /// O arquivo do dono do token, em qualquer situação da inscrição: ler o que já foi enviado não depende do
     /// período nem de a inscrição estar ativa — o candidato que cancelou continua podendo baixar o que enviou.
     /// O dono é o <c>contaId</c> e o CPF do token juntos, como nas demais leituras. O arquivo inexistente, o de outro
-    /// processo e o de outra pessoa recebem a mesma recusa.
+    /// processo, o de outra pessoa e o de recurso recebem a mesma recusa.
     /// </summary>
     public async Task<Result<ArquivoDaApresentacao>> ResolverArquivoDoDonoAsync(
         Guid processoSeletivoId, Guid arquivoId, CancellationToken cancellationToken)
@@ -88,7 +88,7 @@ public sealed class AcessoAoDocumentoDaInscricao(
         {
             return Result<ArquivoDaApresentacao>.Failure(ArquivoNaoEncontrado);
         }
-        ArquivoDaApresentacao? arquivo = await documentoRepository.ObterArquivoAsync(arquivoId, cancellationToken).ConfigureAwait(false);
+        ArquivoDaApresentacao? arquivo = await documentoRepository.ObterArquivoDaInscricaoAsync(arquivoId, cancellationToken).ConfigureAwait(false);
         return arquivo is null ? Result<ArquivoDaApresentacao>.Failure(ArquivoNaoEncontrado) : Result<ArquivoDaApresentacao>.Success(arquivo);
     }
 

@@ -102,7 +102,7 @@ public sealed class DocumentoDoArquivoNovo(IDocumentoDaInscricaoRepository docum
         Inscricao inscricao, Guid exigenciaId, string? grupoCodigo, string? membroId, Guid id, CancellationToken cancellationToken)
     {
         ApresentacaoDeDocumento? existente = await documentoRepository.ObterApresentacaoAsync(id, cancellationToken).ConfigureAwait(false);
-        return existente is not null && existente.InscricaoId == inscricao.Id && existente.ExigenciaId == exigenciaId
+        return existente is not null && existente.RecursoId is null && existente.InscricaoId == inscricao.Id && existente.ExigenciaId == exigenciaId
             && string.Equals(existente.GrupoCodigo, grupoCodigo, StringComparison.Ordinal)
             && string.Equals(existente.MembroId, string.IsNullOrWhiteSpace(membroId) ? null : membroId, StringComparison.Ordinal)
                 ? Result<ApresentacaoDeDocumento>.Success(existente)

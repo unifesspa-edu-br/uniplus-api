@@ -22,7 +22,8 @@ internal sealed class AplicacaoDaCorrecaoNoEnvio(
         Result<ContextoDaVersaoFixada> versao = await versoes.ResolverAsync(inscricao.VersaoFormularioId, inscricao.ProcessoSeletivoId,
             inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId, ct).ConfigureAwait(false);
         if (versao.IsFailure) throw new InvalidOperationException(versao.Error!.Message);
-        List<ArquivoDaApresentacao> arquivos = await contexto.ArquivosDaApresentacao.Where(a => a.InscricaoId == inscricaoId).ToListAsync(ct).ConfigureAwait(false);
+        List<ArquivoDaApresentacao> arquivos = await contexto.ArquivosDaApresentacao.ForaDeRecurso(contexto.ApresentacoesDeDocumento)
+            .Where(a => a.InscricaoId == inscricaoId).ToListAsync(ct).ConfigureAwait(false);
         Guid[] ids = [.. selecionadas.Todas.Select(static c => c.Id)];
         List<ApresentacaoDaCorrecaoPendente> apresentacoes = await contexto.ApresentacoesDaCorrecaoPendente
             .Where(a => ids.Contains(a.CorrecaoPendenteId)).ToListAsync(ct).ConfigureAwait(false);
