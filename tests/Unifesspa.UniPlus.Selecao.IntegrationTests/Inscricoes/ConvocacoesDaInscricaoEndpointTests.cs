@@ -59,6 +59,22 @@ public sealed class ConvocacoesDaInscricaoEndpointTests(CascadingFixture fixture
         ConferirResumoSemNadaGuardado(lida.GetProperty("formularios").EnumerateArray().Should().ContainSingle().Subject);
     }
 
+    [Fact(DisplayName = "Com duas chamadas, a pessoa vê o número e o prazo de cada uma, e só a adiada continua aberta depois do prazo original")]
+    public async Task Listar_UmaChamadaAdiada_TrazOPrazoAtualDeCadaUma()
+    {
+        await using CandidataInscritaDeTeste candidata = await InscreverAsync(nameof(Listar_UmaChamadaAdiada_TrazOPrazoAtualDeCadaUma));
+        Guid primeira = (await candidata.ConvocarAsync("LB_EP", candidata.InscricaoId, Guid.CreateVersion7()))[0];
+        Guid segunda = await candidata.ConvocarNaSegundaChamadaAsync("AC");
+        DateTimeOffset novoFim = FimDoEnvio.AddDays(5);
+        await AdiarAsync(candidata.Processo.Id, numero: 2, novoFim);
+        candidata.IrPara(FimDoEnvio.AddDays(1));
+
+        JsonElement lista = await LerAsync(candidata.ListarAsync());
+
+        lista.EnumerateArray().Select(ChamadaEPrazo).Should().Equal(
+            (primeira, 1, FimDoEnvio, "ENCERRADO"), (segunda, 2, novoFim, "ABERTO"));
+    }
+
     [Fact(DisplayName = "Cada convocação traz o curso da oferta dela na versão fixada na chamada, e a versão seguinte não muda o nome")]
     public async Task Listar_OfertasDiferentes_CadaUmaComONomeDaVersaoDela()
     {
@@ -239,6 +255,25 @@ public sealed class ConvocacoesDaInscricaoEndpointTests(CascadingFixture fixture
                 modelo.RegraDistribuicao.Codigo, modelo.RegraDistribuicao.Versao, modelo.RegraDistribuicao.Hash),
             Modalidades = ModalidadesDaOferta(),
         }, new DadosDaOfertaNoCadastro { OfertaCurso = copia }).Value!;
+    }
+
+    private async Task AdiarAsync(Guid processoId, int numero, DateTimeOffset novoFim)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        Chamada chamada = await db.Set<Chamada>().SingleAsync(c => c.ProcessoSeletivoId == processoId && c.Numero == numero);
+        Result<ProrrogacaoDaChamada> adiamento = chamada.Prorrogar(novoFim, "Instabilidade no sistema", "conta-da-equipe", null, InicioDoEnvio);
+        adiamento.IsSuccess.Should().BeTrue();
+        db.Set<ProrrogacaoDaChamada>().Add(adiamento.Value!);
+        await db.SaveChangesAsync();
+    }
+
+    private static (Guid, int, DateTimeOffset, string?) ChamadaEPrazo(JsonElement convocacao)
+    {
+        JsonElement formulario = convocacao.GetProperty("formularios").EnumerateArray().Single();
+        return (convocacao.GetProperty("id").GetGuid(), convocacao.GetProperty("numeroDaChamada").GetInt32(),
+            formulario.GetProperty("fimDoEnvio").GetDateTimeOffset(),
+            formulario.GetProperty("situacaoDoPrazo").GetProperty("codigo").GetString());
     }
 
     private static string Nome(CopiaDaOfertaDeCurso copia) => OfertaDeCursoCertameDto.DaCopia(Guid.Empty, copia).Nome;
