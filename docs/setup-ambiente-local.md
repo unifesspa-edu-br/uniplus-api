@@ -64,7 +64,7 @@ O `docker compose up` já sobe com uma base pronta, restaurada na primeira subid
 e a base de CEP no Geo. Não há passo extra além de `cp .env.example .env`.
 
 - **Processos:** `psm-teste-multicurso-2027` (56 inscrições das personas) e `psm-2027` (Medicina, sem inscrições). A inscrição de `psm-2027` vai de
-  22/12/2026 às 00:00 até 22/01/2027 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 10/12/2026 às 00:00 até 23/12/2026 às 12:38:39, horário de Belém.
+  22/12/2026 às 00:00 até 22/01/2027 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 10/12/2026 às 00:00 até 23/12/2026 às 21:36:51, horário de Belém.
 - **Pessoas:** as 60 personas fictícias do portal, com e-mail `{usuário}-uniplus-dev@unifesspa.edu.br` (os avisos vão só ao Mailpit) e a
   senha de desenvolvimento do `.env.example`. Gestores de acessos: `diogo.souza` e `leandro.viana`; Representantes do controlador:
   `betina.neves` e `caroline.jesus`; Gestor de proteção de dados: `marlene.martins`.
@@ -85,7 +85,7 @@ e a base de CEP no Geo. Não há passo extra além de `cp .env.example .env`.
   pendente nem janela de aceite. Numa base nova, sem versão publicada, ninguém fica pendente; depois que um gestor de acessos publicar o termo,
   cada pessoa com perfil protegido precisa aceitá-lo pela tela antes de usar as ações do perfil. Os roteiros em `scripts/` só aceitam por
   personas no ambiente local e param com instrução clara fora dele.
-- **Versão da base:** vale para a última migration da `main` (hoje, `AcrescentaOVinculoAtivoDeGraduacao`). Quando uma migration nova entra na `main`, os dumps precisam ser gerados de novo no último commit que traz a migration (ADR-0170).
+- **Versão da base:** vale para a última migration da `main` (hoje, `DescreveOAceiteNoHistoricoDasRespostas`). Quando uma migration nova entra na `main`, os dumps precisam ser gerados de novo no último commit que traz a migration (ADR-0170).
   Com dumps de outra versão da migration, a API para na subida com a mensagem "tem migration aplicada que esta versão não conhece", que traz o comando `docker compose down -v && docker compose up`; se o volume já era novo, os dumps estão defasados e precisam ser regerados.
 
 ### Gerar de novo a base local
@@ -105,7 +105,7 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
   `uniplus-developers/src/data/fake-people.json`.
 - A geração sobe o ambiente completo e roda os roteiros: conta como teste pesado. Na geração de prova de 21/11/2026, a subida do ambiente levou cerca de 2 minutos (com as imagens já construídas; sem elas, a construção leva a maior parte do tempo),
   os perfis e as concessões 21 segundos, o processo da Medicina 16 segundos e o processo multicurso 15 segundos; a espera pelo fim do
-  período de inscrição do multicurso (40 minutos) é a maior parte do tempo total. A prova em projeto limpo levou cerca de 1,5 minuto para subir.
+  período de inscrição do multicurso (5 minutos) vem depois: as 56 inscrições levam cerca de 21 segundos. A prova em projeto limpo levou cerca de 1,5 minuto para subir.
 
 **Passos** (a partir da raiz do repositório)
 
@@ -145,10 +145,10 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
    export ADMIN_USER=diogo.souza
    # Medicina: a inscrição abre ontem e fecha 31 dias depois do início, conforme a minuta.
    scripts/roteiro-processo-teste-inscricao.sh
-   # Multicurso: a inscrição fecha depois de as personas se inscreverem (aqui, 40 minutos; aumente se o seu computador for lento:
+   # Multicurso: a inscrição fecha depois de as personas se inscreverem (aqui, 5 minutos; aumente se o seu computador for lento:
    # o roteiro para com erro se o período fechar antes da última inscrição).
    INICIO_INSCRICAO="$(TZ=America/Belem date -d '13 days ago' +%Y-%m-%dT00:00:00-03:00)" \
-   FIM_INSCRICAO="$(TZ=America/Belem date -d '40 minutes' +%Y-%m-%dT%H:%M:%S-03:00)" \
+   FIM_INSCRICAO="$(TZ=America/Belem date -d '5 minutes' +%Y-%m-%dT%H:%M:%S-03:00)" \
    NOME_PROCESSO="PSR 2027 — Teste multicurso" IDENTIFICADOR_PROCESSO=psm-teste-multicurso-2027 \
      scripts/roteiro-processo-teste-notas-do-enem.sh
    ```
