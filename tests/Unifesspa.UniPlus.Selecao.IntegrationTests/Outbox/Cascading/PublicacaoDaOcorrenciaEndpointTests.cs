@@ -138,7 +138,7 @@ public sealed class PublicacaoDaOcorrenciaEndpointTests(CascadingFixture fixture
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Guid versao = await banco.VersoesConfiguracao.Where(v => v.ProcessoSeletivoId == processo.ProcessoId).Select(v => v.Id).SingleAsync();
-        Guid chamada = Guid.NewGuid();
+        Guid chamada = await ChamadaDeTeste.PublicarAsync(banco, processo.ProcessoId, versao);
         Guid? banca = porBanca ? Guid.NewGuid() : null;
         if (banca is { } bancaId) await InserirBancaAsync(banco, processo.ProcessoId, bancaId);
         AtoDoProcesso original = CriarAto(processo.ProcessoId, documento, item, new(chamada, versao, banca), null);

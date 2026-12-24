@@ -99,7 +99,7 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandlerTests
     {
         CenarioDaConsultaDaOcorrencia cenario = new();
         cenario.Publicar(cenario.BancaId);
-        Result<IReadOnlyList<AtoDoProcessoDto>> outraChamada = await cenario.Consultar(cenario.BancaId, Guid.NewGuid());
+        Result<IReadOnlyList<AtoDoProcessoDto>> outraChamada = await cenario.ConsultarSemPublicacao(Guid.NewGuid());
         Result<IReadOnlyList<AtoDoProcessoDto>> outraBanca = await cenario.Consultar(Guid.NewGuid());
 
         outraChamada.Error!.Code.Should().Be(AtoDoProcessoErrorCodes.NaoEncontrado);

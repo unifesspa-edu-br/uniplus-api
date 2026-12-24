@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CenarioDosProdutosPrevistos;
@@ -150,7 +151,7 @@ public sealed class AcessoAosItensDaClassificacaoTests
 
         (await leitura.DoProcessoAsync(_cenario.ProcessoId, CancellationToken.None)).Error.Should().Be(AcessoAoProcesso.NaoEncontrado());
         (await leitura.DoAtoAsync(_cenario.ProcessoId, ato, CancellationToken.None)).Error.Should().Be(ErrosDeAtoDoProcesso.NaoEncontrado());
-        (await leitura.DoItemPrevistoAsync(_cenario.ProcessoId, _itemDaCga.Id, CancellationToken.None)).Error.Should().Be(ErrosDeAtoDoProcesso.NaoEncontrado());
+        (await leitura.DoItemDoEditalAsync(_cenario.ProcessoId, IdentidadeDoItemDoEdital.DaFase(_daCga, _itemDaCga).Chave, CancellationToken.None)).Error.Should().Be(ErrosDeAtoDoProcesso.NaoEncontrado());
         (await publicacao.ExigirAsync(_cenario.ProcessoId, _itemDaCga.Id, CancellationToken.None))
             .Error.Should().Be(AcessoAPublicacaoDaFase.PublicacaoPrevistaNaoEncontrada);
         _cenario.Acesso.Registrados.Should().NotContain(static r => r.Permissao == Consultar);

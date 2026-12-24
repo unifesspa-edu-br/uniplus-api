@@ -4,6 +4,7 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
@@ -16,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed class CenarioDaConsultaDaOcorrencia
 {
     private readonly CenarioDosProdutosPrevistos _cenario = new();
+    private readonly IChamadasPublicadasReader _chamadas = Substitute.For<IChamadasPublicadasReader>();
     internal CenarioDoAcessoAsPublicacoes Acesso => _cenario.Acesso;
     internal Guid ChamadaId { get; } = Guid.NewGuid();
     internal Guid BancaId { get; } = Guid.NewGuid();
@@ -25,6 +27,9 @@ internal sealed class CenarioDaConsultaDaOcorrencia
     {
         Produto = CenarioDosProdutosPrevistos.Par().Preliminar;
         _cenario.Cronograma([CenarioDosProdutosPrevistos.Fase("INSCRICAO", 1, Produto)]);
+        DateTimeOffset publicada = CenarioDosProdutosPrevistos.Agora.AddDays(-1);
+        _chamadas.DoProcessoAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(
+            [new ChamadaPublicadaView(ChamadaId, 1, "INSCRICAO", _cenario.VersaoPublicadaId, publicada, publicada, publicada, Excluida: false)]);
     }
 
     internal AtoDoProcesso Publicar(Guid? banca, Guid? corrigido = null, int ciclo = 1, Guid? antecessora = null, bool comContexto = true)
@@ -64,17 +69,26 @@ internal sealed class CenarioDaConsultaDaOcorrencia
         return resultado;
     }
 
-    /// <summary>Consulta como quem o acesso recusa, e confere que nada da configuração nem dos atos foi lido.</summary>
+    /// <summary>Consulta por uma chamada que o processo não publicou, e confere que nenhum ato foi lido.</summary>
+    internal async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> ConsultarSemPublicacao(Guid chamada)
+    {
+        Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await Handler().Handle(
+            new(_cenario.ProcessoId, Produto.Id, chamada, BancaId, 1), Acesso.Servico(), CancellationToken.None);
+        _cenario.Atos.ReceivedCalls().Should().BeEmpty();
+        return resultado;
+    }
+
+    /// <summary>Consulta como quem o acesso recusa, e confere que nem os atos nem os documentos foram lidos.</summary>
     internal async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> ConsultarSemAlcance(Guid? produto = null)
     {
         Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await Handler().Handle(
             new(_cenario.ProcessoId, produto ?? Produto.Id, ChamadaId, BancaId, 1), Acesso.Servico(), CancellationToken.None);
-        _cenario.Processos.ReceivedCalls().Should().BeEmpty();
         _cenario.Atos.ReceivedCalls().Should().BeEmpty();
         _cenario.Documentos.ReceivedCalls().Should().BeEmpty();
         return resultado;
     }
 
-    private ObterPublicacaoDaOcorrenciaQueryHandler Handler() => new(new(_cenario.Processos, _cenario.Codecs),
-        _cenario.Atos, _cenario.Documentos, _cenario.Certames, new RelogioFixo(CenarioDosProdutosPrevistos.Agora));
+    private ObterPublicacaoDaOcorrenciaQueryHandler Handler() => new(
+        new(_chamadas, _cenario.Processos, _cenario.Codecs, new RelogioFixo(CenarioDosProdutosPrevistos.Agora)),
+        _cenario.Atos, _cenario.Documentos, _cenario.Certames);
 }
