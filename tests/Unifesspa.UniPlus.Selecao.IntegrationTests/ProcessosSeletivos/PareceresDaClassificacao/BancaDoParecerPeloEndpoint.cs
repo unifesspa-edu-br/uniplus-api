@@ -5,7 +5,9 @@ using System.Text;
 using System.Text.Json;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
@@ -93,6 +95,23 @@ internal sealed class BancaDoParecerPeloEndpoint(CascadingFixture fixture, Cenar
         }
         return await (servidor ?? cliente).SendAsync(pedido);
     }
+
+    /// <summary>Consulta a rota do parecer; o complemento é o que vem depois dela, como «/situacao» ou «?calculoId=…».</summary>
+    internal async Task<HttpResponseMessage> ConsultarAsync(string conta, string complemento)
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpRequestMessage pedido = new(HttpMethod.Get, new Uri(
+            $"/api/selecao/processos-seletivos/{cenario.ProcessoId}/fases/{cenario.FaseId}/bancas/{cenario.BancaId}/pareceres-da-classificacao{complemento}",
+            UriKind.Relative));
+        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+        return await cliente.SendAsync(pedido);
+    }
+
+    /// <summary>As inscrições a que o acesso da conta ficou registrado neste processo, na ordem dos registros.</summary>
+    internal IReadOnlyList<RegistroDecisaoAcesso> AcessosAsInscricoes(string conta) =>
+        [.. fixture.Factory.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados
+            .Where(registro => registro.AtorContaId == conta && registro.ProcessoId == cenario.ProcessoId && registro.InscricaoId is not null)];
 
     public ValueTask DisposeAsync() => cenario.DisposeAsync();
 }

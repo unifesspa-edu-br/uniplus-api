@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.Parecere
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
@@ -30,6 +31,29 @@ public sealed class LeitorDoCalculoDasInscricoesTests(ProcessoSeletivoDbFixture 
         lido.Ofertas.SelectMany(static oferta => oferta.Participacoes).Should().OnlyContain(participacao => pedidas.Contains(participacao.InscricaoId));
         foreach (Guid pedida in pedidas)
             SituacaoDaPessoaNoCalculo.DasPessoas(lido, [pedida]).Single().Causas.Should().BeEquivalentTo(SituacaoDaPessoaNoCalculo.DasPessoas(gravado, [pedida]).Single().Causas);
+    }
+
+    [Fact(DisplayName = "A lista da banca traz de quem foi eliminado as causas que o cálculo dá, somadas as duas opções, e nenhuma dos demais")]
+    public async Task Listar_TodasAsInscricoes_TrazAsCausasSoDeQuemFoiEliminado()
+    {
+        CenarioDoCalculoDaClassificacao cenario = await CenarioDoCalculoDaClassificacao.CriarAsync(fixture);
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        Guid[] inscricoes = await cenario.InscreverAsync(contexto, 8);
+        CalculoDaClassificacao gravado = await cenario.GravarAsync(contexto, ComDuasOpcoes(inscricoes));
+        await using UniPlusDbContext leitura = fixture.CreateDbContext();
+
+        IReadOnlyList<InscricaoComCausas> lidas = await new LeitorDasInscricoesNoCalculo(leitura).ListarAsync(gravado.Id);
+
+        lidas.Select(static lida => lida.Inscricao.InscricaoId).Should().BeEquivalentTo(inscricoes);
+        lidas.Should().Contain(static lida => lida.Causas.Count > 0).And.Contain(static lida => lida.Causas.Count == 0);
+        foreach (InscricaoComCausas lida in lidas)
+            lida.Causas.Should().BeEquivalentTo(CausasSeEliminada(gravado, lida.Inscricao.InscricaoId));
+    }
+
+    private static IEnumerable<CausaDaEliminacao> CausasSeEliminada(CalculoDaClassificacao calculo, Guid inscricao)
+    {
+        SituacaoDaPessoaNoCalculo situacao = SituacaoDaPessoaNoCalculo.DasPessoas(calculo, [inscricao]).Single();
+        return situacao.Sentido == SentidoDoMotivo.Desfavoravel ? situacao.Causas : [];
     }
 
     [Fact(DisplayName = "Traz todas as ofertas com as vagas, mesmo sem inscrição pedida, e diz o que faltou calcular")]

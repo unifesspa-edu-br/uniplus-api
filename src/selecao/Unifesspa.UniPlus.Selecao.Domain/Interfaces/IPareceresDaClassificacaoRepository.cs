@@ -13,6 +13,16 @@ public interface IPareceresDaClassificacaoRepository
     Task<IReadOnlyDictionary<Guid, ParecerVigente>> ObterVigentesAsync(
         OcorrenciaDoItemDoEdital ocorrencia, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// De cada inscrição com parecer no item e no ciclo, o que o cálculo em que o parecer que nenhum outro substituiu foi dado concluiu sobre
+    /// ela. Lê todas de uma vez, sem o texto nem os itens do parecer.
+    /// </summary>
+    /// <param name="ocorrencia">O item do edital e o ciclo.</param>
+    /// <param name="inscricaoId">A única inscrição a ler; nulo lê todas.</param>
+    /// <param name="cancellationToken">Interrompe a leitura.</param>
+    Task<IReadOnlyDictionary<Guid, InscricaoNoCalculo>> ListarAvaliadasAsync(
+        OcorrenciaDoItemDoEdital ocorrencia, Guid? inscricaoId = null, CancellationToken cancellationToken = default);
+
     /// <summary>Adiciona o parecer à transação atual, com os itens dele.</summary>
     void Adicionar(ParecerDaClassificacao parecer);
 }

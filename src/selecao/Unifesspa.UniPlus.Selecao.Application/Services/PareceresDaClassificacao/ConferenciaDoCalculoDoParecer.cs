@@ -12,13 +12,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Lugar">A fase ou a etapa do item do cálculo; nulo quando o cálculo não é de um resultado da fase da banca.</param>
 internal sealed record CalculoConferido(CalculoDaClassificacao? Calculo, LugarDaDecisao? Lugar, IReadOnlyList<FieldError> Recusas);
 
-/// <summary>Confere se o cálculo informado é de um resultado da fase da banca, se é o que vale agora e se chegou ao fim.</summary>
+/// <summary>
+/// Confere se o cálculo informado é de um resultado da fase da banca, se é o que vale agora e se chegou ao fim. O registro do parecer e a
+/// consulta da banca perguntam aqui se um cálculo aceita parecer.
+/// </summary>
 internal sealed class ConferenciaDoCalculoDoParecer(ILeitorDoCalculoDasInscricoes calculos, ILeitorDoUltimoCalculoDaClassificacao ultimos)
 {
     internal static FieldError InformadoInvalido { get; } = Recusa(new(
         ParecerDaClassificacaoErrorCodes.CalculoInformadoInvalido, "O cálculo informado não é de um resultado desta fase."));
 
-    private static readonly FieldError Substituido = Recusa(new(
+    internal static FieldError Substituido { get; } = Recusa(new(
         ParecerDaClassificacaoErrorCodes.CalculoSubstituido, "Há um cálculo mais recente, ou o edital ou a forma de calcular mudou depois dele. Atualize a consulta."));
 
     internal async Task<CalculoConferido> ConferirAsync(
@@ -35,12 +38,16 @@ internal sealed class ConferenciaDoCalculoDoParecer(ILeitorDoCalculoDasInscricoe
 
     /// <summary>Por que o cálculo de um resultado da fase não aceita parecer agora; nulo quando aceita. Não confere se os dados das inscrições mudaram.</summary>
     /// <param name="calculo">O cálculo, com as ofertas e as vagas; as inscrições não são lidas aqui.</param>
-    private async Task<FieldError?> RecusaAsync(CalculoDaClassificacao calculo, ConfiguracaoVigente versao, CancellationToken ct)
+    internal async Task<FieldError?> RecusaAsync(CalculoDaClassificacao calculo, ConfiguracaoVigente versao, CancellationToken ct)
     {
         if (!await EhOQueValeAgoraAsync(calculo, versao, ct).ConfigureAwait(false))
             return Substituido;
         return calculo.RecusaPorNaoTerChegadoAoFim() is { } recusa ? Recusa(recusa) : null;
     }
+
+    /// <summary>Se o cálculo é o mais recente do resultado dele, mesmo que o edital tenha mudado depois.</summary>
+    internal async Task<bool> EhOMaisRecenteAsync(CalculoDaClassificacao calculo, CancellationToken ct) =>
+        (await UltimoAsync(calculo, ct).ConfigureAwait(false))?.Id == calculo.Id;
 
     private Task<UltimoCalculoDaClassificacao?> UltimoAsync(CalculoDaClassificacao calculo, CancellationToken ct) => ultimos.LerAsync(
         OcorrenciaDoItemDoEdital.Criar(calculo.ProcessoSeletivoId, calculo.ItemDoEdital, calculo.CicloDoItem), ct);
@@ -66,7 +73,7 @@ internal sealed class ConferenciaDoCalculoDoParecer(ILeitorDoCalculoDasInscricoe
     }
 
     /// <summary>A fase ou a etapa que publica o item, quando ela decide a classificação e é da fase informada; senão, nulo.</summary>
-    private static LugarDaDecisao? LugarNaFase(string itemDoEdital, Guid tipoFaseOrigemId, ConfiguracaoPublicada configuracao)
+    internal static LugarDaDecisao? LugarNaFase(string itemDoEdital, Guid tipoFaseOrigemId, ConfiguracaoPublicada configuracao)
     {
         IReadOnlyCollection<FaseCronograma> fases = configuracao.Cronograma.CronogramaFases;
         IReadOnlyCollection<EtapaProcesso> etapas = configuracao.Avaliacao.Etapas;

@@ -14,13 +14,21 @@ internal sealed class PareceresDaClassificacaoRepository(UniPlusDbContext contex
     {
         ArgumentNullException.ThrowIfNull(ocorrencia);
         ArgumentNullException.ThrowIfNull(inscricaoIds);
-        IQueryable<ParecerDaClassificacao> vigentes = NaoSubstituidos(ocorrencia, inscricaoIds);
+        IQueryable<ParecerDaClassificacao> vigentes = NaoSubstituidos(ocorrencia).Where(p => inscricaoIds.Contains(p.InscricaoId));
         List<ParecerDaClassificacao> pareceres = await vigentes.Include(static p => p.ItensDescumpridos)
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        Dictionary<(Guid CalculoId, Guid InscricaoId), InscricaoNoCalculo> avaliadas = await context.InscricoesNoCalculo.AsNoTracking()
-            .Where(i => vigentes.Any(p => p.CalculoId == i.CalculoId && p.InscricaoId == i.InscricaoId))
+        Dictionary<(Guid CalculoId, Guid InscricaoId), InscricaoNoCalculo> avaliadas = await AvaliadasNos(vigentes)
             .ToDictionaryAsync(static i => (i.CalculoId, i.InscricaoId), cancellationToken).ConfigureAwait(false);
         return pareceres.ToDictionary(static p => p.InscricaoId, p => new ParecerVigente(p, avaliadas[(p.CalculoId, p.InscricaoId)]));
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, InscricaoNoCalculo>> ListarAvaliadasAsync(
+        OcorrenciaDoItemDoEdital ocorrencia, Guid? inscricaoId = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ocorrencia);
+        IQueryable<InscricaoNoCalculo> avaliadas = AvaliadasNos(NaoSubstituidos(ocorrencia));
+        if (inscricaoId is { } pedida) avaliadas = avaliadas.Where(i => i.InscricaoId == pedida);
+        return await avaliadas.ToDictionaryAsync(static i => i.InscricaoId, cancellationToken).ConfigureAwait(false);
     }
 
     public void Adicionar(ParecerDaClassificacao parecer)
@@ -29,13 +37,15 @@ internal sealed class PareceresDaClassificacaoRepository(UniPlusDbContext contex
         context.PareceresDaClassificacao.Add(parecer);
     }
 
-    private IQueryable<ParecerDaClassificacao> NaoSubstituidos(OcorrenciaDoItemDoEdital ocorrencia, IReadOnlyCollection<Guid> inscricaoIds)
+    private IQueryable<InscricaoNoCalculo> AvaliadasNos(IQueryable<ParecerDaClassificacao> pareceres) => context.InscricoesNoCalculo.AsNoTracking()
+        .Where(i => pareceres.Any(p => p.CalculoId == i.CalculoId && p.InscricaoId == i.InscricaoId));
+
+    private IQueryable<ParecerDaClassificacao> NaoSubstituidos(OcorrenciaDoItemDoEdital ocorrencia)
     {
         DbSet<ParecerDaClassificacao> pareceres = context.PareceresDaClassificacao;
         return pareceres.AsNoTracking()
             .Where(p => p.ProcessoSeletivoId == ocorrencia.ProcessoSeletivoId
                 && p.ItemDoEdital == ocorrencia.ItemDoEdital && p.CicloDoItem == ocorrencia.CicloDoItem
-                && inscricaoIds.Contains(p.InscricaoId)
                 && !pareceres.Any(outro => outro.SubstituiId == p.Id));
     }
 }

@@ -1,0 +1,53 @@
+namespace Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+
+using System.Text.Json.Serialization;
+
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Authorization.Projecao;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+
+/// <summary>Uma inscrição do cálculo, para a banca que avalia a classificação. Não traz nome, CPF, modalidade, vaga nem colocação.</summary>
+/// <param name="Sentido">O sentido que o parecer terá: desfavorável só para quem foi eliminado em todos os cursos.</param>
+/// <param name="GrupoDeCausas">Igual para as pessoas eliminadas pelas mesmas causas; nulo quando o sentido é favorável.</param>
+/// <param name="Causas">Por que a pessoa foi eliminada; vazia quando o sentido é favorável.</param>
+/// <param name="Cursos">Os cursos escolhidos, a 1ª opção antes da 2ª.</param>
+/// <param name="Parecer">O último parecer da inscrição neste resultado, mesmo que não valha mais; nulo quando não há.</param>
+public sealed record InscricaoComParecerDto(
+    Guid InscricaoId,
+    [property: ProtegidoComo(ClassificacaoDeProtecao.Interno, Fonte = "selecao.inscricoes.numero_inscricao")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NumeroInscricao,
+    CodigoComRotulo<SentidoDoMotivo> Sentido,
+    string? GrupoDeCausas,
+    IReadOnlyList<CausaDaEliminacaoDto> Causas,
+    IReadOnlyList<CursoDaInscricaoAvaliadaDto> Cursos,
+    ParecerDaInscricaoAvaliadaDto? Parecer);
+
+/// <summary>Um curso que a pessoa escolheu.</summary>
+/// <param name="Opcao">1 para a 1ª opção, 2 para a 2ª.</param>
+/// <param name="Eliminada">Se a pessoa foi eliminada neste curso.</param>
+public sealed record CursoDaInscricaoAvaliadaDto(int Opcao, string Nome, bool Eliminada);
+
+/// <summary>O último parecer da banca sobre uma inscrição.</summary>
+/// <param name="MotivoDeNaoValer">Nulo quando o parecer vale.</param>
+/// <param name="TemTextoComplementar">Se há texto que a banca que consulta pode reler; ele não vem na lista.</param>
+public sealed record ParecerDaInscricaoAvaliadaDto(
+    Guid Id,
+    CodigoComRotulo<SituacaoDoParecerNoCalculo> Situacao,
+    CodigoComRotulo<MotivoDeOParecerNaoValer>? MotivoDeNaoValer,
+    MotivoDoParecerDto Motivo,
+    IReadOnlyList<string> ItensDescumpridos,
+    bool TemTextoComplementar,
+    DateTimeOffset DecididoEm,
+    string? DecididoPorNome);
+
+/// <summary>Um motivo que o edital oferece para o parecer.</summary>
+/// <param name="Sentido">No parecer já dado, é o sentido dele, que pode ser outro no cálculo atual.</param>
+public sealed record MotivoDoParecerDto(Guid MotivoId, string Codigo, string Descricao, CodigoComRotulo<SentidoDoMotivo> Sentido);
+
+/// <summary>Só o que identifica a inscrição, para reunir as que recebem o mesmo parecer.</summary>
+public sealed record IdentificadorDaInscricaoAvaliadaDto(
+    Guid InscricaoId,
+    [property: ProtegidoComo(ClassificacaoDeProtecao.Interno, Fonte = "selecao.inscricoes.numero_inscricao")]
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? NumeroInscricao);

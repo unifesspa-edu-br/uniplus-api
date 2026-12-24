@@ -17,7 +17,7 @@ public sealed class ProjetorDaApuracao(ProjetorDeItens projetor, AcessoAsInscric
         PermissionRequirement permissao = PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Requisito;
         Result<ResourceContext> recurso = ato.Recurso(processoId, permissao.Sensibilidade);
         if (recurso.IsFailure) return Result<DecisaoPermitida>.Failure(AcessoAoProcesso.NaoEncontrado());
-        DecisoesDaProjecao decisoes = await projetor.DecidirAsync(new PortaDoNumeroNaApuracao(), recurso.Value!,
+        DecisoesDaProjecao decisoes = await projetor.DecidirAsync(new PortaDoNumeroNaApuracao(permissao), recurso.Value!,
             ProtecaoDeclaradaNoDto.Pares<ApuracaoDaInscricaoDto>()
                 .Concat(ProtecaoDeclaradaNoDto.Pares<IdentificadorDaInscricaoDto>()), cancellationToken).ConfigureAwait(false);
         return await acesso.DecidirAsync(decisoes.DecisaoDo(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Interno),
@@ -28,9 +28,10 @@ public sealed class ProjetorDaApuracao(ProjetorDeItens projetor, AcessoAsInscric
         acesso.RegistrarAsync(exercida, linhas.Select(static linha => linha.InscricaoId), cancellationToken);
 }
 
-internal sealed class PortaDoNumeroNaApuracao : IPortaDePermissaoPorPar
+/// <summary>Libera só o número da inscrição, por uma permissão da banca, sem abrir os outros dados da mesma classificação.</summary>
+internal sealed class PortaDoNumeroNaApuracao(PermissionRequirement permissao) : IPortaDePermissaoPorPar
 {
     public PermissionRequirement? Requisito(NaturezaDoItem natureza, ClassificacaoDeProtecao classificacao) =>
         natureza == NaturezaDoItem.Dado && classificacao == ClassificacaoDeProtecao.Interno
-            ? PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Requisito : null;
+            ? permissao : null;
 }

@@ -17603,6 +17603,32 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.classificacao.filtro_de_sentido_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O filtro `sentido` recebeu um valor que não é um dos códigos publicados. Nenhuma inscrição foi listada."
+      ],
+      "comoResolver": [
+        "Use `FAVORAVEL` ou `DESFAVORAVEL`, ou retire o filtro para ver todas as inscrições."
+      ],
+      "ondeAparece": [
+        "Consulta das inscrições que recebem o parecer da banca sobre a classificação e leitura dos identificadores"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.filtro_de_situacao_do_parecer_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O filtro `situacaoDoParecer` recebeu um valor que não é um dos códigos publicados. Nenhuma inscrição foi listada."
+      ],
+      "comoResolver": [
+        "Use `PENDENTE`, `SEM_PARECER`, `DEIXOU_DE_VALER` ou `VALE`, ou retire o filtro para ver todas as inscrições."
+      ],
+      "ondeAparece": [
+        "Consulta das inscrições que recebem o parecer da banca sobre a classificação e leitura dos identificadores"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.homologacao_das_inscricoes_sem_calculo",
       "requisitos": [],
       "oQueAconteceu": [

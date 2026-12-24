@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
 
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
@@ -38,6 +39,8 @@ public sealed class RecusasCitadasNaRespostaTests
             CadastroTraduzido().ImpedimentosDaDevolucao!.Select(static recusa => recusa.Codigo),
         [(typeof(SituacaoDaClassificacaoDoItemDto).FullName!, nameof(SituacaoDaClassificacaoDoItemDto.Causas))] = static () =>
             SituacaoTraduzida().Causas!.Select(static recusa => recusa.Codigo),
+        [(typeof(SituacaoDosPareceresDto).FullName!, nameof(SituacaoDosPareceresDto.MotivoDeNaoAceitar))] = static () =>
+            [PareceresTraduzidos().MotivoDeNaoAceitar!.Codigo],
     };
 
     // Controle: uma lista de recusas declarada fora da aplicação também é encontrada pela varredura.
@@ -102,6 +105,10 @@ public sealed class RecusasCitadasNaRespostaTests
 
     private static SituacaoDaClassificacaoDoItemDto SituacaoTraduzida() =>
         new SituacaoDaClassificacaoDoItemDto(default!, null, null, null, [new(CodigoDoDominio, string.Empty)], default)
+            .ComCodigosPublicos(new CatalogoQueMarca());
+
+    private static SituacaoDosPareceresDto PareceresTraduzidos() =>
+        new SituacaoDosPareceresDto(Guid.Empty, string.Empty, default!, null, false, false, new(CodigoDoDominio, string.Empty), null, [], [])
             .ComCodigosPublicos(new CatalogoQueMarca());
 
     private sealed class CatalogoQueMarca : IDomainErrorMapper

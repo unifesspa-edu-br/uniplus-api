@@ -18,7 +18,11 @@ internal static class CausasDaEliminacaoNoCalculo
 
     /// <summary>As de uma edição só; vazia na edição válida.</summary>
     internal static IReadOnlyList<CausaDaEliminacaoDto> Da(EdicaoComparadaNaNota edicao, AvaliacaoDeclarada avaliacao) =>
-        [.. CausaDaEliminacao.NaOrdemDeApresentacao(CausaDaEliminacao.Da(edicao), avaliacao).Select(causa => Causa(causa, avaliacao))];
+        Das(CausaDaEliminacao.Da(edicao), avaliacao);
+
+    /// <summary>As causas já reunidas, na ordem e com o texto do documento do resultado.</summary>
+    internal static IReadOnlyList<CausaDaEliminacaoDto> Das(IEnumerable<CausaDaEliminacao> causas, AvaliacaoDeclarada avaliacao) =>
+        [.. CausaDaEliminacao.NaOrdemDeApresentacao(causas, avaliacao).Select(causa => Causa(causa, avaliacao))];
 
     private static CausaDaEliminacaoDto Causa(CausaDaEliminacao causa, AvaliacaoDeclarada avaliacao)
     {
