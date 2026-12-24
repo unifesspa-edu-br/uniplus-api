@@ -36,10 +36,12 @@ internal static class LeituraDasEtapas
         DeclaracaoDaEtapaLida declaracao = LerDeclaracao(etapa, tipo, fases, cadastros);
         ParteLida<PredicadoDnf> condicao = CondicoesDoDocumento.Predicado(etapa.CondicaoDoPublico, "condicaoDoPublico");
         FieldError[] erros = [.. etapa.CondicaoDoPublico is null ? [new FieldError("condicaoDoPublico", CondicaoDoPublicoDaEtapa.Obrigatoria())] : Array.Empty<FieldError>(), .. condicao.Recusas.Select(RecusaDaCondicaoDoPublico), .. CondicoesDoDocumento.DadosInexistentes(CondicoesDoDocumento.DadosCitados(etapa.CondicaoDoPublico, "condicaoDoPublico"), cadastros)];
-        RecusaDaParte[] recusas = [.. RecusaDoTipo(etapa, tipo), .. declaracao.Recusas, .. erros.Select(erro => new RecusaDaParte("condicaoDoPublico", erro.Field!, etapa.PosicaoNoDocumento, etapa.Chave, erro.Error))];
+        ValorLido<UnidadeResponsavelSnapshot?> unidade = LeituraDaUnidadeResponsavel.Ler(etapa, cadastros);
+        RecusaDaParte[] recusas = [.. RecusaDoTipo(etapa, tipo), .. declaracao.Recusas, .. unidade.Recusas, .. erros.Select(erro => new RecusaDaParte("condicaoDoPublico", erro.Field!, etapa.PosicaoNoDocumento, etapa.Chave, erro.Error))];
 
         EtapaProcesso? adotada = tipo is null ? null : Adotar(etapa, tipo, declaracao, ordemInicial);
         adotada?.DefinirCondicaoDoPublico(erros.Length == 0 ? condicao.Valor : null);
+        adotada?.DefinirUnidadeDasBancas(unidade.Valor);
         return tipo is null
             ? new(null, etapa.PosicaoNoDocumento, etapa.Chave, recusas, ItensAdotadosDaEtapa.Nenhum) { NomeInformado = etapa.Identificacao.Nome }
             : new(adotada, etapa.PosicaoNoDocumento, etapa.Chave, recusas, declaracao.Itens);

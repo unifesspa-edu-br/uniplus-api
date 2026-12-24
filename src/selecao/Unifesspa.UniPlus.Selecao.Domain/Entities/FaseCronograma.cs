@@ -257,7 +257,7 @@ public sealed class FaseCronograma : EntityBase, IParteDoProcesso, IPeriodoDaFas
         _codigosDosAssinantes = codigos is { Count: > 0 } ? [.. codigos] : null;
 
     private void DefinirUnidadeResponsavel(UnidadeResponsavelSnapshot? unidade) =>
-        UnidadeResponsavel = unidade is null ? null : new UnidadeResponsavelSnapshot(unidade.OrigemId, unidade.Codigo, unidade.Sigla, unidade.Nome);
+        UnidadeResponsavel = unidade?.NovaCopia();
 
     void IParteDoProcesso.VincularProcesso(Guid processoSeletivoId) =>
         ProcessoSeletivoId = processoSeletivoId;

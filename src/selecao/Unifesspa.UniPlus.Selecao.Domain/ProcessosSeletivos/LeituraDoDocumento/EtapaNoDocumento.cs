@@ -20,6 +20,9 @@ public sealed record EtapaNoDocumento(
     /// <summary>Condição que decide quem passa pela etapa; ausente quando não declarada.</summary>
     public IReadOnlyList<IReadOnlyList<CondicaoSobreDadoNoDocumento>>? CondicaoDoPublico { get; init; }
 
+    /// <summary>O código da unidade que cuida das bancas da etapa, como foi escrito; ausente quando não declarada.</summary>
+    public string? UnidadeDasBancasCodigo { get; init; }
+
     /// <summary>Os atos que a etapa publica, cada um com o papel; o campo ausente é a lista vazia.</summary>
     public IReadOnlyList<ProdutoNoDocumento> PublicacoesPrevistas { get; init; } = [];
 

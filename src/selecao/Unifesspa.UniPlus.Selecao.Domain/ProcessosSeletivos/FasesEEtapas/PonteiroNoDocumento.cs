@@ -36,6 +36,7 @@ public static class PonteiroNoDocumento
         ["fases[].bancasRequeridas[].categoriasDocumentoIds[]"] = "fases[].bancasRequeridas[].categoriasDocumentoCodigos[]",
         ["etapas[].faseCodigo"] = "etapas[].faseChave",
         ["etapas[].id"] = "etapas[].chave",
+        ["etapas[].unidadeDasBancas"] = "etapas[].unidadeDasBancasCodigo",
         ["etapas[].regraConsolidacao"] = "etapas[].regraDeApuracaoDaAvaliacao",
 
         // A ordem da etapa, que o documento não tem: a posição da etapa na lista é a ordem dela, e a causa fica no trecho da etapa.

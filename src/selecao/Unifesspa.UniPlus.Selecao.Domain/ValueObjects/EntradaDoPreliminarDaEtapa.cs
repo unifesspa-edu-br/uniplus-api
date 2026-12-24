@@ -8,7 +8,7 @@ using static LinhasDaEntradaDoPreliminar;
 /// O que da etapa entra no resultado preliminar que ela publica: a fase onde acontece, o caráter, a origem do
 /// tipo, o peso, a escala e o passo da nota, a forma de avaliação, a regra de consolidação, o período,
 /// os itens de avaliação, os tipos de decisão que declara, as bancas e os períodos recursais. Fica de fora o que identifica a etapa ou a descreve
-/// (<c>Id</c>, nome, ordem, cópia do tipo) e o que ela publica, cuja mudança é conferida à parte.
+/// (<c>Id</c>, nome, ordem, cópia do tipo), a unidade que cuida das bancas dela e o que ela publica, cuja mudança é conferida à parte.
 /// </summary>
 internal static class EntradaDoPreliminarDaEtapa
 {

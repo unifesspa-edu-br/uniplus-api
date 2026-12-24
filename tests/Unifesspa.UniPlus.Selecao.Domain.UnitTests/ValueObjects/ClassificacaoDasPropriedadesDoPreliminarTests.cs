@@ -52,6 +52,7 @@ public sealed class ClassificacaoDasPropriedadesDoPreliminarTests
         [nameof(EtapaProcesso.DomainEvents)] = NaoEntra(IdentidadeEAuditoria),
         [nameof(EtapaProcesso.ProcessoSeletivoId)] = NaoEntra("Vínculo com o processo, igual em toda versão."),
         [nameof(EtapaProcesso.CondicaoDoPublico)] = NaoEntra("A retificação confere a condição de público à parte, antes do início da fase."),
+        [nameof(EtapaProcesso.UnidadeDasBancas)] = NaoEntra("A retificação confere a mudança da unidade à parte, antes do início da fase."),
         [nameof(EtapaProcesso.FaseCodigo)] = Entra("Muda a fase onde a etapa acontece."),
         [nameof(EtapaProcesso.FaseProdutoraChave)] = NaoEntra("Identifica a fase que fornece os dados à conferência."),
         [nameof(EtapaProcesso.EtapaProdutoraChave)] = NaoEntra("Identifica a etapa que fornece os dados à conferência."),

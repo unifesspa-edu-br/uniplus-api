@@ -54,7 +54,7 @@ public sealed class RecopiaDasModalidadesDaBancaTests
         IdentidadeDaBanca identidade = Banca("AC");
         ModalidadeDaConvocacaoCopiada viva = Copia("AC");
 
-        CopiasVivasDoCronograma.Aplicar([], [identidade], CopiasDoCongelamentoCom(viva));
+        CopiasVivasDoCronograma.Aplicar([], [], [identidade], CopiasDoCongelamentoCom(viva));
 
         identidade.ModalidadesDaConvocacao.Single().OrigemId.Should().Be(viva.OrigemId);
     }

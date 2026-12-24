@@ -47,6 +47,9 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
                 "ck_etapas_processo_uma_so_produtora_de_dados",
                 "fase_produtora_chave IS NULL OR etapa_produtora_chave IS NULL");
             t.HasCheckConstraint(
+                "ck_etapas_processo_unidade_das_bancas_completa",
+                "num_nulls(unidade_das_bancas_origem_id, unidade_das_bancas_codigo, unidade_das_bancas_sigla, unidade_das_bancas_nome) IN (0, 4)");
+            t.HasCheckConstraint(
                 "ck_etapas_processo_conferencia_admitida_pelo_tipo",
                 $"carater <> {SqlDosCodigosDeContrato.Literal(CaraterEtapa.Conferencia)} OR tipo_etapa_admite_conferencia = true");
         });
@@ -96,6 +99,7 @@ public sealed class EtapaProcessoConfiguration : IEntityTypeConfiguration<EtapaP
                 .HasComment("Indica se a etapa exige correções independentes por mais de um corretor, conforme a definição do tipo.");
         });
         builder.Navigation(e => e.TipoEtapa).IsRequired();
+        builder.MapearUnidadeDasBancas();
 
         // O vínculo com a fase é o código, e só ele: é o que o cliente declara, o que o
         // envelope congela e o que a raiz resolve contra o cronograma quando precisa da fase.

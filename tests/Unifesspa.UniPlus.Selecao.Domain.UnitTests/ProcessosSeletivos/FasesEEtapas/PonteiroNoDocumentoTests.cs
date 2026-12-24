@@ -39,6 +39,7 @@ public sealed class PonteiroNoDocumentoTests
     [InlineData("fases[0].regraRecurso.atoAncoraCodigo", "/cronograma/fases/0/regraRecurso/publicacaoDeReferenciaAtoCodigo")]
     [InlineData("formularios[1].grupos[2].subitens[0].dadoCodigo", "/formularios/1/grupos/2/subitens/0/codigoDoDado")]
     [InlineData("etapas[2].faseCodigo", "/etapas/2/faseChave")]
+    [InlineData("etapas[3].unidadeDasBancas", "/etapas/3/unidadeDasBancasCodigo")]
     [InlineData("etapas[7].id", "/etapas/7/chave")]
     [InlineData("etapas[1].tipoEtapaOrigemId", "/etapas/1/tipoEtapaCodigo")]
     [InlineData("etapas[0].bancas[1].tipoBancaId", "/etapas/0/bancas/1/tipoBancaCodigo")]

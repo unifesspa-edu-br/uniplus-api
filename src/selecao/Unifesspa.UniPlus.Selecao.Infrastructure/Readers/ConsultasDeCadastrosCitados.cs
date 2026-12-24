@@ -79,5 +79,6 @@ internal static class ConsultasDeCadastrosCitados
 
     private static IQueryable<Guid> Unidade(UniPlusDbContext c, Guid id) =>
         c.ProcessosSeletivos.AsNoTracking().Where(p => p.UnidadeAdministradoraOrigemId == id).Select(p => p.Id)
-            .Union(c.Set<FaseCronograma>().AsNoTracking().Where(f => f.UnidadeResponsavel != null && f.UnidadeResponsavel.OrigemId == id).Select(f => f.ProcessoSeletivoId));
+            .Union(c.Set<FaseCronograma>().AsNoTracking().Where(f => f.UnidadeResponsavel != null && f.UnidadeResponsavel.OrigemId == id).Select(f => f.ProcessoSeletivoId))
+            .Union(c.Set<EtapaProcesso>().AsNoTracking().Where(e => e.UnidadeDasBancas != null && e.UnidadeDasBancas.OrigemId == id).Select(e => e.ProcessoSeletivoId));
 }

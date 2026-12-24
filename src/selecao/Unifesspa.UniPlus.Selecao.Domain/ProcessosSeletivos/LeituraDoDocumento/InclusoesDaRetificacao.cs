@@ -19,6 +19,9 @@ public sealed record InclusoesLidas(
 
     public IReadOnlyDictionary<Guid, string> FasesDasEtapasMantidas { get; init; } = new Dictionary<Guid, string>();
 
+    /// <summary>A unidade que cuida das bancas de cada etapa mantida em que ela muda, pelo id da etapa; nula retira a declaração.</summary>
+    public IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot?> UnidadesDasBancasMantidas { get; init; } = new Dictionary<Guid, UnidadeResponsavelSnapshot?>();
+
     public BancasIncluidasLidas? BancasIncluidas { get; init; }
 
     internal ConferenciasDasBancasPorChave ConferenciasDasFasesLidas { get; init; } = new([]);
@@ -69,12 +72,12 @@ public static class InclusoesDaRetificacao
         FasesLidas lidas = LerFases(novas, cadastros, fases, origemAnterior, ordens);
         EtapasLidas etapasLidas = LeituraDasEtapas.Ler(novas.Etapas, lidas, cadastros, etapas.Select(e => e.Ordem).DefaultIfEmpty(0).Max() + 1, Posicoes(origemAnterior, ListasDasEtapas.ListaDasEtapas, etapas.Count));
         (Dictionary<Guid, string> mudancas, OrigemNoDocumento recusasDasFases) = FasesDasEtapas(declaracoes.Etapas, etapas, lidas, OrigemNoDocumento.Reunir(etapasLidas.Origens));
-        etapasLidas = etapasLidas with { Origens = [OrigemNoDocumento.Reunir([.. etapasLidas.Origens, recusasDasFases]).ComRecusasNaOrdemDeOrigem()] };
+        UnidadesDasBancasNaRetificacao unidades = UnidadesDasBancasNaRetificacao.Ler(declaracoes.Etapas, etapas, cadastros, OrigemNoDocumento.Reunir(etapasLidas.Origens));
+        etapasLidas = etapasLidas with { Origens = [OrigemNoDocumento.Reunir([.. etapasLidas.Origens, recusasDasFases, unidades.Recusas]).ComRecusasNaOrdemDeOrigem()] };
         (IReadOnlyList<MotivoNoDocumento> Incluidos, IReadOnlyList<MotivoNoDocumento> Retirados, IReadOnlyList<MotivoNoDocumento> Mantidos) mudanca = MudancaNosMotivos.Separar(publicados, declaracoes.MotivosDeDecisao);
         MotivosLidos motivos = LerMotivos(declaracoes with { MotivosDeDecisao = mudanca.Incluidos }, cadastros, lidas, etapasLidas with { Etapas = [.. etapas, .. etapasLidas.Etapas] }, numeroDaVersaoQueNasce, mudanca.Mantidos);
-        return InclusoesLidas.Reunir(fases, lidas, etapasLidas, motivos, LerFormulariosNovos(novas, declaracoes, cadastros, configuracao, lidas))
-            with
-        { OrdensDasFasesMantidas = ordens?.Mantidas ?? new Dictionary<Guid, int>(), FasesDasEtapasMantidas = mudancas };
+        return InclusoesLidas.Reunir(fases, lidas, etapasLidas, motivos, LerFormulariosNovos(novas, declaracoes, cadastros, configuracao, lidas)) with
+        { OrdensDasFasesMantidas = ordens?.Mantidas ?? new Dictionary<Guid, int>(), FasesDasEtapasMantidas = mudancas, UnidadesDasBancasMantidas = unidades.PorEtapa };
     }
 
     private static FasesLidas LerFases(PartesNovasDaRetificacao novas, CadastrosCitadosNoDocumento cadastros,
