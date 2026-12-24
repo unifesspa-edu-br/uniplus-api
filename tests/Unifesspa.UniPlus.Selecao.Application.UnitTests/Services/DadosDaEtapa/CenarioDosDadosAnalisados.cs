@@ -73,6 +73,8 @@ internal sealed class CenarioDosDadosAnalisados
         Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => _versoes.ToList());
         Processos.ObterVersaoDoProcessoAsync(ProcessoId, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(chamada => _versoes.SingleOrDefault(versao => versao.Id == chamada.ArgAt<Guid>(1)));
+        Respostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<RespostasLidas>)[Lida(chamada.Arg<RespostasPedidas>())]);
         Inscricoes.ObterResumosAsync(ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), new(false, false), Arg.Any<CancellationToken>())
             .Returns(chamada => (IReadOnlyList<ResumoDaInscricaoDoProcesso>)[.. chamada.Arg<IReadOnlyList<Guid>>().Where(id => id == InscricaoId).Select(Resumo)]);
     }
@@ -188,6 +190,8 @@ internal sealed class CenarioDosDadosAnalisados
     internal IResolvedorFusoInstitucional Fuso { get; } = FusoEmUtc();
 
     internal DatasDeReferenciaDasVersoesDivulgadas Datas => new(Processos, _codecs);
+
+    internal ResolucaoDosDadosDasInscricoes Resolucao() => new(new(Processos, _codecs), Respostas, Datas, Fuso);
 
     private static IResolvedorFusoInstitucional FusoEmUtc()
     {

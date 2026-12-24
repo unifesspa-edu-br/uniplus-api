@@ -7,19 +7,27 @@ using Services.AcessoPelaBanca;
 using Services.AnaliseDosCadastros;
 using Services.AtribuicaoDosCadastros;
 using Services.CadastrosDaBanca;
+using Services.EncaminhamentoAsBancas;
 
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 
 /// <summary>
-/// Registra os serviços das bancas da Seleção: a composição, a distribuição dos cadastros, o parecer, a devolução e a consulta dos cadastros.
+/// Registra os serviços das bancas da Seleção: a composição, o encaminhamento, a distribuição dos cadastros, o parecer, a devolução e a
+/// consulta dos cadastros.
 /// </summary>
 internal static class RegistroDasBancasNaApplication
 {
     internal static void AddBancasDaSelecao(this IServiceCollection services)
     {
         AddComposicaoDasBancas(services);
+        AddEncaminhamentoAsBancas(services);
         AddAtribuicaoDosCadastros(services);
+    }
+
+    private static void AddEncaminhamentoAsBancas(IServiceCollection services)
+    {
+        services.AddScoped<PassagemDoConvocadoPelosLugares>();
     }
 
     private static void AddAtribuicaoDosCadastros(IServiceCollection services)
