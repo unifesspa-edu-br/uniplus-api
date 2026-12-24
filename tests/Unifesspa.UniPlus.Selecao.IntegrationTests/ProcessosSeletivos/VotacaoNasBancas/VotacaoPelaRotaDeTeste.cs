@@ -70,8 +70,8 @@ internal sealed class VotacaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDe
     }
 
     internal Task<HttpResponseMessage> VotarAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, string? etag,
-        string sentido = "DESFAVORAVEL", string? chave = null) => EnviarAsync(quem, cadastro, "votos",
-            new { numeroDaVotacao = 1, sentido, marcacoes = Array.Empty<object>(), observacao = Observacao }, etag, chave);
+        string sentido = "DESFAVORAVEL", string? chave = null, string observacao = Observacao) => EnviarAsync(quem, cadastro, "votos",
+            new { numeroDaVotacao = 1, sentido, marcacoes = Array.Empty<object>(), observacao }, etag, chave);
 
     internal async Task VotarComSucessoAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro)
     {
