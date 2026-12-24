@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 
+using Unifesspa.UniPlus.Kernel.Extensions;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -76,6 +77,31 @@ public sealed class ComposicaoDaBanca
         // O lugar da presidência está atendido enquanto alguém a exerce, seja a titular, seja o vice em exercício.
         int atendidos = lugares.ComQuemVote.Count(static lugar => lugar.FuncaoDoVoto != FuncaoNaBanca.Presidencia) + (temPresidencia ? 1 : 0);
         return atendidos > 0 && (declarada?.Completa(atendidos, temPresidencia) ?? true);
+    }
+
+    /// <summary>
+    /// As designações em exercício no instante, com a função que cada uma exerce: a presidência, a vice-presidência e os demais, em ordem
+    /// alfabética; quem não tem nome gravado vem por último na função. Quem está em exercício é decidido por quem chama.
+    /// </summary>
+    internal IReadOnlyList<IntegranteEmExercicio> IntegrantesEmExercicio(IReadOnlyList<DesignacaoNaBanca> emExercicio, DateTimeOffset instante) =>
+    [
+        .. emExercicio
+            .Select(designacao => (designacao.Id, Integrante: new IntegranteEmExercicio(designacao.Pessoa.Nome, FuncaoExercida(designacao, instante))))
+            .OrderBy(static item => item.Integrante.Funcao)
+            .ThenBy(static item => item.Integrante.Nome is null)
+            .ThenBy(static item => OrdemAlfabetica.Chave(item.Integrante.Nome ?? string.Empty), StringComparer.Ordinal)
+            .ThenBy(static item => item.Id)
+            .Select(static item => item.Integrante),
+    ];
+
+    // Quem substitui exerce a função de quem é substituído.
+    private FuncaoNaBanca FuncaoExercida(DesignacaoNaBanca designacao, DateTimeOffset instante)
+    {
+        IEnumerable<Guid> substituidas = Substituicoes.Where(SubstituicaoNaBanca.EmCursoNoInstante(instante).Compile())
+            .Where(substituicao => substituicao.DesignacaoSubstitutaId == designacao.Id)
+            .Select(static substituicao => substituicao.DesignacaoSubstituidaId);
+        return Designacoes.Where(substituida => substituidas.Contains(substituida.Id))
+            .Select(static substituida => substituida.FuncaoNaBanca).DefaultIfEmpty(designacao.FuncaoNaBanca).Min();
     }
 
     internal IReadOnlyList<FieldError> ConferirConfirmacao(FatosDaConfirmacao fatos, DateTimeOffset instante) =>

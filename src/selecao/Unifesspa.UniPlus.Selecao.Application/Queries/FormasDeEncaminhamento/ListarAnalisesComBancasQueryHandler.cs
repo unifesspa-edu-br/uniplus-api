@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ListarAnalisesComBancasQueryHandler(
     AcessoAsAnalisesDaFase acesso, IVerificadorDeAcesso verificador, IFormaDeEncaminhamentoRepository formas,
-    BancasProntasParaReceberConvocados bancas, TimeProvider relogio)
+    SituacaoAtualDasBancas bancas, TimeProvider relogio)
 {
     public async Task<Result<AnalisesComBancasDto>> Handle(ListarAnalisesComBancasQuery query, CancellationToken cancellationToken)
     {
@@ -33,10 +33,11 @@ public sealed class ListarAnalisesComBancasQueryHandler(
         IReadOnlyDictionary<Guid, FormaEmVigor> emVigor = await formas.ObterEmVigorAsync(
             query.ProcessoId, [.. alcancadas.Select(static item => item.Analise.PrimeiraBancaId)], cancellationToken).ConfigureAwait(false);
         HashSet<UnidadeDaFase> ondeAltera = await OndePodeAlterarAsync(query.ProcessoId, alcancadas, cancellationToken).ConfigureAwait(false);
-        IReadOnlySet<Guid> prontas = await ProntasAsync(query, alcancadas, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes = await bancas.LerAsync(query.ProcessoId, query.FaseId,
+            [.. alcancadas.Select(static item => item.Analise)], relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
 
         return new([.. alcancadas.Select(item => ProjecaoDaFormaDeEncaminhamento.NaLista(
-            item.Analise, emVigor[item.Analise.PrimeiraBancaId], ondeAltera.Contains(item.Unidade), prontas))]);
+            item.Analise, emVigor[item.Analise.PrimeiraBancaId], ondeAltera.Contains(item.Unidade), situacoes))]);
     }
 
     private async Task<HashSet<UnidadeDaFase>> OndePodeAlterarAsync(
@@ -54,19 +55,5 @@ public sealed class ListarAnalisesComBancasQueryHandler(
         }
 
         return permitidas;
-    }
-
-    private async Task<IReadOnlySet<Guid>> ProntasAsync(
-        ListarAnalisesComBancasQuery query, IReadOnlyList<AnaliseNaUnidade> alcancadas, CancellationToken cancellationToken)
-    {
-        DateTimeOffset instante = relogio.GetUtcNow();
-        HashSet<Guid> prontas = [];
-        foreach (AnaliseComBancas analise in alcancadas.Select(static item => item.Analise))
-        {
-            prontas.UnionWith(await bancas.DentreAsync(
-                query.ProcessoId, query.FaseId, analise.EtapaId, analise.Bancas, instante, cancellationToken).ConfigureAwait(false));
-        }
-
-        return prontas;
     }
 }

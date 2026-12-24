@@ -32,6 +32,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoEndpointTests(CascadingFixtu
         analise.GetProperty("bancas").EnumerateArray().Select(static banca =>
                 (banca.GetProperty("bancaId").GetGuid(), banca.GetProperty("numero").GetInt32(), banca.GetProperty("prontaParaReceber").GetBoolean()))
             .Should().Equal((cenario.PrimeiraDocumental, 1, false), (cenario.SegundaDocumental, 2, false));
+        analise.GetProperty("bancas").EnumerateArray().Should().OnlyContain(static banca => banca.GetProperty("integrantes").GetArrayLength() == 0);
         analise.GetProperty("formaDeEncaminhamento").GetProperty("etag").GetString().Should().Be("\"0\"");
         analise.GetProperty("formaDeEncaminhamento").GetProperty("aviso").GetString().Should().NotBeNullOrWhiteSpace();
         lista.GetProperty("analises").EnumerateArray().Select(static item => item.GetProperty("bancaDeclaradaId").GetGuid())

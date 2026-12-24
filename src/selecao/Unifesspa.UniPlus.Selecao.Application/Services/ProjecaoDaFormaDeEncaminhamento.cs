@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
@@ -15,15 +16,24 @@ internal static class ProjecaoDaFormaDeEncaminhamento
         "A unidade ainda não definiu o modo de distribuição das pessoas entre as bancas desta análise. Enquanto não definir, vale o modo "
         + "manual: a unidade indica a banca de cada pessoa.";
 
-    internal static AnaliseComBancasDto NaLista(AnaliseComBancas analise, FormaEmVigor emVigor, bool podeAlterar, IReadOnlySet<Guid> prontas) => new(
+    /// <param name="analise">A análise mostrada.</param>
+    /// <param name="emVigor">O modo que vale agora.</param>
+    /// <param name="podeAlterar">Se quem consulta pode definir o modo.</param>
+    /// <param name="situacoes">A situação de cada banca da análise, por identificador.</param>
+    internal static AnaliseComBancasDto NaLista(AnaliseComBancas analise, FormaEmVigor emVigor, bool podeAlterar,
+        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes) => new(
         podeAlterar,
         analise.PrimeiraBancaId,
         analise.EtapaId,
         analise.Tipo.Nome,
         CodigoComRotulo<TipoDeBanca>.De(analise.Tipo.Codigo),
         analise.Modalidades,
-        [.. analise.Bancas.Select((banca, posicao) => new BancaDaAnaliseDto(banca.Id, posicao + 1, prontas.Contains(banca.Id)))],
+        [.. analise.Bancas.Select((banca, posicao) => Banca(banca.Id, posicao + 1, situacoes[banca.Id]))],
         new(CodigoComRotulo<FormaDeEncaminhamento>.De(emVigor.Forma), emVigor.Definida, emVigor.ETag, Aviso(emVigor)));
+
+    private static BancaDaAnaliseDto Banca(Guid id, int numero, SituacaoDaBancaAgora situacao) => new(id, numero, situacao.Pronta,
+        [.. situacao.Integrantes.Select(static integrante => new IntegranteDaBancaDto(
+            integrante.Nome, CodigoComRotulo<FuncaoNaBanca>.De(integrante.Funcao)))]);
 
     /// <param name="mudancas">As definições da análise, da mais recente à mais antiga: a primeira é a que vale.</param>
     internal static FormaDeEncaminhamentoLidaDto ComHistorico(IReadOnlyList<DefinicaoDaFormaDeEncaminhamento> mudancas)
