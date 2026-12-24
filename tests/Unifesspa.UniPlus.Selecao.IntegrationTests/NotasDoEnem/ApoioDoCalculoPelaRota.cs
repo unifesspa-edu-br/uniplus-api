@@ -54,10 +54,23 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     {
         Publicado publicado = await SemearEPublicarAsync(fixture, desempataPorIdoso: desempataPorIdoso);
         Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(fixture, publicado, [0, 1], semSegundaOpcao: [0, 1]);
-        foreach (Guid inscricao in inscricoes.Values) await CompletarAsync(publicado, inscricao);
+        await CompletarEConcederAsync(publicado, inscricoes.Values, permissao);
+        return new(publicado, inscricoes, fixture);
+    }
+
+    /// <summary>Uma inscrição só, com duas linhas do INEP que o edital elimina.</summary>
+    internal async Task<Cenario> PrepararComLinhasDoInepEliminadasAsync()
+    {
+        (Cenario cenario, _) = await ApoioDoConflito.PrepararConflitoAsync(fixture, comEliminacao: true, semSegundaOpcao: true, notaDaSegundaLinha: "200");
+        await CompletarEConcederAsync(cenario.Processo, cenario.Inscricoes.Values, PermissaoSelecao.ClassificacaoCalcular);
+        return cenario;
+    }
+
+    private async Task CompletarEConcederAsync(Publicado publicado, IEnumerable<Guid> inscricoes, PermissaoSelecao permissao)
+    {
+        foreach (Guid inscricao in inscricoes) await CompletarAsync(publicado, inscricao);
         Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, permissao.Codigo);
         await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, Marlene, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Cga.OrigemId));
-        return new(publicado, inscricoes, fixture);
     }
 
     // A inscrição semeada pela importação não tem nascimento nem comprovante, e é dele que a classificação lê as modalidades.

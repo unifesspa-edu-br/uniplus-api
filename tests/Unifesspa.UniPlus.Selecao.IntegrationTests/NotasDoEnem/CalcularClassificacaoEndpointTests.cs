@@ -79,6 +79,17 @@ public sealed class CalcularClassificacaoEndpointTests(CascadingFixture fixture)
         (await _apoio.GravadosAsync(cenario)).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Com todas as linhas do INEP de uma inscrição eliminadas, o cálculo é recusado por essa causa, e nada é gravado")]
+    public async Task Calcular_LinhasDoInepEliminadas_NaoGrava()
+    {
+        Cenario cenario = await _apoio.PrepararComLinhasDoInepEliminadasAsync();
+
+        string recusa = (await CorpoAsync(await PedirAsync(_host, cenario), HttpStatusCode.UnprocessableEntity)).GetRawText();
+
+        recusa.Should().Contain("uniplus.selecao.notas_do_enem.linhas_do_inep_eliminadas").And.NotContain("UNI-");
+        (await _apoio.GravadosAsync(cenario)).Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "Dois pedidos ao mesmo tempo gravam um cálculo só")]
     public async Task Calcular_Simultaneos_GravaUm()
     {
