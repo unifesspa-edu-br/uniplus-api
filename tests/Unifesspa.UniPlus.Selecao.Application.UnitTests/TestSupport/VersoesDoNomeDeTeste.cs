@@ -16,11 +16,23 @@ internal static class VersoesDoNomeDeTeste
 
     public static (VersaoConfiguracao Versao, Result<EnvelopeReidratado> Envelope) VersaoComNome(string classificacao, string hipotese)
     {
-        InscricaoAdministrativaDeTeste mundo = new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
+        return Versao(new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond)
             .Dado("NOME", classificacao, TipoDeCampo.Texto, null, new MetadadosDoDadoDeTeste
             {
                 HipoteseLegal = hipotese,
-            });
+            }));
+    }
+
+    /// <summary>A versão que não pede o nome: ele vale como sensível, sem base legal.</summary>
+    public static (VersaoConfiguracao Versao, Result<EnvelopeReidratado> Envelope) VersaoSemNome() =>
+        Versao(new InscricaoAdministrativaDeTeste(PersonasDeTeste.FernandaDrumond));
+
+    /// <summary>As versões do processo, na ordem em que foram publicadas, pela classificação do nome em cada uma; nula na que não o pede.</summary>
+    public static (IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Codecs) ProcessoComNome(Guid processoId, params string?[] classificacoes) =>
+        Processo(processoId, [.. classificacoes.Select(static classificacao => classificacao is null ? VersaoSemNome() : VersaoComNome(classificacao, Hipotese))]);
+
+    private static (VersaoConfiguracao Versao, Result<EnvelopeReidratado> Envelope) Versao(InscricaoAdministrativaDeTeste mundo)
+    {
         InscricaoAdministrativaDeTeste.Mundo montado = mundo.Montar();
         VersaoConfiguracao versao = montado.Processos.ObterVersoesAsync(mundo.ProcessoId, default).Result[0];
 

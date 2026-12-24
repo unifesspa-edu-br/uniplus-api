@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Decisao;
 using Unifesspa.UniPlus.Kernel.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
@@ -133,6 +134,22 @@ public sealed class ConsultaDasPessoasDoCalculoTests
             Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>());
     }
 
+    [Theory(DisplayName = "A permissão retirada depois de o curso ser lido, a da consulta ou a do filtro, recusa a lista sem mostrar ninguém")]
+    [InlineData(true, "ProcessoSeletivo.NaoEncontrado")]
+    [InlineData(false, ProcessoSeletivoErrorCodes.SemPermissaoNaUnidade)]
+    public async Task ListarAsync_PermissaoRetiradaDuranteOPedido_Recusa(bool aDaConsulta, string codigo)
+    {
+        CenarioDasPessoasDoCalculo cenario = new();
+        DecisoesDeAcessoDeTeste conta = Conta(identificadores: true, sensiveis: true);
+        cenario.Pessoas.When(static pessoas => pessoas.ListarAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>()))
+            .Do(_ => conta.Retirar(aDaConsulta ? PermissaoSelecao.ClassificacaoConsultar : PermissaoSelecao.DadosSensiveisConsultar));
+
+        Result<PaginaDasPessoasDoCalculo> resultado = await cenario.ListarAsync(conta, new(null, "AC", false));
+
+        resultado.Error!.Code.Should().Be(codigo);
+        await cenario.Inscricoes.DidNotReceiveWithAnyArgs().ObterResumosAsync(default, default!, default!, default);
+    }
+
     [Fact(DisplayName = "Quem só consulta a classificação pode filtrar pelos eliminados, que toda resposta já mostra")]
     public async Task ListarAsync_SoEliminadas_AceitaSemPermissao()
     {
@@ -143,7 +160,7 @@ public sealed class ConsultaDasPessoasDoCalculoTests
         resultado.Value!.Itens.Should().ContainSingle().Which.InscricaoId.Should().Be(cenario.Ids[5]);
     }
 
-    [Fact(DisplayName = "Sem a permissão de consultar a classificação, o processo é dado como inexistente e nada é lido")]
+    [Fact(DisplayName = "Sem a permissão de consultar a classificação, o processo é dado como inexistente, nada é lido e a recusa fica registrada")]
     public async Task ListarAsync_SemAPermissaoDaConsulta_NaoEncontrado()
     {
         CenarioDasPessoasDoCalculo cenario = new();
@@ -152,7 +169,9 @@ public sealed class ConsultaDasPessoasDoCalculoTests
         Result<PaginaDasPessoasDoCalculo> resultado = await cenario.ListarAsync(conta);
 
         resultado.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
-        cenario.Calculos.ReceivedCalls().Concat(cenario.Pessoas.ReceivedCalls()).Should().BeEmpty();
+        cenario.Calculos.ReceivedCalls().Concat(cenario.Pessoas.ReceivedCalls()).Concat(cenario.Versoes!.ReceivedCalls()).Should().BeEmpty();
+        await conta.Verificador.Received(1).RegistrarDesfechoAsync(Arg.Is<IReadOnlyList<DecisaoDeAcesso>>(static decisoes =>
+            decisoes.Count == 1 && decisoes[0].Resultado == ResultadoDoAcesso.Negado), IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "O cálculo de outro item e o curso fora do cálculo são recusados, cada um com o seu código")]

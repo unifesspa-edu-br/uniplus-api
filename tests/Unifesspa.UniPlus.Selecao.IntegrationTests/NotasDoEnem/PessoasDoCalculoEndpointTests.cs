@@ -230,10 +230,27 @@ public sealed class PessoasDoCalculoEndpointTests(CascadingFixture fixture) : IA
         AcessosRegistrados(cenario).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "O detalhe registra um acesso, à pessoa pedida; se não pode registrar, responde 503 sem os dados dela")]
+    [Theory(DisplayName = "O nome que a versão publicada do processo classificou como sensível só sai para quem pode consultar dados sensíveis")]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, true)]
+    public async Task ListarEObter_NomeSensivelNaVersaoPublicada(bool identificadores, bool sensiveis, bool sai)
+    {
+        (Cenario cenario, Guid calculo) = await PrepararAsync(identificadores, sensiveis);
+        await NomeSensivelNaVersaoPublicadaDeTeste.ClassificarAsync(fixture, cenario.Processo.ProcessoId);
+
+        JsonElement lista = await CorpoAsync(await ConsultarAsync(_host, Rota(cenario, calculo), Consulta), HttpStatusCode.OK);
+        JsonElement pessoa = await CorpoAsync(await ConsultarAsync(_host, $"{Rota(cenario, calculo)}/{cenario.Inscricoes[0]}", Consulta), HttpStatusCode.OK);
+        JsonElement detalhe = await CorpoAsync(await ConsultarAsync(_host, $"{RotaDosCalculos(cenario)}/{calculo}", Consulta), HttpStatusCode.OK);
+
+        lista.EnumerateArray().Append(pessoa).Should().HaveCount(3).And.AllSatisfy(item => item.TryGetProperty("nome", out _).Should().Be(sai));
+        pessoa.GetRawText().Contains(Pessoas[0].Nome, StringComparison.Ordinal).Should().Be(sai);
+        detalhe.GetProperty("podeVerNome").GetBoolean().Should().Be(sai);
+    }
+
+    [Fact(DisplayName = "O detalhe registra um acesso por classe permitida, à pessoa pedida; se não pode registrar, responde 503 sem os dados dela")]
     public async Task Obter_RegistroDoAcesso()
     {
-        (Cenario cenario, Guid calculo) = await PrepararAsync(identificadores: true, sensiveis: false);
+        (Cenario cenario, Guid calculo) = await PrepararAsync(identificadores: true, sensiveis: true);
         string rota = $"{Rota(cenario, calculo)}/{cenario.Inscricoes[1]}";
         await using WebApplicationFactory<HostAssemblyMarker> semRegistro = SemRegistro();
 
@@ -242,8 +259,9 @@ public sealed class PessoasDoCalculoEndpointTests(CascadingFixture fixture) : IA
 
         recusada.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         (await recusada.Content.ReadAsStringAsync()).Should().NotContain(Pessoas[1].Nome).And.NotContain("edicoes");
-        RegistroDecisaoAcesso registro = AcessosRegistrados(cenario).Should().ContainSingle().Which;
-        (registro.InscricaoId, registro.Permissao).Should().Be((cenario.Inscricoes[1], PermissaoSelecao.DadosIdentificadoresConsultar.Codigo));
+        AcessosRegistrados(cenario).Select(static registro => (registro.InscricaoId, registro.Permissao)).Should().BeEquivalentTo(
+            new[] { PermissaoSelecao.ClassificacaoConsultar, PermissaoSelecao.DadosIdentificadoresConsultar, PermissaoSelecao.DadosSensiveisConsultar }
+                .Select(permissao => ((Guid?)cenario.Inscricoes[1], permissao.Codigo)));
     }
 
     private WebApplicationFactory<HostAssemblyMarker> SemRegistro() => _host.WithWebHostBuilder(static builder => builder.ConfigureTestServices(

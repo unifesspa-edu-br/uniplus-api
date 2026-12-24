@@ -48,6 +48,9 @@ internal sealed class DecisoesDeAcessoDeTeste
         return this;
     }
 
+    /// <summary>A persona perde a permissão: as decisões seguintes a negam.</summary>
+    public void Retirar(PermissaoSelecao permissao) => _concedidas.Remove(permissao.Codigo);
+
     public DecisoesDeAcessoDeTeste NaUnidade(PermissaoSelecao permissao, Guid unidade)
     {
         _unidadesPorPermissao[permissao.Codigo] = unidade;

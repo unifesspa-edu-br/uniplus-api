@@ -57,6 +57,12 @@ internal sealed class CenarioDasPessoasDoCalculo
 
     internal Func<int, string> Nome { get; set; } = static pessoa => PersonasDeTeste.Candidatas[pessoa].Nome;
 
+    /// <summary>A classificação do nome em cada versão publicada do processo, na ordem de publicação; nula na versão que não o pede.</summary>
+    internal string?[] ClassesDoNome { get; init; } = ["IDENTIFICADOR"];
+
+    /// <summary>De onde a última consulta leu as versões do processo para saber a classificação do nome.</summary>
+    internal IProcessoSeletivoRepository? Versoes { get; private set; }
+
     internal Task<Result<PaginaDasPessoasDoCalculo>> ListarAsync(DecisoesDeAcessoDeTeste persona, FiltroDasPessoasDoCalculo? filtro = null,
         PedidoDaPaginaEmMemoria? pagina = null, Guid? calculo = null, Guid? curso = null) =>
         Consulta(persona).ListarAsync(new(_publicado.ProcessoId, _doItem, new(calculo ?? Calculo.Id, curso ?? Curso),
@@ -65,10 +71,15 @@ internal sealed class CenarioDasPessoasDoCalculo
     internal Task<Result<DetalheDaPessoaDoCalculoDto>> ObterAsync(DecisoesDeAcessoDeTeste persona, Guid inscricao, Guid? calculo = null, Guid? curso = null) =>
         Consulta(persona).ObterAsync(new(_publicado.ProcessoId, _doItem, new(calculo ?? Calculo.Id, curso ?? Curso), inscricao), CancellationToken.None);
 
-    private ConsultaDasPessoasDoCalculo Consulta(DecisoesDeAcessoDeTeste persona) => new(
-        new ProjetorDasPessoasDoCalculo(new ProjetorDeItens(persona.Verificador, Resposta.Decisoes), persona.Verificador),
-        new LeituraDoCursoNoCalculo(new ConfiguracaoVigenteDoProcesso(_publicado.Processos, _publicado.Codecs), Calculos, Pessoas),
-        Pessoas, Inscricoes, new PaginadorEmMemoria());
+    private ConsultaDasPessoasDoCalculo Consulta(DecisoesDeAcessoDeTeste persona)
+    {
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = VersoesDoNomeDeTeste.ProcessoComNome(_publicado.ProcessoId, ClassesDoNome);
+        Versoes = processos;
+        return new(new ProjetorDasPessoasDoCalculo(new ProjetorDeItens(persona.Verificador, Resposta.Decisoes), persona.Verificador,
+                new AcessoAsInscricoesExibidas(persona.Verificador), processos, codecs),
+            new LeituraDoCursoNoCalculo(new ConfiguracaoVigenteDoProcesso(_publicado.Processos, _publicado.Codecs), Calculos, Pessoas),
+            Pessoas, Inscricoes, new PaginadorEmMemoria());
+    }
 
     private ResumoDaInscricaoDoProcesso Resumo(int pessoa) =>
         new(Ids[pessoa], Numero(pessoa), SituacaoInscricao.Enviada, Guid.CreateVersion7(), Curso, null, Nome(pessoa), null, null);
