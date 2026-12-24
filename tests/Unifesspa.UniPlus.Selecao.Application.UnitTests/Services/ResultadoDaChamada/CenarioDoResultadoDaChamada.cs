@@ -1,0 +1,157 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ResultadoDaChamada;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>
+/// As versões do edital de um processo, as chamadas dele e as permissões de quem consulta, para os testes do resultado preliminar por
+/// chamada.
+/// </summary>
+internal sealed class CenarioDoResultadoDaChamada
+{
+    internal const string Habilitacao = "habilitacao";
+    internal const string Matricula = "matricula";
+    internal const string Ato = "RESULTADO_DA_HABILITACAO";
+    internal const string NomeDoAto = "Resultado preliminar da habilitação";
+
+    internal static readonly DateTimeOffset Publicacao = new(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
+    internal static readonly DateTimeOffset FimDoEnvio = Publicacao.AddDays(5);
+
+    private readonly List<VersaoConfiguracao> _versoes = [];
+    private readonly List<AtoDoProcesso> _atos = [];
+
+    internal CenarioDoResultadoDaChamada()
+    {
+        Codecs.LeAVersao(Arg.Any<string>()).Returns(true);
+        Processos.ExisteAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(true);
+        Processos.ObterVersoesAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => _versoes.ToList());
+        Processos.ObterVersaoVigenteAsync(ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_ => _versoes.LastOrDefault());
+        Atos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => _atos.ToList());
+        Chamadas.DoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => ChamadasDoProcesso.ToList());
+        PermitirNasUnidades(UnidadesDeTeste.Cga);
+    }
+
+    internal Guid ProcessoId { get; } = Guid.CreateVersion7();
+    internal DateTimeOffset Agora { get; set; } = FimDoEnvio.AddDays(1);
+    internal List<ChamadaPublicadaView> ChamadasDoProcesso { get; } = [];
+    internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
+    internal IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
+    internal IChamadasPublicadasReader Chamadas { get; } = Substitute.For<IChamadasPublicadasReader>();
+    internal IConvocacaoReader Convocacoes { get; } = Substitute.For<IConvocacaoReader>();
+    internal IAtoDoProcessoRepository Atos { get; } = Substitute.For<IAtoDoProcessoRepository>();
+    internal IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
+
+    internal ConfiguracaoVigenteDoProcesso Vigentes => new(Processos, Codecs);
+
+    internal ConsultaDosResultadosPreliminares Consulta() => new(
+        Vigentes, Verificador, new ChamadasDoProcesso(Chamadas, Processos, Codecs),
+        new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), new RelogioFixo(Agora));
+
+    internal LocalizacaoDaChamada Localizacao() => new(
+        Vigentes, new ChamadasDoProcesso(Chamadas, Processos, Codecs), Convocacoes, new RelogioFixo(Agora));
+
+    internal void PermitirNasUnidades(params UnidadeResponsavelSnapshot[] unidades) =>
+        Verificador.PodeAsync(Arg.Any<PermissionRequirement>(), Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => unidades.Any(unidade => unidade.OrigemId == chamada.Arg<ResourceContext?>()!.UnidadeProprietariaId)
+                ? ResultadoDoAcesso.Permitido
+                : ResultadoDoAcesso.Negado);
+
+    /// <summary>Publica uma versão do edital, a primeira ou a que retifica a anterior.</summary>
+    internal VersaoConfiguracao Publicar(ConfiguracaoDaVersaoDeTeste declarada)
+    {
+        DocumentoCongelado documento = new([(byte)(_versoes.Count + 1)], "0.0.22", "canonical-json/sha256@v1", new string('a', 64));
+        DateTimeOffset instante = declarada.VigenteAPartirDe ?? Publicacao.AddDays(-30);
+        VersaoConfiguracao versao = _versoes.Count == 0
+            ? VersaoConfiguracao.Abrir(ProcessoId, documento, Guid.CreateVersion7(), "sub", instante)
+            : VersaoConfiguracao.Suceder(_versoes[^1], documento, Guid.CreateVersion7(), "sub", instante);
+        _versoes.Add(versao);
+        EnvelopeReidratado reidratada = declarada.ConfiguracaoReidratada();
+        Codecs.Reidratar(versao).Returns(Result<EnvelopeReidratado>.Success(reidratada));
+        return versao;
+    }
+
+    internal void TornarIlegivel(VersaoConfiguracao versao) => Codecs.Reidratar(versao)
+        .Returns(Result<EnvelopeReidratado>.Failure(new DomainError("EnvelopeCodec.ConteudoInvalido", "O conteúdo congelado não pôde ser lido.")));
+
+    internal ChamadaPublicadaView Chamar(VersaoConfiguracao versao, int numero = 1, string faseChave = Habilitacao)
+    {
+        ChamadaPublicadaView chamada = new(Guid.CreateVersion7(), numero, faseChave, versao.Id, Publicacao, Publicacao, FimDoEnvio, Excluida: false);
+        ChamadasDoProcesso.Add(chamada);
+        return chamada;
+    }
+
+    internal void Substituir(ChamadaPublicadaView anterior, ChamadaPublicadaView nova) =>
+        ChamadasDoProcesso[ChamadasDoProcesso.IndexOf(anterior)] = nova;
+
+    /// <summary>Registra o ato que publica, para a chamada, o resultado da fase no primeiro ciclo.</summary>
+    internal void PublicarResultado(FaseCronograma fase, ChamadaPublicadaView chamada) => _atos.Add(AtoDoProcesso.Registrar(
+        new NovoAtoDoProcesso(
+            Guid.CreateVersion7(), ProcessoId, Ato, NomeDoAto, "5/2026", new DateOnly(2026, 3, 10), "Diretor", "cga", "habilitacao-2026",
+            Guid.CreateVersion7(), [], PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(
+                IdentidadeDoItemDoEdital.DaFase(fase, fase.Produtos.Single()), PublicacaoDoItemDoEdital.PrimeiroCiclo,
+                contexto: new ContextoDaPublicacao(chamada.ChamadaId, chamada.VersaoConfiguracaoId))),
+        FimDoEnvio.AddDays(1)).Value!);
+
+    /// <summary>Uma fase organizada em chamadas com um resultado preliminar cujo recurso é o do resultado consolidado.</summary>
+    internal static FaseCronograma Fase(string chave, string codigo, int ordem, Guid origemId, UnidadeResponsavelSnapshot? unidade)
+    {
+        ProdutoDaFase preliminar = ProdutoDaFase.Criar(Ato, PapelDaPublicacaoPrevista.Preliminar);
+        return FaseCronograma.Criar(
+            ChaveLocal.Criar(chave).Value!,
+            OrigensDoTipoDeFaseDeTeste.Da(origemId, codigo, OrigemDataFase.NoEdital, agrupaEtapas: false, permitePedidoDeReenvio: false,
+                coletaInscricao: false, coletaSolicitacaoIsencao: false).ComChamadas(true),
+            new DecisoesDeCronogramaDaFase(ordem, Inicio: Publicacao, Fim: FimDoEnvio.AddDays(20), UnidadeResponsavel: unidade),
+            new PublicacoesDaFase([preliminar], RegraRecursoFase.Criar(
+                RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), RecursoConsolidado(), preliminar.Id).Value!),
+            bancasRequeridas: []).Value!;
+    }
+
+    internal static FaseCronograma FaseDeHabilitacao(Guid? origemId = null, UnidadeResponsavelSnapshot? unidade = null) =>
+        Fase(Habilitacao, "HABILITACAO", 1, origemId ?? Guid.CreateVersion7(), unidade ?? UnidadesDeTeste.Cga);
+
+    /// <summary>Uma etapa da habilitação com o próprio resultado preliminar, também consolidado por chamada.</summary>
+    internal static EtapaProcesso EtapaComResultado()
+    {
+        ProdutoDaEtapa preliminar = ProdutoDaEtapa.Criar(Ato, PapelDaPublicacaoPrevista.Preliminar);
+        EtapaProcesso etapa = CenarioDosProdutosPrevistos.Etapa("Análise documental", "HABILITACAO", preliminar);
+        etapa.DefinirRecursos([RecursoDaEtapa.Criar(
+            RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), RecursoConsolidado(), preliminar.Id).Value!])
+            .IsSuccess.Should().BeTrue();
+        return etapa;
+    }
+
+    /// <summary>Um formulário obrigatório da fase com o fim do envio declarado nele.</summary>
+    internal static FormularioProcesso FormularioComFim(FaseCronograma fase, DateTimeOffset fim)
+    {
+        FormularioProcesso formulario = ApoioDoFormularioApresentado.Formulario("HABILITACAO", fase.Id, comComprovacao: false);
+        formulario.DeclararPrazoDeEnvio(new JanelaDeTempo(null, fim));
+        return formulario;
+    }
+
+    private static ParametrosDeclaradosDoRecurso RecursoConsolidado() => ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with
+    {
+        FormaDeAberturaDoRecurso = FormaDeAberturaDoRecurso.ResultadoPreliminarConsolidado.Codigo(),
+    };
+}

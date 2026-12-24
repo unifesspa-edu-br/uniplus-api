@@ -221,6 +221,7 @@ public static class SelecaoApplicationServiceRegistration
         AddPublicacaoPelaFase(services);
         AddConflitosDoRetornoDoInep(services);
         AddCiclosEPrazosDeRecurso(services);
+        services.AddResultadoDaChamada();
         AddApuracaoDaHomologacao(services);
     }
 
