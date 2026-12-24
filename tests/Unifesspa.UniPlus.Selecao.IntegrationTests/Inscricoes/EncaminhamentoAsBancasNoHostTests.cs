@@ -154,6 +154,22 @@ public sealed class EncaminhamentoAsBancasNoHostTests(CascadingFixture fixture)
         seguinte.Should().Equal(naOrdem[1]);
     }
 
+    [Fact(DisplayName = "A leitura de várias convocações traz as bancas só das pedidas")]
+    public async Task LerVariasConvocacoes_TrazSoAsPedidas()
+    {
+        ConvocadosParaAsBancasDeTeste cenario = await ComBancasProntasAsync(nameof(LerVariasConvocacoes_TrazSoAsPedidas));
+        List<EnvioAConferir> convocados = await cenario.ConvocarAsync(3);
+        Guid rascunho = (await cenario.ConvocarAsync(1, SituacaoDoPreenchimento.Rascunho)).Single().ConvocacaoId;
+        await EncaminharJuntasAsync(cenario, [convocados[0], convocados[2]]);
+        Guid[] pedidas = [convocados[0].ConvocacaoId, convocados[1].ConvocacaoId, rascunho];
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+
+        IReadOnlyDictionary<(Guid ConvocacaoId, Guid PrimeiraBancaDaAnaliseId), Guid> bancas =
+            await Repositorio(escopo).ListarBancasDasConvocacoesAsync(pedidas, CancellationToken.None);
+
+        bancas.Keys.Should().Equal((pedidas[0], cenario.Bancas[0]));
+    }
+
     [Fact(DisplayName = "Só uma réplica por vez confere os pendentes, até o fim da transação dela")]
     public async Task TentarExclusividade_DuasTransacoes_SoUmaConsegue()
     {
