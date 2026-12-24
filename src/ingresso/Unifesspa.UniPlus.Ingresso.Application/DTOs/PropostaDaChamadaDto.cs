@@ -1,6 +1,9 @@
 namespace Unifesspa.UniPlus.Ingresso.Application.DTOs;
 
+using System.Text.Json.Serialization;
+
 using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>Os totais da lista que uma chamada teria. Não traz pessoa alguma.</summary>
 public sealed record PropostaDaChamadaDto(
@@ -11,13 +14,23 @@ public sealed record PropostaDaChamadaDto(
     int TotalDeConvocados,
     IReadOnlyList<CursoDaPropostaDto> Cursos)
 {
-    internal static PropostaDaChamadaDto De(PropostaDaChamada proposta) => new(
+    /// <summary>
+    /// As análises sem banca para as pessoas da chamada; ausente para quem não pode ver os dados sensíveis e quando não foi
+    /// possível apurar.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AvisosSobreAsBancasDto? AvisosSobreAsBancas { get; init; }
+
+    internal static PropostaDaChamadaDto De(PropostaDaChamada proposta, AnalisesSemBanca? semBanca) => new(
         proposta.Numero,
         proposta.AtoDaClassificacaoId,
         proposta.VersaoConfiguracaoId,
         proposta.CalcularResumo(),
         proposta.TotalDeConvocados,
-        [.. proposta.Cursos.Select(CursoDaPropostaDto.De)]);
+        [.. proposta.Cursos.Select(CursoDaPropostaDto.De)])
+    {
+        AvisosSobreAsBancas = AvisosSobreAsBancasDto.De(semBanca),
+    };
 }
 
 /// <summary>Um curso da proposta. As vagas são do curso; os convocados, da modalidade pela qual ocuparam a vaga.</summary>
