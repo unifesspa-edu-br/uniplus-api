@@ -34,23 +34,24 @@ internal static class ResultadosDaClassificacaoDeTeste
     /// edição e ausente à Redação na outra. A primeira tem o Fator, a segunda uma edição eliminada, a terceira desempata as edições pela área,
     /// a quarta fica atrás da terceira pela nota de Matemática, e a quinta fica atrás da quarta pela idade.
     /// </summary>
-    internal static ClassificacaoConcluida Concluida(Guid[] inscricoes)
+    /// <param name="curso">O curso do cálculo, quando ele precisa estar no edital; nulo para um curso qualquer.</param>
+    internal static ClassificacaoConcluida Concluida(Guid[] inscricoes, Guid? curso = null)
     {
-        ClassificacaoDaOferta oferta = new(CursoA, [.. ParticipacoesDaConcluida(inscricoes)],
+        ClassificacaoDaOferta oferta = new(curso ?? CursoA, [.. ParticipacoesDaConcluida(inscricoes)],
             [new("AC", 2, 2, 0, 0, 0, null), new("LI_EP", 1, 1, 0, 0, 0, null), new("LB_Q", 1, 1, 0, 0, 0, null)],
             [new(1, inscricoes[0], "AC", "AC"), new(2, inscricoes[1], "AC", "AC"), new(3, inscricoes[2], "LI_EP", "LI_EP"), new(4, inscricoes[3], "LB_Q", "LI_EP")],
             null);
         ColocacaoNaListaDeEspera primeira = new(1, inscricoes[4], null);
-        return new([oferta], [new(CursoA, [new("AC", [primeira]), new("LI_EP", [primeira]), new("LB_Q", [])])]);
+        return new([oferta], [new(curso ?? CursoA, [new("AC", [primeira]), new("LI_EP", [primeira]), new("LB_Q", [])])]);
     }
 
     /// <summary>
     /// O resultado de <see cref="Concluida"/> com mais pessoas eliminadas: as que vêm depois da sexta têm as mesmas causas dela, menos as
     /// últimas, que foram eliminadas só pela nota da Redação.
     /// </summary>
-    internal static ClassificacaoConcluida ComMaisEliminadas(Guid[] inscricoes, int soPelaRedacao = 0)
+    internal static ClassificacaoConcluida ComMaisEliminadas(Guid[] inscricoes, int soPelaRedacao = 0, Guid? curso = null)
     {
-        ClassificacaoConcluida concluida = Concluida(inscricoes[..InscricoesDaConcluida]);
+        ClassificacaoConcluida concluida = Concluida(inscricoes[..InscricoesDaConcluida], curso);
         ClassificacaoDaOferta oferta = concluida.Ofertas.Single();
         int primeiraSoPelaRedacao = inscricoes.Length - soPelaRedacao;
         IEnumerable<ParticipacaoNaClassificacao> eliminadas = inscricoes.Select((inscricao, indice) =>

@@ -21,7 +21,7 @@ public sealed class LeitorDosCalculosDaClassificacaoTests(ProcessoSeletivoDbFixt
     public async Task Obter_Concluido_ContaPorModalidade()
     {
         (CenarioDoCalculoDaClassificacao cenario, CalculoDaClassificacao calculo) =
-            await GravarAsync(ResultadosDaClassificacaoDeTeste.Concluida, ResultadosDaClassificacaoDeTeste.InscricoesDaConcluida);
+            await GravarAsync(static inscricoes => ResultadosDaClassificacaoDeTeste.Concluida(inscricoes), ResultadosDaClassificacaoDeTeste.InscricoesDaConcluida);
 
         QuantidadesDoCalculo lido = (await NoLeitorAsync(leitor => leitor.ObterAsync(cenario.ProcessoId, Item, calculo.Id, CancellationToken.None)))!;
 
@@ -49,7 +49,7 @@ public sealed class LeitorDosCalculosDaClassificacaoTests(ProcessoSeletivoDbFixt
     public async Task Ler_OutraOcorrencia_NaoEncontra()
     {
         (CenarioDoCalculoDaClassificacao cenario, CalculoDaClassificacao calculo) =
-            await GravarAsync(ResultadosDaClassificacaoDeTeste.Concluida, ResultadosDaClassificacaoDeTeste.InscricoesDaConcluida);
+            await GravarAsync(static inscricoes => ResultadosDaClassificacaoDeTeste.Concluida(inscricoes), ResultadosDaClassificacaoDeTeste.InscricoesDaConcluida);
 
         foreach ((Guid processo, string item) in new[] { (Guid.CreateVersion7(), Item), (cenario.ProcessoId, "resultado-definitivo") })
         {

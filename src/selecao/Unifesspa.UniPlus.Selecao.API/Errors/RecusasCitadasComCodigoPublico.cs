@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
 
 /// <summary>
 /// A aplicação nomeia a recusa como o domínio. A resposta que cita recusas sem ser ela mesma a recusa leva o mesmo código que a recusa
@@ -29,6 +30,15 @@ public static class RecusasCitadasComCodigoPublico
         return situacao with
         {
             Causas = situacao.Causas is { } causas ? [.. causas.Select(causa => causa with { Codigo = Publico(causa.Codigo, mapper) })] : null,
+        };
+    }
+
+    public static SituacaoDosPareceresDto ComCodigosPublicos(this SituacaoDosPareceresDto situacao, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(situacao);
+        return situacao with
+        {
+            MotivoDeNaoAceitar = situacao.MotivoDeNaoAceitar is { } motivo ? motivo with { Codigo = Publico(motivo.Codigo, mapper) } : null,
         };
     }
 

@@ -43,7 +43,7 @@ internal static class ProcessoSeletivoPublicacaoSeeder
     /// </summary>
     internal sealed record Resultado(Guid ProcessoId, Guid AtoId, Guid VersaoId);
 
-    private static ReferenciaRegra Regra(string codigo)
+    internal static ReferenciaRegra Regra(string codigo)
     {
         RegraCatalogoSeedItem regra = RegraCatalogoSeed.Itens.Single(r => r.Codigo == codigo && r.Versao == "v1");
         return ReferenciaRegra.De(codigo, regra.Versao, regra.ComputarHash());

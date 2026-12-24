@@ -19,6 +19,16 @@ public sealed class LeituraDaOcorrenciaDoItem(LeituraDosCiclosDosItens ciclos)
             processoSeletivoId, item, lidos.Value!.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(item)).Numero));
     }
 
+    /// <summary>Se o item já foi publicado no ciclo em que está; o ciclo novo aberto por retificação ainda não foi.</summary>
+    internal async Task<Result<bool>> JaPublicadoAsync(
+        Guid processoSeletivoId, Guid produtoId, ConfiguracaoVigente vigente, CancellationToken cancellationToken)
+    {
+        Result<CiclosDosItensDoEdital> lidos = await ciclos.LerAsync(processoSeletivoId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
+        return lidos.IsSuccess
+            ? Result<bool>.Success(lidos.Value!.CicloVigenteDe(OcorrenciaDaPublicacao.DoItem(Chave(produtoId, vigente))).EstaPublicado)
+            : Result<bool>.Failure(lidos.Error!);
+    }
+
     /// <summary>A identidade que o item mantém entre versões.</summary>
     internal static string Chave(Guid produtoId, ConfiguracaoVigente vigente) =>
         IdentidadeDoItemDoEdital.Dos(vigente.Configuracao.Cronograma.CronogramaFases, vigente.Configuracao.Avaliacao.Etapas)[produtoId].Chave;

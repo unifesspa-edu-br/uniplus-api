@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Services;
 using Services.AcessoPelaBanca;
 using Services.Comprovantes;
+using Services.ConsultaDosPareceres;
 using Services.DecisaoDaHomologacao;
 using Services.GradeDeInscricoes;
 using Services.InscricaoAdministrativa;
@@ -52,6 +53,19 @@ public static class RegistroDasInscricoesNaApplication
         services.AddScoped<ConferenciaDoParecer>();
         services.AddScoped<GravacaoDosPareceres>();
         services.AddScoped<IEmissaoDosPareceresDaClassificacao, EmissaoDosPareceresDaClassificacao>();
+        AddConsultaDosPareceres(services);
+    }
+
+    private static void AddConsultaDosPareceres(IServiceCollection services)
+    {
+        services.AddScoped<AberturaDaConsulta>();
+        services.AddScoped<InscricoesDaBancaNoCalculo>();
+        services.AddScoped<DetalheDasInscricoesDaBanca>();
+        services.AddScoped<SituacaoDosPareceresDoCalculo>();
+        services.AddScoped<SituacaoDosResultadosDaBanca>();
+        services.AddScoped<IReleituraDoParecer, ReleituraDoParecer>();
+        services.AddScoped<ProjetorDosPareceres>();
+        services.AddScoped<IConsultaDosPareceresDaClassificacao, ConsultaDosPareceresDaClassificacao>();
     }
 
     private static void AddTitularPeriodoEVersaoDaInscricao(IServiceCollection services)

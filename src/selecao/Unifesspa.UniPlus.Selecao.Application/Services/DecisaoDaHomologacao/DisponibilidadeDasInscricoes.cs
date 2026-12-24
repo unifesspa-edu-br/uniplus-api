@@ -20,6 +20,12 @@ internal sealed class DisponibilidadeDasInscricoes(InscricoesDaApuracao inscrico
         return Avaliar(ids, encontrados, modalidades, filtroDaBanca);
     }
 
+    /// <summary>O mesmo, com o filtro de modalidades que a versão dá à banca do ato.</summary>
+    internal Task<InscricoesDisponiveis> SelecionarAsync(
+        Guid processoId, ConfiguracaoVigente versao, AtoAutorizadoDaBanca ato, IReadOnlyList<Guid> ids, CancellationToken ct) =>
+        SelecionarAsync(processoId, AlcanceDaBancaNasInscricoes.FiltroDa(versao, ato)
+            ?? throw new InvalidOperationException("A banca do ato não está na versão que o autorizou."), ids, ct);
+
     private static InscricoesDisponiveis Avaliar(IReadOnlyList<Guid> ids, Dictionary<Guid, ResumoDaInscricaoDoProcesso> encontrados,
         IReadOnlyDictionary<Guid, CodigosDeModalidadeDaInscricao> modalidades, FiltroDeModalidades filtro)
     {

@@ -61,6 +61,7 @@ internal sealed class CenarioDoParecerDaClassificacao
     internal Guid MotivoDesfavoravel { get; private set; }
     internal Guid ProcessoId => _produtos.ProcessoId;
     internal IProcessoSeletivoRepository Processos => _produtos.Processos;
+    internal IRegistroCodecsEnvelope Codecs => _produtos.Codecs;
 
     internal static async Task<CenarioDoParecerDaClassificacao> CriarAsync()
     {

@@ -168,6 +168,8 @@ public static class SelecaoCodegenRegistration
     private static void OptInDosPareceresDaClassificacao(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.PareceresDaClassificacao.IEmissaoDosPareceresDaClassificacao>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDosPareceres.IConsultaDosPareceresDaClassificacao>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDosPareceres.IReleituraDoParecer>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IPareceresDaClassificacaoRepository>();
     }
 

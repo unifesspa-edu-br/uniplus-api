@@ -56,7 +56,7 @@ public sealed class ConsultaDaSituacaoDoCalculo(ConfiguracaoVigenteDoProcesso co
             motivo is { } codigo ? CodigoComRotulo<MotivoDaDesatualizacaoDoCalculo>.De(codigo) : null, causas is null ? null : Causas(causas), instante));
     }
 
-    private static SituacaoDaClassificacaoDoItem Situacao(SituacaoDoCalculo calculo) => calculo switch
+    internal static SituacaoDaClassificacaoDoItem Situacao(SituacaoDoCalculo calculo) => calculo switch
     {
         SituacaoDoCalculo.Concluido => SituacaoDaClassificacaoDoItem.Calculada,
         SituacaoDoCalculo.InterrompidoPorEmpate => SituacaoDaClassificacaoDoItem.InterrompidaPorEmpate,

@@ -36,6 +36,8 @@ internal sealed class CenarioDoParecerSobreOCalculo(UniPlusDbContext contexto) :
     internal Guid VersaoId { get; private init; }
     internal Guid FaseId { get; private init; }
     internal Guid EtapaId { get; private init; }
+    internal Guid ProdutoId { get; private init; }
+    internal Guid CursoId { get; private init; }
     internal Guid BancaId { get; private init; }
     internal Guid MotivoFavoravel { get; private set; }
     internal Guid MotivoDesfavoravel { get; private set; }
@@ -51,6 +53,8 @@ internal sealed class CenarioDoParecerSobreOCalculo(UniPlusDbContext contexto) :
             VersaoId = publicado.VersaoId,
             FaseId = processo.CronogramaFases.Single().Id,
             EtapaId = processo.Etapas.Single().Id,
+            ProdutoId = processo.Etapas.Single().Produtos.Single(static produto => produto.Papel == PapelDaPublicacaoPrevista.Preliminar).Id,
+            CursoId = processo.DistribuicaoVagas.Single().OfertaCursoOrigemId,
             BancaId = processo.Etapas.Single().Bancas.Single().Id,
         };
         await cenario.OferecerMotivosAsync();
@@ -62,12 +66,33 @@ internal sealed class CenarioDoParecerSobreOCalculo(UniPlusDbContext contexto) :
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme("Parecer sobre a classificação", inicioDaFase);
         EtapaProcesso etapa = processo.Etapas.Single();
         etapa.DefinirTiposDeDecisao([TipoMotivoDeDecisao.Classificacao.Codigo()]).IsSuccess.Should().BeTrue();
+        etapa.DefinirProdutos([ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Preliminar),
+            ProdutoDaEtapa.Criar("RESULTADO_CLASSIFICACAO", PapelDaPublicacaoPrevista.Definitivo)]).IsSuccess.Should().BeTrue();
         etapa.DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.AvaliadoraDaClassificacao)]);
         Result definicao = processo.DefinirEtapas([etapa], new([]));
         definicao.IsSuccess.Should().BeTrue(definicao.Error?.Message);
         PublicoDasEtapasDeTeste.DeclararBancas(processo);
+        DefinirRegrasDeEliminacao(processo, etapa.Id);
         return processo;
     }
+
+    // As posições são as das duas regras que o cálculo de teste diz terem eliminado as pessoas.
+    private static void DefinirRegrasDeEliminacao(ProcessoSeletivo processo, Guid etapaId)
+    {
+        Result definicao = processo.DefinirClassificacao(ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
+        {
+            RegraCalculo = ProcessoSeletivoPublicacaoSeeder.Regra(RegraDeCalculoDaNota.MediaPonderada.Codigo()),
+            RegraArredondamento = ProcessoSeletivoPublicacaoSeeder.Regra(RegraDeArredondamentoDaNota.Truncar.Codigo()),
+            CasasArredondamento = 2,
+            EscalaNotaFinal = 100m,
+            RegraOrdemAlocacao = ProcessoSeletivoPublicacaoSeeder.Regra(RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo()),
+            RegrasEliminacao = [Regra(new ParametrosEliminacaoPorNotaMinimaNaEtapa(etapaId, 4m)), Regra(new ParametrosEliminacaoPorAusenciaNaEtapa(etapaId))],
+        }).Value!);
+        definicao.IsSuccess.Should().BeTrue(definicao.Error?.Message);
+    }
+
+    private static RegraEliminacao Regra(ParametrosRegraEliminacao parametros) =>
+        RegraEliminacao.Criar(ProcessoSeletivoPublicacaoSeeder.Regra(parametros.RegraCorrespondente().Codigo()), parametros).Value!;
 
     private async Task OferecerMotivosAsync()
     {
@@ -122,7 +147,7 @@ internal sealed class CenarioDoParecerSobreOCalculo(UniPlusDbContext contexto) :
     internal async Task<CalculoDaClassificacao> CalcularAsync(Guid[] inscricoes, int soPelaRedacao = 0, int ciclo = 1)
     {
         CalculoDaClassificacao calculo = CalculoDaClassificacao.Registrar(OcorrenciaDoItemDoEdital.Criar(ProcessoId, Item, ciclo), ++_calculos,
-            new(VersaoId, EtapaId, new string('b', 64)), ResultadosDaClassificacaoDeTeste.ComMaisEliminadas(inscricoes, soPelaRedacao),
+            new(VersaoId, EtapaId, new string('b', 64)), ResultadosDaClassificacaoDeTeste.ComMaisEliminadas(inscricoes, soPelaRedacao, CursoId),
             new("conta-ficticia", "Servidora de Teste", CenarioDeDesignacaoParaAutorizacao.Inicio));
         new CalculosDaClassificacaoRepository(Contexto).Adicionar(calculo);
         await Contexto.SaveChangesAsync();

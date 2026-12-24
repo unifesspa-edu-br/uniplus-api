@@ -8,4 +8,6 @@ public static class ParecerDaClassificacaoErrorCodes
     public const string CausasDiferentes = "uniplus.selecao.classificacao.causas_diferentes";
     public const string CalculoInformadoInvalido = "uniplus.selecao.classificacao.calculo_informado_invalido";
     public const string CalculoSubstituido = "uniplus.selecao.classificacao.calculo_substituido";
+    public const string FiltroDeSentidoInvalido = "uniplus.selecao.classificacao.filtro_de_sentido_invalido";
+    public const string FiltroDeSituacaoInvalido = "uniplus.selecao.classificacao.filtro_de_situacao_do_parecer_invalido";
 }
