@@ -32,6 +32,9 @@ public static class IndicacaoDaBancaErrors
     public static DomainError BancaDeOutraAnalise() =>
         new(IndicacaoDaBancaErrorCodes.BancaDeOutraAnalise, "A banca informada não é desta análise.");
 
+    public static DomainError BancaEncerrada() =>
+        new(IndicacaoDaBancaErrorCodes.BancaEncerrada, "A banca informada foi encerrada e não recebe mais pessoas. Escolha outra.");
+
     public static DomainError BancaNaoPronta() => new(IndicacaoDaBancaErrorCodes.BancaNaoPronta,
         "A banca informada não está confirmada ou não está completa neste momento. Confira a composição ou escolha outra.");
 

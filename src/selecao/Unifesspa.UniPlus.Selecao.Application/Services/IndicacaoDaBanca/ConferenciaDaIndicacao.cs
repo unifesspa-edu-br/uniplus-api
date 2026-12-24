@@ -15,8 +15,8 @@ internal sealed record IndicacaoAConferir(
 internal sealed record IndicacaoConferida(IReadOnlyList<ConvocacaoView> Convocados, IReadOnlyList<FieldError> Recusas);
 
 /// <summary>
-/// Confere a banca e cada pessoa, lidas depois dos bloqueios. A banca que não é da análise não tem composição a conferir; a pessoa de
-/// outra chamada não tem mais nada a conferir.
+/// Confere a banca e cada pessoa, lidas depois dos bloqueios. Da banca que não é da análise ou que foi encerrada
+/// não se confere a composição; da pessoa de outra chamada não se confere mais nada.
 /// </summary>
 public sealed class ConferenciaDaIndicacao(LeituraDosConvocadosNaIndicacao convocados, BancasProntasParaReceberConvocados prontas)
 {
@@ -43,10 +43,10 @@ public sealed class ConferenciaDaIndicacao(LeituraDosConvocadosNaIndicacao convo
         BancaDaAnalise? banca = indicacao.Analise.Analise.Bancas.FirstOrDefault(daAnalise => daAnalise.Id == indicacao.Pedido.BancaId);
         if (banca is null) return [new("bancaId", IndicacaoDaBancaErrors.BancaDeOutraAnalise())];
         LugarQueRecebeConvocados lugar = indicacao.Analise.Lugar;
-        IReadOnlySet<Guid> emCondicoes = await prontas.DentreAsync(
+        CondicaoDasBancas condicao = await prontas.LerAsync(
             indicacao.Chamada.ProcessoSeletivoId, lugar.FaseId, lugar.EtapaId, [banca], instante, cancellationToken).ConfigureAwait(false);
-        return emCondicoes.Contains(banca.Id)
-            ? [] : [new("bancaId", IndicacaoDaBancaErrors.BancaNaoPronta())];
+        if (condicao.Encerradas.Contains(banca.Id)) return [new("bancaId", IndicacaoDaBancaErrors.BancaEncerrada())];
+        return condicao.Prontas.Contains(banca.Id) ? [] : [new("bancaId", IndicacaoDaBancaErrors.BancaNaoPronta())];
     }
 
     private async Task<List<PessoaConferida>> ConferirPessoasAsync(IndicacaoAConferir indicacao, CancellationToken cancellationToken)

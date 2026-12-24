@@ -240,16 +240,24 @@ internal sealed record DocumentoDaRetificacao(
 {
     internal IReadOnlyList<BancaRetirada> BancasRetiradas { get; init; } = [];
 
-    internal Guid[] IdentificadoresDasBancasRetiradas => BancasRetiradas.Select(static banca => banca.Id).ToArray();
+    /// <summary>As bancas que a unidade cadastrou ao lado das retiradas: não estão no documento, mas saem na mesma versão.</summary>
+    internal IReadOnlyList<BancaRetirada> CadastradasQueSaemComAOrigem { get; init; } = [];
+
+    /// <summary>Todas as que deixam de atuar: cada uma é travada e só sai sem designação nem ato praticado.</summary>
+    internal IReadOnlyList<BancaRetirada> BancasQueDeixamDeAtuar => [.. BancasRetiradas, .. CadastradasQueSaemComAOrigem];
+
+    internal Guid[] IdentificadoresDasBancasRetiradas => BancasQueDeixamDeAtuar.Select(static banca => banca.Id).ToArray();
 
     /// <summary>O documento de uma retificação sobre o processo como está agora, antes de o congelamento refazer a coleta.</summary>
     internal static DocumentoDaRetificacao DoProcesso(AlteracoesDoDocumento alteracoes, PeriodosRetificados periodos, ProcessoSeletivo processo, DeclaracoesDoDocumento declaracoes, JsonObject enviado)
     {
         ConfiguracaoDeclarada declaracaoDoProcesso = processo.Declaracao();
+        BancaRetirada[] retiradas = [.. BancaRetirada.Das(declaracoes, declaracaoDoProcesso.Cronograma.CronogramaFases, declaracaoDoProcesso.Avaliacao.Etapas, alteracoes)
+            .Concat(BancaRetirada.DosLugaresRetirados(alteracoes, declaracaoDoProcesso)).DistinctBy(static banca => banca.Id)];
         return new(alteracoes, periodos, declaracoes, enviado)
         {
-            BancasRetiradas = BancaRetirada.Das(declaracoes, declaracaoDoProcesso.Cronograma.CronogramaFases, declaracaoDoProcesso.Avaliacao.Etapas, alteracoes)
-                .Concat(BancaRetirada.DosLugaresRetirados(alteracoes, declaracaoDoProcesso)).DistinctBy(static banca => banca.Id).ToArray(),
+            BancasRetiradas = retiradas,
+            CadastradasQueSaemComAOrigem = BancaRetirada.DasCadastradasAoLado(retiradas, processo.IdentidadesDasBancas),
         };
     }
 

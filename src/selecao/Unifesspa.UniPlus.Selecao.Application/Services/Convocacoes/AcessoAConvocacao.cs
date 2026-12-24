@@ -35,10 +35,11 @@ public sealed class AcessoAConvocacao(
         }
 
         IReadOnlyList<ConvocacaoView> daInscricao = await convocacoes.DaInscricaoAsync(inscricao.Value!.Id, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<VersaoConfiguracao> versoes = daInscricao.Count == 0
-            ? [] : await processos.ObterVersoesAsync(processoSeletivoId, cancellationToken).ConfigureAwait(false);
-        return ComFormularios(inscricao.Value!,
-            daInscricao.Where(c => c.ProcessoSeletivoId == processoSeletivoId), new VersoesDoProcessoLidas(versoes, registroCodecs));
+        ConvocacaoView[] doProcesso = [.. daInscricao.Where(c => c.ProcessoSeletivoId == processoSeletivoId)];
+        return doProcesso.Length == 0
+            ? Result<ConvocacoesDaPessoa>.Success(new ConvocacoesDaPessoa(inscricao.Value!, []))
+            : ComFormularios(inscricao.Value!, doProcesso, await VersoesDoProcessoLidas
+                .DoProcessoAsync(processos, registroCodecs, processoSeletivoId, cancellationToken).ConfigureAwait(false));
     }
 
     /// <summary>Um formulário que uma convocação de quem chama pede.</summary>

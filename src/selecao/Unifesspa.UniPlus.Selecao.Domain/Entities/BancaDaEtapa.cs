@@ -98,6 +98,21 @@ public sealed class BancaDaEtapa : EntityBase, IBancaDoLugar<BancaDaEtapa>
         return Montar(chave, id, tipo, regraDeDeliberacao, id, consequenciaDaAusencia);
     }
 
+    /// <summary>
+    /// Outra banca com as regras publicadas desta: a chave, o tipo e tudo o que o edital declara. Só existe em memória, na
+    /// leitura da configuração publicada; a chave repetida é o que leva a banca cadastrada às conferências da origem.
+    /// </summary>
+    internal BancaDaEtapa ComAsMesmasRegras(Guid id)
+    {
+        BancaDaEtapa copia = ReconstruirDosDadosSalvos(Chave, id, Tipo, RegraDeDeliberacao, ConsequenciaDaAusencia);
+        copia.DeclararDistribuicaoDosCadastros(Distribuicao);
+        copia.DeclararSessaoELiberacao(Sessao, Liberacao);
+        copia.DeclararImpedimentoDeQuemAvaliou(ImpedeQuemAvaliouDeJulgarORecurso);
+        copia.TipoDocumentoDoTermoCodigo = TipoDocumentoDoTermoCodigo;
+        copia.TipoDocumentoDoTermoOrigemId = TipoDocumentoDoTermoOrigemId;
+        return copia;
+    }
+
     private static BancaDaEtapa Montar(ChaveLocal chave, Guid id, TipoDeBancaCopiado tipo, RegraDeDeliberacao? regraDeDeliberacao, Guid? idDaBancaQueSubstitui, ConsequenciaDoDescumprimento? consequenciaDaAusencia)
     {
         ArgumentNullException.ThrowIfNull(tipo);

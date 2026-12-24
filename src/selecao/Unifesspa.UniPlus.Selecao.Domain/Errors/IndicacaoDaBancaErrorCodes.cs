@@ -9,6 +9,7 @@ public static class IndicacaoDaBancaErrorCodes
     public const string AnaliseInexistente = "IndicacaoDaBanca.AnaliseInexistente";
     public const string AnaliseAutomatica = "IndicacaoDaBanca.AnaliseAutomatica";
     public const string BancaDeOutraAnalise = "IndicacaoDaBanca.BancaDeOutraAnalise";
+    public const string BancaEncerrada = "IndicacaoDaBanca.BancaEncerrada";
     public const string BancaNaoPronta = "IndicacaoDaBanca.BancaNaoPronta";
     public const string ConvocacaoDeOutraChamada = "IndicacaoDaBanca.ConvocacaoDeOutraChamada";
     public const string JaTemBanca = "IndicacaoDaBanca.JaTemBanca";

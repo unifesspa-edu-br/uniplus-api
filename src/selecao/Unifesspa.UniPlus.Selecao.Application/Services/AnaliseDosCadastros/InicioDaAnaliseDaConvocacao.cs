@@ -40,14 +40,18 @@ public sealed class InicioDaAnaliseDaConvocacao(IChamadasPublicadasReader chamad
         }
 
         Result<TimeZoneInfo> zona = fuso.Resolver();
-        if (zona.IsFailure)
-        {
-            return Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Failure(zona.Error!);
-        }
+        return zona.IsFailure
+            ? Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>.Failure(zona.Error!)
+            : await LerNoFusoAsync(processoId, chamadaIds, zona.Value!, instante, cancellationToken).ConfigureAwait(false);
+    }
 
+    private async Task<Result<IReadOnlyDictionary<Guid, InicioDaAnalise>>> LerNoFusoAsync(Guid processoId,
+        IReadOnlyCollection<Guid> chamadaIds, TimeZoneInfo zona, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
         IReadOnlyList<ChamadaPublicadaView> publicadas = await chamadas.DoProcessoAsync(processoId, cancellationToken).ConfigureAwait(false);
-        IReadOnlyList<VersaoConfiguracao> versoes = await processos.ObterVersoesAsync(processoId, cancellationToken).ConfigureAwait(false);
-        return Inicios(chamadaIds.Distinct().Select(id => Publicada(publicadas, id)), new(versoes, registroCodecs), zona.Value!, instante);
+        VersoesDoProcessoLidas versoes = await VersoesDoProcessoLidas
+            .DoProcessoAsync(processos, registroCodecs, processoId, cancellationToken).ConfigureAwait(false);
+        return Inicios(chamadaIds.Distinct().Select(id => Publicada(publicadas, id)), versoes, zona, instante);
     }
 
     private static Result<IReadOnlyDictionary<Guid, InicioDaAnalise>> Inicios(IEnumerable<ChamadaPublicadaView> publicadas,

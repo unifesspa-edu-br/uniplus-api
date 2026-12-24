@@ -14,7 +14,8 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandler(
     ItemDaChamada itens,
     IAtoDoProcessoRepository atos,
     IDocumentoAPublicarRepository documentos,
-    ICertameDivulgadoRepository certames)
+    ICertameDivulgadoRepository certames,
+    IProcessoSeletivoRepository processos)
 {
     public async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> Handle(
         ObterPublicacaoDaOcorrenciaQuery query, AcessoALeituraDasPublicacoes acesso, CancellationToken cancellationToken)
@@ -42,6 +43,10 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandler(
         return alcance.IsSuccess && item.IsFailure ? Result.Failure(item.Error!) : alcance;
     }
 
+    /// <summary>
+    /// A publicação da ocorrência. O edital declara as bancas que publicam: a banca pedida é a dele, e a que a unidade cadastrou responde
+    /// pela origem.
+    /// </summary>
     private async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> ProjetarAsync(
         ObterPublicacaoDaOcorrenciaQuery query, IdentidadeDoItemDoEdital? item, CancellationToken cancellationToken)
     {
@@ -49,8 +54,9 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandler(
         {
             return NaoEncontrado();
         }
+        Guid? banca = await BancaDoEditalAsync(query, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<AtoDoProcesso> publicacao = await atos.ListarPublicacaoDaOcorrenciaAsync(
-            query.ProcessoSeletivoId, item, query.ChamadaId, query.BancaId, query.Ciclo, cancellationToken).ConfigureAwait(false);
+            query.ProcessoSeletivoId, item, query.ChamadaId, banca, query.Ciclo, cancellationToken).ConfigureAwait(false);
         if (publicacao.Count == 0)
         {
             return NaoEncontrado();
@@ -59,6 +65,12 @@ public sealed class ObterPublicacaoDaOcorrenciaQueryHandler(
             query.ProcessoSeletivoId, publicacao, documentos, certames, cancellationToken).ConfigureAwait(false);
         return Result<IReadOnlyList<AtoDoProcessoDto>>.Success(projetados);
     }
+
+    // O edital declara as bancas que publicam: a banca que a unidade cadastrou responde pela origem.
+    private async Task<Guid?> BancaDoEditalAsync(ObterPublicacaoDaOcorrenciaQuery query, CancellationToken cancellationToken) =>
+        query.BancaId is { } banca
+            ? (await BancasDaUnidade.LerAsync(processos, query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false)).DeclaradaNoEdital(banca)
+            : null;
 
     private static Result<IReadOnlyList<AtoDoProcessoDto>> NaoEncontrado() =>
         Result<IReadOnlyList<AtoDoProcessoDto>>.Failure(ErrosDeAtoDoProcesso.NaoEncontrado());

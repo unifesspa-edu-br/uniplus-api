@@ -63,6 +63,23 @@ public sealed class ConsultaDasConvocacoesDaAnaliseTests
         pagina.Itens.Should().Equal(Item(pessoa, SituacaoNaAnalise.ComBanca, new(segunda.Id, 2)));
     }
 
+    [Fact(DisplayName = "Com uma banca do edital e uma cadastrada na mesma análise, cada pessoa vem com a sua, e a cadastrada é a de número 2")]
+    public async Task Listar_ComBancaCadastrada_TrazABancaDeCadaPessoa()
+    {
+        BancaDaEtapa doEdital = Documental("a", Ppi);
+        _cenario.ComEtapas(CenarioDaIndicacao.Etapa(1, doEdital));
+        Guid cadastrada = _cenario.Cadastrar(doEdital);
+        ConvocacaoView naDoEdital = _cenario.QueEnviou(Ppi);
+        ConvocacaoView naCadastrada = _cenario.QueEnviou(Ppi);
+        await _cenario.IndicarAsync(doEdital.Id, doEdital.Id, naDoEdital.Id);
+        await _cenario.IndicarAsync(doEdital.Id, cadastrada, naCadastrada.Id);
+
+        PaginaDeConvocacoesDaAnalise pagina = (await _cenario.ListarAsync(doEdital.Id)).Value!;
+
+        pagina.Itens.Should().BeEquivalentTo([Item(naDoEdital, SituacaoNaAnalise.ComBanca, new(doEdital.Id, 1)),
+            Item(naCadastrada, SituacaoNaAnalise.ComBanca, new(cadastrada, 2))]);
+    }
+
     [Fact(DisplayName = "Sem ninguém a mostrar, não há registro de acesso")]
     public async Task Listar_SemPessoas_NaoRegistra()
     {

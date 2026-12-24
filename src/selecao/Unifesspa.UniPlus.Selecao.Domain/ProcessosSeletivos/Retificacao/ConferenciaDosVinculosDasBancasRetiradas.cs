@@ -15,22 +15,24 @@ public static class ConferenciaDosVinculosDasBancasRetiradas
         return Conferir(retiradas, dados.BancasComDesignacaoRegistrada, dados.BancasComDesignacaoEmMontagem, dados.AtosDasBancas, cronograma, etapas);
     }
 
+    /// <remarks>
+    /// Duas bancas que a unidade cadastrou ao lado da mesma origem podem ter o mesmo impedimento, com o mesmo texto e no mesmo ponto do
+    /// documento: a recusa sai uma vez.
+    /// </remarks>
     public static IReadOnlyList<FieldError> Conferir(IEnumerable<BancaRetirada> retiradas, IReadOnlySet<Guid> registradas, IReadOnlySet<Guid> emMontagem, AtosDasBancas atos, CronogramaDoProcesso? cronograma = null, EtapasDoProcesso? etapas = null)
     {
         ArgumentNullException.ThrowIfNull(retiradas);
         ArgumentNullException.ThrowIfNull(registradas);
         ArgumentNullException.ThrowIfNull(emMontagem);
         ArgumentNullException.ThrowIfNull(atos);
-        List<FieldError> recusas = [];
-        foreach (BancaRetirada banca in retiradas)
-        {
-            if (registradas.Contains(banca.Id) || emMontagem.Contains(banca.Id))
-                recusas.Add(Recusa(banca, registradas, emMontagem));
-            List<string> tipos = TiposDeAto(banca, atos, cronograma, etapas);
-            if (tipos.Count > 0)
-                recusas.Add(RecusaPorAto(banca, tipos));
-        }
-        return recusas;
+        return [.. retiradas.SelectMany(banca => DaBanca(banca, registradas, emMontagem, TiposDeAto(banca, atos, cronograma, etapas))).Distinct()];
+    }
+
+    private static IEnumerable<FieldError> DaBanca(
+        BancaRetirada banca, IReadOnlySet<Guid> registradas, IReadOnlySet<Guid> emMontagem, List<string> tiposDeAto)
+    {
+        if (registradas.Contains(banca.Id) || emMontagem.Contains(banca.Id)) yield return Recusa(banca, registradas, emMontagem);
+        if (tiposDeAto.Count > 0) yield return RecusaPorAto(banca, tiposDeAto);
     }
 
     private static FieldError RecusaPorAto(BancaRetirada banca, List<string> tipos) =>

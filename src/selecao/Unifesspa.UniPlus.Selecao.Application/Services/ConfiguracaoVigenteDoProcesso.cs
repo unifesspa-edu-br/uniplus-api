@@ -26,12 +26,15 @@ internal sealed record ConfiguracaoVigente(
 {
     /// <summary>O calendário de dias úteis copiado para a versão; nulo quando ela não o tem.</summary>
     internal CalendarioDiasUteisCongelado? Calendario => Lida.DadosDeCatalogo.CalendarioDiasUteis;
+
+    /// <summary>As bancas que a unidade mantém no processo; as cadastradas já estão na configuração, ao lado da origem.</summary>
+    internal BancasDaUnidade BancasDaUnidade { get; init; } = BancasDaUnidade.Nenhuma;
 }
 
 /// <summary>
 /// Lê a configuração congelada que vigora no processo: é onde o produto do edital tem o <c>Id</c> que
 /// o ato cumpre, e a configuração em rascunho não entra — a retificação em curso só passa a valer
-/// quando publicada.
+/// quando publicada. As bancas que a unidade cadastrou entram ao lado das que o edital declara (<see cref="BancasDaUnidade"/>).
 /// </summary>
 public sealed class ConfiguracaoVigenteDoProcesso(
     IProcessoSeletivoRepository processoSeletivoRepository,
@@ -51,7 +54,7 @@ public sealed class ConfiguracaoVigenteDoProcesso(
                 .ConfigureAwait(false);
         }
 
-        return Reidratar(versao);
+        return await ReidratarAsync(versao, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A configuração que vigora no instante e a fase dela; a fase que ela não tem é o processo não encontrado.</summary>
@@ -87,7 +90,9 @@ public sealed class ConfiguracaoVigenteDoProcesso(
     {
         Result<VersaoConfiguracao> versao = await SelecaoDaVersaoPorNumero
             .ObterAsync(processoSeletivoId, numeroDaVersao, processoSeletivoRepository, cancellationToken).ConfigureAwait(false);
-        return versao.IsFailure ? Result<ConfiguracaoVigente>.Failure(versao.Error!) : Reidratar(versao.Value!);
+        return versao.IsFailure
+            ? Result<ConfiguracaoVigente>.Failure(versao.Error!)
+            : await ReidratarAsync(versao.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -105,10 +110,10 @@ public sealed class ConfiguracaoVigenteDoProcesso(
 
         return versao is null
             ? Result<ConfiguracaoVigente>.Failure(AcessoAoProcesso.NaoEncontrado())
-            : Reidratar(versao);
+            : await ReidratarAsync(versao, cancellationToken).ConfigureAwait(false);
     }
 
-    private Result<ConfiguracaoVigente> Reidratar(VersaoConfiguracao versao)
+    private async Task<Result<ConfiguracaoVigente>> ReidratarAsync(VersaoConfiguracao versao, CancellationToken cancellationToken)
     {
         if (!registroCodecs.LeAVersao(versao.SchemaVersion))
         {
@@ -120,12 +125,19 @@ public sealed class ConfiguracaoVigenteDoProcesso(
         Result<EnvelopeReidratado> reidratado = registroCodecs.Reidratar(versao);
         return reidratado.IsFailure
             ? Result<ConfiguracaoVigente>.Failure(reidratado.Error!)
-            : Result<ConfiguracaoVigente>.Success(Vigente(versao, reidratado.Value!));
+            : Result<ConfiguracaoVigente>.Success(await ComAsBancasDaUnidadeAsync(versao, reidratado.Value!, cancellationToken).ConfigureAwait(false));
     }
 
-    private static ConfiguracaoVigente Vigente(VersaoConfiguracao versao, EnvelopeReidratado reidratado) =>
-        new(versao.Id, versao.NumeroVersao, reidratado.Configuracao, reidratado.Dados,
-            reidratado.DadosDeCatalogo.TiposDeAtoCongelados!, reidratado.DadosDeCatalogo.DadosDerivadosCongelados!, reidratado);
+    private async Task<ConfiguracaoVigente> ComAsBancasDaUnidadeAsync(
+        VersaoConfiguracao versao, EnvelopeReidratado reidratado, CancellationToken cancellationToken)
+    {
+        BancasDaUnidade bancas = await BancasDaUnidade
+            .LerAsync(processoSeletivoRepository, versao.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        bancas.AcrescentarA(reidratado.Configuracao);
+        return new(versao.Id, versao.NumeroVersao, reidratado.Configuracao, reidratado.Dados,
+            reidratado.DadosDeCatalogo.TiposDeAtoCongelados!, reidratado.DadosDeCatalogo.DadosDerivadosCongelados!, reidratado)
+        { BancasDaUnidade = bancas };
+    }
 
     // Só quando não há versão vigente se distingue 404 de 422: o caminho comum não paga essa consulta.
     private async Task<Result<ConfiguracaoVigente>> SemVersaoVigenteAsync(

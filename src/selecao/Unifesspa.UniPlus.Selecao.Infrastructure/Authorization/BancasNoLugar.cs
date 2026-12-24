@@ -6,8 +6,9 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 /// <summary>
-/// O lugar da banca (fase e etapa) nas tabelas da configuração em edição, que é a que a composição da banca monta. Quando os
-/// vínculos apontam uma versão publicada, o lugar vale nessa versão e se confere em memória, pela <see cref="LugarDaBancaNaVersao"/>.
+/// O lugar da banca (fase e etapa) nas tabelas da configuração em edição, que é a que a composição da banca monta. A banca que a unidade
+/// cadastrou não tem declaração própria: está no lugar em que a origem dela é declarada. Quando os vínculos apontam uma versão
+/// publicada, o lugar vale nessa versão e se confere em memória, pela <see cref="LugarDaBancaNaVersao"/>.
 /// </summary>
 internal static class BancasNoLugar
 {
@@ -23,7 +24,7 @@ internal static class BancasNoLugar
             : contexto.Set<BancaRequerida>().Where(declaracao => declaracao.FaseCronogramaId == lugar.FaseId).Select(static declaracao => declaracao.Id);
         return contexto.Set<IdentidadeDaBanca>()
             .Where(banca => banca.ProcessoSeletivoId == processoId && bancas.Contains(banca.Id)
-                && declaradas.Contains(banca.Id))
+                && declaradas.Contains(banca.BancaDeOrigemId ?? banca.Id))
             .Select(static banca => banca.Id);
     }
 

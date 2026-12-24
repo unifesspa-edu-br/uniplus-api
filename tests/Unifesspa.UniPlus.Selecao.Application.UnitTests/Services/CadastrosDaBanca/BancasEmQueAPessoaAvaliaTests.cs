@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -50,6 +51,23 @@ public sealed class BancasEmQueAPessoaAvaliaTests
 
         bancas.Should().Equal(new BancaDeAvaliacaoDto(configuracao.Cronograma.CronogramaFases.Single().Id,
             configuracao.Avaliacao.Etapas.Single().Id, _banca.Id, "Banca de entrevista 1", conduz, "AVALIA_O_MERITO", "ATO_INDIVIDUAL"));
+    }
+
+    [Theory(DisplayName = "A banca que a unidade cadastrou aparece com o nome dela e, sem nome, com a posição entre as do tipo")]
+    [InlineData("Banca da tarde", "Banca da tarde")]
+    [InlineData(null, "Banca de entrevista 2")]
+    public async Task Consultar_BancaCadastrada_TrazONomeDela(string? nome, string esperado)
+    {
+        Guid cadastrada = Guid.CreateVersion7();
+        Vigente(BancaQueAvaliaCadastrosDeTeste.Configuracao(_banca));
+        _processos.ListarBancasNoCadastroDaUnidadeAsync(_processoId, Arg.Any<CancellationToken>())
+            .Returns([new BancaNoCadastroDaUnidade(_banca.Id, null, "Banca da manhã"), new(cadastrada, _banca.Id, nome)]);
+        Designar(_banca.Id);
+        Designar(cadastrada);
+
+        IReadOnlyList<BancaDeAvaliacaoDto> bancas = await ConsultarAsync(Acesso(PermissaoSelecao.AvaliacoesAvaliar).DesignadaA(cadastrada));
+
+        bancas.Select(static banca => (banca.BancaId, banca.Nome)).Should().Equal((_banca.Id, "Banca da manhã"), (cadastrada, esperado));
     }
 
     [Fact]
@@ -216,12 +234,14 @@ public sealed class BancasEmQueAPessoaAvaliaTests
         return configuracao;
     }
 
-    private void Designar(BancaDaEtapa banca, DateTimeOffset? fim = null)
+    private void Designar(BancaDaEtapa banca, DateTimeOffset? fim = null) => Designar(banca.Id, fim);
+
+    private void Designar(Guid bancaId, DateTimeOffset? fim = null)
     {
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(
-            banca.Id, Pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Agora.AddDays(-1), fim);
+            bancaId, Pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Agora.AddDays(-1), fim);
         designacao.Designar(Guid.CreateVersion7(), Guid.CreateVersion7(), Pessoa, Agora.AddDays(-1));
-        _designacoes.ObterEmExercicioAsync(banca.Id, Pessoa, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+        _designacoes.ObterEmExercicioAsync(bancaId, Pessoa, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(chamada => designacao.VigenteEm(chamada.Arg<DateTimeOffset>()) ? designacao : null);
     }
 

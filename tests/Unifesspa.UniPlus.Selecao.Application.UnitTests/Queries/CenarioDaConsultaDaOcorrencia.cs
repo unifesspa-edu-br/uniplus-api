@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -39,6 +40,15 @@ internal sealed class CenarioDaConsultaDaOcorrencia
         return _cenario.Publicar(CenarioDosProdutosPrevistos.Materia, null, corrigido, publicacao: publicacao);
     }
 
+    /// <summary>A banca que a unidade cadastra ao lado da que publica.</summary>
+    internal Guid Cadastrar()
+    {
+        Guid cadastrada = Guid.CreateVersion7();
+        _cenario.Processos.ListarBancasNoCadastroDaUnidadeAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>())
+            .Returns([new BancaNoCadastroDaUnidade(cadastrada, BancaId, null)]);
+        return cadastrada;
+    }
+
     internal void AdicionarVersaoIlegivel()
     {
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(_cenario.ProcessoId,
@@ -60,12 +70,17 @@ internal sealed class CenarioDaConsultaDaOcorrencia
     internal AtoDoProcessoDto Mapear(AtoDoProcesso ato) => Unifesspa.UniPlus.Selecao.Application.Mappings.AtoDoProcessoMapping.ToDto(
         ato, _cenario.DocumentosDoProcesso.ToDictionary(documento => documento.Id));
 
-    internal async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> Consultar(Guid? banca, Guid? chamada = null, int ciclo = 1)
+    /// <param name="banca">A banca que a consulta informa.</param>
+    /// <param name="chamada">A chamada; a do cenário quando não informada.</param>
+    /// <param name="ciclo">O ciclo do item.</param>
+    /// <param name="publicaPor">A banca pela qual a publicação é procurada; a informada quando nula.</param>
+    internal async Task<Result<IReadOnlyList<AtoDoProcessoDto>>> Consultar(
+        Guid? banca, Guid? chamada = null, int ciclo = 1, Guid? publicaPor = null)
     {
         Result<IReadOnlyList<AtoDoProcessoDto>> resultado = await Handler().Handle(
             new(_cenario.ProcessoId, Produto.Id, chamada ?? ChamadaId, banca, ciclo), Acesso.Servico(), CancellationToken.None);
         await _cenario.Atos.Received().ListarPublicacaoDaOcorrenciaAsync(_cenario.ProcessoId, _cenario.ItensDoCronograma[Produto.Id],
-            chamada ?? ChamadaId, banca, ciclo, CancellationToken.None);
+            chamada ?? ChamadaId, publicaPor ?? banca, ciclo, CancellationToken.None);
         return resultado;
     }
 
@@ -90,5 +105,5 @@ internal sealed class CenarioDaConsultaDaOcorrencia
 
     private ObterPublicacaoDaOcorrenciaQueryHandler Handler() => new(
         new(_chamadas, _cenario.Processos, _cenario.Codecs, new RelogioFixo(CenarioDosProdutosPrevistos.Agora)),
-        _cenario.Atos, _cenario.Documentos, _cenario.Certames);
+        _cenario.Atos, _cenario.Documentos, _cenario.Certames, _cenario.Processos);
 }

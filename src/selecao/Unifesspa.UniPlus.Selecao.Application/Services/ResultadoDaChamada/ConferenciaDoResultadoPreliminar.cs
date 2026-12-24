@@ -72,7 +72,7 @@ public sealed class ConferenciaDoResultadoPreliminar(
         return new(chamada.Chamada.ChamadaId, chamada.Chamada.Numero, item.Fase.TipoFaseNome,
             item.Ciclo(ciclos, chamada.Chamada.ChamadaId).Numero, envio.FimDoEnvio(), item.Produto,
             new(chamada.Versao.Congelada.NumeroVersao, divulgacao.CamposPublicos, divulgacao.Justificativa),
-            new BancasDoResultado(item).Com(contagens.PorBanca),
+            new BancasDoResultado(item, chamada.Origem.Versoes.NomeDaBancaDaUnidade).Com(contagens.PorBanca),
             chamada.InscricoesConvocadas.Count, ContaPodeVerPessoas: false)
         {
             SemEnvio = contagens.SemEnvio,

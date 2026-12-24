@@ -13,6 +13,13 @@ internal sealed class CadastroDaBancaRepository(UniPlusDbContext contexto) : ICa
             .Include(cadastro => cadastro.PeriodosDeTrabalho)
             .SingleOrDefaultAsync(cadastro => cadastro.Id == bancaId && cadastro.ProcessoSeletivoId == processoId, cancellationToken);
 
+    public async Task<IReadOnlySet<Guid>> ListarEncerradasAsync(
+        Guid processoId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
+        await contexto.CadastrosDasBancas.AsNoTracking()
+            .Where(cadastro => cadastro.ProcessoSeletivoId == processoId && bancas.Contains(cadastro.Id) && cadastro.EncerradaEm != null)
+            .Select(static cadastro => cadastro.Id)
+            .ToHashSetAsync(cancellationToken).ConfigureAwait(false);
+
     public void Adicionar(CadastroDaBanca cadastro)
     {
         ArgumentNullException.ThrowIfNull(cadastro);

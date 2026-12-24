@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -25,16 +26,40 @@ internal static class ConferenciaDaRetiradaDeBancaDeTeste
         return cenario;
     }
 
-    internal static Task<CondicoesConferidas> ConferirAsync(CenarioDoCicloNovoNaConferencia cenario)
+    /// <param name="cenario">O cenário com a banca que o documento retira.</param>
+    /// <param name="daUnidade">As bancas que a unidade cadastrou no processo.</param>
+    internal static Task<CondicoesConferidas> ConferirAsync(CenarioDoCicloNovoNaConferencia cenario, params IdentidadeDaBanca[] daUnidade)
+    {
+        ConferenciaDasCondicoesDaRetificacao conferencia = new(cenario.Servicos.DadosDaExecucao(), cenario.Servicos.Comparacao);
+        return conferencia.ConferirAsync(cenario.Processo, SemAsBancasDaFase(cenario, daUnidade),
+            new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
+    }
+
+    private static RetificacaoPeloDocumento SemAsBancasDaFase(CenarioDoCicloNovoNaConferencia cenario, IdentidadeDaBanca[] daUnidade)
     {
         RetificacaoPeloDocumento origem = cenario.OrigemCom();
+        DeclaracoesDoDocumento declaracoes = DeclaracoesSemBancasNa(cenario.FaseDaBase);
+        AlteracoesDoDocumento alteracoes = RetiradaDasBancasDa(cenario.FaseDaBase);
+        IReadOnlyList<BancaRetirada> retiradas = BancaRetirada.Das(declaracoes, [cenario.FaseDaBase], [], alteracoes);
+        return origem with
+        {
+            Documento = origem.Documento with
+            {
+                Declaracoes = declaracoes,
+                Alteracoes = alteracoes,
+                BancasRetiradas = retiradas,
+                CadastradasQueSaemComAOrigem = BancaRetirada.DasCadastradasAoLado(retiradas, daUnidade),
+            },
+        };
+    }
+
+    private static AlteracoesDoDocumento RetiradaDasBancasDa(FaseCronograma fase) => new([new("/cronograma/fases", fase.Chave.Valor,
+        "bancasRequeridas", "/cronograma/fases/0/bancasRequeridas", TipoDaAlteracao.ParteRetirada)]);
+
+    private static DeclaracoesDoDocumento DeclaracoesSemBancasNa(FaseCronograma fase)
+    {
         JsonObject documento = JsonNode.Parse("""{"cronograma":{"fases":[{"bancasRequeridas":[]}]}}""")!.AsObject();
-        documento["cronograma"]!["fases"]![0]!["chave"] = cenario.FaseDaBase.Chave.Valor;
-        AlteracoesDoDocumento alteracoes = new([new("/cronograma/fases", cenario.FaseDaBase.Chave.Valor,
-            "bancasRequeridas", "/cronograma/fases/0/bancasRequeridas", TipoDaAlteracao.ParteRetirada)]);
-        origem = origem with { Documento = origem.Documento with { Declaracoes = DeclaracoesDoDocumentoLidas.De(documento), Alteracoes = alteracoes } };
-        origem = origem with { Documento = origem.Documento with { BancasRetiradas = BancaRetirada.Das(origem.Documento.Declaracoes, [cenario.FaseDaBase], [], alteracoes) } };
-        ConferenciaDasCondicoesDaRetificacao conferencia = new(cenario.Servicos.DadosDaExecucao(), cenario.Servicos.Comparacao);
-        return conferencia.ConferirAsync(cenario.Processo, origem, new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
+        documento["cronograma"]!["fases"]![0]!["chave"] = fase.Chave.Valor;
+        return DeclaracoesDoDocumentoLidas.De(documento);
     }
 }

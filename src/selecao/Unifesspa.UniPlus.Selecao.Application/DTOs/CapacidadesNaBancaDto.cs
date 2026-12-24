@@ -35,14 +35,14 @@ public sealed record CapacidadesNaBancaDto(
 /// <summary>Uma banca em que a pessoa pode emitir parecer.</summary>
 /// <param name="FaseId">Identificador da fase.</param>
 /// <param name="BancaId">Identificador da banca.</param>
-/// <param name="Nome">Citação da banca na configuração vigente.</param>
+/// <param name="Nome">O nome que a unidade deu à banca ou, sem ele, a citação dela na configuração vigente.</param>
 public sealed record BancaParaEmitirParecerDto(Guid FaseId, Guid BancaId, string Nome);
 
 /// <summary>Uma banca de etapa em que a pessoa pode ver os cadastros a avaliar.</summary>
 /// <param name="FaseId">Identificador da fase.</param>
 /// <param name="EtapaId">Identificador da etapa.</param>
 /// <param name="BancaId">Identificador da banca.</param>
-/// <param name="Nome">Citação da banca na configuração vigente.</param>
+/// <param name="Nome">O nome que a unidade deu à banca ou, sem ele, a citação dela na configuração vigente.</param>
 /// <param name="PodeConduzir">Se a pessoa conduz o trabalho da banca: abre qualquer cadastro dela e os atribui.</param>
 /// <param name="Papel">Código do que a banca faz no processo, na configuração vigente.</param>
 /// <param name="ModoDeDeliberacao">Código de como a banca delibera, na configuração vigente.</param>

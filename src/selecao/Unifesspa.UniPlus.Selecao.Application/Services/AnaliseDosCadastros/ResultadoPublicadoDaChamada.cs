@@ -15,6 +15,7 @@ internal sealed record BancaNaChamada(Guid ProcessoSeletivoId, Guid ChamadaId, G
 /// <summary>
 /// Diz se já saiu, para a chamada, algum resultado da etapa ou da fase da banca, preliminar ou definitivo. Vale a publicação feita para a
 /// banca, a feita para a chamada inteira e a feita sem chamada: o resultado que já saiu para o processo não se altera em chamada alguma.
+/// O edital declara as bancas que publicam, e para a que a unidade cadastrou vale a publicação da origem dela.
 /// </summary>
 /// <remarks>
 /// Quem grava lê depois de travar o processo, para que nenhuma publicação aconteça entre a resposta e a gravação. A consulta que só
@@ -31,9 +32,10 @@ public sealed class ResultadoPublicadoDaChamada(LeituraDosCiclosDosItens leitura
         Result<CiclosDosItensDoEdital> ciclos = await leituraDosCiclos
             .LerAsync(banca.ProcessoSeletivoId, vigente.NumeroDaVersao, cancellationToken).ConfigureAwait(false);
 
+        BancaNaChamada doEdital = banca with { BancaId = vigente.BancasDaUnidade.DeclaradaNoEdital(banca.BancaId) };
         return ciclos.IsFailure
             ? Result<bool>.Failure(ciclos.Error!)
-            : Result<bool>.Success(Ocorrencias(banca, vigente.Configuracao).Any(ocorrencia => ciclos.Value!.CicloVigenteDe(ocorrencia).EstaPublicado));
+            : Result<bool>.Success(Ocorrencias(doEdital, vigente.Configuracao).Any(ocorrencia => ciclos.Value!.CicloVigenteDe(ocorrencia).EstaPublicado));
     }
 
     private static IEnumerable<OcorrenciaDaPublicacao> Ocorrencias(BancaNaChamada banca, ConfiguracaoPublicada configuracao) =>

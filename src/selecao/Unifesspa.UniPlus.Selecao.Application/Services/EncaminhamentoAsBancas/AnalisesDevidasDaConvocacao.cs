@@ -15,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="FaseId">A fase da análise.</param>
 /// <param name="EtapaId">A etapa da análise; nula quando a banca é da fase.</param>
 /// <param name="PrimeiraBancaId">A primeira banca que o edital declara para a análise, que a identifica.</param>
-/// <param name="Bancas">As bancas da análise, na ordem do edital; todas atendem a modalidade da convocação.</param>
+/// <param name="Bancas">As bancas da análise, as do edital antes das que a unidade cadastrou; todas atendem a modalidade da convocação.</param>
 internal sealed record AnaliseDevida(Guid FaseId, Guid? EtapaId, Guid PrimeiraBancaId, IReadOnlyList<BancaDaAnalise> Bancas);
 
 /// <param name="Devidas">As análises a que a convocação já pode ir.</param>
@@ -33,7 +33,8 @@ internal sealed record AnalisesDevidas(IReadOnlyList<AnaliseDevida> Devidas, int
 public sealed class AnalisesDevidasDaConvocacao(ConfiguracaoVigenteDoProcesso configuracoes, IPreenchimentoDaConvocacaoRepository preenchimentos,
     IEncaminhamentosDaConvocacaoRepository encaminhamentos, PassagemDoConvocadoPelosLugares passagem)
 {
-    // A versão publicada não muda: quem apura várias convocações da mesma chamada a lê uma vez.
+    // A versão publicada não muda, e a banca que a unidade cadastra depois recebe a partir do próximo pedido: quem apura várias
+    // convocações da mesma chamada a lê uma vez.
     private readonly Dictionary<(Guid Processo, Guid Versao), ConfiguracaoVigente> _versoes = [];
 
     internal async Task<AnalisesDevidas> ApurarAsync(ConvocacaoView convocacao, CancellationToken cancellationToken)

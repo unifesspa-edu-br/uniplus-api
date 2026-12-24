@@ -22,6 +22,7 @@ public sealed class SituacaoAtualDasBancasTests
     private readonly Guid _fase = Guid.CreateVersion7();
     private readonly IComposicaoDaBancaRepository _composicoes = Substitute.For<IComposicaoDaBancaRepository>();
     private readonly IDesignacoesDeQuemAvaliaRepository _designacoes = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
+    private readonly ICadastroDaBancaRepository _cadastros = Substitute.For<ICadastroDaBancaRepository>();
 
     private readonly List<ComposicaoDaBanca> _lidas = [];
 
@@ -60,7 +61,22 @@ public sealed class SituacaoAtualDasBancasTests
         situacoes[completa.Id].Integrantes.Should().HaveCount(3);
     }
 
-    [Theory(DisplayName = "Uma leitura das designações e uma da composição por lugar, quantas forem as análises e as bancas")]
+    [Fact(DisplayName = "A banca encerrada não está pronta, mesmo completa, e mostra quem está em exercício nela")]
+    public async Task Ler_BancaEncerrada()
+    {
+        BancaDaAnalise aberta = Completa();
+        BancaDaAnalise encerrada = Completa();
+        _cadastros.ListarEncerradasAsync(_processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new HashSet<Guid> { encerrada.Id });
+
+        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes = await LerAsync(new AnaliseComBancas(null, [aberta, encerrada], true));
+
+        situacoes[aberta.Id].Pronta.Should().BeTrue();
+        situacoes[encerrada.Id].Pronta.Should().BeFalse();
+        situacoes[encerrada.Id].Integrantes.Should().HaveCount(3);
+    }
+
+    [Theory(DisplayName = "Uma leitura das designações, uma dos encerramentos e uma da composição por lugar, quantas forem as análises e as bancas")]
     [InlineData(1, 1)]
     [InlineData(4, 10)]
     public async Task Ler_MuitasBancas_NaoAumentaAsLeituras(int analisesPorLugar, int bancasPorAnalise)
@@ -75,10 +91,11 @@ public sealed class SituacaoAtualDasBancasTests
         situacoes.Values.Should().OnlyContain(static situacao => situacao.Pronta && situacao.Integrantes.Count == 3);
         _composicoes.ReceivedCalls().Should().HaveCount(lugares.Length);
         _designacoes.ReceivedCalls().Should().ContainSingle();
+        _cadastros.ReceivedCalls().Should().ContainSingle();
     }
 
     private Task<IReadOnlyDictionary<Guid, SituacaoDaBancaAgora>> LerAsync(params AnaliseComBancas[] analises) =>
-        new SituacaoAtualDasBancas(_composicoes, _designacoes).LerAsync(_processo, _fase, analises, Agora, CancellationToken.None);
+        new SituacaoAtualDasBancas(_composicoes, _designacoes, _cadastros).LerAsync(_processo, _fase, analises, Agora, CancellationToken.None);
 
     private BancaDaAnalise Completa()
     {

@@ -24555,6 +24555,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.indicacao_de_banca.banca_encerrada",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A unidade encerrou a banca escolhida, e ela não recebe mais pessoas. Ninguém foi encaminhado."
+      ],
+      "comoResolver": [
+        "Escolha outra banca da mesma análise.",
+        "Se nenhuma outra banca pode receber, cadastre mais uma banca na análise e confirme a composição dela."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.indicacao_de_banca.banca_nao_pronta",
       "requisitos": [
         "UNI-REQ-0651"
