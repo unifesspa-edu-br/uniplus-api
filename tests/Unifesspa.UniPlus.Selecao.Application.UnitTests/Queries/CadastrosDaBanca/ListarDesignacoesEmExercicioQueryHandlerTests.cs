@@ -17,7 +17,9 @@ public sealed class ListarDesignacoesEmExercicioQueryHandlerTests
         DesignacaoNaBanca zelia = cenario.Designar(new("emissor-de-teste", "zelia", "Zélia de teste"));
         DesignacaoNaBanca angela = cenario.Designar(new("emissor-de-teste", "angela", "ângela de teste"));
         DesignacaoNaBanca bento = cenario.Designar(new("emissor-de-teste", "bento", "Bento de teste"));
-        cenario.Designacoes.ListarEmExercicioAsync(cenario.Banca.Id, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns([zelia, angela, bento]);
+        cenario.Designacoes.ListarEmExercicioAsync(
+            Arg.Is<IReadOnlyCollection<Guid>>(bancas => bancas.Single() == cenario.Banca.Id), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns([zelia, angela, bento]);
         cenario.Reader.ContarEmAnaliseAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, int> { [bento.Id] = 2 });
 
         IReadOnlyList<DesignacaoEmExercicioDto> designacoes = await cenario.ListarDesignacoesAsync();
@@ -31,7 +33,7 @@ public sealed class ListarDesignacoesEmExercicioQueryHandlerTests
     {
         CenarioDaConsultaDosCadastros cenario = new(PermissaoSelecao.AvaliacoesConduzir);
         DesignacaoNaBanca semNome = cenario.Designar(new("emissor-de-teste", "sem-nome"));
-        cenario.Designacoes.ListarEmExercicioAsync(default, default, default).ReturnsForAnyArgs([semNome]);
+        cenario.Designacoes.ListarEmExercicioAsync(default!, default, default).ReturnsForAnyArgs([semNome]);
 
         (await cenario.ListarDesignacoesAsync()).Should().Equal(new DesignacaoEmExercicioDto(semNome.Id, null, 0));
     }
