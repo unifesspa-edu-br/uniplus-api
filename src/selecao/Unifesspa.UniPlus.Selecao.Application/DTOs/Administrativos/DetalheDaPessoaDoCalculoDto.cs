@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.NotaDaOferta;
 
 /// <summary>Uma pessoa candidata num curso, como na lista do curso, com as edições do ENEM que o cálculo comparou para dar a nota dela.</summary>
-public sealed record DetalheDaPessoaDoCalculoDto : PessoaDoCalculoDto
+public sealed record DetalheDaPessoaDoCalculoDto : PessoaNoCalculoDto
 {
     public DetalheDaPessoaDoCalculoDto()
     {
@@ -21,9 +21,6 @@ public sealed record DetalheDaPessoaDoCalculoDto : PessoaDoCalculoDto
     public required IReadOnlyList<EdicaoDaPessoaNoCalculoDto> Edicoes { get; init; }
 
     internal static DetalheDaPessoaDoCalculoDto De(PessoaDoCalculoDto naLista, IReadOnlyList<EdicaoDaPessoaNoCalculoDto> edicoes) => new(naLista, edicoes);
-
-    /// <summary>Sem as notas, que também são dado pessoal.</summary>
-    public override string ToString() => base.ToString();
 }
 
 /// <summary>Uma edição do ENEM que o cálculo comparou para dar a nota da pessoa no curso.</summary>

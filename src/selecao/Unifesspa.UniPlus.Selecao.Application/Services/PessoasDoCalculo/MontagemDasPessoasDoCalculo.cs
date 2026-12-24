@@ -18,7 +18,7 @@ internal sealed class MontagemDasPessoasDoCalculo(CursoNoCalculoLido curso, Deci
     internal PessoaDoCalculoDto Montar(PessoaDoCurso pessoa, ParticipacaoNoCalculo participacao)
     {
         PessoaDoCalculoDto semDadoSensivel = SemDadoSensivel(pessoa, participacao);
-        return decisoes.PermitePropriedade<PessoaDoCalculoDto>(nameof(PessoaDoCalculoDto.Modalidades))
+        return decisoes.PermitePropriedade<PessoaNoCalculoDto>(nameof(PessoaNoCalculoDto.Modalidades))
             ? semDadoSensivel with
             {
                 Situacao = CodigoComRotulo<SituacaoNoCurso>.De(ListaDasPessoasDoCurso.SituacaoDe(pessoa, curso.CalculoConcluido)),
