@@ -46,7 +46,7 @@ public sealed record ColetaLida(ColetaDeclarada Coleta, OrigemNoDocumento Origem
     private static ColetaDeclarada Declarar(FormularioLido[] formularios, CalculoLido[] calculos, ReferenciaTemporalDados? referencia, IReadOnlyList<OpcoesDoDadoNoDocumento> opcoes) =>
         ColetaDeclarada.ComOpcoesDosDados(
             OpcoesDeclaradas(formularios, opcoes),
-            [.. formularios.SelectMany(static formulario => formulario.Itens())],
+            [.. formularios.SelectMany(static formulario => formulario.Campos())],
             [.. formularios.SelectMany(static formulario => formulario.Grupos())],
             [.. formularios.Select(static formulario => formulario.Formulario).OfType<Entities.FormularioProcesso>()],
             [.. formularios.SelectMany(static formulario => formulario.Termos())],

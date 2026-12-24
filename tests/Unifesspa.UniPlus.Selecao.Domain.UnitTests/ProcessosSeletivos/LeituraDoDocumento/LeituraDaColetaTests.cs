@@ -25,12 +25,28 @@ public sealed class LeituraDaColetaTests
         ColetaLida lida = Ler(CadastrosComTermo(), FormularioCompleto());
 
         lida.Coleta.Formularios.Select(static f => f.Codigo.Valor).Should().Equal(Formulario);
-        lida.Coleta.Campos.Select(static campo => campo.DadoCodigo).Should().Equal(Renda, Escolaridade);
+        lida.Coleta.Campos.Select(static campo => campo.DadoCodigo).Should().Equal(Renda, Escolaridade, RendaDoMembro);
+        lida.Coleta.Itens.Select(static campo => campo.DadoCodigo).Should().Equal(Renda, Escolaridade);
         lida.Coleta.GruposColetados.Select(static grupo => grupo.Codigo).Should().Equal("FAMILIARES");
         lida.Coleta.TermosExigidos.Select(static termo => termo.Codigo).Should().Equal("VERACIDADE");
         lida.Coleta.OpcoesDeclaradas.Select(static opcao => opcao.Codigo).Should().Equal("MEDIO", "SUPERIOR");
         lida.CodigosRecusados.Should().BeEmpty();
         Causas(lida).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Coleta_GrupoOuFormularioRecusado_NaoTrazOsCamposDoGrupo(bool soOGrupo)
+    {
+        FormularioNoDocumento formulario = FormularioCompleto();
+        ColetaLida lida = Ler(CadastrosComTermo(), soOGrupo
+            ? formulario with { Grupos = [formulario.Grupos[0] with { Minimo = "ilegível" }] }
+            : formulario with { FaseChave = "fase_inexistente" });
+
+        Causas(lida).Should().NotBeEmpty();
+        lida.Coleta.GruposColetados.Should().BeEmpty();
+        lida.Coleta.Campos.Should().NotContain(static campo => campo.DadoCodigo == RendaDoMembro);
     }
 
     [Fact]
