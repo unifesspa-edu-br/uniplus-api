@@ -71,7 +71,7 @@ internal static class SerializacaoDoCronograma
         item["noMesmoMomentoDaAnterior"] = fase.NoMesmoMomentoDaAnterior;
         item["inicio"] = fase.Inicio is { } inicio ? HashCanonicalComputer.SerializeInstantCanonical(inicio) : null;
         item["fim"] = fase.Fim is { } fim ? HashCanonicalComputer.SerializeInstantCanonical(fim) : null;
-        item["unidadeResponsavel"] = fase.UnidadeResponsavel is { } unidade ? SerializarUnidadeResponsavel(unidade) : null;
+        item["unidadeResponsavel"] = fase.UnidadeResponsavel is { } unidade ? UnidadeNoRegistroPublicado.Serializar(unidade) : null;
     }
 
     private static void AcrescentarPublicacoes(JsonObject item, FaseCronograma fase)
@@ -84,14 +84,6 @@ internal static class SerializacaoDoCronograma
             ? RegraDeHomologacaoNoEnvelope.Serializar(regraDeHomologacao)
             : null;
     }
-
-    private static JsonObject SerializarUnidadeResponsavel(UnidadeResponsavelSnapshot unidade) => new()
-    {
-        ["origemId"] = unidade.OrigemId,
-        ["codigo"] = HashCanonicalComputer.NormalizeNfc(unidade.Codigo),
-        ["sigla"] = HashCanonicalComputer.NormalizeNfc(unidade.Sigla),
-        ["nome"] = HashCanonicalComputer.NormalizeNfc(unidade.Nome),
-    };
 
     private static JsonArray SerializarProdutosDaFase(FaseCronograma fase)
     {

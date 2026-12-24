@@ -186,12 +186,13 @@ internal static class LeituraDasEtapas
 
     private static EtapaProcesso? LerEtapa(LeitorEnvelope leitor, JsonObject item, string caminho, List<ConferenciaDaBancaDeclarada> conferencias)
     {
-        leitor.ExigirChaves(item, caminho, [.. ChavesDaEtapa(leitor.SchemaVersion), .. VinculosDaPreAnaliseNoEnvelope.DaEtapa(leitor.SchemaVersion)]);
+        leitor.ExigirChaves(item, caminho, [.. ChavesDaEtapa(leitor.SchemaVersion), .. VinculosDaPreAnaliseNoEnvelope.DaEtapa(leitor.SchemaVersion),
+            .. UnidadeNoRegistroPublicado.ChavesDaEtapa(leitor.SchemaVersion, item)]);
 
         EtapaProcesso? etapa = ReidratarEtapa(leitor, item, caminho);
         if (etapa is null) return null;
 
-        LerCondicaoDoPublico(leitor, item, caminho, etapa);
+        LerPublicoEUnidadeDasBancas(leitor, item, caminho, etapa);
 
         List<ProdutoDaEtapa> produtos = LerProdutosDaEtapa(leitor, item, caminho);
 
@@ -199,6 +200,12 @@ internal static class LeituraDasEtapas
             && DeclararTiposDeDecisao(leitor, etapa, item, caminho) is not null
             && RegraDeDivisaoDeVotosNoEnvelope.Declarar(leitor, etapa, item, caminho) is not null
             ? DeclararFilhas(leitor, etapa, produtos, item, caminho, conferencias) : null;
+    }
+
+    private static void LerPublicoEUnidadeDasBancas(LeitorEnvelope leitor, JsonObject item, string caminho, EtapaProcesso etapa)
+    {
+        LerCondicaoDoPublico(leitor, item, caminho, etapa);
+        UnidadeNoRegistroPublicado.LerDasBancas(leitor, item, caminho, etapa);
     }
 
     private static void LerCondicaoDoPublico(LeitorEnvelope leitor, JsonObject item, string caminho, EtapaProcesso etapa)

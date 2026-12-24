@@ -73,6 +73,19 @@ public sealed class CodigosCitadosNoDocumentoTests
         codigos.Unidades.Should().Equal("CEPS", "CGA");
     }
 
+    [Fact(DisplayName = "A unidade que cuida das bancas de cada etapa é citada no mesmo cadastro, uma vez, e a etapa sem ela não cita")]
+    public void Unidades_DasBancasDasEtapas_DividemOCadastro()
+    {
+        EtapaNoDocumento[] etapas = [Etapa(0, "CGA"), Etapa(1, null), Etapa(2, "CEPS"), Etapa(3, "OUTRA")];
+
+        CodigosCitadosPorCadastro codigos = CodigosCitadosNoDocumento.Em(new DeclaracoesDoDocumento(Identificacao, [Fase(0, "INSCRICAO", "CGA")]) { Etapas = etapas });
+
+        codigos.Unidades.Should().Equal("CEPS", "CGA", "OUTRA");
+    }
+
+    private static EtapaNoDocumento Etapa(int posicao, string? unidadeDasBancas) =>
+        new(posicao, $"etapa_{posicao}", new(null, null, null, null, null, null), new(null, null, null, null, [], []), new(null, null), []) { UnidadeDasBancasCodigo = unidadeDasBancas };
+
     [Fact(DisplayName = "O tipo de fase citado em várias fases do documento vale uma vez, na ordem em que aparece")]
     public void TipoFaseRepetida_ValeUmaVez()
     {

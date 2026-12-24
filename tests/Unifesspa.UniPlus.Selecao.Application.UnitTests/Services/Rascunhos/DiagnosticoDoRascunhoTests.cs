@@ -37,6 +37,17 @@ public sealed class DiagnosticoDoRascunhoTests
         causas.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "A unidade das bancas que o cadastro não tem é aviso do rascunho, no campo da etapa que a cita")]
+    public async Task UnidadeDasBancasInexistente_ApontaOCampoDaEtapa()
+    {
+        IReadOnlyList<FieldError> causas = await DiagnosticarAsync($$"""
+            { "etapas": [ { "chave": "a", "unidadeDasBancasCodigo": "CGA" }, { "chave": "b", "unidadeDasBancasCodigo": "AUSENTE" } ], {{CenarioDoRascunho.SemProvaPresencial}} }
+            """);
+
+        Pares(causas).Where(static causa => causa.Codigo == EtapaProcessoErrorCodes.UnidadeDasBancasNaoEncontrada)
+            .Should().Equal(("/etapas/1/unidadeDasBancasCodigo", EtapaProcessoErrorCodes.UnidadeDasBancasNaoEncontrada));
+    }
+
     [Fact(DisplayName = "O cadastro de reserva e a manifestação conformes não têm causa")]
     public async Task BlocosConformes_NaoTemCausa()
     {
