@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>Decide o acesso, lê a inscrição no mesmo instante, registra o acesso a ela e só então decifra o texto do parecer.</summary>
+/// <summary>Decide o acesso, lê a inscrição no mesmo instante, registra o acesso a ela e só então decifra o texto do parecer e o nome.</summary>
 internal sealed class ReleituraDoParecer(AberturaDaConsulta abertura, InscricoesDaBancaNoCalculo inscricoes, DetalheDasInscricoesDaBanca detalhes,
     IPareceresDaClassificacaoRepository pareceres, ProjetorDosPareceres projetor, ILeituraNoMesmoInstante leitura,
     ICifradorDeTextoSensivel cifrador) : IReleituraDoParecer
@@ -20,12 +20,18 @@ internal sealed class ReleituraDoParecer(AberturaDaConsulta abertura, Inscricoes
         if (decisoes.IsFailure) return Result<ParecerRelidoDto>.Failure(decisoes.Error!);
         Result<ParecerLido> lido = await leitura.LerAsync(cancelamento => LerAsync(pedido, decisoes.Value!, cancelamento), ct).ConfigureAwait(false);
         if (lido.IsFailure) return Result<ParecerRelidoDto>.ValidationFailure(lido.Errors);
-        // O acesso fica registrado antes de o texto ser decifrado: se o registro falhar, nada é lido.
+        // O acesso fica registrado antes de o texto e o nome serem decifrados: se o registro falhar, nada é lido.
         await projetor.RegistrarAsync(decisoes.Value!, [lido.Value!.Linha], ct).ConfigureAwait(false);
-        string? texto = lido.Value.Texto is { } cifrado
+        return Result<ParecerRelidoDto>.Success(await DecifrarAsync(pedido.ProcessoSeletivoId, lido.Value, decisoes.Value!, ct).ConfigureAwait(false));
+    }
+
+    private async Task<ParecerRelidoDto> DecifrarAsync(Guid processoId, ParecerLido lido, DecisoesDaProjecao decisoes, CancellationToken ct)
+    {
+        string? texto = lido.Texto is { } cifrado
             ? (await cifrador.DecifrarAsync(cifrado, ct).ConfigureAwait(false)).ParaTexto()
             : null;
-        return Result<ParecerRelidoDto>.Success(ParecerRelidoDto.De(lido.Value.Inscricao, texto));
+        IReadOnlyList<InscricaoComParecerDto> nomeadas = await projetor.NomearAsync(processoId, [lido.Inscricao], decisoes, ct).ConfigureAwait(false);
+        return ParecerRelidoDto.De(nomeadas.Single(), texto);
     }
 
     /// <returns>A inscrição fora do alcance da banca é tratada como inexistente.</returns>

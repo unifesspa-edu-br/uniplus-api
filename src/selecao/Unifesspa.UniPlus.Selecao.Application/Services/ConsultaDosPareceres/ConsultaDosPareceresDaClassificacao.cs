@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-/// <summary>Decide o acesso, lê tudo no mesmo instante e registra o acesso a cada inscrição mostrada.</summary>
+/// <summary>Decide o acesso, lê tudo no mesmo instante, registra o acesso a cada inscrição mostrada e só então lê os nomes.</summary>
 internal sealed class ConsultaDosPareceresDaClassificacao(AberturaDaConsulta abertura, InscricoesDaBancaNoCalculo inscricoes,
     DetalheDasInscricoesDaBanca detalhes, SituacaoDosResultadosDaBanca situacoes, ProjetorDosPareceres projetor, IPaginadorEmMemoria paginador,
     ILeituraNoMesmoInstante leitura) : IConsultaDosPareceresDaClassificacao
@@ -25,15 +25,18 @@ internal sealed class ConsultaDosPareceresDaClassificacao(AberturaDaConsulta abe
         }, ct);
 
     public Task<Result<PaginaDaConsulta<InscricaoComParecerDto>>> ListarAsync(PedidoDeConsulta pedido, CancellationToken ct) =>
-        PaginarAsync(pedido, detalhes.DetalharAsync, ct);
+        PaginarAsync(pedido, detalhes.DetalharAsync,
+            (decisoes, itens, cancelamento) => projetor.NomearAsync(pedido.ProcessoSeletivoId, itens, decisoes, cancelamento), ct);
 
     public Task<Result<PaginaDaConsulta<IdentificadorDaInscricaoAvaliadaDto>>> ListarIdentificadoresAsync(PedidoDeConsulta pedido, CancellationToken ct) =>
         PaginarAsync(pedido, static (_, linhas, _, _) => Task.FromResult<IReadOnlyList<IdentificadorDaInscricaoAvaliadaDto>>(
-            [.. linhas.Select(static linha => new IdentificadorDaInscricaoAvaliadaDto(linha.InscricaoId, linha.NumeroDaInscricao))]), ct);
+            [.. linhas.Select(static linha => new IdentificadorDaInscricaoAvaliadaDto(linha.InscricaoId, linha.NumeroDaInscricao))]),
+            static (_, itens, _) => Task.FromResult(itens), ct);
 
+    /// <param name="completar">O que só se lê depois de registrado o acesso.</param>
     private async Task<Result<PaginaDaConsulta<TItem>>> PaginarAsync<TItem>(PedidoDeConsulta pedido,
         Func<CalculoDaClassificacao, IReadOnlyList<LinhaDoParecer>, DecisoesDaProjecao, CancellationToken, Task<IReadOnlyList<TItem>>> converter,
-        CancellationToken ct)
+        Func<DecisoesDaProjecao, IReadOnlyList<TItem>, CancellationToken, Task<IReadOnlyList<TItem>>> completar, CancellationToken ct)
     {
         Result<DecisoesDaProjecao> decisoes = await projetor.DecidirAsync(pedido.ProcessoSeletivoId, pedido.Ato, ct).ConfigureAwait(false);
         if (decisoes.IsFailure) return Result<PaginaDaConsulta<TItem>>.Failure(decisoes.Error!);
@@ -42,7 +45,8 @@ internal sealed class ConsultaDosPareceresDaClassificacao(AberturaDaConsulta abe
         if (lida.IsFailure) return Result<PaginaDaConsulta<TItem>>.ValidationFailure(lida.Errors);
         (PaginaEmMemoria<LinhaDoParecer> pagina, IReadOnlyList<TItem> itens) = lida.Value!;
         await projetor.RegistrarAsync(decisoes.Value!, pagina.Itens, ct).ConfigureAwait(false);
-        return Result<PaginaDaConsulta<TItem>>.Success(new(itens, pagina.Anterior, pagina.Proximo, pagina.Total));
+        IReadOnlyList<TItem> completos = await completar(decisoes.Value!, itens, ct).ConfigureAwait(false);
+        return Result<PaginaDaConsulta<TItem>>.Success(new(completos, pagina.Anterior, pagina.Proximo, pagina.Total));
     }
 
     private async Task<Result<PaginaConvertida<TItem>>> LerAsync<TItem>(PedidoDeConsulta pedido,

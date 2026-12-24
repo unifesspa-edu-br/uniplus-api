@@ -78,8 +78,8 @@ public sealed class ResultadoNaConsultaDosPareceresTests
         edicoes.Should().OnlyContain(static edicao => edicao.NotasDasAreas.Count == 5);
     }
 
-    [Fact(DisplayName = "A resposta escrita pela API traz tudo o que o curso mostra, na lista e na consulta de uma inscrição")]
-    public async Task ListarERelerAsync_RespostaEscrita_ResultadoDoCurso()
+    [Fact(DisplayName = "A resposta escrita pela API traz o nome e tudo o que o curso mostra, na lista e na consulta de uma inscrição")]
+    public async Task ListarERelerAsync_RespostaEscrita_NomeEResultadoDoCurso()
     {
         CenarioDaConsultaDosPareceres c = await CenarioDaConsultaDosPareceres.CriarAsync();
         RespostaDaApiDeTeste resposta = new();
@@ -88,6 +88,8 @@ public sealed class ResultadoNaConsultaDosPareceresTests
         JsonElement item = resposta.Escrever((await c.Consulta().ListarAsync(c.Pedido(), default)).Value!.Itens[0]);
         JsonElement relido = resposta.Escrever((await c.Releitura().RelerAsync(c.PedidoDaReleitura(4), default)).Value!);
 
+        item.TryGetProperty("nome", out _).Should().BeTrue();
+        relido.GetProperty("nome").GetString().Should().Be(CenarioDaConsultaDosPareceres.Nome(4));
         NomesDosCampos(relido.GetProperty("cursos")[0]).Should().Contain(
             ["situacao", "modalidades", "vaga", "colocacoesNaListaDeEspera", "desempate", "edicoes"]);
         NomesDosCampos(item.GetProperty("cursos")[0]).Should().Contain("situacao").And.NotContain("edicoes");
