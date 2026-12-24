@@ -1,8 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.ResultadoDaChamada;
 
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -12,6 +14,9 @@ internal sealed record ConfiguracaoDaVersaoDeTeste(params FaseCronograma[] Fases
     internal IReadOnlyList<EtapaProcesso> Etapas { get; init; } = [];
 
     internal IReadOnlyList<FormularioProcesso> Formularios { get; init; } = [];
+
+    /// <summary>As modalidades que cada banca atende; a banca ausente atende todas as dos testes.</summary>
+    internal ConferenciasDasBancasPorChave Conferencias { get; init; } = new([]);
 
     internal string NomeDoAto { get; init; } = CenarioDoResultadoDaChamada.NomeDoAto;
 
@@ -23,10 +28,24 @@ internal sealed record ConfiguracaoDaVersaoDeTeste(params FaseCronograma[] Fases
     /// <summary>Quando a versão passou a valer; sem ele, antes de todas as chamadas.</summary>
     internal DateTimeOffset? VigenteAPartirDe { get; init; }
 
-    internal EnvelopeReidratado ConfiguracaoReidratada() => new(
+    private static readonly string[] ModalidadesDosTestes = ["LB_EP", "LB_PPI", "LI_EP"];
+
+    internal EnvelopeReidratado ConfiguracaoReidratada() => ConfiguracaoReidratada(ComAsBancasSemDeclaracao());
+
+    // Sem modalidade declarada a banca não recebe ninguém, e a publicação do edital exige a declaração: a que o teste não declara atende todas.
+    private ConferenciasDasBancasPorChave ComAsBancasSemDeclaracao()
+    {
+        ChaveLocal[] bancas = [.. Fases.SelectMany(static fase => fase.BancasRequeridas).Select(static banca => banca.Chave)
+            .Concat(Etapas.SelectMany(static etapa => etapa.Bancas).Select(static banca => banca.Chave)).Distinct()];
+
+        return new([.. bancas.Select(chave => Conferencias.Buscar(chave) ?? new ConferenciaDaBancaDeclarada(
+            chave, [.. ModalidadesDosTestes.Select(static codigo => ModalidadeDaConvocacaoCopiada.Criar(codigo, Guid.CreateVersion7()))], []))]);
+    }
+
+    private EnvelopeReidratado ConfiguracaoReidratada(ConferenciasDasBancasPorChave conferencias) => new(
         new ConfiguracaoPublicada(
-            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, RegrasDoCatalogoDeTeste.AvancaDataUtil.Referencia(), Fases),
-            new AvaliacaoDeclarada([.. Etapas], [], null),
+            new CronogramaDeclarado(ConfiguracaoPublicadaDeTeste.Localidade, RegrasDoCatalogoDeTeste.AvancaDataUtil.Referencia(), Fases, conferencias),
+            new AvaliacaoDeclarada([.. Etapas], [], null, conferencias),
             new VagasDeclaradas([], new(1, false), false, null, null, null, null),
             new ExigenciasDeclaradas([], []),
             new ColetaDeclarada([], [], [.. Formularios], [], [], [], null),

@@ -39,6 +39,13 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// <summary>Quantas avaliações da chamada cada banca recebeu e concluiu, só com as bancas que receberam alguma.</summary>
     Task<IReadOnlyList<AvaliacoesDaBanca>> ContarPorBancaAsync(ChamadaAvaliada chamada, CancellationToken cancellationToken);
 
+    /// <summary>As avaliações das inscrições informadas na chamada, em todas as bancas, sem as carregar para alterar.</summary>
+    Task<IReadOnlyList<AvaliacaoNaAnalise>> ListarDasInscricoesAsync(
+        ChamadaAvaliada chamada, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken);
+
+    /// <summary>Os pareceres informados com os documentos, numa leitura só, sem os carregar para alterar.</summary>
+    Task<IReadOnlyList<ParecerDaBanca>> ListarPareceresAsync(IReadOnlyCollection<Guid> parecerIds, CancellationToken cancellationToken);
+
     /// <summary>Inclui o registro do histórico na transação atual, sem confirmá-la.</summary>
     void Adicionar(AtribuicaoDaAvaliacao atribuicao);
 

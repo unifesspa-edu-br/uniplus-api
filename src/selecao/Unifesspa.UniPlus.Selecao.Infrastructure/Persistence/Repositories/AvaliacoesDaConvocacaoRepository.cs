@@ -54,6 +54,21 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
                    daBanca.Key, daBanca.Count(), daBanca.Count(avaliacao => avaliacao.ParecerVigenteId != null)))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<AvaliacaoNaAnalise>> ListarDasInscricoesAsync(
+        ChamadaAvaliada chamada, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken) =>
+        await (from encaminhamento in EncaminhadosDa(chamada)
+               join avaliacao in contexto.AvaliacoesDaConvocacao on encaminhamento.Id equals avaliacao.EncaminhamentoId
+               where inscricaoIds.Contains(encaminhamento.InscricaoId)
+               select new AvaliacaoNaAnalise(
+                   encaminhamento.ConvocacaoId, encaminhamento.PrimeiraBancaDaAnaliseId, avaliacao.ParecerVigenteId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<ParecerDaBanca>> ListarPareceresAsync(
+        IReadOnlyCollection<Guid> parecerIds, CancellationToken cancellationToken) =>
+        await contexto.PareceresDaBanca.AsNoTracking().Include(parecer => parecer.Itens)
+            .Where(parecer => parecerIds.Contains(parecer.Id))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public void Adicionar(AtribuicaoDaAvaliacao atribuicao)
     {
         ArgumentNullException.ThrowIfNull(atribuicao);

@@ -183,6 +183,7 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddScoped<INumerosDasInscricoes, NumerosDasInscricoesReader>();
         services.AddScoped<IIdentificacaoDasInscricoes, IdentificacaoDasInscricoesReader>();
+        services.AddScoped<IInscricoesPorNumeroReader, InscricoesPorNumeroReader>();
     }
 
     private static void AddLeitoresDoAcompanhamentoDoProcesso(this IServiceCollection services)

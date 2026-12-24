@@ -80,6 +80,19 @@ internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra) : ICifr
         return new(await conteudo.ConfigureAwait(false), await documentos.ConfigureAwait(false), await marcacoes.ConfigureAwait(false));
     }
 
+    // O limite de chamadas ao mesmo tempo vale para todos os pareceres juntos, e não para cada um.
+    public async Task<IReadOnlyList<DecisoesDoParecer>> DecifrarDecisoesAsync(IReadOnlyList<ParecerDaBanca> pareceres, CancellationToken cancellationToken)
+    {
+        ItemDoParecer[] itens = [.. pareceres.SelectMany(static parecer => parecer.Itens.OrderBy(static item => item.Id))];
+        ConteudoDoParecer[] conteudos = await CifraEmParalelo.ExecutarAsync(
+            pareceres, (parecer, ct) => DecifrarParecerAsync(parecer.Id, parecer.Conteudo, ct), cancellationToken).ConfigureAwait(false);
+        ConteudoDoItemDoParecer[] documentos = await CifraEmParalelo.ExecutarAsync(
+            itens, (item, ct) => DecifrarItemAsync(item.Id, item.Conteudo, ct), cancellationToken).ConfigureAwait(false);
+        ILookup<Guid, ConteudoDoItemDoParecer> doParecer = itens.Zip(documentos)
+            .ToLookup(static par => par.First.ParecerId, static par => par.Second);
+        return [.. conteudos.Select(conteudo => new DecisoesDoParecer(conteudo, [.. doParecer[conteudo.ParecerId]]))];
+    }
+
     public async Task<ConteudoDoParecer> DecifrarParecerAsync(
         Guid parecerId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken)
     {
