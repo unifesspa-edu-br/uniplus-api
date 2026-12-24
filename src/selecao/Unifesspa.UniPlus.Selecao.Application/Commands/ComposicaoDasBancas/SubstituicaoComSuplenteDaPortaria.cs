@@ -46,7 +46,7 @@ public sealed class SubstituicaoComSuplenteDaPortaria(IComposicaoDaBancaReposito
         List<FieldError> erros, CancellationToken cancellationToken)
     {
         SuplenteDaPortaria novo = comando.Substituta.SuplenteDaPortaria!;
-        BancaResolvida? banca = publicadas?.Bancas.Buscar(comando.BancaId) is { Composicao: not null } publicada ? publicada : null;
+        BancaResolvida? banca = publicadas?.Bancas.ComComposicaoDeclarada(comando.BancaId);
         Result<PortariaDeDesignacao> portaria = await PortariaAsync(comando, novo, cancellationToken).ConfigureAwait(false);
         PessoaDaBanca? pessoa = PessoaDe(novo);
         erros.AddRange(ErrosDaEntrada(novo, banca, portaria));
@@ -93,7 +93,7 @@ public sealed class SubstituicaoComSuplenteDaPortaria(IComposicaoDaBancaReposito
     private Task<Contexto?> ParalelasAsync(RegistrarSubstituicaoNaBancaCommand comando, Entrada entrada, PeriodoDaSubstituicao periodo,
         CancellationToken cancellationToken) =>
         entrada.Publicadas is null || entrada.Banca is null ? Task.FromResult<Contexto?>(null) :
-            leitura.AtuacoesDaSubstitutaAsync(comando.ProcessoId, entrada.Publicadas, comando.BancaId, (entrada.Pessoa!, periodo), cancellationToken);
+            leitura.AtuacoesDaSubstitutaAsync(comando.ProcessoId, entrada.Publicadas, entrada.Banca, (entrada.Pessoa!, periodo), cancellationToken);
 
     private static List<FieldError> ConferirComInclusao(RegistrarSubstituicaoNaBancaCommand comando, ComposicaoDaBanca composicao,
         (Entrada Entrada, DesignacaoNaBanca Suplente, Contexto? Paralelas) incluida)
