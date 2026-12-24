@@ -106,5 +106,6 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<SubstituicaoComDesignacaoExistente>();
         services.AddScoped<AcessoDaConsultaDeConta>();
         services.AddScoped<LugarDaBancaNaVersao>();
+        services.AddScoped<AnalisesNaVersaoVigente>();
     }
 }

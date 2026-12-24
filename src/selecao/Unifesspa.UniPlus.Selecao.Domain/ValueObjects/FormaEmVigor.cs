@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+using System.Globalization;
+
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -14,6 +16,9 @@ public sealed record FormaEmVigor(FormaDeEncaminhamento Forma, int Revisao)
     public static FormaEmVigor SemDefinicao { get; } = new(FormaDeEncaminhamento.Manual, 0);
 
     public bool Definida => Revisao > 0;
+
+    /// <summary>O selo que a consulta devolve e a definição seguinte repete, para mostrar o que a unidade leu antes de decidir.</summary>
+    public string ETag => $"\"{Revisao.ToString(CultureInfo.InvariantCulture)}\"";
 
     /// <summary>
     /// Se definir a forma dada muda o que está registrado. A primeira definição sempre muda, mesmo quando repete a que já valia:

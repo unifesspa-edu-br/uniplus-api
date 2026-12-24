@@ -7,11 +7,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// Registra e consulta como as pessoas de cada análise são distribuídas entre as bancas. A análise é identificada pela primeira
 /// banca que o edital declara para ela.
 /// </summary>
-/// <remarks>
-/// A forma só decide o destino quando há mais de uma banca para a análise na chamada: com uma só, a pessoa vai para ela sem que a
-/// forma seja consultada. Hoje contam as bancas declaradas no processo; o cadastro de bancas pela unidade passa a contar também
-/// as cadastradas.
-/// </remarks>
 public interface IFormaDeEncaminhamentoRepository
 {
     /// <summary>

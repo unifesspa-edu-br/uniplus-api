@@ -16546,13 +16546,15 @@
         "A banca informada não existe neste processo, fase ou etapa, ou você não tem acesso a ela."
       ],
       "comoResolver": [
-        "Confira os identificadores do processo, da fase, da etapa e da banca."
+        "Confira os identificadores do processo, da fase, da etapa e da banca.",
+        "Para o modo de distribuição das pessoas, use a banca que a lista de análises da fase indica."
       ],
       "ondeAparece": [
         "Ao consultar a composição da banca",
         "Ao incluir uma pessoa na composição da banca",
         "Ao registrar a substituição na banca",
-        "Ao confirmar a composição da banca"
+        "Ao confirmar a composição da banca",
+        "Ao consultar o modo de distribuição das pessoas de uma análise"
       ]
     },
     {
