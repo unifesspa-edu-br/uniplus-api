@@ -51,11 +51,18 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IAtuacoesDaPessoaNasBancas, AtuacoesDaPessoaNasBancas>();
         services.AddScoped<IConsultaDaComposicaoDasBancas, ConsultaDaComposicaoDasBancas>();
         services.AddScoped<IUnidadeDaFaseNaVersaoVigente, UnidadeDaFaseNaVersaoVigente>();
-        services.AddScoped<IUnidadeDonaDoProcesso, UnidadeDonaDoProcesso>();
+        services.AddUnidadesDoProcessoEDasBancas();
         services.AddScoped<IFasesIniciadasDoProcesso, FasesIniciadasDoProcesso>();
         services.AddScoped<IAtosPraticadosPelasBancas, AtosPraticadosPelasBancas>();
         services.AddScoped<IFonteDaAvaliacaoIniciadaNoLugar, FonteDaAvaliacaoDaHomologacao>();
         services.AddLeitoresDoAcompanhamentoDoProcesso();
+    }
+
+    // A unidade dona do processo e a que cuida das bancas, que decidem o acesso onde a unidade da fase não decide.
+    private static void AddUnidadesDoProcessoEDasBancas(this IServiceCollection services)
+    {
+        services.AddScoped<IUnidadeDonaDoProcesso, UnidadeDonaDoProcesso>();
+        services.AddScoped<IUnidadeDasBancasNaVersaoVigente, UnidadeDasBancasNaVersaoVigente>();
     }
 
     // Scoped por simetria com SoftDelete/Auditable: depende do IUserContext scoped para preencher snapshot_by. A
