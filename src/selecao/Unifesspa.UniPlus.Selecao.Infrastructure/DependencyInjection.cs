@@ -88,6 +88,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IDocumentoAPublicarRepository, DocumentoAPublicarRepository>();
         services.AddScoped<IAtoDoProcessoRepository, AtoDoProcessoRepository>();
         services.AddScoped<IPrazoDeRecursoRepository, PrazoDeRecursoRepository>();
+        services.AddScoped<IFormaDeEncaminhamentoRepository, FormaDeEncaminhamentoRepository>();
         services.AddScoped<IDocumentoDaInscricaoRepository, DocumentoDaInscricaoRepository>();
         services.AddScoped<ICorrecaoPendenteRepository, CorrecaoPendenteRepository>();
         services.AddScoped<IRascunhoDeProcessoSeletivoRepository, RascunhoDeProcessoSeletivoRepository>();
