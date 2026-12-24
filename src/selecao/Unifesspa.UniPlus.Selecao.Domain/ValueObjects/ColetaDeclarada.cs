@@ -84,6 +84,9 @@ public sealed class ColetaDeclarada
         return Formularios.FirstOrDefault(f => f.Codigo == codigo);
     }
 
+    /// <summary>Os formulários que a pessoa é obrigada a enviar na fase.</summary>
+    public IReadOnlyList<FormularioProcesso> ObrigatoriosDaFase(Guid faseId) => [.. Formularios.Where(f => f.FaseId == faseId && f.Obrigatorio)];
+
     /// <summary>Os formulários no que as regras de alcance e de código conferem.</summary>
     public IReadOnlyList<FormularioDeclarado> FormulariosDeclarados => [.. Formularios.Select(static f => f.Declarado)];
 }

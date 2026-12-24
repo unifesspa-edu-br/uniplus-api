@@ -130,5 +130,5 @@ public sealed class AnaliseComBancasTests
     }
 
     private static BancaDaAnalise Banca(params string[] modalidades) => new(
-        Guid.CreateVersion7(), TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Heteroidentificacao), [], new FiltroDeModalidades(true, modalidades));
+        Guid.CreateVersion7(), TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Heteroidentificacao), [], new FiltroDeModalidades(true, modalidades), null);
 }
