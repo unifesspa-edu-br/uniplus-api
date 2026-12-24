@@ -25,7 +25,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <para>
 /// <b>O tipo decide o que mais o cadastro exige</b>, por uma política por tipo
 /// (<see cref="IPoliticaDoTipoDeMotivo"/>): a isenção exige o fundamento como subclassificação,
-/// os demais tipos a recusam.
+/// a análise documental admite a falta de envio, só em motivo desfavorável, e os demais a recusam.
 /// </para>
 /// <para>
 /// <b>Desativar não apaga</b> (UNI-REQ-0122). A retirada é a desativação, que impede a entrada em
@@ -46,7 +46,10 @@ public sealed class MotivoDeDecisao : EntityBase, IAuditableEntity
 
     public string Descricao { get; private set; } = string.Empty;
 
-    /// <summary>Subclassificação que o tipo define (o fundamento, na isenção); nula nos demais tipos.</summary>
+    /// <summary>
+    /// Subclassificação que o tipo define (o fundamento, na isenção) ou admite (a falta de envio, na análise
+    /// documental); nula quando o motivo não a declara.
+    /// </summary>
     public string? Subclassificacao { get; private set; }
 
     /// <summary>Se o motivo é favorável ou desfavorável à pessoa.</summary>

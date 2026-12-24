@@ -181,6 +181,22 @@ public sealed class VocabulariosController : ControllerBase
         return Ok(opcoes);
     }
 
+    /// <summary>Lista as subclassificações do motivo da análise documental com código e rótulo.</summary>
+    [HttpGet("vocabularios/subclassificacoes-analise-documental")]
+    [EndpointName("ListarSubclassificacoesDaAnaliseDocumental")]
+    [AllowAnonymous]
+    [VendorMediaType(Resource = "subclassificacao-analise-documental", Versions = [1])]
+    [ProducesResponseType(typeof(IEnumerable<CodigoComRotulo<SubclassificacaoDaAnaliseDocumental>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    public async Task<IActionResult> ListarSubclassificacoesDaAnaliseDocumental(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<CodigoComRotulo<SubclassificacaoDaAnaliseDocumental>> opcoes = await _queryBus
+            .Send(new ListarSubclassificacoesDaAnaliseDocumentalQuery(), cancellationToken)
+            .ConfigureAwait(false);
+
+        return Ok(opcoes);
+    }
+
     /// <summary>Lista os critérios de votação com código e rótulo.</summary>
     [HttpGet("vocabularios/criterios-votacao")]
     [EndpointName("ListarCriteriosDeVotacao")]

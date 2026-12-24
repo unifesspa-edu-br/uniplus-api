@@ -38,7 +38,7 @@ internal static class ErrosDosMotivosDeDecisao
         Recusa(MotivoDeDecisaoErrorCodes.SentidoNaoAdmitido, "sentido_nao_admitido", "O tipo não admite motivo neste sentido"),
         Recusa(MotivoDeDecisaoErrorCodes.SubclassificacaoObrigatoria, "subclassificacao_obrigatoria", "O tipo exige subclassificação"),
         Recusa(MotivoDeDecisaoErrorCodes.SubclassificacaoInvalida, "subclassificacao_invalida", "Subclassificação desconhecida"),
-        Recusa(MotivoDeDecisaoErrorCodes.SubclassificacaoNaoAdmitida, "subclassificacao_nao_admitida", "O tipo não tem subclassificação"),
+        Recusa(MotivoDeDecisaoErrorCodes.SubclassificacaoNaoAdmitida, "subclassificacao_nao_admitida", "Subclassificação não admitida"),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> SituacaoDoCadastro() =>

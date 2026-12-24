@@ -54,6 +54,18 @@ public sealed class ExigenciaDaAnaliseDocumentalTests
     }
 
     [Fact]
+    public void Faltas_ApenasOMotivoDeFaltaDeEnvio_Recusa()
+    {
+        ConfiguracaoDeclarada configuracao = Configuracao(Fase());
+        MotivoDeDecisao faltaDeEnvio = ProcessoParaMotivos.Motivo(TipoMotivoDeDecisao.AnaliseDocumental, "SEM_DOCUMENTOS",
+            SentidoDoMotivo.Desfavoravel, SubclassificacaoDaAnaliseDocumental.SemEnvio.Codigo());
+        LugarDaDecisao lugar = LugarDaDecisao.DaFase(configuracao.Cronograma.CronogramaFases[0].TipoFaseOrigemId);
+
+        Faltas(configuracao, MotivoDeDecisaoDoProcesso.Copiar(Guid.NewGuid(), lugar, faltaDeEnvio, 1, null))
+            .Should().ContainSingle().Which.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.CoberturaInsuficiente);
+    }
+
+    [Fact]
     public void Faltas_ApenasMotivoFavoravel_Recusa()
     {
         ConfiguracaoDeclarada configuracao = Configuracao(Fase());

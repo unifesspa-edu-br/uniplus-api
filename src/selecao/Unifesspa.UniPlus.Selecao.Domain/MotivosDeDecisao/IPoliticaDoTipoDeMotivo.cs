@@ -14,10 +14,11 @@ public interface IPoliticaDoTipoDeMotivo
     TipoMotivoDeDecisao Tipo { get; }
 
     /// <summary>
-    /// Confere e normaliza a subclassificação declarada. O tipo que a define a exige; o que não
-    /// a define a recusa, porque um valor sem significado no tipo viraria filtro que nunca casa.
+    /// Confere e normaliza a subclassificação declarada. O tipo que a define a exige ou a admite;
+    /// o que não a define a recusa, porque um valor sem significado no tipo viraria filtro que nunca casa.
+    /// O <paramref name="sentido"/> é o informado no mesmo pedido, nulo quando não veio.
     /// </summary>
-    Result<string?> ConferirSubclassificacao(string? subclassificacao);
+    Result<string?> ConferirSubclassificacao(string? subclassificacao, SentidoDoMotivo? sentido);
 
     /// <summary>Se o tipo admite motivo do <paramref name="sentido"/> informado.</summary>
     bool AdmiteSentido(SentidoDoMotivo sentido);

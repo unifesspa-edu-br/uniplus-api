@@ -15,21 +15,18 @@ public abstract class PoliticaSemSubclassificacao : IPoliticaDoTipoDeMotivo
 
     public TipoMotivoDeDecisao Tipo { get; }
 
-    public Result<string?> ConferirSubclassificacao(string? subclassificacao) =>
+    public Result<string?> ConferirSubclassificacao(string? subclassificacao, SentidoDoMotivo? sentido) =>
         string.IsNullOrWhiteSpace(subclassificacao)
             ? Result<string?>.Success(null)
             : Result<string?>.Failure(new DomainError(
                 MotivoDeDecisaoErrorCodes.SubclassificacaoNaoAdmitida,
-                $"O tipo {Tipo.Codigo()} não tem subclassificação; só o motivo da isenção da taxa a declara."));
+                $"O tipo {Tipo.Codigo()} não tem subclassificação; só os motivos da isenção da taxa e da análise documental a declaram."));
 
     public bool AdmiteSentido(SentidoDoMotivo sentido) => sentido is SentidoDoMotivo.Favoravel or SentidoDoMotivo.Desfavoravel;
 }
 
 /// <summary>Motivos da homologação das inscrições.</summary>
 public sealed class PoliticaDaHomologacaoDasInscricoes() : PoliticaSemSubclassificacao(TipoMotivoDeDecisao.HomologacaoDasInscricoes);
-
-/// <summary>Motivos da análise documental.</summary>
-public sealed class PoliticaDaAnaliseDocumental() : PoliticaSemSubclassificacao(TipoMotivoDeDecisao.AnaliseDocumental);
 
 /// <summary>Motivos da heteroidentificação.</summary>
 public sealed class PoliticaDaHeteroidentificacao() : PoliticaSemSubclassificacao(TipoMotivoDeDecisao.Heteroidentificacao);

@@ -15,7 +15,7 @@ public sealed class PoliticaDaIsencaoDaTaxa : IPoliticaDoTipoDeMotivo
 {
     public TipoMotivoDeDecisao Tipo => TipoMotivoDeDecisao.IsencaoDaTaxa;
 
-    public Result<string?> ConferirSubclassificacao(string? subclassificacao)
+    public Result<string?> ConferirSubclassificacao(string? subclassificacao, SentidoDoMotivo? sentido)
     {
         if (string.IsNullOrWhiteSpace(subclassificacao))
         {

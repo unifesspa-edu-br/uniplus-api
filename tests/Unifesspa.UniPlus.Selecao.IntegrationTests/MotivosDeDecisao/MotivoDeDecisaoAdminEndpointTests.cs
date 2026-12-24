@@ -249,6 +249,49 @@ public sealed class MotivoDeDecisaoAdminEndpointTests : IAsyncLifetime
         (await ListarCorpoAsync(client, "tipo=CLASSIFICACAO")).Should().NotContain(codigo);
     }
 
+    [Fact(DisplayName = "A análise documental aceita o motivo de quem não envia os documentos e o filtro traz só ele")]
+    public async Task Listar_FiltroPelaFaltaDeEnvio_TrazSoOMotivoComASubclassificacao()
+    {
+        using HttpClient client = await ClienteComConcessaoAsync();
+        string comSubclassificacao = Codigo();
+        string semSubclassificacao = Codigo();
+
+        using HttpResponseMessage comFaltaDeEnvio = await PostAsync(
+            client, "/api/selecao/admin/motivos-de-decisao", PayloadDaAnaliseDocumental(comSubclassificacao, "SEM_ENVIO"));
+        using HttpResponseMessage comum = await PostAsync(
+            client, "/api/selecao/admin/motivos-de-decisao", PayloadDaAnaliseDocumental(semSubclassificacao, null));
+
+        comFaltaDeEnvio.StatusCode.Should().Be(HttpStatusCode.Created, await comFaltaDeEnvio.Content.ReadAsStringAsync());
+        comum.StatusCode.Should().Be(HttpStatusCode.Created, await comum.Content.ReadAsStringAsync());
+        string filtrados = await ListarCorpoAsync(client, "tipo=ANALISE_DOCUMENTAL&subclassificacao=SEM_ENVIO");
+        filtrados.Should().Contain(comSubclassificacao).And.NotContain(semSubclassificacao);
+        using JsonDocument lidos = JsonDocument.Parse(filtrados);
+        lidos.RootElement.EnumerateArray()
+            .Single(motivo => motivo.GetProperty("codigo").GetString() == comSubclassificacao)
+            .GetProperty("subclassificacao").GetString().Should().Be("SEM_ENVIO");
+    }
+
+    [Fact(DisplayName = "POST da falta de envio em motivo favorável responde 422 no campo subclassificacao")]
+    public async Task Criar_FaltaDeEnvioEmMotivoFavoravel_RecusaNoCampo()
+    {
+        using HttpClient client = await ClienteComConcessaoAsync();
+
+        using HttpResponseMessage resposta = await PostAsync(client, "/api/selecao/admin/motivos-de-decisao", new
+        {
+            tipo = "ANALISE_DOCUMENTAL",
+            codigo = Codigo(),
+            descricao = "Documentos não apresentados no prazo",
+            subclassificacao = "SEM_ENVIO",
+            sentido = "FAVORAVEL",
+        });
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity, await resposta.Content.ReadAsStringAsync());
+        using JsonDocument doc = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
+        JsonElement erro = doc.RootElement.GetProperty("errors").EnumerateArray().Single();
+        erro.GetProperty("field").GetString().Should().Be("subclassificacao");
+        erro.GetProperty("code").GetString().Should().Be("uniplus.selecao.motivo_de_decisao.subclassificacao_nao_admitida");
+    }
+
     [Fact(DisplayName = "Token sem jti responde o 401 canônico da API, com desafio e problem+json")]
     public async Task Criar_TokenSemJti_RespondeDesafioCanonico()
     {
@@ -305,6 +348,15 @@ public sealed class MotivoDeDecisaoAdminEndpointTests : IAsyncLifetime
         codigo,
         descricao = "Renda familiar per capita acima do limite legal.",
         subclassificacao = "CADASTRO_UNICO",
+        sentido = "DESFAVORAVEL",
+    };
+
+    private static object PayloadDaAnaliseDocumental(string codigo, string? subclassificacao) => new
+    {
+        tipo = "ANALISE_DOCUMENTAL",
+        codigo,
+        descricao = "Documentos não apresentados no prazo",
+        subclassificacao,
         sentido = "DESFAVORAVEL",
     };
 
