@@ -43,6 +43,7 @@ internal sealed class CenarioDosDadosAnalisados
     internal const string FaixaEtaria = "FAIXA_ETARIA";
     internal const string IdadeNoEnvio = "IDADE_NA_DATA_DO_ENVIO";
     internal const string ParentescosDaFamilia = "PARENTESCOS_DA_FAMILIA";
+    internal const string MunicipioDeResidencia = "MUNICIPIO_RESIDENCIA";
 
     private const string Esquema = "0.0.1";
     private static readonly DateTimeOffset Instante = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
@@ -60,6 +61,7 @@ internal sealed class CenarioDosDadosAnalisados
     private readonly Dictionary<string, JsonElement> _respostas = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (JsonElement Valor, DateOnly Referencia)> _idadesGravadas = new(StringComparer.Ordinal);
     private readonly List<(string Grupo, OcorrenciaDeGrupoInscricao Pessoa)> _pessoas = [];
+    private JsonElement? _municipioGravado;
 
     internal CenarioDosDadosAnalisados(Guid? processoId = null, Guid? inscricaoId = null)
     {
@@ -128,6 +130,13 @@ internal sealed class CenarioDosDadosAnalisados
     internal CenarioDosDadosAnalisados ComIdadeGravada(string dado, int anos, DateOnly referencia)
     {
         _idadesGravadas[dado] = (JsonSerializer.SerializeToElement(anos), referencia);
+        return this;
+    }
+
+    /// <summary>O município de residência que o envio gravou.</summary>
+    internal CenarioDosDadosAnalisados ComMunicipioGravado(JsonElement municipio)
+    {
+        _municipioGravado = municipio;
         return this;
     }
 
@@ -242,6 +251,7 @@ internal sealed class CenarioDosDadosAnalisados
         Calculado(IdadeDoMembro.Idade, "Idade", TipoDoDado.Numerico),
         Calculado(IdadeDoMembro.Maioridade, "Maior de idade", TipoDoDado.SimOuNao),
         Calculado(ParentescosDaFamilia, "Parentescos na família", TipoDoDado.Opcao, QuantidadeDeValores.VariosValores),
+        Calculado(MunicipioDeResidencia, "Município de residência", TipoDoDado.Opcao),
     }.ToDictionary(static dado => dado.Codigo, StringComparer.Ordinal);
 
     private static DadoDerivadoCongelado Calculado(
@@ -266,8 +276,15 @@ internal sealed class CenarioDosDadosAnalisados
         return new(InscricaoId, 1, FormularioDaInscricao.Reidratar(_versoes[0].Id,
             PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), Pedidas(
                 _respostas.Concat((daHabilitacao ?? new Dictionary<string, string>()).Select(static r => KeyValuePair.Create(r.Key, Texto(r.Value)))), pedidas.Dados), grupos, []),
-            Gravadas(pedidas, static idade => idade.Valor), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio,
+            CalculadosGravados(pedidas), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio,
             Gravadas(pedidas, static idade => idade.Referencia)));
+    }
+
+    private Dictionary<string, JsonElement> CalculadosGravados(RespostasPedidas pedidas)
+    {
+        Dictionary<string, JsonElement> gravados = Gravadas(pedidas, static idade => idade.Valor);
+        if (_municipioGravado is { } municipio && pedidas.Dados.Contains(MunicipioDeResidencia)) gravados[MunicipioDeResidencia] = municipio;
+        return gravados;
     }
 
     private Dictionary<string, T> Gravadas<T>(RespostasPedidas pedidas, Func<(JsonElement Valor, DateOnly Referencia), T> parte) =>

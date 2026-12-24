@@ -60,7 +60,7 @@ internal sealed class DocumentosNaVersaoDaChamada
             ? Result<DocumentosApurados>.Failure(apurado.Error!)
             : Result<DocumentosApurados>.Success(new(apurado.Value!, Rotulos(respostas.Formulario.Preenchimento.Grupos),
                 RespostasAnalisadas.De(respostas.Formulario.Preenchimento, apurado.Value!.Dados),
-                CalculadosDaPessoa.Analisados(resolvidos.FormularioAvaliado, apurado.Value!.Dados)));
+                CalculadosDaPessoa.Analisados(resolvidos.FormularioAvaliado, apurado.Value!.Dados, respostas.Formulario.Derivados)));
     }
 
     private Dictionary<(string Grupo, string OcorrenciaId), string> Rotulos(
