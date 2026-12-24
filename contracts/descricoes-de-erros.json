@@ -14860,7 +14860,8 @@
         "Importação do arquivo de retorno do INEP",
         "Consulta dos envios, dos lotes de notas e das inscrições ainda sem linha",
         "Assunção de um cadastro da banca por quem avalia",
-        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz",
+        "Registro do parecer da banca sobre os documentos de um cadastro"
       ]
     },
     {
@@ -14875,7 +14876,8 @@
       "ondeAparece": [
         "Registro do parecer da banca sobre as inscrições na homologação",
         "Assunção de um cadastro da banca por quem avalia",
-        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz",
+        "Registro do parecer da banca sobre os documentos de um cadastro"
       ]
     },
     {
@@ -15438,6 +15440,19 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.envio_em_andamento",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O período de envio dos documentos e formulários desta convocação ainda não terminou, e a pessoa convocada ainda pode mudar o que enviou. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Registre o parecer a partir da data informada na mensagem."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao.filtro_de_situacao_invalido",
       "requisitos": [
         "UNI-REQ-0646"
@@ -15467,6 +15482,19 @@
       ],
       "ondeAparece": [
         "Assunção de um cadastro da banca por quem avalia",
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.ja_concluida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cadastro já tem parecer registrado e, por isso, não pode ser atribuído a outra pessoa. Nenhum cadastro do pedido foi atribuído."
+      ],
+      "comoResolver": [
+        "Se o cadastro precisa ser analisado de novo, devolva-o para nova análise antes de atribuí-lo."
+      ],
+      "ondeAparece": [
         "Atribuição e redistribuição de cadastros da banca por quem a conduz"
       ]
     },
@@ -15505,6 +15533,32 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.nao_atribuida_a_voce",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cadastro está com outra pessoa ou voltou para a lista da banca. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Atualize a lista de cadastros. Para registrar o parecer, o cadastro precisa estar com você."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.nao_concluida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cadastro ainda não tem parecer registrado, e só um cadastro com parecer pode ser devolvido para nova análise. Nada foi alterado."
+      ],
+      "comoResolver": [
+        "Atualize a lista e confira a situação do cadastro."
+      ],
+      "ondeAparece": [
+        "Devolução de um cadastro para nova análise"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao.nao_encontrada",
       "requisitos": [
         "UNI-REQ-0646"
@@ -15521,7 +15575,8 @@
         "Consulta de um cadastro da banca",
         "Abertura de um arquivo do cadastro pela banca",
         "Assunção de um cadastro da banca por quem avalia",
-        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz",
+        "Registro do parecer da banca sobre os documentos de um cadastro"
       ]
     },
     {
@@ -15535,6 +15590,33 @@
       ],
       "ondeAparece": [
         "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.precondicao_falhou",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O cadastro mudou depois que foi aberto: a pessoa convocada reenviou um documento, ou o cadastro foi alterado por outra operação. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Abra o cadastro de novo, confira os documentos e registre o parecer."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.precondicao_requerida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido não informou a versão do cadastro que foi aberta. Sem ela, o sistema não sabe se a decisão foi tomada sobre o que está no cadastro agora. Nada foi feito."
+      ],
+      "comoResolver": [
+        "Abra o cadastro de novo e repita a operação.",
+        "Para quem integra: envie no cabeçalho `If-Match` o `ETag` recebido na consulta do cadastro. O curinga `*` não é aceito."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
       ]
     },
     {
@@ -15561,6 +15643,45 @@
       ],
       "ondeAparece": [
         "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.resultado_publicado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O resultado desta chamada já foi publicado. Depois da publicação, o parecer não pode ser registrado nem alterado."
+      ],
+      "comoResolver": [
+        "Um resultado publicado só se contesta pelo recurso previsto no edital. Em caso de dúvida, procure quem conduz a banca."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.sem_envio",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A pessoa convocada não enviou os documentos, e não há o que analisar neste cadastro. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Não há parecer a registrar. Escolha outro cadastro."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.sem_item_a_decidir",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Nenhum documento deste cadastro cabe a esta banca. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Avise a presidência da banca."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
       ]
     },
     {
@@ -17480,6 +17601,84 @@
       ],
       "comoResolver": [
         "Corrija a posição da cláusula para zero ou um número maior na configuração da derivação."
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.alterada_em_outra_aba",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "As respostas salvas da lista de conferência mudaram depois que o cadastro foi aberto, por exemplo em outra aba do navegador. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Abra o cadastro de novo, confira as respostas salvas e registre o parecer."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.item_sem_marcacao",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Falta a resposta a algum item da lista de conferência. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Responda a todos os itens e registre o parecer de novo."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.lista_acima_do_limite",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A lista de conferência desta banca tem mais itens do que um parecer pode registrar. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Avise a presidência da banca, para que a lista de conferência do edital seja revista."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.marcacao_nao_se_aplica",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido responde a um item de conferência que não vale para este cadastro. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Abra o cadastro de novo e responda somente aos itens que ele apresenta."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.marcacao_repetida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O mesmo item de conferência veio com mais de uma resposta. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Informe uma só resposta para cada item."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.resposta_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A resposta informada a um item de conferência não é uma das aceitas pelo sistema. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Informe `ATENDIDO`, `NAO_ATENDIDO` ou `NAO_SE_APLICA`."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
       ]
     },
     {
@@ -24454,7 +24653,8 @@
         "Inicie uma nova inscrição no processo seletivo, enquanto as inscrições estiverem\nabertas. Ela nasce do zero, com o formulário vigente, e o primeiro envio gera\noutro número: o número da inscrição cancelada não é reaproveitado."
       ],
       "ondeAparece": [
-        "Operação do candidato sobre a inscrição já cancelada"
+        "Operação do candidato sobre a inscrição já cancelada",
+        "Registro do parecer da banca sobre os documentos de um cadastro."
       ]
     },
     {
@@ -27054,6 +27254,153 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.parecer_da_banca.aceite_com_exigencia_nao_atendida",
+      "requisitos": [
+        "UNI-REQ-0070"
+      ],
+      "oQueAconteceu": [
+        "Com as decisões informadas, falta atender uma exigência que muda o resultado do cadastro, e mesmo assim veio o motivo ou a justificativa do aceite. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Retire o motivo e o texto do aceite, ou reveja a decisão sobre o documento da exigência não atendida."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.data_nao_exigida",
+      "requisitos": [
+        "UNI-REQ-0353"
+      ],
+      "oQueAconteceu": [
+        "A decisão sobre um documento traz a data de emissão ou a de vencimento, e o edital não pede essa data para o documento. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Retire a data que o edital não pede e registre o parecer de novo."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_aceito_com_fundamentacao",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Um documento marcado como aceito veio com motivo, texto ou item do edital, que só cabem ao documento não aceito. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Retire o motivo, o texto e os itens do edital desse documento, ou mude o resultado dele."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_desconhecido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido traz a decisão sobre um documento que não está entre os que cabe à banca analisar neste cadastro. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Abra o cadastro de novo e decida somente os documentos que ele apresenta."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_do_edital_repetido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O mesmo item do edital foi citado mais de uma vez na decisão de um documento. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Cite cada item do edital uma só vez."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_repetido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O mesmo documento veio com mais de uma decisão. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Informe uma só decisão para cada documento."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_sem_acesso",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido traz a decisão sobre um documento que a pessoa avaliadora não pode abrir. Ninguém decide sobre um documento que não pode ver. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Procure quem conduz a banca, para que o cadastro passe a uma pessoa que possa abrir todos os documentos dele."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_sem_decisao",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Falta a decisão sobre algum documento do cadastro. O parecer precisa decidir todos. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Marque o resultado de cada documento e registre o parecer de novo."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.motivo_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O motivo escolhido não é um dos que o edital dá a esta banca para a decisão informada. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Escolha um dos motivos que o cadastro apresenta para a decisão."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.repetido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O parecer enviado é igual ao que já está registrado: os mesmos documentos, decisões, textos e respostas. Nada de novo foi registrado."
+      ],
+      "comoResolver": [
+        "Se a decisão não mudou, não é preciso fazer nada. Para registrar um novo parecer, mude alguma decisão ou algum texto."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.resultado_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O resultado informado para um documento não é um dos aceitos pelo sistema. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Informe `ACEITO` ou `NAO_ACEITO` em cada documento."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.parecer_da_inscricao.deferimento_sem_sugestao",
       "requisitos": [],
       "oQueAconteceu": [
@@ -27358,7 +27705,8 @@
         "Exclusão do rascunho (`DELETE /api/selecao/rascunhos-de-processos-seletivos/{id}`)",
         "Publicação do rascunho (`POST /api/selecao/rascunhos-de-processos-seletivos/{id}/publicacao`)",
         "Retificação do processo publicado (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)",
-        "Operações da inscrição (`PUT /api/selecao/processos-seletivos/{id}/inscricao`, `DELETE /api/selecao/processos-seletivos/{id}/inscricao`, `POST /api/selecao/processos-seletivos/{id}/inscricao/envio` e `POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)"
+        "Operações da inscrição (`PUT /api/selecao/processos-seletivos/{id}/inscricao`, `DELETE /api/selecao/processos-seletivos/{id}/inscricao`, `POST /api/selecao/processos-seletivos/{id}/inscricao/envio` e `POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)",
+        "Registro do parecer da banca sobre os documentos de um cadastro"
       ]
     },
     {

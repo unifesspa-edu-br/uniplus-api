@@ -9,10 +9,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Resolve os dados que uma regra cita sobre a inscrição enviada, na versão do formulário que ela fixou e com as opções de
-/// curso dela (UNI-REQ-0084): a mesma avaliação do formulário do envio, com as respostas gravadas e as páginas da inscrição
-/// dadas como concluídas, sem regra de comprovação, sem arquivo e sem consulta externa. Com duas opções, o formulário é
-/// avaliado uma vez sobre a união das ofertas, como a exigência de documento o lê.
+/// Resolve os dados que uma regra cita sobre a inscrição enviada, na versão do formulário e com as opções de curso do contexto recebido: a
+/// mesma avaliação do formulário do envio, com as respostas gravadas e as páginas dadas como concluídas, sem regra de comprovação, sem
+/// arquivo e sem consulta externa. Em geral são a versão que a inscrição fixou e as opções dela (UNI-REQ-0084); na análise da banca, a
+/// versão que a chamada segue e só a oferta de curso da convocação. Com duas opções, o formulário é avaliado uma vez sobre a união das
+/// ofertas, como a exigência de documento o lê.
 /// </summary>
 internal sealed class DadosCitadosNaVersaoFixada
 {

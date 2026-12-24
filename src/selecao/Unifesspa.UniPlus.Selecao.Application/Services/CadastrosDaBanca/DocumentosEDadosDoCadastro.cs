@@ -28,12 +28,24 @@ internal sealed record DocumentosEDadosDoCadastro(
     /// <summary>O valor desses dados: o que a pessoa candidata declarou e os dados calculados.</summary>
     internal required DadosAnalisadosLidos DadosLidos { get; init; }
 
+    /// <summary>O comprovante mais recente de cada envio cujas respostas a leitura usa, mesmo sem documento.</summary>
+    internal IReadOnlyList<Guid> ComprovantesDasRespostas { get; init; } = [];
+
+    /// <summary>Tudo de que a leitura saiu: forma a versão do cadastro, para que uma resposta enviada de novo a mude.</summary>
+    internal IReadOnlyList<Guid> ComprovantesDaRevisao => [.. ComprovantesVigentes.Union(ComprovantesDasRespostas)];
+
     /// <summary>As regras de comprovação da versão que a chamada segue, diante do que a pessoa enviou.</summary>
     internal required ComprovacaoDoCadastro Comprovacao { get; init; }
 
-    /// <summary>Os documentos que cabe à banca decidir.</summary>
+    /// <summary>Se ainda não se sabe se a pessoa passa pela etapa.</summary>
+    internal required bool PublicoIndefinido { get; init; }
+
+    /// <summary>
+    /// Os documentos que cabe à banca decidir. Enquanto não se sabe se a pessoa passa pela etapa, nenhum arquivo se abre e nenhum
+    /// documento se decide.
+    /// </summary>
     internal ItensDaAnalise ParaAAnalise(Guid etapaId, Guid avaliacaoId) => ItensDaAnalise.DaEtapa(etapaId, avaliacaoId,
-        [.. Documentos.Where(static documento => documento.PodeSerDecidido).Select(static documento => documento.ParaAAnalise())], Comprovacao);
+        PublicoIndefinido ? [] : [.. Documentos.Select(static documento => documento.ParaAAnalise())], Comprovacao);
 }
 
 /// <summary>Um documento da pessoa candidata ou de um membro, tenha sido entregue ou não.</summary>
@@ -63,12 +75,12 @@ internal sealed record DocumentoDoCadastro(DocumentoExigido Exigencia, string? G
     /// <summary>Se o documento foi entregue e quem consulta não pode abri-lo.</summary>
     internal bool SemAcesso => ConteudoPrecisaSerJulgado && !AcessoPermitido;
 
-    // A exigência que ainda não se sabe se vale não é cobrada, e o arquivo dela só se julga se puder ser aberto.
-    internal bool PodeSerDecidido => !Indefinida || (ConteudoPrecisaSerJulgado && AcessoPermitido);
-
-    /// <summary>O que este documento pede à banca: a decisão sobre ele.</summary>
-    internal ExigenciaDoCadastro ParaAAnalise() => new(
-        Exigencia.Id, OcorrenciaId, Exigencia.ExigidoNaEtapaId, Exigencia.Obrigatorio, Dispensada, TemArquivo: ConteudoPrecisaSerJulgado);
+    /// <summary>
+    /// O que este documento pede à banca. A exigência que ainda não se sabe se vale conta como as outras (UNI-REQ-0070): a que falta e a
+    /// que foi entregue precisam de decisão.
+    /// </summary>
+    internal ExigenciaDoCadastro ParaAAnalise() => new(Exigencia.Id, OcorrenciaId, Exigencia.ExigidoNaEtapaId,
+        Exigencia.Obrigatorio, Dispensada, TemArquivo: ConteudoPrecisaSerJulgado);
 }
 
 /// <summary>Um arquivo verificado de um documento.</summary>

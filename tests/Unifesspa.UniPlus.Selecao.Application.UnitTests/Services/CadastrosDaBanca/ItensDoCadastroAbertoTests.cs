@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
+using Unifesspa.UniPlus.Selecao.Domain.UnitTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -119,10 +120,10 @@ public sealed class ItensDoCadastroAbertoTests
         (dispensado.Dispensada, dispensado.ItemId, dispensado.Situacao.Codigo).Should().Be((true, null, "NAO_ENTREGUE"));
     }
 
-    [Theory(DisplayName = "A exigência que ainda não se sabe se vale não é cobrada: só tem identificador quando há arquivo para julgar")]
+    [Theory(DisplayName = "A exigência obrigatória que ainda não se sabe se vale conta como as outras: tem identificador com ou sem arquivo")]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ExigenciaIndefinida_SoEJulgadaComArquivo(bool entregue)
+    public async Task ExigenciaIndefinida_ContaComOuSemArquivo(bool entregue)
     {
         RegraDeComprovacao regra = DaEtapa((CenarioDosDadosAnalisados.RendaDeclarada, "BAIXA"));
         CadastroALer cadastro = await _cenario.ConvocarAsync(Publicar(regra));
@@ -131,7 +132,37 @@ public sealed class ItensDoCadastroAbertoTests
         ItemDoCadastroDto item = (await _cenario.ListarItensAsync(cadastro)).Itens.Should().ContainSingle().Subject;
 
         (item.Indefinida, item.Obrigatoria, item.ItemId.HasValue, item.Situacao.Codigo)
-            .Should().Be((true, true, entregue, entregue ? "ENTREGUE" : "NAO_ENTREGUE"));
+            .Should().Be((true, true, true, entregue ? "ENTREGUE" : "NAO_ENTREGUE"));
+    }
+
+    [Theory(DisplayName = "O item diz que datas o parecer informa ao aceitar o documento")]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task ItemADecidir_DizAsDatasQueOParecerInforma(bool comPrazoDeEmissao, bool comValidade)
+    {
+        PrazoDeEmissaoBuilder prazo = new();
+        ValidadeDoDocumentoBuilder validade = new();
+        RegraDeComprovacao regra = RegraDeComprovacao.CriarRegraDeDocumento(DocumentoExigidoDeTeste.Novo().NaEtapa(_cenario.Etapa.Id)
+            .ComPrazoDeEmissao((comPrazoDeEmissao ? prazo : prazo.SemPrazo()).Construir())
+            .ComValidade((comValidade ? validade : validade.NaoExige()).Construir()).Criar().Value!, 0).Value!;
+        CadastroALer cadastro = await _cenario.ConvocarAsync(Publicar(regra));
+
+        ItemDoCadastroDto item = (await _cenario.ListarItensAsync(cadastro)).Itens.Should().ContainSingle().Subject;
+
+        (item.PedeDataDeEmissao, item.PedeDataDeVencimento).Should().Be((comPrazoDeEmissao, comValidade));
+    }
+
+    [Fact(DisplayName = "Sem saber se a pessoa passa pela etapa, o documento que falta não tem identificador")]
+    public async Task PublicoIndefinido_NaoEntregueSemIdentificador()
+    {
+        CenarioDosDocumentosDoCadastro cenario = new(ExibicaoDeTeste.Quando(CenarioDosDadosAnalisados.RendaDeclarada, Operador.Igual, "BAIXA"));
+        CadastroALer cadastro = await cenario.ConvocarAsync(
+            cenario.Processo.Publicar([cenario.Etapa], Exigir(cenario.Etapa.Id, ClassificacaoDeProtecao.Pessoal)));
+
+        ItemDoCadastroDto item = (await cenario.ListarItensAsync(cadastro)).Itens.Should().ContainSingle().Subject;
+
+        (item.Situacao.Codigo, item.Indefinida, item.ItemId).Should().Be(("NAO_ENTREGUE", true, null));
     }
 
     [Fact(DisplayName = "Sem saber se a pessoa passa pela etapa, o documento entregue sai sem acesso: sem arquivo, sem envio e sem identificador")]

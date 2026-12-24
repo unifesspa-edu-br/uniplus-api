@@ -124,7 +124,13 @@ public static class FaseEfetivaDoDado
     /// agregado sobre grupo repetível.
     /// </summary>
     internal static IEnumerable<string> DependenciasDoDado(ConfiguracaoDeclarada configuracao, string dado, IReadOnlyDictionary<string, string> membroPorAgregado) =>
-        (configuracao.DerivacoesEfetivas().FirstOrDefault(r => string.Equals(r.CodigoDado, dado, StringComparison.Ordinal))?.DadosCitados ?? [])
-            .Concat(DerivadosDoSistema.Dependencias.GetValueOrDefault(dado) ?? [])
-            .Concat(membroPorAgregado.TryGetValue(dado, out string? membro) ? [membro] : []);
+        DependenciasDoDado(
+            dado,
+            configuracao.DerivacoesEfetivas().FirstOrDefault(r => string.Equals(r.CodigoDado, dado, StringComparison.Ordinal))?.DadosCitados ?? [],
+            membroPorAgregado.TryGetValue(dado, out string? membro) ? [membro] : []);
+
+    /// <summary>Junta as três origens de dependência, na configuração declarada e na publicada.</summary>
+    internal static IEnumerable<string> DependenciasDoDado(
+        string dado, IEnumerable<string> citadosPelasDerivacoes, IEnumerable<string> dadosDeMembro) =>
+        citadosPelasDerivacoes.Concat(DerivadosDoSistema.Dependencias.GetValueOrDefault(dado) ?? []).Concat(dadosDeMembro);
 }

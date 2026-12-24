@@ -7,8 +7,31 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 
-/// <summary>Os documentos de um cadastro aberto, o envio mais recente desta convocação e o valor dos dados analisados.</summary>
-internal sealed record ItensDoCadastro(IReadOnlyList<ItemDoCadastroDto> Itens, DateTimeOffset? EnviadoEm, DadosAnalisadosLidos DadosLidos);
+/// <summary>
+/// Os documentos de um cadastro aberto, como a consulta os mostra, com a leitura de que saíram. O registro do parecer usa a mesma
+/// leitura, para que o que a pessoa vê, o que ela decide e o <c>ETag</c> saiam do mesmo lugar.
+/// </summary>
+/// <param name="AvaliacaoId">O cadastro.</param>
+/// <param name="Itens">Os documentos como a consulta os mostra.</param>
+/// <param name="Analise">Os documentos que cabe à banca decidir.</param>
+/// <param name="Lido">Os documentos lidos, o valor dos dados analisados e os comprovantes que valem.</param>
+internal sealed record ItensDoCadastro(
+    Guid AvaliacaoId, IReadOnlyList<ItemDoCadastroDto> Itens, ItensDaAnalise Analise, DocumentosEDadosDoCadastro Lido)
+{
+    /// <summary>O envio mais recente de um formulário desta convocação; nulo quando nenhum foi enviado.</summary>
+    internal DateTimeOffset? EnviadoEm => Lido.EnviadoEm;
+
+    /// <summary>O identificador do item de um documento deste cadastro.</summary>
+    internal Guid ItemDe(DocumentoDoCadastro documento) =>
+        ItemDaAnalise.IdentificadorDe(AvaliacaoId, documento.Exigencia.Id, documento.OcorrenciaId);
+
+    /// <summary>Os itens com documento entregue que quem consulta não pode abrir.</summary>
+    internal IReadOnlyCollection<Guid> ItensSemAcesso() => [.. Lido.Documentos.Where(static documento => documento.SemAcesso).Select(ItemDe)];
+
+    /// <summary>Os itens cujo documento quem consulta pode abrir, entregue ou não.</summary>
+    internal IReadOnlyCollection<Guid> ItensAbriveis() =>
+        [.. Lido.Documentos.Where(static documento => documento.AcessoPermitido).Select(ItemDe)];
+}
 
 /// <summary>
 /// Monta os documentos que o cadastro aberto mostra: os das exigências que a versão da chamada liga à etapa da banca e os que ela só
@@ -30,17 +53,23 @@ public sealed class ItensDoCadastroAberto(DocumentosDoCadastro documentos)
 
     private static ItensDoCadastro Montar(CadastroALer pedido, DocumentosEDadosDoCadastro lido)
     {
-        HashSet<Guid> aDecidir = [.. lido.ParaAAnalise(pedido.Cadastro.Banca.EtapaProcessoId, pedido.AvaliacaoId)
-            .ADecidir.Select(static item => item.ItemId)];
-        return new([.. lido.Documentos.Select(documento => Item(documento, pedido, aDecidir))], lido.EnviadoEm, lido.DadosLidos);
+        ItensDaAnalise analise = lido.ParaAAnalise(pedido.Cadastro.Banca.EtapaProcessoId, pedido.AvaliacaoId);
+        Dictionary<Guid, ItemDaAnalise> aDecidir = analise.ADecidir.ToDictionary(static item => item.ItemId);
+        return new(pedido.AvaliacaoId, [.. lido.Documentos.Select(documento => Item(documento, pedido, aDecidir))], analise, lido);
     }
 
-    private static ItemDoCadastroDto Item(DocumentoDoCadastro documento, CadastroALer pedido, HashSet<Guid> aDecidir)
+    private static ItemDoCadastroDto Item(DocumentoDoCadastro documento, CadastroALer pedido, Dictionary<Guid, ItemDaAnalise> aDecidir)
     {
-        Guid itemId = ItemDaAnalise.IdentificadorDe(pedido.AvaliacaoId, documento.Exigencia.Id, documento.OcorrenciaId);
+        ItemDaAnalise? aAnalisar = aDecidir.GetValueOrDefault(
+            ItemDaAnalise.IdentificadorDe(pedido.AvaliacaoId, documento.Exigencia.Id, documento.OcorrenciaId));
         SituacaoDaEntrega situacao = Situacao(documento);
         bool soParaConferir = pedido.Exigencias.SoParaConferir.Contains(documento.Exigencia.Id);
-        ItemDoCadastroDto item = DaExigencia(documento, situacao, soParaConferir) with { ItemId = aDecidir.Contains(itemId) ? itemId : null };
+        ItemDoCadastroDto item = DaExigencia(documento, situacao, soParaConferir) with
+        {
+            ItemId = aAnalisar?.ItemId,
+            PedeDataDeEmissao = aAnalisar is { PedeDataDeEmissao: true },
+            PedeDataDeVencimento = aAnalisar is { PedeDataDeVencimento: true },
+        };
         return situacao == SituacaoDaEntrega.Entregue ? ComOsArquivos(item, documento) : item;
     }
 

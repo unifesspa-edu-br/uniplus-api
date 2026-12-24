@@ -130,12 +130,7 @@ public sealed class Inscricao : EntityBase
             : null);
 
     /// <summary>A inscrição cancelada não salva, não envia, não corrige nem adota versão: para se inscrever de novo, inicia-se outra.</summary>
-    public DomainError? ConferirNaoCancelada() =>
-        Estado.Situacao == SituacaoInscricao.Cancelada
-            ? new DomainError(
-                InscricaoErrorCodes.InscricaoCancelada,
-                "Esta inscrição foi cancelada e não pode mais ser alterada. Para participar, inicie uma nova inscrição.")
-            : null;
+    public DomainError? ConferirNaoCancelada() => EstadoDaInscricao.RecusaDaCancelada(Estado.Situacao);
 
     /// <summary>
     /// Confere o descarte do rascunho: inscrição ainda não enviada e <c>If-Match</c> corrente — a recusa definitiva vem antes da que pede releitura. A enviada

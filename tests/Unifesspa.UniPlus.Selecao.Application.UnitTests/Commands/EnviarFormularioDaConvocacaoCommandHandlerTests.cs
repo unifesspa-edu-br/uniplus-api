@@ -75,7 +75,7 @@ public sealed class EnviarFormularioDaConvocacaoCommandHandlerTests
             .Should().Equal(FormularioProcessoErrorCodes.EnvioForaDoPrazo, InscricaoErrorCodes.GrupoIdDuplicado);
     }
 
-    [Fact(DisplayName = "Trava o processo, avança a revisão, grava o envio, vincula os documentos, registra o histórico deles e emite o comprovante, nesta ordem")]
+    [Fact(DisplayName = "Trava o processo e o cadastro na banca, avança a revisão, grava o envio, vincula os documentos, registra o histórico deles e emite o comprovante, nesta ordem")]
     public async Task Handle_PedidoCorreto_GravaNaOrdem()
     {
         Result<EnvioRegistrado> enviado = await _cenario.EnviarAsync();
@@ -85,6 +85,7 @@ public sealed class EnviarFormularioDaConvocacaoCommandHandlerTests
         {
             _ = Convocacao.Processos.TravarParaLeituraAsync(Convocacao.ProcessoId, Arg.Any<CancellationToken>());
             _ = Convocacao.Consultas.ObterDonoDaUltimaPorProcessoECpfAsync(Convocacao.ProcessoId, Arg.Any<Cpf>(), Arg.Any<CancellationToken>());
+            _ = _cenario.Avaliacoes.TravarDaInscricaoParaLeituraAsync(Convocacao.InscricaoId, Arg.Any<CancellationToken>());
             _ = Convocacao.Inscricoes.TentarAvancarRevisaoAsync(Convocacao.InscricaoId, Revisao, false, Arg.Any<CancellationToken>());
             GravacoesDoEnvio();
         });

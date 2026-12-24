@@ -67,7 +67,7 @@ public sealed class ExigenciasDaEtapaDeConferenciaTests
         ConfiguracaoPublicada configuracao = ConfiguracaoPublicadaDeTeste.ComExigencias(_configuracao,
             [Regra(autodeclaracao), RegraDeComprovacao.CriarRegraDeDocumento(contracheque, 1, grupoDoFormularioParaRepeticao: "FAMILIA").Value!]);
         DadosQueAEtapaAnalisa daPreAnalise = new(null, ExigenciasDaBanca.SoDaEtapa(configuracao, _preAnalise.Id), configuracao,
-            new Dictionary<string, ClassificacaoDeProtecao>());
+            new Dictionary<string, ClassificacaoDeProtecao>(), FasePosteriorDeTeste.Nenhuma(configuracao));
         OcorrenciaDoGrupo membro = new("MAE", new Dictionary<string, DadoResolvido> { ["CATEGORIA_RENDA"] = Resolvido("ASSALARIADO") });
 
         DadosAnalisados analisados = daPreAnalise.Apurar(ComCorOuRacaEFamilia(membro));

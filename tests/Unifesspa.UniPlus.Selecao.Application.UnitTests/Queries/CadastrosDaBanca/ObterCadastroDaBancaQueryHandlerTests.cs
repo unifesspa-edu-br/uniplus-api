@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -32,19 +33,21 @@ public sealed class ObterCadastroDaBancaQueryHandlerTests
 
         CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
 
-        aberto.Should().BeEquivalentTo(SemConteudoAAnalisar(cadastro));
+        aberto.Should().BeEquivalentTo(SemConteudoAAnalisar(cenario, cadastro));
         JsonSerializer.Serialize(aberto, JsonSerializerOptions.Web).Should().NotContain("enviadoEm");
     }
 
-    private static CadastroAbertoDto SemConteudoAAnalisar(CadastroRecebido cadastro) => new(
+    private static CadastroAbertoDto SemConteudoAAnalisar(CenarioDaConsultaDosCadastros cenario, CadastroRecebido cadastro) => new(
         cadastro.Avaliacao.Id, new("LB_PPI", "LB_PPI"),
-        new(cadastro.Encaminhamento.ChamadaId, CenarioDaConsultaDosCadastros.NumeroDaChamadaRecebida), "EM_ANALISE", true, null)
+        new(cadastro.Encaminhamento.ChamadaId, CenarioDaConsultaDosCadastros.NumeroDaChamadaRecebida), "EM_ANALISE", true, null,
+        RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, cenario.ComprovantesDaLeitura(cadastro)))
     {
         MotivosDeDecisao = [],
         ItensDeConferencia = [],
         Itens = [],
         DadosDeclarados = [],
         DadosCalculados = [],
+        ImpedimentosDoParecer = [new(AvaliacaoDaConvocacaoErrorCodes.SemEnvio, AvaliacaoDaConvocacaoErrors.SemEnvio().Message)],
     };
 
     [Fact(DisplayName = "O cadastro aberto traz os documentos que a etapa analisa e o envio mais recente desta convocação")]

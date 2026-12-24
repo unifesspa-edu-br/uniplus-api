@@ -61,7 +61,7 @@ public sealed class ValorGravadoDaResposta
     internal async Task DecifrarAntecipadamenteAsync(IEnumerable<RespostaDaInscricaoRecord> linhas, CancellationToken cancellationToken)
     {
         RespostaDaInscricaoRecord[] cifradas = [.. linhas.Where(static linha => linha.ValorCifrado is not null)];
-        JsonElement[] valores = await DecifradorEmParalelo.DecifrarAsync(cifradas, LerValorAsync, cancellationToken).ConfigureAwait(false);
+        JsonElement[] valores = await CifraEmParalelo.ExecutarAsync(cifradas, LerValorAsync, cancellationToken).ConfigureAwait(false);
         foreach ((RespostaDaInscricaoRecord linha, JsonElement valor) in cifradas.Zip(valores)) _decifradas[linha] = valor;
     }
 

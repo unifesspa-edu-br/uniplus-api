@@ -19,7 +19,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>Um cadastro que a banca analisa, com os arquivos que a pessoa enviou na inscrição.</summary>
+/// <summary>Um cadastro que a banca analisa, com os arquivos que a pessoa enviou na inscrição ou na convocação.</summary>
 internal sealed record CadastroComArquivos(Guid CadastroId, Guid InscricaoId, IReadOnlyList<ArquivoDaApresentacao> Arquivos);
 
 /// <summary>
@@ -30,6 +30,9 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
 {
     private const string Ampla = "AC";
     private const string TipoDoDocumento = "LAUDO";
+
+    /// <summary>Quando a pessoa envia o formulário da convocação, depois do envio da inscrição.</summary>
+    internal static readonly DateTimeOffset EnvioNaConvocacao = ProcessoComHabilitacaoDeTeste.InicioDoEnvio.AddDays(1);
 
     private readonly DocumentoExigido _exigencia;
     private readonly Guid _ofertaCursoId;
@@ -45,6 +48,10 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     /// <param name="condicao">A resposta que faz o laudo ser exigido; sem ela, ele é exigido de todos.</param>
     internal static Task<ArquivosDoCadastroDeTeste> CriarAsync(CascadingFixture fixture, CondicaoGatilho? condicao = null) =>
         CriarAsync(fixture, TipoDeBanca.Entrevista, processo => ExigirNaEtapa(processo, processo.Etapas.Single(), condicao));
+
+    /// <summary>O laudo é pedido no formulário da habilitação, que a pessoa envia depois de convocada.</summary>
+    internal static Task<ArquivosDoCadastroDeTeste> CriarComLaudoNaConvocacaoAsync(CascadingFixture fixture) => CriarAsync(fixture, TipoDeBanca.Entrevista,
+        static processo => ExigirNaEtapa(processo, processo.Etapas.Single(), condicao: null, PapelDoFormularioDeTeste.Habilitacao));
 
     /// <summary>
     /// A análise documental, a heteroidentificação e a avaliação biopsicossocial ligadas à mesma pré-análise, com o laudo exigido na
@@ -78,8 +85,9 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         inscricao.VersaoFormularioId = Designacoes.VersaoId;
         Designacoes.Contexto.Add(inscricao);
         await Designacoes.Contexto.SaveChangesAsync();
-        IReadOnlyList<ArquivoDaApresentacao> arquivos = await EnviarAsync(inscricao, situacoes);
-        return new(await EncaminharAsync(inscricao.Id, com), inscricao.Id, arquivos);
+        Guid convocacao = await ConvocarAsync(inscricao.Id);
+        IReadOnlyList<ArquivoDaApresentacao> arquivos = await EnviarAsync(inscricao, convocacao, situacoes);
+        return new(await EncaminharAsync(convocacao, inscricao.Id, com), inscricao.Id, arquivos);
     }
 
     /// <summary>Grava, no envio da inscrição, a opção que a pessoa respondeu.</summary>
@@ -103,29 +111,33 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     public ValueTask DisposeAsync() => Leitura.DisposeAsync();
 
     // O público é o da modalidade da convocação, que o cadastro já informa: assim nenhuma resposta da inscrição o deixa indefinido.
-    private static DocumentoExigido ExigirNaEtapa(ProcessoSeletivo processo, EtapaProcesso etapa, CondicaoGatilho? condicao)
+    private static DocumentoExigido ExigirNaEtapa(ProcessoSeletivo processo, EtapaProcesso etapa, CondicaoGatilho? condicao,
+        PapelDoFormularioDeTeste formulario = PapelDoFormularioDeTeste.Inscricao)
     {
         PublicoDasEtapasDeTeste.Declarar(processo, etapa, "MODALIDADE_CONVOCACAO");
-        DocumentoExigidoDeTeste laudo = DocumentoExigidoDeTeste.Novo().NaFase(processo.CronogramaFases.Single().Id).NaEtapa(etapa.Id);
+        DocumentoExigidoDeTeste laudo = DocumentoExigidoDeTeste.Novo().NaFase(processo.CronogramaFases.Single().Id).NaEtapa(etapa.Id)
+            .NoFormulario(formulario);
         DocumentoExigido exigencia = (condicao is null ? laudo : laudo.Condicional([condicao]))
             .ComTipo(TipoDoDocumento, "Laudo médico", "SAUDE").ComBasesLegais([DocumentoExigidoBaseLegal.Criar(
                 "Lei 12.711/2012, art. 3º", TipoAbrangencia.InternaEdital, StatusBaseLegal.Resolvido, null).Value!]).Criar().Value!;
-        Result definida = processo.DefinirDocumentosExigidos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]);
+        Result definida = processo.DefinirDocumentosExigidosNosFormulariosMinimos([RegraDeComprovacao.CriarRegraDeDocumento(exigencia, 0).Value!]);
         definida.IsSuccess.Should().BeTrue(definida.Error?.Message);
         return exigencia;
     }
 
-    private async Task<IReadOnlyList<ArquivoDaApresentacao>> EnviarAsync(InscricaoRecord inscricao, SituacaoDoArquivoDoCandidato[] situacoes)
+    // O documento pertence ao envio do formulário que o pede: o da inscrição ou, quando é o da habilitação, o da convocação.
+    private async Task<IReadOnlyList<ArquivoDaApresentacao>> EnviarAsync(
+        InscricaoRecord inscricao, Guid convocacao, SituacaoDoArquivoDoCandidato[] situacoes)
     {
         UniPlusDbContext contexto = Designacoes.Contexto;
-        PreenchimentoDoFormularioRecord envio = EnvioDaInscricao(inscricao);
+        PreenchimentoDoFormularioRecord envio = IncluirEnvioDaInscricao(inscricao);
+        if (!string.Equals(_exigencia.FormularioCodigo.Valor, envio.FormularioCodigo, StringComparison.Ordinal))
+        {
+            envio = IncluirEnvioDaConvocacao(inscricao, convocacao);
+        }
+
         ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(inscricao.Id, envio.Id, _exigencia, null, null).Value!;
         ArquivoDaApresentacao[] arquivos = [.. situacoes.Select((situacao, posicao) => Arquivo(documento, situacao, posicao))];
-        contexto.PreenchimentosDoFormulario.Add(envio);
-        contexto.ComprovantesInscricao.Add(ComprovanteInscricao.Emitir(inscricao.Id, inscricao.NumeroInscricao!, envio.EnviadoEm!.Value,
-            PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), CenarioDaInscricaoGravada.Respostas(),
-                CenarioDaInscricaoGravada.SemGrupos(), []),
-            CenarioDaInscricaoGravada.Respostas(), [], ModalidadesDoEnvio.DoComprovante(null, null)));
         contexto.ApresentacoesDeDocumento.Add(documento);
         await contexto.SaveChangesAsync();
         contexto.ArquivosDaApresentacao.AddRange(arquivos);
@@ -133,16 +145,39 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         return arquivos;
     }
 
-    private PreenchimentoDoFormularioRecord EnvioDaInscricao(InscricaoRecord inscricao) => new()
+    private PreenchimentoDoFormularioRecord IncluirEnvioDaInscricao(InscricaoRecord inscricao)
+    {
+        PreenchimentoDoFormularioRecord envio = Envio(inscricao, FormulariosDoProcessoDeTeste.Inscricao, CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1));
+        Designacoes.Contexto.PreenchimentosDoFormulario.Add(envio);
+        Designacoes.Contexto.ComprovantesInscricao.Add(ComprovanteInscricao.Emitir(inscricao.Id, inscricao.NumeroInscricao!, envio.EnviadoEm!.Value,
+            SemRespostas(), CenarioDaInscricaoGravada.Respostas(), [], ModalidadesDoEnvio.DoComprovante(null, null)));
+        return envio;
+    }
+
+    private PreenchimentoDoFormularioRecord IncluirEnvioDaConvocacao(InscricaoRecord inscricao, Guid convocacao)
+    {
+        ModalidadeDoPreenchimento modalidade = new(Ampla, "Ampla concorrência");
+        PreenchimentoDoFormularioRecord envio = Envio(inscricao, _exigencia.FormularioCodigo.Valor, EnvioNaConvocacao);
+        (envio.ConvocacaoId, envio.ModalidadeCodigo, envio.ModalidadeNome) = (convocacao, modalidade.Codigo, modalidade.Nome);
+        Designacoes.Contexto.PreenchimentosDoFormulario.Add(envio);
+        Designacoes.Contexto.ComprovantesInscricao.Add(ComprovanteInscricao.EmitirDaConvocacao(inscricao.Id, inscricao.NumeroInscricao!, EnvioNaConvocacao,
+            SemRespostas(), CenarioDaInscricaoGravada.Respostas(), [], new(convocacao, envio.FormularioCodigo!, Designacoes.VersaoId, modalidade)));
+        return envio;
+    }
+
+    private static PreenchimentoDoCandidato SemRespostas() => PreenchimentoDoCandidato.Criar(
+        OpcoesDeCursoDaInscricao.Reidratar(null, null), CenarioDaInscricaoGravada.Respostas(), CenarioDaInscricaoGravada.SemGrupos(), []);
+
+    private PreenchimentoDoFormularioRecord Envio(InscricaoRecord inscricao, string formulario, DateTimeOffset enviadoEm) => new()
     {
         Id = Guid.CreateVersion7(),
         InscricaoId = inscricao.Id,
-        FormularioCodigo = FormulariosDoProcessoDeTeste.Inscricao,
+        FormularioCodigo = formulario,
         FaseChave = "fase",
         VersaoConfiguracaoId = Designacoes.VersaoId,
         Motivo = MotivoDoPreenchimento.Formulario,
         Situacao = SituacaoDoPreenchimento.Enviado,
-        EnviadoEm = CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1),
+        EnviadoEm = enviadoEm,
         CreatedAt = CenarioDeDesignacaoParaAutorizacao.Inicio,
     };
 
@@ -160,11 +195,12 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         return arquivo;
     }
 
-    private async Task<Guid> EncaminharAsync(Guid inscricaoId, DesignacaoNaBanca com)
+    private async Task<Guid> ConvocarAsync(Guid inscricaoId) => (await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(Designacoes.Contexto,
+        ProcessoComHabilitacaoDeTeste.NovaChamada(Designacoes.ProcessoId, Designacoes.VersaoId, "fase", ++_chamadas),
+        () => ProcessoComHabilitacaoDeTeste.Grupo(_ofertaCursoId, Ampla), [inscricaoId])).Single();
+
+    private async Task<Guid> EncaminharAsync(Guid convocacao, Guid inscricaoId, DesignacaoNaBanca com)
     {
-        Guid convocacao = (await ProcessoComHabilitacaoDeTeste.GravarChamadaAsync(Designacoes.Contexto,
-            ProcessoComHabilitacaoDeTeste.NovaChamada(Designacoes.ProcessoId, Designacoes.VersaoId, "fase", ++_chamadas),
-            () => ProcessoComHabilitacaoDeTeste.Grupo(_ofertaCursoId, Ampla), [inscricaoId])).Single();
         await EncaminhamentosDeTeste.IncluirAsync(
             Designacoes, Designacoes.VersaoId, new(convocacao, inscricaoId, Ampla), Leitura.Cenario.Banca.BancaId);
         await Designacoes.Contexto.SaveChangesAsync();

@@ -34,6 +34,10 @@ public sealed class ParecerDaBanca : IForensicEntity
     /// <summary>Os comprovantes de todos os envios que quem assina leu, inclusive os que não têm documento a decidir.</summary>
     public IReadOnlyList<Guid> ComprovantesConferidos => _comprovantesConferidos;
 
+    /// <summary>Se quem assinou leu exatamente estes comprovantes, em qualquer ordem. Um envio novo lido faz o parecer ser outro.</summary>
+    public bool LeuOsComprovantes(IReadOnlyCollection<Guid> comprovantes) =>
+        _comprovantesConferidos.SequenceEqual(comprovantes.Distinct().Order());
+
     /// <summary>O <see cref="ConteudoDoParecer"/> cifrado.</summary>
     public ConteudoCifradoDoParecer Conteudo { get; private init; } = null!;
 

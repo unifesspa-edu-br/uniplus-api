@@ -58,8 +58,8 @@ internal static class CpfDaInscricao
     private static async Task<Dictionary<Guid, string>> DecifrarRespostasDoCpfAsync(
         List<RespostaDoCpf> linhas, ValorGravadoDaResposta valores, CancellationToken cancellationToken)
     {
-        JsonElement[] decifradas = await DecifradorEmParalelo
-            .DecifrarAsync<byte[], JsonElement>([.. linhas.Select(static linha => linha.ValorCifrado!)],
+        JsonElement[] decifradas = await CifraEmParalelo
+            .ExecutarAsync<byte[], JsonElement>([.. linhas.Select(static linha => linha.ValorCifrado!)],
                 (cifrado, ct) => valores.DecifrarAsync(SelecaoEncryptionKeys.IdentificadoresAesGcm, cifrado, ct, nameof(Cpf)), cancellationToken)
             .ConfigureAwait(false);
 

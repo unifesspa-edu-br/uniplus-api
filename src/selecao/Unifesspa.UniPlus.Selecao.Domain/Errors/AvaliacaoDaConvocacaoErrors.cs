@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 
+using System.Globalization;
+
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -54,6 +56,22 @@ public static class AvaliacaoDaConvocacaoErrors
 
     public static DomainError NaoAtribuidaAVoce() =>
         new(AvaliacaoDaConvocacaoErrorCodes.NaoAtribuidaAVoce, "O cadastro está com outra pessoa ou voltou para a lista da banca.");
+
+    public static DomainError SemEnvio() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.SemEnvio, "Não há documentos enviados neste cadastro.");
+
+    public static DomainError ResultadoPublicado() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado, "Depois da publicação, o parecer não pode ser registrado nem alterado.");
+
+    public static DomainError EnvioEmAndamento(DateOnly primeiroDiaDaAnalise) => new(AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento,
+        $"A análise deste cadastro pode começar em {primeiroDiaDaAnalise.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, "
+        + "depois do fim do período de envio dos documentos e formulários.");
+
+    public static DomainError PrecondicaoRequerida() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoRequerida, "Abra o cadastro de novo e repita a operação.");
+
+    public static DomainError PrecondicaoFalhou() =>
+        new(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou, "Abra o cadastro de novo e confira os documentos antes de registrar.");
 
     private static string Quantidade(int cadastros) => cadastros == 1 ? "1 cadastro" : $"{cadastros} cadastros";
 }

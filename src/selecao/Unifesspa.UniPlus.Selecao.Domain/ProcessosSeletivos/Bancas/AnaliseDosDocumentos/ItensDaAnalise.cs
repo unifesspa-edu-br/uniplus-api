@@ -3,7 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosD
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 
-/// <summary>Os documentos de um cadastro que cabe à banca decidir, na ordem do comprovante de envio.</summary>
+/// <summary>Os documentos de um cadastro que cabe à banca decidir, na ordem das regras de comprovação da versão que a chamada segue.</summary>
 public sealed record ItensDaAnalise
 {
     private ItensDaAnalise(Guid etapaDaBancaId, ComprovacaoDoCadastro comprovacao, IReadOnlyList<ItemDaAnalise> aDecidir)
@@ -25,7 +25,7 @@ public sealed record ItensDaAnalise
     /// </summary>
     /// <param name="etapaDaBancaId">A etapa em que a banca atua.</param>
     /// <param name="avaliacaoId">A avaliação do cadastro.</param>
-    /// <param name="exigencias">As exigências do cadastro, na ordem do comprovante.</param>
+    /// <param name="exigencias">As exigências do cadastro, na ordem das regras.</param>
     /// <param name="comprovacao">As regras de que saem as mesmas exigências, diante do que foi enviado.</param>
     /// <exception cref="ArgumentException">
     /// Uma exigência a decidir não está nas regras: a recusa dela não mudaria o resultado, e o cadastro seria deferido por engano.

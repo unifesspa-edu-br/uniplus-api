@@ -14,13 +14,14 @@ public sealed class SituacaoDoCadastroNaBancaQueryTests
     [Theory]
     [InlineData(SituacaoDoCadastroNaBanca.Disponivel)]
     [InlineData(SituacaoDoCadastroNaBanca.EmAnalise)]
+    [InlineData(SituacaoDoCadastroNaBanca.Concluida)]
     public void NaSituacao_ConsultaAoBanco_TraduzOCalculoDaSituacao(SituacaoDoCadastroNaBanca situacao)
     {
         using Contexto contexto = CriarContexto();
 
         string sql = contexto.AvaliacoesDaConvocacao.Where(AvaliacaoDaConvocacao.NaSituacao(situacao)).ToQueryString();
 
-        sql[sql.IndexOf("WHERE", StringComparison.Ordinal)..].Should().Contain("designacao_id IS N");
+        sql[sql.IndexOf("WHERE", StringComparison.Ordinal)..].Should().Contain("parecer_vigente_id IS N");
         sql.Should().NotContain("situacao", "a situação é calculada e não tem coluna");
     }
 

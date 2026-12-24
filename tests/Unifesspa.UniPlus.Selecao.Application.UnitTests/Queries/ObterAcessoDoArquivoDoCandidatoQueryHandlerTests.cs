@@ -107,6 +107,7 @@ public sealed class ObterAcessoDoArquivoDoCandidatoQueryHandlerTests
         resultado.Value!.Url.Should().Be(new Uri("https://armazenamento.exemplo/leitura"));
         await _storage.Received(1).GerarUrlLeituraAsync(
             segundo.ChaveDefinitivaPrevista, "Arquivo 2 - Laudo médico - bbbbbbbb.pdf", Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
+        await _storage.DidNotReceiveWithAnyArgs().GerarUrlDeVisualizacaoAsync(default!, default!, default!, default, default);
     }
 
     [Fact(DisplayName = "O arquivo que some entre a busca e a releitura recebe a recusa de arquivo inexistente, e não um erro")]

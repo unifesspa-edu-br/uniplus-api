@@ -172,7 +172,7 @@ public sealed class DadosCalculadosDoCadastroTests
     {
         ComIdadeNoEnvio(_cenario);
         CadastroALer cadastro = await ConvocarAsync(_cenario, DaEtapa(ClassificacaoDeProtecao.Pessoal, (IdadeNoEnvio, 18)));
-        DadosAnalisadosLidos lidos = (await _cenario.ListarItensAsync(cadastro)).DadosLidos;
+        DadosAnalisadosLidos lidos = (await _cenario.ListarItensAsync(cadastro)).Lido.DadosLidos;
 
         IReadOnlyList<DadosCalculadosDaPessoaDto> calculados = DadosCalculadosDoCadastro.Montar(
             cadastro.Cadastro.Versao, lidos with { Permissoes = DecisoesDaProjecao.Vazia });

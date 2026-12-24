@@ -22,4 +22,7 @@ public static class ParecerDaBancaErrorCodes
     public const string ItemSemAcesso = "ParecerDaBanca.ItemSemAcesso";
 
     public const string AceiteComExigenciaNaoAtendida = "ParecerDaBanca.AceiteComExigenciaNaoAtendida";
+
+    /// <summary>O parecer enviado tem o mesmo conteúdo do que vale.</summary>
+    public const string Repetido = "ParecerDaBanca.Repetido";
 }

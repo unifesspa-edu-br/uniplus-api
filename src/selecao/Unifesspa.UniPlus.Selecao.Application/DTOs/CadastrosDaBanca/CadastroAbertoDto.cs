@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="Situacao">O código da situação do cadastro.</param>
 /// <param name="AtribuidaAMim">Se o cadastro está com quem consulta.</param>
 /// <param name="AtribuidaA">Com quem o cadastro está; só vai a quem conduz a banca, e só quando alguém está com ele.</param>
+/// <param name="ETag">A versão do cadastro lido, a informar no <c>If-Match</c> do registro. Vai no cabeçalho <c>ETag</c>, e não no corpo.</param>
 /// <param name="MotivosDeDecisao">Os motivos que o edital da chamada dá à banca, por tipo e código.</param>
 /// <param name="ItensDeConferencia">Os itens a conferir neste cadastro, na ordem do edital da chamada.</param>
 public sealed record CadastroAbertoDto(
@@ -22,11 +23,15 @@ public sealed record CadastroAbertoDto(
     ChamadaDoCadastroDto Chamada,
     [property: AceitaCodigosDe<SituacaoDoCadastroNaBanca>] string Situacao,
     bool AtribuidaAMim,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AvaliadorDoCadastroDto? AtribuidaA)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AvaliadorDoCadastroDto? AtribuidaA,
+    [property: JsonIgnore] string ETag)
 {
     public required IReadOnlyList<MotivoParaDecidirDto> MotivosDeDecisao { get; init; }
 
     public required IReadOnlyList<ItemAConferirDto> ItensDeConferencia { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ParecerVigenteDto? ParecerVigente { get; init; }
 
     /// <summary>Os documentos que a banca analisa ou só confere, entregues ou não: os da pessoa candidata e os das pessoas da família, na ordem do edital.</summary>
     public required IReadOnlyList<ItemDoCadastroDto> Itens { get; init; }
@@ -49,7 +54,21 @@ public sealed record CadastroAbertoDto(
     /// dado a mostrar.
     /// </summary>
     public required IReadOnlyList<DadosCalculadosDaPessoaDto> DadosCalculados { get; init; }
+
+    /// <summary>
+    /// O que impede agora quem consulta de registrar o parecer, com os códigos e as mensagens que o registro daria; vazia quando
+    /// nada impede. Serve para avisar antes: quem decide é o registro.
+    /// </summary>
+    public required IReadOnlyList<ImpedimentoDoParecerDto> ImpedimentosDoParecer { get; init; }
+
+    public bool PodeRegistrarParecer => ImpedimentosDoParecer.Count == 0;
 }
+
+/// <param name="Codigo">O código da recusa.</param>
+/// <param name="Mensagem">O texto da recusa.</param>
+/// <param name="ItemId">O documento a que a recusa se refere; ausente quando ela é do cadastro inteiro.</param>
+public sealed record ImpedimentoDoParecerDto(
+    string Codigo, string Mensagem, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ItemId = null);
 
 /// <param name="MotivoDeDecisaoId">O identificador que o parecer recebe para citar o motivo.</param>
 /// <param name="Tipo">O tipo da decisão que o motivo fundamenta.</param>
@@ -61,4 +80,10 @@ public sealed record MotivoParaDecidirDto(Guid MotivoDeDecisaoId, CodigoComRotul
 
 /// <param name="Chave">A chave do item na lista da banca.</param>
 /// <param name="Texto">O que conferir.</param>
-public sealed record ItemAConferirDto(string Chave, string Texto);
+public sealed record ItemAConferirDto(string Chave, string Texto)
+{
+    /// <summary>A resposta já registrada para o item; ausente enquanto ele não foi marcado.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [AceitaCodigosDe<RespostaDaConferencia>]
+    public string? Resposta { get; init; }
+}

@@ -32,7 +32,8 @@ public sealed class EmissaoDoAcessoAoArquivo
         _clock = clock;
     }
 
-    public async Task<Result<AcessoArquivoDoCandidatoDto>> EmitirAsync(ArquivoDaApresentacao arquivo, CancellationToken cancellationToken)
+    public async Task<Result<AcessoArquivoDoCandidatoDto>> EmitirAsync(
+        ArquivoDaApresentacao arquivo, FormaDeEntregaDoArquivo forma, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(arquivo);
 
@@ -46,7 +47,7 @@ public sealed class EmissaoDoAcessoAoArquivo
         // O arquivo saiu da inscrição entre a busca e a releitura: para quem pede é o mesmo que não existir.
         return nome is null
             ? Result<AcessoArquivoDoCandidatoDto>.Failure(AcessoAoDocumentoDaInscricao.ArquivoNaoEncontrado)
-            : await EmitirComONomeAsync(arquivo.ChaveDefinitiva, nome, cancellationToken).ConfigureAwait(false);
+            : await EmitirComONomeAsync(arquivo.ChaveDefinitiva, nome, arquivo.TipoDeMidia, forma, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>O nome que a listagem da inscrição informa para o arquivo: o download usa o mesmo nome que a tela mostra.</summary>
@@ -59,10 +60,13 @@ public sealed class EmissaoDoAcessoAoArquivo
     /// Emite o acesso com o nome que quem chama mostra para o arquivo. Quem chama já conferiu que o arquivo está verificado e que a pessoa
     /// pode abri-lo.
     /// </summary>
-    internal async Task<Result<AcessoArquivoDoCandidatoDto>> EmitirComONomeAsync(string chave, string nome, CancellationToken cancellationToken)
+    internal async Task<Result<AcessoArquivoDoCandidatoDto>> EmitirComONomeAsync(
+        string chave, string nome, string tipoDeMidia, FormaDeEntregaDoArquivo forma, CancellationToken cancellationToken)
     {
         DateTimeOffset emitidoEm = _clock.GetUtcNow();
-        string url = await _storage.GerarUrlLeituraAsync(chave, nome, PrazosDoArquivoEnviado.Leitura, cancellationToken).ConfigureAwait(false);
+        string url = await (forma == FormaDeEntregaDoArquivo.ParaVer
+            ? _storage.GerarUrlDeVisualizacaoAsync(chave, nome, tipoDeMidia, PrazosDoArquivoEnviado.Leitura, cancellationToken)
+            : _storage.GerarUrlLeituraAsync(chave, nome, PrazosDoArquivoEnviado.Leitura, cancellationToken)).ConfigureAwait(false);
 
         return Result<AcessoArquivoDoCandidatoDto>.Success(
             new AcessoArquivoDoCandidatoDto(new Uri(url, UriKind.Absolute), emitidoEm.Add(PrazosDoArquivoEnviado.Leitura)));

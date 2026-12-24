@@ -62,6 +62,11 @@ internal sealed class InstrucaoDeBloqueio
         new("SELECT 1 FROM selecao.avaliacoes_da_convocacao avaliacao JOIN selecao.encaminhamentos_da_convocacao encaminhamento " +
             "ON encaminhamento.id = avaliacao.encaminhamento_id WHERE avaliacao.id = ANY({1}) AND encaminhamento.banca_id = {2} ORDER BY avaliacao.id FOR NO KEY UPDATE OF avaliacao");
 
+    /// <summary>As avaliações da inscrição, na ordem do identificador: quem reenvia documentos espera quem está decidindo sobre eles.</summary>
+    public static InstrucaoDeBloqueio AvaliacoesDaInscricaoCompartilhadas { get; } =
+        new("SELECT 1 FROM selecao.avaliacoes_da_convocacao avaliacao JOIN selecao.encaminhamentos_da_convocacao encaminhamento " +
+            "ON encaminhamento.id = avaliacao.encaminhamento_id WHERE encaminhamento.inscricao_id = {1} ORDER BY avaliacao.id FOR SHARE OF avaliacao");
+
     /// <summary>A linha do rascunho, exclusiva: quem substitui, exclui ou publica o rascunho.</summary>
     public static InstrucaoDeBloqueio RascunhoExclusivo { get; } =
         new("SELECT 1 FROM selecao.rascunhos_processos_seletivos WHERE id = {1} FOR UPDATE");

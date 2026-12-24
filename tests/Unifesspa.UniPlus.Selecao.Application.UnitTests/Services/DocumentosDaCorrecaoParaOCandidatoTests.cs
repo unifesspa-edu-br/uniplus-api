@@ -111,7 +111,8 @@ public sealed class DocumentosDaCorrecaoParaOCandidatoTests
         IArquivoDoCandidatoStorage storage = Substitute.For<IArquivoDoCandidatoStorage>();
         storage.GerarUrlLeituraAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>())
             .Returns("https://armazenamento.exemplo/leitura");
-        Result<AcessoArquivoDoCandidatoDto> resultado = await new EmissaoDoAcessoAoArquivo(Leitura(), storage, TimeProvider.System).EmitirAsync(arquivo, CancellationToken.None);
+        Result<AcessoArquivoDoCandidatoDto> resultado = await new EmissaoDoAcessoAoArquivo(Leitura(), storage, TimeProvider.System)
+            .EmitirAsync(arquivo, FormaDeEntregaDoArquivo.ParaBaixar, CancellationToken.None);
         resultado.IsSuccess.Should().BeTrue();
         await storage.Received(1).GerarUrlLeituraAsync(arquivo.ChaveDefinitiva!, "Arquivo 1 - Laudo - aaaaaaaa.pdf", Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
     }

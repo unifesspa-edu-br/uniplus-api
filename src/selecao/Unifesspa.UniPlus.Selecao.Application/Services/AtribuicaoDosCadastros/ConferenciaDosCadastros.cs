@@ -13,7 +13,7 @@ internal sealed record CadastrosConferidos(IReadOnlyList<AvaliacaoDaConvocacao> 
 /// <summary>
 /// Confere os cadastros do pedido, lidos depois dos bloqueios. O papel da banca e o limite são os da versão que a chamada de cada um segue.
 /// O cadastro não encontrado só deixa fora das demais conferências a si próprio; sem designação de destino, não se confere o que depende
-/// dela.
+/// dela. O cadastro que já tem parecer é recusado com ou sem destino.
 /// </summary>
 public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso configuracoes, IAvaliacoesDaConvocacaoRepository avaliacoes)
 {
@@ -30,10 +30,9 @@ public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso config
             .. encontrados.Where(cadastro => preparada.AtribuicoesAntesDaEspera.GetValueOrDefault(cadastro.Avaliacao.Id) != cadastro.Avaliacao.AtribuicaoVigenteId)
                 .Select(static cadastro => cadastro.Pedido.Recusado(AvaliacaoDaConvocacaoErrors.AtribuicaoMudou())),
         ];
-        if (destino is not null)
-        {
-            recusas.AddRange(await RecusasPeloDestinoAsync(encontrados, destino, cancellationToken).ConfigureAwait(false));
-        }
+        recusas.AddRange(destino is null
+            ? RecusasPorParecerRegistrado(encontrados)
+            : await RecusasPeloDestinoAsync(encontrados, destino, cancellationToken).ConfigureAwait(false));
 
         return new([.. encontrados.Select(static cadastro => cadastro.Avaliacao)], recusas);
     }
@@ -66,6 +65,12 @@ public sealed class ConferenciaDosCadastros(ConfiguracaoVigenteDoProcesso config
 
         return distribuicoes;
     }
+
+    private static IEnumerable<FieldError> RecusasPorParecerRegistrado(List<Encontrado> encontrados) =>
+        from cadastro in encontrados
+        let recusa = cadastro.Avaliacao.RecusaPorParecerRegistrado()
+        where recusa is not null
+        select cadastro.Pedido.Recusado(recusa);
 
     private async Task<IEnumerable<FieldError>> RecusasPeloDestinoAsync(List<Encontrado> encontrados, DesignacaoNaBanca destino,
         CancellationToken cancellationToken)

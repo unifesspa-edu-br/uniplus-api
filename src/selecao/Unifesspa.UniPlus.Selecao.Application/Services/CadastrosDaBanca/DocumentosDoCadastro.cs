@@ -4,7 +4,6 @@ using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
-using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -51,6 +50,8 @@ public sealed class DocumentosDoCadastro(AcessoAoConteudoDoCadastro acesso, Leit
             .Concat(lido.Envios.ComprovantesDaConvocacao.Select(static comprovante => comprovante.Id)).Distinct()])
         {
             Comprovacao = apurado.Etapa.Comprovacao,
+            PublicoIndefinido = apurado.Etapa.PublicoIndefinido,
+            ComprovantesDasRespostas = [.. lido.Envios.ComprovantesDasRespostas.Select(static comprovante => comprovante.Id)],
             DadosLidos = new(apurado.Respostas, apurado.Calculados, apurado.Rotulos, permissoes),
         };
     }
@@ -77,8 +78,7 @@ public sealed class DocumentosDoCadastro(AcessoAoConteudoDoCadastro acesso, Leit
             CadastroALer[] todos = [.. cadastros];
             (ConfiguracaoVigente versao, BancaDaEtapa banca, _) = todos[0].Cadastro;
             EtapaProcesso etapa = versao.Configuracao.Avaliacao.Etapas.Single(etapa => etapa.Id == banca.EtapaProcessoId);
-            return new(versao, new(etapa.CondicaoDoPublico, todos[0].Exigencias, versao.Configuracao,
-                ProtecaoVigenteDasExigenciasDoProcesso.ClassificacaoDosDerivados(versao.DadosDerivados)), todos);
+            return new(versao, RegraDosDadosDaEtapa.Da(versao, etapa, todos[0].Exigencias), todos);
         }
 
         internal IEnumerable<(NaturezaDoItem, ClassificacaoDeProtecao)> Classes() =>

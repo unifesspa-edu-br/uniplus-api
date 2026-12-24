@@ -33,7 +33,7 @@ public sealed class AberturaDoArquivoDoCadastro(AcessoAoCadastro cadastros, IDoc
         if (arquivo is null) return NaoEncontrado();
 
         await conteudo.RegistrarAberturaDoArquivoAsync(leitor, arquivo.Id, cancellationToken).ConfigureAwait(false);
-        return await EmitirAsync(arquivo, new(query.AvaliacaoId, cadastro), leitor, cancellationToken).ConfigureAwait(false);
+        return await EmitirAsync(arquivo, new(query.AvaliacaoId, cadastro), query.Forma, leitor, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<ArquivoDaApresentacao?> QuePodeSerAbertoAsync(
@@ -57,7 +57,8 @@ public sealed class AberturaDoArquivoDoCadastro(AcessoAoCadastro cadastros, IDoc
     }
 
     private async Task<Result<AcessoArquivoDoCandidatoDto>> EmitirAsync(ArquivoDaApresentacao arquivo,
-        (Guid AvaliacaoId, CadastroNaVersao NaVersao) cadastro, LeitorDosCadastros leitor, CancellationToken cancellationToken)
+        (Guid AvaliacaoId, CadastroNaVersao NaVersao) cadastro, FormaDeEntregaDoArquivo forma, LeitorDosCadastros leitor,
+        CancellationToken cancellationToken)
     {
         Result<ItensDoCadastro> mostrados = await itens
             .ListarAsync(cadastro.AvaliacaoId, cadastro.NaVersao, leitor, cancellationToken).ConfigureAwait(false);
@@ -66,8 +67,8 @@ public sealed class AberturaDoArquivoDoCadastro(AcessoAoCadastro cadastros, IDoc
         ArquivoDoItemDto? mostrado = mostrados.Value!.Itens.SelectMany(static item => item.Arquivos ?? [])
             .FirstOrDefault(doItem => doItem.ArquivoId == arquivo.Id);
         return mostrado is not null && arquivo.ChaveDefinitiva is { } chave
-            ? await emissao.EmitirComONomeAsync(
-                chave, $"{mostrado.Rotulo}.{FormatosDoArquivoDoCandidato.Extensao(arquivo.Formato)}", cancellationToken).ConfigureAwait(false)
+            ? await emissao.EmitirComONomeAsync(chave, $"{mostrado.Rotulo}.{FormatosDoArquivoDoCandidato.Extensao(arquivo.Formato)}",
+                arquivo.TipoDeMidia, forma, cancellationToken).ConfigureAwait(false)
             : NaoEncontrado();
     }
 

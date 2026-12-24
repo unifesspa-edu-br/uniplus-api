@@ -41,4 +41,19 @@ public static class AvaliacaoDaConvocacaoErrorCodes
 
     /// <summary>Quem quer registrar o parecer não tem o cadastro.</summary>
     public const string NaoAtribuidaAVoce = "AvaliacaoDaConvocacao.NaoAtribuidaAVoce";
+
+    /// <summary>A pessoa convocada não enviou os documentos, e não há o que analisar.</summary>
+    public const string SemEnvio = "AvaliacaoDaConvocacao.SemEnvio";
+
+    /// <summary>Já saiu o resultado da etapa ou da fase da banca, e o parecer não muda mais.</summary>
+    public const string ResultadoPublicado = "AvaliacaoDaConvocacao.ResultadoPublicado";
+
+    /// <summary>A pessoa convocada ainda pode enviar ou mudar os documentos e os formulários da convocação.</summary>
+    public const string EnvioEmAndamento = "AvaliacaoDaConvocacao.EnvioEmAndamento";
+
+    /// <summary>A operação sobre o cadastro não informou a versão que foi lida.</summary>
+    public const string PrecondicaoRequerida = "AvaliacaoDaConvocacao.PrecondicaoRequerida";
+
+    /// <summary>O cadastro mudou depois da leitura que a operação informa.</summary>
+    public const string PrecondicaoFalhou = "AvaliacaoDaConvocacao.PrecondicaoFalhou";
 }

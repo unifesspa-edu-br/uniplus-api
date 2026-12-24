@@ -26,9 +26,17 @@ public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastr
     public async Task<CadastroRecebido?> ObterAsync(CadastrosVisiveis visiveis, Guid avaliacaoId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(visiveis);
-        List<AvaliacaoDaConvocacao> encontrada = await Avaliacoes(visiveis, SemFiltro)
-            .Where(avaliacao => avaliacao.Id == avaliacaoId).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return (await ComEncaminhamentoAsync(encontrada, cancellationToken).ConfigureAwait(false)).SingleOrDefault();
+        var encontrada = await Avaliacoes(visiveis, SemFiltro)
+            .Where(avaliacao => avaliacao.Id == avaliacaoId)
+            .Select(avaliacao => new { Avaliacao = avaliacao, Versao = EF.Property<uint>(avaliacao, "Version") })
+            .SingleOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+        if (encontrada is null)
+        {
+            return null;
+        }
+
+        CadastroRecebido recebido = (await ComEncaminhamentoAsync([encontrada.Avaliacao], cancellationToken).ConfigureAwait(false)).Single();
+        return recebido with { VersaoDaAvaliacao = encontrada.Versao };
     }
 
     public async Task<IReadOnlyList<OrigemDosCadastros>> ListarOrigensAsync(CadastrosVisiveis visiveis, CancellationToken cancellationToken)

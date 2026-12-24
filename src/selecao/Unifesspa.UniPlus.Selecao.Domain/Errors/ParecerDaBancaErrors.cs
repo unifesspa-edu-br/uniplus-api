@@ -61,4 +61,6 @@ public static class ParecerDaBancaErrors
 
     public static DomainError AceiteComExigenciaNaoAtendida() =>
         new(ParecerDaBancaErrorCodes.AceiteComExigenciaNaoAtendida, "Há exigência não atendida. Retire o motivo e o texto do aceite.");
+
+    public static DomainError Repetido() => new(ParecerDaBancaErrorCodes.Repetido, "Mude alguma decisão ou algum texto para registrar de novo.");
 }

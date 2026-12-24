@@ -24,8 +24,12 @@ public sealed class FiltroPedidoDeCadastrosTests
     public void Resolver_SemFiltro_NaoRestringe(string? vazio) =>
         FiltroPedidoDeCadastros.Resolver(vazio, vazio, null).Value.Should().Be(new FiltroDeCadastros(null, null, null));
 
+    [Fact]
+    public void Resolver_Concluida_FiltraPelosCadastrosComParecer() =>
+        FiltroPedidoDeCadastros.Resolver("CONCLUIDA", null, null).Value!.Situacao.Should().Be(SituacaoDoCadastroNaBanca.Concluida);
+
     [Theory]
-    [InlineData("CONCLUIDA")]
+    [InlineData("DEVOLVIDA")]
     [InlineData("EmAnalise")]
     [InlineData("2")]
     public void Resolver_SituacaoDesconhecida_RecusaNoCampo(string situacao)

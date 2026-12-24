@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.AcessoAosDadosDoProcesso;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static ArquivosDoCadastroDeTeste;
 
@@ -36,6 +37,24 @@ public sealed class AcessoAoArquivoDaAvaliacaoEndpointTests(CascadingFixture fix
             .And.NotContain("Laudo").And.NotContain(arquivo.HashSha256![..8]);
         RegistroDecisaoAcesso abertura = AberturasRegistradas(cenario).Should().ContainSingle().Subject;
         (abertura.Permitido, abertura.ResourceId, abertura.Permissao).Should().Be((true, (Guid?)arquivo.Id, PermissaoSelecao.AvaliacoesAvaliar.Codigo));
+    }
+
+    [Fact(DisplayName = "O arquivo que a pessoa enviou no formulário da convocação aparece no cadastro e abre, e o acesso fica registrado")]
+    public async Task Abrir_ArquivoEnviadoNaConvocacao_EmiteOEnderecoERegistraOAcesso()
+    {
+        await using ArquivosDoCadastroDeTeste cenario = await CriarComLaudoNaConvocacaoAsync(fixture);
+        CadastroComArquivos cadastro = await cenario.NovoAsync(await cenario.Leitura.HabilitarAsync(), SituacaoDoArquivoDoCandidato.Verificado);
+        Guid arquivo = cadastro.Arquivos.Single().Id;
+
+        JsonElement laudo = (await ItensAsync(cenario, cadastro)).Should().ContainSingle().Subject;
+        string endereco = await EnderecoAsync(cenario, Caminho(cadastro.CadastroId, arquivo));
+
+        laudo.GetProperty("formularioCodigo").GetString().Should().Be(FormulariosDoProcessoDeTeste.Habilitacao);
+        laudo.GetProperty("envio").GetProperty("enviadoEm").GetDateTimeOffset().Should().Be(EnvioNaConvocacao);
+        laudo.GetProperty("arquivos").EnumerateArray().Should().ContainSingle().Which.GetProperty("arquivoId").GetGuid().Should().Be(arquivo);
+        endereco.Should().NotBeEmpty();
+        RegistroDecisaoAcesso abertura = AberturasRegistradas(cenario).Should().ContainSingle().Subject;
+        (abertura.Permitido, abertura.ResourceId, abertura.Permissao).Should().Be((true, (Guid?)arquivo, PermissaoSelecao.AvaliacoesAvaliar.Codigo));
     }
 
     [Fact(DisplayName = "Todos os arquivos que o cadastro mostra abrem")]
@@ -95,6 +114,20 @@ public sealed class AcessoAoArquivoDaAvaliacaoEndpointTests(CascadingFixture fix
         (await conducao.Leitura.CorpoAsync(Caminho(conduzido.CadastroId, conduzido.Arquivos.Single().Id), Tipo))
             .TryGetProperty("url", out _).Should().BeTrue();
         AberturasRegistradas(avaliacao).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A forma pedida decide a disposição do endereço, e o código não publicado é recusado como valor inválido")]
+    public async Task Abrir_ComAForma_EmiteParaVerOuRecusaOCodigo()
+    {
+        await using ArquivosDoCadastroDeTeste cenario = await CriarAsync(fixture);
+        CadastroComArquivos cadastro = await cenario.NovoAsync(await cenario.Leitura.HabilitarAsync(), SituacaoDoArquivoDoCandidato.Verificado);
+        string caminho = Caminho(cadastro.CadastroId, cadastro.Arquivos.Single().Id);
+
+        (await EnderecoAsync(cenario, $"{caminho}?forma=PARA_VER")).Should().Contain("response-content-disposition=inline");
+        (await EnderecoAsync(cenario, caminho)).Should().Contain("response-content-disposition=attachment");
+        using HttpResponseMessage recusa = await cenario.Leitura.ObterAsync($"{caminho}?forma=ParaVer");
+        recusa.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await AssuncaoPelaRotaDeTeste.CorpoAsync(recusa)).GetProperty("code").GetString().Should().Be("uniplus.requisicao.valor_invalido");
     }
 
     [Fact(DisplayName = "Com as três etapas ligadas à pré-análise, a análise documental mostra e abre o laudo só para conferir, e a heteroidentificação não")]

@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>A identidade e a conta da inscrição, sem ler seu conteúdo.</summary>
@@ -19,7 +20,11 @@ public sealed record VinculoDaInscricao(
     SituacaoInscricao Situacao,
     Guid VersaoFormularioId,
     Guid? OfertaCursoId,
-    Guid? OfertaCursoSegundaOpcaoId);
+    Guid? OfertaCursoSegundaOpcaoId)
+{
+    /// <summary>A mesma recusa da inscrição cancelada, para quem só leu o vínculo.</summary>
+    public DomainError? ConferirNaoCancelada() => EstadoDaInscricao.RecusaDaCancelada(Situacao);
+}
 
 /// <summary>
 /// O mínimo de uma inscrição enviada para quem opera o processo: identidade, número, situação, versão do formulário, cursos escolhidos, nome e o

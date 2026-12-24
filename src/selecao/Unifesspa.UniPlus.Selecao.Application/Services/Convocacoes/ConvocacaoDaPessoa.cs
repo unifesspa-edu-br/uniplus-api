@@ -22,6 +22,10 @@ public sealed record ConvocacaoDaPessoa(
         Convocacao.Id, Convocacao.VersaoConfiguracaoId, Convocacao.FaseChave,
         new(Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, Convocacao.GrupoDeVagasDeOrigem.ModalidadeNome));
 
+    /// <summary>O último instante em que a pessoa convocada envia algo: o fim da chamada ou o de um formulário que termine depois.</summary>
+    public DateTimeOffset FimDoEnvio() => Formularios.Aggregate(Convocacao.PeriodoDeEnvio.Fim,
+        static (fim, pedido) => pedido.Prazo.Fim is { } doFormulario && doFormulario > fim ? doFormulario : fim);
+
     /// <summary>
     /// O curso pelo qual a pessoa foi convocada, como a versão fixada na chamada o nomeia: a mudança de nome numa versão
     /// posterior não alcança quem já foi convocado.

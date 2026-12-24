@@ -22,6 +22,7 @@ public sealed class ErrosDaAvaliacaoDaConvocacaoTests
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.Repetida, 422, "uniplus.selecao.avaliacao.repetida", "Cadastro repetido")]
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.JustificativaInvalida, 422, "uniplus.selecao.avaliacao.justificativa_invalida", "Justificativa inválida")]
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.DestinoIndisponivel, 422, "uniplus.selecao.avaliacao.destino_indisponivel", "Pessoa escolhida indisponível")]
+    [InlineData(AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento, 409, "uniplus.selecao.avaliacao.envio_em_andamento", "O período de envio ainda não terminou")]
     [InlineData(AvaliacaoDaConvocacaoErrorCodes.AtribuicaoMudou, 409, "uniplus.selecao.avaliacao.atribuicao_mudou", "A atribuição do cadastro mudou")]
     [InlineData(FiltroPedidoDeCadastros.SituacaoInvalida, 400, "uniplus.selecao.avaliacao.filtro_de_situacao_invalido", "Situação do filtro inválida")]
     public void Resolver_RecusaDosCadastrosDaBanca_DevolveOContrato(string codigo, int status, string codigoPublico, string titulo)

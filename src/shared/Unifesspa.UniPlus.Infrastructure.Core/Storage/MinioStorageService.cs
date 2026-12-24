@@ -23,15 +23,6 @@ public sealed class MinioStorageService : IStorageService
 
     private const string PrefixoDeMetadado = "x-amz-meta-";
 
-    /// <summary>
-    /// Tipos que o navegador exibe sozinho: abrem na aba que o link abriu, em vez de virar download
-    /// com a aba em branco. Os demais (modelos editáveis, por exemplo) só servem baixados.
-    /// </summary>
-    private static readonly HashSet<string> TiposExibidosNoNavegador = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "application/pdf",
-    };
-
     private readonly IMinioClient _minioClient;
     private readonly IMinioClient _presignClient;
     private readonly IHttpClientFactory _httpClientFactory;
@@ -204,7 +195,7 @@ public sealed class MinioStorageService : IStorageService
         ArgumentException.ThrowIfNullOrWhiteSpace(nome);
 
         string tipo = contentType.Split(';', 2)[0].Trim();
-        string disposicao = entrega == DisposicaoDoObjetoPublico.SegundoOTipo && TiposExibidosNoNavegador.Contains(tipo) ? "inline" : "attachment";
+        string disposicao = entrega == DisposicaoDoObjetoPublico.SegundoOTipo && ContentDispositionParaVer.TiposExibidosNoNavegador.Contains(tipo) ? "inline" : "attachment";
 
         string composto = nome.Normalize(NormalizationForm.FormC);
         string semAcento = string.Concat(composto

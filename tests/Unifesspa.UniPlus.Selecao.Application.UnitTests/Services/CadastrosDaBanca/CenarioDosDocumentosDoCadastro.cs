@@ -113,11 +113,11 @@ internal sealed class CenarioDosDocumentosDoCadastro
 
     /// <summary>O que a pessoa declarou, como a resposta do cadastro aberto o leva.</summary>
     internal async Task<IReadOnlyList<SecaoDeclaradaDto>> ListarDeclaradosAsync(CadastroALer cadastro) =>
-        SecoesDeclaradasDoCadastro.Montar(cadastro.Cadastro.Versao, (await ListarItensAsync(cadastro)).DadosLidos);
+        SecoesDeclaradasDoCadastro.Montar(cadastro.Cadastro.Versao, (await ListarItensAsync(cadastro)).Lido.DadosLidos);
 
     /// <summary>Os dados calculados de cada pessoa, como a resposta do cadastro aberto os leva.</summary>
     internal async Task<IReadOnlyList<DadosCalculadosDaPessoaDto>> ListarCalculadosAsync(CadastroALer cadastro) =>
-        DadosCalculadosDoCadastro.Montar(cadastro.Cadastro.Versao, (await ListarItensAsync(cadastro)).DadosLidos);
+        DadosCalculadosDoCadastro.Montar(cadastro.Cadastro.Versao, (await ListarItensAsync(cadastro)).Lido.DadosLidos);
 
     private DocumentosDoCadastro Documentacao() => new(new(Verificador, Requisicao), new(Processo.Inscricoes, Convocacoes, Envios),
         new ApuracaoDosCadastros(Processo.Respostas, Processo.Datas, Processo.Fuso));

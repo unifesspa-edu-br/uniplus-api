@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -12,6 +13,12 @@ public interface ICifradorDoParecer
     Task<ConteudoCifradoDoParecer> CifrarAsync(ConteudoDoItemDoParecer conteudo, CancellationToken cancellationToken);
     Task<ConteudoCifradoDasMarcacoes> CifrarAsync(ConteudoDasMarcacoes conteudo, CancellationToken cancellationToken);
     Task<TextoSensivelCifrado> CifrarAsync(ConteudoDaDevolucao conteudo, CancellationToken cancellationToken);
+
+    /// <summary>O parecer inteiro, com os documentos cifrados em paralelo. A falha de uma cifra falha o parecer todo.</summary>
+    Task<ParecerCifrado> CifrarAsync(ParecerEmClaro parecer, CancellationToken cancellationToken);
+
+    /// <summary>O parecer gravado inteiro, com os documentos decifrados em paralelo.</summary>
+    Task<ParecerEmClaro> DecifrarAsync(ParecerDaBanca parecer, CancellationToken cancellationToken);
 
     Task<ConteudoDoParecer> DecifrarParecerAsync(Guid parecerId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken);
     Task<ConteudoDoItemDoParecer> DecifrarItemAsync(Guid itemDoParecerId, ConteudoCifradoDoParecer cifrado, CancellationToken cancellationToken);

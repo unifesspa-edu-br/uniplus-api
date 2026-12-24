@@ -152,22 +152,11 @@ public sealed class AvaliadorDaComprovacao
 
     private OcorrenciaAvaliada AvaliarOcorrencia(RegraDeComprovacao regra, OcorrenciaDoGrupo ocorrencia)
     {
-        AvaliadorDaComprovacao resolvedor = new(MesclarDadosDaOcorrencia(_dados, ocorrencia.Atributos), _cumprida, _ocorrenciasPorGrupo, _exigenciasQueAguardamDados, ocorrencia.OcorrenciaId);
+        AvaliadorDaComprovacao resolvedor = new(ocorrencia.ComOsDadosDaPessoa(_dados), _cumprida, _ocorrenciasPorGrupo, _exigenciasQueAguardamDados, ocorrencia.OcorrenciaId);
         SituacaoDaComprovacao situacao = resolvedor.ResolverRegraSemRepeticao(regra);
         resolvedor._situacoesPorRegra[regra.Id] = situacao;
         IdentificarConsequenciasQueAguardamDados(regra, resolvedor._situacoesPorRegra, _exigenciasQueAguardamDados, resolvedor._regrasComConsequenciaAdiada, naOcorrencia: true);
         return new(ocorrencia.OcorrenciaId, situacao, resolvedor._situacoesPorRegra, resolvedor._situacoesPorExigencia, resolvedor._regrasComConsequenciaAdiada);
-    }
-
-    private static Dictionary<string, DadoResolvido> MesclarDadosDaOcorrencia(
-        IReadOnlyDictionary<string, DadoResolvido> dados, IReadOnlyDictionary<string, DadoResolvido> atributos)
-    {
-        Dictionary<string, DadoResolvido> mesclados = new(dados, StringComparer.Ordinal);
-        foreach (KeyValuePair<string, DadoResolvido> atributo in atributos)
-        {
-            mesclados[atributo.Key] = atributo.Value;
-        }
-        return mesclados;
     }
 
     private SituacaoDaComprovacao ResolverRegraDeDocumento(RegraDeComprovacao regra)

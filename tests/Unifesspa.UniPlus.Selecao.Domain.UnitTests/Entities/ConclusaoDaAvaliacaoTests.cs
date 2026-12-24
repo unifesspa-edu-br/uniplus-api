@@ -87,6 +87,18 @@ public sealed class ConclusaoDaAvaliacaoTests
         segundo.Should().BeEquivalentTo(new { AtribuicaoId = nova.Id, DesignacaoId = outra.Id, RegistradoPorContaId = "outra-avaliadora", Numero = 2 });
     }
 
+    [Fact]
+    public void LeuOsComprovantes_SoComExatamenteOsMesmosEmQualquerOrdem()
+    {
+        ParecerDaBanca parecer = _cadastro.Concluir();
+        Guid[] lidos = [.. parecer.ComprovantesConferidos];
+
+        parecer.LeuOsComprovantes([.. lidos.Reverse(), lidos[0]]).Should().BeTrue();
+        parecer.LeuOsComprovantes([.. lidos, Guid.CreateVersion7()]).Should().BeFalse();
+        parecer.LeuOsComprovantes(lidos[1..]).Should().BeFalse();
+        parecer.LeuOsComprovantes([.. lidos[1..], Guid.CreateVersion7()]).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
