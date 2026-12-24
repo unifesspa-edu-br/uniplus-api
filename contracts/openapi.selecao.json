@@ -35287,6 +35287,16 @@
               }
             }
           },
+          "unidadeDasBancas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/UnidadeResponsavelDto"
+              }
+            ]
+          },
           "regraDeDivisaoDeVotos": {
             "oneOf": [
               {
@@ -35494,6 +35504,14 @@
               "string"
             ],
             "description": "Chave local da etapa de confer\u00EAncia que antecede esta etapa de an\u00E1lise documental. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o."
+          },
+          "unidadeDasBancasId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Id da unidade que cuida das bancas da etapa, no cadastro de unidades. Opcional; a unidade inexistente \u00E9 recusada (422). Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o.",
+            "format": "uuid"
           }
         }
       },

@@ -22563,6 +22563,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.etapa_processo.unidade_das_bancas_nao_encontrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A etapa pode declarar a unidade que cuida das bancas dela. A unidade indicada para uma das etapas não existe no cadastro de unidades ou foi removida. A confirmação é feita no cadastro atual, a cada definição das etapas e de novo ao publicar o edital ou divulgar uma retificação, porque a unidade pode ter deixado de existir depois que foi escolhida. A mensagem diz em qual etapa a unidade não foi encontrada. Nada foi gravado ou publicado."
+      ],
+      "comoResolver": [
+        "Escolha, na etapa indicada, outra unidade que exista no cadastro, ou retire a declaração, que é opcional, e repita a operação. Se a unidade certa foi removida por engano, peça a quem mantém o cadastro de unidades que a restabeleça."
+      ],
+      "ondeAparece": [
+        "Definição das etapas do processo seletivo",
+        "Publicação do edital",
+        "Divulgação de retificação do edital"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.fase_cronograma.ato_duplicado_na_fase",
       "requisitos": [
         "UNI-REQ-0157"

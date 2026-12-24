@@ -34,6 +34,7 @@ internal static class ProjecaoDaEtapaDoProcesso
     {
         Chave = etapa.Chave.Valor,
         CondicaoDoPublico = EntradaDeRegras.ParaEntrada(etapa.CondicaoDoPublico),
+        UnidadeDasBancas = etapa.UnidadeDasBancas is { } bancas ? new UnidadeResponsavelDto(bancas.OrigemId, bancas.Sigla, bancas.Nome) : null,
         RegraDeDivisaoDeVotos = etapa.RegraDeDivisaoDeVotos is { } regra ? CodigoComRotulo<RegraDeDivisaoDeVotos>.De(regra) : null,
     };
 
