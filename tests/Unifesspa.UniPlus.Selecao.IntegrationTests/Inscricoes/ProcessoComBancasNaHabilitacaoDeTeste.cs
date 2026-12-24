@@ -19,32 +19,34 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal static class ProcessoComBancasNaHabilitacaoDeTeste
 {
-    private static readonly string[] ChavesDasBancas = ["banca_a", "banca_b"];
+    private const string PrefixoDaBanca = "banca_";
 
-    internal static ProcessoSeletivo Montar(string nome)
+    internal static ProcessoSeletivo Montar(string nome, int quantasBancas = 2)
     {
         ProcessoSeletivo processo = ProcessoComHabilitacaoDeTeste.Novo(nome);
         Guid fase = ProcessoComHabilitacaoDeTeste.AcrescentarHabilitacao(processo, ordem: 2, agrupaEtapas: true);
         ProcessoComHabilitacaoDeTeste.DefinirFormularioDaHabilitacao(processo, fase);
-        EtapaProcesso etapa = Heteroidentificacao();
+        EtapaProcesso etapa = Heteroidentificacao(quantasBancas);
         PublicoDasEtapasDeTeste.Declarar(processo, etapa, ProcessoComHabilitacaoDeTeste.DadoDaModalidadeDaConvocacao);
         Result definidas = processo.DefinirEtapas([.. processo.Etapas, etapa], new([]));
         definidas.IsSuccess.Should().BeTrue(definidas.Error?.Message);
         return processo;
     }
 
-    /// <summary>As duas bancas, na ordem em que o edital as declara.</summary>
+    /// <summary>As bancas da etapa, na ordem em que o edital as declara.</summary>
     internal static Guid[] Bancas(ProcessoSeletivo processo) =>
-        [.. ChavesDasBancas.Select(chave => processo.Etapas.SelectMany(static etapa => etapa.Bancas).Single(banca => banca.Chave.Valor == chave).Id)];
+        [.. processo.Etapas.SelectMany(static etapa => etapa.Bancas)
+            .Where(static banca => banca.Chave.Valor.StartsWith(PrefixoDaBanca, StringComparison.Ordinal))
+            .OrderBy(static banca => banca.Chave.Valor, StringComparer.Ordinal).Select(static banca => banca.Id)];
 
-    private static EtapaProcesso Heteroidentificacao()
+    private static EtapaProcesso Heteroidentificacao(int quantasBancas)
     {
         TipoEtapaSnapshot tipo = TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "AVALIACAO_DE_TESTE", "Avaliação de teste", admitePontuacao: false,
             admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!;
         EtapaProcesso etapa = EtapaProcesso.Criar(ChaveLocal.Criar("heteroidentificacao").Value!,
             new IdentificacaoDaEtapa("Heteroidentificação", CaraterEtapa.Eliminatoria, tipo, 2, FormulariosDoProcessoDeTeste.Habilitacao),
             new DeclaracaoDaAvaliacaoDaEtapa(null, null, null, null, null, null, null)).Value!;
-        etapa.DefinirBancas([.. ChavesDasBancas.Select(Banca)]);
+        etapa.DefinirBancas([.. Enumerable.Range(0, quantasBancas).Select(posicao => Banca($"{PrefixoDaBanca}{(char)('a' + posicao)}"))]);
         return etapa;
     }
 
