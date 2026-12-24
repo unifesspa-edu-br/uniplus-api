@@ -235,20 +235,21 @@ internal static class ProcessoComHabilitacaoDeTeste
         },
         2).Value!;
 
-    internal static Guid AcrescentarHabilitacao(ProcessoSeletivo processo, int ordem) => AcrescentarFase(
+    internal static Guid AcrescentarHabilitacao(ProcessoSeletivo processo, int ordem, bool agrupaEtapas = false) => AcrescentarFase(
         processo, FaseDaChamada, FormulariosDoProcessoDeTeste.Habilitacao,
-        new DecisoesDeCronogramaDaFase(ordem, Inicio: InicioDoEnvio, Fim: FimDoEnvio, UnidadeResponsavel: UnidadesDeTeste.Cga));
+        new DecisoesDeCronogramaDaFase(ordem, Inicio: InicioDoEnvio, Fim: FimDoEnvio, UnidadeResponsavel: UnidadesDeTeste.Cga), agrupaEtapas);
 
     private static Guid AcrescentarPreHabilitacao(ProcessoSeletivo processo) => AcrescentarFase(
         processo, FaseDaPreHabilitacao, PreHabilitacao,
         new DecisoesDeCronogramaDaFase(2, Inicio: PublicacaoDaChamada, Fim: InicioDoEnvio, UnidadeResponsavel: UnidadesDeTeste.Cga));
 
-    private static Guid AcrescentarFase(ProcessoSeletivo processo, string chave, string tipo, DecisoesDeCronogramaDaFase decisoes)
+    private static Guid AcrescentarFase(ProcessoSeletivo processo, string chave, string tipo, DecisoesDeCronogramaDaFase decisoes,
+        bool agrupaEtapas = false)
     {
         FaseCronograma fase = FaseCronograma.Criar(
             ChaveLocal.Criar(chave).Value!,
             OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), tipo, OrigemDataFase.NoEdital,
-                agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
+                agrupaEtapas, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             decisoes,
             new PublicacoesDaFase([], null),
             bancasRequeridas: []).Value!;
