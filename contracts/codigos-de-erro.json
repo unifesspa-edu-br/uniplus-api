@@ -5282,14 +5282,34 @@
       "titulo": "A causa da pendência não foi informada ou não existe"
     },
     {
+      "codigo": "uniplus.selecao.classificacao.dado_de_desempate_ausente",
+      "status": 422,
+      "titulo": "Falta o dado que o critério de desempate compara"
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.homologacao_das_inscricoes_sem_calculo",
       "status": 422,
       "titulo": "O sistema ainda não calcula a classificação depois da homologação das inscrições"
     },
     {
+      "codigo": "uniplus.selecao.classificacao.inscricao_sem_modalidade",
+      "status": 422,
+      "titulo": "Há inscrição sem modalidade de concorrência em um curso escolhido"
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.item_sem_decisao_de_classificacao",
       "status": 422,
       "titulo": "O item do edital não divulga o resultado da classificação"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.nota_da_etapa_ausente",
+      "status": 422,
+      "titulo": "Há inscrição sem nota em um curso escolhido"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.nota_diverge_dos_pesos_vigentes",
+      "status": 422,
+      "titulo": "Há nota calculada com pesos diferentes dos atuais"
     },
     {
       "codigo": "uniplus.selecao.classificacao.regra_sem_calculo",
@@ -7667,9 +7687,19 @@
       "titulo": "O conflito pertence a uma importação que já não vale para esta inscrição; consulte o conflito da importação vigente."
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.conflito_do_inep_pendente",
+      "status": 422,
+      "titulo": "Há conflito do INEP sem decisão da banca"
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.conflito_nao_encontrado",
       "status": 404,
       "titulo": "O conflito não foi encontrado"
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.consulta_do_inep_incompleta",
+      "status": 422,
+      "titulo": "A consulta ao INEP ainda não terminou"
     },
     {
       "codigo": "uniplus.selecao.notas_do_enem.edicao_nao_admitida",
@@ -7730,6 +7760,11 @@
       "codigo": "uniplus.selecao.notas_do_enem.linha_fora_do_conflito",
       "status": 422,
       "titulo": "A linha informada não é uma das linhas deste conflito avaliadas neste curso."
+    },
+    {
+      "codigo": "uniplus.selecao.notas_do_enem.linhas_do_inep_eliminadas",
+      "status": 422,
+      "titulo": "Há inscrição com todas as linhas do INEP eliminadas em um curso escolhido"
     },
     {
       "codigo": "uniplus.selecao.notas_do_enem.lote_nao_encontrado",

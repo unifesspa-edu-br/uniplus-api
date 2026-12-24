@@ -14,6 +14,13 @@ internal static class ErrosDoCalculoDaClassificacao
         Impedido(CalculoDaClassificacaoErrorCodes.CalculoLocalNaoPrevisto, "O edital não prevê o cálculo da classificação pelo sistema"),
         Impedido(CalculoDaClassificacaoErrorCodes.RegraSemCalculo, "O sistema não calcula uma regra declarada no edital"),
         Impedido(CalculoDaClassificacaoErrorCodes.HomologacaoDasInscricoesSemCalculo, "O sistema ainda não calcula a classificação depois da homologação das inscrições"),
+        Impedido(CalculoDaClassificacaoErrorCodes.ConflitoDoInepPendente, "Há conflito do INEP sem decisão da banca"),
+        Impedido(CalculoDaClassificacaoErrorCodes.ConsultaDoInepIncompleta, "A consulta ao INEP ainda não terminou"),
+        Impedido(CalculoDaClassificacaoErrorCodes.InscricaoSemModalidade, "Há inscrição sem modalidade de concorrência em um curso escolhido"),
+        Impedido(CalculoDaClassificacaoErrorCodes.NotaDaEtapaAusente, "Há inscrição sem nota em um curso escolhido"),
+        Impedido(CalculoDaClassificacaoErrorCodes.NotaDivergeDosPesosVigentes, "Há nota calculada com pesos diferentes dos atuais"),
+        Impedido(CalculoDaClassificacaoErrorCodes.DadoDeDesempateAusente, "Falta o dado que o critério de desempate compara"),
+        Impedido(CalculoDaClassificacaoErrorCodes.LinhasDoInepEliminadas, "Há inscrição com todas as linhas do INEP eliminadas em um curso escolhido"),
         new(CalculoDaClassificacaoErrorCodes.CausaDaPendenciaInvalida, new DomainErrorMapping(
             StatusCodes.Status400BadRequest, CalculoDaClassificacaoErrorCodes.CausaDaPendenciaInvalida, "A causa da pendência não foi informada ou não existe")),
     ];
