@@ -76,27 +76,11 @@ public sealed class OrdemDosFormulariosNaRetificacaoEndpointTests(CascadingFixtu
 
     private static void PrepararFormularios(JsonObject documento)
     {
-        foreach (JsonNode? fase in documento["cronograma"]!["fases"]!.AsArray())
-        {
-            ProjetarPrazo(fase!, "inicio", "fim");
-        }
+        PrazosNoFuturoDeTeste.Aplicar(documento);
         JsonArray formularios = documento["formularios"]!.AsArray();
         JsonObject inscricao = formularios.Single(f => f!["codigo"]!.GetValue<string>() == "INSCRICAO")!.AsObject();
-        foreach (JsonNode? formulario in formularios)
-        {
-            ProjetarPrazo(formulario!, "inicioDoEnvio", "fimDoEnvio");
-        }
         inscricao["codigo"] = "F_B";
         formularios.Add(FormularioFacultativo(inscricao, "F_C"));
-    }
-
-    private static void ProjetarPrazo(JsonNode parte, string inicio, string fim)
-    {
-        foreach (string campo in new[] { inicio, fim }.Where(campo => parte[campo] is not null))
-        {
-            parte[campo] = DateTimeOffset.Parse(parte[campo]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture).AddYears(20).ToUniversalTime()
-                .ToString("yyyy-MM-dd'T'HH:mm:ss.ffffff'Z'", System.Globalization.CultureInfo.InvariantCulture);
-        }
     }
 
     private static JsonObject FormularioFacultativo(JsonNode modelo, string codigo)
