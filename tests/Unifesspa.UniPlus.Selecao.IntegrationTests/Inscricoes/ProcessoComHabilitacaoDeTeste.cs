@@ -188,7 +188,8 @@ internal static class ProcessoComHabilitacaoDeTeste
         UniPlusDbContext db, ProcessoSeletivo processo, string modalidade, IReadOnlyList<Guid> inscricoes,
         string faseChave = FaseDaChamada, int numero = 1)
     {
-        Guid versao = await db.Set<VersaoConfiguracao>().Where(v => v.ProcessoSeletivoId == processo.Id).Select(static v => v.Id).SingleAsync();
+        Guid versao = await db.Set<VersaoConfiguracao>().Where(v => v.ProcessoSeletivoId == processo.Id)
+            .OrderByDescending(static v => v.NumeroVersao).Select(static v => v.Id).FirstAsync();
         Guid oferta = processo.DistribuicaoVagas.Single().OfertaCursoOrigemId;
         return await GravarChamadaAsync(
             db, NovaChamada(processo.Id, versao, faseChave, numero), () => Grupo(oferta, modalidade), inscricoes);

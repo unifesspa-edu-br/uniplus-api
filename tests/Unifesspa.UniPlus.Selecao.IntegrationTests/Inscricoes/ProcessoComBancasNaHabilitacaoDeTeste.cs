@@ -39,6 +39,16 @@ internal static class ProcessoComBancasNaHabilitacaoDeTeste
             .Where(static banca => banca.Chave.Valor.StartsWith(PrefixoDaBanca, StringComparison.Ordinal))
             .OrderBy(static banca => banca.Chave.Valor, StringComparer.Ordinal).Select(static banca => banca.Id)];
 
+    /// <summary>Inclui na etapa mais uma banca de heteroidentificação, depois das que o processo já tem, e a devolve.</summary>
+    internal static BancaDaEtapa IncluirBanca(ProcessoSeletivo processo)
+    {
+        Guid[] atuais = Bancas(processo);
+        EtapaProcesso etapa = processo.Etapas.Single(candidata => candidata.Bancas.Any(banca => banca.Id == atuais[0]));
+        BancaDaEtapa incluida = Banca(atuais.Length);
+        etapa.DefinirBancas([.. etapa.Bancas, incluida]);
+        return incluida;
+    }
+
     private static EtapaProcesso Heteroidentificacao(int quantasBancas)
     {
         TipoEtapaSnapshot tipo = TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "AVALIACAO_DE_TESTE", "Avaliação de teste", admitePontuacao: false,
@@ -46,12 +56,13 @@ internal static class ProcessoComBancasNaHabilitacaoDeTeste
         EtapaProcesso etapa = EtapaProcesso.Criar(ChaveLocal.Criar("heteroidentificacao").Value!,
             new IdentificacaoDaEtapa("Heteroidentificação", CaraterEtapa.Eliminatoria, tipo, 2, FormulariosDoProcessoDeTeste.Habilitacao),
             new DeclaracaoDaAvaliacaoDaEtapa(null, null, null, null, null, null, null)).Value!;
-        etapa.DefinirBancas([.. Enumerable.Range(0, quantasBancas).Select(posicao => Banca($"{PrefixoDaBanca}{(char)('a' + posicao)}"))]);
+        etapa.DefinirBancas([.. Enumerable.Range(0, quantasBancas).Select(Banca)]);
         return etapa;
     }
 
     // Um titular, na presidência, basta para a banca ficar pronta.
-    private static BancaDaEtapa Banca(string chave) => BancaDaEtapa.Criar(ChaveLocal.Criar(chave).Value!,
+    private static BancaDaEtapa Banca(int posicao) => BancaDaEtapa.Criar(
+        ChaveLocal.Criar($"{PrefixoDaBanca}{(char)('a' + posicao)}").Value!,
         TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Heteroidentificacao),
         RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
             ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!);
