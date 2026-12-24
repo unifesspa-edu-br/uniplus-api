@@ -1,0 +1,78 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
+
+using System.Globalization;
+
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+
+/// <summary>
+/// As recusas da agenda das bancas, com o texto que a pessoa lê. Nenhuma cita local nem pessoa. As do momento da sessão e a da
+/// sala também explicam, na agenda, por que uma ação não é permitida.
+/// </summary>
+public static class SessaoDaBancaErrors
+{
+    public static DomainError NaoEncontrada() =>
+        new(SessaoDaBancaErrorCodes.NaoEncontrada, "Sessão não encontrada nesta banca.");
+
+    public static DomainError PrecondicaoRequerida() =>
+        new(SessaoDaBancaErrorCodes.PrecondicaoRequerida, "Atualize a agenda e tente de novo.");
+
+    public static DomainError PrecondicaoFalhou() =>
+        new(SessaoDaBancaErrorCodes.PrecondicaoFalhou, "Outra pessoa mudou esta sessão. Atualize a agenda, confira a sessão e refaça a operação.");
+
+    public static DomainError EmAndamento() =>
+        new(SessaoDaBancaErrorCodes.JaIniciada, "Esta sessão está em andamento. Altere a data, o horário ou o local antes do início ou depois do término.");
+
+    public static DomainError JaComecouParaIncluir() =>
+        new(SessaoDaBancaErrorCodes.JaIniciada, "Esta sessão já começou. Inclua as pessoas em uma sessão que ainda não começou.");
+
+    public static DomainError InicioNaoFuturo() =>
+        new(SessaoDaBancaErrorCodes.PeriodoInvalido, "Informe um início posterior ao momento atual.");
+
+    public static DomainError TerminoNaoPosteriorAoInicio() =>
+        new(SessaoDaBancaErrorCodes.PeriodoInvalido, "Informe um término posterior ao início.");
+
+    public static DomainError FormaNaoDeclarada() =>
+        new(SessaoDaBancaErrorCodes.FormaNaoDeclarada,
+            "Esta banca não declara a forma da sessão na configuração publicada que rege a chamada. Sem ela, não é possível agendar.");
+
+    public static DomainError LocalAusente() =>
+        new(SessaoDaBancaErrorCodes.AcessoInvalido, "Informe o local da sessão presencial.");
+
+    public static DomainError LocalInvalido() =>
+        new(SessaoDaBancaErrorCodes.AcessoInvalido, $"Informe o local com até {SessaoAgendada.ComprimentoMaximoDoLocal} caracteres válidos.");
+
+    public static DomainError LocalNaVideoconferencia() =>
+        new(SessaoDaBancaErrorCodes.AcessoInvalido, "Esta sessão é por videoconferência. Não informe o local.");
+
+    public static DomainError ParticipanteForaDaChamada() =>
+        new(SessaoDaBancaErrorCodes.ParticipanteForaDaChamada, "Informe uma convocação desta chamada que tenha sido encaminhada a esta banca.");
+
+    public static DomainError AntesDoDiaPermitido(DateOnly primeiroDia) =>
+        new(SessaoDaBancaErrorCodes.AntesDoDiaPermitido,
+            $"A sessão só pode começar a partir de {primeiroDia.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, o dia seguinte ao fim do envio. Marque o início nesse dia ou depois.");
+
+    public static DomainError UmaPessoaPorVideoconferencia() =>
+        new(SessaoDaBancaErrorCodes.VideoconferenciaComVariasPessoas, "Na videoconferência, cada pessoa tem a própria sala. Marque uma sessão para cada pessoa.");
+
+    public static DomainError SalaDeOutraPessoa() =>
+        new(SessaoDaBancaErrorCodes.VideoconferenciaComVariasPessoas, "Esta sala já é de outra pessoa. Marque uma sessão nova.");
+
+    public static DomainError ConvocacaoRepetida() =>
+        new(CodigosDeValidacao.Regra, "Esta convocação aparece mais de uma vez no pedido. Informe cada convocação uma só vez.");
+
+    public static DomainError JaTemSessao() =>
+        new(SessaoDaBancaErrorCodes.ParticipacaoMudou, "Esta convocação já tem sessão marcada. Atualize a agenda e informe a participação atual para trocá-la de sessão.");
+
+    public static DomainError ParticipacaoCitadaNaoVigente() =>
+        new(SessaoDaBancaErrorCodes.ParticipacaoMudou, "A participação informada não é a atual desta convocação. Atualize a agenda e repita o pedido.");
+
+    public static DomainError JaEstaNaSessao() =>
+        new(SessaoDaBancaErrorCodes.ParticipanteIndisponivel, "Esta convocação já está nesta sessão. Retire-a do pedido.");
+
+    public static DomainError SessaoDeOrigemEmAndamento() =>
+        new(SessaoDaBancaErrorCodes.ParticipanteIndisponivel, "A sessão em que a pessoa está marcada está em andamento. Passe-a para outra sessão depois do término.");
+
+    public static DomainError SemAlteracao() =>
+        new(SessaoDaBancaErrorCodes.SemAlteracao, "A sessão já está como informado. Altere ao menos um dado.");
+}

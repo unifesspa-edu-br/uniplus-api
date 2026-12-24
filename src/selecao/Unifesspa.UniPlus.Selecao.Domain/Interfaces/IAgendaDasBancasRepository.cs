@@ -1,0 +1,46 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+
+/// <summary>As sessões das bancas, as alterações delas e as participações das pessoas convocadas.</summary>
+public interface IAgendaDasBancasRepository
+{
+    /// <summary>Bloqueia até o fim da transação as sessões que forem da banca, sempre na ordem do identificador.</summary>
+    Task TravarSessoesAsync(IReadOnlyCollection<Guid> sessaoIds, Guid bancaId, CancellationToken cancellationToken);
+
+    /// <summary>As sessões da banca em que estão as participações. A participação não muda de sessão, por isso cabe ler antes dos bloqueios.</summary>
+    Task<IReadOnlyList<Guid>> ListarSessoesDasParticipacoesAsync(
+        IReadOnlyCollection<Guid> participacaoIds, Guid bancaId, CancellationToken cancellationToken);
+
+    /// <summary>As avaliações que a banca faz das convocações. Não carrega a avaliação, e cabe ler antes dos bloqueios.</summary>
+    Task<IReadOnlyList<Guid>> ListarAvaliacoesAsync(IReadOnlyCollection<Guid> convocacaoIds, Guid bancaId, CancellationToken cancellationToken);
+
+    /// <summary>Os links cifrados da sessão, ou nulos quando ela não existe ou é de outra banca. Não carrega a sessão.</summary>
+    Task<LinksCifradosDaSessao?> ObterLinksAsync(Guid sessaoId, Guid bancaId, CancellationToken cancellationToken);
+
+    /// <summary>A sessão para alterar, ou nula quando ela não existe ou é de outra banca.</summary>
+    Task<SessaoAgendada?> ObterNaBancaAsync(Guid sessaoId, Guid bancaId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// As avaliações que a banca faz das convocações na chamada, com a participação vigente de cada uma e a sessão dela para alterar. A
+    /// convocação de outra banca ou de outra chamada fica fora do resultado.
+    /// </summary>
+    Task<IReadOnlyList<AvaliacaoNaAgenda>> ListarAvaliacoesNaAgendaAsync(
+        BancaNaChamada banca, IReadOnlyCollection<Guid> convocacaoIds, CancellationToken cancellationToken);
+
+    /// <summary>As convocações de todas as participações da sessão, inclusive as que deixaram de valer, sem repetição.</summary>
+    Task<IReadOnlyList<Guid>> ListarConvocacoesQueJaParticiparamAsync(Guid sessaoId, CancellationToken cancellationToken);
+
+    /// <summary>A chamada na banca, ou nula quando ela não encaminhou nenhuma convocação à banca.</summary>
+    Task<ChamadaNaBanca?> ObterChamadaAsync(BancaNaChamada banca, CancellationToken cancellationToken);
+
+    /// <summary>Inclui a sessão e as participações dela na transação atual, sem confirmá-la.</summary>
+    void Adicionar(SessaoAgendada sessao, IReadOnlyCollection<ParticipanteDaSessao> participantes);
+
+    /// <summary>Inclui o registro de como a sessão estava na transação atual, sem confirmá-la.</summary>
+    void Adicionar(AlteracaoDaSessao alteracao);
+
+    /// <summary>Inclui as participações na transação atual, sem confirmá-la.</summary>
+    void Adicionar(IReadOnlyCollection<ParticipanteDaSessao> participantes);
+}
