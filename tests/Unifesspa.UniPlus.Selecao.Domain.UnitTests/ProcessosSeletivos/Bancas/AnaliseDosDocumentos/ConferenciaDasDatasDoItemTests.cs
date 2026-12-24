@@ -55,7 +55,8 @@ public sealed class ConferenciaDasDatasDoItemTests
     {
         DocumentoExigido documento = DocumentoComDatas();
 
-        ConferirAceite(Analise([RegraDe(documento)], NaoEnviada(documento)), null, null).IsSuccess.Should().BeTrue();
+        Recusas(ConferirAceite(Analise([RegraDe(documento)], NaoEnviada(documento)), null, null))
+            .Should().Equal(("itens[0].resultado", ParecerDaBancaErrorCodes.AceiteSemDocumento));
     }
 
     [Fact]

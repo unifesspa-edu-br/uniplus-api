@@ -23,6 +23,7 @@ internal static class ErrosDoParecerDaBanca
         new(ParecerDaBancaErrorCodes.ItemRepetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.parecer_da_banca.item_repetido", "Documento informado mais de uma vez")),
         new(ParecerDaBancaErrorCodes.ResultadoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.parecer_da_banca.resultado_invalido", "Resultado do documento inválido")),
         new(ParecerDaBancaErrorCodes.ItemAceitoComFundamentacao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.parecer_da_banca.item_aceito_com_fundamentacao", "Documento aceito não leva motivo próprio")),
+        new(ParecerDaBancaErrorCodes.AceiteSemDocumento, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.parecer_da_banca.aceite_sem_documento", "Documento obrigatório que não foi enviado")),
         new(ParecerDaBancaErrorCodes.ItemDoEditalRepetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.parecer_da_banca.item_do_edital_repetido", "Item do edital repetido")),
         new(ParecerDaBancaErrorCodes.DataNaoExigida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.parecer_da_banca.data_nao_exigida", "Data que a exigência não pede")),
         new(ParecerDaBancaErrorCodes.ItemSemDecisao, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.parecer_da_banca.item_sem_decisao", "Falta decidir um documento")),

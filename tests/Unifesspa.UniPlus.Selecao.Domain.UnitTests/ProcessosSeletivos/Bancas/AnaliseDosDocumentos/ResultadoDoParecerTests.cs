@@ -142,7 +142,7 @@ public sealed class ResultadoDoParecerTests
     public void ObrigatoriaIndeterminada(bool aceita)
     {
         DocumentoExigido documento = DocumentoIndeterminado();
-        ItensDaAnalise analise = Analise([RegraDe(documento)], NaoEnviada(documento));
+        ItensDaAnalise analise = Analise([RegraDe(documento)], Enviada(documento));
         ItemDaAnalise item = ItemDe(analise, documento);
 
         VerificarResultado(analise, deferida: aceita, aceita ? Aceito(item) : NaoAceito(item));
