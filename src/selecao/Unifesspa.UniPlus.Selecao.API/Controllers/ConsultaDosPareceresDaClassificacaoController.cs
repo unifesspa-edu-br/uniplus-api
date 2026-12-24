@@ -47,7 +47,8 @@ public sealed class ConsultaDosPareceresDaClassificacaoController(IQueryBus quer
     }
 
     /// <summary>
-    /// Lista as inscrições de um cálculo que a banca avalia, com o número, o resultado calculado em cada curso e o parecer de cada uma.
+    /// Lista as inscrições de um cálculo que a banca avalia, com o número, o nome, o resultado calculado em cada curso e o parecer de cada
+    /// uma.
     /// </summary>
     [HttpGet]
     [EndpointName("ListarPareceresDaClassificacao")]

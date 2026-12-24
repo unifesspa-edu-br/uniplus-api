@@ -32,7 +32,8 @@ using DocumentoCongelado = Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.P
 
 /// <summary>
 /// O cálculo de <see cref="CenarioDoParecerDaClassificacao"/> como a banca o consulta, num edital que elimina por nota abaixo de 400 na
-/// Redação e por falta, com três modalidades. O número de cada inscrição segue a ordem inversa da lista de pessoas.
+/// Redação e por falta, com três modalidades. O número de cada inscrição segue a ordem inversa da lista de pessoas. O edital publicado permite
+/// mostrar o nome.
 /// </summary>
 internal sealed class CenarioDaConsultaDosPareceres
 {
@@ -46,11 +47,20 @@ internal sealed class CenarioDaConsultaDosPareceres
     /// <summary>Onde a consulta guarda o que decidiu mostrar, para a escrita da resposta.</summary>
     internal IDecisoesDaRequisicao Decisoes { get; set; } = Substitute.For<IDecisoesDaRequisicao>();
 
+    private (IProcessoSeletivoRepository Processos, IRegistroCodecsEnvelope Codecs) _versoesDoNome;
+
+    /// <summary>A classificação do nome em cada versão publicada do processo; nula na versão que não o pede.</summary>
+    internal void PublicarONomeComo(params string?[] classificacoes) =>
+        _versoesDoNome = VersoesDoNomeDeTeste.ProcessoComNome(Parecer.ProcessoId, classificacoes);
+
+    internal static string Nome(int pessoa) => PersonasDeTeste.Candidatas[pessoa % PersonasDeTeste.Candidatas.Count].Nome;
+
     internal static async Task<CenarioDaConsultaDosPareceres> CriarAsync()
     {
         CenarioDaConsultaDosPareceres cenario = new() { Parecer = await CenarioDoParecerDaClassificacao.CriarAsync() };
         await cenario.PublicarComRegrasDeEliminacaoAsync();
         cenario.LerDoCalculo();
+        cenario.PublicarONomeComo("IDENTIFICADOR");
         cenario.Alcancar(cenario.Parecer.Pessoas);
         cenario.ComPareceres();
         cenario.Entrar(new DecisoesDeAcessoDeTeste("banca", PermissaoSelecao.InscricoesEmitirParecerDeClassificacao).DesignadaA(cenario.Parecer.Ato.Vinculos.BancaId));
@@ -113,7 +123,7 @@ internal sealed class CenarioDaConsultaDosPareceres
     /// <summary>Só estas inscrições estão na competência da banca.</summary>
     internal void Alcancar(params Guid[] inscricoes) =>
         Parecer.Inscricoes.ObterResumosAsync(Parecer.ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<DadosPessoaisLidosNaListagem>(), Arg.Any<CancellationToken>())
-            .Returns(c => [.. c.Arg<IReadOnlyList<Guid>>().Intersect(inscricoes).Select(Resumo)]);
+            .Returns(c => [.. c.Arg<IReadOnlyList<Guid>>().Intersect(inscricoes).Select(id => Resumo(id, c.Arg<DadosPessoaisLidosNaListagem>().Nome))]);
 
     internal string Numero(int pessoa) => $"{Parecer.Pessoas.Length - pessoa:000000}";
 
@@ -140,7 +150,8 @@ internal sealed class CenarioDaConsultaDosPareceres
         new SituacaoDosPareceresDoCalculo(Parecer.Calculos, Parecer.ConferenciaDoCalculo(), Inscricoes(), Detalhes())
             .ObterAsync(Parecer.ProcessoId, Parecer.Calculo.Id, Parecer.Ato, Parecer.Vigente, publicado, default);
 
-    private ProjetorDosPareceres Projetor() => new(new ProjetorDeItens(Acesso, Decisoes), new AcessoAsInscricoesExibidas(Acesso));
+    private ProjetorDosPareceres Projetor() => new(new ProjetorDeItens(Acesso, Decisoes), new AcessoAsInscricoesExibidas(Acesso),
+        _versoesDoNome.Processos, _versoesDoNome.Codecs, Parecer.Inscricoes);
 
     private ConfiguracaoVigenteDoProcesso Configuracoes() => new(Parecer.Processos, Parecer.Codecs);
 
@@ -156,8 +167,11 @@ internal sealed class CenarioDaConsultaDosPareceres
         .Returns(c => [.. Parecer.Calculo.Inscricoes.Where(inscricao => c.ArgAt<Guid?>(1) is not { } pedida || inscricao.InscricaoId == pedida).Select(inscricao => new InscricaoComCausas(
             inscricao, inscricao.Sentido == SentidoDoMotivo.Desfavoravel ? SituacaoDaPessoaNoCalculo.DasPessoas(Parecer.Calculo, [inscricao.InscricaoId]).Single().Causas : NenhumaCausa))]);
 
-    private ResumoDaInscricaoDoProcesso Resumo(Guid id) => new(
-        id, Numero(Array.IndexOf(Parecer.Pessoas, id)), SituacaoInscricao.Enviada, Guid.Empty, null, null, null, null, null);
+    private ResumoDaInscricaoDoProcesso Resumo(Guid id, bool comNome)
+    {
+        int pessoa = Array.IndexOf(Parecer.Pessoas, id);
+        return new(id, Numero(pessoa), SituacaoInscricao.Enviada, Guid.Empty, null, null, comNome ? Nome(pessoa) : null, null, null);
+    }
 
     private async Task PublicarComRegrasDeEliminacaoAsync()
     {

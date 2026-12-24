@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDosPareceres;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -61,7 +62,7 @@ public sealed class ReleituraDoParecerTests
             .Parecer!.TemTextoComplementar.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "A inscrição fora da competência da banca tem a resposta de algo que não existe, e o texto não é lido")]
+    [Fact(DisplayName = "A inscrição fora da competência da banca tem a resposta de algo que não existe, e nem o texto nem o nome são lidos")]
     public async Task RelerAsync_ForaDoAlcance_NaoEncontradoSemLeitura()
     {
         CenarioDaConsultaDosPareceres c = await CenarioDaConsultaDosPareceres.CriarComPareceresAsync();
@@ -71,6 +72,8 @@ public sealed class ReleituraDoParecerTests
 
         foraDoAlcance.Error.Should().Be(AcessoAoProcesso.NaoEncontrado());
         await c.Parecer.Cifrador.DidNotReceiveWithAnyArgs().DecifrarAsync(default!, default);
+        await c.Parecer.Inscricoes.DidNotReceive().ObterResumosAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<Guid>>(),
+            Arg.Is<DadosPessoaisLidosNaListagem>(static dados => dados.Nome), Arg.Any<CancellationToken>());
     }
 
     private static ParecerVigente ParecerDeOutraBanca(CenarioDaConsultaDosPareceres c)

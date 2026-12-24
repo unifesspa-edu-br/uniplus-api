@@ -42160,6 +42160,12 @@
                 "$ref": "#/components/schemas/ParecerDaInscricaoAvaliadaDto"
               }
             ]
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -46093,6 +46099,12 @@
             ]
           },
           "textoComplementar": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nome": {
             "type": [
               "null",
               "string"

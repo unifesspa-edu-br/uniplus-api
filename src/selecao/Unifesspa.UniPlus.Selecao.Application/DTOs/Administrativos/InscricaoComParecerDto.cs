@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
-/// Uma inscrição do cálculo, para a banca que avalia a classificação, com o resultado calculado em cada curso. Não traz o nome nem o
+/// Uma inscrição do cálculo, para a banca que avalia a classificação, com o nome e o resultado calculado em cada curso. Nunca traz o
 /// CPF.
 /// </summary>
 /// <param name="Sentido">O sentido que o parecer terá: desfavorável só para quem foi eliminado em todos os cursos.</param>
@@ -27,7 +27,12 @@ public sealed record InscricaoComParecerDto(
     IReadOnlyList<CursoDaInscricaoAvaliadaDto> Cursos,
     ParecerDaInscricaoAvaliadaDto? Parecer)
 {
-    /// <summary>Sem as notas nem a modalidade, que não podem sair em registro nem em mensagem.</summary>
+    /// <summary>O nome social, quando a pessoa o preferiu. Não vem quando alguma versão publicada do processo não permite mostrá-lo.</summary>
+    [ProtegidoComo(ClassificacaoDeProtecao.Identificador)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Nome { get; init; }
+
+    /// <summary>Sem o nome, as notas nem a modalidade, que não podem sair em registro nem em mensagem.</summary>
     public override string ToString() => $"{nameof(InscricaoComParecerDto)} {InscricaoId}";
 }
 

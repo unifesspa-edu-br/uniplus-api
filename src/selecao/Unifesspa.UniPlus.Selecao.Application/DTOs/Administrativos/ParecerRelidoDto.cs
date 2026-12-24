@@ -24,10 +24,16 @@ public sealed record ParecerRelidoDto(
     [property: ProtegidoComo(ClassificacaoDeProtecao.Sensivel, Fonte = "selecao.pareceres_da_classificacao.texto_complementar_cifrado")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? TextoComplementar)
 {
+    /// <summary>O nome social, quando a pessoa o preferiu. Não vem quando alguma versão publicada do processo não permite mostrá-lo.</summary>
+    [ProtegidoComo(ClassificacaoDeProtecao.Identificador)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Nome { get; init; }
+
     internal static ParecerRelidoDto De(InscricaoComParecerDto inscricao, string? textoComplementar) => new(
         inscricao.InscricaoId, inscricao.NumeroInscricao, inscricao.Sentido, inscricao.GrupoDeCausas, inscricao.Causas, inscricao.Cursos,
-        inscricao.Parecer, textoComplementar);
+        inscricao.Parecer, textoComplementar)
+    { Nome = inscricao.Nome };
 
-    /// <summary>Sem o texto do parecer, as notas nem a modalidade, que não podem sair em registro nem em mensagem.</summary>
+    /// <summary>Sem o nome, o texto do parecer, as notas nem a modalidade, que não podem sair em registro nem em mensagem.</summary>
     public override string ToString() => $"{nameof(ParecerRelidoDto)} {InscricaoId}";
 }
