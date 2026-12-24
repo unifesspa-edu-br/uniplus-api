@@ -25824,19 +25824,25 @@
       },
       "ChamadaDoCadastroDto": {
         "required": [
-          "id"
+          "id",
+          "numero"
         ],
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
       "ChamadaNoResumoDto": {
         "required": [
           "id",
+          "numero",
           "permiteAssumir",
           "limite"
         ],
@@ -25845,6 +25851,10 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int32"
           },
           "permiteAssumir": {
             "type": "boolean"
