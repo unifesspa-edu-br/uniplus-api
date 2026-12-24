@@ -98,7 +98,7 @@ internal sealed class CenarioDaAssuncaoDeTeste
 
     /// <summary>O fim do período de envio da chamada do cadastro; sem chamar, ele terminou na véspera.</summary>
     internal void EncerrarOEnvioEm(DateTimeOffset fim) => Chamadas.DoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns(
-        [new ChamadaPublicadaView(_chamadaId, 1, BancaQueAvaliaCadastrosDeTeste.ChaveDaFase, _versaoDaChamada.Id, fim.AddDays(-5), fim.AddDays(-5), fim)]);
+        [new ChamadaPublicadaView(_chamadaId, 1, BancaQueAvaliaCadastrosDeTeste.ChaveDaFase, _versaoDaChamada.Id, fim.AddDays(-5), fim.AddDays(-5), fim, Excluida: false)]);
 
     internal void TornarIlegivelAVersaoDaChamada() =>
         Processos.ObterVersaoDoProcessoAsync(_processoId, _versaoDaChamada.Id, Arg.Any<CancellationToken>()).Returns((VersaoConfiguracao?)null);

@@ -227,7 +227,7 @@ internal sealed class CenarioDoParecerDeTeste
     /// <summary>O fim do período de envio da convocação do cadastro; sem chamar, ele terminou na véspera.</summary>
     internal void EncerrarOEnvioEm(DateTimeOffset fim) => Chamadas.DoProcessoAsync(_processoId, Arg.Any<CancellationToken>())
         .Returns([new ChamadaPublicadaView(
-            Encaminhamento.ChamadaId, 1, _faseChave, _versaoDaChamada.Id, fim.AddDays(-5), fim.AddDays(-5), fim)]);
+            Encaminhamento.ChamadaId, 1, _faseChave, _versaoDaChamada.Id, fim.AddDays(-5), fim.AddDays(-5), fim, Excluida: false)]);
 
     internal void EntrarEmVigorOutraVersao()
     {

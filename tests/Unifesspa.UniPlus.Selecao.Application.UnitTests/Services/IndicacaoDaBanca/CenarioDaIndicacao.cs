@@ -120,7 +120,7 @@ internal sealed class CenarioDaIndicacao
     internal ChamadaPublicadaView PublicarChamada(string? faseChave = null)
     {
         ChamadaPublicadaView chamada = new(Guid.CreateVersion7(), _chamadas.Count + 1,
-            faseChave ?? BancasDaChamadaDeTeste.ChaveDaFase.Valor, _versaoId, Agora.AddDays(-10), Agora.AddDays(-10), Agora.AddDays(5));
+            faseChave ?? BancasDaChamadaDeTeste.ChaveDaFase.Valor, _versaoId, Agora.AddDays(-10), Agora.AddDays(-10), Agora.AddDays(5), Excluida: false);
         _chamadas.Add(chamada);
         return chamada;
     }

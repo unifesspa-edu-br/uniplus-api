@@ -241,7 +241,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
         DateTimeOffset fim = fimDoEnvio ?? Instante.AddDays(-1);
         Reader.ListarOrigensAsync(default!, default).ReturnsForAnyArgs(origens);
         _chamadasDoResumo.AddRange(origens.DistinctBy(static origem => origem.ChamadaId).Select(origem => new ChamadaPublicadaView(origem.ChamadaId,
-            origem.NumeroDaChamada.Valor, BancasDaChamadaDeTeste.ChaveDaFase.Valor, origem.VersaoConfiguracaoId, fim.AddDays(-10), fim.AddDays(-10), fim)));
+            origem.NumeroDaChamada.Valor, BancasDaChamadaDeTeste.ChaveDaFase.Valor, origem.VersaoConfiguracaoId, fim.AddDays(-10), fim.AddDays(-10), fim, Excluida: false)));
     }
 
     /// <summary>Sai o resultado definitivo da etapa da banca para a chamada do cadastro.</summary>
@@ -277,7 +277,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
         _convocacoes.DaInscricaoAsync(default, default).ReturnsForAnyArgs(_ => [.. _convocadas]);
         _chamadas.DoProcessoAsync(default, default).ReturnsForAnyArgs(_ => [.. _chamadasDoResumo, .. _convocadas.Select(static convocada => new ChamadaPublicadaView(
             convocada.ChamadaId, convocada.NumeroDaChamada, convocada.FaseChave, convocada.VersaoConfiguracaoId, convocada.PeriodoDeEnvio.Inicio,
-            convocada.PeriodoDeEnvio.Inicio, convocada.PeriodoDeEnvio.Fim))]);
+            convocada.PeriodoDeEnvio.Inicio, convocada.PeriodoDeEnvio.Fim, Excluida: false))]);
         _atos.ListarDoProcessoAsync(Processo.ProcessoId, Arg.Any<CancellationToken>()).Returns([]);
         Processo.Processos.ObterVersaoVigenteAsync(Processo.ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(_ => Processo.Vigente);

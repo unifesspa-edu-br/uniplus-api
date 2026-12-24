@@ -106,7 +106,7 @@ public sealed class AcessoAIndicacaoDeBancaTests
     }
 
     private static ChamadaPublicadaView DaFaseDeChamada(Guid chamada, string faseChave) => new(chamada, 1, faseChave, Guid.CreateVersion7(),
-        CenarioDaIndicacao.Agora, CenarioDaIndicacao.Agora, CenarioDaIndicacao.Agora.AddDays(5));
+        CenarioDaIndicacao.Agora, CenarioDaIndicacao.Agora, CenarioDaIndicacao.Agora.AddDays(5), Excluida: false);
 
     private Task<AcessoAFaseNaIndicacao> NaFaseAsync(Guid fase) => AcessoAIndicacaoDeBanca.DecidirNaFaseAsync(
         _cenario.Acesso, new(_cenario.Analises), (_cenario.ProcessoId, fase), CancellationToken.None);
