@@ -99,6 +99,17 @@ public sealed class PaginacaoDaConsultaTests
     }
 
     [Fact]
+    public async Task Consultar_RegistroNaoGravado_NaoEntregaAPagina()
+    {
+        DecisoesDeAcessoDeTeste pessoa = Pessoa();
+        pessoa.Verificador.RegistrarParaCadaAsync(default!, default!, default!, default, default)
+            .ReturnsForAnyArgs(Task.FromException(new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("broker"))));
+        (ConsultaDaApuracaoDaHomologacao servico, ConsultarApuracaoDaHomologacaoQuery query) = await PrepararAsync(pessoa);
+        Func<Task> consultar = async () => await servico.ConsultarAsync(query, CancellationToken.None);
+        await consultar.Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
+    }
+
+    [Fact]
     public async Task Consultar_FiltroDeSugestao_ApresentaTotalFiltrado()
     {
         DecisoesDeAcessoDeTeste pessoa = Pessoa();
@@ -196,7 +207,7 @@ public sealed class PaginacaoDaConsultaTests
         ConfiguracaoVigenteDoProcesso configuracoes = new(_cenario.Processos, _cenario.Codecs);
         ResolvedorDaOcorrenciaDaHomologacao resolvedor = new(configuracoes, new(_cenario.Atos, new(_cenario.Processos, _cenario.Codecs)));
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(pessoa.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
-            pessoa.Verificador);
+            new AcessoAsInscricoesExibidas(pessoa.Verificador));
         _relogio.GetUtcNow().Returns(CenarioDosProdutosPrevistos.Agora);
         return new(new(configuracoes, resolvedor, projetor, new(new(new(_inscricoes), new(_comprovantes)), _apuracao, DecisoesVazias()), new PaginadorEmMemoria(), _relogio), projetor);
     }

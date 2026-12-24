@@ -18,7 +18,7 @@ internal static class ConsultaDeTeste
         IServiceProvider servicos, ConsultarApuracaoDaHomologacaoQuery pedido)
     {
         IVerificadorDeAcesso verificador = VerificadorQuePermiteDeTeste.Criar();
-        ProjetorDaApuracao projetor = new(new ProjetorDeItens(verificador, servicos.GetRequiredService<IDecisoesDaRequisicao>()), verificador);
+        ProjetorDaApuracao projetor = new(new ProjetorDeItens(verificador, servicos.GetRequiredService<IDecisoesDaRequisicao>()), new AcessoAsInscricoesExibidas(verificador));
         ConsultaDaApuracaoDaHomologacao consulta = new(CriarApuracaoPaginada(servicos, projetor), projetor);
         return ConsultarApuracaoDaHomologacaoQueryHandler.Handle(pedido, consulta, CancellationToken.None);
     }

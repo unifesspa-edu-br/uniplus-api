@@ -44,6 +44,8 @@ public sealed class RecusasDaConsultaTests
     {
         Result<ResultadoDaApuracaoPaginada<ApuracaoDaInscricaoDto>> resultado = await ConsultarSemDesignacaoAsync();
         resultado.Error!.Code.Should().Be(AcessoAoProcesso.NaoEncontrado().Code);
+        await _persona.Verificador.Received(1).RegistrarDesfechoAsync(
+            Arg.Any<IReadOnlyCollection<DecisaoDeAcesso>>(), IntencaoDoRegistro.Pedido, CancellationToken.None);
         await _inscricoes.DidNotReceiveWithAnyArgs().ListarEnviadasDoProcessoAsync(default, default, default, default, default, default!, default);
     }
 
@@ -74,7 +76,7 @@ public sealed class RecusasDaConsultaTests
     {
         ConfiguracaoVigenteDoProcesso configuracoes = new(_cenario.Processos, _cenario.Codecs);
         ProjetorDaApuracao projetor = new(new ProjetorDeItens(_persona.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
-            _persona.Verificador);
+            new AcessoAsInscricoesExibidas(_persona.Verificador));
         return new(new(configuracoes, new(configuracoes, null!), projetor, new(new(new(_inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>())), _apuracao, Substitute.For<IDecisoesDaHomologacaoRepository>()),
             Substitute.For<IPaginadorEmMemoria>(), new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2025, 1, 1, 0, 0, 0, TimeSpan.Zero))), projetor);
     }

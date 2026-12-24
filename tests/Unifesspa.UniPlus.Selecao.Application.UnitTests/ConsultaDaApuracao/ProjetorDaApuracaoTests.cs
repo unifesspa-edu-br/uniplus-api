@@ -11,11 +11,13 @@ using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDaApuracao;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ProjetorDaApuracaoTests
 {
@@ -28,8 +30,10 @@ public sealed class ProjetorDaApuracaoTests
     public async Task Decidir_PermissaoDeParecer_ControlaNumero(bool permitida)
     {
         DecisoesDeAcessoDeTeste pessoa = permitida ? new("teste", PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao) : new("teste");
-        DecisoesDaProjecao decisoes = await Projetor(pessoa.DesignadaA(_banca)).DecidirAsync(_processo, Ato(), CancellationToken.None);
-        decisoes.Permite(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Interno).Should().Be(permitida);
+        Result<DecisaoPermitida> exercida = await Projetor(pessoa.DesignadaA(_banca)).DecidirAsync(_processo, Ato(), CancellationToken.None);
+        exercida.IsSuccess.Should().Be(permitida);
+        await pessoa.Verificador.Received(permitida ? 0 : 1).RegistrarDesfechoAsync(
+            Arg.Any<IReadOnlyCollection<DecisaoDeAcesso>>(), IntencaoDoRegistro.Pedido, CancellationToken.None);
     }
 
     [Fact]
@@ -49,29 +53,39 @@ public sealed class ProjetorDaApuracaoTests
     public async Task Decidir_SomenteDadosInternos_NegaNumero()
     {
         DecisoesDeAcessoDeTeste pessoa = new DecisoesDeAcessoDeTeste("teste", PermissaoSelecao.DadosInternosConsultar).DesignadaA(_banca);
-        DecisoesDaProjecao decisoes = await Projetor(pessoa).DecidirAsync(_processo, Ato(), CancellationToken.None);
-        decisoes.Permite(NaturezaDoItem.Dado, ClassificacaoDeProtecao.Interno).Should().BeFalse();
+        Result<DecisaoPermitida> exercida = await Projetor(pessoa).DecidirAsync(_processo, Ato(), CancellationToken.None);
+        exercida.Error!.Code.Should().Be(AcessoAoProcesso.NaoEncontrado().Code);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Registrar_NumeroEntregue_RegistraSomenteQuandoPermitido(bool permitida)
+    [Fact]
+    public async Task Decidir_PessoaImpedida_DevolveARecusaPorImpedimento()
+    {
+        IVerificadorDeAcesso verificador = Substitute.For<IVerificadorDeAcesso>();
+        verificador.AvaliarAsync(default!, default, default).ReturnsForAnyArgs(chamada =>
+            Task.FromResult(DecisaoDeAcessoDeTeste.Tomada(ResultadoDoAcesso.Impedido, chamada.ArgAt<PermissionRequirement>(0))));
+        ProjetorDaApuracao projetor = new(new ProjetorDeItens(verificador, Substitute.For<IDecisoesDaRequisicao>()),
+            new AcessoAsInscricoesExibidas(verificador));
+        Result<DecisaoPermitida> exercida = await projetor.DecidirAsync(_processo, Ato(), CancellationToken.None);
+        exercida.Error!.Code.Should().Be(AcessoAoProcesso.ImpedidoPorInscricao.Code);
+    }
+
+    [Fact]
+    public async Task Registrar_LinhasExibidas_RegistraCadaInscricaoComOuSemNumero()
     {
         Guid primeira = Guid.NewGuid(), segunda = Guid.NewGuid();
-        DecisoesDeAcessoDeTeste pessoa = permitida ? new("teste", PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao) : new("teste");
+        DecisoesDeAcessoDeTeste pessoa = new("teste", PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao);
         ProjetorDaApuracao projetor = Projetor(pessoa.DesignadaA(_banca));
-        DecisoesDaProjecao decisoes = await projetor.DecidirAsync(_processo, Ato(), CancellationToken.None);
-        await projetor.RegistrarAsync(decisoes, [Linha(primeira, "123"), Linha(segunda, null)], CancellationToken.None);
+        Result<DecisaoPermitida> exercida = await projetor.DecidirAsync(_processo, Ato(), CancellationToken.None);
+        await projetor.RegistrarAsync(exercida.Value!, [Linha(primeira, "123"), Linha(segunda, null)], CancellationToken.None);
         string codigo = PermissaoSelecao.InscricoesEmitirParecerDeHomologacaoInscricao.Codigo;
-        await pessoa.Verificador.Received(permitida ? 1 : 0).RegistrarParaCadaAsync(
+        await pessoa.Verificador.Received(1).RegistrarParaCadaAsync(
             Arg.Is<DecisaoPermitida>(decisao => decisao.Registro.Permissao == codigo),
-            ResourceTiposSelecao.Inscricao, Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { primeira })), true, CancellationToken.None);
+            ResourceTiposSelecao.Inscricao, Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { primeira, segunda })), true, CancellationToken.None);
     }
 
     private static ProjetorDaApuracao Projetor(DecisoesDeAcessoDeTeste pessoa) =>
         new(new ProjetorDeItens(pessoa.Verificador, Substitute.For<IDecisoesDaRequisicao>()),
-            pessoa.Verificador);
+            new AcessoAsInscricoesExibidas(pessoa.Verificador));
 
     private AtoAutorizadoDaBanca Ato()
     {
