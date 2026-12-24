@@ -35,6 +35,9 @@ public sealed class CronogramaDeclarado
 
     public IReadOnlyList<FaseCronograma> CronogramaFases { get; }
 
+    /// <summary>Alguma fase homologa as inscrições: quem participa da classificação sai do resultado dela.</summary>
+    public bool TemHomologacaoDasInscricoes() => CronogramaFases.Any(static fase => fase.RegraDeHomologacao is not null);
+
     public IReadOnlyList<ChaveLocal> ChavesDasBancasRetiradas { get; internal init; } = [];
 
     public ConferenciasDasBancasPorChave ConferenciasDasBancas { get; internal init; } = new([]);

@@ -60,7 +60,7 @@ public sealed class LeituraDasEntradasDaClassificacao(
 
     private static void ExigirSemHomologacao(ConfiguracaoVigente vigente)
     {
-        if (vigente.Configuracao.Cronograma.CronogramaFases.Any(static fase => fase.RegraDeHomologacao is not null))
+        if (vigente.Configuracao.Cronograma.TemHomologacaoDasInscricoes())
             throw new InvalidOperationException("O processo tem homologação das inscrições: quem participa da classificação sai do resultado dela, e não de todas as inscrições enviadas.");
     }
 

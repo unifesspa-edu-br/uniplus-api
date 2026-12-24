@@ -58,7 +58,7 @@ public static class ConferenciaDaConfiguracaoDoCalculo
             "O sistema não calcula o que o edital declara na regra de ordem de alocação da classificação: não há cálculo para esta versão da regra em processo com duas opções de curso.");
 
     private static IEnumerable<DomainError> DaHomologacao(ConfiguracaoPublicada configuracao) =>
-        Se(configuracao.Cronograma.CronogramaFases.Any(static fase => fase.RegraDeHomologacao is not null), CalculoDaClassificacaoErrorCodes.HomologacaoDasInscricoesSemCalculo,
+        Se(configuracao.Cronograma.TemHomologacaoDasInscricoes(), CalculoDaClassificacaoErrorCodes.HomologacaoDasInscricoesSemCalculo,
             "Este processo tem homologação das inscrições, e o sistema ainda não calcula a classificação a partir do resultado dela.");
 
     private static string Motivo(MotivoDaFaltaDeCalculo motivo) => motivo switch
