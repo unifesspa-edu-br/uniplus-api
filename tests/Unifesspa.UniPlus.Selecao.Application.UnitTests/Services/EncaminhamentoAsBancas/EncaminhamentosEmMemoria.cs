@@ -1,0 +1,27 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.EncaminhamentoAsBancas;
+
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+
+/// <summary>Os encaminhamentos na ordem em que foram gravados, para o teste acompanhar mais de uma pessoa.</summary>
+internal sealed class EncaminhamentosEmMemoria : IEncaminhamentosDaConvocacaoRepository
+{
+    internal List<EncaminhamentoDaConvocacao> Gravados { get; } = [];
+
+    internal List<AvaliacaoDaConvocacao> Avaliacoes { get; } = [];
+
+    public void Adicionar(EncaminhamentoDaConvocacao encaminhamento, AvaliacaoDaConvocacao avaliacao)
+    {
+        Gravados.Add(encaminhamento);
+        Avaliacoes.Add(avaliacao);
+    }
+
+    public Task<IReadOnlySet<Guid>> ListarAnalisesJaEncaminhadasAsync(Guid convocacaoId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlySet<Guid>>(
+            Gravados.Where(gravado => gravado.ConvocacaoId == convocacaoId).Select(static gravado => gravado.PrimeiraBancaDaAnaliseId).ToHashSet());
+
+    public Task<IReadOnlyDictionary<Guid, int>> ContarPessoasPorBancaAsync(
+        Guid chamadaId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, int>>(Gravados.Where(gravado => gravado.ChamadaId == chamadaId && bancas.Contains(gravado.BancaId))
+            .CountBy(static gravado => gravado.BancaId).ToDictionary());
+}

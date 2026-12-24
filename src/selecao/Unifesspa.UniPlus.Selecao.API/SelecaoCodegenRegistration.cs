@@ -81,6 +81,7 @@ public static class SelecaoCodegenRegistration
     private static void OptInDosCadastrosDaBanca(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAvaliacoesDaConvocacaoRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IEncaminhamentosDaConvocacaoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDesignacoesDeQuemAvaliaRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDoParecer>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<INumerosDasInscricoes>();

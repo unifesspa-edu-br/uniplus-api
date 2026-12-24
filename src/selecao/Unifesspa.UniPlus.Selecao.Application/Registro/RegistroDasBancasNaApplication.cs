@@ -28,6 +28,8 @@ internal static class RegistroDasBancasNaApplication
     private static void AddEncaminhamentoAsBancas(IServiceCollection services)
     {
         services.AddScoped<PassagemDoConvocadoPelosLugares>();
+        services.AddScoped<AnalisesDevidasDaConvocacao>();
+        services.AddScoped<EncaminhamentoDaConvocacaoAsBancas>();
     }
 
     private static void AddAtribuicaoDosCadastros(IServiceCollection services)
