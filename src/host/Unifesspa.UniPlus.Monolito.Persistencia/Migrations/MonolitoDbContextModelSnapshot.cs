@@ -15882,6 +15882,90 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                     b.ToTable("deficiencias_atendidas", "selecao");
                 });
 
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DefinicaoDaFormaDeEncaminhamento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasComment("Identificador da definição.");
+
+                    b.Property<Guid>("BancaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banca_id")
+                        .HasComment("Primeira banca que o edital declara para a análise, que a identifica.");
+
+                    b.Property<DateTimeOffset>("DefinidaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("definida_em")
+                        .HasComment("Data e hora da definição.");
+
+                    b.Property<string>("DefinidaPorContaId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("definida_por_conta_id")
+                        .HasComment("Conta de quem definiu.");
+
+                    b.Property<string>("DefinidaPorEmissor")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("definida_por_emissor")
+                        .HasComment("Emissor da conta de quem definiu.");
+
+                    b.Property<string>("DefinidaPorNome")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("definida_por_nome")
+                        .HasComment("Nome de quem definiu, no momento da definição, quando informado.");
+
+                    b.Property<string>("Forma")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("forma")
+                        .HasComment("Forma definida para distribuir as pessoas entre as bancas. Códigos: AUTOMATICA, MANUAL.");
+
+                    b.Property<string>("FormaAnterior")
+                        .HasColumnType("text")
+                        .HasColumnName("forma_anterior")
+                        .HasComment("Forma fixada pela definição anterior, vazia na primeira, quando valia a manual por falta de definição. Códigos: AUTOMATICA, MANUAL.");
+
+                    b.Property<int>("Numero")
+                        .HasColumnType("integer")
+                        .HasColumnName("numero")
+                        .HasComment("Ordem da definição entre as da mesma análise, a partir de 1.");
+
+                    b.Property<Guid>("ProcessoSeletivoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("processo_seletivo_id")
+                        .HasComment("Processo seletivo a que a análise pertence.");
+
+                    b.HasKey("Id")
+                        .HasName("pk_formas_de_encaminhamento");
+
+                    b.HasIndex("BancaId", "Numero")
+                        .IsUnique()
+                        .HasDatabaseName("ux_formas_de_encaminhamento_banca_numero");
+
+                    b.HasIndex("BancaId", "ProcessoSeletivoId")
+                        .HasDatabaseName("ix_formas_de_encaminhamento_banca_processo");
+
+                    b.ToTable("formas_de_encaminhamento", "selecao", t =>
+                        {
+                            t.HasComment("Definições, pela unidade, de como as pessoas de uma análise são distribuídas entre as bancas; vale a de maior número, e nenhuma é alterada nem apagada.");
+
+                            t.HasCheckConstraint("ck_formas_de_encaminhamento_forma", "forma IN ('AUTOMATICA', 'MANUAL')");
+
+                            t.HasCheckConstraint("ck_formas_de_encaminhamento_forma_anterior", "forma_anterior IN ('AUTOMATICA', 'MANUAL')");
+
+                            t.HasCheckConstraint("ck_formas_de_encaminhamento_mudanca", "forma_anterior <> forma");
+
+                            t.HasCheckConstraint("ck_formas_de_encaminhamento_numero", "numero >= 1");
+
+                            t.HasCheckConstraint("ck_formas_de_encaminhamento_primeira", "(numero = 1) = (forma_anterior IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DesignacaoNaBanca", b =>
                 {
                     b.Property<Guid>("Id")
@@ -28050,6 +28134,17 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_deficiencias_atendidas_atendimento_especializado");
+                });
+
+            modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DefinicaoDaFormaDeEncaminhamento", b =>
+                {
+                    b.HasOne("Unifesspa.UniPlus.Selecao.Domain.Entities.IdentidadeDaBanca", null)
+                        .WithMany()
+                        .HasForeignKey("BancaId", "ProcessoSeletivoId")
+                        .HasPrincipalKey("Id", "ProcessoSeletivoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_formas_de_encaminhamento_banca");
                 });
 
             modelBuilder.Entity("Unifesspa.UniPlus.Selecao.Domain.Entities.DesignacaoNaBanca", b =>
