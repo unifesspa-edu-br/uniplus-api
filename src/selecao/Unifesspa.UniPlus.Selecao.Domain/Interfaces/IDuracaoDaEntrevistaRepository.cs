@@ -1,0 +1,16 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+
+/// <summary>
+/// Registra e consulta quanto dura cada entrevista de uma análise. A análise é identificada pela primeira banca que o edital declara
+/// para ela.
+/// </summary>
+public interface IDuracaoDaEntrevistaRepository
+{
+    /// <summary>A última definição da análise, sem rastreamento; nula quando a unidade não definiu nenhuma.</summary>
+    Task<DefinicaoDaDuracaoDaEntrevista?> ObterUltimaAsync(Guid processoId, Guid primeiraBancaId, CancellationToken cancellationToken);
+
+    /// <summary>Acrescenta a definição à transação atual.</summary>
+    void Adicionar(DefinicaoDaDuracaoDaEntrevista definicao);
+}

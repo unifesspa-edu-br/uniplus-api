@@ -17284,6 +17284,101 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.banca_encerrada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A banca já foi encerrada, e o cadastro dela não muda mais. O registro da banca permanece."
+      ],
+      "comoResolver": [
+        "Se a análise precisa de mais uma banca, cadastre outra."
+      ],
+      "ondeAparece": [
+        "Ao mudar o cadastro de uma banca",
+        "Ao encerrar uma banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.duracao_da_entrevista_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A duração da entrevista não foi informada ou é menor que um minuto. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Informe quantos minutos dura cada entrevista da análise, em número inteiro a partir de 1.",
+        "Para quem integra: envie o número em `duracaoEmMinutos`."
+      ],
+      "ondeAparece": [
+        "Ao informar a duração das entrevistas de uma análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.local_acima_do_limite",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O local de trabalho da banca tem mais de 300 caracteres. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Resuma o local em até 300 caracteres. Ele também pode ficar em branco."
+      ],
+      "ondeAparece": [
+        "Ao cadastrar uma banca ou mudar o cadastro dela"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.nome_acima_do_limite",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O nome da banca tem mais de 100 caracteres. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Resuma o nome da banca em até 100 caracteres."
+      ],
+      "ondeAparece": [
+        "Ao cadastrar uma banca ou mudar o cadastro dela"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.nome_obrigatorio",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O nome da banca não foi informado. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Informe um nome que diferencie a banca das outras da mesma análise."
+      ],
+      "ondeAparece": [
+        "Ao cadastrar uma banca ou mudar o cadastro dela"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.periodo_de_trabalho_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Um dos períodos de trabalho da banca não tem início ou término, termina antes de começar ou cita uma chamada que não existe. Nada foi gravado.",
+        "A mensagem da resposta diz qual é o problema."
+      ],
+      "comoResolver": [
+        "Informe o início e o término do período, com o término depois do início.",
+        "Para quem integra: o campo apontado na resposta traz a posição do período em `periodosDeTrabalho`, a partir de zero, e `numeroDaChamada` começa em 1."
+      ],
+      "ondeAparece": [
+        "Ao cadastrar uma banca ou mudar o cadastro dela"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.periodos_de_trabalho_sobrepostos",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Dois períodos de trabalho da mesma banca coincidem em parte, e a banca não trabalha em dois lugares ao mesmo tempo. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Ajuste o início ou o término de um dos períodos. Um período pode começar no instante em que o anterior termina."
+      ],
+      "ondeAparece": [
+        "Ao cadastrar uma banca ou mudar o cadastro dela"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.cadastro_de_reserva.chamada_repetida",
       "requisitos": [
         "UNI-REQ-0354"

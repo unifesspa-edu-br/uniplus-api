@@ -30,4 +30,12 @@ internal static class IdentidadesDasBancasDeTeste
         IdentidadeDaBanca identidade = IdentidadeDaBanca.Criar(banca.Id, banca.Chave, LugarDaBanca.Etapa);
         return identidade;
     }
+
+    /// <summary>Uma banca que o edital declara, já vinculada a um processo.</summary>
+    internal static IdentidadeDaBanca Declarada(string chave = "banca", LugarDaBanca lugar = LugarDaBanca.Fase, Guid? processo = null)
+    {
+        IdentidadeDaBanca identidade = IdentidadeDaBanca.Criar(Guid.CreateVersion7(), ChaveLocal.Criar(chave).Value, lugar);
+        ((IParteDoProcesso)identidade).VincularProcesso(processo ?? Guid.CreateVersion7());
+        return identidade;
+    }
 }

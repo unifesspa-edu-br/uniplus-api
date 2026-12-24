@@ -19,6 +19,9 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
 
     public int? RetiradaNaVersao { get; private set; }
 
+    /// <summary>A banca do edital ao lado da qual a unidade cadastrou esta; nula na banca que o próprio edital declara.</summary>
+    public Guid? BancaDeOrigemId { get; private init; }
+
     private readonly ListaDeItensDeConferenciaDaBanca _itensDeConferencia = [];
     private readonly ListaDeModalidadesDaBanca _modalidadesDaConvocacao = [];
 
@@ -34,8 +37,11 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
 
     public bool EstaRetirada() => RetiradaNaVersao is not null;
 
+    /// <summary>A banca foi cadastrada pela unidade, e o edital não a declara.</summary>
+    public bool EhCadastradaPelaUnidade() => BancaDeOrigemId is not null;
+
     internal static IReadOnlyList<ChaveLocal> ChavesRetiradas(IEnumerable<IdentidadeDaBanca> identidades, LugarDaBanca lugar) =>
-        [.. identidades.Where(banca => banca.Lugar == lugar && banca.EstaRetirada()).Select(static banca => banca.Chave)];
+        [.. identidades.Where(banca => banca.Lugar == lugar && banca.EstaRetirada() && !banca.EhCadastradaPelaUnidade()).Select(static banca => banca.Chave)];
 
     public void RetirarNaVersao(int numero)
     {
@@ -64,6 +70,24 @@ public sealed class IdentidadeDaBanca : IParteDoProcesso
         _modalidadesDaConvocacao.RecopiarOrigens(vivas);
 
     internal static IdentidadeDaBanca Criar(Guid id, ChaveLocal chave, LugarDaBanca lugar) => new() { Id = id, Chave = chave, Lugar = lugar };
+
+    /// <summary>
+    /// Cria a banca que a unidade cadastra ao lado de uma banca do edital, no mesmo processo e no mesmo lugar. As modalidades e os
+    /// itens de conferência dela são os da origem, e por isso não se copiam.
+    /// </summary>
+    /// <exception cref="ArgumentException">A origem não está gravada num processo, foi retirada ou também foi cadastrada pela unidade.</exception>
+    public static IdentidadeDaBanca CadastrarAoLadoDe(IdentidadeDaBanca origem)
+    {
+        ArgumentNullException.ThrowIfNull(origem);
+        if (origem.ProcessoSeletivoId == Guid.Empty || origem.EstaRetirada() || origem.EhCadastradaPelaUnidade())
+        {
+            throw new ArgumentException("A origem deve ser uma banca que o edital declara e não retirou.", nameof(origem));
+        }
+
+        Guid id = Guid.CreateVersion7();
+        ChaveLocal chave = ChaveLocal.Criar($"cadastrada_{id:N}").Value;
+        return new() { Id = id, Chave = chave, Lugar = origem.Lugar, ProcessoSeletivoId = origem.ProcessoSeletivoId, BancaDeOrigemId = origem.Id };
+    }
 
     void IParteDoProcesso.VincularProcesso(Guid processoSeletivoId) => ProcessoSeletivoId = processoSeletivoId;
 }

@@ -21,7 +21,8 @@ public sealed record ConferenciasDasBancasPorChave
     }
 
     internal static ConferenciasDasBancasPorChave DasIdentidades(IEnumerable<IdentidadeDaBanca> identidades, LugarDaBanca? lugar = null) => new(
-        identidades.Where(banca => (lugar is null || banca.Lugar == lugar) && !banca.EstaRetirada()).Select(static banca => banca.ComoDeclarada()));
+        identidades.Where(banca => (lugar is null || banca.Lugar == lugar) && !banca.EstaRetirada() && !banca.EhCadastradaPelaUnidade())
+            .Select(static banca => banca.ComoDeclarada()));
 
     internal ConferenciasDasBancasPorChave Com(ConferenciasDasBancasPorChave outras) => new([.. _conferencias.Values, .. outras._conferencias.Values]);
 

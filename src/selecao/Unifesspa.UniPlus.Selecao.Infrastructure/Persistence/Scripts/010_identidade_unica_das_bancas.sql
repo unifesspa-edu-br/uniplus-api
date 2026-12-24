@@ -43,6 +43,7 @@ BEGIN
     SET CONSTRAINTS ALL IMMEDIATE;
 END $$;
 
+-- A banca do edital tem exatamente uma declaração. A que a unidade cadastra não tem nenhuma, e a origem dela é uma banca do edital.
 CREATE OR REPLACE FUNCTION selecao.fn_banca_com_uma_declaracao() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -75,6 +76,15 @@ BEGIN
         INTO total, correspondentes
         FROM declaracoes d;
 
+        IF identidade.banca_de_origem_id IS NOT NULL THEN
+            IF total <> 0 OR EXISTS (SELECT 1 FROM selecao.bancas o
+                                     WHERE o.id = identidade.banca_de_origem_id AND o.banca_de_origem_id IS NOT NULL) THEN
+                RAISE EXCEPTION USING ERRCODE = '23514',
+                    MESSAGE = format('A banca %s, cadastrada pela unidade, tem declaração ou não tem como origem uma banca do edital.', banca_id);
+            END IF;
+            CONTINUE;
+        END IF;
+
         IF (identidade.id IS NULL AND total <> 0)
             OR (identidade.retirada_na_versao IS NOT NULL AND total <> 0)
             OR (identidade.retirada_na_versao IS NULL AND identidade.id IS NOT NULL AND (total <> 1 OR correspondentes <> 1)) THEN
@@ -92,7 +102,7 @@ SELECT plataforma.garantir_restricao('selecao.bancas_requeridas', 'fk_bancas_req
 SELECT plataforma.garantir_restricao('selecao.bancas_da_etapa', 'fk_bancas_da_etapa_banca',
     $definicao$FOREIGN KEY (id, processo_seletivo_id, lugar) REFERENCES selecao.bancas(id, processo_seletivo_id, lugar) DEFERRABLE INITIALLY DEFERRED$definicao$);
 SELECT plataforma.garantir_gatilho('selecao.bancas', 'trg_bancas_uma_declaracao',
-    $definicao$CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local, lugar, retirada_na_versao ON selecao.bancas DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.fn_banca_com_uma_declaracao()$definicao$);
+    $definicao$CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local, lugar, retirada_na_versao, banca_de_origem_id ON selecao.bancas DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.fn_banca_com_uma_declaracao()$definicao$);
 SELECT plataforma.garantir_gatilho('selecao.bancas_requeridas', 'trg_bancas_uma_declaracao',
     $definicao$CREATE CONSTRAINT TRIGGER trg_bancas_uma_declaracao AFTER INSERT OR DELETE OR UPDATE OF id, processo_seletivo_id, chave_local ON selecao.bancas_requeridas DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION selecao.fn_banca_com_uma_declaracao()$definicao$);
 SELECT plataforma.garantir_gatilho('selecao.bancas_da_etapa', 'trg_bancas_uma_declaracao',
@@ -107,9 +117,11 @@ BEGIN
             UNION ALL
             SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas_da_etapa
         )
-        (SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas WHERE retirada_na_versao IS NULL EXCEPT SELECT * FROM declaracoes)
+        (SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas
+            WHERE retirada_na_versao IS NULL AND banca_de_origem_id IS NULL EXCEPT SELECT * FROM declaracoes)
         UNION ALL
-        (SELECT * FROM declaracoes EXCEPT SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas WHERE retirada_na_versao IS NULL)
+        (SELECT * FROM declaracoes EXCEPT SELECT id, processo_seletivo_id, chave_local, lugar FROM selecao.bancas
+            WHERE retirada_na_versao IS NULL AND banca_de_origem_id IS NULL)
     ) THEN
         RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'As identidades e as declarações das bancas divergem; corrija os dados antes de prosseguir.';
     END IF;
