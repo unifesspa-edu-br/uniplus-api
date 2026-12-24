@@ -228,6 +228,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<IFaseNaVersaoVigente, FaseNaVersaoVigenteDoProcesso>();
         services.AddScoped<IClassificacaoDefinitivaPublicada, ClassificacaoDefinitivaDoProcesso>();
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
+        services.AddScoped<ConferenciaDoTipoDoItem>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
     }
 

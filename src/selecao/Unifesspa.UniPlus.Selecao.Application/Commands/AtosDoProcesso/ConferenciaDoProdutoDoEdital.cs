@@ -87,7 +87,7 @@ internal sealed record ProdutoDoEditalConferido(
 /// </remarks>
 public sealed class ConferenciaDoProdutoDoEdital(
     ConfiguracaoVigenteDoProcesso grafos,
-    ConferenciaDoTipoDeAto tipos,
+    ConferenciaDoTipoDoItem tipos,
     LeituraDosCiclosDosItens ciclos,
     ConferenciaDoAtoCorrigido correcoes,
     CalculoDoPrazoDeRecurso prazos,
@@ -130,7 +130,7 @@ public sealed class ConferenciaDoProdutoDoEdital(
         ItemDeclaradoPelaVersaoVigente item, IReadOnlyList<FieldError> doAtoCorrigido, CancellationToken cancellationToken)
     {
         ConfiguracaoPublicada grafo = item.Vigente.Configuracao;
-        Result<TipoAtoPublicadoView> tipo = await TipoAsync(item.Produto, item.Vigente.TiposDeAto, instante.Dia, cancellationToken).ConfigureAwait(false);
+        Result<TipoAtoPublicadoView> tipo = await tipos.TipoAsync(item.Produto, item.Vigente.TiposDeAto, instante.Dia, cancellationToken).ConfigureAwait(false);
         IReadOnlyList<FieldError> primeiraPublicacao = ConferirPublicacaoDoCicloVigente(correcao, item);
         Result<PrazoAAbrir?> prazo = CalcularPrazo(correcao, primeiraPublicacao.Count > 0, item, instante);
         IReadOnlyList<FieldError> correcaoDoItem = ConferirCorrecaoDoItem(correcao, doAtoCorrigido.Count > 0, item);
@@ -197,55 +197,6 @@ public sealed class ConferenciaDoProdutoDoEdital(
         ProjecaoDosProdutosPrevistos.ProdutoDeclarado(configuracaoPublicada, produtoId)
             ?? throw new InvalidOperationException(
                 "A versão publicada não declara o item, embora a conferência de acesso, feita com o processo bloqueado, o tenha encontrado nela.");
-
-    /// <summary>
-    /// O tipo do item no dia da publicação: vigora no catálogo e não congela configuração. O catálogo diz se o
-    /// tipo existe e o seu nome; se ele congela, se é resultado e se é único, diz a versão publicada do edital.
-    /// </summary>
-    private async Task<Result<TipoAtoPublicadoView>> TipoAsync(
-        ProjecaoDosProdutosPrevistos.Declarado produto,
-        IReadOnlyDictionary<string, TipoDeAtoCongelado> tiposCongelados,
-        DateOnly diaDaPublicacao,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(produto);
-        ArgumentNullException.ThrowIfNull(tiposCongelados);
-
-        Result<TipoAtoPublicadoView> vigente = await tipos
-            .VigenteAsync(produto.AtoCodigo, diaDaPublicacao, cancellationToken)
-            .ConfigureAwait(false);
-        if (vigente.IsFailure)
-        {
-            return vigente;
-        }
-
-        return Classificar(vigente.Value!, produto, tiposCongelados);
-    }
-
-    private static Result<TipoAtoPublicadoView> Classificar(
-        TipoAtoPublicadoView vigente, ProjecaoDosProdutosPrevistos.Declarado produto,
-        IReadOnlyDictionary<string, TipoDeAtoCongelado> tiposCongelados)
-    {
-        TipoDeAtoCongelado congelado = ClassificacaoCongelada(produto, tiposCongelados);
-        TipoAtoPublicadoView tipo = vigente with
-        {
-            CongelaConfiguracao = congelado.CongelaConfiguracao,
-            UnicoPorObjeto = congelado.UnicoPorObjeto,
-            EhResultado = congelado.EhResultado,
-        };
-        return tipo.CongelaConfiguracao
-            ? Result<TipoAtoPublicadoView>.Failure(new DomainError(
-                AtoDoProcessoErrorCodes.TipoCongelaConfiguracao,
-                "O tipo de ato congela configuração e só se publica com a publicação ou a retificação do edital — o item do edital não altera a configuração do processo."))
-            : Result<TipoAtoPublicadoView>.Success(tipo);
-    }
-
-    private static TipoDeAtoCongelado ClassificacaoCongelada(
-        ProjecaoDosProdutosPrevistos.Declarado produto, IReadOnlyDictionary<string, TipoDeAtoCongelado> tiposCongelados) =>
-        tiposCongelados.TryGetValue(produto.AtoCodigo, out TipoDeAtoCongelado? congelado)
-            ? congelado
-            : throw new InvalidOperationException(
-                "A versão publicada declara o item sem congelar a classificação do tipo; o envelope lido garante uma entrada por tipo declarado.");
 
     /// <summary>A publicação do item no ciclo vigente: o ciclo está aberto e, sendo definitivo, o preliminar da matéria já saiu.</summary>
     private static IReadOnlyList<FieldError> PublicacaoDoCicloVigente(
