@@ -22,11 +22,20 @@ O workflow **só dispara** em `push` de tag que case com `v*` (ex.: `v0.1.0`, `v
 
 Sem `latest`, sem `main` — `v<X>` já fornece soft-pinning automático que rola com patches/minors do mesmo major. ArgoCD em ambiente promovido pina `v<X>.<Y>.<Z>` ou `sha-<7>` explicitamente.
 
-Tags pré-release (`v1.0.0-rc1`), tags com sufixos (`v1.0.0+meta`) ou genéricas (`vtest`) **não disparam** o workflow — o glob `'v*.*.*'` filtra estrutura, e o step "Validar formato semver da tag" rejeita qualquer coisa fora de `^v[0-9]+\.[0-9]+\.[0-9]+$`.
+Tags pré-release (`v1.0.0-rc1`), tags com sufixos (`v1.0.0+meta`) ou genéricas (`vtest`) **não disparam** o workflow — o glob `'v*.*.*'` filtra estrutura, e o step "Validar formato semver da tag" rejeita qualquer coisa fora de três números sem zero à esquerda.
 
 ## Como publicar uma nova versão
 
-Pré-requisito: o commit alvo já está em `main` (mergeado via PR).
+Pré-requisito: o commit alvo já está em `main` (mergeado via PR). A correção de uma versão publicada também pode sair da branch `release/v<X>.<Y>.x`, se ela partir da tag `v<X>.<Y>.0`, que precisa estar na `main`, não tiver merge e só trouxer commits com a mesma mudança de commits da `main` (emenda de 2026-12-24 da [ADR-0050](adrs/0050-registry-ghcr-e-tagging.md)).
+
+Na correção pela branch da versão, o CI e a verificação de segurança não disparam sozinhos. Antes de criar a tag, acione os dois na branch e espere que passem. A branch criada antes de 24/12/2026 precisa receber também a mudança do `publish-images.yml` que aceita essa correção, porque o GitHub executa o arquivo do commit da tag:
+
+```bash
+gh workflow run ci.yml --ref release/v<X>.<Y>.x
+gh workflow run trivy.yml --ref release/v<X>.<Y>.x
+```
+
+Para publicar um commit da `main`:
 
 ```bash
 # 1. Atualiza local

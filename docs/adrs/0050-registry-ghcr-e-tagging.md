@@ -41,6 +41,16 @@ informed:
 > **O que permanece válido:** tudo o mais da decisão original e da emenda de maio — registry, naming, lockstep semver, gates de tag, smoke estrutural pré-push (que já era amd64-only, agora pela razão mais simples de ser a mesma plataforma que se publica).
 >
 > **Condição de retomada:** se a Epic `uniplus-infra#317` voltar à execução, esta cláusula precisa ser emendada **antes** de o primeiro nó ARM entrar no cluster — do contrário o pod não encontra manifest compatível no GHCR e falha no pull. A reversão técnica é reacrescentar `linux/arm64` em `platforms` e o step de QEMU.
+>
+> **Emenda de 2026-12-24 — correção de versão publicada a partir de uma branch de versão**
+>
+> A decisão original só aceita tag em commit da `main`. Quando a versão em uso precisa de uma correção e a `main` já recebeu outras mudanças, isso obriga a implantar tudo junto, inclusive o que ainda não foi homologado.
+>
+> **O que muda:** a tag `v<X>.<Y>.<Z>`, com `Z` maior que zero, também pode apontar para um commit fora da `main`, na branch `release/v<X>.<Y>.x`, se ele partir da tag `v<X>.<Y>.0`, não houver merge e cada commit acrescentado tiver a mesma mudança de um commit da `main`. O `publish-images.yml` confere com o `git cherry`, que compara também as linhas vizinhas: a cópia pode ser recusada mesmo sem conflito. Nesse caso, a correção sai numa versão da `main`.
+>
+> **Antes de criar a tag:** `ci.yml` e `trivy.yml` são acionados na branch e passam, porque não disparam sozinhos fora da `main`. Branch de versão anterior a esta emenda recebe também a mudança do `publish-images.yml`, porque o GitHub executa o arquivo do commit da tag.
+>
+> **O que permanece válido:** tudo o mais. Se já houver versão mais nova, `v<X>` volta a apontar para a correção; os ambientes usam a versão completa.
 
 ## Contexto e enunciado do problema
 
@@ -129,7 +139,7 @@ Verificável por:
 - `docker pull ghcr.io/unifesspa-edu-br/uniplus-api-selecao:v0.1.0` funciona sem auth (visibilidade pública)
 - `docker pull ghcr.io/unifesspa-edu-br/uniplus-api-selecao:main` falha com 404 — `main` **não** é tag publicada
 - Tag de release `v0.1.0` produz simultaneamente `:v0.1.0`, `:v0.1`, `:v0` e `:sha-<7>`
-- Tag aplicada em commit fora de `main` (ex.: feature branch) faz o workflow falhar no step "Validar que a tag aponta para commit em main" — nada é publicado
+- Tag aplicada em commit fora de `main` faz o workflow falhar no step "Validar a origem do commit da tag" — nada é publicado. A exceção é a correção de versão da emenda de 2026-12-24
 - Helm chart consome tag por `Values.image.tag` (semver explícito), sem hardcode e sem `latest`
 
 ## Prós e contras das opções
