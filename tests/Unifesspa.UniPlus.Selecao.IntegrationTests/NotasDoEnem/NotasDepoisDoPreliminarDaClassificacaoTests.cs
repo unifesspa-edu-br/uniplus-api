@@ -29,7 +29,7 @@ using static Unifesspa.UniPlus.Testes.Compartilhado.ArquivoDoInepSintetico;
 
 /// <summary>
 /// Contra o host real, depois de publicado o resultado preliminar da classificação, o arquivo de notas não é trocado por outro diferente
-/// (UNI-REQ-0281).
+/// nem a escolha da linha de um conflito muda (UNI-REQ-0281).
 /// </summary>
 [Trait("Category", "Integration")]
 [Collection(CascadingCollection.Name)]
@@ -37,6 +37,7 @@ public sealed class NotasDepoisDoPreliminarDaClassificacaoTests(CascadingFixture
 {
     private const string TravaDoProcesso = "selecao.processos_seletivos";
     private const string ArquivoDepois = "uniplus.selecao.notas_do_enem.arquivo_depois_da_publicacao";
+    private const string EscolhaDepois = "uniplus.selecao.notas_do_enem.escolha_da_linha_depois_da_publicacao";
     private const string EnvioSuperado = "uniplus.selecao.notas_do_enem.retorno_de_envio_superado";
 
     [Fact(DisplayName = "Depois do preliminar, o arquivo diferente é recusado sem gravar e o mesmo arquivo é aceito sem efeito")]
@@ -74,36 +75,57 @@ public sealed class NotasDepoisDoPreliminarDaClassificacaoTests(CascadingFixture
         (await QuantidadeDeLotesAsync(cliente, cenario)).Should().Be(1);
     }
 
-    [Fact(DisplayName = "O ciclo novo aberto por retificação libera o arquivo diferente")]
-    public async Task Importar_CicloNovoPorRetificacao_AceitaODiferente()
+    [Fact(DisplayName = "A troca da linha é aceita antes do preliminar e recusada depois dele, mantida a escolha anterior")]
+    public async Task Decidir_TrocaDeLinhaDepoisDoPreliminar_RecusaEMantemAEscolha()
     {
-        Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
+        (Cenario cenario, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
         await using WebApplicationFactory<HostAssemblyMarker> host = HostComResultadoDaClassificacaoDeTeste.Criar(fixture);
         using HttpClient cliente = host.CreateClient();
-        await ImportarCriandoAsync(cliente, cenario, Arquivo(0));
+        await DecidirAceitandoAsync(cliente, cenario, ocorrencia, 1, "Primeira escolha.");
+        await DecidirAceitandoAsync(cliente, cenario, ocorrencia, 2, "Troca antes da publicação.");
+        await PublicarPreliminarAsync(cliente, cenario);
+        List<Guid> antes = await DecisoesAsync(ocorrencia);
+
+        using HttpResponseMessage troca = await DecidirAsync(cliente, cenario, ocorrencia, 1, "Troca depois da publicação.");
+
+        await ExigirRecusasAsync(troca, EscolhaDepois);
+        (await DecisoesAsync(ocorrencia)).Should().HaveCount(2).And.Equal(antes);
+        await DecidirAceitandoAsync(cliente, cenario, ocorrencia, 2, "Mesma linha, justificativa completada.");
+    }
+
+    [Fact(DisplayName = "O ciclo novo aberto por retificação libera o arquivo diferente e a troca da linha")]
+    public async Task CicloNovoPorRetificacao_LiberaAsDuasOperacoes()
+    {
+        (Cenario cenario, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
+        await using WebApplicationFactory<HostAssemblyMarker> host = HostComResultadoDaClassificacaoDeTeste.Criar(fixture);
+        using HttpClient cliente = host.CreateClient();
+        await DecidirAceitandoAsync(cliente, cenario, ocorrencia, 1, "Primeira escolha.");
         await PublicarPreliminarAsync(cliente, cenario);
         await RetificarAsync(cenario);
 
+        await DecidirAceitandoAsync(cliente, cenario, ocorrencia, 2, "Troca no ciclo novo.");
         await ImportarCriandoAsync(cliente, cenario, OutraNota("800"));
     }
 
-    [Fact(DisplayName = "A importação pedida durante a publicação espera por ela e é recusada")]
-    public async Task Importar_DuranteAPublicacao_EsperaERecusa()
+    [Theory(DisplayName = "A importação e a troca de linha pedidas durante a publicação esperam por ela e são recusadas")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DuranteAPublicacao_EsperaERecusa(bool importacao)
     {
-        Cenario cenario = await new ApoioDaImportacaoDeNotasDeTeste(fixture).NovoCenarioAsync(0);
+        (Cenario cenario, Guid ocorrencia) = await ApoioDoConflito.PrepararConflitoAsync(fixture);
         RetencaoDaConfirmacaoDaPublicacaoDoItem retencao = new();
         await using WebApplicationFactory<HostAssemblyMarker> host = ComInterceptor(retencao);
         using HttpClient cliente = host.CreateClient();
-        await ImportarCriandoAsync(cliente, cenario, Arquivo(0));
+        await DecidirAceitandoAsync(cliente, cenario, ocorrencia, 1, "Primeira escolha.");
         retencao.Armar(cenario.Processo.ProcessoId, HostComResultadoDaClassificacaoDeTeste.Item.Chave);
 
         Task<HttpResponseMessage> publicacao = PublicarAsync(cliente, cenario, await DocumentoAsync(cenario));
-        using HttpResponseMessage recusada = await PedirComOProcessoTravadoAsync(
-            retencao.AguardarRetidaAsync(), retencao.Liberar, () => ImportarAsync(cliente, cenario, OutraNota("800")));
+        using HttpResponseMessage recusada = await PedirComOProcessoTravadoAsync(retencao.AguardarRetidaAsync(), retencao.Liberar, () => importacao
+            ? ImportarAsync(cliente, cenario, OutraNota("800")) : DecidirAsync(cliente, cenario, ocorrencia, 2, "Troca durante a publicação."));
         using HttpResponseMessage publicada = await publicacao;
 
         await ExigirCriadasAsync(publicada);
-        await ExigirRecusasAsync(recusada, ArquivoDepois);
+        await ExigirRecusasAsync(recusada, importacao ? ArquivoDepois : EscolhaDepois);
     }
 
     [Fact(DisplayName = "A publicação pedida durante a importação espera por ela, e as duas são aceitas")]
@@ -164,6 +186,15 @@ public sealed class NotasDepoisDoPreliminarDaClassificacaoTests(CascadingFixture
         await ExigirCriadasAsync(resposta);
     }
 
+    private static Task<HttpResponseMessage> DecidirAsync(HttpClient cliente, Cenario cenario, Guid ocorrencia, int linha, string justificativa) =>
+        ApoioDoConflito.DecidirAsync(cliente, cenario, ocorrencia, cenario.Processo.OfertaTecnologicaId, justificativa, linha);
+
+    private static async Task DecidirAceitandoAsync(HttpClient cliente, Cenario cenario, Guid ocorrencia, int linha, string justificativa)
+    {
+        using HttpResponseMessage resposta = await DecidirAsync(cliente, cenario, ocorrencia, linha, justificativa);
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+    }
+
     private static async Task ExigirCriadasAsync(params HttpResponseMessage[] respostas)
     {
         foreach (HttpResponseMessage resposta in respostas)
@@ -179,6 +210,15 @@ public sealed class NotasDepoisDoPreliminarDaClassificacaoTests(CascadingFixture
             ? [.. erros.EnumerateArray().Select(static erro => erro.GetProperty("code").GetString())]
             : [raiz.GetProperty("code").GetString()];
         lidos.Should().Equal(codigos);
+    }
+
+    /// <returns>As decisões gravadas do conflito, da mais antiga para a que vale.</returns>
+    private async Task<List<Guid>> DecisoesAsync(Guid ocorrencia)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        return await banco.Set<DecisaoDoConflitoDoInep>().AsNoTracking().Where(decisao => decisao.OcorrenciaId == ocorrencia)
+            .OrderBy(static decisao => decisao.DecididoEm).Select(static decisao => decisao.Id).ToListAsync();
     }
 
     private async Task RetificarAsync(Cenario cenario)
