@@ -5,14 +5,15 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Confere os períodos de trabalho de uma banca: cada um tem início, término depois do início e chamada a partir de 1, e dois
-/// deles não coincidem nem em parte, mesmo em chamadas diferentes. O término pode encostar no início do seguinte.
+/// Confere os períodos de trabalho de uma banca: cada um tem início e término depois do início e diz a chamada, a partir de 1, só na
+/// fase organizada em chamadas; e dois deles não coincidem nem em parte, mesmo em chamadas diferentes. O término pode encostar no
+/// início do seguinte.
 /// </summary>
-internal sealed class ConferenciaDosPeriodosDeTrabalho(IReadOnlyList<PeriodoDeTrabalhoInformado?> informados)
+internal sealed class ConferenciaDosPeriodosDeTrabalho(IReadOnlyList<PeriodoDeTrabalhoInformado?> informados, bool faseOrganizadaEmChamadas)
 {
     // Cada período com a posição em que veio, para a recusa apontar o que a pessoa escreveu.
     private readonly (int Posicao, PeriodoConferido? Periodo, DomainError? Recusa)[] _lidos =
-        [.. informados.Select(static (informado, posicao) => Ler(posicao, informado))];
+        [.. informados.Select((informado, posicao) => Ler(posicao, informado, faseOrganizadaEmChamadas))];
 
     /// <summary>As recusas de cada período e, entre os que não têm recusa própria, as dos que coincidem.</summary>
     internal IReadOnlyList<FieldError> Recusas() =>
@@ -39,7 +40,8 @@ internal sealed class ConferenciaDosPeriodosDeTrabalho(IReadOnlyList<PeriodoDeTr
         }
     }
 
-    private static (int Posicao, PeriodoConferido? Periodo, DomainError? Recusa) Ler(int posicao, PeriodoDeTrabalhoInformado? informado)
+    private static (int Posicao, PeriodoConferido? Periodo, DomainError? Recusa) Ler(
+        int posicao, PeriodoDeTrabalhoInformado? informado, bool faseOrganizadaEmChamadas)
     {
         if (JanelaDeTempo.EmUtc(informado?.IniciaEm) is not { } inicio || JanelaDeTempo.EmUtc(informado?.TerminaEm) is not { } termino)
         {
@@ -51,10 +53,18 @@ internal sealed class ConferenciaDosPeriodosDeTrabalho(IReadOnlyList<PeriodoDeTr
             return (posicao, null, CadastroDaBancaErrors.PeriodoComTerminoAntesDoInicio());
         }
 
-        return informado!.NumeroDaChamada < 1
-            ? (posicao, null, CadastroDaBancaErrors.PeriodoComChamadaInvalida())
+        return RecusaDaChamada(informado!.NumeroDaChamada, faseOrganizadaEmChamadas) is { } recusa
+            ? (posicao, null, recusa)
             : (posicao, new PeriodoConferido(informado.NumeroDaChamada, inicio, termino), null);
     }
+
+    private static DomainError? RecusaDaChamada(int? numero, bool faseOrganizadaEmChamadas) => (numero, faseOrganizadaEmChamadas) switch
+    {
+        (null, true) => CadastroDaBancaErrors.PeriodoSemChamada(),
+        (not null, false) => CadastroDaBancaErrors.PeriodoComChamadaEmFaseSemChamadas(),
+        ( < 1, true) => CadastroDaBancaErrors.PeriodoComChamadaInvalida(),
+        _ => null,
+    };
 
     private static string Campo(int posicao) => $"periodosDeTrabalho[{posicao}]";
 }

@@ -11,6 +11,10 @@ public interface IDuracaoDaEntrevistaRepository
     /// <summary>A última definição da análise, sem rastreamento; nula quando a unidade não definiu nenhuma.</summary>
     Task<DefinicaoDaDuracaoDaEntrevista?> ObterUltimaAsync(Guid processoId, Guid primeiraBancaId, CancellationToken cancellationToken);
 
+    /// <summary>A última definição de cada análise informada, sem rastreamento; a análise sem definição fica fora do resultado.</summary>
+    Task<IReadOnlyDictionary<Guid, DefinicaoDaDuracaoDaEntrevista>> ListarUltimasAsync(
+        Guid processoId, IReadOnlyCollection<Guid> primeirasBancas, CancellationToken cancellationToken);
+
     /// <summary>Acrescenta a definição à transação atual.</summary>
     void Adicionar(DefinicaoDaDuracaoDaEntrevista definicao);
 }

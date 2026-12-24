@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O que a unidade responsável pela fase mantém de uma banca sem retificar o edital: nome, local, períodos de trabalho e
+/// O que a unidade que cuida das bancas mantém de uma banca sem retificar o edital: nome, local, períodos de trabalho e
 /// encerramento. Tem o mesmo identificador da banca. A banca que o edital declara só ganha cadastro quando a unidade muda algo nela.
 /// </summary>
 public sealed class CadastroDaBanca : EntityBase

@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 
-/// <summary>Recusas do cadastro das bancas, mantido pela unidade responsável pela fase.</summary>
+/// <summary>Recusas do cadastro das bancas, mantido pela unidade que cuida delas.</summary>
 public static class CadastroDaBancaErrorCodes
 {
     /// <summary>O nome da banca não foi informado.</summary>
@@ -12,7 +12,10 @@ public static class CadastroDaBancaErrorCodes
     /// <summary>O local de trabalho da banca é maior que o permitido.</summary>
     public const string LocalAcimaDoLimite = "CadastroDaBanca.LocalAcimaDoLimite";
 
-    /// <summary>Um período de trabalho não tem início ou término, termina antes de começar ou cita uma chamada que não existe.</summary>
+    /// <summary>
+    /// Um período de trabalho não tem início ou término, termina antes de começar ou não diz a chamada como a fase pede: a partir de 1 na
+    /// fase organizada em chamadas e nenhuma nas outras.
+    /// </summary>
     public const string PeriodoDeTrabalhoInvalido = "CadastroDaBanca.PeriodoDeTrabalhoInvalido";
 
     /// <summary>Dois períodos de trabalho da mesma banca coincidem em parte.</summary>
@@ -23,4 +26,19 @@ public static class CadastroDaBancaErrorCodes
 
     /// <summary>A banca foi encerrada e não aceita mais mudança.</summary>
     public const string BancaEncerrada = "CadastroDaBanca.BancaEncerrada";
+
+    /// <summary>A análise só tem a banca que o edital declara, porque é a que importa as notas do INEP.</summary>
+    public const string AnaliseNaoAceitaOutraBanca = "CadastroDaBanca.AnaliseNaoAceitaOutraBanca";
+
+    /// <summary>As bancas da análise não declaram sessão, e por isso não há entrevista cuja duração informar.</summary>
+    public const string AnaliseSemEntrevista = "CadastroDaBanca.AnaliseSemEntrevista";
+
+    /// <summary>A banca ainda tem pessoas sem resultado e não pode ser encerrada.</summary>
+    public const string BancaComPendencias = "CadastroDaBanca.BancaComPendencias";
+
+    /// <summary>A unidade não disse que revisão leu, e a mudança poderia desfazer a de outra pessoa sem que ela a visse.</summary>
+    public const string RevisaoNaoInformada = "CadastroDaBanca.RevisaoNaoInformada";
+
+    /// <summary>O cadastro da banca ou a duração da entrevista mudou depois que a unidade o leu.</summary>
+    public const string Desatualizado = "CadastroDaBanca.Desatualizado";
 }

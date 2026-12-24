@@ -43,7 +43,7 @@ public sealed class SituacaoAtualDasBancasTests
         IReadOnlyList<DesignacaoNaBanca> titulares = _lidas.Single().Designacoes;
         _designacoes.ListarEmExercicioAsync(default!, default, default).ReturnsForAnyArgs([titulares[1], titulares[0]]);
 
-        SituacaoDaBancaAgora situacao = (await LerAsync(new AnaliseComBancas(null, [banca], true)))[banca.Id];
+        SituacaoDaBancaAgora situacao = (await LerAsync(Analise(null, banca)))[banca.Id];
 
         situacao.Pronta.Should().BeTrue();
         situacao.Integrantes.Should().Equal(new("Pessoa a", FuncaoNaBanca.Presidencia), new IntegranteEmExercicio("Pessoa b", FuncaoNaBanca.Integrante));
@@ -55,7 +55,7 @@ public sealed class SituacaoAtualDasBancasTests
         BancaDaAnalise completa = Completa();
         BancaDaAnalise semComposicao = Banca();
 
-        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes = await LerAsync(new AnaliseComBancas(null, [completa, semComposicao], true));
+        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes = await LerAsync(Analise(null, completa, semComposicao));
 
         situacoes[semComposicao.Id].Should().BeEquivalentTo(new SituacaoDaBancaAgora(false, []));
         situacoes[completa.Id].Integrantes.Should().HaveCount(3);
@@ -69,7 +69,7 @@ public sealed class SituacaoAtualDasBancasTests
         _cadastros.ListarEncerradasAsync(_processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new HashSet<Guid> { encerrada.Id });
 
-        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes = await LerAsync(new AnaliseComBancas(null, [aberta, encerrada], true));
+        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes = await LerAsync(Analise(null, aberta, encerrada));
 
         situacoes[aberta.Id].Pronta.Should().BeTrue();
         situacoes[encerrada.Id].Pronta.Should().BeFalse();
@@ -83,7 +83,7 @@ public sealed class SituacaoAtualDasBancasTests
     {
         Guid?[] lugares = [null, Guid.CreateVersion7()];
         AnaliseComBancas[] analises = [.. lugares.SelectMany(etapa => Enumerable.Range(0, analisesPorLugar)
-            .Select(_ => new AnaliseComBancas(etapa, [.. Enumerable.Range(0, bancasPorAnalise).Select(_ => Completa())], true)))];
+            .Select(_ => Analise(etapa, [.. Enumerable.Range(0, bancasPorAnalise).Select(_ => Completa())])))];
 
         IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes = await LerAsync(analises);
 
@@ -96,6 +96,9 @@ public sealed class SituacaoAtualDasBancasTests
 
     private Task<IReadOnlyDictionary<Guid, SituacaoDaBancaAgora>> LerAsync(params AnaliseComBancas[] analises) =>
         new SituacaoAtualDasBancas(_composicoes, _designacoes, _cadastros).LerAsync(_processo, _fase, analises, Agora, CancellationToken.None);
+
+    private static AnaliseComBancas Analise(Guid? etapa, params BancaDaAnalise[] bancas) =>
+        new(etapa, bancas, AceitaFormaDeEncaminhamento: true) { NomeDaFase = "Habilitação" };
 
     private BancaDaAnalise Completa()
     {

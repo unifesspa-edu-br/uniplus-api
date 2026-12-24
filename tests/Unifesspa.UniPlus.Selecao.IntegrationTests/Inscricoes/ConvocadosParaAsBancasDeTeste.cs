@@ -1,12 +1,22 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -36,6 +46,38 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
     internal Guid ProcessoId => processo.Id;
 
     internal Guid[] Bancas { get; } = ProcessoComBancasNaHabilitacaoDeTeste.Bancas(processo);
+
+    internal string RotaDoEncerramento(Guid banca) => RotaDaBanca(banca, "encerramento");
+
+    /// <summary>Cadastra pela rota outra banca na análise da primeira, como a unidade, e a devolve ainda sem integrantes.</summary>
+    internal async Task<Guid> CadastrarBancaAsync()
+    {
+        string conta = Guid.NewGuid().ToString();
+        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(
+            fixture.Factory.Services, conta, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.BancasDesignar.Codigo);
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        using HttpRequestMessage pedido = PedidoDeCadastro(conta);
+        using HttpResponseMessage resposta = await cliente.SendAsync(pedido);
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        return (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("bancaId").GetGuid();
+    }
+
+    private HttpRequestMessage PedidoDeCadastro(string conta)
+    {
+        HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(RotaDaBanca(Bancas[0], "bancas-cadastradas"), UriKind.Relative));
+        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
+        pedido.Content = JsonContent.Create(new { nome = "Banca cadastrada pela unidade" });
+        return pedido;
+    }
+
+    private string RotaDaBanca(Guid banca, string final)
+    {
+        Guid fase = processo.CronogramaFases.Single(static fase => fase.OrganizadaEmChamadas).Id;
+        Guid etapa = processo.Etapas.Single(etapa => etapa.Bancas.Any(daEtapa => daEtapa.Id == banca)).Id;
+        return $"/api/selecao/processos-seletivos/{processo.Id}/fases/{fase}/etapas/{etapa}/bancas/{banca}/{final}";
+    }
 
     internal static async Task<ConvocadosParaAsBancasDeTeste> CriarAsync(
         CascadingFixture fixture, string nome, int quantasBancas = 2, bool publicoPorResposta = false, bool entrevistaDeOutraUnidade = false,

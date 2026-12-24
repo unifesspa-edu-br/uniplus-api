@@ -30,7 +30,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
         ConfiguracaoComBancasDeTeste bancas = new ConfiguracaoComBancasDeTeste().ComBancaNaFase("primeira", tipo, Modalidades);
         CenarioDaFormaDeEncaminhamento cenario = new(bancas);
 
-        FormaDeEncaminhamentoDaAnaliseDto naLista = (await cenario.Listar()).Value!.Analises.Should().ContainSingle().Which.FormaDeEncaminhamento;
+        FormaDeEncaminhamentoDaAnaliseDto naLista = (await cenario.Listar()).Value!.Analises.Should().ContainSingle().Which.FormaDeEncaminhamento!;
         FormaDeEncaminhamentoLidaDto lida = (await cenario.Obter(bancas.DaFase("primeira"))).Value!;
 
         naLista.Should().Be(new FormaDeEncaminhamentoDaAnaliseDto(naLista.Forma, false, "\"0\"", Aviso));
@@ -49,7 +49,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
 
         AnaliseComBancasDto analise = (await cenario.Listar()).Value!.Analises.Should().ContainSingle().Which;
 
-        (analise.BancaDeclaradaId, analise.Tipo.Codigo, analise.FormaDeEncaminhamento.Aviso)
+        (analise.BancaDeclaradaId, analise.Tipo.Codigo, analise.FormaDeEncaminhamento!.Aviso)
             .Should().Be((bancas.DaFase("pre_analise"), "BANCA_PRE_ANALISE_DOCUMENTAL", Aviso));
         analise.Bancas.Should().ContainSingle();
         (await cenario.Obter(bancas.DaFase("pre_analise"))).Value!.Forma.Forma.Codigo.Should().Be("MANUAL");
@@ -69,7 +69,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
 
         AnaliseComBancasDto analise = (await depois.Listar()).Value!.Analises.Should().ContainSingle().Which;
         analise.Modalidades.Should().Equal("LB_PPI");
-        (analise.FormaDeEncaminhamento.Forma.Codigo, analise.FormaDeEncaminhamento.Definida).Should().Be(("AUTOMATICA", true));
+        (analise.FormaDeEncaminhamento!.Forma.Codigo, analise.FormaDeEncaminhamento!.Definida).Should().Be(("AUTOMATICA", true));
     }
 
     [Fact(DisplayName = "Retirada a primeira banca, a análise volta a ficar sem modo definido, com o aviso")]
@@ -87,7 +87,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
 
         AnaliseComBancasDto analise = (await depois.Listar()).Value!.Analises.Should().ContainSingle().Which;
         analise.BancaDeclaradaId.Should().Be(bancas.DaFase("segunda"));
-        (analise.FormaDeEncaminhamento.Forma.Codigo, analise.FormaDeEncaminhamento.Definida, analise.FormaDeEncaminhamento.Aviso)
+        (analise.FormaDeEncaminhamento!.Forma.Codigo, analise.FormaDeEncaminhamento!.Definida, analise.FormaDeEncaminhamento!.Aviso)
             .Should().Be(("MANUAL", false, Aviso));
     }
 
@@ -104,10 +104,23 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
         lista.Analises.Select(static analise => (analise.BancaDeclaradaId, analise.EtapaId, analise.Tipo.Codigo)).Should().Equal(
             (bancas.DaFase("primeira"), null, "BANCA_ANALISE_DOCUMENTAL"),
             (bancas.DaEtapa("hetero"), bancas.EtapaDa("hetero"), "BANCA_HETEROIDENTIFICACAO"));
-        lista.Analises[0].Bancas.Select(static banca => (banca.BancaId, banca.Numero)).Should().Equal((bancas.DaFase("primeira"), 1), (bancas.DaFase("segunda"), 2));
+        lista.Analises[0].Bancas.Select(static banca => (banca.BancaId, banca.Numero, banca.ProntaParaReceber))
+            .Should().Equal((bancas.DaFase("primeira"), 1, false), (bancas.DaFase("segunda"), 2, false));
         lista.Analises[0].Modalidades.Should().Equal(Modalidades);
-        lista.Analises.Select(static analise => (analise.FormaDeEncaminhamento.Forma.Codigo, analise.FormaDeEncaminhamento.Etag, analise.FormaDeEncaminhamento.Aviso))
+        lista.Analises.Select(static analise => (analise.FormaDeEncaminhamento!.Forma.Codigo, analise.FormaDeEncaminhamento!.Etag, analise.FormaDeEncaminhamento!.Aviso))
             .Should().Equal(("AUTOMATICA", "\"1\"", null), ("MANUAL", "\"0\"", Aviso));
+    }
+
+    [Fact(DisplayName = "Duas etapas com o mesmo tipo de banca se distinguem pelo nome da etapa; a análise da própria fase não tem etapa")]
+    public async Task Listar_TipoRepetidoEntreEtapas_TrazOsNomesDoLugar()
+    {
+        CenarioDaFormaDeEncaminhamento cenario = new(DaFaseEDaEtapa().ComEtapa(2, TipoDeBanca.Heteroidentificacao, Modalidades, ["outra_hetero"]));
+
+        AnalisesComBancasDto lista = (await cenario.Listar()).Value!;
+
+        lista.Analises.Select(static analise => (analise.NomeDaFase, analise.NomeDaEtapa))
+            .Should().Equal(("Habilitação", null), ("Habilitação", "Etapa 1"), ("Habilitação", "Etapa 2"));
+        lista.Analises.Skip(1).Select(static analise => analise.Rotulo).Distinct().Should().ContainSingle();
     }
 
     [Fact(DisplayName = "A lista diz quais bancas da fase e da etapa já têm a composição que o edital exige")]
@@ -170,6 +183,17 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
         (await cenario.Listar()).Value!.Analises.Should().NotBeEmpty().And.OnlyContain(static analise => !analise.PodeAlterar);
     }
 
+    [Theory(DisplayName = "A análise que julga recurso, de qualquer instância, aparece na lista marcada como tal e sem modo de distribuição")]
+    [InlineData(TipoDeBanca.AnaliseDeRecursos)]
+    [InlineData(TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia)]
+    public async Task Listar_AnaliseQueJulgaRecurso_SemModo(TipoDeBanca tipo)
+    {
+        CenarioDaFormaDeEncaminhamento cenario = new(DaFaseEDaEtapa().ComBancaNaFase("recursos", tipo, null));
+
+        (await cenario.Listar()).Value!.Analises.Select(static analise => (analise.JulgaRecurso, TemModo: analise.FormaDeEncaminhamento is not null))
+            .Should().Equal((false, true), (true, false), (false, true));
+    }
+
     [Fact(DisplayName = "Fora de fase organizada em chamadas, a lista vem vazia e a análise não é encontrada")]
     public async Task FaseSemChamadas_NadaAMostrar()
     {
@@ -204,7 +228,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
         CenarioDaFormaDeEncaminhamento cenario = new(DaFaseEDaEtapa());
         cenario.Definir(Guid.CreateVersion7(), FormaDeEncaminhamento.Automatica);
 
-        (await cenario.Listar()).Value!.Analises.Select(static analise => analise.FormaDeEncaminhamento)
+        (await cenario.Listar()).Value!.Analises.Select(static analise => analise.FormaDeEncaminhamento!)
             .Should().NotBeEmpty().And.OnlyContain(static forma => forma.Forma.Codigo == "MANUAL" && !forma.Definida && forma.Aviso != null);
     }
 

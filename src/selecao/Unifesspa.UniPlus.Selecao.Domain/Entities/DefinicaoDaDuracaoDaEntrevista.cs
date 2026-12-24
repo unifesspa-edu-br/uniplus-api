@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// A definição, feita pela unidade responsável pela fase, de quanto dura cada entrevista de uma análise. Cada mudança é um registro
+/// A definição, feita pela unidade que cuida das bancas, de quanto dura cada entrevista de uma análise. Cada mudança é um registro
 /// novo, que nunca se altera: o de maior número é o que vale.
 /// </summary>
 public sealed class DefinicaoDaDuracaoDaEntrevista : IForensicEntity
@@ -76,6 +76,9 @@ public sealed class DefinicaoDaDuracaoDaEntrevista : IForensicEntity
         DefinidaPorContaId = autora.ContaId;
         DefinidaPorNome = autora.Nome;
     }
+
+    /// <summary>A revisão que esta definição fixa, a do <see cref="Numero"/>.</summary>
+    public RevisaoDoRegistro ComoRevisao() => new(Numero);
 
     /// <summary>Se definir a duração dada muda a que está registrada.</summary>
     public bool MudaPara(int minutos) => minutos != Minutos;

@@ -32,10 +32,16 @@ internal static class ApoioDoCadastroDasBancas
         IdentidadeDaBanca banca = IdentidadeDaBanca.CadastrarAoLadoDe(
             await contexto.Set<IdentidadeDaBanca>().AsNoTracking().SingleAsync(identidade => identidade.Id == origem));
         new CadastroDaBancaRepository(contexto).Adicionar(
-            banca, CadastroDaBanca.Cadastrar(banca, new("Banca A", "Bloco 1", periodos), Autora, Instante).Value!);
+            banca, CadastroDaBanca.Cadastrar(banca, Dados(periodos), Autora, Instante).Value!);
         await contexto.SaveChangesAsync();
         return banca.Id;
     }
+
+    // O período sem número só existe em fase sem chamadas.
+    private static DadosDoCadastroDaBanca Dados(PeriodoDeTrabalhoInformado[] periodos) => new("Banca A", "Bloco 1", periodos)
+    {
+        FaseOrganizadaEmChamadas = periodos.All(static periodo => periodo.NumeroDaChamada is not null),
+    };
 
     internal static async Task<CadastroDaBanca> ObterAsync(UniPlusDbContext contexto, ProcessoSeletivo processo, Guid banca) =>
         (await new CadastroDaBancaRepository(contexto).ObterAsync(processo.Id, banca, default))!;

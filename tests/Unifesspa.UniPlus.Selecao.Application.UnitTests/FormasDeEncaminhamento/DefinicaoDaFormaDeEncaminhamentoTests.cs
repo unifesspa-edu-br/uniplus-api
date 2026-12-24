@@ -139,8 +139,8 @@ public sealed class DefinicaoDaFormaDeEncaminhamentoTests
 
         (await cenario.Definir(_bancas.DaEtapa("hetero"), FormaDeEncaminhamento.Automatica, Lida(0), _bancas.EtapaDa("hetero"))).IsSuccess.Should().BeTrue();
 
-        (await cenario.Listar()).Value!.Analises.Select(static analise => (analise.BancaDeclaradaId, analise.FormaDeEncaminhamento.Forma.Codigo))
-            .Should().Equal((Documental, "MANUAL"), (_bancas.DaEtapa("hetero"), "AUTOMATICA"));
+        (await cenario.Listar()).Value!.Analises.Select(static analise => (analise.BancaDeclaradaId, analise.FormaDeEncaminhamento?.Forma.Codigo))
+            .Should().Equal((Documental, "MANUAL"), (_bancas.DaFase("recursos"), null), (_bancas.DaEtapa("hetero"), "AUTOMATICA"));
     }
 
     [Theory(DisplayName = "A análise com uma só banca aceita os dois modos, inclusive a pré-análise, que confere e pede reenvio sem decidir")]
@@ -156,7 +156,7 @@ public sealed class DefinicaoDaFormaDeEncaminhamentoTests
         (await cenario.Definir(banca, FormaDeEncaminhamento.Automatica, Lida(0))).Value!.Forma.Forma.Codigo.Should().Be("AUTOMATICA");
         (await cenario.Definir(banca, FormaDeEncaminhamento.Manual, Lida(1))).Value!.Forma.Forma.Codigo.Should().Be("MANUAL");
 
-        (await cenario.Listar()).Value!.Analises.Should().ContainSingle().Which.FormaDeEncaminhamento.Etag.Should().Be("\"2\"");
+        (await cenario.Listar()).Value!.Analises.Should().ContainSingle().Which.FormaDeEncaminhamento!.Etag.Should().Be("\"2\"");
     }
 
     [Fact(DisplayName = "A banca paralela, que não identifica a análise, não é aceita na definição")]

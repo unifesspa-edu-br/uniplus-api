@@ -69,6 +69,12 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
             .Where(parecer => parecerIds.Contains(parecer.Id))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public Task<int> ContarSemResultadoNaBancaAsync(Guid bancaId, CancellationToken cancellationToken) =>
+        (from avaliacao in contexto.AvaliacoesDaConvocacao.Where(AvaliacaoDaConvocacao.SemResultado)
+         join encaminhamento in contexto.EncaminhamentosDaConvocacao on avaliacao.EncaminhamentoId equals encaminhamento.Id
+         where encaminhamento.BancaId == bancaId
+         select avaliacao.Id).CountAsync(cancellationToken);
+
     public void Adicionar(AtribuicaoDaAvaliacao atribuicao)
     {
         ArgumentNullException.ThrowIfNull(atribuicao);

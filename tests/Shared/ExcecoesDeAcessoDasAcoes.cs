@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Configuracao.Application.Queries.ProtecaoDoCatalogo;
 using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
 using Unifesspa.UniPlus.Selecao.API.Controllers;
+using Unifesspa.UniPlus.Selecao.Application.Commands.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
@@ -70,6 +71,14 @@ internal static class ExcecoesDeAcessoDasAcoes
         [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.ObterNaEtapa))] = typeof(ObterFormaDeEncaminhamentoQuery),
         [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.DefinirNaFase))] = typeof(DefinirFormaDeEncaminhamentoCommand),
         [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.DefinirNaEtapa))] = typeof(DefinirFormaDeEncaminhamentoCommand),
+        [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.CadastrarNaFase))] = typeof(CadastrarBancaCommand),
+        [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.CadastrarNaEtapa))] = typeof(CadastrarBancaCommand),
+        [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.AlterarNaFase))] = typeof(AlterarCadastroDaBancaCommand),
+        [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.AlterarNaEtapa))] = typeof(AlterarCadastroDaBancaCommand),
+        [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.DefinirDuracaoNaFase))] = typeof(DefinirDuracaoDaEntrevistaCommand),
+        [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.DefinirDuracaoNaEtapa))] = typeof(DefinirDuracaoDaEntrevistaCommand),
+        [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.EncerrarNaFase))] = typeof(EncerrarBancaCommand),
+        [Acao(typeof(CadastroDasBancasController), nameof(CadastroDasBancasController.EncerrarNaEtapa))] = typeof(EncerrarBancaCommand),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaFase))] = typeof(RegistrarSubstituicaoNaBancaCommand),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaEtapa))] = typeof(RegistrarSubstituicaoNaBancaCommand),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.AnteciparNaFase))] = typeof(AnteciparFimDaSubstituicaoCommand),

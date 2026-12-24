@@ -73,6 +73,21 @@ public sealed class CadastroDaBancaTests
             ("periodosDeTrabalho[5]", CadastroDaBancaErrorCodes.PeriodosDeTrabalhoSobrepostos));
     }
 
+    [Theory(DisplayName = "O número da chamada é obrigatório em fase com chamadas e proibido nas outras")]
+    [InlineData(true, null, "Informe o número da chamada do período de trabalho.")]
+    [InlineData(true, 1, null)]
+    [InlineData(false, 1, "A fase não é organizada em chamadas. Retire o número da chamada do período de trabalho.")]
+    [InlineData(false, null, null)]
+    public void Cadastrar_NumeroDaChamada_SegueAFase(bool comChamadas, int? chamada, string? recusa)
+    {
+        DadosDoCadastroDaBanca dados = new("Banca A", null, [Periodo(chamada, 0, 4)]) { FaseOrganizadaEmChamadas = comChamadas };
+
+        Result<CadastroDaBanca> resultado = CadastroDaBanca.Cadastrar(Cadastrada(), dados, Autora, Instante);
+
+        resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code, erro.Error.Message)).Should().Equal(
+            recusa is null ? [] : [("periodosDeTrabalho[0]", CadastroDaBancaErrorCodes.PeriodoDeTrabalhoInvalido, recusa)]);
+    }
+
     [Fact(DisplayName = "O período contido num anterior mais longo é recusado mesmo com outro entre os dois")]
     public void Cadastrar_PeriodoDentroDeOutroMaisLongo_Recusa()
     {
@@ -85,7 +100,7 @@ public sealed class CadastroDaBancaTests
     [Fact(DisplayName = "Um período pode começar quando o anterior termina, e a lista sai em ordem de início")]
     public void Cadastrar_PeriodosEncostados_AceitaEmOrdem()
     {
-        CadastroDaBanca cadastro = CadastroDaBanca.Cadastrar(Cadastrada(), new("Banca A", null, [Periodo(null, 4, 8), Periodo(null, 0, 4)]), Autora, Instante).Value!;
+        CadastroDaBanca cadastro = CadastroDaBanca.Cadastrar(Cadastrada(), new("Banca A", null, [Periodo(null, 4, 8), Periodo(null, 0, 4)]) { FaseOrganizadaEmChamadas = false }, Autora, Instante).Value!;
 
         cadastro.PeriodosDeTrabalho.Select(static periodo => periodo.IniciaEm).Should().Equal(Manha, Manha.AddHours(4));
         cadastro.Alteracoes.Last().ValorNovo.Should().Be("2027-01-29T11:00:00Z a 2027-01-29T15:00:00Z; 2027-01-29T15:00:00Z a 2027-01-29T19:00:00Z");

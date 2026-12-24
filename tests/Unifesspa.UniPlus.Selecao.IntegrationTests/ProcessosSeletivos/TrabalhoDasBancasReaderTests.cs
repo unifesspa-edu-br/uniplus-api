@@ -40,12 +40,14 @@ public sealed class TrabalhoDasBancasReaderTests(ProcessoSeletivoDbFixture fixtu
     public async Task Obter_SemChamada_TrazSoOsPeriodosSemNumero()
     {
         ProcessoSeletivo processo = await CenarioDeDesignacaoEmBanca.SemearAsync(fixture);
-        Guid banca = await CadastrarAsync(fixture, processo, Periodo(null, 0, 4), Periodo(1, 6, 8));
+        Guid semNumero = await CadastrarAsync(fixture, processo, Periodo(null, 0, 4));
+        Guid comNumero = await CadastrarAsync(fixture, processo, Periodo(1, 6, 8));
 
-        TrabalhoDasBancas trabalho = await LerAsync(new(processo.Id, CenarioDeDesignacaoEmBanca.Banca(processo), null, [banca]));
+        TrabalhoDasBancas trabalho = await LerAsync(new(processo.Id, CenarioDeDesignacaoEmBanca.Banca(processo), null, [semNumero, comNumero]));
 
         trabalho.DuracaoDaEntrevista.Should().BeNull();
-        trabalho.PeriodosPorBanca[banca].Should().Equal(new PeriodoDeTrabalho(Manha, Manha.AddHours(4)));
+        trabalho.PeriodosPorBanca[semNumero].Should().Equal(new PeriodoDeTrabalho(Manha, Manha.AddHours(4)));
+        trabalho.PeriodosPorBanca[comNumero].Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Os dados de um processo não aparecem na leitura de outro")]

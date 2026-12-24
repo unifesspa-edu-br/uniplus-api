@@ -15,8 +15,8 @@ public sealed record AcessoAChamadaNaIndicacao(ResultadoDoAcesso Resultado, Cham
 
 /// <summary>
 /// Quem pode ver quem espera a indicação e indicar a banca: quem tem a permissão na unidade que cuida das bancas de alguma análise da
-/// fase, e só nas análises dessas unidades. A permissão é conferida antes de qualquer leitura de chamada, e a chamada de outra fase é
-/// negada como o processo inexistente.
+/// fase que recebe pessoas convocadas em chamada, e só nas análises dessas unidades. Cuidar só de análise de recurso não dá acesso. A
+/// permissão é conferida antes de qualquer leitura de chamada, e a chamada de outra fase é negada como o processo inexistente.
 /// </summary>
 public static class AcessoAIndicacaoDeBanca
 {

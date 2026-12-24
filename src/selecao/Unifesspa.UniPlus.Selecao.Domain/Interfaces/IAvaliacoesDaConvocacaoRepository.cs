@@ -46,6 +46,9 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// <summary>Os pareceres informados com os documentos, numa leitura só, sem os carregar para alterar.</summary>
     Task<IReadOnlyList<ParecerDaBanca>> ListarPareceresAsync(IReadOnlyCollection<Guid> parecerIds, CancellationToken cancellationToken);
 
+    /// <summary>Quantas pessoas a banca recebeu e ainda não têm o resultado dela.</summary>
+    Task<int> ContarSemResultadoNaBancaAsync(Guid bancaId, CancellationToken cancellationToken);
+
     /// <summary>Inclui o registro do histórico na transação atual, sem confirmá-la.</summary>
     void Adicionar(AtribuicaoDaAvaliacao atribuicao);
 

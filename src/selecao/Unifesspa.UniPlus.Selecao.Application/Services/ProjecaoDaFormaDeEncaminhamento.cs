@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -20,20 +21,27 @@ internal static class ProjecaoDaFormaDeEncaminhamento
     /// <param name="emVigor">O modo que vale agora.</param>
     /// <param name="podeAlterar">Se quem consulta pode definir o modo.</param>
     /// <param name="situacoes">A situação de cada banca da análise, por identificador.</param>
+    /// <param name="cadastros">O que a unidade mantém das bancas.</param>
     internal static AnaliseComBancasDto NaLista(AnaliseComBancas analise, FormaEmVigor emVigor, bool podeAlterar,
-        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes) => new(
+        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes, CadastrosDasAnalises cadastros) => new(
         podeAlterar,
         analise.PrimeiraBancaId,
         analise.EtapaId,
         analise.Tipo.Nome,
         CodigoComRotulo<TipoDeBanca>.De(analise.Tipo.Codigo),
         analise.Modalidades,
-        [.. analise.Bancas.Select((banca, posicao) => Banca(banca.Id, posicao + 1, situacoes[banca.Id]))],
-        new(CodigoComRotulo<FormaDeEncaminhamento>.De(emVigor.Forma), emVigor.Definida, emVigor.ETag, Aviso(emVigor)));
+        ProjecaoDoCadastroDasBancas.Bancas(analise, situacoes, cadastros),
+        analise.AceitaFormaDeEncaminhamento ? DaAnalise(emVigor) : null)
+        {
+            NomeDaFase = analise.NomeDaFase,
+            NomeDaEtapa = analise.NomeDaEtapa,
+            JulgaRecurso = analise.Tipo.JulgaRecurso,
+            DuracaoDaEntrevistaEmMinutos = ProjecaoDoCadastroDasBancas.Duracao(analise, cadastros).Minutos,
+            EtagDaDuracaoDaEntrevista = ProjecaoDoCadastroDasBancas.Duracao(analise, cadastros).ETag,
+        };
 
-    private static BancaDaAnaliseDto Banca(Guid id, int numero, SituacaoDaBancaAgora situacao) => new(id, numero, situacao.Pronta,
-        [.. situacao.Integrantes.Select(static integrante => new IntegranteDaBancaDto(
-            integrante.Nome, CodigoComRotulo<FuncaoNaBanca>.De(integrante.Funcao)))]);
+    private static FormaDeEncaminhamentoDaAnaliseDto DaAnalise(FormaEmVigor emVigor) =>
+        new(CodigoComRotulo<FormaDeEncaminhamento>.De(emVigor.Forma), emVigor.Definida, emVigor.ETag, Aviso(emVigor));
 
     /// <param name="mudancas">As definições da análise, da mais recente à mais antiga: a primeira é a que vale.</param>
     internal static FormaDeEncaminhamentoLidaDto ComHistorico(IReadOnlyList<DefinicaoDaFormaDeEncaminhamento> mudancas)

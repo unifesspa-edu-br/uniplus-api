@@ -56,6 +56,11 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         Expression.Lambda<Func<AvaliacaoDaConvocacao, bool>>(
             Expression.Equal(calculo.Body, Expression.Constant(situacao)), calculo.Parameters);
 
+    /// <summary>O filtro das avaliações sem resultado da banca: falta o parecer vigente ou, na pré-análise, a conclusão dela.</summary>
+    public static Expression<Func<AvaliacaoDaConvocacao, bool>> SemResultado { get; } =
+        Expression.Lambda<Func<AvaliacaoDaConvocacao, bool>>(
+            Expression.NotEqual(CalculoDaSituacao.Body, Expression.Constant(SituacaoDoCadastroNaBanca.Concluida)), CalculoDaSituacao.Parameters);
+
     public static AvaliacaoDaConvocacao Do(EncaminhamentoDaConvocacao encaminhamento)
     {
         ArgumentNullException.ThrowIfNull(encaminhamento);
