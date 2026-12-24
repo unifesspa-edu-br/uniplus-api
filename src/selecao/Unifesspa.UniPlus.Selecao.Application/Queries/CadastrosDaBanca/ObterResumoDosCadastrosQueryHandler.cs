@@ -18,7 +18,6 @@ public static class ObterResumoDosCadastrosQueryHandler
         Result<LeitorDosCadastros> leitor = await quemLe.IdentificarAsync(query.AtoAutorizado, query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
         return leitor.IsFailure
             ? Result<ResumoDosCadastrosDto>.Failure(leitor.Error!)
-            : Result<ResumoDosCadastrosDto>.Success(
-                await resumo.ResumirAsync(query.ProcessoSeletivoId, leitor.Value!, cancellationToken).ConfigureAwait(false));
+            : await resumo.ResumirAsync(query.ProcessoSeletivoId, leitor.Value!, cancellationToken).ConfigureAwait(false);
     }
 }

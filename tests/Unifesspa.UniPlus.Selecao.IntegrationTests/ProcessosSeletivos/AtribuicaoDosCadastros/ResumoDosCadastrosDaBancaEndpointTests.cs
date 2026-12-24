@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 
+using System.Globalization;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -38,6 +39,22 @@ public sealed class ResumoDosCadastrosDaBancaEndpointTests(CascadingFixture fixt
             chamada.GetProperty("permiteAssumir").GetBoolean() && chamada.GetProperty("limite").GetInt32() == 4);
         chamadas.Should().OnlyContain(static chamada =>
             chamada.GetProperty("numero").GetInt32() == EncaminhamentosDeTeste.NumeroDaChamadaDeTeste.Valor);
+    }
+
+    [Fact]
+    public async Task Resumir_EnvioDaChamadaEmAndamento_DizQuandoAAnaliseComecaENaoPermiteAssumir()
+    {
+        await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
+        await leitura.HabilitarAsync();
+        // Ao meio-dia em UTC, o dia é o mesmo em Belém.
+        DateTimeOffset fim = new(DateTime.UtcNow.Date.AddDays(3).AddHours(12), TimeSpan.Zero);
+        await leitura.Cenario.NovoCadastroAsync(fimDoEnvio: fim);
+
+        JsonElement chamada = (await leitura.CorpoAsync(Resumo, Tipo)).GetProperty("chamadas").EnumerateArray().Single();
+
+        chamada.GetProperty("permiteAssumir").GetBoolean().Should().BeFalse();
+        chamada.GetProperty("analiseComecaEm").GetString().Should().Be(
+            DateOnly.FromDateTime(fim.UtcDateTime).AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
     }
 
     [Fact]

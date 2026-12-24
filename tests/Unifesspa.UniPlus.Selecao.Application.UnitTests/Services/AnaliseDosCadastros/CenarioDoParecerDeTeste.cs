@@ -176,7 +176,9 @@ internal sealed class CenarioDoParecerDeTeste
         Conferencia().ConferirAsync(pedido ?? Pedido(), relido ?? Relido(), Pessoa, Instante, CancellationToken.None);
 
     private ConferenciaDoEstadoParaOParecer Conferencia() => new(new(Verificador, Designacoes), Busca(), Avaliacoes,
-        SituacaoDaBanca(), new InicioDaAnaliseDaConvocacao(Chamadas, Processos, _codecs, DivulgacaoDeTeste.Fuso()), new(Inscricoes));
+        SituacaoDaBanca(), InicioDaAnalise(), new(Inscricoes));
+
+    private InicioDaAnaliseDaConvocacao InicioDaAnalise() => new(Chamadas, Processos, _codecs, DivulgacaoDeTeste.Fuso());
 
     internal BuscaDoCadastroSobTrava Busca() => new(Avaliacoes, new ConfiguracaoVigenteDoProcesso(Processos, _codecs));
 
@@ -260,7 +262,8 @@ internal sealed class CenarioDoParecerDeTeste
             .Returns(new CadastroRecebido(Avaliacao, Encaminhamento) { VersaoDaAvaliacao = VersaoDaLinha });
         PedidoSobreOCadastro pedido = Pedido();
         LeituraDoCadastroParaOParecer leitura = new(new QuemLeOsCadastros(Verificador, Designacoes, Autoria()), Reader,
-            new AcessoAoCadastro(Reader, Verificador, new ConfiguracaoVigenteDoProcesso(Processos, _codecs)), null!, null!);
+            new AcessoAoCadastro(Reader, Verificador, new ConfiguracaoVigenteDoProcesso(Processos, _codecs), InicioDaAnalise(), TimeProvider.System),
+            null!, null!);
         return leitura.LerAsync(new(_processoId, Ato, avaliacaoId, pedido.Precondicao, null, Aceite()), CancellationToken.None);
     }
 

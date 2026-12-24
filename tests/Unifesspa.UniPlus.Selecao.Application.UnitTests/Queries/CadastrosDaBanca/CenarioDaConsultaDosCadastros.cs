@@ -60,6 +60,7 @@ internal sealed class CenarioDaConsultaDosCadastros
     private readonly List<ComprovanteDoEnvio> _comprovantes = [];
     private readonly Dictionary<Guid, string> _rendaPorEnvio = [];
     private readonly List<ConvocacaoView> _convocadas = [];
+    private readonly List<ChamadaPublicadaView> _chamadasDoResumo = [];
     private readonly IConvocacaoReader _convocacoes = Substitute.For<IConvocacaoReader>();
     private readonly IChamadasPublicadasReader _chamadas = Substitute.For<IChamadasPublicadasReader>();
     private readonly IAtoDoProcessoRepository _atos = Substitute.For<IAtoDoProcessoRepository>();
@@ -212,6 +213,15 @@ internal sealed class CenarioDaConsultaDosCadastros
         _convocadas.Add(Convocada(cadastro.Encaminhamento, Instante.AddDays(3)));
     }
 
+    /// <summary>As origens dos cadastros que o resumo mostra, com o último dia de envio de cada chamada; sem informar, a véspera.</summary>
+    internal void ReceberDasChamadas(DateTimeOffset? fimDoEnvio, params OrigemDosCadastros[] origens)
+    {
+        DateTimeOffset fim = fimDoEnvio ?? Instante.AddDays(-1);
+        Reader.ListarOrigensAsync(default!, default).ReturnsForAnyArgs(origens);
+        _chamadasDoResumo.AddRange(origens.DistinctBy(static origem => origem.ChamadaId).Select(origem => new ChamadaPublicadaView(origem.ChamadaId,
+            origem.NumeroDaChamada.Valor, BancasDaChamadaDeTeste.ChaveDaFase.Valor, origem.VersaoConfiguracaoId, fim.AddDays(-10), fim.AddDays(-10), fim)));
+    }
+
     /// <summary>Sai o resultado definitivo da etapa da banca para a chamada do cadastro.</summary>
     internal void PublicarResultado(CadastroRecebido cadastro)
     {
@@ -243,7 +253,7 @@ internal sealed class CenarioDaConsultaDosCadastros
         _convocacoes.OfertasDeCursoAsync(default!, default).ReturnsForAnyArgs(
             chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static id => id, static _ => Guid.CreateVersion7()));
         _convocacoes.DaInscricaoAsync(default, default).ReturnsForAnyArgs(_ => [.. _convocadas]);
-        _chamadas.DoProcessoAsync(default, default).ReturnsForAnyArgs(_ => [.. _convocadas.Select(static convocada => new ChamadaPublicadaView(
+        _chamadas.DoProcessoAsync(default, default).ReturnsForAnyArgs(_ => [.. _chamadasDoResumo, .. _convocadas.Select(static convocada => new ChamadaPublicadaView(
             convocada.ChamadaId, convocada.NumeroDaChamada, convocada.FaseChave, convocada.VersaoConfiguracaoId, convocada.PeriodoDeEnvio.Inicio,
             convocada.PeriodoDeEnvio.Inicio, convocada.PeriodoDeEnvio.Fim))]);
         _atos.ListarDoProcessoAsync(Processo.ProcessoId, Arg.Any<CancellationToken>()).Returns([]);
@@ -286,7 +296,7 @@ internal sealed class CenarioDaConsultaDosCadastros
             CancellationToken.None);
 
     internal Task<Result<ResumoDosCadastrosDto>> ResumirAsync() => ObterResumoDosCadastrosQueryHandler.Handle(
-        new(Processo.ProcessoId, Ato), QuemLe(), new ResumoDosCadastros(Reader, Processo.Configuracoes), CancellationToken.None);
+        new(Processo.ProcessoId, Ato), QuemLe(), new ResumoDosCadastros(Reader, Processo.Configuracoes, Inicio(), _relogio), CancellationToken.None);
 
     internal Task<IReadOnlyList<DesignacaoEmExercicioDto>> ListarDesignacoesAsync() =>
         ListarDesignacoesEmExercicioQueryHandler.Handle(new(Ato), Designacoes, Reader, _relogio, CancellationToken.None);
@@ -328,7 +338,9 @@ internal sealed class CenarioDaConsultaDosCadastros
             CancellationToken.None);
     }
 
-    private AcessoAoCadastro Cadastros() => new(Reader, Verificador, Processo.Configuracoes);
+    private AcessoAoCadastro Cadastros() => new(Reader, Verificador, Processo.Configuracoes, Inicio(), _relogio);
+
+    private InicioDaAnaliseDaConvocacao Inicio() => new(_chamadas, Processo.Processos, Processo.Codecs, Processo.Fuso);
 
     private AcessoAoConteudoDoCadastro Conteudo() => new(Verificador, Substitute.For<IDecisoesDaRequisicao>());
 
@@ -343,7 +355,7 @@ internal sealed class CenarioDaConsultaDosCadastros
 
     private ImpedimentosDoParecer DoParecer() => new(
         new ConferenciaDoEstadoParaOParecer(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes), Avaliacoes, SituacaoDaBanca(),
-            new InicioDaAnaliseDaConvocacao(_chamadas, Processo.Processos, Processo.Codecs, Processo.Fuso), new(Processo.Inscricoes)),
+            Inicio(), new(Processo.Inscricoes)),
         _relogio);
 
     // Toda inscrição convocada tem o envio dela.

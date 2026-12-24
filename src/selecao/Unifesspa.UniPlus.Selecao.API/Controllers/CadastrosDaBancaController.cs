@@ -123,7 +123,7 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     public async Task<IActionResult> ListarDesignacoes(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, CancellationToken cancellationToken) =>
         Ok(await queryBus.Send(new ListarDesignacoesEmExercicioQuery(AtoDaBancaNaRequisicao.Ato(HttpContext)), cancellationToken).ConfigureAwait(false));
 
-    /// <summary>Abre um cadastro, para quem o avalia ou para quem conduz a banca.</summary>
+    /// <summary>Abre um cadastro, para quem o avalia ou para quem conduz a banca, depois do período de envio da chamada.</summary>
     [HttpGet("avaliacoes/{avaliacaoId:guid}")]
     [EndpointName("ObterCadastroDaBanca")]
     [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
@@ -134,6 +134,7 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Obter(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, Guid avaliacaoId, CancellationToken cancellationToken)
@@ -146,8 +147,8 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     /// <summary>
     /// Emite o endereço temporário para abrir um arquivo do cadastro, para quem o avalia ou para quem conduz a banca. Só abre os arquivos
     /// que a consulta do cadastro mostra. O arquivo que não existe, o de outra inscrição, o que não cabe à banca e o que a pessoa não pode abrir
-    /// respondem o mesmo 404. O endereço vale por 300 segundos: peça um novo a cada abertura e não o guarde. Cada abertura fica no
-    /// registro de acessos. Com <c>forma=PARA_VER</c>, o navegador exibe PDF, JPEG e PNG e baixa os demais; sem o parâmetro, baixa.
+    /// respondem o mesmo 404. Os arquivos abrem depois do período de envio da chamada. O endereço vale por 300 segundos: peça um novo a cada
+    /// abertura e não o guarde. Cada abertura fica no registro de acessos. Com <c>forma=PARA_VER</c>, o navegador exibe PDF, JPEG e PNG e baixa os demais; sem o parâmetro, baixa.
     /// </summary>
     [HttpGet("avaliacoes/{avaliacaoId:guid}/arquivos/{arquivoId:guid}/acesso")]
     [EndpointName("ObterAcessoAoArquivoDaAvaliacao")]
@@ -159,6 +160,7 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> ObterAcessoAoArquivo(Guid processoSeletivoId, Guid avaliacaoId, Guid arquivoId,
@@ -175,8 +177,8 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     /// Revela o CPF completo da pessoa candidata do cadastro, para quem o avalia ou para quem conduz a banca e tem a permissão de revelar
     /// identificadores na unidade que cuida das bancas. Só revela o CPF dela, e não o das pessoas da família. É POST e sem corpo para que
     /// nenhum intermediário o pré-carregue ou o guarde, e sem chave de idempotência porque a resposta, com o CPF, nunca deve ser reaproveitada.
-    /// Quem não pode abrir o cadastro recebe a mesma recusa da consulta dele. A falta da permissão de revelar e o CPF não informado respondem o
-    /// mesmo 404 do campo. A decisão de revelar, concedida ou recusada, fica no registro de acessos, sem o número.
+    /// Quem não pode abrir o cadastro recebe a mesma recusa da consulta dele, que só abre depois do período de envio da
+    /// chamada. A falta da permissão de revelar e o CPF não informado respondem o mesmo 404 do campo. A decisão de revelar, concedida ou recusada, fica no registro de acessos, sem o número.
     /// </summary>
     [HttpPost("avaliacoes/{avaliacaoId:guid}/cpf/revelacao")]
     [EndpointName("RevelarCpfDoCadastroDaBanca")]
@@ -187,6 +189,7 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> RevelarCpf(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, Guid avaliacaoId, CancellationToken cancellationToken)

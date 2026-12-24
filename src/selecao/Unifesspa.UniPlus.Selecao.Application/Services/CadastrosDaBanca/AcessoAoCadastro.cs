@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.InscricaoAdministrativa;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -20,9 +21,10 @@ internal sealed record CadastroPermitido(CadastroRecebido Recebido, CadastroNaVe
 /// <summary>
 /// Decide se a pessoa pode abrir um cadastro, para quem mostra o conteúdo dele ou abre um arquivo. O que não existe, o de outra banca e o
 /// que a pessoa não pode abrir têm a mesma recusa. A consulta da avaliação da inscrição é decidida e registrada antes de ler a versão.
+/// Quem pode abrir o cadastro espera o fim do período de envio.
 /// </summary>
-public sealed class AcessoAoCadastro(
-    ICadastrosDaBancaReader reader, IVerificadorDeAcesso verificador, ConfiguracaoVigenteDoProcesso configuracoes)
+public sealed class AcessoAoCadastro(ICadastrosDaBancaReader reader, IVerificadorDeAcesso verificador,
+    ConfiguracaoVigenteDoProcesso configuracoes, InicioDaAnaliseDaConvocacao inicioDaAnalise, TimeProvider relogio)
 {
     internal async Task<Result<CadastroPermitido>> ExigirAsync(
         AtoAutorizadoDaBanca ato, Guid avaliacaoId, LeitorDosCadastros leitor, CancellationToken cancellationToken)
@@ -36,7 +38,7 @@ public sealed class AcessoAoCadastro(
         DomainError? semAcesso = await RecusaDoAcessoAInscricaoAsync(ato, cadastro.Encaminhamento,
             PermissaoSelecao.AvaliacoesConsultar.Requisito, cancellationToken).ConfigureAwait(false);
         return semAcesso is null
-            ? await NaVersaoDaChamadaAsync(cadastro, cancellationToken).ConfigureAwait(false)
+            ? await DepoisDoEnvioAsync(cadastro, cancellationToken).ConfigureAwait(false)
             : Result<CadastroPermitido>.Failure(semAcesso);
     }
 
@@ -71,6 +73,21 @@ public sealed class AcessoAoCadastro(
     {
         ResultadoDoAcesso acesso = await verificador.ExigirAsync(permissao, recurso, cancellationToken).ConfigureAwait(false);
         return acesso == ResultadoDoAcesso.Permitido ? null : AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, naoEncontrado);
+    }
+
+    private async Task<Result<CadastroPermitido>> DepoisDoEnvioAsync(CadastroRecebido cadastro, CancellationToken cancellationToken)
+    {
+        Result<CadastroPermitido> permitido = await NaVersaoDaChamadaAsync(cadastro, cancellationToken).ConfigureAwait(false);
+        if (permitido.IsFailure)
+        {
+            return permitido;
+        }
+
+        EncaminhamentoDaConvocacao encaminhamento = cadastro.Encaminhamento;
+        Result<InicioDaAnalise> inicio = await inicioDaAnalise.LerDaChamadaAsync(
+            encaminhamento.ProcessoSeletivoId, encaminhamento.ChamadaId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        DomainError? recusa = inicio.IsFailure ? inicio.Error : inicio.Value!.Recusa();
+        return recusa is null ? permitido : Result<CadastroPermitido>.Failure(recusa);
     }
 
     private static ResourceContext Recurso(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento) => AcessoAoProcesso.AvaliacaoDaInscricao(
