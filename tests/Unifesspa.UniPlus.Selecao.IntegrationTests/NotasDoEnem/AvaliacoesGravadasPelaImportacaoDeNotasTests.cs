@@ -89,10 +89,11 @@ public sealed class AvaliacoesGravadasPelaImportacaoDeNotasTests
         await AlterarEdicaoEOfertaAsync(db, cenario);
         IAvaliacoesDaEtapaReader leitor = scope.ServiceProvider.GetRequiredService<IAvaliacoesDaEtapaReader>();
 
-        IReadOnlyList<AvaliacaoVigente> vigentes = await leitor.ListarVigentesAsync(
+        AvaliacoesDaEtapaLidas lidas = await leitor.ListarAsync(
             cenario.Processo.EtapaDoEnemId, [.. cenario.Inscricoes.Values]);
 
-        ConferirAvaliacoesVigentes(vigentes, cenario);
+        lidas.Conflitos.Should().BeEmpty();
+        ConferirAvaliacoesVigentes(lidas.Apuradas, cenario);
     }
 
     private static void ConferirAvaliacoesVigentes(IReadOnlyList<AvaliacaoVigente> vigentes, Cenario cenario)

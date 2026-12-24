@@ -31,18 +31,25 @@ public sealed record AvaliacaoVigente(
     MediaPonderada? Media,
     IReadOnlyList<AreaDaAvaliacao> Areas);
 
+public sealed record AvaliacoesDaEtapaLidas(
+    IReadOnlyList<AvaliacaoVigente> Apuradas,
+    IReadOnlyList<ConflitoDaInscricao> Conflitos);
+
+public sealed record ConflitoDaInscricao(Guid InscricaoId, EdicaoDoEnemDaNota Edicao);
+
 /// <summary>
-/// O contrato de leitura das avaliações da etapa. Só leitura: nenhum caminho altera ou apaga uma
-/// avaliação.
+/// Contrato de leitura das avaliações da etapa, sem alterar ou apagar avaliações.
 /// </summary>
 public interface IAvaliacoesDaEtapaReader
 {
     /// <summary>
-    /// Uma avaliação por inscrição, oferta e edição escolhida na inscrição, da importação mais recente
-    /// que contém a inscrição, para as ofertas a que ela ainda concorre. A escolha da edição para o
-    /// cálculo não é feita nesta leitura. Inscrição enviada depois da importação não aparece:
-    /// a ausência significa "aguarda importação", nunca nota zero. A falta de nota aparece como situação.
+    /// Apuradas contém avaliações apuradas da importação mais recente que contém a inscrição,
+    /// para ofertas a que ela ainda concorre, uma por inscrição, oferta e edição escolhida.
+    /// Conflitos contém inscrições com conflito vigente na edição escolhida, qualquer que seja o curso;
+    /// quem usa a leitura resolve cada curso com a configuração publicada.
+    /// Inscrição enviada depois da importação não aparece. A ausência significa que aguarda
+    /// importação ou que a inscrição não concorre mais àquele curso, nunca nota zero.
     /// </summary>
-    Task<IReadOnlyList<AvaliacaoVigente>> ListarVigentesAsync(
+    Task<AvaliacoesDaEtapaLidas> ListarAsync(
         Guid etapaProcessoId, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken = default);
 }
