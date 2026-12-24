@@ -17,6 +17,10 @@ public sealed class PedidoDosCadastros
     [FromQuery(Name = "chamadaId")]
     public Guid? ChamadaId { get; set; }
 
+    /// <summary>Só os cadastros que estão com quem consulta.</summary>
+    [FromQuery(Name = "atribuidaAMim")]
+    public bool AtribuidaAMim { get; set; }
+
     [FromQuery(Name = "include_total")]
     public bool IncluirTotal { get; set; }
 }

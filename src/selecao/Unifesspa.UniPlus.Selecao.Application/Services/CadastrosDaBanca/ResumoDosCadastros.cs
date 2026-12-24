@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-/// <summary>Resume os cadastros que a pessoa vê. As regras de cada chamada são as da versão que ela segue, e não as da vigente.</summary>
+/// <summary>Resume os cadastros da banca. As regras de cada chamada são as da versão que ela segue, e não as da vigente.</summary>
 public sealed class ResumoDosCadastros(ICadastrosDaBancaReader reader, ConfiguracaoVigenteDoProcesso configuracoes)
 {
     internal async Task<ResumoDosCadastrosDto> ResumirAsync(Guid processoId, LeitorDosCadastros leitor, CancellationToken cancellationToken)

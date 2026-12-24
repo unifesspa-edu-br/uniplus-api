@@ -3,8 +3,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 /// <summary>O que a tela da banca precisa antes de listar os cadastros, sem depender de filtro nem de página.</summary>
 /// <param name="MinhasEmAnalise">Quantos cadastros em análise estão com quem consulta.</param>
 /// <param name="PodeConduzir">Se quem consulta conduz o trabalho da banca.</param>
-/// <param name="Modalidades">As modalidades dos cadastros que a pessoa vê.</param>
-/// <param name="Chamadas">As chamadas dos cadastros que a pessoa vê.</param>
+/// <param name="Modalidades">As modalidades dos cadastros que a banca recebeu.</param>
+/// <param name="Chamadas">As chamadas dos cadastros que a banca recebeu.</param>
 public sealed record ResumoDosCadastrosDto(int MinhasEmAnalise, bool PodeConduzir,
     IReadOnlyList<ModalidadeDoCadastroDto> Modalidades, IReadOnlyList<ChamadaNoResumoDto> Chamadas);
 

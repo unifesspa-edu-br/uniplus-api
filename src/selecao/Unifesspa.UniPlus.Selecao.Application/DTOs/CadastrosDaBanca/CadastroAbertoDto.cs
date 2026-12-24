@@ -9,16 +9,20 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>Um cadastro aberto para análise: o que a lista mostra dele e o que a banca usa para decidir.</summary>
 /// <param name="AvaliacaoId">O identificador do cadastro na banca.</param>
+/// <param name="NumeroInscricao">O número da inscrição.</param>
+/// <param name="Nome">O nome de exibição da pessoa candidata, o social quando ela o prefere; ausente quando a inscrição não tem nome.</param>
 /// <param name="Modalidade">A modalidade em que a pessoa candidata foi convocada.</param>
 /// <param name="Chamada">A chamada da convocação.</param>
 /// <param name="Situacao">O código da situação do cadastro.</param>
 /// <param name="AtribuidaAMim">Se o cadastro está com quem consulta.</param>
-/// <param name="AtribuidaA">Com quem o cadastro está; só vai a quem conduz a banca, e só quando alguém está com ele.</param>
+/// <param name="AtribuidaA">Com quem o cadastro está; ausente quando ninguém está com ele.</param>
 /// <param name="ETag">A versão do cadastro lido, a informar no <c>If-Match</c> do registro. Vai no cabeçalho <c>ETag</c>, e não no corpo.</param>
 /// <param name="MotivosDeDecisao">Os motivos que o edital da chamada dá à banca, por tipo e código.</param>
 /// <param name="ItensDeConferencia">Os itens a conferir neste cadastro, na ordem do edital da chamada.</param>
 public sealed record CadastroAbertoDto(
     Guid AvaliacaoId,
+    string NumeroInscricao,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Nome,
     ModalidadeDoCadastroDto Modalidade,
     ChamadaDoCadastroDto Chamada,
     [property: AceitaCodigosDe<SituacaoDoCadastroNaBanca>] string Situacao,
@@ -26,6 +30,9 @@ public sealed record CadastroAbertoDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AvaliadorDoCadastroDto? AtribuidaA,
     [property: JsonIgnore] string ETag)
 {
+    // A impressão padrão do registro levaria o nome aos logs.
+    public override string ToString() => nameof(CadastroAbertoDto);
+
     public required IReadOnlyList<MotivoParaDecidirDto> MotivosDeDecisao { get; init; }
 
     public required IReadOnlyList<ItemAConferirDto> ItensDeConferencia { get; init; }

@@ -1484,6 +1484,13 @@
             }
           },
           {
+            "name": "atribuidaAMim",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "include_total",
             "in": "query",
             "schema": {
@@ -24799,6 +24806,7 @@
       "CadastroAbertoDto": {
         "required": [
           "avaliacaoId",
+          "numeroInscricao",
           "modalidade",
           "chamada",
           "situacao",
@@ -24815,6 +24823,15 @@
           "avaliacaoId": {
             "type": "string",
             "format": "uuid"
+          },
+          "numeroInscricao": {
+            "type": "string"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "modalidade": {
             "$ref": "#/components/schemas/ModalidadeDoCadastroDto"
@@ -24938,6 +24955,7 @@
       "CadastroDaBancaDto": {
         "required": [
           "avaliacaoId",
+          "numeroInscricao",
           "modalidade",
           "chamada",
           "situacao",
@@ -24948,6 +24966,15 @@
           "avaliacaoId": {
             "type": "string",
             "format": "uuid"
+          },
+          "numeroInscricao": {
+            "type": "string"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "modalidade": {
             "$ref": "#/components/schemas/ModalidadeDoCadastroDto"
@@ -30298,7 +30325,7 @@
         "description": "N\u00FAmero com at\u00E9 quatro casas decimais e no m\u00E1ximo 99.999.999.999.999,9999, as medidas da coluna do banco que o grava.",
         "type": "number",
         "multipleOf": 0.0001,
-        "maximum": 100000000000000.0
+        "maximum": 99999999999999.9999
       },
       "DocumentoDaConfiguracaoComunsIdentificadorDaConta": {
         "title": "Identificador da conta",
@@ -41790,21 +41817,6 @@
           }
         }
       },
-      "PessoaDoItemDto": {
-        "required": [
-          "ocorrenciaId",
-          "rotulo"
-        ],
-        "type": "object",
-        "properties": {
-          "ocorrenciaId": {
-            "type": "string"
-          },
-          "rotulo": {
-            "type": "string"
-          }
-        }
-      },
       "PessoaDoCalculoDto": {
         "required": [
           "inscricaoId",
@@ -41930,6 +41942,21 @@
             "items": {
               "$ref": "#/components/schemas/EliminacaoNaEdicaoDto"
             }
+          }
+        }
+      },
+      "PessoaDoItemDto": {
+        "required": [
+          "ocorrenciaId",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "ocorrenciaId": {
+            "type": "string"
+          },
+          "rotulo": {
+            "type": "string"
           }
         }
       },
@@ -46015,30 +46042,6 @@
         ],
         "type": "string"
       },
-      "SituacaoDaEntrega": {
-        "required": [
-          "codigo",
-          "rotulo"
-        ],
-        "type": "object",
-        "properties": {
-          "codigo": {
-            "$ref": "#/components/schemas/SituacaoDaEntregaCodigo"
-          },
-          "rotulo": {
-            "type": "string"
-          }
-        }
-      },
-      "SituacaoDaEntregaCodigo": {
-        "enum": [
-          "ENTREGUE",
-          "NAO_ENTREGUE",
-          "ENTREGUE_SEM_ACESSO"
-        ],
-        "type": "string",
-        "description": "- \u0060ENTREGUE\u0060: Entregue \u2014 O documento foi entregue, e quem consulta pode abrir os arquivos.\n- \u0060NAO_ENTREGUE\u0060: N\u00E3o entregue \u2014 N\u00E3o h\u00E1 arquivo entregue para o documento.\n- \u0060ENTREGUE_SEM_ACESSO\u0060: Entregue, sem acesso \u2014 O documento foi entregue, e quem consulta n\u00E3o pode abri-lo."
-      },
       "SituacaoDaEdicaoComparada": {
         "required": [
           "codigo",
@@ -46062,6 +46065,30 @@
         ],
         "type": "string",
         "description": "- \u0060VALIDA\u0060: V\u00E1lida\n- \u0060ELIMINADA\u0060: Eliminada\n- \u0060SEM_RESULTADO\u0060: Sem resultado no INEP"
+      },
+      "SituacaoDaEntrega": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SituacaoDaEntregaCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SituacaoDaEntregaCodigo": {
+        "enum": [
+          "ENTREGUE",
+          "NAO_ENTREGUE",
+          "ENTREGUE_SEM_ACESSO"
+        ],
+        "type": "string",
+        "description": "- \u0060ENTREGUE\u0060: Entregue \u2014 O documento foi entregue, e quem consulta pode abrir os arquivos.\n- \u0060NAO_ENTREGUE\u0060: N\u00E3o entregue \u2014 N\u00E3o h\u00E1 arquivo entregue para o documento.\n- \u0060ENTREGUE_SEM_ACESSO\u0060: Entregue, sem acesso \u2014 O documento foi entregue, e quem consulta n\u00E3o pode abri-lo."
       },
       "SituacaoDaOfertaNoCalculo": {
         "required": [
@@ -48055,6 +48082,9 @@
       "name": "ObrigatoriedadeLegal"
     },
     {
+      "name": "PareceresDaBanca"
+    },
+    {
       "name": "PessoasDoCalculoDaClassificacao"
     },
     {
@@ -48074,9 +48104,6 @@
     },
     {
       "name": "Vocabularios"
-    },
-    {
-      "name": "PareceresDaBanca"
     }
   ]
 }

@@ -71,16 +71,17 @@ public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastr
             .ToDictionaryAsync(daDesignacao => daDesignacao.Key, daDesignacao => daDesignacao.Quantidade, cancellationToken).ConfigureAwait(false);
 
     private static CondicoesDoFiltro CondicoesDe(FiltroDeCadastros filtro) => CondicoesDoFiltro.De(
-        ParteDoFiltro.De(filtro.Situacao), ParteDoFiltro.De(filtro.Modalidade), ParteDoFiltro.De(filtro.ChamadaId));
+        ParteDoFiltro.De(filtro.Situacao), ParteDoFiltro.De(filtro.Modalidade), ParteDoFiltro.De(filtro.ChamadaId),
+        ParteDoFiltro.De(filtro.DesignacaoId));
 
     private IQueryable<AvaliacaoDaConvocacao> Avaliacoes(CadastrosVisiveis visiveis, FiltroDeCadastros filtro)
     {
         IQueryable<EncaminhamentoDaConvocacao> encaminhamentos = Encaminhamentos(visiveis.BancaId, filtro);
         IQueryable<AvaliacaoDaConvocacao> avaliacoes = contexto.AvaliacoesDaConvocacao.AsNoTracking()
             .Where(avaliacao => encaminhamentos.Any(encaminhamento => encaminhamento.Id == avaliacao.EncaminhamentoId));
-        if (!visiveis.Todos)
+        if (filtro.DesignacaoId is { } designacao)
         {
-            avaliacoes = avaliacoes.Where(avaliacao => avaliacao.DesignacaoId == null || avaliacao.DesignacaoId == visiveis.DesignacaoId);
+            avaliacoes = avaliacoes.Where(avaliacao => avaliacao.DesignacaoId == designacao);
         }
 
         return filtro.Situacao is { } situacao ? avaliacoes.Where(AvaliacaoDaConvocacao.NaSituacao(situacao)) : avaliacoes;

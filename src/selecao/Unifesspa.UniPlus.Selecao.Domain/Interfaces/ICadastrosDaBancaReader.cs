@@ -11,25 +11,27 @@ public interface ICadastrosDaBancaReader
     Task<PaginaDeCadastros> ListarAsync(PedidoDeCadastros pedido, CancellationToken cancellationToken);
 
     /// <summary>
-    /// O cadastro, com a versão da linha da avaliação, ou nulo quando ele não existe, é de outra banca ou a pessoa não o vê.
+    /// O cadastro, com a versão da linha da avaliação, ou nulo quando ele não existe, ou é de outra banca.
     /// </summary>
     Task<CadastroRecebido?> ObterAsync(CadastrosVisiveis visiveis, Guid avaliacaoId, CancellationToken cancellationToken);
 
-    /// <summary>Cada chamada e cada modalidade dos cadastros que a pessoa vê, sem repetição.</summary>
+    /// <summary>Cada chamada e cada modalidade dos cadastros da banca, sem repetição.</summary>
     Task<IReadOnlyList<OrigemDosCadastros>> ListarOrigensAsync(CadastrosVisiveis visiveis, CancellationToken cancellationToken);
 
     /// <summary>Quantos cadastros em análise estão com cada designação informada; a que não tem nenhum fica fora do resultado.</summary>
     Task<IReadOnlyDictionary<Guid, int>> ContarEmAnaliseAsync(IReadOnlyCollection<Guid> designacaoIds, CancellationToken cancellationToken);
 }
 
-/// <summary>Os cadastros da banca que a pessoa vê: todos ou só os disponíveis e os que estão com ela.</summary>
+/// <summary>Os cadastros que a banca recebeu. Toda pessoa com designação vigente nela os vê na lista.</summary>
 /// <param name="BancaId">A banca que recebeu os cadastros.</param>
-/// <param name="DesignacaoId">A designação de quem consulta.</param>
-/// <param name="Todos">Se a pessoa vê também os cadastros que estão com outras.</param>
-public sealed record CadastrosVisiveis(Guid BancaId, Guid DesignacaoId, bool Todos);
+public sealed record CadastrosVisiveis(Guid BancaId);
 
 /// <summary>O que quem consulta escolheu ver; cada filtro nulo não restringe.</summary>
-public sealed record FiltroDeCadastros(SituacaoDoCadastroNaBanca? Situacao, string? Modalidade, Guid? ChamadaId);
+public sealed record FiltroDeCadastros(SituacaoDoCadastroNaBanca? Situacao, string? Modalidade, Guid? ChamadaId)
+{
+    /// <summary>Só os cadastros que estão com esta designação.</summary>
+    public Guid? DesignacaoId { get; init; }
+}
 
 public sealed record PaginaPedida(string? AfterSortKey, Guid? AfterId, int Limit, PaginationDirection Direction, bool IncluirTotal);
 

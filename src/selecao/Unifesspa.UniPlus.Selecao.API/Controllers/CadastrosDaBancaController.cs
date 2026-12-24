@@ -24,7 +24,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 [Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/etapas/{etapaId:guid}/bancas/{bancaId:guid}")]
 public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorMapper mapper) : ControllerBase
 {
-    /// <summary>Lista os cadastros: quem avalia vê os disponíveis e os seus, e quem conduz a banca vê todos.</summary>
+    /// <summary>Lista os cadastros da banca, com o número e o nome de cada pessoa, a situação e com quem cada um está.</summary>
     [HttpGet("avaliacoes")]
     [EndpointName("ListarCadastrosDaBanca")]
     [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
@@ -49,14 +49,16 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
         if (filtro.IsFailure) return filtro.ToActionResult(mapper);
         PaginaPedida pagina = new(page.AfterSortKey, page.AfterId, page.Limit, page.Direction, pedido.IncluirTotal);
         Result<ListaDeCadastrosDaBanca> lista = await queryBus.Send(new ListarCadastrosDaBancaQuery(
-            processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), filtro.Value!, pagina), cancellationToken).ConfigureAwait(false);
+            processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), filtro.Value!, pagina)
+        { AtribuidaAMim = pedido.AtribuidaAMim },
+            cancellationToken).ConfigureAwait(false);
         return lista.IsFailure
             ? lista.ToActionResult(mapper)
             : await this.OkPaginatedAsync(lista.Value!.Itens, lista.Value.Anterior, lista.Value.Proximo, page,
                 total: lista.Value.Total, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Resume os cadastros que a pessoa vê, sem depender de filtro nem de página.</summary>
+    /// <summary>Resume os cadastros da banca, sem depender de filtro nem de página.</summary>
     [HttpGet("resumo-das-avaliacoes")]
     [EndpointName("ObterResumoDosCadastrosDaBanca")]
     [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]

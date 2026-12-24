@@ -21,7 +21,7 @@ public sealed class ListarCadastrosDaBancaQueryHandlerTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Handle_QuemConsulta_VeTodosSoQuandoConduz(bool conduz)
+    public async Task Handle_QuemConsulta_ConsultaTodosOsDaBanca(bool conduz)
     {
         CenarioDaConsultaDosCadastros cenario = Cenario(conduz);
         FiltroDeCadastros filtro = new(SituacaoDoCadastroNaBanca.EmAnalise, "LB_PPI", Guid.CreateVersion7());
@@ -29,23 +29,37 @@ public sealed class ListarCadastrosDaBancaQueryHandlerTests
         await cenario.ListarAsync(filtro);
 
         await cenario.Reader.Received(1).ListarAsync(Arg.Is<PedidoDeCadastros>(pedido => pedido.Filtro == filtro &&
-            pedido.Visiveis == new CadastrosVisiveis(cenario.Banca.Id, cenario.Designacao!.Id, conduz)), Arg.Any<CancellationToken>());
+            pedido.Visiveis == new CadastrosVisiveis(cenario.Banca.Id)), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Handle_QuemAvalia_NaoRecebeComQuemOCadastroEsta()
+    public async Task Handle_AtribuidaAMim_FiltraPelaDesignacaoDeQuemConsulta()
     {
         CenarioDaConsultaDosCadastros cenario = Cenario(conduz: false);
+
+        await cenario.ListarAsync(atribuidaAMim: true);
+
+        await cenario.Reader.Received(1).ListarAsync(Arg.Is<PedidoDeCadastros>(pedido => pedido.Filtro.DesignacaoId == cenario.Designacao!.Id),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_QuemAvalia_RecebeONumeroONomeEComQuemCadaCadastroEsta()
+    {
+        CenarioDaConsultaDosCadastros cenario = Cenario(conduz: false);
+        DesignacaoNaBanca outra = cenario.Designar(new("emissor-de-teste", "outra"));
         Guid versao = cenario.Publicar();
-        CadastroRecebido meu = cenario.Receber(versao, cenario.Designacao);
+        CadastroRecebido deOutra = cenario.Receber(versao, outra);
         CadastroRecebido disponivel = cenario.Receber(versao);
-        cenario.Listar(meu, disponivel);
+        cenario.Listar(deOutra, disponivel);
+        cenario.Designacoes.ObterNomesAsync(default!, default, default).ReturnsForAnyArgs(new Dictionary<Guid, string?> { [outra.Id] = null });
 
         ListaDeCadastrosDaBanca lista = (await cenario.ListarAsync()).Value!;
 
         lista.Total.Should().Be(2);
-        lista.Itens.Should().Equal(SemQuemAvalia(meu, "EM_ANALISE", comigo: true), SemQuemAvalia(disponivel, "DISPONIVEL", comigo: false));
-        await cenario.Designacoes.DidNotReceiveWithAnyArgs().ObterNomesAsync(default!, default, default);
+        lista.Itens.Should().Equal(
+            Item(deOutra, "EM_ANALISE") with { AtribuidaA = new AvaliadorDoCadastroDto(outra.Id, null) },
+            Item(disponivel, "DISPONIVEL"));
     }
 
     [Fact]
@@ -98,6 +112,9 @@ public sealed class ListarCadastrosDaBancaQueryHandlerTests
             .ThrowsAsyncForAnyArgs(new RegistroDeAcessoNaoGravadoException());
 
         await cenario.Invoking(static alvo => alvo.ListarAsync()).Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
+
+        await cenario.Identificacao.DidNotReceiveWithAnyArgs().LerNomesAsync(default, default!, default);
+        await cenario.Numeros.DidNotReceiveWithAnyArgs().LerAsync(default, default!, default);
     }
 
     [Theory]
@@ -123,8 +140,10 @@ public sealed class ListarCadastrosDaBancaQueryHandlerTests
         await cenario.Invoking(static alvo => alvo.ListarAsync()).Should().ThrowAsync<InvalidOperationException>();
     }
 
-    private static CadastroDaBancaDto SemQuemAvalia(CadastroRecebido cadastro, string situacao, bool comigo) =>
-        new(cadastro.Avaliacao.Id, new("LB_PPI", "LB_PPI"), new(cadastro.Encaminhamento.ChamadaId, CenarioDaConsultaDosCadastros.NumeroDaChamadaRecebida), situacao, comigo, null);
+    private static CadastroDaBancaDto Item(CadastroRecebido cadastro, string situacao) =>
+        new(cadastro.Avaliacao.Id, CenarioDaConsultaDosCadastros.NumeroDaInscricao, CenarioDaConsultaDosCadastros.NomeDaPessoa,
+            new("LB_PPI", "LB_PPI"), new(cadastro.Encaminhamento.ChamadaId, CenarioDaConsultaDosCadastros.NumeroDaChamadaRecebida),
+            situacao, false, null);
 
     private static CenarioDaConsultaDosCadastros Cenario(bool conduz) =>
         conduz ? new(PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConduzir) : new(PermissaoSelecao.AvaliacoesAvaliar);

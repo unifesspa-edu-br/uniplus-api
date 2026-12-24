@@ -22,21 +22,26 @@ using static LeituraPelaRotaDeTeste;
 public sealed class ListaDeCadastrosDaBancaEndpointTests(CascadingFixture fixture)
 {
     private const string Tipo = "cadastro-da-banca";
-    private static readonly string[] CamposDeQuemAvalia = ["avaliacaoId", "modalidade", "chamada", "situacao", "atribuidaAMim"];
+    private static readonly string[] CamposDoCadastroLivre =
+        ["avaliacaoId", "numeroInscricao", "modalidade", "chamada", "situacao", "atribuidaAMim"];
 
     [Fact]
-    public async Task Listar_QuemAvalia_VeOsDisponiveisEOsSeusSemSaberComQuemEstao()
+    public async Task Listar_QuemAvalia_VeTodosOsDaBancaComONumeroEComQuemEstao()
     {
         await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
         DesignacaoNaBanca minha = await leitura.HabilitarAsync();
         Guid disponivel = await leitura.Cenario.NovoCadastroAsync();
         Guid meu = await leitura.Cenario.NovoCadastroComAsync(minha);
-        await leitura.Cenario.NovoCadastroComAsync(await leitura.DesignarOutraAsync());
+        DesignacaoNaBanca outra = await leitura.DesignarOutraAsync();
+        Guid deOutra = await leitura.Cenario.NovoCadastroComAsync(outra);
 
         JsonElement lista = await leitura.CorpoAsync(Lista, Tipo);
 
-        lista.EnumerateArray().Select(Resumido).Should().BeEquivalentTo([(disponivel, "DISPONIVEL", false), (meu, "EM_ANALISE", true)]);
-        lista.EnumerateArray().Should().AllSatisfy(static item => Campos(item).Should().Equal(CamposDeQuemAvalia));
+        lista.EnumerateArray().Select(Resumido).Should().BeEquivalentTo(
+            [(disponivel, "DISPONIVEL", false), (meu, "EM_ANALISE", true), (deOutra, "EM_ANALISE", false)]);
+        Item(lista, deOutra).GetProperty("atribuidaA").GetProperty("designacaoId").GetGuid().Should().Be(outra.Id);
+        ConferirCadastroLivre(Item(lista, disponivel));
+        Ids(await leitura.CorpoAsync($"{Lista}?atribuidaAMim=true", Tipo)).Should().Equal(meu);
     }
 
     [Theory]
@@ -60,7 +65,7 @@ public sealed class ListaDeCadastrosDaBancaEndpointTests(CascadingFixture fixtur
     }
 
     [Fact]
-    public async Task Listar_Cadastro_TrazAModalidadeEAChamadaSemAInscricao()
+    public async Task Listar_Cadastro_TrazAModalidadeEAChamadaSemOsIdentificadoresInternos()
     {
         await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
         await leitura.HabilitarAsync();
@@ -144,6 +149,12 @@ public sealed class ListaDeCadastrosDaBancaEndpointTests(CascadingFixture fixtur
     {
         Guid encaminhamento = (await leitura.Cenario.CadastroAsync(cadastro)).EncaminhamentoId;
         return await leitura.Cenario.Designacoes.Contexto.EncaminhamentosDaConvocacao.AsNoTracking().SingleAsync(registro => registro.Id == encaminhamento);
+    }
+
+    private static void ConferirCadastroLivre(JsonElement item)
+    {
+        Campos(item).Should().Equal(CamposDoCadastroLivre);
+        item.GetProperty("numeroInscricao").GetString().Should().NotBeNullOrEmpty();
     }
 
     private static (Guid Id, string Situacao, bool Minha) Resumido(JsonElement item) =>
