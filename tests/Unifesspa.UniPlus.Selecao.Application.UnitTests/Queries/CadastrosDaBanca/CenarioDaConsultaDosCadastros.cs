@@ -244,7 +244,7 @@ internal sealed class CenarioDaConsultaDosCadastros
 
     internal Task<Result<ListaDeCadastrosDaBanca>> ListarAsync(FiltroDeCadastros? filtro = null) => ListarCadastrosDaBancaQueryHandler.Handle(
         new(Processo.ProcessoId, Ato, filtro ?? new(null, null, null), new(null, null, 20, PaginationDirection.Next, IncluirTotal: true)), QuemLe(),
-        new ListagemDosCadastros(Reader, Processo.Configuracoes, new(Designacoes), Verificador), CancellationToken.None);
+        new ListagemDosCadastros(Reader, Processo.Configuracoes, new(Designacoes), new(Verificador)), CancellationToken.None);
 
     internal Task<Result<ResumoDosCadastrosDto>> ResumirAsync() => ObterResumoDosCadastrosQueryHandler.Handle(
         new(Processo.ProcessoId, Ato), QuemLe(), new ResumoDosCadastros(Reader, Processo.Configuracoes), CancellationToken.None);
