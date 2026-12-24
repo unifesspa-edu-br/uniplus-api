@@ -21,7 +21,7 @@ public static class ListarDesignacoesEmExercicioQueryHandler
         ArgumentNullException.ThrowIfNull(cadastros);
         ArgumentNullException.ThrowIfNull(relogio);
         IReadOnlyList<DesignacaoNaBanca> emExercicio = await designacoes.ListarEmExercicioAsync(
-            query.AtoAutorizado.Vinculos.BancaId, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+            [query.AtoAutorizado.Vinculos.BancaId], relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, int> emAnalise = await cadastros.ContarEmAnaliseAsync(
             [.. emExercicio.Select(static designacao => designacao.Id)], cancellationToken).ConfigureAwait(false);
         return [.. emExercicio.OrderBy(static designacao => designacao.Pessoa.Nome, PorNome).ThenBy(static designacao => designacao.Id)
