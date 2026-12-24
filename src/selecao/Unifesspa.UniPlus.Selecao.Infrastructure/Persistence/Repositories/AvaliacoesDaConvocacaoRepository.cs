@@ -60,7 +60,7 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
                join avaliacao in contexto.AvaliacoesDaConvocacao on encaminhamento.Id equals avaliacao.EncaminhamentoId
                where inscricaoIds.Contains(encaminhamento.InscricaoId)
                select new AvaliacaoNaAnalise(
-                   encaminhamento.ConvocacaoId, encaminhamento.PrimeiraBancaDaAnaliseId, avaliacao.ParecerVigenteId))
+                   encaminhamento.ConvocacaoId, encaminhamento.PrimeiraBancaDaAnaliseId, avaliacao.Id, avaliacao.ParecerVigenteId))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<ParecerDaBanca>> ListarPareceresAsync(

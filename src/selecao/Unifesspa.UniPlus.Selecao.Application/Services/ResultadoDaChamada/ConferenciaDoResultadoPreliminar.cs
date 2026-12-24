@@ -9,7 +9,6 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
-using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
 /// O que quem publica confere antes do resultado de uma chamada: quantas avaliações cada banca concluiu, quantas pessoas não concluíram o envio,
@@ -18,8 +17,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// autorizou.
 /// </summary>
 public sealed class ConferenciaDoResultadoPreliminar(
-    LocalizacaoDaChamada localizacao, LeituraDosCiclosDosItens leituraDosCiclos, IAvaliacoesDaConvocacaoRepository avaliacoes,
-    EnvioDosConvocados envios, EncaminhamentoDosConvocados encaminhamentos, PrazoPrevistoDoRecurso prazos, IVerificadorDeAcesso verificador)
+    LocalizacaoDaChamada localizacao, LeituraDosCiclosDosItens leituraDosCiclos, ContagensDaChamada contagensDaChamada,
+    ConferenciaDoQueImpedeOResultado impedimentos, PrazoPrevistoDoRecurso prazos, IVerificadorDeAcesso verificador)
 {
     public async Task<Result<ConferenciaDoResultadoPreliminarDto>> ObterAsync(
         ObterResultadoPreliminarDaChamadaQuery pedido, CancellationToken cancellationToken)
@@ -34,7 +33,7 @@ public sealed class ConferenciaDoResultadoPreliminar(
     private async Task<Result<ConferenciaDoResultadoPreliminarDto>> DaChamadaAsync(ChamadaLocalizada chamada, CancellationToken cancellationToken)
     {
         Result<FormulariosDaChamada> envio = FormulariosDaConvocacao.DaChamada(PedidoDaChamada.De(chamada.Chamada), chamada.Origem.Versoes);
-        Result<PrazoPrevistoDoRecursoDto?> prazo = prazos.Calcular(chamada.Item, chamada.Origem.Instante);
+        Result<PrazoDaPublicacao> prazo = prazos.Calcular(chamada.Item, chamada.Origem.Instante);
         if ((envio.Error ?? prazo.Error) is { } erroDoEdital)
         {
             return Falha(erroDoEdital);
@@ -44,22 +43,24 @@ public sealed class ConferenciaDoResultadoPreliminar(
             .LerAsync(chamada.Origem.ProcessoId, chamada.Origem.NumeroDaVersaoVigente, cancellationToken).ConfigureAwait(false);
 
         if (ciclos.IsFailure) return Falha(ciclos.Error!);
-        Result<Contagens> contagens = await ContarAsync(chamada, envio.Value!, cancellationToken).ConfigureAwait(false);
-        return contagens.IsFailure ? Falha(contagens.Error!) : Result<ConferenciaDoResultadoPreliminarDto>.Success(
-            Montar(chamada, envio.Value!, ciclos.Value!, contagens.Value!) with { PrazoPrevisto = prazo.Value });
+        return await ComOQueImpedeAsync(chamada, envio.Value!, ciclos.Value!, prazo.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<Contagens>> ContarAsync(ChamadaLocalizada chamada, FormulariosDaChamada envio, CancellationToken cancellationToken)
+    private async Task<Result<ConferenciaDoResultadoPreliminarDto>> ComOQueImpedeAsync(ChamadaLocalizada chamada,
+        FormulariosDaChamada envio, CiclosDosItensDoEdital ciclos, PrazoDaPublicacao prazo, CancellationToken cancellationToken)
     {
-        IReadOnlySet<Guid>? semEnvio = await envios
-            .SemEnvioAsync(chamada, envio, chamada.InscricoesConvocadas, cancellationToken).ConfigureAwait(false);
-        Result<AguardamEncaminhamentoDto?> aguardam = await encaminhamentos.ContarAsync(chamada, semEnvio, cancellationToken).ConfigureAwait(false);
-        if (aguardam.IsFailure) return Result<Contagens>.Failure(aguardam.Error!);
-
-        IReadOnlyList<AvaliacoesDaBanca> porBanca = await avaliacoes.ContarPorBancaAsync(chamada.Avaliada, cancellationToken).ConfigureAwait(false);
-
-        return Result<Contagens>.Success(new(
-            porBanca, semEnvio?.Count, aguardam.Value, await PodeVerPessoasAsync(chamada.Origem, cancellationToken).ConfigureAwait(false)));
+        Result<Contagens> contagens = await contagensDaChamada.ContarAsync(chamada, envio, cancellationToken).ConfigureAwait(false);
+        if (contagens.IsFailure) return Falha(contagens.Error!);
+        Result<SituacaoDoResultado> situacao = await impedimentos.ConferirAsync(chamada, envio, cancellationToken).ConfigureAwait(false);
+        if (situacao.IsFailure) return Falha(situacao.Error!);
+        bool podeVerPessoas = await PodeVerPessoasAsync(chamada.Origem, cancellationToken).ConfigureAwait(false);
+        return Result<ConferenciaDoResultadoPreliminarDto>.Success(Montar(chamada, envio, ciclos, contagens.Value!) with
+        {
+            ContaPodeVerPessoas = podeVerPessoas,
+            PrazoPrevisto = prazo.Previsto,
+            Impedimentos = [.. situacao.Value!.Impedimentos.Concat(prazo.Recusas)
+                .Select(static recusa => new ImpedimentoDoResultadoDto(recusa.Error.Code, recusa.Error.Message))],
+        });
     }
 
     private static ConferenciaDoResultadoPreliminarDto Montar(
@@ -72,9 +73,10 @@ public sealed class ConferenciaDoResultadoPreliminar(
             item.Ciclo(ciclos, chamada.Chamada.ChamadaId).Numero, envio.FimDoEnvio(), item.Produto,
             new(chamada.Versao.Congelada.NumeroVersao, divulgacao.CamposPublicos, divulgacao.Justificativa),
             new BancasDoResultado(item).Com(contagens.PorBanca),
-            chamada.InscricoesConvocadas.Count, contagens.ContaPodeVerPessoas)
+            chamada.InscricoesConvocadas.Count, ContaPodeVerPessoas: false)
         {
             SemEnvio = contagens.SemEnvio,
+            Impedimentos = [],
             AguardamEncaminhamento = contagens.AguardamEncaminhamento,
         };
     }
@@ -88,7 +90,4 @@ public sealed class ConferenciaDoResultadoPreliminar(
 
     private static Result<ConferenciaDoResultadoPreliminarDto> Falha(DomainError erro) =>
         Result<ConferenciaDoResultadoPreliminarDto>.Failure(erro);
-
-    private sealed record Contagens(
-        IReadOnlyList<AvaliacoesDaBanca> PorBanca, int? SemEnvio, AguardamEncaminhamentoDto? AguardamEncaminhamento, bool ContaPodeVerPessoas);
 }

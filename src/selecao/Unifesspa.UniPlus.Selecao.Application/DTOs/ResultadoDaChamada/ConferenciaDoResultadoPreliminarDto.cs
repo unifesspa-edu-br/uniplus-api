@@ -34,7 +34,15 @@ public sealed record ConferenciaDoResultadoPreliminarDto(
     /// <summary>O prazo de recurso que a publicação abriria agora.</summary>
     [Description("O prazo de recurso que a publicação abriria se fosse feita agora; nulo quando não cabe recurso ou quando o calendário da versão não cobre o prazo.")]
     public PrazoPrevistoDoRecursoDto? PrazoPrevisto { get; init; }
+
+    [Description("O que impede publicar o resultado agora, na ordem em que se resolve; vazia quando nada impede.")]
+    public required IReadOnlyList<ImpedimentoDoResultadoDto> Impedimentos { get; init; }
 }
+
+public sealed record ImpedimentoDoResultadoDto(
+    [property: Description("Código da recusa, o mesmo que a publicação devolveria.")]
+    string Codigo,
+    string Mensagem);
 
 /// <summary>Quantas pessoas ainda não foram a todas as bancas; cada pessoa entra em uma só das contagens.</summary>
 public sealed record AguardamEncaminhamentoDto(

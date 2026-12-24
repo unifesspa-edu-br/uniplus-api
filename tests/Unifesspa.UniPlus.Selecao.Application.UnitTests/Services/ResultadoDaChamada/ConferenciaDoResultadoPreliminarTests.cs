@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
@@ -18,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Recursos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
@@ -234,6 +236,116 @@ public sealed class ConferenciaDoResultadoPreliminarTests
         (await ConsultarAsync(chamada, ProdutoId)).Error.Should().Be(erro);
     }
 
+    [Fact(DisplayName = "Com o envio aberto, o único impedimento é o prazo de envio, com o instante no horário da instituição")]
+    public async Task Obter_EnvioAberto_ImpedeSoPeloPrazoDeEnvio()
+    {
+        ChamadaPublicadaView chamada = ChamadaComBancaDe(ComBanca);
+        ConvocarQueEnviou(chamada, ComBanca);
+        _cenario.Agora = FimDoEnvio;
+
+        (await ObterAsync(chamada)).Impedimentos.Should().Equal(new ImpedimentoDoResultadoDto(
+            ResultadoDaChamadaErrorCodes.EnvioEmAberto, "A lista só pode ser fechada depois de 06/03/2026 às 09h00."));
+    }
+
+    [Fact(DisplayName = "Depois do envio, impedem quem enviou e não foi à banca e a avaliação sem parecer; quem não enviou não impede")]
+    public async Task Obter_ComPendencias_ImpedePorEncaminhamentoEParecer()
+    {
+        ChamadaPublicadaView chamada = ChamadaComBancaDe(ComBanca);
+        ConvocacaoView concluida = ConvocarQueEnviou(chamada, ComBanca);
+        _cenario.Encaminhar(concluida, _documental.Id);
+        _cenario.Concluir(concluida);
+        _cenario.Encaminhar(ConvocarQueEnviou(chamada, ComBanca), _documental.Id);
+        ConvocarQueEnviou(chamada, ComBanca);
+        _cenario.Convocar(chamada, modalidade: ComBanca);
+
+        (await ObterAsync(chamada)).Impedimentos.Should().Equal(
+            new ImpedimentoDoResultadoDto(
+                ResultadoDaChamadaErrorCodes.EncaminhamentoPendente, "1 convocado está sem banca neste resultado ou ainda não foi a todas as devidas."),
+            new ImpedimentoDoResultadoDto(
+                ResultadoDaChamadaErrorCodes.AvaliacaoPendente, "Falta 1 avaliação. Conclua os pareceres nas bancas e confira de novo."));
+    }
+
+    [Fact(DisplayName = "Sem banca, sem parecer e sem calendário, as três recusas vêm juntas na ordem em que se resolvem")]
+    public async Task Obter_TresCausas_ListaNaOrdem()
+    {
+        CenarioDoResultadoDaChamada cenario = new();
+        ChamadaPublicadaView chamada = cenario.Chamar(cenario.Publicar(new(_habilitacao) { FimDoCalendario = new(2026, 3, 9) }));
+        cenario.Encaminhar(cenario.Convocar(chamada), _documental.Id);
+        cenario.Convocar(chamada);
+
+        ConferenciaDoResultadoPreliminarDto conferencia = (await cenario.Conferencia()
+            .ObterAsync(new(cenario.ProcessoId, _habilitacao.Id, chamada.ChamadaId, ProdutoId), CancellationToken.None)).Value!;
+
+        conferencia.Impedimentos.Select(static impedimento => impedimento.Codigo).Should().Equal(
+            ResultadoDaChamadaErrorCodes.EncaminhamentoPendente, ResultadoDaChamadaErrorCodes.AvaliacaoPendente,
+            ContagemDoPrazoDeRecursoErrorCodes.CalendarioSemCobertura);
+    }
+
+    [Fact(DisplayName = "Impedem a publicação quem tem modalidade sem banca e quem não se sabe se passa pela etapa")]
+    public async Task Obter_SemBancaParaAModalidadeOuIndeterminado_Impede()
+    {
+        ChamadaPublicadaView chamada = ChamadaComBancaDe(ComBanca, EtapaQueDependeDaDeficiencia());
+        ConvocarQueEnviou(chamada, "LI_EP");
+        ConvocacaoView semSaberSePassa = ConvocarQueEnviou(chamada, ComBanca);
+        _cenario.Encaminhar(semSaberSePassa, _documental.Id);
+        _cenario.Concluir(semSaberSePassa);
+
+        (await ObterAsync(chamada)).Impedimentos.Should().ContainSingle().Which.Should().Be(new ImpedimentoDoResultadoDto(
+            ResultadoDaChamadaErrorCodes.EncaminhamentoPendente, "2 convocados estão sem banca neste resultado ou ainda não foram a todas as devidas."));
+    }
+
+    [Fact(DisplayName = "Quem não passa por nenhuma banca do resultado também impede a publicação")]
+    public async Task Obter_ConvocadoSemNenhumaBanca_Impede()
+    {
+        EtapaProcesso etapa = EtapaComResultado(BancasDeTeste.DaEtapa(TipoDeBanca.Heteroidentificacao));
+        etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando(ModalidadeDoCandidato.DadoDaConvocacao, Operador.Igual, ComBanca));
+        ChamadaPublicadaView chamada = ChamadaComBancaDe(ComBanca, etapa);
+        ConvocarQueEnviou(chamada, "LI_EP");
+
+        (await ObterAsync(chamada, etapa.Produtos.Single().Id)).Impedimentos.Should().Equal(new ImpedimentoDoResultadoDto(
+            ResultadoDaChamadaErrorCodes.EncaminhamentoPendente,
+            "1 convocado está sem banca neste resultado ou ainda não foi a todas as devidas."));
+    }
+
+    [Fact(DisplayName = "Duas bancas de documentos que repartem as modalidades: a publicação não espera de cada convocado a banca da outra")]
+    public async Task Obter_DocumentaisPorModalidade_CadaConvocadoEsperaSoASua()
+    {
+        BancaRequerida comRenda = BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental, ChaveLocal.Criar("com_renda").Value!);
+        BancaRequerida semRenda = BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental, ChaveLocal.Criar("sem_renda").Value!);
+        FaseCronograma fase = FaseComBancas(comRenda, semRenda);
+        ChamadaPublicadaView chamada = _cenario.Chamar(_cenario.Publicar(new(fase)
+        {
+            Formularios = [FormularioComFim(fase, FimDoEnvio)],
+            Conferencias = new([Atende(comRenda, ComBanca), Atende(semRenda, "LI_EP")]),
+        }));
+        ConcluirNaBanca(chamada, ComBanca, comRenda);
+        ConcluirNaBanca(chamada, "LI_EP", semRenda);
+
+        (await _cenario.Conferencia().ObterAsync(new(_cenario.ProcessoId, fase.Id, chamada.ChamadaId, fase.Produtos.Single().Id), CancellationToken.None))
+            .Value!.Impedimentos.Should().BeEmpty();
+    }
+
+    private void ConcluirNaBanca(ChamadaPublicadaView chamada, string modalidade, BancaRequerida banca)
+    {
+        ConvocacaoView convocado = ConvocarQueEnviou(chamada, modalidade);
+        _cenario.Encaminhar(convocado, banca.Id);
+        _cenario.Concluir(convocado);
+    }
+
+    private static ConferenciaDaBancaDeclarada Atende(BancaRequerida banca, string modalidade) =>
+        new(banca.Chave, [ModalidadeDaConvocacaoCopiada.Criar(modalidade, Guid.CreateVersion7())], []);
+
+    [Fact(DisplayName = "Com todos os pareceres dados, nada impede")]
+    public async Task Obter_TudoConcluido_NadaImpede()
+    {
+        ChamadaPublicadaView chamada = ChamadaComBancaDe(ComBanca);
+        ConvocacaoView concluida = ConvocarQueEnviou(chamada, ComBanca);
+        _cenario.Encaminhar(concluida, _documental.Id);
+        _cenario.Concluir(concluida);
+
+        (await ObterAsync(chamada)).Impedimentos.Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "O prazo previsto começa agora e conta pelo calendário da versão; sem calendário que o cubra, vem nulo")]
     public async Task Obter_PrazoPrevisto_SegueOCalendario()
     {
@@ -245,8 +357,10 @@ public sealed class ConferenciaDoResultadoPreliminarTests
 
         CenarioDoResultadoDaChamada semCobertura = new();
         ChamadaPublicadaView outra = semCobertura.Chamar(semCobertura.Publicar(new(_habilitacao) { FimDoCalendario = new(2026, 3, 9) }));
-        (await semCobertura.Conferencia().ObterAsync(new(semCobertura.ProcessoId, _habilitacao.Id, outra.ChamadaId, ProdutoId), CancellationToken.None))
-            .Value!.PrazoPrevisto.Should().BeNull();
+        ConferenciaDoResultadoPreliminarDto semPrazo = (await semCobertura.Conferencia()
+            .ObterAsync(new(semCobertura.ProcessoId, _habilitacao.Id, outra.ChamadaId, ProdutoId), CancellationToken.None)).Value!;
+        semPrazo.PrazoPrevisto.Should().BeNull();
+        semPrazo.Impedimentos.Should().ContainSingle().Which.Codigo.Should().Be(ContagemDoPrazoDeRecursoErrorCodes.CalendarioSemCobertura);
     }
 
     [Fact(DisplayName = "Sem reconhecer o fuso da instituição, a consulta falha em vez de omitir o prazo")]

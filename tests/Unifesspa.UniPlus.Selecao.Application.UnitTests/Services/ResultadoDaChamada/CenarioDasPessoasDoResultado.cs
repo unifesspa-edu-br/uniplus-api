@@ -68,7 +68,7 @@ internal sealed class CenarioDasPessoasDoResultado
 
     /// <summary>A pessoa foi à banca, que ainda não tem parecer que vale.</summary>
     internal void Encaminhar(ConvocacaoView convocado, Guid bancaId, Guid? parecerId = null) =>
-        _avaliacoes.Add((convocado.InscricaoId, new(convocado.Id, bancaId, parecerId)));
+        _avaliacoes.Add((convocado.InscricaoId, new(convocado.Id, bancaId, Guid.CreateVersion7(), parecerId)));
 
     /// <summary>A banca concluiu a análise da pessoa.</summary>
     internal void Concluir(ConvocacaoView convocado, Guid bancaId, bool deferida, Guid? motivoId = null, params ConteudoDoItemDoParecer[] documentos)
