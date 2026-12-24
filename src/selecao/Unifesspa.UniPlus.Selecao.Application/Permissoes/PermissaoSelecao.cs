@@ -427,4 +427,14 @@ public enum PermissaoSelecao
         ],
         VerificacoesDeContexto = [ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao])]
     AvaliacoesConduzir = 36,
+
+    /// <summary>Indicar a banca que analisa cada pessoa convocada.</summary>
+    [Permissao(
+        "selecao:bancas:indicar",
+        "Indicar a banca das pessoas convocadas",
+        "Consulta, pelo número da inscrição, as pessoas convocadas que esperam a indicação da banca e indica a banca de cada uma, na unidade responsável pela fase. Na avaliação biopsicossocial, abre também o tipo de deficiência, o código da doença (CID), o laudo médico e o laudo psicológico de cada pessoa que espera.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
+    BancasIndicar = 37,
 }
