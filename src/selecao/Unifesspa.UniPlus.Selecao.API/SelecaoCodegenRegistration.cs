@@ -66,6 +66,7 @@ public static class SelecaoCodegenRegistration
     private static void OptInDaConsultaDaComposicao(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IComposicaoDaBancaRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IFormaDeEncaminhamentoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAtuacoesDaPessoaNasBancas>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAtosPraticadosPelasBancas>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IUnidadeDaFaseNaVersaoVigente>();

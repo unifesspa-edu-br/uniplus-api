@@ -25,6 +25,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.CampoDaInscricao;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CapacidadesNaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.DocumentosDaInscricao;
+using Unifesspa.UniPlus.Selecao.Application.Queries.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ProdutosPrevistos;
@@ -62,6 +63,9 @@ internal static class ExcecoesDeAcessoDasAcoes
         [Acao(typeof(ConsultaDeContaDaBancaController), nameof(ConsultaDeContaDaBancaController.ConsultarNaEtapa))] = typeof(ConsultarContaParaDesignacaoQuery),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaFase))] = typeof(ObterComposicaoDaBancaQuery),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaEtapa))] = typeof(ObterComposicaoDaBancaQuery),
+        [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.Listar))] = typeof(ListarAnalisesComBancasQuery),
+        [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.ObterNaFase))] = typeof(ObterFormaDeEncaminhamentoQuery),
+        [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.ObterNaEtapa))] = typeof(ObterFormaDeEncaminhamentoQuery),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaFase))] = typeof(RegistrarSubstituicaoNaBancaCommand),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaEtapa))] = typeof(RegistrarSubstituicaoNaBancaCommand),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.AnteciparNaFase))] = typeof(AnteciparFimDaSubstituicaoCommand),

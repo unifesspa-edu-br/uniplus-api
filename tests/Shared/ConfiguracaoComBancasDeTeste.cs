@@ -1,4 +1,4 @@
-namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Bancas;
+namespace Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
@@ -6,7 +6,6 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>A configuração publicada de uma fase com as bancas dela e das etapas; cada banca atende as modalidades que o teste declarar.</summary>
 internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = true)
@@ -43,19 +42,27 @@ internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = t
 
     internal IReadOnlyList<AnaliseComBancas> Analises()
     {
-        FaseCronograma fase = Fase();
+        ConfiguracaoPublicada configuracao = Configuracao();
+        return AnaliseComBancas.Da(configuracao.Cronograma.CronogramaFases.Single(), configuracao);
+    }
+
+    /// <summary>A configuração com a única fase; cada chamada dá outro id à fase e conserva os das bancas e das etapas.</summary>
+    internal ConfiguracaoPublicada Configuracao()
+    {
         ConferenciasDasBancasPorChave conferencias = new(_conferencias);
         ConfiguracaoPublicada demais = VersoesPublicadasDeTeste.Versao([], []);
 
-        return AnaliseComBancas.Da(fase, new(
-            new CronogramaDeclarado(demais.Cronograma.Localidade, null, [fase], conferencias),
+        return new(
+            new CronogramaDeclarado(demais.Cronograma.Localidade, null, [Fase()], conferencias),
             new AvaliacaoDeclarada(_etapas, [], demais.Avaliacao.Classificacao, conferencias),
-            demais.Vagas, demais.Exigencias, demais.Coleta, demais.DivulgacaoETaxa, null));
+            demais.Vagas, demais.Exigencias, demais.Coleta, demais.DivulgacaoETaxa, null);
     }
 
     internal Guid DaFase(string chave) => _daFase.Single(banca => banca.Chave == Chave(chave)).Id;
 
     internal Guid DaEtapa(string chave) => _etapas.SelectMany(static etapa => etapa.Bancas).Single(banca => banca.Chave == Chave(chave)).Id;
+
+    internal Guid EtapaDa(string chave) => _etapas.Single(etapa => etapa.Bancas.Any(banca => banca.Chave == Chave(chave))).Id;
 
     private FaseCronograma Fase() => FaseCronograma.Criar(
         Chave("fase"),

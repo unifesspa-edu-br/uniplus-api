@@ -1,0 +1,108 @@
+namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
+
+using System.Net.Http.Headers;
+
+using Microsoft.EntityFrameworkCore;
+
+using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Monolito.Persistencia;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>
+/// Um processo publicado cuja fase, organizada em chamadas, tem duas bancas de análise documental que fazem a mesma análise e a banca
+/// de recursos, que não recebe convocados.
+/// </summary>
+internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture, HttpClient cliente)
+{
+    internal const string NomeDeQuemDefine = "Rebeca de Teste";
+
+    internal Guid ProcessoId { get; private set; }
+
+    internal Guid FaseId { get; private set; }
+
+    internal Guid PrimeiraDocumental { get; private set; }
+
+    internal Guid SegundaDocumental { get; private set; }
+
+    internal Guid BancaDeRecursos { get; private set; }
+
+    internal static async Task<CenarioDasFormasDeEncaminhamento> CriarAsync(CascadingFixture fixture, HttpClient cliente)
+    {
+        CenarioDasFormasDeEncaminhamento cenario = new(fixture, cliente);
+        ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(
+            $"Modo de distribuição {Guid.CreateVersion7()}", fase: FaseEmChamadas());
+        ProcessoSeletivoPublicacaoSeeder.Resultado publicado = await ProcessoSeletivoPublicacaoSeeder.PublicarAsync(cenario.CriarContexto, processo);
+        IReadOnlyCollection<BancaRequerida> bancas = processo.CronogramaFases.Single().BancasRequeridas;
+        (cenario.ProcessoId, cenario.FaseId) = (publicado.ProcessoId, processo.CronogramaFases.Single().Id);
+        cenario.PrimeiraDocumental = bancas.Single(static banca => banca.Chave.Valor == "documental_1").Id;
+        cenario.SegundaDocumental = bancas.Single(static banca => banca.Chave.Valor == "documental_2").Id;
+        cenario.BancaDeRecursos = bancas.Single(static banca => banca.Tipo.Codigo == TipoDeBanca.AnaliseDeRecursos).Id;
+        return cenario;
+    }
+
+    internal string RotaDaLista => $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{FaseId}/analises-com-bancas";
+
+    internal string RotaDaForma(Guid banca) => $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{FaseId}/bancas/{banca}/forma-de-encaminhamento";
+
+    /// <summary>Uma conta nova com as permissões dadas na unidade que conduz a fase.</summary>
+    internal async Task<string> ContaComAsync(params PermissaoSelecao[] permissoes)
+    {
+        string conta = Guid.NewGuid().ToString();
+        Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, [.. permissoes.Select(static permissao => permissao.Codigo)]);
+        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, conta, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Ceps.OrigemId));
+        return conta;
+    }
+
+    internal Task<HttpResponseMessage> ConsultarAsync(string rota, string conta) => EnviarAsync(HttpMethod.Get, rota, conta, static _ => { });
+
+    internal async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string rota, string conta, Action<HttpRequestMessage> completar)
+    {
+        using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.Relative));
+        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);
+        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.NameHeader, NomeDeQuemDefine);
+        completar(pedido);
+        return await cliente.SendAsync(pedido);
+    }
+
+    /// <summary>Grava a definição diretamente no banco, como se a unidade a tivesse feito antes.</summary>
+    internal async Task DefinirNoBancoAsync(FormaDeEncaminhamento forma)
+    {
+        await using UniPlusDbContext contexto = CriarContexto();
+        FormaEmVigor emVigor = (await ApoioDasFormasDeEncaminhamento.Repositorio(contexto, ApoioDoBloqueioDaBanca.EsperaMaxima)
+            .ObterEmVigorAsync(ProcessoId, [PrimeiraDocumental], default))[PrimeiraDocumental];
+        contexto.Add(DefinicaoDaFormaDeEncaminhamento.Registrar(
+            ProcessoId, PrimeiraDocumental, emVigor, forma, ApoioDasFormasDeEncaminhamento.Autora, ApoioDasFormasDeEncaminhamento.Instante));
+        await contexto.SaveChangesAsync();
+    }
+
+    internal UniPlusDbContext CriarContexto() => new MonolitoDbContext(new DbContextOptionsBuilder<MonolitoDbContext>()
+        .UseNpgsql(fixture.ConnectionString).UseSnakeCaseNamingConvention()
+        .AddInterceptors(
+            new SoftDeleteInterceptor(TimeProvider.System, userContext: null), new AuditableInterceptor(TimeProvider.System, userContext: null)).Options);
+
+    private static FaseCronograma FaseEmChamadas() => FaseCronograma.Criar(
+        ChaveLocal.Criar("fase").Value!,
+        OrigensDoTipoDeFaseDeTeste.Da(Guid.CreateVersion7(), "RESULTADO_FINAL", OrigemDataFase.NoEdital, agrupaEtapas: true,
+            permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false).ComChamadas(true),
+        new DecisoesDeCronogramaDaFase(
+            1, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadesDeTeste.Ceps),
+        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: HomologacaoDasInscricoesDeTeste.FormularioDoRecurso),
+        [
+            Documental("documental_1"), Documental("documental_2"),
+            BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase(),
+        ]).Value!;
+
+    private static BancaRequerida Documental(string chave) => BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental, ChaveLocal.Criar(chave).Value!);
+}
