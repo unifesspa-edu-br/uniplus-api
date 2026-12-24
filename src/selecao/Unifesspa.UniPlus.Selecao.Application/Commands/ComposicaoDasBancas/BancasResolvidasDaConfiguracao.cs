@@ -52,15 +52,12 @@ internal sealed class BancasResolvidasDaConfiguracao
 
     private static IEnumerable<BancaResolvida> DasFases(IReadOnlyList<FaseCronograma> fases, ConferenciasDasBancasPorChave conferencias) =>
         fases.SelectMany(fase => fase.BancasRequeridas.Select(banca =>
-            new BancaResolvida(banca.Id, fase.Id, null, banca.Tipo.Codigo, FiltroDa(conferencias, banca.Chave),
+            new BancaResolvida(banca.Id, fase.Id, null, banca.Tipo.Codigo, conferencias.FiltroDaBanca(banca.Chave),
                 ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))));
 
     private static IEnumerable<BancaResolvida> DasEtapas(IReadOnlyList<FaseCronograma> fases, AvaliacaoDeclarada avaliacao) =>
         avaliacao.Etapas.SelectMany(etapa => fases.Where(fase => string.Equals(fase.Codigo, etapa.FaseCodigo, StringComparison.Ordinal))
             .SelectMany(fase => etapa.Bancas.Select(banca =>
-                new BancaResolvida(banca.Id, fase.Id, etapa.Id, banca.Tipo.Codigo, FiltroDa(avaliacao.ConferenciasDasBancas, banca.Chave),
+                new BancaResolvida(banca.Id, fase.Id, etapa.Id, banca.Tipo.Codigo, avaliacao.ConferenciasDasBancas.FiltroDaBanca(banca.Chave),
                     ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao)))));
-
-    private static FiltroDeModalidades FiltroDa(ConferenciasDasBancasPorChave conferencias, ChaveLocal chave) =>
-        conferencias.Buscar(chave)?.Filtro ?? FiltroDeModalidades.Ausente;
 }

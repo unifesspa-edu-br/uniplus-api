@@ -85,11 +85,8 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
 
     private static BancaDaAnalise[] DaFase(FaseCronograma fase, ConferenciasDasBancasPorChave conferencias) =>
         [.. fase.BancasRequeridas.Select(banca =>
-            new BancaDaAnalise(banca.Id, banca.Tipo, banca.ChaveDosCandidatosAtendidos(), FiltroDa(conferencias, banca.Chave)))];
+            new BancaDaAnalise(banca.Id, banca.Tipo, banca.ChaveDosCandidatosAtendidos(), conferencias.FiltroDaBanca(banca.Chave)))];
 
     private static BancaDaAnalise[] DaEtapa(EtapaProcesso etapa, ConferenciasDasBancasPorChave conferencias) =>
-        [.. etapa.Bancas.Select(banca => new BancaDaAnalise(banca.Id, banca.Tipo, [], FiltroDa(conferencias, banca.Chave)))];
-
-    private static FiltroDeModalidades FiltroDa(ConferenciasDasBancasPorChave conferencias, ChaveLocal chave) =>
-        conferencias.Buscar(chave)?.Filtro ?? FiltroDeModalidades.Ausente;
+        [.. etapa.Bancas.Select(banca => new BancaDaAnalise(banca.Id, banca.Tipo, [], conferencias.FiltroDaBanca(banca.Chave)))];
 }
