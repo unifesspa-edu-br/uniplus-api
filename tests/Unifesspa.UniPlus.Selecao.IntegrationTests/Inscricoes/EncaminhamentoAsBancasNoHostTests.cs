@@ -35,6 +35,20 @@ public sealed class EncaminhamentoAsBancasNoHostTests(CascadingFixture fixture)
         (await cenario.NoBancoAsync(db => db.AvaliacoesDaConvocacao.CountAsync(a => encaminhamentos.Contains(a.EncaminhamentoId)))).Should().Be(2);
     }
 
+    [Fact(DisplayName = "Dez bancas de heteroidentificação em modo automático dividem por igual as pessoas que enviam ao mesmo tempo")]
+    public async Task Encaminhar_DezBancasDaMesmaAnalise_DividemPorIgual()
+    {
+        ConvocadosParaAsBancasDeTeste cenario = await ComBancasProntasAsync(nameof(Encaminhar_DezBancasDaMesmaAnalise_DividemPorIgual), quantasBancas: 10);
+        List<EnvioAConferir> convocados = await cenario.ConvocarAsync(95);
+
+        foreach (EnvioAConferir[] juntos in convocados.Chunk(10)) await EncaminharJuntasAsync(cenario, juntos);
+
+        List<EncaminhamentoDaConvocacao> gravados = await cenario.EncaminhamentosAsync([.. convocados.Select(static convocado => convocado.ConvocacaoId)]);
+        gravados.Select(static e => e.ConvocacaoId).Should().BeEquivalentTo(convocados.Select(static convocado => convocado.ConvocacaoId));
+        cenario.Bancas.Should().HaveCount(10);
+        cenario.Bancas.Select(banca => gravados.Count(e => e.BancaId == banca)).Should().Equal(10, 10, 10, 10, 10, 9, 9, 9, 9, 9);
+    }
+
     [Fact(DisplayName = "A mesma pessoa pedida duas vezes ao mesmo tempo vai a uma banca só")]
     public async Task Encaminhar_MesmaPessoaAoMesmoTempo_VaiUmaVez()
     {
@@ -123,9 +137,9 @@ public sealed class EncaminhamentoAsBancasNoHostTests(CascadingFixture fixture)
         (await TentarAsync(segunda)).Should().BeTrue();
     }
 
-    private async Task<ConvocadosParaAsBancasDeTeste> ComBancasProntasAsync(string nome)
+    private async Task<ConvocadosParaAsBancasDeTeste> ComBancasProntasAsync(string nome, int quantasBancas = 2)
     {
-        ConvocadosParaAsBancasDeTeste cenario = await ConvocadosParaAsBancasDeTeste.CriarAsync(fixture, nome);
+        ConvocadosParaAsBancasDeTeste cenario = await ConvocadosParaAsBancasDeTeste.CriarAsync(fixture, nome, quantasBancas: quantasBancas);
         foreach (Guid banca in cenario.Bancas) await cenario.DesignarAsync(banca);
         await cenario.DefinirModoAsync(FormaDeEncaminhamento.Automatica);
         return cenario;

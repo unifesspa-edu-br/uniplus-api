@@ -21,7 +21,7 @@ using static ProcessoComHabilitacaoDeTeste;
 
 using ICommandBus = Unifesspa.UniPlus.Application.Abstractions.Messaging.ICommandBus;
 
-/// <summary>O processo com duas bancas na habilitação, as pessoas convocadas e o que o host encaminha. Pessoas fictícias.</summary>
+/// <summary>O processo com as bancas de uma análise na habilitação, as pessoas convocadas e o que o host encaminha. Pessoas fictícias.</summary>
 internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, ProcessoSeletivo processo)
 {
     private static readonly TimeSpan Limite = TimeSpan.FromSeconds(60);
@@ -32,9 +32,9 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
 
     internal Guid[] Bancas { get; } = ProcessoComBancasNaHabilitacaoDeTeste.Bancas(processo);
 
-    internal static async Task<ConvocadosParaAsBancasDeTeste> CriarAsync(CascadingFixture fixture, string nome)
+    internal static async Task<ConvocadosParaAsBancasDeTeste> CriarAsync(CascadingFixture fixture, string nome, int quantasBancas = 2)
     {
-        ProcessoSeletivo processo = ProcessoComBancasNaHabilitacaoDeTeste.Montar(nome);
+        ProcessoSeletivo processo = ProcessoComBancasNaHabilitacaoDeTeste.Montar(nome, quantasBancas);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         await PublicacaoDoProcessoDeTeste.PublicarEDivulgarAsync(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), processo,
             relogio: CenarioDeInscricaoPublicada.DentroDoPeriodo, catalogo: CatalogoComAModalidadeDaConvocacao,
