@@ -20,7 +20,7 @@ internal sealed record DevolucaoLiberada(
 
 /// <summary>
 /// Confere, com os bloqueios já tomados, se o cadastro pode ser devolvido. A designação que mudou e o cadastro não encontrado impedem
-/// o resto e saem sozinhos; as demais recusas saem juntas. O limite de cadastros em análise de quem avalia não impede a devolução.
+/// o resto e saem sozinhos; as demais recusas saem juntas. A consulta do cadastro lê a mesma situação sem bloqueios, para avisar antes. O limite de cadastros em análise de quem avalia não impede a devolução.
 /// </summary>
 public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, BuscaDoCadastroSobTrava busca,
     LeituraDaSituacaoDaBanca situacaoDaBanca, ConferenciaDaInscricaoDoCadastro inscricao, IAvaliacoesDaConvocacaoRepository avaliacoes)
@@ -41,30 +41,38 @@ public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, Bus
             : await ConferirCadastroAsync(command, relido, preparada, avaliacao, instante, cancellationToken).ConfigureAwait(false);
     }
 
-    // A falha em ler a configuração ou a publicação sai sozinha: sem elas não se sabe o que recusar.
+    /// <summary>Falha quando a configuração ou a publicação não podem ser lidas; essa falha sai sozinha.</summary>
+    internal async Task<Result<SituacaoParaADevolucao>> LerSituacaoAsync(AtoAutorizadoDaBanca ato,
+        EncaminhamentoDaConvocacao encaminhamento, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        Result<SituacaoDaBancaNaChamada> daBanca = await situacaoDaBanca
+            .LerAsync(ato, encaminhamento, instante, cancellationToken).ConfigureAwait(false);
+        return daBanca.IsFailure
+            ? Result<SituacaoParaADevolucao>.Failure(daBanca.Error!)
+            : Result<SituacaoParaADevolucao>.Success(new(daBanca.Value!,
+                await inscricao.RecusaDaCanceladaAsync(encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false)));
+    }
+
     private async Task<Result<DevolucaoLiberada>> ConferirCadastroAsync(DevolverCadastroCommand command,
         CadastroRelidoParaADevolucao relido, Result<DevolucaoPreparada> preparada, AvaliacaoDaConvocacao avaliacao, DateTimeOffset instante,
         CancellationToken cancellationToken)
     {
-        Result<SituacaoDaBancaNaChamada> daBanca = await situacaoDaBanca
-            .LerAsync(command.AtoAutorizado, relido.Encaminhamento, instante, cancellationToken).ConfigureAwait(false);
-        return daBanca.IsFailure
-            ? Result<DevolucaoLiberada>.Failure(daBanca.Error!)
+        Result<SituacaoParaADevolucao> situacao = await LerSituacaoAsync(
+            command.AtoAutorizado, relido.Encaminhamento, instante, cancellationToken).ConfigureAwait(false);
+        return situacao.IsFailure
+            ? Result<DevolucaoLiberada>.Failure(situacao.Error!)
             : Decidir(relido, preparada, avaliacao,
             [
-                daBanca.Value!.ConfiguracaoMudou,
-                daBanca.Value!.RecusaPeloResultado(),
-                avaliacao.RecusaParaDevolver(),
-                await inscricao.RecusaDaCanceladaAsync(relido.Encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false),
+                .. situacao.Value!.Recusas(avaliacao),
                 RevisaoRelida.Recusa(relido.Documentos, command.Precondicao, avaliacoes.ObterVersaoDaLinha(avaliacao)),
             ]);
     }
 
     private static Result<DevolucaoLiberada> Decidir(
         CadastroRelidoParaADevolucao relido, Result<DevolucaoPreparada> preparada, AvaliacaoDaConvocacao avaliacao,
-        IReadOnlyList<DomainError?> daSituacao)
+        IReadOnlyList<DomainError?> doCadastro)
     {
-        FieldError[] recusas = [.. daSituacao.OfType<DomainError>().Select(static recusa => new FieldError(null, recusa)),
+        FieldError[] recusas = [.. doCadastro.OfType<DomainError>().Select(static recusa => new FieldError(null, recusa)),
             .. preparada.Errors];
         return recusas.Length == 0
             ? Result<DevolucaoLiberada>.Success(new(avaliacao, preparada.Value!, relido.Documentos.ComprovantesDaRevisao))

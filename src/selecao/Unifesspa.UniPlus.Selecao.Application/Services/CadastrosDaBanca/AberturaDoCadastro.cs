@@ -9,10 +9,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
 /// Abre um cadastro para quem o avalia ou conduz a banca, com o que a banca usa para decidir, o parecer que vale ou a última devolução e o que
-/// impede agora quem consulta de registrar o parecer.
+/// impede agora quem consulta de registrar o parecer ou de devolver o cadastro.
 /// </summary>
 public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadastros projecao, ConteudoLidoPelaBanca conteudos,
-    LeituraDaAnaliseDoCadastro analises, ImpedimentosDoParecer impedimentos)
+    LeituraDaAnaliseDoCadastro analises, ImpedimentosDoParecer impedimentosDoParecer,
+    ImpedimentosDaDevolucao impedimentosDaDevolucao)
 {
     internal async Task<Result<CadastroAbertoDto>> AbrirAsync(ObterCadastroDaBancaQuery query, LeitorDosCadastros leitor, CancellationToken cancellationToken)
     {
@@ -39,22 +40,24 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
     private async Task<Result<CadastroAbertoDto>> CompletarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor, CadastroRecebido cadastro,
         CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, CancellationToken cancellationToken)
     {
-        Result<IReadOnlyList<ImpedimentoDoParecerDto>> impedido = await impedimentos
+        Result<IReadOnlyList<ImpedimentoDoParecerDto>> parecer = await impedimentosDoParecer
             .ListarAsync(ato, leitor, cadastro, conteudo.Documentos, cancellationToken).ConfigureAwait(false);
-        if (impedido.IsFailure)
+        Result<IReadOnlyList<ImpedimentoDaDevolucaoDto>?> devolucao = await impedimentosDaDevolucao
+            .ListarAsync(ato, leitor, cadastro, cancellationToken).ConfigureAwait(false);
+        if ((parecer.Error ?? devolucao.Error) is { } falha)
         {
-            return Result<CadastroAbertoDto>.Failure(impedido.Error!);
+            return Result<CadastroAbertoDto>.Failure(falha);
         }
 
         AnaliseLida analise = await analises.LerAsync(leitor, cadastro.Avaliacao, cancellationToken).ConfigureAwait(false);
         string versao = RevisaoDoCadastro.ETagDe(cadastro.VersaoDaAvaliacao, conteudo.Documentos.Lido.ComprovantesDaRevisao);
-        return Result<CadastroAbertoDto>.Success(Aberto(daLista, conteudo, analise, (versao, impedido.Value!)));
+        return Result<CadastroAbertoDto>.Success(Aberto(daLista, conteudo, analise, versao, parecer.Value!, devolucao.Value));
     }
 
     private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, AnaliseLida analise,
-        (string ETag, IReadOnlyList<ImpedimentoDoParecerDto> Impedimentos) registro) =>
+        string versao, IReadOnlyList<ImpedimentoDoParecerDto> doParecer, IReadOnlyList<ImpedimentoDaDevolucaoDto>? daDevolucao) =>
         new(daLista.AvaliacaoId, daLista.NumeroInscricao, daLista.Nome, daLista.Modalidade, daLista.Chamada, daLista.Situacao,
-            daLista.AtribuidaAMim, daLista.AtribuidaA, registro.ETag)
+            daLista.AtribuidaAMim, daLista.AtribuidaA, versao)
         {
             MotivosDeDecisao = conteudo.Motivos,
             ItensDeConferencia = analise.Parecer?.Responder(conteudo.ItensDeConferencia) ?? conteudo.ItensDeConferencia,
@@ -62,7 +65,8 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             UltimaDevolucao = analise.UltimaDevolucao,
             Itens = conteudo.Documentos.Itens,
             EnviadoEm = conteudo.Documentos.EnviadoEm,
-            ImpedimentosDoParecer = registro.Impedimentos,
+            ImpedimentosDoParecer = doParecer,
+            ImpedimentosDaDevolucao = daDevolucao,
             DadosDeclarados = conteudo.DadosDeclarados,
             DadosCalculados = conteudo.DadosCalculados,
         };

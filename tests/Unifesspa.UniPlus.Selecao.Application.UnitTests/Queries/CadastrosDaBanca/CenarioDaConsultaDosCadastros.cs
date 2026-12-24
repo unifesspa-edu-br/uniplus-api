@@ -243,7 +243,12 @@ internal sealed class CenarioDaConsultaDosCadastros
         _atos.ListarDoProcessoAsync(Processo.ProcessoId, Arg.Any<CancellationToken>()).Returns([]);
         Processo.Processos.ObterVersaoVigenteAsync(Processo.ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(_ => Processo.Vigente);
+        Processo.Inscricoes.ObterVinculoAsync(Processo.InscricaoId, Arg.Any<CancellationToken>()).Returns(_ => new VinculoDaInscricao(
+            Processo.InscricaoId, Processo.ProcessoId, SituacaoDaInscricao, Guid.CreateVersion7(), OfertaCursoId: null, OfertaCursoSegundaOpcaoId: null));
     }
+
+    /// <summary>A situação em que a conferência da banca encontra a inscrição.</summary>
+    internal SituacaoInscricao SituacaoDaInscricao { get; set; } = SituacaoInscricao.Enviada;
 
     internal void Listar(params CadastroRecebido[] cadastros) =>
         Reader.ListarAsync(default!, default).ReturnsForAnyArgs(new PaginaDeCadastros(cadastros, null, null, cadastros.Length));
@@ -276,7 +281,7 @@ internal sealed class CenarioDaConsultaDosCadastros
         ConteudoLidoPelaBanca conteudos = new(Motivos, new ItensDeConferenciaDoCadastro(leitura, apuracao, acesso),
             new ItensDoCadastroAberto(new(acesso, leitura, apuracao)));
         return ObterCadastroDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId), QuemLe(),
-            new AberturaDoCadastro(Cadastros(), new(Designacoes, Numeros, Identificacao), conteudos, new(Avaliacoes, Cifrador, Designacoes), Impedimentos()),
+            new AberturaDoCadastro(Cadastros(), new(Designacoes, Numeros, Identificacao), conteudos, new(Avaliacoes, Cifrador, Designacoes), DoParecer(), DaDevolucao()),
             CancellationToken.None);
     }
 
@@ -309,10 +314,14 @@ internal sealed class CenarioDaConsultaDosCadastros
     private (LeituraDosCadastros Leitura, ApuracaoDosCadastros Apuracao) Leitura() =>
         (new(Processo.Inscricoes, _convocacoes, Envios), new(Processo.Respostas, Processo.Datas, Processo.Fuso));
 
-    private ImpedimentosDoParecer Impedimentos() => new(
-        new ConferenciaDoEstadoParaOParecer(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes), Avaliacoes,
-            new(Processo.Configuracoes,
-                new(new LeituraDosCiclosDosItens(_atos, new DeclaracoesDeCicloNovoDasVersoes(Processo.Processos, Processo.Codecs)))),
+    private LeituraDaSituacaoDaBanca SituacaoDaBanca() => new(Processo.Configuracoes,
+        new(new LeituraDosCiclosDosItens(_atos, new DeclaracoesDeCicloNovoDasVersoes(Processo.Processos, Processo.Codecs))));
+
+    private ImpedimentosDaDevolucao DaDevolucao() => new(new ConferenciaDaDevolucao(
+        Verificador, new(Avaliacoes, Processo.Configuracoes), SituacaoDaBanca(), new(Processo.Inscricoes), Avaliacoes), _relogio);
+
+    private ImpedimentosDoParecer DoParecer() => new(
+        new ConferenciaDoEstadoParaOParecer(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes), Avaliacoes, SituacaoDaBanca(),
             new InicioDaAnaliseDaConvocacao(_convocacoes, Processo.Processos, Processo.Codecs, Processo.Fuso), new(Processo.Inscricoes)),
         _relogio);
 
