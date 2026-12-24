@@ -37,10 +37,11 @@ internal sealed class CenarioDeCadastrosDaBanca(CenarioDeDesignacaoParaAutorizac
     }
 
     /// <summary>O mesmo processo com a banca da etapa decidindo por votação, em que ninguém assume cadastro.</summary>
-    internal static async Task<CenarioDeCadastrosDaBanca> CriarComVotacaoAsync(Func<UniPlusDbContext> criarContexto)
+    internal static async Task<CenarioDeCadastrosDaBanca> CriarComVotacaoAsync(
+        Func<UniPlusDbContext> criarContexto, RegraDeDeliberacao? regra = null)
     {
         CenarioDeDesignacaoParaAutorizacao designacoes = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
-            criarContexto, DiasDeVigencia, comVotacaoNaBancaDaEtapa: true);
+            criarContexto, DiasDeVigencia, comVotacaoNaBancaDaEtapa: true, regraDaVotacao: regra);
         return new(designacoes, await designacoes.BancaDaEtapaAsync());
     }
 

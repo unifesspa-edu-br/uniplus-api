@@ -25,6 +25,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.CadastrosDaBanca;
@@ -43,7 +44,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// Uma banca de análise de documentos com a pessoa designada que consulta os cadastros dela. As permissões, as versões publicadas e os
 /// cadastros são os que o teste declarar. O período de envio das convocações terminou na véspera, salvo o que o teste reabrir.
 /// </summary>
-internal sealed class CenarioDaConsultaDosCadastros
+internal sealed partial class CenarioDaConsultaDosCadastros
 {
     internal const string NumeroDaInscricao = "2027000001";
     internal const string NomeDaPessoa = "Pessoa de Teste";
@@ -93,16 +94,25 @@ internal sealed class CenarioDaConsultaDosCadastros
         Autenticar();
         _relogio.GetUtcNow().Returns(Instante);
         Designacoes.ObterEmExercicioAsync(banca.Id, Pessoa, Instante, Arg.Any<CancellationToken>())
-            .ReturnsForAnyArgs(chamada => chamada.Arg<PessoaDaBanca>().ContaId == Pessoa.ContaId ? Designacao : null);
-        SemCadastros();
-        PrepararOsDocumentos();
-        PrepararASituacao();
+            .ReturnsForAnyArgs(chamada => EhQuemConsulta(chamada.Arg<PessoaDaBanca>().ContaId) ? Designacao : null);
+        PrepararAsLeituras();
     }
+
+    // A pessoa do cenário, ou outra da banca quando o teste passa a atuar como ela.
+    private bool EhQuemConsulta(string contaId) => contaId == Pessoa.ContaId || contaId == Designacao?.Pessoa.ContaId;
 
     private void Autenticar()
     {
         _usuario.Issuer.Returns(Pessoa.Emissor);
         _usuario.UserId.Returns(Pessoa.ContaId);
+    }
+
+    private void PrepararAsLeituras()
+    {
+        SemCadastros();
+        PrepararOsDocumentos();
+        PrepararASituacao();
+        PrepararAVotacao();
     }
 
     private void SemCadastros()
@@ -284,8 +294,10 @@ internal sealed class CenarioDaConsultaDosCadastros
             {
                 AtribuidaAMim = atribuidaAMim,
             },
-            Cadastros(), new ListagemDosCadastros(Reader, Processo.Configuracoes, new(Designacoes, Numeros, Identificacao), new(Verificador)),
-            CancellationToken.None);
+            Cadastros(), Listagem(), CancellationToken.None);
+
+    private ListagemDosCadastros Listagem() => new(Reader, Processo.Configuracoes, new(Designacoes, Numeros, Identificacao),
+        new VotacaoNaListaDeCadastros(Votacoes, Autoria()), new(Verificador));
 
     /// <summary>Os cadastros que a banca tem dentro dos filtros, entre os quais a busca por nome procura.</summary>
     internal void Filtrar(params CadastroRecebido[] cadastros) => Reader.ListarTodosAsync(default!, default!, default).ReturnsForAnyArgs(cadastros);

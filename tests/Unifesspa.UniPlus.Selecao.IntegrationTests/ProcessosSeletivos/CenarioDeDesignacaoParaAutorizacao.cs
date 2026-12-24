@@ -49,11 +49,11 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     /// </summary>
     internal static async Task<CenarioDeDesignacaoParaAutorizacao> CriarAsync(Func<UniPlusDbContext> criarContexto, int diasDeVigencia = 10,
         bool comSegundaBancaDeEtapa = false, Action<BancaDaEtapa>? declararNaBancaDaEtapa = null, Action<ProcessoSeletivo>? declararNoProcesso = null,
-        bool comVotacaoNaBancaDaEtapa = false)
+        bool comVotacaoNaBancaDaEtapa = false, RegraDeDeliberacao? regraDaVotacao = null)
     {
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme("Designações");
         DeclararModalidadesDaBancaDaFase(processo);
-        BancaDaEtapa deEntrevista = BancaDaEtapaDeEntrevista(comVotacaoNaBancaDaEtapa);
+        BancaDaEtapa deEntrevista = BancaDaEtapaDeEntrevista(comVotacaoNaBancaDaEtapa, regraDaVotacao);
         BancaDaEtapa[] bancas = comSegundaBancaDeEtapa ? [deEntrevista, BancaDaEtapaDeHeteroidentificacao()] : [deEntrevista];
         declararNaBancaDaEtapa?.Invoke(bancas[0]);
         processo.Etapas.Single().DefinirBancas(bancas);
@@ -77,10 +77,10 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     internal static ConferenciasDasBancasPorChave ConferenciasComModalidadeAc(IEnumerable<ChaveLocal> chaves) =>
         new([.. chaves.Select(chave => new ConferenciaDaBancaDeclarada(chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], []))]);
 
-    private static BancaDaEtapa BancaDaEtapaDeEntrevista(bool comVotacao) =>
+    private static BancaDaEtapa BancaDaEtapaDeEntrevista(bool comVotacao, RegraDeDeliberacao? regraDaVotacao) =>
         BancaDaEtapa.Criar(ChaveLocal.Criar("banca_etapa").Value!,
             TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista, Guid.CreateVersion7()),
-            comVotacao ? BancasDeTeste.Regra() : RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+            comVotacao ? regraDaVotacao ?? BancasDeTeste.Regra() : RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
                 ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!);
 
     private static BancaDaEtapa BancaDaEtapaDeHeteroidentificacao() =>

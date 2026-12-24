@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using System.Text.Json.Serialization;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>Um cadastro que a banca recebeu para avaliar.</summary>
@@ -24,6 +25,10 @@ public sealed record CadastroDaBancaDto(
     bool AtribuidaAMim,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AvaliadorDoCadastroDto? AtribuidaA)
 {
+    /// <summary>O resumo da votação; só na lista, e só no cadastro que a banca decide por votação.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public VotacaoNaListaDto? Votacao { get; init; }
+
     // A impressão padrão do registro levaria o nome aos logs.
     public override string ToString() => nameof(CadastroDaBancaDto);
 }

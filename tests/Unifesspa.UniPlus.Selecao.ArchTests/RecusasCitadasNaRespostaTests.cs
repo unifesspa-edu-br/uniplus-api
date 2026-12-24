@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 
 using static ArchUnitNET.Fluent.ArchRuleDefinition;
 
@@ -34,7 +35,7 @@ public sealed class RecusasCitadasNaRespostaTests
     private static readonly Dictionary<(string Resposta, string Lista), Func<IEnumerable<string>>> Traducoes = new()
     {
         [(typeof(CadastroAbertoDto).FullName!, nameof(CadastroAbertoDto.ImpedimentosDoParecer))] = static () =>
-            CadastroTraduzido().ImpedimentosDoParecer.Select(static recusa => recusa.Codigo),
+            CadastroTraduzido().ImpedimentosDoParecer!.Select(static recusa => recusa.Codigo),
         [(typeof(CadastroAbertoDto).FullName!, nameof(CadastroAbertoDto.ImpedimentosDaDevolucao))] = static () =>
             CadastroTraduzido().ImpedimentosDaDevolucao!.Select(static recusa => recusa.Codigo),
         [(typeof(SituacaoDaClassificacaoDoItemDto).FullName!, nameof(SituacaoDaClassificacaoDoItemDto.Causas))] = static () =>
@@ -43,6 +44,12 @@ public sealed class RecusasCitadasNaRespostaTests
             [PareceresTraduzidos().MotivoDeNaoAceitar!.Codigo],
         [(typeof(SituacaoDosPareceresDto).FullName!, nameof(SituacaoDosPareceresDto.MotivoDeNaoAceitarApontamento))] = static () =>
             [PareceresTraduzidos().MotivoDeNaoAceitarApontamento!.Codigo],
+        [(typeof(MinhaParticipacaoDto).FullName!, nameof(MinhaParticipacaoDto.ImpedimentosDoVoto))] = static () =>
+            ParticipacaoTraduzida().ImpedimentosDoVoto.Select(static recusa => recusa.Codigo),
+        [(typeof(MinhaParticipacaoDto).FullName!, nameof(MinhaParticipacaoDto.ImpedimentosDoEncerramento))] = static () =>
+            ParticipacaoTraduzida().ImpedimentosDoEncerramento.Select(static recusa => recusa.Codigo),
+        [(typeof(MinhaParticipacaoDto).FullName!, nameof(MinhaParticipacaoDto.ImpedimentosDoParecer))] = static () =>
+            ParticipacaoTraduzida().ImpedimentosDoParecer.Select(static recusa => recusa.Codigo),
     };
 
     // Controle: uma lista de recusas declarada fora da aplicação também é encontrada pela varredura.
@@ -113,6 +120,32 @@ public sealed class RecusasCitadasNaRespostaTests
         new SituacaoDosPareceresDto(Guid.Empty, string.Empty, default!, null, false, false, new(CodigoDoDominio, string.Empty),
             false, new(CodigoDoDominio, string.Empty), null, [], [])
             .ComCodigosPublicos(new CatalogoQueMarca());
+
+    private static MinhaParticipacaoDto ParticipacaoTraduzida() =>
+        VotacaoComRecusas().ComCodigosPublicos(new CatalogoQueMarca()).MinhaParticipacao;
+
+    private static VotacaoDaAvaliacaoDto VotacaoComRecusas() => new()
+    {
+        NumeroDaVotacao = 1,
+        Situacao = default!,
+        EncerraSozinha = false,
+        VotosNecessarios = 0,
+        VotosRegistrados = 0,
+        Faltam = 0,
+        Lugares = [],
+        MinhaParticipacao = ParticipacaoComRecusas(),
+    };
+
+    private static MinhaParticipacaoDto ParticipacaoComRecusas() => new()
+    {
+        PodeVotar = false,
+        ImpedimentosDoVoto = [new(CodigoDoDominio, string.Empty)],
+        Conduz = false,
+        PodeEncerrar = false,
+        ImpedimentosDoEncerramento = [new(CodigoDoDominio, string.Empty)],
+        PodeRegistrarParecer = false,
+        ImpedimentosDoParecer = [new(CodigoDoDominio, string.Empty)],
+    };
 
     private sealed class CatalogoQueMarca : IDomainErrorMapper
     {

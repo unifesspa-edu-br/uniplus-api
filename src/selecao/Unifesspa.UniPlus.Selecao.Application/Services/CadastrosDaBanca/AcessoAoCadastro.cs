@@ -46,17 +46,34 @@ public sealed class AcessoAoCadastro(QuemLeOsCadastros quemLe, ICadastrosDaBanca
     /// que a chamada segue é lida antes do registro do acesso, porque é ela que diz o modo de decidir, e a configuração não é dado da
     /// pessoa. A consulta da avaliação da inscrição é decidida e registrada antes de o conteúdo do cadastro ser lido.
     /// </summary>
-    internal async Task<Result<CadastroPermitido>> ExigirAsync(
-        AtoAutorizadoDaBanca ato, Guid processoId, Guid avaliacaoId, CancellationToken cancellationToken)
+    internal Task<Result<CadastroPermitido>> ExigirAsync(
+        AtoAutorizadoDaBanca ato, Guid processoId, Guid avaliacaoId, CancellationToken cancellationToken) =>
+        ExigirSeAtenderAsync(ato, processoId, avaliacaoId, PermissaoSelecao.AvaliacoesConsultar.Requisito,
+            static _ => true, cancellationToken);
+
+    /// <summary>
+    /// Como <see cref="ExigirAsync"/>, com a permissão informada e só para o cadastro que a banca decide por votação: o de banca que não
+    /// vota responde como o que não existe, sem registro de acesso à inscrição.
+    /// </summary>
+    internal Task<Result<CadastroPermitido>> ExigirEmVotacaoAsync(AtoAutorizadoDaBanca ato, Guid processoId, Guid avaliacaoId,
+        PermissionRequirement permissao, CancellationToken cancellationToken) =>
+        ExigirSeAtenderAsync(ato, processoId, avaliacaoId, permissao,
+            static cadastro => cadastro.Leitor.DecidePorVotacao(cadastro.Recebido.Encaminhamento), cancellationToken);
+
+    private async Task<Result<CadastroPermitido>> ExigirSeAtenderAsync(AtoAutorizadoDaBanca ato, Guid processoId, Guid avaliacaoId,
+        PermissionRequirement permissao, Predicate<CadastroPermitido> atende, CancellationToken cancellationToken)
     {
         Result<LeitorDosCadastros> leitor = await quemLe.IdentificarAsync(ato, processoId, cancellationToken).ConfigureAwait(false);
         if (leitor.IsFailure) return Result<CadastroPermitido>.Failure(leitor.Error!);
 
         CadastroPermitido? cadastro = await QueAbreAsync(leitor.Value!, avaliacaoId, cancellationToken).ConfigureAwait(false);
-        if (cadastro is null) return Result<CadastroPermitido>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
+        if (cadastro is null || !atende(cadastro))
+        {
+            return Result<CadastroPermitido>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
+        }
 
-        DomainError? semAcesso = await RecusaDoAcessoAInscricaoAsync(ato, cadastro.Recebido.Encaminhamento,
-            PermissaoSelecao.AvaliacoesConsultar.Requisito, cancellationToken).ConfigureAwait(false);
+        DomainError? semAcesso = await RecusaDoAcessoAInscricaoAsync(
+            ato, cadastro.Recebido.Encaminhamento, permissao, cancellationToken).ConfigureAwait(false);
         return semAcesso is null
             ? await DepoisDoEnvioAsync(cadastro, cancellationToken).ConfigureAwait(false)
             : Result<CadastroPermitido>.Failure(semAcesso);

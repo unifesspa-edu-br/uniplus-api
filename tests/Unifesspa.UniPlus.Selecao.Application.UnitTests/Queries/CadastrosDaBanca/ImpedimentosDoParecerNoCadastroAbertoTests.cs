@@ -130,5 +130,5 @@ public sealed class ImpedimentosDoParecerNoCadastroAbertoTests
         return cenario.Receber(cenario.Publicar(), cenario.Designacao);
     }
 
-    private static IEnumerable<string> Codigos(CadastroAbertoDto aberto) => aberto.ImpedimentosDoParecer.Select(static impedimento => impedimento.Codigo);
+    private static IEnumerable<string> Codigos(CadastroAbertoDto aberto) => aberto.ImpedimentosDoParecer!.Select(static impedimento => impedimento.Codigo);
 }

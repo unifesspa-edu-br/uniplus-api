@@ -9,13 +9,14 @@ using Services.AtribuicaoDosCadastros;
 using Services.CadastrosDaBanca;
 using Services.EncaminhamentoAsBancas;
 using Services.IndicacaoDaBanca;
+using Services.VotacaoNasBancas;
 
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 
 /// <summary>
 /// Registra os serviços das bancas da Seleção: a composição, o encaminhamento, a indicação pela unidade, a distribuição dos cadastros,
-/// o parecer, a devolução e a consulta dos cadastros.
+/// o parecer, a devolução, a votação e a consulta dos cadastros.
 /// </summary>
 internal static class RegistroDasBancasNaApplication
 {
@@ -25,6 +26,7 @@ internal static class RegistroDasBancasNaApplication
         AddEncaminhamentoAsBancas(services);
         AddIndicacaoDaBanca(services);
         AddAtribuicaoDosCadastros(services);
+        AddVotacaoDasBancas(services);
     }
 
     private static void AddEncaminhamentoAsBancas(IServiceCollection services)
@@ -65,6 +67,28 @@ internal static class RegistroDasBancasNaApplication
         AddParecerDaBanca(services);
         AddDevolucaoDoCadastro(services);
         AddConsultaDosCadastros(services);
+    }
+
+    private static void AddVotacaoDasBancas(IServiceCollection services)
+    {
+        services.AddScoped<LeituraDaAvaliacaoEmVotacao>();
+        services.AddScoped<LeituraDosDocumentosEmVotacao>();
+        services.AddScoped<SituacaoDoCadastroNaVotacao>();
+        services.AddScoped<TravaDaAvaliacaoEmVotacao>();
+        services.AddScoped<GravacaoDaVotacao>();
+        services.AddScoped<ConsultaDaVotacao>();
+        services.AddScoped<VotacaoNaListaDeCadastros>();
+        AddAtosDaVotacao(services);
+    }
+
+    private static void AddAtosDaVotacao(IServiceCollection services)
+    {
+        services.AddScoped<PreparoDoVoto>();
+        services.AddScoped<RegistroDoVoto>();
+        services.AddScoped<EncerramentoDaAvaliacaoEmVotacao>();
+        services.AddScoped<PreparoDoParecerDaVotacao>();
+        services.AddScoped<ConclusaoPelaVotacao>();
+        services.AddScoped<RegistroDoParecerDaVotacao>();
     }
 
     private static void AddAnaliseDosCadastros(IServiceCollection services)

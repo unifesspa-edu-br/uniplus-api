@@ -4962,6 +4962,11 @@
       "titulo": "A designação ainda está em montagem"
     },
     {
+      "codigo": "uniplus.selecao.banca.designacao_incompleta",
+      "status": 422,
+      "titulo": "Faltam titulares na banca"
+    },
+    {
       "codigo": "uniplus.selecao.banca.designacao_ja_registrada",
       "status": 422,
       "titulo": "A designação já foi registrada"
@@ -5175,6 +5180,11 @@
       "codigo": "uniplus.selecao.banca.presidencia_fora_do_declarado",
       "status": 422,
       "titulo": "A presidência não confere com o declarado pela banca"
+    },
+    {
+      "codigo": "uniplus.selecao.banca.presidente_sem_voto",
+      "status": 422,
+      "titulo": "Falta o voto da presidência"
     },
     {
       "codigo": "uniplus.selecao.banca.quorum_fora_do_intervalo",
@@ -10070,6 +10080,46 @@
       "codigo": "uniplus.selecao.versao_configuracao.vigencia_regressiva",
       "status": 422,
       "titulo": "A vigência de uma versão não pode preceder a da versão anterior"
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.deliberacao_nao_suportada",
+      "status": 422,
+      "titulo": "Forma de decisão ainda não disponível"
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.em_curso",
+      "status": 409,
+      "titulo": "A votação ainda está aberta"
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.faltam_votos",
+      "status": 422,
+      "titulo": "Faltam votos para encerrar"
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.lugar_ja_votou",
+      "status": 409,
+      "titulo": "O voto deste lugar já foi registrado"
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.numero_encerrado",
+      "status": 409,
+      "titulo": "A votação informada não está valendo"
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.sem_lugar",
+      "status": 422,
+      "titulo": "Você não vota nesta avaliação"
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.sentido_invalido",
+      "status": 422,
+      "titulo": "Sentido do voto inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.voto_repetido",
+      "status": 409,
+      "titulo": "O voto é igual ao já registrado"
     },
     {
       "codigo": "uniplus.termo_formulario.codigo_duplicado",

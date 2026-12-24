@@ -14,12 +14,26 @@ internal sealed record SituacaoParaOParecer(SituacaoDaBancaNaChamada DaBanca, In
     /// <param name="designacaoId">A designação de quem quer registrar o parecer.</param>
     /// <param name="documentos">Nulo quando não foram lidos, porque o cadastro não estava com quem quer registrar.</param>
     internal IReadOnlyList<DomainError> Recusas(AvaliacaoDaConvocacao avaliacao, Guid designacaoId, DocumentosRelidos? documentos) =>
-        Ocorridas(
-            DaBanca.ConfiguracaoMudou,
-            DaBanca.RecusaPeloResultado(),
-            Inicio.Recusa(),
-            avaliacao.RecusaParaConcluir(designacaoId),
-            RecusaPelosDocumentos(documentos));
+        Ocorridas([.. DaChamada(), avaliacao.RecusaParaConcluir(designacaoId), RecusaPelosDocumentos(documentos)]);
+
+    /// <summary>
+    /// As recusas pela situação do cadastro que a banca decide por votação: nele ninguém assume o cadastro, e a votação não depende
+    /// de haver documento a decidir.
+    /// </summary>
+    /// <param name="enviouNestaConvocacao">Se algum formulário foi enviado nesta convocação.</param>
+    internal IReadOnlyList<DomainError> RecusasNaVotacao(bool enviouNestaConvocacao) =>
+        Ocorridas([.. DaChamada(), enviouNestaConvocacao ? null : AvaliacaoDaConvocacaoErrors.SemEnvio()]);
+
+    /// <summary>
+    /// As recusas pela situação do cadastro e, por último, a da inscrição cancelada, cada uma como recusa que não é de um campo.
+    /// </summary>
+    /// <param name="daSituacao">As recusas pela situação do cadastro.</param>
+    /// <param name="cancelada">Nula quando a inscrição não está cancelada.</param>
+    internal static FieldError[] JuntasComAInscricaoCancelada(IEnumerable<DomainError> daSituacao, DomainError? cancelada) =>
+        [.. daSituacao.Append(cancelada).OfType<DomainError>().Select(static recusa => new FieldError(null, recusa))];
+
+    // Vêm da chamada, e não de quem decide o cadastro.
+    private DomainError?[] DaChamada() => [DaBanca.ConfiguracaoMudou, DaBanca.RecusaPeloResultado(), Inicio.Recusa()];
 
     // Sem envio não há documento, e a falta de documento a decidir não diria nada além disso.
     private static DomainError? RecusaPelosDocumentos(DocumentosRelidos? documentos)

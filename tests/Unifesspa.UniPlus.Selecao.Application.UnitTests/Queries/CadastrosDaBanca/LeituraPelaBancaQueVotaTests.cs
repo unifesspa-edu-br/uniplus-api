@@ -188,6 +188,17 @@ public sealed class LeituraPelaBancaQueVotaTests
         achados.Itens.Single().Situacao.Should().Be("EM_ANALISE");
     }
 
+    [Fact]
+    public async Task Abrir_BancaQueVota_NaoInformaOImpedimentoDoParecer()
+    {
+        CenarioDaConsultaDosCadastros cenario = Cenario([.. DeQuemAvalia, PermissaoSelecao.AvaliacoesConduzir]);
+        CadastroRecebido cadastro = ParecerVigenteNoCadastroAbertoTests.Receber(cenario);
+
+        CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
+
+        (aberto.PodeRegistrarParecer, aberto.ImpedimentosDoParecer).Should().Be((null, null));
+    }
+
     private static CenarioDaConsultaDosCadastros Cenario(params PermissaoSelecao[] permissoes) => new(
         BancaQueAvaliaCadastrosDeTeste.Criar(tipo: TipoDeBanca.AnaliseDocumental, modo: ModoDeDeliberacao.ColegiadaComVotacao), permissoes);
 

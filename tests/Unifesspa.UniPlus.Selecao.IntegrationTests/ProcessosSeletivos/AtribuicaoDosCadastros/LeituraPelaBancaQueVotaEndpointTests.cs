@@ -23,7 +23,7 @@ public sealed class LeituraPelaBancaQueVotaEndpointTests(CascadingFixture fixtur
     private const string TipoDoArquivo = "acesso-arquivo-da-avaliacao";
     private const string ProcessoNaoEncontrado = "uniplus.selecao.processo_seletivo.nao_encontrado";
     private static readonly string[] CamposDoItem =
-        ["avaliacaoId", "numeroInscricao", "modalidade", "chamada", "situacao", "atribuidaAMim"];
+        ["avaliacaoId", "numeroInscricao", "modalidade", "chamada", "situacao", "atribuidaAMim", "votacao"];
 
     [Theory]
     [InlineData(FuncaoNaBanca.Integrante)]

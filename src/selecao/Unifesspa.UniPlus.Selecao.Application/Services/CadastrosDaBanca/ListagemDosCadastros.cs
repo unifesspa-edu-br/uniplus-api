@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Services.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
@@ -10,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// gravado, nenhum dado da pessoa é lido.
 /// </summary>
 public sealed class ListagemDosCadastros(ICadastrosDaBancaReader reader, ConfiguracaoVigenteDoProcesso configuracoes,
-    ProjecaoDosCadastros projecao, AcessoAsInscricoesExibidas exibidas)
+    ProjecaoDosCadastros projecao, VotacaoNaListaDeCadastros votacao, AcessoAsInscricoesExibidas exibidas)
 {
     internal async Task<ListaDeCadastrosDaBanca> ListarAsync(ListarCadastrosDaBancaQuery query, LeitorDosCadastros leitor, CancellationToken cancellationToken)
     {
@@ -20,6 +21,7 @@ public sealed class ListagemDosCadastros(ICadastrosDaBancaReader reader, Configu
         IReadOnlyDictionary<Guid, ConfiguracaoVigente> versoes = await ConfiguracaoDaBancaDoAto.VersoesDasChamadasAsync(configuracoes,
             query.ProcessoSeletivoId, pagina.Itens.Select(static item => item.Encaminhamento.VersaoConfiguracaoId), cancellationToken).ConfigureAwait(false);
         IReadOnlyList<CadastroDaBancaDto> itens = await projecao.ProjetarAsync(leitor, pagina.Itens, versoes, cancellationToken).ConfigureAwait(false);
+        itens = await votacao.AcrescentarAsync(leitor, pagina.Itens, versoes, itens, cancellationToken).ConfigureAwait(false);
         return new(itens, pagina.Anterior, pagina.Proximo, pagina.Total);
     }
 }

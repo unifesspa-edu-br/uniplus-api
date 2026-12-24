@@ -42,9 +42,9 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
     private async Task<Result<CadastroAbertoDto>> CompletarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor, CadastroPermitido cadastro,
         CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, CancellationToken cancellationToken)
     {
-        Result<IReadOnlyList<ImpedimentoDoParecerDto>> parecer = await impedimentosDoParecer
+        Result<IReadOnlyList<ImpedimentoDoParecerDto>?> parecer = await impedimentosDoParecer
             .ListarAsync(ato, leitor, cadastro.Recebido, conteudo.Documentos, cancellationToken).ConfigureAwait(false);
-        Result<IReadOnlyList<ImpedimentoDaDevolucaoDto>?> devolucao = await impedimentosDaDevolucao
+        Result<IReadOnlyList<ImpedimentoDoAtoDto>?> devolucao = await impedimentosDaDevolucao
             .ListarAsync(ato, leitor, cadastro.Recebido, cancellationToken).ConfigureAwait(false);
         if ((parecer.Error ?? devolucao.Error) is { } falha)
         {
@@ -53,7 +53,7 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
 
         AnaliseLida analise = await analises.LerAsync(leitor, cadastro.Recebido.Avaliacao, cancellationToken).ConfigureAwait(false);
         string versao = RevisaoDoCadastro.ETagDe(cadastro.Recebido.VersaoDaAvaliacao, conteudo.Documentos.Lido.ComprovantesDaRevisao);
-        CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise, versao, parecer.Value!, devolucao.Value);
+        CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise, versao, parecer.Value, devolucao.Value);
         return Result<CadastroAbertoDto>.Success(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao,
             await PodeRevelarCpfAsync(ato, cadastro.NaVersao, cancellationToken).ConfigureAwait(false)));
     }
@@ -68,7 +68,7 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
         aberto with { NomeCivil = pessoa.NomeCivil, NomeSocial = pessoa.NomeSocial, Cpf = pessoa.Cpf, PodeRevelarCpf = podeRevelarCpf };
 
     private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, AnaliseLida analise,
-        string versao, IReadOnlyList<ImpedimentoDoParecerDto> doParecer, IReadOnlyList<ImpedimentoDaDevolucaoDto>? daDevolucao) =>
+        string versao, IReadOnlyList<ImpedimentoDoParecerDto>? doParecer, IReadOnlyList<ImpedimentoDoAtoDto>? daDevolucao) =>
         new(daLista.AvaliacaoId, daLista.NumeroInscricao, daLista.Nome, daLista.Modalidade, daLista.Chamada, daLista.Situacao,
             daLista.AtribuidaAMim, daLista.AtribuidaA, versao)
         {

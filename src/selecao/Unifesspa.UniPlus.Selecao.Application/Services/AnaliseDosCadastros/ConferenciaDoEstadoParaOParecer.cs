@@ -111,16 +111,9 @@ public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTra
 
         DomainError? cancelada = await inscricao
             .RecusaDaCanceladaAsync(relido.Encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false);
-        return Juntas([
-            .. situacao.Value!.Recusas(cadastro.Avaliacao, cadastro.Designacao.Id, relido.Documentos),
-            .. cancelada is null ? Array.Empty<DomainError>() : [cancelada],
-        ]);
-    }
-
-    private static Result Juntas(DomainError[] recusas)
-    {
-        FieldError[] ocorridas = [.. recusas.Select(static recusa => new FieldError(null, recusa))];
-        return ocorridas.Length == 0 ? Result.Success() : Result.ValidationFailure(ocorridas);
+        FieldError[] recusas = SituacaoParaOParecer.JuntasComAInscricaoCancelada(
+            situacao.Value!.Recusas(cadastro.Avaliacao, cadastro.Designacao.Id, relido.Documentos), cancelada);
+        return recusas.Length == 0 ? Result.Success() : Result.ValidationFailure(recusas);
     }
 
     private DomainError? RecusaPorLeituraDesatualizada(PedidoSobreOCadastro pedido, CadastroRelido relido, AvaliacaoDaConvocacao avaliacao)

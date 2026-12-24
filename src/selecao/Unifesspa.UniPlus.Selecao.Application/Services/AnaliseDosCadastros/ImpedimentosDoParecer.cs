@@ -13,14 +13,20 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// </summary>
 public sealed class ImpedimentosDoParecer(ConferenciaDoEstadoParaOParecer conferencia, TimeProvider relogio)
 {
-    internal async Task<Result<IReadOnlyList<ImpedimentoDoParecerDto>>> ListarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor,
+    /// <summary>Sem erro e com o valor nulo quando o cadastro é decidido por votação: o que impede o parecer sai na consulta da votação.</summary>
+    internal async Task<Result<IReadOnlyList<ImpedimentoDoParecerDto>?>> ListarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor,
         CadastroRecebido cadastro, ItensDoCadastro documentos, CancellationToken cancellationToken)
     {
+        if (leitor.DecidePorVotacao(cadastro.Encaminhamento))
+        {
+            return Result<IReadOnlyList<ImpedimentoDoParecerDto>?>.Success(null);
+        }
+
         Result<SituacaoParaOParecer> situacao = await conferencia
             .LerSituacaoAsync(ato, cadastro.Encaminhamento, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         return situacao.IsFailure
-            ? Result<IReadOnlyList<ImpedimentoDoParecerDto>>.Failure(situacao.Error!)
-            : Result<IReadOnlyList<ImpedimentoDoParecerDto>>.Success(De(situacao.Value!, leitor, cadastro, documentos));
+            ? Result<IReadOnlyList<ImpedimentoDoParecerDto>?>.Failure(situacao.Error!)
+            : Result<IReadOnlyList<ImpedimentoDoParecerDto>?>.Success(De(situacao.Value!, leitor, cadastro, documentos));
     }
 
     // Como no registro, os documentos só contam para quem está com o cadastro, e o conteúdo só se confere sem recusa da situação.

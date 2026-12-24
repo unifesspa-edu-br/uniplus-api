@@ -15519,7 +15519,10 @@
         "Abertura de um arquivo do cadastro pela banca",
         "Assunção de um cadastro da banca por quem avalia",
         "Atribuição e redistribuição de cadastros da banca por quem a conduz",
-        "Registro do parecer da banca sobre os documentos de um cadastro"
+        "Registro do parecer da banca sobre os documentos de um cadastro",
+        "Registro do voto em um cadastro da banca que decide por votação",
+        "Encerramento da votação de um cadastro",
+        "Registro do parecer da votação de um cadastro"
       ]
     },
     {
@@ -15725,14 +15728,17 @@
       "codigo": "uniplus.selecao.avaliacao.resultado_publicado",
       "requisitos": [],
       "oQueAconteceu": [
-        "O resultado desta chamada já foi publicado. Depois da publicação, o parecer não pode ser registrado nem alterado, e o cadastro não pode ser devolvido para nova análise."
+        "O resultado desta chamada já foi publicado. Depois da publicação, não é possível votar, contar os votos, registrar ou alterar o parecer, nem devolver o cadastro para nova análise."
       ],
       "comoResolver": [
         "Um resultado publicado só se contesta pelo recurso previsto no edital. Em caso de dúvida, procure quem conduz a banca."
       ],
       "ondeAparece": [
         "Registro do parecer da banca sobre os documentos de um cadastro",
-        "Devolução de um cadastro para nova análise"
+        "Devolução de um cadastro para nova análise",
+        "Registro do voto em um cadastro da banca que decide por votação",
+        "Encerramento da votação de um cadastro",
+        "Registro do parecer da votação de um cadastro"
       ]
     },
     {
@@ -15745,7 +15751,10 @@
         "Não há parecer a registrar. Escolha outro cadastro."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre os documentos de um cadastro"
+        "Registro do parecer da banca sobre os documentos de um cadastro",
+        "Registro do voto em um cadastro da banca que decide por votação",
+        "Encerramento da votação de um cadastro",
+        "Registro do parecer da votação de um cadastro"
       ]
     },
     {
@@ -16043,6 +16052,20 @@
       ],
       "ondeAparece": [
         "Ao revogar uma designação da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.designacao_incompleta",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A banca ainda não tem todos os titulares designados, e por isso não decide. A votação continua aberta."
+      ],
+      "comoResolver": [
+        "Designe os titulares que faltam e encerre a votação."
+      ],
+      "ondeAparece": [
+        "Encerramento da votação de um cadastro",
+        "Consulta da votação de um cadastro"
       ]
     },
     {
@@ -16736,6 +16759,19 @@
       "ondeAparece": [
         "Ao confirmar a composição da banca",
         "Ao registrar a substituição na banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.banca.presidente_sem_voto",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Os votos não formaram a maioria que o edital exige, e o desempate depende do voto de quem exerce a presidência, que ainda não votou. A votação continua aberta."
+      ],
+      "comoResolver": [
+        "A presidência, ou quem a substitui, registra o voto. Depois disso, encerre a votação."
+      ],
+      "ondeAparece": [
+        "Encerramento da votação de um cadastro"
       ]
     },
     {
@@ -33399,6 +33435,104 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.votacao.em_curso",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A votação que decide este cadastro ainda está aberta. O parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Registre o parecer depois que os votos forem contados."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da votação de um cadastro",
+        "Consulta da votação de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.faltam_votos",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A votação ainda não tem o número de votos que a banca exige, e não foi encerrada."
+      ],
+      "comoResolver": [
+        "Aguarde os votos que faltam e encerre de novo."
+      ],
+      "ondeAparece": [
+        "Encerramento da votação de um cadastro",
+        "Consulta da votação de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.lugar_ja_votou",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Outra pessoa já registrou o voto deste lugar da banca, por exemplo o integrante que você está substituindo. O seu voto não foi registrado."
+      ],
+      "comoResolver": [
+        "Não é preciso fazer nada: o voto do lugar conta uma só vez."
+      ],
+      "ondeAparece": [
+        "Registro do voto em um cadastro da banca que decide por votação",
+        "Consulta da votação de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.numero_encerrado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A votação informada no pedido não é a que está valendo: ela já terminou ou outra foi aberta."
+      ],
+      "comoResolver": [
+        "Atualize a página para ver a situação atual e repita a operação, se ainda couber."
+      ],
+      "ondeAparece": [
+        "Registro do voto em um cadastro da banca que decide por votação",
+        "Encerramento da votação de um cadastro",
+        "Registro do parecer da votação de um cadastro",
+        "Consulta da votação de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.sem_lugar",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Você não ocupa, neste momento, um lugar com voto nesta banca. O suplente só vota quando substitui um integrante."
+      ],
+      "comoResolver": [
+        "Se deveria votar, confira com quem conduz a banca a sua designação e a substituição registrada."
+      ],
+      "ondeAparece": [
+        "Registro do voto em um cadastro da banca que decide por votação",
+        "Consulta da votação de um cadastro"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.sentido_invalido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O voto não informa se é favorável ou desfavorável à pessoa avaliada, ou informa um valor que não existe."
+      ],
+      "comoResolver": [
+        "Envie o sentido do voto: `FAVORAVEL` ou `DESFAVORAVEL`."
+      ],
+      "ondeAparece": [
+        "Registro do voto em um cadastro da banca que decide por votação"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.votacao.voto_repetido",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O voto enviado é igual ao que você já registrou: o sentido, as marcações, a observação e os documentos lidos. Nada de novo foi registrado."
+      ],
+      "comoResolver": [
+        "Se não mudou de opinião, não é preciso fazer nada. Para mudar o voto, altere o que for preciso."
+      ],
+      "ondeAparece": [
+        "Registro do voto em um cadastro da banca que decide por votação"
+      ]
+    },
+    {
       "codigo": "uniplus.termo_formulario.codigo_duplicado",
       "requisitos": [
         "UNI-REQ-0086"
@@ -33627,7 +33761,8 @@
         "PUT /api/selecao/processos-seletivos/`{id}`/etapas",
         "PUT /api/selecao/processos-seletivos/`{id}`/cronograma-fases",
         "Outras operações com validação da mesma categoria",
-        "Atribuição e redistribuição de cadastros da banca por quem a conduz"
+        "Atribuição e redistribuição de cadastros da banca por quem a conduz",
+        "Registro do voto em um cadastro da banca que decide por votação"
       ]
     },
     {
