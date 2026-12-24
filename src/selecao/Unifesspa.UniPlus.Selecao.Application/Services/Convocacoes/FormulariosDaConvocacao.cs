@@ -53,7 +53,7 @@ internal static class FormulariosDaConvocacao
         FaseCronograma fase = configuracao.Cronograma.CronogramaFases.FirstOrDefault(f => f.Chave.Valor == faseChave)
             ?? throw new InvalidOperationException($"A fase '{faseChave}' da chamada não está na versão que ela fixou.");
 
-        return configuracao.Coleta.Formularios.Where(f => f.FaseId == fase.Id && f.Obrigatorio);
+        return configuracao.Coleta.ObrigatoriosDaFase(fase.Id);
     }
 
     // As versões posteriores só são lidas quando há fim declarado: o fim herdado acompanha a chamada.

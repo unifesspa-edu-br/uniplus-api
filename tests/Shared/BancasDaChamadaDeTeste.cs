@@ -35,13 +35,22 @@ internal static class BancasDaChamadaDeTeste
     internal static EtapaProcesso Etapa(int ordem, PredicadoDnf? condicaoDoPublico, params BancaDaEtapa[] bancas) =>
         EtapaDaFase(CodigoDaFase, ordem, condicaoDoPublico, bancas);
 
-    internal static EtapaProcesso EtapaDaFase(string codigoDaFase, int ordem, PredicadoDnf? condicaoDoPublico, params BancaDaEtapa[] bancas)
+    /// <summary>A etapa de conferência ligada à fase ou à etapa que produz os dados que ela confere.</summary>
+    internal static EtapaProcesso PreAnalise(int ordem, VinculosDaPreAnalise vinculos, params BancaDaEtapa[] bancas) =>
+        Criar(CodigoDaFase, ordem, CaraterEtapa.Conferencia, vinculos, null, bancas);
+
+    internal static EtapaProcesso EtapaDaFase(string codigoDaFase, int ordem, PredicadoDnf? condicaoDoPublico, params BancaDaEtapa[] bancas) =>
+        Criar(codigoDaFase, ordem, CaraterEtapa.Eliminatoria, VinculosDaPreAnalise.Nenhum, condicaoDoPublico, bancas);
+
+    private static EtapaProcesso Criar(string codigoDaFase, int ordem, CaraterEtapa carater, VinculosDaPreAnalise vinculos,
+        PredicadoDnf? condicaoDoPublico, BancaDaEtapa[] bancas)
     {
+        bool conferencia = carater == CaraterEtapa.Conferencia;
         EtapaProcesso etapa = EtapaProcesso.Criar(
             Chave($"etapa_{ordem}"),
-            new IdentificacaoDaEtapa($"Etapa {ordem}", CaraterEtapa.Eliminatoria,
-                TipoEtapaSnapshot.Criar(Guid.CreateVersion7(), "CONFERENCIA_DE_TESTE", "Conferência de teste", admitePontuacao: false,
-                    admiteEliminacao: true, notaDeOrigemNoEnem: false, exigeCorrecaoIndependente: false).Value!, ordem, codigoDaFase),
+            new IdentificacaoDaEtapa($"Etapa {ordem}", carater,
+                TipoEtapaSnapshot.CriarComCaracteristicas(Guid.CreateVersion7(), "CONFERENCIA_DE_TESTE", "Conferência de teste",
+                    new(false, !conferencia, false, false, conferencia)).Value!, ordem, codigoDaFase, vinculos),
             new DeclaracaoDaAvaliacaoDaEtapa(null, null, null, null, null, null, null)).Value!;
         etapa.DefinirCondicaoDoPublico(condicaoDoPublico);
         etapa.DefinirBancas(bancas);

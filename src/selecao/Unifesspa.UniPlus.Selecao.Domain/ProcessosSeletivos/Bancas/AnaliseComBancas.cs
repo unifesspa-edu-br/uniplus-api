@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -31,6 +32,9 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
 
     /// <summary>Os códigos das modalidades da convocação que as bancas atendem; vazio quando não foram declaradas.</summary>
     internal IReadOnlyList<string> Modalidades => Bancas[0].Modalidades.Codigos;
+
+    /// <summary>Se a análise atende a modalidade; todas as bancas dela atendem as mesmas.</summary>
+    internal bool Atende(string modalidade) => Bancas[0].Modalidades.Atende(modalidade);
 
     /// <summary>Todas as recusas de definir a forma dada para a análise, na ordem em que se conferem; vazia quando a definição é possível.</summary>
     /// <param name="forma">A forma pedida; nula quando não foi informada ou não existe.</param>
@@ -85,8 +89,10 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
 
     private static BancaDaAnalise[] DaFase(FaseCronograma fase, ConferenciasDasBancasPorChave conferencias) =>
         [.. fase.BancasRequeridas.Select(banca =>
-            new BancaDaAnalise(banca.Id, banca.Tipo, banca.ChaveDosCandidatosAtendidos(), conferencias.FiltroDaBanca(banca.Chave)))];
+            new BancaDaAnalise(banca.Id, banca.Tipo, banca.ChaveDosCandidatosAtendidos(), conferencias.FiltroDaBanca(banca.Chave),
+                ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao)))];
 
     private static BancaDaAnalise[] DaEtapa(EtapaProcesso etapa, ConferenciasDasBancasPorChave conferencias) =>
-        [.. etapa.Bancas.Select(banca => new BancaDaAnalise(banca.Id, banca.Tipo, [], conferencias.FiltroDaBanca(banca.Chave)))];
+        [.. etapa.Bancas.Select(banca => new BancaDaAnalise(banca.Id, banca.Tipo, [], conferencias.FiltroDaBanca(banca.Chave),
+            ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao)))];
 }
