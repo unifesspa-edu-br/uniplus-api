@@ -18,6 +18,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Authorization;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
 using Unifesspa.UniPlus.Selecao.API.Controllers;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Commands.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Commands.Rascunhos;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
@@ -66,6 +67,8 @@ internal static class ExcecoesDeAcessoDasAcoes
         [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.Listar))] = typeof(ListarAnalisesComBancasQuery),
         [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.ObterNaFase))] = typeof(ObterFormaDeEncaminhamentoQuery),
         [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.ObterNaEtapa))] = typeof(ObterFormaDeEncaminhamentoQuery),
+        [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.DefinirNaFase))] = typeof(DefinirFormaDeEncaminhamentoCommand),
+        [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.DefinirNaEtapa))] = typeof(DefinirFormaDeEncaminhamentoCommand),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaFase))] = typeof(RegistrarSubstituicaoNaBancaCommand),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.RegistrarNaEtapa))] = typeof(RegistrarSubstituicaoNaBancaCommand),
         [Acao(typeof(SubstituicoesDaBancaController), nameof(SubstituicoesDaBancaController.AnteciparNaFase))] = typeof(AnteciparFimDaSubstituicaoCommand),

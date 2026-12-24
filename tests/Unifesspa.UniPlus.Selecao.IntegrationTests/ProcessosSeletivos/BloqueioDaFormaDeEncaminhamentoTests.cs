@@ -32,7 +32,7 @@ public sealed class BloqueioDaFormaDeEncaminhamentoTests(ProcessoSeletivoDbFixtu
 
         FormaEmVigor emVigor = (await repositorio.ObterEmVigorAsync(processo.Id, [banca], default))[banca];
         emVigor.Should().Be(new FormaEmVigor(FormaDeEncaminhamento.Automatica, 1));
-        emVigor.ConferirRevisao(FormaEmVigor.SemDefinicao.Revisao).Error!.Code.Should().Be(FormaDeEncaminhamentoErrorCodes.Desatualizada);
+        emVigor.ConferirRevisao(PrecondicaoIfMatch.DeTags([FormaEmVigor.SemDefinicao.ETag])).Error!.Code.Should().Be(FormaDeEncaminhamentoErrorCodes.Desatualizada);
     }
 
     [Fact(DisplayName = "A definição espera quem já bloqueou a banca para agir sobre ela")]

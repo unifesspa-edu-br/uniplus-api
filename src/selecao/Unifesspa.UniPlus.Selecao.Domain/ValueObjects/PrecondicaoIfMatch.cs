@@ -24,12 +24,11 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class PrecondicaoIfMatch
 {
     private readonly IReadOnlyList<string> _tags;
-    private readonly bool _curinga;
 
     private PrecondicaoIfMatch(bool presente, bool curinga, IReadOnlyList<string> tags)
     {
         Presente = presente;
-        _curinga = curinga;
+        EhCuringa = curinga;
         _tags = tags;
     }
 
@@ -54,6 +53,11 @@ public sealed class PrecondicaoIfMatch
     public bool Presente { get; }
 
     /// <summary>
+    /// O cliente aceita qualquer representação: não diz qual leu, e por isso não prova que conhece a atual.
+    /// </summary>
+    public bool EhCuringa { get; }
+
+    /// <summary>
     /// Comparação <b>forte</b> (RFC 9110 §13.1.1): o curinga casa com qualquer
     /// representação existente; uma lista casa se <b>alguma</b> das suas tags for
     /// idêntica à atual.
@@ -67,6 +71,6 @@ public sealed class PrecondicaoIfMatch
             return false;
         }
 
-        return _curinga || _tags.Any(tag => string.Equals(tag, etagAtual, StringComparison.Ordinal));
+        return EhCuringa || _tags.Any(tag => string.Equals(tag, etagAtual, StringComparison.Ordinal));
     }
 }

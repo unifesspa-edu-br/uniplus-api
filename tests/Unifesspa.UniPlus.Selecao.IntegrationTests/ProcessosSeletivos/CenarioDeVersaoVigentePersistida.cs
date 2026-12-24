@@ -102,7 +102,7 @@ internal sealed class CenarioDeVersaoVigentePersistida
         return retificacao;
     }
 
-    private static VersaoConfiguracao Retificar(
+    internal static VersaoConfiguracao Retificar(
         ProcessoSeletivo carregado, VersaoConfiguracao versaoAtual, DocumentoAPublicar documento, TimeProvider clock)
     {
         DadosEdital dados = NovosDados(documento.Id);

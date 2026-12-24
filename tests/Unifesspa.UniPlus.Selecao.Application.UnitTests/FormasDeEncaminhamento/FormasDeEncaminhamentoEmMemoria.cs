@@ -30,7 +30,11 @@ internal sealed class FormasDeEncaminhamentoEmMemoria(List<string> roteiro) : IF
         return Task.FromResult<IReadOnlyList<DefinicaoDaFormaDeEncaminhamento>>([.. DaBanca(processoId, primeiraBancaId)]);
     }
 
-    public void Adicionar(DefinicaoDaFormaDeEncaminhamento definicao) => Definicoes.Add(definicao);
+    public void Adicionar(DefinicaoDaFormaDeEncaminhamento definicao)
+    {
+        roteiro.Add("inclui a definição");
+        Definicoes.Add(definicao);
+    }
 
     private IEnumerable<DefinicaoDaFormaDeEncaminhamento> DaBanca(Guid processoId, Guid banca) => Definicoes
         .Where(definicao => definicao.ProcessoSeletivoId == processoId && definicao.BancaId == banca)

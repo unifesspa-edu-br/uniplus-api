@@ -288,7 +288,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:bancas:designar",
         "Designar integrantes das bancas",
-        "Monta a composição, efetiva e revoga designações e registra substituições nas bancas da unidade responsável pela fase.",
+        "Monta a composição, efetiva e revoga designações, registra substituições nas bancas da unidade responsável pela fase e define o modo de distribuição das pessoas entre elas.",
         ClassificacaoDeProtecao.Pessoal,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]

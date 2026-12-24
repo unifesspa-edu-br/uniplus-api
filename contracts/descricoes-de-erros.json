@@ -2756,7 +2756,8 @@
         "Definição, remoção e aplicação de modelo dos formulários do processo",
         "Importação de notas do ENEM e geração do envio ao INEP",
         "Cálculo da classificação",
-        "Envio, correção e cancelamento da inscrição"
+        "Envio, correção e cancelamento da inscrição",
+        "Definição do modo de distribuição das pessoas entre as bancas"
       ]
     },
     {
@@ -16554,7 +16555,8 @@
         "Ao incluir uma pessoa na composição da banca",
         "Ao registrar a substituição na banca",
         "Ao confirmar a composição da banca",
-        "Ao consultar o modo de distribuição das pessoas de uma análise"
+        "Ao consultar o modo de distribuição das pessoas de uma análise",
+        "Ao definir o modo de distribuição das pessoas de uma análise"
       ]
     },
     {
@@ -22849,6 +22851,70 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.forma_de_encaminhamento.desatualizada",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "Outra definição do modo de distribuição das pessoas foi registrada depois que você abriu a página. Nada foi gravado.",
+        "A mensagem da resposta traz o modo que vale agora."
+      ],
+      "comoResolver": [
+        "Recarregue a página, confira o modo em vigor e, se ainda quiser mudar, faça a mudança de novo.",
+        "Para quem integra: leia de novo o modo da análise e envie, em `If-Match`, o `ETag` que acabou de receber."
+      ],
+      "ondeAparece": [
+        "Ao definir o modo de distribuição das pessoas de uma análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.forma_de_encaminhamento.invalida",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "O modo de distribuição das pessoas não foi informado ou não existe. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Escolha o modo automático ou o manual.",
+        "Para quem integra: envie `AUTOMATICA` ou `MANUAL` em `formaDeEncaminhamento`."
+      ],
+      "ondeAparece": [
+        "Ao definir o modo de distribuição das pessoas de uma análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.forma_de_encaminhamento.nao_se_aplica",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A análise escolhida não recebe pessoas convocadas em chamada, e por isso não tem modo de distribuição das pessoas entre as bancas."
+      ],
+      "comoResolver": [
+        "Escolha uma das análises que a lista da fase mostra. As bancas que julgam recursos, as que importam notas ou candidatos e as de fase sem chamadas não têm esse modo."
+      ],
+      "ondeAparece": [
+        "Ao definir o modo de distribuição das pessoas de uma análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.forma_de_encaminhamento.revisao_nao_informada",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "O pedido não informou qual modo de distribuição das pessoas estava em vigor quando a página foi aberta. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Recarregue a página e tente de novo.",
+        "Para quem integra: leia o modo da análise e envie, em `If-Match`, o `ETag` da resposta. Se a unidade ainda não definiu o modo, o valor é `\"0\"`. O valor `*` não é aceito."
+      ],
+      "ondeAparece": [
+        "Ao definir o modo de distribuição das pessoas de uma análise"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.formatos_permitidos.forma_invalida",
       "requisitos": [
         "UNI-REQ-0066"
@@ -27824,7 +27890,8 @@
         "Retificação do processo publicado (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)",
         "Operações da inscrição (`PUT /api/selecao/processos-seletivos/{id}/inscricao`, `DELETE /api/selecao/processos-seletivos/{id}/inscricao`, `POST /api/selecao/processos-seletivos/{id}/inscricao/envio` e `POST /api/selecao/processos-seletivos/{id}/inscricao/cancelamento`)",
         "Registro do parecer da banca sobre os documentos de um cadastro",
-        "Devolução de um cadastro para nova análise"
+        "Devolução de um cadastro para nova análise",
+        "Definição do modo de distribuição das pessoas entre as bancas"
       ]
     },
     {

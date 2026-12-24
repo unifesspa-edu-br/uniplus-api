@@ -31,17 +31,25 @@ public sealed class FormaEmVigorTests
 
     [Fact(DisplayName = "A revisão que a unidade leu e ainda vale é aceita")]
     public void ConferirRevisao_Igual_Aceita() =>
-        new FormaEmVigor(FormaDeEncaminhamento.Automatica, 2).ConferirRevisao(2).IsSuccess.Should().BeTrue();
+        new FormaEmVigor(FormaDeEncaminhamento.Automatica, 2).ConferirRevisao(Lida(2)).IsSuccess.Should().BeTrue();
 
     [Theory(DisplayName = "A revisão que já não vale é recusada, com a forma em vigor na mensagem")]
     [InlineData(1)]
     [InlineData(3)]
     public void ConferirRevisao_Diferente_Recusa(int lida)
     {
-        Result conferencia = new FormaEmVigor(FormaDeEncaminhamento.Automatica, 2).ConferirRevisao(lida);
+        Result conferencia = new FormaEmVigor(FormaDeEncaminhamento.Automatica, 2).ConferirRevisao(Lida(lida));
 
         conferencia.Error!.Code.Should().Be(FormaDeEncaminhamentoErrorCodes.Desatualizada);
-        conferencia.Error.Message.Should().Be("O modo de distribuição das pessoas em vigor agora é «Automático». Recarregue a página antes de mudar.");
+        conferencia.Error.Message.Should().Be("O modo em vigor agora é «Automático». Recarregue a página antes de mudar.");
+    }
+
+    [Fact(DisplayName = "Só a revisão identificada é aceita: a ausente e a que aceita qualquer uma são recusadas")]
+    public void ExigirRevisaoInformada_AusenteOuQualquer_Recusa()
+    {
+        FormaEmVigor.ExigirRevisaoInformada(Lida(0)).IsSuccess.Should().BeTrue();
+        new[] { PrecondicaoIfMatch.Ausente, PrecondicaoIfMatch.Curinga }.Select(static lida => FormaEmVigor.ExigirRevisaoInformada(lida).Error!.Code)
+            .Should().AllBe(FormaDeEncaminhamentoErrorCodes.RevisaoNaoInformada);
     }
 
     [Theory(DisplayName = "A forma tem o código do contrato e o nome que a pessoa lê")]
@@ -52,4 +60,6 @@ public sealed class FormaEmVigorTests
         forma.Codigo().Should().Be(codigo);
         forma.Rotulo().Should().Be(rotulo);
     }
+
+    private static PrecondicaoIfMatch Lida(int revisao) => PrecondicaoIfMatch.DeTags([$"\"{revisao}\""]);
 }

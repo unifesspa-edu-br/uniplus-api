@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Ordenacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -28,6 +31,25 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
 
     /// <summary>Os códigos das modalidades da convocação que as bancas atendem; vazio quando não foram declaradas.</summary>
     internal IReadOnlyList<string> Modalidades => Bancas[0].Modalidades.Codigos;
+
+    /// <summary>Todas as recusas de definir a forma dada para a análise, na ordem em que se conferem; vazia quando a definição é possível.</summary>
+    /// <param name="forma">A forma pedida; nula quando não foi informada ou não existe.</param>
+    internal IReadOnlyList<FieldError> RecusasDaDefinicao(FormaDeEncaminhamento? forma)
+    {
+        List<FieldError> recusas = [];
+        if (!AceitaFormaDeEncaminhamento)
+        {
+            recusas.Add(new(null, new DomainError(FormaDeEncaminhamentoErrorCodes.NaoSeAplica,
+                "Só as análises que recebem pessoas convocadas em chamada têm modo de distribuição das pessoas.")));
+        }
+
+        if (forma is not { } informada || !Enum.IsDefined(informada))
+        {
+            recusas.Add(new("formaDeEncaminhamento", new DomainError(FormaDeEncaminhamentoErrorCodes.Invalida, "Escolha o modo automático ou o manual.")));
+        }
+
+        return recusas;
+    }
 
     /// <summary>As análises da fase e, em seguida, as de cada etapa dela, na ordem das etapas.</summary>
     internal static IReadOnlyList<AnaliseComBancas> Da(FaseCronograma fase, ConfiguracaoPublicada configuracao)
