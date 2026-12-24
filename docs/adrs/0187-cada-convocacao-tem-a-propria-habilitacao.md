@@ -88,3 +88,5 @@ Quando o formulário declara «Não» em `permiteEnviarComOCadastroEmAnalise` (A
 **Consequências.** O fim do envio só pode ser adiado, nunca antecipado, e o início não muda. Encerrado o envio, não há como adiar. O formulário com data própria no edital não é alcançado pela prorrogação: a data dele só muda por retificação.
 
 **Referências e alcance.** [api#2249](https://github.com/unifesspa-edu-br/uniplus-api/issues/2249), UNI-REQ-0344.
+
+Nas ações sobre as bancas de uma etapa, a unidade é a definida na [ADR-0159](0159-acao-interna-da-fase-decidida-na-unidade-responsavel-pela-fase.md), Emenda 3.

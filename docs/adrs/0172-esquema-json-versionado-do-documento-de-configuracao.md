@@ -519,3 +519,7 @@ A conferência das modalidades alcançadas pela condição e das bancas segue a 
 **Decisão.** `exigenciaDeEnvioChave` é propriedade opcional da exigência no esquema `v1`; ausente, a exigência recebe o próprio envio. No `PUT` que substitui os documentos exigidos, omitir a propriedade retira o vínculo. Ao formar a chave de uma exigência nova, o servidor não usa chave que o pedido cita como exigência de envio.
 
 **Consequências.** Documentos `v1` sem a propriedade continuam válidos. Quem grava os documentos exigidos pela tela devolve a propriedade que leu, para não retirar o vínculo. A forma publicada que guarda o vínculo está na [ADR-0109](0109-envelope-canonico-v2-do-congelamento.md), Emenda 22.
+
+## Emenda (2026-12-24) — a unidade das bancas no documento de configuração
+
+**Decisão.** A etapa aceita `unidadeDasBancasCodigo`, opcional, com o código de uma unidade do cadastro. Nome e sigla acompanham o código só para leitura e não contam como mudança na comparação. O campo cabe na `v1`: o documento sem ele continua válido e com o mesmo sentido. Omitir o campo retira a declaração. O código inexistente gera aviso no rascunho e recusa na publicação e na retificação. O acesso às bancas é definido pela ADR-0159.
