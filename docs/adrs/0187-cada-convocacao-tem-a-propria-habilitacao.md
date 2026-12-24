@@ -90,3 +90,23 @@ Quando o formulário declara «Não» em `permiteEnviarComOCadastroEmAnalise` (A
 **Referências e alcance.** [api#2249](https://github.com/unifesspa-edu-br/uniplus-api/issues/2249), UNI-REQ-0344.
 
 Nas ações sobre as bancas de uma etapa, a unidade é a definida na [ADR-0159](0159-acao-interna-da-fase-decidida-na-unidade-responsavel-pela-fase.md), Emenda 3.
+
+## Emenda 3 (2026-12-24) — Modo de distribuição das pessoas entre as bancas
+
+**Contexto.** O complemento de 13/12/2026 da Emenda 1 lê do edital a forma de encaminhamento entre as bancas e, na falta dela, aplica a regra da versão fixada pela chamada. O modo de distribuição organiza o trabalho das bancas e pode mudar depois de publicado o edital.
+
+**Decisão.** A unidade responsável pela fase define, na operação das bancas, o modo de distribuição das pessoas de cada análise: automático ou manual. No automático, o sistema encaminha cada pessoa à banca confirmada e completa que tem menos pessoas candidatas da chamada e, no empate, segue a ordem das bancas no edital. No manual, a unidade indica a banca de cada pessoa. A definição exige permissão efetiva na unidade da fase ([ADR-0159](0159-acao-interna-da-fase-decidida-na-unidade-responsavel-pela-fase.md)), não cria versão do edital e é aceita com o processo já publicado. A análise é identificada como define a emenda de 2026-12-24 da [ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md).
+
+Sem definição, vale o modo manual em todas as análises, e a consulta avisa a unidade. A análise com uma só banca segue a mesma regra.
+
+A mudança do modo vale para quem ainda não tem banca na análise. Quem já foi encaminhado continua na mesma banca. Quando o modo passa de manual a automático, quem espera é distribuído entre as bancas confirmadas e completas. Quando passa de automático a manual, quem espera aguarda a indicação da unidade.
+
+Cada mudança é um registro que não se altera, com autor, instante, modo anterior e modo novo. Quem define informa a revisão que leu. Se outra pessoa mudou o modo depois disso, a definição é recusada e a resposta informa o modo em vigor.
+
+A definição trava o processo para leitura e depois a primeira banca da análise, na ordem da [ADR-0170](0170-contexto-de-persistencia-unico-para-os-modulos-do-monolito.md). O encaminhamento e a indicação da banca leem o modo depois de tomar as mesmas travas, na mesma transação. Definir o modo não é ato da banca e não impede retirá-la na retificação.
+
+Esta emenda substitui, no complemento de 13/12/2026, a declaração da forma de encaminhamento no edital, a regra aplicada na ausência dela e a previsão da tabela `selecao.encaminhamentos_entre_bancas` e do campo `encaminhamentosEntreBancas`.
+
+**Consequências.** Mudar o modo não exige retificação. A análise sem modo definido espera a indicação da unidade. A mudança do modo não gera evento: o encaminhamento lê o modo em vigor.
+
+**Referências e alcance.** [api#4277](https://github.com/unifesspa-edu-br/uniplus-api/issues/4277), [api#4271](https://github.com/unifesspa-edu-br/uniplus-api/issues/4271) e [api#3711](https://github.com/unifesspa-edu-br/uniplus-api/issues/3711); UNI-REQ-0651.
