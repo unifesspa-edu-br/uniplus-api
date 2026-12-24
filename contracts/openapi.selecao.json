@@ -1653,6 +1653,164 @@
         "x-uniplus-paginated": true
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/avaliacoes/busca": {
+      "post": {
+        "tags": [
+          "CadastrosDaBanca"
+        ],
+        "operationId": "BuscarCadastrosDaBanca",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "etapaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bancaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeBuscaNosCadastros"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeBuscaNosCadastros"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.busca-nos-cadastros-da-banca.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoDaBuscaNosCadastrosDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/resumo-das-avaliacoes": {
       "get": {
         "tags": [
@@ -25077,6 +25235,26 @@
               }
             ]
           },
+          "nomeCivil": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nomeSocial": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cpf": {
+            "pattern": "^\\d{11}$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "CPF (apenas d\u00EDgitos, sem formata\u00E7\u00E3o). PII \u2014 sempre mascarar em logs (\u0027***.999.999-**\u0027, ADR-0011)."
+          },
           "motivosDeDecisao": {
             "type": "array",
             "items": {
@@ -27961,7 +28139,7 @@
                 "type": "null"
               },
               {
-                "description": "O valor do item, na forma que \u0060tipo\u0060 define (a forma de cada c\u00F3digo est\u00E1 em \u0060FormaDoValorDoItemCodigo\u0060). O \u0060componente\u0060 s\u00F3 diz como a tela mostra o valor, sem mudar a forma. Com tipo \u0060OPCAO\u0060 ou \u0060OPCOES\u0060, o valor sai como c\u00F3digo e r\u00F3tulo (uma lista no caso de \u0060OPCOES\u0060). O r\u00F3tulo pode vir das op\u00E7\u00F5es declaradas pelo processo e congeladas na publica\u00E7\u00E3o ou dos valores de dom\u00EDnio congelados; para UF, vem da lista oficial. Se n\u00E3o houver r\u00F3tulo, usa-se o pr\u00F3prio c\u00F3digo. No caso de munic\u00EDpio, o c\u00F3digo e o nome gravados na resposta saem como foram gravados. Ausente quando o item n\u00E3o foi respondido. O n\u00FAmero de documento sai mascarado. Ausente tamb\u00E9m quando \u0060semAcesso\u0060 \u00E9 verdadeiro.",
+                "description": "O valor do item, na forma que \u0060tipo\u0060 define (a forma de cada c\u00F3digo est\u00E1 em \u0060FormaDoValorDoItemCodigo\u0060). O \u0060componente\u0060 s\u00F3 diz como a tela mostra o valor, sem mudar a forma. Com tipo \u0060OPCAO\u0060 ou \u0060OPCOES\u0060, o valor sai como c\u00F3digo e r\u00F3tulo (uma lista no caso de \u0060OPCOES\u0060). O r\u00F3tulo pode vir das op\u00E7\u00F5es declaradas pelo processo e congeladas na publica\u00E7\u00E3o ou dos valores de dom\u00EDnio congelados; para UF, vem da lista oficial. Se n\u00E3o houver r\u00F3tulo, usa-se o pr\u00F3prio c\u00F3digo. No caso de munic\u00EDpio, o c\u00F3digo e o nome gravados na resposta saem como foram gravados. Ausente quando o item n\u00E3o foi respondido. O CPF sai completo, como \u00AB999.999.999-99\u00BB. Ausente tamb\u00E9m quando \u0060semAcesso\u0060 \u00E9 verdadeiro.",
                 "$ref": "#/components/schemas/JsonElement"
               }
             ]
@@ -38588,6 +38766,15 @@
           "soParaConferir": {
             "type": "boolean"
           },
+          "dadosComprovados": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DadoAnalisadoDto"
+            }
+          },
           "situacao": {
             "$ref": "#/components/schemas/SituacaoDaEntrega"
           },
@@ -41862,6 +42049,44 @@
           }
         }
       },
+      "PedidoDeBuscaNosCadastros": {
+        "required": [
+          "termo"
+        ],
+        "type": "object",
+        "properties": {
+          "termo": {
+            "type": "string"
+          },
+          "situacao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SituacaoDoCadastroNaBancaCodigo"
+              }
+            ]
+          },
+          "modalidade": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "chamadaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "atribuidaAMim": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
       "PedidoDeConfirmacaoDaComposicao": {
         "required": [
           "numeroDaPortaria"
@@ -42284,7 +42509,8 @@
       "PessoaDoItemDto": {
         "required": [
           "ocorrenciaId",
-          "rotulo"
+          "rotulo",
+          "grupoCodigo"
         ],
         "type": "object",
         "properties": {
@@ -42293,6 +42519,23 @@
           },
           "rotulo": {
             "type": "string"
+          },
+          "grupoCodigo": {
+            "type": "string"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cpf": {
+            "pattern": "^\\d{11}$",
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "CPF (apenas d\u00EDgitos, sem formata\u00E7\u00E3o). PII \u2014 sempre mascarar em logs (\u0027***.999.999-**\u0027, ADR-0011)."
           }
         }
       },
@@ -45902,6 +46145,24 @@
                 "$ref": "#/components/schemas/LimiteDeDataInput"
               }
             ]
+          }
+        }
+      },
+      "ResultadoDaBuscaNosCadastrosDto": {
+        "required": [
+          "itens",
+          "haMais"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CadastroDaBancaDto"
+            }
+          },
+          "haMais": {
+            "type": "boolean"
           }
         }
       },

@@ -14,7 +14,7 @@ public sealed class ListagemDosCadastros(ICadastrosDaBancaReader reader, Configu
 {
     internal async Task<ListaDeCadastrosDaBanca> ListarAsync(ListarCadastrosDaBancaQuery query, LeitorDosCadastros leitor, CancellationToken cancellationToken)
     {
-        FiltroDeCadastros filtro = query.AtribuidaAMim ? query.Filtro with { DesignacaoId = leitor.DesignacaoId } : query.Filtro;
+        FiltroDeCadastros filtro = query.AtribuidaAMim ? leitor.SoOsDele(query.Filtro) : query.Filtro;
         PaginaDeCadastros pagina = await reader.ListarAsync(new(leitor.Visiveis, filtro, query.Pagina), cancellationToken).ConfigureAwait(false);
         await exibidas.RegistrarAsync(leitor.Decisao, pagina.Itens.Select(static item => item.Encaminhamento.InscricaoId), cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, ConfiguracaoVigente> versoes = await ConfiguracaoDaBancaDoAto.VersoesDasChamadasAsync(configuracoes,

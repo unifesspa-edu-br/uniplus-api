@@ -56,4 +56,7 @@ public static class AvaliacaoDaConvocacaoErrorCodes
 
     /// <summary>O cadastro mudou depois da leitura que a operação informa.</summary>
     public const string PrecondicaoFalhou = "AvaliacaoDaConvocacao.PrecondicaoFalhou";
+
+    /// <summary>O texto procurado na lista da banca falta ou tem tamanho fora do aceito.</summary>
+    public const string TermoDaBuscaInvalido = "AvaliacaoDaConvocacao.TermoDaBuscaInvalido";
 }

@@ -21,11 +21,28 @@ public sealed class ProjecaoDosCadastros(IDesignacoesDeQuemAvaliaRepository desi
             return [];
         }
 
+        IReadOnlyDictionary<Guid, string> nomes = await LerNomesAsync(cadastros[0].Encaminhamento.ProcessoSeletivoId, cadastros, cancellationToken)
+            .ConfigureAwait(false);
+        return await ProjetarAsync(leitor, cadastros, versoes, nomes, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>O nome de exibição de cada inscrição dos cadastros; quem chama já registrou o acesso que a leitura exige.</summary>
+    internal Task<IReadOnlyDictionary<Guid, string>> LerNomesAsync(
+        Guid processoId, IReadOnlyList<CadastroRecebido> cadastros, CancellationToken cancellationToken) =>
+        identificacao.LerNomesAsync(processoId, InscricoesDe(cadastros), cancellationToken);
+
+    /// <summary>A mesma montagem para quem já leu os nomes, que assim não são decifrados de novo.</summary>
+    internal async Task<IReadOnlyList<CadastroDaBancaDto>> ProjetarAsync(LeitorDosCadastros leitor, IReadOnlyList<CadastroRecebido> cadastros,
+        IReadOnlyDictionary<Guid, ConfiguracaoVigente> versoes, IReadOnlyDictionary<Guid, string> nomes, CancellationToken cancellationToken)
+    {
+        if (cadastros.Count == 0)
+        {
+            return [];
+        }
+
         IReadOnlyDictionary<Guid, string?> avaliadores = await AvaliadoresAsync(leitor, cadastros, cancellationToken).ConfigureAwait(false);
-        Guid processoId = cadastros[0].Encaminhamento.ProcessoSeletivoId;
-        Guid[] inscricoes = [.. cadastros.Select(static cadastro => cadastro.Encaminhamento.InscricaoId).Distinct()];
-        IReadOnlyDictionary<Guid, string> daInscricao = await numeros.LerAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<Guid, string> nomes = await identificacao.LerNomesAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, string> daInscricao = await numeros
+            .LerAsync(cadastros[0].Encaminhamento.ProcessoSeletivoId, InscricoesDe(cadastros), cancellationToken).ConfigureAwait(false);
         return [.. cadastros.Select(cadastro => Item(leitor, cadastro, versoes[cadastro.Encaminhamento.VersaoConfiguracaoId],
             daInscricao[cadastro.Encaminhamento.InscricaoId], nomes.GetValueOrDefault(cadastro.Encaminhamento.InscricaoId), avaliadores))];
     }
@@ -40,6 +57,9 @@ public sealed class ProjecaoDosCadastros(IDesignacoesDeQuemAvaliaRepository desi
         cadastro.Avaliacao.Situacao.Codigo(),
         leitor.EstaCom(cadastro.Avaliacao),
         AtribuidaA(cadastro.Avaliacao, avaliadores));
+
+    private static Guid[] InscricoesDe(IReadOnlyList<CadastroRecebido> cadastros) =>
+        [.. cadastros.Select(static cadastro => cadastro.Encaminhamento.InscricaoId).Distinct()];
 
     private async Task<IReadOnlyDictionary<Guid, string?>> AvaliadoresAsync(
         LeitorDosCadastros leitor, IReadOnlyList<CadastroRecebido> cadastros, CancellationToken cancellationToken)
