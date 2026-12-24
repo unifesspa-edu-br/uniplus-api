@@ -51,21 +51,6 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
                 [.. (c.Modalidades ?? []).Select(m => m.Codigo)], [.. (c.ModalidadesSegundaOpcao ?? []).Select(m => m.Codigo)]));
     }
 
-    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<string>>> ObterModalidadesDoCursoNoInstanteAsync(
-        IReadOnlyCollection<Guid> inscricoes, Guid ofertaCursoId, DateTimeOffset instante, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(inscricoes);
-        var comprovantes = await UltimoDeCadaInscricao(inscricoes, instante)
-            .Select(c => new { c.InscricaoId, c.OfertaCursoId, c.Modalidades, c.OfertaCursoSegundaOpcaoId, c.ModalidadesSegundaOpcao })
-            .ToListAsync(cancellationToken).ConfigureAwait(false);
-
-        return comprovantes
-            .Select(c => (c.InscricaoId, Codigos: CodigosDoCurso(
-                ofertaCursoId, (c.OfertaCursoId, c.Modalidades), (c.OfertaCursoSegundaOpcaoId, c.ModalidadesSegundaOpcao))))
-            .Where(static c => c.Codigos is not null)
-            .ToDictionary(static c => c.InscricaoId, static c => c.Codigos!);
-    }
-
     public async Task<IReadOnlyDictionary<Guid, bool>> ObterRespostasSimNoInstanteAsync(
         IReadOnlyCollection<Guid> inscricoes, string dadoCodigo, DateTimeOffset instante, CancellationToken cancellationToken = default)
     {
@@ -171,16 +156,4 @@ public sealed class ComprovanteDaInscricaoRepository : IComprovanteDaInscricaoRe
     /// <summary>A ordem que dá o número público do comprovante: o instante da emissão e, no empate, o identificador.</summary>
     private static IOrderedQueryable<ComprovanteInscricao> EmOrdemDeEmissao(IQueryable<ComprovanteInscricao> comprovantes) =>
         comprovantes.OrderBy(static c => c.Instante).ThenBy(static c => c.Id);
-
-    private static IReadOnlyList<string>? CodigosDoCurso(
-        Guid ofertaCursoId,
-        (Guid? Oferta, IReadOnlyList<ModalidadeDeConcorrencia>? Modalidades) primeira,
-        (Guid? Oferta, IReadOnlyList<ModalidadeDeConcorrencia>? Modalidades) segunda)
-    {
-        IReadOnlyList<ModalidadeDeConcorrencia>? modalidades = primeira.Oferta == ofertaCursoId ? primeira.Modalidades
-            : segunda.Oferta == ofertaCursoId ? segunda.Modalidades
-            : null;
-
-        return modalidades is null ? null : [.. modalidades.Select(static modalidade => modalidade.Codigo)];
-    }
 }
