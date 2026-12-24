@@ -20,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Registro;
+using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Infrastructure;
 using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
 
@@ -46,14 +47,12 @@ public static class SelecaoModuleRegistration
         ArgumentNullException.ThrowIfNull(configuration);
 
         RegistrarContratoHttp(services, configuration);
-        services.AddOptions<ProvaPresencialOptions>()
-            .Bind(configuration.GetSection(ProvaPresencialOptions.SectionName))
-            .Validate(static opcoes => opcoes.LimiteDeMunicipios > 0, "O limite de municípios deve ser positivo.")
-            .ValidateOnStart();
+        RegistrarProvaPresencial(services, configuration);
         RegistrarPermissoes(services);
         RegistrarAplicacaoEInfraestrutura(services);
         RegistrarRotinasDosDocumentos(services, configuration);
         RegistrarRemocaoDosLimitesDeConsultaVencidos(services, configuration);
+        RegistrarEncaminhamentoAsBancas(services, configuration);
 
         return services;
     }
@@ -123,6 +122,12 @@ public static class SelecaoModuleRegistration
         services.AddHostedService<RemocaoDeArquivosPendentesVencidosHostedService>();
     }
 
+    private static void RegistrarProvaPresencial(IServiceCollection services, IConfiguration configuration) =>
+        services.AddOptions<ProvaPresencialOptions>()
+            .Bind(configuration.GetSection(ProvaPresencialOptions.SectionName))
+            .Validate(static opcoes => opcoes.LimiteDeMunicipios > 0, "O limite de municípios deve ser positivo.")
+            .ValidateOnStart();
+
     private static void RegistrarRemocaoDosLimitesDeConsultaVencidos(IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<RemocaoDosLimitesDeConsultaVencidosOptions>()
@@ -133,6 +138,16 @@ public static class SelecaoModuleRegistration
                 $"{RemocaoDosLimitesDeConsultaVencidosOptions.SectionName}:Intervalo deve ficar entre {RemocaoDosLimitesDeConsultaVencidosOptions.IntervaloMinimo} e {RemocaoDosLimitesDeConsultaVencidosOptions.IntervaloMaximo}.")
             .ValidateOnStart();
         services.AddHostedService<RemocaoDosLimitesDeConsultaVencidosHostedService>();
+    }
+
+    private static void RegistrarEncaminhamentoAsBancas(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<EncaminhamentoAsBancasOptions>()
+            .Bind(configuration.GetSection(EncaminhamentoAsBancasOptions.SectionName))
+            .Validate(static opcoes => opcoes.Validas,
+                $"{EncaminhamentoAsBancasOptions.SectionName} aceita Intervalo de pelo menos {EncaminhamentoAsBancasOptions.IntervaloMinimo} e TamanhoDaPagina positivo.")
+            .ValidateOnStart();
+        services.AddHostedService<EncaminhamentosPendentesHostedService>();
     }
 
     private static void RegistrarRotinasDosDocumentos(IServiceCollection services, IConfiguration configuration)

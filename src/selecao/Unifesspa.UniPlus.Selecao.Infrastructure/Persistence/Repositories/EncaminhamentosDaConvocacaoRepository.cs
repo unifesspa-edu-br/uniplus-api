@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class EncaminhamentosDaConvocacaoRepository(UniPlusDbContext contexto) : IEncaminhamentosDaConvocacaoRepository
 {
@@ -27,4 +29,23 @@ internal sealed class EncaminhamentosDaConvocacaoRepository(UniPlusDbContext con
             .GroupBy(static encaminhamento => encaminhamento.BancaId)
             .Select(static daBanca => new { Banca = daBanca.Key, Pessoas = daBanca.Count() })
             .ToDictionaryAsync(static daBanca => daBanca.Banca, static daBanca => daBanca.Pessoas, cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<EnvioAConferir>> ListarEnviosAConferirAsync(
+        Guid? depoisDaConvocacaoId, int limite, CancellationToken cancellationToken)
+    {
+        Guid posicao = depoisDaConvocacaoId ?? Guid.Empty;
+        return await (
+            from preenchimento in contexto.PreenchimentosDoFormulario
+            join inscricao in contexto.Inscricoes on preenchimento.InscricaoId equals inscricao.Id
+            where preenchimento.Situacao == SituacaoDoPreenchimento.Enviado
+                && preenchimento.ConvocacaoId != null && preenchimento.ConvocacaoId.Value.CompareTo(posicao) > 0
+            select new { inscricao.ProcessoSeletivoId, preenchimento.InscricaoId, ConvocacaoId = preenchimento.ConvocacaoId!.Value })
+            .Distinct().OrderBy(static envio => envio.ConvocacaoId).Take(limite)
+            .Select(static envio => new EnvioAConferir(envio.ProcessoSeletivoId, envio.InscricaoId, envio.ConvocacaoId))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<bool> TentarExclusividadeDaConferenciaAsync(CancellationToken cancellationToken) => contexto.Database
+        .SqlQueryRaw<bool>("SELECT pg_try_advisory_xact_lock(hashtext('selecao.encaminhamentos_pendentes')) AS \"Value\"")
+        .SingleAsync(cancellationToken);
 }

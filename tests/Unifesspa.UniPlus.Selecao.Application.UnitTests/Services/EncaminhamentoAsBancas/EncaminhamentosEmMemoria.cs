@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.Encaminhament
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Os encaminhamentos na ordem em que foram gravados, para o teste acompanhar mais de uma pessoa.</summary>
 internal sealed class EncaminhamentosEmMemoria : IEncaminhamentosDaConvocacaoRepository
@@ -24,4 +25,16 @@ internal sealed class EncaminhamentosEmMemoria : IEncaminhamentosDaConvocacaoRep
         Guid chamadaId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyDictionary<Guid, int>>(Gravados.Where(gravado => gravado.ChamadaId == chamadaId && bancas.Contains(gravado.BancaId))
             .CountBy(static gravado => gravado.BancaId).ToDictionary());
+
+    /// <summary>As convocações com formulário enviado, na ordem em que a conferência as lê.</summary>
+    internal List<EnvioAConferir> Envios { get; } = [];
+
+    /// <summary>Se outra réplica está fazendo a conferência.</summary>
+    internal bool ConferenciaOcupada { get; set; }
+
+    public Task<IReadOnlyList<EnvioAConferir>> ListarEnviosAConferirAsync(Guid? depoisDaConvocacaoId, int limite, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<EnvioAConferir>>(
+            [.. Envios.Skip(Envios.FindIndex(envio => envio.ConvocacaoId == depoisDaConvocacaoId) + 1).Take(limite)]);
+
+    public Task<bool> TentarExclusividadeDaConferenciaAsync(CancellationToken cancellationToken) => Task.FromResult(!ConferenciaOcupada);
 }

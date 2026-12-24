@@ -10,15 +10,19 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Wolverine.Configuration;
 using Wolverine.Runtime.Handlers;
 
-/// <summary>Abre a transação antes do encaminhamento, para que as travas do processo e das bancas durem até a gravação.</summary>
+/// <summary>
+/// Abre a transação antes do encaminhamento e da conferência dos pendentes, para que as travas durem até a gravação e a saída das mensagens.
+/// </summary>
 internal sealed class TransacaoDoEncaminhamentoAsBancas : IHandlerPolicy
 {
+    private static readonly HashSet<Type> Mensagens = [typeof(EncaminharConvocacaoAsBancas), typeof(ConferirEncaminhamentosPendentesCommand)];
+
     public void Apply(IReadOnlyList<HandlerChain> chains, GenerationRules rules, IServiceContainer container)
     {
         ArgumentNullException.ThrowIfNull(chains);
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(container);
-        foreach (HandlerChain chain in chains.Where(static c => c.MessageType == typeof(EncaminharConvocacaoAsBancas)))
+        foreach (HandlerChain chain in chains.Where(static c => Mensagens.Contains(c.MessageType)))
         {
             TransacaoPelaEntidadeDoModulo.Aplicar(chain, rules, container, typeof(EncaminhamentoDaConvocacao));
         }
