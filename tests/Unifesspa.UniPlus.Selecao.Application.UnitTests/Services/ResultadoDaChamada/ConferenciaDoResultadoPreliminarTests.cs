@@ -13,15 +13,20 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static CenarioDoResultadoDaChamada;
 
 public sealed class ConferenciaDoResultadoPreliminarTests
 {
+    private const string ComBanca = "LB_PPI";
+
     private readonly CenarioDoResultadoDaChamada _cenario = new();
     private readonly BancaRequerida _documental = BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental);
     private readonly FaseCronograma _habilitacao;
@@ -137,6 +142,98 @@ public sealed class ConferenciaDoResultadoPreliminarTests
         await _cenario.Envios.DidNotReceiveWithAnyArgs().ListarAsync(default!, default);
     }
 
+    [Fact(DisplayName = "Enquanto o envio está aberto, a contagem de quem espera ir à banca não vem, nem nula, e nada se apura")]
+    public async Task Obter_EnvioAberto_OmiteAguardamEncaminhamento()
+    {
+        ChamadaPublicadaView chamada = ChamadaComFormulario(FimDoEnvio);
+        ConvocacaoView enviou = _cenario.Convocar(chamada);
+        _cenario.Enviar(enviou.InscricaoId, enviou.Id);
+        _cenario.Agora = FimDoEnvio;
+
+        JsonElement corpo = JsonSerializer.SerializeToElement(await ObterAsync(chamada), JsonSerializerOptions.Web);
+
+        corpo.TryGetProperty("aguardamEncaminhamento", out _).Should().BeFalse();
+        await _cenario.Envios.DidNotReceiveWithAnyArgs().ListarAsync(default!, default);
+    }
+
+    [Fact(DisplayName = "Conta quem ainda vai à banca e, à parte, quem não tem banca para a modalidade; quem já foi e quem não enviou ficam fora")]
+    public async Task Obter_ComEncaminhamentosPendentes_ContaOsDoisCasos()
+    {
+        ChamadaPublicadaView chamada = ChamadaComBancaDe(ComBanca);
+        _cenario.Encaminhar(ConvocarQueEnviou(chamada, ComBanca), _documental.Id);
+        ConvocarQueEnviou(chamada, ComBanca);
+        ConvocarQueEnviou(chamada, ComBanca);
+        ConvocarQueEnviou(chamada, "LI_EP");
+        _cenario.Convocar(chamada, modalidade: ComBanca);
+
+        ConferenciaDoResultadoPreliminarDto conferencia = await ObterAsync(chamada);
+
+        conferencia.AguardamEncaminhamento.Should().Be(new AguardamEncaminhamentoDto(EsperandoBanca: 2, NaoDeterminado: 1));
+        conferencia.SemEnvio.Should().Be(1);
+        JsonSerializer.SerializeToElement(conferencia, JsonSerializerOptions.Web).GetProperty("aguardamEncaminhamento").EnumerateObject()
+            .Select(static campo => campo.Name).Should().Equal("esperandoBanca", "naoDeterminado");
+    }
+
+    [Fact(DisplayName = "Quem falta ir só à pré-análise não aguarda encaminhamento para o resultado")]
+    public async Task Obter_FaltaSoAPreAnalise_NaoAguarda()
+    {
+        BancaRequerida preAnalise = PreAnalise();
+        FaseCronograma fase = FaseComBancas(_documental, preAnalise);
+        ChamadaPublicadaView chamada = _cenario.Chamar(_cenario.Publicar(new(fase)
+        {
+            Formularios = [FormularioComFim(fase, FimDoEnvio)],
+            Conferencias = new([.. new[] { _documental.Chave, preAnalise.Chave }.Select(static chave => new ConferenciaDaBancaDeclarada(
+                chave, [ModalidadeDaConvocacaoCopiada.Criar(ComBanca, Guid.CreateVersion7())], []))]),
+        }));
+        _cenario.Encaminhar(ConvocarQueEnviou(chamada, ComBanca), _documental.Id);
+
+        Result<ConferenciaDoResultadoPreliminarDto> conferencia = await _cenario.Conferencia().ObterAsync(
+            new(_cenario.ProcessoId, fase.Id, chamada.ChamadaId, fase.Produtos.Single().Id), CancellationToken.None);
+
+        conferencia.Value!.AguardamEncaminhamento.Should().Be(new AguardamEncaminhamentoDto(0, 0));
+    }
+
+    [Fact(DisplayName = "No resultado de uma etapa, quem falta ir a uma banca de fora dela não aguarda encaminhamento")]
+    public async Task Obter_ResultadoDaEtapa_ContaSoAsBancasDela()
+    {
+        EtapaProcesso etapa = EtapaComResultado(BancasDeTeste.DaEtapa(TipoDeBanca.Heteroidentificacao));
+        ChamadaPublicadaView chamada = ChamadaComBancaDe(ComBanca, etapa);
+        _cenario.Encaminhar(ConvocarQueEnviou(chamada, ComBanca), etapa.Bancas.Single().Id);
+
+        (await ObterAsync(chamada, etapa.Produtos.Single().Id)).AguardamEncaminhamento.Should().Be(new AguardamEncaminhamentoDto(0, 0));
+        (await ObterAsync(chamada)).AguardamEncaminhamento.Should().Be(new AguardamEncaminhamentoDto(EsperandoBanca: 1, NaoDeterminado: 0));
+    }
+
+    [Fact(DisplayName = "Quem tem mais de um motivo para não se saber a banca conta uma vez, e só como não determinado")]
+    public async Task Obter_DuasCausasNaMesmaPessoa_ContaUmaVez()
+    {
+        ChamadaPublicadaView chamada = ChamadaComBancaDe(ComBanca, EtapaQueDependeDaDeficiencia());
+        ConvocarQueEnviou(chamada, "LI_EP");
+        ConvocarQueEnviou(chamada, ComBanca);
+
+        (await ObterAsync(chamada)).AguardamEncaminhamento.Should().Be(new AguardamEncaminhamentoDto(EsperandoBanca: 0, NaoDeterminado: 2));
+    }
+
+    [Fact(DisplayName = "Depois do envio, com todos encaminhados, as contagens vêm zeradas")]
+    public async Task Obter_TodosEncaminhados_ContaZero()
+    {
+        ChamadaPublicadaView chamada = ChamadaComBancaDe(ComBanca);
+        _cenario.Encaminhar(ConvocarQueEnviou(chamada, ComBanca), _documental.Id);
+
+        (await ObterAsync(chamada)).AguardamEncaminhamento.Should().Be(new AguardamEncaminhamentoDto(0, 0));
+    }
+
+    [Fact(DisplayName = "Quando não dá para apurar por que bancas as pessoas passam, a consulta falha com o mesmo erro, em vez de omitir a contagem")]
+    public async Task Obter_ApuracaoFalha_PropagaOErro()
+    {
+        ChamadaPublicadaView chamada = ChamadaComBancaDe(ComBanca, EtapaQueDependeDaDeficiencia());
+        ConvocarQueEnviou(chamada, ComBanca);
+        DomainError erro = new("ProcessoSeletivo.FusoInstitucionalNaoReconhecido", "O fuso da instituição não foi reconhecido.");
+        _cenario.Dados.Fuso.Resolver().Returns(Result<TimeZoneInfo>.Failure(erro));
+
+        (await ConsultarAsync(chamada, ProdutoId)).Error.Should().Be(erro);
+    }
+
     [Fact(DisplayName = "O prazo previsto começa agora e conta pelo calendário da versão; sem calendário que o cubra, vem nulo")]
     public async Task Obter_PrazoPrevisto_SegueOCalendario()
     {
@@ -202,10 +299,38 @@ public sealed class ConferenciaDoResultadoPreliminarTests
         await _cenario.Avaliacoes.DidNotReceiveWithAnyArgs().ContarPorBancaAsync(default!, default);
     }
 
+    private static BancaRequerida PreAnalise() => BancaRequerida.Criar(
+        ChaveLocal.Criar("pre-analise").Value!, TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.Entrevista, PapelDaBanca.ConfereEPedeReenvio), [],
+        BancasDeTeste.Regra());
+
     private Guid ProdutoId => _habilitacao.Produtos.Single().Id;
 
     private ChamadaPublicadaView ChamadaComFormulario(DateTimeOffset fim) =>
         _cenario.Chamar(_cenario.Publicar(new(_habilitacao) { Formularios = [FormularioComFim(_habilitacao, fim)] }));
+
+    private ChamadaPublicadaView ChamadaComBancaDe(string modalidade, params EtapaProcesso[] etapas) =>
+        _cenario.Chamar(_cenario.Publicar(new(_habilitacao)
+        {
+            Etapas = etapas,
+            Formularios = [FormularioComFim(_habilitacao, FimDoEnvio)],
+            Conferencias = new([new ConferenciaDaBancaDeclarada(
+                _documental.Chave, [ModalidadeDaConvocacaoCopiada.Criar(modalidade, Guid.CreateVersion7())], [])]),
+        }));
+
+    // Nenhuma pessoa do cenário respondeu à pergunta: não se sabe se ela passa pela etapa.
+    private static EtapaProcesso EtapaQueDependeDaDeficiencia()
+    {
+        EtapaProcesso etapa = EtapaComResultado(BancasDeTeste.DaEtapa(TipoDeBanca.Heteroidentificacao));
+        etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando(CenarioDosDadosAnalisados.Deficiencia, Operador.Igual, "FISICA"));
+        return etapa;
+    }
+
+    private ConvocacaoView ConvocarQueEnviou(ChamadaPublicadaView chamada, string modalidade)
+    {
+        ConvocacaoView convocado = _cenario.Convocar(chamada, modalidade: modalidade);
+        _cenario.Enviar(convocado.InscricaoId, convocado.Id);
+        return convocado;
+    }
 
     private async Task<ConferenciaDoResultadoPreliminarDto> ObterAsync(ChamadaPublicadaView chamada, Guid? produtoId = null)
     {

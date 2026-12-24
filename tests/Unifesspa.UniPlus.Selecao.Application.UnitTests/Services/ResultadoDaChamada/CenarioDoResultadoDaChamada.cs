@@ -15,12 +15,16 @@ using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
@@ -55,10 +59,10 @@ internal sealed class CenarioDoResultadoDaChamada
         Convocacoes.DaChamadaAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(chamada => Convocados.Where(convocado => convocado.ChamadaId == chamada.Arg<Guid>()).ToList());
         Avaliacoes.ContarPorBancaAsync(Arg.Any<ChamadaAvaliada>(), Arg.Any<CancellationToken>()).Returns([]);
-        Envios.ListarAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(pedido => new EnviosDasInscricoes(
-            [.. Enviados.Where(enviado => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(enviado.InscricaoId))], []));
         Fusos.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId)));
         PermitirNasUnidades(UnidadesDeTeste.Cga);
+        Dados = new(ProcessoId) { Situacao = SituacaoInscricao.Cancelada };
+        ResponderPelosEnviosEEncaminhamentos();
     }
 
     internal Guid ProcessoId { get; } = Guid.CreateVersion7();
@@ -68,6 +72,12 @@ internal sealed class CenarioDoResultadoDaChamada
     internal List<FormularioEnviado> Enviados { get; } = [];
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
     internal ILeitorDosEnviosDasInscricoes Envios { get; } = Substitute.For<ILeitorDosEnviosDasInscricoes>();
+    internal IPreenchimentoDaConvocacaoRepository Preenchimentos { get; } = Substitute.For<IPreenchimentoDaConvocacaoRepository>();
+    internal EncaminhamentosEmMemoria Encaminhamentos { get; } = new();
+
+    /// <summary>As respostas das inscrições, que nenhuma pessoa do cenário tem: só a modalidade da convocação se conhece.</summary>
+    internal CenarioDosDadosAnalisados Dados { get; }
+
     internal IResolvedorFusoInstitucional Fusos { get; } = Substitute.For<IResolvedorFusoInstitucional>();
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
     internal IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
@@ -78,13 +88,18 @@ internal sealed class CenarioDoResultadoDaChamada
 
     internal ConfiguracaoVigenteDoProcesso Vigentes => new(Processos, Codecs);
 
+    internal PassagemDoConvocadoPelosLugares Passagem => new(Dados.Inscricoes, Dados.Resolucao());
+
     private LeituraDosCiclosDosItens Ciclos => new(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs));
 
     internal ConsultaDosResultadosPreliminares Consulta() => new(
         Vigentes, Verificador, new ChamadasDoProcesso(Chamadas, Processos, Codecs), Ciclos, new RelogioFixo(Agora));
 
     internal ConferenciaDoResultadoPreliminar Conferencia() => new(
-        Localizacao(), Ciclos, Avaliacoes, new EnvioDosConvocados(Envios), new PrazoPrevistoDoRecurso(Fusos), Verificador);
+        Localizacao(), Ciclos, Avaliacoes, new EnvioDosConvocados(Envios), new EncaminhamentoDosConvocados(AnalisesDevidas()),
+        new PrazoPrevistoDoRecurso(Fusos), Verificador);
+
+    private AnalisesDevidasDaConvocacao AnalisesDevidas() => new(Vigentes, Preenchimentos, Encaminhamentos, Passagem);
 
     internal LocalizacaoDaChamada Localizacao() => new(
         Vigentes, new ChamadasDoProcesso(Chamadas, Processos, Codecs), Convocacoes, new RelogioFixo(Agora));
@@ -132,6 +147,15 @@ internal sealed class CenarioDoResultadoDaChamada
     /// <summary>A pessoa enviou o formulário; sem convocação, é o da própria inscrição.</summary>
     internal void Enviar(Guid inscricaoId, Guid? convocacaoId, string formulario = "HABILITACAO") =>
         Enviados.Add(new(Guid.CreateVersion7(), inscricaoId, convocacaoId, formulario, Publicacao));
+
+    /// <summary>A pessoa foi à banca, a primeira que o edital declara para a análise.</summary>
+    internal void Encaminhar(ConvocacaoView convocado, Guid bancaId)
+    {
+        EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(
+            new(convocado.ChamadaId, NumeroDaChamada.Criar(convocado.NumeroDaChamada).Value!, ProcessoId, convocado.VersaoConfiguracaoId),
+            new(convocado.Id, convocado.InscricaoId, convocado.GrupoDeVagasDeOrigem.ModalidadeCodigo), bancaId, bancaId, FimDoEnvio);
+        Encaminhamentos.Adicionar(encaminhamento, AvaliacaoDaConvocacao.Do(encaminhamento));
+    }
 
     internal void Substituir(ChamadaPublicadaView anterior, ChamadaPublicadaView nova) =>
         ChamadasDoProcesso[ChamadasDoProcesso.IndexOf(anterior)] = nova;
@@ -184,6 +208,15 @@ internal sealed class CenarioDoResultadoDaChamada
         FormularioProcesso formulario = ApoioDoFormularioApresentado.Formulario(codigo, fase.Id, comComprovacao: false);
         formulario.DeclararPrazoDeEnvio(new JanelaDeTempo(null, fim));
         return formulario;
+    }
+
+    private void ResponderPelosEnviosEEncaminhamentos()
+    {
+        Dados.Publicar([]);
+        Processos.ObterVersaoDoProcessoAsync(ProcessoId, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(pedido => _versoes.SingleOrDefault(versao => versao.Id == pedido.ArgAt<Guid>(1)));
+        Envios.ListarAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(pedido => new EnviosDasInscricoes(
+            [.. Enviados.Where(enviado => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(enviado.InscricaoId))], []));
     }
 
     private static ParametrosDeclaradosDoRecurso RecursoConsolidado() => ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with

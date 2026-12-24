@@ -19,16 +19,18 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.ProcessoComHa
 internal sealed record ConvocadoDeTeste(Guid InscricaoId, Guid ConvocacaoId, string NumeroInscricao);
 
 /// <summary>Grava, no processo publicado, a chamada da habilitação com pessoas fictícias, os envios e os encaminhamentos delas.</summary>
-internal sealed class ConvocadosDaChamadaDeTeste(UniPlusDbContext db, Chamada chamada, IReadOnlyList<ConvocadoDeTeste> convocados)
+internal sealed class ConvocadosDaChamadaDeTeste(UniPlusDbContext db, Chamada chamada, IReadOnlyList<ConvocadoDeTeste> convocados, string modalidade)
 {
-    private const string Modalidade = "AC";
+    internal const string Ampla = "AC";
 
     internal Chamada Chamada => chamada;
 
     /// <summary>As pessoas na ordem do número da inscrição.</summary>
     internal IReadOnlyList<ConvocadoDeTeste> Pessoas => convocados;
 
-    internal static async Task<ConvocadosDaChamadaDeTeste> ConvocarAsync(UniPlusDbContext db, ProcessoSeletivo processo, int numero, int pessoas)
+    /// <summary>Todas as pessoas são convocadas na mesma modalidade.</summary>
+    internal static async Task<ConvocadosDaChamadaDeTeste> ConvocarAsync(
+        UniPlusDbContext db, ProcessoSeletivo processo, int numero, int pessoas, string modalidade = Ampla)
     {
         Guid versao = await db.VersoesConfiguracao.Where(v => v.ProcessoSeletivoId == processo.Id).Select(static v => v.Id).SingleAsync();
         InscricaoRecord[] inscricoes = [.. Enumerable.Range(0, pessoas).Select(_ => ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(processo.Id, InicioDoEnvio))];
@@ -36,11 +38,11 @@ internal sealed class ConvocadosDaChamadaDeTeste(UniPlusDbContext db, Chamada ch
         await db.SaveChangesAsync();
         Guid oferta = processo.DistribuicaoVagas.Single().OfertaCursoOrigemId;
         Chamada nova = NovaChamada(processo.Id, versao, FaseDaChamada, numero);
-        IReadOnlyList<Guid> convocacoes = await GravarChamadaAsync(db, nova, () => Grupo(oferta, Modalidade), [.. inscricoes.Select(static inscricao => inscricao.Id)]);
+        IReadOnlyList<Guid> convocacoes = await GravarChamadaAsync(db, nova, () => Grupo(oferta, modalidade), [.. inscricoes.Select(static inscricao => inscricao.Id)]);
 
         return new(db, nova, [.. inscricoes
             .Zip(convocacoes, static (inscricao, convocacao) => new ConvocadoDeTeste(inscricao.Id, convocacao, inscricao.NumeroInscricao!))
-            .OrderBy(static convocado => convocado.NumeroInscricao, StringComparer.Ordinal)]);
+            .OrderBy(static convocado => convocado.NumeroInscricao, StringComparer.Ordinal)], modalidade);
     }
 
     /// <summary>A pessoa enviou, para a convocação, o formulário que a fase exige.</summary>
@@ -59,8 +61,8 @@ internal sealed class ConvocadosDaChamadaDeTeste(UniPlusDbContext db, Chamada ch
         VersaoConfiguracaoId = chamada.VersaoConfiguracaoId,
         Motivo = MotivoDoPreenchimento.Formulario,
         ConvocacaoId = convocado.ConvocacaoId,
-        ModalidadeCodigo = Modalidade,
-        ModalidadeNome = "Ampla concorrência",
+        ModalidadeCodigo = modalidade,
+        ModalidadeNome = $"Modalidade {modalidade}",
         Situacao = SituacaoDoPreenchimento.Enviado,
         EnviadoEm = InicioDoEnvio,
         CreatedAt = InicioDoEnvio,
@@ -71,7 +73,7 @@ internal sealed class ConvocadosDaChamadaDeTeste(UniPlusDbContext db, Chamada ch
     {
         EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(
             new(chamada.Id, NumeroDaChamada.Criar(chamada.Numero).Value!, chamada.ProcessoSeletivoId, chamada.VersaoConfiguracaoId),
-            new(convocado.ConvocacaoId, convocado.InscricaoId, Modalidade), bancaId, bancaId, FimDoEnvio);
+            new(convocado.ConvocacaoId, convocado.InscricaoId, modalidade), bancaId, bancaId, FimDoEnvio);
         AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(encaminhamento);
         db.AddRange(encaminhamento, avaliacao);
         await db.SaveChangesAsync();

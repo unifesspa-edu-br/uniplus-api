@@ -13,9 +13,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
-using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.ResultadoDaChamada;
-using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -38,8 +36,6 @@ internal sealed class CenarioDasPessoasDoResultado
 
     internal CenarioDasPessoasDoResultado()
     {
-        Dados = new(Chamadas.ProcessoId) { Situacao = SituacaoInscricao.Cancelada };
-        Dados.Publicar([]);
         _fases.DaFaseAsync(Chamadas.ProcessoId, Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(pedido => new UnidadeDaFase(pedido.ArgAt<Guid>(1), UnidadesDeTeste.Cga.OrigemId));
         _leitor.PaginarAsync(Chamadas.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<PontoDaPagina>(), Arg.Any<CancellationToken>())
@@ -50,8 +46,6 @@ internal sealed class CenarioDasPessoasDoResultado
     }
 
     internal CenarioDoResultadoDaChamada Chamadas { get; } = new();
-
-    internal CenarioDosDadosAnalisados Dados { get; }
 
     internal IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
 
@@ -107,7 +101,7 @@ internal sealed class CenarioDasPessoasDoResultado
     {
         AcessoNaFaseDoProcesso acessos = new(Verificador, _fases, new ProjetorDeItens(Verificador, Substitute.For<IDecisoesDaRequisicao>()));
         SituacaoDosConvocados situacoes = new(new EnvioDosConvocados(Chamadas.Envios),
-            new AnalisesDosConvocados(Chamadas.Avaliacoes, new PassagemDoConvocadoPelosLugares(Dados.Inscricoes, Dados.Resolucao())),
+            new AnalisesDosConvocados(Chamadas.Avaliacoes, Chamadas.Passagem),
             new LeituraDosPareceresDosConvocados(Chamadas.Avaliacoes, Cifrador, _motivosDoProcesso));
         return new PessoasDoResultadoPreliminar(Chamadas.Localizacao(), _leitor, acessos, situacoes).ListarAsync(
             new(Chamadas.ProcessoId, fase.Id, chamada.ChamadaId, produtoId ?? fase.Produtos.Single().Id,
