@@ -9,14 +9,9 @@ using DTOs.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 
-/// <summary>O parecer vigente como quem abre o cadastro o vê, e se ele foi registrado na atribuição atual.</summary>
-internal sealed record ParecerVigenteLido(ParecerVigenteDto Parecer, bool DaAtribuicaoAtual)
+/// <summary>O parecer vigente como quem abre o cadastro o vê.</summary>
+internal sealed record ParecerVigenteLido(ParecerVigenteDto Parecer)
 {
-    // Quem recebeu o cadastro por redistribuição marca do começo: a resposta de outra atribuição não preenche o item.
-    internal IReadOnlyList<ItemAConferirDto> Responder(IReadOnlyList<ItemAConferirDto> itens) => DaAtribuicaoAtual
-        ? [.. itens.Select(item => item with { Resposta = Parecer.Marcacoes.SingleOrDefault(marcacao => marcacao.Chave == item.Chave)?.Resposta })]
-        : itens;
-
     /// <summary>
     /// O parecer sem o que quem lê não pode ver. Do documento que a pessoa não pode abrir, ou que a leitura já não traz, sai só o
     /// resultado; havendo algum, a justificativa do aceite, que fala dos documentos em conjunto, também não sai. A marcação de um
@@ -37,28 +32,63 @@ internal sealed record ParecerVigenteLido(ParecerVigenteDto Parecer, bool DaAtri
 }
 
 /// <summary>O que a banca já fez no cadastro: o parecer que vale ou, sem ele, a última devolução; os dois nulos quando não há nenhum.</summary>
-internal sealed record AnaliseLida(ParecerVigenteLido? Parecer, UltimaDevolucaoDto? UltimaDevolucao);
+/// <param name="MarcacoesDaAtribuicaoAtual">
+/// As marcações do último parecer de quem está com o cadastro; vazias quando ele é de outra atribuição ou quem lê não pode vê-las.
+/// </param>
+internal sealed record AnaliseLida(ParecerVigenteLido? Parecer, UltimaDevolucaoDto? UltimaDevolucao,
+    IReadOnlyList<MarcacaoConferida> MarcacoesDaAtribuicaoAtual)
+{
+    /// <summary>Os itens que quem lê pode ver, com a resposta dos que foram marcados.</summary>
+    internal IReadOnlyList<ItemAConferirDto> Responder(IReadOnlyList<ItemAConferirDto> itens) =>
+        [.. itens.Select(item => item with
+        {
+            Resposta = MarcacoesDaAtribuicaoAtual.SingleOrDefault(marcacao => marcacao.Chave == item.Chave)?.Resposta.Codigo(),
+        })];
+}
 
 /// <summary>
-/// Lê o parecer que vale sobre o cadastro ou, quando nenhum vale, a última devolução, com os textos decifrados. Quem pode abrir o
-/// cadastro já foi conferido.
+/// Lê o parecer que vale sobre o cadastro ou, quando nenhum vale, a última devolução, com os textos decifrados. Do parecer devolvido só
+/// saem as marcações, e só para quem está com o cadastro. Quem pode abrir o cadastro já foi conferido.
 /// </summary>
 public sealed class LeituraDaAnaliseDoCadastro(IAvaliacoesDaConvocacaoRepository avaliacoes, ICifradorDoParecer cifrador,
     IDesignacoesDeQuemAvaliaRepository designacoes)
 {
     internal async Task<AnaliseLida> LerAsync(LeitorDosCadastros leitor, AvaliacaoDaConvocacao avaliacao, CancellationToken cancellationToken) =>
         avaliacao.ParecerVigenteId is { } vigente
-            ? new(await LerParecerAsync(leitor, avaliacao, vigente, cancellationToken).ConfigureAwait(false), UltimaDevolucao: null)
-            : new(Parecer: null, await LerDevolucaoAsync(leitor, avaliacao.Id, cancellationToken).ConfigureAwait(false));
+            ? await LerComParecerAsync(leitor, avaliacao, vigente, cancellationToken).ConfigureAwait(false)
+            : await LerSemParecerAsync(leitor, avaliacao, cancellationToken).ConfigureAwait(false);
 
-    private async Task<UltimaDevolucaoDto?> LerDevolucaoAsync(LeitorDosCadastros leitor, Guid avaliacaoId, CancellationToken cancellationToken)
+    // Quem recebeu o cadastro por redistribuição marca do começo: a resposta de outra atribuição não preenche o item.
+    private static bool EhDaAtribuicaoAtual(ParecerDaBanca parecer, AvaliacaoDaConvocacao avaliacao) =>
+        parecer.AtribuicaoId == avaliacao.AtribuicaoVigenteId;
+
+    private async Task<AnaliseLida> LerSemParecerAsync(
+        LeitorDosCadastros leitor, AvaliacaoDaConvocacao avaliacao, CancellationToken cancellationToken)
     {
-        DevolucaoDaAvaliacao? devolucao = await avaliacoes.ObterUltimaDevolucaoAsync(avaliacaoId, cancellationToken).ConfigureAwait(false);
+        DevolucaoDaAvaliacao? devolucao = await avaliacoes.ObterUltimaDevolucaoAsync(avaliacao.Id, cancellationToken).ConfigureAwait(false);
         if (devolucao is null)
         {
-            return null;
+            return new(Parecer: null, UltimaDevolucao: null, MarcacoesDaAtribuicaoAtual: []);
         }
 
+        IReadOnlyList<MarcacaoConferida> marcacoes = leitor.EstaCom(avaliacao)
+            ? await LerMarcacoesDoDevolvidoAsync(avaliacao, cancellationToken).ConfigureAwait(false)
+            : [];
+        return new(Parecer: null, await AbrirAsync(leitor, devolucao, cancellationToken).ConfigureAwait(false), marcacoes);
+    }
+
+    private async Task<IReadOnlyList<MarcacaoConferida>> LerMarcacoesDoDevolvidoAsync(
+        AvaliacaoDaConvocacao avaliacao, CancellationToken cancellationToken)
+    {
+        ParecerDaBanca? ultimo = await avaliacoes.ObterUltimoParecerAsync(avaliacao.Id, cancellationToken).ConfigureAwait(false);
+        return ultimo is not null && EhDaAtribuicaoAtual(ultimo, avaliacao)
+            ? (await cifrador.DecifrarMarcacoesAsync(ultimo.Id, ultimo.Marcacoes, cancellationToken).ConfigureAwait(false)).Marcacoes
+            : [];
+    }
+
+    private async Task<UltimaDevolucaoDto> AbrirAsync(
+        LeitorDosCadastros leitor, DevolucaoDaAvaliacao devolucao, CancellationToken cancellationToken)
+    {
         ConteudoDaDevolucao claro = await cifrador
             .DecifrarDevolucaoAsync(devolucao.Id, devolucao.Justificativa, cancellationToken).ConfigureAwait(false);
         return new(devolucao.DevolvidaEm, claro.Justificativa.ParaTexto())
@@ -81,13 +111,14 @@ public sealed class LeituraDaAnaliseDoCadastro(IAvaliacoesDaConvocacaoRepository
         return designacao is null ? null : new(designacao.Id, designacao.Pessoa.Nome);
     }
 
-    private async Task<ParecerVigenteLido> LerParecerAsync(
+    private async Task<AnaliseLida> LerComParecerAsync(
         LeitorDosCadastros leitor, AvaliacaoDaConvocacao avaliacao, Guid vigente, CancellationToken cancellationToken)
     {
         ParecerDaBanca parecer = await ObterAsync(avaliacao.Id, vigente, cancellationToken).ConfigureAwait(false);
         ParecerEmClaro claro = await cifrador.DecifrarAsync(parecer, cancellationToken).ConfigureAwait(false);
         AvaliadorDoCadastroDto? autor = await AutorAsync(leitor, parecer, cancellationToken).ConfigureAwait(false);
-        return new(Projetar(parecer, claro) with { RegistradoPor = autor }, parecer.AtribuicaoId == avaliacao.AtribuicaoVigenteId);
+        return new(new(Projetar(parecer, claro) with { RegistradoPor = autor }), UltimaDevolucao: null,
+            EhDaAtribuicaoAtual(parecer, avaliacao) ? claro.Marcacoes.Marcacoes : []);
     }
 
     // O vigente é sempre o último: a devolução o retira, e o seguinte nasce depois dele.
