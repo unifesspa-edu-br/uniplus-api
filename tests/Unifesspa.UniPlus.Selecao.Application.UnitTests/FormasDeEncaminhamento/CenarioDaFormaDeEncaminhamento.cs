@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -22,10 +23,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Publicacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-/// <summary>Um processo publicado com as bancas dadas, uma pessoa com todas as permissões na unidade da fase e as definições em memória.</summary>
+/// <summary>Um processo publicado com as bancas dadas, uma pessoa com todas as permissões em qualquer unidade e as definições em memória.</summary>
 internal sealed class CenarioDaFormaDeEncaminhamento
 {
     internal static readonly DateTimeOffset Agora = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly Dictionary<(string Permissao, Guid? Unidade), ResultadoDoAcesso> _respostas = [];
 
     internal CenarioDaFormaDeEncaminhamento(ConfiguracaoComBancasDeTeste bancas, Guid? processoId = null)
     {
@@ -47,9 +50,10 @@ internal sealed class CenarioDaFormaDeEncaminhamento
 
     internal IVerificadorDeAcesso Acesso { get; } = Substitute.For<IVerificadorDeAcesso>();
 
-    internal IUnidadeDaFaseNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDaFaseNaVersaoVigente>();
+    /// <summary>Os desfechos registrados: a unidade e o resultado de cada decisão, um grupo por chamada.</summary>
+    internal List<(Guid? Unidade, ResultadoDoAcesso Resultado)[]> Registros { get; } = [];
 
-    internal IUnidadeDasBancasNaVersaoVigente DasBancas { get; } = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
+    internal IUnidadeDasBancasNaVersaoVigente Fases { get; } = Substitute.For<IUnidadeDasBancasNaVersaoVigente>();
 
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
 
@@ -60,23 +64,31 @@ internal sealed class CenarioDaFormaDeEncaminhamento
     internal AnalisesNaVersaoVigente Analises { get; }
 
     internal Task<Result<AnalisesComBancasDto>> Listar(Guid? faseId = null) =>
-        new ListarAnalisesComBancasQueryHandler(Acesso, Fases, Analises, Formas).Handle(new(ProcessoId, faseId ?? FaseId), CancellationToken.None);
+        new ListarAnalisesComBancasQueryHandler(new(Acesso, Analises), Acesso, Formas).Handle(new(ProcessoId, faseId ?? FaseId), CancellationToken.None);
 
     internal Task<Result<FormaDeEncaminhamentoLidaDto>> Obter(Guid banca, Guid? etapaId = null, Guid? faseId = null) =>
-        new ObterFormaDeEncaminhamentoQueryHandler(Acesso, DasBancas, Analises, Formas)
+        new ObterFormaDeEncaminhamentoQueryHandler(Acesso, Fases, Analises, Formas)
             .Handle(new(new(ProcessoId, faseId ?? FaseId, etapaId, banca)), CancellationToken.None);
 
     internal Task<Result<FormaDeEncaminhamentoLidaDto>> Definir(
         Guid banca, FormaDeEncaminhamento? forma, PrecondicaoIfMatch lida, Guid? etapaId = null) =>
-        new DefinirFormaDeEncaminhamentoCommandHandler(Acesso, DasBancas, Processos, Analises, Formas, Autoria(), Unidade())
+        new DefinirFormaDeEncaminhamentoCommandHandler(Acesso, Fases, Processos, Analises, Formas, Autoria(), Unidade())
             .Handle(new(new(ProcessoId, FaseId, etapaId, banca), forma, lida), CancellationToken.None);
 
     internal bool ConsultouAcesso() => Acesso.ReceivedCalls().Any(static chamada => chamada.GetMethodInfo().Name == nameof(IVerificadorDeAcesso.ExigirAsync));
 
-    internal void Responder(PermissaoSelecao permissao, ResultadoDoAcesso resultado)
+    /// <summary>O que o acesso responde à permissão na unidade dada ou, sem unidade, em todas as que não têm resposta própria.</summary>
+    internal void Responder(PermissaoSelecao permissao, ResultadoDoAcesso resultado, UnidadeResponsavelSnapshot? naUnidade = null) =>
+        _respostas[(permissao.Codigo, naUnidade?.OrigemId)] = resultado;
+
+    /// <summary>A pessoa passa a ter as permissões dadas só na unidade dada.</summary>
+    internal void SoNaUnidade(UnidadeResponsavelSnapshot unidade, params PermissaoSelecao[] permissoes)
     {
-        Acesso.ExigirAsync(permissao.Requisito, Arg.Any<ResourceContext>(), Arg.Any<CancellationToken>()).Returns(resultado);
-        Acesso.PodeAsync(permissao.Requisito, Arg.Any<ResourceContext>(), Arg.Any<CancellationToken>()).Returns(resultado);
+        _respostas.Clear();
+        foreach (PermissaoSelecao permissao in permissoes)
+        {
+            Responder(permissao, ResultadoDoAcesso.Permitido, unidade);
+        }
     }
 
     /// <summary>Registra as definições dadas, uma por dia, na ordem.</summary>
@@ -123,15 +135,37 @@ internal sealed class CenarioDaFormaDeEncaminhamento
 
     private void PrepararAcesso(ConfiguracaoPublicada configuracao)
     {
-        UnidadeDaFase daFase = new(FaseId, Guid.CreateVersion7());
-        Fases.DaFaseAsync(ProcessoId, FaseId, Arg.Any<CancellationToken>()).Returns(daFase);
-        DasBancas.DaFaseAsync(ProcessoId, FaseId, Arg.Any<CancellationToken>()).Returns(daFase);
+        Guid? daFase = configuracao.Cronograma.CronogramaFases.Single().UnidadeResponsavel!.OrigemId;
+        Fases.DaFaseAsync(ProcessoId, FaseId, Arg.Any<CancellationToken>()).Returns(UnidadeQueCuidaDasBancas.Da(FaseId, daFase, null));
         foreach (EtapaProcesso etapa in configuracao.Avaliacao.Etapas)
         {
-            DasBancas.DaEtapaAsync(ProcessoId, etapa.Id, Arg.Any<CancellationToken>()).Returns(daFase);
+            Fases.DaEtapaAsync(ProcessoId, etapa.Id, Arg.Any<CancellationToken>())
+                .Returns(UnidadeQueCuidaDasBancas.Da(FaseId, daFase, etapa.UnidadeDasBancas?.OrigemId));
         }
 
         Responder(PermissaoSelecao.BancasConsultar, ResultadoDoAcesso.Permitido);
         Responder(PermissaoSelecao.BancasDesignar, ResultadoDoAcesso.Permitido);
+        PrepararVerificador();
     }
+
+    private void PrepararVerificador()
+    {
+        Acesso.ExigirAsync(default!, default, default).ReturnsForAnyArgs(chamada => Resposta(chamada.Arg<PermissionRequirement>(), chamada.Arg<ResourceContext>()));
+        Acesso.PodeAsync(default!, default, default).ReturnsForAnyArgs(chamada => Resposta(chamada.Arg<PermissionRequirement>(), chamada.Arg<ResourceContext>()));
+        Acesso.AvaliarAsync(default!, default, default).ReturnsForAnyArgs(chamada => DecisaoDeAcessoDeTeste.Tomada(
+            Resposta(chamada.Arg<PermissionRequirement>(), chamada.Arg<ResourceContext>()), chamada.Arg<PermissionRequirement>(), chamada.Arg<ResourceContext>()));
+        Acesso.RegistrarDesfechoAsync(default!, default, default).ReturnsForAnyArgs(Task.CompletedTask).AndDoes(chamada =>
+            Registros.Add([.. chamada.Arg<IReadOnlyCollection<DecisaoDeAcesso>>().Select(static decisao => (UnidadeDe(decisao), decisao.Resultado))]));
+    }
+
+    private static Guid? UnidadeDe(DecisaoDeAcesso decisao) => decisao switch
+    {
+        DecisaoPermitida permitida => permitida.Resource.UnidadeProprietariaId,
+        DecisaoNegada negada => negada.Resource.UnidadeProprietariaId,
+        _ => null,
+    };
+
+    private ResultadoDoAcesso Resposta(PermissionRequirement requisito, ResourceContext resource) =>
+        _respostas.TryGetValue((requisito.Permissao, resource.UnidadeProprietariaId), out ResultadoDoAcesso naUnidade)
+            ? naUnidade : _respostas.GetValueOrDefault((requisito.Permissao, null), ResultadoDoAcesso.Negado);
 }

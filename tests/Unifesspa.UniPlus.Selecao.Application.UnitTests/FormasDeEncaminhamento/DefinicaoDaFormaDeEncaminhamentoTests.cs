@@ -188,7 +188,7 @@ public sealed class DefinicaoDaFormaDeEncaminhamentoTests
         (ResultadoDoAcesso.Permitido, Documental, FormaDeEncaminhamento.Manual, Lida(1)),
     ];
 
-    private static PrecondicaoIfMatch Lida(int revisao) => PrecondicaoIfMatch.DeTags([$"\"{revisao}\""]);
+    internal static PrecondicaoIfMatch Lida(int revisao) => PrecondicaoIfMatch.DeTags([$"\"{revisao}\""]);
 
     private static async Task<string[]> RecusasAsync(Task<Result<FormaDeEncaminhamentoLidaDto>> definicao) =>
         [.. (await definicao).Errors.Select(static erro => erro.Field is null ? erro.Error.Code : $"{erro.Field}: {erro.Error.Code}")];

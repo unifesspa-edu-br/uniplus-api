@@ -5,9 +5,14 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
+using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static LeituraPelaRotaDeTeste;
 
@@ -34,6 +39,30 @@ public sealed class AcessoALeituraDosCadastrosEndpointTests(CascadingFixture fix
         using HttpResponseMessage resposta = await leitura.ObterAsync(await CaminhoAsync(leitura, rota));
 
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+    }
+
+    [Theory(DisplayName = "Quando a etapa declara a unidade que cuida das bancas, quem tem a permissão nela lê os cadastros, e quem a tem na da fase não")]
+    [MemberData(nameof(Rotas))]
+    public async Task Ler_EtapaComUnidadeDeclarada_SoNaUnidadeDeclarada(string rota)
+    {
+        await using LeituraPelaRotaDeTeste daFase = await ComUnidadeDeclaradaAsync(UnidadesDeTeste.Ceps);
+        await using LeituraPelaRotaDeTeste declarada = await ComUnidadeDeclaradaAsync(UnidadesDeTeste.Cga);
+
+        await ConferirProcessoNaoEncontradoAsync(daFase, daFase.Rota(await CaminhoAsync(daFase, rota)));
+        using HttpResponseMessage resposta = await declarada.ObterAsync(await CaminhoAsync(declarada, rota));
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+    }
+
+    // A fase é do CEPS e a etapa declara a CGA; quem lê preside a banca e tem as permissões só na unidade dada.
+    private async Task<LeituraPelaRotaDeTeste> ComUnidadeDeclaradaAsync(UnidadeResponsavelSnapshot daPessoa)
+    {
+        LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture);
+        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(fixture.Factory.Services, leitura.Pessoa.Conta, daPessoa.OrigemId,
+            [.. PerfisDeOperacaoDoRepositorio.PermissoesDo("Análise dos convocados")]);
+        await leitura.Pessoa.DesignarAsync(FuncaoNaBanca.Presidencia);
+        await ProcessoComUnidadeDasBancas.DeclararUnidadeDasBancasAsync(leitura.Cenario.Designacoes.Contexto, leitura.Cenario.ProcessoId, UnidadesDeTeste.Cga);
+        return leitura;
     }
 
     [Theory]

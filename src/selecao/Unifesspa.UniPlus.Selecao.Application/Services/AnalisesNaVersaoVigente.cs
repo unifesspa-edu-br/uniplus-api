@@ -1,27 +1,34 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>As análises com bancas que a versão vigente do edital declara. Quem chama já decidiu o acesso.</summary>
+/// <summary>As análises com bancas que a versão vigente do edital declara. Não decide o acesso.</summary>
 public sealed class AnalisesNaVersaoVigente(ConfiguracaoVigenteDoProcesso configuracaoVigente, TimeProvider relogio)
 {
-    /// <summary>As análises da fase e das etapas dela.</summary>
-    /// <returns>Falha com o não encontrado do processo quando a versão vigente não tem a fase.</returns>
-    internal async Task<Result<IReadOnlyList<AnaliseComBancas>>> DaFaseAsync(Guid processoId, Guid faseId, CancellationToken cancellationToken)
+    /// <summary>
+    /// As análises da fase em que a unidade define o modo de distribuição, cada uma com a unidade que cuida das bancas dela. As duas
+    /// saem da mesma leitura.
+    /// </summary>
+    /// <returns>Nulo quando o processo não tem versão vigente ou ela não tem a fase.</returns>
+    /// <exception cref="InvalidOperationException">A configuração vigente existe e não pôde ser lida.</exception>
+    internal async Task<AnalisesDaFasePorUnidade?> PorUnidadeAsync(Guid processoId, Guid faseId, CancellationToken cancellationToken)
     {
         Result<ConfiguracaoVigente> vigente = await LerAsync(processoId, cancellationToken).ConfigureAwait(false);
         if (vigente.IsFailure)
         {
-            return Result<IReadOnlyList<AnaliseComBancas>>.Failure(vigente.Error!);
+            return ResolvedorDoAtoDaBancaDoInep.EhProcessoSemConfiguracaoVigente(vigente.Error!)
+                ? null : throw ResolvedorDoAtoDaBancaDoInep.FalhaDeLeitura(vigente.Error!);
         }
 
-        return Analises(vigente.Value!.Configuracao, faseId) is { } analises
-            ? Result<IReadOnlyList<AnaliseComBancas>>.Success(analises)
-            : Result<IReadOnlyList<AnaliseComBancas>>.Failure(AcessoAoProcesso.NaoEncontrado());
+        ConfiguracaoPublicada configuracao = vigente.Value!.Configuracao;
+        return configuracao.Cronograma.CronogramaFases.FirstOrDefault(fase => fase.Id == faseId) is { } fase
+            ? AnalisesDaFasePorUnidade.Da(fase, configuracao)
+            : null;
     }
 
     /// <summary>A análise que a banca identifica no lugar pedido.</summary>

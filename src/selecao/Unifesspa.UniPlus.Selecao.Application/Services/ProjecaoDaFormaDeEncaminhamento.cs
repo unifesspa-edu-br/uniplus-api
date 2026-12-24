@@ -15,7 +15,8 @@ internal static class ProjecaoDaFormaDeEncaminhamento
         "A unidade ainda não definiu o modo de distribuição das pessoas entre as bancas desta análise. Enquanto não definir, vale o modo "
         + "manual: a unidade indica a banca de cada pessoa.";
 
-    internal static AnaliseComBancasDto NaLista(AnaliseComBancas analise, FormaEmVigor emVigor) => new(
+    internal static AnaliseComBancasDto NaLista(AnaliseComBancas analise, FormaEmVigor emVigor, bool podeAlterar) => new(
+        podeAlterar,
         analise.PrimeiraBancaId,
         analise.EtapaId,
         analise.Tipo.Nome,

@@ -40,6 +40,13 @@ internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = t
         return this;
     }
 
+    /// <summary>Declara, na etapa da banca dada, a unidade que cuida das bancas dela.</summary>
+    internal ConfiguracaoComBancasDeTeste ComUnidadeDasBancas(string chaveDaBanca, UnidadeResponsavelSnapshot unidade)
+    {
+        _etapas.Single(etapa => etapa.Id == EtapaDa(chaveDaBanca)).DefinirUnidadeDasBancas(unidade);
+        return this;
+    }
+
     /// <summary>Muda as modalidades que a banca atende, mantendo a banca, como numa retificação.</summary>
     internal void MudarModalidades(string chave, string[] modalidades)
     {

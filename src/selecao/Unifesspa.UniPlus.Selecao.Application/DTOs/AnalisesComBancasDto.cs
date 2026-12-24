@@ -4,12 +4,15 @@ using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
-/// <summary>As análises da fase e das etapas dela em que a unidade define o modo de distribuição das pessoas entre as bancas.</summary>
-/// <param name="PodeAlterar">Se quem consulta pode definir o modo; não vale como decisão, porque a definição confere o acesso de novo.</param>
+/// <summary>
+/// As análises da fase e das etapas dela em que a unidade define o modo de distribuição das pessoas entre as bancas, só das unidades em
+/// que quem consulta tem a permissão.
+/// </summary>
 /// <param name="Analises">As análises da fase e, em seguida, as de cada etapa dela; vazia quando a fase não é organizada em chamadas.</param>
-public sealed record AnalisesComBancasDto(bool PodeAlterar, IReadOnlyList<AnaliseComBancasDto> Analises);
+public sealed record AnalisesComBancasDto(IReadOnlyList<AnaliseComBancasDto> Analises);
 
 /// <summary>Uma análise e as bancas que a fazem: cada pessoa vai a uma só delas.</summary>
+/// <param name="PodeAlterar">Se quem consulta pode definir o modo desta análise; não vale como decisão, porque a definição confere o acesso de novo.</param>
 /// <param name="BancaDeclaradaId">A primeira banca que o edital declara para a análise, que a identifica nas demais rotas.</param>
 /// <param name="EtapaId">A etapa em que a análise acontece; nula quando ela acontece na própria fase.</param>
 /// <param name="Rotulo">O nome do tipo de banca como o edital o publicou.</param>
@@ -18,6 +21,7 @@ public sealed record AnalisesComBancasDto(bool PodeAlterar, IReadOnlyList<Analis
 /// <param name="Bancas">As bancas da análise, na ordem do edital.</param>
 /// <param name="FormaDeEncaminhamento">O modo de distribuição das pessoas que vale agora.</param>
 public sealed record AnaliseComBancasDto(
+    bool PodeAlterar,
     Guid BancaDeclaradaId,
     Guid? EtapaId,
     string Rotulo,

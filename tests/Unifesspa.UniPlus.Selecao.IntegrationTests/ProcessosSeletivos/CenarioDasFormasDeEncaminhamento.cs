@@ -2,6 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 using System.Net.Http.Headers;
 
+using AwesomeAssertions;
+
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
@@ -18,6 +20,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -45,11 +48,19 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
     /// <summary>A única banca da pré-análise, que confere e pede reenvio sem decidir.</summary>
     internal Guid PreAnalise { get; private set; }
 
-    internal static async Task<CenarioDasFormasDeEncaminhamento> CriarAsync(CascadingFixture fixture, HttpClient cliente)
+    /// <summary>A etapa da fase e a banca de heteroidentificação dela, quando o cenário as declara.</summary>
+    internal (Guid EtapaId, Guid BancaId) DaEtapa { get; private set; }
+
+    internal static async Task<CenarioDasFormasDeEncaminhamento> CriarAsync(CascadingFixture fixture, HttpClient cliente, bool comBancaNaEtapa = false)
     {
         CenarioDasFormasDeEncaminhamento cenario = new(fixture, cliente);
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme(
             $"Modo de distribuição {Guid.CreateVersion7()}", fase: FaseEmChamadas());
+        if (comBancaNaEtapa)
+        {
+            cenario.DaEtapa = DeclararBancaNaEtapa(processo);
+        }
+
         ProcessoSeletivoPublicacaoSeeder.Resultado publicado = await ProcessoSeletivoPublicacaoSeeder.PublicarAsync(cenario.CriarContexto, processo);
         IReadOnlyCollection<BancaRequerida> bancas = processo.CronogramaFases.Single().BancasRequeridas;
         (cenario.ProcessoId, cenario.FaseId) = (publicado.ProcessoId, processo.CronogramaFases.Single().Id);
@@ -62,14 +73,20 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
 
     internal string RotaDaLista => $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{FaseId}/analises-com-bancas";
 
+    internal string RotaDaFormaDaEtapa =>
+        $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{FaseId}/etapas/{DaEtapa.EtapaId}/bancas/{DaEtapa.BancaId}/forma-de-encaminhamento";
+
     internal string RotaDaForma(Guid banca) => $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{FaseId}/bancas/{banca}/forma-de-encaminhamento";
 
     /// <summary>Uma conta nova com as permissões dadas na unidade que conduz a fase.</summary>
-    internal async Task<string> ContaComAsync(params PermissaoSelecao[] permissoes)
+    internal Task<string> ContaComAsync(params PermissaoSelecao[] permissoes) => ContaNaUnidadeAsync(UnidadesDeTeste.Ceps, permissoes);
+
+    /// <summary>Uma conta nova com as permissões dadas só na unidade dada.</summary>
+    internal async Task<string> ContaNaUnidadeAsync(UnidadeResponsavelSnapshot unidade, params PermissaoSelecao[] permissoes)
     {
         string conta = Guid.NewGuid().ToString();
         Guid perfil = await ConcessoesDeTeste.CriarPerfilAsync(fixture.Factory.Services, [.. permissoes.Select(static permissao => permissao.Codigo)]);
-        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, conta, perfil, EscopoDaConcessao.DaUnidade(UnidadesDeTeste.Ceps.OrigemId));
+        await ConcessoesDeTeste.ConcederAsync(fixture.Factory.Services, conta, perfil, EscopoDaConcessao.DaUnidade(unidade.OrigemId));
         return conta;
     }
 
@@ -113,6 +130,15 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
         .UseNpgsql(fixture.ConnectionString).UseSnakeCaseNamingConvention()
         .AddInterceptors(
             new SoftDeleteInterceptor(TimeProvider.System, userContext: null), new AuditableInterceptor(TimeProvider.System, userContext: null)).Options);
+
+    private static (Guid EtapaId, Guid BancaId) DeclararBancaNaEtapa(ProcessoSeletivo processo)
+    {
+        EtapaProcesso etapa = processo.Etapas.Single();
+        etapa.DefinirBancas([BancasDeTeste.DaEtapa(TipoDeBanca.Heteroidentificacao)]);
+        processo.DefinirEtapas([etapa], new([])).IsSuccess.Should().BeTrue();
+        PublicoDasEtapasDeTeste.DeclararBancas(processo);
+        return (etapa.Id, etapa.Bancas.Single().Id);
+    }
 
     private static FaseCronograma FaseEmChamadas() => FaseCronograma.Criar(
         ChaveLocal.Criar("fase").Value!,
