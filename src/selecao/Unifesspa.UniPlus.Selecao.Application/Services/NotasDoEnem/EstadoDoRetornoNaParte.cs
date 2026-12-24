@@ -14,7 +14,13 @@ using Kernel.Results;
 public sealed record EstadoDoRetornoNaParte(LoteDeNotasDoEnem? Lote, RecebimentoDeParteDoEnvio? Recebimento,
     EfeitoDoRecebimentoDoRetorno Efeito, bool DoUltimoEnvio)
 {
-    public DomainError? RecusaDoEnvioSubstituido => Efeito == EfeitoDoRecebimentoDoRetorno.RecusarEnvioSuperado
+    /// <summary>Por que o arquivo ainda não importado não é mais aceito; nula quando ele já foi importado ou o preliminar não saiu.</summary>
+    public DomainError? RecusaDepoisDoPreliminar { get; init; }
+
+    /// <summary>Tudo o que o estado impede, na ordem em que é informado.</summary>
+    public IEnumerable<DomainError> Recusas => new[] { RecusaDoEnvioSubstituido, RecusaDepoisDoPreliminar }.OfType<DomainError>();
+
+    private DomainError? RecusaDoEnvioSubstituido => Efeito == EfeitoDoRecebimentoDoRetorno.RecusarEnvioSuperado
         ? new DomainError(NotasDoEnemErrorCodes.RetornoDeEnvioSuperado,
             "O envio informado foi substituído por um envio mais recente. Importe o retorno do envio atual.")
         : null;

@@ -21,14 +21,16 @@ public sealed record EscopoDeNotasDoEnem(
     string EdicaoCodigo,
     Guid VersaoConfiguracaoId,
     ConfiguracaoPublicada Configuracao,
-    JanelaDaInscricao? Inscricao);
+    JanelaDaInscricao? Inscricao,
+    int NumeroDaVersao);
 
 public sealed record EscopoDaEtapaDoEnem(
     Guid ProcessoSeletivoId,
     Guid EtapaProcessoId,
     Guid VersaoConfiguracaoId,
     ConfiguracaoPublicada Configuracao,
-    JanelaDaInscricao? Inscricao);
+    JanelaDaInscricao? Inscricao,
+    int NumeroDaVersao);
 
 public sealed class ResolvedorDoEscopoDeNotasDoEnem(ConfiguracaoVigenteDoProcesso vigentes, TimeProvider relogio)
 {
@@ -65,7 +67,7 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(ConfiguracaoVigenteDoProcess
             return (Result<EscopoDeNotasDoEnem>.Failure(new DomainError(
                 InscricaoErrorCodes.ProcessoSemInscricao, "Este processo seletivo não recebe inscrição pelo sistema.")), escopo);
         return (Result<EscopoDeNotasDoEnem>.Success(new(processoSeletivoId, etapaProcessoId, edicaoCodigo,
-            escopo.VersaoConfiguracaoId, escopo.Configuracao, exigeNotaDoEnem ? escopo.Inscricao : null)), escopo);
+            escopo.VersaoConfiguracaoId, escopo.Configuracao, exigeNotaDoEnem ? escopo.Inscricao : null, escopo.NumeroDaVersao)), escopo);
     }
 
     public Task<Result<EscopoDaEtapaDoEnem>> ResolverDaEtapaAsync(
@@ -88,7 +90,7 @@ public sealed class ResolvedorDoEscopoDeNotasDoEnem(ConfiguracaoVigenteDoProcess
         if (recusa is not null) return Result<EscopoDaEtapaDoEnem>.Failure(recusa);
         Result<JanelaDaInscricao> periodo = JanelaDaInscricao.Da(vigente.Configuracao, vigente.Dados);
         return Result<EscopoDaEtapaDoEnem>.Success(new(processoId, etapaId, vigente.VersaoConfiguracaoId,
-            vigente.Configuracao, periodo.IsSuccess ? periodo.Value : null));
+            vigente.Configuracao, periodo.IsSuccess ? periodo.Value : null, vigente.NumeroDaVersao));
     }
 
     private static DomainError? ConferirEtapa(ConfiguracaoPublicada configuracao, Guid etapaId, bool exigeNota)

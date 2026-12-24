@@ -47,10 +47,7 @@ public sealed class RecebimentoDoRetornoDoInep(ImportacaoDasNotasDoEnem importac
         {
             recusas.Add(new FieldError(null, encerramento));
         }
-        if (estado.RecusaDoEnvioSubstituido is { } envioSubstituido)
-        {
-            recusas.Add(new FieldError(null, envioSubstituido));
-        }
+        recusas.AddRange(estado.Recusas.Select(static recusa => new FieldError(null, recusa)));
         return recusas;
     }
 

@@ -76,21 +76,21 @@ public sealed class PreparacaoDaImportacaoDeNotas(ResolvedorDoEscopoDeNotasDoEne
             }
             recusas.AddRange(preparada.Errors);
         }
-        await SomarEnvioSubstituidoAsync(escopo, parte, ids, lido, command.Conteudo, recusas, cancellationToken).ConfigureAwait(false);
+        await SomarRecusasDoEstadoAsync(escopo, parte, ids, lido, command.Conteudo, recusas, cancellationToken).ConfigureAwait(false);
         return Result<ImportacaoDeNotasPreparada>.ValidationFailure(recusas);
     }
 
-    private async Task SomarEnvioSubstituidoAsync(Result<EscopoDeNotasDoEnem> escopo, ParteInformadaDoRetorno? parte, IReadOnlyList<Guid>? ids,
+    private async Task SomarRecusasDoEstadoAsync(Result<EscopoDeNotasDoEnem> escopo, ParteInformadaDoRetorno? parte, IReadOnlyList<Guid>? ids,
         Result<ArquivoDeRetornoLido>? lido, byte[] conteudo, List<FieldError> recusas, CancellationToken cancellationToken)
     {
-        // Arquivo que não se lê dispensa a recusa do envio: o corrigido pode ser um que a parte já recebeu.
+        // Arquivo que não se lê dispensa estas recusas: o corrigido pode ser um que a parte já recebeu.
         if (ids is null || lido is { IsFailure: true } || ConferirTamanho(conteudo) is not null)
         {
             return;
         }
         EstadoDoRetornoNaParte estado = await leitorDoEstado.LerAsync(
             escopo.Value!, parte!, ResumoSha256.DoConteudo(conteudo).Valor, cancellationToken).ConfigureAwait(false);
-        AdicionarRecusa(recusas, estado.RecusaDoEnvioSubstituido);
+        recusas.AddRange(estado.Recusas.Select(static recusa => new FieldError(null, recusa)));
     }
 
     private static (LeiauteDeRetornoDoInep? Leiaute, Result<ArquivoDeRetornoLido>? Lido) LerArquivo(

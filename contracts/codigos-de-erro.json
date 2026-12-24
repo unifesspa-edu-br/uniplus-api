@@ -7672,6 +7672,11 @@
       "titulo": "A escala de atendimento precisa de um nível que valha a pontuação inteira"
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.arquivo_depois_da_publicacao",
+      "status": 422,
+      "titulo": "O resultado preliminar já foi publicado"
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.arquivo_fora_do_leiaute",
       "status": 422,
       "titulo": "O arquivo não confere com o leiaute escolhido"

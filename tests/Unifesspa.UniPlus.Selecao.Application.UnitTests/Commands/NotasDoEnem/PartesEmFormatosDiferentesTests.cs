@@ -51,7 +51,7 @@ public sealed class PartesEmFormatosDiferentesTests
     private Task<Result<ImportacaoDeNotasPreparada>> Preparar(string versao, int parte, string linha) =>
         new PreparacaoDaImportacaoDeNotas(_cenario.Escopos(CenarioDoEnemDeTeste.DepoisDoEncerramento), _indices, _fuso,
             new RelogioFixo(CenarioDoEnemDeTeste.DepoisDoEncerramento), new(_geracoes), _inscritos,
-            new(Substitute.For<ILoteDeNotasDoEnemRepository>(), Substitute.For<IRecebimentoDeParteDoEnvioRepository>(), _geracoes)).PrepararAsync(
+            new(Substitute.For<ILoteDeNotasDoEnemRepository>(), Substitute.For<IRecebimentoDeParteDoEnvioRepository>(), _geracoes, _cenario.Preliminar())).PrepararAsync(
                 new(_cenario.ProcessoId, _cenario.EtapaDoEnem.Id, "2025", _cenario.AtoAutorizado(), "INEP_ENEM_RETORNO", versao,
                     Bytes([linha]), new(_envio.Id.ToString(), $"{parte}")),
                 CancellationToken.None);

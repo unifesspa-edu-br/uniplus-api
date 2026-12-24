@@ -27,7 +27,7 @@ public sealed class PreparacaoDaImportacaoDeNotasTests
     private PreparacaoDaImportacaoDeNotas Preparacao() => Preparacao(CenarioDoEnemDeTeste.DepoisDoEncerramento);
 
     private PreparacaoDaImportacaoDeNotas Preparacao(DateTimeOffset agora) => new(_cenario.Escopos(agora), _indices, _fuso, new RelogioFixo(agora),
-        new(_geracoes), _inscritos, new(Substitute.For<ILoteDeNotasDoEnemRepository>(), Substitute.For<IRecebimentoDeParteDoEnvioRepository>(), _geracoes));
+        new(_geracoes), _inscritos, new(Substitute.For<ILoteDeNotasDoEnemRepository>(), Substitute.For<IRecebimentoDeParteDoEnvioRepository>(), _geracoes, _cenario.Preliminar()));
 
     private ImportarNotasDoEnemCommand Comando(Guid etapa, string leiaute, string? envio, string? parte) =>
         new(_cenario.ProcessoId, etapa, "2025", _cenario.AtoAutorizado(), leiaute, "v1", Bytes([Linha(PersonasDeTeste.Candidatas[0], 1)]), new(envio, parte));
