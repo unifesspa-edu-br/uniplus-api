@@ -1,0 +1,44 @@
+namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
+
+/// <summary>Códigos de erro da agenda das sessões das bancas.</summary>
+public static class SessaoDaBancaErrorCodes
+{
+    /// <summary>A sessão não existe ou é de outra banca.</summary>
+    public const string NaoEncontrada = "uniplus.selecao.sessao_da_banca.nao_encontrada";
+
+    /// <summary>Quem altera a sessão não informou a versão que leu; responde 428.</summary>
+    public const string PrecondicaoRequerida = "uniplus.selecao.sessao_da_banca.precondicao_requerida";
+
+    /// <summary>A versão que quem altera leu não é mais a atual da sessão; responde 412.</summary>
+    public const string PrecondicaoFalhou = "uniplus.selecao.sessao_da_banca.precondicao_falhou";
+
+    /// <summary>O momento da sessão não admite a operação: ela está em andamento ou já começou.</summary>
+    public const string JaIniciada = "uniplus.selecao.sessao_da_banca.ja_iniciada";
+
+    /// <summary>O início não é futuro ou o término não vem depois dele.</summary>
+    public const string PeriodoInvalido = "uniplus.selecao.sessao_da_banca.periodo_invalido";
+
+    /// <summary>A banca não declara a forma da sessão na versão da configuração da chamada.</summary>
+    public const string FormaNaoDeclarada = "uniplus.selecao.sessao_da_banca.forma_nao_declarada";
+
+    /// <summary>O local falta, não é aceito ou não cabe na forma da sessão.</summary>
+    public const string AcessoInvalido = "uniplus.selecao.sessao_da_banca.acesso_invalido";
+
+    /// <summary>A convocação não é desta banca nesta chamada.</summary>
+    public const string ParticipanteForaDaChamada = "uniplus.selecao.sessao_da_banca.participante_fora_da_chamada";
+
+    /// <summary>A sessão começa antes do dia seguinte ao fim do envio.</summary>
+    public const string AntesDoDiaPermitido = "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido";
+
+    /// <summary>A videoconferência tem, teve ou teria mais de uma pessoa.</summary>
+    public const string VideoconferenciaComVariasPessoas = "uniplus.selecao.sessao_da_banca.videoconferencia_com_varias_pessoas";
+
+    /// <summary>A participação citada no pedido não é a que vale para a convocação.</summary>
+    public const string ParticipacaoMudou = "uniplus.selecao.sessao_da_banca.participacao_mudou";
+
+    /// <summary>A pessoa não pode sair agora da sessão em que está, ou já está na sessão de destino.</summary>
+    public const string ParticipanteIndisponivel = "uniplus.selecao.sessao_da_banca.participante_indisponivel";
+
+    /// <summary>O pedido de alteração devolve a sessão como ela já está.</summary>
+    public const string SemAlteracao = "uniplus.selecao.sessao_da_banca.sem_alteracao";
+}
