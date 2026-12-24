@@ -61,7 +61,7 @@ public static class AvaliacaoDaConvocacaoErrors
         new(AvaliacaoDaConvocacaoErrorCodes.SemEnvio, "Não há documentos enviados neste cadastro.");
 
     public static DomainError ResultadoPublicado() =>
-        new(AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado, "Depois da publicação, o parecer não pode ser registrado nem alterado.");
+        new(AvaliacaoDaConvocacaoErrorCodes.ResultadoPublicado, "Depois da publicação, o parecer não pode ser registrado nem alterado, e o cadastro não pode ser devolvido.");
 
     public static DomainError EnvioEmAndamento(DateOnly primeiroDiaDaAnalise) => new(AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento,
         $"A análise deste cadastro pode começar em {primeiroDiaDaAnalise.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}, "
@@ -71,7 +71,7 @@ public static class AvaliacaoDaConvocacaoErrors
         new(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoRequerida, "Abra o cadastro de novo e repita a operação.");
 
     public static DomainError PrecondicaoFalhou() =>
-        new(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou, "Abra o cadastro de novo e confira os documentos antes de registrar.");
+        new(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou, "Abra o cadastro de novo, confira os documentos e a situação dele e repita a operação.");
 
     private static string Quantidade(int cadastros) => cadastros == 1 ? "1 cadastro" : $"{cadastros} cadastros";
 }

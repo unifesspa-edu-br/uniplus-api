@@ -52,6 +52,9 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// <summary>Inclui o parecer e as decisões dele na transação atual, sem confirmá-la.</summary>
     void AdicionarParecer(ParecerDaBanca parecer);
 
+    /// <summary>Inclui o registro da devolução na transação atual, sem confirmá-la.</summary>
+    void AdicionarDevolucao(DevolucaoDaAvaliacao devolucao);
+
     /// <summary>
     /// A versão da linha da avaliação no banco, a do controle de concorrência, como foi lida ou gravada por último. Só vale para a
     /// avaliação carregada para alterar.

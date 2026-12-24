@@ -174,11 +174,13 @@ internal sealed class CenarioDoParecerDeTeste
     internal Task<Result<CadastroLiberado>> ConferirAsync(PedidoSobreOCadastro? pedido = null, CadastroRelido? relido = null) =>
         Conferencia().ConferirAsync(pedido ?? Pedido(), relido ?? Relido(), Pessoa, Instante, CancellationToken.None);
 
-    private ConferenciaDoEstadoParaOParecer Conferencia() => new(new(Verificador, Designacoes),
-        new(Avaliacoes, new ConfiguracaoVigenteDoProcesso(Processos, _codecs)), Avaliacoes,
-        new(new ConfiguracaoVigenteDoProcesso(Processos, _codecs),
-            new(new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, _codecs)))),
-        new InicioDaAnaliseDaConvocacao(Convocacoes, Processos, _codecs, DivulgacaoDeTeste.Fuso()), Inscricoes);
+    private ConferenciaDoEstadoParaOParecer Conferencia() => new(new(Verificador, Designacoes), Busca(), Avaliacoes,
+        SituacaoDaBanca(), new InicioDaAnaliseDaConvocacao(Convocacoes, Processos, _codecs, DivulgacaoDeTeste.Fuso()), new(Inscricoes));
+
+    internal BuscaDoCadastroSobTrava Busca() => new(Avaliacoes, new ConfiguracaoVigenteDoProcesso(Processos, _codecs));
+
+    internal LeituraDaSituacaoDaBanca SituacaoDaBanca() => new(new ConfiguracaoVigenteDoProcesso(Processos, _codecs),
+        new(new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, _codecs))));
 
     internal Task<Result<ParecerDaBanca>> GravarAsync(ParecerPreparado preparado) => new GravacaoDoParecer(Avaliacoes, Unidade)
         .GravarAsync(new(Avaliacao, Designacao), preparado, ComprovantesLidos, Instante, CancellationToken.None);

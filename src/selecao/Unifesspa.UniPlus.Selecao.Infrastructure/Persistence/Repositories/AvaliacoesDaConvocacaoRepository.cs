@@ -73,6 +73,12 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
         contexto.PareceresDaBanca.Add(parecer);
     }
 
+    public void AdicionarDevolucao(DevolucaoDaAvaliacao devolucao)
+    {
+        ArgumentNullException.ThrowIfNull(devolucao);
+        contexto.DevolucoesDaAvaliacao.Add(devolucao);
+    }
+
     public uint ObterVersaoDaLinha(AvaliacaoDaConvocacao avaliacao)
     {
         ArgumentNullException.ThrowIfNull(avaliacao);

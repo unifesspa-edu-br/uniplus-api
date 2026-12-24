@@ -81,8 +81,11 @@ public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
         await using ParecerPelaRotaDeTeste cenario = await ParecerPelaRotaDeTeste.CriarAsync(fixture);
         CadastroParaParecer cadastro = await cenario.NovoCadastroAsync(cenario.Designacao);
 
-        using HttpResponseMessage resposta = await cenario.RegistrarDuranteUmReenvioAsync(
-            cadastro, cenario.CorpoIndeferido(cadastro, Explicacao), await cenario.ETagAsync(cadastro));
+        object corpo = cenario.CorpoIndeferido(cadastro, Explicacao);
+        string etag = await cenario.ETagAsync(cadastro);
+
+        using HttpResponseMessage resposta = await cenario.DuranteUmReenvioAsync(
+            cadastro, () => cenario.RegistrarAsync(cadastro, corpo, etag));
 
         await ConferirRecusaAsync(resposta, HttpStatusCode.PreconditionFailed, "uniplus.selecao.avaliacao.precondicao_falhou");
         (await cenario.PareceresAsync(cadastro)).Should().Be(0);

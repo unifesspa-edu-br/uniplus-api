@@ -1,0 +1,64 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AnaliseDosCadastros;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+
+/// <summary>O que a devolução lê antes dos bloqueios, sob a permissão de conduzir a banca.</summary>
+public sealed class LeituraDoCadastroParaADevolucaoTests
+{
+    private static readonly PermissaoSelecao[] DeQuemConduz =
+        [PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConsultar, PermissaoSelecao.AvaliacoesConduzir];
+
+    [Fact]
+    public async Task Ler_DocumentoQueQuemConduzNaoPodeAbrir_DaOMesmoETagDaConsultaDoCadastro()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(DeQuemConduz);
+        // O público da etapa depende da renda, que ninguém declarou: o documento entregue não se abre.
+        cenario.Etapa.DefinirCondicaoDoPublico(ExibicaoDeTeste.Quando(CenarioDosDadosAnalisados.RendaDeclarada, Operador.Igual, "BAIXA"));
+        cenario.Exigencias.Add(ExigenciaDaEtapaDeTeste.Exigir(cenario.Etapa.Id, ClassificacaoDeProtecao.Pessoal));
+        CadastroRecebido cadastro = cenario.Receber(cenario.Publicar(), cenario.Designacao);
+        cenario.EntregarNaInscricao(cenario.Exigencias[0].DocumentoExigido!);
+        CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
+
+        CadastroLidoParaADevolucao lido = (await cenario.LerParaADevolucaoAsync(cadastro.Avaliacao.Id)).Value!;
+
+        aberto.Itens.Should().ContainSingle().Which.Situacao.Codigo.Should().Be("ENTREGUE_SEM_ACESSO");
+        RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, lido.Documentos.ComprovantesDaRevisao).Should().Be(aberto.ETag);
+    }
+
+    [Fact]
+    public async Task Ler_QuemSoAvalia_RecusaSemLerOCadastro()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConsultar);
+        CadastroRecebido cadastro = cenario.Receber(cenario.Publicar(), cenario.Designacao);
+
+        Result<CadastroLidoParaADevolucao> resultado = await cenario.LerParaADevolucaoAsync(cadastro.Avaliacao.Id);
+
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(AtoDaBancaErrorCodes.DesignacaoMudou);
+        await cenario.Reader.DidNotReceiveWithAnyArgs().ObterAsync(default!, default, default);
+    }
+
+    [Fact]
+    public async Task Ler_CadastroQueNaoEDaBanca_RecusaComoNaoEncontrado()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(DeQuemConduz);
+        cenario.Publicar();
+
+        Result<CadastroLidoParaADevolucao> resultado = await cenario.LerParaADevolucaoAsync(Guid.CreateVersion7());
+
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(AvaliacaoDaConvocacaoErrorCodes.NaoEncontrada);
+    }
+}

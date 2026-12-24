@@ -12,8 +12,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 
-using Npgsql;
-
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
@@ -46,13 +44,14 @@ using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
 /// <summary>Um cadastro fictício com o comprovante do envio e um documento obrigatório sem arquivo, que já cabe decidir.</summary>
 internal sealed record CadastroParaParecer(Guid AvaliacaoId, Guid ConvocacaoId, Guid InscricaoId, Guid ComprovanteId, Guid ItemId);
 
-/// <summary>A banca da etapa que analisa um documento e a pessoa que registra o parecer pela API.</summary>
+/// <summary>A banca da etapa que analisa um documento e a pessoa que registra o parecer ou devolve o cadastro pela API.</summary>
 internal sealed class ParecerPelaRotaDeTeste(
     CascadingFixture fixture, LeituraPelaRotaDeTeste leitura, Guid ofertaDeCurso, Guid exigencia) : IAsyncDisposable
 {
     private const int DiasDeVigencia = 3650;
     private const string Modalidade = "AC";
     private readonly List<Guid> _motivos = [];
+    private int _chamadas;
 
     internal LeituraPelaRotaDeTeste Leitura => leitura;
     internal DesignacaoNaBanca Designacao { get; private set; } = null!;
@@ -62,17 +61,21 @@ internal sealed class ParecerPelaRotaDeTeste(
     private CenarioDeDesignacaoParaAutorizacao Designacoes => leitura.Cenario.Designacoes;
     private UniPlusDbContext Banco => Designacoes.Contexto;
 
-    internal static async Task<ParecerPelaRotaDeTeste> CriarAsync(CascadingFixture fixture)
+    /// <param name="fixture">A API e o banco de teste.</param>
+    /// <param name="funcao">A função, na banca, da pessoa que usa a API.</param>
+    /// <param name="limite">O limite de cadastros em análise por pessoa; sem ele, a banca não limita.</param>
+    internal static async Task<ParecerPelaRotaDeTeste> CriarAsync(
+        CascadingFixture fixture, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante, int? limite = null)
     {
         (Guid OfertaDeCurso, Guid Exigencia) declarado = default;
         CenarioDeDesignacaoParaAutorizacao designacoes = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
             () => AssuncaoPelaRotaDeTeste.CriarContexto(fixture), DiasDeVigencia,
-            declararNaBancaDaEtapa: banca => banca.DeclararDistribuicaoDosCadastros(null, "ESCOLHA_DO_AVALIADOR", "Entrevista").IsSuccess.Should().BeTrue(),
+            declararNaBancaDaEtapa: banca => banca.DeclararDistribuicaoDosCadastros(limite, "ESCOLHA_DO_AVALIADOR", "Entrevista").IsSuccess.Should().BeTrue(),
             declararNoProcesso: processo => declarado = ExigirNaEtapa(processo));
         CenarioDeCadastrosDaBanca cadastros = new(designacoes, await designacoes.BancaDaEtapaAsync());
         LeituraPelaRotaDeTeste leitura = new(fixture, new AssuncaoPelaRotaDeTeste(fixture, cadastros));
         ParecerPelaRotaDeTeste parecer = new(fixture, leitura, declarado.OfertaDeCurso, declarado.Exigencia);
-        await parecer.PrepararAsync();
+        await parecer.PrepararAsync(funcao);
         return parecer;
     }
 
@@ -111,26 +114,41 @@ internal sealed class ParecerPelaRotaDeTeste(
         return RevisaoDoCadastro.ETagDe(versao, [cadastro.ComprovanteId]);
     }
 
-    internal async Task<HttpResponseMessage> RegistrarAsync(CadastroParaParecer cadastro, object corpo, string? etag, string? chave = null,
-        WebApplicationFactory<HostAssemblyMarker>? host = null)
+    internal Task<HttpResponseMessage> RegistrarAsync(CadastroParaParecer cadastro, object corpo, string? etag, string? chave = null,
+        WebApplicationFactory<HostAssemblyMarker>? host = null) =>
+        EnviarAsync(host ?? fixture.Factory, Pedido(cadastro, "pareceres", corpo), etag, chave);
+
+    internal Task<HttpResponseMessage> DevolverAsync(CadastroParaParecer cadastro, string? justificativa, string? etag, string? chave = null) =>
+        EnviarAsync(fixture.Factory, Pedido(cadastro, "devolucoes", new { justificativa }), etag, chave);
+
+    /// <summary>Registra o parecer que indefere o cadastro e devolve o <c>ETag</c> do cadastro concluído.</summary>
+    internal async Task<string> ConcluirAsync(CadastroParaParecer cadastro, string texto = "O documento exigido não foi apresentado.")
     {
-        using HttpClient cliente = (host ?? fixture.Factory).CreateClient();
-        using HttpRequestMessage pedido = Pedido(cadastro, corpo);
+        using HttpResponseMessage resposta = await RegistrarAsync(cadastro, CorpoIndeferido(cadastro, texto), await ETagAsync(cadastro));
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        return resposta.Headers.ETag!.Tag;
+    }
+
+    private static async Task<HttpResponseMessage> EnviarAsync(
+        WebApplicationFactory<HostAssemblyMarker> host, HttpRequestMessage montado, string? etag, string? chave)
+    {
+        using HttpClient cliente = host.CreateClient();
+        using HttpRequestMessage pedido = montado;
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave ?? Guid.NewGuid().ToString());
         if (etag is not null) pedido.Headers.TryAddWithoutValidation("If-Match", etag);
         return await cliente.SendAsync(pedido);
     }
 
-    // O reenvio trava os cadastros da inscrição e grava o comprovante; o parecer, que já leu os documentos, espera por essa trava.
-    internal async Task<HttpResponseMessage> RegistrarDuranteUmReenvioAsync(CadastroParaParecer cadastro, object corpo, string etag)
+    // O reenvio trava os cadastros da inscrição e grava o comprovante; o pedido, que já leu os documentos, espera por essa trava.
+    internal async Task<HttpResponseMessage> DuranteUmReenvioAsync(CadastroParaParecer cadastro, Func<Task<HttpResponseMessage>> pedido)
     {
         await using MonolitoDbContext reenvio = AssuncaoPelaRotaDeTeste.CriarContexto(fixture);
         await using IDbContextTransaction transacao = await reenvio.Database.BeginTransactionAsync();
         await TravarEEnviarAsync(reenvio, cadastro);
-        Task<HttpResponseMessage> parecer = RegistrarAsync(cadastro, corpo, etag);
-        await AguardarQuemEsperaAsync(PidDoBackend(reenvio));
+        Task<HttpResponseMessage> emEspera = pedido();
+        await DisputaPelaRotaDeTeste.AguardarParadosAsync(fixture, PidDoBackend(reenvio), quantos: 1);
         await transacao.CommitAsync();
-        return await parecer.WaitAsync(EsperaMaxima);
+        return await emEspera.WaitAsync(EsperaMaxima);
     }
 
     /// <summary>O reenvio inteiro, do bloqueio à confirmação. Falha se tiver de esperar por alguém além do limite.</summary>
@@ -150,22 +168,21 @@ internal sealed class ParecerPelaRotaDeTeste(
         return await IncluirComprovanteAsync(reenvio, cadastro.ConvocacaoId, cadastro.InscricaoId);
     }
 
-    // O pedido HTTP usa uma conexão que o teste não conhece: espera-se qualquer sessão parada pela do reenvio.
-    private async Task AguardarQuemEsperaAsync(int bloqueador)
-    {
-        using CancellationTokenSource limite = new(EsperaMaxima);
-        await using NpgsqlConnection conexao = new(fixture.ConnectionString);
-        await conexao.OpenAsync(limite.Token);
-        await using NpgsqlCommand consulta = new("SELECT count(*) FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))", conexao);
-        consulta.Parameters.Add(new NpgsqlParameter<int> { TypedValue = bloqueador });
-        while (await consulta.ExecuteScalarAsync(limite.Token) is 0L)
-        {
-            await Task.Delay(25, limite.Token);
-        }
-    }
-
     internal Task<int> PareceresAsync(CadastroParaParecer cadastro) =>
         Banco.PareceresDaBanca.AsNoTracking().CountAsync(parecer => parecer.AvaliacaoId == cadastro.AvaliacaoId);
+
+    /// <summary>Os números dos pareceres do cadastro, na ordem.</summary>
+    internal Task<List<int>> NumerosDosPareceresAsync(CadastroParaParecer cadastro) =>
+        Banco.PareceresDaBanca.AsNoTracking().Where(parecer => parecer.AvaliacaoId == cadastro.AvaliacaoId)
+            .OrderBy(static parecer => parecer.Numero).Select(static parecer => parecer.Numero).ToListAsync();
+
+    internal Task<List<DevolucaoDaAvaliacao>> DevolucoesAsync(CadastroParaParecer cadastro) =>
+        Banco.DevolucoesDaAvaliacao.AsNoTracking().Where(devolucao => devolucao.AvaliacaoId == cadastro.AvaliacaoId).ToListAsync();
+
+    /// <summary>Quantos cadastros em análise contam no limite da pessoa.</summary>
+    internal Task<int> EmAnaliseAsync(DesignacaoNaBanca designacao) =>
+        new AvaliacoesDaConvocacaoRepository(Banco, Options.Create(new TravaDoProcessoOptions()))
+            .ContarDaDesignacaoAsync(designacao.Id, CancellationToken.None);
 
     /// <summary>Os comprovantes que o único parecer do cadastro guarda, lidos do banco.</summary>
     internal async Task<IReadOnlyList<Guid>> ComprovantesConferidosAsync(CadastroParaParecer cadastro) => (await Banco.PareceresDaBanca
@@ -207,9 +224,9 @@ internal sealed class ParecerPelaRotaDeTeste(
         await leitura.DisposeAsync();
     }
 
-    private HttpRequestMessage Pedido(CadastroParaParecer cadastro, object corpo)
+    private HttpRequestMessage Pedido(CadastroParaParecer cadastro, string acao, object corpo)
     {
-        string rota = leitura.Rota($"{LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId)}/pareceres");
+        string rota = leitura.Rota($"{LeituraPelaRotaDeTeste.Cadastro(cadastro.AvaliacaoId)}/{acao}");
         HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(rota, UriKind.Relative));
         pedido.Content = JsonContent.Create(corpo);
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
@@ -217,9 +234,9 @@ internal sealed class ParecerPelaRotaDeTeste(
         return pedido;
     }
 
-    private async Task PrepararAsync()
+    private async Task PrepararAsync(FuncaoNaBanca funcao)
     {
-        Designacao = await leitura.HabilitarAsync();
+        Designacao = await leitura.HabilitarAsync(funcao);
         MotivoFavoravel = await IncluirMotivoAsync(SentidoDoMotivo.Favoravel);
         MotivoDesfavoravel = await IncluirMotivoAsync(SentidoDoMotivo.Desfavoravel);
     }
@@ -276,7 +293,7 @@ internal sealed class ParecerPelaRotaDeTeste(
     }
 
     private Chamada ChamadaComEnvioAte(DateTimeOffset fim) => Chamada.Criar(Designacoes.ProcessoId, ChaveLocal.Criar("fase").Value!,
-        Designacoes.VersaoId, 1, ProcessoComHabilitacaoDeTeste.InicioDoEnvio, fim,
+        Designacoes.VersaoId, ++_chamadas, ProcessoComHabilitacaoDeTeste.InicioDoEnvio, fim,
         ProcessoComHabilitacaoDeTeste.InicioDoEnvio.AddDays(-1)).Value!;
 
     private async Task<AvaliacaoDaConvocacao> EncaminharAsync(Guid convocacao, Guid inscricao)
