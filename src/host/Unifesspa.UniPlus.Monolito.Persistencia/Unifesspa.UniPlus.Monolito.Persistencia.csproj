@@ -22,4 +22,8 @@
     <ProjectReference Include="..\..\discentes\Unifesspa.UniPlus.Discentes.Infrastructure\Unifesspa.UniPlus.Discentes.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Unifesspa.UniPlus.Infrastructure.Core.UnitTests" />
+  </ItemGroup>
+
 </Project>
