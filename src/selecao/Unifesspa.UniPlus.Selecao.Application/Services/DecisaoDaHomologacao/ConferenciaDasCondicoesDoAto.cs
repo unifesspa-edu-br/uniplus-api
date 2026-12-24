@@ -78,7 +78,7 @@ internal sealed class ConferenciaDasCondicoesDoAto(
     private static void ConferirPublicacao(HomologacaoResolvida? homologacao, List<FieldError> recusas)
     {
         if (homologacao?.Ciclo.EstaPublicado == true)
-            recusas.Add(new(null, new DomainError(ParecerDaInscricaoErrorCodes.ResultadoJaPublicado, "O resultado desta etapa já foi publicado e não aceita novo parecer.")));
+            recusas.Add(new(null, ErrosDeParecerDaInscricao.ResultadoJaPublicado));
     }
 
     private async Task ConferirFaseAnteriorAsync(AtoAutorizadoDaBanca ato, Guid processoId, DateTimeOffset instante, List<FieldError> recusas, CancellationToken ct)

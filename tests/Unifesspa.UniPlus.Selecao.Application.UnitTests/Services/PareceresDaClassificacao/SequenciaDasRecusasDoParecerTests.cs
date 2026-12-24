@@ -132,6 +132,41 @@ public sealed class SequenciaDasRecusasDoParecerTests
         await DeveRecusarAsync(c, c.Comando([]), ("inscricaoIds", ParecerDaInscricaoErrorCodes.SemInscricoes));
     }
 
+    [Fact(DisplayName = "Publicado o resultado do item, a recusa sai entre a do motivo e as das pessoas")]
+    public async Task EmitirAsync_ResultadoPublicado_JuntaAsOutras()
+    {
+        CenarioDoParecerDaClassificacao c = await CriarAsync();
+        c.Publicar(c.Calculo.ItemDoEdital);
+
+        await DeveRecusarAsync(c, c.Comando([ForaDoCalculo], Guid.NewGuid()),
+            ("motivoId", ParecerDaInscricaoErrorCodes.MotivoNaoAceito),
+            (null, ParecerDaInscricaoErrorCodes.ResultadoJaPublicado),
+            ("inscricaoIds[0]", ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel));
+    }
+
+    [Fact(DisplayName = "O cálculo substituído de um resultado publicado traz as duas recusas, sem conferir as pessoas")]
+    public async Task EmitirAsync_PublicadoESubstituido_AsDuasRecusas()
+    {
+        CenarioDoParecerDaClassificacao c = await CriarAsync();
+        c.Publicar(c.Calculo.ItemDoEdital);
+        c.MaisRecente(Guid.NewGuid());
+
+        await DeveRecusarAsync(c, c.Comando([ForaDoCalculo]),
+            ("calculoId", ParecerDaClassificacaoErrorCodes.CalculoSubstituido),
+            (null, ParecerDaInscricaoErrorCodes.ResultadoJaPublicado));
+    }
+
+    [Fact(DisplayName = "Publicado só o resultado de outro item, o parecer é registrado")]
+    public async Task EmitirAsync_OutroItemPublicado_Registra()
+    {
+        CenarioDoParecerDaClassificacao c = await CriarAsync();
+        c.Publicar(c.Calculo.ItemDoEdital.Replace("PRELIMINAR", "DEFINITIVO", StringComparison.Ordinal));
+
+        (await c.Emissao().EmitirAsync(c.Comando([0]), Instante, default)).IsSuccess.Should().BeTrue();
+
+        c.Gravados.Should().ContainSingle();
+    }
+
     [Fact(DisplayName = "Do cálculo só se leem as inscrições que a banca alcança")]
     public async Task EmitirAsync_InscricaoForaDoAlcanceDaBanca_NaoEhLidaDoCalculo()
     {

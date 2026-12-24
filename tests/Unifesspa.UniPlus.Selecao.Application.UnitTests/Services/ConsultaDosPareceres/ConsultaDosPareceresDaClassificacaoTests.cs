@@ -206,6 +206,15 @@ public sealed class ConsultaDosPareceresDaClassificacaoTests
         registro.Errors.Should().Contain(recusa => recusa.Error == situacao.Recusa);
     }
 
+    [Fact(DisplayName = "O resultado publicado não aceita parecer, com o erro que o registro daria, mesmo que o cálculo também tenha sido substituído")]
+    public async Task SituacaoAsync_ResultadoPublicado_NaoAceitaParecer()
+    {
+        CenarioDaConsultaDosPareceres c = await CenarioDaConsultaDosPareceres.CriarAsync();
+        c.Parecer.MaisRecente(Guid.NewGuid());
+
+        (await c.SituacaoAsync(publicado: true)).Recusa!.Code.Should().Be(ParecerDaInscricaoErrorCodes.ResultadoJaPublicado);
+    }
+
     private static InscricaoComParecerDto De(CenarioDaConsultaDosPareceres c, IReadOnlyList<InscricaoComParecerDto> itens, int pessoa) =>
         itens.Single(item => item.InscricaoId == c.Parecer.Pessoas[pessoa]);
 

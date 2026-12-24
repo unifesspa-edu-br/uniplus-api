@@ -56,7 +56,7 @@ internal sealed class SituacaoDosResultadosDaBanca(LeituraDaOcorrenciaDoItem oco
         UltimoCalculoDaClassificacao? ultimo = await ultimos.LerAsync(ocorrencia.Value!, ct).ConfigureAwait(false);
         PareceresDoCalculo? doCalculo = ultimo is null
             ? null
-            : await pareceres.ObterAsync(processoSeletivoId, ultimo.Id, ato, versao, ct).ConfigureAwait(false);
+            : await pareceres.ObterAsync(processoSeletivoId, ultimo.Id, ato, versao, publicado.Value, ct).ConfigureAwait(false);
         return Result<SituacaoDosPareceresDto>.Success(Montar(resultado, publicado.Value, ultimo, doCalculo, oferecidos));
     }
 

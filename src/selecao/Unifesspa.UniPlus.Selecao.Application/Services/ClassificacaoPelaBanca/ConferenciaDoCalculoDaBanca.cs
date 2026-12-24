@@ -12,7 +12,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed record CalculoConferidoPelaBanca(CalculoDaClassificacao? Calculo, LugarDaDecisao? Lugar, IReadOnlyList<FieldError> Recusas);
 
 /// <summary>Confere se o cálculo sobre o qual a banca quer agir é de um resultado da fase dela e se é o que vale agora.</summary>
-internal sealed class ConferenciaDoCalculoDaBanca(ILeitorDoCalculoDasInscricoes calculos, ILeitorDoUltimoCalculoDaClassificacao ultimos)
+internal sealed class ConferenciaDoCalculoDaBanca(
+    ILeitorDoCalculoDasInscricoes calculos, ILeitorDoUltimoCalculoDaClassificacao ultimos, LeituraDaOcorrenciaDoItem ocorrencias)
 {
     internal static FieldError InformadoInvalido { get; } = Recusa(new(
         ParecerDaClassificacaoErrorCodes.CalculoInformadoInvalido, "O cálculo informado não é de um resultado desta fase."));
@@ -34,6 +35,22 @@ internal sealed class ConferenciaDoCalculoDaBanca(ILeitorDoCalculoDasInscricoes 
             || LugaresDaClassificacaoNaFase.DoItem(calculo.ItemDoEdital, ato.TipoFaseOrigemId, versao.Configuracao) is not { } lugar)
             return new(null, null, [InformadoInvalido]);
         return new(calculo, lugar, await EhOQueValeAgoraAsync(calculo, versao, ct).ConfigureAwait(false) ? [] : [Substituido]);
+    }
+
+    /// <summary>
+    /// Depois da publicação, os pareceres que ela conferiu não mudam (ADR-0196), e não se aponta erro no resultado. A falha da leitura também é
+    /// recusa. Não depende de o cálculo ser o que vale agora.
+    /// </summary>
+    /// <param name="jaPublicado">O erro com que o ato diz que o resultado já foi publicado.</param>
+    /// <returns>Vazia quando o resultado do item do cálculo ainda não foi publicado no ciclo vigente.</returns>
+    internal async Task<IReadOnlyList<FieldError>> RecusasDaPublicacaoAsync(
+        CalculoDaClassificacao calculo, ConfiguracaoVigente versao, DomainError jaPublicado, CancellationToken ct)
+    {
+        Result<bool> publicado = await ocorrencias.JaPublicadoAsync(
+            calculo.ProcessoSeletivoId, calculo.ItemDoEdital, versao, ct).ConfigureAwait(false);
+        if (publicado.IsFailure)
+            return [new(null, publicado.Error!)];
+        return publicado.Value ? [new(null, jaPublicado)] : [];
     }
 
     /// <summary>Se o cálculo é o mais recente do resultado dele, mesmo que o edital tenha mudado depois.</summary>

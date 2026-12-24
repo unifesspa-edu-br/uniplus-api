@@ -16,15 +16,16 @@ internal sealed record PareceresDoCalculo(DomainError? Recusa, TotaisDosParecere
 internal sealed class SituacaoDosPareceresDoCalculo(ILeitorDoCalculoDasInscricoes calculos, ConferenciaDoCalculoDoParecer conferencia,
     InscricoesDaBancaNoCalculo inscricoes, DetalheDasInscricoesDaBanca detalhes)
 {
+    /// <param name="publicado">Se o resultado do item do cálculo já foi publicado.</param>
     internal async Task<PareceresDoCalculo> ObterAsync(
-        Guid processoSeletivoId, Guid calculoId, AtoAutorizadoDaBanca ato, ConfiguracaoVigente versao, CancellationToken ct)
+        Guid processoSeletivoId, Guid calculoId, AtoAutorizadoDaBanca ato, ConfiguracaoVigente versao, bool publicado, CancellationToken ct)
     {
         CalculoDaClassificacao calculo = await calculos.LerAsync(processoSeletivoId, calculoId, [], ct).ConfigureAwait(false)
             ?? throw new InvalidOperationException("O cálculo lido no mesmo instante não foi encontrado.");
         IReadOnlyList<LinhaDoParecer> linhas = await inscricoes.ListarAsync(calculo, ato, versao, ct).ConfigureAwait(false);
         AvaliacaoDeclarada avaliacao = (await detalhes.EditalDoCalculoAsync(calculo, ct).ConfigureAwait(false)).Configuracao.Avaliacao;
-        FieldError? recusa = await conferencia.RecusaAsync(calculo, versao, ct).ConfigureAwait(false);
-        return new(recusa?.Error, Totais(linhas), Grupos(linhas, avaliacao));
+        DomainError? recusa = await conferencia.RecusaAsync(calculo, versao, publicado, ct).ConfigureAwait(false);
+        return new(recusa, Totais(linhas), Grupos(linhas, avaliacao));
     }
 
     private static TotaisDosPareceresDto Totais(IReadOnlyList<LinhaDoParecer> linhas) => new(linhas.Count,

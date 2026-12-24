@@ -6,6 +6,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
@@ -58,6 +59,24 @@ public sealed class RecusasDosPareceresEndpointTests(CascadingFixture fixture)
         await ExigirRecusasAsync(substituido, HttpStatusCode.Conflict, ("calculoId", "calculo_substituido"));
         await ExigirRecusasAsync(inexistente, HttpStatusCode.UnprocessableEntity, ("calculoId", "calculo_informado_invalido"));
         (await banca.Cenario.LerPareceresAsync()).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Publicado o resultado do item, o parecer é recusado com 409, nada é gravado e a consulta diz que não aceita parecer")]
+    public async Task Emitir_ResultadoPublicado_Recusa()
+    {
+        await using BancaDoParecerPeloEndpoint banca = await BancaDoParecerPeloEndpoint.CriarAsync(fixture);
+        Guid[] pessoas = await banca.Cenario.InscreverAsync(6);
+        CalculoDaClassificacao calculo = await banca.Cenario.CalcularAsync(pessoas);
+        string conta = await banca.IntegranteAsync();
+        await banca.Cenario.PublicarAsync(calculo);
+
+        using HttpResponseMessage resposta = await banca.FavoravelAsync(conta, calculo, pessoas[0]);
+        using HttpResponseMessage situacao = await banca.ConsultarAsync(conta, "/situacao");
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await resposta.Content.ReadAsStringAsync()).Should().Contain(ParecerDaInscricaoErrorCodes.ResultadoJaPublicado);
+        (await banca.Cenario.LerPareceresAsync()).Should().BeEmpty();
+        (await situacao.Content.ReadAsStringAsync()).Should().Contain(ParecerDaInscricaoErrorCodes.ResultadoJaPublicado);
     }
 
     [Fact(DisplayName = "Acima de mil inscrições o pedido é recusado")]

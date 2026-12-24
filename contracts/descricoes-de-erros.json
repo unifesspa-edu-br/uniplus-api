@@ -28115,7 +28115,9 @@
         "Consulte o resultado publicado e as orientações do edital para os próximos passos."
       ],
       "ondeAparece": [
-        "Registro do parecer da banca sobre as inscrições na homologação"
+        "Registro do parecer da banca sobre as inscrições na homologação",
+        "Registro do parecer da banca sobre a classificação das inscrições",
+        "Consulta da situação dos pareceres da banca sobre a classificação"
       ]
     },
     {
