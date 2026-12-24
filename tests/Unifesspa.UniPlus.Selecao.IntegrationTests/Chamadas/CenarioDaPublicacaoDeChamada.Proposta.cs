@@ -18,16 +18,18 @@ using Unifesspa.UniPlus.Ingresso.Domain.Enums;
 using Unifesspa.UniPlus.Ingresso.Domain.ValueObjects;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Contracts;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
 /// <summary>O caminho de quem publica pela proposta e o que o teste grava ou retira por fora da rota.</summary>
 internal sealed partial class CenarioDaPublicacaoDeChamada
 {
     /// <summary>O cenário em que as duas inscrições ocupam vaga, a primeira na frente, no resultado definitivo.</summary>
-    public static async Task<CenarioDaPublicacaoDeChamada> CriarComResultadoAsync(CascadingFixture fixture, string nome)
+    public static async Task<CenarioDaPublicacaoDeChamada> CriarComResultadoAsync(
+        CascadingFixture fixture, string nome, IReadOnlyList<BancaRequerida>? bancasDaFase = null)
     {
         ResultadoDefinitivoDeTeste resultado = new();
-        CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, nome, resultado);
+        CenarioDaPublicacaoDeChamada cenario = await CriarAsync(fixture, nome, resultado, bancasDaFase: bancasDaFase);
         cenario.Resultado = resultado;
         cenario.PublicarResultado(cenario.PrimeiraInscricaoId, cenario.SegundaInscricaoId);
         return cenario;

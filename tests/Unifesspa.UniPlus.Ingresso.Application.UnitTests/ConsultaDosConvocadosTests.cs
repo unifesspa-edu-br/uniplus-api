@@ -56,7 +56,7 @@ public sealed class ConsultaDosConvocadosTests
             .Returns(new PaginaDeConvocados([Convocado], null, null));
         _numeros.LerAsync(Processo, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(new Dictionary<Guid, string> { [Convocado.InscricaoId] = "000901" });
-        Permitindo(ClassificacaoDeProtecao.Interno);
+        _acessos.Permitindo(ClassificacaoDeProtecao.Interno);
         Registrando(new AcessoNaFase(ResultadoDoAcesso.Permitido, null));
     }
 
@@ -110,7 +110,7 @@ public sealed class ConsultaDosConvocadosTests
     [Fact(DisplayName = "A representação em texto da convocação não traz a modalidade")]
     public async Task ToString_Convocacao_SoOTipo()
     {
-        Permitindo(ClassificacaoDeProtecao.Interno);
+        _acessos.Permitindo(ClassificacaoDeProtecao.Interno);
 
         (await ListarAsync(Chamada)).Value!.Itens.Single().ToString().Should().Be(nameof(ConvocacaoDaChamadaDto));
     }
@@ -146,15 +146,6 @@ public sealed class ConsultaDosConvocadosTests
         await _leitor.DidNotReceiveWithAnyArgs().ListarConvocadosAsync(default, default, default, default, default, default);
         _numeros.ReceivedCalls().Should().BeEmpty();
         _acessos.ReceivedCalls().Should().BeEmpty();
-    }
-
-    private void Permitindo(params ClassificacaoDeProtecao[] classes)
-    {
-        PortaDosDadosDosConvocados porta = new();
-        DecisoesDaProjecao decisoes = new(classes.ToDictionary(
-            classe => (NaturezaDoItem.Dado, classe),
-            classe => DecisaoDeAcessoDeTeste.Permitida(porta.Requisito(NaturezaDoItem.Dado, classe)!)));
-        _acessos.DecidirClassesAsync(default!, default!, default, default, default).ReturnsForAnyArgs(decisoes);
     }
 
     private async Task ConferirRegistroUnicoAsync(PermissaoIngresso registrada)

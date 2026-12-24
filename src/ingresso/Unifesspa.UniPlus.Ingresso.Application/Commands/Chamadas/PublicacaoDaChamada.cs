@@ -11,7 +11,8 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
-/// Lê o que decide a chamada, grava-a inteira junto com o ato de convocação e traduz os conflitos da gravação.
+/// Lê o que decide a chamada, grava-a inteira junto com o ato de convocação, traduz os conflitos da gravação e avisa
+/// das análises sem banca.
 /// </summary>
 public sealed class PublicacaoDaChamada(
     IFaseNaVersaoVigente fases,
@@ -19,6 +20,7 @@ public sealed class PublicacaoDaChamada(
     IChamadaRepository chamadas,
     ConvocacaoDaChamada convocacao,
     IUnitOfWork unitOfWork,
+    IAnalisesSemBancaDosConvocados semBanca,
     TimeProvider relogio)
 {
     private const string IndiceDoNumero = "ux_chamadas_processo_fase_numero";
@@ -105,11 +107,11 @@ public sealed class PublicacaoDaChamada(
             return (Result<ChamadaPublicadaDto>.ValidationFailure(ato.Errors), []);
         }
 
-        Result<ChamadaPublicadaDto> gravada = await GravarAsync(chamada, cancellationToken).ConfigureAwait(false);
+        Result<ChamadaPublicadaDto> gravada = await GravarAsync(chamada, command.FaseId, cancellationToken).ConfigureAwait(false);
         return (gravada, gravada.IsSuccess ? ato.Value! : []);
     }
 
-    private async Task<Result<ChamadaPublicadaDto>> GravarAsync(Chamada chamada, CancellationToken cancellationToken)
+    private async Task<Result<ChamadaPublicadaDto>> GravarAsync(Chamada chamada, Guid faseId, CancellationToken cancellationToken)
     {
         await chamadas.AdicionarAsync(chamada, cancellationToken).ConfigureAwait(false);
         try
@@ -122,11 +124,17 @@ public sealed class PublicacaoDaChamada(
             return Result<ChamadaPublicadaDto>.Failure(recusa);
         }
 
-        return Result<ChamadaPublicadaDto>.Success(ChamadaPublicadaDto.De(chamada));
+        return Result<ChamadaPublicadaDto>.Success(ChamadaPublicadaDto.De(
+            chamada, await SemBancaAsync(chamada, faseId, cancellationToken).ConfigureAwait(false)));
     }
 
     private DomainError? ConflitoDaGravacao(Exception excecao) =>
         ConstraintVioladaNaGravacao.NomeDaConstraintDeUnicidadeViolada(excecao) == IndiceDoNumero
             ? ChamadaErrors.NumeroJaUsado()
             : convocacao.TraduzirConflitoDaGravacao(excecao);
+
+    private Task<AnalisesSemBanca?> SemBancaAsync(Chamada chamada, Guid faseId, CancellationToken cancellationToken) =>
+        semBanca.ApurarAsync(chamada.ProcessoSeletivoId, faseId, chamada.VersaoConfiguracaoId,
+            [.. chamada.Convocacoes.Select(static convocacao => convocacao.GrupoDeVagasDeOrigem.Modalidade.Codigo).Distinct(StringComparer.Ordinal)],
+            chamada.DataPublicacao, cancellationToken);
 }

@@ -22,5 +22,6 @@ public static class IngressoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IChamadasDaFaseReader>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IClassificacaoDefinitivaPublicada>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIdentificacaoDasInscricoes>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IAnalisesSemBancaDosConvocados>();
     }
 }

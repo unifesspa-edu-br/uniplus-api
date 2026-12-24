@@ -64,7 +64,8 @@ public sealed class ConsultaDosConvocadosDaPropostaTests
             .Should().Equal(("Kevin Carvalho", "***.222.222-**"), ("Ariel Drumond", "***.111.111-**"));
         lista.Convocados.Should().OnlyContain(c => c.Tipo.Codigo == "VAGA");
         lista.ResumoDaProposta.Should().Be(
-            (await new ConsultaDaProposta(_cenario.Leitura(_chamadas)).ObterAsync(Pedido(), CancellationToken.None)).Value!.ResumoDaProposta);
+            (await new ConsultaDaProposta(
+                _cenario.Leitura(_chamadas), _acessos, Substitute.For<IAnalisesSemBancaDosConvocados>(), TimeProvider.System).ObterAsync(Pedido(), CancellationToken.None)).Value!.ResumoDaProposta);
     }
 
     [Fact(DisplayName = "A nota sai igual ao texto que o resultado publicado traz, inclusive o zero final")]

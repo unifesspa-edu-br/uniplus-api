@@ -112,12 +112,14 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
 
     /// <param name="resultado">O resultado definitivo que o host lê; sem ele, vale a leitura de produção.</param>
     /// <param name="pessoasDaReservaPorVaga">O cadastro de reserva da 1ª chamada; zero deixa o processo sem reserva.</param>
+    /// <param name="bancasDaFase">As bancas que o edital declara na fase das chamadas; sem elas, a fase não tem banca.</param>
     public static async Task<CenarioDaPublicacaoDeChamada> CriarAsync(
-        CascadingFixture fixture, string nome, IClassificacaoDefinitivaPublicada? resultado = null, int pessoasDaReservaPorVaga = 0)
+        CascadingFixture fixture, string nome, IClassificacaoDefinitivaPublicada? resultado = null, int pessoasDaReservaPorVaga = 0,
+        IReadOnlyList<BancaRequerida>? bancasDaFase = null)
     {
         await TiposDeAtoSeeder.SemearTiposAsync(fixture.Factory.Services, [(ConvocacaoDoCenario.TipoDoAto, "Convocação", false)]);
         CenarioDaRetificacaoAtomica publicado = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(
-            fixture, Opcoes(nome, pessoasDaReservaPorVaga), Agora);
+            fixture, Opcoes(nome, pessoasDaReservaPorVaga, bancasDaFase), Agora);
         CenarioDaPublicacaoDeChamada cenario = new(fixture, publicado, resultado);
         await cenario.LerConfiguracaoAsync();
         cenario.Convocacao = await ConvocacaoDoCenario.PrepararAsync(cenario.Servicos, publicado.ProcessoId, cenario.FaseId);
@@ -307,24 +309,25 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         return (lidas.Fases, fase);
     }
 
-    private static OpcoesDoProcessoSeletivoPublicavel Opcoes(string nome, int pessoasDaReservaPorVaga) => new()
-    {
-        Nome = $"Chamada {nome} {Guid.CreateVersion7()}",
-        InicioDaFaseDeResultado = ApoioDaRetificacaoDeFases.Inicio,
-        FimDasInscricoes = ApoioDaRetificacaoDeFases.Inicio.AddDays(10),
-        FasesAdicionais = [FaseEmChamadas(), FaseSemChamada()],
-        // A fase organizada em chamadas só se publica com um formulário obrigatório ligado a ela.
-        Complementar = processo =>
+    private static OpcoesDoProcessoSeletivoPublicavel Opcoes(
+        string nome, int pessoasDaReservaPorVaga, IReadOnlyList<BancaRequerida>? bancasDaFase) => new()
         {
-            FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
-            DeclararReserva(processo, pessoasDaReservaPorVaga);
-        },
-    };
+            Nome = $"Chamada {nome} {Guid.CreateVersion7()}",
+            InicioDaFaseDeResultado = ApoioDaRetificacaoDeFases.Inicio,
+            FimDasInscricoes = ApoioDaRetificacaoDeFases.Inicio.AddDays(10),
+            FasesAdicionais = [FaseEmChamadas(bancasDaFase), FaseSemChamada()],
+            // A fase organizada em chamadas só se publica com um formulário obrigatório ligado a ela.
+            Complementar = processo =>
+            {
+                FormularioDeTeste.GarantirFormulario(processo, PapelDoFormularioDeTeste.Habilitacao);
+                DeclararReserva(processo, pessoasDaReservaPorVaga);
+            },
+        };
 
-    private static FaseCronograma FaseEmChamadas() => FaseDoCronogramaPublicavelDeTeste.Criar(
+    private static FaseCronograma FaseEmChamadas(IReadOnlyList<BancaRequerida>? bancas) => FaseDoCronogramaPublicavelDeTeste.Criar(
         FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("HABILITACAO") with { OrganizadaEmChamadas = true },
         2, ApoioDaRetificacaoDeFases.Inicio.AddDays(20), ApoioDaRetificacaoDeFases.Inicio.AddDays(30),
-        produtos: [ProdutoDaFase.Criar(ConvocacaoDoCenario.TipoDoAto, papel: null)]);
+        produtos: [ProdutoDaFase.Criar(ConvocacaoDoCenario.TipoDoAto, papel: null)], bancas: bancas);
 
     // Fase que ainda não começou e não tem chamada, para a retificação poder retirar.
     private static FaseCronograma FaseSemChamada() => FaseDoCronogramaPublicavelDeTeste.Criar(

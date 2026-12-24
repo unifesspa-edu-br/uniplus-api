@@ -201,7 +201,8 @@ public sealed class PublicacaoDaChamadaPermissaoTests
         _cenario.Fases.ClearReceivedCalls();
         PublicacaoDaChamada publicacao = new(
             _cenario.Fases, new MontagemDaProposta(_cenario.Fases, _cenario.Classificacoes), _chamadas,
-            new ConvocacaoDaChamada(_cenario.Atos), Substitute.For<IUnitOfWork>(), new FakeTimeProvider(Agora));
+            new ConvocacaoDaChamada(_cenario.Atos), Substitute.For<IUnitOfWork>(), Substitute.For<IAnalisesSemBancaDosConvocados>(),
+            new FakeTimeProvider(Agora));
 
         return (await PublicarChamadaCommandHandler.Handle(
             new PublicarChamadaCommand(Processo, Fase, 1, Agora.AddDays(3), Agora.AddDays(8), null, Ato),

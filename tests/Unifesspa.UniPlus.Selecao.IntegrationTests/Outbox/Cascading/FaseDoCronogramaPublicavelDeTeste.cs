@@ -21,12 +21,12 @@ internal static class FaseDoCronogramaPublicavelDeTeste
 
     internal static FaseCronograma Criar(
         OrigemDoTipoDeFase origem, int ordem, DateTimeOffset inicio, DateTimeOffset fim, bool noMesmoMomentoDaAnterior = false,
-        IReadOnlyList<ProdutoDaFase>? produtos = null) =>
+        IReadOnlyList<ProdutoDaFase>? produtos = null, IReadOnlyList<BancaRequerida>? bancas = null) =>
         FaseCronograma.Criar(FormacaoDeChaveLocal.Formar("fase", origem.Codigo, new ChavesEmUso()),
             origem,
             new DecisoesDeCronogramaDaFase(ordem, inicio, fim, UnidadeResponsavel: UnidadesDeTeste.Ceps) { NoMesmoMomentoDaAnterior = noMesmoMomentoDaAnterior },
             new PublicacoesDaFase(Produtos: [.. produtos ?? []], RegraRecurso: null),
-            bancasRequeridas: []).Value!;
+            bancasRequeridas: [.. bancas ?? []]).Value!;
 
     /// <summary>A fase com período de dez dias no mês de 2026 informado.</summary>
     internal static FaseCronograma Criar(string codigo, int ordem, int mes, bool noMesmoMomentoDaAnterior = false) =>

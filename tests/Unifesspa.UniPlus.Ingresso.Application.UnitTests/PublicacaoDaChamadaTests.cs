@@ -25,6 +25,7 @@ public sealed class PublicacaoDaChamadaTests
 {
     private readonly CenarioDaProposta _cenario = new();
     private readonly IChamadaRepository _chamadas = Substitute.For<IChamadaRepository>();
+    private readonly IAnalisesSemBancaDosConvocados _semBanca = Substitute.For<IAnalisesSemBancaDosConvocados>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private Chamada? _gravada;
     private IEnumerable<object> _mensagens = [];
@@ -152,6 +153,21 @@ public sealed class PublicacaoDaChamadaTests
         recusa.Error.Code.Should().Be(ChamadaErrorCodes.FormularioSemPrazo);
         recusa.Error.Message.Should().Contain("«Habilitação»");
         await NaoGravouAsync();
+    }
+
+    [Fact(DisplayName = "A publicação grava a chamada e avisa das análises sem banca, na versão e no instante dela")]
+    public async Task Publicar_AnalisesSemBanca_GravaEAvisa()
+    {
+        string resumo = await ResumoConsultadoAsync();
+        _semBanca.ApurarAsync(Processo, Fase, _cenario.Versao,
+                Arg.Is<IReadOnlyCollection<string>>(static modalidades => modalidades.Count == 2 && modalidades.Contains("AC") && modalidades.Contains("LB_PPI")),
+                Agora, Arg.Any<CancellationToken>())
+            .Returns(new AnalisesSemBanca([], [new(null, "Análise documental")]));
+
+        Result<ChamadaPublicadaDto> resultado = await PublicarAsync(Comando(resumo));
+
+        resultado.Value!.AvisosSobreAsBancas!.AnalisesSemBancaPronta.Should().Equal(new AnaliseSemBancaDto(null, "Análise documental"));
+        await _unitOfWork.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Número já usado na fase recusa sozinho, sem ler o resultado")]
@@ -295,7 +311,9 @@ public sealed class PublicacaoDaChamadaTests
     // O resumo vem da própria consulta: é o caminho que quem publica percorre.
     private async Task<string> ResumoConsultadoAsync()
     {
-        ConsultaDaProposta consulta = new(_cenario.Leitura(_chamadas));
+        IAcessoNaFaseDoProcesso acessos = Substitute.For<IAcessoNaFaseDoProcesso>();
+        acessos.Permitindo();
+        ConsultaDaProposta consulta = new(_cenario.Leitura(_chamadas), acessos, _semBanca, Relogio());
         Result<PropostaDaChamadaDto> proposta = await consulta.ObterAsync(
             new PedidoDaProposta(Processo, Fase, 1), CancellationToken.None);
 
@@ -305,7 +323,7 @@ public sealed class PublicacaoDaChamadaTests
     private async Task<Result<ChamadaPublicadaDto>> PublicarAsync(PublicarChamadaCommand comando)
     {
         (Result<ChamadaPublicadaDto> resposta, _mensagens) = await new PublicacaoDaChamada(
-            _cenario.Fases, Montagem(), _chamadas, new ConvocacaoDaChamada(_cenario.Atos), _unitOfWork, Relogio())
+            _cenario.Fases, Montagem(), _chamadas, new ConvocacaoDaChamada(_cenario.Atos), _unitOfWork, _semBanca, Relogio())
             .PublicarAsync(comando, CancellationToken.None);
 
         return resposta;
