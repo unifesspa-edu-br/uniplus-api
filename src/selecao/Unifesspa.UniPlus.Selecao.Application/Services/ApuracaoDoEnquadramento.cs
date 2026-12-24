@@ -18,14 +18,11 @@ public sealed class ApuracaoDoEnquadramento(ResolucaoDosDadosDasInscricoes resol
         string[] citados = EnquadramentoDaInscricao.DadosCitados(homologacao.Regra);
         if (citados.Length == 0) return Result<Dictionary<Guid, Result<EnquadramentoDaInscricao>>>.Success(
             inscricoes.ToDictionary(static inscricao => inscricao.Id, _ => Result<EnquadramentoDaInscricao>.Success(EnquadramentoDaInscricao.TodasSeAplicam(homologacao.Regra))));
-        PedidoDeDadosDasInscricoes pedido = new(homologacao.Ocorrencia.ProcessoSeletivoId, homologacao.Configuracao.NumeroDaVersao, citados, [.. inscricoes.Select(NaVersaoFixada)]);
+        PedidoDeDadosDasInscricoes pedido = new(homologacao.Ocorrencia.ProcessoSeletivoId, homologacao.Configuracao.NumeroDaVersao, citados, [.. inscricoes.Select(InscricaoNaVersaoFixada.De)]);
         Result<Dictionary<Guid, Result<DadosResolvidosDaInscricao>>> resolvidos = await resolucao.ResolverAsync(pedido, cancellationToken).ConfigureAwait(false);
         return resolvidos.IsFailure ? Result<Dictionary<Guid, Result<EnquadramentoDaInscricao>>>.Failure(resolvidos.Error!)
             : Result<Dictionary<Guid, Result<EnquadramentoDaInscricao>>>.Success(resolvidos.Value!.ToDictionary(static r => r.Key, r => Enquadrar(homologacao.Regra, r.Value)));
     }
-
-    private static InscricaoNaVersaoFixada NaVersaoFixada(ResumoDaInscricaoDoProcesso inscricao) =>
-        new(inscricao.Id, inscricao.VersaoFormularioId, inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId, inscricao.EnviadaEm);
 
     private static Result<EnquadramentoDaInscricao> Enquadrar(RegraDeHomologacaoDasInscricoes regra, Result<DadosResolvidosDaInscricao> resolvidos) =>
         resolvidos.IsFailure ? Result<EnquadramentoDaInscricao>.Failure(resolvidos.Error!)

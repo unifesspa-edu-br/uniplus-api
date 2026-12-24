@@ -75,8 +75,6 @@ internal sealed class CenarioDosDadosAnalisados
             .Returns(chamada => _versoes.SingleOrDefault(versao => versao.Id == chamada.ArgAt<Guid>(1)));
         Inscricoes.ObterResumosAsync(ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), new(false, false), Arg.Any<CancellationToken>())
             .Returns(chamada => (IReadOnlyList<ResumoDaInscricaoDoProcesso>)[.. chamada.Arg<IReadOnlyList<Guid>>().Where(id => id == InscricaoId).Select(Resumo)]);
-        Respostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => (IReadOnlyList<RespostasLidas>)[Lida(chamada.Arg<RespostasPedidas>())]);
     }
 
     internal Guid ProcessoId { get; }
@@ -186,26 +184,16 @@ internal sealed class CenarioDosDadosAnalisados
         return this;
     }
 
-    internal ApuracaoDosDadosAnalisados Apuracao() => new(Inscricoes, Resolucao());
-
     /// <summary>O fuso institucional que a apuração resolve; o teste o faz falhar para simular a apuração que não termina.</summary>
     internal IResolvedorFusoInstitucional Fuso { get; } = FusoEmUtc();
 
     internal DatasDeReferenciaDasVersoesDivulgadas Datas => new(Processos, _codecs);
-
-    internal ResolucaoDosDadosDasInscricoes Resolucao() => new(new(Processos, _codecs), Respostas, Datas, Fuso);
 
     private static IResolvedorFusoInstitucional FusoEmUtc()
     {
         IResolvedorFusoInstitucional fuso = Substitute.For<IResolvedorFusoInstitucional>();
         fuso.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.Utc));
         return fuso;
-    }
-
-    internal async Task<DadosAnalisados> ApurarAsync(Guid versaoId, EtapaProcesso etapa, string modalidade = "LB_PPI")
-    {
-        Result<ConfiguracaoVigente> versao = await Configuracoes.LerDaVersaoAsync(ProcessoId, versaoId, CancellationToken.None);
-        return await Apuracao().ApurarAsync(ProcessoId, versao.Value!, etapa.Bancas.Single(), (InscricaoId, modalidade), CancellationToken.None);
     }
 
     private ConfiguracaoPublicada Configuracao(IReadOnlyList<EtapaProcesso> etapas, RegraDeComprovacao[] exigencias)

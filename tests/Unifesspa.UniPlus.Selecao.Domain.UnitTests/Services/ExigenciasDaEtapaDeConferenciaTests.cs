@@ -70,7 +70,7 @@ public sealed class ExigenciasDaEtapaDeConferenciaTests
             new Dictionary<string, ClassificacaoDeProtecao>(), FasePosteriorDeTeste.Nenhuma(configuracao));
         OcorrenciaDoGrupo membro = new("MAE", new Dictionary<string, DadoResolvido> { ["CATEGORIA_RENDA"] = Resolvido("ASSALARIADO") });
 
-        DadosAnalisados analisados = daPreAnalise.Apurar(ComCorOuRacaEFamilia(membro));
+        DadosAnalisados analisados = daPreAnalise.SemApresentarDocumento(ComCorOuRacaEFamilia(membro));
 
         analisados.DoCandidato.Should().BeEquivalentTo(["COR_RACA"]);
         analisados.PorOcorrencia.Should().BeEmpty();

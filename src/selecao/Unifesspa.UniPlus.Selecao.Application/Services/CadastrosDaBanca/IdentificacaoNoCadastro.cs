@@ -28,8 +28,8 @@ internal sealed record IdentificacaoNoCadastro(string? NomeCivil, string? NomeSo
     /// <param name="lido">As respostas lidas dos formulários enviados.</param>
     internal static IdentificacaoNoCadastro De(DadosQueAEtapaAnalisa daEtapa, PreenchimentoDoCandidato lido)
     {
-        string? nomeCivil = Informado(PreferenciaDoNome.NomeCivil(lido.Respostas));
-        string? nomeSocial = PreferenciaDoNome.DesejaNomeSocial(lido.Respostas) ? Informado(PreferenciaDoNome.NomeSocial(lido.Respostas)) : null;
+        string? nomeCivil = FormaDoItem.TextoOpcional(PreferenciaDoNome.NomeCivil(lido.Respostas));
+        string? nomeSocial = PreferenciaDoNome.DesejaNomeSocial(lido.Respostas) ? FormaDoItem.TextoOpcional(PreferenciaDoNome.NomeSocial(lido.Respostas)) : null;
         string? cpf = daEtapa.MostraCpfEFamilia ? CpfNoCadastro.NoCampo(Texto(lido.Respostas, ConjuntoBasicoDaInscricao.Cpf)) : null;
         return new(nomeCivil, nomeSocial, cpf, DosFamiliares(daEtapa, lido.Grupos, new(nomeSocial ?? nomeCivil, cpf)));
     }
@@ -42,12 +42,10 @@ internal sealed record IdentificacaoNoCadastro(string? NomeCivil, string? NomeSo
             .ToDictionary(static item => item.Chave, static item => item.Familiar);
 
     private static IdentificacaoDoFamiliar DoFamiliar(OcorrenciaDeGrupoInscricao pessoa, (string? Nome, string? Cpf) campos) => new(
-        Informado(Texto(pessoa.Respostas, campos.Nome)), CpfNoCadastro.NoCampo(Texto(pessoa.Respostas, campos.Cpf)));
+        FormaDoItem.TextoOpcional(Texto(pessoa.Respostas, campos.Nome)), CpfNoCadastro.NoCampo(Texto(pessoa.Respostas, campos.Cpf)));
 
     private static string? Texto(IReadOnlyDictionary<string, JsonElement> respostas, string? dado) =>
         dado is not null && respostas.TryGetValue(dado, out JsonElement valor) && valor.ValueKind == JsonValueKind.String ? valor.GetString() : null;
-
-    private static string? Informado(string? nome) => string.IsNullOrWhiteSpace(nome) ? null : nome.Trim();
 }
 
 /// <param name="Nome">O nome; nulo quando não foi informado.</param>

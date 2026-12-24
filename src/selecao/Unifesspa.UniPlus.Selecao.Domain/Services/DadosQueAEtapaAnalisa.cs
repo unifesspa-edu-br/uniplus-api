@@ -170,14 +170,6 @@ internal sealed class DadosQueAEtapaAnalisa
     internal IEnumerable<ClassificacaoDeProtecao> ClassesDosDocumentos() =>
         _documentos.Select(static exigencia => exigencia.ClassificacaoProtecao).Distinct();
 
-    /// <param name="formulario">O formulário avaliado da inscrição, com os dados da pessoa candidata e os de cada membro.</param>
-    /// <returns>Nenhum dado quando não há como avaliar as exigências.</returns>
-    internal DadosAnalisados Apurar(AvaliacaoFormulario formulario)
-    {
-        Result<DocumentosDaEtapa> apurados = ApurarComDocumentos(formulario, EntradaDaAvaliacaoDaInscricao.SemApresentacoes);
-        return apurados.IsSuccess ? apurados.Value!.Dados : DadosAnalisados.Nenhum;
-    }
-
     /// <summary>
     /// Os documentos exigidos da pessoa, com a situação de cada um diante do que ela apresentou, e os dados analisados. O que ainda não se
     /// sabe se é exigido vem indicado, sem dado. Quem não é do público da etapa não tem documento nem dado.
