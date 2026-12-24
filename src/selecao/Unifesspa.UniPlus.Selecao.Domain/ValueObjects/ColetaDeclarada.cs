@@ -97,6 +97,14 @@ public sealed class ColetaDeclarada
     /// <summary>Os formulários que a pessoa é obrigada a enviar na fase.</summary>
     public IReadOnlyList<FormularioProcesso> ObrigatoriosDaFase(Guid faseId) => [.. Formularios.Where(f => f.FaseId == faseId && f.Obrigatorio)];
 
+    /// <summary>
+    /// Se quem foi convocado para a fase concluiu o envio: todos os formulários obrigatórios dela foram enviados.
+    /// </summary>
+    /// <param name="faseId">A fase da chamada.</param>
+    /// <param name="enviados">Os formulários enviados que se consideram; o rascunho não conta.</param>
+    public bool EnvioDaConvocacaoConcluido(Guid faseId, IReadOnlySet<CodigoDoFormulario> enviados) =>
+        ConclusaoDaFase.Cumprida(ObrigatoriosDaFase(faseId).Select(static formulario => formulario.Codigo), enviados);
+
     /// <summary>Os formulários no que as regras de alcance e de código conferem.</summary>
     public IReadOnlyList<FormularioDeclarado> FormulariosDeclarados => [.. Formularios.Select(static f => f.Declarado)];
 }

@@ -4,12 +4,14 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Ingresso.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -50,12 +52,23 @@ internal sealed class CenarioDoResultadoDaChamada
         Processos.ObterVersaoVigenteAsync(ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_ => _versoes.LastOrDefault());
         Atos.ListarDoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => _atos.ToList());
         Chamadas.DoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => ChamadasDoProcesso.ToList());
+        Convocacoes.DaChamadaAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => Convocados.Where(convocado => convocado.ChamadaId == chamada.Arg<Guid>()).ToList());
+        Avaliacoes.ContarPorBancaAsync(Arg.Any<ChamadaAvaliada>(), Arg.Any<CancellationToken>()).Returns([]);
+        Envios.ListarAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(pedido => new EnviosDasInscricoes(
+            [.. Enviados.Where(enviado => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(enviado.InscricaoId))], []));
+        Fusos.Resolver().Returns(Result<TimeZoneInfo>.Success(TimeZoneInfo.FindSystemTimeZoneById(FusoInstitucional.ZoneId)));
         PermitirNasUnidades(UnidadesDeTeste.Cga);
     }
 
     internal Guid ProcessoId { get; } = Guid.CreateVersion7();
     internal DateTimeOffset Agora { get; set; } = FimDoEnvio.AddDays(1);
     internal List<ChamadaPublicadaView> ChamadasDoProcesso { get; } = [];
+    internal List<ConvocacaoView> Convocados { get; } = [];
+    internal List<FormularioEnviado> Enviados { get; } = [];
+    internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+    internal ILeitorDosEnviosDasInscricoes Envios { get; } = Substitute.For<ILeitorDosEnviosDasInscricoes>();
+    internal IResolvedorFusoInstitucional Fusos { get; } = Substitute.For<IResolvedorFusoInstitucional>();
     internal IProcessoSeletivoRepository Processos { get; } = Substitute.For<IProcessoSeletivoRepository>();
     internal IRegistroCodecsEnvelope Codecs { get; } = Substitute.For<IRegistroCodecsEnvelope>();
     internal IChamadasPublicadasReader Chamadas { get; } = Substitute.For<IChamadasPublicadasReader>();
@@ -65,9 +78,13 @@ internal sealed class CenarioDoResultadoDaChamada
 
     internal ConfiguracaoVigenteDoProcesso Vigentes => new(Processos, Codecs);
 
+    private LeituraDosCiclosDosItens Ciclos => new(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs));
+
     internal ConsultaDosResultadosPreliminares Consulta() => new(
-        Vigentes, Verificador, new ChamadasDoProcesso(Chamadas, Processos, Codecs),
-        new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), new RelogioFixo(Agora));
+        Vigentes, Verificador, new ChamadasDoProcesso(Chamadas, Processos, Codecs), Ciclos, new RelogioFixo(Agora));
+
+    internal ConferenciaDoResultadoPreliminar Conferencia() => new(
+        Localizacao(), Ciclos, Avaliacoes, new EnvioDosConvocados(Envios), new PrazoPrevistoDoRecurso(Fusos), Verificador);
 
     internal LocalizacaoDaChamada Localizacao() => new(
         Vigentes, new ChamadasDoProcesso(Chamadas, Processos, Codecs), Convocacoes, new RelogioFixo(Agora));
@@ -102,6 +119,20 @@ internal sealed class CenarioDoResultadoDaChamada
         return chamada;
     }
 
+    internal ConvocacaoView Convocar(ChamadaPublicadaView chamada, Guid? inscricaoId = null, string modalidade = "LB_EP")
+    {
+        ConvocacaoView convocado = new(
+            Guid.CreateVersion7(), chamada.ChamadaId, inscricaoId ?? Guid.CreateVersion7(), chamada.Numero, ProcessoId, chamada.FaseChave,
+            chamada.VersaoConfiguracaoId, new PeriodoDeEnvioView(Publicacao, FimDoEnvio),
+            new GrupoDeVagasDeOrigemView(Guid.CreateVersion7(), modalidade, "Modalidade de teste"));
+        Convocados.Add(convocado);
+        return convocado;
+    }
+
+    /// <summary>A pessoa enviou o formulário; sem convocação, é o da própria inscrição.</summary>
+    internal void Enviar(Guid inscricaoId, Guid? convocacaoId, string formulario = "HABILITACAO") =>
+        Enviados.Add(new(Guid.CreateVersion7(), inscricaoId, convocacaoId, formulario, Publicacao));
+
     internal void Substituir(ChamadaPublicadaView anterior, ChamadaPublicadaView nova) =>
         ChamadasDoProcesso[ChamadasDoProcesso.IndexOf(anterior)] = nova;
 
@@ -115,7 +146,8 @@ internal sealed class CenarioDoResultadoDaChamada
         FimDoEnvio.AddDays(1)).Value!);
 
     /// <summary>Uma fase organizada em chamadas com um resultado preliminar cujo recurso é o do resultado consolidado.</summary>
-    internal static FaseCronograma Fase(string chave, string codigo, int ordem, Guid origemId, UnidadeResponsavelSnapshot? unidade)
+    internal static FaseCronograma Fase(string chave, string codigo, int ordem, Guid origemId, UnidadeResponsavelSnapshot? unidade,
+        params BancaRequerida[] bancas)
     {
         ProdutoDaFase preliminar = ProdutoDaFase.Criar(Ato, PapelDaPublicacaoPrevista.Preliminar);
         return FaseCronograma.Criar(
@@ -125,27 +157,31 @@ internal sealed class CenarioDoResultadoDaChamada
             new DecisoesDeCronogramaDaFase(ordem, Inicio: Publicacao, Fim: FimDoEnvio.AddDays(20), UnidadeResponsavel: unidade),
             new PublicacoesDaFase([preliminar], RegraRecursoFase.Criar(
                 RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), RecursoConsolidado(), preliminar.Id).Value!),
-            bancasRequeridas: []).Value!;
+            bancasRequeridas: bancas).Value!;
     }
 
     internal static FaseCronograma FaseDeHabilitacao(Guid? origemId = null, UnidadeResponsavelSnapshot? unidade = null) =>
         Fase(Habilitacao, "HABILITACAO", 1, origemId ?? Guid.CreateVersion7(), unidade ?? UnidadesDeTeste.Cga);
 
+    internal static FaseCronograma FaseComBancas(params BancaRequerida[] bancas) =>
+        Fase(Habilitacao, "HABILITACAO", 1, Guid.CreateVersion7(), UnidadesDeTeste.Cga, bancas);
+
     /// <summary>Uma etapa da habilitação com o próprio resultado preliminar, também consolidado por chamada.</summary>
-    internal static EtapaProcesso EtapaComResultado()
+    internal static EtapaProcesso EtapaComResultado(params BancaDaEtapa[] bancas)
     {
         ProdutoDaEtapa preliminar = ProdutoDaEtapa.Criar(Ato, PapelDaPublicacaoPrevista.Preliminar);
         EtapaProcesso etapa = CenarioDosProdutosPrevistos.Etapa("Análise documental", "HABILITACAO", preliminar);
         etapa.DefinirRecursos([RecursoDaEtapa.Criar(
             RegrasDoCatalogoDeTeste.PrazoContadoDaPublicacaoDoAto.Referencia(), RecursoConsolidado(), preliminar.Id).Value!])
             .IsSuccess.Should().BeTrue();
+        etapa.DefinirBancas(bancas);
         return etapa;
     }
 
     /// <summary>Um formulário obrigatório da fase com o fim do envio declarado nele.</summary>
-    internal static FormularioProcesso FormularioComFim(FaseCronograma fase, DateTimeOffset fim)
+    internal static FormularioProcesso FormularioComFim(FaseCronograma fase, DateTimeOffset fim, string codigo = "HABILITACAO")
     {
-        FormularioProcesso formulario = ApoioDoFormularioApresentado.Formulario("HABILITACAO", fase.Id, comComprovacao: false);
+        FormularioProcesso formulario = ApoioDoFormularioApresentado.Formulario(codigo, fase.Id, comComprovacao: false);
         formulario.DeclararPrazoDeEnvio(new JanelaDeTempo(null, fim));
         return formulario;
     }

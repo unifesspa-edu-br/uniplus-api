@@ -46,6 +46,14 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
             .Where(AvaliacaoDaConvocacao.NaSituacao(SituacaoDoCadastroNaBanca.EmAnalise))
             .CountAsync(avaliacao => avaliacao.DesignacaoId == designacaoId, cancellationToken);
 
+    public async Task<IReadOnlyList<AvaliacoesDaBanca>> ContarPorBancaAsync(ChamadaAvaliada chamada, CancellationToken cancellationToken) =>
+        await (from encaminhamento in EncaminhadosDa(chamada)
+               join avaliacao in contexto.AvaliacoesDaConvocacao on encaminhamento.Id equals avaliacao.EncaminhamentoId
+               group avaliacao by encaminhamento.BancaId into daBanca
+               select new AvaliacoesDaBanca(
+                   daBanca.Key, daBanca.Count(), daBanca.Count(avaliacao => avaliacao.ParecerVigenteId != null)))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public void Adicionar(AtribuicaoDaAvaliacao atribuicao)
     {
         ArgumentNullException.ThrowIfNull(atribuicao);
@@ -79,6 +87,12 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
         ArgumentNullException.ThrowIfNull(devolucao);
         contexto.DevolucoesDaAvaliacao.Add(devolucao);
     }
+
+    // O índice é o da versão com o processo; a chamada sozinha não tem índice.
+    private IQueryable<EncaminhamentoDaConvocacao> EncaminhadosDa(ChamadaAvaliada chamada) =>
+        contexto.EncaminhamentosDaConvocacao.Where(encaminhamento =>
+            encaminhamento.VersaoConfiguracaoId == chamada.VersaoConfiguracaoId
+            && encaminhamento.ProcessoSeletivoId == chamada.ProcessoSeletivoId && encaminhamento.ChamadaId == chamada.ChamadaId);
 
     public uint ObterVersaoDaLinha(AvaliacaoDaConvocacao avaliacao)
     {

@@ -29,6 +29,9 @@ public sealed record FormulariosDaChamada(PedidoDaChamada Chamada, VersaoDaChama
     /// <summary>O último instante em que quem foi convocado envia algo: o fim da chamada ou o de um formulário que termine depois.</summary>
     public DateTimeOffset FimDoEnvio() => Formularios.Aggregate(Chamada.PeriodoDeEnvio.Fim!.Value,
         static (fim, pedido) => pedido.Prazo.Fim is { } doFormulario && doFormulario > fim ? doFormulario : fim);
+
+    /// <summary>Se alguém ainda pode enviar no instante: no último instante do prazo ainda se envia, como na conferência do envio.</summary>
+    public bool EnvioAberto(DateTimeOffset instante) => instante <= FimDoEnvio();
 }
 
 /// <summary>Uma convocação da pessoa, com a versão do edital fixada na chamada e os formulários que ela pede.</summary>
