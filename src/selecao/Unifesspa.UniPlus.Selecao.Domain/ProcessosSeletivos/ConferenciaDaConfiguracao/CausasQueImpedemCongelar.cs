@@ -143,7 +143,7 @@ internal static class CausasQueImpedemCongelar
         CronogramaDoProcesso cronograma = CronogramaDoProcesso.Do(configuracao.Cronograma.CronogramaFases, configuracao.Origem);
         EtapasDoProcesso etapas = EtapasDoProcesso.Das(configuracao.Avaliacao.Etapas, configuracao.Origem);
         return [.. DeclaracoesObrigatoriasDasBancas.Conferir(configuracao, ausentes),
-            .. configuracao.Origem.PartesRecusadas.Where(static parte => parte.Caminho.EndsWith(".condicaoDoPublico", StringComparison.Ordinal)).Select(static parte => parte.Causa),
+            .. configuracao.Origem.PartesRecusadas.Where(IndependeDaLeitura).Select(static parte => parte.Causa),
             .. CondicoesObrigatorias(etapas, ausentes, configuracao.Avaliacao.Etapas),
             .. etapas.RecusasDasDeclaracoes().Where(static causa => causa.Error.Code == BancaErrorCodes.PapelIncompativelComEtapaDeConferencia),
             .. Conjunto(configuracao, cronograma, etapas, PrecedenciasDosCadastros.NaoLidas),
@@ -151,6 +151,10 @@ internal static class CausasQueImpedemCongelar
             .. CausasDoPreenchimentoDasVagas.CausasDoMomento(configuracao, ausentes, momentoEnviado),
             .. ConferenciaDosAssinantesDasFases.Conferir(configuracao.Cronograma.CronogramaFases, CadastroDosAssinantes.NaoLido)];
     }
+
+    private static bool IndependeDaLeitura(ParteRecusada parte) =>
+        parte.Caminho.EndsWith(".condicaoDoPublico", StringComparison.Ordinal)
+        || parte.Caminho.EndsWith("." + LeituraDaUnidadeResponsavel.CampoDaEtapa, StringComparison.Ordinal);
 
     private static IEnumerable<FieldError> Conjunto(ConfiguracaoDeclarada configuracao, CronogramaDoProcesso cronograma, EtapasDoProcesso etapas,
         PrecedenciasDosCadastros precedencias, IReadOnlyList<FieldError> estruturaDoCronograma, IEnumerable<FieldError> causasDasBancas) =>

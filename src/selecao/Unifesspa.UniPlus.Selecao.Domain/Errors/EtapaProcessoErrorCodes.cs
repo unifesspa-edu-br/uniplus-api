@@ -36,6 +36,9 @@ public static class EtapaProcessoErrorCodes
     public const string TipoBancaNaoEncontradoOuInativo = "EtapaProcesso.TipoBancaNaoEncontradoOuInativo";
     public const string PassoComEscalaDeAtendimento = "EtapaProcesso.PassoComEscalaDeAtendimento";
 
+    /// <summary>A unidade que cuida das bancas da etapa não existe no cadastro de unidades ou foi removida.</summary>
+    public const string UnidadeDasBancasNaoEncontrada = "EtapaProcesso.UnidadeDasBancasNaoEncontrada";
+
     /// <summary>Dois recursos da etapa correm da divulgação do mesmo resultado preliminar.</summary>
     public const string RecursoDuplicadoNaEtapa = "EtapaProcesso.RecursoDuplicadoNaEtapa";
 

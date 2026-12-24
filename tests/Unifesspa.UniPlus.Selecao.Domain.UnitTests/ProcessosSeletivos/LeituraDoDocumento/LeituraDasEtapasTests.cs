@@ -30,6 +30,26 @@ public sealed class LeituraDasEtapasTests
         PartesRecusadas(lidas).Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "A unidade que cuida das bancas vem do cadastro pelo código; sem código, a etapa fica sem ela e sem recusa")]
+    public void UnidadeDasBancas_CitadaOuAusente_EntraSoQuandoCitada()
+    {
+        EtapasLidas lidas = Ler(Etapa(0, "etapa_a") with { UnidadeDasBancasCodigo = "CGA" }, Etapa(1, "etapa_b"));
+
+        lidas.Etapas[0].UnidadeDasBancas!.Codigo.Should().Be("CGA");
+        lidas.Etapas[1].UnidadeDasBancas.Should().BeNull();
+        PartesRecusadas(lidas).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A unidade das bancas que o cadastro não tem deixa a etapa sem ela e aponta o campo, sem repetir o código escrito")]
+    public void UnidadeDasBancas_Inexistente_ViraParteRecusada()
+    {
+        EtapasLidas lidas = Ler(Etapa(0, "etapa_a"), Etapa(1, "etapa_b") with { UnidadeDasBancasCodigo = "UNIDADE-DIGITADA" });
+
+        lidas.Etapas.Should().HaveCount(2).And.OnlyContain(static etapa => etapa.UnidadeDasBancas == null);
+        PartesRecusadas(lidas).Should().Equal(("/etapas/1/unidadeDasBancasCodigo", EtapaProcessoErrorCodes.UnidadeDasBancasNaoEncontrada));
+        Mensagens(lidas).Should().NotContain(mensagem => mensagem.Contains("DIGITADA", StringComparison.Ordinal));
+    }
+
     [Fact(DisplayName = "O identificador em memória de cada etapa adotada se acha pela chave que o documento declarou")]
     public void Etapas_Adotadas_TemIdentificadorPelaChave()
     {
