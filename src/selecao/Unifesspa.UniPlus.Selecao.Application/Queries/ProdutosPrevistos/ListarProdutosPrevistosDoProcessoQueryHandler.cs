@@ -35,7 +35,7 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
         ArgumentNullException.ThrowIfNull(query);
         ArgumentNullException.ThrowIfNull(acesso);
 
-        Result<AlcanceDasPublicacoes> alcance = await acesso.DoProcessoAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        Result<AlcanceDasPublicacoes> alcance = await acesso.DosItensPrevistosAsync(query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
 
         return alcance.IsFailure
             ? Result<ProdutosPrevistosDoProcessoDto>.Failure(alcance.Error!)
@@ -100,7 +100,7 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandler(
         Guid processoId, ConfiguracaoPublicada configuracao, CadeiasDosProdutosPrevistos cadeias, AlcanceDasPublicacoes alcance,
         CancellationToken cancellationToken)
     {
-        AtoDoProcesso[] atosDosProdutos = [.. cadeias.AtosDe(ProjecaoDosProdutosPrevistos.ItensDeclarados(configuracao).Where(item => alcance.AlcancaOItem(item.Chave)))];
+        AtoDoProcesso[] atosDosProdutos = [.. cadeias.AtosDe(ProjecaoDosProdutosPrevistos.ItensAlcancados(configuracao, alcance))];
         Guid[] ids = [.. atosDosProdutos
             .SelectMany(static a => a.Anexos.Select(static x => x.DocumentoAPublicarId).Append(a.DocumentoPrincipalId)).Distinct()];
         IReadOnlyList<DocumentoAPublicar> encontrados = ids.Length == 0

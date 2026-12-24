@@ -79,12 +79,16 @@ internal static class ProjecaoDosProdutosPrevistos
         [.. Declarados(configuracaoPublicada).Where(static produto => produto is { DecideClassificacao: true, Papel: PapelDaPublicacaoPrevista.Preliminar })
             .Select(static produto => produto.Item)];
 
-    /// <summary>As identidades dos itens que o cronograma declara publicar.</summary>
-    public static IReadOnlyList<IdentidadeDoItemDoEdital> ItensDeclarados(ConfiguracaoPublicada configuracaoPublicada)
+    /// <summary>Os itens que a lista mostra a quem tem este alcance.</summary>
+    internal static IReadOnlyList<IdentidadeDoItemDoEdital> ItensAlcancados(ConfiguracaoPublicada configuracao, AlcanceDasPublicacoes alcance)
     {
-        ArgumentNullException.ThrowIfNull(configuracaoPublicada);
-
-        return [.. IdentidadeDoItemDoEdital.Dos(configuracaoPublicada.Cronograma.CronogramaFases, configuracaoPublicada.Avaliacao.Etapas).Values.Distinct()];
+        ILookup<string?, Declarado> dasEtapas = configuracao.Avaliacao.Etapas
+            .SelectMany(static etapa => etapa.Produtos, static (etapa, produto) => (etapa.FaseCodigo, Item: DeclaradoDaEtapa(etapa, produto)))
+            .ToLookup(static par => par.FaseCodigo, static par => par.Item, StringComparer.Ordinal);
+        IEnumerable<Declarado> dasFases = configuracao.Cronograma.CronogramaFases.SelectMany(fase => fase.Produtos
+            .Select(produto => DeclaradoDaFase(fase, produto)).Concat(dasEtapas[fase.Codigo])
+            .Where(item => alcance.VeOItemPrevisto(fase.Id, item.DecideClassificacao)));
+        return [.. dasFases.Concat(alcance.AlcancaOProcessoInteiro ? dasEtapas[null] : []).Select(static item => item.Item).Distinct()];
     }
 
     private static Declarado DeclaradoDaFase(FaseCronograma fase, ProdutoDaFase produto) =>
@@ -106,27 +110,38 @@ internal static class ProjecaoDosProdutosPrevistos
         return new ProdutosPrevistosDoProcessoDto(
             leitura.Vigente.NumeroDaVersao,
             PoliticaDeDivulgacaoDaVersao(configuracao),
-            [.. configuracao.Cronograma.CronogramaFases.Where(f => alcance.AlcancaAFase(f.Id)).OrderBy(static f => f.Ordem).Select(f => Fase(f, contexto))],
-            alcance.AlcancaOProcessoInteiro ? EtapasDaFase(null, contexto) : []);
+            Fases(configuracao, contexto),
+            alcance.AlcancaOProcessoInteiro ? EtapasDaFase(null, contexto, static _ => true) : []);
     }
+
+    // A fase alcançada inteira aparece mesmo sem item; a alcançada só pela classificação, quando algum item dela ou de etapa dela a decide.
+    private static List<FaseComProdutosPrevistosDto> Fases(ConfiguracaoPublicada configuracao, Contexto contexto) =>
+        [.. configuracao.Cronograma.CronogramaFases.OrderBy(static f => f.Ordem)
+            .Select(f => Fase(f, contexto))
+            .Where(f => contexto.Alcance.AlcancaAFase(f.Id) || f.Produtos.Count > 0 || f.Etapas.Count > 0)];
 
     /// <summary>O que foi lido para projetar, os preliminares que aceitam ciclo novo e o que a pessoa alcança.</summary>
     private sealed record Contexto(
         LeituraDosProdutosPrevistos Leitura, IReadOnlySet<IdentidadeDoItemDoEdital> PreliminaresComCicloAberto, AlcanceDasPublicacoes Alcance);
 
-    private static List<EtapaComProdutosPrevistosDto> EtapasDaFase(string? faseCodigo, Contexto contexto) =>
+    private static List<EtapaComProdutosPrevistosDto> EtapasDaFase(string? faseCodigo, Contexto contexto, Func<Declarado, bool> alcancaOItem) =>
         [.. contexto.Leitura.Vigente.Configuracao.Avaliacao.Etapas.Where(e => string.Equals(e.FaseCodigo, faseCodigo, StringComparison.Ordinal))
             .OrderBy(static e => e.Ordem).ThenBy(static e => e.Nome, StringComparer.Ordinal)
-            .Select(e => Etapa(e, contexto))];
+            .Select(e => Etapa(e, contexto, alcancaOItem))];
 
-    private static EtapaComProdutosPrevistosDto Etapa(EtapaProcesso etapa, Contexto contexto) =>
-        new(etapa.Id, etapa.Nome, etapa.Ordem, [.. etapa.Produtos.Select(p => Produto(DeclaradoDaEtapa(etapa, p), contexto))]);
+    private static EtapaComProdutosPrevistosDto Etapa(EtapaProcesso etapa, Contexto contexto, Func<Declarado, bool> alcancaOItem) =>
+        new(etapa.Id, etapa.Nome, etapa.Ordem,
+            [.. etapa.Produtos.Select(p => DeclaradoDaEtapa(etapa, p)).Where(alcancaOItem).Select(item => Produto(item, contexto))]);
 
-    private static FaseComProdutosPrevistosDto Fase(FaseCronograma fase, Contexto contexto) =>
-        new(fase.Id, fase.Codigo, fase.Ordem,
-            [.. fase.Produtos.Select(p => Produto(DeclaradoDaFase(fase, p), contexto))],
-            EtapasDaFase(fase.Codigo, contexto),
+    private static FaseComProdutosPrevistosDto Fase(FaseCronograma fase, Contexto contexto)
+    {
+        bool AlcancaOItem(Declarado item) => contexto.Alcance.VeOItemPrevisto(fase.Id, item.DecideClassificacao);
+
+        return new(fase.Id, fase.Codigo, fase.Ordem,
+            [.. fase.Produtos.Select(p => DeclaradoDaFase(fase, p)).Where(AlcancaOItem).Select(item => Produto(item, contexto))],
+            [.. EtapasDaFase(fase.Codigo, contexto, AlcancaOItem).Where(e => contexto.Alcance.AlcancaAFase(fase.Id) || e.Produtos.Count > 0)],
             ProjecaoDaFaseDoCronograma.ProjetarUnidadeResponsavel(fase.UnidadeResponsavel), contexto.Alcance.PodePublicarNaFase(fase.Id));
+    }
 
     /// <summary>
     /// A política de divulgação do certame como a versão congelou, e não como o cadastro está hoje.

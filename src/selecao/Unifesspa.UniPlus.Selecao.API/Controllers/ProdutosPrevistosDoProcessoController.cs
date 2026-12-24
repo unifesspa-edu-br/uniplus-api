@@ -47,7 +47,8 @@ public sealed class ProdutosPrevistosDoProcessoController : ControllerBase
     /// <summary>
     /// Lista os itens previstos no edital vigente, agrupados pela fase do cronograma. Cada item diz
     /// se está aberto ou publicado e, quando não pode ser publicado agora, o motivo. Quem acompanha o processo na
-    /// unidade dona recebe todas as fases; quem publica os documentos de uma fase na unidade dela recebe só essa fase.
+    /// unidade dona recebe todas as fases; quem publica os documentos de uma fase na unidade dela recebe só essa fase; e quem
+    /// consulta a classificação na unidade da fase recebe só os itens que a decidem.
     /// </summary>
     [HttpGet]
     [EndpointName("ListarPublicacoesPrevistasDoProcesso")]
@@ -56,7 +57,7 @@ public sealed class ProdutosPrevistosDoProcessoController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound,
-            Description = "O processo não existe, ou a pessoa não o acompanha nem publica na unidade de alguma fase dele (uniplus.selecao.processo_seletivo.nao_encontrado).")]
+            Description = "O processo não existe, ou a pessoa não o acompanha, nem publica ou consulta a classificação na unidade de alguma fase dele (uniplus.selecao.processo_seletivo.nao_encontrado).")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> Listar(Guid processoSeletivoId, CancellationToken cancellationToken)
