@@ -34,8 +34,8 @@ public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, Bus
             return Result<DevolucaoLiberada>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
         }
 
-        AvaliacaoDaConvocacao? avaliacao = await busca.EncontrarAsync(
-            command.AtoAutorizado, command.ProcessoSeletivoId, command.AvaliacaoId, cancellationToken).ConfigureAwait(false);
+        AvaliacaoDaConvocacao? avaliacao = (await busca.EncontrarAsync(
+            command.AtoAutorizado, command.ProcessoSeletivoId, command.AvaliacaoId, cancellationToken).ConfigureAwait(false))?.Avaliacao;
         return avaliacao is null
             ? Result<DevolucaoLiberada>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada())
             : await ConferirCadastroAsync(command, relido, preparada, avaliacao, instante, cancellationToken).ConfigureAwait(false);

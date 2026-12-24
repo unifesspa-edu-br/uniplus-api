@@ -43,7 +43,7 @@ internal static class AssuncaoNaTransacaoDeTeste
         AssumirCadastroCommand comando = new(cenario.ProcessoId, await AtoAsync(configuracoes, cenario), cadastro);
         return await AssumirCadastroCommandHandler.Handle(comando,
             new(processos, ApoioDoBloqueioDaBanca.Repositorio(transacao, ApoioDoBloqueioDaBanca.EsperaMaxima), designacoes, avaliacoes),
-            new(new(Verificador(), designacoes), new(processos, configuracoes, avaliacoes, Inicio(transacao, processos)), avaliacoes, unidade),
+            new(new(Verificador(), designacoes), new(processos, new(avaliacoes, configuracoes), avaliacoes, Inicio(transacao, processos)), avaliacoes, unidade),
             new AutoriaDoAto(Usuario(pessoa), TimeProvider.System), CancellationToken.None);
     }
 
