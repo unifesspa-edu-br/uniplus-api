@@ -12,6 +12,7 @@ public sealed class PermissoesDasBancasTests
     [Theory]
     [InlineData(PermissaoSelecao.BancasDesignar, "selecao:bancas:designar", ClassificacaoDeProtecao.Pessoal)]
     [InlineData(PermissaoSelecao.BancasConsultar, "selecao:bancas:consultar", ClassificacaoDeProtecao.Pessoal)]
+    [InlineData(PermissaoSelecao.BancasIndicar, "selecao:bancas:indicar", ClassificacaoDeProtecao.Sensivel)]
     public void Catalogo_PermissaoDaBanca_ExigeUnidadeEProtecao(PermissaoSelecao permissao, string codigo, ClassificacaoDeProtecao classificacao)
     {
         DefinicaoDePermissao definicao = CatalogoDePermissoes<PermissaoSelecao>.Obter(permissao);
