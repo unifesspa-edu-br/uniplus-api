@@ -289,7 +289,11 @@ public static class AcessoAoProcesso
             : await verificador.ExigirAsync(permissao.Requisito, resource.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<ResultadoDoAcesso> ExigirNaUnidadeDaFaseAsync(
+    /// <summary>
+    /// Decide na unidade que conduz a fase. Sem fase não há unidade em que decidir: nega, e nada se consulta nem se registra.
+    /// </summary>
+    /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
+    internal static async Task<ResultadoDoAcesso> ExigirNaUnidadeDaFaseAsync(
         IVerificadorDeAcesso verificador,
         UnidadeDaFase? fase,
         Guid processoId,

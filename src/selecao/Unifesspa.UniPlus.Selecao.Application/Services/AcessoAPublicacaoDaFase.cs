@@ -38,12 +38,8 @@ public sealed class AcessoAPublicacaoDaFase(IVerificadorDeAcesso verificador, IU
 
         UnidadeDaFase? fase = await fases.DoItemPrevistoAsync(processoId, itemPrevistoId, cancellationToken).ConfigureAwait(false);
 
-        // Sem fase não há unidade em que decidir, e nada se consulta nem se registra.
-        return fase is null
-            ? ResultadoDoAcesso.Negado
-            : await verificador
-                .ExigirAsync(PermissaoSelecao.DocumentosDaFasePublicar.Requisito, AcessoAoProcesso.ResourceDaFase(fase, processoId), cancellationToken)
-                .ConfigureAwait(false);
+        return await AcessoAoProcesso.ExigirNaUnidadeDaFaseAsync(
+            verificador, fase, processoId, PermissaoSelecao.DocumentosDaFasePublicar.Requisito, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A mesma decisão de <see cref="DecidirAsync"/>, com a recusa que o comando devolve.</summary>
