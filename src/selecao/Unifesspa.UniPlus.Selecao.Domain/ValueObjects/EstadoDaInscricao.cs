@@ -22,6 +22,13 @@ public sealed record EstadoDaInscricao
     public static EstadoDaInscricao Reidratar(SituacaoInscricao situacao, string? numeroInscricao, CancelamentoDaInscricao? cancelamento) =>
         new(situacao, numeroInscricao, cancelamento);
 
+    /// <summary>A inscrição cancelada não muda mais nem é analisada: para se inscrever de novo, inicia-se outra.</summary>
+    internal static DomainError? RecusaDaCancelada(SituacaoInscricao situacao) => situacao == SituacaoInscricao.Cancelada
+        ? new DomainError(
+            InscricaoErrorCodes.InscricaoCancelada,
+            "Esta inscrição foi cancelada e não pode mais ser alterada. Para participar, inicie uma nova inscrição.")
+        : null;
+
     /// <summary>A inscrição cancelada não tem comprovante para exibir nem imprimir; os já emitidos ficam preservados, sem exibição.</summary>
     public DomainError? ConferirComprovanteEmitivel() => Situacao == SituacaoInscricao.Cancelada
         ? new DomainError(InscricaoErrorCodes.ComprovanteDeInscricaoCancelada, "Esta inscrição foi cancelada e não tem comprovante para exibir nem imprimir.")

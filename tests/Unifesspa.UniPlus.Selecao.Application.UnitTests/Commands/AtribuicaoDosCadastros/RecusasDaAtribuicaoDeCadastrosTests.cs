@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -196,6 +197,24 @@ public sealed class RecusasDaAtribuicaoDeCadastrosTests
 
         resultado.IsFailure.Should().Be(recusa);
         if (recusa) resultado.Error!.Message.Should().Be("Esta atribuição passa do limite de 1 cadastro em análise por pessoa nesta banca.");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_CadastroJaComParecer_RecusaNaPosicaoDeleComOuSemDestino(bool comDestino)
+    {
+        CenarioDaAtribuicaoDeTeste cenario = new();
+        if (!comDestino) cenario.DesignacaoId = null;
+        DesignacaoNaBanca quemConcluiu = cenario.Designacao("outra");
+        AvaliacaoDaConvocacao concluido = cenario.NovoCadastro(quemConcluiu);
+        ParecerDaBancaDeTeste.Concluir(concluido, quemConcluiu, CenarioDaAtribuicaoDeTeste.Instante);
+
+        Result<CadastrosAtribuidosDto> resultado = await cenario.AtribuirAsync(cenario.NovoCadastro().Id, concluido.Id);
+
+        (string? Campo, string Codigo) jaConcluida = ("avaliacaoIds[1]", AvaliacaoDaConvocacaoErrorCodes.JaConcluida);
+        await ConferirSemGravarAsync(cenario, resultado,
+            comDestino ? [jaConcluida] : [("designacaoId", CodigosDeValidacao.Obrigatorio), jaConcluida]);
     }
 
     [Fact]

@@ -1,12 +1,14 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 
 /// <summary>O cadastro que alguém abriu, com a banca como ela está na versão da configuração que a chamada segue.</summary>
 /// <param name="Versao">A versão que a chamada segue; a retificação posterior não a muda.</param>
@@ -23,6 +25,17 @@ internal sealed record ConteudoDoCadastro(
 
     /// <summary>Os dados calculados pelo sistema que a etapa analisa, por pessoa.</summary>
     internal required IReadOnlyList<DadosCalculadosDaPessoaDto> DadosCalculados { get; init; }
+
+    /// <summary>Os mesmos motivos, como a conferência do parecer os compara.</summary>
+    internal IReadOnlyList<MotivoDoParecer> MotivosDoParecer() =>
+        [.. Motivos.Select(static motivo => new MotivoDoParecer(motivo.MotivoDeDecisaoId, Sentido(motivo)))];
+
+    internal IReadOnlyList<string> ChavesDeConferencia() => [.. ItensDeConferencia.Select(static item => item.Chave)];
+
+    private static SentidoDoMotivo Sentido(MotivoParaDecidirDto motivo) =>
+        CatalogoDe<SentidoDoMotivo>.TentarObter(motivo.Sentido.Codigo, out SentidoDoMotivo sentido)
+            ? sentido
+            : throw new InvalidOperationException("O motivo lido não tem um sentido conhecido.");
 }
 
 /// <summary>Responde, a partir da banca, o que ela lê de um cadastro além do que a lista já mostra.</summary>
@@ -40,8 +53,8 @@ public sealed class ConteudoLidoPelaBanca(
             : Result<ConteudoDoCadastro>.Success(
                 new(await MotivosAsync(cadastro, cancellationToken).ConfigureAwait(false), aConferir.Value!, dosDocumentos.Value!)
                 {
-                    DadosDeclarados = SecoesDeclaradasDoCadastro.Montar(cadastro.Versao, dosDocumentos.Value!.DadosLidos),
-                    DadosCalculados = DadosCalculadosDoCadastro.Montar(cadastro.Versao, dosDocumentos.Value!.DadosLidos),
+                    DadosDeclarados = SecoesDeclaradasDoCadastro.Montar(cadastro.Versao, dosDocumentos.Value!.Lido.DadosLidos),
+                    DadosCalculados = DadosCalculadosDoCadastro.Montar(cadastro.Versao, dosDocumentos.Value!.Lido.DadosLidos),
                 });
     }
 

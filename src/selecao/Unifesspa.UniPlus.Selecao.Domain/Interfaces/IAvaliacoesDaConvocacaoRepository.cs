@@ -14,6 +14,12 @@ public interface IAvaliacoesDaConvocacaoRepository
     Task TravarAsync(IReadOnlyCollection<Guid> avaliacaoIds, Guid bancaId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Bloqueia em modo compartilhado, até o fim da transação, as avaliações da inscrição em todas as bancas: quem reenvia documentos
+    /// espera o parecer em andamento, e o parecer espera o reenvio em andamento.
+    /// </summary>
+    Task TravarDaInscricaoParaLeituraAsync(Guid inscricaoId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// A atribuição que vale para cada avaliação da banca, nula na que ninguém recebeu, sem carregar a avaliação para alterar. A que não
     /// existe ou é de outra banca fica fora do resultado.
     /// </summary>
@@ -36,4 +42,19 @@ public interface IAvaliacoesDaConvocacaoRepository
 
     /// <summary>Inclui o registro do histórico na transação atual, sem confirmá-la.</summary>
     void Adicionar(AtribuicaoDaAvaliacao atribuicao);
+
+    /// <summary>
+    /// O último parecer registrado para a avaliação, mesmo que o cadastro tenha sido devolvido depois, com os documentos e sem o
+    /// carregar para alterar; nulo quando não há.
+    /// </summary>
+    Task<ParecerDaBanca?> ObterUltimoParecerAsync(Guid avaliacaoId, CancellationToken cancellationToken);
+
+    /// <summary>Inclui o parecer e as decisões dele na transação atual, sem confirmá-la.</summary>
+    void AdicionarParecer(ParecerDaBanca parecer);
+
+    /// <summary>
+    /// A versão da linha da avaliação no banco, a do controle de concorrência, como foi lida ou gravada por último. Só vale para a
+    /// avaliação carregada para alterar.
+    /// </summary>
+    uint ObterVersaoDaLinha(AvaliacaoDaConvocacao avaliacao);
 }

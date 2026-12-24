@@ -111,10 +111,11 @@ public sealed class DadosDeclaradosDoCadastroTests
         CadastroALer cadastro = await ConvocarAsync(_cenario, PorMembro(grupo, _cenario.Etapa.Id, ClassificacaoDeProtecao.Sensivel,
             (dado, dado is Cpf or CpfDoDependente ? cpf : "Pessoa de teste")));
 
-        ItensDoCadastro lido = await _cenario.ListarItensAsync(cadastro);
+        ItensDoCadastro itens = await _cenario.ListarItensAsync(cadastro);
+        DadosAnalisadosLidos lidos = itens.Lido.DadosLidos;
 
-        (lido.Itens.Single().Indefinida, lido.DadosLidos.Respostas.DoCandidato.Count + lido.DadosLidos.Respostas.PorGrupo.Count).Should().Be((false, 1));
-        SecoesDeclaradasDoCadastro.Montar(cadastro.Cadastro.Versao, lido.DadosLidos).Should().BeEmpty();
+        (itens.Itens.Single().Indefinida, lidos.Respostas.DoCandidato.Count + lidos.Respostas.PorGrupo.Count).Should().Be((false, 1));
+        SecoesDeclaradasDoCadastro.Montar(cadastro.Cadastro.Versao, lidos).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A pessoa da família aparece com a referência e o rótulo dos documentos dela, na numeração de todas as informadas")]
@@ -157,7 +158,7 @@ public sealed class DadosDeclaradosDoCadastroTests
     {
         _cenario.Processo.Responder(Deficiencia, "FISICA");
         CadastroALer cadastro = await ConvocarAsync(_cenario, DaEtapa(ClassificacaoDeProtecao.Sensivel, (Deficiencia, "FISICA")));
-        DadosAnalisadosLidos lidos = (await _cenario.ListarItensAsync(cadastro)).DadosLidos;
+        DadosAnalisadosLidos lidos = (await _cenario.ListarItensAsync(cadastro)).Lido.DadosLidos;
 
         IReadOnlyList<SecaoDeclaradaDto> secoes = SecoesDeclaradasDoCadastro.Montar(
             cadastro.Cadastro.Versao, lidos with { Permissoes = DecisoesDaProjecao.Vazia });

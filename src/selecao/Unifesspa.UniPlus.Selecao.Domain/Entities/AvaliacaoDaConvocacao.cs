@@ -13,7 +13,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class AvaliacaoDaConvocacao : IIdentificavel
 {
     private static readonly Expression<Func<AvaliacaoDaConvocacao, SituacaoDoCadastroNaBanca>> CalculoDaSituacao = avaliacao =>
-        avaliacao.DesignacaoId == null ? SituacaoDoCadastroNaBanca.Disponivel : SituacaoDoCadastroNaBanca.EmAnalise;
+        avaliacao.ParecerVigenteId != null ? SituacaoDoCadastroNaBanca.Concluida
+        : avaliacao.DesignacaoId == null ? SituacaoDoCadastroNaBanca.Disponivel
+        : SituacaoDoCadastroNaBanca.EmAnalise;
 
     private static readonly Func<AvaliacaoDaConvocacao, SituacaoDoCadastroNaBanca> CalcularSituacao = CalculoDaSituacao.Compile();
 
@@ -64,18 +66,17 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         return TornarVigente(atribuicao);
     }
 
+    /// <summary>A recusa de atribuir o cadastro que já tem parecer, qualquer que seja o destino, ou nula quando ele não tem.</summary>
+    public DomainError? RecusaPorParecerRegistrado() => ParecerVigenteId is null ? null : AvaliacaoDaConvocacaoErrors.JaConcluida();
+
     /// <summary>
     /// A recusa de passar a outra pessoa o cadastro que já tem parecer, ou a quem já o tem; nula nos outros casos. Não altera a avaliação.
     /// </summary>
     public DomainError? RecusaParaAtribuir(DesignacaoNaBanca destino)
     {
         ArgumentNullException.ThrowIfNull(destino);
-        if (ParecerVigenteId is not null)
-        {
-            return AvaliacaoDaConvocacaoErrors.JaConcluida();
-        }
-
-        return DesignacaoId == destino.Id ? AvaliacaoDaConvocacaoErrors.JaComAPessoaEscolhida() : null;
+        return RecusaPorParecerRegistrado()
+            ?? (DesignacaoId == destino.Id ? AvaliacaoDaConvocacaoErrors.JaComAPessoaEscolhida() : null);
     }
 
     /// <summary>
@@ -90,11 +91,8 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
             : TornarVigente(AtribuicaoDaAvaliacao.DeQuemConduz(this, destino, quemAtribui, justificativa, instante));
 
     /// <summary>A recusa de quem quer registrar o parecer sem ter o cadastro, ou nula quando o tem. Não altera a avaliação.</summary>
-    public DomainError? RecusaParaConcluir(DesignacaoNaBanca designacao)
-    {
-        ArgumentNullException.ThrowIfNull(designacao);
-        return DesignacaoId == designacao.Id ? null : AvaliacaoDaConvocacaoErrors.NaoAtribuidaAVoce();
-    }
+    public DomainError? RecusaParaConcluir(Guid designacaoId) =>
+        DesignacaoId == designacaoId ? null : AvaliacaoDaConvocacaoErrors.NaoAtribuidaAVoce();
 
     /// <summary>
     /// Quem tem o cadastro registra o parecer, que passa a ser o vigente e substitui o último. Devolve o registro, que quem chama grava
@@ -111,7 +109,7 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
     {
         ArgumentNullException.ThrowIfNull(designacao);
         ConferirUltimoParecer(ultimoParecer);
-        if (RecusaParaConcluir(designacao) is { } recusa)
+        if (RecusaParaConcluir(designacao.Id) is { } recusa)
         {
             return Result<ParecerDaBanca>.Failure(recusa);
         }

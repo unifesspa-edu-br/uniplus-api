@@ -10,4 +10,7 @@ public enum SituacaoDoCadastroNaBanca
 
     [CodigoDeContrato("EM_ANALISE", "Em análise", Descricao = "Uma pessoa avaliadora está com o cadastro.")]
     EmAnalise = 2,
+
+    [CodigoDeContrato("CONCLUIDA", "Concluída", Descricao = "A pessoa avaliadora registrou o parecer sobre o cadastro.")]
+    Concluida = 3,
 }

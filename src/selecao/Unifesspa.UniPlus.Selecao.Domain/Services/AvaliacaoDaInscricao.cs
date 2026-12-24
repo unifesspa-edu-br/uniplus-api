@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Services;
 
-using System.Collections.Frozen;
 using System.Text.Json;
 
 using Entities;
@@ -62,15 +61,16 @@ public static class AvaliacaoDaInscricao
     }
 
     /// <summary>A situação de cada documento, por pessoa, sobre um formulário já avaliado.</summary>
+    /// <param name="deFasePosterior">As exigências que dependem de um dado que só se conhece em fase posterior.</param>
     internal static Result<IReadOnlyList<DocumentoAvaliado>> AvaliarDocumentos(
         RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario,
-        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes)
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, IReadOnlySet<Guid> deFasePosterior)
     {
-        Result<ResultadoDaComprovacao> comprovacao = AvaliarComprovacao(regras, formulario, apresentacoes);
+        Result<ResultadoDaComprovacao> comprovacao = AvaliarComprovacao(regras, formulario, apresentacoes, deFasePosterior);
         return comprovacao.IsFailure
             ? Result<IReadOnlyList<DocumentoAvaliado>>.Failure(comprovacao.Error!)
             : Result<IReadOnlyList<DocumentoAvaliado>>.Success(
-                ColetarDocumentos(regras, formulario, comprovacao.Value!, FrozenSet<Guid>.Empty));
+                ColetarDocumentos(regras, formulario, comprovacao.Value!, deFasePosterior));
     }
 
     /// <summary>Avalia as regras de comprovação pelos documentos enviados, com os dados e as ocorrências visíveis do formulário já avaliado.</summary>

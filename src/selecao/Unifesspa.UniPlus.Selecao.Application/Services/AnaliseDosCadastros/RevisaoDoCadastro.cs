@@ -3,9 +3,13 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
 /// <summary>
 /// O <c>ETag</c> do cadastro que quem avalia abriu. Muda quando a avaliação muda (atribuição, parecer ou devolução) e quando a pessoa
-/// convocada envia os documentos de novo. A consulta e as operações sobre o cadastro usam esta função, para que o valor lido seja o conferido.
+/// convocada envia de novo documentos ou respostas de que o cadastro foi lido. A consulta e as operações sobre o cadastro usam esta função, para que o valor lido seja o conferido.
 /// </summary>
 public static class RevisaoDoCadastro
 {
@@ -13,10 +17,10 @@ public static class RevisaoDoCadastro
     private const int BytesDoIdentificador = 16;
 
     /// <summary>
-    /// O valor do cabeçalho, com as aspas: o SHA-256 da versão da avaliação e dos comprovantes vigentes, em qualquer ordem.
+    /// O valor do cabeçalho, com as aspas: o SHA-256 da versão da avaliação e dos comprovantes de que o cadastro foi lido, em qualquer ordem.
     /// </summary>
     /// <param name="versaoDaAvaliacao">A versão da linha da avaliação no banco, a mesma do controle de concorrência.</param>
-    /// <param name="comprovantesVigentes">Os identificadores dos comprovantes que valem para o cadastro; vazio quando não houve envio.</param>
+    /// <param name="comprovantesVigentes">Os identificadores dos comprovantes que trouxeram os documentos e as respostas lidos; vazio quando não houve envio.</param>
     public static string ETagDe(uint versaoDaAvaliacao, IReadOnlyCollection<Guid> comprovantesVigentes)
     {
         ArgumentNullException.ThrowIfNull(comprovantesVigentes);
@@ -30,5 +34,30 @@ public static class RevisaoDoCadastro
         }
 
         return $"\"{Convert.ToHexStringLower(SHA256.HashData(conteudo))}\"";
+    }
+
+    /// <summary>
+    /// Recusa a operação que não informa qual versão do cadastro leu. O curinga <c>*</c> não informa: aceitá-lo gravaria sobre um
+    /// cadastro que a pessoa não viu.
+    /// </summary>
+    public static Result ExigirPrecondicao(PrecondicaoIfMatch precondicao)
+    {
+        ArgumentNullException.ThrowIfNull(precondicao);
+        return precondicao.Presente && precondicao != PrecondicaoIfMatch.Curinga
+            ? Result.Success()
+            : Result.Failure(AvaliacaoDaConvocacaoErrors.PrecondicaoRequerida());
+    }
+
+    /// <summary>A recusa quando a versão informada falta ou não é a atual; nula quando é.</summary>
+    internal static DomainError? RecusaDaPrecondicao(
+        PrecondicaoIfMatch precondicao, uint versaoDaAvaliacao, IReadOnlyCollection<Guid> comprovantesVigentes)
+    {
+        Result exigida = ExigirPrecondicao(precondicao);
+        if (exigida.IsFailure)
+        {
+            return exigida.Error;
+        }
+
+        return precondicao.Casa(ETagDe(versaoDaAvaliacao, comprovantesVigentes)) ? null : AvaliacaoDaConvocacaoErrors.PrecondicaoFalhou();
     }
 }

@@ -108,7 +108,7 @@ public sealed class DocumentosQueAEtapaAnalisaTests
         RegraDeComprovacao exigencia = Exigir(Etapa, ClassificacaoDeProtecao.Pessoal, (Escola, "PUBLICA"));
         ConfiguracaoPublicada configuracao = Configuracao(exigencia);
         DadosQueAEtapaAnalisa daEtapa = new(ExibicaoDeTeste.Quando(Deficiencia, Operador.Igual, "FISICA"),
-            ExigenciasDaBanca.SoDaEtapa(configuracao, Etapa), configuracao, SemCalculados);
+            ExigenciasDaBanca.SoDaEtapa(configuracao, Etapa), configuracao, SemCalculados, FasePosteriorDeTeste.Nenhuma(configuracao));
 
         DocumentosDaEtapa apurados = daEtapa.ApurarComDocumentos(
             deficiencia is null ? Respondido((Escola, "PUBLICA")) : Respondido((Escola, "PUBLICA"), (Deficiencia, deficiencia)), Nada).Value!;
@@ -126,7 +126,7 @@ public sealed class DocumentosQueAEtapaAnalisaTests
         RegraDeComprovacao deOutraEtapa = Exigir(OutraEtapa, ClassificacaoDeProtecao.Pessoal);
         ConfiguracaoPublicada configuracao = Configuracao(Exigir(Etapa, ClassificacaoDeProtecao.Pessoal), deOutraEtapa);
         DadosQueAEtapaAnalisa daEtapa = new(ExibicaoDeTeste.Quando(Deficiencia, Operador.Igual, "FISICA"),
-            ExigenciasDaBanca.SoDaEtapa(configuracao, Etapa), configuracao, SemCalculados);
+            ExigenciasDaBanca.SoDaEtapa(configuracao, Etapa), configuracao, SemCalculados, FasePosteriorDeTeste.Nenhuma(configuracao));
 
         DocumentosDaEtapa apurados = daEtapa.ApurarComDocumentos(Respondido((Deficiencia, deficiencia)), Nada).Value!;
 
@@ -158,7 +158,7 @@ public sealed class DocumentosQueAEtapaAnalisaTests
     private static DadosQueAEtapaAnalisa DaEtapa(params RegraDeComprovacao[] exigencias)
     {
         ConfiguracaoPublicada configuracao = Configuracao(exigencias);
-        return new(null, ExigenciasDaBanca.SoDaEtapa(configuracao, Etapa), configuracao, SemCalculados);
+        return new(null, ExigenciasDaBanca.SoDaEtapa(configuracao, Etapa), configuracao, SemCalculados, FasePosteriorDeTeste.Nenhuma(configuracao));
     }
 
     private static ConfiguracaoPublicada Configuracao(params RegraDeComprovacao[] exigencias) => ConfiguracaoPublicadaDeTeste.ComExigencias(

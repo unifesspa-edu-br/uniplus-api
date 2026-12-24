@@ -6,13 +6,16 @@ using Microsoft.AspNetCore.Mvc;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
+using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>Consulta dos cadastros que uma banca de etapa recebeu para avaliar.</summary>
@@ -94,6 +97,7 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "cadastro-da-banca-aberto", Versions = [1])]
     [ProducesResponseType(typeof(CadastroAbertoDto), StatusCodes.Status200OK)]
+    [EmiteETag(Descricao = "Versão do cadastro lido, a informar no If-Match do registro do parecer.")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -103,14 +107,14 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     {
         Result<CadastroAbertoDto> cadastro = await queryBus.Send(
             new ObterCadastroDaBancaQuery(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), avaliacaoId), cancellationToken).ConfigureAwait(false);
-        return cadastro.IsSuccess ? Ok(cadastro.Value) : cadastro.ToActionResult(mapper);
+        return cadastro.IsSuccess ? ComAVersao(cadastro.Value!) : cadastro.ToActionResult(mapper);
     }
 
     /// <summary>
     /// Emite o endereço temporário para abrir um arquivo do cadastro, para quem o avalia ou para quem conduz a banca. Só abre os arquivos
     /// que a consulta do cadastro mostra. O arquivo que não existe, o de outra inscrição, o que não cabe à banca e o que a pessoa não pode abrir
     /// respondem o mesmo 404. O endereço vale por 300 segundos: peça um novo a cada abertura e não o guarde. Cada abertura fica no
-    /// registro de acessos.
+    /// registro de acessos. Com <c>forma=PARA_VER</c>, o navegador exibe PDF, JPEG e PNG e baixa os demais; sem o parâmetro, baixa.
     /// </summary>
     [HttpGet("avaliacoes/{avaliacaoId:guid}/arquivos/{arquivoId:guid}/acesso")]
     [EndpointName("ObterAcessoAoArquivoDaAvaliacao")]
@@ -118,16 +122,31 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "acesso-arquivo-da-avaliacao", Versions = [1])]
     [ProducesResponseType(typeof(AcessoArquivoDoCandidatoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
-    public async Task<IActionResult> ObterAcessoAoArquivo(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, Guid avaliacaoId,
-        Guid arquivoId, CancellationToken cancellationToken)
+    public async Task<IActionResult> ObterAcessoAoArquivo(Guid processoSeletivoId, Guid avaliacaoId, Guid arquivoId,
+        [FromQuery, AceitaCodigosDe<FormaDeEntregaDoArquivo>] string? forma, CancellationToken cancellationToken)
     {
+        Result<FormaDeEntregaDoArquivo> entrega = FormaDeEntregaPedida.Ler(forma);
+        if (entrega.IsFailure) return entrega.ToActionResult(mapper);
         Result<AcessoArquivoDoCandidatoDto> acesso = await queryBus.Send(new ObterAcessoAoArquivoDaAvaliacaoQuery(
-            processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), avaliacaoId, arquivoId), cancellationToken).ConfigureAwait(false);
+            processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), avaliacaoId, arquivoId, entrega.Value), cancellationToken).ConfigureAwait(false);
         return acesso.IsSuccess ? Ok(acesso.Value) : acesso.ToActionResult(mapper);
     }
+
+    private OkObjectResult ComAVersao(CadastroAbertoDto cadastro)
+    {
+        Response.Headers.ETag = cadastro.ETag;
+        return Ok(cadastro with { ImpedimentosDoParecer = [.. cadastro.ImpedimentosDoParecer.Select(ComCodigoPublico)] });
+    }
+
+    // A aplicação nomeia a recusa como o domínio; a resposta leva o mesmo código que a recusa do registro levaria.
+    private ImpedimentoDoParecerDto ComCodigoPublico(ImpedimentoDoParecerDto impedimento) => impedimento with
+    {
+        Codigo = DomainErrorProblemDetailsFactory.CodigoPublicoDe(impedimento.Codigo, mapper),
+    };
 }

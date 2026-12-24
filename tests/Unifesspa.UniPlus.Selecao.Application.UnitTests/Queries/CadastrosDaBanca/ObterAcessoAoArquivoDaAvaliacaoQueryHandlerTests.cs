@@ -49,6 +49,23 @@ public sealed class ObterAcessoAoArquivoDaAvaliacaoQueryHandlerTests
         JsonSerializer.SerializeToElement(acesso, JsonSerializerOptions.Web).EnumerateObject().Select(static campo => campo.Name).Should().Equal("url", "expiraEm");
         await _cenario.Armazenamento.Received(1).GerarUrlLeituraAsync(
             arquivo.ChaveDefinitiva!, "Arquivo 2.pdf", TimeSpan.FromSeconds(300), Arg.Any<CancellationToken>());
+        await _cenario.Armazenamento.DidNotReceiveWithAnyArgs().GerarUrlDeVisualizacaoAsync(default!, default!, default!, default, default);
+    }
+
+    [Fact(DisplayName = "Para ver, o endereço é emitido com o tipo do arquivo verificado, e não é emitido o de baixar")]
+    public async Task ArquivoMostrado_ParaVer_EmiteComOTipoDoArquivo()
+    {
+        RegraDeComprovacao regra = DaEtapa();
+        CadastroRecebido cadastro = Receber(regra);
+        ArquivoDaApresentacao arquivo = Entregar(regra).Single();
+
+        AcessoArquivoDoCandidatoDto acesso = (await _cenario.AbrirArquivoAsync(
+            cadastro.Avaliacao.Id, arquivo.Id, forma: FormaDeEntregaDoArquivo.ParaVer)).Value!;
+
+        acesso.Url.Should().Be(new Uri(Endereco));
+        await _cenario.Armazenamento.Received(1).GerarUrlDeVisualizacaoAsync(
+            arquivo.ChaveDefinitiva!, "Arquivo 1.pdf", "application/pdf", TimeSpan.FromSeconds(300), Arg.Any<CancellationToken>());
+        await _cenario.Armazenamento.DidNotReceiveWithAnyArgs().GerarUrlLeituraAsync(default!, default!, default, default);
     }
 
     [Fact(DisplayName = "O acesso é registrado antes de ler os documentos do cadastro e de emitir o endereço")]
@@ -203,18 +220,20 @@ public sealed class ObterAcessoAoArquivoDaAvaliacaoQueryHandlerTests
         await _cenario.Reader.DidNotReceiveWithAnyArgs().ObterAsync(default!, default, default);
     }
 
-    [Fact(DisplayName = "O log diz quem abriu e qual arquivo, sem o endereço, o nome, a chave nem o resumo do conteúdo")]
-    public async Task Log_SemEnderecoNomeChaveNemResumo()
+    [Theory(DisplayName = "O log diz quem abriu, qual arquivo e a forma pedida, sem o endereço, o nome, a chave nem o resumo do conteúdo")]
+    [InlineData(FormaDeEntregaDoArquivo.ParaBaixar)]
+    [InlineData(FormaDeEntregaDoArquivo.ParaVer)]
+    public async Task Log_SemEnderecoNomeChaveNemResumo(FormaDeEntregaDoArquivo forma)
     {
         RegraDeComprovacao regra = DaEtapa();
         CadastroRecebido cadastro = Receber(regra);
         ArquivoDaApresentacao arquivo = Entregar(regra).Single();
         LoggerCapturadoDeTeste<ObterAcessoAoArquivoDaAvaliacaoQuery> log = new();
 
-        await _cenario.AbrirArquivoAsync(cadastro.Avaliacao.Id, arquivo.Id, log);
+        await _cenario.AbrirArquivoAsync(cadastro.Avaliacao.Id, arquivo.Id, log, forma);
 
         log.Registros.Should().ContainSingle().Which.Mensagem.Should()
-            .Contain(arquivo.Id.ToString()).And.Contain(CenarioDaConsultaDosCadastros.Pessoa.ContaId)
+            .Contain(arquivo.Id.ToString()).And.Contain(CenarioDaConsultaDosCadastros.Pessoa.ContaId).And.EndWith($"na forma {forma}")
             .And.NotContain("https").And.NotContain("Arquivo 1").And.NotContain(arquivo.ChaveDefinitiva!).And.NotContain(arquivo.HashSha256!);
     }
 
@@ -223,6 +242,7 @@ public sealed class ObterAcessoAoArquivoDaAvaliacaoQueryHandlerTests
     private static CenarioDaConsultaDosCadastros Preparar(CenarioDaConsultaDosCadastros cenario)
     {
         cenario.Armazenamento.GerarUrlLeituraAsync(default!, default!, default, default).ReturnsForAnyArgs(Endereco);
+        cenario.Armazenamento.GerarUrlDeVisualizacaoAsync(default!, default!, default!, default, default).ReturnsForAnyArgs(Endereco);
         return cenario;
     }
 

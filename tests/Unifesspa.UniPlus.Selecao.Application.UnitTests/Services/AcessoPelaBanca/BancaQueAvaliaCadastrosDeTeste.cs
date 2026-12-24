@@ -23,6 +23,9 @@ internal static class BancaQueAvaliaCadastrosDeTeste
             ? banca : throw new InvalidOperationException("A distribuição de teste é inválida.");
     }
 
+    internal static BancaDaEtapa QueConfereEPedeReenvio() => BancaDaEtapa.Criar(Chave("banca_da_etapa"),
+        TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.PreAnaliseDocumental, PapelDaBanca.ConfereEPedeReenvio), AtoIndividual());
+
     internal static ConfiguracaoPublicada Configuracao(params BancaDaEtapa[] bancas) =>
         ConfiguracaoComConsultaAoInepDeTeste.Configuracao([FaseSemHomologacao(Fase, BancaDeHomologacao("banca_da_fase"))],
             Etapa("entrevista", "ENTREVISTA", notaDeOrigemNoEnem: false, Fase, bancas));

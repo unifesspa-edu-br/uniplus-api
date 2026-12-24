@@ -1,6 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 
-/// <summary>Uma exigência de documento como está no comprovante de envio da pessoa convocada.</summary>
+/// <summary>Uma exigência de documento da versão que a chamada segue, diante do que a pessoa convocada apresentou.</summary>
 /// <param name="ExigenciaId">A exigência de documento.</param>
 /// <param name="OcorrenciaId">A referência da pessoa da família no formulário; nula quando a exigência é da própria pessoa candidata.</param>
 /// <param name="EtapaId">A etapa que o edital declara para a exigência; nula quando ele não declara etapa.</param>

@@ -3,9 +3,16 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-/// <summary>Abre um cadastro para quem o avalia ou conduz a banca, com o que a banca usa para decidir.</summary>
-public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadastros projecao, ConteudoLidoPelaBanca conteudos)
+/// <summary>
+/// Abre um cadastro para quem o avalia ou conduz a banca, com o que a banca usa para decidir, o parecer que vale e o que impede agora quem
+/// consulta de registrar outro.
+/// </summary>
+public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadastros projecao, ConteudoLidoPelaBanca conteudos,
+    LeituraDoParecerVigente pareceres, ImpedimentosDoParecer impedimentos)
 {
     internal async Task<Result<CadastroAbertoDto>> AbrirAsync(ObterCadastroDaBancaQuery query, LeitorDosCadastros leitor, CancellationToken cancellationToken)
     {
@@ -13,11 +20,11 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             .ExigirAsync(query.AtoAutorizado, query.AvaliacaoId, leitor, cancellationToken).ConfigureAwait(false);
         return cadastro.IsFailure
             ? Result<CadastroAbertoDto>.Failure(cadastro.Error!)
-            : await MontarAsync(leitor, cadastro.Value!, cancellationToken).ConfigureAwait(false);
+            : await MontarAsync(query.AtoAutorizado, leitor, cadastro.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<CadastroAbertoDto>> MontarAsync(
-        LeitorDosCadastros leitor, CadastroPermitido cadastro, CancellationToken cancellationToken)
+        AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor, CadastroPermitido cadastro, CancellationToken cancellationToken)
     {
         ConfiguracaoVigente versao = cadastro.NaVersao.Versao;
         CadastroDaBancaDto daLista = (await projecao.ProjetarAsync(leitor, [cadastro.Recebido],
@@ -26,16 +33,34 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             .LerAsync(daLista.AvaliacaoId, cadastro.NaVersao, leitor, cancellationToken).ConfigureAwait(false);
         return conteudo.IsFailure
             ? Result<CadastroAbertoDto>.Failure(conteudo.Error!)
-            : Result<CadastroAbertoDto>.Success(Aberto(daLista, conteudo.Value!));
+            : await CompletarAsync(ato, leitor, cadastro.Recebido, daLista, conteudo.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo) =>
-        new(daLista.AvaliacaoId, daLista.Modalidade, daLista.Chamada, daLista.Situacao, daLista.AtribuidaAMim, daLista.AtribuidaA)
+    private async Task<Result<CadastroAbertoDto>> CompletarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor, CadastroRecebido cadastro,
+        CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, CancellationToken cancellationToken)
+    {
+        Result<IReadOnlyList<ImpedimentoDoParecerDto>> impedido = await impedimentos
+            .ListarAsync(ato, leitor, cadastro, conteudo.Documentos, cancellationToken).ConfigureAwait(false);
+        if (impedido.IsFailure)
+        {
+            return Result<CadastroAbertoDto>.Failure(impedido.Error!);
+        }
+
+        ParecerVigenteLido? parecer = await pareceres.LerAsync(leitor, cadastro.Avaliacao, cancellationToken).ConfigureAwait(false);
+        string versao = RevisaoDoCadastro.ETagDe(cadastro.VersaoDaAvaliacao, conteudo.Documentos.Lido.ComprovantesDaRevisao);
+        return Result<CadastroAbertoDto>.Success(Aberto(daLista, conteudo, parecer, (versao, impedido.Value!)));
+    }
+
+    private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, ParecerVigenteLido? parecer,
+        (string ETag, IReadOnlyList<ImpedimentoDoParecerDto> Impedimentos) registro) =>
+        new(daLista.AvaliacaoId, daLista.Modalidade, daLista.Chamada, daLista.Situacao, daLista.AtribuidaAMim, daLista.AtribuidaA, registro.ETag)
         {
             MotivosDeDecisao = conteudo.Motivos,
-            ItensDeConferencia = conteudo.ItensDeConferencia,
+            ItensDeConferencia = parecer?.Responder(conteudo.ItensDeConferencia) ?? conteudo.ItensDeConferencia,
+            ParecerVigente = parecer?.ParaQuemLe(conteudo),
             Itens = conteudo.Documentos.Itens,
             EnviadoEm = conteudo.Documentos.EnviadoEm,
+            ImpedimentosDoParecer = registro.Impedimentos,
             DadosDeclarados = conteudo.DadosDeclarados,
             DadosCalculados = conteudo.DadosCalculados,
         };

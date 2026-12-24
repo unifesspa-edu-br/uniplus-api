@@ -44,6 +44,11 @@ internal sealed class EnviosDoCadastro
     /// <summary>Quando foi o último dos envios de <see cref="ComAsRespostas"/>; nulo quando nenhum tem comprovante.</summary>
     internal DateTimeOffset? RespondidoEm => Array.Find(_comprovantes, comprovante => Array.Exists(_alcancados, formulario => EhDoEnvio(comprovante, formulario)))?.Instante;
 
+    /// <summary>O comprovante mais recente de cada envio cujas respostas a leitura usa, de qualquer convocação.</summary>
+    internal IEnumerable<ComprovanteDoEnvio> ComprovantesDasRespostas => _comprovantes
+        .Where(comprovante => Array.Exists(_alcancados, formulario => EhDoEnvio(comprovante, formulario)))
+        .DistinctBy(static comprovante => (comprovante.ConvocacaoId, comprovante.FormularioCodigo));
+
     /// <summary>O comprovante mais recente do envio informado.</summary>
     internal ComprovanteDoEnvio ComprovanteDe(Guid preenchimentoId)
     {

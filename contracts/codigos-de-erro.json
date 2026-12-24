@@ -4767,6 +4767,11 @@
       "titulo": "Pessoa escolhida indisponível"
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.envio_em_andamento",
+      "status": 409,
+      "titulo": "O período de envio ainda não terminou"
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao.filtro_de_situacao_invalido",
       "status": 400,
       "titulo": "Situação do filtro inválida"
@@ -4775,6 +4780,11 @@
       "codigo": "uniplus.selecao.avaliacao.ja_atribuida",
       "status": 409,
       "titulo": "Cadastro já atribuído"
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.ja_concluida",
+      "status": 409,
+      "titulo": "O cadastro já tem parecer"
     },
     {
       "codigo": "uniplus.selecao.avaliacao.justificativa_invalida",
@@ -4787,6 +4797,16 @@
       "titulo": "Limite de cadastros atingido"
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.nao_atribuida_a_voce",
+      "status": 409,
+      "titulo": "O cadastro não está com você"
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.nao_concluida",
+      "status": 409,
+      "titulo": "O cadastro ainda não tem parecer"
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao.nao_encontrada",
       "status": 404,
       "titulo": "Cadastro não encontrado"
@@ -4797,6 +4817,16 @@
       "titulo": "Nenhum cadastro informado"
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.precondicao_falhou",
+      "status": 412,
+      "titulo": "O cadastro mudou depois que você o abriu"
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.precondicao_requerida",
+      "status": 428,
+      "titulo": "Falta informar a versão do cadastro"
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao.quantidade_acima_do_limite",
       "status": 422,
       "titulo": "Cadastros demais no pedido"
@@ -4805,6 +4835,21 @@
       "codigo": "uniplus.selecao.avaliacao.repetida",
       "status": 422,
       "titulo": "Cadastro repetido"
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.resultado_publicado",
+      "status": 409,
+      "titulo": "O resultado desta chamada já foi publicado"
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.sem_envio",
+      "status": 409,
+      "titulo": "O convocado não enviou os documentos"
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.sem_item_a_decidir",
+      "status": 409,
+      "titulo": "O cadastro não tem documento a decidir"
     },
     {
       "codigo": "uniplus.selecao.avaliacao_da_comprovacao.documento_referenciado_mais_de_uma_vez",
@@ -5410,6 +5455,36 @@
       "codigo": "uniplus.selecao.condicao_regra_derivacao.clausula_invalida",
       "status": 422,
       "titulo": "O ordinal da cláusula da regra não pode ser negativo"
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.alterada_em_outra_aba",
+      "status": 409,
+      "titulo": "A lista de conferência mudou em outra aba"
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.item_sem_marcacao",
+      "status": 422,
+      "titulo": "Falta marcar um item de conferência"
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.lista_acima_do_limite",
+      "status": 422,
+      "titulo": "Lista de conferência com itens demais"
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.marcacao_nao_se_aplica",
+      "status": 422,
+      "titulo": "Item de conferência que não cabe a este cadastro"
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.marcacao_repetida",
+      "status": 422,
+      "titulo": "Item de conferência marcado mais de uma vez"
+    },
+    {
+      "codigo": "uniplus.selecao.conferencia_da_banca.resposta_invalida",
+      "status": 422,
+      "titulo": "Resposta da conferência inválida"
     },
     {
       "codigo": "uniplus.selecao.conferencia_endereco_geo.cep_nao_resolve",
@@ -8090,6 +8165,61 @@
       "codigo": "uniplus.selecao.opcoes_do_dado.rotulo_invalido",
       "status": 422,
       "titulo": "Informe um rótulo válido para a opção"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.aceite_com_exigencia_nao_atendida",
+      "status": 422,
+      "titulo": "O texto do aceite não cabe neste parecer"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.data_nao_exigida",
+      "status": 422,
+      "titulo": "Data que a exigência não pede"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_aceito_com_fundamentacao",
+      "status": 422,
+      "titulo": "Documento aceito não leva motivo próprio"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_desconhecido",
+      "status": 422,
+      "titulo": "Documento que não está em análise"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_do_edital_repetido",
+      "status": 422,
+      "titulo": "Item do edital repetido"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_repetido",
+      "status": 422,
+      "titulo": "Documento informado mais de uma vez"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_sem_acesso",
+      "status": 422,
+      "titulo": "Você não pode abrir um dos documentos"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.item_sem_decisao",
+      "status": 422,
+      "titulo": "Falta decidir um documento"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.motivo_invalido",
+      "status": 422,
+      "titulo": "Motivo não disponível para esta decisão"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.repetido",
+      "status": 409,
+      "titulo": "O parecer é igual ao que já está registrado"
+    },
+    {
+      "codigo": "uniplus.selecao.parecer_da_banca.resultado_invalido",
+      "status": 422,
+      "titulo": "Resultado do documento inválido"
     },
     {
       "codigo": "uniplus.selecao.parecer_da_inscricao.deferimento_sem_sugestao",

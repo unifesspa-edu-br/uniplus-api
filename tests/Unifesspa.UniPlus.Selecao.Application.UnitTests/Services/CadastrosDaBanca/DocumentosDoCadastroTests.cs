@@ -143,6 +143,23 @@ public sealed class DocumentosDoCadastroTests
         obtido.ComprovantesVigentes.Should().Equal(envio.ComprovanteId);
     }
 
+    [Fact(DisplayName = "A leitura registra todos os envios que usou: o da inscrição e o da primeira convocação, sem documento, e o que trouxe o documento")]
+    public async Task ComprovantesDaRevisao_IncluemOsEnviosQueSoTrouxeramRespostas()
+    {
+        RegraDeComprovacao regra = DaEtapa();
+        CadastroALer primeira = await _cenario.ConvocarAsync(Publicar(regra));
+        CadastroALer segunda = await _cenario.ConvocarAsync(primeira.Cadastro.Versao.VersaoConfiguracaoId);
+        CenarioDosDocumentosDoCadastro.Envio soComRespostas = _cenario.EnviarHabilitacao(primeira, renda: "BAIXA");
+        CenarioDosDocumentosDoCadastro.Envio comDocumento = _cenario.EnviarHabilitacao(segunda);
+        _cenario.Entregar(comDocumento, regra);
+
+        DocumentosEDadosDoCadastro obtido = await _cenario.ObterAsync(segunda);
+
+        obtido.ComprovantesVigentes.Should().Equal(comDocumento.ComprovanteId);
+        obtido.ComprovantesDaRevisao.Should().BeEquivalentTo(
+            [_cenario.Inscricao.ComprovanteId, soComRespostas.ComprovanteId, comDocumento.ComprovanteId]);
+    }
+
     [Theory(DisplayName = "O público não cumprido não traz documento nem dado, e o que não se sabe se foi cumprido traz a exigência indefinida, sem abrir arquivo")]
     [InlineData("ALTA", 0)]
     [InlineData(null, 1)]

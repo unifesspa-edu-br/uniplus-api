@@ -38,10 +38,14 @@ public sealed class AcessoAoCadastro(
             : Result<CadastroPermitido>.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, AvaliacaoDaConvocacaoErrors.NaoEncontrada()));
     }
 
-    private static ResourceContext Recurso(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento) => AcessoAoProcesso.AvaliacaoDaInscricao(
+    /// <summary>A avaliação da inscrição, sobre a qual se decide abrir o cadastro ou registrar o parecer.</summary>
+    internal static ResourceContext Recurso(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento) => AcessoAoProcesso.AvaliacaoDaInscricao(
         ato.Fase, encaminhamento.ProcessoSeletivoId, ato.Vinculos.EtapaId!.Value, encaminhamento.BancaId, encaminhamento.InscricaoId).Value!;
 
-    private async Task<Result<CadastroPermitido>> NaVersaoDaChamadaAsync(CadastroRecebido cadastro, CancellationToken cancellationToken)
+    /// <summary>
+    /// A banca na versão que a chamada segue; a que nela não distribui cadastros não tem este cadastro. Quem chama já conferiu o acesso.
+    /// </summary>
+    internal async Task<Result<CadastroPermitido>> NaVersaoDaChamadaAsync(CadastroRecebido cadastro, CancellationToken cancellationToken)
     {
         EncaminhamentoDaConvocacao encaminhamento = cadastro.Encaminhamento;
         ConfiguracaoVigente versao = (await ConfiguracaoDaBancaDoAto.VersoesDasChamadasAsync(configuracoes, encaminhamento.ProcessoSeletivoId,

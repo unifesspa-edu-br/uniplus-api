@@ -22,7 +22,7 @@ public sealed class CadastroAbertoDaBancaEndpointTests(CascadingFixture fixture)
     private const string Tipo = "cadastro-da-banca-aberto";
     private static readonly string[] CamposDeQuemAvalia =
         ["avaliacaoId", "modalidade", "chamada", "situacao", "atribuidaAMim", "motivosDeDecisao", "itensDeConferencia", "itens", "dadosDeclarados",
-            "dadosCalculados"];
+            "dadosCalculados", "podeRegistrarParecer", "impedimentosDoParecer"];
 
     [Fact]
     public async Task Abrir_CadastroQueEstaComAPessoa_TrazSoOsCamposDoContrato()

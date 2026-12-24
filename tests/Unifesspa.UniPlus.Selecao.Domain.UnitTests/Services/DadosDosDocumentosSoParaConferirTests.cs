@@ -85,7 +85,8 @@ public sealed class DadosDosDocumentosSoParaConferirTests
     {
         ConfiguracaoPublicada configuracao = Configuracao(exigencias);
         return new(null, ExigenciasDaBanca.De(configuracao, Analise.Bancas.Single()), configuracao,
-            new Dictionary<string, ClassificacaoDeProtecao> { [FaixaEtaria] = ClassificacaoDeProtecao.Pessoal });
+            new Dictionary<string, ClassificacaoDeProtecao> { [FaixaEtaria] = ClassificacaoDeProtecao.Pessoal },
+            FasePosteriorDeTeste.Nenhuma(configuracao));
     }
 
     private static ConfiguracaoPublicada Configuracao(RegraDeComprovacao[] exigencias)

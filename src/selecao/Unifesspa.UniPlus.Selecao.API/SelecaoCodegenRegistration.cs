@@ -37,7 +37,7 @@ public static class SelecaoCodegenRegistration
         OptInDasDecisoesDaHomologacao(opts);
         OptInDasPortasRegistradasPorFabrica(opts);
         OptInDaConsultaDaComposicao(opts);
-        OptInDaAtribuicaoDosCadastros(opts);
+        OptInDosCadastrosDaBanca(opts);
         OptInDasPortasDeUnidadeConcessaoERespostas(opts);
         OptInDasPortasDoEnvioDoFormulario(opts);
     }
@@ -71,10 +71,11 @@ public static class SelecaoCodegenRegistration
     }
 
     // Os concretos são internal à Infrastructure do Seleção e compartilham o contexto do banco do escopo com as demais portas.
-    private static void OptInDaAtribuicaoDosCadastros(WolverineOptions opts)
+    private static void OptInDosCadastrosDaBanca(WolverineOptions opts)
     {
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAvaliacoesDaConvocacaoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDesignacoesDeQuemAvaliaRepository>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDoParecer>();
     }
 
     // Leituras de catálogos da Configuração consumidas pelos handlers do processo (ADR-0056): o contrato é

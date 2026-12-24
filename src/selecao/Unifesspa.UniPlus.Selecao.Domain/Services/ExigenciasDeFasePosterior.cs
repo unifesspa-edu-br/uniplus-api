@@ -4,7 +4,7 @@ using Entities;
 
 using Enums;
 
-
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
@@ -12,15 +12,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 using ValueObjects;
 
 /// <summary>
-/// As exigências que, na fase da inscrição, ainda não se decidem porque dependem de um dado que só se
-/// conhece depois dela (UNI-REQ-0077, UNI-REQ-0147). Um exemplo é a modalidade da convocação, que só
+/// As exigências que, na fase da inscrição ou na da etapa de uma banca, ainda não se decidem porque dependem de um dado que só
+/// se conhece depois dela (UNI-REQ-0077, UNI-REQ-0147). Um exemplo, na inscrição, é a modalidade da convocação, que só
 /// existe depois do resultado. A avaliação da comprovação as recebe como bloqueadas: não são exigidas nem
 /// dispensadas.
 /// </summary>
 /// <remarks>
 /// Na fase da inscrição se conhece o que os formulários das fases até ela perguntam, o que se deriva direta ou encadeadamente
 /// desses dados e o que chega de fora como dado conhecido. O resto é de fase posterior: o campo de um
-/// formulário de fase posterior, o grupo dele e o dado que o processo não pergunta nem deriva.
+/// formulário de fase posterior, o grupo dele e o dado que o processo não pergunta nem deriva. Na etapa, só bloqueia o dado que a
+/// versão situa em fase posterior à dela: o que ainda não tem valor por outra causa é resposta que falta, e a banca decide.
 /// </remarks>
 public static class ExigenciasDeFasePosterior
 {
@@ -37,22 +38,50 @@ public static class ExigenciasDeFasePosterior
 
         ConhecimentoAteAInscricao conhecimento = ConhecimentoAteAInscricao.De(configuracao, formularios, dadosConhecidos);
 
-        return configuracao.RegrasAvaliadas.RegrasSemGrupo.SelectMany(regra => Bloqueadas(regra, grupoRepetido: null, conhecimento)).ToHashSet();
+        return Bloqueadas(configuracao.RegrasAvaliadas, (documento, grupoRepetido) =>
+            !conhecimento.ConheceOGrupo(grupoRepetido) || documento.Condicoes.Any(c => !conhecimento.ConheceODado(c.Dado)));
     }
 
-    // Uma exigência depende da fase posterior se seu grupo ou condição ainda não são conhecidos.
-    private static IEnumerable<Guid> Bloqueadas(RegraDeComprovacao regra, string? grupoRepetido, ConhecimentoAteAInscricao conhecimento)
+    /// <summary>
+    /// As exigências que a etapa ainda não decide. A que os dados conhecidos já decidem não entra, ainda que cite dado de fase posterior.
+    /// </summary>
+    /// <param name="regras">As regras de comprovação da versão.</param>
+    /// <param name="formulario">O formulário avaliado, com os dados da pessoa candidata e os de cada membro.</param>
+    /// <param name="deFasePosterior">O que só se conhece depois da fase da etapa.</param>
+    internal static IReadOnlySet<Guid> NaEtapa(RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario, DadosDeFasePosterior deFasePosterior)
+    {
+        Dictionary<string, IReadOnlyList<OcorrenciaDoGrupo>> ocorrencias = AvaliacaoDaInscricao.OcorrenciasVisiveis(formulario);
+
+        return Bloqueadas(regras, (documento, grupoRepetido) =>
+        {
+            if (grupoRepetido is null) return AguardaDadoPosterior(documento, formulario.Dados, deFasePosterior);
+            IReadOnlyList<OcorrenciaDoGrupo> membros = ocorrencias.GetValueOrDefault(grupoRepetido, []);
+            return membros.Count == 0
+                ? deFasePosterior.Grupo(grupoRepetido)
+                : membros.Any(membro => AguardaDadoPosterior(documento, membro.ComOsDadosDaPessoa(formulario.Dados), deFasePosterior));
+        });
+    }
+
+    private static bool AguardaDadoPosterior(
+        DocumentoExigido documento, IReadOnlyDictionary<string, DadoResolvido> dados, DadosDeFasePosterior deFasePosterior) =>
+        documento.AplicavelPara(dados) == Ternario.Indeterminado
+        && documento.Condicoes.Select(static condicao => condicao.Dado).Any(dado => SemValorAinda(dados, dado) && deFasePosterior.Dado(dado));
+
+    private static bool SemValorAinda(IReadOnlyDictionary<string, DadoResolvido> dados, string dado) =>
+        !dados.TryGetValue(dado, out DadoResolvido? resolvido) || resolvido.Estado == EstadoDado.Indeterminado;
+
+    private static HashSet<Guid> Bloqueadas(RegrasDeComprovacaoDaVersao regras, Func<DocumentoExigido, string?, bool> bloqueada) =>
+        [.. regras.RegrasSemGrupo.SelectMany(regra => Bloqueadas(regra, grupoRepetido: null, bloqueada))];
+
+    private static IEnumerable<Guid> Bloqueadas(RegraDeComprovacao regra, string? grupoRepetido, Func<DocumentoExigido, string?, bool> bloqueada)
     {
         string? repetido = regra.GrupoDoFormularioParaRepeticao ?? grupoRepetido;
         if (regra.Forma != FormaDeComprovacao.Documento)
         {
-            return regra.Itens.SelectMany(item => Bloqueadas(item, repetido, conhecimento));
+            return regra.Itens.SelectMany(item => Bloqueadas(item, repetido, bloqueada));
         }
 
-        DocumentoExigido documento = regra.DocumentoExigido!;
-        bool bloqueada = !conhecimento.ConheceOGrupo(repetido) || documento.Condicoes.Any(c => !conhecimento.ConheceODado(c.Dado));
-
-        return bloqueada ? [documento.Id] : [];
+        return bloqueada(regra.DocumentoExigido!, repetido) ? [regra.DocumentoExigido!.Id] : [];
     }
 
     /// <summary>

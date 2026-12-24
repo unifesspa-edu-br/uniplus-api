@@ -19,6 +19,9 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
     public Task TravarAsync(IReadOnlyCollection<Guid> avaliacaoIds, Guid bancaId, CancellationToken cancellationToken) =>
         _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.AvaliacoesDaBanca, avaliacaoIds, bancaId, cancellationToken);
 
+    public Task TravarDaInscricaoParaLeituraAsync(Guid inscricaoId, CancellationToken cancellationToken) =>
+        _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.AvaliacoesDaInscricaoCompartilhadas, inscricaoId, cancellationToken);
+
     public async Task<IReadOnlyDictionary<Guid, Guid?>> ObterAtribuicoesVigentesAsync(
         IReadOnlyCollection<Guid> avaliacaoIds, Guid bancaId, CancellationToken cancellationToken) =>
         await (from avaliacao in contexto.AvaliacoesDaConvocacao
@@ -56,5 +59,23 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
     {
         ArgumentNullException.ThrowIfNull(atribuicao);
         contexto.AtribuicoesDaAvaliacao.Add(atribuicao);
+    }
+
+    public Task<ParecerDaBanca?> ObterUltimoParecerAsync(Guid avaliacaoId, CancellationToken cancellationToken) =>
+        contexto.PareceresDaBanca.AsNoTracking().Include(parecer => parecer.Itens)
+            .Where(parecer => parecer.AvaliacaoId == avaliacaoId)
+            .OrderByDescending(parecer => parecer.Numero)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public void AdicionarParecer(ParecerDaBanca parecer)
+    {
+        ArgumentNullException.ThrowIfNull(parecer);
+        contexto.PareceresDaBanca.Add(parecer);
+    }
+
+    public uint ObterVersaoDaLinha(AvaliacaoDaConvocacao avaliacao)
+    {
+        ArgumentNullException.ThrowIfNull(avaliacao);
+        return contexto.Entry(avaliacao).Property<uint>("Version").CurrentValue;
     }
 }

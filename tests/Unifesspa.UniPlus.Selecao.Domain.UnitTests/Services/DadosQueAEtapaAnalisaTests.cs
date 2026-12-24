@@ -250,7 +250,8 @@ public sealed class DadosQueAEtapaAnalisaTests
     private static DadosQueAEtapaAnalisa Regra(EtapaProcesso etapa, params RegraDeComprovacao[] exigencias)
     {
         ConfiguracaoPublicada configuracao = ConfiguracaoPublicadaDeTeste.ComExigencias(VersoesPublicadasDeTeste.Versao([], Campos), exigencias);
-        return new(etapa.CondicaoDoPublico, ExigenciasDaBanca.SoDaEtapa(configuracao, etapa.Id), configuracao, Derivados);
+        return new(etapa.CondicaoDoPublico, ExigenciasDaBanca.SoDaEtapa(configuracao, etapa.Id), configuracao, Derivados,
+            FasePosteriorDeTeste.Nenhuma(configuracao));
     }
 
     private static Dictionary<string, DadoResolvido> Resolvidos(params (string Dado, object Valor)[] dados) =>

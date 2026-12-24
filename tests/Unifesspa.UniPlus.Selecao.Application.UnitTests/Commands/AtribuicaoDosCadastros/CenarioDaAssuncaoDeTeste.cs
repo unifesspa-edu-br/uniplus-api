@@ -69,7 +69,7 @@ internal sealed class CenarioDaAssuncaoDeTeste
     {
         ConferenciaDaAssuncao conferencia = new(Processos, new ConfiguracaoVigenteDoProcesso(Processos, _codecs), Avaliacoes);
         return AssumirCadastroCommandHandler.Handle(new(_processoId, Ato, Avaliacao.Id), new(Processos, Composicoes, Designacoes, Avaliacoes),
-            new(Verificador, Designacoes, conferencia, Avaliacoes, Unidade), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
+            new(new(Verificador, Designacoes), conferencia, Avaliacoes, Unidade), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
     }
 
     internal void DecidirAcesso(ResultadoDoAcesso resultado) =>

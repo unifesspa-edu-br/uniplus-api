@@ -125,6 +125,40 @@ public sealed class DocumentoDaInscricaoIntegrationTests : IClassFixture<Inscric
         resposta.StatusCode.Should().Be(System.Net.HttpStatusCode.Forbidden);
     }
 
+    [Fact(DisplayName = "A URL para ver entrega o PDF como inline, com o tipo do arquivo e sem deixar o navegador adivinhar outro")]
+    public async Task Visualizacao_UrlEntregaInlineComOTipoDoArquivo()
+    {
+        using ArquivoPendenteDaInscricao pendente = await PendenteAsync();
+        await GravarAsync(BucketDefinitivo, pendente.Arquivo.ChaveDefinitivaPrevista);
+
+        string url = await UrlDeVisualizacaoAsync(pendente.Arquivo);
+
+        using HttpClient http = new();
+        using HttpResponseMessage resposta = await http.GetAsync(new Uri(url));
+        resposta.EnsureSuccessStatusCode();
+        resposta.Content.Headers.ContentDisposition!.ToString().Should().Be("inline; filename*=UTF-8''Arquivo%201.pdf");
+        resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
+        resposta.Headers.GetValues("X-Content-Type-Options").Should().Equal("nosniff");
+    }
+
+    [Fact(DisplayName = "A forma de entrega vai na assinatura: trocar inline por attachment na URL para ver é recusado pelo armazenamento")]
+    public async Task Visualizacao_DisposicaoAdulteradaERecusada()
+    {
+        using ArquivoPendenteDaInscricao pendente = await PendenteAsync();
+        await GravarAsync(BucketDefinitivo, pendente.Arquivo.ChaveDefinitivaPrevista);
+
+        string url = await UrlDeVisualizacaoAsync(pendente.Arquivo);
+        string adulterada = url.Replace("inline", "attachment", StringComparison.Ordinal);
+
+        adulterada.Should().NotBe(url, "a disposição está na query da URL assinada");
+        using HttpClient http = new();
+        using HttpResponseMessage resposta = await http.GetAsync(new Uri(adulterada));
+        resposta.StatusCode.Should().Be(System.Net.HttpStatusCode.Forbidden);
+    }
+
+    private Task<string> UrlDeVisualizacaoAsync(ArquivoDaApresentacao arquivo) => _storage.GerarUrlDeVisualizacaoAsync(
+        arquivo.ChaveDefinitivaPrevista, "Arquivo 1.pdf", arquivo.TipoDeMidia, TimeSpan.FromMinutes(1));
+
     [Fact(DisplayName = "O banco recusa a apresentação sem nome do documento")]
     public async Task Apresentacao_NomeDoDocumentoVazio_BancoRecusa()
     {

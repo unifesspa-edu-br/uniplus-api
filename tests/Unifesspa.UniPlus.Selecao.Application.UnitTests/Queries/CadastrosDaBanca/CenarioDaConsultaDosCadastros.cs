@@ -23,6 +23,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
@@ -39,12 +40,13 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// Uma banca de análise de documentos com a pessoa designada que consulta os cadastros dela. As permissões, as versões publicadas e os
-/// cadastros são os que o teste declarar.
+/// cadastros são os que o teste declarar. O período de envio das convocações terminou na véspera, salvo o que o teste reabrir.
 /// </summary>
 internal sealed class CenarioDaConsultaDosCadastros
 {
     internal const string ChaveDaBanca = "banca_da_etapa";
     internal const int NumeroDaChamadaRecebida = 3;
+    internal const uint VersaoDaLinha = 7;
     internal static readonly PessoaDaBanca Pessoa = new("emissor-de-teste", "avaliadora", "Avaliadora de teste");
     private static readonly DateTimeOffset Instante = new(2027, 2, 2, 12, 0, 0, TimeSpan.Zero);
 
@@ -54,6 +56,9 @@ internal sealed class CenarioDaConsultaDosCadastros
     private readonly List<FormularioEnviado> _formularios = [];
     private readonly List<ComprovanteDoEnvio> _comprovantes = [];
     private readonly Dictionary<Guid, string> _rendaPorEnvio = [];
+    private readonly List<ConvocacaoView> _convocadas = [];
+    private readonly IConvocacaoReader _convocacoes = Substitute.For<IConvocacaoReader>();
+    private readonly IAtoDoProcessoRepository _atos = Substitute.For<IAtoDoProcessoRepository>();
 
     internal CenarioDaConsultaDosCadastros(params PermissaoSelecao[] permissoes)
         : this(publico: null, permissoes)
@@ -79,13 +84,19 @@ internal sealed class CenarioDaConsultaDosCadastros
         Ato = new(Guid.CreateVersion7(), new UnidadeDaFase(Guid.CreateVersion7(), UnidadesDeTeste.Ceps.OrigemId), Guid.CreateVersion7(),
             VinculosDaBanca.From(Guid.CreateVersion7(), banca.Id, Etapa.Id, Guid.CreateVersion7()).Value!);
         Designacao = Designar(Pessoa);
-        _usuario.Issuer.Returns(Pessoa.Emissor);
-        _usuario.UserId.Returns(Pessoa.ContaId);
+        Autenticar();
         _relogio.GetUtcNow().Returns(Instante);
         Designacoes.ObterEmExercicioAsync(banca.Id, Pessoa, Instante, Arg.Any<CancellationToken>())
             .ReturnsForAnyArgs(chamada => chamada.Arg<PessoaDaBanca>().ContaId == Pessoa.ContaId ? Designacao : null);
         SemCadastros();
         PrepararOsDocumentos();
+        PrepararASituacao();
+    }
+
+    private void Autenticar()
+    {
+        _usuario.Issuer.Returns(Pessoa.Emissor);
+        _usuario.UserId.Returns(Pessoa.ContaId);
     }
 
     private void SemCadastros()
@@ -106,9 +117,11 @@ internal sealed class CenarioDaConsultaDosCadastros
     internal ICadastrosDaBancaReader Reader { get; } = Substitute.For<ICadastrosDaBancaReader>();
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     internal IMotivoDeDecisaoDoProcessoRepository Motivos { get; } = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
+    internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+    internal ICifradorDoParecer Cifrador { get; } = Substitute.For<ICifradorDoParecer>();
     internal BancaDaEtapa Banca { get; }
     internal EtapaProcesso Etapa { get; }
-    internal AtoAutorizadoDaBanca Ato { get; }
+    internal AtoAutorizadoDaBanca Ato { get; private set; }
     internal DesignacaoNaBanca? Designacao { get; set; }
     internal IVerificadorDeAcesso Verificador => _acesso.Verificador;
 
@@ -119,7 +132,10 @@ internal sealed class CenarioDaConsultaDosCadastros
     internal Guid Publicar(params ItemDeConferencia[] itens)
     {
         Processo.ItensDeConferencia[ChaveDaBanca] = itens;
-        return Processo.Publicar([Etapa, .. OutrasEtapas], [.. Exigencias]);
+        Guid versao = Processo.Publicar([Etapa, .. OutrasEtapas], [.. Exigencias]);
+        // O ato é autorizado na versão que está em vigor no pedido.
+        Ato = new(versao, Ato.Fase, Ato.TipoFaseOrigemId, Ato.Vinculos);
+        return versao;
     }
 
     /// <summary>As demais etapas da próxima versão publicada, como a de pré-análise e a biopsicossocial.</summary>
@@ -132,14 +148,28 @@ internal sealed class CenarioDaConsultaDosCadastros
     internal DateTimeOffset EnviarHabilitacao(Guid convocacaoId, string renda)
     {
         _rendaPorEnvio[Enviar(convocacaoId, "HABILITACAO")] = renda;
-        return Instante;
+        return _comprovantes[^1].Instante;
     }
 
+    /// <summary>Um documento verificado, entregue no envio da inscrição, que o cadastro de uma convocação aproveita.</summary>
+    internal void EntregarNaInscricao(DocumentoExigido exigencia)
+    {
+        Guid envio = _formularios.Single(static formulario => formulario.ConvocacaoId is null).PreenchimentoId;
+        ApresentacaoDeDocumento documento = ApresentacaoDeDocumento.Criar(Processo.InscricaoId, envio, exigencia, null, null).Value!;
+        RelogioFixo relogio = new(Instante);
+        ArquivoDaApresentacao arquivo = ArquivoDaApresentacao.IniciarPendente(DocumentoDoArquivo.DoPreenchimento(documento.Id),
+            Processo.InscricaoId, exigencia, "application/pdf", 2048, relogio, TimeSpan.FromMinutes(5)).Value!;
+        _ = arquivo.Confirmar("\"etag\"", relogio);
+        arquivo.RegistrarVerificado(2048, new string('b', 64), FormatoPermitido.Pdf);
+        Envios.ListarDocumentosAsync(default!, default).ReturnsForAnyArgs(new DocumentosDosEnvios([documento], [arquivo]));
+    }
+
+    // O reenvio é do mesmo formulário, com um comprovante novo.
     private Guid Enviar(Guid? convocacaoId, string formulario)
     {
-        FormularioEnviado enviado = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, formulario);
-        _formularios.Add(enviado);
-        _comprovantes.Add(new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, convocacaoId is null ? null : formulario, Instante));
+        FormularioEnviado? enviado = _formularios.Find(f => f.ConvocacaoId == convocacaoId && f.FormularioCodigo == formulario);
+        if (enviado is null) _formularios.Add(enviado = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, formulario));
+        _comprovantes.Add(new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, convocacaoId is null ? null : formulario, Instante.AddSeconds(_comprovantes.Count)));
         return enviado.PreenchimentoId;
     }
 
@@ -154,9 +184,53 @@ internal sealed class CenarioDaConsultaDosCadastros
             new(Guid.CreateVersion7(), Processo.InscricaoId, modalidade), Banca.Id, Banca.Id, Instante);
         AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(encaminhamento);
         if (com is not null) avaliacao.Assumir(com, Instante);
-        CadastroRecebido cadastro = new(avaliacao, encaminhamento);
+        CadastroRecebido cadastro = new(avaliacao, encaminhamento) { VersaoDaAvaliacao = VersaoDaLinha };
+        _convocadas.Add(Convocada(encaminhamento, Instante.AddDays(-1)));
         Reader.ObterAsync(Arg.Is<CadastrosVisiveis>(visiveis => visiveis.BancaId == Banca.Id), avaliacao.Id, Arg.Any<CancellationToken>()).Returns(cadastro);
         return cadastro;
+    }
+
+    /// <summary>O período de envio da convocação do cadastro passa a terminar daqui a três dias.</summary>
+    internal void ReabrirOEnvio(CadastroRecebido cadastro)
+    {
+        _convocadas.RemoveAll(convocada => convocada.Id == cadastro.Encaminhamento.ConvocacaoId);
+        _convocadas.Add(Convocada(cadastro.Encaminhamento, Instante.AddDays(3)));
+    }
+
+    /// <summary>Sai o resultado definitivo da etapa da banca para a chamada do cadastro.</summary>
+    internal void PublicarResultado(CadastroRecebido cadastro)
+    {
+        ProdutoDaEtapa produto = ProdutoDaEtapa.Criar(CenarioDosProdutosPrevistos.Materia, PapelDaPublicacaoPrevista.Definitivo);
+        Etapa.DefinirProdutos([produto]);
+        AtoDoProcesso resultado = AtoDoProcesso.Registrar(new NovoAtoDoProcesso(
+            Guid.CreateVersion7(), Processo.ProcessoId, CenarioDosProdutosPrevistos.Materia, "Resultado", "5/2027", new DateOnly(2027, 1, 20),
+            "Diretor do CEPS", "ceps", "certame-de-teste", Guid.CreateVersion7(), [],
+            PublicacaoDoItem: PublicacaoDoItemDoEdital.Original(IdentidadeDoItemDoEdital.DaEtapa(Etapa, produto),
+                PublicacaoDoItemDoEdital.PrimeiroCiclo,
+                contexto: new ContextoDaPublicacao(cadastro.Encaminhamento.ChamadaId, Guid.CreateVersion7(), Banca.Id)),
+            AtoCorrigidoId: null, MotivoDaCorrecao: null), Instante).Value!;
+        _atos.ListarDoProcessoAsync(Processo.ProcessoId, Arg.Any<CancellationToken>()).Returns([resultado]);
+    }
+
+    /// <summary>De que a leitura do cadastro sai: o envio da inscrição e os desta convocação.</summary>
+    internal IReadOnlyCollection<Guid> ComprovantesDaLeitura(CadastroRecebido cadastro) =>
+        [.. _comprovantes.Where(comprovante => comprovante.ConvocacaoId is null || comprovante.ConvocacaoId == cadastro.Encaminhamento.ConvocacaoId)
+            .GroupBy(static comprovante => (comprovante.ConvocacaoId, comprovante.FormularioCodigo))
+            .Select(static doMesmoEnvio => doMesmoEnvio.Max(static comprovante => comprovante.Id))];
+
+    private ConvocacaoView Convocada(EncaminhamentoDaConvocacao encaminhamento, DateTimeOffset fimDoEnvio) => new(
+        encaminhamento.ConvocacaoId, encaminhamento.ChamadaId, encaminhamento.InscricaoId, 1, Processo.ProcessoId, BancasDaChamadaDeTeste.ChaveDaFase.Valor, encaminhamento.VersaoConfiguracaoId,
+        new PeriodoDeEnvioView(fimDoEnvio.AddDays(-10), fimDoEnvio),
+        new GrupoDeVagasDeOrigemView(Guid.CreateVersion7(), encaminhamento.ModalidadeDeOrigemCodigo, "Modalidade de teste"));
+
+    private void PrepararASituacao()
+    {
+        _convocacoes.OfertasDeCursoAsync(default!, default).ReturnsForAnyArgs(
+            chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static id => id, static _ => Guid.CreateVersion7()));
+        _convocacoes.DaInscricaoAsync(default, default).ReturnsForAnyArgs(_ => [.. _convocadas]);
+        _atos.ListarDoProcessoAsync(Processo.ProcessoId, Arg.Any<CancellationToken>()).Returns([]);
+        Processo.Processos.ObterVersaoVigenteAsync(Processo.ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Processo.Vigente);
     }
 
     internal void Listar(params CadastroRecebido[] cadastros) =>
@@ -185,16 +259,18 @@ internal sealed class CenarioDaConsultaDosCadastros
         ConteudoLidoPelaBanca conteudos = new(Motivos, new ItensDeConferenciaDoCadastro(leitura, apuracao, acesso),
             new ItensDoCadastroAberto(new(acesso, leitura, apuracao)));
         return ObterCadastroDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId), QuemLe(),
-            new AberturaDoCadastro(Cadastros(), new(Designacoes), conteudos), CancellationToken.None);
+            new AberturaDoCadastro(Cadastros(), new(Designacoes), conteudos, new(Avaliacoes, Cifrador, Designacoes), Impedimentos()),
+            CancellationToken.None);
     }
 
-    internal Task<Result<AcessoArquivoDoCandidatoDto>> AbrirArquivoAsync(Guid avaliacaoId, Guid arquivoId, ILogger? logger = null)
+    internal Task<Result<AcessoArquivoDoCandidatoDto>> AbrirArquivoAsync(Guid avaliacaoId, Guid arquivoId, ILogger? logger = null,
+        FormaDeEntregaDoArquivo forma = FormaDeEntregaDoArquivo.ParaBaixar)
     {
         AcessoAoConteudoDoCadastro acesso = Conteudo();
         (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = Leitura();
         EmissaoDoAcessoAoArquivo emissao = new(new DocumentosEnviadosDaInscricao(Documentos.Repositorio, Substitute.For<ICorrecaoPendenteRepository>(),
             new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()), Armazenamento, _relogio);
-        return ObterAcessoAoArquivoDaAvaliacaoQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId, arquivoId), QuemLe(),
+        return ObterAcessoAoArquivoDaAvaliacaoQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId, arquivoId, forma), QuemLe(),
             new AberturaDoArquivoDoCadastro(Cadastros(), Documentos.Repositorio, acesso, new(new(acesso, leitura, apuracao)), emissao),
             _usuario, logger ?? NullLogger.Instance, CancellationToken.None);
     }
@@ -204,15 +280,13 @@ internal sealed class CenarioDaConsultaDosCadastros
     private AcessoAoConteudoDoCadastro Conteudo() => new(Verificador, Substitute.For<IDecisoesDaRequisicao>());
 
     private (LeituraDosCadastros Leitura, ApuracaoDosCadastros Apuracao) Leitura() =>
-        (new(Processo.Inscricoes, Convocacoes(), Envios), new(Processo.Respostas, Processo.Datas, Processo.Fuso));
+        (new(Processo.Inscricoes, _convocacoes, Envios), new(Processo.Respostas, Processo.Datas, Processo.Fuso));
 
-    private static IConvocacaoReader Convocacoes()
-    {
-        IConvocacaoReader convocacoes = Substitute.For<IConvocacaoReader>();
-        convocacoes.OfertasDeCursoAsync(default!, default).ReturnsForAnyArgs(
-            chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static id => id, static _ => Guid.CreateVersion7()));
-        return convocacoes;
-    }
+    private ImpedimentosDoParecer Impedimentos() => new(
+        new ConferenciaDoEstadoParaOParecer(new(Verificador, Designacoes), Avaliacoes, Processo.Configuracoes,
+            new ResultadoPublicadoDaChamada(new LeituraDosCiclosDosItens(_atos, new DeclaracoesDeCicloNovoDasVersoes(Processo.Processos, Processo.Codecs))),
+            new InicioDaAnaliseDaConvocacao(_convocacoes, Processo.Processos, Processo.Codecs, Processo.Fuso), Processo.Inscricoes),
+        _relogio);
 
     // Toda inscrição convocada tem o envio dela.
     private void PrepararOsDocumentos()

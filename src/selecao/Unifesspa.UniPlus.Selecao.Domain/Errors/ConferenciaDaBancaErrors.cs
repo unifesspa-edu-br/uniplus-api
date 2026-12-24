@@ -19,4 +19,7 @@ public static class ConferenciaDaBancaErrors
 
     public static DomainError ListaAcimaDoLimite() => new(ConferenciaDaBancaErrorCodes.ListaAcimaDoLimite,
         "A lista de conferência desta banca tem itens demais para registrar o parecer. Avise a presidência.");
+
+    public static DomainError AlteradaEmOutraAba() => new(ConferenciaDaBancaErrorCodes.AlteradaEmOutraAba,
+        "As marcações salvas mudaram depois que você abriu o cadastro. Abra o cadastro de novo antes de registrar.");
 }

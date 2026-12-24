@@ -1,11 +1,12 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Os bloqueios de quem assume ou atribui cadastros, sempre na mesma ordem, para que dois pedidos nunca esperem um pelo outro. O instante do ato e
+/// Os bloqueios de quem assume, atribui ou avalia cadastros, sempre na mesma ordem, para que dois pedidos nunca esperem um pelo outro. O instante do ato e
 /// toda leitura que decide vêm depois do último.
 /// </summary>
 /// <remarks>
@@ -16,13 +17,15 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class TravasDoCadastro(IProcessoSeletivoRepository processos, IComposicaoDaBancaRepository composicoes,
     IDesignacoesDeQuemAvaliaRepository designacoes, IAvaliacoesDaConvocacaoRepository avaliacoes)
 {
-    public async Task TomarAsync(AssumirCadastroCommand pedido, PessoaDaBanca pessoa, CancellationToken cancellationToken)
+    /// <summary>Os bloqueios de quem avalia sobre um cadastro: o que o assume e o que registra o parecer.</summary>
+    public async Task TomarAsync(AtoAutorizadoDaBanca ato, Guid processoSeletivoId, Guid avaliacaoId, PessoaDaBanca pessoa,
+        CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(pedido);
-        Guid bancaId = pedido.AtoAutorizado.Vinculos.BancaId;
-        await TravarProcessoEBancaAsync(pedido.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(ato);
+        Guid bancaId = ato.Vinculos.BancaId;
+        await TravarProcessoEBancaAsync(processoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false);
         await designacoes.TravarDaPessoaAsync(bancaId, pessoa, cancellationToken).ConfigureAwait(false);
-        await avaliacoes.TravarAsync(pedido.AvaliacaoId, bancaId, cancellationToken).ConfigureAwait(false);
+        await avaliacoes.TravarAsync(avaliacaoId, bancaId, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>O destino ausente e a lista vazia, que o pedido já recusa, não têm o que bloquear.</summary>

@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Services;
-using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -20,8 +19,7 @@ public sealed class ApuracaoDosDadosAnalisados(IInscricaoRepository inscricoes, 
         (Guid InscricaoId, string Modalidade) convocado, CancellationToken cancellationToken)
     {
         EtapaProcesso etapa = versao.Configuracao.Avaliacao.Etapas.Single(candidata => candidata.Id == banca.EtapaProcessoId);
-        DadosQueAEtapaAnalisa daEtapa = new(etapa.CondicaoDoPublico, ExigenciasDaBanca.De(versao.Configuracao, banca),
-            versao.Configuracao, ProtecaoVigenteDasExigenciasDoProcesso.ClassificacaoDosDerivados(versao.DadosDerivados));
+        DadosQueAEtapaAnalisa daEtapa = RegraDosDadosDaEtapa.Da(versao, etapa, ExigenciasDaBanca.De(versao.Configuracao, banca));
         PedidoDeDadosDasInscricoes pedido = new(processoSeletivoId, versao.NumeroDaVersao, daEtapa.CitacoesDosDocumentos,
             await EnviadaAsync(processoSeletivoId, convocado.InscricaoId, cancellationToken).ConfigureAwait(false))
         {

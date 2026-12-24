@@ -10,7 +10,9 @@ public interface ICadastrosDaBancaReader
 {
     Task<PaginaDeCadastros> ListarAsync(PedidoDeCadastros pedido, CancellationToken cancellationToken);
 
-    /// <summary>O cadastro, ou nulo quando ele não existe, é de outra banca ou a pessoa não o vê.</summary>
+    /// <summary>
+    /// O cadastro, com a versão da linha da avaliação, ou nulo quando ele não existe, é de outra banca ou a pessoa não o vê.
+    /// </summary>
     Task<CadastroRecebido?> ObterAsync(CadastrosVisiveis visiveis, Guid avaliacaoId, CancellationToken cancellationToken);
 
     /// <summary>Cada chamada e cada modalidade dos cadastros que a pessoa vê, sem repetição.</summary>
@@ -34,7 +36,14 @@ public sealed record PaginaPedida(string? AfterSortKey, Guid? AfterId, int Limit
 public sealed record PedidoDeCadastros(CadastrosVisiveis Visiveis, FiltroDeCadastros Filtro, PaginaPedida Pagina);
 
 /// <summary>A avaliação e o encaminhamento que a trouxe à banca.</summary>
-public sealed record CadastroRecebido(AvaliacaoDaConvocacao Avaliacao, EncaminhamentoDaConvocacao Encaminhamento);
+public sealed record CadastroRecebido(AvaliacaoDaConvocacao Avaliacao, EncaminhamentoDaConvocacao Encaminhamento)
+{
+    /// <summary>
+    /// A versão da linha da avaliação no banco, a do controle de concorrência, lida junto com ela. Só
+    /// <see cref="ICadastrosDaBancaReader.ObterAsync"/> a preenche.
+    /// </summary>
+    public uint VersaoDaAvaliacao { get; init; }
+}
 
 public sealed record PaginaDeCadastros(IReadOnlyList<CadastroRecebido> Itens, (string SortKey, Guid Id)? Anterior,
     (string SortKey, Guid Id)? Proximo, int? Total);

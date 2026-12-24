@@ -32,6 +32,13 @@ public sealed class ArquivoDoCandidatoStorageService : IArquivoDoCandidatoStorag
         return _storageService.GerarUrlTemporariaComDisposicaoAsync(_opcoes.BucketDefinitivo, chaveDefinitiva, expiracao, disposicao, cancellationToken);
     }
 
+    public Task<string> GerarUrlDeVisualizacaoAsync(
+        string chaveDefinitiva, string nomeDeApresentacao, string tipoDeMidia, TimeSpan expiracao, CancellationToken cancellationToken = default)
+    {
+        string disposicao = ContentDispositionParaVer.Com(nomeDeApresentacao, tipoDeMidia);
+        return _storageService.GerarUrlTemporariaComDisposicaoAsync(_opcoes.BucketDefinitivo, chaveDefinitiva, expiracao, disposicao, cancellationToken);
+    }
+
     public Task RemoverDefinitivoAsync(string chaveDefinitiva, CancellationToken cancellationToken = default) =>
         _storageService.RemoverAsync(_opcoes.BucketDefinitivo, chaveDefinitiva, cancellationToken);
 }

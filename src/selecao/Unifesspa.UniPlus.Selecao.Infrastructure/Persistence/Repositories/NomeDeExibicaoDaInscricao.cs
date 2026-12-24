@@ -31,7 +31,7 @@ internal sealed class NomeDeExibicaoDaInscricao(ValorGravadoDaResposta valores)
     private async Task<Dictionary<Guid, string>> LerNomesAsync(List<RespostaDaInscricaoRecord> linhas, CancellationToken cancellationToken)
     {
         List<RespostaDaInscricaoRecord> cifradas = linhas.Where(static linha => linha.ValorCifrado is not null).ToList();
-        JsonElement[] decifradas = await DecifradorEmParalelo.DecifrarAsync(cifradas, valores.LerValorAsync, cancellationToken).ConfigureAwait(false);
+        JsonElement[] decifradas = await CifraEmParalelo.ExecutarAsync(cifradas, valores.LerValorAsync, cancellationToken).ConfigureAwait(false);
         Dictionary<RespostaDaInscricaoRecord, JsonElement> lidos = cifradas.Zip(decifradas).ToDictionary(static par => par.First, static par => par.Second);
         foreach (RespostaDaInscricaoRecord linha in linhas.Where(static linha => linha.ValorCifrado is null))
         {

@@ -63,7 +63,7 @@ public static partial class ObterAcessoAoDocumentoDaInscricaoQueryHandler
     private static async Task<Result<AcessoArquivoDoCandidatoDto>> EmitirERegistrarAsync(
         ArquivoDaApresentacao arquivo, EmissaoDoAcessoAoArquivo emissao, IUserContext userContext, ILogger logger, CancellationToken cancellationToken)
     {
-        Result<AcessoArquivoDoCandidatoDto> emitido = await emissao.EmitirAsync(arquivo, cancellationToken).ConfigureAwait(false);
+        Result<AcessoArquivoDoCandidatoDto> emitido = await emissao.EmitirAsync(arquivo, FormaDeEntregaDoArquivo.ParaBaixar, cancellationToken).ConfigureAwait(false);
         if (emitido.IsSuccess)
         {
             LogAcessoEmitido(

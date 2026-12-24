@@ -10,11 +10,16 @@ public sealed record ItemDoCadastroDto
 {
     /// <summary>
     /// O identificador que o parecer recebe para decidir o documento. Ausente quando não há o que esta banca decida: o documento não foi
-    /// entregue e não é cobrado, ainda não se sabe se a exigência vale e o arquivo não pode ser aberto, ou o documento não é da etapa da
-    /// banca.
+    /// entregue e não é cobrado, ainda não se sabe se a pessoa passa pela etapa, ou o documento não é da etapa da banca.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public Guid? ItemId { get; init; }
+
+    /// <summary>Se o documento tem prazo de emissão: o parecer que aceita o documento entregue informa a data de emissão dele.</summary>
+    public bool PedeDataDeEmissao { get; init; }
+
+    /// <summary>Se o documento precisa estar válido: o parecer que aceita o documento entregue informa a data de vencimento dele.</summary>
+    public bool PedeDataDeVencimento { get; init; }
 
     /// <summary>A exigência de documento do edital que a chamada segue.</summary>
     public required ExigenciaDoItemDto Exigencia { get; init; }

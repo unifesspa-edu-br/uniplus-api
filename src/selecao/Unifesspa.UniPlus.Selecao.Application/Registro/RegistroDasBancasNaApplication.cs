@@ -1,0 +1,89 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Registro;
+
+using Microsoft.Extensions.DependencyInjection;
+
+using Services;
+using Services.AcessoPelaBanca;
+using Services.AnaliseDosCadastros;
+using Services.AtribuicaoDosCadastros;
+using Services.CadastrosDaBanca;
+
+using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
+
+/// <summary>
+/// Registra os serviços das bancas da Seleção: a composição, a distribuição dos cadastros, o parecer e a consulta dos cadastros.
+/// </summary>
+internal static class RegistroDasBancasNaApplication
+{
+    internal static void AddBancasDaSelecao(this IServiceCollection services)
+    {
+        AddComposicaoDasBancas(services);
+        AddAtribuicaoDosCadastros(services);
+    }
+
+    private static void AddAtribuicaoDosCadastros(IServiceCollection services)
+    {
+        services.AddScoped<ResolvedorDoAtoDaBancaDaEtapa>();
+        services.AddScoped<TravasDoCadastro>();
+        services.AddScoped<DesignacaoDeQuemAvaliaSobTrava>();
+        services.AddScoped<ConferenciaDaAssuncao>();
+        services.AddScoped<AssuncaoDoCadastro>();
+        services.AddScoped<PreparoDaAtribuicao>();
+        services.AddScoped<ConferenciaDoDestino>();
+        services.AddScoped<ConferenciaDosCadastros>();
+        services.AddScoped<ConferenciaDaAtribuicao>();
+        services.AddScoped<AtribuicaoAPessoaEscolhida>();
+        AddParecerDaBanca(services);
+        AddConsultaDosCadastros(services);
+    }
+
+    private static void AddParecerDaBanca(IServiceCollection services)
+    {
+        services.AddScoped<ResultadoPublicadoDaChamada>();
+        services.AddScoped<InicioDaAnaliseDaConvocacao>();
+        services.AddScoped<PreparoDoParecer>();
+        services.AddScoped<ConferenciaDoEstadoParaOParecer>();
+        services.AddScoped<GravacaoDoParecer>();
+        services.AddScoped<ConclusaoDoParecer>();
+        services.AddScoped<EnviosDaInscricao>();
+        services.AddScoped<LeituraDoCadastroParaOParecer>();
+    }
+
+    private static void AddConsultaDosCadastros(IServiceCollection services)
+    {
+        services.AddScoped<QuemLeOsCadastros>();
+        services.AddScoped<BancasEmQueAPessoaAvalia>();
+        services.AddScoped<ProjecaoDosCadastros>();
+        services.AddScoped<ListagemDosCadastros>();
+        services.AddScoped<ResumoDosCadastros>();
+        AddAberturaDoCadastro(services);
+    }
+
+    private static void AddAberturaDoCadastro(IServiceCollection services)
+    {
+        services.AddScoped<AcessoAoConteudoDoCadastro>();
+        services.AddScoped<LeituraDosCadastros>();
+        services.AddScoped<ApuracaoDosCadastros>();
+        services.AddScoped<DocumentosDoCadastro>();
+        services.AddScoped<ItensDoCadastroAberto>();
+        services.AddScoped<ItensDeConferenciaDoCadastro>();
+        services.AddScoped<ConteudoLidoPelaBanca>();
+        services.AddScoped<AcessoAoCadastro>();
+        services.AddScoped<AberturaDoCadastro>();
+        services.AddScoped<LeituraDoParecerVigente>();
+        services.AddScoped<ImpedimentosDoParecer>();
+        services.AddScoped<AberturaDoArquivoDoCadastro>();
+    }
+
+    private static void AddComposicaoDasBancas(IServiceCollection services)
+    {
+        services.AddScoped<AtuacoesDaSubstitutaNasBancas>();
+        services.AddScoped<LeituraDaDesignacao>();
+        services.AddScoped<AutoriaDoAto>();
+        services.AddScoped<SubstituicaoComSuplenteDaPortaria>();
+        services.AddScoped<SubstituicaoComDesignacaoExistente>();
+        services.AddScoped<AcessoDaConsultaDeConta>();
+        services.AddScoped<LugarDaBancaNaVersao>();
+    }
+}

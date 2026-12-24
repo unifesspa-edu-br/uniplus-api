@@ -58,6 +58,42 @@ public sealed class CifradorDoParecerTests
         (await _cifrador.DecifrarParecerAsync(Id, cifrado, CancellationToken.None)).Should().Be(original);
     }
 
+    private static ParecerEmClaro Inteiro(int documentos) => new(
+        new(Id, false, null, null),
+        [.. Enumerable.Range(0, documentos).Select(static _ =>
+            new DocumentoDecidido(Guid.CreateVersion7(), Guid.CreateVersion7(), NaoAceito with { ItemDoParecerId = Guid.CreateVersion7() }))],
+        new(Id, []));
+
+    [Fact]
+    public async Task ParecerInteiro_Cifrado_LevaUmRegistroPorDocumentoComOsIdentificadoresDele()
+    {
+        ParecerEmClaro parecer = Inteiro(documentos: 40);
+
+        ParecerCifrado cifrado = await _cifrador.CifrarAsync(parecer, CancellationToken.None);
+
+        cifrado.Id.Should().Be(Id);
+        cifrado.Itens.Select(static item => (item.Id, item.ItemId, item.ComprovanteId)).Should().Equal(
+            parecer.Documentos.Select(static documento => (documento.Conteudo.ItemDoParecerId, documento.ItemId, documento.ComprovanteId)));
+    }
+
+    [Fact]
+    public async Task ParecerInteiro_ComUmaCifraQueFalha_NaoDevolveConteudoAlgum()
+    {
+        ParecerEmClaro parecer = Inteiro(documentos: 40);
+        int chamadas = 0;
+        _cifra.WhenForAnyArgs(cifra => cifra.EncryptAsync(default!, default!, default)).Do(_ =>
+        {
+            if (Interlocked.Increment(ref chamadas) == 20)
+            {
+                throw new InvalidOperationException("serviço de chaves fora");
+            }
+        });
+
+        Func<Task> cifrar = () => _cifrador.CifrarAsync(parecer, CancellationToken.None);
+
+        await cifrar.Should().ThrowAsync<InvalidOperationException>();
+    }
+
     [Fact]
     public async Task Item_NaoAceito_VoltaIgual() => await ConferirItemAsync(NaoAceito);
 

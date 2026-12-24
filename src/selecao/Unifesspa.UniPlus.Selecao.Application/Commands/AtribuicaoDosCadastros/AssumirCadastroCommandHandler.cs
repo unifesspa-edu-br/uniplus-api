@@ -16,7 +16,7 @@ public static class AssumirCadastroCommandHandler
         ArgumentNullException.ThrowIfNull(assuncao);
         ArgumentNullException.ThrowIfNull(autoria);
         PessoaDaBanca pessoa = autoria.Autora();
-        await travas.TomarAsync(command, pessoa, cancellationToken).ConfigureAwait(false);
+        await travas.TomarAsync(command.AtoAutorizado, command.ProcessoSeletivoId, command.AvaliacaoId, pessoa, cancellationToken).ConfigureAwait(false);
         return await assuncao.AssumirAsync(command, pessoa, autoria.Agora(), cancellationToken).ConfigureAwait(false);
     }
 }

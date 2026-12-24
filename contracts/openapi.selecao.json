@@ -1931,6 +1931,14 @@
         "responses": {
           "200": {
             "description": "OK",
+            "headers": {
+              "ETag": {
+                "description": "Vers\u00E3o do cadastro lido, a informar no If-Match do registro do parecer.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
             "content": {
               "application/vnd.uniplus.cadastro-da-banca-aberto.v1\u002Bjson": {
                 "schema": {
@@ -13189,6 +13197,228 @@
             "bearerAuth": []
           }
         ]
+      }
+    },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaId}/avaliacoes/{avaliacaoId}/pareceres": {
+      "post": {
+        "tags": [
+          "PareceresDaBanca"
+        ],
+        "operationId": "RegistrarParecerDaBanca",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "etapaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bancaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "avaliacaoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Chave opaca (1-255 ASCII printable, sem \u0027,\u0027 ou \u0027;\u0027) para retry seguro do comando. Replay com mesma key \u002B mesmo body retorna response cacheada (ADR-0027).",
+            "required": true,
+            "schema": {
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[\\x21-\\x2B\\x2D-\\x3A\\x3C-\\x7E]\u002B$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrarParecerDaBancaRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrarParecerDaBancaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistrarParecerDaBancaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "headers": {
+              "ETag": {
+                "description": "Vers\u00E3o nova do cadastro, depois do parecer.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.uniplus.parecer-da-banca.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParecerRegistradoDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-uniplus-idempotent": true
       }
     },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/calculos-da-classificacao/{calculoId}/cursos/{ofertaCursoOrigemId}/pessoas": {
@@ -24577,7 +24807,8 @@
           "itensDeConferencia",
           "itens",
           "dadosDeclarados",
-          "dadosCalculados"
+          "dadosCalculados",
+          "impedimentosDoParecer"
         ],
         "type": "object",
         "properties": {
@@ -24619,6 +24850,16 @@
               "$ref": "#/components/schemas/ItemAConferirDto"
             }
           },
+          "parecerVigente": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ParecerVigenteDto"
+              }
+            ]
+          },
           "itens": {
             "type": "array",
             "items": {
@@ -24643,6 +24884,15 @@
             "items": {
               "$ref": "#/components/schemas/DadosCalculadosDaPessoaDto"
             }
+          },
+          "impedimentosDoParecer": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImpedimentoDoParecerDto"
+            }
+          },
+          "podeRegistrarParecer": {
+            "type": "boolean"
           }
         }
       },
@@ -27728,6 +27978,58 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DecisaoDoDocumentoRequest": {
+        "required": [
+          "itemId",
+          "resultado"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoDoItemDoParecerCodigo"
+          },
+          "motivoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "texto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itensDoEdital": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "dataDeEmissao": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "dataDeVencimento": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -36781,6 +37083,28 @@
           }
         }
       },
+      "ImpedimentoDoParecerDto": {
+        "required": [
+          "codigo",
+          "mensagem"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "mensagem": {
+            "type": "string"
+          },
+          "itemId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "ImpedimentoDoProduto": {
         "required": [
           "codigo",
@@ -37613,6 +37937,16 @@
           },
           "texto": {
             "type": "string"
+          },
+          "resposta": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RespostaDaConferenciaCodigo"
+              }
+            ]
           }
         }
       },
@@ -37847,6 +38181,12 @@
             ],
             "format": "uuid"
           },
+          "pedeDataDeEmissao": {
+            "type": "boolean"
+          },
+          "pedeDataDeVencimento": {
+            "type": "boolean"
+          },
           "exigencia": {
             "$ref": "#/components/schemas/ExigenciaDoItemDto"
           },
@@ -37984,6 +38324,58 @@
               "string"
             ],
             "description": "Chave da exig\u00EAncia cujo arquivo esta usa; a indicada \u00E9 uma exig\u00EAncia j\u00E1 gravada e presente no pedido. Na substitui\u00E7\u00E3o integral, omitir retira a declara\u00E7\u00E3o, e a exig\u00EAncia passa a receber o pr\u00F3prio envio."
+          }
+        }
+      },
+      "ItemDoParecerVigenteDto": {
+        "required": [
+          "itemId",
+          "resultado"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoDoItemDoParecerCodigo"
+          },
+          "motivoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "texto": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itensDoEdital": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "dataDeEmissao": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "dataDeVencimento": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -38573,6 +38965,36 @@
           },
           "descricao": {
             "type": "string"
+          }
+        }
+      },
+      "MarcacaoDaConferenciaRequest": {
+        "required": [
+          "chave",
+          "resposta"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "resposta": {
+            "$ref": "#/components/schemas/RespostaDaConferenciaCodigo"
+          }
+        }
+      },
+      "MarcacaoDoParecerDto": {
+        "required": [
+          "chave",
+          "resposta"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "resposta": {
+            "$ref": "#/components/schemas/RespostaDaConferenciaCodigo"
           }
         }
       },
@@ -40853,6 +41275,37 @@
           }
         }
       },
+      "ParecerRegistradoDto": {
+        "required": [
+          "avaliacaoId",
+          "parecerId",
+          "numero",
+          "registradoEm",
+          "situacao"
+        ],
+        "type": "object",
+        "properties": {
+          "avaliacaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "parecerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "registradoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoCadastroNaBancaCodigo"
+          }
+        }
+      },
       "ParecerVigenteDaApuracaoDto": {
         "type": "object",
         "properties": {
@@ -40866,6 +41319,69 @@
           "decididoEm": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "ParecerVigenteDto": {
+        "required": [
+          "parecerId",
+          "numero",
+          "resultado",
+          "itens",
+          "marcacoes",
+          "registradoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "parecerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "resultado": {
+            "$ref": "#/components/schemas/ResultadoDoParecerCodigo"
+          },
+          "motivoFavoravelId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "textoDoAceite": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDoParecerVigenteDto"
+            }
+          },
+          "marcacoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarcacaoDoParecerDto"
+            }
+          },
+          "registradoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "registradoPor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AvaliadorDoCadastroDto"
+              }
+            ]
           }
         }
       },
@@ -43760,6 +44276,48 @@
         "type": "string",
         "description": "- \u0060FIM_INSCRICAO\u0060: Fim da inscri\u00E7\u00E3o \u2014 Usa o fim da inscri\u00E7\u00E3o como refer\u00EAncia.\n- \u0060INICIO_FASE\u0060: In\u00EDcio da fase \u2014 Usa o in\u00EDcio da fase como refer\u00EAncia.\n- \u0060FIM_FASE\u0060: Fim da fase \u2014 Usa o fim da fase como refer\u00EAncia.\n- \u0060DATA_ESPECIFICA\u0060: Data espec\u00EDfica \u2014 Usa a data informada como refer\u00EAncia."
       },
+      "RegistrarParecerDaBancaRequest": {
+        "required": [
+          "itens",
+          "marcacoes"
+        ],
+        "type": "object",
+        "properties": {
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DecisaoDoDocumentoRequest"
+            },
+            "description": "Obrigat\u00F3rio; envie todos os documentos do cadastro."
+          },
+          "marcacoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarcacaoDaConferenciaRequest"
+            },
+            "description": "Obrigat\u00F3rio; envie [] quando a banca n\u00E3o tem lista de confer\u00EAncia."
+          },
+          "motivoFavoravelId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "textoDoAceite": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "versaoDasMarcacoes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RegraAvaliadaDto": {
         "required": [
           "regraId",
@@ -44833,6 +45391,15 @@
           }
         }
       },
+      "RespostaDaConferenciaCodigo": {
+        "enum": [
+          "ATENDIDO",
+          "NAO_ATENDIDO",
+          "NAO_SE_APLICA"
+        ],
+        "type": "string",
+        "description": "- \u0060ATENDIDO\u0060: Atendido\n- \u0060NAO_ATENDIDO\u0060: N\u00E3o atendido\n- \u0060NAO_SE_APLICA\u0060: N\u00E3o se aplica"
+      },
       "RestricaoValorDto": {
         "required": [
           "tipo",
@@ -44981,6 +45548,22 @@
         }
       },
       "ResultadoDaDecisaoDaHomologacaoCodigo": {
+        "enum": [
+          "DEFERIDA",
+          "INDEFERIDA"
+        ],
+        "type": "string",
+        "description": "- \u0060DEFERIDA\u0060: Deferida\n- \u0060INDEFERIDA\u0060: Indeferida"
+      },
+      "ResultadoDoItemDoParecerCodigo": {
+        "enum": [
+          "ACEITO",
+          "NAO_ACEITO"
+        ],
+        "type": "string",
+        "description": "- \u0060ACEITO\u0060: Aceito \u2014 O documento atende \u00E0 exig\u00EAncia.\n- \u0060NAO_ACEITO\u0060: N\u00E3o aceito \u2014 O documento n\u00E3o atende \u00E0 exig\u00EAncia ou n\u00E3o foi apresentado."
+      },
+      "ResultadoDoParecerCodigo": {
         "enum": [
           "DEFERIDA",
           "INDEFERIDA"
@@ -45572,10 +46155,11 @@
       "SituacaoDoCadastroNaBancaCodigo": {
         "enum": [
           "DISPONIVEL",
-          "EM_ANALISE"
+          "EM_ANALISE",
+          "CONCLUIDA"
         ],
         "type": "string",
-        "description": "- \u0060DISPONIVEL\u0060: Dispon\u00EDvel \u2014 Nenhuma pessoa avaliadora est\u00E1 com o cadastro.\n- \u0060EM_ANALISE\u0060: Em an\u00E1lise \u2014 Uma pessoa avaliadora est\u00E1 com o cadastro."
+        "description": "- \u0060DISPONIVEL\u0060: Dispon\u00EDvel \u2014 Nenhuma pessoa avaliadora est\u00E1 com o cadastro.\n- \u0060EM_ANALISE\u0060: Em an\u00E1lise \u2014 Uma pessoa avaliadora est\u00E1 com o cadastro.\n- \u0060CONCLUIDA\u0060: Conclu\u00EDda \u2014 A pessoa avaliadora registrou o parecer sobre o cadastro."
       },
       "SituacaoDoCalculo": {
         "required": [
@@ -47480,6 +48064,9 @@
     },
     {
       "name": "Vocabularios"
+    },
+    {
+      "name": "PareceresDaBanca"
     }
   ]
 }

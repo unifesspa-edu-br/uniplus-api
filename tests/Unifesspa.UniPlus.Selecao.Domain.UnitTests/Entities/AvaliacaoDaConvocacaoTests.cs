@@ -43,6 +43,20 @@ public sealed class AvaliacaoDaConvocacaoTests
         avaliacao.Situacao.Should().Be(SituacaoDoCadastroNaBanca.EmAnalise);
     }
 
+    [Fact]
+    public void Situacao_ComParecerEDepoisDevolvido_PassaDeConcluidaAEmAnalise()
+    {
+        CadastroConcluidoDeTeste cadastro = new();
+        cadastro.Concluir();
+        cadastro.Avaliacao.Situacao.Should().Be(SituacaoDoCadastroNaBanca.Concluida);
+        Enum.GetValues<SituacaoDoCadastroNaBanca>().Where(situacao => AvaliacaoDaConvocacao.NaSituacao(situacao).Compile()(cadastro.Avaliacao))
+            .Should().Equal(SituacaoDoCadastroNaBanca.Concluida);
+
+        cadastro.Devolver();
+
+        cadastro.Avaliacao.Situacao.Should().Be(SituacaoDoCadastroNaBanca.EmAnalise);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

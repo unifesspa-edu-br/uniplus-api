@@ -14,7 +14,10 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 /// depois se grava: de dois envios simultâneos, o segundo é recusado sem ter mudado nada.
 /// </summary>
 public sealed class EnvioDoFormularioDaConvocacao(
-    ConferenciaDoEnvioDaConvocacao conferencia, IInscricaoRepository inscricoes, RegistroDoEnvioDaConvocacao registro)
+    ConferenciaDoEnvioDaConvocacao conferencia,
+    IInscricaoRepository inscricoes,
+    IAvaliacoesDaConvocacaoRepository avaliacoes,
+    RegistroDoEnvioDaConvocacao registro)
 {
     public async Task<Result<EnvioRegistrado>> EnviarAsync(
         FormularioDeUmaConvocacao pedido, RascunhoDaConvocacaoRequest recebido, PrecondicaoIfMatch precondicao,
@@ -22,6 +25,8 @@ public sealed class EnvioDoFormularioDaConvocacao(
     {
         ArgumentNullException.ThrowIfNull(pedido);
         ArgumentNullException.ThrowIfNull(recebido);
+        // Depois do processo e antes do relógio e da revisão da inscrição: a mesma ordem de quem decide sobre o cadastro.
+        await avaliacoes.TravarDaInscricaoParaLeituraAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
         if (pedido.Revisao.Conferir(precondicao) is { } desatualizado)
         {
             return Result<EnvioRegistrado>.Failure(desatualizado);

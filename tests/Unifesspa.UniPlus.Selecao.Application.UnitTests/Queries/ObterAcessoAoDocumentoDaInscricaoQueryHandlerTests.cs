@@ -172,6 +172,7 @@ public sealed class ObterAcessoAoDocumentoDaInscricaoQueryHandlerTests
         Result<AcessoArquivoDoCandidatoDto> resultado = await AbrirComoTitular(cenario, mundo, arquivo, titular);
         resultado.IsSuccess.Should().BeTrue();
         await _storage.Received(1).GerarUrlLeituraAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<TimeSpan>(), Arg.Any<CancellationToken>());
+        await _storage.DidNotReceiveWithAnyArgs().GerarUrlDeVisualizacaoAsync(default!, default!, default!, default, default);
     }
 
     [Fact]

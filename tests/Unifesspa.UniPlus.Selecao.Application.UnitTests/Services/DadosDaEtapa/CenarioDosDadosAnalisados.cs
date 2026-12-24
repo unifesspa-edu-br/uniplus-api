@@ -98,6 +98,11 @@ internal sealed class CenarioDosDadosAnalisados
 
     internal ConfiguracaoVigenteDoProcesso Configuracoes => new(Processos, _codecs);
 
+    internal IRegistroCodecsEnvelope Codecs => _codecs;
+
+    /// <summary>A última versão publicada; nula antes da primeira.</summary>
+    internal VersaoConfiguracao? Vigente => _versoes.LastOrDefault();
+
     /// <summary>Publica uma versão, que sucede a anterior; a inscrição fica fixada na primeira.</summary>
     internal Guid Publicar(IReadOnlyList<EtapaProcesso> etapas, params RegraDeComprovacao[] exigencias)
     {

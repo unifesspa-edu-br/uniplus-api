@@ -2,7 +2,10 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AnaliseDosCad
 
 using AwesomeAssertions;
 
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class RevisaoDoCadastroTests
 {
@@ -32,6 +35,22 @@ public sealed class RevisaoDoCadastroTests
 
         valores.Should().OnlyHaveUniqueItems();
     }
+
+    [Fact]
+    public void ExigirPrecondicao_AusenteOuCuringa_PedeAVersaoDoCadastro()
+    {
+        Result[] recusados =
+        [
+            RevisaoDoCadastro.ExigirPrecondicao(PrecondicaoIfMatch.Ausente),
+            RevisaoDoCadastro.ExigirPrecondicao(PrecondicaoIfMatch.Curinga),
+        ];
+
+        recusados.Should().AllSatisfy(static recusa => recusa.Error!.Code.Should().Be(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoRequerida));
+    }
+
+    [Fact]
+    public void ExigirPrecondicao_ComEntityTag_Aceita() =>
+        RevisaoDoCadastro.ExigirPrecondicao(PrecondicaoIfMatch.DeTags(["\"qualquer\""])).IsSuccess.Should().BeTrue();
 
     [Fact]
     public void ETagDe_QualquerCadastro_EUmaMarcaForteQueNaoMostraAVersao() =>

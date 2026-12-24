@@ -53,6 +53,15 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapaTests
         (await ResolverAsync(Vigente(banca), banca.Id)).Should().BeNull();
     }
 
+    // A pré-análise recebe os convocados e não avalia o mérito: enquanto a pessoa ainda envia, ninguém dela registra parecer.
+    [Fact]
+    public async Task Resolver_BancaQueConfereEPedeReenvioPorAtoIndividual_NaoTemAto()
+    {
+        BancaDaEtapa banca = BancaQueAvaliaCadastrosDeTeste.QueConfereEPedeReenvio();
+
+        (await ResolverAsync(Vigente(banca), banca.Id)).Should().BeNull();
+    }
+
     [Fact]
     public async Task Resolver_BancaQueDecidePorVotacao_NaoTemAto()
     {

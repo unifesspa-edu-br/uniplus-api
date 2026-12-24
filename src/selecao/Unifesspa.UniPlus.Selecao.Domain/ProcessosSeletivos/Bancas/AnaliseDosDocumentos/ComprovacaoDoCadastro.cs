@@ -38,16 +38,16 @@ public sealed record ComprovacaoDoCadastro
     /// <returns>As recusas da avaliação das regras, quando elas ou as ocorrências do formulário são inválidas.</returns>
     public static Result<ComprovacaoDoCadastro> De(
         RegrasDeComprovacaoDaVersao regras, AvaliacaoFormulario formulario,
-        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, IReadOnlySet<Guid>? exigenciasDeFasePosterior = null)
+        IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes, IReadOnlySet<Guid> exigenciasDeFasePosterior)
     {
         ArgumentNullException.ThrowIfNull(regras);
         ArgumentNullException.ThrowIfNull(formulario);
         ArgumentNullException.ThrowIfNull(apresentacoes);
-        IReadOnlySet<Guid> deFasePosterior = exigenciasDeFasePosterior ?? new HashSet<Guid>();
-        Result<ResultadoDaComprovacao> peloEnvio = AvaliacaoDaInscricao.AvaliarComprovacao(regras, formulario, apresentacoes, deFasePosterior);
+        ArgumentNullException.ThrowIfNull(exigenciasDeFasePosterior);
+        Result<ResultadoDaComprovacao> peloEnvio = AvaliacaoDaInscricao.AvaliarComprovacao(regras, formulario, apresentacoes, exigenciasDeFasePosterior);
         return peloEnvio.IsFailure
             ? Result<ComprovacaoDoCadastro>.Failure(peloEnvio.Error!)
-            : Result<ComprovacaoDoCadastro>.Success(new(regras, formulario, apresentacoes, deFasePosterior, peloEnvio.Value!));
+            : Result<ComprovacaoDoCadastro>.Success(new(regras, formulario, apresentacoes, exigenciasDeFasePosterior, peloEnvio.Value!));
     }
 
     public override string ToString() => nameof(ComprovacaoDoCadastro);

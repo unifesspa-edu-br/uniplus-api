@@ -15,7 +15,7 @@ internal interface ICabecalhoCifrado
     Guid Id { get; }
 }
 
-internal sealed record CabecalhoDoParecer(Guid Id, bool Deferida, Guid? MotivoFavoravelId) : ICabecalhoCifrado;
+internal sealed record CabecalhoDoParecer(Guid Id, bool Deferida, Guid? MotivoId) : ICabecalhoCifrado;
 
 internal sealed record CabecalhoDoItem(
     Guid Id, ResultadoDoItemDoParecer Resultado, Guid? MotivoId, IReadOnlyList<string> ItensDoEdital, ArquivosAnalisados Arquivos,

@@ -27,13 +27,15 @@ internal sealed class DadosQueAEtapaAnalisa
     private readonly RegrasDeComprovacaoDaVersao _regras;
     private readonly IReadOnlyList<DadoColetado> _campos;
     private readonly IReadOnlyDictionary<string, ClassificacaoDeProtecao> _derivados;
+    private readonly DadosDeFasePosterior _deFasePosterior;
 
     /// <param name="publico">A condição que diz quem passa pela etapa; nula quando todos passam.</param>
     /// <param name="exigencias">As exigências cujos documentos se veem, com as que só se conferem à parte.</param>
     /// <param name="configuracao">A configuração publicada na versão.</param>
     /// <param name="derivados">A classe, congelada na versão, de cada dado que o sistema calcula.</param>
+    /// <param name="deFasePosterior">O que só se conhece depois da fase da etapa: a exigência que depende disso não se decide nela.</param>
     internal DadosQueAEtapaAnalisa(PredicadoDnf? publico, ExigenciasDaBanca exigencias,
-        ConfiguracaoPublicada configuracao, IReadOnlyDictionary<string, ClassificacaoDeProtecao> derivados)
+        ConfiguracaoPublicada configuracao, IReadOnlyDictionary<string, ClassificacaoDeProtecao> derivados, DadosDeFasePosterior deFasePosterior)
     {
         _publico = publico;
         _exigencias = exigencias;
@@ -41,6 +43,7 @@ internal sealed class DadosQueAEtapaAnalisa
         _documentos = [.. _regras.Exigencias().Where(exigencia => exigencias.Abre(exigencia.Id)).DistinctBy(static exigencia => exigencia.Id)];
         _campos = configuracao.Coleta.Campos;
         _derivados = derivados;
+        _deFasePosterior = deFasePosterior;
     }
 
     /// <summary>
@@ -119,9 +122,10 @@ internal sealed class DadosQueAEtapaAnalisa
     internal Result<DocumentosDaEtapa> ApurarComDocumentos(
         AvaliacaoFormulario formulario, IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> apresentacoes)
     {
-        Result<ComprovacaoDoCadastro> comprovacao = ComprovacaoDoCadastro.De(_regras, formulario, apresentacoes);
+        IReadOnlySet<Guid> bloqueadas = ExigenciasDeFasePosterior.NaEtapa(_regras, formulario, _deFasePosterior);
+        Result<ComprovacaoDoCadastro> comprovacao = ComprovacaoDoCadastro.De(_regras, formulario, apresentacoes, bloqueadas);
         if (comprovacao.IsFailure) return Result<DocumentosDaEtapa>.Failure(comprovacao.Error!);
-        Result<IReadOnlyList<DocumentoAvaliado>> avaliados = AvaliacaoDaInscricao.AvaliarDocumentos(_regras, formulario, apresentacoes);
+        Result<IReadOnlyList<DocumentoAvaliado>> avaliados = AvaliacaoDaInscricao.AvaliarDocumentos(_regras, formulario, apresentacoes, bloqueadas);
         return avaliados.IsFailure
             ? Result<DocumentosDaEtapa>.Failure(avaliados.Error!)
             : Result<DocumentosDaEtapa>.Success(ConformeOPublico(formulario, avaliados.Value!, comprovacao.Value!));
