@@ -8,10 +8,12 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDosPareceres;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ReleituraDoParecerTests
 {
@@ -45,21 +47,30 @@ public sealed class ReleituraDoParecerTests
         await c.Parecer.Cifrador.DidNotReceiveWithAnyArgs().DecifrarAsync(default!, default);
     }
 
-    [Fact(DisplayName = "O parecer de outra banca e a inscrição fora da competência têm a mesma resposta de algo que não existe")]
-    public async Task RelerAsync_OutraBancaOuForaDoAlcance_NaoEncontrado()
+    [Fact(DisplayName = "Quem alcança a pessoa lê o texto e vê quem assinou o parecer dado por outra banca")]
+    public async Task RelerAsync_ParecerDeOutraBanca_TextoEAssinatura()
     {
-        CenarioDaConsultaDosPareceres c = await CenarioDaConsultaDosPareceres.CriarComPareceresAsync();
-        PedidoDeReleitura pedido = c.PedidoDaReleitura(Eliminada);
-        c.Alcancar(c.Parecer.Pessoas[..Eliminada]);
-        Result<ParecerRelidoDto> foraDoAlcance = await c.Releitura().RelerAsync(pedido, default);
-        c.Alcancar(c.Parecer.Pessoas);
+        CenarioDaConsultaDosPareceres c = await CenarioDaConsultaDosPareceres.CriarAsync();
         c.ComPareceres(ParecerDeOutraBanca(c));
 
-        Result<ParecerRelidoDto> deOutraBanca = await c.Releitura().RelerAsync(pedido, default);
+        ParecerRelidoDto relido = (await c.Releitura().RelerAsync(c.PedidoDaReleitura(Eliminada), default)).Value!;
 
-        deOutraBanca.Error.Should().Be(foraDoAlcance.Error);
+        relido.TextoComplementar.Should().Be(CenarioDoParecerDaClassificacao.Texto);
+        relido.Parecer!.DecididoPorNome.Should().Be(PersonasDeTeste.NomeKevinCarvalho);
+        (await c.Consulta().ListarAsync(c.Pedido(), default)).Value!.Itens.Single(item => item.InscricaoId == c.Parecer.Pessoas[Eliminada])
+            .Parecer!.TemTextoComplementar.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "A inscrição fora da competência da banca tem a resposta de algo que não existe, e o texto não é lido")]
+    public async Task RelerAsync_ForaDoAlcance_NaoEncontradoSemLeitura()
+    {
+        CenarioDaConsultaDosPareceres c = await CenarioDaConsultaDosPareceres.CriarComPareceresAsync();
+        c.Alcancar(c.Parecer.Pessoas[..Eliminada]);
+
+        Result<ParecerRelidoDto> foraDoAlcance = await c.Releitura().RelerAsync(c.PedidoDaReleitura(Eliminada), default);
+
+        foraDoAlcance.Error.Should().Be(AcessoAoProcesso.NaoEncontrado());
         await c.Parecer.Cifrador.DidNotReceiveWithAnyArgs().DecifrarAsync(default!, default);
-        (await c.Consulta().ListarAsync(c.Pedido(), default)).Value!.Itens.Single(item => item.InscricaoId == c.Parecer.Pessoas[Eliminada]).Parecer!.TemTextoComplementar.Should().BeFalse();
     }
 
     private static ParecerVigente ParecerDeOutraBanca(CenarioDaConsultaDosPareceres c)
@@ -68,6 +79,6 @@ public sealed class ReleituraDoParecerTests
         ConteudoDoParecerDaClassificacao conteudo = new(meu.Parecer.MotivoId, ItensDoEditalDescumpridos.Criar(null).Value!, meu.Parecer.TextoComplementar);
         return new(ParecerDaClassificacao.Registrar(c.Parecer.Calculo,
             SituacaoDaPessoaNoCalculo.DasPessoas(c.Parecer.Calculo, [c.Parecer.Pessoas[Eliminada]]).Single(), Guid.CreateVersion7(), conteudo,
-            new("conta-de-outra-banca", null, CenarioDoParecerDaClassificacao.Instante), null), meu.Avaliada);
+            new("conta-de-outra-banca", PersonasDeTeste.NomeKevinCarvalho, CenarioDoParecerDaClassificacao.Instante), null), meu.Avaliada);
     }
 }

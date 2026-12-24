@@ -29,9 +29,9 @@ public sealed record InscricaoComParecerDto(
 /// <param name="Eliminada">Se a pessoa foi eliminada neste curso.</param>
 public sealed record CursoDaInscricaoAvaliadaDto(int Opcao, string Nome, bool Eliminada);
 
-/// <summary>O último parecer da banca sobre uma inscrição.</summary>
+/// <summary>O último parecer da inscrição, de qualquer banca que a tenha avaliado.</summary>
 /// <param name="MotivoDeNaoValer">Nulo quando o parecer vale.</param>
-/// <param name="TemTextoComplementar">Se há texto que a banca que consulta pode reler; ele não vem na lista.</param>
+/// <param name="TemTextoComplementar">Se há texto complementar, que vem na consulta de uma inscrição e não na lista.</param>
 public sealed record ParecerDaInscricaoAvaliadaDto(
     Guid Id,
     CodigoComRotulo<SituacaoDoParecerNoCalculo> Situacao,

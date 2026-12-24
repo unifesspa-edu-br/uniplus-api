@@ -3,9 +3,9 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.ConsultaDosPareceres;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 
-/// <summary>A banca relê o parecer que deu sobre uma inscrição.</summary>
+/// <summary>A banca consulta uma inscrição que avalia, com o parecer dela.</summary>
 public interface IReleituraDoParecer
 {
-    /// <summary>Uma inscrição com o texto do parecer, só para a banca que o deu.</summary>
+    /// <summary>Uma inscrição que a banca alcança, com o texto do parecer, seja qual for a banca que o deu.</summary>
     internal Task<Result<ParecerRelidoDto>> RelerAsync(PedidoDeReleitura pedido, CancellationToken ct);
 }

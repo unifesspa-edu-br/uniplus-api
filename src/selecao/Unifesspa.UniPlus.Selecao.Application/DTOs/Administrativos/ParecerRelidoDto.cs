@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
-/// <summary>Uma inscrição como na lista da banca, com o texto complementar do parecer que a própria banca deu.</summary>
+/// <summary>Uma inscrição como na lista da banca, com o texto complementar do parecer, seja qual for a banca que o deu.</summary>
 /// <param name="TextoComplementar">Ausente quando o parecer não tem texto ou a inscrição não tem parecer.</param>
 public sealed record ParecerRelidoDto(
     Guid InscricaoId,

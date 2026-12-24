@@ -28,7 +28,7 @@ internal sealed class ReleituraDoParecer(AberturaDaConsulta abertura, Inscricoes
         return Result<ParecerRelidoDto>.Success(ParecerRelidoDto.De(lido.Value.Inscricao, texto));
     }
 
-    /// <returns>A inscrição fora do alcance da banca, ou com parecer de outra banca, é tratada como inexistente.</returns>
+    /// <returns>A inscrição fora do alcance da banca é tratada como inexistente.</returns>
     private async Task<Result<ParecerLido>> LerAsync(PedidoDeReleitura pedido, CancellationToken ct)
     {
         Result<ConfiguracaoVigente> edital = await abertura.EditalAsync(pedido.ProcessoSeletivoId, pedido.Ato, ct).ConfigureAwait(false);
@@ -38,11 +38,9 @@ internal sealed class ReleituraDoParecer(AberturaDaConsulta abertura, Inscricoes
         if (calculo.IsFailure) return Result<ParecerLido>.ValidationFailure(calculo.Errors);
         LinhaDoParecer? linha = await inscricoes.ObterAsync(
             calculo.Value!, pedido.Ato, edital.Value!, pedido.InscricaoId, ct).ConfigureAwait(false);
-        ParecerDaClassificacao? parecer = linha?.Parecer is null ? null : await ParecerAsync(calculo.Value!, pedido.InscricaoId, ct).ConfigureAwait(false);
-        if (linha is null || (parecer is not null && parecer.BancaId != pedido.Ato.Vinculos.BancaId))
-            return Result<ParecerLido>.Failure(AcessoAoProcesso.NaoEncontrado());
-        IReadOnlyList<InscricaoComParecerDto> detalhada = await detalhes.DetalharAsync(
-            calculo.Value!, [linha], pedido.Ato.Vinculos.BancaId, ct).ConfigureAwait(false);
+        if (linha is null) return Result<ParecerLido>.Failure(AcessoAoProcesso.NaoEncontrado());
+        ParecerDaClassificacao? parecer = linha.Parecer is null ? null : await ParecerAsync(calculo.Value!, pedido.InscricaoId, ct).ConfigureAwait(false);
+        IReadOnlyList<InscricaoComParecerDto> detalhada = await detalhes.DetalharAsync(calculo.Value!, [linha], ct).ConfigureAwait(false);
         return Result<ParecerLido>.Success(new(linha, detalhada.Single(), parecer?.TextoComplementar));
     }
 
