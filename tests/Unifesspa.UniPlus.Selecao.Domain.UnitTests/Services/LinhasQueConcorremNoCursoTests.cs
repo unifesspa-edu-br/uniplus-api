@@ -131,7 +131,6 @@ public sealed class LinhasQueConcorremNoCursoTests
         apuracao.Pendente(conflito, curso).Should().Be(esperado);
     }
 
-
     private static LinhasQueConcorremNoCurso Criar(ParametrosRegraEliminacao? parametros, Guid etapa)
     {
         ConfiguracaoPublicada original = VersoesPublicadasDeTeste.Versao([], []);

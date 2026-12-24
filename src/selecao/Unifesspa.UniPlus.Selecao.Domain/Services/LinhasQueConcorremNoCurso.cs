@@ -66,6 +66,17 @@ public sealed class LinhasQueConcorremNoCurso
             new LinhaNoCurso(valor, Eliminada(linha, valor))))];
     }
 
+    public LinhaQueValeNoCurso LinhaQueVale(ConflitoDoRetornoDoInep conflito, Guid cursoId)
+    {
+        ArgumentNullException.ThrowIfNull(conflito);
+        IReadOnlyList<LinhaNoCurso> linhas = Apurar(conflito, cursoId);
+        if (linhas.Count == 0) return new(null, DestinoDaLinhaNoCurso.SemLinha);
+        if (linhas.All(static linha => linha.Eliminada)) return new(null, DestinoDaLinhaNoCurso.NenhumaConcorre);
+        return LinhaConcorrenteDecidida(conflito, cursoId, linhas) is int decidida
+            ? new(decidida, DestinoDaLinhaNoCurso.Vale)
+            : new(null, DestinoDaLinhaNoCurso.AguardaDecisao);
+    }
+
     public bool Pendente(ConflitoDoRetornoDoInep conflito, Guid cursoId)
     {
         ArgumentNullException.ThrowIfNull(conflito);
@@ -76,10 +87,13 @@ public sealed class LinhasQueConcorremNoCurso
     {
         ArgumentNullException.ThrowIfNull(conflito);
         ArgumentNullException.ThrowIfNull(linhas);
-        List<LinhaNoCurso> concorrentes = [.. linhas.Where(static linha => !linha.Eliminada)];
-        return concorrentes.Count > 0 && !conflito.Decisoes.Any(d => d.OfertaCursoId == cursoId &&
-            concorrentes.Any(linha => linha.Valor.NumeroDaLinha == d.NumeroDaLinha));
+        return linhas.Any(static linha => !linha.Eliminada) && LinhaConcorrenteDecidida(conflito, cursoId, linhas) is null;
     }
+
+    private static int? LinhaConcorrenteDecidida(ConflitoDoRetornoDoInep conflito, Guid cursoId, IReadOnlyList<LinhaNoCurso> linhas) =>
+        conflito.Decisoes.Where(decisao => decisao.OfertaCursoId == cursoId &&
+            linhas.Any(linha => !linha.Eliminada && linha.Valor.NumeroDaLinha == decisao.NumeroDaLinha))
+            .Select(static decisao => (int?)decisao.NumeroDaLinha).FirstOrDefault();
 
     public bool ConflitoPendente(ConflitoDoRetornoDoInep conflito)
     {
