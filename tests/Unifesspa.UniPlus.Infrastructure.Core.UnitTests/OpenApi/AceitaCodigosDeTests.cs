@@ -261,6 +261,52 @@ public sealed class AceitaCodigosDeTests
         erro.Message.Should().Contain("parâmetro quantidade").And.Contain("Int32").And.Contain("AceitaCodigosDe<Fase>");
     }
 
+    [Fact(DisplayName = "O campo de texto opcional com dois vocabulários publica nulo ou a união dos componentes, em ordem de nome")]
+    public async Task CampoComDoisVocabularios_PublicaAUniao()
+    {
+        DocumentoPublicado documento = await GeradorDeDocumentoDeTeste.GerarAsync(app =>
+            app.MapPost("/pedido", (PedidoComDoisVocabularios pedido) => Results.Ok(pedido)));
+
+        JsonNode[] alternativas = [.. documento.Propriedade(nameof(PedidoComDoisVocabularios), "momento").Campo("oneOf").AsArray().Select(static a => a!)];
+
+        alternativas[0].Texto("type").Should().Be("null");
+        alternativas.Skip(1).Select(DocumentoPublicado.Referencia).Should().Equal(ComponenteDosCodigos, "#/components/schemas/FaseExtraCodigo");
+    }
+
+    [Fact(DisplayName = "O parâmetro de consulta com dois vocabulários publica a união dos componentes")]
+    public async Task ParametroComDoisVocabularios_PublicaAUniao()
+    {
+        DocumentoPublicado documento = await GeradorDeDocumentoDeTeste.GerarAsync(app =>
+            app.MapGet("/consulta", ([AceitaCodigosDe<Fase>, AceitaCodigosDe<FaseExtra>] string? momento) => Results.Ok(momento)));
+
+        JsonNode esquema = documento.Parametro("/consulta", "get", "momento").Campo("schema");
+
+        esquema.Campo("oneOf").AsArray().Select(static a => DocumentoPublicado.Referencia(a!)).Where(static r => r is not null)
+            .Should().Equal(ComponenteDosCodigos, "#/components/schemas/FaseExtraCodigo");
+    }
+
+    [Fact(DisplayName = "A coleção com dois vocabulários faz a geração falhar, citando o campo")]
+    public async Task ColecaoComDoisVocabularios_Falha()
+    {
+        Func<Task> geracao = () => GeradorDeDocumentoDeTeste.GerarAsync(app =>
+            app.MapPost("/pedido", (PedidoComColecaoDeDoisVocabularios pedido) => Results.Ok(pedido)));
+
+        InvalidOperationException erro = (await geracao.Should().ThrowAsync<InvalidOperationException>()).Which;
+
+        erro.Message.Should().Contain("PedidoComColecaoDeDoisVocabularios.momentos");
+    }
+
+    [Fact(DisplayName = "Dois vocabulários com o mesmo código fazem a geração falhar, citando o código")]
+    public async Task VocabulariosComCodigoRepetido_Falha()
+    {
+        Func<Task> geracao = () => GeradorDeDocumentoDeTeste.GerarAsync(app =>
+            app.MapPost("/pedido", (PedidoComCodigoRepetido pedido) => Results.Ok(pedido)));
+
+        InvalidOperationException erro = (await geracao.Should().ThrowAsync<InvalidOperationException>()).Which;
+
+        erro.Message.Should().Contain("INSCRICAO");
+    }
+
     private static bool Obrigatorio(JsonNode parametro) => parametro["required"]?.GetValue<bool>() ?? false;
 
     private static IEnumerable<string> Obrigatorios(DocumentoPublicado documento, string componente) =>

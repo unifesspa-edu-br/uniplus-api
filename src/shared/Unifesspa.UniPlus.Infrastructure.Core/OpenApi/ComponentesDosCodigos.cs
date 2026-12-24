@@ -75,7 +75,7 @@ internal sealed class ComponentesDosCodigos : IOpenApiDocumentTransformer
 
         OpenApiSchemaReference referencia = Referenciar(enumDeContrato, documento);
 
-        return texto.Type is { } tipo && tipo.HasFlag(JsonSchemaType.Null) ? Anulavel(texto, referencia) : ComDescricaoDe(texto, referencia);
+        return AceitaNulo(texto) ? UmEntre(texto, [referencia]) : ComDescricaoDe(texto, referencia);
     }
 
     /// <summary>
@@ -91,12 +91,12 @@ internal sealed class ComponentesDosCodigos : IOpenApiDocumentTransformer
 
         if (!alvo.EhColecao)
         {
-            return ParaTexto(campo, alvo.EnumDeContrato, documento);
+            return alvo.Enums.Count == 1 ? ParaTexto(campo, alvo.Enums[0], documento) : UmEntre(campo, alvo.Enums.Select(e => Referenciar(e, documento)));
         }
 
         if (campo is OpenApiSchema { Items: not null } colecao)
         {
-            colecao.Items = Referenciar(alvo.EnumDeContrato, documento);
+            colecao.Items = Referenciar(alvo.Enums[0], documento);
         }
 
         return campo;
@@ -135,10 +135,13 @@ internal sealed class ComponentesDosCodigos : IOpenApiDocumentTransformer
         }
     }
 
-    private static OpenApiSchema Anulavel(IOpenApiSchema texto, OpenApiSchemaReference referencia) => new()
+    private static bool AceitaNulo(IOpenApiSchema texto) => texto.Type is { } tipo && tipo.HasFlag(JsonSchemaType.Null);
+
+    // O oneOf das referências, precedidas do nulo quando o texto o aceita, com a descrição que o texto já tinha.
+    private static OpenApiSchema UmEntre(IOpenApiSchema texto, IEnumerable<IOpenApiSchema> referencias) => new()
     {
         Description = texto.Description,
-        OneOf = [new OpenApiSchema { Type = JsonSchemaType.Null }, referencia],
+        OneOf = AceitaNulo(texto) ? [new OpenApiSchema { Type = JsonSchemaType.Null }, .. referencias] : [.. referencias],
     };
 
     private static OpenApiSchemaReference ComDescricaoDe(IOpenApiSchema texto, OpenApiSchemaReference referencia)
