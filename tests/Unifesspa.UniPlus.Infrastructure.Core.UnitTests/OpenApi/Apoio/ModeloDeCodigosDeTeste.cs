@@ -11,6 +11,27 @@ using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 /// <summary>Os enums e os tipos de pedido, de consulta e de resposta que os testes do contrato dos códigos publicam.</summary>
 public static class ModeloDeCodigosDeTeste
 {
+    public enum FaseExtra
+    {
+        [CodigoDeContrato("RECURSO", "Recurso")]
+        Recurso = 1,
+    }
+
+    public enum FaseRepetida
+    {
+        [CodigoDeContrato("INSCRICAO", "Inscrição")]
+        Inscricao = 1,
+    }
+
+    public sealed record PedidoComDoisVocabularios(
+        [property: AceitaCodigosDe<Fase>][property: AceitaCodigosDe<FaseExtra>] string? Momento = null);
+
+    public sealed record PedidoComColecaoDeDoisVocabularios(
+        [property: AceitaCodigosDe<Fase>][property: AceitaCodigosDe<FaseExtra>] IReadOnlyList<string>? Momentos = null);
+
+    public sealed record PedidoComCodigoRepetido(
+        [property: AceitaCodigosDe<Fase>][property: AceitaCodigosDe<FaseRepetida>] string? Momento = null);
+
     [DescricaoDoContrato("Em que fase o processo está, para todos os códigos.")]
     public enum Fase
     {
