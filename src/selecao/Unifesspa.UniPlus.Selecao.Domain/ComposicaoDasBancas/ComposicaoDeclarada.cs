@@ -11,6 +11,10 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed record ComposicaoDeclarada(int MinimoDeTitulares, int MaximoDeTitulares, int MaximoDeSuplentes,
     bool ExigePresidencia, bool AdmiteVice)
 {
+    /// <summary>Se os titulares informados atendem ao mínimo e, quando exigida, há presidência.</summary>
+    internal bool Completa(int titulares, bool temPresidencia) =>
+        titulares >= MinimoDeTitulares && (temPresidencia || !ExigePresidencia);
+
     internal static ComposicaoDeclarada? De(PapelDaBanca papel, RegraDeDeliberacao? regra)
     {
         if (regra is null) { return null; }
