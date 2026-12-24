@@ -8,14 +8,17 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Ingresso.Infrastructure.Readers;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -40,9 +43,12 @@ internal static class AssuncaoNaTransacaoDeTeste
         AssumirCadastroCommand comando = new(cenario.ProcessoId, await AtoAsync(configuracoes, cenario), cadastro);
         return await AssumirCadastroCommandHandler.Handle(comando,
             new(processos, ApoioDoBloqueioDaBanca.Repositorio(transacao, ApoioDoBloqueioDaBanca.EsperaMaxima), designacoes, avaliacoes),
-            new(new(Verificador(), designacoes), new(processos, configuracoes, avaliacoes), avaliacoes, unidade),
+            new(new(Verificador(), designacoes), new(processos, configuracoes, avaliacoes, Inicio(transacao, processos)), avaliacoes, unidade),
             new AutoriaDoAto(Usuario(pessoa), TimeProvider.System), CancellationToken.None);
     }
+
+    internal static InicioDaAnaliseDaConvocacao Inicio(TransacaoQueRetemBloqueios transacao, ProcessoSeletivoRepository processos) => new(
+        new ChamadasPublicadasReader(transacao.Contexto), processos, ExemploDeProcessoSeletivo.Registro, CenarioDeInscricaoPublicada.Fuso());
 
     internal static async Task<AtoAutorizadoDaBanca> AtoAsync(ConfiguracaoVigenteDoProcesso configuracoes, CenarioDeCadastrosDaBanca cenario) =>
         await new ResolvedorDoAtoDaBancaDaEtapa(configuracoes, TimeProvider.System).ResolverAsync(

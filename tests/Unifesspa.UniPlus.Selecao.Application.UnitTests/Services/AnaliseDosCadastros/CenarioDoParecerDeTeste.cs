@@ -289,7 +289,7 @@ internal sealed class CenarioDoParecerDeTeste
         Processos.ObterVersaoDoProcessoAsync(_processoId, _versaoDaChamada.Id, Arg.Any<CancellationToken>()).Returns(_versaoDaChamada);
         Atos.ListarDoProcessoAsync(_processoId, Arg.Any<CancellationToken>()).Returns([]);
         Designacoes.ObterEmExercicioAsync(_banca.Id, Pessoa, Instante, Arg.Any<CancellationToken>()).Returns(Designacao);
-        Avaliacoes.ObterNaBancaAsync(Avaliacao.Id, _banca.Id, Arg.Any<CancellationToken>()).Returns(new CadastroNaBanca(Avaliacao, _versaoDaChamada.Id));
+        Avaliacoes.ObterNaBancaAsync(Avaliacao.Id, _banca.Id, Arg.Any<CancellationToken>()).Returns(new CadastroNaBanca(Avaliacao, _versaoDaChamada.Id, Encaminhamento.ChamadaId));
         Avaliacoes.ObterVersaoDaLinha(Avaliacao).Returns(VersaoDaLinha);
         Cifrador.CifrarAsync(Arg.Any<ParecerEmClaro>(), Arg.Any<CancellationToken>()).Returns(chamada => Cifrado(chamada.Arg<ParecerEmClaro>()));
     }

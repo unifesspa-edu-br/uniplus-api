@@ -17,7 +17,7 @@ public sealed class ConferenciaDaAtribuicao(IProcessoSeletivoRepository processo
             processos, command.AtoAutorizado, command.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
         DestinoConferido destino = await doDestino.ConferirAsync(command, instante, cancellationToken).ConfigureAwait(false);
         CadastrosConferidos cadastros = await dosCadastros
-            .ConferirAsync(command, preparada, destino.Designacao, cancellationToken).ConfigureAwait(false);
+            .ConferirAsync(command, preparada, destino.Designacao, instante, cancellationToken).ConfigureAwait(false);
         IEnumerable<FieldError> recusaDaVersao = daVersao is null ? [] : [new(null, daVersao)];
         return new(destino.Designacao, cadastros.Avaliacoes,
             [.. preparada.Pedido.Recusas, .. recusaDaVersao, .. destino.Recusas, .. cadastros.Recusas]);

@@ -76,6 +76,20 @@ public sealed class AssuncaoDeCadastroEndpointTests(CascadingFixture fixture)
     }
 
     [Fact]
+    public async Task Assumir_EnvioDaChamadaEmAndamento_Responde409SemAtribuir()
+    {
+        await using AssuncaoPelaRotaDeTeste pessoa = await CriarAsync(fixture);
+        await pessoa.HabilitarPessoaAsync();
+        Guid cadastro = await pessoa.Cenario.NovoCadastroAsync(fimDoEnvio: DateTimeOffset.UtcNow.AddDays(3));
+
+        using HttpResponseMessage resposta = await pessoa.AssumirAsync(pessoa.Rota(cadastro));
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Conflict, await resposta.Content.ReadAsStringAsync());
+        (await CorpoAsync(resposta)).GetProperty("code").GetString().Should().Be("uniplus.selecao.avaliacao.envio_em_andamento");
+        (await pessoa.Cenario.AtribuicoesAsync(cadastro)).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Assumir_VariasRecusasJuntas_RespondeAPrimeiraETodasEmErrors()
     {
         await using AssuncaoPelaRotaDeTeste pessoa = await CriarAsync(fixture, limite: 1, forma: "MANUAL");

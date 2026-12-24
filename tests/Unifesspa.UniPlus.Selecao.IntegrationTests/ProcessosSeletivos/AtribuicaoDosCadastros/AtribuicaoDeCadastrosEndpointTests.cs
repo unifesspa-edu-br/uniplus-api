@@ -131,6 +131,20 @@ public sealed class AtribuicaoDeCadastrosEndpointTests(CascadingFixture fixture)
     }
 
     [Fact]
+    public async Task Atribuir_UmaDasChamadasComOEnvioEmAndamento_Responde409SemAtribuirNenhum()
+    {
+        await using AtribuicaoPelaRotaDeTeste atribuicao = await AtribuicaoPelaRotaDeTeste.CriarAsync(fixture);
+        await atribuicao.HabilitarAsync();
+        Guid encerrado = await atribuicao.Cenario.NovoCadastroAsync();
+        Guid emAndamento = await atribuicao.Cenario.NovoCadastroAsync(fimDoEnvio: DateTimeOffset.UtcNow.AddDays(3));
+
+        using HttpResponseMessage resposta = await atribuicao.AtribuirAsync(encerrado, emAndamento);
+
+        await ConferirRecusasAsync(resposta, HttpStatusCode.Conflict, ("avaliacaoIds[1]", "uniplus.selecao.avaliacao.envio_em_andamento"));
+        (await atribuicao.Cenario.AtribuicoesAsync(encerrado, emAndamento)).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Atribuir_CadastroJaComAPessoaEOutroAcimaDoLimite_RespondeAPrimeiraRecusaETodasEmErrors()
     {
         await using AtribuicaoPelaRotaDeTeste atribuicao = await AtribuicaoPelaRotaDeTeste.CriarAsync(fixture, limite: 1);

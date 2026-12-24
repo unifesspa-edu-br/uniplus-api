@@ -36,8 +36,7 @@ internal static class AtribuicaoNaTransacaoDeTeste
         ConfiguracaoVigenteDoProcesso configuracoes = new(processos, ExemploDeProcessoSeletivo.Registro);
         DesignacoesDeQuemAvaliaRepository designacoes = new(transacao.Contexto, Espera);
         AvaliacoesDaConvocacaoRepository avaliacoes = new(transacao.Contexto, Espera);
-        ConferenciaDaAtribuicao conferencia = new(processos,
-            new ConferenciaDoDestino(designacoes, new InscricaoDoSujeitoNoProcesso(transacao.Contexto)), new ConferenciaDosCadastros(configuracoes, avaliacoes));
+        ConferenciaDaAtribuicao conferencia = Conferencia(transacao, processos, configuracoes, designacoes, avaliacoes);
         (_, _, _, IUnitOfWork unidade) = ApoioDoBloqueioDaBanca.Colaboradores(transacao, cenario.Banca);
         IVerificadorDeAcesso verificador = Verificador(new(transacao.Contexto, new LugarDaBancaNaVersao(configuracoes)), quemConduz);
         return await AtribuirCadastrosCommandHandler.Handle(
@@ -47,6 +46,11 @@ internal static class AtribuicaoNaTransacaoDeTeste
             new AtribuicaoAPessoaEscolhida(verificador, conferencia, avaliacoes, unidade),
             new AutoriaDoAto(Usuario(quemConduz), TimeProvider.System), CancellationToken.None);
     }
+
+    private static ConferenciaDaAtribuicao Conferencia(TransacaoQueRetemBloqueios transacao, ProcessoSeletivoRepository processos,
+        ConfiguracaoVigenteDoProcesso configuracoes, DesignacoesDeQuemAvaliaRepository designacoes, AvaliacoesDaConvocacaoRepository avaliacoes) =>
+        new(processos, new ConferenciaDoDestino(designacoes, new InscricaoDoSujeitoNoProcesso(transacao.Contexto)),
+            new ConferenciaDosCadastros(configuracoes, avaliacoes, Inicio(transacao, processos)));
 
     private static IVerificadorDeAcesso Verificador(ConsultaDasDesignacoesNaBanca designacoes, PessoaDaBanca pessoa)
     {

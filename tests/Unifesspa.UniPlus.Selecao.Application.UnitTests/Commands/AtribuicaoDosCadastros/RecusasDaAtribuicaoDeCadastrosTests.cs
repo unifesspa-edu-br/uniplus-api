@@ -30,6 +30,7 @@ public sealed class RecusasDaAtribuicaoDeCadastrosTests
         ("avaliacaoIds[2]", AvaliacaoDaConvocacaoErrorCodes.NaoEncontrada),
         ("avaliacaoIds[4]", AvaliacaoDaConvocacaoErrorCodes.NaoEncontrada),
         ("avaliacaoIds[1]", AvaliacaoDaConvocacaoErrorCodes.AtribuicaoMudou),
+        ("avaliacaoIds[1]", AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento),
         ("avaliacaoIds[0]", AvaliacaoDaConvocacaoErrorCodes.JaAtribuida),
         (null, AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido),
     ];
@@ -157,6 +158,23 @@ public sealed class RecusasDaAtribuicaoDeCadastrosTests
             ("avaliacaoIds[0]", AvaliacaoDaConvocacaoErrorCodes.NaoEncontrada));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_UmaDasChamadasComOEnvioEmAndamento_RecusaOPedidoInteiroNaPosicaoDele(bool comDestino)
+    {
+        CenarioDaAtribuicaoDeTeste cenario = new();
+        if (!comDestino) cenario.DesignacaoId = null;
+        AvaliacaoDaConvocacao encerrada = cenario.NovoCadastro();
+        AvaliacaoDaConvocacao emAndamento = cenario.NovoCadastro(fimDoEnvio: CenarioDaAtribuicaoDeTeste.Instante.AddDays(3));
+
+        Result<CadastrosAtribuidosDto> resultado = await cenario.AtribuirAsync(encerrada.Id, emAndamento.Id);
+
+        (string? Campo, string Codigo) recusa = ("avaliacaoIds[1]", AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento);
+        await ConferirSemGravarAsync(cenario, resultado, comDestino ? [recusa] : [("designacaoId", CodigosDeValidacao.Obrigatorio), recusa]);
+        encerrada.AtribuicaoVigenteId.Should().BeNull();
+    }
+
     [Fact]
     public async Task Handle_CadastroJaComAPessoaEscolhida_RecusaNaPosicaoDele()
     {
@@ -222,7 +240,7 @@ public sealed class RecusasDaAtribuicaoDeCadastrosTests
     {
         CenarioDaAtribuicaoDeTeste cenario = CenarioComTudoRecusado();
         Guid comODestino = cenario.NovoCadastro(cenario.Destino).Id;
-        AvaliacaoDaConvocacao mudou = cenario.NovoCadastro();
+        AvaliacaoDaConvocacao mudou = cenario.NovoCadastro(fimDoEnvio: CenarioDaAtribuicaoDeTeste.Instante);
         cenario.MudarDuranteAEspera(mudou, cenario.Designacao("outra"));
 
         Guid[] pedidos = [comODestino, mudou.Id, Guid.CreateVersion7(), comODestino, Guid.CreateVersion7()];
