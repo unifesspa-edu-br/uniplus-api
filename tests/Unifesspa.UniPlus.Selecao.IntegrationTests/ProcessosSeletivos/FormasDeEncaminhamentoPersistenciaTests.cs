@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ApoioDasFormasDeEncaminhamento;
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ApoioDoBloqueioDaBanca;
@@ -120,9 +121,14 @@ public sealed class FormasDeEncaminhamentoPersistenciaTests(ProcessoSeletivoDbFi
         ProcessoSeletivo processo = await CenarioDeDesignacaoEmBanca.SemearAsync(fixture);
         Guid banca = CenarioDeDesignacaoEmBanca.Banca(processo);
         await DefinirAsync(fixture, processo, FormaDeEncaminhamento.Automatica);
-        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        // O banco só confere a retirada no fim da transação, com a identidade e a declaração já ajustadas.
+        await using (TransacaoQueRetemBloqueios retirada = await TransacaoQueRetemBloqueios.IniciarAsync(fixture))
+        {
+            await CenarioDeDesignacaoEmBanca.RetirarBancaAsync(retirada.Contexto, banca);
+            await retirada.ConfirmarAsync();
+        }
 
-        await CenarioDeDesignacaoEmBanca.RetirarBancaAsync(contexto, banca);
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
 
         (await Repositorio(contexto, EsperaMaxima).ListarMudancasAsync(processo.Id, banca, default)).Should().ContainSingle();
     }

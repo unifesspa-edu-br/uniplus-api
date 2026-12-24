@@ -21,6 +21,8 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+// Só o nome da classe: importar o namespace deixa ambíguo o Codigo das permissões.
+using CodigoDeContrato = Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato.CodigoDeContratoExtensions;
 
 /// <summary>
 /// Um processo publicado cuja fase, organizada em chamadas, tem duas bancas de análise documental que fazem a mesma análise e a banca
@@ -118,12 +120,30 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
             permitePedidoDeReenvio: false, coletaInscricao: true, coletaSolicitacaoIsencao: false).ComChamadas(true),
         new DecisoesDeCronogramaDaFase(
             1, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 1, 31, 0, 0, 0, TimeSpan.Zero), UnidadesDeTeste.Ceps),
-        HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(formularioCodigo: HomologacaoDasInscricoesDeTeste.FormularioDoRecurso),
+        PublicacoesComAnaliseDocumental(),
         [
             Documental("documental_1"), Documental("documental_2"),
             BancasDeTeste.DaFase(TipoDeBanca.PreAnaliseDocumental, ChaveLocal.Criar("pre_analise").Value!, PapelDaBanca.ConfereEPedeReenvio),
             BancasDeTeste.DaHomologacaoDasInscricoesDaFase(), BancasDeTeste.DeRecursosDaFase(),
         ]).Value!;
+
+    // A fase com banca documental declara o tipo de decisão da análise e o procedimento de recurso dela; sem os dois, o processo
+    // não é publicado.
+    private static PublicacoesDaFase PublicacoesComAnaliseDocumental()
+    {
+        ProdutoDaFase preliminar = ProdutoDaFase.Criar(HomologacaoDasInscricoesDeTeste.ResultadoDaFase, PapelDaPublicacaoPrevista.Preliminar);
+        RegraRecursoFase recurso = RegraRecursoFase.Criar(
+            Referencia(CodigoDeContrato.Codigo(RegraDePrazoDoRecurso.ContadoDaPublicacaoDoAto), 'd'),
+            ParametrosDoRecursoDeTeste.Declarados(2m, UnidadePrazo.DiasUteis) with { FormularioCodigo = HomologacaoDasInscricoesDeTeste.FormularioDoRecurso },
+            preliminar.Id,
+            ProcedimentosDeRecurso.De([.. HomologacaoDasInscricoesDeTeste.ProcedimentosDaHomologacao().Itens,
+                ProcedimentoDeRecursoDeclarado.De(
+                    TipoMotivoDeDecisao.AnaliseDocumental, null, Referencia(CodigoDeContrato.Codigo(RegraDeProcedimentoDoRecurso.Conferencia), '8'))])).Value!;
+        PublicacoesDaFase publicacoes = HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologaComRecurso(informados: ([preliminar], recurso));
+        return publicacoes with { TiposDeDecisao = [.. publicacoes.TiposDeDecisao ?? [], CodigoDeContrato.Codigo(TipoMotivoDeDecisao.AnaliseDocumental)] };
+    }
+
+    private static ReferenciaRegra Referencia(string codigo, char semente) => ReferenciaRegra.De(codigo, "v1", new string(semente, 64));
 
     private static BancaRequerida Documental(string chave) => BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental, ChaveLocal.Criar(chave).Value!);
 }

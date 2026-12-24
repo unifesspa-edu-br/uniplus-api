@@ -27,8 +27,9 @@ internal sealed class CenarioDaFormaDeEncaminhamento
 {
     internal static readonly DateTimeOffset Agora = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
 
-    internal CenarioDaFormaDeEncaminhamento(ConfiguracaoComBancasDeTeste bancas)
+    internal CenarioDaFormaDeEncaminhamento(ConfiguracaoComBancasDeTeste bancas, Guid? processoId = null)
     {
+        ProcessoId = processoId ?? Guid.CreateVersion7();
         ConfiguracaoPublicada configuracao = bancas.Configuracao();
         FaseId = configuracao.Cronograma.CronogramaFases.Single().Id;
         Formas = new(Roteiro);
@@ -37,7 +38,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         Analises = new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new RelogioFixo(Agora));
     }
 
-    internal Guid ProcessoId { get; } = Guid.CreateVersion7();
+    internal Guid ProcessoId { get; }
 
     internal Guid FaseId { get; }
 
