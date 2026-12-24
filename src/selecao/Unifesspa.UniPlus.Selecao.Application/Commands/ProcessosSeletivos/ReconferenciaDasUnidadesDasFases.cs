@@ -3,23 +3,24 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Abstractions;
 
 using Domain.Entities;
+using Domain.Errors;
 using Domain.ProcessosSeletivos.Ordenacao;
 using Domain.ValueObjects;
 
 using Kernel.Results;
 
 /// <summary>
-/// Reconfere, ao congelar, a unidade responsável de cada fase do cronograma contra o cadastro vivo
-/// da Organização Institucional: a unidade excluída depois de o cronograma ser definido recusa a
-/// publicação, e a que foi renomeada entra no snapshot com a sigla e o nome de agora. O cadastro
+/// Reconfere, ao congelar, a unidade responsável de cada fase e a que cuida das bancas de cada etapa contra o cadastro vivo
+/// da Organização Institucional: a unidade excluída depois de declarada recusa a
+/// publicação, e a que foi renomeada entra na versão com a sigla e o nome de agora. O cadastro
 /// vivo vale a cada publicação, inclusive a que divulga uma retificação, e a cópia de todas as
-/// fases é refeita a partir dele.
+/// fases e etapas é refeita a partir dele.
 /// </summary>
 internal static class ReconferenciaDasUnidadesDasFases
 {
     /// <summary>
-    /// Recusa, no mesmo lote, toda fase cuja unidade não existe mais (ADR-0125). Sem recusa, devolve as
-    /// unidades do cadastro atual que o agregado copia para as fases; o agregado não muda aqui. A unidade é resolvida
+    /// Recusa, de uma vez, toda fase e toda etapa cuja unidade não existe mais (ADR-0125). Sem recusa, devolve as
+    /// unidades do cadastro atual que o agregado copia para as fases e as etapas; o agregado não muda aqui. A unidade é resolvida
     /// uma vez por id.
     /// </summary>
     public static async Task<Result<IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot>>> ConferirAsync(
@@ -31,7 +32,11 @@ internal static class ReconferenciaDasUnidadesDasFases
         ArgumentNullException.ThrowIfNull(resolvedor);
 
         Dictionary<Guid, UnidadeResponsavelSnapshot?> resolvidas = [];
-        List<FieldError> erros = await ResolverAsUnidadesDasFasesAsync(processo, resolvedor, resolvidas, cancellationToken).ConfigureAwait(false);
+        List<FieldError> erros =
+        [
+            .. await ResolverAsUnidadesDasFasesAsync(processo, resolvedor, resolvidas, cancellationToken).ConfigureAwait(false),
+            .. await ResolverAsUnidadesDasEtapasAsync(processo, resolvedor, resolvidas, cancellationToken).ConfigureAwait(false),
+        ];
 
         return erros.Count > 0
             ? Result<IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot>>.ValidationFailure(erros)
@@ -58,6 +63,26 @@ internal static class ReconferenciaDasUnidadesDasFases
         return erros;
     }
 
+    private static async Task<List<FieldError>> ResolverAsUnidadesDasEtapasAsync(
+        ProcessoSeletivo processo,
+        IResolvedorDaUnidadeResponsavel resolvedor,
+        Dictionary<Guid, UnidadeResponsavelSnapshot?> resolvidas,
+        CancellationToken cancellationToken)
+    {
+        List<FieldError> erros = [];
+        EtapaProcesso[] etapas = [.. processo.Etapas];
+        for (int indice = 0; indice < etapas.Length; indice++)
+        {
+            if (etapas[indice].UnidadeDasBancas?.OrigemId is { } unidadeId
+                && await ResolverUmaVezAsync(unidadeId, resolvedor, resolvidas, cancellationToken).ConfigureAwait(false) is null)
+            {
+                erros.Add(UnidadeNaoEncontrada(indice, etapas[indice]));
+            }
+        }
+
+        return erros;
+    }
+
     private static async Task<UnidadeResponsavelSnapshot?> ResolverUmaVezAsync(
         Guid unidadeId,
         IResolvedorDaUnidadeResponsavel resolvedor,
@@ -72,6 +97,12 @@ internal static class ReconferenciaDasUnidadesDasFases
 
         return atual;
     }
+
+    private static FieldError UnidadeNaoEncontrada(int indice, EtapaProcesso etapa) => new(
+        $"etapas[{indice}].unidadeDasBancas",
+        new DomainError(
+            EtapaProcessoErrorCodes.UnidadeDasBancasNaoEncontrada,
+            $"A unidade '{etapa.UnidadeDasBancas!.Sigla}', que cuida das bancas da etapa '{etapa.Nome}', não existe no cadastro de unidades ou foi removida. Escolha outra unidade para a etapa."));
 
     private static FieldError UnidadeNaoEncontrada(int indice, FaseCronograma fase) => new(
         $"fases[{indice}].unidadeResponsavel",

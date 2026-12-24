@@ -66,6 +66,9 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
     /// <summary>Indica se alguma etapa mudou de fase.</summary>
     public bool MudamAFaseDasEtapas => Itens.Any(AlteracoesAceitasNaRetificacao.FaseDaEtapa);
 
+    /// <summary>Indica se mudou a unidade que cuida das bancas de alguma etapa que o processo já tem.</summary>
+    public bool MudaAUnidadeDasBancas => Itens.Any(AlteracoesAceitasNaRetificacao.UnidadeDasBancasDaEtapa);
+
     /// <summary>Chaves das fases retiradas.</summary>
     public IReadOnlySet<string> ChavesDasFasesRetiradas => ChavesRetiradas(BlocoDasFases);
 

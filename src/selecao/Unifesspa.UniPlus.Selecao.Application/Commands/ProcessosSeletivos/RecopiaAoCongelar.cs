@@ -100,7 +100,7 @@ public sealed class RecopiaAoCongelar(
             copias.Copias, copias.DadosJaColetados, vivas.Unidades.Value!, protecao.Exigencias, municipios, padroes, copias.ConjuntoBasico)
         { ModalidadesVivas = vivas.Modalidades.Value! });
 
-    /// <summary>As cópias vivas das unidades das fases e das modalidades das bancas, lidas do cadastro, ou as recusas de cada uma.</summary>
+    /// <summary>As cópias vivas das unidades das fases e das etapas, e das modalidades das bancas, lidas do cadastro, ou as recusas de cada uma.</summary>
     private sealed record CopiasVivas(
         Result<IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot>> Unidades, Result<IReadOnlyDictionary<string, ModalidadeDaConvocacaoCopiada>> Modalidades)
     {
