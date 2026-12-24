@@ -42,9 +42,9 @@ public sealed class LeituraDoCadastroParaOParecer(QuemLeOsCadastros quemLe, ICad
             return Result<CadastroLidoAntesDasTravas>.ValidationFailure(leitor.Errors);
         }
 
-        // Todos os da banca: o cadastro que está com outra pessoa se recusa como tal, e não como inexistente.
+        // O cadastro que está com outra pessoa se recusa como tal, e não como inexistente.
         CadastroRecebido? cadastro = await reader
-            .ObterAsync(leitor.Value!.Visiveis with { Todos = true }, command.AvaliacaoId, cancellationToken).ConfigureAwait(false);
+            .ObterAsync(leitor.Value!.Visiveis, command.AvaliacaoId, cancellationToken).ConfigureAwait(false);
         return cadastro is null
             ? Result<CadastroLidoAntesDasTravas>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada())
             : await LerDoCadastroAsync(command.AtoAutorizado, leitor.Value!, cadastro, cancellationToken).ConfigureAwait(false);

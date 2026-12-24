@@ -16,7 +16,7 @@ public sealed class ResumoDosCadastrosDaBancaEndpointTests(CascadingFixture fixt
     private const string Tipo = "resumo-dos-cadastros-da-banca";
 
     [Fact]
-    public async Task Resumir_QuemAvalia_ContaSoOsSeusEMostraSoAsChamadasQueVe()
+    public async Task Resumir_QuemAvalia_ContaSoOsSeusEMostraAsChamadasDaBanca()
     {
         await using LeituraPelaRotaDeTeste leitura = await CriarAsync(fixture, limite: 4);
         await leitura.Cenario.NovoCadastroComAsync(await leitura.HabilitarAsync());
@@ -28,13 +28,13 @@ public sealed class ResumoDosCadastrosDaBancaEndpointTests(CascadingFixture fixt
         resumo.GetProperty("minhasEmAnalise").GetInt32().Should().Be(1);
         resumo.GetProperty("podeConduzir").GetBoolean().Should().BeFalse();
         resumo.GetProperty("modalidades").EnumerateArray().Single().GetProperty("codigo").GetString().Should().Be("AC");
-        ConferirAsDuasChamadasQueVe(resumo);
+        ConferirAsChamadasDaBanca(resumo);
     }
 
-    private static void ConferirAsDuasChamadasQueVe(JsonElement resumo)
+    private static void ConferirAsChamadasDaBanca(JsonElement resumo)
     {
         JsonElement[] chamadas = [.. resumo.GetProperty("chamadas").EnumerateArray()];
-        chamadas.Should().HaveCount(2).And.OnlyContain(static chamada =>
+        chamadas.Should().HaveCount(3).And.OnlyContain(static chamada =>
             chamada.GetProperty("permiteAssumir").GetBoolean() && chamada.GetProperty("limite").GetInt32() == 4);
         chamadas.Should().OnlyContain(static chamada =>
             chamada.GetProperty("numero").GetInt32() == EncaminhamentosDeTeste.NumeroDaChamadaDeTeste.Valor);

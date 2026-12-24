@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Governance.Contracts;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Infrastructure.ExternalServices;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
@@ -76,6 +77,8 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IAvaliacoesDaConvocacaoRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IDesignacoesDeQuemAvaliaRepository>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDoParecer>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<INumerosDasInscricoes>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IIdentificacaoDasInscricoes>();
     }
 
     // Leituras de catálogos da Configuração consumidas pelos handlers do processo (ADR-0056): o contrato é

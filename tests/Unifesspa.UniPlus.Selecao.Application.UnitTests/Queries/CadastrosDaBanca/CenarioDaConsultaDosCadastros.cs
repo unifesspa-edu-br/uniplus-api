@@ -30,6 +30,7 @@ using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -44,6 +45,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// </summary>
 internal sealed class CenarioDaConsultaDosCadastros
 {
+    internal const string NumeroDaInscricao = "2027000001";
+    internal const string NomeDaPessoa = "Pessoa de Teste";
     internal const string ChaveDaBanca = "banca_da_etapa";
     internal const int NumeroDaChamadaRecebida = 3;
     internal const uint VersaoDaLinha = 7;
@@ -103,6 +106,13 @@ internal sealed class CenarioDaConsultaDosCadastros
     {
         Reader.ListarAsync(default!, default).ReturnsForAnyArgs(new PaginaDeCadastros([], null, null, null));
         Reader.ListarOrigensAsync(default!, default).ReturnsForAnyArgs([]);
+        // Como o repositório, devolve uma entrada por designação pedida, com o nome ausente quando não há.
+        Designacoes.ObterNomesAsync(default!, default, default).ReturnsForAnyArgs(chamada =>
+            (chamada.Arg<IReadOnlyCollection<Guid>?>() ?? []).ToDictionary(static id => id, static _ => (string?)null));
+        Numeros.LerAsync(default, default!, default).ReturnsForAnyArgs(chamada =>
+            chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static id => id, static _ => NumeroDaInscricao));
+        Identificacao.LerNomesAsync(default, default!, default).ReturnsForAnyArgs(
+            new Dictionary<Guid, string> { [Processo.InscricaoId] = NomeDaPessoa });
         Reader.ContarEmAnaliseAsync(default!, default).ReturnsForAnyArgs(new Dictionary<Guid, int>());
     }
 
@@ -115,6 +125,8 @@ internal sealed class CenarioDaConsultaDosCadastros
     internal IArquivoDoCandidatoStorage Armazenamento { get; } = Substitute.For<IArquivoDoCandidatoStorage>();
     internal ILeitorDosEnviosDasInscricoes Envios { get; } = Substitute.For<ILeitorDosEnviosDasInscricoes>();
     internal ICadastrosDaBancaReader Reader { get; } = Substitute.For<ICadastrosDaBancaReader>();
+    internal INumerosDasInscricoes Numeros { get; } = Substitute.For<INumerosDasInscricoes>();
+    internal IIdentificacaoDasInscricoes Identificacao { get; } = Substitute.For<IIdentificacaoDasInscricoes>();
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     internal IMotivoDeDecisaoDoProcessoRepository Motivos { get; } = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
@@ -242,9 +254,14 @@ internal sealed class CenarioDaConsultaDosCadastros
         return MotivoDeDecisaoDoProcesso.Copiar(Processo.ProcessoId, lugar ?? LugarDaDecisao.DaEtapa(Etapa.Id), origem, 1, "Justificativa interna");
     }
 
-    internal Task<Result<ListaDeCadastrosDaBanca>> ListarAsync(FiltroDeCadastros? filtro = null) => ListarCadastrosDaBancaQueryHandler.Handle(
-        new(Processo.ProcessoId, Ato, filtro ?? new(null, null, null), new(null, null, 20, PaginationDirection.Next, IncluirTotal: true)), QuemLe(),
-        new ListagemDosCadastros(Reader, Processo.Configuracoes, new(Designacoes), new(Verificador)), CancellationToken.None);
+    internal Task<Result<ListaDeCadastrosDaBanca>> ListarAsync(FiltroDeCadastros? filtro = null, bool atribuidaAMim = false) =>
+        ListarCadastrosDaBancaQueryHandler.Handle(
+            new(Processo.ProcessoId, Ato, filtro ?? new(null, null, null), new(null, null, 20, PaginationDirection.Next, IncluirTotal: true))
+            {
+                AtribuidaAMim = atribuidaAMim,
+            },
+            QuemLe(), new ListagemDosCadastros(Reader, Processo.Configuracoes, new(Designacoes, Numeros, Identificacao), new(Verificador)),
+            CancellationToken.None);
 
     internal Task<Result<ResumoDosCadastrosDto>> ResumirAsync() => ObterResumoDosCadastrosQueryHandler.Handle(
         new(Processo.ProcessoId, Ato), QuemLe(), new ResumoDosCadastros(Reader, Processo.Configuracoes), CancellationToken.None);
@@ -259,7 +276,7 @@ internal sealed class CenarioDaConsultaDosCadastros
         ConteudoLidoPelaBanca conteudos = new(Motivos, new ItensDeConferenciaDoCadastro(leitura, apuracao, acesso),
             new ItensDoCadastroAberto(new(acesso, leitura, apuracao)));
         return ObterCadastroDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId), QuemLe(),
-            new AberturaDoCadastro(Cadastros(), new(Designacoes), conteudos, new(Avaliacoes, Cifrador, Designacoes), Impedimentos()),
+            new AberturaDoCadastro(Cadastros(), new(Designacoes, Numeros, Identificacao), conteudos, new(Avaliacoes, Cifrador, Designacoes), Impedimentos()),
             CancellationToken.None);
     }
 

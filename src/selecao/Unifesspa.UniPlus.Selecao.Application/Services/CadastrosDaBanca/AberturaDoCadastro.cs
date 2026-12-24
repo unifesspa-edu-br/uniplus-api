@@ -53,7 +53,8 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
 
     private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, ParecerVigenteLido? parecer,
         (string ETag, IReadOnlyList<ImpedimentoDoParecerDto> Impedimentos) registro) =>
-        new(daLista.AvaliacaoId, daLista.Modalidade, daLista.Chamada, daLista.Situacao, daLista.AtribuidaAMim, daLista.AtribuidaA, registro.ETag)
+        new(daLista.AvaliacaoId, daLista.NumeroInscricao, daLista.Nome, daLista.Modalidade, daLista.Chamada, daLista.Situacao,
+            daLista.AtribuidaAMim, daLista.AtribuidaA, registro.ETag)
         {
             MotivosDeDecisao = conteudo.Motivos,
             ItensDeConferencia = parecer?.Responder(conteudo.ItensDeConferencia) ?? conteudo.ItensDeConferencia,

@@ -396,7 +396,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:avaliacoes:avaliar",
         "Avaliar os cadastros da banca",
-        "Assume os cadastros que a banca recebeu, na unidade responsável pela fase, quando a pessoa está designada à banca da etapa.",
+        "Vê a lista dos cadastros que a banca recebeu, com o número e o nome de cada pessoa, a situação e com quem cada um está, e assume os disponíveis, na unidade responsável pela fase, quando a pessoa está designada à banca da etapa.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoContextoObrigatorio =
@@ -414,7 +414,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:avaliacoes:conduzir",
         "Conduzir a avaliação dos cadastros da banca",
-        "Consulta todos os cadastros que a banca recebeu, com quem cada um está, e os atribui e redistribui com justificativa, na unidade responsável pela fase, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas.",
+        "Vê a lista dos cadastros que a banca recebeu, abre qualquer um deles e os atribui e redistribui com justificativa, na unidade responsável pela fase, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoContextoObrigatorio =

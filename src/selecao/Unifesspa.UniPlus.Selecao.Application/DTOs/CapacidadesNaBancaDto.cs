@@ -38,7 +38,7 @@ public sealed record BancaDeHomologacaoDto(Guid FaseId, Guid BancaId, string Nom
 /// <param name="EtapaId">Identificador da etapa.</param>
 /// <param name="BancaId">Identificador da banca.</param>
 /// <param name="Nome">Citação da banca na configuração vigente.</param>
-/// <param name="PodeConduzir">Se a pessoa conduz o trabalho da banca: vê todos os cadastros e os atribui.</param>
+/// <param name="PodeConduzir">Se a pessoa conduz o trabalho da banca: abre qualquer cadastro dela e os atribui.</param>
 /// <param name="Papel">Código do que a banca faz no processo, na configuração vigente.</param>
 /// <param name="ModoDeDeliberacao">Código de como a banca delibera, na configuração vigente.</param>
 public sealed record BancaDeAvaliacaoDto(

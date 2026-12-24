@@ -16,12 +16,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// <param name="Decisao">A permissão que lhe abre os cadastros: a de conduzir ou, para quem só avalia, a de avaliar.</param>
 internal sealed record LeitorDosCadastros(Guid BancaId, Guid DesignacaoId, bool Conduz, DecisaoPermitida Decisao)
 {
-    /// <summary>Quem avalia vê os disponíveis e os que estão com ele; quem conduz vê todos.</summary>
-    internal CadastrosVisiveis Visiveis => new(BancaId, DesignacaoId, Todos: Conduz);
+    internal CadastrosVisiveis Visiveis => new(BancaId);
 
     internal bool EstaCom(AvaliacaoDaConvocacao avaliacao) => avaliacao.DesignacaoId == DesignacaoId;
 
-    /// <summary>Quem avalia só abre o cadastro que está com ele, e não os disponíveis, que apenas vê na lista.</summary>
+    /// <summary>Quem avalia só abre o cadastro que está com ele; os demais apenas vê na lista.</summary>
     internal bool PodeAbrir(AvaliacaoDaConvocacao avaliacao) => Conduz || EstaCom(avaliacao);
 }
 

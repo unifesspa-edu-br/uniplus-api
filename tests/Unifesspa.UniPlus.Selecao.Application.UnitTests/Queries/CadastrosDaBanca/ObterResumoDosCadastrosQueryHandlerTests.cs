@@ -48,7 +48,7 @@ public sealed class ObterResumoDosCadastrosQueryHandlerTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Handle_QuemConsulta_DizSeConduzEOlhaSoOsCadastrosQueVe(bool conduz)
+    public async Task Handle_QuemConsulta_DizSeConduzEOlhaOsCadastrosDaBanca(bool conduz)
     {
         CenarioDaConsultaDosCadastros cenario = conduz
             ? new(PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConduzir) : new(PermissaoSelecao.AvaliacoesAvaliar);
@@ -57,7 +57,7 @@ public sealed class ObterResumoDosCadastrosQueryHandlerTests
 
         resumo.Should().BeEquivalentTo(new ResumoDosCadastrosDto(0, conduz, [], []));
         await cenario.Reader.Received(1).ListarOrigensAsync(
-            new CadastrosVisiveis(cenario.Banca.Id, cenario.Designacao!.Id, conduz), Arg.Any<CancellationToken>());
+            new CadastrosVisiveis(cenario.Banca.Id), Arg.Any<CancellationToken>());
     }
 
     [Fact]

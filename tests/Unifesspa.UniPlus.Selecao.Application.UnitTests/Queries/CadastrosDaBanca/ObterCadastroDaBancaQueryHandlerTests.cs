@@ -38,8 +38,9 @@ public sealed class ObterCadastroDaBancaQueryHandlerTests
     }
 
     private static CadastroAbertoDto SemConteudoAAnalisar(CenarioDaConsultaDosCadastros cenario, CadastroRecebido cadastro) => new(
-        cadastro.Avaliacao.Id, new("LB_PPI", "LB_PPI"),
-        new(cadastro.Encaminhamento.ChamadaId, CenarioDaConsultaDosCadastros.NumeroDaChamadaRecebida), "EM_ANALISE", true, null,
+        cadastro.Avaliacao.Id, CenarioDaConsultaDosCadastros.NumeroDaInscricao, CenarioDaConsultaDosCadastros.NomeDaPessoa,
+        new("LB_PPI", "LB_PPI"), new(cadastro.Encaminhamento.ChamadaId, CenarioDaConsultaDosCadastros.NumeroDaChamadaRecebida),
+        "EM_ANALISE", true, new(cenario.Designacao!.Id, null),
         RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, cenario.ComprovantesDaLeitura(cadastro)))
     {
         MotivosDeDecisao = [],
@@ -102,6 +103,16 @@ public sealed class ObterCadastroDaBancaQueryHandlerTests
         Result<CadastroAbertoDto> resultado = await cenario.AbrirAsync(cadastro.Avaliacao.Id);
 
         await ConferirNaoEncontradoAsync(cenario, resultado);
+    }
+
+    [Fact]
+    public async Task Handle_CadastroDeOutraPessoa_QuemAvaliaNaoAbreNemTemAcessoDecidido()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(DeQuemAvalia);
+        DesignacaoNaBanca outra = cenario.Designar(new("emissor-de-teste", "outra"));
+        CadastroRecebido cadastro = cenario.Receber(cenario.Publicar(), outra);
+
+        await ConferirNaoEncontradoAsync(cenario, await cenario.AbrirAsync(cadastro.Avaliacao.Id));
     }
 
     [Fact]

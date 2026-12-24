@@ -7,18 +7,26 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>Um cadastro que a banca recebeu para avaliar.</summary>
 /// <param name="AvaliacaoId">O identificador do cadastro na banca.</param>
+/// <param name="NumeroInscricao">O número da inscrição.</param>
+/// <param name="Nome">O nome de exibição da pessoa candidata, o social quando ela o prefere; ausente quando a inscrição não tem nome.</param>
 /// <param name="Modalidade">A modalidade em que a pessoa candidata foi convocada.</param>
 /// <param name="Chamada">A chamada da convocação.</param>
 /// <param name="Situacao">O código da situação do cadastro.</param>
 /// <param name="AtribuidaAMim">Se o cadastro está com quem consulta.</param>
-/// <param name="AtribuidaA">Com quem o cadastro está; só vai a quem conduz a banca, e só quando alguém está com ele.</param>
+/// <param name="AtribuidaA">Com quem o cadastro está; ausente quando ninguém está com ele.</param>
 public sealed record CadastroDaBancaDto(
     Guid AvaliacaoId,
+    string NumeroInscricao,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Nome,
     ModalidadeDoCadastroDto Modalidade,
     ChamadaDoCadastroDto Chamada,
     [property: AceitaCodigosDe<SituacaoDoCadastroNaBanca>] string Situacao,
     bool AtribuidaAMim,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AvaliadorDoCadastroDto? AtribuidaA);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AvaliadorDoCadastroDto? AtribuidaA)
+{
+    // A impressão padrão do registro levaria o nome aos logs.
+    public override string ToString() => nameof(CadastroDaBancaDto);
+}
 
 /// <param name="Codigo">O código da modalidade.</param>
 /// <param name="Nome">O nome dela no edital que a chamada segue.</param>
