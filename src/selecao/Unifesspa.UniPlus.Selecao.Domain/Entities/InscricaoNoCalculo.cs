@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 
 /// <summary>O que um cálculo da classificação registrado concluiu sobre uma inscrição, juntando todas as ofertas de curso que ela escolheu.</summary>
 public sealed class InscricaoNoCalculo
@@ -12,7 +13,7 @@ public sealed class InscricaoNoCalculo
     public SentidoDoMotivo Sentido { get; private init; }
 
     /// <summary>
-    /// O de <see cref="ProcessosSeletivos.ClassificacaoDasInscricoes.ResumoDaSituacaoDaInscricao"/>. É dado pessoal e não sai em resposta,
+    /// O de <see cref="ResumoDaSituacaoDaInscricao"/>. É dado pessoal e não sai em resposta,
     /// mensagem nem registro.
     /// </summary>
     public string ResumoDaSituacao { get; private init; } = null!;
@@ -41,7 +42,7 @@ public sealed class InscricaoNoCalculo
     }
 
     private static SentidoDoMotivo SentidoDe(IEnumerable<ParticipacaoNoCalculo> participacoes) =>
-        participacoes.All(static participacao => participacao.Situacao == SituacaoDaParticipacao.Eliminada)
+        ClassificacaoCalculada.EliminadaEmTodosOsCursos(participacoes.Select(static participacao => participacao.Situacao))
             ? SentidoDoMotivo.Desfavoravel
             : SentidoDoMotivo.Favoravel;
 }

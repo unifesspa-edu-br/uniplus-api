@@ -10,6 +10,10 @@ public abstract record ResultadoDaClassificacao;
 public abstract record ClassificacaoCalculada(IReadOnlyList<ClassificacaoDaOferta> Ofertas) : ResultadoDaClassificacao
 {
     public abstract SituacaoDoCalculo Situacao { get; }
+
+    /// <param name="situacoes">A situação da mesma inscrição em cada oferta de curso em que participa.</param>
+    public static bool EliminadaEmTodosOsCursos(IEnumerable<SituacaoDaParticipacao> situacoes) =>
+        situacoes.All(static situacao => situacao == SituacaoDaParticipacao.Eliminada);
 }
 
 /// <summary>O cálculo chegou ao fim em todos os cursos. É a única situação em que há lista de espera.</summary>

@@ -35,7 +35,7 @@ public sealed record TotaisDoCalculoDto(int Inscricoes, int ComVaga, int? EmList
             pessoas.Length,
             resultado.Ofertas.Sum(static oferta => oferta.Preenchidas.Count),
             resultado is ClassificacaoConcluida concluida ? NaListaDeEspera(concluida) : null,
-            pessoas.Count(static pessoa => pessoa.All(static participacao => participacao.Situacao == SituacaoDaParticipacao.Eliminada)),
+            pessoas.Count(static pessoa => ClassificacaoCalculada.EliminadaEmTodosOsCursos(pessoa.Select(static participacao => participacao.Situacao))),
             vagas.Sum(static item => item.SemCandidato),
             vagas.Sum(static item => item.EmDisputa + item.NaoCalculadas),
             resultado.Ofertas.Count(static oferta => oferta.Situacao == SituacaoDaOfertaNoCalculo.InterrompidaPorEmpate));
