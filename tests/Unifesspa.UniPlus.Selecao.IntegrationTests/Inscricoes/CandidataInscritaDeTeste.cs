@@ -136,8 +136,8 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
 
     /// <summary>Envia o formulário da convocação; sem ETag, o pedido vai sem a precondição.</summary>
     public Task<HttpResponseMessage> EnviarFormularioAsync(
-        Guid convocacaoId, string formulario, object corpo, string? etag, string? chave = null) => InscricaoPelaBordaDeTeste.EnviarAsync(
-        _cliente, HttpMethod.Post, RotaDoEnvio(convocacaoId, formulario), "recibo-da-convocacao", corpo, etag, chave);
+        Guid convocacaoId, string formulario, object corpo, string? etag, string? chave = null, HttpClient? cliente = null) =>
+        InscricaoPelaBordaDeTeste.EnviarAsync(cliente ?? _cliente, HttpMethod.Post, RotaDoEnvio(convocacaoId, formulario), "recibo-da-convocacao", corpo, etag, chave);
 
     public async Task<HttpResponseMessage> EnviarFormularioSemChaveAsync(Guid convocacaoId, string formulario, string etag)
     {
@@ -190,9 +190,12 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     }
 
     /// <summary>O mesmo host, com um interceptador que segura um comando do banco.</summary>
-    public WebApplicationFactory<HostAssemblyMarker> HostComPausa(DbCommandInterceptor pausa) =>
+    public WebApplicationFactory<HostAssemblyMarker> HostComPausa(DbCommandInterceptor pausa) => HostComInterceptador(pausa);
+
+    /// <summary>O mesmo host, com um interceptador das operações do banco.</summary>
+    public WebApplicationFactory<HostAssemblyMarker> HostComInterceptador(IInterceptor interceptador) =>
         _host.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
-            servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(pausa))));
+            servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(interceptador))));
 
     public async Task<T> ConsultarAsync<T>(Func<UniPlusDbContext, Task<T>> consulta)
     {
