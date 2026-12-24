@@ -89,7 +89,7 @@ public sealed class ImportarNotasDoEnemCommandHandlerTests
         ResolvedorDoEscopoDeNotasDoEnem escopos = _cenario.Escopos(agora);
         RelogioFixo relogio = new(agora);
         ResolvedorFusoDeTeste fuso = new();
-        LeitorDoEstadoDoRetornoNaParte leitorDoEstado = new(_lotes, _recebimentos, _geracoes);
+        LeitorDoEstadoDoRetornoNaParte leitorDoEstado = new(_lotes, _recebimentos, _geracoes, _cenario.Preliminar());
         PreparacaoDaImportacaoDeNotas preparacao = new(escopos, _indices, fuso, relogio, new(_geracoes), _inscritos, leitorDoEstado);
         ImportacaoDasNotasDoEnem importacao = new(_lotes, _inscritos, _usuario);
         RegistroDoRecebimentoDoRetorno registro = new(_recebimentos, _usuario, NullLogger<RecebimentoDoRetornoDoInep>.Instance, relogio);

@@ -74,6 +74,11 @@ internal static class ProjecaoDosProdutosPrevistos
             .Concat(configuracaoPublicada.Avaliacao.Etapas.SelectMany(static e => e.Produtos.Select(p => DeclaradoDaEtapa(e, p))));
     }
 
+    /// <summary>Os itens que publicam o resultado preliminar da classificação, de fase ou de etapa.</summary>
+    internal static IReadOnlyList<IdentidadeDoItemDoEdital> PreliminaresDaClassificacao(ConfiguracaoPublicada configuracaoPublicada) =>
+        [.. Declarados(configuracaoPublicada).Where(static produto => produto is { DecideClassificacao: true, Papel: PapelDaPublicacaoPrevista.Preliminar })
+            .Select(static produto => produto.Item)];
+
     /// <summary>As identidades dos itens que o cronograma declara publicar.</summary>
     public static IReadOnlyList<IdentidadeDoItemDoEdital> ItensDeclarados(ConfiguracaoPublicada configuracaoPublicada)
     {

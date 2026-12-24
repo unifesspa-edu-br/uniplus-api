@@ -25662,6 +25662,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.arquivo_depois_da_publicacao",
+      "requisitos": [
+        "UNI-REQ-0281"
+      ],
+      "oQueAconteceu": [
+        "O resultado preliminar da classificação já foi publicado, e o arquivo enviado é diferente dos já importados. As notas que produziram o resultado não são substituídas. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Confira se o arquivo é o mesmo já importado: ele continua aceito, sem efeito, dentro do período da fase. O erro na nota de uma pessoa é corrigido por recurso, quando o edital o prevê contra o resultado preliminar. A mudança de regra ou dos dados de entrada é feita por retificação do edital, que leva a novo resultado preliminar."
+      ],
+      "ondeAparece": [
+        "Importação do arquivo de retorno do INEP"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.arquivo_fora_do_leiaute",
       "requisitos": [
         "UNI-REQ-0174"
