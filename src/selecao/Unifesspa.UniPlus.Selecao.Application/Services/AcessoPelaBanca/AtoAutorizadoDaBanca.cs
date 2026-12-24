@@ -162,10 +162,12 @@ public sealed record AtoAutorizadoDaBanca
     private static AtoAutorizadoDaBanca? Montar(Guid versaoConfiguracaoId, ConfiguracaoPublicada configuracao, Guid faseId, Guid bancaId, Guid? etapaId)
     {
         FaseCronograma? fase = configuracao.Cronograma.CronogramaFases.FirstOrDefault(candidata => candidata.Id == faseId);
+        Guid? declarada = configuracao.Avaliacao.Etapas.FirstOrDefault(etapa => etapa.Id == etapaId)?.UnidadeDasBancas?.OrigemId;
         Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(faseId, bancaId, etapaId, versaoConfiguracaoId);
 
-        return fase?.UnidadeResponsavel?.OrigemId is { } unidadeId && vinculos.IsSuccess
-            ? new(versaoConfiguracaoId, new UnidadeDaFase(faseId, unidadeId), fase.TipoFaseOrigemId, vinculos.Value!)
+        return fase is not null && vinculos.IsSuccess
+            && UnidadeQueCuidaDasBancas.Da(faseId, fase.UnidadeResponsavel?.OrigemId, declarada) is { } unidade
+            ? new(versaoConfiguracaoId, unidade, fase.TipoFaseOrigemId, vinculos.Value!)
             : null;
     }
 }

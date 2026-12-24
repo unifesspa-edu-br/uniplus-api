@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -22,8 +23,14 @@ internal sealed record BancasPublicadas(
     {
         ArgumentNullException.ThrowIfNull(banca);
 
-        return UnidadesDasFases.GetValueOrDefault(banca.FaseId);
+        return UnidadeQueCuidaDasBancas.Da(banca.FaseId, UnidadesDasFases.GetValueOrDefault(banca.FaseId)?.UnidadeId, DeclaradaNaEtapa(banca.EtapaId));
     }
+
+    /// <summary>A unidade que cada etapa declara para as bancas dela, pelo identificador da etapa; a etapa sem declaração não aparece.</summary>
+    internal required IReadOnlyDictionary<Guid, UnidadeResponsavelSnapshot> UnidadesDeclaradasNasEtapas { get; init; }
+
+    private Guid? DeclaradaNaEtapa(Guid? etapaId) =>
+        etapaId is { } etapa ? UnidadesDeclaradasNasEtapas.GetValueOrDefault(etapa)?.OrigemId : null;
 }
 
 /// <summary>Lê, uma vez, a versão publicada vigente do processo e as bancas declaradas nela.</summary>
@@ -42,7 +49,15 @@ internal static class BancasPublicadasDoProcesso
     }
 
     private static BancasPublicadas Montar(VersaoConfiguracao versao, ConfiguracaoPublicada configuracao) =>
-        new(versao.Id, BancasResolvidasDaConfiguracao.Das(configuracao), UnidadesDasFases(configuracao));
+        new(versao.Id, BancasResolvidasDaConfiguracao.Das(configuracao), UnidadesDasFases(configuracao))
+        {
+            UnidadesDeclaradasNasEtapas = UnidadesDeclaradasNasEtapas(configuracao),
+        };
+
+    private static Dictionary<Guid, UnidadeResponsavelSnapshot> UnidadesDeclaradasNasEtapas(ConfiguracaoPublicada configuracao) =>
+        configuracao.Avaliacao.Etapas
+            .Where(static etapa => etapa.UnidadeDasBancas is not null)
+            .ToDictionary(static etapa => etapa.Id, static etapa => etapa.UnidadeDasBancas!);
 
     private static Dictionary<Guid, UnidadeDaFase> UnidadesDasFases(ConfiguracaoPublicada configuracao) =>
         configuracao.Cronograma.CronogramaFases
