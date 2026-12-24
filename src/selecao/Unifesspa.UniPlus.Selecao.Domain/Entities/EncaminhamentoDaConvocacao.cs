@@ -30,7 +30,7 @@ public sealed class EncaminhamentoDaConvocacao : IForensicEntity
 
     private EncaminhamentoDaConvocacao() { }
 
-    private EncaminhamentoDaConvocacao(ChamadaDosConvocados chamada, ConvocacaoDaChamada convocacao, Guid bancaId, Guid primeiraBancaDaAnaliseId, DateTimeOffset encaminhadaEm)
+    private EncaminhamentoDaConvocacao(ChamadaDosConvocados chamada, ConvocacaoDaChamada convocacao, Guid bancaId, Guid primeiraBancaDaAnaliseId, DateTimeOffset encaminhadaEm, string? indicadaPor)
     {
         Id = Guid.CreateVersion7();
         ProcessoSeletivoId = chamada.ProcessoSeletivoId;
@@ -43,10 +43,12 @@ public sealed class EncaminhamentoDaConvocacao : IForensicEntity
         InscricaoId = convocacao.InscricaoId;
         ModalidadeDeOrigemCodigo = convocacao.ModalidadeDeOrigem;
         EncaminhadaEm = encaminhadaEm;
+        EncaminhadaPor = indicadaPor;
     }
 
+    /// <param name="indicadaPor">A conta de quem indicou a banca; nula quando o sistema a escolheu.</param>
     /// <remarks>A chamada e a convocação vêm da mesma convocação lida do Ingresso, nunca da mensagem nem da requisição.</remarks>
-    public static EncaminhamentoDaConvocacao Criar(ChamadaDosConvocados chamada, ConvocacaoDaChamada convocacao, Guid bancaId, Guid primeiraBancaDaAnaliseId, DateTimeOffset encaminhadaEm)
+    public static EncaminhamentoDaConvocacao Criar(ChamadaDosConvocados chamada, ConvocacaoDaChamada convocacao, Guid bancaId, Guid primeiraBancaDaAnaliseId, DateTimeOffset encaminhadaEm, string? indicadaPor = null)
     {
         ArgumentNullException.ThrowIfNull(chamada);
         ArgumentNullException.ThrowIfNull(chamada.Numero, nameof(chamada));
@@ -54,8 +56,10 @@ public sealed class EncaminhamentoDaConvocacao : IForensicEntity
         ExigirIdentificadores(chamada.Id, chamada.ProcessoSeletivoId, chamada.VersaoConfiguracaoId, convocacao.Id, convocacao.InscricaoId, bancaId, primeiraBancaDaAnaliseId);
         if (!FormatoDoCodigo.TemFormatoValido(convocacao.ModalidadeDeOrigem, ModalidadeDaConvocacaoCopiada.ComprimentoMaximoDoCodigo))
             throw new ArgumentException("O código da modalidade de origem é inválido.", nameof(convocacao));
+        if (indicadaPor is not null && !PessoaDaBanca.IdentificadorValido(indicadaPor))
+            throw new ArgumentException("A conta de quem indicou é inválida.", nameof(indicadaPor));
 
-        return new(chamada, convocacao, bancaId, primeiraBancaDaAnaliseId, encaminhadaEm);
+        return new(chamada, convocacao, bancaId, primeiraBancaDaAnaliseId, encaminhadaEm, indicadaPor);
     }
 
     private static void ExigirIdentificadores(params ReadOnlySpan<Guid> identificadores)
