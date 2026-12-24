@@ -6807,6 +6807,11 @@
       "titulo": "O tipo de banca não existe ou está desativado"
     },
     {
+      "codigo": "uniplus.selecao.etapa_processo.unidade_das_bancas_nao_encontrada",
+      "status": 422,
+      "titulo": "Unidade que cuida das bancas da etapa não encontrada no cadastro ou removida"
+    },
+    {
       "codigo": "uniplus.selecao.fase_cronograma.ato_duplicado_na_fase",
       "status": 422,
       "titulo": "A fase declara o mesmo tipo de ato com o mesmo papel mais de uma vez"

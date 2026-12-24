@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>
 /// Recusas da etapa do processo: declaração, avaliação, itens e escala de atendimento, caráter, composição da
-/// nota e vínculos da pré-análise. A ordem vale: o registro global guarda o último mapeamento de um código repetido.
+/// nota, vínculos da pré-análise e unidade que cuida das bancas. A ordem vale: o registro global guarda o último mapeamento de um código repetido.
 /// </summary>
 internal static class ErrosDaEtapaDoProcesso
 {
@@ -19,6 +19,7 @@ internal static class ErrosDaEtapaDoProcesso
         .. ItensEEscalaDeAtendimento(),
         .. CaraterEComposicaoDaNota(),
         .. PreAnaliseDaEtapa(),
+        .. BancasDaEtapa(),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DeclaracaoDaEtapa() =>
@@ -87,5 +88,10 @@ internal static class ErrosDaEtapaDoProcesso
     [
         new(EtapaProcessoErrorCodes.ProdutorasDeDadosSimultaneas, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.etapa_processo.produtoras_de_dados_simultaneas", "Foram informadas duas origens para os dados da conferência")),
         new(ProcessoSeletivoErrorCodes.VinculoDePreAnaliseIncoerente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.processo_seletivo.vinculo_de_pre_analise_incoerente", "A ligação entre a análise e a conferência precisa ser corrigida")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> BancasDaEtapa() =>
+    [
+        new(EtapaProcessoErrorCodes.UnidadeDasBancasNaoEncontrada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.etapa_processo.unidade_das_bancas_nao_encontrada", "Unidade que cuida das bancas da etapa não encontrada no cadastro ou removida")),
     ];
 }
