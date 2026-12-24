@@ -14,4 +14,6 @@ public static class RestricaoDoTextoCifrado
     public static string NaoVazio(string coluna) => $"octet_length({coluna}) > 0";
 
     public static string TamanhoDasMarcacoes(string coluna) => Tamanho(coluna, ConteudoCifradoDasMarcacoes.TamanhoMaximoEmBytes);
+
+    public static string TamanhoDoLink(string coluna) => Tamanho(coluna, LinkDaSalaCifrado.TamanhoMaximoEmBytes);
 }

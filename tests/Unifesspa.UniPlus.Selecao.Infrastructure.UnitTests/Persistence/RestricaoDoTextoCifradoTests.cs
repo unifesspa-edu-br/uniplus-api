@@ -20,4 +20,9 @@ public sealed class RestricaoDoTextoCifradoTests
         RestricaoDoTextoCifrado.Tamanho("conteudo_cifrado", TextoSensivelCifrado.TamanhoMaximoEmBytes).Should().Be(
             "octet_length(conteudo_cifrado) > 0 AND octet_length(conteudo_cifrado) <= 10800");
     }
+
+    [Fact]
+    public void TamanhoDoLink_ExigeConteudoAteOMaximoDoLinkCifrado() =>
+        RestricaoDoTextoCifrado.TamanhoDoLink("link_cifrado").Should()
+            .Be($"octet_length(link_cifrado) > 0 AND octet_length(link_cifrado) <= {LinkDaSalaCifrado.TamanhoMaximoEmBytes}");
 }

@@ -32,6 +32,7 @@ public sealed class ConvocacaoConfiguration : IEntityTypeConfiguration<Convocaca
         ConfigurarTipo(builder);
         builder.Property(c => c.Posicao).IsRequired();
         ConfigurarUnicidadeDaInscricao(builder);
+        ConfigurarBuscaPelaInscricao(builder);
         ConfigurarGrupoDeVagasDeOrigem(builder);
     }
 
@@ -50,6 +51,10 @@ public sealed class ConvocacaoConfiguration : IEntityTypeConfiguration<Convocaca
     private static void ConfigurarUnicidadeDaInscricao(EntityTypeBuilder<Convocacao> builder) =>
         builder.HasIndex(c => new { c.ChamadaId, c.InscricaoId }).IsUnique()
             .HasDatabaseName("ux_convocacoes_chamada_inscricao").HasFilter("is_deleted = false");
+
+    /// <summary>As convocações de uma pessoa se leem pela inscrição, sem a chamada.</summary>
+    private static void ConfigurarBuscaPelaInscricao(EntityTypeBuilder<Convocacao> builder) =>
+        builder.HasIndex(c => c.InscricaoId).HasDatabaseName("ix_convocacoes_inscricao");
 
     private static void ConfigurarProtocolo(EntityTypeBuilder<Convocacao> builder)
     {
