@@ -57,7 +57,7 @@ public sealed class ConsultaDosCalculosDaClassificacaoTests
         VersaoConfiguracao versao = await PublicarAsync(OfertaCursoDeTeste.Medicina, "Ampla concorrência");
         DecisoesDeAcessoDeTeste conta = ConsultaDasPessoasDoCalculoTests.Conta(podeVerNome, podeVerModalidade);
 
-        Result<DetalheDoCalculoDaClassificacaoDto> detalhe = await Consulta(conta).DetalharAsync(new(_cenario.ProcessoId,
+        Result<DetalheDoCalculoDaClassificacaoDto> detalhe = await Consulta(conta, "IDENTIFICADOR").DetalharAsync(new(_cenario.ProcessoId,
             new(_item.Id, versao.Id, new(Guid.CreateVersion7(), UnidadesDeTeste.Ceps.OrigemId)), Registrar(versao.Id).Id), CancellationToken.None);
 
         (detalhe.Value!.PodeVerNome, detalhe.Value.PodeVerModalidade).Should().Be((podeVerNome, podeVerModalidade));
@@ -66,12 +66,32 @@ public sealed class ConsultaDosCalculosDaClassificacaoTests
         await conta.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
     }
 
-    private ConsultaDosCalculosDaClassificacao Consulta() => Consulta(ConsultaDasPessoasDoCalculoTests.Conta());
+    [Theory(DisplayName = "Quando outra versão do processo torna o nome sensível, só diz que mostra o nome a quem vê dados sensíveis; se uma não o pede, a ninguém")]
+    [InlineData("SENSIVEL", true, false, false)]
+    [InlineData("SENSIVEL", false, true, true)]
+    [InlineData(null, true, true, false)]
+    public async Task DetalharAsync_NomeSensivel_SegueAMesmaDecisaoDaLista(string? classeNaOutraVersao, bool identificadores, bool sensiveis, bool podeVerNome)
+    {
+        VersaoConfiguracao versao = await PublicarAsync(OfertaCursoDeTeste.Medicina, "Ampla concorrência");
+        DecisoesDeAcessoDeTeste conta = ConsultaDasPessoasDoCalculoTests.Conta(identificadores, sensiveis);
 
-    private ConsultaDosCalculosDaClassificacao Consulta(DecisoesDeAcessoDeTeste conta) => new(new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.Codecs),
-        new LeituraDaOcorrenciaDoItem(new LeituraDosCiclosDosItens(_cenario.Atos, new DeclaracoesDeCicloNovoDasVersoes(_cenario.Processos, _cenario.Codecs))),
-        Substitute.For<ILeitorDoUltimoCalculoDaClassificacao>(), _calculos, new LeituraDireta(),
-        new ProjetorDasPessoasDoCalculo(new ProjetorDeItens(conta.Verificador, Substitute.For<IDecisoesDaRequisicao>()), conta.Verificador));
+        Result<DetalheDoCalculoDaClassificacaoDto> detalhe = await Consulta(conta, "IDENTIFICADOR", classeNaOutraVersao).DetalharAsync(new(_cenario.ProcessoId,
+            new(_item.Id, versao.Id, new(Guid.CreateVersion7(), UnidadesDeTeste.Ceps.OrigemId)), Registrar(versao.Id).Id), CancellationToken.None);
+
+        (detalhe.Value!.PodeVerNome, detalhe.Value.PodeVerModalidade).Should().Be((podeVerNome, sensiveis));
+    }
+
+    private ConsultaDosCalculosDaClassificacao Consulta() => Consulta(ConsultaDasPessoasDoCalculoTests.Conta(), "IDENTIFICADOR");
+
+    private ConsultaDosCalculosDaClassificacao Consulta(DecisoesDeAcessoDeTeste conta, params string?[] classesDoNome)
+    {
+        (IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) = VersoesDoNomeDeTeste.ProcessoComNome(_cenario.ProcessoId, classesDoNome);
+        return new(new ConfiguracaoVigenteDoProcesso(_cenario.Processos, _cenario.Codecs),
+            new LeituraDaOcorrenciaDoItem(new LeituraDosCiclosDosItens(_cenario.Atos, new DeclaracoesDeCicloNovoDasVersoes(_cenario.Processos, _cenario.Codecs))),
+            Substitute.For<ILeitorDoUltimoCalculoDaClassificacao>(), _calculos, new LeituraDireta(),
+            new ProjetorDasPessoasDoCalculo(new ProjetorDeItens(conta.Verificador, Substitute.For<IDecisoesDaRequisicao>()), conta.Verificador,
+                new AcessoAsInscricoesExibidas(conta.Verificador), processos, codecs));
+    }
 
     private CalculoDaClassificacao Registrar(Guid versao)
     {

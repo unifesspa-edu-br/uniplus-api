@@ -8,6 +8,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Decisao;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
@@ -104,6 +105,7 @@ public sealed class DetalheDaPessoaDoCalculoTests
 
         deOutroCurso.Code.Should().Be(CalculoDaClassificacaoErrorCodes.PessoaNaoEncontradaNoCurso);
         deOutroCurso.Should().Be(inexistente);
+        await conta.NaoRegistrouNadaAsync();
         await conta.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
         await doisCursos.Inscricoes.DidNotReceiveWithAnyArgs().ObterResumosAsync(default, default!, default!, default);
         (await doisCursos.ObterAsync(conta, doisCursos.Ids[2], curso: outro.OfertaCursoOrigemId)).IsSuccess.Should().BeTrue("a pessoa está no outro curso");
@@ -118,13 +120,15 @@ public sealed class DetalheDaPessoaDoCalculoTests
         (await _cenario.ObterAsync(conta, _cenario.Ids[0], curso: Guid.CreateVersion7())).Error!.Code.Should().Be(CalculoDaClassificacaoErrorCodes.CursoForaDoCalculo);
     }
 
-    [Fact(DisplayName = "Sem a permissão de consultar a classificação, o processo é dado como inexistente e nada é lido")]
+    [Fact(DisplayName = "Sem a permissão de consultar a classificação, o processo é dado como inexistente, nada é lido e a recusa fica registrada")]
     public async Task ObterAsync_SemAPermissaoDaConsulta_NaoEncontrado()
     {
         DecisoesDeAcessoDeTeste conta = new("nestor.sem.consulta", PermissaoSelecao.DadosSensiveisConsultar, PermissaoSelecao.DadosIdentificadoresConsultar);
 
         (await _cenario.ObterAsync(conta, _cenario.Ids[0])).Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
-        _cenario.Calculos.ReceivedCalls().Concat(_cenario.Pessoas.ReceivedCalls()).Should().BeEmpty();
+        _cenario.Calculos.ReceivedCalls().Concat(_cenario.Pessoas.ReceivedCalls()).Concat(_cenario.Versoes!.ReceivedCalls()).Should().BeEmpty();
+        await conta.Verificador.Received(1).RegistrarDesfechoAsync(Arg.Is<IReadOnlyList<DecisaoDeAcesso>>(static decisoes =>
+            decisoes.Count == 1 && decisoes[0].Resultado == ResultadoDoAcesso.Negado), IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "O detalhe lê do curso só a pessoa pedida")]
@@ -135,17 +139,35 @@ public sealed class DetalheDaPessoaDoCalculoTests
         await _cenario.Pessoas.Received(1).ListarAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), _cenario.Ids[0], Arg.Any<CancellationToken>());
     }
 
-    [Fact(DisplayName = "O acesso é registrado só para a pessoa pedida, antes da leitura do nome dela")]
+    [Theory(DisplayName = "Cada classe que a conta pode ver gera um registro do acesso à pessoa pedida, numa gravação só, e a negada não gera nenhum")]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ObterAsync_UmRegistroPorClassePermitida(bool identificadores, bool sensiveis)
+    {
+        DecisoesDeAcessoDeTeste conta = ConsultaDasPessoasDoCalculoTests.Conta(identificadores, sensiveis);
+
+        await _cenario.ObterAsync(conta, _cenario.Ids[4]);
+
+        await conta.RegistrouAsPermitidasAsync([PermissaoSelecao.ClassificacaoConsultar.Codigo,
+            .. identificadores ? [PermissaoSelecao.DadosIdentificadoresConsultar.Codigo] : Array.Empty<string>(),
+            .. sensiveis ? [PermissaoSelecao.DadosSensiveisConsultar.Codigo] : Array.Empty<string>()]);
+        conta.DecisoesRegistradas().Cast<DecisaoPermitida>().Should().AllSatisfy(permitida =>
+            (permitida.Resource.ResourceTipo, permitida.Resource.ResourceId, permitida.Resource.InscricaoId).Should().Be((ResourceTiposSelecao.Inscricao, _cenario.Ids[4], _cenario.Ids[4])));
+        await conta.Verificador.DidNotReceiveWithAnyArgs().RegistrarParaCadaAsync(default!, default!, default!, default, default);
+    }
+
+    [Fact(DisplayName = "O acesso é registrado antes da leitura do nome")]
     public async Task ObterAsync_RegistraAntesDeLerONome()
     {
         DecisoesDeAcessoDeTeste conta = ConsultaDasPessoasDoCalculoTests.Conta(identificadores: true);
 
         await _cenario.ObterAsync(conta, _cenario.Ids[4]);
 
-        await conta.RegistrouCadaInscricaoComAsync(PermissaoSelecao.DadosIdentificadoresConsultar.Codigo, [_cenario.Ids[4]]);
         Received.InOrder(() =>
         {
-            _ = conta.Verificador.RegistrarParaCadaAsync(Arg.Any<DecisaoPermitida>(), ResourceTiposSelecao.Inscricao, Arg.Any<IReadOnlyCollection<Guid>>(), true, Arg.Any<CancellationToken>());
+            _ = conta.Verificador.RegistrarDesfechoAsync(Arg.Any<IReadOnlyCollection<DecisaoDeAcesso>>(), IntencaoDoRegistro.Projecao, Arg.Any<CancellationToken>());
             _ = _cenario.Inscricoes.ObterResumosAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<DadosPessoaisLidosNaListagem>(), Arg.Any<CancellationToken>());
         });
     }
@@ -154,7 +176,7 @@ public sealed class DetalheDaPessoaDoCalculoTests
     public async Task ObterAsync_RegistroNaoGravado_Falha()
     {
         DecisoesDeAcessoDeTeste conta = ConsultaDasPessoasDoCalculoTests.Conta(identificadores: true, sensiveis: true);
-        conta.Verificador.RegistrarParaCadaAsync(default!, default!, default!, default, default)
+        conta.Verificador.RegistrarDesfechoAsync(default!, default, default)
             .ReturnsForAnyArgs(Task.FromException(new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("indisponível"))));
 
         Func<Task> obter = () => _cenario.ObterAsync(conta, _cenario.Ids[0]);
