@@ -145,7 +145,8 @@ public sealed record FaseComProdutosPrevistosDto(
 
 /// <summary>
 /// Os itens que a versão vigente do edital declara publicar, agrupados pela fase do cronograma. Quem só publica em algumas
-/// fases recebe apenas essas fases.
+/// fases recebe apenas essas fases; quem só consulta a classificação recebe, das fases em cuja unidade a consulta, apenas os
+/// itens que a decidem, e a lista vem vazia quando nenhum a decide.
 /// </summary>
 /// <param name="NumeroDaVersao">Número da versão vigente de onde vêm as declarações.</param>
 /// <param name="PoliticaDeDivulgacao">

@@ -29,6 +29,8 @@ internal sealed class CenarioDoAcessoAsPublicacoes
         Fases.DoProcessoAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
         Verificador.AvaliarAsync(default!, default, default)
             .ReturnsForAnyArgs(chamada => Decidir(chamada.ArgAt<PermissionRequirement>(0), chamada.ArgAt<ResourceContext?>(1)!));
+        Verificador.ExigirAsync(default!, default, default)
+            .ReturnsForAnyArgs(chamada => Decidir(chamada.ArgAt<PermissionRequirement>(0), chamada.ArgAt<ResourceContext?>(1)!).Resultado);
         Verificador.RegistrarDesfechoAsync(default!, default, default).ReturnsForAnyArgs(chamada =>
         {
             _registrados.AddRange(PoliticaDeRegistroDeAcesso.Desfecho(
@@ -58,6 +60,12 @@ internal sealed class CenarioDoAcessoAsPublicacoes
     internal CenarioDoAcessoAsPublicacoes QuePublicaNaUnidade(Guid unidade, ResultadoDoAcesso desfecho = ResultadoDoAcesso.Permitido)
     {
         _desfechos[(PermissaoSelecao.DocumentosDaFasePublicar.Codigo, unidade)] = desfecho;
+        return this;
+    }
+
+    internal CenarioDoAcessoAsPublicacoes QueConsultaAClassificacaoNaUnidade(Guid unidade, ResultadoDoAcesso desfecho = ResultadoDoAcesso.Permitido)
+    {
+        _desfechos[(PermissaoSelecao.ClassificacaoConsultar.Codigo, unidade)] = desfecho;
         return this;
     }
 

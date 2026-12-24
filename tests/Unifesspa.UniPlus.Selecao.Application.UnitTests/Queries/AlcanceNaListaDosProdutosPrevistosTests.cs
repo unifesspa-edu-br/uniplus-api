@@ -128,7 +128,8 @@ public sealed class AlcanceNaListaDosProdutosPrevistosTests
         Result<ProdutosPrevistosDoProcessoDto> resultado = await _cenario.Consultar();
 
         resultado.Error.Should().Be(AcessoAoProcesso.NaoEncontrado());
-        _cenario.Acesso.Registrados.Should().HaveCount(3).And.OnlyContain(static r => !r.Permitido);
+        _cenario.Acesso.Registrados.Should().HaveCount(5, "a unidade dona e, em cada fase com unidade, publicar e consultar a classificação")
+            .And.OnlyContain(static r => !r.Permitido);
         _cenario.Processos.ReceivedCalls().Should().BeEmpty();
         _cenario.Atos.ReceivedCalls().Should().BeEmpty();
         _cenario.Documentos.ReceivedCalls().Should().BeEmpty();

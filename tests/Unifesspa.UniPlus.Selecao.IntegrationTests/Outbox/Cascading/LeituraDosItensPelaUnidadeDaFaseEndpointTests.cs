@@ -104,10 +104,10 @@ public sealed class LeituraDosItensPelaUnidadeDaFaseEndpointTests : IAsyncLifeti
         await PublicarAtoAvulsoEndpointTests.ExigirProblemaAsync(existente, "uniplus.selecao.processo_seletivo.nao_encontrado", HttpStatusCode.NotFound);
         (await CorpoSemOQueVariaPorPedidoAsync(existente)).Should().Be(await CorpoSemOQueVariaPorPedidoAsync(inexistente));
         RegistroDecisaoAcesso[] negativas = DecisoesDe(NaFase, processo.ProcessoId);
-        negativas.Should().HaveCount(3).And.OnlyContain(static r => !r.Permitido);
+        negativas.Should().HaveCount(5).And.OnlyContain(static r => !r.Permitido);
         negativas.Where(static r => r.Permissao == PermissaoSelecao.ProcessosAcompanhar.Codigo).Should().ContainSingle();
-        negativas.Where(static r => r.Permissao == PermissaoSelecao.DocumentosDaFasePublicar.Codigo)
-            .Select(static r => r.ResourceId!.Value).Should().BeEquivalentTo(fases);
+        FasesNegadas(negativas, PermissaoSelecao.DocumentosDaFasePublicar).Should().BeEquivalentTo(fases);
+        FasesNegadas(negativas, PermissaoSelecao.ClassificacaoConsultar).Should().BeEquivalentTo(fases);
     }
 
     [Fact(DisplayName = "Quem publica na unidade da fase e está inscrito no processo recebe 403 na lista dos itens")]
@@ -160,14 +160,22 @@ public sealed class LeituraDosItensPelaUnidadeDaFaseEndpointTests : IAsyncLifeti
         DecisoesDe(NaFase, processo.ProcessoId).Should().HaveCount(3, "a unidade dona e a da fase no item existente, e só a dona no inexistente");
     }
 
+    private static IEnumerable<Guid> FasesNegadas(RegistroDecisaoAcesso[] negativas, PermissaoSelecao permissao) =>
+        negativas.Where(r => r.Permissao == permissao.Codigo).Select(static r => r.ResourceId!.Value);
+
     private Task<ProcessoComResultadosPreliminares> ComHabilitacaoDaCgaAsync(string nome) => ComHabilitacaoDaCgaAsync(_fixture, nome);
 
-    /// <summary>Um processo publicado em que a fase de resultado é do CEPS e a de habilitação, com a convocação, é da CGA.</summary>
-    internal static async Task<ProcessoComResultadosPreliminares> ComHabilitacaoDaCgaAsync(CascadingFixture fixture, string nome)
+    /// <summary>
+    /// Um processo publicado em que a fase de resultado é do CEPS e a de habilitação, com a convocação, é da CGA. A etapa da fase de
+    /// resultado decide a classificação quando o preenchimento das vagas é declarado.
+    /// </summary>
+    internal static async Task<ProcessoComResultadosPreliminares> ComHabilitacaoDaCgaAsync(
+        CascadingFixture fixture, string nome, bool comPreenchimentoAlteravel = false)
     {
         await TiposDeAtoSeeder.SemearTiposAsync(fixture.Factory.Services, [(TipoDaConvocacao, "Convocação", false)]);
 
-        return await ProcessoComResultadosPreliminares.PublicadoAsync(fixture, nome, ajustar: static o => o with { FasesAdicionais = [Habilitacao()] });
+        return await ProcessoComResultadosPreliminares.PublicadoAsync(
+            fixture, nome, comPreenchimentoAlteravel, ajustar: static o => o with { FasesAdicionais = [Habilitacao()] });
     }
 
     private static FaseCronograma Habilitacao() => FaseCronograma.Criar(
