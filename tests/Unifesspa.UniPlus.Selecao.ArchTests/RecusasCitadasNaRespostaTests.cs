@@ -1,0 +1,117 @@
+namespace Unifesspa.UniPlus.Selecao.ArchTests;
+
+using System.Diagnostics.CodeAnalysis;
+
+using ArchUnitNET.Domain;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Selecao.API.Errors;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
+
+using static ArchUnitNET.Fluent.ArchRuleDefinition;
+
+using ReflectionAssembly = System.Reflection.Assembly;
+
+/// <summary>
+/// Uma resposta que cita recusas sem ser ela mesma a recusa leva o código público de cada uma. A lista nova que ninguém traduzir
+/// faz este teste falhar.
+/// </summary>
+public sealed class RecusasCitadasNaRespostaTests
+{
+    private const string CodigoDoDominio = "AvaliacaoDaConvocacao.ResultadoPublicado";
+
+    // O código do item e o do aviso da conferência de publicação identificam o que se conferiu; não são o código de um erro.
+    private static readonly string[] NaoSaoRecusas = [typeof(ItemConformidadeDto).FullName!, typeof(AvisoConformidadeDto).FullName!];
+
+    private static readonly ReflectionAssembly Aplicacao = typeof(ItemConformidadeDto).Assembly;
+
+    private static readonly string[] Recusas = RecusasDaAplicacao();
+
+    private static readonly Dictionary<(string Resposta, string Lista), Func<IEnumerable<string>>> Traducoes = new()
+    {
+        [(typeof(CadastroAbertoDto).FullName!, nameof(CadastroAbertoDto.ImpedimentosDoParecer))] = static () =>
+            CadastroTraduzido().ImpedimentosDoParecer.Select(static recusa => recusa.Codigo),
+        [(typeof(CadastroAbertoDto).FullName!, nameof(CadastroAbertoDto.ImpedimentosDaDevolucao))] = static () =>
+            CadastroTraduzido().ImpedimentosDaDevolucao!.Select(static recusa => recusa.Codigo),
+        [(typeof(SituacaoDaClassificacaoDoItemDto).FullName!, nameof(SituacaoDaClassificacaoDoItemDto.Causas))] = static () =>
+            SituacaoTraduzida().Causas!.Select(static recusa => recusa.Codigo),
+    };
+
+    // Controle: uma lista de recusas declarada fora da aplicação também é encontrada pela varredura.
+    private interface IRespostaComListaSemTraducao
+    {
+        IReadOnlyList<CausaDoImpedimentoDoCalculoDto> Causas { get; }
+    }
+
+    [Fact(DisplayName = "Toda recusa citada no corpo de uma resposta sai com o código público")]
+    public void RecusaCitadaNaResposta_SaiComOCodigoPublico()
+    {
+        (string Resposta, string Lista, string Recusa)[] citacoes = Citacoes(Aplicacao);
+        string[] publicos = [$"uniplus.{CodigoDoDominio}"];
+
+        Recusas.Should().NotBeEmpty();
+        citacoes.Select(static c => c.Recusa).Distinct().Should().BeEquivalentTo(Recusas, "toda recusa citada chega ao corpo por uma lista");
+        citacoes.Select(static c => (c.Resposta, c.Lista)).Should().BeEquivalentTo(Traducoes.Keys,
+            "cada lista de recusas precisa de tradução em {0} e de um exemplo aqui", nameof(RecusasCitadasComCodigoPublico));
+        foreach (((string resposta, string lista), Func<IEnumerable<string>> traduzidos) in Traducoes)
+        {
+            traduzidos().Should().Equal(publicos, "{0}.{1} precisa sair traduzida", resposta, lista);
+        }
+    }
+
+    [Fact(DisplayName = "A varredura encontra a lista de recusas declarada em qualquer resposta")]
+    public void ListaSemTraducao_EEncontrada() =>
+        Citacoes(typeof(RecusasCitadasNaRespostaTests).Assembly).Should().Contain((
+            typeof(IRespostaComListaSemTraducao).FullName!,
+            nameof(IRespostaComListaSemTraducao.Causas),
+            typeof(CausaDoImpedimentoDoCalculoDto).FullName!));
+
+    private static PropertyMember[] Propriedades(ReflectionAssembly assembly) =>
+        [.. PropertyMembers().That().AreDeclaredIn(Types().That().ResideInAssembly(assembly)).GetObjects(ArquiteturaDaSelecao.Produto)];
+
+    private static string[] RecusasDaAplicacao() =>
+    [
+        .. Propriedades(Aplicacao).GroupBy(static p => p.DeclaringType.FullName)
+            .Where(static tipo => TemTexto(tipo, "Codigo") && TemTexto(tipo, "Mensagem"))
+            .Select(static tipo => tipo.Key).Except(NaoSaoRecusas),
+    ];
+
+    private static bool TemTexto(IEnumerable<PropertyMember> propriedades, string nome) =>
+        propriedades.Any(p => p.Name == nome && p.Type.FullName == typeof(string).FullName);
+
+    private static (string Resposta, string Lista, string Recusa)[] Citacoes(ReflectionAssembly assembly) =>
+    [
+        .. Propriedades(assembly).SelectMany(static p => p.GenericArguments.Select(static a => a.Type.FullName).Append(p.Type.FullName)
+            .Where(Recusas.Contains).Select(recusa => (p.DeclaringType.FullName, p.Name, recusa))),
+    ];
+
+    private static CadastroAbertoDto CadastroTraduzido() => new CadastroAbertoDto(
+        Guid.Empty, string.Empty, null, null!, null!, string.Empty, false, null, string.Empty)
+    {
+        MotivosDeDecisao = [],
+        ItensDeConferencia = [],
+        Itens = [],
+        DadosDeclarados = [],
+        DadosCalculados = [],
+        ImpedimentosDoParecer = [new(CodigoDoDominio, string.Empty)],
+        ImpedimentosDaDevolucao = [new(CodigoDoDominio, string.Empty)],
+    }.ComCodigosPublicos(new CatalogoQueMarca());
+
+    private static SituacaoDaClassificacaoDoItemDto SituacaoTraduzida() =>
+        new SituacaoDaClassificacaoDoItemDto(default!, null, null, null, [new(CodigoDoDominio, string.Empty)], default)
+            .ComCodigosPublicos(new CatalogoQueMarca());
+
+    private sealed class CatalogoQueMarca : IDomainErrorMapper
+    {
+        public bool TryGetMapping(string code, [MaybeNullWhen(false)] out DomainErrorMapping mapping)
+        {
+            mapping = new DomainErrorMapping(422, $"uniplus.{code}", "Recusa");
+            return true;
+        }
+
+        public string GetProblemTypeUri(string code) => code;
+    }
+}
