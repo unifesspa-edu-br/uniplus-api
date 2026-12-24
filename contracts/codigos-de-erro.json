@@ -8172,6 +8172,11 @@
       "titulo": "O texto do aceite não cabe neste parecer"
     },
     {
+      "codigo": "uniplus.selecao.parecer_da_banca.aceite_sem_documento",
+      "status": 422,
+      "titulo": "Documento obrigatório que não foi enviado"
+    },
+    {
       "codigo": "uniplus.selecao.parecer_da_banca.data_nao_exigida",
       "status": 422,
       "titulo": "Data que a exigência não pede"
