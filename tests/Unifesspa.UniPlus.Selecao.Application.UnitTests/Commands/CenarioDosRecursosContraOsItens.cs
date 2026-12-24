@@ -72,8 +72,10 @@ internal sealed class CenarioDosRecursosContraOsItens
         return prazo;
     }
 
-    internal Task<Result<ProdutosPrevistosDoProcessoDto>> Listar() =>
-        new ListarProdutosPrevistosDoProcessoQueryHandler(
+    internal Task<Result<ProdutosPrevistosDoProcessoDto>> Listar()
+    {
+        _publicacao.Processos.ObterNomeAsync(_publicacao.ProcessoId, Arg.Any<CancellationToken>()).Returns("PSR 2027");
+        return new ListarProdutosPrevistosDoProcessoQueryHandler(
             new ConfiguracaoVigenteDoProcesso(_publicacao.Processos, _publicacao.Codecs),
             new LeituraDosCiclosDosItens(_publicacao.Atos, new DeclaracoesDeCicloNovoDasVersoes(_publicacao.Processos, _publicacao.Codecs)),
             _publicacao.Documentos, _publicacao.Divulgados, _publicacao.Tipos, RecursoDosItens(),
@@ -81,7 +83,9 @@ internal sealed class CenarioDosRecursosContraOsItens
             .Handle(
                 new ListarProdutosPrevistosDoProcessoQuery(_publicacao.ProcessoId),
                 new CenarioDoAcessoAsPublicacoes(_publicacao.ProcessoId).QueAcompanhaOProcesso().Servico(),
+                _publicacao.Processos,
                 CancellationToken.None);
+    }
 
     internal async Task<ProdutoPrevistoDto> ItemNaLista(Guid produtoId)
     {

@@ -67,6 +67,7 @@ public sealed class LeituraDosItensPelaClassificacaoEndpointTests : IAsyncLifeti
 
         JsonObject resposta = await ItensAsync(processo, Consulta);
 
+        resposta["nomeDoProcesso"]!.GetValue<string>().Should().Contain(nameof(SoClassificacao_RecebeSoOsItensQueADecidem));
         JsonNode fase = resposta["fases"]!.AsArray().Should().ContainSingle().Subject!;
         fase["produtos"]!.AsArray().Should().BeEmpty("o resultado da homologação não decide a classificação");
         fase["temPermissaoParaPublicar"]!.GetValue<bool>().Should().BeFalse();

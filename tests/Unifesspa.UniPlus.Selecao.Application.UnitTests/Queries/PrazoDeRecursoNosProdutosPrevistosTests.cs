@@ -66,7 +66,7 @@ public sealed class PrazoDeRecursoNosProdutosPrevistosTests
             CadeiasDosProdutosPrevistos.De(_cenario.AtosDoProcesso), [new(_cenario.ItensDoCronograma[preliminar.Id], 1)]);
 
         ProdutoPrevistoDto item = ProjecaoDosProdutosPrevistos.Projetar(new(
-            await _cenario.VigenteAsync(), ciclos, new HashSet<string>([Materia]), static _ => null!,
+            CenarioDosProdutosPrevistos.NomeDoProcesso, await _cenario.VigenteAsync(), ciclos, new HashSet<string>([Materia]), static _ => null!,
             new RecursosContraOsPreliminares(
                 new Dictionary<Guid, PrazoDeRecurso> { [doCicloAnterior.Id] = PrazoDo(doCicloAnterior) }, new HashSet<Guid>(), Agora)),
             new(AlcancaOProcessoInteiro: true, [], [])).Fases.Single().Produtos.Single();

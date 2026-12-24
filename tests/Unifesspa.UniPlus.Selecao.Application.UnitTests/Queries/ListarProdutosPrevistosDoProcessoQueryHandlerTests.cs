@@ -257,6 +257,17 @@ public sealed class ListarProdutosPrevistosDoProcessoQueryHandlerTests
         semVersao.Error!.Code.Should().Be("Snapshot.VigenteAusente");
         inexistente.Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
     }
+
+    [Fact(DisplayName = "A resposta traz o nome do processo, e o processo sem nome gravado é dado como não encontrado")]
+    public async Task Handle_NomeDoProcesso()
+    {
+        _cenario.Cronograma([Fase("INSCRICAO", 1, ProdutoDaFase.Criar(Materia, PapelDaPublicacaoPrevista.Preliminar))]);
+
+        (await _cenario.Consultar()).Value!.NomeDoProcesso.Should().Be(CenarioDosProdutosPrevistos.NomeDoProcesso);
+        _cenario.Processos.ObterNomeAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns((string?)null);
+        (await _cenario.Consultar()).Error!.Code.Should().Be("ProcessoSeletivo.NaoEncontrado");
+    }
+
     [Fact(DisplayName = "Documentos previstos incluem correção e substituição da divulgação")]
     public async Task Handle_DivulgacaoComCorrecaoESubstituicao_DocumentosPrevistosIncluemRelacoes()
     {

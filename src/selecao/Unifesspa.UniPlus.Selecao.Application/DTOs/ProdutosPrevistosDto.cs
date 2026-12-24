@@ -148,6 +148,7 @@ public sealed record FaseComProdutosPrevistosDto(
 /// fases recebe apenas essas fases; quem só consulta a classificação recebe, das fases em cuja unidade a consulta, apenas os
 /// itens que a decidem, e a lista vem vazia quando nenhum a decide.
 /// </summary>
+/// <param name="NomeDoProcesso">O nome do processo seletivo.</param>
 /// <param name="NumeroDaVersao">Número da versão vigente de onde vêm as declarações.</param>
 /// <param name="PoliticaDeDivulgacao">
 /// A política de divulgação do certame congelada na versão vigente — o que o administrador vê e confirma
@@ -156,6 +157,7 @@ public sealed record FaseComProdutosPrevistosDto(
 /// <param name="Fases">As fases do cronograma, em ordem.</param>
 /// <param name="EtapasSemFase">As etapas que não declaram fase, quando o edital as tem; vazia para quem não acompanha o processo inteiro.</param>
 public sealed record ProdutosPrevistosDoProcessoDto(
+    string NomeDoProcesso,
     int NumeroDaVersao,
     ConfiguracaoDivulgacaoDto PoliticaDeDivulgacao,
     IReadOnlyList<FaseComProdutosPrevistosDto> Fases,
