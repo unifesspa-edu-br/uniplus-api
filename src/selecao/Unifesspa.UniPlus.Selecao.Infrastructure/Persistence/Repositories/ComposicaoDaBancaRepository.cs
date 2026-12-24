@@ -3,9 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
-using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -56,10 +54,12 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IOp
     private async Task<ComposicaoDaBanca?> ObterComBloqueioAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, InstrucaoDeBloqueio instrucao, CancellationToken cancellationToken)
     {
-        if (!await BancaNoLugarAsync(processoId, faseId, etapaId, bancaId, false, cancellationToken).ConfigureAwait(false))
+        IQueryable<Guid> noLugar = BancasNoLugar.Consultar(contexto, processoId, (faseId, etapaId), [bancaId]);
+        if (!await noLugar.AnyAsync(cancellationToken).ConfigureAwait(false))
             return null;
         await _bloqueio.AdquirirAsync(instrucao, bancaId, processoId, cancellationToken).ConfigureAwait(false);
-        return await BuscarComposicaoAsync(processoId, faseId, etapaId, bancaId, cancellationToken).ConfigureAwait(false);
+        return (await BuscarComposicoesAsync(contexto.Set<DesignacaoNaBanca>(), contexto.Set<SubstituicaoNaBanca>(), noLugar, cancellationToken)
+            .ConfigureAwait(false)).GetValueOrDefault(bancaId);
     }
 
     public Task TravarParaDecidirAsync(Guid processoId, Guid bancaId, CancellationToken cancellationToken) =>
@@ -81,25 +81,26 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IOp
             await _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.BancaExclusiva, banca, cancellationToken).ConfigureAwait(false);
     }
 
-    public Task<ComposicaoDaBanca?> ObterParaLeituraAsync(
+    public async Task<ComposicaoDaBanca?> ObterParaLeituraAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken) =>
-        BuscarComposicaoAsync(processoId, faseId, etapaId, bancaId, cancellationToken);
+        (await ListarParaLeituraAsync(processoId, faseId, etapaId, [bancaId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(bancaId);
 
-    private async Task<ComposicaoDaBanca?> BuscarComposicaoAsync(
-        Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken)
-    {
-        if (!await BancaNoLugarAsync(processoId, faseId, etapaId, bancaId, true, cancellationToken).ConfigureAwait(false)) { return null; }
-        List<DesignacaoNaBanca> designacoes = await contexto.Set<DesignacaoNaBanca>().Where(d => d.BancaId == bancaId).OrderBy(d => d.CreatedAt).ThenBy(d => d.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        List<SubstituicaoNaBanca> substituicoes = await contexto.Set<SubstituicaoNaBanca>().Where(s => s.BancaId == bancaId).OrderBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync(cancellationToken).ConfigureAwait(false);
-        return new ComposicaoDaBanca(bancaId, designacoes, substituicoes);
-    }
-    private async Task<bool> BancaNoLugarAsync(Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId,
-        bool verificarIdentidade, CancellationToken cancellationToken)
-    {
-        Result<VinculosDaBanca> vinculos = VinculosDaBanca.From(faseId, bancaId, etapaId);
-        return vinculos.IsSuccess
-            && (!verificarIdentidade || await contexto.Set<IdentidadeDaBanca>().AnyAsync(b => b.Id == bancaId && b.ProcessoSeletivoId == processoId, cancellationToken).ConfigureAwait(false))
-            && await BancasNoLugar.Consultar(contexto, processoId, vinculos.Value!).AnyAsync(cancellationToken).ConfigureAwait(false);
-    }
+    public Task<IReadOnlyDictionary<Guid, ComposicaoDaBanca>> ListarParaLeituraAsync(
+        Guid processoId, Guid faseId, Guid? etapaId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
+        BuscarComposicoesAsync(contexto.Set<DesignacaoNaBanca>().AsNoTracking(), contexto.Set<SubstituicaoNaBanca>().AsNoTracking(),
+            BancasNoLugar.Consultar(contexto, processoId, (faseId, etapaId), bancas), cancellationToken);
 
+    private static async Task<IReadOnlyDictionary<Guid, ComposicaoDaBanca>> BuscarComposicoesAsync(IQueryable<DesignacaoNaBanca> asDesignacoes,
+        IQueryable<SubstituicaoNaBanca> asSubstituicoes, IQueryable<Guid> noLugar, CancellationToken cancellationToken)
+    {
+        Guid[] bancas = await noLugar.ToArrayAsync(cancellationToken).ConfigureAwait(false);
+        if (bancas.Length == 0) { return new Dictionary<Guid, ComposicaoDaBanca>(); }
+
+        List<DesignacaoNaBanca> designacoes = await asDesignacoes.Where(d => bancas.Contains(d.BancaId)).OrderBy(d => d.CreatedAt).ThenBy(d => d.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<SubstituicaoNaBanca> substituicoes = await asSubstituicoes.Where(s => bancas.Contains(s.BancaId)).OrderBy(s => s.CreatedAt).ThenBy(s => s.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return bancas.ToDictionary(static banca => banca, banca => new ComposicaoDaBanca(
+            banca, designacoes.Where(d => d.BancaId == banca), substituicoes.Where(s => s.BancaId == banca)));
+    }
 }

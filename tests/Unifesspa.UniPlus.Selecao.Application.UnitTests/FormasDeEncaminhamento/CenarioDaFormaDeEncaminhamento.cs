@@ -30,6 +30,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
     internal static readonly DateTimeOffset Agora = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
 
     private readonly Dictionary<(string Permissao, Guid? Unidade), ResultadoDoAcesso> _respostas = [];
+    private readonly List<(Guid? EtapaId, ComposicaoDaBanca Composicao)> _completas = [];
 
     internal CenarioDaFormaDeEncaminhamento(ConfiguracaoComBancasDeTeste bancas, Guid? processoId = null)
     {
@@ -39,6 +40,11 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         Formas = new(Roteiro);
         PrepararVersao(configuracao);
         PrepararAcesso(configuracao);
+        Composicoes.ListarParaLeituraAsync(
+                ProcessoId, FaseId, Arg.Any<Guid?>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => _completas
+                .Where(item => item.EtapaId == chamada.ArgAt<Guid?>(2) && chamada.Arg<IReadOnlyCollection<Guid>>().Contains(item.Composicao.BancaId))
+                .ToDictionary(static item => item.Composicao.BancaId, static item => item.Composicao));
         Analises = new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new RelogioFixo(Agora));
     }
 
@@ -99,8 +105,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
     internal void Completar(Guid banca, Guid? etapaId = null)
     {
         DesignacaoNaBanca[] titulares = [Titular(banca, "a", FuncaoNaBanca.Presidencia), Titular(banca, "b"), Titular(banca, "c")];
-        Composicoes.ObterParaLeituraAsync(ProcessoId, FaseId, etapaId, banca, Arg.Any<CancellationToken>())
-            .Returns(new ComposicaoDaBanca(banca, titulares, []));
+        _completas.Add((etapaId, new(banca, titulares, [])));
     }
 
     private static DesignacaoNaBanca Titular(Guid banca, string conta, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante)

@@ -36,8 +36,9 @@ internal sealed class CenarioDoEncaminhamento
     internal CenarioDoEncaminhamento()
     {
         _preenchimentos.ListarSituacoesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
-        Composicoes.ObterParaLeituraAsync(ProcessoId, Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(chamada => Composicao(chamada.ArgAt<Guid>(3)));
+        Composicoes.ListarParaLeituraAsync(
+                ProcessoId, Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static banca => banca, Composicao));
         _formas.ObterEmVigorAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(chamada => chamada.ArgAt<IReadOnlyCollection<Guid>>(1).ToDictionary(static banca => banca, Forma));
     }

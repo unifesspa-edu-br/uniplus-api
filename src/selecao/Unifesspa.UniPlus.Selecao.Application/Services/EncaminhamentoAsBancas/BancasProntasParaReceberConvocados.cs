@@ -12,14 +12,10 @@ public sealed class BancasProntasParaReceberConvocados(IComposicaoDaBancaReposit
     internal async Task<IReadOnlySet<Guid>> DentreAsync(Guid processoId, Guid faseId, Guid? etapaId, IReadOnlyList<BancaDaAnalise> bancas,
         DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        HashSet<Guid> prontas = [];
-        foreach (BancaDaAnalise banca in bancas)
-        {
-            ComposicaoDaBanca? composicao = await composicoes
-                .ObterParaLeituraAsync(processoId, faseId, etapaId, banca.Id, cancellationToken).ConfigureAwait(false);
-            if (composicao?.ProntaParaReceberConvocados(banca.Composicao, instante) == true) prontas.Add(banca.Id);
-        }
+        IReadOnlyDictionary<Guid, ComposicaoDaBanca> lidas = await composicoes.ListarParaLeituraAsync(
+            processoId, faseId, etapaId, [.. bancas.Select(static banca => banca.Id)], cancellationToken).ConfigureAwait(false);
 
-        return prontas;
+        return bancas.Where(banca => lidas.TryGetValue(banca.Id, out ComposicaoDaBanca? composicao)
+            && composicao.ProntaParaReceberConvocados(banca.Composicao, instante)).Select(static banca => banca.Id).ToHashSet();
     }
 }
