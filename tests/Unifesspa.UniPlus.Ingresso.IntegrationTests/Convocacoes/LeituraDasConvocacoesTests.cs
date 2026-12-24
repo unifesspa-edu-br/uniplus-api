@@ -29,7 +29,7 @@ public sealed class LeituraDasConvocacoesTests(MonolitoPostgresFixture fixture)
         Convocar(segunda, Guid.NewGuid(), new GrupoDeVagasDeOrigemDeTeste().Construir());
         await GravarAsync(primeira, segunda);
 
-        IReadOnlyList<ConvocacaoView> lidas = await LerAsync(inscricaoId);
+        IReadOnlyList<ConvocacaoView> lidas = await LerAsync(leitor => leitor.DaInscricaoAsync(inscricaoId, CancellationToken.None));
 
         lidas.Should().Equal(Esperada(primeira, naPrimeira), Esperada(segunda, naSegunda));
     }
@@ -44,7 +44,7 @@ public sealed class LeituraDasConvocacoesTests(MonolitoPostgresFixture fixture)
         Convocar(publicadaAntes, inscricaoId, new GrupoDeVagasDeOrigemDeTeste().Construir());
         await GravarAsync(publicadaDepois, publicadaAntes);
 
-        IReadOnlyList<ConvocacaoView> lidas = await LerAsync(inscricaoId);
+        IReadOnlyList<ConvocacaoView> lidas = await LerAsync(leitor => leitor.DaInscricaoAsync(inscricaoId, CancellationToken.None));
 
         lidas.Select(convocacao => convocacao.NumeroDaChamada).Should().Equal(2, 1);
     }
@@ -61,13 +61,47 @@ public sealed class LeituraDasConvocacoesTests(MonolitoPostgresFixture fixture)
         excluida.MarkAsDeleted("teste", ChamadaDeTeste.Publicacao);
         await GravarAsync(daConvocacaoExcluida, excluida);
 
-        IReadOnlyList<ConvocacaoView> lidas = await LerAsync(inscricaoId);
+        IReadOnlyList<ConvocacaoView> lidas = await LerAsync(leitor => leitor.DaInscricaoAsync(inscricaoId, CancellationToken.None));
 
         lidas.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task DaChamada_DevolveOsConvocadosNaoExcluidosDelaENenhumDeOutraDoMesmoProcesso()
+    {
+        Chamada lida = new ChamadaDeTeste().Construir();
+        Chamada outra = new ChamadaDeTeste { ProcessoSeletivoId = lida.ProcessoSeletivoId, Numero = 2 }.Construir();
+        Convocacao primeira = Convocar(lida, Guid.NewGuid(), new GrupoDeVagasDeOrigemDeTeste().Construir());
+        Convocacao segunda = Convocar(lida, Guid.NewGuid(), new GrupoDeVagasDeOrigemDeTeste { ModalidadeCodigo = "OUTRA" }.Construir());
+        Convocar(lida, Guid.NewGuid(), new GrupoDeVagasDeOrigemDeTeste().Construir()).MarkAsDeleted("teste", ChamadaDeTeste.Publicacao);
+        Convocar(outra, primeira.InscricaoId, new GrupoDeVagasDeOrigemDeTeste().Construir());
+        await GravarAsync(lida, outra);
+
+        IReadOnlyList<ConvocacaoView> lidas = await LerAsync(leitor => leitor.DaChamadaAsync(lida.Id, CancellationToken.None));
+
+        lidas.Should().BeEquivalentTo([Esperada(lida, primeira), Esperada(lida, segunda)]);
+    }
+
+    [Fact]
+    public async Task DaChamada_InexistenteExcluidaOuSoComConvocacaoExcluida_NaoDevolve()
+    {
+        Chamada excluida = new ChamadaDeTeste().Construir();
+        Convocar(excluida, Guid.NewGuid(), new GrupoDeVagasDeOrigemDeTeste().Construir());
+        excluida.MarkAsDeleted("teste", ChamadaDeTeste.Publicacao);
+        Chamada comConvocacaoExcluida = new ChamadaDeTeste().Construir();
+        Convocar(comConvocacaoExcluida, Guid.NewGuid(), new GrupoDeVagasDeOrigemDeTeste().Construir())
+            .MarkAsDeleted("teste", ChamadaDeTeste.Publicacao);
+        await GravarAsync(excluida, comConvocacaoExcluida);
+
+        (await LerAsync(leitor => leitor.DaChamadaAsync(Guid.NewGuid(), CancellationToken.None))).Should().BeEmpty();
+        (await LerAsync(leitor => leitor.DaChamadaAsync(excluida.Id, CancellationToken.None))).Should().BeEmpty();
+        (await LerAsync(leitor => leitor.DaChamadaAsync(comConvocacaoExcluida.Id, CancellationToken.None))).Should().BeEmpty();
+    }
+
     private static ConvocacaoView Esperada(Chamada chamada, Convocacao convocacao) => new(
         convocacao.Id,
+        chamada.Id,
+        convocacao.InscricaoId,
         chamada.Numero,
         chamada.ProcessoSeletivoId,
         chamada.FaseChave.Valor,
@@ -88,11 +122,10 @@ public sealed class LeituraDasConvocacoesTests(MonolitoPostgresFixture fixture)
         await contexto.SaveChangesAsync();
     }
 
-    private async Task<IReadOnlyList<ConvocacaoView>> LerAsync(Guid inscricaoId)
+    private async Task<IReadOnlyList<ConvocacaoView>> LerAsync(Func<IConvocacaoReader, Task<IReadOnlyList<ConvocacaoView>>> consulta)
     {
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
-        IConvocacaoReader leitor = escopo.ServiceProvider.GetRequiredService<IConvocacaoReader>();
 
-        return await leitor.DaInscricaoAsync(inscricaoId, CancellationToken.None);
+        return await consulta(escopo.ServiceProvider.GetRequiredService<IConvocacaoReader>());
     }
 }

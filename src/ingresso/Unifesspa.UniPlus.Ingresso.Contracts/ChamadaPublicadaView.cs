@@ -1,10 +1,11 @@
 namespace Unifesspa.UniPlus.Ingresso.Contracts;
 
-/// <summary>Uma chamada publicada, sem número nem pessoa: o que outro módulo precisa para saber que a fase começou.</summary>
+/// <summary>Uma chamada publicada, sem pessoa: o que outro módulo precisa para saber que a fase começou.</summary>
 /// <param name="ChamadaId">A chamada.</param>
+/// <param name="Numero">O número da chamada na fase.</param>
 /// <param name="FaseChave">A fase da chamada.</param>
 /// <param name="VersaoConfiguracaoId">A versão do edital que a chamada segue.</param>
 /// <param name="PublicadaEm">O instante da publicação.</param>
 /// <param name="FimDoEnvio">O fim do período de envio que vale hoje, já com os adiamentos.</param>
 public sealed record ChamadaPublicadaView(
-    Guid ChamadaId, string FaseChave, Guid VersaoConfiguracaoId, DateTimeOffset PublicadaEm, DateTimeOffset FimDoEnvio);
+    Guid ChamadaId, int Numero, string FaseChave, Guid VersaoConfiguracaoId, DateTimeOffset PublicadaEm, DateTimeOffset FimDoEnvio);

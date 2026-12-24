@@ -1,8 +1,17 @@
 namespace Unifesspa.UniPlus.Ingresso.Contracts;
 
-/// <summary>Leitura das convocações pelos outros módulos.</summary>
+/// <summary>
+/// Leitura das convocações pelos outros módulos. As excluídas, e as de chamada excluída, não aparecem. O leitor não confere
+/// acesso nem registra consulta: quem chama autoriza antes de ler.
+/// </summary>
 public interface IConvocacaoReader
 {
-    /// <summary>As convocações de uma inscrição, da chamada publicada há mais tempo à mais recente; as excluídas não aparecem.</summary>
+    /// <summary>As convocações de uma inscrição, da chamada publicada há mais tempo à mais recente.</summary>
     Task<IReadOnlyList<ConvocacaoView>> DaInscricaoAsync(Guid inscricaoId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Todas as convocações de uma chamada, sem paginação e sem ordem definida: quem precisa de ordem ordena. Chamada que
+    /// não existe ou foi excluída não tem convocação.
+    /// </summary>
+    Task<IReadOnlyList<ConvocacaoView>> DaChamadaAsync(Guid chamadaId, CancellationToken cancellationToken);
 }

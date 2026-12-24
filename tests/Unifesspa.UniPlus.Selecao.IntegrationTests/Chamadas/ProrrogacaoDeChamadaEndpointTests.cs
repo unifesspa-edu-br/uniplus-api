@@ -55,6 +55,7 @@ public sealed class ProrrogacaoDeChamadaEndpointTests(CascadingFixture fixture)
             .Should().ContainSingle().Subject;
 
         lida.ChamadaId.Should().Be(chamada);
+        lida.Numero.Should().Be(1);
         lida.FimDoEnvio.Should().Be(NovoFim);
     }
 
