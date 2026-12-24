@@ -74,7 +74,7 @@ public static class SelecaoInfrastructureRegistration
     {
         services.AddScoped<IObrigatoriedadeLegalRepository, ObrigatoriedadeLegalRepository>();
         services.AddScoped<IDecisoesDaHomologacaoRepository, DecisoesDaHomologacaoRepository>();
-        services.AddScoped<ICalculosDaClassificacaoRepository, CalculosDaClassificacaoRepository>();
+        services.AddCalculoDaClassificacao();
         services.AddScoped<IDecisoesDoConflitoDoInepRepository, DecisoesDoConflitoDoInepRepository>();
         services.AddScoped<IMotivoDeDecisaoRepository, MotivoDeDecisaoRepository>().AddScoped<IMotivoDeDecisaoDoProcessoRepository, MotivoDeDecisaoDoProcessoRepository>();
         services.AddScoped<IDocumentoAPublicarRepository, DocumentoAPublicarRepository>();
@@ -112,13 +112,18 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<IHistoricoDaInscricaoRepository, HistoricoDaInscricaoRepository>();
         services.AddScoped<IHistoricoDosDocumentosNoEnvio, HistoricoDosDocumentosNoEnvio>();
         services.AddScoped<ILeitorDasInscricoesParticipantes, LeitorDasInscricoesParticipantes>();
-        services.AddScoped<ILeitorDoUltimoCalculoDaClassificacao, LeitorDoUltimoCalculoDaClassificacao>();
-        services.AddScoped<ILeituraNoMesmoInstante, LeituraNoMesmoInstante>();
         services.AddScoped<ILeitorDasRespostasDasInscricoes, LeitorDasRespostasDasInscricoes>();
         services.AddScoped<IGravacaoDosDadosCalculados, GravacaoDosDadosCalculados>();
         services.AddScoped<IEncerramentoDoPrazoRepository, EncerramentoDoPrazoRepository>();
         services.AddScoped<IComprovanteDaInscricaoRepository, ComprovanteDaInscricaoRepository>();
         services.AddScoped<IGeradorDeNumeroInscricao, GeradorDeNumeroInscricao>();
+    }
+
+    private static void AddCalculoDaClassificacao(this IServiceCollection services)
+    {
+        services.AddScoped<ICalculosDaClassificacaoRepository, CalculosDaClassificacaoRepository>();
+        services.AddScoped<ILeitorDoUltimoCalculoDaClassificacao, LeitorDoUltimoCalculoDaClassificacao>();
+        services.AddScoped<ILeituraNoMesmoInstante, LeituraNoMesmoInstante>();
     }
 
     private static void AddPortasELeitoresDoModulo(this IServiceCollection services)

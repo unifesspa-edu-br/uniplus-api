@@ -192,8 +192,7 @@ internal sealed class CenarioDasEntradasDaClassificacao
     {
         VagasDeclaradas vagas = Vagas();
         FaseCronograma inscricao = FormularioDeTeste.FaseDeInscricao(1);
-        FormularioProcesso formulario = FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, inscricao.Id),
-            CronogramaDoProcesso.Do([inscricao]), null, FormularioDeTeste.Paginas()).Value!;
+        FormularioProcesso formulario = Formulario(inscricao);
         return new(
             new(ConfiguracaoPublicadaDeTeste.Localidade, null, homologa ? [inscricao, FaseQueHomologa()] : [inscricao]),
             Avaliacao(Declaracao, [EtapaDoEnem], criterios).Para(vagas),
@@ -206,6 +205,10 @@ internal sealed class CenarioDasEntradasDaClassificacao
             DatasDeReferenciaDosDados = [new("FAIXA_ETARIA", DataDaFaixaEtaria, null)],
         };
     }
+
+    private static FormularioProcesso Formulario(FaseCronograma inscricao) =>
+        FormularioProcesso.Criar(FormularioDeTeste.DeclaradoNoPapel(PapelDoFormularioDeTeste.Inscricao, inscricao.Id),
+            CronogramaDoProcesso.Do([inscricao]), null, FormularioDeTeste.Paginas()).Value!;
 
     // O número de opções fica à parte: a regra do momento é a de quem tem uma só quando se remaneja antes.
     private VagasDeclaradas Vagas()
