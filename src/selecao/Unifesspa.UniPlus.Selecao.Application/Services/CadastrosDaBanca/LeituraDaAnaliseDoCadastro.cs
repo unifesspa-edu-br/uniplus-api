@@ -114,18 +114,11 @@ public sealed class LeituraDaAnaliseDoCadastro(IAvaliacoesDaConvocacaoRepository
     private async Task<AnaliseLida> LerComParecerAsync(
         LeitorDosCadastros leitor, AvaliacaoDaConvocacao avaliacao, Guid vigente, CancellationToken cancellationToken)
     {
-        ParecerDaBanca parecer = await ObterAsync(avaliacao.Id, vigente, cancellationToken).ConfigureAwait(false);
+        ParecerDaBanca parecer = await avaliacoes.ObterParecerAsync(vigente, cancellationToken).ConfigureAwait(false);
         ParecerEmClaro claro = await cifrador.DecifrarAsync(parecer, cancellationToken).ConfigureAwait(false);
         AvaliadorDoCadastroDto? autor = await AutorAsync(leitor, parecer, cancellationToken).ConfigureAwait(false);
         return new(new(Projetar(parecer, claro) with { RegistradoPor = autor }), UltimaDevolucao: null,
             EhDaAtribuicaoAtual(parecer, avaliacao) ? claro.Marcacoes.Marcacoes : []);
-    }
-
-    // O vigente é sempre o último: a devolução o retira, e o seguinte nasce depois dele.
-    private async Task<ParecerDaBanca> ObterAsync(Guid avaliacaoId, Guid vigente, CancellationToken cancellationToken)
-    {
-        ParecerDaBanca? ultimo = await avaliacoes.ObterUltimoParecerAsync(avaliacaoId, cancellationToken).ConfigureAwait(false);
-        return ultimo?.Id == vigente ? ultimo : throw new InvalidOperationException("O parecer vigente do cadastro não é o último registrado.");
     }
 
     private async Task<AvaliadorDoCadastroDto?> AutorAsync(LeitorDosCadastros leitor, ParecerDaBanca parecer, CancellationToken cancellationToken)

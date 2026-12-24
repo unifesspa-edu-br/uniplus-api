@@ -49,6 +49,9 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// </summary>
     Task<ParecerDaBanca?> ObterUltimoParecerAsync(Guid avaliacaoId, CancellationToken cancellationToken);
 
+    /// <summary>O parecer que a avaliação indica como vigente, com os documentos e sem o carregar para alterar. Parecer nunca é apagado.</summary>
+    Task<ParecerDaBanca> ObterParecerAsync(Guid parecerId, CancellationToken cancellationToken);
+
     /// <summary>Inclui o parecer e as decisões dele na transação atual, sem confirmá-la.</summary>
     void AdicionarParecer(ParecerDaBanca parecer);
 
