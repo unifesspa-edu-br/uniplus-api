@@ -104,10 +104,35 @@ public sealed class ConsultasDaFormaDeEncaminhamentoTests
         lista.Analises.Select(static analise => (analise.BancaDeclaradaId, analise.EtapaId, analise.Tipo.Codigo)).Should().Equal(
             (bancas.DaFase("primeira"), null, "BANCA_ANALISE_DOCUMENTAL"),
             (bancas.DaEtapa("hetero"), bancas.EtapaDa("hetero"), "BANCA_HETEROIDENTIFICACAO"));
-        lista.Analises[0].Bancas.Should().Equal(new BancaDaAnaliseDto(bancas.DaFase("primeira"), 1), new BancaDaAnaliseDto(bancas.DaFase("segunda"), 2));
+        lista.Analises[0].Bancas.Should().Equal(new BancaDaAnaliseDto(bancas.DaFase("primeira"), 1, false), new BancaDaAnaliseDto(bancas.DaFase("segunda"), 2, false));
         lista.Analises[0].Modalidades.Should().Equal(Modalidades);
         lista.Analises.Select(static analise => (analise.FormaDeEncaminhamento.Forma.Codigo, analise.FormaDeEncaminhamento.Etag, analise.FormaDeEncaminhamento.Aviso))
             .Should().Equal(("AUTOMATICA", "\"1\"", null), ("MANUAL", "\"0\"", Aviso));
+    }
+
+    [Fact(DisplayName = "A lista diz quais bancas da fase e da etapa já têm a composição que o edital exige")]
+    public async Task Listar_DizQuaisBancasEstaoProntas()
+    {
+        ConfiguracaoComBancasDeTeste bancas = DaFaseEDaEtapa();
+        CenarioDaFormaDeEncaminhamento cenario = new(bancas);
+        cenario.Completar(bancas.DaFase("segunda"));
+        cenario.Completar(bancas.DaEtapa("hetero"), bancas.EtapaDa("hetero"));
+
+        AnalisesComBancasDto lista = (await cenario.Listar()).Value!;
+
+        lista.Analises.SelectMany(static analise => analise.Bancas).Where(static banca => banca.ProntaParaReceber)
+            .Select(static banca => banca.BancaId).Should().Equal(bancas.DaFase("segunda"), bancas.DaEtapa("hetero"));
+    }
+
+    [Fact(DisplayName = "Quem não pode consultar é recusado antes de ler a composição de qualquer banca")]
+    public async Task Listar_SemAcesso_NaoLeComposicao()
+    {
+        CenarioDaFormaDeEncaminhamento cenario = new(DaFaseEDaEtapa());
+        cenario.Responder(PermissaoSelecao.BancasConsultar, ResultadoDoAcesso.Negado);
+
+        (await cenario.Listar()).IsFailure.Should().BeTrue();
+
+        cenario.Composicoes.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact(DisplayName = "O rótulo da análise é o nome do tipo de banca que o edital publicou")]

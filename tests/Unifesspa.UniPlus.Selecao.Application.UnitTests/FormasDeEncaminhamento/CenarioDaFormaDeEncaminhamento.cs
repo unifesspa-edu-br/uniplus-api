@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -61,10 +62,13 @@ internal sealed class CenarioDaFormaDeEncaminhamento
 
     internal FormasDeEncaminhamentoEmMemoria Formas { get; }
 
+    internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
+
     internal AnalisesNaVersaoVigente Analises { get; }
 
     internal Task<Result<AnalisesComBancasDto>> Listar(Guid? faseId = null) =>
-        new ListarAnalisesComBancasQueryHandler(new(Acesso, Analises), Acesso, Formas).Handle(new(ProcessoId, faseId ?? FaseId), CancellationToken.None);
+        new ListarAnalisesComBancasQueryHandler(new(Acesso, Analises), Acesso, Formas, new(Composicoes), new RelogioFixo(Agora))
+            .Handle(new(ProcessoId, faseId ?? FaseId), CancellationToken.None);
 
     internal Task<Result<FormaDeEncaminhamentoLidaDto>> Obter(Guid banca, Guid? etapaId = null, Guid? faseId = null) =>
         new ObterFormaDeEncaminhamentoQueryHandler(Acesso, Fases, Analises, Formas)
@@ -89,6 +93,22 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         {
             Responder(permissao, ResultadoDoAcesso.Permitido, unidade);
         }
+    }
+
+    /// <summary>Designa à banca os três titulares que o edital de teste exige, com a presidência.</summary>
+    internal void Completar(Guid banca, Guid? etapaId = null)
+    {
+        DesignacaoNaBanca[] titulares = [Titular(banca, "a", FuncaoNaBanca.Presidencia), Titular(banca, "b"), Titular(banca, "c")];
+        Composicoes.ObterParaLeituraAsync(ProcessoId, FaseId, etapaId, banca, Arg.Any<CancellationToken>())
+            .Returns(new ComposicaoDaBanca(banca, titulares, []));
+    }
+
+    private static DesignacaoNaBanca Titular(Guid banca, string conta, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante)
+    {
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(
+            banca, new("emissor", conta), TitularidadeNaBanca.Titular, funcao, Agora.AddDays(-30));
+        designacao.Designar(Guid.CreateVersion7(), Guid.CreateVersion7(), new("emissor", "autora"), Agora.AddDays(-30));
+        return designacao;
     }
 
     /// <summary>Registra as definições dadas, uma por dia, na ordem.</summary>

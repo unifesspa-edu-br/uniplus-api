@@ -33,7 +33,10 @@ public sealed record AnaliseComBancasDto(
 /// <summary>Uma banca da análise.</summary>
 /// <param name="BancaId">A banca que o edital declara.</param>
 /// <param name="Numero">A posição da banca entre as da mesma análise, a partir de 1.</param>
-public sealed record BancaDaAnaliseDto(Guid BancaId, int Numero);
+/// <param name="ProntaParaReceber">
+/// Se a banca tem agora a composição que o edital em vigor exige. É só aviso: a indicação confere de novo, pelo edital que a chamada segue.
+/// </param>
+public sealed record BancaDaAnaliseDto(Guid BancaId, int Numero, bool ProntaParaReceber);
 
 /// <summary>O modo de distribuição das pessoas que vale agora para uma análise da lista.</summary>
 /// <param name="Forma">O modo que vale; manual enquanto a unidade não definir.</param>
