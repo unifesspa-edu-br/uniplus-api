@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 using Outbox.Cascading;
@@ -226,14 +227,22 @@ public sealed class NotasDepoisDoPreliminarDaClassificacaoTests(CascadingFixture
         Guid processoId = cenario.Processo.ProcessoId;
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext banco = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
-        ProcessoSeletivo processo = (await ProcessoSeletivoRepositoryDeTeste.Criar(banco).ObterComConfiguracaoAsync(processoId))!;
-        CertameDivulgado certame = (await new CertameDivulgadoRepository(banco).ObterParaMutacaoAsync(processoId, CancellationToken.None))!;
-        DadosEdital dados = DadosEdital.Criar(certame.Numero!, certame.InscricoesDe, certame.InscricoesAte, Guid.CreateVersion7()).Value!;
-        await PublicacaoDoProcessoDeTeste.PublicarRetificacaoAsync(banco, processoId, processo, dados);
+        await PublicarRetificacaoComOProcessoTravadoAsync(banco, processoId);
         VersaoConfiguracao retificada = await banco.VersoesConfiguracao.AsNoTracking().Where(v => v.ProcessoSeletivoId == processoId)
             .OrderByDescending(v => v.NumeroVersao).FirstAsync();
         await RegistrarAtoDaRetificacaoAsync(banco, retificada, await DocumentoAsync(cenario));
         await AguardarVigenciaAsync(retificada.VigenteAPartirDe);
+    }
+
+    // A mesma trava do comando de retificação, que ordena a gravação com a cópia dos documentos do preliminar ao acervo.
+    private static async Task PublicarRetificacaoComOProcessoTravadoAsync(UniPlusDbContext banco, Guid processoId)
+    {
+        await using IDbContextTransaction transacao = await banco.Database.BeginTransactionAsync();
+        ProcessoSeletivo processo = (await ProcessoSeletivoRepositoryDeTeste.Criar(banco).ObterParaRetificacaoAsync(processoId))!;
+        CertameDivulgado certame = (await new CertameDivulgadoRepository(banco).ObterParaMutacaoAsync(processoId, CancellationToken.None))!;
+        DadosEdital dados = DadosEdital.Criar(certame.Numero!, certame.InscricoesDe, certame.InscricoesAte, Guid.CreateVersion7()).Value!;
+        await PublicacaoDoProcessoDeTeste.PublicarRetificacaoAsync(banco, processoId, processo, dados);
+        await transacao.CommitAsync();
     }
 
     // A retificação de teste cria a versão sem o ato que a registra: ele é gravado aqui, para a leitura dos ciclos saber quando ela foi feita.
