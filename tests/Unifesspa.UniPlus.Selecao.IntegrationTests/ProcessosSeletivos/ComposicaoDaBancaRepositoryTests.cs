@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -50,6 +51,44 @@ public sealed class ComposicaoDaBancaRepositoryTests(ProcessoSeletivoDbFixture f
         composicao.Substituicoes.Select(s => s.Id).Should().Equal(
             composicao.Substituicoes.OrderBy(s => s.CreatedAt).ThenBy(s => s.Id.ToString(), StringComparer.Ordinal).Select(s => s.Id));
     }
+
+    [Fact(DisplayName = "Lê juntas as bancas da etapa, cada uma com as suas designações, e deixa fora as de outro lugar")]
+    public async Task ListarParaLeitura_VariasBancas_SeparaPorBancaEConfereOLugar()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario =
+            await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture.CreateDbContext, comSegundaBancaDeEtapa: true);
+        VinculosDaBanca entrevista = await cenario.BancaDaEtapaAsync();
+        VinculosDaBanca heteroidentificacao = await cenario.BancaDaEtapaAsync(TipoDeBanca.Heteroidentificacao);
+        DesignacaoNaBanca naEntrevista = await cenario.DesignarAsync(entrevista, new("emissor", "a"), FuncaoNaBanca.Presidencia);
+        DesignacaoNaBanca naOutra = await cenario.DesignarAsync(heteroidentificacao, new("emissor", "b"), FuncaoNaBanca.Presidencia);
+        Guid[] pedidas = [entrevista.BancaId, heteroidentificacao.BancaId, cenario.Banca.BancaId, Guid.CreateVersion7()];
+
+        IReadOnlyDictionary<Guid, ComposicaoDaBanca> lidas = await ListarAsync(cenario, cenario.ProcessoId, entrevista.EtapaId, pedidas);
+
+        lidas.Keys.Should().BeEquivalentTo([entrevista.BancaId, heteroidentificacao.BancaId]);
+        lidas[entrevista.BancaId].Designacoes.Select(static d => d.Id).Should().Equal(naEntrevista.Id);
+        lidas[heteroidentificacao.BancaId].Designacoes.Select(static d => d.Id).Should().Equal(naOutra.Id);
+        (await ListarAsync(cenario, cenario.ProcessoId, null, pedidas)).Keys.Should().Equal(cenario.Banca.BancaId);
+        (await ListarAsync(cenario, Guid.CreateVersion7(), entrevista.EtapaId, pedidas)).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Só a composição lida para alterar fica acompanhada pelo contexto que grava")]
+    public async Task LeituraParaMostrar_NaoAcompanhaOQueFoiLido()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        cenario.Contexto.ChangeTracker.Clear();
+
+        (await ListarAsync(cenario, cenario.ProcessoId, null, cenario.Banca.BancaId))[cenario.Banca.BancaId].Designacoes.Should().HaveCount(2);
+        cenario.Contexto.ChangeTracker.Entries<DesignacaoNaBanca>().Should().BeEmpty();
+
+        await CarregarAsync(cenario);
+        cenario.Contexto.ChangeTracker.Entries<DesignacaoNaBanca>().Should().HaveCount(2);
+    }
+
+    private static Task<IReadOnlyDictionary<Guid, ComposicaoDaBanca>> ListarAsync(
+        CenarioDeDesignacaoParaAutorizacao cenario, Guid processoId, Guid? etapaId, params Guid[] bancas) =>
+        new ComposicaoDaBancaRepository(cenario.Contexto, Microsoft.Extensions.Options.Options.Create(new TravaDoProcessoOptions()))
+            .ListarParaLeituraAsync(processoId, cenario.Banca.FaseId, etapaId, bancas, CancellationToken.None);
 
     private static async Task<(DesignacaoNaBanca Nova, SubstituicaoNaBanca[] Substituicoes)> GravarEmOrdemInversaAsync(CenarioDeDesignacaoParaAutorizacao cenario)
     {

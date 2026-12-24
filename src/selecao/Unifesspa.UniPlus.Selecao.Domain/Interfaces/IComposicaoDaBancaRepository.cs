@@ -22,6 +22,13 @@ public interface IComposicaoDaBancaRepository
     Task TravarParaRetiradaAsync(IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken);
     Task<ComposicaoDaBanca?> ObterParaLeituraAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// A composição de cada banca informada que está na fase ou na etapa, por banca; a que não está fica de fora. Lê todas juntas, com a
+    /// mesma quantidade de consultas para uma ou para muitas.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, ComposicaoDaBanca>> ListarParaLeituraAsync(
+        Guid processoId, Guid faseId, Guid? etapaId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken);
     Task<ComposicaoDaBanca?> ObterParaAlterarComposicaoEmMontagemAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken);
     Task<ComposicaoDaBanca?> ObterParaAlterarDesignacoesESubstituicoesAsync(
