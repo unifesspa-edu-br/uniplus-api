@@ -40,7 +40,7 @@ public sealed class AvaliacoesDaChamadaTests(ProcessoSeletivoDbFixture fixture) 
         Guid[] pedidas = [encaminhamento.InscricaoId, Encaminhamento(cenario, deOutraChamada).InscricaoId];
 
         (await Repositorio(cenario).ListarDasInscricoesAsync(Chamada(cenario, cadastro), pedidas, CancellationToken.None))
-            .Should().Equal(new AvaliacaoNaAnalise(encaminhamento.ConvocacaoId, encaminhamento.PrimeiraBancaDaAnaliseId, parecer.Id));
+            .Should().Equal(new AvaliacaoNaAnalise(encaminhamento.ConvocacaoId, encaminhamento.PrimeiraBancaDaAnaliseId, parecer.AvaliacaoId, parecer.Id));
         (await Repositorio(cenario).ListarDasInscricoesAsync(Chamada(cenario, cadastro), [], CancellationToken.None)).Should().BeEmpty();
     }
 

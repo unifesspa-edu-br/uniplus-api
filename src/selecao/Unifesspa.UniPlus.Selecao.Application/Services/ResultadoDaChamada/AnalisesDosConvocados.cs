@@ -11,7 +11,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 /// <summary>Uma análise que o resultado espera da pessoa.</summary>
 /// <param name="Lugar">A fase ou a etapa da análise, de onde vêm os motivos dela.</param>
 /// <param name="ParecerVigenteId">Nulo enquanto a análise não tem parecer que vale, tenha a pessoa ido à banca ou não.</param>
-internal sealed record AnaliseDoConvocado(Guid InscricaoId, TipoDeBanca Tipo, LugarDaDecisao Lugar, Guid? ParecerVigenteId);
+internal sealed record AnaliseDoConvocado(Guid InscricaoId, TipoDeBanca Tipo, LugarDaDecisao Lugar, Guid? AvaliacaoId, Guid? ParecerVigenteId);
 
 /// <summary>
 /// As análises de mérito que o resultado espera de cada pessoa, na versão que a chamada fixou. A regra de quem passa por cada lugar é a de
@@ -28,14 +28,14 @@ public sealed class AnalisesDosConvocados(IAvaliacoesDaConvocacaoRepository aval
         ChamadaLocalizada chamada, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
     {
         LugarQueRecebeConvocados[] lugares = chamada.Item.LugaresDoResultado();
-        Dictionary<(Guid, Guid), Guid?> pareceres = (await avaliacoes
+        Dictionary<(Guid, Guid), AvaliacaoNaAnalise> feitas = (await avaliacoes
                 .ListarDasInscricoesAsync(chamada.Avaliada, inscricaoIds, cancellationToken).ConfigureAwait(false))
-            .ToDictionary(static feita => (feita.ConvocacaoId, feita.PrimeiraBancaDaAnaliseId), static feita => feita.ParecerVigenteId);
+            .ToDictionary(static feita => (feita.ConvocacaoId, feita.PrimeiraBancaDaAnaliseId));
         List<AnaliseDoConvocado> analises = [];
         foreach (IGrouping<string, ConvocacaoView> daModalidade in PorModalidade(chamada, inscricaoIds))
         {
             Result<IEnumerable<AnaliseDoConvocado>> esperadas =
-                await EsperadasAsync(chamada, lugares, daModalidade, pareceres, cancellationToken).ConfigureAwait(false);
+                await EsperadasAsync(chamada, lugares, daModalidade, feitas, cancellationToken).ConfigureAwait(false);
             if (esperadas.IsFailure) return Result<ILookup<Guid, AnaliseDoConvocado>>.Failure(esperadas.Error!);
             analises.AddRange(esperadas.Value!);
         }
@@ -51,7 +51,7 @@ public sealed class AnalisesDosConvocados(IAvaliacoesDaConvocacaoRepository aval
     }
 
     private async Task<Result<IEnumerable<AnaliseDoConvocado>>> EsperadasAsync(ChamadaLocalizada chamada, LugarQueRecebeConvocados[] lugares,
-        IGrouping<string, ConvocacaoView> daModalidade, Dictionary<(Guid, Guid), Guid?> pareceres, CancellationToken cancellationToken)
+        IGrouping<string, ConvocacaoView> daModalidade, Dictionary<(Guid, Guid), AvaliacaoNaAnalise> feitas, CancellationToken cancellationToken)
     {
         Result<IReadOnlyDictionary<Guid, IReadOnlyList<Ternario>>> passagens = await passagem.ApurarAsync(
             chamada.Origem.ProcessoId, chamada.Versao.Congelada.NumeroVersao, lugares,
@@ -60,17 +60,17 @@ public sealed class AnalisesDosConvocados(IAvaliacoesDaConvocacaoRepository aval
         return passagens.IsFailure
             ? Result<IEnumerable<AnaliseDoConvocado>>.Failure(passagens.Error!)
             : Result<IEnumerable<AnaliseDoConvocado>>.Success(daModalidade.SelectMany(convocado =>
-                Esperadas(chamada, convocado, lugares.Zip(passagens.Value![convocado.InscricaoId]), pareceres)));
+                Esperadas(chamada, convocado, lugares.Zip(passagens.Value![convocado.InscricaoId]), feitas)));
     }
 
     private static IEnumerable<AnaliseDoConvocado> Esperadas(ChamadaLocalizada chamada, ConvocacaoView convocado,
-        IEnumerable<(LugarQueRecebeConvocados Lugar, Ternario Passa)> lugares, Dictionary<(Guid, Guid), Guid?> pareceres) =>
+        IEnumerable<(LugarQueRecebeConvocados Lugar, Ternario Passa)> lugares, Dictionary<(Guid, Guid), AvaliacaoNaAnalise> feitas) =>
         from par in lugares
         from analise in DaPessoa(par.Lugar, convocado.GrupoDeVagasDeOrigem.ModalidadeCodigo)
-        let foiABanca = analise.PrimeiraBancaId is { } banca && pareceres.ContainsKey((convocado.Id, banca))
-        where foiABanca || par.Passa != Ternario.Falso
+        let avaliacao = analise.PrimeiraBancaId is { } banca ? feitas.GetValueOrDefault((convocado.Id, banca)) : null
+        where avaliacao != null || par.Passa != Ternario.Falso
         select new AnaliseDoConvocado(convocado.InscricaoId, analise.Tipo, Lugar(chamada, par.Lugar),
-            analise.PrimeiraBancaId is { } daAnalise ? pareceres.GetValueOrDefault((convocado.Id, daAnalise)) : null);
+            avaliacao?.AvaliacaoId, avaliacao?.ParecerVigenteId);
 
     // A análise que o edital deixou sem banca para a modalidade também é esperada: a pendência continua enquanto ninguém a puder fazer.
     private static IEnumerable<(TipoDeBanca Tipo, Guid? PrimeiraBancaId)> DaPessoa(LugarQueRecebeConvocados lugar, string modalidade)

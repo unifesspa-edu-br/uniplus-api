@@ -47,6 +47,7 @@ internal sealed class CenarioDoResultadoDaChamada
 
     private readonly List<VersaoConfiguracao> _versoes = [];
     private readonly List<AtoDoProcesso> _atos = [];
+    private readonly List<(Guid InscricaoId, AvaliacaoNaAnalise Avaliacao)> _avaliacoes = [];
 
     internal CenarioDoResultadoDaChamada()
     {
@@ -96,8 +97,13 @@ internal sealed class CenarioDoResultadoDaChamada
         Vigentes, Verificador, new ChamadasDoProcesso(Chamadas, Processos, Codecs), Ciclos, new RelogioFixo(Agora));
 
     internal ConferenciaDoResultadoPreliminar Conferencia() => new(
-        Localizacao(), Ciclos, Avaliacoes, new EnvioDosConvocados(Envios), new EncaminhamentoDosConvocados(AnalisesDevidas()),
-        new PrazoPrevistoDoRecurso(Fusos), Verificador);
+        Localizacao(), Ciclos, Contagens(), ConferenciaDosImpedimentos(), new PrazoPrevistoDoRecurso(Fusos), Verificador);
+
+    private ContagensDaChamada Contagens() =>
+        new(Avaliacoes, new EnvioDosConvocados(Envios), new EncaminhamentoDosConvocados(AnalisesDevidas()));
+
+    private ConferenciaDoQueImpedeOResultado ConferenciaDosImpedimentos() => new(
+        new AnalisesDosConvocados(Avaliacoes, Passagem), Fusos, new EnvioDosConvocados(Envios));
 
     private AnalisesDevidasDaConvocacao AnalisesDevidas() => new(Vigentes, Preenchimentos, Encaminhamentos, Passagem);
 
@@ -154,7 +160,21 @@ internal sealed class CenarioDoResultadoDaChamada
         EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(
             new(convocado.ChamadaId, NumeroDaChamada.Criar(convocado.NumeroDaChamada).Value!, ProcessoId, convocado.VersaoConfiguracaoId),
             new(convocado.Id, convocado.InscricaoId, convocado.GrupoDeVagasDeOrigem.ModalidadeCodigo), bancaId, bancaId, FimDoEnvio);
-        Encaminhamentos.Adicionar(encaminhamento, AvaliacaoDaConvocacao.Do(encaminhamento));
+        AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(encaminhamento);
+        Encaminhamentos.Adicionar(encaminhamento, avaliacao);
+        _avaliacoes.Add((convocado.InscricaoId, new(convocado.Id, bancaId, avaliacao.Id, ParecerVigenteId: null)));
+    }
+
+    /// <summary>A banca deu o parecer das análises que a pessoa tinha nela.</summary>
+    internal void Concluir(ConvocacaoView convocado)
+    {
+        for (int i = 0; i < _avaliacoes.Count; i++)
+        {
+            if (_avaliacoes[i].Avaliacao.ConvocacaoId == convocado.Id)
+            {
+                _avaliacoes[i] = (convocado.InscricaoId, _avaliacoes[i].Avaliacao with { ParecerVigenteId = Guid.CreateVersion7() });
+            }
+        }
     }
 
     internal void Substituir(ChamadaPublicadaView anterior, ChamadaPublicadaView nova) =>
@@ -217,6 +237,9 @@ internal sealed class CenarioDoResultadoDaChamada
             .Returns(pedido => _versoes.SingleOrDefault(versao => versao.Id == pedido.ArgAt<Guid>(1)));
         Envios.ListarAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(pedido => new EnviosDasInscricoes(
             [.. Enviados.Where(enviado => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(enviado.InscricaoId))], []));
+        Avaliacoes.ListarDasInscricoesAsync(Arg.Any<ChamadaAvaliada>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(pedido => _avaliacoes.Where(feita => pedido.Arg<IReadOnlyCollection<Guid>>().Contains(feita.InscricaoId))
+                .Select(static feita => feita.Avaliacao).ToList());
     }
 
     private static ParametrosDeclaradosDoRecurso RecursoConsolidado() => ParametrosDoRecursoDeTeste.Declarados(48m, UnidadePrazo.Horas) with

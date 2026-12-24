@@ -20,6 +20,8 @@ internal static class RegistroDoResultadoDaChamadaNaApplication
         services.AddScoped<PrazoPrevistoDoRecurso>();
         services.AddScoped<ConferenciaDoResultadoPreliminar>();
         services.AddScoped<AnalisesDosConvocados>();
+        services.AddScoped<ConferenciaDoQueImpedeOResultado>();
+        services.AddScoped<ContagensDaChamada>();
         services.AddScoped<LeituraDosPareceresDosConvocados>();
         services.AddScoped<SituacaoDosConvocados>();
         services.AddScoped<PessoasDoResultadoPreliminar>();

@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Formatting;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
@@ -75,7 +76,7 @@ public sealed class ResultadosPreliminaresController(IQueryBus consultas, IDomai
             .Send(new ObterResultadoPreliminarDaChamadaQuery(processoSeletivoId, faseId, chamadaId, produtoId), cancellationToken)
             .ConfigureAwait(false);
 
-        return resultado.IsSuccess ? Ok(resultado.Value) : resultado.ToActionResult(mapper);
+        return resultado.IsSuccess ? Ok(resultado.Value!.ComCodigosPublicos(mapper)) : resultado.ToActionResult(mapper);
     }
 
     /// <summary>

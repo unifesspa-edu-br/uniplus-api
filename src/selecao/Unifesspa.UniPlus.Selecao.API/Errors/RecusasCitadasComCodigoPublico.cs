@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.ResultadoDaChamada;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 
 /// <summary>
@@ -43,6 +44,15 @@ public static class RecusasCitadasComCodigoPublico
             MotivoDeNaoAceitarApontamento = situacao.MotivoDeNaoAceitarApontamento is { } doApontamento
                 ? doApontamento with { Codigo = Publico(doApontamento.Codigo, mapper) }
                 : null,
+        };
+    }
+
+    public static ConferenciaDoResultadoPreliminarDto ComCodigosPublicos(this ConferenciaDoResultadoPreliminarDto conferencia, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(conferencia);
+        return conferencia with
+        {
+            Impedimentos = [.. conferencia.Impedimentos.Select(impedimento => impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })],
         };
     }
 

@@ -8,4 +8,4 @@ public sealed record AvaliacoesDaBanca(Guid BancaId, int Total, int Concluidas);
 
 /// <summary>A avaliação de uma convocação numa análise, que a primeira banca declarada para ela identifica.</summary>
 /// <param name="ParecerVigenteId">O parecer que vale; nulo enquanto a banca não conclui, e de novo depois da devolução.</param>
-public sealed record AvaliacaoNaAnalise(Guid ConvocacaoId, Guid PrimeiraBancaDaAnaliseId, Guid? ParecerVigenteId);
+public sealed record AvaliacaoNaAnalise(Guid ConvocacaoId, Guid PrimeiraBancaDaAnaliseId, Guid AvaliacaoId, Guid? ParecerVigenteId);

@@ -32809,6 +32809,55 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.resultado_da_chamada.avaliacao_pendente",
+      "requisitos": [
+        "UNI-REQ-0381"
+      ],
+      "oQueAconteceu": [
+        "Há avaliações desta chamada, nas bancas que decidem o resultado, sem parecer que valha: ainda não avaliadas, devolvidas à banca ou à espera da votação.",
+        "A mensagem diz quantas faltam."
+      ],
+      "comoResolver": [
+        "Conclua os pareceres nas bancas e confira o resultado de novo."
+      ],
+      "ondeAparece": [
+        "Conferência do resultado preliminar de uma chamada"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.resultado_da_chamada.encaminhamento_pendente",
+      "requisitos": [
+        "UNI-REQ-0381"
+      ],
+      "oQueAconteceu": [
+        "Há convocados que enviaram os documentos e não têm banca neste resultado, ou ainda não foram a todas as bancas que devem avaliá-los.",
+        "A mensagem diz quantos são."
+      ],
+      "comoResolver": [
+        "Na conferência do resultado, veja quantos esperam ir à banca e encaminhe-os.",
+        "Se o sistema não determinou a banca de alguém, confira no edital as modalidades que cada banca atende."
+      ],
+      "ondeAparece": [
+        "Conferência do resultado preliminar de uma chamada"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.resultado_da_chamada.envio_em_aberto",
+      "requisitos": [
+        "UNI-REQ-0381"
+      ],
+      "oQueAconteceu": [
+        "O prazo para enviar os documentos desta chamada, ou de um formulário dela com prazo maior, ainda não terminou.",
+        "A mensagem traz a data e a hora do fim."
+      ],
+      "comoResolver": [
+        "Espere o fim do prazo de envio e confira o resultado de novo."
+      ],
+      "ondeAparece": [
+        "Conferência do resultado preliminar de uma chamada"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.resultado_da_chamada.nao_encontrado",
       "requisitos": [
         "UNI-REQ-0381"
