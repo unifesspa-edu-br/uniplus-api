@@ -42,6 +42,17 @@ public sealed class TextosDaCausaDaEliminacaoTests
         Recusa(PelaRegra(0), ComRegra(new ParametrosEliminacaoPorAusenciaNaEtapa(Guid.CreateVersion7())), "*etapa*não está na avaliação*");
     }
 
+    [Fact(DisplayName = "O nome da área vem do quadro de pesos do edital, e a área fora dele é recusada pelo código")]
+    public void NomeDaAreaDoEnem_DoQuadroDoEdital()
+    {
+        AvaliacaoDeclarada avaliacao = Avaliacao(Corte);
+
+        avaliacao.NomeDaAreaDoEnem(AreaDoEnem.Matematica).Should().Be("Matemática e suas Tecnologias");
+        foreach (AvaliacaoDeclarada semAArea in new[] { avaliacao, new AvaliacaoDeclarada([], [], null) })
+            FluentActions.Invoking(() => semAArea.NomeDaAreaDoEnem("AREA_FICTICIA")).Should().Throw<ArgumentException>()
+                .WithMessage("*AREA_FICTICIA não está no quadro de pesos por área*");
+    }
+
     [Fact(DisplayName = "A edição válida não é causa de eliminação")]
     public void De_EdicaoValida_Recusa() => Recusa(new(SituacaoDaEdicaoComparada.Valida, null), Avaliacao(Corte), "*não é de eliminação*");
 
