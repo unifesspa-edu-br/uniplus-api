@@ -78,13 +78,11 @@ public sealed class AnalisesDevidasDaConvocacao(ConfiguracaoVigenteDoProcesso co
             .Select(analise => new AnaliseDevida(lugar.FaseId, lugar.EtapaId, analise.PrimeiraBancaId, analise.Bancas))],
         daPessoa.SemBanca.Count);
 
-    /// <summary>O envio feito para outra convocação não vale para esta, nem o rascunho.</summary>
     private async Task<IReadOnlySet<CodigoDoFormulario>> EnviadosAsync(ConvocacaoView convocacao, CancellationToken cancellationToken)
     {
         IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> situacoes = await preenchimentos
             .ListarSituacoesAsync(convocacao.InscricaoId, cancellationToken).ConfigureAwait(false);
-        return situacoes.Where(situacao => situacao.ConvocacaoId == convocacao.Id && situacao.Situacao == SituacaoDoPreenchimento.Enviado)
-            .Select(static situacao => CodigoDoFormulario.Criar(situacao.FormularioCodigo).Value!).ToHashSet();
+        return SituacaoDoPreenchimentoDaConvocacao.EnviadosNa(convocacao.Id, situacoes);
     }
 
     private static T Lido<T>(Result<T> resultado, ConvocacaoView convocacao) => resultado.IsSuccess

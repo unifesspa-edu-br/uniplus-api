@@ -21,6 +21,13 @@ public sealed class PreenchimentoDaConvocacaoRepository(
             .Select(static p => new SituacaoDoPreenchimentoDaConvocacao(p.ConvocacaoId!.Value, p.FormularioCodigo!, p.Situacao, p.EnviadoEm))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao>> ListarSituacoesDasConvocacoesAsync(
+        IReadOnlyCollection<Guid> convocacaoIds, CancellationToken cancellationToken) =>
+        await contexto.PreenchimentosDoFormulario.AsNoTracking()
+            .Where(p => p.ConvocacaoId != null && convocacaoIds.Contains(p.ConvocacaoId.Value))
+            .Select(static p => new SituacaoDoPreenchimentoDaConvocacao(p.ConvocacaoId!.Value, p.FormularioCodigo!, p.Situacao, p.EnviadoEm))
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+
     public async Task<PreenchimentoDoCandidato> ObterConteudoAsync(
         Guid inscricaoId, IReadOnlyCollection<string> formularioCodigos, Guid convocacaoId, CancellationToken cancellationToken)
     {

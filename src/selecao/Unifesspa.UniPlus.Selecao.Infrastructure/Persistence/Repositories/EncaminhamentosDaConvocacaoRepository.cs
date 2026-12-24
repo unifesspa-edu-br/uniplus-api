@@ -22,6 +22,16 @@ internal sealed class EncaminhamentosDaConvocacaoRepository(UniPlusDbContext con
         await contexto.EncaminhamentosDaConvocacao.Where(encaminhamento => encaminhamento.ConvocacaoId == convocacaoId)
             .Select(encaminhamento => encaminhamento.PrimeiraBancaDaAnaliseId).ToHashSetAsync(cancellationToken).ConfigureAwait(false);
 
+    public async Task<ILookup<Guid, Guid>> ListarAnalisesJaEncaminhadasDasConvocacoesAsync(
+        IReadOnlyCollection<Guid> convocacaoIds, CancellationToken cancellationToken)
+    {
+        var lidos = await contexto.EncaminhamentosDaConvocacao
+            .Where(encaminhamento => convocacaoIds.Contains(encaminhamento.ConvocacaoId))
+            .Select(encaminhamento => new { encaminhamento.ConvocacaoId, encaminhamento.PrimeiraBancaDaAnaliseId })
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return lidos.ToLookup(static lido => lido.ConvocacaoId, static lido => lido.PrimeiraBancaDaAnaliseId);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, int>> ContarPessoasPorBancaAsync(
         Guid chamadaId, IReadOnlyCollection<Guid> bancas, CancellationToken cancellationToken) =>
         await contexto.EncaminhamentosDaConvocacao
