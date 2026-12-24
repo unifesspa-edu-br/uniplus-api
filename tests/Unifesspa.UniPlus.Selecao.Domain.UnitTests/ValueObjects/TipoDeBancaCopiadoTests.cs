@@ -70,6 +70,16 @@ public sealed class TipoDeBancaCopiadoTests
         copia.AvaliaOMerito.Should().Be(avalia);
     }
 
+    [Theory(DisplayName = "Só a banca que avalia o mérito e a que confere e pede reenvio recebem os convocados de uma chamada")]
+    [InlineData(PapelDaBanca.AvaliaOMerito, true)]
+    [InlineData(PapelDaBanca.ConfereEPedeReenvio, true)]
+    [InlineData(PapelDaBanca.JulgaAPrimeiraInstancia, false)]
+    [InlineData(PapelDaBanca.JulgaASegundaInstancia, false)]
+    [InlineData(PapelDaBanca.ImportaAsNotasDoInep, false)]
+    [InlineData(PapelDaBanca.ImportaCandidatos, false)]
+    public void Papel_DecideSeRecebeConvocados(PapelDaBanca papel, bool recebe) =>
+        Copia(papel: papel).RecebeConvocados.Should().Be(recebe);
+
     [Fact(DisplayName = "Duas cópias com o mesmo conteúdo são iguais, ainda que as listas sejam instâncias diferentes")]
     public void Igualdade_MesmoConteudo_Iguais()
     {
