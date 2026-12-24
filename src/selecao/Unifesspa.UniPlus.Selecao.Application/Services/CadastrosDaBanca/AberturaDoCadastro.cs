@@ -60,7 +60,7 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             daLista.AtribuidaAMim, daLista.AtribuidaA, versao)
         {
             MotivosDeDecisao = conteudo.Motivos,
-            ItensDeConferencia = analise.Parecer?.Responder(conteudo.ItensDeConferencia) ?? conteudo.ItensDeConferencia,
+            ItensDeConferencia = analise.Responder(conteudo.ItensDeConferencia),
             ParecerVigente = analise.Parecer?.ParaQuemLe(conteudo),
             UltimaDevolucao = analise.UltimaDevolucao,
             Itens = conteudo.Documentos.Itens,

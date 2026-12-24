@@ -75,7 +75,7 @@ public sealed class UltimaDevolucaoNoCadastroAbertoTests
         (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!.UltimaDevolucao.Should().BeNull();
     }
 
-    private static CadastroRecebido Devolvido(CenarioDaConsultaDosCadastros cenario)
+    internal static CadastroRecebido Devolvido(CenarioDaConsultaDosCadastros cenario)
     {
         CadastroRecebido cadastro = Receber(cenario);
         Registrar(cenario, cadastro.Avaliacao);
@@ -83,7 +83,7 @@ public sealed class UltimaDevolucaoNoCadastroAbertoTests
         return cadastro;
     }
 
-    private static void Devolver(CenarioDaConsultaDosCadastros cenario, AvaliacaoDaConvocacao avaliacao)
+    internal static void Devolver(CenarioDaConsultaDosCadastros cenario, AvaliacaoDaConvocacao avaliacao)
     {
         DevolucaoDaAvaliacao devolucao = avaliacao.Devolver(
             Guid.CreateVersion7(), Presidente, TextoSensivelCifrado.Reidratar([1]), DevolvidaEm).Value!;

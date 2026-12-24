@@ -108,7 +108,11 @@ public sealed record MotivoParaDecidirDto(Guid MotivoDeDecisaoId, CodigoComRotul
 /// <param name="Texto">O que conferir.</param>
 public sealed record ItemAConferirDto(string Chave, string Texto)
 {
-    /// <summary>A resposta já registrada para o item; ausente enquanto ele não foi marcado.</summary>
+    /// <summary>
+    /// A resposta do último parecer registrado por quem está com o cadastro. No cadastro devolvido, continua a aparecer só para essa
+    /// pessoa, que corrige a partir dela. Ausente quando o item não foi marcado, quando ainda não há parecer e depois que o cadastro é
+    /// redistribuído, mesmo que volte à pessoa anterior: quem o recebe marca do começo.
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     [AceitaCodigosDe<RespostaDaConferencia>]
     public string? Resposta { get; init; }

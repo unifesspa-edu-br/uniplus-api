@@ -22,8 +22,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 public sealed class ParecerVigenteNoCadastroAbertoTests
 {
-    private const string ItemVisivel = "arquivo_legivel";
-    private const string ItemQueNaoApareceMais = "documento_assinado";
+    internal const string ItemVisivel = "arquivo_legivel";
+    internal const string ItemQueNaoApareceMais = "documento_assinado";
     private const string TextoDoDocumento = "O documento está ilegível.";
     private const string TextoDoAceite = "Justificativa de teste.";
     private static readonly DateTimeOffset Instante = new(2027, 2, 3, 12, 0, 0, TimeSpan.Zero);
@@ -47,7 +47,7 @@ public sealed class ParecerVigenteNoCadastroAbertoTests
     }
 
     [Fact]
-    public async Task Handle_CadastroQueMudouDeMaos_NaoRespondeOsItensEMostraOAutorSoAQuemConduz()
+    public async Task Handle_CadastroDevolvidoDuasVezes_NaoTemParecerVigente()
     {
         CenarioDaConsultaDosCadastros cenario = new([.. DeQuemAvalia, PermissaoSelecao.AvaliacoesConduzir]);
         CadastroRecebido cadastro = Receber(cenario);
@@ -60,7 +60,6 @@ public sealed class ParecerVigenteNoCadastroAbertoTests
 
         segundo.Numero.Should().Be(2);
         aberto.ParecerVigente.Should().BeNull();
-        aberto.ItensDeConferencia.Should().ContainSingle().Which.Resposta.Should().BeNull();
     }
 
     [Fact]
@@ -137,10 +136,10 @@ public sealed class ParecerVigenteNoCadastroAbertoTests
     internal static CadastroRecebido Receber(CenarioDaConsultaDosCadastros cenario) => cenario.Receber(
         cenario.Publicar(CenarioDaConsultaDosCadastros.Item(ItemVisivel, 1)), cenario.Designacao);
 
-    internal static ParecerDaBanca Registrar(
-        CenarioDaConsultaDosCadastros cenario, AvaliacaoDaConvocacao avaliacao, ParecerDaBanca? anterior = null)
+    internal static ParecerDaBanca Registrar(CenarioDaConsultaDosCadastros cenario, AvaliacaoDaConvocacao avaliacao,
+        ParecerDaBanca? anterior = null, string resposta = "ATENDIDO")
     {
-        ParecerConferido conferido = Conferir(avaliacao.Id);
+        ParecerConferido conferido = Conferir(avaliacao.Id, resposta);
         ParecerCifrado cifrado = new(Guid.CreateVersion7(), ConteudoCifradoDoParecer.Reidratar([1]),
             [.. conferido.Itens.Select(static decisao => new ItemCifradoDoParecer(
                 Guid.CreateVersion7(), decisao.Item.ItemId, Guid.CreateVersion7(), ConteudoCifradoDoParecer.Reidratar([2])))],
@@ -150,17 +149,19 @@ public sealed class ParecerVigenteNoCadastroAbertoTests
         cenario.Avaliacoes.ObterUltimoParecerAsync(avaliacao.Id, Arg.Any<CancellationToken>()).Returns(parecer);
         cenario.Cifrador.DecifrarAsync(parecer, Arg.Any<CancellationToken>()).Returns(new ParecerEmClaro(
             new(parecer.Id, conferido.Deferida, conferido.MotivoFavoravelId, conferido.TextoDoAceite), [], new(parecer.Id, conferido.Marcacoes)));
+        cenario.Cifrador.DecifrarMarcacoesAsync(parecer.Id, parecer.Marcacoes, Arg.Any<CancellationToken>())
+            .Returns(new ConteudoDasMarcacoes(parecer.Id, conferido.Marcacoes));
         return parecer;
     }
 
-    private static ParecerConferido Conferir(Guid avaliacaoId)
+    private static ParecerConferido Conferir(Guid avaliacaoId, string resposta)
     {
         Guid motivo = Guid.CreateVersion7();
         ItensDaAnalise analise = ItensDaAnaliseDeTeste.ComUmDocumento(Guid.CreateVersion7(), avaliacaoId);
         string[] chaves = [ItemVisivel, ItemQueNaoApareceMais];
         ParecerInformado informado = new(motivo, "Aceito.",
             [.. analise.ADecidir.Select(item => new DecisaoInformada(item.ItemId, "ACEITO", null, null, null, null, null))],
-            [.. chaves.Select(chave => new MarcacaoInformada(chave, "ATENDIDO"))]);
+            [.. chaves.Select(chave => new MarcacaoInformada(chave, resposta))]);
         return ParecerConferido.Conferir(informado, analise, [], [new(motivo, SentidoDoMotivo.Favoravel)], chaves).Value!;
     }
 }
