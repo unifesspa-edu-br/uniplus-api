@@ -64,7 +64,7 @@ O `docker compose up` já sobe com uma base pronta, restaurada na primeira subid
 e a base de CEP no Geo. Não há passo extra além de `cp .env.example .env`.
 
 - **Processos:** `psm-teste-multicurso-2027` (56 inscrições das personas) e `psm-2027` (Medicina, sem inscrições). A inscrição de `psm-2027` vai de
-  23/12/2026 às 00:00 até 23/01/2027 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 11/12/2026 às 00:00 até 24/12/2026 às 06:44:36, horário de Belém.
+  23/12/2026 às 00:00 até 23/01/2027 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 11/12/2026 às 00:00 até 24/12/2026 às 09:50:56, horário de Belém.
 - **Pessoas:** as 60 personas fictícias do portal, com e-mail `{usuário}-uniplus-dev@unifesspa.edu.br` (os avisos vão só ao Mailpit) e a
   senha de desenvolvimento do `.env.example`. Gestores de acessos: `diogo.souza` e `leandro.viana`; Representantes do controlador:
   `betina.neves` e `caroline.jesus`; Gestor de proteção de dados: `marlene.martins`.
@@ -85,7 +85,7 @@ e a base de CEP no Geo. Não há passo extra além de `cp .env.example .env`.
   pendente nem janela de aceite. Numa base nova, sem versão publicada, ninguém fica pendente; depois que um gestor de acessos publicar o termo,
   cada pessoa com perfil protegido precisa aceitá-lo pela tela antes de usar as ações do perfil. Os roteiros em `scripts/` só aceitam por
   personas no ambiente local e param com instrução clara fora dele.
-- **Versão da base:** vale para a última migration da `main` (hoje, `AdicionaORegistroDoCalculoDaClassificacao`). Quando uma migration nova entra na `main`, os dumps precisam ser gerados de novo no último commit que traz a migration (ADR-0170).
+- **Versão da base:** vale para a última migration da `main` (hoje, `AdicionaAvaliacaoDasConvocacoesPelaBanca`). Quando uma migration nova entra na `main`, os dumps precisam ser gerados de novo no último commit que traz a migration (ADR-0170).
   Com dumps de outra versão da migration, a API para na subida com a mensagem "tem migration aplicada que esta versão não conhece", que traz o comando `docker compose down -v && docker compose up`; se o volume já era novo, os dumps estão defasados e precisam ser regerados.
 
 ### Gerar de novo a base local
@@ -172,7 +172,7 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
    - a API responde `/health/ready` com 200, e o Geo responde em `http://localhost:5400/api/cep/79096730` com 200 e o token de uma persona (porta `GEO_API_PORT`; a API do Uni+ na porta 5200 não tem essa rota);
    - a migration em `plataforma."__EFMigrationsHistory"` é a da branch;
    - os 60 acessos de teste existem no Keycloak, e o login de uma persona funciona;
-   - os perfis de operação existem, cada um com ao menos uma concessão ativa (menos «Publicação de chamadas», «Conferência da lista de convocados», «Banca de avaliação», «Análise dos convocados» e «Classificação das inscrições»), e `diogo.souza` tem o perfil Gestor de acessos;
+   - os perfis de operação existem, cada um com ao menos uma concessão ativa (menos «Publicação de chamadas», «Conferência da lista de convocados», «Banca de avaliação», «Análise dos convocados», «Classificação das inscrições» e «Gestão de assinantes da unidade»), e `diogo.souza` tem o perfil Gestor de acessos;
    - os dois processos existem, com 56 inscrições no multicurso e nenhuma na Medicina;
    - o MinIO tem os documentos dos dois processos.
 6. **Atualizar o texto.** O período de inscrição citado em "Base local pronta" depende do dia da geração: atualize-o neste mesmo arquivo, no
