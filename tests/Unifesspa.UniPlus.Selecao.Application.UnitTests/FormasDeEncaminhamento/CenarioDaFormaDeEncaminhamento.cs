@@ -2,10 +2,14 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.FormasDeEncaminhamento
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Commands.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.FormasDeEncaminhamento;
@@ -61,6 +65,13 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         new ObterFormaDeEncaminhamentoQueryHandler(Acesso, DasBancas, Analises, Formas)
             .Handle(new(new(ProcessoId, faseId ?? FaseId, etapaId, banca)), CancellationToken.None);
 
+    internal Task<Result<FormaDeEncaminhamentoLidaDto>> Definir(
+        Guid banca, FormaDeEncaminhamento? forma, PrecondicaoIfMatch lida, Guid? etapaId = null) =>
+        new DefinirFormaDeEncaminhamentoCommandHandler(Acesso, DasBancas, Processos, Analises, Formas, Autoria(), Unidade())
+            .Handle(new(new(ProcessoId, FaseId, etapaId, banca), forma, lida), CancellationToken.None);
+
+    internal bool ConsultouAcesso() => Acesso.ReceivedCalls().Any(static chamada => chamada.GetMethodInfo().Name == nameof(IVerificadorDeAcesso.ExigirAsync));
+
     internal void Responder(PermissaoSelecao permissao, ResultadoDoAcesso resultado)
     {
         Acesso.ExigirAsync(permissao.Requisito, Arg.Any<ResourceContext>(), Arg.Any<CancellationToken>()).Returns(resultado);
@@ -75,9 +86,25 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         {
             DefinicaoDaFormaDeEncaminhamento definicao = DefinicaoDaFormaDeEncaminhamento.Registrar(
                 ProcessoId, banca, emVigor, forma, new PessoaDaBanca("emissor", "conta", "Rebeca de Teste"), Agora.AddDays(emVigor.Revisao - 10));
-            Formas.Adicionar(definicao);
+            Formas.Definicoes.Add(definicao);
             emVigor = definicao.ComoFormaEmVigor();
         }
+    }
+
+    private static AutoriaDoAto Autoria()
+    {
+        IUserContext usuario = Substitute.For<IUserContext>();
+        usuario.Issuer.Returns("emissor");
+        usuario.UserId.Returns("conta");
+        usuario.NomeCompleto.Returns("Rebeca de Teste");
+        return new(usuario, new RelogioFixo(Agora));
+    }
+
+    private IUnitOfWork Unidade()
+    {
+        IUnitOfWork unidade = Substitute.For<IUnitOfWork>();
+        unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).Returns(1).AndDoes(_ => Roteiro.Add("salva"));
+        return unidade;
     }
 
     private void PrepararVersao(ConfiguracaoPublicada configuracao)

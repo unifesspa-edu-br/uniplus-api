@@ -16,7 +16,10 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
@@ -84,6 +87,19 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
             .ObterEmVigorAsync(ProcessoId, [PrimeiraDocumental], default))[PrimeiraDocumental];
         contexto.Add(DefinicaoDaFormaDeEncaminhamento.Registrar(
             ProcessoId, PrimeiraDocumental, emVigor, forma, ApoioDasFormasDeEncaminhamento.Autora, ApoioDasFormasDeEncaminhamento.Instante));
+        await contexto.SaveChangesAsync();
+    }
+
+    /// <summary>Publica outra versão do edital, com as mesmas bancas.</summary>
+    internal async Task RetificarAsync()
+    {
+        await using UniPlusDbContext contexto = CriarContexto();
+        ProcessoSeletivoRepository processos = ProcessoSeletivoRepositoryDeTeste.Criar(contexto);
+        ProcessoSeletivo processo = (await processos.ObterComConfiguracaoAsync(ProcessoId, default))!;
+        VersaoConfiguracao atual = (await processos.ObterVersaoAtualAsync(ProcessoId, default))!;
+        DocumentoAPublicar documento = CenarioDeRetificacaoPersistida.DocumentoConfirmado(ProcessoId);
+        await contexto.DocumentosAPublicar.AddAsync(documento);
+        await processos.AdicionarVersaoConfiguracaoAsync(CenarioDeVersaoVigentePersistida.Retificar(processo, atual, documento, TimeProvider.System), default);
         await contexto.SaveChangesAsync();
     }
 

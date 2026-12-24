@@ -26,11 +26,26 @@ public sealed record FormaEmVigor(FormaDeEncaminhamento Forma, int Revisao)
     /// </summary>
     public bool MudaPara(FormaDeEncaminhamento forma) => !Definida || forma != Forma;
 
+    /// <summary>Exige que a unidade diga que revisão leu. Quem aceita qualquer revisão não disse nenhuma.</summary>
+    /// <returns>Falha <see cref="FormaDeEncaminhamentoErrorCodes.RevisaoNaoInformada"/> quando a revisão não veio ou qualquer uma serve.</returns>
+    public static Result ExigirRevisaoInformada(PrecondicaoIfMatch lida)
+    {
+        ArgumentNullException.ThrowIfNull(lida);
+
+        return lida is { Presente: true, EhCuringa: false }
+            ? Result.Success()
+            : Result.Failure(new DomainError(FormaDeEncaminhamentoErrorCodes.RevisaoNaoInformada, "Recarregue a página e tente de novo."));
+    }
+
     /// <summary>Confere se a forma em vigor ainda é a que a unidade leu antes de decidir.</summary>
     /// <returns>Falha <see cref="FormaDeEncaminhamentoErrorCodes.Desatualizada"/> quando outra definição foi registrada depois da leitura.</returns>
-    public Result ConferirRevisao(int revisaoLida) =>
-        revisaoLida == Revisao
+    public Result ConferirRevisao(PrecondicaoIfMatch lida)
+    {
+        ArgumentNullException.ThrowIfNull(lida);
+
+        return lida.Casa(ETag)
             ? Result.Success()
             : Result.Failure(new DomainError(FormaDeEncaminhamentoErrorCodes.Desatualizada,
-                $"O modo de distribuição das pessoas em vigor agora é «{Forma.Rotulo()}». Recarregue a página antes de mudar."));
+                $"O modo em vigor agora é «{Forma.Rotulo()}». Recarregue a página antes de mudar."));
+    }
 }
