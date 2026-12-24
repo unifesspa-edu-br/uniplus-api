@@ -8,35 +8,48 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 /// <summary>
-/// Apura se um convocado passa por cada lugar que recebe convocados. A modalidade em que ele foi convocado decide primeiro; as
-/// respostas só são lidas quando ela não basta, na versão do formulário que a inscrição fixou. Não grava: o dado calculado que a
-/// inscrição ainda não gravou vale só para esta apuração.
+/// Apura se os convocados de uma modalidade passam por cada lugar que recebe convocados. A modalidade em que foram convocados decide
+/// primeiro; as respostas só são lidas quando ela não basta, juntas para todos, na versão do formulário que cada inscrição fixou. Não
+/// grava: o dado calculado que a inscrição ainda não gravou vale só para esta apuração.
 /// </summary>
 public sealed class PassagemDoConvocadoPelosLugares(IInscricaoRepository inscricoes, ResolucaoDosDadosDasInscricoes resolucao)
 {
-    /// <returns>Uma resposta por lugar, na ordem recebida; o lugar que a inscrição não permite decidir fica indeterminado.</returns>
-    internal async Task<Result<IReadOnlyList<Ternario>>> ApurarAsync(Guid processoSeletivoId, int numeroDaVersao,
-        IReadOnlyList<LugarQueRecebeConvocados> lugares, (Guid InscricaoId, string Modalidade) convocado, CancellationToken cancellationToken)
+    /// <returns>
+    /// Por inscrição, uma resposta por lugar, na ordem recebida; o lugar que a inscrição não permite decidir fica indeterminado.
+    /// </returns>
+    internal async Task<Result<IReadOnlyDictionary<Guid, IReadOnlyList<Ternario>>>> ApurarAsync(Guid processoSeletivoId, int numeroDaVersao,
+        IReadOnlyList<LugarQueRecebeConvocados> lugares, (string Modalidade, IReadOnlyList<Guid> InscricaoIds) convocados,
+        CancellationToken cancellationToken)
     {
-        Dictionary<string, DadoResolvido> modalidade = ModalidadeDoCandidato.SoAModalidade(convocado.Modalidade);
-        Ternario[] passagens = [.. lugares.Select(lugar => lugar.Recebe(modalidade))];
-        if (!passagens.Contains(Ternario.Indeterminado)) return Result<IReadOnlyList<Ternario>>.Success(passagens);
+        Dictionary<string, DadoResolvido> modalidade = ModalidadeDoCandidato.SoAModalidade(convocados.Modalidade);
+        Ternario[] pelaModalidade = [.. lugares.Select(lugar => lugar.Recebe(modalidade))];
+        Dictionary<Guid, IReadOnlyList<Ternario>> passagens = convocados.InscricaoIds.Distinct()
+            .ToDictionary(static id => id, _ => (IReadOnlyList<Ternario>)pelaModalidade);
+        if (!pelaModalidade.Contains(Ternario.Indeterminado))
+            return Result<IReadOnlyDictionary<Guid, IReadOnlyList<Ternario>>>.Success(passagens);
 
-        Result<Dictionary<Guid, Result<DadosResolvidosDaInscricao>>> lidos = await LerRespostasAsync(processoSeletivoId, numeroDaVersao,
-            convocado.InscricaoId, DadosQueFaltam(lugares, passagens), modalidade, cancellationToken).ConfigureAwait(false);
-        if (lidos.IsFailure) return Result<IReadOnlyList<Ternario>>.Failure(lidos.Error!);
-
-        return Result<IReadOnlyList<Ternario>>.Success(lidos.Value!.GetValueOrDefault(convocado.InscricaoId) is { IsSuccess: true } daInscricao
-            ? ComAsRespostas(lugares, passagens, daInscricao.Value!.Dados) : passagens);
+        IReadOnlyList<InscricaoNaVersaoFixada> enviadas = await inscricoes
+            .LerEnviadasNaVersaoFixadaAsync(processoSeletivoId, [.. passagens.Keys], cancellationToken).ConfigureAwait(false);
+        PedidoDeDadosDasInscricoes pedido = new(processoSeletivoId, numeroDaVersao, DadosQueFaltam(lugares, pelaModalidade), enviadas)
+        {
+            Informados = modalidade,
+        };
+        return await ComAsRespostasAsync(pedido, lugares, passagens, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<Dictionary<Guid, Result<DadosResolvidosDaInscricao>>>> LerRespostasAsync(Guid processoSeletivoId, int numeroDaVersao,
-        Guid inscricaoId, string[] dadosQueFaltam, Dictionary<string, DadoResolvido> modalidade, CancellationToken cancellationToken)
+    private async Task<Result<IReadOnlyDictionary<Guid, IReadOnlyList<Ternario>>>> ComAsRespostasAsync(PedidoDeDadosDasInscricoes pedido,
+        IReadOnlyList<LugarQueRecebeConvocados> lugares, Dictionary<Guid, IReadOnlyList<Ternario>> passagens,
+        CancellationToken cancellationToken)
     {
-        IReadOnlyList<InscricaoNaVersaoFixada> enviada = await inscricoes
-            .LerEnviadaNaVersaoFixadaAsync(processoSeletivoId, inscricaoId, cancellationToken).ConfigureAwait(false);
-        PedidoDeDadosDasInscricoes pedido = new(processoSeletivoId, numeroDaVersao, dadosQueFaltam, enviada) { Informados = modalidade };
-        return await resolucao.ResolverAsync(pedido, cancellationToken).ConfigureAwait(false);
+        Result<Dictionary<Guid, Result<DadosResolvidosDaInscricao>>> lidos = await resolucao
+            .ResolverAsync(pedido, cancellationToken).ConfigureAwait(false);
+        if (lidos.IsFailure) return Result<IReadOnlyDictionary<Guid, IReadOnlyList<Ternario>>>.Failure(lidos.Error!);
+        foreach ((Guid inscricaoId, Result<DadosResolvidosDaInscricao> daInscricao) in lidos.Value!.Where(static lida => lida.Value.IsSuccess))
+        {
+            passagens[inscricaoId] = ComAsRespostas(lugares, passagens[inscricaoId], daInscricao.Value!.Dados);
+        }
+
+        return Result<IReadOnlyDictionary<Guid, IReadOnlyList<Ternario>>>.Success(passagens);
     }
 
     /// <summary>Os dados que as condições ainda por decidir citam.</summary>
@@ -46,6 +59,6 @@ public sealed class PassagemDoConvocadoPelosLugares(IInscricaoRepository inscric
 
     /// <summary>O que a modalidade já decidiu se mantém: os dados lidos são só os que faltavam.</summary>
     private static Ternario[] ComAsRespostas(
-        IReadOnlyList<LugarQueRecebeConvocados> lugares, Ternario[] passagens, IReadOnlyDictionary<string, DadoResolvido> dados) =>
+        IReadOnlyList<LugarQueRecebeConvocados> lugares, IReadOnlyList<Ternario> passagens, IReadOnlyDictionary<string, DadoResolvido> dados) =>
         [.. passagens.Select((passagem, indice) => passagem == Ternario.Indeterminado ? lugares[indice].Recebe(dados) : passagem)];
 }
