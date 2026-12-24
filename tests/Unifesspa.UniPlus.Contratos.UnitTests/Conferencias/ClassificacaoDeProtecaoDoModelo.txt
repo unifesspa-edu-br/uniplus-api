@@ -2028,6 +2028,16 @@ selecao.fases_cronograma.unidade_responsavel_nome: Interno
 selecao.fases_cronograma.unidade_responsavel_origem_id: Interno
 selecao.fases_cronograma.unidade_responsavel_sigla: Interno
 selecao.fases_cronograma.updated_at: Interno
+selecao.formas_de_encaminhamento.banca_id: Interno
+selecao.formas_de_encaminhamento.definida_em: Interno
+selecao.formas_de_encaminhamento.definida_por_conta_id: Pessoal
+selecao.formas_de_encaminhamento.definida_por_emissor: Pessoal
+selecao.formas_de_encaminhamento.definida_por_nome: Pessoal
+selecao.formas_de_encaminhamento.forma: Interno
+selecao.formas_de_encaminhamento.forma_anterior: Interno
+selecao.formas_de_encaminhamento.id: Interno
+selecao.formas_de_encaminhamento.numero: Interno
+selecao.formas_de_encaminhamento.processo_seletivo_id: Interno
 selecao.formularios_processo.codigo: Interno
 selecao.formularios_processo.consequencia_da_falta_de_envio: Publico
 selecao.formularios_processo.created_at: Interno
