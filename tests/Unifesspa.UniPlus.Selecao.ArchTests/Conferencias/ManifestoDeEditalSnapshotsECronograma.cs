@@ -156,6 +156,7 @@ internal static class ManifestoDeEditalSnapshotsECronograma
         [typeof(TipoDeBancaCopiado)] = (
             ["OrigemId", "Codigo", "Nome", "Papel", "ExigeDuasOuMaisBancas", "EncerraRecursoNaPrimeiraInstancia", "TiposDeDecisaoJulgados"],
             [("AvaliaOMerito", "Derivada do papel — congelá-la duplicaria a fonte de verdade."),
+             ("RecebeConvocados", "Derivada do papel — congelá-la duplicaria a fonte de verdade."),
              ("JulgaRecurso", "Derivada do papel — congelá-la duplicaria a fonte de verdade."),
              ("JulgaAPrimeiraInstancia", "Derivada do papel — congelá-la duplicaria a fonte de verdade."),
              ("JulgaASegundaInstancia", "Derivada do papel — congelá-la duplicaria a fonte de verdade.")]),

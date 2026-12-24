@@ -73,6 +73,9 @@ public sealed record TipoDeBancaCopiado
     /// <summary>Se a banca atribui a nota ou o parecer do que avalia.</summary>
     public bool AvaliaOMerito => Papel == PapelDaBanca.AvaliaOMerito;
 
+    /// <summary>Se a banca recebe os convocados de uma chamada: a que avalia o mérito e a que confere e pede reenvio.</summary>
+    public bool RecebeConvocados => Papel is PapelDaBanca.AvaliaOMerito or PapelDaBanca.ConfereEPedeReenvio;
+
     /// <summary>Se o papel da banca julga recurso.</summary>
     public bool JulgaRecurso => PapeisQueJulgamRecurso.Contem(Papel);
 
