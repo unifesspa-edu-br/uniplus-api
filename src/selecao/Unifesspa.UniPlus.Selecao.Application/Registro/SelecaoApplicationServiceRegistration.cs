@@ -13,6 +13,7 @@ using Services.DecisaoDaHomologacao;
 using Services.DocumentoDaConfiguracao;
 using Services.ExportacaoDaVersaoPublicada;
 using Services.NotasDoEnem;
+using Services.PessoasDoCalculo;
 using Services.Rascunhos;
 using Services.Rascunhos.Descricoes;
 using Services.Retificacao;
@@ -97,6 +98,7 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<PublicacaoDoAtoDoProcesso>();
         AddPreparacaoDosAtos(services);
         AddDadosDasInscricoesEnviadas(services);
+        AddPessoasDoCalculo(services);
         AddCongelamentoDaVersao(services);
         AddCopiaAoAcervo(services);
         AddAvaliacaoDaConformidade(services);
@@ -289,6 +291,13 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConsultaDaSituacaoDoCalculo>();
         services.AddScoped<GravacaoDoCalculoDaClassificacao>();
         services.AddScoped<CalculoDaClassificacaoDoItem>();
+    }
+
+    private static void AddPessoasDoCalculo(IServiceCollection services)
+    {
+        services.AddScoped<ProjetorDasPessoasDoCalculo>();
+        services.AddScoped<LeituraDoCursoNoCalculo>();
+        services.AddScoped<ConsultaDasPessoasDoCalculo>();
     }
 
     // A consulta de conformidade recebe a avaliação pronta, sem service location: as portas entram pelo construtor.

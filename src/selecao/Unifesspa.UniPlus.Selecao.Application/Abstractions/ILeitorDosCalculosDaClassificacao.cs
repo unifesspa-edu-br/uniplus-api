@@ -17,6 +17,9 @@ public interface ILeitorDosCalculosDaClassificacao
 
     Task<int> ContarAsync(Guid processoSeletivoId, string itemDoEdital, CancellationToken cancellationToken);
 
+    /// <returns>Só a própria linha do cálculo, ou nulo quando ele não existe ou é de outro item.</returns>
+    Task<CalculoDaClassificacao?> ObterSemQuantidadesAsync(Guid processoSeletivoId, string itemDoEdital, Guid calculoId, CancellationToken cancellationToken);
+
     /// <returns>O cálculo com as quantidades, ou nulo quando ele não existe ou é de outro item.</returns>
     Task<QuantidadesDoCalculo?> ObterAsync(Guid processoSeletivoId, string itemDoEdital, Guid calculoId, CancellationToken cancellationToken);
 }
