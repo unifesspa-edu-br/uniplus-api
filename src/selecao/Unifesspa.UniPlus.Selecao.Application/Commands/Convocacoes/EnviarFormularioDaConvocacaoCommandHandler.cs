@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 
 using Domain.Interfaces;
+using Domain.ValueObjects;
 
 using Kernel.Results;
 
@@ -13,11 +14,12 @@ using Unifesspa.UniPlus.Application.Abstractions.Persistence;
 /// <summary>
 /// Envia o formulário de uma convocação e confirma as respostas, os documentos e o comprovante na mesma transação. Trava a linha
 /// do processo em modo compartilhado antes de qualquer leitura, como o rascunho: quem altera o período da chamada a trava em
-/// modo exclusivo, então ou o envio decide primeiro, ou espera e decide pelo período novo.
+/// modo exclusivo, então ou o envio decide primeiro, ou espera e decide pelo período novo. O envio confirmado pede o encaminhamento da
+/// convocação às bancas, na mesma transação.
 /// </summary>
 public static class EnviarFormularioDaConvocacaoCommandHandler
 {
-    public static async Task<Result<EnvioRegistrado>> Handle(
+    public static async Task<(Result<EnvioRegistrado> Resposta, IEnumerable<object> Mensagens)> Handle(
         EnviarFormularioDaConvocacaoCommand command,
         IProcessoSeletivoRepository processos,
         AcessoAConvocacao acesso,
@@ -37,8 +39,12 @@ public static class EnviarFormularioDaConvocacaoCommandHandler
         Result<EnvioRegistrado> registrado = pedido.IsFailure
             ? Result<EnvioRegistrado>.ValidationFailure(pedido.Errors)
             : await envio.EnviarAsync(pedido.Value!, command.Request, command.Precondicao, userContext, cancellationToken).ConfigureAwait(false);
-        return await ConfirmarAsync(registrado, unitOfWork, cancellationToken).ConfigureAwait(false);
+        Result<EnvioRegistrado> confirmado = await ConfirmarAsync(registrado, unitOfWork, cancellationToken).ConfigureAwait(false);
+        return (confirmado, confirmado.IsSuccess ? [Encaminhamento(command.ProcessoSeletivoId, confirmado.Value!.Revisao)] : []);
     }
+
+    private static EncaminharConvocacaoAsBancas Encaminhamento(Guid processoSeletivoId, RevisaoDoPreenchimentoDaConvocacao revisao) =>
+        new(processoSeletivoId, revisao.InscricaoId, revisao.ConvocacaoId);
 
     // A rota tem chave de idempotência: o conflito vira recusa aqui, e o que não se salvou é descartado para a gravação
     // automática não o repetir (ADR-0119).
