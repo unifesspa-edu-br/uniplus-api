@@ -59,7 +59,7 @@ public sealed class ExigenciasDaEtapaDeConferenciaTests
     public void ExigenciasDaEtapa_SemProdutora_SaoAsLigadasAEla() =>
         DadosQueAEtapaAnalisa.ExigenciasDaEtapa(_configuracao, _analise.Id).Should().BeEquivalentTo([_daAnalise.Id, _doRecurso.Id]);
 
-    [Fact(DisplayName = "A pré-análise mostra o dado que explica por que o documento foi pedido, ainda que ele seja mais protegido que o documento")]
+    [Fact(DisplayName = "A pré-análise mostra o dado que explica por que o documento foi pedido, ainda que ele seja mais protegido que o documento, menos o de familiar")]
     public void Apurar_DeConferencia_MostraODadoQueExplicaODocumento()
     {
         DocumentoExigido contracheque = Condicionada("CATEGORIA_RENDA", "ASSALARIADO");
@@ -73,7 +73,7 @@ public sealed class ExigenciasDaEtapaDeConferenciaTests
         DadosAnalisados analisados = daPreAnalise.Apurar(ComCorOuRacaEFamilia(membro));
 
         analisados.DoCandidato.Should().BeEquivalentTo(["COR_RACA"]);
-        analisados.Inclui("CATEGORIA_RENDA", "MAE").Should().BeTrue();
+        analisados.PorOcorrencia.Should().BeEmpty();
     }
 
     private static AvaliacaoFormulario ComCorOuRacaEFamilia(OcorrenciaDoGrupo membro) => new(

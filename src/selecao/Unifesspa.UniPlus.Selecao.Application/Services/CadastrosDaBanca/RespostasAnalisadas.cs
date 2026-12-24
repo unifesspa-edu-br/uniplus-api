@@ -14,21 +14,12 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed record RespostasAnalisadas(
     IReadOnlyDictionary<string, JsonElement> DoCandidato, IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> PorGrupo)
 {
-    internal static RespostasAnalisadas De(PreenchimentoDoCandidato lido, DadosAnalisados analisados) => Escolher(
-        lido.Respostas, lido.Grupos, analisados.DoCandidato.Contains,
-        (pessoa, dado) => analisados.PorOcorrencia.TryGetValue(pessoa, out IReadOnlySet<string>? daPessoa) && daPessoa.Contains(dado));
-
-    /// <summary>As mesmas respostas, menos as dos dados informados.</summary>
-    internal RespostasAnalisadas Sem(IReadOnlySet<string> dados) =>
-        Escolher(DoCandidato, PorGrupo, dado => !dados.Contains(dado), (_, dado) => !dados.Contains(dado));
-
-    private static RespostasAnalisadas Escolher(
-        IReadOnlyDictionary<string, JsonElement> doCandidato, IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> porGrupo,
-        Func<string, bool> incluir, Func<(string Grupo, string OcorrenciaId), string, bool> incluirDaPessoa) => new(
-            Respostas(doCandidato, incluir),
-            porGrupo.Select(grupo => (Codigo: grupo.Key, Pessoas: Pessoas(grupo.Value, (id, dado) => incluirDaPessoa((grupo.Key, id), dado))))
-                .Where(static grupo => grupo.Pessoas.Count > 0)
-                .ToDictionary(static grupo => grupo.Codigo, static grupo => grupo.Pessoas, StringComparer.Ordinal));
+    internal static RespostasAnalisadas De(PreenchimentoDoCandidato lido, DadosAnalisados analisados) => new(
+        Respostas(lido.Respostas, analisados.DoCandidato.Contains),
+        lido.Grupos.Select(grupo => (Codigo: grupo.Key, Pessoas: Pessoas(grupo.Value, (id, dado) =>
+                analisados.PorOcorrencia.TryGetValue((grupo.Key, id), out IReadOnlySet<string>? daPessoa) && daPessoa.Contains(dado))))
+            .Where(static grupo => grupo.Pessoas.Count > 0)
+            .ToDictionary(static grupo => grupo.Codigo, static grupo => grupo.Pessoas, StringComparer.Ordinal));
 
     private static IReadOnlyList<OcorrenciaDeGrupoInscricao> Pessoas(
         IReadOnlyList<OcorrenciaDeGrupoInscricao> pessoas, Func<string, string, bool> incluir) =>

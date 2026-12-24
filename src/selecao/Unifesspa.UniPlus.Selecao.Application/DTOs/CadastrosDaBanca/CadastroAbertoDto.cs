@@ -33,6 +33,18 @@ public sealed record CadastroAbertoDto(
     // A impressão padrão do registro levaria o nome aos logs.
     public override string ToString() => nameof(CadastroAbertoDto);
 
+    /// <summary>O nome civil da pessoa candidata; ausente quando não foi informado.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NomeCivil { get; init; }
+
+    /// <summary>O nome social da pessoa candidata; ausente quando ela não o usa ou não o informou.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? NomeSocial { get; init; }
+
+    /// <summary>O CPF completo da pessoa candidata, como «999.999.999-99»; só aparece na análise documental e na pré-análise documental.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Cpf { get; init; }
+
     public required IReadOnlyList<MotivoParaDecidirDto> MotivosDeDecisao { get; init; }
 
     public required IReadOnlyList<ItemAConferirDto> ItensDeConferencia { get; init; }

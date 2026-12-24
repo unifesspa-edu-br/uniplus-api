@@ -35,10 +35,10 @@ public sealed class ApuracaoDosDadosAnalisadosTests
         await LeuSoAsync([CorOuRaca]);
     }
 
-    [Fact(DisplayName = "De cada membro da família, abrem o parentesco e a idade citados, e nunca o nome ou a data de nascimento")]
+    [Fact(DisplayName = "Na análise documental, de cada membro da família abrem o parentesco e a idade citados, e nunca o nome ou a data de nascimento")]
     public async Task Membro_AbreOCitado_SemADataDeNascimento()
     {
-        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null, BancasDaChamadaDeTeste.Banca("banca", TipoDeBanca.Heteroidentificacao));
+        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null, BancasDaChamadaDeTeste.Banca("banca", TipoDeBanca.AnaliseDocumental));
         Guid versao = _cenario.Publicar([etapa],
             PorMembro(Familia, etapa.Id, ClassificacaoDeProtecao.Pessoal, (CandidatoComoMembro.DadoParentesco, "MAE")),
             PorMembro(Familia, etapa.Id, ClassificacaoDeProtecao.Pessoal, (IdadeDoMembro.Idade, 11)));

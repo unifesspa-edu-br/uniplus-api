@@ -10,6 +10,7 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -19,6 +20,9 @@ internal enum FormaDoIdentificador
     Mascarado,
     Completo,
     DetalheAdministrativo,
+
+    /// <summary>Por extenso, menos o CPF, que aparece como em <see cref="CpfNoCadastro"/>.</summary>
+    CadastroDaBanca,
 }
 
 /// <summary>
@@ -192,24 +196,41 @@ internal static class ItensDaInscricao
         return [.. itens.Where(decisoes.ItemSai)];
     }
 
+    /// <summary>O dado com a resposta dada a ele, na forma do cadastro que a banca abre; sem resposta, sai sem valor.</summary>
+    internal static ItemDeRespostaDto RespondidoOuNao(DadoDoProcesso dado, JsonElement? resposta) => Montar(dado,
+        resposta is { } bruto && Respondido(bruto) ? ValorQueSai(dado, bruto, FormaDoIdentificador.CadastroDaBanca) : null, podeRevelar: false);
+
     private static ItemDeRespostaDto? Item(DadoDoProcesso dado, JsonElement bruto, bool podeRevelar, FormaDoIdentificador formaDoIdentificador) =>
-        dado.EhIdentificador && !Respondido(bruto) ? null : new ItemDeRespostaDto(dado.Classificacao, dado.BaseLegal)
+        dado.EhIdentificador && !Respondido(bruto) ? null : Montar(dado, ValorQueSai(dado, bruto, formaDoIdentificador), podeRevelar);
+
+    private static ItemDeRespostaDto Montar(DadoDoProcesso dado, JsonElement? valor, bool podeRevelar) =>
+        new(dado.Classificacao, dado.BaseLegal)
         {
             DadoCodigo = dado.Codigo,
             Rotulo = dado.Rotulo,
             Descricao = dado.Descricao,
             Tipo = CodigoComRotulo<FormaDoValorDoItem>.De(dado.Forma),
             Componente = CodigoComRotulo<ExibicaoDoValorDoItem>.De(dado.Exibicao),
-            Valor = ValorQueSai(dado, bruto, formaDoIdentificador),
+            Valor = valor,
             PodeRevelar = dado.EhIdentificador && podeRevelar,
         };
 
     /// <remarks>
-    /// O CPF sai sempre mascarado, qualquer que seja a classificação congelada: o completo só sai pela revelação. Assim,
-    /// reclassificar o CPF não abre o valor a quem consulta os dados da classe.
+    /// Fora do cadastro que a banca abre, o CPF sai sempre mascarado, qualquer que seja a classificação congelada: o completo só sai
+    /// pela revelação. Assim, reclassificar o CPF não abre o valor a quem consulta os dados da classe.
     /// </remarks>
-    private static JsonElement ValorQueSai(DadoDoProcesso dado, JsonElement bruto, FormaDoIdentificador formaDoIdentificador) =>
-        (dado.EhIdentificador && formaDoIdentificador != FormaDoIdentificador.Completo) || (dado.EhCpf && Respondido(bruto)) ? Mascarado(bruto, dado.EhCpf) : ValorNaFormaDoTipo(dado, bruto);
+    private static JsonElement ValorQueSai(DadoDoProcesso dado, JsonElement bruto, FormaDoIdentificador formaDoIdentificador)
+    {
+        bool cpfRespondido = dado.EhCpf && Respondido(bruto);
+        if (formaDoIdentificador == FormaDoIdentificador.CadastroDaBanca)
+        {
+            return cpfRespondido ? JsonSerializer.SerializeToElement(CpfNoCadastro.ComoAparece(Texto(bruto)) ?? MascaraTotal) : ValorNaFormaDoTipo(dado, bruto);
+        }
+
+        return cpfRespondido || (dado.EhIdentificador && formaDoIdentificador != FormaDoIdentificador.Completo)
+            ? Mascarado(bruto, dado.EhCpf)
+            : ValorNaFormaDoTipo(dado, bruto);
+    }
 
     private static bool Respondido(JsonElement bruto) => bruto.ValueKind switch
     {
@@ -220,11 +241,12 @@ internal static class ItensDaInscricao
 
     private static JsonElement Mascarado(JsonElement bruto, bool ehCpf)
     {
-        string? texto = bruto.ValueKind == JsonValueKind.String ? bruto.GetString() : null;
-        string mascara = ehCpf && texto is not null && Cpf.Criar(texto) is { IsSuccess: true } cpf ? cpf.Value!.Mascarado : MascaraTotal;
+        string mascara = ehCpf && Cpf.Criar(Texto(bruto)) is { IsSuccess: true } cpf ? cpf.Value!.Mascarado : MascaraTotal;
 
         return JsonSerializer.SerializeToElement(mascara);
     }
+
+    private static string? Texto(JsonElement bruto) => bruto.ValueKind == JsonValueKind.String ? bruto.GetString() : null;
 
     private static JsonElement ValorNaFormaDoTipo(DadoDoProcesso dado, JsonElement bruto) => dado.Forma switch
     {

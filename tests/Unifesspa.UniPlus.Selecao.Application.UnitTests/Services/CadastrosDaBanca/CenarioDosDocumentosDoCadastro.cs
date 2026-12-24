@@ -37,11 +37,13 @@ internal sealed class CenarioDosDocumentosDoCadastro
     private readonly DocumentosEntreguesDeTeste _documentos;
     private readonly Dictionary<Guid, Guid> _ofertas = [];
     private readonly Dictionary<Guid, string> _rendaPorEnvio = [];
-    private readonly BancaDaEtapa _banca = BancaQueAvaliaCadastrosDeTeste.Criar(tipo: TipoDeBanca.AnaliseDocumental);
+    private readonly BancaDaEtapa _banca;
     private readonly DecisoesDeAcessoDeTeste _acesso = new("avaliadora", PermissaoSelecao.AvaliacoesAvaliar);
 
-    internal CenarioDosDocumentosDoCadastro(PredicadoDnf? publico = null)
+    internal CenarioDosDocumentosDoCadastro(PredicadoDnf? publico = null, TipoDeBanca tipo = TipoDeBanca.AnaliseDocumental)
     {
+        _banca = tipo == TipoDeBanca.PreAnaliseDocumental
+            ? BancaQueAvaliaCadastrosDeTeste.QueConfereEPedeReenvio() : BancaQueAvaliaCadastrosDeTeste.Criar(tipo: tipo);
         Etapa = BancasDaChamadaDeTeste.Etapa(1, publico, _banca);
         _acesso.DesignadaA(_banca.Id);
         _documentos = new(Processo.InscricaoId);

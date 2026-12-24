@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Regras.Services;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.Comprovantes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
@@ -18,9 +19,21 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 internal sealed record DocumentosApurados(DocumentosDaEtapa Etapa, IReadOnlyDictionary<(string Grupo, string OcorrenciaId), string> Rotulos,
     RespostasAnalisadas Respostas, IReadOnlyList<CalculadosDaPessoa> Calculados)
 {
+    /// <summary>Quem é a pessoa candidata e, para a banca que as vê, quem é cada pessoa da família.</summary>
+    internal required IdentificacaoNoCadastro Identificacao { get; init; }
+
+    /// <summary>Os dados que cada documento comprova, pela exigência e pela pessoa; vazio enquanto não se sabe se a candidata passa pela etapa.</summary>
+    internal required IReadOnlyDictionary<(Guid ExigenciaId, string? OcorrenciaId), DadosComprovadosPeloDocumento> Comprovados { get; init; }
+
     /// <returns>Nulo quando o documento é de exigência que não se repete por pessoa.</returns>
-    internal string? RotuloDe(DocumentoAvaliado documento) =>
-        documento is { GrupoCodigo: { } grupo, OcorrenciaId: { } ocorrencia } ? Rotulos[(grupo, ocorrencia)] : null;
+    internal PessoaDoItemDto? PessoaDe(DocumentoAvaliado documento) =>
+        documento is { GrupoCodigo: { } grupo, OcorrenciaId: { } ocorrencia } ? PessoaDoGrupo((grupo, ocorrencia)) : null;
+
+    private PessoaDoItemDto PessoaDoGrupo((string Grupo, string OcorrenciaId) pessoa)
+    {
+        IdentificacaoDoFamiliar? familiar = Identificacao.Familiares.GetValueOrDefault(pessoa);
+        return new(pessoa.OcorrenciaId, Rotulos[pessoa]) { GrupoCodigo = pessoa.Grupo, Nome = familiar?.Nome, Cpf = familiar?.Cpf };
+    }
 }
 
 /// <summary>
@@ -47,8 +60,25 @@ internal sealed class DocumentosNaVersaoDaChamada
     /// <summary>Se algum dado se calcula de uma data de referência, que vem das versões divulgadas.</summary>
     internal bool CalculaDadoDeData => _dados.CalculaDadoDeData;
 
-    /// <summary>As respostas de que a avaliação depende: só elas se leem.</summary>
-    internal RespostasPedidas Pedidas => _dados.Pedidas;
+    /// <summary>
+    /// As respostas de que a avaliação depende, as que identificam as pessoas e as que os documentos comprovam: só elas se leem. As duas
+    /// últimas ficam fora da avaliação, para que a falta de uma delas não deixe sem resposta a condição de um documento.
+    /// </summary>
+    internal RespostasPedidas Pedidas => RespostasPedidas.Unir([_dados.Pedidas, DaIdentificacao(), DosComprovados()]);
+
+    private RespostasPedidas DaIdentificacao() => new(_daEtapa.DadosDeIdentificacao.ToHashSet(StringComparer.Ordinal),
+        _daEtapa.CamposDosFamiliares.ToDictionary(static grupo => grupo.Key,
+            static grupo => (IReadOnlySet<string>)new[] { grupo.Value.Nome, grupo.Value.Cpf }.OfType<string>().ToHashSet(StringComparer.Ordinal),
+            StringComparer.Ordinal));
+
+    private RespostasPedidas DosComprovados()
+    {
+        (string Dado, IReadOnlyList<string>? Grupos)[] comprovados = [.. _daEtapa.DadosComprovados.Values.SelectMany(static dados => dados)];
+        return new(comprovados.Where(static comprovado => comprovado.Grupos is null).Select(static comprovado => comprovado.Dado).ToHashSet(StringComparer.Ordinal),
+            comprovados.SelectMany(static comprovado => (comprovado.Grupos ?? []).Select(grupo => (Grupo: grupo, comprovado.Dado)))
+                .GroupBy(static comprovado => comprovado.Grupo, static comprovado => comprovado.Dado, StringComparer.Ordinal)
+                .ToDictionary(static grupo => grupo.Key, static grupo => (IReadOnlySet<string>)grupo.ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal));
+    }
 
     internal Result<DocumentosApurados> Avaliar(CadastroLido cadastro, RespostasLidas respostas,
         EnvioDasRespostas? envio, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas)
@@ -60,8 +90,18 @@ internal sealed class DocumentosNaVersaoDaChamada
             ? Result<DocumentosApurados>.Failure(apurado.Error!)
             : Result<DocumentosApurados>.Success(new(apurado.Value!, Rotulos(respostas.Formulario.Preenchimento.Grupos),
                 RespostasAnalisadas.De(respostas.Formulario.Preenchimento, apurado.Value!.Dados),
-                CalculadosDaPessoa.Analisados(resolvidos.FormularioAvaliado, apurado.Value!.Dados, respostas.Formulario.Derivados)));
+                CalculadosDaPessoa.Analisados(resolvidos.FormularioAvaliado, apurado.Value!.Dados, respostas.Formulario.Derivados))
+            {
+                Identificacao = IdentificacaoNoCadastro.De(_daEtapa, respostas.Formulario.Preenchimento),
+                Comprovados = Comprovados(apurado.Value!, respostas.Formulario),
+            });
     }
+
+    private Dictionary<(Guid ExigenciaId, string? OcorrenciaId), DadosComprovadosPeloDocumento> Comprovados(DocumentosDaEtapa etapa, FormularioDaInscricao lido) =>
+        (etapa.PublicoIndefinido ? [] : etapa.Documentos)
+            .Select(documento => (Chave: (documento.Documento.Id, documento.OcorrenciaId), Dados: DadosComprovadosPeloDocumento.Do(documento, _daEtapa, lido)))
+            .Where(static comprovado => comprovado.Dados is not null)
+            .ToDictionary(static comprovado => comprovado.Chave, static comprovado => comprovado.Dados!);
 
     private Dictionary<(string Grupo, string OcorrenciaId), string> Rotulos(
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos) =>

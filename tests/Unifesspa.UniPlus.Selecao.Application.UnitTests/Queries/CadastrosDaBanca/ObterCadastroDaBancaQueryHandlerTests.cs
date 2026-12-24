@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -92,6 +93,38 @@ public sealed class ObterCadastroDaBancaQueryHandlerTests
 
         aberto.DadosCalculados.Should().ContainSingle().Which.Itens.Should().ContainSingle().Which.DadoCodigo.Should().Be(CenarioDosDadosAnalisados.FaixaEtaria);
         aberto.DadosDeclarados.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Na análise documental, o cadastro aberto traz os nomes e o CPF completo, que não aparece na impressão nem nos impedimentos")]
+    public async Task Handle_AnaliseDocumental_TrazQuemEAPessoa()
+    {
+        CadastroAbertoDto aberto = await AbrirComNomesECpfAsync(new CenarioDaConsultaDosCadastros(DeQuemAvalia));
+
+        (aberto.NomeCivil, aberto.NomeSocial, aberto.Cpf).Should().Be(
+            (PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.NomeSocialFernandaDrumond, PersonasDeTeste.FernandaDrumond.Valor));
+        aberto.ToString().Should().Be(nameof(CadastroAbertoDto));
+        aberto.ImpedimentosDoParecer.Should().NotBeEmpty().And.OnlyContain(static impedimento => !impedimento.Mensagem.Contains("699"));
+    }
+
+    [Theory(DisplayName = "Na heteroidentificação e na biopsicossocial, o cadastro aberto traz os nomes, sem o CPF")]
+    [InlineData(TipoDeBanca.Heteroidentificacao)]
+    [InlineData(TipoDeBanca.AvaliacaoBiopsicossocial)]
+    public async Task Handle_OutraBanca_SemCpf(TipoDeBanca tipo)
+    {
+        CenarioDaConsultaDosCadastros cenario = new(BancaQueAvaliaCadastrosDeTeste.Criar(tipo: tipo), DeQuemAvalia);
+
+        CadastroAbertoDto aberto = await AbrirComNomesECpfAsync(cenario);
+
+        (aberto.NomeCivil, aberto.NomeSocial).Should().Be((PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.NomeSocialFernandaDrumond));
+        JsonSerializer.Serialize(aberto, JsonSerializerOptions.Web).Should().NotContainEquivalentOf("cpf").And.NotContain("***").And.NotContain("598.363");
+    }
+
+    private static async Task<CadastroAbertoDto> AbrirComNomesECpfAsync(CenarioDaConsultaDosCadastros cenario)
+    {
+        cenario.Processo.ComNomes(PersonasDeTeste.NomeFernandaDrumond, PersonasDeTeste.NomeSocialFernandaDrumond, desejaNomeSocial: true)
+            .Responder(CenarioDosDadosAnalisados.Cpf, PersonasDeTeste.FernandaDrumond.Valor);
+        CadastroRecebido cadastro = cenario.Receber(cenario.Publicar(), cenario.Designacao);
+        return (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
     }
 
     [Fact]

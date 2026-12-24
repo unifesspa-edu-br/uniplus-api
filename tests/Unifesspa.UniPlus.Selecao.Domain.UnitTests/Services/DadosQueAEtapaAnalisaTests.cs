@@ -31,6 +31,7 @@ public sealed class DadosQueAEtapaAnalisaTests
     private const string Renda = "RENDA_PER_CAPITA";
     private const string Parentesco = "PARENTESCO_MEMBRO_FAMILIA";
     private const string CpfDoDependente = "CPF_DEPENDENTE";
+    private const string NomeDoMembro = "NOME_DO_MEMBRO";
     private const string Mae = "MAE";
     private const string Pai = "PAI";
 
@@ -40,7 +41,13 @@ public sealed class DadosQueAEtapaAnalisaTests
     private static readonly DadoColetado[] Campos =
     [
         Campo(CorOuRaca, "SENSIVEL"), Campo(Deficiencia, "SENSIVEL"), Campo(Escola, "PESSOAL"), Campo(Parentesco, "PESSOAL"),
-        Campo(CpfDoDependente, "IDENTIFICADOR"),
+        Campo(ConjuntoBasicoDaInscricao.Nome, "IDENTIFICADOR"), Campo(ConjuntoBasicoDaInscricao.Cpf, "IDENTIFICADOR"),
+    ];
+
+    private static readonly GrupoColetado[] Grupos =
+    [
+        GrupoColetadoDeTeste.Agrupando(Familia, 2).ComCampos(Campo(NomeDoMembro, "IDENTIFICADOR", "NOME_PESSOA")).Construir(),
+        GrupoColetadoDeTeste.Agrupando(Dependentes, 3).ComCampos(Campo(CpfDoDependente, "IDENTIFICADOR", "CPF")).Construir(),
     ];
 
     private static readonly Dictionary<string, ClassificacaoDeProtecao> Derivados = new(StringComparer.Ordinal)
@@ -83,9 +90,9 @@ public sealed class DadosQueAEtapaAnalisaTests
         DaPessoa(null, etapa => [Exigir(etapa, ClassificacaoDeProtecao.Publico, ("DADO_SEM_CLASSE", "SIM"))], ("DADO_SEM_CLASSE", "SIM"))
             .Should().BeEquivalentTo(["DADO_SEM_CLASSE"]);
 
-        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null);
+        EtapaProcesso etapa = ComBanca(null);
         Regra(etapa, Exigir(etapa.Id, ClassificacaoDeProtecao.Publico, ("DADO_SEM_CLASSE", "SIM"))).ClassesDosDados()
-            .Should().Equal(ClassificacaoDeProtecao.Sensivel);
+            .Should().Equal(ClassificacaoDeProtecao.Sensivel, ClassificacaoDeProtecao.Identificador);
     }
 
     [Fact(DisplayName = "A exigência sem etapa e a de outra etapa não abrem dado")]
@@ -152,7 +159,7 @@ public sealed class DadosQueAEtapaAnalisaTests
     [Fact(DisplayName = "O mesmo identificador de ocorrência em dois grupos não troca o membro de um pelo do outro")]
     public void Membro_MesmoIdentificadorEmOutroGrupo_UsaODoGrupoDaExigencia()
     {
-        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null);
+        EtapaProcesso etapa = ComBanca(null);
 
         DadosAnalisados analisados = Regra(etapa, PorMembro(Dependentes, etapa.Id, ClassificacaoDeProtecao.Pessoal, (Escola, "PUBLICA"))).Apurar(
             Formulario(Resolvidos(),
@@ -205,7 +212,7 @@ public sealed class DadosQueAEtapaAnalisaTests
     [Fact(DisplayName = "Só se citam os dados do público e das exigências da etapa, e a idade é a de cada membro")]
     public void Citacoes_SoDaEtapa()
     {
-        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, ExibicaoDeTeste.Quando(CorOuRaca, Operador.Igual, "PARDA"));
+        EtapaProcesso etapa = ComBanca(ExibicaoDeTeste.Quando(CorOuRaca, Operador.Igual, "PARDA"));
         DefinicaoFormulario formulario = new([], [], []);
 
         DependenciasDaInscricao.CitacoesDosGatilhos citacoes = Regra(etapa,
@@ -217,6 +224,90 @@ public sealed class DadosQueAEtapaAnalisaTests
         citacoes.Repetidos.Should().BeEquivalentTo([Familia]);
     }
 
+    [Theory(DisplayName = "Só a análise documental e a pré-análise analisam o CPF e o dado de familiar, e toda banca, o nome citado")]
+    [InlineData(TipoDeBanca.AnaliseDocumental, true)]
+    [InlineData(TipoDeBanca.PreAnaliseDocumental, true)]
+    [InlineData(TipoDeBanca.Heteroidentificacao, false)]
+    [InlineData(TipoDeBanca.AvaliacaoBiopsicossocial, false)]
+    public void CpfEFamilia_SoNaAnaliseENaPreAnalise(TipoDeBanca tipo, bool analisa)
+    {
+        EtapaProcesso etapa = ComBanca(ExibicaoDeTeste.Quando(ConjuntoBasicoDaInscricao.Cpf, Operador.Igual, Cpf), tipo);
+
+        DadosAnalisados analisados = Regra(etapa, Exigir(etapa.Id, ClassificacaoDeProtecao.Pessoal, (ConjuntoBasicoDaInscricao.Nome, "Pessoa de teste")),
+            PorMembro(Dependentes, etapa.Id, ClassificacaoDeProtecao.Pessoal, (CpfDoDependente, OutroCpf))).Apurar(Formulario(
+                Resolvidos((ConjuntoBasicoDaInscricao.Cpf, Cpf), (ConjuntoBasicoDaInscricao.Nome, "Pessoa de teste")),
+                (Dependentes, [new("1", Resolvidos((CpfDoDependente, OutroCpf)))])));
+
+        analisados.DoCandidato.Should().BeEquivalentTo(
+            analisa ? [ConjuntoBasicoDaInscricao.Cpf, ConjuntoBasicoDaInscricao.Nome] : new[] { ConjuntoBasicoDaInscricao.Nome });
+        analisados.PorOcorrencia.Should().HaveCount(analisa ? 1 : 0);
+    }
+
+    [Theory(DisplayName = "A análise documental e a pré-análise identificam as pessoas dos grupos de que pedem documento, pelo formato do campo")]
+    [InlineData(TipoDeBanca.AnaliseDocumental)]
+    [InlineData(TipoDeBanca.PreAnaliseDocumental)]
+    public void Identificacao_NaAnaliseENaPreAnalise(TipoDeBanca tipo)
+    {
+        EtapaProcesso etapa = ComBanca(null, tipo);
+
+        DadosQueAEtapaAnalisa daFamilia = Regra(etapa, PorMembro(Familia, etapa.Id, ClassificacaoDeProtecao.Pessoal));
+        DadosQueAEtapaAnalisa dosDependentes = Regra(etapa, PorMembro(Dependentes, etapa.Id, ClassificacaoDeProtecao.Pessoal));
+
+        daFamilia.DadosDeIdentificacao.Should().Equal(ConjuntoBasicoDaInscricao.Nome, ConjuntoBasicoDaInscricao.Cpf);
+        daFamilia.CamposDosFamiliares.Should().ContainSingle().Which.Should().Be(KeyValuePair.Create(Familia, ((string?)NomeDoMembro, (string?)null)));
+        dosDependentes.CamposDosFamiliares.Should().ContainSingle().Which.Should().Be(
+            KeyValuePair.Create(Dependentes, ((string?)null, (string?)CpfDoDependente)));
+        daFamilia.ClassesDosDados().Should().Equal(ClassificacaoDeProtecao.Identificador);
+    }
+
+    [Theory(DisplayName = "As demais bancas identificam só a pessoa candidata, pelo nome")]
+    [InlineData(TipoDeBanca.Heteroidentificacao)]
+    [InlineData(TipoDeBanca.AvaliacaoBiopsicossocial)]
+    public void Identificacao_NasOutrasBancas(TipoDeBanca tipo)
+    {
+        EtapaProcesso etapa = ComBanca(null, tipo);
+
+        DadosQueAEtapaAnalisa regra = Regra(etapa, PorMembro(Familia, etapa.Id, ClassificacaoDeProtecao.Pessoal));
+
+        regra.DadosDeIdentificacao.Should().Equal(ConjuntoBasicoDaInscricao.Nome);
+        regra.CamposDosFamiliares.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O dado que o documento comprova é de familiar quando se lê no grupo em que ele se repete, e não entra nas citações")]
+    public void Comprovados_DaPessoaCandidataEDeFamiliar()
+    {
+        EtapaProcesso etapa = ComBanca(null);
+        RegraDeComprovacao daFamilia = Comprovando(Familia, etapa, NomeDoMembro, Escola, IdadeDoMembro.Idade, CpfDoDependente);
+        RegraDeComprovacao semPessoa = Comprovando(null, etapa, Renda, NomeDoMembro);
+        RegraDeComprovacao semDados = Comprovando(null, etapa);
+
+        DadosQueAEtapaAnalisa regra = Regra(etapa, daFamilia, semPessoa, semDados, Comprovando(null, ComBanca(null), Escola));
+
+        regra.DadosComprovados.Keys.Should().BeEquivalentTo([daFamilia.DocumentoExigido!.Id, semPessoa.DocumentoExigido!.Id]);
+        regra.DadosComprovados[daFamilia.DocumentoExigido.Id].Should().BeEquivalentTo(new (string, IReadOnlyList<string>?)[]
+            { (NomeDoMembro, [Familia]), (Escola, null), (IdadeDoMembro.Idade, [Familia]), (CpfDoDependente, []) });
+        regra.DadosComprovados[semPessoa.DocumentoExigido.Id].Should().BeEquivalentTo(new (string, IReadOnlyList<string>?)[] { (Renda, null), (NomeDoMembro, []) });
+        regra.CitacoesDosDocumentos(new([], [], [])).DoCandidato.Should().BeEmpty();
+        regra.ClassesDosDados().Should().BeEquivalentTo(
+            [ClassificacaoDeProtecao.Identificador, ClassificacaoDeProtecao.Pessoal, ClassificacaoDeProtecao.Sensivel]);
+    }
+
+    [Theory(DisplayName = "Na heteroidentificação e na biopsicossocial, o documento não comprova CPF nem dado de familiar")]
+    [InlineData(TipoDeBanca.Heteroidentificacao)]
+    [InlineData(TipoDeBanca.AvaliacaoBiopsicossocial)]
+    public void Comprovados_NasOutrasBancas(TipoDeBanca tipo)
+    {
+        EtapaProcesso etapa = ComBanca(null, tipo);
+
+        DadosQueAEtapaAnalisa regra = Regra(etapa, Comprovando(Familia, etapa, NomeDoMembro, Escola, ConjuntoBasicoDaInscricao.Cpf, CpfDoDependente));
+
+        regra.DadosComprovados.Values.Single().Should().Equal((Escola, null));
+    }
+
+    private static RegraDeComprovacao Comprovando(string? grupo, EtapaProcesso etapa, params string[] dados) => RegraDeComprovacao.CriarRegraDeDocumento(
+        DocumentoExigidoDeTeste.Novo().NaEtapa(etapa.Id).ComProtecao(ProtecaoDoDocumentoDeTeste.De(ClassificacaoDeProtecao.Sensivel))
+            .ComDadosComprovados(dados).Criar().Value!, 0, grupoDoFormularioParaRepeticao: grupo).Value!;
+
     private static IReadOnlySet<string> DaPessoa(
         PredicadoDnf? publico, Func<Guid, RegraDeComprovacao[]> exigencias, params (string Dado, object Valor)[] dados) =>
         Apurar(publico, exigencias, Resolvidos(dados), []).DoCandidato;
@@ -224,7 +315,7 @@ public sealed class DadosQueAEtapaAnalisaTests
     private static DadosAnalisados Apurar(
         PredicadoDnf? publico, Func<Guid, RegraDeComprovacao[]> exigencias, Dictionary<string, DadoResolvido> dados, OcorrenciaDoGrupo[] familia)
     {
-        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, publico);
+        EtapaProcesso etapa = ComBanca(publico);
         return Regra(etapa, exigencias(etapa.Id)).Apurar(Formulario(dados, (Familia, familia)));
     }
 
@@ -239,7 +330,7 @@ public sealed class DadosQueAEtapaAnalisaTests
     private static DadosAnalisados ApurarOsGrupos(
         Func<Guid, RegraDeComprovacao[]> exigencias, params (string Grupo, OcorrenciaDoGrupo Pessoa)[] pessoas)
     {
-        EtapaProcesso etapa = BancasDaChamadaDeTeste.Etapa(1, null);
+        EtapaProcesso etapa = ComBanca(null);
         return Regra(etapa, exigencias(etapa.Id)).Apurar(
             Formulario(Resolvidos(), [.. pessoas.Select(static p => (p.Grupo, new[] { p.Pessoa }))]));
     }
@@ -249,14 +340,20 @@ public sealed class DadosQueAEtapaAnalisaTests
 
     private static DadosQueAEtapaAnalisa Regra(EtapaProcesso etapa, params RegraDeComprovacao[] exigencias)
     {
-        ConfiguracaoPublicada configuracao = ConfiguracaoPublicadaDeTeste.ComExigencias(VersoesPublicadasDeTeste.Versao([], Campos), exigencias);
-        return new(etapa.CondicaoDoPublico, ExigenciasDaBanca.SoDaEtapa(configuracao, etapa.Id), configuracao, Derivados,
+        ConfiguracaoPublicada configuracao = BancasDaChamadaDeTeste.Configuracao(BancasDaChamadaDeTeste.Fase(), [etapa],
+            new Dictionary<string, string[]?>(), ConfiguracaoPublicadaDeTeste.ComExigencias(VersoesPublicadasDeTeste.Versao([], Campos, Grupos), exigencias));
+        return new(etapa.CondicaoDoPublico, ExigenciasDaBanca.De(configuracao, etapa.Bancas.Single()), configuracao, Derivados,
             FasePosteriorDeTeste.Nenhuma(configuracao));
     }
+
+    private static EtapaProcesso ComBanca(PredicadoDnf? publico, TipoDeBanca tipo = TipoDeBanca.AnaliseDocumental) =>
+        BancasDaChamadaDeTeste.Etapa(1, publico, BancasDaChamadaDeTeste.Banca(
+            "banca", tipo, tipo == TipoDeBanca.PreAnaliseDocumental ? PapelDaBanca.ConfereEPedeReenvio : PapelDaBanca.AvaliaOMerito));
 
     private static Dictionary<string, DadoResolvido> Resolvidos(params (string Dado, object Valor)[] dados) =>
         dados.ToDictionary(static dado => dado.Dado, static dado => DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(dado.Valor)), StringComparer.Ordinal);
 
-    private static DadoColetado Campo(string codigo, string classe) =>
-        DadoColetadoDeTeste.Coletando(codigo, 1).ComClassificacao(classe).Construir();
+    private static DadoColetado Campo(string codigo, string classe, string? formato = null) =>
+        (formato is null ? DadoColetadoDeTeste.Coletando(codigo, 1) : DadoColetadoDeTeste.Coletando(codigo, 1).DeTexto(formato))
+            .ComClassificacao(classe).Construir();
 }

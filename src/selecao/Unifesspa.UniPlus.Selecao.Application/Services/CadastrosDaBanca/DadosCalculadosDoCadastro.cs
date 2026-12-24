@@ -9,7 +9,7 @@ internal static class DadosCalculadosDoCadastro
     {
         DadosDaVersao daVersao = DadosDaVersao.DosFormularios(versao.Lida, []);
         return [.. lidos.Calculados.Select(calculados => new DadosCalculadosDaPessoaDto(
-                calculados.Pessoa is { } pessoa ? new(pessoa.OcorrenciaId, lidos.Rotulos[pessoa]) : null,
+                calculados.Pessoa is { } pessoa ? new(pessoa.OcorrenciaId, lidos.Rotulos[pessoa]) { GrupoCodigo = pessoa.Grupo } : null,
                 lidos.ComoAparecem(ItensDaInscricao.Derivados(calculados.Valores, daVersao))))
             .Where(static daPessoa => daPessoa.Itens.Count > 0)];
     }
