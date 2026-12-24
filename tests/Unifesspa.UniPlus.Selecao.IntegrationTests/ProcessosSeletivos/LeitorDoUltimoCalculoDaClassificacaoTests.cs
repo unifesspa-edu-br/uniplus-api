@@ -23,7 +23,7 @@ public sealed class LeitorDoUltimoCalculoDaClassificacaoTests(ProcessoSeletivoDb
 
         UltimoCalculoDaClassificacao? lido = await LerAsync(cenario.ProcessoId, Item, 1);
 
-        lido.Should().Be(new UltimoCalculoDaClassificacao(maisRecente.Id, 10, cenario.VersaoId, maisRecente.Situacao,
+        lido.Should().Be(new UltimoCalculoDaClassificacao(maisRecente.Id, 10, maisRecente.Situacao,
             maisRecente.ResumoDasEntradas, maisRecente.ResumoDoResultado, maisRecente.CalculadoEm));
     }
 
