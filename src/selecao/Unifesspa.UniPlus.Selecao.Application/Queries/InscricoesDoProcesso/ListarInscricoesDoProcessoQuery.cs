@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
 
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Kernel.Pagination;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 
@@ -11,7 +12,7 @@ public sealed record ListarInscricoesDoProcessoQuery(
     string? AfterSortKey,
     Guid? AfterId,
     int Limit,
-    PaginationDirection Direction) : IQuery<ListarInscricoesDoProcessoResult>;
+    PaginationDirection Direction) : IQuery<Result<ListarInscricoesDoProcessoResult>>;
 
 /// <summary>Resultado da <see cref="ListarInscricoesDoProcessoQuery"/>.</summary>
 public sealed record ListarInscricoesDoProcessoResult(

@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ListagemDeInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -47,6 +48,19 @@ public sealed class ListarInscricoesDoProcessoQueryHandlerTests
         primeira.Cpf.Should().BeNull("o CPF mascarado sai pela permissão do identificador, e não pela de dados pessoais");
         primeira.NumeroInscricao.Should().BeNull("o número é dado interno e Diogo não tem essa permissão");
         await diogo.RegistrouCadaInscricaoComAsync(CodigoPessoais, [.. vinte.Select(static i => i.Id)]);
+    }
+
+    [Fact(DisplayName = "Decisão negada recusa a listagem sem ler as inscrições e registra a negativa")]
+    public async Task DecisaoNegada_RecusaSemLerERegistra()
+    {
+        DecisoesDeAcessoDeTeste kevin = new("kevin.carvalho");
+
+        Result<ListarInscricoesDoProcessoResult> resultado = await _cenario.Responder(kevin);
+
+        resultado.Error!.Code.Should().Be(AcessoAoProcesso.NaoEncontrado().Code);
+        _cenario.Inscricoes.ReceivedCalls().Should().BeEmpty();
+        await kevin.Verificador.Received(1).RegistrarDesfechoAsync(
+            Arg.Is<IReadOnlyCollection<DecisaoDeAcesso>>(d => d.Single() is DecisaoNegada), IntencaoDoRegistro.Pedido, Arg.Any<CancellationToken>());
     }
 
     [Fact(DisplayName = "Com dados internos e sem dados públicos a linha traz id, número e data")]

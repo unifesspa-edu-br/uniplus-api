@@ -19,6 +19,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.Administrativos;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.InscricoesDoProcesso;
+using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.ListagemDeInscricoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -93,12 +94,22 @@ internal sealed class ListagemDeInscricoesDeTeste
 
     public Task<ListarInscricoesDoProcessoResult> Listar(DecisoesDeAcessoDeTeste persona) => Listar(persona, _processos, _codecs);
 
-    public Task<ListarInscricoesDoProcessoResult> Listar(
+    public async Task<ListarInscricoesDoProcessoResult> Listar(
+        DecisoesDeAcessoDeTeste persona, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) =>
+        (await Responder(persona, processos, codecs)).Value!;
+
+    public Task<Result<ListarInscricoesDoProcessoResult>> Responder(DecisoesDeAcessoDeTeste persona) => Responder(persona, _processos, _codecs);
+
+    public ProjetorDaListagemDeInscricoes Projetor(
+        DecisoesDeAcessoDeTeste persona, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) =>
+        new(new ProjetorDeItens(persona.Verificador, _requisicao), new PortaDePermissaoPorPar<PermissaoSelecao>(), processos, codecs,
+            new AcessoAsInscricoesExibidas(persona.Verificador));
+
+    private Task<Result<ListarInscricoesDoProcessoResult>> Responder(
         DecisoesDeAcessoDeTeste persona, IProcessoSeletivoRepository processos, IRegistroCodecsEnvelope codecs) =>
         ListarInscricoesDoProcessoQueryHandler.Handle(
             new ListarInscricoesDoProcessoQuery(ProcessoId, null, null, 100, PaginationDirection.Next),
-            new ProjetorDaListagemDeInscricoes(persona.Verificador, new ProjetorDeItens(persona.Verificador, _requisicao),
-                new PortaDePermissaoPorPar<PermissaoSelecao>(), processos, codecs), processos, Inscricoes, CancellationToken.None);
+            Projetor(persona, processos, codecs), processos, Inscricoes, CancellationToken.None);
 
     public void Paginar(IReadOnlyList<ResumoDaInscricaoDoProcesso> pagina) =>
         Inscricoes.ListarEnviadasDoProcessoAsync(

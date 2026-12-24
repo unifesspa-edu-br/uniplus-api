@@ -55,17 +55,23 @@ public static class ListarInscricoesAindaSemLinhaQueryHandler
     {
         ResourceContext resource = query.AtoAutorizado.Recurso(
             query.ProcessoSeletivoId, PermissaoSelecao.LotesDoRetornoDoInepConsultar.Requisito.Sensibilidade).Value!;
-        ProjecaoDaListagemDeInscricoes projecao = await projetor.DecidirAsync(query.ProcessoSeletivoId, resource, cancellationToken).ConfigureAwait(false);
+        Result<ProjecaoDaListagemDeInscricoes> projecao = await projetor.DecidirAsync(query.ProcessoSeletivoId, resource,
+            PermissaoSelecao.LotesDoRetornoDoInepConsultar.Requisito, cancellationToken).ConfigureAwait(false);
+        return projecao.IsFailure ? Result<ListarInscricoesAindaSemLinhaResult>.Failure(projecao.Error!)
+            : await PaginaRegistradaAsync(query, processo, projecao.Value!, reader, inscricoes, projetor, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<Result<ListarInscricoesAindaSemLinhaResult>> PaginaRegistradaAsync(
+        ListarInscricoesAindaSemLinhaQuery query, UnidadeENomeDoProcesso processo, ProjecaoDaListagemDeInscricoes projecao,
+        IInscricoesAindaSemLinhaDoEnemReader reader, IInscricaoRepository inscricoes, ProjetorDaListagemDeInscricoes projetor,
+        CancellationToken cancellationToken)
+    {
         PaginaDeInscricoesAindaSemLinha pagina = await reader.ListarAsync(new PedidoDeInscricoesAindaSemLinha(
             query.ProcessoSeletivoId, query.EtapaProcessoId, query.Edicao, query.AfterSortKey, query.AfterId,
             query.Limit, query.Direction, query.IncluirTotal), cancellationToken).ConfigureAwait(false);
         IReadOnlyList<ResumoDaInscricaoDoProcesso> resumos = await inscricoes.ObterResumosAsync(
             query.ProcessoSeletivoId, pagina.InscricaoIds, projecao.DadosPessoaisLidos, cancellationToken).ConfigureAwait(false);
-        if (resumos.Count > 0)
-        {
-            await projetor.RegistrarCadaInscricaoAsync(
-                projecao, resource, resumos, PermissaoSelecao.LotesDoRetornoDoInepConsultar.Requisito, cancellationToken).ConfigureAwait(false);
-        }
+        await projetor.RegistrarCadaInscricaoAsync(projecao, resumos, cancellationToken).ConfigureAwait(false);
         return MontarResultado(query, processo, pagina, resumos, projecao);
     }
 
