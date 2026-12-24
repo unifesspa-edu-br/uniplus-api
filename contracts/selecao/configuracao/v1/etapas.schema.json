@@ -61,6 +61,25 @@
       "maxLength": 200,
       "readOnly": true
     },
+    "unidadeDasBancasCodigo": {
+      "title": "Unidade que cuida das bancas da etapa",
+      "description": "Código estável da unidade que cuida das bancas da etapa. Opcional: a etapa que não a declara segue como antes.",
+      "$ref": "comuns.schema.json#/$defs/codigoDeCatalogo"
+    },
+    "unidadeDasBancasNome": {
+      "title": "Nome da unidade que cuida das bancas",
+      "description": "Nome da unidade que cuida das bancas da etapa, guardado no processo. Campo só de leitura: a exportação o traz para quem lê o arquivo, e ele é ignorado na importação; a referência é unidadeDasBancasCodigo.",
+      "type": "string",
+      "maxLength": 250,
+      "readOnly": true
+    },
+    "unidadeDasBancasSigla": {
+      "title": "Sigla da unidade que cuida das bancas",
+      "description": "Sigla da unidade que cuida das bancas da etapa, guardada no processo. Campo só de leitura: a exportação o traz para quem lê o arquivo, e ele é ignorado na importação; a referência é unidadeDasBancasCodigo.",
+      "type": "string",
+      "maxLength": 50,
+      "readOnly": true
+    },
     "peso": {
       "title": "Peso",
       "description": "Peso da etapa na nota final, com até quatro casas decimais.",

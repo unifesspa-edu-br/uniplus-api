@@ -21,6 +21,7 @@ internal static class ProjecaoDeEtapas
         ProjecaoDeParte.Transferir(origem, "tipoEtapaCodigo", etapa["tipoEtapa"]?["codigo"]);
         ProjecaoDeParte.Transferir(origem, "tipoEtapaNome", etapa["tipoEtapa"]?["nome"]);
         ProjecaoDeParte.Transferir(origem, "admiteConferencia", etapa["tipoEtapa"]?["admiteConferencia"]);
+        TransferirUnidadeDasBancas(origem, etapa["unidadeDasBancas"]);
         if (etapa["faseCodigo"] is { } fase)
         {
             origem["faseChave"] = chaves.FasePeloCodigo(fase.ToString());
@@ -28,6 +29,13 @@ internal static class ProjecaoDeEtapas
         if (origem["condicaoDoPublico"] is null) origem.Remove("condicaoDoPublico");
         PrepararPartes(origem, congelado, chaves);
         return origem;
+    }
+
+    private static void TransferirUnidadeDasBancas(JsonObject origem, JsonNode? unidade)
+    {
+        ProjecaoDeParte.Transferir(origem, "unidadeDasBancasCodigo", unidade?["codigo"]);
+        ProjecaoDeParte.Transferir(origem, "unidadeDasBancasNome", unidade?["nome"]);
+        ProjecaoDeParte.Transferir(origem, "unidadeDasBancasSigla", unidade?["sigla"]);
     }
 
     private static void PrepararPartes(JsonObject origem, JsonObject congelado, ChavesDoDocumentoCongelado chaves)

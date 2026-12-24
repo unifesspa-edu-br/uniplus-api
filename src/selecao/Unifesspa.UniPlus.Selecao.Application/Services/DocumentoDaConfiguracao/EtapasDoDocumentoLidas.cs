@@ -26,6 +26,7 @@ internal static class EtapasDoDocumentoLidas
         [.. Itens(etapa, "bancas").Select(static item => Banca(item.Posicao, item.Item))])
     {
         CondicaoDoPublico = ExigenciasDoDocumentoLidas.CondicoesOuNulas(etapa["condicaoDoPublico"]),
+        UnidadeDasBancasCodigo = Texto(etapa, "unidadeDasBancasCodigo"),
         PublicacoesPrevistas = [.. Itens(etapa, "publicacoesPrevistas").Select(static item => Produto(item.Posicao, item.Item))],
         TiposDeDecisao = TiposDeDecisao(etapa),
         RegraDeDivisaoDeVotos = Texto(etapa, "regraDeDivisaoDeVotos"),

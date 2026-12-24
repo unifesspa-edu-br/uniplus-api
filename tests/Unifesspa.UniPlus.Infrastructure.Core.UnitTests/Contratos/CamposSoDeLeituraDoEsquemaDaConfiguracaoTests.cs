@@ -69,6 +69,8 @@ public sealed class CamposSoDeLeituraDoEsquemaDaConfiguracaoTests
     [InlineData("comuns.schema.json", "$defs/publicacaoPrevista/properties/papelRotulo")]
     [InlineData("comuns.schema.json", "$defs/procedimentoDeRecurso/properties/tipoDeDecisaoRotulo")]
     [InlineData("etapas.schema.json", "properties/tipoEtapaNome")]
+    [InlineData("etapas.schema.json", "properties/unidadeDasBancasNome")]
+    [InlineData("etapas.schema.json", "properties/unidadeDasBancasSigla")]
     [InlineData("etapas.schema.json", "properties/caraterRotulo")]
     [InlineData("etapas.schema.json", "properties/formaDeAvaliacaoRotulo")]
     [InlineData("etapas.schema.json", "properties/tiposDeDecisaoRotulos")]

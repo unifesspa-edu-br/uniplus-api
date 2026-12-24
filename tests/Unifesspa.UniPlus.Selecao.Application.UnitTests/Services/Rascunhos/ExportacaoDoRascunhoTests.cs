@@ -168,6 +168,18 @@ public sealed class ExportacaoDoRascunhoTests
             Arg.Is<IReadOnlyCollection<string>>(codigos => codigos.Count == 1 && codigos.Contains("SISU")), Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "A etapa traz o nome e a sigla da unidade que cuida das bancas ao lado do código, e só o código volta no documento salvo")]
+    public async Task Exportar_UnidadeDasBancasDaEtapa_EscreveNomeESiglaAoLado()
+    {
+        const string comEtapa = """{ "identificacao": { "unidadeAdministradoraCodigo": "CEPS" }, "etapas": [ { "unidadeDasBancasCodigo": "CGA", "chave": "a" } ] }""";
+        RascunhoDeProcessoSeletivo rascunho = _cenario.ExisteUmRascunhoNaRevisao1(CenarioDoRascunho.Ceps, comEtapa);
+
+        JsonObject etapa = (await _cenario.Exportacao.ExportarAsync(rascunho, CancellationToken.None))["etapas"]![0]!.AsObject();
+
+        etapa.Select(static propriedade => propriedade.Key).Should().Equal("unidadeDasBancasCodigo", "unidadeDasBancasNome", "unidadeDasBancasSigla", "chave");
+        etapa["unidadeDasBancasNome"]!.GetValue<string>().Should().Be(CenarioDoRascunho.Cga.Nome);
+    }
+
     [Fact(DisplayName = "O descritivo que o esquema não declara só de leitura não é escrito")]
     public async Task Exportar_AtributosNaoDeclaradosOuEditaveis_OmiteAtributos()
     {

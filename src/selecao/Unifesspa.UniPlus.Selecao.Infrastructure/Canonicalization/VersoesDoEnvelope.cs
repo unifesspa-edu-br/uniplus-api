@@ -11,53 +11,30 @@ internal static class VersoesDoEnvelope
 
     internal const string Versao0065 = "0.0.65";
     internal const string Versao0066 = "0.0.66";
+    internal const string Versao0067 = "0.0.67";
 
-    internal static readonly string[] Reconhecidas = [Versao0059, Versao0060, Versao0061, Versao0062, Versao0063, Versao0064, Versao0065, Versao0066];
+    /// <summary>As versões que o sistema lê, da mais antiga à atual; a ordem diz a partir de qual cada parte existe.</summary>
+    internal static readonly string[] Reconhecidas = [Versao0059, Versao0060, Versao0061, Versao0062, Versao0063, Versao0064, Versao0065, Versao0066, Versao0067];
 
-    internal static bool GuardaAsDeclaracoesDaVersao0060(string versao) => versao switch
-    {
-        Versao0059 => false,
-        Versao0060 or Versao0061 or Versao0062 or Versao0063 or Versao0064 or Versao0065 or Versao0066 => true,
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
-    internal static bool AceitaOrdemDeclaradaDosFormularios(string versao) => versao switch
-    {
-        Versao0059 or Versao0060 => false,
-        Versao0061 or Versao0062 or Versao0063 or Versao0064 or Versao0065 or Versao0066 => true,
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
+    internal static bool GuardaAsDeclaracoesDaVersao0060(string versao) => ExisteDesde(Versao0060, versao);
 
-    internal static bool DeclaraPublicoDasEtapasEModalidadesDasBancas(string versao) => versao switch
-    {
-        Versao0059 or Versao0060 or Versao0061 => false,
-        Versao0062 or Versao0063 or Versao0064 or Versao0065 or Versao0066 => true,
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
-    internal static bool GuardaOsAssinantesDaFase(string versao) => versao switch
-    {
-        Versao0059 or Versao0060 or Versao0061 or Versao0062 => false,
-        Versao0063 or Versao0064 or Versao0065 or Versao0066 => true,
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
+    internal static bool AceitaOrdemDeclaradaDosFormularios(string versao) => ExisteDesde(Versao0061, versao);
 
-    internal static bool GuardaACoberturaDoCalendario(string versao) => versao switch
-    {
-        Versao0059 or Versao0060 or Versao0061 or Versao0062 or Versao0063 => false,
-        Versao0064 or Versao0065 or Versao0066 => true,
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
+    internal static bool DeclaraPublicoDasEtapasEModalidadesDasBancas(string versao) => ExisteDesde(Versao0062, versao);
 
-    internal static bool GuardaOPreenchimentoDasVagas(string versao) => versao switch
-    {
-        Versao0059 or Versao0060 or Versao0061 or Versao0062 or Versao0063 or Versao0064 => false,
-        Versao0065 or Versao0066 => true,
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
+    internal static bool GuardaOsAssinantesDaFase(string versao) => ExisteDesde(Versao0063, versao);
 
-    internal static bool DeclaraExigenciaDeEnvio(string versao) => versao switch
+    internal static bool GuardaACoberturaDoCalendario(string versao) => ExisteDesde(Versao0064, versao);
+
+    internal static bool GuardaOPreenchimentoDasVagas(string versao) => ExisteDesde(Versao0065, versao);
+
+    internal static bool DeclaraExigenciaDeEnvio(string versao) => ExisteDesde(Versao0066, versao);
+
+    internal static bool GuardaAUnidadeDasBancas(string versao) => ExisteDesde(Versao0067, versao);
+
+    private static bool ExisteDesde(string primeira, string versao)
     {
-        Versao0059 or Versao0060 or Versao0061 or Versao0062 or Versao0063 or Versao0064 or Versao0065 => false,
-        Versao0066 => true,
-        _ => throw new ArgumentOutOfRangeException(nameof(versao)),
-    };
+        int posicao = Array.IndexOf(Reconhecidas, versao);
+        return posicao < 0 ? throw new ArgumentOutOfRangeException(nameof(versao)) : posicao >= Array.IndexOf(Reconhecidas, primeira);
+    }
 }
