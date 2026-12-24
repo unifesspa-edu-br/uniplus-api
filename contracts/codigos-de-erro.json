@@ -5387,9 +5387,24 @@
       "titulo": "A chave local é inválida"
     },
     {
+      "codigo": "uniplus.selecao.classificacao.calculo_ausente",
+      "status": 422,
+      "titulo": "Classificação não calculada"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.calculo_defasado",
+      "status": 422,
+      "titulo": "Cálculo da classificação desatualizado"
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.calculo_local_nao_previsto",
       "status": 422,
       "titulo": "O edital não prevê o cálculo da classificação pelo sistema"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.calculo_nao_chegou_ao_fim",
+      "status": 422,
+      "titulo": "O cálculo da classificação não chegou ao fim"
     },
     {
       "codigo": "uniplus.selecao.classificacao.calculo_nao_encontrado",

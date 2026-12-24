@@ -10,9 +10,12 @@ internal static class SessaoEsperandoBloqueio
     private static readonly TimeSpan Limite = TimeSpan.FromSeconds(10);
 
     /// <summary>Espera até que uma sessão esteja esperando o bloqueio da linha pedida por <paramref name="trechoDoComando"/>.</summary>
-    public static async Task AguardarAsync(ProcessoSeletivoDbFixture fixture, string trechoDoComando)
+    public static Task AguardarAsync(ProcessoSeletivoDbFixture fixture, string trechoDoComando) =>
+        AguardarAsync(fixture.ConnectionString, trechoDoComando);
+
+    public static async Task AguardarAsync(string conexaoDoBanco, string trechoDoComando)
     {
-        await using NpgsqlConnection conexao = new(fixture.ConnectionString);
+        await using NpgsqlConnection conexao = new(conexaoDoBanco);
         await conexao.OpenAsync();
         await EsperaPorCondicao.AguardarAsync(_ => HaSessaoEsperandoAsync(conexao, trechoDoComando), Limite,
             () => Task.FromResult($"Nenhuma sessão esperou o bloqueio de '{trechoDoComando}' dentro de {Limite}."));

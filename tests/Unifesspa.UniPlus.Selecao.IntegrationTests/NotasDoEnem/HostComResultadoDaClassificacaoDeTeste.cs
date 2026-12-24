@@ -16,7 +16,6 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
-using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Cronograma;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Canonicalization;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
@@ -46,31 +45,13 @@ internal static class HostComResultadoDaClassificacaoDeTeste
         {
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(static _ => new CodecComResultado()));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IUnidadeDaFaseNaVersaoVigente>(
-                static escopo => new UnidadesComADoResultado(ActivatorUtilities.CreateInstance<UnidadeDaFaseNaVersaoVigente>(escopo))));
+                static escopo => new UnidadesComAFaseAcrescentada(ActivatorUtilities.CreateInstance<UnidadeDaFaseNaVersaoVigente>(escopo), Fase)));
             servicos.ConfigureWolverine(static opcoes =>
             {
                 opcoes.CodeGeneration.TypeLoadMode = TypeLoadMode.Dynamic;
                 opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IRegistroCodecsEnvelope>();
             });
         }));
-
-    // A unidade da fase é lida do texto gravado da versão, que não tem a fase acrescentada aqui: sem isto, ninguém poderia publicar o resultado.
-    private sealed class UnidadesComADoResultado(IUnidadeDaFaseNaVersaoVigente gravadas) : IUnidadeDaFaseNaVersaoVigente
-    {
-        public Task<UnidadeDaFase?> DoItemPrevistoAsync(Guid processoId, Guid itemPrevistoId, CancellationToken cancellationToken = default) =>
-            itemPrevistoId == Resultado.Id
-                ? Task.FromResult<UnidadeDaFase?>(new(Fase.Id, UnidadesDeTeste.Cga.OrigemId))
-                : gravadas.DoItemPrevistoAsync(processoId, itemPrevistoId, cancellationToken);
-
-        public Task<UnidadeDaFase?> DaFaseAsync(Guid processoId, Guid faseId, CancellationToken cancellationToken = default) =>
-            gravadas.DaFaseAsync(processoId, faseId, cancellationToken);
-
-        public Task<UnidadeDaFase?> DaEtapaAsync(Guid processoId, Guid etapaId, CancellationToken cancellationToken = default) =>
-            gravadas.DaEtapaAsync(processoId, etapaId, cancellationToken);
-
-        public Task<IReadOnlyList<FaseDaVersaoPublicada>> DoProcessoAsync(Guid processoId, CancellationToken cancellationToken = default) =>
-            gravadas.DoProcessoAsync(processoId, cancellationToken);
-    }
 
     private sealed class CodecComResultado : IRegistroCodecsEnvelope
     {

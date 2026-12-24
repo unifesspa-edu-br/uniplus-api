@@ -12,8 +12,8 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.PublicacoesComContexto;
 
 /// <summary>
-/// Um processo cujo preliminar da fase foi publicado pelo endpoint e ligado, direto no banco, a um cálculo da classificação: a
-/// publicação original ainda não faz essa ligação.
+/// Um processo cujo preliminar da fase foi publicado pelo endpoint e ligado, direto no banco, a um cálculo da classificação: o item
+/// deste cenário não divulga a classificação, então a publicação dele não faz essa ligação.
 /// </summary>
 internal sealed class ItemPublicadoComCalculo
 {

@@ -67,7 +67,7 @@ public sealed class CalculoRepetidoNaCorrecaoDoItemTests
         _ligacoesGravadas.Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A primeira publicação do item não grava cálculo nem o procura")]
+    [Fact(DisplayName = "A primeira publicação do item que não divulga a classificação não grava cálculo nem o procura")]
     public async Task PrimeiraPublicacao_NaoGravaLigacao()
     {
         await PublicarAsync(corrige: null);

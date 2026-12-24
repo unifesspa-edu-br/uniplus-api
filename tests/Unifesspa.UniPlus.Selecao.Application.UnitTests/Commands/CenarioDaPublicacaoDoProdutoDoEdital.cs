@@ -85,6 +85,9 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     public IUnitOfWork UnitOfWork { get; } = Substitute.For<IUnitOfWork>();
     public IPublicacoesDoCalculoRepository PublicacoesDoCalculo { get; } = Substitute.For<IPublicacoesDoCalculoRepository>();
 
+    /// <summary>O último cálculo da classificação; sem configurar, não há nenhum.</summary>
+    public ILeitorDoUltimoCalculoDaClassificacao UltimosCalculos { get; } = Substitute.For<ILeitorDoUltimoCalculoDaClassificacao>();
+
     // O que a versão publicada congelou do tipo do item; o catálogo vivo (Tipos) só diz que o tipo existe.
     public TipoDeAtoCongelado Congelado { get; set; } = new(Materia, Nome: "Nome do ato", UnicoPorObjeto: false, EhResultado: true, CongelaConfiguracao: false);
 
@@ -129,14 +132,19 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
         PublicarProdutoDoEditalCommand comando, TimeProvider? relogio = null, IResolvedorFusoInstitucional? fuso = null) =>
         PublicarProdutoDoEditalCommandHandler.Handle(
             comando, Processos, new AcessoAPublicacaoDaFase(Verificador, Fases),
-            new PreparacaoDaPublicacaoDoProdutoDoEdital(
-                new ConferenciaDoPedidoDoAto(
-                    new ConferenciaDoProcessoDivulgado(Processos, Divulgados),
-                    new LeituraDoInstanteDoComando(relogio ?? new RelogioFixo(Agora), fuso ?? new ResolvedorFusoDeTeste()),
-                    new ConferenciaDosDocumentosDoAto(Documentos, Atos)),
-                Conferencia(),
-                new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens()), PublicacoesDoCalculo),
-            new PublicacaoDoAtoDoProcesso(Atos, Prazos, PublicacoesDoCalculo, Registro, UnitOfWork), CancellationToken.None);
+            Preparacao(relogio, fuso), Publicacao(), CancellationToken.None);
+
+    internal PreparacaoDaPublicacaoDoProdutoDoEdital Preparacao(TimeProvider? relogio = null, IResolvedorFusoInstitucional? fuso = null) =>
+        new(new ConferenciaDoPedidoDoAto(
+                new ConferenciaDoProcessoDivulgado(Processos, Divulgados),
+                new LeituraDoInstanteDoComando(relogio ?? new RelogioFixo(Agora), fuso ?? new ResolvedorFusoDeTeste()),
+                new ConferenciaDosDocumentosDoAto(Documentos, Atos)),
+            Conferencia(),
+            new ConferenciaDoCalculoNaPublicacao(UltimosCalculos, comparacao: null!),
+            new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens()),
+            PublicacoesDoCalculo);
+
+    internal PublicacaoDoAtoDoProcesso Publicacao() => new(Atos, Prazos, PublicacoesDoCalculo, Registro, UnitOfWork);
 
     public ConferenciaDoProdutoDoEdital Conferencia() =>
         new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new ConferenciaDoTipoDeAto(Tipos),
@@ -183,6 +191,10 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
 
     internal static FaseCronograma FaseDaOrigem(Guid origem, string codigo, int ordem, RegraRecursoFase? recurso, params ProdutoDaFase[] produtos) =>
         CriarFase(origem, codigo, ordem, UnidadesDeTeste.Ceps, new PublicacoesDaFase(produtos, recurso));
+
+    /// <summary>A fase que decide a classificação e divulga os itens dados.</summary>
+    internal static FaseCronograma FaseDaClassificacao(RegraRecursoFase? recurso, params ProdutoDaFase[] produtos) =>
+        CriarFase(Guid.CreateVersion7(), "RESULTADO", 1, UnidadesDeTeste.Ceps, new PublicacoesDaFase(produtos, recurso, ["CLASSIFICACAO"], null));
 
     private static FaseCronograma CriarFase(
         Guid origem, string codigo, int ordem, UnidadeResponsavelSnapshot unidade, PublicacoesDaFase publicacoes) =>

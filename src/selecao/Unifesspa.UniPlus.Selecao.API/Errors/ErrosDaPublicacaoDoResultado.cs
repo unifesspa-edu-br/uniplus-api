@@ -1,0 +1,20 @@
+namespace Unifesspa.UniPlus.Selecao.API.Errors;
+
+using Microsoft.AspNetCore.Http;
+
+using Unifesspa.UniPlus.Infrastructure.Core.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+
+/// <summary>O que impede publicar o resultado de um item do edital a partir do cálculo da classificação.</summary>
+internal static class ErrosDaPublicacaoDoResultado
+{
+    internal static IEnumerable<KeyValuePair<string, DomainErrorMapping>> Mapeamentos() =>
+    [
+        Impedida(PublicacaoDoResultadoErrorCodes.CalculoAusente, "Classificação não calculada"),
+        Impedida(PublicacaoDoResultadoErrorCodes.CalculoDesatualizado, "Cálculo da classificação desatualizado"),
+        Impedida(PublicacaoDoResultadoErrorCodes.CalculoNaoChegouAoFim, "O cálculo da classificação não chegou ao fim"),
+    ];
+
+    private static KeyValuePair<string, DomainErrorMapping> Impedida(string codigo, string titulo) =>
+        new(codigo, new(StatusCodes.Status422UnprocessableEntity, codigo, titulo));
+}

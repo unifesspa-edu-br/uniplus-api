@@ -109,7 +109,7 @@ public sealed class PublicacaoDoAtoDoProcesso(
         {
             await atoDoProcessoRepository.AdicionarAsync(registrado.Value!, cancellationToken).ConfigureAwait(false);
             AbrirPrazo(ato.Prazo, registrado.Value!);
-            RepetirCalculo(ato.CalculoDoAtoCorrigido, registrado.Value!);
+            LigarAoCalculo(ato, registrado.Value!);
         }
 
         return registrado;
@@ -123,11 +123,16 @@ public sealed class PublicacaoDoAtoDoProcesso(
         }
     }
 
-    private void RepetirCalculo(PublicacaoDoCalculo? doAtoCorrigido, AtoDoProcesso correcao)
+    private void LigarAoCalculo(AtoAPublicar ato, AtoDoProcesso registrado)
     {
-        if (doAtoCorrigido is not null)
+        if (ato.Calculo is { } calculo)
         {
-            publicacoesDoCalculo.Adicionar(PublicacaoDoCalculo.Repetir(correcao, doAtoCorrigido));
+            publicacoesDoCalculo.Adicionar(PublicacaoDoCalculo.Registrar(registrado, calculo.CalculoId, calculo.Item));
+        }
+
+        if (ato.CalculoDoAtoCorrigido is { } doAtoCorrigido)
+        {
+            publicacoesDoCalculo.Adicionar(PublicacaoDoCalculo.Repetir(registrado, doAtoCorrigido));
         }
     }
 
