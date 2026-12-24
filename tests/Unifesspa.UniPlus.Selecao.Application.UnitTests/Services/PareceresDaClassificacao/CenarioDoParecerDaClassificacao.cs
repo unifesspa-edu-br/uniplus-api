@@ -187,7 +187,7 @@ internal sealed class CenarioDoParecerDaClassificacao
     internal DisponibilidadeDasInscricoes Disponibilidade() =>
         new(new(Inscricoes), new(Substitute.For<IComprovanteDaInscricaoRepository>()));
 
-    internal ConferenciaDoCalculoDaBanca ConferenciaDoCalculoDaBanca() => new(Calculos, Ultimos);
+    internal ConferenciaDoCalculoDaBanca ConferenciaDoCalculoDaBanca() => new(Calculos, Ultimos, Ocorrencias());
 
     internal LeituraDaOcorrenciaDoItem Ocorrencias() => new(
         new LeituraDosCiclosDosItens(_produtos.Atos, new DeclaracoesDeCicloNovoDasVersoes(_produtos.Processos, _produtos.Codecs)));

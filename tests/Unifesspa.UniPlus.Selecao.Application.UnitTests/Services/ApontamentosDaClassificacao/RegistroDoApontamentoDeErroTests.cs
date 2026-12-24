@@ -55,6 +55,17 @@ public sealed class RegistroDoApontamentoDeErroTests
             resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(ApontamentoDaClassificacaoErrorCodes.ResultadoJaPublicado);
     }
 
+    [Fact(DisplayName = "Publicado o resultado, a recusa sai junto com a da pessoa")]
+    public async Task RegistrarAsync_PublicadoEPessoaForaDoCalculo_AsDuasRecusas()
+    {
+        CenarioDoApontamento c = await CriarAsync();
+        c.Banca.Publicar(c.Banca.Calculo.ItemDoEdital);
+
+        await DeveRecusarAsync(c, c.Comando(c.NoCurso(ForaDoCalculo)),
+            (null, ApontamentoDaClassificacaoErrorCodes.ResultadoJaPublicado),
+            ("inscricaoId", ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel));
+    }
+
     [Fact(DisplayName = "Se a publicação do item não se lê, o apontamento é recusado em vez de tratar como não publicado")]
     public async Task RegistrarAsync_PublicacaoIlegivel_Recusa()
     {

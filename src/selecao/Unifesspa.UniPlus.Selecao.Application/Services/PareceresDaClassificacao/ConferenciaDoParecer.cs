@@ -29,6 +29,8 @@ internal sealed class ConferenciaDoParecer(DisponibilidadeDasInscricoes disponib
         CalculoConferidoPelaBanca calculo = await conferenciaDoCalculo.ConferirAsync(command, versao, alcancadas, ct).ConfigureAwait(false);
         (SentidoDoMotivo? sentido, IReadOnlyList<FieldError> doMotivo) = await ConferirMotivoAsync(command, versao, calculo.Lugar, ct).ConfigureAwait(false);
         List<FieldError> recusas = [.. calculo.Recusas, .. doMotivo];
+        if (calculo.Calculo is not null)
+            recusas.AddRange(await conferenciaDoCalculo.RecusasDaPublicacaoAsync(calculo.Calculo, versao, ct).ConfigureAwait(false));
         if (calculo.Recusas.Count > 0 || calculo.Calculo is null)
             return new(null, new Dictionary<Guid, ParecerVigente>(), recusas);
         PessoasConferidas pessoas = await conferenciaDasPessoas.ConferirAsync(command.Pedido, calculo.Calculo, sentido, ct).ConfigureAwait(false);

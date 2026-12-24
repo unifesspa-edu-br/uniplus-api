@@ -11,6 +11,9 @@ public static class ErrosDeParecerDaInscricao
     public static readonly DomainError InscricaoNaoDisponivel = new(
         ParecerDaInscricaoErrorCodes.InscricaoNaoDisponivel, "A inscrição não está disponível para este parecer.");
 
+    public static readonly DomainError ResultadoJaPublicado = new(
+        ParecerDaInscricaoErrorCodes.ResultadoJaPublicado, "O resultado desta etapa já foi publicado e não aceita novo parecer.");
+
     public static Result<DateTimeOffset> ConverterInicioPorRegistro(Result<DateTimeOffset> resultado)
     {
         ArgumentNullException.ThrowIfNull(resultado);
