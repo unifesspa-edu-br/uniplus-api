@@ -76,7 +76,15 @@ internal static class ProjecaoDosProdutosPrevistos
 
     /// <summary>Os itens que publicam o resultado preliminar da classificação, de fase ou de etapa.</summary>
     internal static IReadOnlyList<IdentidadeDoItemDoEdital> PreliminaresDaClassificacao(ConfiguracaoPublicada configuracaoPublicada) =>
-        [.. Declarados(configuracaoPublicada).Where(static produto => produto is { DecideClassificacao: true, Papel: PapelDaPublicacaoPrevista.Preliminar })
+        ResultadosDaClassificacao(configuracaoPublicada, PapelDaPublicacaoPrevista.Preliminar);
+
+    /// <summary>Os itens que publicam o resultado definitivo da classificação, de fase ou de etapa.</summary>
+    internal static IReadOnlyList<IdentidadeDoItemDoEdital> DefinitivosDaClassificacao(ConfiguracaoPublicada configuracaoPublicada) =>
+        ResultadosDaClassificacao(configuracaoPublicada, PapelDaPublicacaoPrevista.Definitivo);
+
+    private static IReadOnlyList<IdentidadeDoItemDoEdital> ResultadosDaClassificacao(
+        ConfiguracaoPublicada configuracaoPublicada, PapelDaPublicacaoPrevista papel) =>
+        [.. Declarados(configuracaoPublicada).Where(produto => produto.DecideClassificacao && produto.Papel == papel)
             .Select(static produto => produto.Item)];
 
     /// <summary>Os itens que a lista mostra a quem tem este alcance.</summary>
