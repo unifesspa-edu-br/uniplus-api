@@ -5,7 +5,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
 
-/// <summary>Confere mudanças em bancas e na responsabilidade por produtos de fases iniciadas.</summary>
+/// <summary>Confere mudanças em bancas, na unidade que cuida delas e na responsabilidade por produtos de fases iniciadas.</summary>
 public static class ConferenciaDasBancasEmFaseIniciada
 {
     public static IReadOnlyList<FieldError> Conferir(AlteracoesDoDocumento alteracoes, AndamentoDasFases andamento, IReadOnlyList<BancaRetirada>? retiradas = null)
@@ -35,8 +35,12 @@ public static class ConferenciaDasBancasEmFaseIniciada
     {
         if (MudancaDaBancaMantida.De(alteracao) is { } banca) return Recusa(banca, andamento);
         if (MudancaDaBancaResponsavelDoProduto.De(alteracao) is { } produto) return Recusa(produto, andamento);
-        return null;
+        return AlteracoesAceitasNaRetificacao.UnidadeDasBancasDaEtapa(alteracao) ? RecusaDaUnidade(alteracao, andamento) : null;
     }
+
+    private static FieldError? RecusaDaUnidade(AlteracoesDoDocumento.Alteracao alteracao, AndamentoDasFases andamento) =>
+        RecusaDaFase(FaseDoLugar(LugarDaBanca.Etapa, alteracao.Chave!, andamento), andamento, alteracao.Ponteiro,
+            fase => $"A fase {fase.Citacao} já começou, e a unidade que cuida das bancas da etapa não muda.");
 
     private static FieldError? Recusa(MudancaDaBancaResponsavelDoProduto mudanca, AndamentoDasFases andamento)
     {
