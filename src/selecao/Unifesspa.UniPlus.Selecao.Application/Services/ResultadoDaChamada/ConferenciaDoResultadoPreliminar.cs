@@ -12,13 +12,14 @@ using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>
-/// O que quem publica confere antes do resultado de uma chamada: quantas avaliações cada banca concluiu, quantas pessoas não concluíram o envio e o
-/// prazo de recurso que a publicação abriria. Só quantidades: nenhum dado de pessoa sai daqui. O número de consultas ao banco não muda com
-/// o de pessoas. Não confere acesso: quem chama já autorizou.
+/// O que quem publica confere antes do resultado de uma chamada: quantas avaliações cada banca concluiu, quantas pessoas não concluíram o envio,
+/// quantas ainda esperam ir às bancas e o prazo de recurso que a publicação abriria. Só quantidades: nenhum dado de pessoa sai daqui. O
+/// número de consultas ao banco não muda com o de pessoas, só com o de modalidades em que foram convocadas. Não confere acesso: quem chama já
+/// autorizou.
 /// </summary>
 public sealed class ConferenciaDoResultadoPreliminar(
     LocalizacaoDaChamada localizacao, LeituraDosCiclosDosItens leituraDosCiclos, IAvaliacoesDaConvocacaoRepository avaliacoes,
-    EnvioDosConvocados envios, PrazoPrevistoDoRecurso prazos, IVerificadorDeAcesso verificador)
+    EnvioDosConvocados envios, EncaminhamentoDosConvocados encaminhamentos, PrazoPrevistoDoRecurso prazos, IVerificadorDeAcesso verificador)
 {
     public async Task<Result<ConferenciaDoResultadoPreliminarDto>> ObterAsync(
         ObterResultadoPreliminarDaChamadaQuery pedido, CancellationToken cancellationToken)
@@ -43,18 +44,22 @@ public sealed class ConferenciaDoResultadoPreliminar(
             .LerAsync(chamada.Origem.ProcessoId, chamada.Origem.NumeroDaVersaoVigente, cancellationToken).ConfigureAwait(false);
 
         if (ciclos.IsFailure) return Falha(ciclos.Error!);
-        Contagens contagens = await ContarAsync(chamada, envio.Value!, cancellationToken).ConfigureAwait(false);
-        return Result<ConferenciaDoResultadoPreliminarDto>.Success(
-            Montar(chamada, envio.Value!, ciclos.Value!, contagens) with { PrazoPrevisto = prazo.Value });
+        Result<Contagens> contagens = await ContarAsync(chamada, envio.Value!, cancellationToken).ConfigureAwait(false);
+        return contagens.IsFailure ? Falha(contagens.Error!) : Result<ConferenciaDoResultadoPreliminarDto>.Success(
+            Montar(chamada, envio.Value!, ciclos.Value!, contagens.Value!) with { PrazoPrevisto = prazo.Value });
     }
 
-    private async Task<Contagens> ContarAsync(ChamadaLocalizada chamada, FormulariosDaChamada envio, CancellationToken cancellationToken)
+    private async Task<Result<Contagens>> ContarAsync(ChamadaLocalizada chamada, FormulariosDaChamada envio, CancellationToken cancellationToken)
     {
-        IReadOnlyList<AvaliacoesDaBanca> porBanca = await avaliacoes.ContarPorBancaAsync(chamada.Avaliada, cancellationToken).ConfigureAwait(false);
         IReadOnlySet<Guid>? semEnvio = await envios
             .SemEnvioAsync(chamada, envio, chamada.InscricoesConvocadas, cancellationToken).ConfigureAwait(false);
+        Result<AguardamEncaminhamentoDto?> aguardam = await encaminhamentos.ContarAsync(chamada, semEnvio, cancellationToken).ConfigureAwait(false);
+        if (aguardam.IsFailure) return Result<Contagens>.Failure(aguardam.Error!);
 
-        return new(porBanca, semEnvio?.Count, await PodeVerPessoasAsync(chamada.Origem, cancellationToken).ConfigureAwait(false));
+        IReadOnlyList<AvaliacoesDaBanca> porBanca = await avaliacoes.ContarPorBancaAsync(chamada.Avaliada, cancellationToken).ConfigureAwait(false);
+
+        return Result<Contagens>.Success(new(
+            porBanca, semEnvio?.Count, aguardam.Value, await PodeVerPessoasAsync(chamada.Origem, cancellationToken).ConfigureAwait(false)));
     }
 
     private static ConferenciaDoResultadoPreliminarDto Montar(
@@ -70,6 +75,7 @@ public sealed class ConferenciaDoResultadoPreliminar(
             chamada.InscricoesConvocadas.Count, contagens.ContaPodeVerPessoas)
         {
             SemEnvio = contagens.SemEnvio,
+            AguardamEncaminhamento = contagens.AguardamEncaminhamento,
         };
     }
 
@@ -83,5 +89,6 @@ public sealed class ConferenciaDoResultadoPreliminar(
     private static Result<ConferenciaDoResultadoPreliminarDto> Falha(DomainError erro) =>
         Result<ConferenciaDoResultadoPreliminarDto>.Failure(erro);
 
-    private sealed record Contagens(IReadOnlyList<AvaliacoesDaBanca> PorBanca, int? SemEnvio, bool ContaPodeVerPessoas);
+    private sealed record Contagens(
+        IReadOnlyList<AvaliacoesDaBanca> PorBanca, int? SemEnvio, AguardamEncaminhamentoDto? AguardamEncaminhamento, bool ContaPodeVerPessoas);
 }

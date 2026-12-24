@@ -24,6 +24,9 @@ using static ResultadoDaChamadaNoHostDeTeste;
 [Trait("Category", "Integration")]
 public sealed class ResultadoPreliminarDaChamadaEndpointTests(CascadingFixture fixture) : IAsyncLifetime
 {
+    // O processo não oferta esta modalidade, e nenhuma banca dele a atende.
+    private const string SemBanca = "LI_EP";
+
     private ResultadoDaChamadaNoHostDeTeste _host = null!;
 
     public async Task InitializeAsync() => _host = await CriarAsync(fixture);
@@ -33,7 +36,7 @@ public sealed class ResultadoPreliminarDaChamadaEndpointTests(CascadingFixture f
     [Fact(DisplayName = "Quem publica na unidade da fase recebe as contagens da chamada, sem cache e sem nenhum dado de pessoa")]
     public async Task Get_ComPermissaoNaFase_200()
     {
-        ConvocadosDaChamadaDeTeste convocados = await ConvocarComUmEnvioAsync(numero: 1, pessoas: 2);
+        ConvocadosDaChamadaDeTeste convocados = await ConvocarAsync(numero: 1, pessoas: 3, comEnvio: 2, encaminhadas: 1);
 
         using HttpResponseMessage resposta = await _host.ObterAsync(PublicaNoCga, _host.Rota(convocados.Chamada.Id));
 
@@ -44,9 +47,22 @@ public sealed class ResultadoPreliminarDaChamadaEndpointTests(CascadingFixture f
         JsonElement corpo = JsonSerializer.Deserialize<JsonElement>(texto);
         corpo.EnumerateObject().Select(static campo => campo.Name).Should().BeEquivalentTo(
             "chamadaId", "chamadaNumero", "faseNome", "ciclo", "fimDoEnvio", "produto", "politicaDeDivulgacao", "bancas", "totalDePessoas",
-            "semEnvio", "contaPodeVerPessoas", "prazoPrevisto");
+            "semEnvio", "aguardamEncaminhamento", "contaPodeVerPessoas", "prazoPrevisto");
         ConferirContagens(corpo);
         texto.Should().NotContainAny(convocados.Pessoas.SelectMany(static pessoa => new[] { pessoa.NumeroInscricao, pessoa.InscricaoId.ToString() }));
+    }
+
+    [Fact(DisplayName = "Quem enviou e não tem banca para a modalidade conta como não determinado, sem que a resposta diga a causa nem a modalidade")]
+    public async Task Get_ModalidadeSemBanca_NaoDeterminadoSemCausa()
+    {
+        ConvocadosDaChamadaDeTeste convocados = await ConvocarAsync(numero: 1, pessoas: 2, comEnvio: 2, modalidade: SemBanca);
+
+        using HttpResponseMessage resposta = await _host.ObterAsync(PublicaNoCga, _host.Rota(convocados.Chamada.Id));
+
+        string texto = await resposta.Content.ReadAsStringAsync();
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK, texto);
+        ConferirAguardam(JsonSerializer.Deserialize<JsonElement>(texto), esperandoBanca: 0, naoDeterminado: 2);
+        texto.Should().NotContain(SemBanca);
     }
 
     [Fact(DisplayName = "Sem permissão, fase, chamada ou produto inexistente e chamada excluída dão a mesma recusa")]
@@ -97,14 +113,14 @@ public sealed class ResultadoPreliminarDaChamadaEndpointTests(CascadingFixture f
         resposta.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    [Fact(DisplayName = "O número de consultas ao banco é o mesmo com uma ou com cinco pessoas convocadas")]
+    [Fact(DisplayName = "O número de consultas ao banco é o mesmo com uma ou com cinco pessoas da mesma modalidade que esperam ir à banca")]
     public async Task Get_MaisPessoas_MesmoNumeroDeConsultas()
     {
         ContadorDeConsultas contador = new();
         await using WebApplicationFactory<HostAssemblyMarker> comContador = _host.HostComContador(contador);
         using HttpClient cliente = comContador.CreateClient();
-        ConvocadosDaChamadaDeTeste umaPessoa = await ConvocarComUmEnvioAsync(numero: 1, pessoas: 1);
-        ConvocadosDaChamadaDeTeste cincoPessoas = await ConvocarComUmEnvioAsync(numero: 2, pessoas: 5);
+        ConvocadosDaChamadaDeTeste umaPessoa = await ConvocarAsync(numero: 1, pessoas: 1, comEnvio: 1);
+        ConvocadosDaChamadaDeTeste cincoPessoas = await ConvocarAsync(numero: 2, pessoas: 5, comEnvio: 5);
         // O primeiro pedido prepara o que o host guarda em memória; só os seguintes se comparam.
         await ContarAsync(cliente, contador, umaPessoa.Chamada, pessoas: 1);
 
@@ -119,14 +135,15 @@ public sealed class ResultadoPreliminarDaChamadaEndpointTests(CascadingFixture f
     {
         int antes = contador.Consultas;
         using HttpResponseMessage resposta = await ObterAsync(cliente, PublicaNoCga, _host.Rota(chamada.Id));
-        (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalDePessoas").GetInt32().Should().Be(pessoas);
+        ConferirAguardam(await resposta.Content.ReadFromJsonAsync<JsonElement>(), esperandoBanca: pessoas, naoDeterminado: 0);
         return contador.Consultas - antes;
     }
 
     private void ConferirContagens(JsonElement corpo)
     {
-        corpo.GetProperty("totalDePessoas").GetInt32().Should().Be(2);
+        corpo.GetProperty("totalDePessoas").GetInt32().Should().Be(3);
         corpo.GetProperty("semEnvio").GetInt32().Should().Be(1);
+        ConferirAguardam(corpo, esperandoBanca: 1, naoDeterminado: 0);
         corpo.GetProperty("contaPodeVerPessoas").GetBoolean().Should().BeFalse();
         corpo.GetProperty("politicaDeDivulgacao").GetProperty("numeroDaVersao").GetInt32().Should().Be(1);
         JsonElement banca = corpo.GetProperty("bancas").EnumerateArray().Should().ContainSingle().Subject;
@@ -136,13 +153,27 @@ public sealed class ResultadoPreliminarDaChamadaEndpointTests(CascadingFixture f
         banca.GetProperty("faltam").GetInt32().Should().Be(1);
     }
 
+    private static void ConferirAguardam(JsonElement corpo, int esperandoBanca, int naoDeterminado) =>
+        corpo.GetProperty("aguardamEncaminhamento").EnumerateObject().Select(static campo => (campo.Name, campo.Value.GetInt32()))
+            .Should().Equal(("esperandoBanca", esperandoBanca), ("naoDeterminado", naoDeterminado));
+
     private Guid BancaDocumental => _host.Fase.BancasRequeridas.Single(static banca => banca.Tipo.Codigo == TipoDeBanca.AnaliseDocumental).Id;
 
-    private Task<ConvocadosDaChamadaDeTeste> ConvocarComUmEnvioAsync(int numero, int pessoas) => _host.NoBancoAsync(async db =>
+    // As primeiras pessoas, na ordem do número, enviaram e foram à banca, conforme as quantidades pedidas.
+    private Task<ConvocadosDaChamadaDeTeste> ConvocarAsync(
+        int numero, int pessoas, int comEnvio, int encaminhadas = 0, string modalidade = ConvocadosDaChamadaDeTeste.Ampla) => _host.NoBancoAsync(async db =>
     {
-        ConvocadosDaChamadaDeTeste convocados = await ConvocadosDaChamadaDeTeste.ConvocarAsync(db, _host.Processo, numero, pessoas);
-        await convocados.EnviarAsync(convocados.Pessoas[0]);
-        await convocados.EncaminharAsync(convocados.Pessoas[0], BancaDocumental);
+        ConvocadosDaChamadaDeTeste convocados = await ConvocadosDaChamadaDeTeste.ConvocarAsync(db, _host.Processo, numero, pessoas, modalidade);
+        foreach (ConvocadoDeTeste convocado in convocados.Pessoas.Take(comEnvio))
+        {
+            await convocados.EnviarAsync(convocado);
+        }
+
+        foreach (ConvocadoDeTeste convocado in convocados.Pessoas.Take(encaminhadas))
+        {
+            await convocados.EncaminharAsync(convocado, BancaDocumental);
+        }
+
         return convocados;
     });
 

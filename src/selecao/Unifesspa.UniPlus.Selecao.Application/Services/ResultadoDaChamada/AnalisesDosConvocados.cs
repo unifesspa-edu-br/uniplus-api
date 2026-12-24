@@ -27,7 +27,7 @@ public sealed class AnalisesDosConvocados(IAvaliacoesDaConvocacaoRepository aval
     internal async Task<Result<ILookup<Guid, AnaliseDoConvocado>>> ListarAsync(
         ChamadaLocalizada chamada, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
     {
-        LugarQueRecebeConvocados[] lugares = LugaresDoResultado(chamada);
+        LugarQueRecebeConvocados[] lugares = chamada.Item.LugaresDoResultado();
         Dictionary<(Guid, Guid), Guid?> pareceres = (await avaliacoes
                 .ListarDasInscricoesAsync(chamada.Avaliada, inscricaoIds, cancellationToken).ConfigureAwait(false))
             .ToDictionary(static feita => (feita.ConvocacaoId, feita.PrimeiraBancaDaAnaliseId), static feita => feita.ParecerVigenteId);
@@ -41,15 +41,6 @@ public sealed class AnalisesDosConvocados(IAvaliacoesDaConvocacaoRepository aval
         }
 
         return Result<ILookup<Guid, AnaliseDoConvocado>>.Success(analises.ToLookup(static analise => analise.InscricaoId));
-    }
-
-    // A análise que não julga o mérito, como a que só confere e pede reenvio, e a de outra etapa ficam fora do resultado.
-    private static LugarQueRecebeConvocados[] LugaresDoResultado(ChamadaLocalizada chamada)
-    {
-        HashSet<Guid> deMerito = [.. chamada.Produto.BancasDeMeritoIds];
-        return [.. LugarQueRecebeConvocados.Da(chamada.Item.Fase, chamada.Versao.Lida.Configuracao)
-            .Select(lugar => lugar with { Analises = [.. lugar.Analises.Where(analise => analise.Bancas.Any(banca => deMerito.Contains(banca.Id)))] })
-            .Where(static lugar => lugar.Analises.Count > 0)];
     }
 
     private static IEnumerable<IGrouping<string, ConvocacaoView>> PorModalidade(ChamadaLocalizada chamada, IReadOnlyCollection<Guid> inscricaoIds)

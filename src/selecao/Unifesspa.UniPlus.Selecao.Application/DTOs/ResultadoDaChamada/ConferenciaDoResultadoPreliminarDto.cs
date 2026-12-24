@@ -26,10 +26,22 @@ public sealed record ConferenciaDoResultadoPreliminarDto(
     [Description("Quantas pessoas não enviaram todos os formulários obrigatórios da chamada. Quem os enviou em outra convocação não conta. Só vem depois do fim do envio.")]
     public int? SemEnvio { get; init; }
 
+    /// <summary>Quantas pessoas concluíram o envio e ainda não foram a todas as bancas; só existe depois do fim dele.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [Description("Quantas pessoas enviaram todos os formulários obrigatórios e ainda não foram a todas as bancas que devem avaliá-las. Só vem depois do fim do envio.")]
+    public AguardamEncaminhamentoDto? AguardamEncaminhamento { get; init; }
+
     /// <summary>O prazo de recurso que a publicação abriria agora.</summary>
     [Description("O prazo de recurso que a publicação abriria se fosse feita agora; nulo quando não cabe recurso ou quando o calendário da versão não cobre o prazo.")]
     public PrazoPrevistoDoRecursoDto? PrazoPrevisto { get; init; }
 }
+
+/// <summary>Quantas pessoas ainda não foram a todas as bancas; cada pessoa entra em uma só das contagens.</summary>
+public sealed record AguardamEncaminhamentoDto(
+    [property: Description("Pessoas que ainda vão a alguma banca prevista no edital: o sistema as encaminha quando a banca estiver pronta, ou alguém indica a banca.")]
+    int EsperandoBanca,
+    [property: Description("Pessoas para as quais não se sabe a que banca enviar, porque os dados da inscrição não bastam ou porque o edital não tem banca para a modalidade delas. Esperar não resolve: a unidade precisa corrigir a causa.")]
+    int NaoDeterminado);
 
 /// <summary>A política de divulgação da versão do edital que a chamada segue.</summary>
 public sealed record PoliticaDeDivulgacaoDoResultadoDto(

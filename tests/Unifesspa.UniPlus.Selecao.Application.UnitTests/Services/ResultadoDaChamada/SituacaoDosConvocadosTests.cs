@@ -155,6 +155,29 @@ public sealed class SituacaoDosConvocadosTests
         dto.Analises.Should().BeEmpty();
     }
 
+    [Fact(DisplayName = "Quem o edital deixa fora de toda análise do resultado está avaliado e não aguarda encaminhamento")]
+    public async Task Produto_ForaDeTodaAnalise_AvaliadoENaoAguarda()
+    {
+        _cenario.QueEnviou(_chamada, SemHeteroidentificacao);
+
+        PessoaDoResultadoPreliminarDto dto = await ObterAsync(_chamada, _etapa.Produtos.Single().Id);
+
+        dto.Participacao!.Codigo.Should().Be(ParticipacaoNoResultadoPreliminar.Avaliada.Codigo());
+        dto.Analises.Should().BeEmpty();
+        (await AguardamAsync(_etapa.Produtos.Single().Id)).Should().Be(new AguardamEncaminhamentoDto(0, 0));
+    }
+
+    [Fact(DisplayName = "Quem deve passar por análise e só enviou em outra convocação está pendente e conta como quem aguarda encaminhamento")]
+    public async Task Pessoa_EnvioSoEmOutraConvocacao_PendenteEAguarda()
+    {
+        _cenario.Chamadas.Convocar(_chamada, modalidade: SemHeteroidentificacao);
+        _cenario.Chamadas.Enviar(_cenario.Chamadas.Convocados.Single().InscricaoId, Guid.CreateVersion7());
+
+        await ConferirPendenteAsync(SituacaoDaAnaliseDaPessoa.Pendente);
+        AguardamEncaminhamentoDto aguardam = await AguardamAsync(_habilitacao.Produtos.Single().Id);
+        (aguardam.EsperandoBanca + aguardam.NaoDeterminado).Should().Be(1);
+    }
+
     [Fact(DisplayName = "A retificação posterior não muda as análises que o resultado da chamada espera")]
     public async Task Retificacao_Posterior_NaoMudaAsAnalises()
     {
@@ -184,6 +207,10 @@ public sealed class SituacaoDosConvocadosTests
     }
 
     private LugarDaDecisao DaFase => LugarDaDecisao.DaFase(_habilitacao.TipoFaseOrigemId);
+
+    private async Task<AguardamEncaminhamentoDto> AguardamAsync(Guid produtoId) =>
+        (await _cenario.Chamadas.Conferencia().ObterAsync(
+            new(_cenario.Chamadas.ProcessoId, _habilitacao.Id, _chamada.ChamadaId, produtoId), CancellationToken.None)).Value!.AguardamEncaminhamento!;
 
     private ChamadaPublicadaView ChamarCom(PredicadoDnf publicoDaEtapa)
     {
