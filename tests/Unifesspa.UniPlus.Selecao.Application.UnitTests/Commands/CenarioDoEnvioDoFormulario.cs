@@ -55,7 +55,9 @@ internal sealed class CenarioDoEnvioDoFormulario
 
     internal IReadOnlyList<ComprovantesDoFormularioNaConvocacao> Emitidos { get; set; } = [];
 
-    internal Task<Result<EnvioRegistrado>> EnviarAsync() => EnviarFormularioDaConvocacaoCommandHandler.Handle(
+    internal async Task<Result<EnvioRegistrado>> EnviarAsync() => (await EnviarComMensagensAsync()).Resposta;
+
+    internal Task<(Result<EnvioRegistrado> Resposta, IEnumerable<object> Mensagens)> EnviarComMensagensAsync() => EnviarFormularioDaConvocacaoCommandHandler.Handle(
         new(Convocacao.ProcessoId, new(Convocacao.ConvocacaoPedida, Convocacao.FormularioPedido), Convocacao.Recebido, Convocacao.Precondicao),
         Convocacao.Processos, Convocacao.Acesso(), Envio(), Convocacao.Usuario, Convocacao.UnidadeDeTrabalho, CancellationToken.None);
 

@@ -12,6 +12,7 @@ using NSubstitute.ExceptionExtensions;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
@@ -152,6 +153,26 @@ public sealed class EnviarFormularioDaConvocacaoCommandHandlerTests
 
         recusas[0].Should().Be(PreenchimentoDaConvocacaoErrorCodes.EnviadoEmOutraConvocacao);
         recusas.Should().HaveCountGreaterThan(1);
+    }
+
+    [Fact(DisplayName = "O envio confirmado, e cada reenvio, pede o encaminhamento da convocação às bancas")]
+    public async Task Handle_EnvioConfirmado_PedeOEncaminhamento()
+    {
+        EncaminharConvocacaoAsBancas pedido = new(Convocacao.ProcessoId, Convocacao.InscricaoId, Convocacao.ConvocacaoId);
+
+        (await _cenario.EnviarComMensagensAsync()).Mensagens.Should().Equal(pedido);
+        Convocacao.EnviadoNesta = true;
+        (await _cenario.EnviarComMensagensAsync()).Mensagens.Should().Equal(pedido);
+    }
+
+    [Fact(DisplayName = "O envio recusado ou que não se confirma não pede encaminhamento")]
+    public async Task Handle_EnvioNaoConfirmado_NaoPedeEncaminhamento()
+    {
+        Convocacao.UnidadeDeTrabalho.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new DbUpdateConcurrencyException());
+        (await _cenario.EnviarComMensagensAsync()).Mensagens.Should().BeEmpty();
+
+        Convocacao.Agora = Fim.AddDays(1);
+        (await _cenario.EnviarComMensagensAsync()).Mensagens.Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Quem perde a corrida pela revisão é recusado com conflito, sem gravar")]
