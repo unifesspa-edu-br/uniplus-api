@@ -446,3 +446,19 @@ Nas ações sobre as bancas de uma etapa, a unidade é a definida na [ADR-0159](
 **Decisão.** O item 8 da emenda de 24/12/2026 sobre o que as bancas da habilitação veem passa a ser: «Quem tem a permissão de indicar a banca, na unidade que cuida dela, vê a relação das pessoas de cada análise, inclusive de quem ainda não concluiu o envio: número da inscrição, nome, modalidade, curso, cidade do local de oferta, chamada, situação e a banca de cada uma. Para quem não pode ser encaminhado por faltar um dado na inscrição, vê esse motivo, sem o dado que falta. A relação tem busca por nome ou número. Na avaliação biopsicossocial, a relação mostra também as deficiências informadas na inscrição, de todas as pessoas dela, com filtro por deficiência. O CID e os laudos não abrem para quem só indica a banca. Não vê outro dado.»
 
 **Referências.** [api#4271](https://github.com/unifesspa-edu-br/uniplus-api/issues/4271).
+
+## Emenda (2026-12-24) — voto sigiloso na heteroidentificação, na avaliação biopsicossocial e no julgamento do recurso
+
+**Contexto.** A Emenda 7 protege os votos, mas não diz o que os integrantes da banca veem uns dos outros depois da votação.
+
+**Decisão.**
+
+1. O voto é sigiloso também depois do encerramento. Cada integrante, inclusive a presidência, vê só o próprio voto, com a lista de conferência e a observação que preencheu.
+2. Durante a votação, a banca vê quantos votos foram dados, sem saber de quem. Encerrada a votação que decide, vê o resultado e o placar.
+3. Encerrada a votação que decide, a presidência e o vice leem as observações, separadas por voto favorável e desfavorável, sem nome, lugar na banca, horário ou ordem que identifique quem escreveu.
+4. Nenhuma consulta mostra quem deu cada voto a quem integra a banca ou julga o recurso, mesmo que a pessoa tenha outra permissão no sistema.
+5. No julgamento do recurso, cada integrante também vê só o próprio voto, antes e depois do encerramento. A banca vê quantos votos foram dados, sem nome nem função, e, encerrada a votação, o resultado e o placar.
+
+O sistema continua a guardar quem deu cada voto, com a proteção da Emenda 7.
+
+**Consequências.** As consultas de resultado, as da auditoria e as do recurso deixam de mostrar a autoria do voto a quem integra a banca. A banca que julga o recurso abre a gravação da discussão, em que se ouve a opinião de cada integrante; isso não muda o que as consultas mostram.
