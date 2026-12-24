@@ -31,7 +31,7 @@ public static class ValidacaoDoMotivo
         string? descricao = Coletar(erros, "descricao", ValidarDescricao(campos.Descricao));
         TipoMotivoDeDecisao? tipo = ColetarTipo(erros, campos.TipoDeDecisaoCodigo);
         IPoliticaDoTipoDeMotivo? politica = tipo is { } valido ? PoliticasDosTiposDeMotivo.Do(valido) : null;
-        string? subclassificacao = ConferirSubclassificacao(erros, politica, campos.Subclassificacao);
+        string? subclassificacao = ConferirSubclassificacao(erros, politica, campos.Subclassificacao, campos.Sentido);
         ConferirSentido(erros, politica, campos.Sentido);
 
         return erros.Count > 0
@@ -87,8 +87,9 @@ public static class ValidacaoDoMotivo
         }
     }
 
-    private static string? ConferirSubclassificacao(List<FieldError> erros, IPoliticaDoTipoDeMotivo? politica, string? subclassificacao) =>
-        politica is null ? null : Coletar(erros, "subclassificacao", politica.ConferirSubclassificacao(subclassificacao));
+    private static string? ConferirSubclassificacao(
+        List<FieldError> erros, IPoliticaDoTipoDeMotivo? politica, string? subclassificacao, SentidoDoMotivo? sentido) =>
+        politica is null ? null : Coletar(erros, "subclassificacao", politica.ConferirSubclassificacao(subclassificacao, sentido));
 
     private static void ConferirSentido(List<FieldError> erros, IPoliticaDoTipoDeMotivo? politica, SentidoDoMotivo? sentido)
     {

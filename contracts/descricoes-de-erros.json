@@ -24893,14 +24893,14 @@
         "UNI-REQ-0285"
       ],
       "oQueAconteceu": [
-        "A fase ou etapa com banca que avalia a análise documental precisa escolher nela ao menos um motivo desfavorável de análise documental para justificar o indeferimento.",
+        "A fase ou etapa com banca que avalia a análise documental precisa escolher nela ao menos um motivo desfavorável de análise documental para justificar o indeferimento. O motivo de falta de envio dos documentos (`SEM_ENVIO`) não conta para isso.",
         "Na isenção da taxa, cada fase ou etapa que declara essa decisão precisa ter, para cada fundamento habilitado quando há cobrança, pelo menos um motivo favorável e um desfavorável escolhidos nela. A falta aparece no ponteiro `/motivosDeDecisao`, com uma entrada para cada combinação de fase ou etapa, fundamento e sentido que falta (UNI-REQ-0123).",
         "Na homologação das inscrições, o deferimento exige ao menos um motivo favorável desse tipo escolhido na própria fase; a falta aparece no ponteiro `/cronograma/fases/i/regraDeHomologacao`. Cada condição da regra de uma fase que declara essa decisão precisa informar o código de um motivo desfavorável desse tipo escolhido na própria fase. A falta aparece no ponteiro `/cronograma/fases/i/regraDeHomologacao/alternativas/a/condicoes/c/motivoDesfavoravelCodigo`, com uma entrada para cada condição descoberta, mesmo que várias apontem para o mesmo código.",
         "A cobertura é conferida antes de congelar a configuração, na publicação e na retificação em ato único. As faltas são reunidas com as demais pendências da conferência; a recusa sai com **422**. O painel de conformidade também indica cobertura pendente.",
         "Na retificação, a cobertura não é cobrada na fase ou etapa em que a avaliação já começou na versão publicada vigente, pelo mesmo critério da recusa `avaliacao_iniciada`; ali a ausência fica como está. Nas demais fases e etapas, e em toda fase ou etapa que a retificação inclui, a cobertura é conferida por inteiro (UNI-REQ-0285)."
       ],
       "comoResolver": [
-        "Declare o tipo `ANALISE_DOCUMENTAL` na fase ou etapa indicada e escolha nela um motivo desfavorável desse tipo.",
+        "Declare o tipo `ANALISE_DOCUMENTAL` na fase ou etapa indicada e escolha nela um motivo desfavorável desse tipo, sem a subclassificação `SEM_ENVIO`.",
         "Para a isenção, escolha na fase ou etapa indicada um motivo do tipo `ISENCAO_DA_TAXA` para cada fundamento e sentido que faltam. Para a homologação, escolha ao menos um motivo favorável na fase e informe em cada condição o código de um motivo desfavorável do tipo de homologação escolhido na mesma fase. Se necessário, peça a quem mantém o cadastro que crie o motivo e escolha-o no rascunho.",
         "Para escolher o motivo, use `PUT /api/selecao/processos-seletivos/{id}/fases/{tipoFaseOrigemId}/motivos-de-decisao/{motivoId}` ou, para a isenção ou a análise documental em uma etapa, `PUT /api/selecao/processos-seletivos/{id}/etapas/{etapaId}/motivos-de-decisao/{motivoId}`. Corrija as demais pendências e tente publicar ou retificar novamente."
       ],
@@ -25023,10 +25023,10 @@
       "codigo": "uniplus.selecao.motivo_de_decisao.filtro_de_subclassificacao_invalida",
       "requisitos": [],
       "oQueAconteceu": [
-        "O filtro da consulta recebeu um valor que não é um dos códigos publicados para fundamento de isenção. A consulta não foi realizada."
+        "O filtro da consulta recebeu um valor que não é código de fundamento de isenção nem de subclassificação da análise documental. A consulta não foi realizada."
       ],
       "comoResolver": [
-        "Informe um dos códigos publicados para fundamento de isenção ou retire o filtro para consultar sem esse recorte."
+        "Informe um dos códigos publicados para fundamento de isenção ou para a análise documental, ou retire o filtro para consultar sem esse recorte."
       ],
       "ondeAparece": [
         "Listagem de motivos de decisão"
@@ -25267,13 +25267,14 @@
     {
       "codigo": "uniplus.selecao.motivo_de_decisao.subclassificacao_invalida",
       "requisitos": [
-        "UNI-REQ-0120"
+        "UNI-REQ-0120",
+        "UNI-REQ-0283"
       ],
       "oQueAconteceu": [
-        "O pedido de `POST /api/selecao/admin/motivos-de-decisao` com tipo `ISENCAO_DA_TAXA` trouxe em `subclassificacao` um valor que não é código de fundamento de isenção. A recusa sai com **422**, e o `detail` lista os códigos aceitos."
+        "O pedido de `POST /api/selecao/admin/motivos-de-decisao` trouxe em `subclassificacao` um valor que o tipo do motivo não conhece: fundamento de isenção, no tipo `ISENCAO_DA_TAXA`, ou `SEM_ENVIO`, no tipo `ANALISE_DOCUMENTAL`. A recusa sai com **422**, e o `detail` lista os códigos aceitos."
       ],
       "comoResolver": [
-        "Use um dos códigos de fundamento listados no `detail`, com a grafia exata."
+        "Use um dos códigos listados no `detail`, com a grafia exata. Na análise documental, também se pode não informar a subclassificação."
       ],
       "ondeAparece": [
         "Cadastro de motivo de decisão"
@@ -25285,10 +25286,10 @@
         "UNI-REQ-0283"
       ],
       "oQueAconteceu": [
-        "Só o motivo da isenção da taxa tem subclassificação, que é o fundamento de isenção. O pedido de `POST /api/selecao/admin/motivos-de-decisao` de outro tipo, como heteroidentificação, trouxe o campo `subclassificacao` preenchido. A recusa sai com **422**."
+        "O pedido de `POST /api/selecao/admin/motivos-de-decisao` trouxe `subclassificacao` onde ela não cabe: em tipo que não a tem, como heteroidentificação, ou `SEM_ENVIO` em motivo favorável. Só a isenção da taxa e a análise documental têm subclassificação. A recusa sai com **422**."
       ],
       "comoResolver": [
-        "Envie o motivo sem `subclassificacao`. Se a intenção era um motivo de isenção, troque o tipo para `ISENCAO_DA_TAXA`."
+        "Envie o motivo sem `subclassificacao`. Na análise documental, `SEM_ENVIO` só vale para motivo desfavorável: troque o sentido ou retire a subclassificação. Se a intenção era um motivo de isenção, troque o tipo para `ISENCAO_DA_TAXA`."
       ],
       "ondeAparece": [
         "Cadastro de motivo de decisão"

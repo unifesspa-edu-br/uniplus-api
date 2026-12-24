@@ -8161,7 +8161,14 @@
             "name": "subclassificacao",
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/FundamentoIsencaoCodigo"
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/FundamentoIsencaoCodigo"
+                },
+                {
+                  "$ref": "#/components/schemas/SubclassificacaoDaAnaliseDocumentalCodigo"
+                }
+              ]
             }
           },
           {
@@ -18097,6 +18104,39 @@
         }
       }
     },
+    "/api/selecao/vocabularios/subclassificacoes-analise-documental": {
+      "get": {
+        "tags": [
+          "Vocabularios"
+        ],
+        "operationId": "ListarSubclassificacoesDaAnaliseDocumental",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.subclassificacao-analise-documental.v1\u002Bjson": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SubclassificacaoDaAnaliseDocumental"
+                  }
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/selecao/vocabularios/criterios-votacao": {
       "get": {
         "tags": [
@@ -22674,6 +22714,9 @@
               },
               {
                 "$ref": "#/components/schemas/FundamentoIsencaoCodigo"
+              },
+              {
+                "$ref": "#/components/schemas/SubclassificacaoDaAnaliseDocumentalCodigo"
               }
             ]
           }
@@ -40035,6 +40078,28 @@
         ],
         "type": "string",
         "description": "- \u0060PENDENTE\u0060: Pendente \u2014 A base legal ainda est\u00E1 pendente.\n- \u0060RESOLVIDO\u0060: Resolvido \u2014 A base legal est\u00E1 resolvida."
+      },
+      "SubclassificacaoDaAnaliseDocumental": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/SubclassificacaoDaAnaliseDocumentalCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "SubclassificacaoDaAnaliseDocumentalCodigo": {
+        "enum": [
+          "SEM_ENVIO"
+        ],
+        "type": "string",
+        "description": "- \u0060SEM_ENVIO\u0060: Falta de envio dos documentos \u2014 Motivo de quem n\u00E3o envia os documentos no prazo."
       },
       "SubstituicaoDaPublicacaoDto": {
         "required": [

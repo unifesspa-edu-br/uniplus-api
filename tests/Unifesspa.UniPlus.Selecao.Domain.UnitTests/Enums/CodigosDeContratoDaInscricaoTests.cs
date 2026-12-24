@@ -37,6 +37,11 @@ public sealed class CodigosDeContratoDaInscricaoTests
                 (SituacaoDoProcessoSeletivo.Cancelado, "CANCELADO"));
 
     [Fact]
+    public void SubclassificacaoDaAnaliseDocumental_Valores_TemCodigoDeclarado() =>
+        Enum.GetValues<SubclassificacaoDaAnaliseDocumental>().Select(static valor => (valor, valor.Codigo()))
+            .Should().Equal((SubclassificacaoDaAnaliseDocumental.SemEnvio, "SEM_ENVIO"));
+
+    [Fact]
     public void OrigemDaResposta_Valores_TemCodigoDeclarado() =>
         Enum.GetValues<OrigemDaResposta>().Select(static valor => (valor, valor.Codigo()))
             .Should().Equal(

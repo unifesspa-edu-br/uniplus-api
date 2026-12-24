@@ -89,7 +89,7 @@ public sealed class MotivosDeDecisaoController : ControllerBase
     public async Task<IActionResult> Listar(
         [FromCursor(ResourceTag)] PageRequest page,
         [FromQuery, AceitaCodigosDe<TipoMotivoDeDecisao>] string? tipo,
-        [FromQuery, AceitaCodigosDe<FundamentoIsencao>] string? subclassificacao,
+        [FromQuery, AceitaCodigosDe<FundamentoIsencao>, AceitaCodigosDe<SubclassificacaoDaAnaliseDocumental>] string? subclassificacao,
         [FromQuery] bool apenasAtivos = true,
         CancellationToken cancellationToken = default)
     {

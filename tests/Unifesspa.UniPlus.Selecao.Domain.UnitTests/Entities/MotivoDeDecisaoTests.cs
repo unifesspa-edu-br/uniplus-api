@@ -12,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 
 /// <summary>
 /// Invariantes do cadastro único de motivos de decisão (UNI-REQ-0120 a UNI-REQ-0122,
-/// UNI-REQ-0283): tipo fechado, subclassificação só na isenção, um sentido por motivo e só a
+/// UNI-REQ-0283): tipo fechado, subclassificação só na isenção e na análise documental, um sentido por motivo e só a
 /// descrição editável.
 /// </summary>
 public sealed class MotivoDeDecisaoTests
@@ -45,7 +45,6 @@ public sealed class MotivoDeDecisaoTests
 
     [Theory(DisplayName = "Os tipos sem subclassificação recusam a que vier declarada")]
     [InlineData(TipoMotivoDeDecisao.HomologacaoDasInscricoes)]
-    [InlineData(TipoMotivoDeDecisao.AnaliseDocumental)]
     [InlineData(TipoMotivoDeDecisao.Heteroidentificacao)]
     [InlineData(TipoMotivoDeDecisao.AvaliacaoBiopsicossocial)]
     [InlineData(TipoMotivoDeDecisao.Classificacao)]
@@ -57,6 +56,46 @@ public sealed class MotivoDeDecisaoTests
 
         resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(e =>
             e.Field == "subclassificacao" && e.Error.Code == MotivoDeDecisaoErrorCodes.SubclassificacaoNaoAdmitida);
+    }
+
+    [Fact(DisplayName = "Motivo de quem não envia os documentos nasce desfavorável, com a subclassificação SEM_ENVIO")]
+    public void Criar_AnaliseDocumentalSemEnvio_Aceita()
+    {
+        Result<MotivoDeDecisao> resultado = Criar(
+            TipoMotivoDeDecisao.AnaliseDocumental, "AUSENCIA_DE_DOCUMENTACAO", "SEM_ENVIO", SentidoDoMotivo.Desfavoravel);
+
+        resultado.Value!.Subclassificacao.Should().Be("SEM_ENVIO");
+    }
+
+    [Theory(DisplayName = "Motivo da análise documental pode não ter subclassificação, nos dois sentidos")]
+    [InlineData(SentidoDoMotivo.Favoravel)]
+    [InlineData(SentidoDoMotivo.Desfavoravel)]
+    public void Criar_AnaliseDocumentalSemSubclassificacao_Aceita(SentidoDoMotivo sentido)
+    {
+        Result<MotivoDeDecisao> resultado = Criar(TipoMotivoDeDecisao.AnaliseDocumental, "DOCUMENTO_ILEGIVEL", null, sentido);
+
+        resultado.Value!.Subclassificacao.Should().BeNull();
+    }
+
+    [Fact(DisplayName = "O motivo de quem não envia os documentos não pode ser favorável")]
+    public void Criar_SemEnvioFavoravel_Recusa()
+    {
+        Result<MotivoDeDecisao> resultado = Criar(
+            TipoMotivoDeDecisao.AnaliseDocumental, "AUSENCIA_DE_DOCUMENTACAO", "SEM_ENVIO", SentidoDoMotivo.Favoravel);
+
+        resultado.Errors.Should().ContainSingle().Which.Should().Match<FieldError>(static e =>
+            e.Field == "subclassificacao" && e.Error.Code == MotivoDeDecisaoErrorCodes.SubclassificacaoNaoAdmitida);
+    }
+
+    [Theory(DisplayName = "A análise documental recusa subclassificação que não seja SEM_ENVIO, escrita exatamente assim")]
+    [InlineData("CADASTRO_UNICO")]
+    [InlineData("sem_envio")]
+    public void Criar_AnaliseDocumentalComOutraSubclassificacao_Recusa(string subclassificacao)
+    {
+        Result<MotivoDeDecisao> resultado = Criar(
+            TipoMotivoDeDecisao.AnaliseDocumental, "DOCUMENTO_ILEGIVEL", subclassificacao, SentidoDoMotivo.Desfavoravel);
+
+        resultado.Errors.Should().ContainSingle().Which.Error.Code.Should().Be(MotivoDeDecisaoErrorCodes.SubclassificacaoInvalida);
     }
 
     [Fact(DisplayName = "A isenção exige o fundamento como subclassificação")]
