@@ -346,6 +346,7 @@ A recusa de código de catálogo inexistente no cadastro segue a regra vigente. 
 
 **Decisão.**
 
+<!-- Cláusula alterada pela Emenda 25 (2026-12-24), no fim deste documento: a recusa dos itens «Bancas paralelas» e «Substituição» não vale quando os horários das bancas não coincidem. -->
 - **Bancas paralelas.** A recusa de integrar duas bancas paralelas do mesmo tipo e da mesma competência na mesma fase ou etapa vale só para o titular, inclusive presidência e vice-presidência. O suplente pode estar em várias bancas paralelas e só atua na banca em que substitui de fato um integrante.
 - **Substituição.** A mesma pessoa não atua, no mesmo período, em duas bancas paralelas do mesmo tipo e da mesma competência: nem como titular de uma e substituta na outra, nem como substituta das duas. Enquanto o suplente substitui numa banca, a substituição dele em outra é recusada, e quem é titular de uma banca e suplente de outra paralela não pode ser chamado a substituir nesta. A recusa, no registro da substituição, não revela dado pessoal.
 - **Duas formas de suplente.** A unidade usa uma, a outra ou as duas. Na primeira, os suplentes são designados em cada banca, e a mesma pessoa pode ser suplente em várias. Na segunda, os suplentes ficam só na portaria geral, sem designação em banca, e a unidade designa um deles na banca no momento da substituição.
@@ -489,3 +490,15 @@ Resolver a divergência das linhas do retorno do INEP depende do período public
 **Confirmação.** Testes de publicação aceita, sem votação do recurso, com a banca que avaliou, com a de homologação das inscrições e com a de segunda instância; de recusa da votação incompleta; do mínimo de um integrante na segunda instância; e do aviso, que não impede a publicação.
 
 **Referências.** UNI-REQ-0275, 0338, 0384, 0387 e 0454. [api#4075](https://github.com/unifesspa-edu-br/uniplus-api/issues/4075).
+
+## Emenda 25 (2026-12-24) — a mesma pessoa em bancas paralelas de horários diferentes
+
+**Contexto.** A Emenda 13 veda que a mesma pessoa seja titular, inclusive na presidência ou na vice-presidência, em duas bancas paralelas. As unidades formam uma banca por turno, e a mesma pessoa pode atuar em mais de um.
+
+**Decisão.** A mesma pessoa pode integrar várias bancas paralelas, em qualquer função, desde que os horários de trabalho delas não coincidam enquanto ela atua nas duas. O sistema confere isso ao confirmar a composição, ao registrar a substituição e ao cadastrar ou mudar os dias e horários de uma banca, e recusa o que faria a pessoa atuar em duas ao mesmo tempo. A banca encerrada não conta nessa conferência. Se uma das bancas não tem dias e horários cadastrados, continua a vedação da Emenda 13. O suplente pode constar em várias bancas e é conferido quando substitui.
+
+Essas operações travam todas as bancas paralelas, em ordem crescente de identificador, antes de ler as designações e os horários. Assim, duas gravações simultâneas não passam juntas. Isso amplia a trava de uma só banca prevista na Emenda 16 e na Emenda 8 da ADR-0170.
+
+Esta emenda substitui, na Emenda 13, os itens «Bancas paralelas» e «Substituição» quanto a bancas cujos horários não coincidem. Não mudam a vedação entre instâncias nem o impedimento de quem avaliou.
+
+**Consequências.** Bancas paralelas podem ter os mesmos titulares. Quando uma julga o recurso contra a avaliação de outra, só o impedimento declarado no edital (Emenda 10) garante que quem avaliou não julgue.
