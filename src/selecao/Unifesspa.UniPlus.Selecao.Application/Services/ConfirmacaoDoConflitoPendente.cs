@@ -15,24 +15,27 @@ public sealed class ConfirmacaoDoConflitoPendente(ILeitorDosConflitosDoRetornoDo
         int[] edicoes = [.. evidencias.SelectMany(static item => item.Evidencias)
             .Where(static item => item.Forma == FormaDaEvidenciaDoInep.ConflitoPendente)
             .Select(static item => item.EdicaoDoExame).Distinct()];
-        Dictionary<int, HashSet<Guid>> pendentes = [];
+        Dictionary<int, IReadOnlyList<ConflitoDoRetornoDoInep>> conflitos = [];
         foreach (int edicao in edicoes)
-            pendentes[edicao] = await LerPendentesAsync(configuracao, processoId, etapaId, edicao, cancellationToken).ConfigureAwait(false);
+            conflitos[edicao] = await leitor.ListarAsync(processoId, etapaId, edicao.ToString(CultureInfo.InvariantCulture), cancellationToken).ConfigureAwait(false);
+        return Confirmar(evidencias, configuracao, etapaId, conflitos);
+    }
+
+    /// <param name="conflitosPorAno">Os conflitos já lidos em cada edição; a que não aparece não tem conflito vigente.</param>
+    internal static IReadOnlyList<EvidenciasDaInscricaoDoInep> Confirmar(IReadOnlyList<EvidenciasDaInscricaoDoInep> evidencias,
+        ConfiguracaoPublicada configuracao, Guid etapaId, IReadOnlyDictionary<int, IReadOnlyList<ConflitoDoRetornoDoInep>> conflitosPorAno)
+    {
+        Dictionary<int, HashSet<Guid>> pendentes = conflitosPorAno.ToDictionary(static par => par.Key,
+            par => Pendentes(par.Value, LinhasQueConcorremNoCurso.De(configuracao, etapaId, par.Key)));
         return [.. evidencias.Select(item => new EvidenciasDaInscricaoDoInep(item.InscricaoId,
             [.. item.Evidencias.Select(e => Confirmar(e, item.InscricaoId, pendentes))]))];
     }
 
-    private async Task<HashSet<Guid>> LerPendentesAsync(ConfiguracaoPublicada configuracao, Guid processoId,
-        Guid etapaId, int edicao, CancellationToken cancellationToken)
-    {
-        string codigo = edicao.ToString(CultureInfo.InvariantCulture);
-        IReadOnlyList<ConflitoDoRetornoDoInep> conflitos = await leitor.ListarAsync(processoId, etapaId, codigo, cancellationToken).ConfigureAwait(false);
-        LinhasQueConcorremNoCurso apuracao = LinhasQueConcorremNoCurso.De(configuracao, etapaId, EdicaoDoEnemDaNota.De(codigo).Ano);
-        return conflitos.Where(c => c.Vigente && apuracao.ConflitoPendente(apuracao.Completar(c))).Select(static c => c.Inscricao.Id).ToHashSet();
-    }
+    private static HashSet<Guid> Pendentes(IReadOnlyList<ConflitoDoRetornoDoInep> conflitos, LinhasQueConcorremNoCurso apuracao) =>
+        conflitos.Where(c => c.Vigente && apuracao.ConflitoPendente(apuracao.Completar(c))).Select(static c => c.Inscricao.Id).ToHashSet();
 
     private static EvidenciaDoRetornoDoInep Confirmar(EvidenciaDoRetornoDoInep evidencia, Guid inscricaoId,
         Dictionary<int, HashSet<Guid>> pendentes) =>
-        evidencia.Forma == FormaDaEvidenciaDoInep.ConflitoPendente && !pendentes[evidencia.EdicaoDoExame].Contains(inscricaoId)
+        evidencia.Forma == FormaDaEvidenciaDoInep.ConflitoPendente && !(pendentes.TryGetValue(evidencia.EdicaoDoExame, out HashSet<Guid>? daEdicao) && daEdicao.Contains(inscricaoId))
             ? EvidenciaDoRetornoDoInep.ComResultado(evidencia.EdicaoDoExame) : evidencia;
 }
