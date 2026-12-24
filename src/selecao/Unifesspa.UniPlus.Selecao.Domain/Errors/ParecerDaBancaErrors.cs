@@ -50,6 +50,9 @@ public static class ParecerDaBancaErrors
     public static DomainError ItemAceitoComFundamentacao() =>
         new(ParecerDaBancaErrorCodes.ItemAceitoComFundamentacao, "Retire o motivo, o texto e os itens do edital, ou mude o resultado.");
 
+    public static DomainError AceiteSemDocumento() => new(ParecerDaBancaErrorCodes.AceiteSemDocumento,
+        "O documento é obrigatório e não foi enviado. Mude o resultado para não aceito e informe o motivo e o texto.");
+
     public static DomainError ItemDoEditalRepetido() => new(ParecerDaBancaErrorCodes.ItemDoEditalRepetido, "Informe cada item do edital uma só vez.");
 
     public static DomainError DataNaoExigida() => new(ParecerDaBancaErrorCodes.DataNaoExigida, "O edital não pede esta data para o documento. Retire a data.");

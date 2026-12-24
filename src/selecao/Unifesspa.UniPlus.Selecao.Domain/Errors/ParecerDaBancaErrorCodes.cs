@@ -11,6 +11,9 @@ public static class ParecerDaBancaErrorCodes
     public const string MotivoInvalido = "ParecerDaBanca.MotivoInvalido";
 
     public const string ItemAceitoComFundamentacao = "ParecerDaBanca.ItemAceitoComFundamentacao";
+    /// <summary>O documento é obrigatório e não foi apresentado: não há o que aceitar.</summary>
+    public const string AceiteSemDocumento = "ParecerDaBanca.AceiteSemDocumento";
+
     public const string ItemDoEditalRepetido = "ParecerDaBanca.ItemDoEditalRepetido";
 
     /// <summary>A data informada é de um prazo ou de uma validade que a exigência não tem.</summary>

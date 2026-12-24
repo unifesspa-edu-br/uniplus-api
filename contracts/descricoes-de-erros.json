@@ -27269,6 +27269,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.parecer_da_banca.aceite_sem_documento",
+      "requisitos": [
+        "UNI-REQ-0070"
+      ],
+      "oQueAconteceu": [
+        "Um documento obrigatório que não foi enviado foi marcado como aceito, e o parecer não foi registrado."
+      ],
+      "comoResolver": [
+        "Mude o resultado para não aceito e informe o motivo e o texto."
+      ],
+      "ondeAparece": [
+        "Registro do parecer da banca sobre os documentos de um cadastro."
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.parecer_da_banca.data_nao_exigida",
       "requisitos": [
         "UNI-REQ-0353"

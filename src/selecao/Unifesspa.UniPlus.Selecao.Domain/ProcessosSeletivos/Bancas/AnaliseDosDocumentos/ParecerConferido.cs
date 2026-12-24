@@ -87,7 +87,7 @@ public sealed record ParecerConferido
         IReadOnlyList<string> chavesDeConferencia)
     {
         ResultadoDasExigencias resultado = CalculoDoResultadoDasExigencias.Calcular(analise, parecer.Itens);
-        IReadOnlyList<FieldError> recusas = RecusasDoConteudo(parecer, analise.ADecidir, resultado, itensSemAcesso, motivos, chavesDeConferencia);
+        IReadOnlyList<FieldError> recusas = RecusasDoConteudo(parecer, analise, resultado, itensSemAcesso, motivos, chavesDeConferencia);
         return recusas.Count > 0
             ? Result<ParecerConferido>.ValidationFailure(recusas)
             : Result<ParecerConferido>.Success(new(parecer, analise.ADecidir, resultado, chavesDeConferencia));
@@ -95,13 +95,14 @@ public sealed record ParecerConferido
 
     private static IReadOnlyList<FieldError> RecusasDoConteudo(
         ParecerInformado parecer,
-        IReadOnlyList<ItemDaAnalise> itens,
+        ItensDaAnalise analise,
         ResultadoDasExigencias resultado,
         IReadOnlyCollection<Guid> itensSemAcesso,
         IReadOnlyCollection<MotivoDoParecer> motivos,
         IReadOnlyList<string> chavesDeConferencia) =>
     [
-        .. ConferenciaDosItensDoParecer.Conferir(parecer.Itens, itens, itensSemAcesso, motivos),
+        .. ConferenciaDosItensDoParecer.Conferir(parecer.Itens, analise.ADecidir, itensSemAcesso, motivos),
+        .. ConferenciaDoAceiteSemDocumento.Conferir(parecer.Itens, analise),
         .. ConferenciaDoAceite.Conferir(parecer, resultado, motivos),
         .. ConferenciaDasMarcacoes.Conferir(parecer.Marcacoes, chavesDeConferencia),
     ];

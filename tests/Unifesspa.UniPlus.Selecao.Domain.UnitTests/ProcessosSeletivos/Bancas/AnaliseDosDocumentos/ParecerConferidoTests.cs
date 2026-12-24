@@ -115,15 +115,13 @@ public sealed class ParecerConferidoTests
     }
 
     [Fact]
-    public void Conferir_ObrigatorioNaoApresentado_PodeSerAceito()
+    public void Conferir_ObrigatorioNaoApresentado_NaoPodeSerAceito()
     {
         DocumentoExigido documento = AnaliseDeTeste.Documento();
         ItensDaAnalise analise = AnaliseDeTeste.Analise([AnaliseDeTeste.RegraDe(documento)], AnaliseDeTeste.NaoEnviada(documento));
 
-        ParecerConferido parecer = Conferir(analise, TudoAceito() with { Itens = [Aceito(analise.ADecidir[0])] }).Value!;
-
-        parecer.Itens.Should().ContainSingle().Which.Item.Apresentado.Should().BeFalse();
-        parecer.Deferida.Should().BeTrue();
+        Recusas(Conferir(analise, TudoAceito() with { Itens = [Aceito(analise.ADecidir[0])] }))
+            .Should().Equal(("itens[0].resultado", ParecerDaBancaErrorCodes.AceiteSemDocumento));
     }
 
     [Fact]
