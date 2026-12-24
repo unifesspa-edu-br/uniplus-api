@@ -28,15 +28,12 @@ internal sealed record PedidoDeAtribuicao(IReadOnlyList<CadastroDoPedido> Cadast
     {
         IReadOnlyList<Guid> ids = command.AvaliacaoIds ?? [];
         CadastroDoPedido[] distintos = [.. ids.Select(static (id, posicao) => new CadastroDoPedido(id, posicao)).DistinctBy(static cadastro => cadastro.AvaliacaoId)];
-        TextoSensivel? justificativa = Justificar(command.Justificativa);
-        return new(ids.Count > MaximoDeCadastros ? [] : distintos, justificativa,
+        Result<TextoSensivel> justificativa = JustificativaDeQuemConduz.Conferir(command.Justificativa);
+        return new(ids.Count > MaximoDeCadastros ? [] : distintos, justificativa.Value,
             [.. RecusasDaQuantidade(ids.Count), .. RecusasDosRepetidos(ids.Count, distintos), .. RecusasDosDemaisCampos(command.DesignacaoId, justificativa)]);
     }
 
     internal static string CampoNaPosicao(int posicao) => string.Create(CultureInfo.InvariantCulture, $"{CampoDosCadastros}[{posicao}]");
-
-    private static TextoSensivel? Justificar(string? texto) =>
-        texto?.Length <= TextoSensivel.TamanhoMaximoEmCaracteres && TextoSensivel.EhValido(texto) ? TextoSensivel.Criar(texto) : null;
 
     private static IEnumerable<FieldError> RecusasDaQuantidade(int quantidade) => quantidade switch
     {
@@ -49,9 +46,9 @@ internal sealed record PedidoDeAtribuicao(IReadOnlyList<CadastroDoPedido> Cadast
         Enumerable.Range(0, quantidade).Except(distintos.Select(static cadastro => cadastro.Posicao))
             .Select(static posicao => new FieldError(CampoNaPosicao(posicao), AvaliacaoDaConvocacaoErrors.Repetida()));
 
-    private static IEnumerable<FieldError> RecusasDosDemaisCampos(Guid? designacaoId, TextoSensivel? justificativa)
+    private static IEnumerable<FieldError> RecusasDosDemaisCampos(Guid? designacaoId, Result<TextoSensivel> justificativa)
     {
         if (designacaoId is null) yield return new("designacaoId", new DomainError(CodigosDeValidacao.Obrigatorio, "Informe a pessoa que vai receber os cadastros."));
-        if (justificativa is null) yield return new("justificativa", AvaliacaoDaConvocacaoErrors.JustificativaInvalida());
+        if (justificativa.IsFailure) yield return new("justificativa", justificativa.Error!);
     }
 }

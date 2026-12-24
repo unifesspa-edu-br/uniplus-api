@@ -39,6 +39,8 @@ internal static class ConfiguracaoDaBancaDoAto
         return versoes;
     }
 
+    /// <summary>A versão que a chamada segue.</summary>
+    /// <exception cref="InvalidOperationException">A versão não pôde ser lida.</exception>
     private static async Task<ConfiguracaoVigente> VersaoDaChamadaAsync(
         ConfiguracaoVigenteDoProcesso configuracoes, Guid processoId, Guid versaoId, CancellationToken cancellationToken)
     {
