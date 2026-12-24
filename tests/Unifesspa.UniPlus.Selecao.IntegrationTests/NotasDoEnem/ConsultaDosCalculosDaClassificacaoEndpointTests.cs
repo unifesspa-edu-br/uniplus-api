@@ -110,6 +110,18 @@ public sealed class ConsultaDosCalculosDaClassificacaoEndpointTests(CascadingFix
         livre.GetProperty("causas").GetArrayLength().Should().Be(0);
     }
 
+    [Fact(DisplayName = "Com as inscrições abertas, a causa sai com o código da recusa, e não com o nome que o domínio dá a ela")]
+    public async Task ObterSituacao_InscricoesAbertas_CausaComOCodigoPublico()
+    {
+        Cenario cenario = await _apoio.PrepararAsync(PermissaoSelecao.ClassificacaoConsultar, fimDasInscricoes: DateTimeOffset.UtcNow.AddDays(5));
+
+        JsonElement situacao = await SituacaoAsync(cenario);
+
+        Resumo(situacao).Should().Be(("CALCULO_IMPEDIDO", null, null));
+        situacao.GetProperty("causas").EnumerateArray().Select(static causa => causa.GetProperty("codigo").GetString())
+            .Should().Equal("uniplus.selecao.notas_do_enem.inscricoes_em_andamento");
+    }
+
     [Fact(DisplayName = "Com cálculo, a situação diz que ele está atualizado até os dados mudarem")]
     public async Task ObterSituacao_ComCalculo()
     {

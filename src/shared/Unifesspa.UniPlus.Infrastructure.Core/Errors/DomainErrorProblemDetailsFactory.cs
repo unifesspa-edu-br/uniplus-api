@@ -16,14 +16,22 @@ public static class DomainErrorProblemDetailsFactory
         ArgumentNullException.ThrowIfNull(error);
         ArgumentNullException.ThrowIfNull(mapper);
 
-        DomainErrorMapping resolvido = mapper.TryGetMapping(error.Code, out DomainErrorMapping? mapping)
-            ? mapping
-            : ErrosDaFronteiraHttp.ErroDeDominioNaoMapeado;
-
         // Erro não mapeado nunca é retentável: não se afirma sobre um código que o catálogo não
         // conhece, e a ausência do campo é o sinal de que o cliente não deve contar com a repetição.
-        bool retryable = mapping is { RetryableConflict: true };
-
-        return (resolvido.Status, mapper.GetProblemTypeUri(resolvido.Code), resolvido.Title, resolvido.Code, retryable);
+        DomainErrorMapping resolvido = MapeamentoDe(error.Code, mapper);
+        return (resolvido.Status, mapper.GetProblemTypeUri(resolvido.Code), resolvido.Title, resolvido.Code, resolvido.RetryableConflict);
     }
+
+    /// <summary>O código público de um erro de domínio, para a resposta que o cita sem ser ela mesma a recusa.</summary>
+    /// <param name="codigoDoErro">O código com que o domínio nomeia o erro.</param>
+    /// <param name="mapper">O catálogo de erros da API.</param>
+    public static string CodigoPublicoDe(string codigoDoErro, IDomainErrorMapper mapper)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(codigoDoErro);
+        ArgumentNullException.ThrowIfNull(mapper);
+        return MapeamentoDe(codigoDoErro, mapper).Code;
+    }
+
+    private static DomainErrorMapping MapeamentoDe(string codigoDoErro, IDomainErrorMapper mapper) =>
+        mapper.TryGetMapping(codigoDoErro, out DomainErrorMapping? mapping) ? mapping : ErrosDaFronteiraHttp.ErroDeDominioNaoMapeado;
 }
