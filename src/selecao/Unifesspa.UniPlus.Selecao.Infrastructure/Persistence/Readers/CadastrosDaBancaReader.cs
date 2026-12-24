@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastrosDaBancaReader
 {
@@ -21,6 +22,27 @@ public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastr
         OrderedKeysetPage<AvaliacaoDaConvocacao> lida = await CursorKeyset.ApplyAsync(avaliacoes, CondicoesDe(pedido.Filtro),
             pagina.AfterSortKey, pagina.AfterId, pagina.Limit, pagina.Direction, cancellationToken).ConfigureAwait(false);
         return new(await ComEncaminhamentoAsync(lida.Items, cancellationToken).ConfigureAwait(false), lida.Previous, lida.Next, total);
+    }
+
+    public async Task<IReadOnlyList<CadastroRecebido>> ListarTodosAsync(
+        CadastrosVisiveis visiveis, FiltroDeCadastros filtro, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(visiveis);
+        ArgumentNullException.ThrowIfNull(filtro);
+        List<AvaliacaoDaConvocacao> lidas = await Avaliacoes(visiveis, filtro).OrderBy(static avaliacao => avaliacao.Id)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        return await ComEncaminhamentoAsync(lidas, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IReadOnlyList<CadastroRecebido>> ListarPorNumeroAsync(CadastrosVisiveis visiveis, FiltroDeCadastros filtro,
+        string trechoDoNumero, int quantidade, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(visiveis);
+        ArgumentNullException.ThrowIfNull(filtro);
+        ArgumentException.ThrowIfNullOrEmpty(trechoDoNumero);
+        List<AvaliacaoDaConvocacao> lidas = await ComONumero(Avaliacoes(visiveis, filtro), trechoDoNumero)
+            .OrderBy(static avaliacao => avaliacao.Id).Take(quantidade).ToListAsync(cancellationToken).ConfigureAwait(false);
+        return await ComEncaminhamentoAsync(lidas, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<CadastroRecebido?> ObterAsync(CadastrosVisiveis visiveis, Guid avaliacaoId, CancellationToken cancellationToken)
@@ -85,6 +107,16 @@ public sealed class CadastrosDaBancaReader(UniPlusDbContext contexto) : ICadastr
         }
 
         return filtro.Situacao is { } situacao ? avaliacoes.Where(AvaliacaoDaConvocacao.NaSituacao(situacao)) : avaliacoes;
+    }
+
+    private IQueryable<AvaliacaoDaConvocacao> ComONumero(IQueryable<AvaliacaoDaConvocacao> avaliacoes, string trechoDoNumero)
+    {
+        IQueryable<Guid> inscricoes = contexto.Set<InscricaoRecord>()
+            .Where(inscricao => inscricao.NumeroInscricao != null && inscricao.NumeroInscricao.Contains(trechoDoNumero))
+            .Select(static inscricao => inscricao.Id);
+        IQueryable<EncaminhamentoDaConvocacao> encaminhamentos = contexto.EncaminhamentosDaConvocacao
+            .Where(encaminhamento => inscricoes.Contains(encaminhamento.InscricaoId));
+        return avaliacoes.Where(avaliacao => encaminhamentos.Any(encaminhamento => encaminhamento.Id == avaliacao.EncaminhamentoId));
     }
 
     private IQueryable<EncaminhamentoDaConvocacao> Encaminhamentos(Guid bancaId, FiltroDeCadastros filtro)

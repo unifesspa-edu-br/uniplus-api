@@ -106,6 +106,8 @@ internal sealed class CenarioDaConsultaDosCadastros
     {
         Reader.ListarAsync(default!, default).ReturnsForAnyArgs(new PaginaDeCadastros([], null, null, null));
         Reader.ListarOrigensAsync(default!, default).ReturnsForAnyArgs([]);
+        Reader.ListarTodosAsync(default!, default!, default).ReturnsForAnyArgs([]);
+        Reader.ListarPorNumeroAsync(default!, default!, default!, default, default).ReturnsForAnyArgs([]);
         // Como o repositório, devolve uma entrada por designação pedida, com o nome ausente quando não há.
         Designacoes.ObterNomesAsync(default!, default, default).ReturnsForAnyArgs(chamada =>
             (chamada.Arg<IReadOnlyCollection<Guid>?>() ?? []).ToDictionary(static id => id, static _ => (string?)null));
@@ -189,11 +191,11 @@ internal sealed class CenarioDaConsultaDosCadastros
         ItemDeConferencia.Criar(BancasDaChamadaDeTeste.Chave(chave), $"Conferir {chave}", posicao, condicao);
 
     /// <summary>Um cadastro da inscrição do cenário, com a pessoa informada ou disponível.</summary>
-    internal CadastroRecebido Receber(Guid versaoId, DesignacaoNaBanca? com = null, string modalidade = "LB_PPI")
+    internal CadastroRecebido Receber(Guid versaoId, DesignacaoNaBanca? com = null, string modalidade = "LB_PPI", Guid? inscricaoId = null)
     {
         EncaminhamentoDaConvocacao encaminhamento = EncaminhamentoDaConvocacao.Criar(
             new(Guid.CreateVersion7(), NumeroDaChamada.Criar(NumeroDaChamadaRecebida).Value!, Processo.ProcessoId, versaoId),
-            new(Guid.CreateVersion7(), Processo.InscricaoId, modalidade), Banca.Id, Banca.Id, Instante);
+            new(Guid.CreateVersion7(), inscricaoId ?? Processo.InscricaoId, modalidade), Banca.Id, Banca.Id, Instante);
         AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(encaminhamento);
         if (com is not null) avaliacao.Assumir(com, Instante);
         CadastroRecebido cadastro = new(avaliacao, encaminhamento) { VersaoDaAvaliacao = VersaoDaLinha };
@@ -266,6 +268,17 @@ internal sealed class CenarioDaConsultaDosCadastros
                 AtribuidaAMim = atribuidaAMim,
             },
             QuemLe(), new ListagemDosCadastros(Reader, Processo.Configuracoes, new(Designacoes, Numeros, Identificacao), new(Verificador)),
+            CancellationToken.None);
+
+    /// <summary>Os cadastros que a banca tem dentro dos filtros, entre os quais a busca por nome procura.</summary>
+    internal void Filtrar(params CadastroRecebido[] cadastros) => Reader.ListarTodosAsync(default!, default!, default).ReturnsForAnyArgs(cadastros);
+
+    internal void AcharPeloNumero(params CadastroRecebido[] cadastros) =>
+        Reader.ListarPorNumeroAsync(default!, default!, default!, default, default).ReturnsForAnyArgs(cadastros);
+
+    internal Task<Result<ResultadoDaBuscaNosCadastrosDto>> BuscarAsync(PedidoDeBuscaNosCadastros pedido) =>
+        BuscarCadastrosDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, pedido), QuemLe(),
+            new BuscaNosCadastros(Reader, Processo.Configuracoes, new(Designacoes, Numeros, Identificacao), new(Verificador), Verificador),
             CancellationToken.None);
 
     internal Task<Result<ResumoDosCadastrosDto>> ResumirAsync() => ObterResumoDosCadastrosQueryHandler.Handle(

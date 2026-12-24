@@ -4852,6 +4852,16 @@
       "titulo": "O cadastro não tem documento a decidir"
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.situacao_da_busca_invalida",
+      "status": 422,
+      "titulo": "Situação da busca inválida"
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.termo_da_busca_invalido",
+      "status": 422,
+      "titulo": "Texto da busca inválido"
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao_da_comprovacao.documento_referenciado_mais_de_uma_vez",
       "status": 422,
       "titulo": "A exigência documental aparece em mais de uma regra de comprovação"

@@ -10,6 +10,15 @@ public interface ICadastrosDaBancaReader
 {
     Task<PaginaDeCadastros> ListarAsync(PedidoDeCadastros pedido, CancellationToken cancellationToken);
 
+    /// <summary>Todos os cadastros da banca que atendem ao filtro, na ordem da lista, sem paginação.</summary>
+    Task<IReadOnlyList<CadastroRecebido>> ListarTodosAsync(CadastrosVisiveis visiveis, FiltroDeCadastros filtro, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Os primeiros cadastros da banca, na ordem da lista, que atendem ao filtro e cujo número de inscrição contém o trecho.
+    /// </summary>
+    Task<IReadOnlyList<CadastroRecebido>> ListarPorNumeroAsync(CadastrosVisiveis visiveis, FiltroDeCadastros filtro, string trechoDoNumero,
+        int quantidade, CancellationToken cancellationToken);
+
     /// <summary>
     /// O cadastro, com a versão da linha da avaliação, ou nulo quando ele não existe, ou é de outra banca.
     /// </summary>

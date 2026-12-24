@@ -20,6 +20,9 @@ internal sealed record LeitorDosCadastros(Guid BancaId, Guid DesignacaoId, bool 
 
     internal bool EstaCom(AvaliacaoDaConvocacao avaliacao) => avaliacao.DesignacaoId == DesignacaoId;
 
+    /// <summary>O filtro restrito aos cadastros que estão com quem consulta.</summary>
+    internal FiltroDeCadastros SoOsDele(FiltroDeCadastros filtro) => filtro with { DesignacaoId = DesignacaoId };
+
     /// <summary>Quem avalia só abre o cadastro que está com ele; os demais apenas vê na lista.</summary>
     internal bool PodeAbrir(AvaliacaoDaConvocacao avaliacao) => Conduz || EstaCom(avaliacao);
 }

@@ -15694,6 +15694,36 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.avaliacao.situacao_da_busca_invalida",
+      "requisitos": [
+        "UNI-REQ-0646"
+      ],
+      "oQueAconteceu": [
+        "A situação escolhida na busca dos cadastros da banca não é uma das situações que o sistema conhece. Nenhum cadastro foi procurado."
+      ],
+      "comoResolver": [
+        "Use um dos códigos publicados para a situação do cadastro, como DISPONIVEL ou EM_ANALISE, ou retire o filtro."
+      ],
+      "ondeAparece": [
+        "Busca nos cadastros da banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.avaliacao.termo_da_busca_invalido",
+      "requisitos": [
+        "UNI-REQ-0646"
+      ],
+      "oQueAconteceu": [
+        "O texto da busca não foi informado, tem menos de 3 caracteres ou passa de 100, sem contar os espaços das pontas. Nenhum cadastro foi procurado."
+      ],
+      "comoResolver": [
+        "Digite de 3 a 100 caracteres do nome da pessoa ou do número da inscrição."
+      ],
+      "ondeAparece": [
+        "Busca nos cadastros da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.avaliacao_da_comprovacao.documento_referenciado_mais_de_uma_vez",
       "requisitos": [],
       "oQueAconteceu": [

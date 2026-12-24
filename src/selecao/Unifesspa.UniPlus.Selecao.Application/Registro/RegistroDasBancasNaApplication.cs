@@ -74,6 +74,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<BancasEmQueAPessoaAvalia>();
         services.AddScoped<ProjecaoDosCadastros>();
         services.AddScoped<ListagemDosCadastros>();
+        services.AddScoped<BuscaNosCadastros>();
         services.AddScoped<ResumoDosCadastros>();
         AddAberturaDoCadastro(services);
     }

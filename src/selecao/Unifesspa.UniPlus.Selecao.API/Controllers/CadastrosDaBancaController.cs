@@ -25,6 +25,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 [Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/etapas/{etapaId:guid}/bancas/{bancaId:guid}")]
 public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorMapper mapper) : ControllerBase
 {
+    private const int LimiteDoCorpoDaBuscaEmBytes = 1024;
+
     /// <summary>Lista os cadastros da banca, com o número e o nome de cada pessoa, a situação e com quem cada um está.</summary>
     [HttpGet("avaliacoes")]
     [EndpointName("ListarCadastrosDaBanca")]
@@ -57,6 +59,34 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
             ? lista.ToActionResult(mapper)
             : await this.OkPaginatedAsync(lista.Value!.Itens, lista.Value.Anterior, lista.Value.Proximo, page,
                 total: lista.Value.Total, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Procura cadastros da banca pelo nome da pessoa candidata ou pelo número da inscrição, de 3 a 100 caracteres. Com algarismo no
+    /// texto, procura um trecho do número; sem algarismo, cada palavra no nome de exibição, em qualquer ordem, sem distinguir acento nem
+    /// maiúscula. Os filtros são os da lista. Devolve até 100 cadastros; com <c>haMais</c>, um texto mais específico alcança os demais.
+    /// </summary>
+    [HttpPost("avaliacoes/busca")]
+    [EndpointName("BuscarCadastrosDaBanca")]
+    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "busca-nos-cadastros-da-banca", Versions = [1])]
+    [Consumes("application/json")]
+    [RequestSizeLimit(LimiteDoCorpoDaBuscaEmBytes)]
+    [ProducesResponseType(typeof(ResultadoDaBuscaNosCadastrosDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Buscar(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId,
+        [FromBody] PedidoDeBuscaNosCadastros pedido, CancellationToken cancellationToken)
+    {
+        Result<ResultadoDaBuscaNosCadastrosDto> achados = await queryBus.Send(new BuscarCadastrosDaBancaQuery(
+            processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), pedido), cancellationToken).ConfigureAwait(false);
+        return achados.IsSuccess ? Ok(achados.Value) : achados.ToActionResult(mapper);
     }
 
     /// <summary>Resume os cadastros da banca, sem depender de filtro nem de página.</summary>

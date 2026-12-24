@@ -16,6 +16,13 @@ internal static class ErrosDaAvaliacaoDaConvocacao
         new(AvaliacaoDaConvocacaoErrorCodes.LimiteAtingido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.avaliacao.limite_atingido", "Limite de cadastros atingido")),
         new(FiltroPedidoDeCadastros.SituacaoInvalida, new DomainErrorMapping(StatusCodes.Status400BadRequest, "uniplus.selecao.avaliacao.filtro_de_situacao_invalido", "Situação do filtro inválida")),
         .. DoPedidoDeAtribuicao(),
+        .. DaBusca(),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaBusca() =>
+    [
+        new(AvaliacaoDaConvocacaoErrorCodes.TermoDaBuscaInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.avaliacao.termo_da_busca_invalido", "Texto da busca inválido")),
+        new(FiltroPedidoDeCadastros.SituacaoDaBuscaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.avaliacao.situacao_da_busca_invalida", "Situação da busca inválida")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoPedidoDeAtribuicao() =>
