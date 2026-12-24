@@ -126,3 +126,7 @@ Esta emenda substitui, no complemento de 13/12/2026, a declaração da forma de 
 7. A publicação da chamada não define a banca de ninguém. Se faltar banca ou ela estiver incompleta, o sistema avisa a unidade, e a chamada é publicada.
 
 **Consequências.** Uma falha no encaminhamento não desfaz o envio, e o sistema tenta de novo sem repetir o encaminhamento.
+
+## Emenda 5 (2026-12-24) — sigilo da banca de destino
+
+A banca de destino de uma convocação é dado sensível. A banca só é lida por quem tem permissão efetiva e designação nela e por quem tem a permissão de indicar a banca, na unidade responsável pela fase; a indicação de falta de banca, por quem tem permissão para dados sensíveis na consulta da proposta.
