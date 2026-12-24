@@ -70,15 +70,10 @@ public sealed class ConsultaDosConvocadosDaProposta(
 
     // Cada inscrição tem um registro só, com a classe mais alta que a linha mostra.
     private Task<AcessoNaFase> RegistrarAsync(
-        PedidoDaProposta pedido, ConvocadoNaProposta[] convocados, DecisoesDaProjecao decisoes, CancellationToken cancellationToken)
-    {
-        PermissionRequirement exercida = decisoes.Permitidas
-            .Select(static permitida => permitida.Requisito)
-            .MaxBy(static requisito => requisito.Sensibilidade) ?? PermissaoIngresso.ConvocacoesConsultar.Requisito;
-
-        return acessos.RegistrarInscricoesExibidasAsync(
-            exercida, pedido.ProcessoSeletivoId, pedido.FaseId, Ids(convocados), cancellationToken);
-    }
+        PedidoDaProposta pedido, ConvocadoNaProposta[] convocados, DecisoesDaProjecao decisoes, CancellationToken cancellationToken) =>
+        acessos.RegistrarInscricoesExibidasAsync(
+            PortaDosDadosDosConvocados.PermissaoExercida(decisoes), pedido.ProcessoSeletivoId, pedido.FaseId, Ids(convocados),
+            cancellationToken);
 
     private static ConvocadoNaProposta[] PelaClassificacao(PropostaDaChamada proposta, Guid ofertaCursoId) =>
     [

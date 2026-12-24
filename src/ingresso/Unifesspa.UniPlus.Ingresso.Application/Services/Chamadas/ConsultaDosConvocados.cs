@@ -60,15 +60,10 @@ public sealed class ConsultaDosConvocados(
 
     // Cada inscrição tem um registro só, com a classe mais alta que a linha mostra.
     private Task<AcessoNaFase> RegistrarAsync(
-        ListarConvocacoesDaChamadaQuery pedido, Guid[] inscricoes, DecisoesDaProjecao decisoes, CancellationToken cancellationToken)
-    {
-        PermissionRequirement exercida = decisoes.Permitidas
-            .Select(static permitida => permitida.Requisito)
-            .MaxBy(static requisito => requisito.Sensibilidade) ?? PermissaoIngresso.ConvocacoesConsultar.Requisito;
-
-        return acessos.RegistrarInscricoesExibidasAsync(
-            exercida, pedido.ProcessoSeletivoId, pedido.FaseId, inscricoes, cancellationToken);
-    }
+        ListarConvocacoesDaChamadaQuery pedido, Guid[] inscricoes, DecisoesDaProjecao decisoes, CancellationToken cancellationToken) =>
+        acessos.RegistrarInscricoesExibidasAsync(
+            PortaDosDadosDosConvocados.PermissaoExercida(decisoes), pedido.ProcessoSeletivoId, pedido.FaseId, inscricoes,
+            cancellationToken);
 
     // Só se convoca inscrição enviada, que tem número: faltar um é erro de programa.
     private static PaginaDeConvocacoesDto Montar(
