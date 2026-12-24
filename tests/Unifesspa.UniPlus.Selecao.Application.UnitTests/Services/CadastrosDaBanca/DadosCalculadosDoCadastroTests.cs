@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa.CenarioDosDadosAnalisados;
@@ -20,6 +21,7 @@ using static Unifesspa.UniPlus.Testes.Compartilhado.ExigenciaDaEtapaDeTeste;
 public sealed class DadosCalculadosDoCadastroTests
 {
     private const string DataDaCandidata = "2008-06-15";
+    private const string CodigoDeMaraba = "1504208";
 
     private static readonly DateOnly DiaDoEnvio = new(2026, 12, 1);
 
@@ -192,6 +194,32 @@ public sealed class DadosCalculadosDoCadastroTests
         (await cenario.ObterAsync(cadastro)).Dados.DoCandidato.Should().Equal(ParentescosDaFamilia);
         Codigos(await cenario.ListarCalculadosAsync(cadastro)).Should().Equal(ParentescosDaFamilia);
         (await cenario.ListarDeclaradosAsync(cadastro)).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "O município de residência aparece com o código e o nome que o envio gravou")]
+    public async Task MunicipioDeResidencia_ApareceComONome()
+    {
+        JsonElement municipio = await MunicipioExibidoAsync(ValorDeMunicipio.Gravado(CodigoDeMaraba, "Marabá"));
+
+        (municipio.GetProperty("codigo").GetString(), municipio.GetProperty("rotulo").GetString()).Should().Be((CodigoDeMaraba, "Marabá"));
+    }
+
+    [Fact(DisplayName = "O município gravado sem nome aparece pelo código")]
+    public async Task MunicipioDeResidencia_SemNomeGravado_ApareceOCodigo()
+    {
+        JsonElement municipio = await MunicipioExibidoAsync(JsonSerializer.SerializeToElement(CodigoDeMaraba));
+
+        (municipio.GetProperty("codigo").GetString(), municipio.GetProperty("rotulo").GetString()).Should().Be((CodigoDeMaraba, CodigoDeMaraba));
+    }
+
+    private async Task<JsonElement> MunicipioExibidoAsync(JsonElement gravado)
+    {
+        _cenario.Processo.ComMunicipioGravado(gravado);
+        CadastroALer cadastro = await ConvocarAsync(_cenario, DaEtapa(ClassificacaoDeProtecao.Pessoal, (MunicipioDeResidencia, CodigoDeMaraba)));
+
+        DadosCalculadosDaPessoaDto daCandidata = (await _cenario.ListarCalculadosAsync(cadastro)).Should().ContainSingle().Subject;
+        daCandidata.Pessoa.Should().BeNull();
+        return daCandidata.Itens.Should().ContainSingle(static item => item.DadoCodigo == MunicipioDeResidencia).Subject.Valor!.Value;
     }
 
     private static CenarioDosDocumentosDoCadastro ComIdadeNoEnvio(CenarioDosDocumentosDoCadastro cenario)
