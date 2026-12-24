@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OcupacaoDasVagas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>O resultado de uma pessoa candidata numa oferta de curso que escolheu, num cálculo registrado.</summary>
 public sealed class ParticipacaoNoCalculo
@@ -35,6 +36,12 @@ public sealed class ParticipacaoNoCalculo
 
     /// <summary>O número do empate que nenhum critério do edital resolve, igual para todas as pessoas empatadas; nulo sem empate.</summary>
     public int? EmpateSemCriterio { get; private init; }
+
+    /// <summary>
+    /// O critério do edital que separou a pessoa da que está na posição anterior; nulo para a primeira posição, para quem foi eliminado, quando
+    /// foi a nota que as separou e entre pessoas do mesmo empate sem critério.
+    /// </summary>
+    public CriterioQueDesempatou? Desempate { get; private init; }
 
     public bool EmDisputaPelaUltimaVaga { get; private init; }
 
@@ -82,6 +89,8 @@ public sealed class ParticipacaoNoCalculo
         AcrescimoAplicado = participacao.Nota?.AcrescimoAplicado;
         Posicao = participacao.Posicao?.Posicao;
         EmpateSemCriterio = participacao.Posicao?.EmpateSemCriterio;
+        // Uma cópia para cada registro: o EF Core não aceita o mesmo objeto em duas participações.
+        Desempate = participacao.Posicao?.Desempate is { } desempate ? desempate with { } : null;
         EmDisputaPelaUltimaVaga = participacao.EmDisputaPelaUltimaVaga;
     }
 }

@@ -11,7 +11,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// O código SHA-256 que identifica um resultado: dois cálculos com o mesmo resultado têm o mesmo resumo, e qualquer diferença nas posições,
-/// nas vagas, na lista de espera, nas notas finais, nas eliminações, na falta à Redação ou na edição do ENEM usada o muda.
+/// no critério que desempatou, nas vagas, na lista de espera, nas notas finais, no valor de cada edição do ENEM,
+/// nas eliminações, na falta à Redação ou na edição usada o muda.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -55,6 +56,7 @@ public static class ResumoDoResultado
         ["acrescimoAplicado"] = participacao.Nota?.AcrescimoAplicado,
         ["posicao"] = participacao.Posicao?.Posicao,
         ["empateSemCriterio"] = participacao.Posicao?.EmpateSemCriterio,
+        ["desempate"] = Desempate(participacao.Posicao?.Desempate),
         ["emDisputaPelaUltimaVaga"] = participacao.EmDisputaPelaUltimaVaga,
         ["edicoes"] = Lista(participacao.Edicoes.Comparadas, Edicao),
         ["edicaoUsada"] = participacao.Edicoes.Usada?.Comparada.Edicao.Edicao.Codigo,
@@ -62,10 +64,19 @@ public static class ResumoDoResultado
         ["areaDoDesempate"] = participacao.Edicoes.Usada?.AreaQueDecidiu,
     };
 
+    private static JsonObject? Desempate(CriterioQueDesempatou? criterio) => criterio is null ? null : new()
+    {
+        ["ordem"] = criterio.Ordem,
+        ["regra"] = criterio.Codigo,
+        ["versao"] = criterio.Versao,
+        ["area"] = criterio.AreaDoEnem,
+    };
+
     private static JsonObject Edicao(EdicaoDoEnemComparada comparada) => new()
     {
         ["edicao"] = comparada.Edicao.Edicao.Codigo,
         ["valorComparado"] = Nota(comparada.ValorComparado),
+        ["valorSemAcrescimo"] = Nota(comparada.Nota?.SemAcrescimo),
         ["faltouARedacao"] = comparada.FaltouARedacao,
         ["eliminacoes"] = Lista(comparada.Eliminacoes, Eliminacao),
     };

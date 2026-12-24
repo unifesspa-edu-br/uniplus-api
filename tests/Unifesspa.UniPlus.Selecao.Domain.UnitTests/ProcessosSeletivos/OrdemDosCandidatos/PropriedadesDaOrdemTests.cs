@@ -16,7 +16,7 @@ public sealed class PropriedadesDaOrdemTests
 {
     private static readonly IReadOnlyList<CriterioDesempate> Criterios = [PorAreas(), PorIdade()];
 
-    [Fact(DisplayName = "Embaralhar a entrada não muda a ordem nem as faltas")]
+    [Fact(DisplayName = "Embaralhar a entrada não muda a ordem, o critério que desempatou nem as faltas")]
     public void Ordenar_EntradaEmbaralhada_DevolveOMesmoResultado() => Verificar(ComAlgumasFaltas(),
         static pessoas => EmTexto(Ordenar(pessoas)) == EmTexto(Ordenar([.. pessoas.Reverse()]))
             && EmTexto(Ordenar(pessoas)) == EmTexto(Ordenar([.. pessoas.OrderBy(static pessoa => pessoa.DataDeNascimento)])));
@@ -34,6 +34,15 @@ public sealed class PropriedadesDaOrdemTests
     public void Ordenar_SemFaltas_MarcaSoAsPessoasIguais() => Verificar(SemFaltas(),
         static pessoas => Vizinhas(pessoas).All(static par => (Comparar(par.Antes.Pessoa, par.Depois.Pessoa) == 0)
             == (par.Antes.Empate is not null && par.Antes.Empate == par.Depois.Empate)));
+
+    [Fact(DisplayName = "O critério que desempatou é o primeiro em que a pessoa difere da anterior, e não há nenhum se a nota já difere ou se nada difere")]
+    public void Ordenar_SemFaltas_GuardaOPrimeiroCriterioQueSepara() => Verificar(SemFaltas(), static pessoas =>
+    {
+        (decimal, decimal, decimal, int)[] valores =
+            [.. Posicoes(pessoas).Select(posicao => Valores(pessoas.Single(pessoa => pessoa.InscricaoId == posicao.InscricaoId)))];
+        IEnumerable<(int, string?)?> esperadas = valores.Take(1).Select(static _ => ((int, string?)?)null).Concat(valores.Zip(valores.Skip(1), PrimeiraDiferenca));
+        return Posicoes(pessoas).Select(Separacao).SequenceEqual(esperadas);
+    });
 
     [Fact(DisplayName = "Trocar os números de inscrição só muda a posição dentro do mesmo empate")]
     public void Ordenar_NumerosDeInscricaoTrocados_MantemAsPessoasDeCadaEmpate() => Verificar(SemFaltas(), static pessoas =>
@@ -68,8 +77,21 @@ public sealed class PropriedadesDaOrdemTests
 
     private static IReadOnlyList<PosicaoNaOrdem> Posicoes(CandidatoNaOferta[] pessoas) => ((OrdemCalculada)Ordenar(pessoas)).Posicoes;
 
+    private static (int Criterio, string? Area)? Separacao(PosicaoNaOrdem posicao) =>
+        posicao.Desempate is { } desempate ? (desempate.Ordem, desempate.AreaDoEnem) : null;
+
+    private static (int Criterio, string? Area)? PrimeiraDiferenca(
+        (decimal Nota, decimal Redacao, decimal Humanas, int Nascimento) antes, (decimal Nota, decimal Redacao, decimal Humanas, int Nascimento) depois) => true switch
+        {
+            _ when antes.Nota != depois.Nota => null,
+            _ when antes.Redacao != depois.Redacao => (1, AreasDoEdital[0]),
+            _ when antes.Humanas != depois.Humanas => (1, AreasDoEdital[4]),
+            _ when antes.Nascimento != depois.Nascimento => (2, null),
+            _ => null,
+        };
+
     private static string EmTexto(OrdemDaOferta ordem) =>
-        ordem is OrdemImpedida impedida ? string.Join(';', impedida.Faltas) : string.Join(';', ((OrdemCalculada)ordem).Posicoes);
+        ordem is OrdemImpedida impedida ? string.Join(';', impedida.Faltas) : string.Join(';', ((OrdemCalculada)ordem).Posicoes.Select(static posicao => (posicao, Separacao(posicao))));
 
     private static IEnumerable<((CandidatoNaOferta Pessoa, int? Empate) Antes, (CandidatoNaOferta Pessoa, int? Empate) Depois)> Vizinhas(
         CandidatoNaOferta[] pessoas)

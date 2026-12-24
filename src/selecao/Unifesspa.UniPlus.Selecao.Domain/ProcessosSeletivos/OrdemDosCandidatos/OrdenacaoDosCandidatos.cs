@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.OrdemDosCandidatos;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Ordena as pessoas candidatas de uma oferta pela nota final e, entre as empatadas, por cada critério de desempate do edital, na
@@ -22,7 +23,7 @@ public static class OrdenacaoDosCandidatos
         ExigirInscricoesDistintas(candidatos);
 
         List<DadoAusenteNoDesempate> faltas = [];
-        IReadOnlyList<IReadOnlyList<CandidatoNaOferta>> grupos = Dividir(candidatos, static candidato => candidato.NotaFinal);
+        IReadOnlyList<Grupo> grupos = [.. Dividir(candidatos, static candidato => candidato.NotaFinal).Select(static pessoas => new Grupo(pessoas, SeparadoPor: null))];
         foreach (ComparacaoDoDesempate comparacao in ComparacoesDoDesempate.De(criterios))
         {
             faltas.AddRange(FaltasEm(grupos, comparacao));
@@ -46,32 +47,41 @@ public static class OrdenacaoDosCandidatos
         [.. candidatos.GroupBy(valor).OrderByDescending(static grupo => grupo.Key).Select(static grupo => grupo.ToList())];
 
     private static IEnumerable<DadoAusenteNoDesempate> FaltasEm(
-        IReadOnlyList<IReadOnlyList<CandidatoNaOferta>> grupos, ComparacaoDoDesempate comparacao) =>
-        grupos.Where(static grupo => grupo.Count > 1)
-            .SelectMany(static grupo => grupo)
+        IReadOnlyList<Grupo> grupos, ComparacaoDoDesempate comparacao) =>
+        grupos.Where(static grupo => grupo.Pessoas.Count > 1)
+            .SelectMany(static grupo => grupo.Pessoas)
             .Where(candidato => comparacao.Valor(candidato) is null)
             .OrderBy(static candidato => candidato.NumeroInscricao, StringComparer.Ordinal)
             .Select(candidato => new DadoAusenteNoDesempate(
                 candidato.InscricaoId, comparacao.Criterio.Ordem, comparacao.Criterio.Regra, comparacao.AreaDoEnem));
 
     // Quem não tem o dado já saiu nas faltas; as demais pessoas do grupo seguem empatadas entre si, e as faltas delas também aparecem.
-    private static List<IReadOnlyList<CandidatoNaOferta>> Desempatar(
-        IReadOnlyList<CandidatoNaOferta> grupo, ComparacaoDoDesempate comparacao) =>
-        grupo.Count == 1 ? [grupo] : Dividir(grupo.Where(candidato => comparacao.Valor(candidato) is not null), comparacao.Valor);
+    // O primeiro dos grupos novos continua separado do grupo de cima pelo que já o separava; esta comparação só separa os seguintes.
+    private static IEnumerable<Grupo> Desempatar(Grupo grupo, ComparacaoDoDesempate comparacao) =>
+        grupo.Pessoas.Count == 1
+            ? [grupo]
+            : Dividir(grupo.Pessoas.Where(candidato => comparacao.Valor(candidato) is not null), comparacao.Valor)
+                .Select((pessoas, indice) => new Grupo(pessoas, indice == 0 ? grupo.SeparadoPor : comparacao));
 
-    private static List<PosicaoNaOrdem> Posicionar(IReadOnlyList<IReadOnlyList<CandidatoNaOferta>> grupos)
+    private static List<PosicaoNaOrdem> Posicionar(IReadOnlyList<Grupo> grupos)
     {
         List<PosicaoNaOrdem> posicoes = [];
         int empates = 0;
-        foreach (IReadOnlyList<CandidatoNaOferta> grupo in grupos)
+        foreach (Grupo grupo in grupos)
         {
-            int? empate = grupo.Count > 1 ? ++empates : null;
-            foreach (CandidatoNaOferta candidato in grupo.OrderBy(static candidato => candidato.NumeroInscricao, StringComparer.Ordinal))
+            int? empate = grupo.Pessoas.Count > 1 ? ++empates : null;
+            CriterioQueDesempatou? desempate = grupo.SeparadoPor?.CriterioQueDesempatou();
+            foreach (CandidatoNaOferta candidato in grupo.Pessoas.OrderBy(static candidato => candidato.NumeroInscricao, StringComparer.Ordinal))
             {
-                posicoes.Add(new(posicoes.Count + 1, candidato.InscricaoId, empate));
+                posicoes.Add(new(posicoes.Count + 1, candidato.InscricaoId, empate, desempate));
+                desempate = null;
             }
         }
 
         return posicoes;
     }
+
+    /// <summary>Pessoas que nenhuma comparação feita até agora separou.</summary>
+    /// <param name="SeparadoPor">A comparação que separou o grupo do anterior; nula no primeiro grupo e quando foi a nota.</param>
+    private sealed record Grupo(IReadOnlyList<CandidatoNaOferta> Pessoas, ComparacaoDoDesempate? SeparadoPor);
 }

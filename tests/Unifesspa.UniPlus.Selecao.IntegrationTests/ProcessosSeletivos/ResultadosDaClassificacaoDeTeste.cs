@@ -25,9 +25,14 @@ internal static class ResultadosDaClassificacaoDeTeste
     internal static readonly EliminacaoAtingida Falta = new(
         1, ReferenciaRegra.De("ELIMINACAO_FALTA_EM_DIA_DE_PROVA_ENEM", "v1", new string('a', 64)), new ParametrosEliminacaoPorFaltaEmDiaDeProvaDoEnem());
 
+    private static readonly CriterioQueDesempatou PelaMatematica = new(1, "DESEMPATE_MAIOR_NOTA_AREA_ENEM", "v1", AreaDoEnem.Matematica);
+    private static readonly CriterioQueDesempatou PelaIdade = new(2, "DESEMPATE_MAIOR_IDADE", "v1", null);
+    private static readonly EdicaoDoEnemComparada ComAcrescimo = new(ComResultado(2025), new(805m, 700m, true), []);
+
     /// <summary>
     /// Quatro pessoas com vaga, a última em vaga remanejada; a quinta na lista de espera; e a sexta eliminada, sem resultado do INEP numa
-    /// edição e ausente à Redação na outra. A primeira tem o Fator, a segunda uma edição eliminada, e a terceira desempata as edições pela área.
+    /// edição e ausente à Redação na outra. A primeira tem o Fator, a segunda uma edição eliminada, a terceira desempata as edições pela área,
+    /// a quarta fica atrás da terceira pela nota de Matemática, e a quinta fica atrás da quarta pela idade.
     /// </summary>
     internal static ClassificacaoConcluida Concluida(Guid[] inscricoes)
     {
@@ -50,28 +55,32 @@ internal static class ResultadosDaClassificacaoDeTeste
     private static IEnumerable<ParticipacaoNaClassificacao> ParticipacoesDaConcluida(Guid[] inscricoes)
     {
         EdicaoDoEnemComparada desempatada = Valida(2025, 750m);
-        yield return new(inscricoes[0], 1, ["AC"], SoUmaValida(Valida(2025, 805m)), new(805m, 700m, true), new(1, inscricoes[0], null), false);
-        yield return new(inscricoes[1], 1, ["AC", "LI_EP"], SoUmaValida(Valida(2025, 800m), new EdicaoDoEnemComparada(ComResultado(2024), 796.1234m, [Corte])),
-            new(800m, 800m, false), new(2, inscricoes[1], null), false);
+        yield return new(inscricoes[0], 1, ["AC"], SoUmaValida(ComAcrescimo), ComAcrescimo.Nota, new(1, inscricoes[0], null, null), false);
+        yield return new(inscricoes[1], 1, ["AC", "LI_EP"], SoUmaValida(Valida(2025, 800m), EliminadaPeloCorte(2024, 796.1234m)),
+            new(800m, 800m, false), new(2, inscricoes[1], null, null), false);
         yield return new(inscricoes[2], 1, ["AC", "LI_EP"],
             new([Valida(2024, 750m), desempatada], new(desempatada, MotivoDaEscolhaDaEdicao.DesempatePorArea, AreaDoEnem.Redacao)),
-            new(750m, 750m, false), new(3, inscricoes[2], null), false);
-        yield return ComNota(inscricoes[3], 4, 720m) with { Modalidades = ["AC", "LI_EP"] };
-        yield return ComNota(inscricoes[4], 5, 650m) with { Modalidades = ["AC", "LI_EP"] };
+            new(750m, 750m, false), new(3, inscricoes[2], null, null), false);
+        yield return ComNota(inscricoes[3], 4, 750m, PelaMatematica) with { Modalidades = ["AC", "LI_EP"] };
+        yield return ComNota(inscricoes[4], 5, 750m, PelaIdade) with { Modalidades = ["AC", "LI_EP"] };
         yield return new(inscricoes[5], 1, ["AC"],
-            new([new(ComResultado(2024, faltouARedacao: true), 380m, [Corte, Falta]), new(SemResultado(2025), null, [Falta])], null), null, null, false);
+            new([new(ComResultado(2024, faltouARedacao: true), SemOFator(380m), [Corte, Falta]), new(SemResultado(2025), null, [Falta])], null), null, null, false);
     }
 
-    private static ParticipacaoNaClassificacao ComNota(Guid inscricao, int posicao, decimal nota) =>
-        new(inscricao, 1, ["AC"], SoUmaValida(Valida(2025, nota)), new(nota, nota, false), new(posicao, inscricao, null), false);
+    private static ParticipacaoNaClassificacao ComNota(Guid inscricao, int posicao, decimal nota, CriterioQueDesempatou? desempate = null) =>
+        new(inscricao, 1, ["AC"], SoUmaValida(Valida(2025, nota)), SemOFator(nota), new(posicao, inscricao, null, desempate), false);
 
     private static ParticipacaoNaClassificacao EmDisputa(Guid inscricao, int posicao) =>
-        new(inscricao, 1, ["AC"], SoUmaValida(Valida(2025, 700m)), new(700m, 700m, false), new(posicao, inscricao, 1), true);
+        new(inscricao, 1, ["AC"], SoUmaValida(Valida(2025, 700m)), new(700m, 700m, false), new(posicao, inscricao, 1, null), true);
 
     internal static ResultadoDaEscolhaDaEdicao SoUmaValida(EdicaoDoEnemComparada usada, params EdicaoDoEnemComparada[] demais) =>
         new([.. demais, usada], new(usada, MotivoDaEscolhaDaEdicao.SoUmaEdicaoValida, null));
 
-    internal static EdicaoDoEnemComparada Valida(int ano, decimal valor) => new(ComResultado(ano), valor, []);
+    internal static EdicaoDoEnemComparada Valida(int ano, decimal valor) => new(ComResultado(ano), SemOFator(valor), []);
+
+    internal static EdicaoDoEnemComparada EliminadaPeloCorte(int ano, decimal valor) => new(ComResultado(ano), SemOFator(valor), [Corte]);
+
+    internal static NotaFinalDaOferta SemOFator(decimal nota) => new(nota, nota, false);
 
     internal static EdicaoDoEnemNaOferta ComResultado(int ano, bool faltouARedacao = false) => new(
         EdicaoDoEnemDaNota.De($"{ano}"), EvidenciaDoRetornoDoInep.ComResultado(ano), new MediaPonderada(6000m, 10m),

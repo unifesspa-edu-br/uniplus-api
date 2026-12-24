@@ -38,14 +38,18 @@ public sealed class RecusasDoCalculoDaClassificacaoTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
+    [InlineData(3)]
     public void Registrar_NotaComCasasAMais_Recusa(int qual)
     {
         ParticipacaoNaClassificacao leandro = Oferta.Participacoes[0];
+        NotaFinalDaOferta comValorLongo = leandro.Nota! with { Valor = 805.00001m };
+        NotaFinalDaOferta semAcrescimoLongo = leandro.Nota! with { SemAcrescimo = 700.00001m };
         ParticipacaoNaClassificacao alterada = qual switch
         {
-            0 => leandro with { Nota = leandro.Nota! with { Valor = 805.00001m } },
-            1 => leandro with { Nota = leandro.Nota! with { SemAcrescimo = 700.00001m } },
-            _ => leandro with { Edicoes = new([leandro.Edicoes.Comparadas[0] with { ValorComparado = 805.00001m }], leandro.Edicoes.Usada) },
+            0 => leandro with { Nota = comValorLongo },
+            1 => leandro with { Nota = semAcrescimoLongo },
+            2 => ComANotaDaEdicao(leandro, comValorLongo),
+            _ => ComANotaDaEdicao(leandro, semAcrescimoLongo),
         };
 
         Recusa(Com(Oferta with { Participacoes = [alterada, .. Oferta.Participacoes.Skip(1)] }))
@@ -88,6 +92,9 @@ public sealed class RecusasDoCalculoDaClassificacaoTests
         semNumero.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("numeroDoCalculo");
         semInstante.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("autoria");
     }
+
+    private static ParticipacaoNaClassificacao ComANotaDaEdicao(ParticipacaoNaClassificacao pessoa, NotaFinalDaOferta nota) =>
+        pessoa with { Edicoes = new([pessoa.Edicoes.Comparadas[0] with { Nota = nota }], pessoa.Edicoes.Usada) };
 
     private static ClassificacaoConcluida Com(ClassificacaoDaOferta oferta) => Resultado with { Ofertas = [oferta] };
 

@@ -9,8 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 /// <summary>Configuração EF Core das regras que eliminam cada edição do ENEM comparada, num cálculo registrado.</summary>
 public sealed class EliminacaoNaEdicaoComparadaConfiguration : IEntityTypeConfiguration<EliminacaoNaEdicaoComparada>
 {
-    private const int TamanhoDoCodigoDaRegra = 128;
-    private const int TamanhoDaVersaoDaRegra = 16;
+    internal const int TamanhoDoCodigoDaRegra = 128;
+    internal const int TamanhoDaVersaoDaRegra = 16;
 
     public void Configure(EntityTypeBuilder<EliminacaoNaEdicaoComparada> builder)
     {

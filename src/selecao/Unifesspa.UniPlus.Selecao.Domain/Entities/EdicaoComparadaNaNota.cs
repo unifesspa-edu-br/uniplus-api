@@ -22,6 +22,11 @@ public sealed class EdicaoComparadaNaNota
     /// <summary>Existe também na edição eliminada, que não concorre; nulo só na edição sem resultado.</summary>
     public decimal? ValorComparado { get; private init; }
 
+    /// <summary>
+    /// O valor comparado antes do acréscimo do Fator, igual a ele para quem não tem o acréscimo; nulo só na edição sem resultado.
+    /// </summary>
+    public decimal? ValorSemAcrescimo { get; private init; }
+
     /// <summary>As notas que deram o valor comparado, inclusive a de quem foi eliminado; nulas só na edição sem resultado.</summary>
     public NotasDasAreasDoEnem? NotasDasAreas { get; private init; }
 
@@ -64,6 +69,7 @@ public sealed class EdicaoComparadaNaNota
         EdicaoCodigo = comparada.Edicao.Edicao.Codigo;
         Situacao = SituacaoDe(comparada);
         ValorComparado = comparada.ValorComparado;
+        ValorSemAcrescimo = comparada.Nota?.SemAcrescimo;
         NotasDasAreas = comparada.SemResultadoNoInep ? null : NotasDasAreasDoEnem.De(comparada.Edicao.Areas);
         FaltouARedacao = comparada.FaltouARedacao;
         Usada = escolha is not null;

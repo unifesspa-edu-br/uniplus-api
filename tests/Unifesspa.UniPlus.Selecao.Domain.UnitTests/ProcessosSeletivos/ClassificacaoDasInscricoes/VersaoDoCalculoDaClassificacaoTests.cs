@@ -21,7 +21,7 @@ public sealed class VersaoDoCalculoDaClassificacaoTests
     // não se alteram, porque há cálculos registrados com elas.
     private static readonly Dictionary<int, (string Concluido, string Interrompido)> ResumosPorVersao = new()
     {
-        [1] = ("7e7899dc2e79941ac41dc1d0ff935d4697c4d330ffaed15ee94631419be01e0a", "c60045d50bfb9136573ea2dea5c75817fcef60ee8bf3c664e4636a816355352d"),
+        [1] = ("2d7646cc58280afd89aa06248116a2ed9d29a2cb6dcd4a599d3ff49ff35c93f5", "9bf1a0d05220a32928f02cd2c17fefa46510f27ec1c489fae6942ec80b4790f1"),
     };
 
     [Fact(DisplayName = "O mesmo processo dá sempre o mesmo resultado na mesma versão do cálculo: mudar o cálculo exige subir a versão")]

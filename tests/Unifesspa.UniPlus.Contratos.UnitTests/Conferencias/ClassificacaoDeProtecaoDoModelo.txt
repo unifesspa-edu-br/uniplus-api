@@ -1898,6 +1898,7 @@ selecao.edicoes_comparadas_na_nota.situacao_matematica: Pessoal
 selecao.edicoes_comparadas_na_nota.situacao_redacao: Pessoal
 selecao.edicoes_comparadas_na_nota.usada: Pessoal
 selecao.edicoes_comparadas_na_nota.valor_comparado: Pessoal
+selecao.edicoes_comparadas_na_nota.valor_sem_acrescimo: Pessoal
 selecao.eliminacoes_da_classificacao.calculo_id: Pessoal
 selecao.eliminacoes_da_classificacao.edicao_codigo: Pessoal
 selecao.eliminacoes_da_classificacao.etapa_id: Pessoal
@@ -2311,6 +2312,10 @@ selecao.paginas_do_formulario.titulo: Interno
 selecao.paginas_do_formulario.updated_at: Interno
 selecao.participacoes_na_classificacao.acrescimo_aplicado: Pessoal
 selecao.participacoes_na_classificacao.calculo_id: Pessoal
+selecao.participacoes_na_classificacao.criterio_desempate_area: Sensivel
+selecao.participacoes_na_classificacao.criterio_desempate_codigo: Sensivel
+selecao.participacoes_na_classificacao.criterio_desempate_ordem: Sensivel
+selecao.participacoes_na_classificacao.criterio_desempate_versao: Sensivel
 selecao.participacoes_na_classificacao.em_disputa_pela_ultima_vaga: Sensivel
 selecao.participacoes_na_classificacao.empate_sem_criterio: Pessoal
 selecao.participacoes_na_classificacao.inscricao_id: Pessoal

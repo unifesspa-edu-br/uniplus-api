@@ -21,11 +21,11 @@ public sealed class ResumoDaSituacaoDaInscricaoTests
 {
     private static readonly EliminacaoAtingida PeloCorte = new(0, Corte.Regra, Corte.Parametros);
     private static readonly EliminacaoAtingida PelaFalta = new(1, Falta.Regra, Falta.Parametros);
-    private static readonly EdicaoDoEnemComparada Eliminada = new(ComNota(380m, 2024), 380.00m, [PeloCorte]);
-    private static readonly EdicaoDoEnemComparada Valida = new(ComNota(800m, 2025), 800.00m, []);
+    private static readonly EdicaoDoEnemComparada Eliminada = new(ComNota(380m, 2024), new(380.00m, 380.00m, false), [PeloCorte]);
+    private static readonly EdicaoDoEnemComparada Valida = new(ComNota(800m, 2025), new(800.00m, 800.00m, false), []);
     private static readonly EdicaoDoEnemUsada Usada = new(Valida, MotivoDaEscolhaDaEdicao.SoUmaEdicaoValida, null);
     private static readonly ParticipacaoNaClassificacao Participacao = new(
-        Identidade(Leandro), 1, ["AC"], new([Eliminada, Valida], Usada), new(920.00m, 800.00m, true), new(1, Identidade(Leandro), null), false);
+        Identidade(Leandro), 1, ["AC"], new([Eliminada, Valida], Usada), new(920.00m, 800.00m, true), new(1, Identidade(Leandro), null, null), false);
     private static readonly ClassificacaoDaOferta Oferta = new(
         Identidade(1), [Participacao], [new("AC", 1, 1, 0, 0, 0, null)], [new(1, Identidade(Leandro), "AC", "AC")], null);
     private static readonly ClassificacaoDaOferta OutroCurso = Oferta with { OfertaCursoOrigemId = Identidade(2), Participacoes = [Participacao with { NumeroDaOpcao = 2 }] };
@@ -41,7 +41,7 @@ public sealed class ResumoDaSituacaoDaInscricaoTests
         Com(Participacao with { Nota = new(920m, 800m, false) }),
         ComAEliminada(Eliminada with { Edicao = ComNota(380m, 2023) }),
         ComAEliminada(Eliminada with { Edicao = SemResultado(2024) }),
-        ComAEliminada(Eliminada with { ValorComparado = 381m }),
+        ComAEliminada(Eliminada with { Nota = new(381m, 380m, false) }),
         ComAEliminada(Eliminada with { Edicao = FaltandoARedacao(2024) }),
         Com(Participacao with { Edicoes = new([Eliminada, Valida], null) }),
         Com(Participacao with { Edicoes = new([Valida], Usada) }),
@@ -54,12 +54,14 @@ public sealed class ResumoDaSituacaoDaInscricaoTests
     /// <summary>O mesmo, com uma única diferença de cada vez no que depende das outras pessoas ou da forma de declarar o processo.</summary>
     private static readonly ClassificacaoDaOferta[] CadaDiferencaForaDaSituacao =
     [
-        Com(Participacao with { Posicao = new(2, Identidade(Leandro), null) }),
-        Com(Participacao with { Posicao = new(1, Identidade(Leandro), 1) }),
+        Com(Participacao with { Posicao = new(2, Identidade(Leandro), null, null) }),
+        Com(Participacao with { Posicao = new(1, Identidade(Leandro), null, new(1, "DESEMPATE_MAIOR_IDADE", "v1", null)) }),
+        Com(Participacao with { Posicao = new(1, Identidade(Leandro), 1, null) }),
         Com(Participacao with { EmDisputaPelaUltimaVaga = true }),
         Com(Participacao with { Nota = new(920.0000m, 800m, true) }),
         Com(Participacao with { Edicoes = new([Eliminada, Valida], Usada with { Motivo = MotivoDaEscolhaDaEdicao.MaiorNota }) }),
         Com(Participacao with { Edicoes = new([Eliminada, Valida], Usada with { AreaQueDecidiu = AreaDoEnem.Redacao }) }),
+        ComAEliminada(Eliminada with { Nota = new(380m, 379m, true) }),
         ComARegra(PeloCorte with { Posicao = 3 }),
         Oferta with { Vagas = [new("AC", 1, 0, 1, 0, 0, null)], Preenchidas = [] },
     ];
@@ -90,7 +92,7 @@ public sealed class ResumoDaSituacaoDaInscricaoTests
         resumos.Should().OnlyHaveUniqueItems();
     }
 
-    [Fact(DisplayName = "Posição, empate, disputa, vaga, motivo da escolha, área do desempate e posição da regra não mudam o resumo")]
+    [Fact(DisplayName = "Posição, empate, critério que desempatou, disputa, vaga, motivo da escolha, área do desempate, valor da edição sem o acréscimo e posição da regra não mudam o resumo")]
     public void De_DiferencasForaDaSituacao_MesmoResumo() =>
         CadaDiferencaForaDaSituacao.Select(static oferta => De(oferta)).Should().AllBe(De(Oferta));
 

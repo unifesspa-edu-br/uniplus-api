@@ -69,6 +69,13 @@ public sealed class CalculosDaClassificacaoRestricoesTests(CalculoGravadoDbFixtu
     [InlineData("situacao = 'ELIMINADA'", """{"posicao": 9}""", "ck_participacoes_na_classificacao_eliminada")]
     [InlineData("situacao = 'ELIMINADA'", """{"empate_sem_criterio": 1}""", "ck_participacoes_na_classificacao_eliminada")]
     [InlineData("situacao = 'ELIMINADA'", """{"em_disputa_pela_ultima_vaga": true, "empate_sem_criterio": 1}""", "ck_participacoes_na_classificacao_eliminada")]
+    [InlineData("posicao = 5", """{"criterio_desempate_ordem": null}""", "ck_participacoes_na_classificacao_criterio_completo")]
+    [InlineData("posicao = 5", """{"criterio_desempate_codigo": null}""", "ck_participacoes_na_classificacao_criterio_completo")]
+    [InlineData("posicao = 5", """{"criterio_desempate_versao": null}""", "ck_participacoes_na_classificacao_criterio_completo")]
+    [InlineData("posicao = 5", """{"criterio_desempate_area": "REDACAO"}""", "ck_participacoes_na_classificacao_criterio_area")]
+    [InlineData("posicao = 4", """{"criterio_desempate_area": null}""", "ck_participacoes_na_classificacao_criterio_area")]
+    [InlineData("posicao = 1", """{"criterio_desempate_ordem": 1, "criterio_desempate_codigo": "DESEMPATE_MAIOR_IDADE", "criterio_desempate_versao": "v1"}""", "ck_participacoes_na_classificacao_criterio_posicao")]
+    [InlineData("situacao = 'ELIMINADA'", """{"criterio_desempate_ordem": 1, "criterio_desempate_codigo": "DESEMPATE_MAIOR_IDADE", "criterio_desempate_versao": "v1"}""", "ck_participacoes_na_classificacao_criterio_posicao")]
     public Task Inserir_Participacoes_RecusaPeloNomeDaRestricao(string linha, string mudancas, string restricao) =>
         ExigirRecusaAsync("participacoes_na_classificacao", linha, mudancas, restricao);
 
@@ -76,8 +83,11 @@ public sealed class CalculosDaClassificacaoRestricoesTests(CalculoGravadoDbFixtu
     [InlineData("situacao = 'ELIMINADA'", """{"situacao": "INVALIDA"}""", "ck_edicoes_comparadas_na_nota_situacao")]
     [InlineData("usada", """{"motivo_da_escolha": "INVALIDO", "area_do_desempate": null}""", "ck_edicoes_comparadas_na_nota_motivo")]
     [InlineData("situacao = 'ELIMINADA'", """{"valor_comparado": -1}""", "ck_edicoes_comparadas_na_nota_valor")]
-    [InlineData("situacao = 'ELIMINADA'", """{"valor_comparado": null}""", "ck_edicoes_comparadas_na_nota_valor_ausente")]
-    [InlineData("situacao = 'SEM_RESULTADO'", """{"valor_comparado": 1}""", "ck_edicoes_comparadas_na_nota_valor_ausente")]
+    [InlineData("situacao = 'ELIMINADA'", """{"valor_comparado": null, "valor_sem_acrescimo": null}""", "ck_edicoes_comparadas_na_nota_valor_ausente")]
+    [InlineData("situacao = 'SEM_RESULTADO'", """{"valor_comparado": 1, "valor_sem_acrescimo": 1}""", "ck_edicoes_comparadas_na_nota_valor_ausente")]
+    [InlineData("situacao = 'ELIMINADA'", """{"valor_sem_acrescimo": -1}""", "ck_edicoes_comparadas_na_nota_sem_acrescimo")]
+    [InlineData("situacao = 'ELIMINADA'", """{"valor_sem_acrescimo": null}""", "ck_edicoes_comparadas_na_nota_sem_acrescimo_ausente")]
+    [InlineData("situacao = 'SEM_RESULTADO'", """{"valor_sem_acrescimo": 1}""", "ck_edicoes_comparadas_na_nota_sem_acrescimo_ausente")]
     [InlineData("situacao = 'SEM_RESULTADO'", """{"faltou_a_redacao": true}""", "ck_edicoes_comparadas_na_nota_redacao")]
     [InlineData("usada", """{"faltou_a_redacao": true}""", "ck_edicoes_comparadas_na_nota_redacao")]
     [InlineData("usada", """{"situacao_redacao": "AUSENTE"}""", "ck_edicoes_comparadas_na_nota_redacao")]

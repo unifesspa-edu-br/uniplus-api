@@ -31,12 +31,8 @@ public static class EscolhaDaEdicaoDoEnem
 
     private static EdicaoDoEnemComparada Comparar(RegrasDaEscolhaDaEdicao regras, EdicaoDoEnemNaOferta edicao, ConfiguracaoDoFada? acrescimo) =>
         new(edicao,
-            edicao.Media is { } media ? ValorComparado(regras, media, acrescimo) : null,
+            edicao.Media is { } media ? CalculoDaNotaFinal.Calcular(media, regras.Precisao, acrescimo) : null,
             ApuracaoDasEliminacoes.Apurar(regras.Eliminacoes, new(edicao.Areas, edicao.Retorno, ResultadosDaEtapa(regras, edicao))));
-
-    // Único lugar que define com que valor as edições são comparadas.
-    private static decimal ValorComparado(RegrasDaEscolhaDaEdicao regras, MediaPonderada media, ConfiguracaoDoFada? acrescimo) =>
-        CalculoDaNotaFinal.Calcular(media, regras.Precisao, acrescimo).Valor;
 
     // Sem o Fator, a nota da etapa é a média cortada; com ele, a regra de nota mínima desta etapa não tem cálculo.
     private static IReadOnlyList<ResultadoNaEtapa> ResultadosDaEtapa(RegrasDaEscolhaDaEdicao regras, EdicaoDoEnemNaOferta edicao) =>
