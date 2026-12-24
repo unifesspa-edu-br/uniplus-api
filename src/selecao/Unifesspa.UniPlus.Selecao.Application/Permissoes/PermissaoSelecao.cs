@@ -377,8 +377,8 @@ public enum PermissaoSelecao
         "selecao:recursos:julgar",
         "Julgar recursos",
         "Julga os recursos encaminhados à banca de recurso, na unidade responsável pela fase, quando a pessoa está designada à banca.",
-        ClassificacaoDeProtecao.Pessoal,
-        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 7º, III",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoContextoObrigatorio =
         [
             CamposDeContexto.UnidadeProprietariaId,

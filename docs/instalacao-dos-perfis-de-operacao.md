@@ -78,8 +78,8 @@ que ela já está em vigor só com a consulta das avaliações, a permissão par
 acima.
 
 O perfil «Julgamento de recursos» também é novo, com alcance de unidade, e o roteiro `criar` o cria como os demais. Ele reúne julgar
-e presidir o julgamento dos recursos: quem preside é decidido pela designação na banca, não pelo perfil. As duas permissões são de
-dado pessoal, então o Representante do controlador também aprova. A aprovação precisa estar feita antes do primeiro julgamento de
+e presidir o julgamento dos recursos: quem preside é decidido pela designação na banca, não pelo perfil. Julgar é de dado pessoal
+sensível, e presidir, de dado pessoal, então o Representante do controlador também aprova as duas. A aprovação precisa estar feita antes do primeiro julgamento de
 recursos, para a banca de recurso ter o acesso.
 
 ## Aprovação pela tela
