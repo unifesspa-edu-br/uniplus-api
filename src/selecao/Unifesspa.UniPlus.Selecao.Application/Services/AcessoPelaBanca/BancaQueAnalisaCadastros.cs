@@ -26,7 +26,8 @@ internal static class BancaQueAnalisaCadastros
     internal static IEnumerable<BancaDaEtapa> QueDistribuem(ConfiguracaoPublicada configuracao) =>
         QueAnalisam(configuracao).Where(static banca => banca.RegraDeDeliberacao!.Modo == ModoDeDeliberacao.AtoIndividual);
 
-    private static IEnumerable<BancaDaEtapa> QueAnalisam(ConfiguracaoPublicada configuracao)
+    /// <summary>As bancas da configuração que analisam cadastros, por ato individual ou por votação.</summary>
+    internal static IEnumerable<BancaDaEtapa> QueAnalisam(ConfiguracaoPublicada configuracao)
     {
         ArgumentNullException.ThrowIfNull(configuracao);
         return configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.Bancas).Where(static banca =>

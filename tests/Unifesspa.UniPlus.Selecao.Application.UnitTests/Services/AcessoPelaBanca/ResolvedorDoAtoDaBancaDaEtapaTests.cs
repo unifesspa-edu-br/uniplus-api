@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -70,6 +71,47 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapaTests
         (await ResolverAsync(Vigente(banca), banca.Id)).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData(ModoDeDeliberacao.AtoIndividual)]
+    [InlineData(ModoDeDeliberacao.ColegiadaComVotacao)]
+    public async Task ResolverParaALeitura_BancaQueAnalisa_ResolveOLugarNosDoisModos(ModoDeDeliberacao modo)
+    {
+        BancaDaEtapa banca = BancaQueAvaliaCadastrosDeTeste.Criar(modo: modo);
+        ConfiguracaoPublicada configuracao = Vigente(banca);
+
+        AtoAutorizadoDaBanca ato = (await ResolverParaALeituraAsync(configuracao, banca.Id))!;
+
+        ato.Vinculos.Should().BeEquivalentTo(new { FaseId = FaseDe(configuracao), EtapaId = (Guid?)EtapaDe(configuracao), BancaId = banca.Id });
+    }
+
+    [Theory]
+    [InlineData(TipoDeBanca.AnaliseDeRecursos)]
+    [InlineData(TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia)]
+    [InlineData(TipoDeBanca.ImportacaoDasNotasDoInep)]
+    [InlineData(TipoDeBanca.ImportacaoDeCandidatos)]
+    public async Task ResolverParaALeitura_BancaDeOutroPapelQueVota_NaoTemAto(TipoDeBanca tipo)
+    {
+        BancaDaEtapa banca = BancaQueAvaliaCadastrosDeTeste.Criar(tipo: tipo, modo: ModoDeDeliberacao.ColegiadaComVotacao);
+
+        (await ResolverParaALeituraAsync(Vigente(banca), banca.Id)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ResolverParaALeitura_BancaQueConfereEPedeReenvio_NaoTemAto()
+    {
+        BancaDaEtapa banca = BancaQueAvaliaCadastrosDeTeste.QueConfereEPedeReenvio();
+
+        (await ResolverParaALeituraAsync(Vigente(banca), banca.Id)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ResolverParaALeitura_BancaDaFase_NaoTemAto()
+    {
+        ConfiguracaoPublicada configuracao = Vigente(BancaQueAvaliaCadastrosDeTeste.Criar(modo: ModoDeDeliberacao.ColegiadaComVotacao));
+
+        (await ResolverParaALeituraAsync(configuracao, configuracao.Cronograma.CronogramaFases.Single().BancasRequeridas.Single().Id)).Should().BeNull();
+    }
+
     [Fact]
     public async Task Resolver_BancaDaFase_NaoTemAto()
     {
@@ -117,6 +159,9 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapaTests
 
     private Task<AtoAutorizadoDaBanca?> ResolverAsync(ConfiguracaoPublicada configuracao, Guid bancaId) =>
         Resolvedor().ResolverAsync(_processoId, FaseDe(configuracao), EtapaDe(configuracao), bancaId, CancellationToken.None);
+
+    private Task<AtoAutorizadoDaBanca?> ResolverParaALeituraAsync(ConfiguracaoPublicada configuracao, Guid bancaId) =>
+        Resolvedor().ResolverParaALeituraAsync(_processoId, FaseDe(configuracao), EtapaDe(configuracao), bancaId, CancellationToken.None);
 
     private ConfiguracaoPublicada Vigente(BancaDaEtapa banca)
     {

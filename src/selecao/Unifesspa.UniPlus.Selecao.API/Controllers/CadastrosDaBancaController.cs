@@ -27,10 +27,13 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
 {
     private const int LimiteDoCorpoDaBuscaEmBytes = 1024;
 
-    /// <summary>Lista os cadastros da banca, com o número e o nome de cada pessoa, a situação e com quem cada um está.</summary>
+    /// <summary>
+    /// Lista os cadastros da banca, com o número e o nome de cada pessoa, a situação e com quem cada um está. Na banca que decide por
+    /// votação, nenhum fica disponível nem atribuído a uma pessoa.
+    /// </summary>
     [HttpGet("avaliacoes")]
     [EndpointName("ListarCadastrosDaBanca")]
-    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ExigeLeituraDosCadastrosDaBanca]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "cadastro-da-banca", Versions = [1])]
     [ProducesResponseType(typeof(IEnumerable<CadastroDaBancaDto>), StatusCodes.Status200OK)]
@@ -68,7 +71,7 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     /// </summary>
     [HttpPost("avaliacoes/busca")]
     [EndpointName("BuscarCadastrosDaBanca")]
-    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ExigeLeituraDosCadastrosDaBanca]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "busca-nos-cadastros-da-banca", Versions = [1])]
     [Consumes("application/json")]
@@ -92,7 +95,7 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     /// <summary>Resume os cadastros da banca, sem depender de filtro nem de página.</summary>
     [HttpGet("resumo-das-avaliacoes")]
     [EndpointName("ObterResumoDosCadastrosDaBanca")]
-    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ExigeLeituraDosCadastrosDaBanca]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "resumo-dos-cadastros-da-banca", Versions = [1])]
     [ProducesResponseType(typeof(ResumoDosCadastrosDto), StatusCodes.Status200OK)]
@@ -123,10 +126,13 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     public async Task<IActionResult> ListarDesignacoes(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, CancellationToken cancellationToken) =>
         Ok(await queryBus.Send(new ListarDesignacoesEmExercicioQuery(AtoDaBancaNaRequisicao.Ato(HttpContext)), cancellationToken).ConfigureAwait(false));
 
-    /// <summary>Abre um cadastro, para quem o avalia ou para quem conduz a banca, depois do período de envio da chamada.</summary>
+    /// <summary>
+    /// Abre um cadastro, para quem o avalia ou conduz a banca e, na que decide por votação, para todos os que a compõem, depois do
+    /// período de envio da chamada.
+    /// </summary>
     [HttpGet("avaliacoes/{avaliacaoId:guid}")]
     [EndpointName("ObterCadastroDaBanca")]
-    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ExigeLeituraDosCadastrosDaBanca]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "cadastro-da-banca-aberto", Versions = [1])]
     [ProducesResponseType(typeof(CadastroAbertoDto), StatusCodes.Status200OK)]
@@ -145,14 +151,14 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     }
 
     /// <summary>
-    /// Emite o endereço temporário para abrir um arquivo do cadastro, para quem o avalia ou para quem conduz a banca. Só abre os arquivos
-    /// que a consulta do cadastro mostra. O arquivo que não existe, o de outra inscrição, o que não cabe à banca e o que a pessoa não pode abrir
-    /// respondem o mesmo 404. Os arquivos abrem depois do período de envio da chamada. O endereço vale por 300 segundos: peça um novo a cada
-    /// abertura e não o guarde. Cada abertura fica no registro de acessos. Com <c>forma=PARA_VER</c>, o navegador exibe PDF, JPEG e PNG e baixa os demais; sem o parâmetro, baixa.
+    /// Emite o endereço temporário para abrir um arquivo do cadastro, para quem pode abrir o cadastro. Só abre os arquivos que a consulta
+    /// do cadastro mostra. O arquivo que não existe, o de outra inscrição, o que não cabe à banca e o que a pessoa não pode abrir
+    /// respondem o mesmo 404. Os arquivos abrem depois do período de envio da chamada. O endereço vale por 300 segundos: peça um novo a cada abertura e não o guarde. Cada abertura fica no
+    /// registro de acessos. Com <c>forma=PARA_VER</c>, o navegador exibe PDF, JPEG e PNG e baixa os demais; sem o parâmetro, baixa.
     /// </summary>
     [HttpGet("avaliacoes/{avaliacaoId:guid}/arquivos/{arquivoId:guid}/acesso")]
     [EndpointName("ObterAcessoAoArquivoDaAvaliacao")]
-    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ExigeLeituraDosCadastrosDaBanca]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "acesso-arquivo-da-avaliacao", Versions = [1])]
     [ProducesResponseType(typeof(AcessoArquivoDoCandidatoDto), StatusCodes.Status200OK)]
@@ -174,7 +180,7 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     }
 
     /// <summary>
-    /// Revela o CPF completo da pessoa candidata do cadastro, para quem o avalia ou para quem conduz a banca e tem a permissão de revelar
+    /// Revela o CPF completo da pessoa candidata do cadastro, para quem pode abrir o cadastro e tem a permissão de revelar
     /// identificadores na unidade que cuida das bancas. Só revela o CPF dela, e não o das pessoas da família. É POST e sem corpo para que
     /// nenhum intermediário o pré-carregue ou o guarde, e sem chave de idempotência porque a resposta, com o CPF, nunca deve ser reaproveitada.
     /// Quem não pode abrir o cadastro recebe a mesma recusa da consulta dele, que só abre depois do período de envio da
@@ -182,7 +188,7 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     /// </summary>
     [HttpPost("avaliacoes/{avaliacaoId:guid}/cpf/revelacao")]
     [EndpointName("RevelarCpfDoCadastroDaBanca")]
-    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ExigeLeituraDosCadastrosDaBanca]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [VendorMediaType(Resource = "cpf-revelado-pela-banca", Versions = [1])]
     [ProducesResponseType(typeof(CampoReveladoDto), StatusCodes.Status200OK)]

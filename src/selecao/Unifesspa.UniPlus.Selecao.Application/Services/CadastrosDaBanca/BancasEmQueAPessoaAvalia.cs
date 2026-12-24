@@ -19,7 +19,7 @@ public sealed class BancasEmQueAPessoaAvalia(ResolvedorDoAtoDaBancaDaEtapa resol
     /// </summary>
     internal async Task<Result<IReadOnlyList<BancaDeAvaliacaoDto>>> ConsultarAsync(Guid processoId, CancellationToken cancellationToken)
     {
-        Result<IReadOnlyList<ContextoDaBanca>> contextos = await resolvedor.ContextosAsync(processoId, cancellationToken).ConfigureAwait(false);
+        Result<IReadOnlyList<ContextoDaBanca>> contextos = await resolvedor.ContextosDaLeituraAsync(processoId, cancellationToken).ConfigureAwait(false);
         if (contextos.IsFailure) return Result<IReadOnlyList<BancaDeAvaliacaoDto>>.Failure(contextos.Error!);
         List<BancaDeAvaliacaoDto> bancas = [];
         foreach (ContextoDaBanca contexto in contextos.Value!)
