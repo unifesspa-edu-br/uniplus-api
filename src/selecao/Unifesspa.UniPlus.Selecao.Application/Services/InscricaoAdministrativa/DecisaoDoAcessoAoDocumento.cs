@@ -11,10 +11,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// <summary>
 /// A decisão de acesso de quem opera o processo ao documento de uma inscrição (ADR-0136, ADR-0153). A ordem: o arquivo e o
 /// vínculo da inscrição, por leituras que não decifram nada; a inscrição alcançada por consultar as inscrições na unidade
-/// dona do processo; e então a permissão que a classificação congelada da exigência pede. O que não existe, é de outra
-/// inscrição ou processo, é documento de recurso, é de correção pendente ou é de inscrição em rascunho recebe a recusa
-/// sem decisão gravada, pois não há documento da inscrição sobre o qual decidir. A recusa por falta de permissão cobre
-/// numa mesma resposta o que não existe e o que a pessoa não pode ler.
+/// dona do processo; e então a permissão que a classificação congelada da exigência pede. Só se abre o arquivo de um
+/// documento da inscrição. O que não existe, é de outra inscrição ou processo, não está num documento da inscrição (como o de
+/// recurso, o de correção pendente e o de formulário de convocação) ou é de inscrição em rascunho recebe a recusa sem decisão
+/// gravada, pois não há documento da inscrição sobre o qual decidir. A recusa por falta de permissão cobre numa mesma
+/// resposta o que não existe e o que a pessoa não pode ler.
 /// </summary>
 public sealed class DecisaoDoAcessoAoDocumento
 {
@@ -52,19 +53,25 @@ public sealed class DecisaoDoAcessoAoDocumento
     public async Task<Result<ArquivoDaApresentacao>> DecidirAsync(
         Guid processoId, Guid inscricaoId, Guid arquivoId, CancellationToken cancellationToken)
     {
-        ArquivoDaApresentacao? arquivo = await _documentos.ObterArquivoDaInscricaoAsync(arquivoId, cancellationToken).ConfigureAwait(false);
+        ArquivoDaApresentacao? arquivo = await _documentos.ObterArquivoAsync(arquivoId, cancellationToken).ConfigureAwait(false);
         if (arquivo is null
-            || arquivo.ApresentacaoDaCorrecaoPendenteId is not null
             || arquivo.InscricaoId != inscricaoId
             || await AcessoAInscricao
                 .ConferirVinculoAsync(_processos, _inscricoes, processoId, inscricaoId, cancellationToken)
-                .ConfigureAwait(false) is not Vinculo conferido)
+                .ConfigureAwait(false) is not Vinculo conferido
+            || !await EhDeDocumentoDaInscricaoAsync(arquivo, cancellationToken).ConfigureAwait(false))
         {
             return Result<ArquivoDaApresentacao>.Failure(AcessoAoDocumentoDaInscricao.ArquivoNaoEncontrado);
         }
 
         return await DecidirDoArquivoAsync(arquivo, conferido, processoId, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Os documentos que a consulta administrativa da inscrição lista, sem os de recurso e os de formulário de convocação.</summary>
+    private async Task<bool> EhDeDocumentoDaInscricaoAsync(ArquivoDaApresentacao arquivo, CancellationToken cancellationToken) =>
+        arquivo.ApresentacaoId is { } documentoId
+        && (await _documentos.ListarApresentacoesDaInscricaoAsync(arquivo.InscricaoId, cancellationToken).ConfigureAwait(false))
+            .Any(documento => documento.Id == documentoId);
 
     private async Task<Result<ArquivoDaApresentacao>> DecidirDoArquivoAsync(
         ArquivoDaApresentacao arquivo, Vinculo conferido, Guid processoId, CancellationToken cancellationToken)

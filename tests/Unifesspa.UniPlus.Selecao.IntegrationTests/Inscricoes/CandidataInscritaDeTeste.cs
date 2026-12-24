@@ -175,6 +175,10 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     public Task<HttpResponseMessage> RemoverNaInscricaoAsync(Guid arquivoId) =>
         PedirSobreArquivoAsync(HttpMethod.Delete, $"/documentos/arquivos/{arquivoId}", null);
 
+    /// <summary>A abertura de um arquivo dela, da inscrição ou de uma convocação.</summary>
+    public Task<HttpResponseMessage> AbrirArquivoAsync(Guid arquivoId) =>
+        PedirSobreArquivoAsync(HttpMethod.Get, $"/documentos/arquivos/{arquivoId}/acesso", null);
+
     // As rotas de arquivo não negociam a versão do recurso pelo Accept.
     private async Task<HttpResponseMessage> PedirSobreArquivoAsync(HttpMethod metodo, string caminho, object? corpo, HttpClient? cliente = null)
     {
