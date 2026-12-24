@@ -16,19 +16,19 @@ public sealed class ImpedimentosDaDevolucao(ConferenciaDaDevolucao conferencia, 
     /// Sem erro e com o valor nulo quando quem lê não conduz a banca ou quando o cadastro é decidido por votação: nos dois casos não há
     /// devolução a pedir.
     /// </summary>
-    internal async Task<Result<IReadOnlyList<ImpedimentoDaDevolucaoDto>?>> ListarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor,
+    internal async Task<Result<IReadOnlyList<ImpedimentoDoAtoDto>?>> ListarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor,
         CadastroRecebido cadastro, CancellationToken cancellationToken)
     {
         if (!leitor.Conduz || leitor.DecidePorVotacao(cadastro.Encaminhamento))
         {
-            return Result<IReadOnlyList<ImpedimentoDaDevolucaoDto>?>.Success(null);
+            return Result<IReadOnlyList<ImpedimentoDoAtoDto>?>.Success(null);
         }
 
         Result<SituacaoParaADevolucao> situacao = await conferencia
             .LerSituacaoAsync(ato, cadastro.Encaminhamento, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         return situacao.IsFailure
-            ? Result<IReadOnlyList<ImpedimentoDaDevolucaoDto>?>.Failure(situacao.Error!)
-            : Result<IReadOnlyList<ImpedimentoDaDevolucaoDto>?>.Success([.. situacao.Value!.Recusas(cadastro.Avaliacao)
-                .Select(static recusa => new ImpedimentoDaDevolucaoDto(recusa.Code, recusa.Message))]);
+            ? Result<IReadOnlyList<ImpedimentoDoAtoDto>?>.Failure(situacao.Error!)
+            : Result<IReadOnlyList<ImpedimentoDoAtoDto>?>.Success([.. situacao.Value!.Recusas(cadastro.Avaliacao)
+                .Select(static recusa => new ImpedimentoDoAtoDto(recusa.Code, recusa.Message))]);
     }
 }

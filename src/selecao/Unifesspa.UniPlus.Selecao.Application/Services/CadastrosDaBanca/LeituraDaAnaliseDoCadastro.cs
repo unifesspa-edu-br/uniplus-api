@@ -60,7 +60,7 @@ public sealed class LeituraDaAnaliseDoCadastro(IAvaliacoesDaConvocacaoRepository
 
     // Quem recebeu o cadastro por redistribuição marca do começo: a resposta de outra atribuição não preenche o item.
     private static bool EhDaAtribuicaoAtual(ParecerDaBanca parecer, AvaliacaoDaConvocacao avaliacao) =>
-        parecer.AtribuicaoId == avaliacao.AtribuicaoVigenteId;
+        parecer.AtribuicaoId is { } atribuicao && atribuicao == avaliacao.AtribuicaoVigenteId;
 
     private async Task<AnaliseLida> LerSemParecerAsync(
         LeitorDosCadastros leitor, AvaliacaoDaConvocacao avaliacao, CancellationToken cancellationToken)
@@ -133,15 +133,30 @@ public sealed class LeituraDaAnaliseDoCadastro(IAvaliacoesDaConvocacaoRepository
         return new(parecer.DesignacaoId, nomes.GetValueOrDefault(parecer.DesignacaoId));
     }
 
-    private static ParecerVigenteDto Projetar(ParecerDaBanca parecer, ParecerEmClaro claro) => new(
+    private static ParecerVigenteDto Projetar(ParecerDaBanca parecer, ParecerEmClaro claro) =>
+        parecer.VotacaoId is null ? DoAtoIndividual(parecer, claro) : DaVotacao(parecer, claro.Conteudo);
+
+    private static ParecerVigenteDto DoAtoIndividual(ParecerDaBanca parecer, ParecerEmClaro claro) => new(
         parecer.Id,
         parecer.Numero,
-        (claro.Conteudo.Deferida ? ResultadoDoParecer.Deferida : ResultadoDoParecer.Indeferida).Codigo(),
+        Resultado(claro.Conteudo),
         claro.Conteudo.MotivoId,
         claro.Conteudo.Texto,
         [.. claro.Documentos.Select(Item)],
         [.. claro.Marcacoes.Marcacoes.Select(static marcacao => new MarcacaoDoParecerDto(marcacao.Chave, marcacao.Resposta.Codigo()))],
         parecer.RegistradoEm);
+
+    // O parecer final de votação é do cadastro inteiro: não decide documento nem tem marcação.
+    private static ParecerVigenteDto DaVotacao(ParecerDaBanca parecer, ConteudoDoParecer conteudo) =>
+        new(parecer.Id, parecer.Numero, Resultado(conteudo), MotivoFavoravelId: null, TextoDoAceite: null, [], [], parecer.RegistradoEm)
+        {
+            MotivoId = conteudo.MotivoId,
+            Fundamentacao = conteudo.Texto,
+            ItensDoEdital = conteudo.ItensDoEdital,
+        };
+
+    private static string Resultado(ConteudoDoParecer conteudo) =>
+        (conteudo.Deferida ? ResultadoDoParecer.Deferida : ResultadoDoParecer.Indeferida).Codigo();
 
     private static ItemDoParecerVigenteDto Item(DocumentoDecidido documento) => new(documento.ItemId, documento.Conteudo.Resultado.Codigo(),
         documento.Conteudo.MotivoId, documento.Conteudo.Texto, documento.Conteudo.ItensDoEdital)

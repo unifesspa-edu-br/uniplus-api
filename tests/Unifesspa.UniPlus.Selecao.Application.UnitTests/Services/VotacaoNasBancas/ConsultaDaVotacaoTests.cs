@@ -1,0 +1,208 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.VotacaoNasBancas;
+
+using System.Text.Json;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
+
+public sealed class ConsultaDaVotacaoTests
+{
+    [Fact]
+    public async Task Consultar_VotacaoAberta_APresidenciaNaoRecebeVotoNemResultado()
+    {
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().EmpatadaAsync();
+        caso.Cenario.AtuarComo(caso.Cenario.Presidencia);
+
+        VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
+
+        (votacao.Situacao.Codigo, votacao.VotosRegistrados, votacao.Faltam, votacao.VotacaoAnteriorSemDecisao)
+            .Should().Be(("ABERTA", 2, 0, null));
+        votacao.Lugares.Select(static lugar => (lugar.Funcao.Codigo, lugar.SouEu)).Should().Equal(
+            ("PRESIDENCIA", true), ("VICE_PRESIDENCIA", false), ("INTEGRANTE", false));
+        string resposta = JsonSerializer.Serialize(votacao, JsonSerializerOptions.Web);
+        resposta.Should().NotContainAny(
+            "\"observacoes\"", "\"apuracao\"", "\"meuVoto\"", "\"sentido\"", "\"votou\"", "FAVORAVEL", "ileg");
+    }
+
+    [Fact]
+    public async Task Consultar_VotacaoAberta_QuemVotouRecebeSoOProprioVoto()
+    {
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().EmpatadaAsync();
+        caso.Cenario.AtuarComo(caso.Cenario.Integrante);
+
+        VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
+
+        votacao.MinhaParticipacao.MeuVoto!.Sentido.Codigo.Should().Be("DESFAVORAVEL");
+        votacao.MinhaParticipacao.MeuVoto.Observacao.Should().Be("O documento está ilegível.");
+        votacao.MinhaParticipacao.PodeVotar.Should().BeTrue();
+        votacao.Observacoes.Should().BeNull();
+        votacao.Apuracao.Should().BeNull();
+        JsonSerializer.Serialize(votacao, JsonSerializerOptions.Web).Should().NotContain("\"FAVORAVEL\"");
+    }
+
+    // Antecipar a falta do voto da presidência revelaria o empate.
+    [Fact]
+    public async Task Consultar_Empate_NaoAnunciaQueFaltaOVotoDaPresidencia()
+    {
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().EmpatadaAsync();
+
+        VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
+
+        votacao.MinhaParticipacao.ImpedimentosDoEncerramento.Should().NotContain(
+            impedimento => impedimento.Codigo == VotacaoDaBancaErrorCodes.PresidenteSemVoto);
+    }
+
+    [Fact]
+    public async Task Consultar_VotacaoDecidida_QuemConduzRecebeOPlacarEAsObservacoesPorSentido()
+    {
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().DecididaAsync();
+
+        VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
+
+        ApuracaoDaVotacaoDto apuracao = votacao.Apuracao!;
+        (votacao.Situacao.Codigo, apuracao.Sentido.Codigo, apuracao.Favoraveis, apuracao.Desfavoraveis)
+            .Should().Be(("AGUARDA_PARECER", "DESFAVORAVEL", 0, 2));
+        votacao.Observacoes!.Favoraveis.Should().BeEmpty();
+        votacao.Observacoes.Desfavoraveis.Should().Equal("O documento está ilegível.", "O documento está ilegível.");
+    }
+
+    [Fact]
+    public async Task Consultar_VotacaoDecidida_QuemNaoConduzRecebeSoOPlacarEOProprioVoto()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar(
+            CenarioDeVotacaoDeTeste.BancaQueVota(3, "MAIORIA_SIMPLES", "VOTO_DA_PRESIDENCIA", "TODOS_OS_TITULARES"),
+            PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConsultar);
+        await VotarComObservacaoAsync(caso, caso.Cenario.Presidencia, "Nota da primeira pessoa.");
+        await VotarComObservacaoAsync(caso, caso.Cenario.Vice, "Nota da segunda pessoa.");
+        await VotarComObservacaoAsync(caso, caso.Cenario.Integrante, "Nota de quem consulta.");
+
+        VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
+
+        (votacao.Apuracao!.Favoraveis, votacao.Apuracao.Desfavoraveis).Should().Be((0, 3));
+        votacao.Observacoes.Should().BeNull();
+        string resposta = JsonSerializer.Serialize(votacao, JsonSerializerOptions.Web);
+        resposta.Should().Contain("Nota de quem consulta.")
+            .And.NotContainAny("\"observacoes\"", "primeira pessoa", "segunda pessoa");
+    }
+
+    [Fact]
+    public async Task Consultar_UnanimidadeComVotosDivididos_MostraQueValeuARegraDoEdital()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar(
+            CenarioDeVotacaoDeTeste.BancaQueVota(3, "UNANIMIDADE", null, "TODOS_OS_TITULARES", "DESFAVORAVEL"));
+        await VotarAsync(caso, caso.Cenario.Presidencia, "FAVORAVEL");
+        await VotarAsync(caso, caso.Cenario.Vice, "FAVORAVEL");
+        await VotarAsync(caso, caso.Cenario.Integrante, "DESFAVORAVEL");
+
+        ApuracaoDaVotacaoDto apuracao = (await ConsultarAsync(caso)).Apuracao!;
+
+        (apuracao.Sentido.Codigo, apuracao.FormaDoResultado.Codigo, apuracao.FormaDoResultado.Rotulo)
+            .Should().Be(("DESFAVORAVEL", "REGRA_SEM_UNANIMIDADE", "Regra do edital sem unanimidade"));
+        (apuracao.Favoraveis, apuracao.Desfavoraveis).Should().Be((2, 1));
+    }
+
+    [Fact]
+    public async Task Consultar_Lugares_SaoOsDaBancaAntesEDepoisDosVotos()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
+        IReadOnlyList<LugarNaVotacaoDto> antes = (await ConsultarAsync(caso)).Lugares;
+
+        VotacaoDaAvaliacaoDto decidida = await ConsultarAsync(await caso.DecididaAsync());
+
+        antes.Select(static lugar => lugar.Funcao.Codigo).Should().Equal("PRESIDENCIA", "VICE_PRESIDENCIA", "INTEGRANTE");
+        decidida.Lugares.Should().Equal(antes);
+    }
+
+    [Fact]
+    public async Task Consultar_ComParecerRegistrado_InformaConcluida()
+    {
+        (CenarioDeVotacaoDeTeste caso, _) = await RegistroDoParecerDaVotacaoTests.ComParecerAsync();
+
+        (await ConsultarAsync(caso)).Situacao.Codigo.Should().Be("CONCLUIDA");
+    }
+
+    [Fact]
+    public async Task Consultar_ResultadoPublicado_ImpedeOsTresAtos()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
+        caso.Cenario.PublicarResultado(caso.Cadastro);
+
+        MinhaParticipacaoDto participacao = (await ConsultarAsync(caso)).MinhaParticipacao;
+
+        string publicado = AvaliacaoDaConvocacaoErrors.ResultadoPublicado().Code;
+        participacao.ImpedimentosDoVoto.Should().Contain(impedimento => impedimento.Codigo == publicado);
+        participacao.ImpedimentosDoEncerramento.Should().Contain(impedimento => impedimento.Codigo == publicado);
+        participacao.ImpedimentosDoParecer.Should().Contain(impedimento => impedimento.Codigo == publicado);
+        (participacao.PodeVotar, participacao.PodeEncerrar, participacao.PodeRegistrarParecer).Should().Be((false, false, false));
+    }
+
+    [Fact]
+    public async Task Consultar_QuemSoConduz_NaoVotaENaoRecebeImpedimentoDeVoto()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar(
+            PermissaoSelecao.AvaliacoesConduzir, PermissaoSelecao.AvaliacoesConsultar);
+
+        MinhaParticipacaoDto participacao = (await ConsultarAsync(caso)).MinhaParticipacao;
+
+        (participacao.Conduz, participacao.PodeVotar).Should().Be((true, false));
+        participacao.ImpedimentosDoVoto.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Consultar_QuemNaoConduz_NaoEncerraNemRecebeImpedimentosDaConducao()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar(
+            PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConsultar);
+
+        MinhaParticipacaoDto participacao = (await ConsultarAsync(caso)).MinhaParticipacao;
+
+        (participacao.Conduz, participacao.PodeEncerrar, participacao.PodeRegistrarParecer).Should().Be((false, false, false));
+        participacao.ImpedimentosDoEncerramento.Should().BeEmpty();
+        participacao.ImpedimentosDoParecer.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Consultar_RegistraOAcessoUmaVezESemGravarNada()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
+
+        await ConsultarAsync(caso);
+
+        await caso.Cenario.Verificador.ReceivedWithAnyArgs(1).ExigirAsync(default!, default, default);
+        await caso.Cenario.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+    }
+
+    [Fact]
+    public async Task Consultar_SemDesignacao_RespondeComoProcessoInexistenteSemLerOsVotos()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
+        caso.Cenario.Designacao = null;
+
+        (await caso.Cenario.ConsultarVotacaoAsync(caso.Cadastro)).Error.Should().Be(AcessoAoProcesso.NaoEncontrado());
+
+        await caso.Cenario.Votacoes.DidNotReceiveWithAnyArgs().ObterAsync(default, default);
+    }
+
+    private static async Task VotarAsync(CenarioDeVotacaoDeTeste caso, DesignacaoNaBanca quem, string sentido)
+    {
+        caso.Cenario.AtuarComo(quem);
+        (await caso.Cenario.VotarAsync(caso.Cadastro, sentido)).IsSuccess.Should().BeTrue();
+    }
+
+    private static async Task VotarComObservacaoAsync(CenarioDeVotacaoDeTeste caso, DesignacaoNaBanca quem, string observacao)
+    {
+        caso.Cenario.AtuarComo(quem);
+        (await caso.Cenario.VotarAsync(caso.Cadastro, observacao: observacao)).IsSuccess.Should().BeTrue();
+    }
+
+    private static async Task<VotacaoDaAvaliacaoDto> ConsultarAsync(CenarioDeVotacaoDeTeste caso) =>
+        (await caso.Cenario.ConsultarVotacaoAsync(caso.Cadastro)).Value!;
+}

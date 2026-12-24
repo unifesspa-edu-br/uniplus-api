@@ -51,12 +51,19 @@ public sealed class PreparoDoParecer(ICifradorDoParecer cifrador, IAvaliacoesDaC
         return new(conferido, cifrado, ultimo, repete);
     }
 
-    // O parecer anterior só é decifrado para quem tem o cadastro. O devolvido já não vale, e registrar o mesmo conteúdo confirma a decisão.
+    // O parecer anterior só é decifrado para quem tem o cadastro e leu os mesmos envios: um envio novo já faz o parecer ser outro.
+    // O devolvido já não vale, e registrar o mesmo conteúdo confirma a decisão.
     private async Task<bool> RepeteAsync(
         ParecerEmClaro novo, ParecerDaBanca? ultimo, CadastroLidoParaOParecer lido, CancellationToken cancellationToken)
     {
+        IReadOnlyList<Guid> lidos = lido.Conteudo.Documentos.Lido.ComprovantesDaRevisao;
         bool comparavel = lido.Avaliacao.DesignacaoId == lido.DesignacaoId && lido.Avaliacao.ParecerVigenteId == ultimo?.Id;
-        return comparavel && ultimo is not null && ultimo.LeuOsComprovantes(lido.Conteudo.Documentos.Lido.ComprovantesDaRevisao)
-            && novo.TemOMesmoConteudoQue(await cifrador.DecifrarAsync(ultimo, cancellationToken).ConfigureAwait(false));
+        if (!comparavel || ultimo?.LeuOsComprovantes(lidos) != true)
+        {
+            return false;
+        }
+
+        ParecerVigente vigente = new(ultimo, await cifrador.DecifrarAsync(ultimo, cancellationToken).ConfigureAwait(false));
+        return vigente.Repete(novo, lidos);
     }
 }

@@ -93,6 +93,7 @@ public static class SelecaoCodegenRegistration
         opts.CodeGeneration.AlwaysUseServiceLocationFor<ICifradorDoParecer>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<INumerosDasInscricoes>();
         opts.CodeGeneration.AlwaysUseServiceLocationFor<IIdentificacaoDasInscricoes>();
+        opts.CodeGeneration.AlwaysUseServiceLocationFor<IVotacoesDaAvaliacaoRepository>();
     }
 
     // Leituras de catálogos da Configuração consumidas pelos handlers do processo (ADR-0056): o contrato é

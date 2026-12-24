@@ -26,6 +26,18 @@ public sealed record ParecerVigenteDto(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AvaliadorDoCadastroDto? RegistradoPor { get; init; }
 
+    /// <summary>O motivo da decisão; só no parecer final de votação.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? MotivoId { get; init; }
+
+    /// <summary>A fundamentação da decisão; só no parecer final de votação.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Fundamentacao { get; init; }
+
+    /// <summary>Os itens do edital citados, vazia quando nenhum; só no parecer final de votação.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? ItensDoEdital { get; init; }
+
     public override string ToString() => nameof(ParecerVigenteDto);
 }
 

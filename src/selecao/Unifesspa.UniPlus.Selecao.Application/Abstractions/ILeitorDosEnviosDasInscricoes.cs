@@ -16,7 +16,12 @@ public interface ILeitorDosEnviosDasInscricoes
 }
 
 /// <summary>Os formulários enviados e os comprovantes de várias inscrições.</summary>
-public sealed record EnviosDasInscricoes(IReadOnlyList<FormularioEnviado> Formularios, IReadOnlyList<ComprovanteDoEnvio> Comprovantes);
+public sealed record EnviosDasInscricoes(IReadOnlyList<FormularioEnviado> Formularios, IReadOnlyList<ComprovanteDoEnvio> Comprovantes)
+{
+    /// <summary>Os comprovantes do que a inscrição enviou na convocação; vazio quando nela nada foi enviado.</summary>
+    internal IEnumerable<ComprovanteDoEnvio> ComprovantesDaConvocacao(Guid inscricaoId, Guid convocacaoId) =>
+        Comprovantes.Where(comprovante => comprovante.InscricaoId == inscricaoId && comprovante.ConvocacaoId == convocacaoId);
+}
 
 /// <param name="ConvocacaoId">A convocação para a qual o formulário foi enviado; nula quando ele é da inscrição.</param>
 public sealed record FormularioEnviado(Guid PreenchimentoId, Guid InscricaoId, Guid? ConvocacaoId, string FormularioCodigo);

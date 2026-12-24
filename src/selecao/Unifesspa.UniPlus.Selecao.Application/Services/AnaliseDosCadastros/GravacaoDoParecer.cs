@@ -34,7 +34,7 @@ public sealed class GravacaoDoParecer(IAvaliacoesDaConvocacaoRepository avaliaco
 
     // A rota tem chave de idempotência: o conflito vira recusa aqui, e o que não se salvou é descartado para a gravação
     // automática não o repetir (ADR-0119).
-    private async Task<Result<ParecerDaBanca>> SalvarAsync(ParecerDaBanca parecer, CancellationToken cancellationToken)
+    internal async Task<Result<ParecerDaBanca>> SalvarAsync(ParecerDaBanca parecer, CancellationToken cancellationToken)
     {
         avaliacoes.AdicionarParecer(parecer);
         try

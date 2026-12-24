@@ -4,6 +4,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Errors;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 
 /// <summary>
 /// A aplicação nomeia a recusa como o domínio. A resposta que cita recusas sem ser ela mesma a recusa leva o mesmo código que a recusa
@@ -16,11 +17,10 @@ public static class RecusasCitadasComCodigoPublico
         ArgumentNullException.ThrowIfNull(cadastro);
         return cadastro with
         {
-            ImpedimentosDoParecer = [.. cadastro.ImpedimentosDoParecer.Select(impedimento =>
-                impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })],
-            ImpedimentosDaDevolucao = cadastro.ImpedimentosDaDevolucao is { } daDevolucao
-                ? [.. daDevolucao.Select(impedimento => impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })]
+            ImpedimentosDoParecer = cadastro.ImpedimentosDoParecer is { } doParecer
+                ? [.. doParecer.Select(impedimento => impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })]
                 : null,
+            ImpedimentosDaDevolucao = cadastro.ImpedimentosDaDevolucao is { } daDevolucao ? Publicos(daDevolucao, mapper) : null,
         };
     }
 
@@ -44,6 +44,26 @@ public static class RecusasCitadasComCodigoPublico
                 : null,
         };
     }
+
+    public static VotacaoDaAvaliacaoDto ComCodigosPublicos(this VotacaoDaAvaliacaoDto votacao, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(votacao);
+        return votacao with { MinhaParticipacao = votacao.MinhaParticipacao.ComCodigosPublicos(mapper) };
+    }
+
+    public static MinhaParticipacaoDto ComCodigosPublicos(this MinhaParticipacaoDto participacao, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(participacao);
+        return participacao with
+        {
+            ImpedimentosDoVoto = Publicos(participacao.ImpedimentosDoVoto, mapper),
+            ImpedimentosDoEncerramento = Publicos(participacao.ImpedimentosDoEncerramento, mapper),
+            ImpedimentosDoParecer = Publicos(participacao.ImpedimentosDoParecer, mapper),
+        };
+    }
+
+    private static ImpedimentoDoAtoDto[] Publicos(IReadOnlyList<ImpedimentoDoAtoDto> impedimentos, IDomainErrorMapper mapper) =>
+        [.. impedimentos.Select(impedimento => impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })];
 
     private static string Publico(string codigo, IDomainErrorMapper mapper) => DomainErrorProblemDetailsFactory.CodigoPublicoDe(codigo, mapper);
 }

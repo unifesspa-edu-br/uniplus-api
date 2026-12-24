@@ -87,18 +87,22 @@ public sealed record CadastroAbertoDto(
 
     /// <summary>
     /// O que impede agora quem consulta de registrar o parecer, com os códigos e as mensagens que o registro daria; vazia quando
-    /// nada impede. Serve para avisar antes: quem decide é o registro.
+    /// nada impede e ausente no cadastro decidido por votação, em que a consulta da votação responde. Serve para avisar antes: quem
+    /// decide é o registro.
     /// </summary>
-    public required IReadOnlyList<ImpedimentoDoParecerDto> ImpedimentosDoParecer { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ImpedimentoDoParecerDto>? ImpedimentosDoParecer { get; init; }
 
-    public bool PodeRegistrarParecer => ImpedimentosDoParecer.Count == 0;
+    /// <summary>Se nada impede agora o registro do parecer; ausente no cadastro decidido por votação.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? PodeRegistrarParecer => ImpedimentosDoParecer is null ? null : ImpedimentosDoParecer.Count == 0;
 
     /// <summary>
     /// O que impede agora quem conduz a banca de devolver o cadastro para nova análise, com os códigos e as mensagens que a devolução
     /// daria; vazia quando nada impede e ausente para quem não conduz a banca. Serve para avisar antes: quem decide é a devolução.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public IReadOnlyList<ImpedimentoDaDevolucaoDto>? ImpedimentosDaDevolucao { get; init; }
+    public IReadOnlyList<ImpedimentoDoAtoDto>? ImpedimentosDaDevolucao { get; init; }
 
     /// <summary>Se nada impede agora a devolução do cadastro; ausente para quem não conduz a banca.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -111,9 +115,10 @@ public sealed record CadastroAbertoDto(
 public sealed record ImpedimentoDoParecerDto(
     string Codigo, string Mensagem, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ItemId = null);
 
+/// <summary>Por que um ato sobre o cadastro seria recusado agora.</summary>
 /// <param name="Codigo">O código da recusa.</param>
 /// <param name="Mensagem">O texto da recusa.</param>
-public sealed record ImpedimentoDaDevolucaoDto(string Codigo, string Mensagem);
+public sealed record ImpedimentoDoAtoDto(string Codigo, string Mensagem);
 
 /// <param name="MotivoDeDecisaoId">O identificador que o parecer recebe para citar o motivo.</param>
 /// <param name="Tipo">O tipo da decisão que o motivo fundamenta.</param>
