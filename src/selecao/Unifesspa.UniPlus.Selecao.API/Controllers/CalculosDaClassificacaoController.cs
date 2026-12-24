@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.OpenApi;
 using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.CalculosDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
@@ -101,7 +102,7 @@ public sealed class CalculosDaClassificacaoController(ICommandBus commandBus, IQ
     {
         Result<SituacaoDaClassificacaoDoItemDto> resultado = await queryBus.Send(new ObterSituacaoDaClassificacaoQuery(processoSeletivoId,
             ExigePermissaoNoItemDaClassificacaoAttribute.ItemAutorizado(HttpContext)), cancellationToken).ConfigureAwait(false);
-        return resultado.Value is { } situacao ? Ok(situacao) : resultado.ToActionResult(mapper);
+        return resultado.Value is { } situacao ? Ok(situacao.ComCodigosPublicos(mapper)) : resultado.ToActionResult(mapper);
     }
 
     /// <summary>

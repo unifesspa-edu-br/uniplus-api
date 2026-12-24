@@ -57,9 +57,10 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         importacao.StatusCode.Should().Be(HttpStatusCode.Created, await importacao.Content.ReadAsStringAsync());
     }
 
-    internal async Task<Cenario> PrepararAsync(PermissaoSelecao permissao = PermissaoSelecao.ClassificacaoCalcular, bool desempataPorIdoso = false)
+    internal async Task<Cenario> PrepararAsync(
+        PermissaoSelecao permissao = PermissaoSelecao.ClassificacaoCalcular, bool desempataPorIdoso = false, DateTimeOffset? fimDasInscricoes = null)
     {
-        Publicado publicado = await SemearEPublicarAsync(fixture, desempataPorIdoso: desempataPorIdoso);
+        Publicado publicado = await SemearEPublicarAsync(fixture, fimDasInscricoes, desempataPorIdoso: desempataPorIdoso);
         Dictionary<int, Guid> inscricoes = await ImportacaoDeNotasDeTeste.InscreverAsync(fixture, publicado, [0, 1], semSegundaOpcao: [0, 1]);
         await CompletarEConcederAsync(publicado, inscricoes.Values, permissao);
         return new(publicado, inscricoes, fixture);
