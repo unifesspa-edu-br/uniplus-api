@@ -438,3 +438,5 @@ Os testes cobrem:
 6. Quem se declara impedido não abre o cadastro, não precisa explicar o motivo e continua vendo o nome na lista.
 7. Até o encerramento, cada um vê só o próprio voto, inclusive a presidência.
 8. Quem indica a banca vê, pelo número da inscrição, as pessoas que esperam a indicação. Na avaliação biopsicossocial, vê também o tipo de deficiência, o CID, o laudo médico e o laudo psicológico, e nenhum outro dado.
+
+Nas ações sobre as bancas de uma etapa, a unidade é a definida na [ADR-0159](0159-acao-interna-da-fase-decidida-na-unidade-responsavel-pela-fase.md), Emenda 3.

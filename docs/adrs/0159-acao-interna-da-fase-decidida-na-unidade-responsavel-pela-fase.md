@@ -81,3 +81,18 @@ A [ADR-0177](0177-efeito-suspensivo-por-periodo-segunda-instancia-e-guarda-da-va
 ## Emenda 2 (2026-12-17) — tentativa autenticada da consulta de conta para designar
 
 A consulta da conta pelo CPF para designar na banca (ADR-0194) é decidida na unidade responsável pela fase, lida da versão publicada vigente, e a banca é conferida na fase ou na etapa informada. Quem tem a permissão na unidade consulta para qualquer banca dessa unidade; banca de outra unidade recebe o mesmo 404 uniforme de quem não tem a permissão. Quando a fase, a etapa ou a banca não se resolve, a tentativa autenticada dessa operação recebe registro de acesso mesmo assim, com o contexto solicitado guardado à parte e o identificador do recurso ausente (ADR-0153, emenda de 17/12/2026). Nas demais operações da composição da banca, identificador de banca vazio é tratado como banca que não se resolve: 404 uniforme, sem consultar o ponto de decisão e sem registro de acesso. As demais regras dessas operações continuam as vigentes.
+
+## Emenda 3 (2026-12-24) — a etapa pode declarar a unidade que cuida das bancas dela
+
+**Contexto.** A etapa segue a unidade da fase que a contém. Há análises de uma mesma fase cujas bancas são conduzidas por unidades diferentes.
+
+**Decisão.** A etapa pode declarar, na configuração do processo, a unidade que cuida das bancas dela. Sem a declaração, vale a unidade da fase.
+
+- **O que segue a unidade declarada.** As ações sobre as bancas da etapa e as que os integrantes praticam por elas, inclusive as de recurso, entre elas: cadastrar, designar, substituir e retirar integrantes, consultar a conta para designar, escolher a forma de distribuir as pessoas candidatas, indicar e ver a banca de cada pessoa, atribuir as análises, marcar sessões, abrir os cadastros e os arquivos deles, revelar dado pela banca, avaliar e julgar. Na etapa cuja banca importa as notas do INEP, também consultar as inscrições para a importação, importar e resolver os conflitos. Quem integra a banca precisa da designação e da permissão nessa unidade.
+- **O que continua com a unidade da fase.** Publicar e prorrogar a chamada, publicar os resultados e os demais documentos da fase, e tudo o que se refere à análise feita na própria fase, sem etapa.
+- **Sem herança.** A permissão na unidade da fase não alcança as bancas da etapa que declara outra unidade, nem o contrário.
+- **De onde se lê.** Da versão publicada vigente, num só ponto do código, separado do que decide a publicação.
+- **Troca.** A retificação inclui, troca ou retira a unidade enquanto a fase da etapa não começou (Emenda 1). O que já foi gravado continua valendo, com a autoria, e o acesso muda quando a versão nova passa a valer.
+- **Aplicação.** A regra vale para compor as bancas, consultar a conta para designar e para os atos decididos no contexto da banca. As demais operações sobre as bancas passam a segui-la em mudança própria; até lá, valem na unidade da fase.
+
+**Consequências.** Onde esta ADR e as ADRs 0153 e 0187 falam da unidade responsável pela fase para ação sobre as bancas de uma etapa (as ações descritas na Decisão), vale a unidade declarada na etapa, quando houver. A lista das análises da fase traz a cada pessoa só as que a permissão dela alcança. O aviso de falta de banca vai à unidade que cuida das bancas e, na proposta da chamada, à unidade da fase.

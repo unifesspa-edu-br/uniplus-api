@@ -515,3 +515,7 @@ Na forma `0.0.62`, as chaves `condicaoDoPublico` e `modalidadesDaConvocacao` sã
 **Decisão.** A forma `0.0.66` grava `exigenciaDeEnvioChave` em cada exigência, com nulo quando a exigência recebe o próprio envio. As formas anteriores não têm a chave: continuam sendo lidas como foram publicadas, e a chave nelas é recusada.
 
 **Consequências.** As versões publicadas mantêm a forma, os bytes e o resumo SHA-256. Os registros publicados de referência da forma corrente passam a ter a chave; os de formas anteriores não mudam.
+
+## Emenda 23 (2026-12-24) — a unidade das bancas da etapa na forma `0.0.67`
+
+**Decisão.** A versão publicada guarda, na etapa, a origem, o código, a sigla e o nome da unidade que cuida das bancas, juntos ou nenhum. As formas anteriores são lidas como estão, sem conversão; nelas, vale a unidade da fase. A unidade é reconferida no cadastro antes de congelar.
