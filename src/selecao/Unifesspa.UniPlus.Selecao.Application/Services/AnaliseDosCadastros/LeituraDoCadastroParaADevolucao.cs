@@ -60,10 +60,10 @@ public sealed class LeituraDoCadastroParaADevolucao(QuemLeOsCadastros quemLe, IC
             return Result<CadastroLidoParaADevolucao>.Failure(semAcesso);
         }
 
-        Result<CadastroPermitido> permitido = await acessoAoCadastro.NaVersaoDaChamadaAsync(cadastro, cancellationToken).ConfigureAwait(false);
+        Result<CadastroNaVersao> permitido = await acessoAoCadastro.NaVersaoDaChamadaAsync(cadastro, cancellationToken).ConfigureAwait(false);
         return permitido.IsFailure
             ? Result<CadastroLidoParaADevolucao>.ValidationFailure(permitido.Errors)
-            : await LerComOsEnviosAsync(leitor, cadastro.Avaliacao.Id, permitido.Value!.NaVersao, cancellationToken).ConfigureAwait(false);
+            : await LerComOsEnviosAsync(leitor, cadastro.Avaliacao.Id, permitido.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<CadastroLidoParaADevolucao>> LerComOsEnviosAsync(LeitorDosCadastros leitor,

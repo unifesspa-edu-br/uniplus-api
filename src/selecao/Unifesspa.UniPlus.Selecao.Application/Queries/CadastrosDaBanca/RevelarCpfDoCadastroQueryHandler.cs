@@ -16,17 +16,13 @@ public static partial class RevelarCpfDoCadastroQueryHandler
     /// <c>[NonTransactional]</c>: a consulta não grava no banco, e a transação seguraria a conexão até o registro do acesso ser confirmado.
     /// </summary>
     [NonTransactional]
-    public static async Task<Result<CampoReveladoDto>> Handle(RevelarCpfDoCadastroQuery query, QuemLeOsCadastros quemLe,
+    public static async Task<Result<CampoReveladoDto>> Handle(RevelarCpfDoCadastroQuery query,
         RevelacaoDoCpfDoCadastro revelacao, IUserContext userContext, ILogger logger, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
-        ArgumentNullException.ThrowIfNull(quemLe);
         ArgumentNullException.ThrowIfNull(revelacao);
         ArgumentNullException.ThrowIfNull(userContext);
-        Result<LeitorDosCadastros> leitor = await quemLe.IdentificarAsync(query.AtoAutorizado, query.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
-        if (leitor.IsFailure) return Result<CampoReveladoDto>.Failure(leitor.Error!);
-
-        Result<CampoReveladoDto> cpf = await revelacao.RevelarAsync(query, leitor.Value!, cancellationToken).ConfigureAwait(false);
+        Result<CampoReveladoDto> cpf = await revelacao.RevelarAsync(query, cancellationToken).ConfigureAwait(false);
         if (cpf.IsSuccess) LogCpfRevelado(logger, query.AvaliacaoId, userContext.UserId ?? string.Empty);
         return cpf;
     }

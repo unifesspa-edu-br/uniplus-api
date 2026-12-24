@@ -156,14 +156,27 @@ public sealed class RevelarCpfDoCadastroQueryHandlerTests
         await ConferirMesmaRecusaDaConsultaAsync(cenario, cadastro);
     }
 
-    [Fact(DisplayName = "Na banca que decide por votação, a revelação recebe a mesma recusa da consulta")]
-    public async Task BancaQueDecidePorVotacao_MesmaRecusaDaConsulta()
+    [Fact(DisplayName = "Na banca que decide por votação, quem a compõe e pode revelar recebe o CPF sem assumir o cadastro")]
+    public async Task BancaQueDecidePorVotacao_QuemACompoeRevelaSemAssumir()
     {
-        CenarioDaConsultaDosCadastros cenario = new(BancaQueAvaliaCadastrosDeTeste.Criar(
-            tipo: TipoDeBanca.Heteroidentificacao, modo: ModoDeDeliberacao.ColegiadaComVotacao), DeQuemRevela);
+        CenarioDaConsultaDosCadastros cenario = QueVota(DeQuemRevela);
+        cenario.Processo.Responder(CenarioDosDadosAnalisados.Cpf, PersonasDeTeste.FernandaDrumond.Valor);
+
+        CampoReveladoDto cpf = (await cenario.RevelarCpfAsync(cenario.Receber(cenario.Publicar()).Avaliacao.Id)).Value!;
+
+        cpf.Should().Be(new CampoReveladoDto("CPF", CpfFormatado));
+    }
+
+    [Fact(DisplayName = "Na banca que decide por votação, sem consultar a avaliação a revelação recebe a mesma recusa da consulta")]
+    public async Task BancaQueDecidePorVotacao_SemConsultar_MesmaRecusaDaConsulta()
+    {
+        CenarioDaConsultaDosCadastros cenario = QueVota(PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.DadosIdentificadoresRevelar);
 
         await ConferirMesmaRecusaDaConsultaAsync(cenario, ReceberComCpf(cenario).Avaliacao.Id);
     }
+
+    private static CenarioDaConsultaDosCadastros QueVota(params PermissaoSelecao[] permissoes) => new(BancaQueAvaliaCadastrosDeTeste.Criar(
+        tipo: TipoDeBanca.Heteroidentificacao, modo: ModoDeDeliberacao.ColegiadaComVotacao), permissoes);
 
     private static Guid CadastroNaSituacao(CenarioDaConsultaDosCadastros cenario, string situacao)
     {

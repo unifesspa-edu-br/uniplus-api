@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CadastrosDaBan
 using AwesomeAssertions;
 
 using NSubstitute;
+using NSubstitute.Core;
 using NSubstitute.ExceptionExtensions;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
@@ -29,7 +30,7 @@ public sealed class BuscarCadastrosDaBancaQueryHandlerTests
         resultado.Errors.Select(static recusa => (recusa.Field, recusa.Error.Code)).Should().Equal(
             ("termo", AvaliacaoDaConvocacaoErrorCodes.TermoDaBuscaInvalido),
             ("situacao", FiltroPedidoDeCadastros.SituacaoDaBuscaInvalida));
-        cenario.Reader.ReceivedCalls().Should().BeEmpty();
+        LeiturasDeCadastros(cenario).Should().BeEmpty();
         cenario.Identificacao.ReceivedCalls().Should().BeEmpty();
         await cenario.Verificador.DidNotReceiveWithAnyArgs().RegistrarDesfechoAsync(default!, default, default);
     }
@@ -191,7 +192,7 @@ public sealed class BuscarCadastrosDaBancaQueryHandlerTests
 
         await cenario.BuscarAsync(new(termo, "EM_ANALISE", "LB_PPI", chamada, AtribuidaAMim: true));
 
-        cenario.Reader.ReceivedCalls().Should().ContainSingle().Which.GetArguments().Take(2).Should().Equal(
+        LeiturasDeCadastros(cenario).Should().ContainSingle().Which.GetArguments().Take(2).Should().Equal(
             new CadastrosVisiveis(cenario.Banca.Id),
             new FiltroDeCadastros(Domain.Enums.SituacaoDoCadastroNaBanca.EmAnalise, "LB_PPI", chamada) { DesignacaoId = cenario.Designacao!.Id });
     }
@@ -239,4 +240,8 @@ public sealed class BuscarCadastrosDaBancaQueryHandlerTests
     }
 
     private static CenarioDaConsultaDosCadastros Cenario() => new(PermissaoSelecao.AvaliacoesAvaliar);
+
+    // A leitura das versões das chamadas, que diz em quais a banca vota, não é uma procura de cadastros.
+    private static IEnumerable<ICall> LeiturasDeCadastros(CenarioDaConsultaDosCadastros cenario) => cenario.Reader.ReceivedCalls()
+        .Where(static chamada => chamada.GetMethodInfo().Name != nameof(ICadastrosDaBancaReader.ListarVersoesDasChamadasAsync));
 }

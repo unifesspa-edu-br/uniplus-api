@@ -15,6 +15,9 @@ internal static class BancaQueAnalisaCadastros
     internal static BancaDaEtapa? QueAnalisa(ConfiguracaoPublicada configuracao, Guid bancaId) =>
         QueAnalisam(configuracao).FirstOrDefault(banca => banca.Id == bancaId);
 
+    /// <summary>Se quem compõe a banca decide em conjunto, por votação, e por isso lê todos os cadastros sem assumir nenhum.</summary>
+    internal static bool DecidePorVotacao(BancaDaEtapa banca) => banca.RegraDeDeliberacao?.Modo == ModoDeDeliberacao.ColegiadaComVotacao;
+
     /// <summary>A banca na configuração, ou nula quando ela não distribui cadastros.</summary>
     internal static BancaDaEtapa? QueDistribui(ConfiguracaoPublicada configuracao, Guid bancaId) =>
         QueDistribuem(configuracao).FirstOrDefault(banca => banca.Id == bancaId);

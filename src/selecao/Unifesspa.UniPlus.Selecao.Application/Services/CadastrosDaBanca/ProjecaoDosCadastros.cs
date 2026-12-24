@@ -54,7 +54,7 @@ public sealed class ProjecaoDosCadastros(IDesignacoesDeQuemAvaliaRepository desi
         nome,
         ModalidadesDaVersao.Projetar(versao, cadastro.Encaminhamento.ModalidadeDeOrigemCodigo),
         new(cadastro.Encaminhamento.ChamadaId, cadastro.Encaminhamento.NumeroDaChamada.Valor),
-        cadastro.Avaliacao.Situacao.Codigo(),
+        leitor.SituacaoDe(cadastro).Codigo(),
         leitor.EstaCom(cadastro.Avaliacao),
         AtribuidaA(cadastro.Avaliacao, avaliadores));
 

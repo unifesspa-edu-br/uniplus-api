@@ -24,4 +24,17 @@ public sealed class LeituraDoCadastroParaOParecerTests
         semAcesso.Error.Should().Be(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
         semAcesso.Error.Should().Be(inexistente.Error);
     }
+
+    [Fact]
+    public async Task Ler_ChamadaComVotacaoEVigenteIndividual_RespondeNaoEncontradoSemLerOsDocumentos()
+    {
+        CenarioDoParecerDeTeste cenario = new();
+        cenario.VotarNaVersaoDaChamada();
+
+        // O cenário não dá leitor de documentos nem de envios à leitura: ler qualquer um deles falharia o teste.
+        Result<CadastroLidoAntesDasTravas> lido = await cenario.LerAsync(cenario.Avaliacao.Id);
+
+        lido.Errors.Should().ContainSingle().Which.Error.Should().Be(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
+        (await cenario.ConferirAsync()).Error.Should().Be(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
+    }
 }

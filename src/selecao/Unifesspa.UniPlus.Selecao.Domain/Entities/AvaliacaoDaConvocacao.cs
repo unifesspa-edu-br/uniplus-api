@@ -17,7 +17,11 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         : avaliacao.DesignacaoId == null ? SituacaoDoCadastroNaBanca.Disponivel
         : SituacaoDoCadastroNaBanca.EmAnalise;
 
+    private static readonly Expression<Func<AvaliacaoDaConvocacao, SituacaoDoCadastroNaBanca>> CalculoNaVotacao = avaliacao =>
+        avaliacao.ParecerVigenteId != null ? SituacaoDoCadastroNaBanca.Concluida : SituacaoDoCadastroNaBanca.EmAnalise;
+
     private static readonly Func<AvaliacaoDaConvocacao, SituacaoDoCadastroNaBanca> CalcularSituacao = CalculoDaSituacao.Compile();
+    private static readonly Func<AvaliacaoDaConvocacao, SituacaoDoCadastroNaBanca> CalcularNaVotacao = CalculoNaVotacao.Compile();
 
     public Guid Id { get; private init; }
     public Guid EncaminhamentoId { get; private init; }
@@ -33,12 +37,23 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
 
     public SituacaoDoCadastroNaBanca Situacao => CalcularSituacao(this);
 
+    /// <summary>A situação na banca que decide por votação: ninguém assume o cadastro, e por isso ele nunca fica disponível.</summary>
+    public SituacaoDoCadastroNaBanca SituacaoNaVotacao => CalcularNaVotacao(this);
+
     private AvaliacaoDaConvocacao() { }
 
     /// <summary>O filtro das avaliações numa situação, pelo mesmo cálculo de <see cref="Situacao"/>.</summary>
     public static Expression<Func<AvaliacaoDaConvocacao, bool>> NaSituacao(SituacaoDoCadastroNaBanca situacao) =>
+        Igual(CalculoDaSituacao, situacao);
+
+    /// <summary>O filtro das avaliações numa situação, pelo mesmo cálculo de <see cref="SituacaoNaVotacao"/>.</summary>
+    public static Expression<Func<AvaliacaoDaConvocacao, bool>> NaSituacaoDaVotacao(SituacaoDoCadastroNaBanca situacao) =>
+        Igual(CalculoNaVotacao, situacao);
+
+    private static Expression<Func<AvaliacaoDaConvocacao, bool>> Igual(
+        Expression<Func<AvaliacaoDaConvocacao, SituacaoDoCadastroNaBanca>> calculo, SituacaoDoCadastroNaBanca situacao) =>
         Expression.Lambda<Func<AvaliacaoDaConvocacao, bool>>(
-            Expression.Equal(CalculoDaSituacao.Body, Expression.Constant(situacao)), CalculoDaSituacao.Parameters);
+            Expression.Equal(calculo.Body, Expression.Constant(situacao)), calculo.Parameters);
 
     public static AvaliacaoDaConvocacao Do(EncaminhamentoDaConvocacao encaminhamento)
     {

@@ -16,18 +16,19 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
     LeituraDaAnaliseDoCadastro analises, ImpedimentosDoParecer impedimentosDoParecer,
     ImpedimentosDaDevolucao impedimentosDaDevolucao)
 {
-    internal async Task<Result<CadastroAbertoDto>> AbrirAsync(ObterCadastroDaBancaQuery query, LeitorDosCadastros leitor, CancellationToken cancellationToken)
+    internal async Task<Result<CadastroAbertoDto>> AbrirAsync(ObterCadastroDaBancaQuery query, CancellationToken cancellationToken)
     {
         Result<CadastroPermitido> cadastro = await acesso
-            .ExigirAsync(query.AtoAutorizado, query.AvaliacaoId, leitor, cancellationToken).ConfigureAwait(false);
+            .ExigirAsync(query.AtoAutorizado, query.ProcessoSeletivoId, query.AvaliacaoId, cancellationToken).ConfigureAwait(false);
         return cadastro.IsFailure
             ? Result<CadastroAbertoDto>.Failure(cadastro.Error!)
-            : await MontarAsync(query.AtoAutorizado, leitor, cadastro.Value!, cancellationToken).ConfigureAwait(false);
+            : await MontarAsync(query.AtoAutorizado, cadastro.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<CadastroAbertoDto>> MontarAsync(
-        AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor, CadastroPermitido cadastro, CancellationToken cancellationToken)
+        AtoAutorizadoDaBanca ato, CadastroPermitido cadastro, CancellationToken cancellationToken)
     {
+        LeitorDosCadastros leitor = cadastro.Leitor;
         ConfiguracaoVigente versao = cadastro.NaVersao.Versao;
         CadastroDaBancaDto daLista = (await projecao.ProjetarAsync(leitor, [cadastro.Recebido],
             new Dictionary<Guid, ConfiguracaoVigente> { [versao.VersaoConfiguracaoId] = versao }, cancellationToken).ConfigureAwait(false)).Single();
