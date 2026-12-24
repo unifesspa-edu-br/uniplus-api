@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Pagination;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.API.Authorization;
+using Unifesspa.UniPlus.Selecao.API.Errors;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
@@ -143,12 +144,6 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
     private OkObjectResult ComAVersao(CadastroAbertoDto cadastro)
     {
         Response.Headers.ETag = cadastro.ETag;
-        return Ok(cadastro with { ImpedimentosDoParecer = [.. cadastro.ImpedimentosDoParecer.Select(ComCodigoPublico)] });
+        return Ok(cadastro.ComCodigosPublicos(mapper));
     }
-
-    // A aplicação nomeia a recusa como o domínio; a resposta leva o mesmo código que a recusa do registro levaria.
-    private ImpedimentoDoParecerDto ComCodigoPublico(ImpedimentoDoParecerDto impedimento) => impedimento with
-    {
-        Codigo = DomainErrorProblemDetailsFactory.CodigoPublicoDe(impedimento.Codigo, mapper),
-    };
 }

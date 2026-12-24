@@ -25142,6 +25142,21 @@
           },
           "podeRegistrarParecer": {
             "type": "boolean"
+          },
+          "impedimentosDaDevolucao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ImpedimentoDaDevolucaoDto"
+            }
+          },
+          "podeDevolver": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -37385,6 +37400,21 @@
             "type": "string"
           },
           "identificador": {
+            "type": "string"
+          }
+        }
+      },
+      "ImpedimentoDaDevolucaoDto": {
+        "required": [
+          "codigo",
+          "mensagem"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "mensagem": {
             "type": "string"
           }
         }

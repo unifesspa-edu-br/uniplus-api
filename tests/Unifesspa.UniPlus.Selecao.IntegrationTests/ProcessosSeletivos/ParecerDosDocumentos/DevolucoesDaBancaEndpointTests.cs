@@ -146,6 +146,7 @@ public sealed class DevolucoesDaBancaEndpointTests(CascadingFixture fixture)
         await using ParecerPelaRotaDeTeste cenario = await ParecerPelaRotaDeTeste.CriarAsync(fixture, FuncaoNaBanca.Presidencia);
         CadastroParaParecer cadastro = await cenario.NovoCadastroAsync(cenario.Designacao);
         string etag = await cenario.ConcluirAsync(cadastro);
+        await ConferirQuePodeDevolverAsync(cenario, cadastro);
         await PublicarSemChamadaAsync(fixture, cenario.Leitura.Cenario.ProcessoId);
 
         using HttpResponseMessage devolucao = await cenario.DevolverAsync(cadastro, Motivo, etag);
@@ -153,7 +154,7 @@ public sealed class DevolucoesDaBancaEndpointTests(CascadingFixture fixture)
 
         await ConferirRecusaAsync(devolucao, HttpStatusCode.Conflict, "uniplus.selecao.avaliacao.resultado_publicado");
         await ConferirRecusaAsync(parecer, HttpStatusCode.Conflict, "uniplus.selecao.avaliacao.resultado_publicado");
-        await ConferirImpedimentoAsync(cenario, cadastro, "uniplus.selecao.avaliacao.resultado_publicado");
+        await ConferirImpedimentosAsync(cenario, cadastro, "uniplus.selecao.avaliacao.resultado_publicado");
     }
 
     private static async Task ConferirDevolucaoAsync(HttpResponseMessage resposta, string etagDoCadastro)
@@ -184,10 +185,21 @@ public sealed class DevolucoesDaBancaEndpointTests(CascadingFixture fixture)
         (await cenario.EmAnaliseAsync(cenario.Designacao)).Should().Be(1);
     }
 
-    private static async Task ConferirImpedimentoAsync(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro, string codigo)
+    private static async Task ConferirImpedimentosAsync(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro, string codigo)
     {
         JsonElement aberto = await AbertoAsync(cenario, cadastro);
-        aberto.GetProperty("impedimentosDoParecer").EnumerateArray()
-            .Select(static impedimento => impedimento.GetProperty("codigo").GetString()).Should().Contain(codigo);
+        Codigos(aberto, "impedimentosDoParecer").Should().Contain(codigo);
+        Codigos(aberto, "impedimentosDaDevolucao").Should().Equal(codigo);
+        aberto.GetProperty("podeDevolver").GetBoolean().Should().BeFalse();
+    }
+
+    private static IEnumerable<string?> Codigos(JsonElement aberto, string lista) =>
+        aberto.GetProperty(lista).EnumerateArray().Select(static impedimento => impedimento.GetProperty("codigo").GetString());
+
+    private static async Task ConferirQuePodeDevolverAsync(ParecerPelaRotaDeTeste cenario, CadastroParaParecer cadastro)
+    {
+        JsonElement aberto = await AbertoAsync(cenario, cadastro);
+        aberto.GetProperty("podeDevolver").GetBoolean().Should().BeTrue();
+        aberto.GetProperty("impedimentosDaDevolucao").GetArrayLength().Should().Be(0);
     }
 }

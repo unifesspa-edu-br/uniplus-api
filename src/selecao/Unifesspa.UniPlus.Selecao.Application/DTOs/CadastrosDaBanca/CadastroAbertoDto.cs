@@ -73,6 +73,17 @@ public sealed record CadastroAbertoDto(
     public required IReadOnlyList<ImpedimentoDoParecerDto> ImpedimentosDoParecer { get; init; }
 
     public bool PodeRegistrarParecer => ImpedimentosDoParecer.Count == 0;
+
+    /// <summary>
+    /// O que impede agora quem conduz a banca de devolver o cadastro para nova análise, com os códigos e as mensagens que a devolução
+    /// daria; vazia quando nada impede e ausente para quem não conduz a banca. Serve para avisar antes: quem decide é a devolução.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ImpedimentoDaDevolucaoDto>? ImpedimentosDaDevolucao { get; init; }
+
+    /// <summary>Se nada impede agora a devolução do cadastro; ausente para quem não conduz a banca.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? PodeDevolver => ImpedimentosDaDevolucao is null ? null : ImpedimentosDaDevolucao.Count == 0;
 }
 
 /// <param name="Codigo">O código da recusa.</param>
@@ -80,6 +91,10 @@ public sealed record CadastroAbertoDto(
 /// <param name="ItemId">O documento a que a recusa se refere; ausente quando ela é do cadastro inteiro.</param>
 public sealed record ImpedimentoDoParecerDto(
     string Codigo, string Mensagem, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? ItemId = null);
+
+/// <param name="Codigo">O código da recusa.</param>
+/// <param name="Mensagem">O texto da recusa.</param>
+public sealed record ImpedimentoDaDevolucaoDto(string Codigo, string Mensagem);
 
 /// <param name="MotivoDeDecisaoId">O identificador que o parecer recebe para citar o motivo.</param>
 /// <param name="Tipo">O tipo da decisão que o motivo fundamenta.</param>
