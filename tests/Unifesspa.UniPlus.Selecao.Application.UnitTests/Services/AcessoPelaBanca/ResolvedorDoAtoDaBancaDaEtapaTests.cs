@@ -81,6 +81,7 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapaTests
 
         AtoAutorizadoDaBanca ato = (await ResolverParaALeituraAsync(configuracao, banca.Id))!;
 
+        ato.DecidePorVotacao.Should().Be(modo == ModoDeDeliberacao.ColegiadaComVotacao);
         ato.Vinculos.Should().BeEquivalentTo(new { FaseId = FaseDe(configuracao), EtapaId = (Guid?)EtapaDe(configuracao), BancaId = banca.Id });
     }
 

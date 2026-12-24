@@ -51,6 +51,10 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     internal static Task<ArquivosDoCadastroDeTeste> CriarAsync(CascadingFixture fixture, CondicaoGatilho? condicao = null) =>
         CriarAsync(fixture, TipoDeBanca.Entrevista, processo => ExigirNaEtapa(processo, processo.Etapas.Single(), condicao));
 
+    /// <summary>O mesmo laudo na banca que decide por votação.</summary>
+    internal static Task<ArquivosDoCadastroDeTeste> CriarComVotacaoAsync(CascadingFixture fixture) => CriarAsync(
+        fixture, TipoDeBanca.Entrevista, static processo => ExigirNaEtapa(processo, processo.Etapas.Single(), condicao: null), comVotacao: true);
+
     /// <summary>O laudo é pedido no formulário da habilitação, que a pessoa envia depois de convocada.</summary>
     internal static Task<ArquivosDoCadastroDeTeste> CriarComLaudoNaConvocacaoAsync(CascadingFixture fixture) => CriarAsync(fixture, TipoDeBanca.Entrevista,
         static processo => ExigirNaEtapa(processo, processo.Etapas.Single(), condicao: null, PapelDoFormularioDeTeste.Habilitacao));
@@ -63,7 +67,7 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         CriarAsync(fixture, banca, static processo => ExigirNaEtapa(processo, PreAnaliseDeTeste.DeclararComAsTresBancas(processo), condicao: null));
 
     private static async Task<ArquivosDoCadastroDeTeste> CriarAsync(
-        CascadingFixture fixture, TipoDeBanca banca, Func<ProcessoSeletivo, DocumentoExigido> exigir)
+        CascadingFixture fixture, TipoDeBanca banca, Func<ProcessoSeletivo, DocumentoExigido> exigir, bool comVotacao = false)
     {
         DocumentoExigido exigencia = null!;
         Guid ofertaCursoId = Guid.Empty;
@@ -72,7 +76,7 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
             {
                 exigencia = exigir(processo);
                 ofertaCursoId = processo.DistribuicaoVagas.Single().OfertaCursoOrigemId;
-            });
+            }, comVotacaoNaBancaDaEtapa: comVotacao);
         CenarioDeCadastrosDaBanca cenario = new(designacoes, await designacoes.BancaDaEtapaAsync(banca));
         return new(new(fixture, new AssuncaoPelaRotaDeTeste(fixture, cenario)), exigencia, ofertaCursoId);
     }
@@ -80,8 +84,10 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     /// <summary>O caminho do arquivo no cadastro, depois do da banca.</summary>
     internal static string Caminho(Guid cadastro, Guid arquivo) => $"{LeituraPelaRotaDeTeste.Cadastro(cadastro)}/arquivos/{arquivo}/acesso";
 
-    /// <summary>Convoca uma nova inscrição com um arquivo por situação informada e deixa o cadastro com a pessoa designada.</summary>
-    internal async Task<CadastroComArquivos> NovoAsync(DesignacaoNaBanca com, params SituacaoDoArquivoDoCandidato[] situacoes)
+    /// <summary>
+    /// Convoca uma nova inscrição com um arquivo por situação informada e deixa o cadastro com a pessoa designada ou, sem ela, com ninguém.
+    /// </summary>
+    internal async Task<CadastroComArquivos> NovoAsync(DesignacaoNaBanca? com, params SituacaoDoArquivoDoCandidato[] situacoes)
     {
         InscricaoRecord inscricao = ApoioDaUnidadeDaFaseNaVersaoVigente.InscricaoSubmetida(Designacoes.ProcessoId, CenarioDeDesignacaoParaAutorizacao.Inicio);
         inscricao.VersaoFormularioId = Designacoes.VersaoId;
@@ -229,13 +235,14 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
         return (chamada.Id, convocacoes.Single());
     }
 
-    private async Task<Guid> EncaminharAsync(Guid chamada, Guid convocacao, Guid inscricaoId, DesignacaoNaBanca com)
+    private async Task<Guid> EncaminharAsync(Guid chamada, Guid convocacao, Guid inscricaoId, DesignacaoNaBanca? com)
     {
         await EncaminhamentosDeTeste.IncluirDaChamadaAsync(
             Designacoes, Designacoes.VersaoId, chamada, new(convocacao, inscricaoId, Ampla), Leitura.Cenario.Banca.BancaId);
         await Designacoes.Contexto.SaveChangesAsync();
         Guid encaminhamento = Designacoes.Contexto.EncaminhamentosDaConvocacao.Local.Single(e => e.ConvocacaoId == convocacao).Id;
         AvaliacaoDaConvocacao avaliacao = Designacoes.Contexto.AvaliacoesDaConvocacao.Local.Single(a => a.EncaminhamentoId == encaminhamento);
+        if (com is null) return avaliacao.Id;
         Designacoes.Contexto.Add(avaliacao.Assumir(com, DateTimeOffset.UtcNow).Value!);
         await Designacoes.Contexto.SaveChangesAsync();
         return avaliacao.Id;

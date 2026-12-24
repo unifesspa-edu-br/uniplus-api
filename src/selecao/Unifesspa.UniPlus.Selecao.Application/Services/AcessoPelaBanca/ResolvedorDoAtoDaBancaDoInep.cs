@@ -61,8 +61,8 @@ public sealed class ResolvedorDoAtoDaBancaDoInep(ConfiguracaoVigenteDoProcesso v
         Result<IReadOnlyList<AtoAutorizadoDaBanca>> contextos = await ContextosAsync(processoId, cancellationToken).ConfigureAwait(false);
 
         return contextos.IsSuccess
-            ? await ExigenciaEmAlgumaBancaDoInep
-                .ExigirAsync(verificador, processoId, contextos.Value!, permissao, cancellationToken)
+            ? await ExigenciaDeAlgumaAlternativa
+                .ExigirAsync(verificador, processoId, [.. contextos.Value!.Select(ato => new AlternativaDeAcesso(ato, permissao))], cancellationToken)
                 .ConfigureAwait(false)
             : NegadoOuFalhaDeLeitura(contextos.Error!);
     }

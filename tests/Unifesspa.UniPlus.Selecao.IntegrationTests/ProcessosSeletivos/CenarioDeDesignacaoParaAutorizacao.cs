@@ -45,14 +45,16 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     /// O processo publicado com a banca da fase e a banca de entrevista da etapa (um titular na presidência, sem suplente) e, se pedido,
     /// a segunda banca da etapa: heteroidentificação, de 2 a 3 titulares, com vice-presidência e um suplente no máximo. Toda banca
     /// declara explicitamente a modalidade AC; os tipos diferentes dispensam competências distintas entre elas. O cenário que precisa de
-    /// outra declaração na banca de entrevista a faz antes da publicação.
+    /// outra declaração na banca de entrevista a faz antes da publicação. A banca de entrevista decide por ato individual ou, se pedido, por votação.
     /// </summary>
     internal static async Task<CenarioDeDesignacaoParaAutorizacao> CriarAsync(Func<UniPlusDbContext> criarContexto, int diasDeVigencia = 10,
-        bool comSegundaBancaDeEtapa = false, Action<BancaDaEtapa>? declararNaBancaDaEtapa = null, Action<ProcessoSeletivo>? declararNoProcesso = null)
+        bool comSegundaBancaDeEtapa = false, Action<BancaDaEtapa>? declararNaBancaDaEtapa = null, Action<ProcessoSeletivo>? declararNoProcesso = null,
+        bool comVotacaoNaBancaDaEtapa = false)
     {
         ProcessoSeletivo processo = ProcessoSeletivoPublicacaoSeeder.NovoProcessoConforme("Designações");
         DeclararModalidadesDaBancaDaFase(processo);
-        BancaDaEtapa[] bancas = comSegundaBancaDeEtapa ? [BancaDaEtapaDeAtoIndividual(), BancaDaEtapaDeHeteroidentificacao()] : [BancaDaEtapaDeAtoIndividual()];
+        BancaDaEtapa deEntrevista = BancaDaEtapaDeEntrevista(comVotacaoNaBancaDaEtapa);
+        BancaDaEtapa[] bancas = comSegundaBancaDeEtapa ? [deEntrevista, BancaDaEtapaDeHeteroidentificacao()] : [deEntrevista];
         declararNaBancaDaEtapa?.Invoke(bancas[0]);
         processo.Etapas.Single().DefinirBancas(bancas);
         Result resultado = processo.DefinirEtapas([.. processo.Etapas], ConferenciasComModalidadeAc(bancas.Select(b => b.Chave)));
@@ -75,10 +77,10 @@ internal sealed class CenarioDeDesignacaoParaAutorizacao(UniPlusDbContext contex
     internal static ConferenciasDasBancasPorChave ConferenciasComModalidadeAc(IEnumerable<ChaveLocal> chaves) =>
         new([.. chaves.Select(chave => new ConferenciaDaBancaDeclarada(chave, [ModalidadeDaConvocacaoCopiada.Criar("AC", Guid.CreateVersion7())], []))]);
 
-    private static BancaDaEtapa BancaDaEtapaDeAtoIndividual() =>
+    private static BancaDaEtapa BancaDaEtapaDeEntrevista(bool comVotacao) =>
         BancaDaEtapa.Criar(ChaveLocal.Criar("banca_etapa").Value!,
             TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista, Guid.CreateVersion7()),
-            RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+            comVotacao ? BancasDeTeste.Regra() : RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
                 ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!);
 
     private static BancaDaEtapa BancaDaEtapaDeHeteroidentificacao() =>

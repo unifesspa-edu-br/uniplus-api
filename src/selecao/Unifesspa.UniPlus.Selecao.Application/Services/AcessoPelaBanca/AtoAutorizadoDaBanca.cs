@@ -42,6 +42,9 @@ public sealed record AtoAutorizadoDaBanca
 
     public VinculosDaBanca Vinculos { get; }
 
+    /// <summary>Se a banca de etapa que analisa cadastros decide por votação na versão da configuração que resolveu o ato.</summary>
+    internal bool DecidePorVotacao { get; init; }
+
     /// <summary>De onde vem o ato, para quem o grava: a fase, a versão da configuração e a banca em que o acesso foi decidido.</summary>
     public OrigemDoAtoDaBanca Origem => new(TipoFaseOrigemId, VersaoConfiguracaoId, Vinculos.BancaId);
 
@@ -138,9 +141,12 @@ public sealed record AtoAutorizadoDaBanca
     {
         ConfiguracaoPublicada configuracao = vigente.Configuracao;
         BancasResolvidasDaConfiguracao bancas = BancasResolvidasDaConfiguracao.Das(configuracao);
-        return [.. daEtapa.Select(banca => bancas.Buscar(banca.Id)).OfType<BancaResolvida>()
-            .Select(banca => Montar(vigente.VersaoConfiguracaoId, configuracao, banca.FaseId, banca.BancaId, banca.EtapaId))
-            .OfType<AtoAutorizadoDaBanca>()];
+        return [.. from banca in daEtapa
+                   let lugar = bancas.Buscar(banca.Id)
+                   where lugar is not null
+                   let ato = Montar(vigente.VersaoConfiguracaoId, configuracao, lugar.FaseId, lugar.BancaId, lugar.EtapaId)
+                   where ato is not null
+                   select ato with { DecidePorVotacao = BancaQueAnalisaCadastros.DecidePorVotacao(banca) }];
     }
 
     /// <summary>

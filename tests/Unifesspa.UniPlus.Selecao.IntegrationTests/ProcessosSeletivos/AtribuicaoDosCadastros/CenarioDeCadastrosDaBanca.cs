@@ -36,8 +36,17 @@ internal sealed class CenarioDeCadastrosDaBanca(CenarioDeDesignacaoParaAutorizac
         return new(designacoes, await designacoes.BancaDaEtapaAsync());
     }
 
-    internal Task<DesignacaoNaBanca> DesignarAsync(PessoaDaBanca pessoa, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante) =>
-        designacoes.DesignarAsync(banca, pessoa, funcao);
+    /// <summary>O mesmo processo com a banca da etapa decidindo por votação, em que ninguém assume cadastro.</summary>
+    internal static async Task<CenarioDeCadastrosDaBanca> CriarComVotacaoAsync(Func<UniPlusDbContext> criarContexto)
+    {
+        CenarioDeDesignacaoParaAutorizacao designacoes = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
+            criarContexto, DiasDeVigencia, comVotacaoNaBancaDaEtapa: true);
+        return new(designacoes, await designacoes.BancaDaEtapaAsync());
+    }
+
+    internal Task<DesignacaoNaBanca> DesignarAsync(PessoaDaBanca pessoa, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante,
+        TitularidadeNaBanca titularidade = TitularidadeNaBanca.Titular) =>
+        designacoes.DesignarAsync(banca, pessoa, funcao, titularidade);
 
     /// <summary>Encaminha à banca a convocação de uma nova inscrição e devolve o cadastro, ainda sem avaliador.</summary>
     /// <param name="fimDoEnvio">O fim do período de envio da chamada; sem informar, ele já terminou.</param>

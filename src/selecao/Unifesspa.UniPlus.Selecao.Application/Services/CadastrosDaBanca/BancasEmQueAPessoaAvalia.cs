@@ -5,7 +5,6 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
-using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
 /// <summary>
@@ -24,8 +23,8 @@ public sealed class BancasEmQueAPessoaAvalia(ResolvedorDoAtoDaBancaDaEtapa resol
         List<BancaDeAvaliacaoDto> bancas = [];
         foreach (ContextoDaBanca contexto in contextos.Value!)
         {
-            ResultadoDoAcesso acesso = await CapacidadesNosAtosDoInep.PodeNoContextoAsync(
-                verificador, processoId, contexto.Ato, PermissaoSelecao.AvaliacoesAvaliar, cancellationToken).ConfigureAwait(false);
+            ResultadoDoAcesso acesso = await PermissaoDeLerOsCadastros
+                .PodeAsync(verificador, contexto.Ato, processoId, cancellationToken).ConfigureAwait(false);
             if (acesso is ResultadoDoAcesso.IdentidadeIncompleta) return Result<IReadOnlyList<BancaDeAvaliacaoDto>>.Failure(AcessoAoProcesso.Recusa(acesso));
             if (acesso is not ResultadoDoAcesso.Permitido) continue;
             Result<LeitorDosCadastros> leitor = await quemLe.IdentificarAsync(contexto.Ato, processoId, cancellationToken).ConfigureAwait(false);

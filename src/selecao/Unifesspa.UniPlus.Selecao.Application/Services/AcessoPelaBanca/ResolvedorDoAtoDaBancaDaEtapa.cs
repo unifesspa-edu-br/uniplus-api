@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
@@ -31,6 +33,17 @@ public sealed class ResolvedorDoAtoDaBancaDaEtapa(ConfiguracaoVigenteDoProcesso 
             ? AtoAutorizadoDaBanca.DaLeituraDosCadastros(vigente.Value!, faseId, etapaId, bancaId)
             : ResolvedorDoAtoDaBancaDoInep.AusenciaOuFalhaDeLeitura(vigente.Error!);
     }
+
+    /// <summary>
+    /// Decide se a pessoa lê os cadastros da banca que <see cref="ResolverParaALeituraAsync"/> resolveu e registra o desfecho. Sem banca, o
+    /// pedido é negado sem registro, porque não há recurso a nomear.
+    /// </summary>
+    /// <exception cref="RegistroDeAcessoNaoGravadoException">O registro exigido não foi gravado.</exception>
+    public static Task<ResultadoDoAcesso> ExigirLeituraAsync(
+        IVerificadorDeAcesso verificador, AtoAutorizadoDaBanca? ato, Guid processoId, CancellationToken cancellationToken) =>
+        ato is null
+            ? Task.FromResult(ResultadoDoAcesso.Negado)
+            : PermissaoDeLerOsCadastros.ExigirAsync(verificador, ato, processoId, cancellationToken);
 
     /// <summary>As bancas do processo que leem cadastros, as mesmas que <see cref="ResolverParaALeituraAsync"/> aceita.</summary>
     internal async Task<Result<IReadOnlyList<ContextoDaBanca>>> ContextosDaLeituraAsync(Guid processoId, CancellationToken cancellationToken) =>
