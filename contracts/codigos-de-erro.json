@@ -5297,6 +5297,11 @@
       "titulo": "Há inscrição sem vaga e sem a indicação do curso da lista de espera"
     },
     {
+      "codigo": "uniplus.selecao.classificacao.curso_fora_do_calculo",
+      "status": 404,
+      "titulo": "O curso não faz parte do cálculo da classificação"
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.dado_de_desempate_ausente",
       "status": 422,
       "titulo": "Falta o dado que o critério de desempate compara"
@@ -5327,9 +5332,19 @@
       "titulo": "Há nota calculada com pesos diferentes dos atuais"
     },
     {
+      "codigo": "uniplus.selecao.classificacao.pessoa_nao_encontrada_no_curso",
+      "status": 404,
+      "titulo": "A pessoa não foi encontrada no curso"
+    },
+    {
       "codigo": "uniplus.selecao.classificacao.regra_sem_calculo",
       "status": 422,
       "titulo": "O sistema não calcula uma regra declarada no edital"
+    },
+    {
+      "codigo": "uniplus.selecao.classificacao.situacao_no_curso_invalida",
+      "status": 422,
+      "titulo": "A situação no curso não existe"
     },
     {
       "codigo": "uniplus.selecao.condicao_gatilho.clausula_invalida",
