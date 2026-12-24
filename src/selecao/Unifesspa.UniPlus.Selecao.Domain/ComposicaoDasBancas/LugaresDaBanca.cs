@@ -12,6 +12,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </param>
 public sealed record LugarDeVoto(Guid LugarId, Guid DesignacaoDeQuemVotaId, FuncaoNaBanca FuncaoDoVoto);
 
+/// <summary>Um período contínuo em que uma designação ocupou um lugar da banca, tenha ou não como votar por ele.</summary>
+/// <param name="LugarId">A primeira designação do lugar.</param>
+/// <param name="DesignacaoId">A designação do titular ou a do suplente que o substitui.</param>
+/// <param name="IntegrouDe">O começo da ocupação.</param>
+/// <param name="IntegrouAte">O fim da ocupação; igual ao começo quando ela começa no último instante do período consultado.</param>
+public sealed record LugarOcupado(Guid LugarId, Guid DesignacaoId, DateTimeOffset IntegrouDe, DateTimeOffset IntegrouAte)
+{
+    public override string ToString() => nameof(LugarOcupado);
+}
+
 /// <summary>
 /// Os lugares dos titulares da banca num instante e quem vota por eles (UNI-REQ-0276 e UNI-REQ-0648). Enquanto o vice
 /// substitui a presidência, ele vota só pelo próprio lugar, e ninguém vota pelo da presidência. A única exceção depende dos votos
@@ -19,6 +29,8 @@ public sealed record LugarDeVoto(Guid LugarId, Guid DesignacaoDeQuemVotaId, Func
 /// </summary>
 public sealed class LugaresDaBanca
 {
+    private readonly List<DesignacaoNaBanca> _designacoes;
+    private readonly List<SubstituicaoNaBanca> _substituicoes;
     private readonly List<DesignacaoNaBanca> _vigentes;
     private readonly List<SubstituicaoNaBanca> _substituicoesEmCurso;
     private readonly List<SubstituicaoNaBanca> _substituicoesDaPresidenciaPeloVice;
@@ -28,8 +40,11 @@ public sealed class LugaresDaBanca
 
     private LugaresDaBanca(ComposicaoDaBanca composicao, DateTimeOffset instante)
     {
-        _vigentes = [.. composicao.Designacoes.Where(d => d.VigenteEm(instante))];
-        _substituicoesEmCurso = [.. composicao.Substituicoes.Where(SubstituicaoNaBanca.EmCursoNoInstante(instante).Compile())];
+        BancaId = composicao.BancaId;
+        _designacoes = [.. composicao.Designacoes];
+        _substituicoes = [.. composicao.Substituicoes];
+        _vigentes = [.. _designacoes.Where(d => d.VigenteEm(instante))];
+        _substituicoesEmCurso = [.. _substituicoes.Where(SubstituicaoNaBanca.EmCursoNoInstante(instante).Compile())];
         _substituicoesDaPresidenciaPeloVice = [.. SubstituicoesDaPresidenciaPeloVice(composicao)];
         _lugarPorDesignacao = IdentificarLugares(composicao.Designacoes);
         _quemExerceAPresidencia = QuemExerceAPresidencia();
@@ -40,6 +55,9 @@ public sealed class LugaresDaBanca
     private LugaresDaBanca(LugaresDaBanca semOsVotos, DesignacaoNaBanca? quemExerceAPresidencia, Guid? lugarDaPresidencia,
         List<(PessoaDaBanca Pessoa, LugarDeVoto Lugar)> quemVota)
     {
+        BancaId = semOsVotos.BancaId;
+        _designacoes = semOsVotos._designacoes;
+        _substituicoes = semOsVotos._substituicoes;
         _vigentes = semOsVotos._vigentes;
         _substituicoesEmCurso = semOsVotos._substituicoesEmCurso;
         _substituicoesDaPresidenciaPeloVice = semOsVotos._substituicoesDaPresidenciaPeloVice;
@@ -48,6 +66,9 @@ public sealed class LugaresDaBanca
         _quemVota = quemVota;
         LugarDeQuemExerceAPresidencia = lugarDaPresidencia;
     }
+
+    /// <summary>A banca a que os lugares pertencem.</summary>
+    internal Guid BancaId { get; }
 
     /// <param name="composicao">A composição da banca.</param>
     /// <param name="instante">O instante do ato em curso, e não uma data passada: vale toda substituição já carregada.</param>
@@ -122,6 +143,53 @@ public sealed class LugaresDaBanca
     /// enquanto ela é substituída, salvo quando o vice vota por ele.
     /// </summary>
     internal IEnumerable<LugarDeVoto> ComQuemVote => _quemVota.Select(static voto => voto.Lugar);
+
+    /// <summary>
+    /// Quem ocupou lugar na banca em algum momento do período, com a parte de cada ocupação que cai nele: os titulares, mesmo
+    /// enquanto substituídos, e os suplentes enquanto substituíam, uma vez para cada substituição. O vice que substitui a
+    /// presidência aparece só no próprio lugar. Quem saiu no instante do começo fica fora; quem entrou no do fim fica dentro.
+    /// </summary>
+    internal IReadOnlyList<LugarOcupado> OcupantesEntre(DateTimeOffset inicio, DateTimeOffset fim) =>
+    [
+        .. OcupacoesDosTitulares().Concat(OcupacoesDosSuplentes())
+            .Where(ocupacao => OcupouNoPeriodo(ocupacao, inicio, fim))
+            .Select(ocupacao => ocupacao with { IntegrouDe = Maior(inicio, ocupacao.IntegrouDe), IntegrouAte = Menor(fim, ocupacao.IntegrouAte) }),
+    ];
+
+    private IEnumerable<LugarOcupado> OcupacoesDosTitulares() =>
+        _designacoes.Where(d => _lugarPorDesignacao.ContainsKey(d.Id))
+            .Select(d => new LugarOcupado(_lugarPorDesignacao[d.Id], d.Id, InicioDaValidade(d), FimDaValidade(d)));
+
+    private IEnumerable<LugarOcupado> OcupacoesDosSuplentes() =>
+        _substituicoes.Where(s => _lugarPorDesignacao.ContainsKey(s.DesignacaoSubstituidaId))
+            .Join(_designacoes.Where(d => !EhTitular(d) && d.FoiDesignada),
+                substituicao => substituicao.DesignacaoSubstitutaId, suplente => suplente.Id, OcupacaoDoSuplente);
+
+    private LugarOcupado OcupacaoDoSuplente(SubstituicaoNaBanca substituicao, DesignacaoNaBanca suplente)
+    {
+        DesignacaoNaBanca substituida = _designacoes.Single(d => d.Id == substituicao.DesignacaoSubstituidaId);
+        (DateTimeOffset de, DateTimeOffset ate) = ParteComum(
+            (Maior(substituicao.IniciadaEm, substituicao.RegistradaEm), substituicao.EncerradaEm),
+            ParteComum((InicioDaValidade(suplente), FimDaValidade(suplente)), (InicioDaValidade(substituida), FimDaValidade(substituida))));
+        return new(_lugarPorDesignacao[substituida.Id], suplente.Id, de, ate);
+    }
+
+    // Os períodos incluem o começo e excluem o fim; sem parte comum, o resultado termina antes de começar ou no mesmo instante.
+    private static (DateTimeOffset De, DateTimeOffset Ate) ParteComum(
+        (DateTimeOffset De, DateTimeOffset Ate) um, (DateTimeOffset De, DateTimeOffset Ate) outro) =>
+        (Maior(um.De, outro.De), Menor(um.Ate, outro.Ate));
+
+    private static bool OcupouNoPeriodo(LugarOcupado ocupacao, DateTimeOffset inicio, DateTimeOffset fim) =>
+        ocupacao.IntegrouDe < ocupacao.IntegrouAte && ocupacao.IntegrouDe <= fim && ocupacao.IntegrouAte > inicio;
+
+    private static DateTimeOffset Maior(DateTimeOffset um, DateTimeOffset outro) => um > outro ? um : outro;
+
+    private static DateTimeOffset Menor(DateTimeOffset um, DateTimeOffset outro) => um < outro ? um : outro;
+
+    /// <summary>
+    /// Quantos titulares faltam designar para completar a banca. O titular substituído continua designado e não conta como falta.
+    /// </summary>
+    internal int TitularesQueFaltam(int integrantes) => Math.Max(0, integrantes - TitularesVigentes.Count());
 
     private IEnumerable<DesignacaoNaBanca> TitularesVigentes => _vigentes.Where(EhTitular);
 

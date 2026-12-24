@@ -10,7 +10,20 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Texto">A justificativa do resultado; no ato individual, a do aceite, nula quando há exigência não atendida.</param>
 public sealed record ConteudoDoParecer(Guid ParecerId, bool Deferida, Guid? MotivoId, string? Texto)
 {
+    /// <summary>Os itens do edital que o parecer de votação cita; vazia no ato individual, em que eles são de cada documento.</summary>
+    public IReadOnlyList<string> ItensDoEdital { get; init; } = [];
+
+    /// <summary>Se os dois dizem o mesmo. O identificador do registro e a ordem em que os itens do edital foram citados não são conteúdo.</summary>
+    public bool DizOMesmoQue(ConteudoDoParecer outro)
+    {
+        ArgumentNullException.ThrowIfNull(outro);
+        return SemRegistroNemItensDoEdital() == outro.SemRegistroNemItensDoEdital()
+            && ItensDoEdital.Order(StringComparer.Ordinal).SequenceEqual(outro.ItensDoEdital.Order(StringComparer.Ordinal), StringComparer.Ordinal);
+    }
+
     public override string ToString() => nameof(ConteudoDoParecer);
+
+    private ConteudoDoParecer SemRegistroNemItensDoEdital() => this with { ParecerId = Guid.Empty, ItensDoEdital = Array.Empty<string>() };
 }
 
 /// <summary>O que o parecer guarda cifrado sobre um documento.</summary>

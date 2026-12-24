@@ -18,7 +18,7 @@ public sealed class VotoDeDesempateNaContagemTests
         VotoDoTitular vice = new(Guid.CreateVersion7(), FuncaoNaBanca.VicePresidencia, Desfavoravel, DeQualidade: true);
 
         ContagemDosVotos.Apurar(ComVicePresidencia(3), [presidencia, vice], presidencia.DesignacaoDoTitularId)
-            .Should().Be(new SentidoApurado(Desfavoravel));
+            .Should().Be(new SentidoApurado(Desfavoravel) { PorDesempate = true });
     }
 
     [Fact(DisplayName = "Sem quem exerça a presidência, o voto do vice não desempata")]

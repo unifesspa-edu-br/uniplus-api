@@ -2,7 +2,9 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class TextoSensivelCifrado
 {
-    public const int TamanhoMaximoEmBytes = 2800;
+    /// <summary>Comporta o maior texto aceito, de 2.000 caracteres de 3 bytes, depois de cifrado. Cada coluna tem o próprio limite.</summary>
+    public const int TamanhoMaximoEmBytes = 10_800;
+
     private readonly byte[] _conteudo;
 
     private TextoSensivelCifrado(byte[] conteudo) => _conteudo = (byte[])conteudo.Clone();

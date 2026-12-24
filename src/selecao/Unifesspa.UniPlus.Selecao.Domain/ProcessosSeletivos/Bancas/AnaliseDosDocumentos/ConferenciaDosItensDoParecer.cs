@@ -56,7 +56,8 @@ internal static class ConferenciaDosItensDoParecer
             .. DoMotivo(decisao, $"{campo}.motivoId", motivos),
             .. DaFundamentacaoNoAceite(decisao, campo),
             .. DoTexto(decisao, $"{campo}.texto"),
-            .. DosItensDoEdital(decisao.ItensDoEdital ?? [], $"{campo}.itensDoEdital"),
+            .. DosItensDoEdital(
+                decisao.ItensDoEdital ?? [], $"{campo}.itensDoEdital", ParecerDaBancaErrors.ItensDoEditalAcimaDoLimite()),
             .. ConferenciaDasDatasDoItem.Conferir(decisao, itens.FirstOrDefault(item => item.ItemId == decisao.ItemId), campo),
         ];
 
@@ -120,14 +121,18 @@ internal static class ConferenciaDosItensDoParecer
         return texto.Recusas.Select(recusa => new FieldError(campo, recusa));
     }
 
-    private static FieldError[] DosItensDoEdital(IReadOnlyList<string?> itensDoEdital, string campo)
+    /// <summary>As recusas dos itens do edital citados, cada uma na posição do item.</summary>
+    /// <param name="itensDoEdital">Os itens como foram enviados.</param>
+    /// <param name="campo">O campo que as recusas apontam.</param>
+    /// <param name="acimaDoLimite">A recusa de citar mais itens que o máximo, que diz a que o limite se aplica.</param>
+    internal static FieldError[] DosItensDoEdital(IReadOnlyList<string?> itensDoEdital, string campo, DomainError acimaDoLimite)
     {
         HashSet<string> citados = new(StringComparer.Ordinal);
         FieldError[] deCadaItem = [.. itensDoEdital.SelectMany((item, posicao) =>
             DoItemDoEdital(TextoDoParecer.DoItemDoEdital(item), citados).Select(recusa => new FieldError($"{campo}[{posicao}]", recusa)))];
 
         return itensDoEdital.Count > MaximoDeItensDoEdital
-            ? [new(campo, ParecerDaBancaErrors.ItensDoEditalAcimaDoLimite()), .. deCadaItem]
+            ? [new(campo, acimaDoLimite), .. deCadaItem]
             : deCadaItem;
     }
 

@@ -5,6 +5,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Quem vota, por qual lugar e com qual função (UNI-REQ-0276 e UNI-REQ-0648).</summary>
 public sealed class LugaresDaBancaTests
@@ -35,6 +36,18 @@ public sealed class LugaresDaBancaTests
         lugares.DaPessoa(_integrante.Pessoa).Should().Be(ProprioLugar(_integrante));
         lugares.LugarDeQuemExerceAPresidencia.Should().Be(_presidencia.Id);
         lugares.ComQuemVote.Select(static lugar => lugar.LugarId).Should().BeEquivalentTo([_presidencia.Id, _vice.Id, _integrante.Id]);
+    }
+
+    [Fact(DisplayName = "Os lugares são da banca da composição, antes e depois de considerar os votos já dados")]
+    public void BancaId_ContinuaODaComposicaoComOsVotosDados()
+    {
+        _banca.Substituir(_presidencia, _vice, 1, 5);
+        LugaresDaBanca lugares = _banca.LugaresNoDia(2);
+
+        LugaresDaBanca comOsVotos = lugares.ComOsVotosDados(new Dictionary<Guid, PessoaDaBanca> { [_vice.Id] = _suplente.Pessoa });
+
+        comOsVotos.Should().NotBeSameAs(lugares);
+        (lugares.BancaId, comOsVotos.BancaId).Should().Be((_banca.Id, _banca.Id));
     }
 
     [Fact]
@@ -123,5 +136,32 @@ public sealed class LugaresDaBancaTests
 
         lugares.LugarDeQuemExerceAPresidencia.Should().BeNull();
         lugares.ComQuemVote.Select(static lugar => lugar.LugarId).Should().BeEquivalentTo([_vice.Id, _integrante.Id]);
+    }
+
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(3, 0)]
+    [InlineData(5, 2)]
+    public void TitularesQueFaltam_DescontaOsTitularesDesignadosSemContarOSuplente(int integrantes, int faltam) =>
+        _banca.LugaresNoDia(1).TitularesQueFaltam(integrantes).Should().Be(faltam);
+
+    [Fact]
+    public void TitularesQueFaltam_TitularesSubstituidos_NaoContamComoFalta()
+    {
+        _banca.Substituir(_presidencia, _vice, 1, 5);
+        _banca.Substituir(_integrante, _suplente, 1, 5);
+
+        _banca.LugaresNoDia(2).TitularesQueFaltam(3).Should().Be(0);
+    }
+
+    [Fact]
+    public void TitularesQueFaltam_RevogadaEmMontagemOuComVigenciaFutura_ContamComoFalta()
+    {
+        _banca.Revogar(_integrante, 1);
+        _banca.TitularEmMontagem("em-montagem");
+        _banca.Titular("futura", designadaNoDia: 1, de: 8);
+
+        _banca.LugaresNoDia(2).TitularesQueFaltam(4).Should().Be(2);
+        _banca.LugaresNoDia(8).TitularesQueFaltam(4).Should().Be(1);
     }
 }

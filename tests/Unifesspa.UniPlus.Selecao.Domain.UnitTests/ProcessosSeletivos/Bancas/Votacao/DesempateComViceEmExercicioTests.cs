@@ -16,7 +16,7 @@ public sealed class DesempateComViceEmExercicioTests
 {
     [Fact]
     public void Apurar_EmpateComViceEmExercicio_PrevaleceOVotoDoVice() =>
-        ApurarComViceEmExercicio(ComVicePresidencia(3), "VF D").Should().Be(new SentidoApurado(SentidoDoMotivo.Favoravel));
+        ApurarComViceEmExercicio(ComVicePresidencia(3), "VF D").Should().Be(new SentidoApurado(SentidoDoMotivo.Favoravel) { PorDesempate = true });
 
     [Fact]
     public void Apurar_VotoDoViceSemSubstituirAPresidencia_NaoDesempata() =>
@@ -25,12 +25,12 @@ public sealed class DesempateComViceEmExercicioTests
     [Fact]
     public void Apurar_PresidenciaJaVotouEViceEmExercicio_PrevaleceOVotoDaPresidencia() =>
         ApurarComViceEmExercicio(ComVicePresidencia(4), "PD VF F D")
-            .Should().Be(new SentidoApurado(SentidoDoMotivo.Desfavoravel));
+            .Should().Be(new SentidoApurado(SentidoDoMotivo.Desfavoravel) { PorDesempate = true });
 
     [Fact]
     public void Apurar_DoisADoisComAPresidenciaSubstituida_PrevaleceOVotoDoVice() =>
         ApurarComViceEmExercicio(ComVicePresidencia(5), "VF F D D")
-            .Should().Be(new SentidoApurado(SentidoDoMotivo.Favoravel));
+            .Should().Be(new SentidoApurado(SentidoDoMotivo.Favoravel) { PorDesempate = true });
 
     [Fact]
     public void Apurar_SemSaberQuemExerceAPresidencia_Recusa()

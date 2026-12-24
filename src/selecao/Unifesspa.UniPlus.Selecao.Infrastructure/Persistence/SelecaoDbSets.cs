@@ -168,6 +168,9 @@ public static class SelecaoDbSets
 
         public DbSet<ErroApontadoNoCalculo> ErrosApontadosNoCalculo => contexto.Set<ErroApontadoNoCalculo>();
 
+        public DbSet<VotoDaAvaliacao> VotosDaAvaliacao => contexto.Set<VotoDaAvaliacao>();
+        public DbSet<VotacaoDaAvaliacao> VotacoesDaAvaliacao => contexto.Set<VotacaoDaAvaliacao>();
+
         public DbSet<GeracaoDeEnvioAoInep> GeracoesDeEnvioAoInep => contexto.Set<GeracaoDeEnvioAoInep>();
         public DbSet<RecebimentoDeParteDoEnvio> RecebimentosDePartesDoEnvio => contexto.Set<RecebimentoDeParteDoEnvio>();
 

@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 
 /// <summary>A avaliação que a banca faz de uma convocação que recebeu; cada encaminhamento tem uma só.</summary>
 public sealed class AvaliacaoDaConvocacao : IIdentificavel
@@ -135,6 +136,32 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         return Result<ParecerDaBanca>.Success(parecer);
     }
 
+    /// <summary>
+    /// Registra o parecer final da votação que decidiu o cadastro, que passa a ser o vigente e substitui o último. Devolve o registro,
+    /// que quem chama grava junto com a avaliação.
+    /// </summary>
+    /// <remarks>
+    /// Quem chama confere antes o acesso de quem assina e as recusas de <see cref="VotacoesDaAvaliacao.ConferirParecerFinal"/>.
+    /// </remarks>
+    /// <param name="votacao">A votação que <see cref="VotacoesDaAvaliacao.ConferirParecerFinal"/> devolveu.</param>
+    /// <param name="designacao">A designação de quem assina.</param>
+    /// <param name="preparado">O conteúdo do parecer, em claro e cifrado.</param>
+    /// <param name="comprovantes">Os comprovantes de todos os envios que quem assina leu.</param>
+    /// <param name="ultimoParecer">O último parecer registrado; nulo quando não há.</param>
+    /// <param name="instante">O instante do registro.</param>
+    public ParecerDaBanca ConcluirPelaVotacao(VotacaoDaAvaliacao votacao, DesignacaoNaBanca designacao, ParecerFinalPreparado preparado,
+        IReadOnlyCollection<Guid> comprovantes, ParecerDaBanca? ultimoParecer, DateTimeOffset instante)
+    {
+        ArgumentNullException.ThrowIfNull(votacao);
+        ArgumentNullException.ThrowIfNull(preparado);
+        ConferirUltimoParecer(ultimoParecer);
+        ConferirVotacao(votacao, preparado);
+        ParecerDaBanca parecer = ParecerDaBanca.DaVotacao(
+            votacao, designacao, preparado.Cifrado, comprovantes, ultimoParecer, instante);
+        ParecerVigenteId = parecer.Id;
+        return parecer;
+    }
+
     /// <summary>A recusa de devolver o cadastro que não tem parecer vigente, ou nula quando ele tem. Não altera a avaliação.</summary>
     public DomainError? RecusaParaDevolver() => ParecerVigenteId is null ? AvaliacaoDaConvocacaoErrors.NaoConcluida() : null;
 
@@ -167,6 +194,22 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         if (deOutraAvaliacao || diferenteDoVigente)
         {
             throw new ArgumentException("O parecer informado não é o último da avaliação.", nameof(ultimoParecer));
+        }
+    }
+
+    // O sentido do parecer é o que a votação apurou; o conteúdo com outro sentido, ou de outro registro, é erro de quem chama.
+    private void ConferirVotacao(VotacaoDaAvaliacao votacao, ParecerFinalPreparado preparado)
+    {
+        if (votacao.AvaliacaoId != Id || votacao.Resultado is not { } resultado)
+        {
+            throw new ArgumentException("A votação não decidiu esta avaliação.", nameof(votacao));
+        }
+
+        ConteudoDoParecer conteudo = preparado.EmClaro.Conteudo;
+        bool defere = resultado.Apuracao.Sentido == SentidoDoMotivo.Favoravel;
+        if (conteudo.Deferida != defere || conteudo.ParecerId != preparado.Cifrado.Id)
+        {
+            throw new ArgumentException("O conteúdo preparado não é o do parecer desta votação.", nameof(preparado));
         }
     }
 

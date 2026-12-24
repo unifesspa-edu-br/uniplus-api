@@ -81,6 +81,10 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IOp
             await _bloqueio.AdquirirAsync(InstrucaoDeBloqueio.BancaExclusiva, banca, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<ComposicaoDaBanca> ObterDaBancaAsync(Guid bancaId, CancellationToken cancellationToken) =>
+        (await ComporAsync(contexto.Set<DesignacaoNaBanca>(), contexto.Set<SubstituicaoNaBanca>(), [bancaId], cancellationToken)
+            .ConfigureAwait(false))[bancaId];
+
     public async Task<ComposicaoDaBanca?> ObterParaLeituraAsync(
         Guid processoId, Guid faseId, Guid? etapaId, Guid bancaId, CancellationToken cancellationToken) =>
         (await ListarParaLeituraAsync(processoId, faseId, etapaId, [bancaId], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(bancaId);
@@ -91,9 +95,13 @@ internal sealed class ComposicaoDaBancaRepository(UniPlusDbContext contexto, IOp
             BancasNoLugar.Consultar(contexto, processoId, (faseId, etapaId), bancas), cancellationToken);
 
     private static async Task<IReadOnlyDictionary<Guid, ComposicaoDaBanca>> BuscarComposicoesAsync(IQueryable<DesignacaoNaBanca> asDesignacoes,
-        IQueryable<SubstituicaoNaBanca> asSubstituicoes, IQueryable<Guid> noLugar, CancellationToken cancellationToken)
+        IQueryable<SubstituicaoNaBanca> asSubstituicoes, IQueryable<Guid> noLugar, CancellationToken cancellationToken) =>
+        await ComporAsync(asDesignacoes, asSubstituicoes, await noLugar.ToArrayAsync(cancellationToken).ConfigureAwait(false), cancellationToken)
+            .ConfigureAwait(false);
+
+    private static async Task<IReadOnlyDictionary<Guid, ComposicaoDaBanca>> ComporAsync(IQueryable<DesignacaoNaBanca> asDesignacoes,
+        IQueryable<SubstituicaoNaBanca> asSubstituicoes, Guid[] bancas, CancellationToken cancellationToken)
     {
-        Guid[] bancas = await noLugar.ToArrayAsync(cancellationToken).ConfigureAwait(false);
         if (bancas.Length == 0) { return new Dictionary<Guid, ComposicaoDaBanca>(); }
 
         List<DesignacaoNaBanca> designacoes = await asDesignacoes.Where(d => bancas.Contains(d.BancaId)).OrderBy(d => d.CreatedAt).ThenBy(d => d.Id)

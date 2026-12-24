@@ -2,7 +2,6 @@ namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Bancas.V
 
 using AwesomeAssertions;
 
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -12,22 +11,9 @@ using static RegrasEVotosDeTeste;
 /// <summary>Chamar a contagem com o que ela não atende é erro de programação, e não recusa de negócio.</summary>
 public sealed class RecusasDaContagemDosVotosTests
 {
-    // Os votos destes testes não empatam: a regra é recusada mesmo quando o desempate não seria usado.
-    private const string VotosSemEmpate = "PF F";
-
     [Fact]
     public void Apurar_AtoIndividualSemVotacao_Recusa() =>
-        DeveRecusar(Criar(ModoDeDeliberacao.AtoIndividual, 3, new(null, null, null, null, null)), VotosSemEmpate);
-
-    [Fact]
-    public void Apurar_Unanimidade_Recusa()
-    {
-        var votacao = new DeclaracaoDaVotacao(
-            2, CriterioDeVotacao.Unanimidade.Codigo(), null, EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(),
-            ResultadoSemUnanimidade.Desfavoravel.Codigo());
-
-        DeveRecusar(Criar(ModoDeDeliberacao.ColegiadaComVotacao, 3, votacao), VotosSemEmpate);
-    }
+        DeveRecusar(Criar(ModoDeDeliberacao.AtoIndividual, 3, new(null, null, null, null, null)), "PF F");
 
     [Theory]
     [InlineData("PF F F F")]

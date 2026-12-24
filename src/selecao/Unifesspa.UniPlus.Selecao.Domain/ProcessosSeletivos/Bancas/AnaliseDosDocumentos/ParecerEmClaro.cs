@@ -27,7 +27,7 @@ public sealed record ParecerEmClaro(ConteudoDoParecer Conteudo, IReadOnlyList<Do
     public bool TemOMesmoConteudoQue(ParecerEmClaro outro)
     {
         ArgumentNullException.ThrowIfNull(outro);
-        return Conteudo with { ParecerId = outro.Conteudo.ParecerId } == outro.Conteudo
+        return Conteudo.DizOMesmoQue(outro.Conteudo)
             && Marcacoes.Marcacoes.SequenceEqual(outro.Marcacoes.Marcacoes)
             && Documentos.Count == outro.Documentos.Count
             && Documentos.All(documento => outro.Documentos.Any(documento.DecideOMesmoQue));

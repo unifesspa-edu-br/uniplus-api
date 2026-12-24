@@ -5,8 +5,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocum
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O parecer de quem avalia sobre os documentos de um cadastro. Não se altera nem se exclui: a correção é outro parecer, que substitui
-/// este.
+/// O parecer sobre os documentos de um cadastro: o de quem avalia, no ato individual, ou o parecer final de uma votação. Não se altera
+/// nem se exclui: a correção é outro parecer, que substitui este.
 /// </summary>
 public sealed class ParecerDaBanca : IForensicEntity
 {
@@ -16,8 +16,11 @@ public sealed class ParecerDaBanca : IForensicEntity
     public Guid Id { get; private init; }
     public Guid AvaliacaoId { get; private init; }
 
-    /// <summary>A atribuição pela qual quem assina tinha o cadastro.</summary>
-    public Guid AtribuicaoId { get; private init; }
+    /// <summary>A atribuição pela qual quem assina tinha o cadastro; nula no parecer final de votação.</summary>
+    public Guid? AtribuicaoId { get; private init; }
+
+    /// <summary>A votação encerrada que decidiu o cadastro; nula no ato individual.</summary>
+    public Guid? VotacaoId { get; private init; }
 
     public Guid DesignacaoId { get; private init; }
 
@@ -66,27 +69,51 @@ public sealed class ParecerDaBanca : IForensicEntity
         ArgumentOutOfRangeException.ThrowIfEqual(instante, default);
         ConferirConteudo(conferido, cifrado);
         ConferirComprovantes(cifrado, comprovantes);
-        ParecerDaBanca parecer = Assinado(avaliacao, quemAvalia, cifrado, substituido, instante);
-        parecer._comprovantesConferidos = [.. comprovantes.Distinct().Order()];
+        Assinatura assinatura = new(avaliacao.Id, avaliacao.DesignacaoId ?? throw SemAtribuicao(), quemAvalia,
+            avaliacao.AtribuicaoVigenteId ?? throw SemAtribuicao(), VotacaoId: null);
+        ParecerDaBanca parecer = Assinado(assinatura, cifrado, comprovantes, substituido, instante);
         parecer._itens.AddRange(conferido.Itens.Select(decisao =>
             ItemDoParecer.Do(parecer.Id, decisao.Item, cifrado.Itens.Single(item => item.ItemId == decisao.Item.ItemId))));
         return parecer;
     }
 
-    private static ParecerDaBanca Assinado(AvaliacaoDaConvocacao avaliacao, PessoaDaBanca quemAvalia, ParecerCifrado cifrado,
+    /// <summary>O registro do parecer final de uma votação; <see cref="AvaliacaoDaConvocacao.ConcluirPelaVotacao"/> o torna o vigente.</summary>
+    /// <param name="votacao">A votação encerrada que decidiu o cadastro.</param>
+    /// <param name="designacao">A designação de quem assina.</param>
+    /// <param name="cifrado">O conteúdo do parecer, já cifrado, sem decisão por documento.</param>
+    /// <param name="comprovantes">Os comprovantes de todos os envios que quem assina leu.</param>
+    /// <param name="substituido">O último parecer registrado para a avaliação, ou nulo quando este é o primeiro.</param>
+    /// <param name="instante">O instante do registro.</param>
+    public static ParecerDaBanca DaVotacao(VotacaoDaAvaliacao votacao, DesignacaoNaBanca designacao, ParecerCifrado cifrado,
+        IReadOnlyCollection<Guid> comprovantes, ParecerDaBanca? substituido, DateTimeOffset instante)
+    {
+        ArgumentNullException.ThrowIfNull(votacao);
+        ArgumentNullException.ThrowIfNull(designacao);
+        ArgumentNullException.ThrowIfNull(cifrado);
+        ArgumentOutOfRangeException.ThrowIfEqual(instante, default);
+        ArgumentOutOfRangeException.ThrowIfEqual(cifrado.Id, Guid.Empty, nameof(cifrado));
+        ArgumentOutOfRangeException.ThrowIfNotEqual(cifrado.Itens.Count, 0, nameof(cifrado));
+        ConferirComprovantes(cifrado, comprovantes);
+        Assinatura assinatura = new(votacao.AvaliacaoId, designacao.Id, designacao.Pessoa, AtribuicaoId: null, votacao.Id);
+        return Assinado(assinatura, cifrado, comprovantes, substituido, instante);
+    }
+
+    private static ParecerDaBanca Assinado(Assinatura assinatura, ParecerCifrado cifrado, IReadOnlyCollection<Guid> comprovantes,
         ParecerDaBanca? substituido, DateTimeOffset instante) => new()
         {
             Id = cifrado.Id,
-            AvaliacaoId = avaliacao.Id,
-            AtribuicaoId = avaliacao.AtribuicaoVigenteId ?? throw SemAtribuicao(),
-            DesignacaoId = avaliacao.DesignacaoId ?? throw SemAtribuicao(),
+            AvaliacaoId = assinatura.AvaliacaoId,
+            AtribuicaoId = assinatura.AtribuicaoId,
+            VotacaoId = assinatura.VotacaoId,
+            DesignacaoId = assinatura.DesignacaoId,
             Numero = (substituido?.Numero ?? 0) + 1,
             ParecerSubstituidoId = substituido?.Id,
-            RegistradoPorEmissor = quemAvalia.Emissor,
-            RegistradoPorContaId = quemAvalia.ContaId,
+            RegistradoPorEmissor = assinatura.Pessoa.Emissor,
+            RegistradoPorContaId = assinatura.Pessoa.ContaId,
             RegistradoEm = JanelaDeTempo.EmUtc(instante)!.Value,
             Conteudo = cifrado.Conteudo,
             Marcacoes = cifrado.Marcacoes,
+            _comprovantesConferidos = [.. comprovantes.Distinct().Order()],
         };
 
     private static void ConferirConteudo(ParecerConferido conferido, ParecerCifrado cifrado)
@@ -112,4 +139,8 @@ public sealed class ParecerDaBanca : IForensicEntity
     }
 
     private static InvalidOperationException SemAtribuicao() => new("O parecer exige que o cadastro esteja com uma pessoa avaliadora.");
+
+    // Quem assina e o que lhe permite assinar: a atribuição, no ato individual, ou a votação, na banca que vota. Sempre um dos dois.
+    private sealed record Assinatura(
+        Guid AvaliacaoId, Guid DesignacaoId, PessoaDaBanca Pessoa, Guid? AtribuicaoId, Guid? VotacaoId);
 }

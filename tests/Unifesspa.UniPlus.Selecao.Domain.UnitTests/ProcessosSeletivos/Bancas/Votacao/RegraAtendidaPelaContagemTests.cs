@@ -31,10 +31,11 @@ public sealed class RegraAtendidaPelaContagemTests
     public void NaoAtende_AtoIndividualSemVotacao() =>
         ContagemDosVotos.Atende(Criar(ModoDeDeliberacao.AtoIndividual, 3, SemVotacao)).Should().BeFalse();
 
-    [Fact]
-    public void NaoAtende_Unanimidade() => ContagemDosVotos.Atende(Criar(ModoDeDeliberacao.ColegiadaComVotacao, 3, new(
-        2, CriterioDeVotacao.Unanimidade.Codigo(), null, EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(),
-        ResultadoSemUnanimidade.Desfavoravel.Codigo()))).Should().BeFalse();
+    [Theory]
+    [InlineData(3, ResultadoSemUnanimidade.NovaVotacao)]
+    [InlineData(1, null)]
+    public void Atende_VotacaoPorUnanimidade(int integrantes, ResultadoSemUnanimidade? semUnanimidade) =>
+        ContagemDosVotos.Atende(PorUnanimidade(integrantes, 1, semUnanimidade)).Should().BeTrue();
 
     [Fact]
     public void NaoAtende_SemNumeroFixoDeIntegrantes() => ContagemDosVotos.Atende(RegraDeDeliberacao.Criar(new(

@@ -8,9 +8,16 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 public sealed class RestricaoDoTextoCifradoTests
 {
     [Fact]
-    public void Tamanho_ComNomeDaColuna_DevolveCondicaoCompleta()
+    public void Tamanho_SemLimiteInformado_UsaODasColunasDeQuinhentosCaracteres()
     {
         RestricaoDoTextoCifrado.Tamanho("conteudo_cifrado").Should().Be(
-            $"octet_length(conteudo_cifrado) > 0 AND octet_length(conteudo_cifrado) <= {TextoSensivelCifrado.TamanhoMaximoEmBytes}");
+            "octet_length(conteudo_cifrado) > 0 AND octet_length(conteudo_cifrado) <= 2800");
+    }
+
+    [Fact]
+    public void Tamanho_ComLimiteInformado_UsaOInformado()
+    {
+        RestricaoDoTextoCifrado.Tamanho("conteudo_cifrado", TextoSensivelCifrado.TamanhoMaximoEmBytes).Should().Be(
+            "octet_length(conteudo_cifrado) > 0 AND octet_length(conteudo_cifrado) <= 10800");
     }
 }
