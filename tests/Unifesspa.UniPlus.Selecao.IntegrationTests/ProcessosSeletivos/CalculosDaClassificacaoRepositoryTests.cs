@@ -49,7 +49,7 @@ public sealed class CalculosDaClassificacaoRepositoryTests(ProcessoSeletivoDbFix
         participacoes.SelectMany(static p => p.Colocacoes).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Se uma participação é recusada pelo banco, nada do cálculo fica gravado")]
+    [Fact(DisplayName = "Se o banco recusa uma linha de uma inscrição, nada do cálculo fica gravado")]
     public async Task Adicionar_InscricaoInexistente_NaoGravaNada()
     {
         CenarioDoCalculoDaClassificacao cenario = await CenarioDoCalculoDaClassificacao.CriarAsync(fixture);
@@ -61,7 +61,8 @@ public sealed class CalculosDaClassificacaoRepositoryTests(ProcessoSeletivoDbFix
 
         DbUpdateException erro = (await FluentActions.Awaiting(() => gravacao.SaveChangesAsync()).Should().ThrowAsync<DbUpdateException>()).Which;
 
-        erro.InnerException.Should().BeOfType<PostgresException>().Which.ConstraintName.Should().Be("fk_participacoes_na_classificacao_inscricao");
+        erro.InnerException.Should().BeOfType<PostgresException>().Which.ConstraintName.Should()
+            .BeOneOf("fk_participacoes_na_classificacao_inscricao", "fk_inscricoes_no_calculo_inscricao");
         foreach (string tabela in CenarioDoCalculoDaClassificacao.Tabelas)
             (await ContarAsync(tabela, calculo.Id)).Should().Be(0, $"a tabela {tabela} não pode guardar parte de um cálculo");
     }

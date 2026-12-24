@@ -45,3 +45,9 @@ SELECT plataforma.garantir_gatilho('selecao.colocacoes_na_lista_de_espera', 'trg
 
 SELECT plataforma.garantir_gatilho('selecao.colocacoes_na_lista_de_espera', 'trg_colocacoes_na_lista_de_espera_bloqueia_truncate',
     $definicao$CREATE TRIGGER trg_colocacoes_na_lista_de_espera_bloqueia_truncate BEFORE TRUNCATE ON selecao.colocacoes_na_lista_de_espera FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
+
+SELECT plataforma.garantir_gatilho('selecao.inscricoes_no_calculo', 'trg_inscricoes_no_calculo_somente_insercao',
+    $definicao$CREATE TRIGGER trg_inscricoes_no_calculo_somente_insercao BEFORE DELETE OR UPDATE ON selecao.inscricoes_no_calculo FOR EACH ROW EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);
+
+SELECT plataforma.garantir_gatilho('selecao.inscricoes_no_calculo', 'trg_inscricoes_no_calculo_bloqueia_truncate',
+    $definicao$CREATE TRIGGER trg_inscricoes_no_calculo_bloqueia_truncate BEFORE TRUNCATE ON selecao.inscricoes_no_calculo FOR EACH STATEMENT EXECUTE FUNCTION selecao.fn_proteger_historico_da_inscricao()$definicao$);

@@ -72,7 +72,7 @@ public sealed class VolumeDoCalculoDaClassificacaoTests(ProcessoSeletivoDbFixtur
             total += bytes;
         }
 
-        saida.WriteLine("As oito tabelas: {0} kB com os índices.", total / 1024);
+        saida.WriteLine("As nove tabelas: {0} kB com os índices.", total / 1024);
     }
 
     private static async Task<(long Linhas, long Bytes)> MedirTabelaAsync(NpgsqlConnection conexao, string tabela)

@@ -128,17 +128,18 @@ public sealed class CalculoDaClassificacaoTests
         OfertaDoCalculo oferta = calculo.Ofertas.Single();
         EdicaoComparadaNaNota[] edicoes = [.. oferta.Participacoes.SelectMany(static p => p.Edicoes)];
 
-        Guid[] identificadores =
-        [
-            oferta.CalculoId, .. oferta.Vagas.Select(static v => v.CalculoId), .. oferta.Participacoes.Select(static p => p.CalculoId),
-            .. oferta.Participacoes.SelectMany(static p => p.Colocacoes).Select(static c => c.CalculoId),
-            .. oferta.Participacoes.Select(static p => p.Vaga).OfType<ClassificadoNaVaga>().Select(static v => v.CalculoId),
-            .. edicoes.Select(static e => e.CalculoId), .. edicoes.SelectMany(static e => e.Eliminacoes).Select(static e => e.CalculoId),
-        ];
-
-        identificadores.Should().AllBeEquivalentTo(calculo.Id);
+        CalculosDasPartes(calculo, oferta, edicoes).Should().AllBeEquivalentTo(calculo.Id);
         edicoes.Select(static e => e.EtapaId).Concat(edicoes.SelectMany(static e => e.Eliminacoes).Select(static e => e.EtapaId)).Should().AllBeEquivalentTo(Etapa);
     }
+
+    private static Guid[] CalculosDasPartes(CalculoDaClassificacao calculo, OfertaDoCalculo oferta, EdicaoComparadaNaNota[] edicoes) =>
+    [
+        oferta.CalculoId, .. oferta.Vagas.Select(static v => v.CalculoId), .. oferta.Participacoes.Select(static p => p.CalculoId),
+        .. oferta.Participacoes.SelectMany(static p => p.Colocacoes).Select(static c => c.CalculoId),
+        .. oferta.Participacoes.Select(static p => p.Vaga).OfType<ClassificadoNaVaga>().Select(static v => v.CalculoId),
+        .. edicoes.Select(static e => e.CalculoId), .. edicoes.SelectMany(static e => e.Eliminacoes).Select(static e => e.CalculoId),
+        .. calculo.Inscricoes.Select(static i => i.CalculoId),
+    ];
 
     [Fact(DisplayName = "Dois cálculos com o mesmo resultado têm o mesmo resumo, embora sejam registros diferentes, feitos por pessoas diferentes")]
     public void Registrar_MesmoResultado_MesmoResumo()
@@ -173,7 +174,7 @@ public sealed class CalculoDaClassificacaoTests
         object[] partes =
         [
             calculo, calculo.Ofertas.Single(), calculo.Ofertas.Single().Vagas.First(), comVaga, comVaga.Vaga!, naLista.Colocacoes.First(),
-            comVaga.Edicoes.First(), comVaga.Edicoes.First().Eliminacoes.First(),
+            comVaga.Edicoes.First(), comVaga.Edicoes.First().Eliminacoes.First(), calculo.Inscricoes.First(),
         ];
 
         partes.Should().OnlyContain(static parte => parte.ToString() == parte.GetType().FullName);
@@ -188,6 +189,7 @@ public sealed class CalculoDaClassificacaoTests
         EdicaoComparadaNaNota eliminada = Participacao(calculo, Fernanda).Edicoes.First();
 
         ExigirRecusaDaRemocao(calculo.Ofertas);
+        ExigirRecusaDaRemocao(calculo.Inscricoes);
         ExigirRecusaDaRemocao(oferta.Vagas);
         ExigirRecusaDaRemocao(oferta.Participacoes);
         ExigirRecusaDaRemocao(naLista.Modalidades);

@@ -8,12 +8,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ListaDeEspera;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// Um cálculo da classificação do processo inteiro, registrado para um item do edital (ADR-0196): quem calculou, sobre que entradas e o
-/// resultado de cada oferta de curso. Calcular de novo cria outro registro; este nunca é alterado.
+/// Um cálculo da classificação do processo inteiro, registrado para um item do edital (ADR-0196): quem calculou, sobre que entradas, o
+/// resultado de cada oferta de curso e o de cada inscrição. Calcular de novo cria outro registro; este nunca é alterado.
 /// </summary>
 public sealed class CalculoDaClassificacao : IForensicEntity
 {
     private readonly List<OfertaDoCalculo> _ofertas = [];
+    private readonly List<InscricaoNoCalculo> _inscricoes = [];
 
     public Guid Id { get; private init; } = Guid.CreateVersion7();
     public Guid ProcessoSeletivoId { get; private init; }
@@ -40,6 +41,9 @@ public sealed class CalculoDaClassificacao : IForensicEntity
     /// <summary>Todas as ofertas de curso da versão publicada, inclusive as que ninguém escolheu.</summary>
     public IReadOnlyCollection<OfertaDoCalculo> Ofertas => _ofertas.AsReadOnly();
 
+    /// <summary>Uma por inscrição que participa de alguma oferta de curso.</summary>
+    public IReadOnlyCollection<InscricaoNoCalculo> Inscricoes => _inscricoes.AsReadOnly();
+
     // Construtor de materialização do EF Core.
     private CalculoDaClassificacao()
     {
@@ -62,6 +66,7 @@ public sealed class CalculoDaClassificacao : IForensicEntity
         ExigirNotasNaEscala(resultado);
         CalculoDaClassificacao calculo = new(item, numeroDoCalculo, entradas, resultado, autoria);
         calculo.RegistrarOfertas(resultado, entradas.EtapaId);
+        calculo.RegistrarInscricoes(resultado);
         return calculo;
     }
 
@@ -87,6 +92,15 @@ public sealed class CalculoDaClassificacao : IForensicEntity
         Dictionary<Guid, ListaDeEsperaMontada> listas = ListasPorOferta(resultado);
         _ofertas.AddRange(resultado.Ofertas.Select(oferta => OfertaDoCalculo.Registrar(
             this, oferta, listas.GetValueOrDefault(oferta.OfertaCursoOrigemId), etapaId)));
+    }
+
+    // Depois das ofertas: o sentido e a vaga de cada inscrição saem das participações registradas nelas.
+    private void RegistrarInscricoes(ClassificacaoCalculada resultado)
+    {
+        IReadOnlyDictionary<Guid, string> resumos = ResumoDaSituacaoDaInscricao.De(resultado);
+        _inscricoes.AddRange(_ofertas.SelectMany(static oferta => oferta.Participacoes)
+            .GroupBy(static participacao => participacao.InscricaoId)
+            .Select(participacoes => InscricaoNoCalculo.Registrar(this, participacoes, resumos[participacoes.Key])));
     }
 
     private static SituacaoDoCalculo SituacaoDe(ClassificacaoCalculada resultado) => resultado switch
