@@ -1,0 +1,44 @@
+namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
+
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+/// <summary>O que a unidade lê do cadastro das bancas de uma análise.</summary>
+internal static class ProjecaoDoCadastroDasBancas
+{
+    internal static IReadOnlyList<BancaDaAnaliseDto> Bancas(
+        AnaliseComBancas analise, IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes, CadastrosDasAnalises cadastros) =>
+        [.. analise.Bancas.Select((banca, posicao) => Banca(
+            (banca.Id, posicao + 1), situacoes[banca.Id], analise.OrigemDa(banca), cadastros.PorBanca.GetValueOrDefault(banca.Id)))];
+
+    /// <summary>A duração da entrevista da análise e a revisão dela.</summary>
+    internal static (int? Minutos, string ETag) Duracao(AnaliseComBancas analise, CadastrosDasAnalises cadastros)
+    {
+        DefinicaoDaDuracaoDaEntrevista? ultima = cadastros.Duracoes.GetValueOrDefault(analise.PrimeiraBancaId);
+        return (ultima?.Minutos, (ultima?.ComoRevisao() ?? RevisaoDoRegistro.SemRegistro).ETag);
+    }
+
+    private static BancaDaAnaliseDto Banca((Guid Id, int Numero) banca, SituacaoDaBancaAgora agora, Guid? origem, CadastroNaRevisao? lido) =>
+        new(banca.Id, banca.Numero, agora.Pronta, Integrantes(agora))
+        {
+            Nome = lido?.Cadastro.Nome,
+            Local = lido?.Cadastro.Local,
+            PeriodosDeTrabalho = [.. (lido?.Cadastro.PeriodosDeTrabalho ?? [])
+                .Select(static periodo => new PeriodoDeTrabalhoDaBancaDto(periodo.NumeroDaChamada, periodo.IniciaEm, periodo.TerminaEm))],
+            Situacao = CodigoComRotulo<SituacaoDoFuncionamentoDaBanca>.De(lido?.Cadastro.EstaEncerrada() == true
+                ? SituacaoDoFuncionamentoDaBanca.Encerrada
+                : SituacaoDoFuncionamentoDaBanca.EmFuncionamento),
+            BancaDeOrigemId = origem,
+            Etag = (lido?.Revisao ?? RevisaoDoRegistro.SemRegistro).ETag,
+        };
+
+    private static IReadOnlyList<IntegranteDaBancaDto> Integrantes(SituacaoDaBancaAgora agora) =>
+        [.. agora.Integrantes.Select(static integrante => new IntegranteDaBancaDto(
+            integrante.Nome, CodigoComRotulo<FuncaoNaBanca>.De(integrante.Funcao)))];
+}

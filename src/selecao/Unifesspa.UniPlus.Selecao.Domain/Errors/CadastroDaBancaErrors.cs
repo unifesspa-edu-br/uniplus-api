@@ -22,6 +22,12 @@ public static class CadastroDaBancaErrors
     public static DomainError PeriodoComChamadaInvalida() => new(CadastroDaBancaErrorCodes.PeriodoDeTrabalhoInvalido,
         "O número da chamada do período de trabalho começa em 1.");
 
+    public static DomainError PeriodoSemChamada() => new(CadastroDaBancaErrorCodes.PeriodoDeTrabalhoInvalido,
+        "Informe o número da chamada do período de trabalho.");
+
+    public static DomainError PeriodoComChamadaEmFaseSemChamadas() => new(CadastroDaBancaErrorCodes.PeriodoDeTrabalhoInvalido,
+        "A fase não é organizada em chamadas. Retire o número da chamada do período de trabalho.");
+
     public static DomainError PeriodosDeTrabalhoSobrepostos() => new(CadastroDaBancaErrorCodes.PeriodosDeTrabalhoSobrepostos,
         "O período de trabalho coincide em parte com outro da mesma banca.");
 
@@ -29,4 +35,19 @@ public static class CadastroDaBancaErrors
         "Informe a duração da entrevista em minutos, a partir de 1.");
 
     public static DomainError BancaEncerrada() => new(CadastroDaBancaErrorCodes.BancaEncerrada, "A banca foi encerrada e não aceita mais mudança.");
+
+    public static DomainError AnaliseNaoAceitaOutraBanca() => new(CadastroDaBancaErrorCodes.AnaliseNaoAceitaOutraBanca,
+        "A importação das notas do INEP é feita só pela banca que o edital declara.");
+
+    public static DomainError AnaliseSemEntrevista() => new(CadastroDaBancaErrorCodes.AnaliseSemEntrevista,
+        "O edital não declara entrevista para esta análise.");
+
+    /// <param name="pessoasSemResultado">Quantas pessoas a banca recebeu e ainda não têm o resultado dela.</param>
+    public static DomainError BancaComPendencias(int pessoasSemResultado) => new(CadastroDaBancaErrorCodes.BancaComPendencias,
+        pessoasSemResultado == 1 ? "A banca ainda tem 1 pessoa sem resultado." : $"A banca ainda tem {pessoasSemResultado} pessoas sem resultado.");
+
+    public static DomainError RevisaoNaoInformada() => new(CadastroDaBancaErrorCodes.RevisaoNaoInformada, "Recarregue a página e tente de novo.");
+
+    public static DomainError Desatualizado() => new(CadastroDaBancaErrorCodes.Desatualizado,
+        "Outra pessoa mudou estes dados depois que você abriu a página. Recarregue a página antes de mudar.");
 }

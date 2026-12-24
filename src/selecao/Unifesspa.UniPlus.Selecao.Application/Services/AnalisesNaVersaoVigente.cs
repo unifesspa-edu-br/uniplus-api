@@ -45,9 +45,23 @@ public sealed class AnalisesNaVersaoVigente(ConfiguracaoVigenteDoProcesso config
 
     /// <summary>A análise que a banca identifica no lugar pedido.</summary>
     /// <returns>Falha com o não encontrado da banca quando ela não está no lugar ou não é a primeira da análise.</returns>
-    internal async Task<Result<AnaliseComBancas>> DaBancaAsync(LugarDaAnalise lugar, CancellationToken cancellationToken)
+    internal Task<Result<AnaliseComBancas>> DaBancaAsync(LugarDaAnalise lugar, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(lugar);
+        return BuscarAsync(lugar.ParaOAcesso(), analise => analise.PrimeiraBancaId == lugar.BancaDeclaradaId, cancellationToken);
+    }
+
+    /// <summary>A análise que a banca faz no lugar pedido, seja a banca do edital ou cadastrada pela unidade.</summary>
+    /// <returns>Falha com o não encontrado da banca quando ela não está no lugar.</returns>
+    internal Task<Result<AnaliseComBancas>> QueTemABancaAsync(BancaNoLugar banca, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(banca);
+        return BuscarAsync(banca.ParaOAcesso(), analise => analise.TemABanca(banca.BancaId), cancellationToken);
+    }
+
+    private async Task<Result<AnaliseComBancas>> BuscarAsync(
+        (Guid ProcessoId, Guid FaseId, Guid? EtapaId, Guid BancaId) lugar, Func<AnaliseComBancas, bool> procurada, CancellationToken cancellationToken)
+    {
         Result<ConfiguracaoVigente> vigente = await LerAsync(lugar.ProcessoId, cancellationToken).ConfigureAwait(false);
         if (vigente.IsFailure)
         {
@@ -55,9 +69,9 @@ public sealed class AnalisesNaVersaoVigente(ConfiguracaoVigenteDoProcesso config
         }
 
         AnaliseComBancas? analise = Analises(vigente.Value!.Configuracao, lugar.FaseId)?
-            .FirstOrDefault(item => item.EtapaId == lugar.EtapaId && item.PrimeiraBancaId == lugar.BancaDeclaradaId);
+            .FirstOrDefault(item => item.EtapaId == lugar.EtapaId && procurada(item));
         return analise is null
-            ? Result<AnaliseComBancas>.Failure(ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(lugar.BancaDeclaradaId))
+            ? Result<AnaliseComBancas>.Failure(ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(lugar.BancaId))
             : Result<AnaliseComBancas>.Success(analise);
     }
 

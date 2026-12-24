@@ -17284,6 +17284,46 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.analise_nao_aceita_outra_banca",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A análise escolhida é a importação das notas do INEP, feita só pela banca que o edital declara. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Use a banca que o edital declara para importar as notas. As outras análises aceitam mais de uma banca."
+      ],
+      "ondeAparece": [
+        "Ao cadastrar uma banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.analise_sem_entrevista",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O edital não declara entrevista para as bancas da análise escolhida, nem presencial nem por videoconferência, e por isso não há duração a informar. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Confira se a análise escolhida é a que tem entrevista."
+      ],
+      "ondeAparece": [
+        "Ao informar a duração das entrevistas de uma análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.banca_com_pendencias",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A banca recebeu pessoas que ainda não têm o resultado dela, e por isso não pode ser encerrada. Nada mudou.",
+        "A mensagem da resposta diz quantas são."
+      ],
+      "comoResolver": [
+        "Conclua a análise dessas pessoas na banca e tente encerrá-la de novo."
+      ],
+      "ondeAparece": [
+        "Ao encerrar uma banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.cadastro_de_bancas.banca_encerrada",
       "requisitos": [],
       "oQueAconteceu": [
@@ -17295,6 +17335,21 @@
       "ondeAparece": [
         "Ao mudar o cadastro de uma banca",
         "Ao encerrar uma banca"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.desatualizado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "Outra pessoa mudou o cadastro da banca ou a duração da entrevista depois que você abriu a página. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Recarregue a página, confira os dados e, se ainda quiser mudar, faça a mudança de novo.",
+        "Para quem integra: leia de novo a lista das análises com bancas e envie, em `If-Match`, o valor de `etag` da banca ou de `etagDaDuracaoDaEntrevista` da análise."
+      ],
+      "ondeAparece": [
+        "Ao mudar o cadastro de uma banca",
+        "Ao informar a duração das entrevistas de uma análise"
       ]
     },
     {
@@ -17354,11 +17409,12 @@
       "codigo": "uniplus.selecao.cadastro_de_bancas.periodo_de_trabalho_invalido",
       "requisitos": [],
       "oQueAconteceu": [
-        "Um dos períodos de trabalho da banca não tem início ou término, termina antes de começar ou cita uma chamada que não existe. Nada foi gravado.",
+        "Um dos períodos de trabalho da banca não tem início ou término, termina antes de começar ou não diz a chamada como a fase pede. Nada foi gravado.",
         "A mensagem da resposta diz qual é o problema."
       ],
       "comoResolver": [
         "Informe o início e o término do período, com o término depois do início.",
+        "Em fase organizada em chamadas, informe o número da chamada de cada período. Nas outras fases, deixe o número em branco.",
         "Para quem integra: o campo apontado na resposta traz a posição do período em `periodosDeTrabalho`, a partir de zero, e `numeroDaChamada` começa em 1."
       ],
       "ondeAparece": [
@@ -17376,6 +17432,22 @@
       ],
       "ondeAparece": [
         "Ao cadastrar uma banca ou mudar o cadastro dela"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.revisao_nao_informada",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O pedido não informou qual versão dos dados estava em vigor quando a página foi aberta. Nada foi gravado.",
+        "Sem essa informação, uma mudança poderia desfazer a de outra pessoa sem que ninguém percebesse."
+      ],
+      "comoResolver": [
+        "Recarregue a página e tente de novo.",
+        "Para quem integra: leia a lista das análises com bancas e envie, em `If-Match`, o valor de `etag` da banca ou de `etagDaDuracaoDaEntrevista` da análise. Se a unidade ainda não gravou nada, o valor é `\"0\"`. O valor `*` não é aceito."
+      ],
+      "ondeAparece": [
+        "Ao mudar o cadastro de uma banca",
+        "Ao informar a duração das entrevistas de uma análise"
       ]
     },
     {

@@ -96,6 +96,23 @@ public sealed class EncaminhamentoAsBancasNoHostTests(CascadingFixture fixture)
         (await cenario.EncaminhamentosAsync(rascunho)).Should().BeEmpty("quem não enviou não vai à banca");
     }
 
+    [Fact(DisplayName = "Cadastrar outra banca não muda a banca de quem já foi encaminhado, e a nova recebe quem ainda esperava")]
+    public async Task Conferir_BancaCadastradaDepois_MantemQuemJaTemBanca()
+    {
+        ConvocadosParaAsBancasDeTeste cenario = await ComBancasProntasAsync(nameof(Conferir_BancaCadastradaDepois_MantemQuemJaTemBanca));
+        List<EnvioAConferir> convocados = await cenario.ConvocarAsync(5);
+        Guid[] antes = await BancasQueReceberamAsync(cenario, convocados[..4]);
+
+        Guid cadastrada = await cenario.CadastrarBancaAsync();
+        await cenario.DesignarAsync(cadastrada);
+        foreach (EnvioAConferir encaminhado in convocados[..4]) await cenario.EncaminharAsync(encaminhado);
+        await cenario.ConferirPendentesAsync();
+
+        List<EncaminhamentoDaConvocacao> gravados = await cenario.AguardarEncaminhamentosAsync([.. convocados.Select(static c => c.ConvocacaoId)]);
+        gravados.Select(static e => e.ConvocacaoId).Should().Equal(convocados.Select(static c => c.ConvocacaoId));
+        gravados.Select(static e => e.BancaId).Should().Equal([.. antes, cadastrada]);
+    }
+
     [Fact(DisplayName = "Sem modo definido ninguém vai à banca pronta; quando a unidade define o automático, a conferência encaminha quem esperava")]
     public async Task Conferir_ModoDefinidoDepoisDoEnvio_EncaminhaQuemEsperava()
     {

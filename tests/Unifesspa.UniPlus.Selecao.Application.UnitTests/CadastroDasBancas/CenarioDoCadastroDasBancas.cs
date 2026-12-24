@@ -1,0 +1,130 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas;
+
+using AwesomeAssertions;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Selecao.Application.Commands.CadastroDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.FormasDeEncaminhamento;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>
+/// Um processo publicado com duas bancas documentais da mesma análise e a da importação das notas do INEP na fase, e uma banca de
+/// heteroidentificação com sessão na etapa; e os comandos do cadastro sobre ele.
+/// </summary>
+internal sealed class CenarioDoCadastroDasBancas
+{
+    private static readonly string[] Modalidades = ["LI_PPI"];
+
+    private readonly ConfiguracaoComBancasDeTeste _bancas;
+
+    /// <param name="organizadaEmChamadas">Se a fase é organizada em chamadas.</param>
+    /// <param name="unidadeDaEtapa">A unidade que cuida das bancas da etapa; nula deixa a da fase.</param>
+    internal CenarioDoCadastroDasBancas(bool organizadaEmChamadas = true, UnidadeResponsavelSnapshot? unidadeDaEtapa = null)
+    {
+        _bancas = new ConfiguracaoComBancasDeTeste(organizadaEmChamadas)
+            .ComBancaNaFase("documental", TipoDeBanca.AnaliseDocumental, Modalidades)
+            .ComBancaNaFase("documental_2", TipoDeBanca.AnaliseDocumental, Modalidades)
+            .ComBancaNaFase("inep", TipoDeBanca.ImportacaoDasNotasDoInep, null)
+            .ComEtapa(1, TipoDeBanca.Heteroidentificacao, Modalidades, ["hetero"])
+            .ComSessao("hetero");
+        if (unidadeDaEtapa is not null) _bancas.ComUnidadeDasBancas("hetero", unidadeDaEtapa);
+        Processo = new(_bancas);
+        Processo.Composicoes.TravarParaEncaminharAsync(default, default!, default).ReturnsForAnyArgs(Task.CompletedTask)
+            .AndDoes(chamada => Processo.Roteiro.Add(chamada.Arg<IReadOnlyCollection<Guid>>().Single() == Documental ? "trava a primeira banca" : "trava a banca"));
+        Acesso = new(Processo.Acesso, Processo.Fases, Processo.Processos, Processo.Analises);
+        SobTrava = new(Processo.Composicoes, Processo.Cadastros);
+    }
+
+    internal static DadosDoCadastroDaBanca Validos => new("Banca A", "Bloco 1", [Periodo(1)]);
+
+    /// <summary>Nome, local e período recusados, nesta ordem.</summary>
+    internal static DadosDoCadastroDaBanca Invalidos => new(null, new('l', 301), [Periodo(null)]);
+
+    internal static IReadOnlyList<string> RecusasDosInvalidos { get; } =
+    [
+        "nome: CadastroDaBanca.NomeObrigatorio", "local: CadastroDaBanca.LocalAcimaDoLimite",
+        "periodosDeTrabalho[0]: CadastroDaBanca.PeriodoDeTrabalhoInvalido",
+    ];
+
+    internal CenarioDaFormaDeEncaminhamento Processo { get; }
+
+    internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+
+    internal Guid Documental => _bancas.DaFase("documental");
+
+    internal Guid SegundaDocumental => _bancas.DaFase("documental_2");
+
+    internal Guid ImportacaoDoInep => _bancas.DaFase("inep");
+
+    internal Guid Hetero => _bancas.DaEtapa("hetero");
+
+    internal Guid Etapa => _bancas.EtapaDa("hetero");
+
+    private AcessoAoCadastroDasBancas Acesso { get; }
+
+    private CadastroDaBancaSobTrava SobTrava { get; }
+
+    internal static PeriodoDeTrabalhoInformado Periodo(int? chamada) =>
+        new(chamada, CenarioDaFormaDeEncaminhamento.Agora.AddDays(30), CenarioDaFormaDeEncaminhamento.Agora.AddDays(30).AddHours(4));
+
+    internal static PrecondicaoIfMatch Lida(string etag) => PrecondicaoIfMatch.DeTags([etag]);
+
+    internal Task<Result<BancaCadastradaDto>> Cadastrar(
+        Guid declarada, DadosDoCadastroDaBanca dados, Guid? copiarDe = null, Guid? etapa = null) =>
+        new CadastrarBancaCommandHandler(Acesso, Processo.Composicoes, Processo.Cadastros, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+            .Handle(new(new(Processo.ProcessoId, Processo.FaseId, etapa, declarada), dados, copiarDe), CancellationToken.None);
+
+    /// <summary>Cadastra ao lado da primeira banca documental uma banca válida e devolve o identificador dela.</summary>
+    internal async Task<Guid> CadastradaAsync()
+    {
+        Result<BancaCadastradaDto> resultado = await Cadastrar(Documental, Validos);
+        resultado.IsSuccess.Should().BeTrue(resultado.Error?.Message);
+        return resultado.Value!.BancaId;
+    }
+
+    internal Task<Result<RevisaoDoRegistro>> Alterar(Guid banca, DadosDoCadastroDaBanca dados, PrecondicaoIfMatch lida, Guid? etapa = null) =>
+        new AlterarCadastroDaBancaCommandHandler(Acesso, SobTrava, Processo.Cadastros, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+            .Handle(new(NoLugar(banca, etapa), dados, lida), CancellationToken.None);
+
+    internal Task<Result<RevisaoDoRegistro>> DefinirDuracao(Guid declarada, int? minutos, PrecondicaoIfMatch lida, Guid? etapa = null) =>
+        new DefinirDuracaoDaEntrevistaCommandHandler(
+                Acesso, Processo.Composicoes, Processo.Duracoes, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+            .Handle(new(new(Processo.ProcessoId, Processo.FaseId, etapa, declarada), minutos, lida), CancellationToken.None);
+
+    internal Task<Result> Encerrar(Guid banca, Guid? etapa = null) =>
+        new EncerrarBancaCommandHandler(Acesso, SobTrava, Avaliacoes, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+            .Handle(new(NoLugar(banca, etapa)), CancellationToken.None);
+
+    internal void DeixarSemResultado(Guid banca, int pessoas) =>
+        Avaliacoes.ContarSemResultadoNaBancaAsync(banca, Arg.Any<CancellationToken>()).Returns(pessoas);
+
+    /// <summary>As recusas da operação feita sem a permissão de designar, que volta a valer depois dela.</summary>
+    internal async Task<string[]> SemPermissaoAsync(Func<Task<string[]>> operacao)
+    {
+        Processo.Responder(PermissaoSelecao.BancasDesignar, ResultadoDoAcesso.Negado);
+        string[] recusas = await operacao();
+        Processo.Responder(PermissaoSelecao.BancasDesignar, ResultadoDoAcesso.Permitido);
+        return recusas;
+    }
+
+    internal static async Task<string[]> RecusasAsync<T>(Task<Result<T>> operacao) => Recusas((await operacao).Errors);
+
+    internal static async Task<string[]> RecusasAsync(Task<Result> operacao) => Recusas((await operacao).Errors);
+
+    private static string[] Recusas(IEnumerable<FieldError> erros) =>
+        [.. erros.Select(static erro => erro.Field is null ? erro.Error.Code : $"{erro.Field}: {erro.Error.Code}")];
+
+    private BancaNoLugar NoLugar(Guid banca, Guid? etapa) => new(Processo.ProcessoId, Processo.FaseId, etapa, banca);
+}

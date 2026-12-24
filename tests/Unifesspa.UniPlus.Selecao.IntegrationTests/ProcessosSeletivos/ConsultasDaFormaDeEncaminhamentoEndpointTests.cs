@@ -13,7 +13,7 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 [Collection(CascadingCollection.Name)]
 public sealed class ConsultasDaFormaDeEncaminhamentoEndpointTests(CascadingFixture fixture)
 {
-    [Fact(DisplayName = "A lista traz as análises que recebem convocados, com todos os campos, inclusive os nulos, e não deixa guardar a resposta")]
+    [Fact(DisplayName = "A lista traz as análises com bancas, com todos os campos, inclusive os nulos, e não deixa guardar a resposta")]
     public async Task Listar_SemDefinicao_TrazTodosOsCampos()
     {
         using HttpClient cliente = fixture.Factory.CreateClient();
@@ -25,9 +25,17 @@ public sealed class ConsultasDaFormaDeEncaminhamentoEndpointTests(CascadingFixtu
         JsonElement lista = await CorpoAsync(resposta);
         resposta.Headers.CacheControl!.ToString().Should().Be("no-store");
         resposta.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.uniplus.analises-com-bancas.v1+json");
-        JsonElement analise = Documental(lista, cenario);
-        analise.GetProperty("podeAlterar").GetBoolean().Should().BeFalse();
+        Documental(lista, cenario).GetProperty("podeAlterar").GetBoolean().Should().BeFalse();
+        lista.GetProperty("analises").EnumerateArray().Select(static item => item.GetProperty("bancaDeclaradaId").GetGuid())
+            .Should().NotContain(cenario.SegundaDocumental);
+        ConferirAnaliseSemDefinicao(Documental(lista, cenario), cenario);
+    }
+
+    private static void ConferirAnaliseSemDefinicao(JsonElement analise, CenarioDasFormasDeEncaminhamento cenario)
+    {
         analise.GetProperty("etapaId").ValueKind.Should().Be(JsonValueKind.Null);
+        analise.GetProperty("nomeDaEtapa").ValueKind.Should().Be(JsonValueKind.Null);
+        analise.GetProperty("nomeDaFase").GetString().Should().NotBeNullOrWhiteSpace();
         analise.GetProperty("modalidades").EnumerateArray().Select(static item => item.GetString()).Should().Equal("AC");
         analise.GetProperty("bancas").EnumerateArray().Select(static banca =>
                 (banca.GetProperty("bancaId").GetGuid(), banca.GetProperty("numero").GetInt32(), banca.GetProperty("prontaParaReceber").GetBoolean()))
@@ -35,8 +43,22 @@ public sealed class ConsultasDaFormaDeEncaminhamentoEndpointTests(CascadingFixtu
         analise.GetProperty("bancas").EnumerateArray().Should().OnlyContain(static banca => banca.GetProperty("integrantes").GetArrayLength() == 0);
         analise.GetProperty("formaDeEncaminhamento").GetProperty("etag").GetString().Should().Be("\"0\"");
         analise.GetProperty("formaDeEncaminhamento").GetProperty("aviso").GetString().Should().NotBeNullOrWhiteSpace();
-        lista.GetProperty("analises").EnumerateArray().Select(static item => item.GetProperty("bancaDeclaradaId").GetGuid())
-            .Should().NotContain([cenario.SegundaDocumental, cenario.BancaDeRecursos]);
+    }
+
+    [Fact(DisplayName = "A análise de recursos vem na lista marcada como tal, sem modo de distribuição e com a banca dela")]
+    public async Task Listar_AnaliseDeRecursos_SemModo()
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        CenarioDasFormasDeEncaminhamento cenario = await CenarioDasFormasDeEncaminhamento.CriarAsync(fixture, cliente);
+        string conta = await cenario.ContaComAsync(PermissaoSelecao.BancasConsultar);
+
+        using HttpResponseMessage resposta = await cenario.ConsultarAsync(cenario.RotaDaLista, conta);
+
+        JsonElement lista = await CorpoAsync(resposta);
+        JsonElement recursos = lista.GetProperty("analises").EnumerateArray().Single(static item => item.GetProperty("julgaRecurso").GetBoolean());
+        recursos.GetProperty("bancaDeclaradaId").GetGuid().Should().Be(cenario.BancaDeRecursos);
+        recursos.GetProperty("formaDeEncaminhamento").ValueKind.Should().Be(JsonValueKind.Null);
+        recursos.GetProperty("bancas").EnumerateArray().Should().ContainSingle();
     }
 
     [Fact(DisplayName = "A análise definida vem sem aviso, com o histórico e a revisão no cabeçalho")]
@@ -50,17 +72,21 @@ public sealed class ConsultasDaFormaDeEncaminhamentoEndpointTests(CascadingFixtu
         using HttpResponseMessage obtida = await cenario.ConsultarAsync(cenario.RotaDaForma(cenario.PrimeiraDocumental), conta);
         using HttpResponseMessage listada = await cenario.ConsultarAsync(cenario.RotaDaLista, conta);
 
-        JsonElement forma = await CorpoAsync(obtida);
         obtida.Headers.ETag!.ToString().Should().Be("\"1\"");
         obtida.Headers.CacheControl!.ToString().Should().Be("no-store");
+        ConferirDefinicaoComHistorico(await CorpoAsync(obtida));
+        JsonElement lista = await CorpoAsync(listada);
+        Documental(lista, cenario).GetProperty("podeAlterar").GetBoolean().Should().BeTrue();
+        Documental(lista, cenario).GetProperty("formaDeEncaminhamento").GetProperty("etag").GetString().Should().Be("\"1\"");
+    }
+
+    private static void ConferirDefinicaoComHistorico(JsonElement forma)
+    {
         forma.GetProperty("forma").GetProperty("codigo").GetString().Should().Be("AUTOMATICA");
         forma.GetProperty("aviso").ValueKind.Should().Be(JsonValueKind.Null);
         JsonElement mudanca = forma.GetProperty("mudancas").EnumerateArray().Should().ContainSingle().Which;
         mudanca.GetProperty("formaAnterior").ValueKind.Should().Be(JsonValueKind.Null);
         mudanca.GetProperty("definidaPorNome").GetString().Should().Be(ApoioDasFormasDeEncaminhamento.Autora.Nome);
-        JsonElement lista = await CorpoAsync(listada);
-        Documental(lista, cenario).GetProperty("podeAlterar").GetBoolean().Should().BeTrue();
-        Documental(lista, cenario).GetProperty("formaDeEncaminhamento").GetProperty("etag").GetString().Should().Be("\"1\"");
     }
 
     [Fact(DisplayName = "Sem a permissão, o que existe responde como o que não existe, sem mostrar modo nem banca")]
@@ -102,8 +128,7 @@ public sealed class ConsultasDaFormaDeEncaminhamentoEndpointTests(CascadingFixtu
 
         using HttpResponseMessage resposta = await cenario.ConsultarAsync(cenario.RotaDaLista, conta);
 
-        JsonElement lista = await CorpoAsync(resposta);
-        JsonElement analise = lista.GetProperty("analises").EnumerateArray()
+        JsonElement analise = (await CorpoAsync(resposta)).GetProperty("analises").EnumerateArray()
             .Single(item => item.GetProperty("bancaDeclaradaId").GetGuid() == cenario.PreAnalise);
         analise.GetProperty("bancas").EnumerateArray().Select(static banca => banca.GetProperty("bancaId").GetGuid())
             .Should().Equal(cenario.PreAnalise);

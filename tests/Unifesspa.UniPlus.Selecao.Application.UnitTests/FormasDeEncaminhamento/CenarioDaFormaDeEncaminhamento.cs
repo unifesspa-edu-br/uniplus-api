@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Queries.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -40,6 +41,8 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         ConfiguracaoPublicada configuracao = bancas.Configuracao();
         FaseId = PrimeiraFase(configuracao).Id;
         Formas = new(Roteiro);
+        Cadastros = new(Roteiro, IdentidadesDasBancasDeTeste.Declaradas(configuracao, ProcessoId));
+        Duracoes = new(Roteiro);
         PrepararVersao(configuracao);
         PrepararAcesso(configuracao);
         PrepararAsBancas();
@@ -82,13 +85,16 @@ internal sealed class CenarioDaFormaDeEncaminhamento
 
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
 
-    internal ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
+    internal CadastrosDasBancasEmMemoria Cadastros { get; }
+
+    internal DuracoesDaEntrevistaEmMemoria Duracoes { get; }
 
     internal AnalisesNaVersaoVigente Analises { get; }
 
     internal Task<Result<AnalisesComBancasDto>> Listar(Guid? faseId = null) =>
         new ListarAnalisesComBancasQueryHandler(
-                new(Analises), Acesso, Formas, new(Composicoes, Designacoes, Cadastros), new RelogioFixo(Agora))
+                new(Analises), Acesso, Formas, new(Composicoes, Designacoes, Cadastros), new(Cadastros, Duracoes),
+                new RelogioFixo(Agora))
             .Handle(new(ProcessoId, faseId ?? FaseId), CancellationToken.None);
 
     internal Task<Result<AnalisesComBancasDoProcessoDto>> ListarDoProcesso() =>
@@ -143,7 +149,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         }
     }
 
-    private static AutoriaDoAto Autoria()
+    internal static AutoriaDoAto Autoria()
     {
         IUserContext usuario = Substitute.For<IUserContext>();
         usuario.Issuer.Returns("emissor");
@@ -152,7 +158,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         return new(usuario, new RelogioFixo(Agora));
     }
 
-    private IUnitOfWork Unidade()
+    internal IUnitOfWork Unidade()
     {
         IUnitOfWork unidade = Substitute.For<IUnitOfWork>();
         unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>()).Returns(1).AndDoes(_ => Roteiro.Add("salva"));
@@ -170,6 +176,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         VersaoConfiguracao versao = VersaoConfiguracao.Abrir(
             ProcessoId, new DocumentoCongelado("{}"u8.ToArray(), ApoioDoFormularioApresentado.VersaoCorrenteReconhecida, "canonical-json/sha256@v1", new string('a', 64)),
             Guid.CreateVersion7(), "conta", Agora.AddDays(-30));
+        Processos.ListarBancasNoCadastroDaUnidadeAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(_ => Cadastros.NoCadastroDaUnidade());
         Processos.TravarParaLeituraAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(Task.CompletedTask).AndDoes(_ => Roteiro.Add("trava o processo"));
         Processos.ObterVersaoVigenteAsync(ProcessoId, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
             .Returns(versao).AndDoes(_ => Roteiro.Add("lê a versão vigente"));

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.UnitTests;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal static class IdentidadesDasBancasDeTeste
 {
@@ -29,5 +30,17 @@ internal static class IdentidadesDasBancasDeTeste
     {
         IdentidadeDaBanca identidade = IdentidadeDaBanca.Criar(banca.Id, banca.Chave, LugarDaBanca.Etapa);
         return identidade;
+    }
+
+    /// <summary>As bancas que a configuração declara, já vinculadas ao processo.</summary>
+    internal static IReadOnlyList<IdentidadeDaBanca> Declaradas(ConfiguracaoPublicada configuracao, Guid processoId)
+    {
+        IdentidadeDaBanca[] identidades =
+        [
+            .. configuracao.Cronograma.CronogramaFases.SelectMany(static fase => fase.BancasRequeridas).Select(Da),
+            .. configuracao.Avaliacao.Etapas.SelectMany(static etapa => etapa.Bancas).Select(Da),
+        ];
+        Array.ForEach(identidades, identidade => ((IParteDoProcesso)identidade).VincularProcesso(processoId));
+        return identidades;
     }
 }

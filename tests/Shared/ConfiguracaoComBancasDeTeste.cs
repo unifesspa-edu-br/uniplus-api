@@ -51,6 +51,17 @@ internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = t
         return this;
     }
 
+    /// <summary>Declara que as bancas dadas, da fase ou das etapas, recebem as pessoas em sessão presencial.</summary>
+    internal ConfiguracaoComBancasDeTeste ComSessao(params string[] chaves)
+    {
+        SessaoDaBanca? sessao = SessaoDaBanca.Criar("PRESENCIAL", "Sala 1", null, "banca").Value;
+        ChaveLocal[] comSessao = [.. chaves.Select(Chave)];
+        _daFase.Where(banca => comSessao.Contains(banca.Chave)).ToList().ForEach(banca => banca.DeclararSessaoELiberacao(sessao, null));
+        _etapas.SelectMany(static etapa => etapa.Bancas).Where(banca => comSessao.Contains(banca.Chave)).ToList()
+            .ForEach(banca => banca.DeclararSessaoELiberacao(sessao, null));
+        return this;
+    }
+
     /// <summary>Outra fase, na unidade dada, com uma banca de análise documental para cada chave.</summary>
     internal ConfiguracaoComBancasDeTeste ComOutraFase(int ordem, string codigo, UnidadeResponsavelSnapshot unidade, params string[] chaves)
     {

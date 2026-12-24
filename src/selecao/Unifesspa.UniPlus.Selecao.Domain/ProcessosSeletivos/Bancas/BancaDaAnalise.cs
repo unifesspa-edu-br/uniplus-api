@@ -16,6 +16,9 @@ internal sealed record BancaDaAnalise(
     /// <summary>A chave da banca no edital; a que a unidade cadastrou repete a da origem. Nula quando não foi informada.</summary>
     internal ChaveLocal? Chave { get; init; }
 
+    /// <summary>Se o edital declara que a banca recebe as pessoas em sessão, presencial ou por videoconferência.</summary>
+    internal bool TemSessao { get; init; }
+
     /// <summary>
     /// Se as duas bancas, do mesmo tipo e das mesmas categorias, fazem a mesma análise. Sem modalidades declaradas não se sabe quem
     /// a banca atende, e ela só se junta às que a unidade cadastrou ao lado dela.

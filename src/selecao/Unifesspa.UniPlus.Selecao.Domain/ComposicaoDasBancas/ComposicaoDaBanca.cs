@@ -65,6 +65,14 @@ public sealed class ComposicaoDaBanca
     internal IReadOnlyList<DesignacaoNaBanca> ConjuntoEm(DateTimeOffset instante) => _designacoes.Conjunto(instante);
 
     /// <summary>
+    /// Copia para outra banca as pessoas que compõem esta no instante, em montagem ou já designadas, com a mesma função e o mesmo período.
+    /// As cópias ficam em montagem: cada banca é confirmada à parte.
+    /// </summary>
+    internal IReadOnlyList<DesignacaoNaBanca> CopiarPara(Guid outraBancaId, DateTimeOffset instante) =>
+        [.. ConjuntoEm(instante).Select(designacao => DesignacaoNaBanca.Criar(outraBancaId, designacao.Pessoa, designacao.Titularidade,
+            designacao.FuncaoNaBanca, designacao.VigenteDe, designacao.VigenteAte))];
+
+    /// <summary>
     /// Se a banca pode receber convocados no instante: tem quem atue pelos titulares que o edital exige e, quando exigida, quem
     /// exerça a presidência. O substituto em exercício conta pelo lugar de quem ele substitui; a designação que ainda vai
     /// começar não conta. Sem composição declarada, basta um lugar atendido.

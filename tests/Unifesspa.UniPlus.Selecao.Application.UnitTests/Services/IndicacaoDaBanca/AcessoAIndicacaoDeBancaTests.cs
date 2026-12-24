@@ -68,6 +68,24 @@ public sealed class AcessoAIndicacaoDeBancaTests
         acesso.Fase!.UnidadesDasAnalises.Keys.Should().Equal(_bancas.DaEtapa("hetero"));
     }
 
+    [Fact(DisplayName = "A unidade que só cuida de recurso é recusada na indicação, sem ser consultada, mas recebe a análise dela na lista")]
+    public async Task Decidir_UnidadeSoComRecurso_Nega()
+    {
+        ConfiguracaoComBancasDeTeste bancas = new ConfiguracaoComBancasDeTeste()
+            .ComBancaNaFase("documental", TipoDeBanca.AnaliseDocumental, Modalidades)
+            .ComEtapa(1, TipoDeBanca.AnaliseDeRecursos, Modalidades, ["recursos"])
+            .ComUnidadeDasBancas("recursos", DaEtapa);
+        CenarioDaFormaDeEncaminhamento cenario = new(bancas);
+        cenario.SoNaUnidade(DaEtapa, PermissaoSelecao.BancasIndicar, PermissaoSelecao.BancasConsultar);
+
+        AcessoAFaseNaIndicacao acesso = await AcessoAIndicacaoDeBanca.DecidirNaFaseAsync(
+            cenario.Acesso, new(cenario.Analises), (cenario.ProcessoId, cenario.FaseId), CancellationToken.None);
+
+        acesso.Should().Be(new AcessoAFaseNaIndicacao(ResultadoDoAcesso.Negado, null));
+        cenario.Registros.Should().ContainSingle().Which.Should().Equal((DaFase.OrigemId, ResultadoDoAcesso.Negado));
+        (await cenario.Listar()).Value!.Analises.Should().ContainSingle().Which.BancaDeclaradaId.Should().Be(bancas.DaEtapa("recursos"));
+    }
+
     [Theory(DisplayName = "Sem a permissão em unidade alguma, nenhuma chamada é lida")]
     [InlineData(ResultadoDoAcesso.Negado)]
     [InlineData(ResultadoDoAcesso.Impedido)]

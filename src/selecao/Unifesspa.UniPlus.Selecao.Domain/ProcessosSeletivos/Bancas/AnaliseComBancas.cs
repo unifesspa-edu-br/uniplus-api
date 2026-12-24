@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -18,6 +19,18 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="AceitaFormaDeEncaminhamento">Se a unidade define como as pessoas são distribuídas entre as bancas: só na fase organizada em chamadas e quando as bancas recebem convocados.</param>
 internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnalise> Bancas, bool AceitaFormaDeEncaminhamento)
 {
+    /// <summary>O nome da fase da análise, como o edital o publicou.</summary>
+    internal required string NomeDaFase { get; init; }
+
+    /// <summary>O nome da etapa da análise, como o edital o publicou; nulo quando a análise é da própria fase.</summary>
+    internal string? NomeDaEtapa { get; init; }
+
+    /// <summary>Se a fase da análise é organizada em chamadas.</summary>
+    internal bool FaseOrganizadaEmChamadas { get; init; }
+
+    /// <summary>Se a lista das análises com bancas a mostra: as que têm modo de distribuição das pessoas e as que julgam recurso.</summary>
+    internal bool ApareceNaLista => AceitaFormaDeEncaminhamento || Tipo.JulgaRecurso;
+
     /// <summary>
     /// A primeira banca que o edital declara identifica a análise. A retificação que muda as modalidades mantém essa banca; a que
     /// a retira faz a seguinte identificar a análise, ainda sem modo definido.
@@ -35,6 +48,21 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
 
     /// <summary>Se a análise atende a modalidade; todas as bancas dela atendem as mesmas.</summary>
     internal bool Atende(string modalidade) => Bancas[0].Modalidades.Atende(modalidade);
+
+    /// <summary>Se a banca, do edital ou cadastrada pela unidade, faz esta análise.</summary>
+    internal bool TemABanca(Guid bancaId) => Bancas.Any(banca => banca.Id == bancaId);
+
+    /// <summary>A banca do edital ao lado da qual a unidade cadastrou a informada, que repete a chave dela; nula na banca do edital.</summary>
+    internal Guid? OrigemDa(BancaDaAnalise informada) =>
+        informada.Chave is { } chave && Bancas.First(banca => banca.Chave == chave).Id is var declarada && declarada != informada.Id ? declarada : null;
+
+    /// <summary>A recusa de cadastrar outra banca na análise; vazia quando ela aceita.</summary>
+    internal IReadOnlyList<FieldError> RecusasDeOutraBanca() =>
+        Tipo.Papel == PapelDaBanca.ImportaAsNotasDoInep ? [new(null, CadastroDaBancaErrors.AnaliseNaoAceitaOutraBanca())] : [];
+
+    /// <summary>A recusa de informar a duração da entrevista; vazia quando alguma banca da análise recebe as pessoas em sessão.</summary>
+    internal IReadOnlyList<FieldError> RecusasDaDuracaoDaEntrevista() =>
+        Bancas.Any(static banca => banca.TemSessao) ? [] : [new(null, CadastroDaBancaErrors.AnaliseSemEntrevista())];
 
     /// <summary>Todas as recusas de definir a forma dada para a análise, na ordem em que se conferem; vazia quando a definição é possível.</summary>
     /// <param name="forma">A forma pedida; nula quando não foi informada ou não existe.</param>
@@ -67,15 +95,15 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
         [
             .. DoLugar(fase, null, DaFase(fase, configuracao.Cronograma.ConferenciasDasBancas)),
             .. OrdemDaConfiguracao.Etapas(etapas)
-                .SelectMany(etapa => DoLugar(fase, etapa.Id, DaEtapa(etapa, configuracao.Avaliacao.ConferenciasDasBancas))),
+                .SelectMany(etapa => DoLugar(fase, etapa, DaEtapa(etapa, configuracao.Avaliacao.ConferenciasDasBancas))),
         ];
     }
 
     /// <summary>Reúne as bancas de um lugar, que é a fase ou uma etapa dela, pelas análises que fazem.</summary>
     /// <param name="fase">A fase em que as bancas atuam.</param>
-    /// <param name="etapaId">A etapa em que as bancas atuam; nula quando atuam na própria fase.</param>
+    /// <param name="etapa">A etapa em que as bancas atuam; nula quando atuam na própria fase.</param>
     /// <param name="bancas">As bancas do lugar, na ordem do edital.</param>
-    internal static IReadOnlyList<AnaliseComBancas> DoLugar(FaseCronograma fase, Guid? etapaId, IReadOnlyList<BancaDaAnalise> bancas)
+    internal static IReadOnlyList<AnaliseComBancas> DoLugar(FaseCronograma fase, EtapaProcesso? etapa, IReadOnlyList<BancaDaAnalise> bancas)
     {
         ArgumentNullException.ThrowIfNull(fase);
         ArgumentNullException.ThrowIfNull(bancas);
@@ -84,17 +112,22 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
             .Select(grupo => grupo.Posicoes.Select(posicao => bancas[posicao]).ToArray())
             .SelectMany(static doGrupo => doGrupo.GroupBy(banca => doGrupo.First(banca.FazAMesmaAnaliseQue)))
             .Select(analise => new AnaliseComBancas(
-                etapaId, [.. analise], fase.OrganizadaEmChamadas && analise.Key.Tipo.RecebeConvocados))];
+                etapa?.Id, [.. analise], fase.OrganizadaEmChamadas && analise.Key.Tipo.RecebeConvocados)
+            {
+                NomeDaFase = fase.TipoFaseNome,
+                NomeDaEtapa = etapa?.Nome,
+                FaseOrganizadaEmChamadas = fase.OrganizadaEmChamadas,
+            })];
     }
 
     private static BancaDaAnalise[] DaFase(FaseCronograma fase, ConferenciasDasBancasPorChave conferencias) =>
         [.. fase.BancasRequeridas.Select(banca =>
             new BancaDaAnalise(banca.Id, banca.Tipo, banca.ChaveDosCandidatosAtendidos(), conferencias.FiltroDaBanca(banca.Chave),
                 ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
-            { Chave = banca.Chave })];
+            { Chave = banca.Chave, TemSessao = banca.Sessao is not null })];
 
     private static BancaDaAnalise[] DaEtapa(EtapaProcesso etapa, ConferenciasDasBancasPorChave conferencias) =>
         [.. etapa.Bancas.Select(banca => new BancaDaAnalise(banca.Id, banca.Tipo, [], conferencias.FiltroDaBanca(banca.Chave),
             ComposicaoDeclarada.De(banca.Tipo.Papel, banca.RegraDeDeliberacao))
-        { Chave = banca.Chave })];
+        { Chave = banca.Chave, TemSessao = banca.Sessao is not null })];
 }

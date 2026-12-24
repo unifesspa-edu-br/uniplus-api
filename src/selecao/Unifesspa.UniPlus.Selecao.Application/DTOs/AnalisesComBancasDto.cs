@@ -5,21 +5,24 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 /// <summary>
-/// As análises da fase e das etapas dela em que a unidade define o modo de distribuição das pessoas entre as bancas, só das unidades em
-/// que quem consulta tem a permissão.
+/// As análises da fase e das etapas dela em que a unidade define o modo de distribuição das pessoas entre as bancas, e as que julgam
+/// recurso, só das unidades em que quem consulta tem a permissão.
 /// </summary>
-/// <param name="Analises">As análises da fase e, em seguida, as de cada etapa dela; vazia quando a fase não é organizada em chamadas.</param>
+/// <param name="Analises">As análises da fase e, em seguida, as de cada etapa dela.</param>
 public sealed record AnalisesComBancasDto(IReadOnlyList<AnaliseComBancasDto> Analises);
 
 /// <summary>Uma análise e as bancas que a fazem: cada pessoa vai a uma só delas.</summary>
-/// <param name="PodeAlterar">Se quem consulta pode definir o modo desta análise; não vale como decisão, porque a definição confere o acesso de novo.</param>
+/// <param name="PodeAlterar">
+/// Se quem consulta pode definir o modo desta análise e mudar o cadastro das bancas dela; não vale como decisão, porque cada mudança confere
+/// o acesso de novo.
+/// </param>
 /// <param name="BancaDeclaradaId">A primeira banca que o edital declara para a análise, que a identifica nas demais rotas.</param>
 /// <param name="EtapaId">A etapa em que a análise acontece; nula quando ela acontece na própria fase.</param>
 /// <param name="Rotulo">O nome do tipo de banca como o edital o publicou.</param>
 /// <param name="Tipo">O tipo das bancas da análise.</param>
 /// <param name="Modalidades">Os códigos das modalidades que as bancas atendem; vazia quando o edital não as declara.</param>
-/// <param name="Bancas">As bancas da análise, na ordem do edital.</param>
-/// <param name="FormaDeEncaminhamento">O modo de distribuição das pessoas que vale agora.</param>
+/// <param name="Bancas">As bancas da análise: as do edital, na ordem dele, e depois as que a unidade cadastrou, inclusive as encerradas.</param>
+/// <param name="FormaDeEncaminhamento">O modo de distribuição das pessoas que vale agora; nulo na análise que não o tem, como a de recursos.</param>
 public sealed record AnaliseComBancasDto(
     bool PodeAlterar,
     Guid BancaDeclaradaId,
@@ -28,10 +31,26 @@ public sealed record AnaliseComBancasDto(
     CodigoComRotulo<TipoDeBanca> Tipo,
     IReadOnlyList<string> Modalidades,
     IReadOnlyList<BancaDaAnaliseDto> Bancas,
-    FormaDeEncaminhamentoDaAnaliseDto FormaDeEncaminhamento);
+    FormaDeEncaminhamentoDaAnaliseDto? FormaDeEncaminhamento)
+{
+    /// <summary>O nome da fase, como o edital o publicou.</summary>
+    public required string NomeDaFase { get; init; }
+
+    /// <summary>O nome da etapa, como o edital o publicou; nulo quando a análise é da própria fase.</summary>
+    public required string? NomeDaEtapa { get; init; }
+
+    /// <summary>Se as bancas da análise julgam recurso, conforme o tipo de banca que o edital publicou.</summary>
+    public required bool JulgaRecurso { get; init; }
+
+    /// <summary>Quantos minutos dura cada entrevista da análise; nulo enquanto a unidade não informou.</summary>
+    public required int? DuracaoDaEntrevistaEmMinutos { get; init; }
+
+    /// <summary>O valor a enviar no <c>If-Match</c> ao definir a duração da entrevista; <c>"0"</c> enquanto a unidade não a informou.</summary>
+    public required string EtagDaDuracaoDaEntrevista { get; init; }
+}
 
 /// <summary>Uma banca da análise.</summary>
-/// <param name="BancaId">A banca que o edital declara.</param>
+/// <param name="BancaId">A banca que o edital declara ou que a unidade cadastrou.</param>
 /// <param name="Numero">A posição da banca entre as da mesma análise, a partir de 1.</param>
 /// <param name="ProntaParaReceber">
 /// Se a banca tem agora a composição que o edital em vigor exige. É só aviso: a indicação confere de novo, pelo edital que a chamada segue.
@@ -40,12 +59,37 @@ public sealed record AnaliseComBancasDto(
 /// Quem está em exercício agora: a presidência, a vice-presidência, se houver, e os demais, em ordem alfabética; vazia quando a banca não
 /// tem ninguém designado.
 /// </param>
-public sealed record BancaDaAnaliseDto(Guid BancaId, int Numero, bool ProntaParaReceber, IReadOnlyList<IntegranteDaBancaDto> Integrantes);
+public sealed record BancaDaAnaliseDto(Guid BancaId, int Numero, bool ProntaParaReceber, IReadOnlyList<IntegranteDaBancaDto> Integrantes)
+{
+    /// <summary>O nome que a unidade deu à banca; nulo na banca do edital que ainda não o recebeu.</summary>
+    public required string? Nome { get; init; }
+
+    /// <summary>O local guardado no cadastro da banca; nulo quando a unidade não o informou.</summary>
+    public required string? Local { get; init; }
+
+    /// <summary>Os períodos em que a banca trabalha, em ordem de início; vazia quando a unidade não informou nenhum.</summary>
+    public required IReadOnlyList<PeriodoDeTrabalhoDaBancaDto> PeriodosDeTrabalho { get; init; }
+
+    /// <summary>Se a banca ainda trabalha ou a unidade a encerrou.</summary>
+    public required CodigoComRotulo<SituacaoDoFuncionamentoDaBanca> Situacao { get; init; }
+
+    /// <summary>A banca do edital ao lado da qual a unidade cadastrou esta; nulo na banca que o próprio edital declara.</summary>
+    public required Guid? BancaDeOrigemId { get; init; }
+
+    /// <summary>O valor a enviar no <c>If-Match</c> ao mudar o cadastro desta banca; <c>"0"</c> enquanto a unidade não mudou nada nela.</summary>
+    public required string Etag { get; init; }
+}
 
 /// <summary>Quem está em exercício na banca.</summary>
 /// <param name="Nome">O nome gravado na designação; nulo quando não foi informado.</param>
 /// <param name="Funcao">A função exercida agora; a consulta da composição traz a função designada.</param>
 public sealed record IntegranteDaBancaDto(string? Nome, CodigoComRotulo<FuncaoNaBanca> Funcao);
+
+/// <summary>Um período em que a banca trabalha.</summary>
+/// <param name="NumeroDaChamada">A chamada em que a banca trabalha no período; nulo em fase sem chamadas.</param>
+/// <param name="IniciaEm">O início do período.</param>
+/// <param name="TerminaEm">O término do período, que não entra nele.</param>
+public sealed record PeriodoDeTrabalhoDaBancaDto(int? NumeroDaChamada, DateTimeOffset IniciaEm, DateTimeOffset TerminaEm);
 
 /// <summary>O modo de distribuição das pessoas que vale agora para uma análise da lista.</summary>
 /// <param name="Forma">O modo que vale; manual enquanto a unidade não definir.</param>

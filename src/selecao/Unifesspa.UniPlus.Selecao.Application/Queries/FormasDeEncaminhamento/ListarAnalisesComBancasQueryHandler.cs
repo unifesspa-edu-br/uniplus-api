@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
@@ -13,13 +14,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 public sealed class ListarAnalisesComBancasQueryHandler(
     AcessoAsAnalisesDaFase acesso, IVerificadorDeAcesso verificador, IFormaDeEncaminhamentoRepository formas,
-    SituacaoAtualDasBancas bancas, TimeProvider relogio)
+    SituacaoAtualDasBancas bancas, LeituraDoCadastroDasBancas cadastros, TimeProvider relogio)
 {
     public async Task<Result<AnalisesComBancasDto>> Handle(ListarAnalisesComBancasQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
         AnalisesAlcancadas alcancadas = await acesso.ExigirAsync(
-            verificador, (query.ProcessoId, query.FaseId), static analise => analise.AceitaFormaDeEncaminhamento, PermissaoSelecao.BancasConsultar,
+            verificador, (query.ProcessoId, query.FaseId), static analise => analise.ApareceNaLista, PermissaoSelecao.BancasConsultar,
             unidade => AcessoAoProcesso.ResourceDaFase(unidade, query.ProcessoId), cancellationToken).ConfigureAwait(false);
 
         return alcancadas.Resultado == ResultadoDoAcesso.Permitido
@@ -30,14 +31,16 @@ public sealed class ListarAnalisesComBancasQueryHandler(
     private async Task<AnalisesComBancasDto> ProjetarAsync(
         ListarAnalisesComBancasQuery query, IReadOnlyList<AnaliseNaUnidade> alcancadas, CancellationToken cancellationToken)
     {
+        AnaliseComBancas[] analises = [.. alcancadas.Select(static item => item.Analise)];
         IReadOnlyDictionary<Guid, FormaEmVigor> emVigor = await formas.ObterEmVigorAsync(
-            query.ProcessoId, [.. alcancadas.Select(static item => item.Analise.PrimeiraBancaId)], cancellationToken).ConfigureAwait(false);
+            query.ProcessoId, [.. analises.Select(static analise => analise.PrimeiraBancaId)], cancellationToken).ConfigureAwait(false);
         HashSet<UnidadeDaFase> ondeAltera = await OndePodeAlterarAsync(query.ProcessoId, alcancadas, cancellationToken).ConfigureAwait(false);
-        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes = await bancas.LerAsync(query.ProcessoId, query.FaseId,
-            [.. alcancadas.Select(static item => item.Analise)], relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes = await bancas.LerAsync(
+            query.ProcessoId, query.FaseId, analises, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        CadastrosDasAnalises daUnidade = await cadastros.LerAsync(query.ProcessoId, analises, cancellationToken).ConfigureAwait(false);
 
         return new([.. alcancadas.Select(item => ProjecaoDaFormaDeEncaminhamento.NaLista(
-            item.Analise, emVigor[item.Analise.PrimeiraBancaId], ondeAltera.Contains(item.Unidade), situacoes))]);
+            item.Analise, emVigor[item.Analise.PrimeiraBancaId], ondeAltera.Contains(item.Unidade), situacoes, daUnidade))]);
     }
 
     private async Task<HashSet<UnidadeDaFase>> OndePodeAlterarAsync(

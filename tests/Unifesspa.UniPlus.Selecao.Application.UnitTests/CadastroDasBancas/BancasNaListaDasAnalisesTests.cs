@@ -1,0 +1,69 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas;
+
+using AwesomeAssertions;
+
+using Unifesspa.UniPlus.Selecao.Application.DTOs;
+
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas.CenarioDoCadastroDasBancas;
+
+/// <summary>O que a lista das análises com bancas mostra do cadastro que a unidade mantém.</summary>
+public sealed class BancasNaListaDasAnalisesTests
+{
+    private readonly CenarioDoCadastroDasBancas _cenario = new();
+
+    [Fact(DisplayName = "As bancas do edital e as cadastradas vêm na mesma lista, com a origem, e o que a unidade não informou vem nulo ou vazio")]
+    public async Task Listar_TrazAsDoEditalEAsCadastradas()
+    {
+        Guid cadastrada = await _cenario.CadastradaAsync();
+
+        AnaliseComBancasDto analise = await DocumentalAsync();
+
+        analise.Bancas.Select(static banca => (banca.BancaId, banca.Numero, banca.Nome, banca.Local, banca.Situacao.Codigo, banca.BancaDeOrigemId, banca.Etag))
+            .Should().Equal(
+                (_cenario.Documental, 1, null, null, "EM_FUNCIONAMENTO", null, "\"0\""),
+                (_cenario.SegundaDocumental, 2, null, null, "EM_FUNCIONAMENTO", null, "\"0\""),
+                (cadastrada, 3, "Banca A", "Bloco 1", "EM_FUNCIONAMENTO", _cenario.Documental, "\"3\""));
+        analise.Bancas[0].PeriodosDeTrabalho.Should().BeEmpty();
+        analise.Bancas[2].PeriodosDeTrabalho.Should().Equal(
+            new PeriodoDeTrabalhoDaBancaDto(1, Periodo(1).IniciaEm!.Value, Periodo(1).TerminaEm!.Value));
+    }
+
+    [Fact(DisplayName = "A banca encerrada continua na lista, com a situação, seja do edital ou cadastrada")]
+    public async Task Listar_Encerradas_ContinuamNaLista()
+    {
+        Guid cadastrada = await _cenario.CadastradaAsync();
+        (await _cenario.Encerrar(cadastrada)).IsSuccess.Should().BeTrue();
+        (await _cenario.Encerrar(_cenario.Documental)).IsSuccess.Should().BeTrue();
+
+        (await DocumentalAsync()).Bancas.Select(static banca => banca.Situacao.Codigo).Should().Equal("ENCERRADA", "EM_FUNCIONAMENTO", "ENCERRADA");
+    }
+
+    [Fact(DisplayName = "A revisão que a lista mostra é a que a mudança seguinte aceita, na banca e na duração da entrevista")]
+    public async Task Listar_RevisoesServemAMudancaSeguinte()
+    {
+        Guid cadastrada = await _cenario.CadastradaAsync();
+        (await _cenario.DefinirDuracao(_cenario.Hetero, 20, Lida((await HeteroAsync()).EtagDaDuracaoDaEntrevista), _cenario.Etapa)).IsSuccess.Should().BeTrue();
+
+        AnaliseComBancasDto hetero = await HeteroAsync();
+        string daBanca = (await DocumentalAsync()).Bancas.Single(banca => banca.BancaId == cadastrada).Etag;
+
+        (hetero.DuracaoDaEntrevistaEmMinutos, hetero.EtagDaDuracaoDaEntrevista).Should().Be((20, "\"1\""));
+        (await _cenario.DefinirDuracao(_cenario.Hetero, 30, Lida(hetero.EtagDaDuracaoDaEntrevista), _cenario.Etapa)).IsSuccess.Should().BeTrue();
+        (await _cenario.Alterar(cadastrada, new("Banca B", null, null), Lida(daBanca))).IsSuccess.Should().BeTrue();
+    }
+
+    [Fact(DisplayName = "Sem duração informada, a análise vem sem ela e com a revisão zero")]
+    public async Task Listar_SemDuracao_RevisaoZero()
+    {
+        AnaliseComBancasDto analise = await HeteroAsync();
+
+        (analise.DuracaoDaEntrevistaEmMinutos, analise.EtagDaDuracaoDaEntrevista).Should().Be((null, "\"0\""));
+    }
+
+    private Task<AnaliseComBancasDto> DocumentalAsync() => AnaliseAsync(_cenario.Documental);
+
+    private Task<AnaliseComBancasDto> HeteroAsync() => AnaliseAsync(_cenario.Hetero);
+
+    private async Task<AnaliseComBancasDto> AnaliseAsync(Guid declarada) =>
+        (await _cenario.Processo.Listar()).Value!.Analises.Single(analise => analise.BancaDeclaradaId == declarada);
+}

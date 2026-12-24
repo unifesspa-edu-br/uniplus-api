@@ -21,7 +21,7 @@ internal sealed record DadosConferidosDaBanca
     {
         string? nome = TextoOuNulo(informados.Nome);
         string? local = TextoOuNulo(informados.Local);
-        ConferenciaDosPeriodosDeTrabalho periodos = new(informados.PeriodosDeTrabalho ?? []);
+        ConferenciaDosPeriodosDeTrabalho periodos = new(informados.PeriodosDeTrabalho ?? [], informados.FaseOrganizadaEmChamadas);
         FieldError[] recusas = [.. RecusasDoNome(nome), .. RecusasDoLocal(local), .. periodos.Recusas()];
 
         return recusas.Length > 0
