@@ -63,8 +63,8 @@ Requisitos: UNI-REQ-0232, 0233, 0174, 0504, 0496 a 0500, 0056 e 0141.
 
 **Pendências abertas (decisão de negócio ainda não tomada):**
 
-- Momento do remanejamento: quais das três formas são válidas.
-- Como a segunda opção de curso ocupa a vaga que sobra.
+- Momento do remanejamento: quais das três formas são válidas. *Resolvida pela emenda de 21/12/2026.*
+- Como a segunda opção de curso ocupa a vaga que sobra. *Resolvida pela emenda de 24/12/2026.*
 - Empate que persiste depois de todos os critérios.
 - Forma de deliberação da banca sobre o parecer e efeito de eventual divergência da banca em relação ao cálculo.
 - Valor comparado entre as edições do ENEM quando há Fator de Atenuação das Desigualdades de Acesso. *Resolvida pela emenda de 2026-12-24.*
@@ -100,6 +100,10 @@ A pendência sobre a origem do motivo de cada eliminação fica resolvida pelo i
 - Teste de que o cálculo gravado não é alterado por um segundo cálculo e de que o Ingresso lê só o definitivo publicado.
 - Teste de que a unidade proprietária que não responde pela fase não pede nem consulta o cálculo.
 - Teste de que as edições são comparadas já com o Fator.
+- Teste de que a vaga que sobra vai à segunda opção na mesma modalidade antes de ser remanejada, e de que quem recebeu vaga não a perde nem volta à primeira opção.
+- Teste de que o empate em um passo deixa não calculada a vaga dos passos seguintes no curso em que ainda há alguém sem vaga e de que nenhuma lista de espera é montada.
+- Teste de que, na lista de espera, a primeira opção vem antes da segunda mesmo com nota menor.
+- Teste de que a combinação contraditória entre ordem de alocação e momento do remanejamento é recusada, e de que a falta da indicação do curso da lista de espera recusa o cálculo e de que os números das inscrições aparecem na consulta de pendências.
 
 ## Prós e contras das opções
 
@@ -185,3 +189,33 @@ Decisão do PO (CEPS) de 21/12/2026, registrada na [api#4039](https://github.com
 - Depois da publicação, os pareceres que ela conferiu não mudam.
 
 **Consequências.** A comissão vê a disputa no próprio cálculo. Toda retificação, mesmo a de uma data, exige pedir o cálculo de novo. A forma de resolver o empate continua pendente.
+
+### Emenda (2026-12-24) — segunda opção de curso antes do remanejamento da vaga
+
+O CEPS definiu em 23/12/2026 que a vaga que sobra vai primeiro à segunda opção, na mesma modalidade, que depois ela é remanejada pelo quadro ainda na primeira chamada e que, na lista de espera, a primeira opção vem antes. São interpretação do edital adotada neste projeto a ordem entre a primeira e a segunda opção dentro do remanejamento, a permanência de quem recebeu vaga na segunda opção, o tratamento do empate e o da falta de indicação do curso. Registrada na [api#3929](https://github.com/unifesspa-edu-br/uniplus-api/issues/3929). Trata de processos com até duas opções de curso.
+
+**Regras do catálogo.** A regra de ordem de alocação `ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA` ganha a versão v2, que oferece a vaga que sobra à segunda opção antes de remanejá-la. O momento do remanejamento ganha a regra `REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO`, versão v1. A v1 da ordem de alocação e a regra `REMANEJAMENTO_NA_HORA` não mudam ([ADR-0112](0112-fronteira-append-only-do-catalogo-de-regras.md)). O que a emenda de 2026-12-21 diz sobre o momento do remanejamento vale para `REMANEJAMENTO_NA_HORA`.
+
+**Combinações aceitas.** A v1 da ordem de alocação vale com `REMANEJAMENTO_NA_HORA`; a v2, com `REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO`. Outra combinação se contradiz e é recusada na publicação, na retificação e no cálculo. O processo com uma só opção de curso pode usar qualquer das duas, mas o resultado pode mudar: na v1, a vaga que sobra é remanejada antes de se ocupar a modalidade seguinte; na v2, só depois de ocupadas todas as modalidades.
+
+**Ordem do preenchimento na v2.** Cada passo termina em todos os cursos antes de o seguinte começar:
+
+1. quem tem o curso como primeira opção ocupa as vagas de cada modalidade em que concorre, na ordem de ocupação do processo, sem remanejamento;
+2. a vaga que sobrou é oferecida, na mesma modalidade e na mesma ordem, a quem tem o curso como segunda opção e ficou sem vaga na primeira;
+3. a vaga que ainda sobrar é remanejada pelo quadro do processo entre quem tem o curso como primeira opção e está sem vaga;
+4. a que continuar sem ocupante é remanejada pelo mesmo quadro entre quem tem o curso como segunda opção e está sem vaga;
+5. as listas de espera são montadas.
+
+Só participam pessoas não eliminadas. Em todos os passos valem a ordem de classificação do curso e os critérios de desempate do processo. A oferta à segunda opção é sempre feita, já no resultado preliminar. Todas as modalidades seguem os mesmos passos, inclusive a AC_PCD.
+
+**Vaga recebida não se perde nem se troca.** Ninguém perde a vaga recebida em um passo anterior. Quem recebeu vaga na segunda opção permanece nela: não volta a concorrer à vaga da primeira que seja remanejada depois.
+
+**Empate sem critério que o resolva.** No curso em que o empate ocorre, o preenchimento para na vaga disputada, e as modalidades seguintes ficam não calculadas. Os demais cursos terminam o mesmo passo. Os passos seguintes não são calculados em nenhum curso que ainda tenha vaga e alguém sem vaga na opção de que o passo trata. Essa vaga é registrada como não calculada, e não como vaga sem candidato. O motivo é que a pessoa que perder o empate ainda concorre às vagas seguintes, no mesmo curso ou no outro que escolheu. Com empate em aberto, nenhuma lista de espera do processo é montada, e o cálculo fica registrado, mas não pode ser publicado.
+
+**Lista de espera.** Quem recebeu vaga em uma das opções não entra na lista da outra. Em cada modalidade, quem tem o curso como primeira opção vem antes de quem o tem como segunda, mesmo com nota menor; dentro de cada grupo vale a ordem de classificação do curso.
+
+**Curso da lista de espera.** Vale o curso que a pessoa indicou, e o sistema não escolhe por ela. Se alguém com duas opções ficou sem vaga e não indicou o curso, o cálculo é recusado e informa quantas inscrições estão nessa situação. Os números delas, sem nome nem CPF, aparecem na consulta de pendências, para quem tem permissão de consultar a classificação.
+
+**Versão v1 com duas opções de curso.** Continua sem cálculo, porque remaneja a vaga antes de oferecê-la à segunda opção. A falta desse cálculo não impede conferir as inscrições nem confirmar a importação das notas.
+
+**Consequências.** Fica resolvida a pendência «Como a segunda opção de curso ocupa a vaga que sobra». A forma de resolver o empate continua pendente. «Não calculada» passa a abranger também a vaga que sobrou e depende de um passo que o empate impediu. O UNI-REQ-0045 diz que a primeira opção é processada antes da segunda, mas não descreve estes passos, e o UNI-REQ-0584 não diz o que ocorre no cálculo quando falta a indicação do curso; o portal precisa ser atualizado.
