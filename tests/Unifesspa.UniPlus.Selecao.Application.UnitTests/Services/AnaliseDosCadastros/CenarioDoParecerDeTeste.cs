@@ -174,9 +174,10 @@ internal sealed class CenarioDoParecerDeTeste
     internal Task<Result<CadastroLiberado>> ConferirAsync(PedidoSobreOCadastro? pedido = null, CadastroRelido? relido = null) =>
         Conferencia().ConferirAsync(pedido ?? Pedido(), relido ?? Relido(), Pessoa, Instante, CancellationToken.None);
 
-    private ConferenciaDoEstadoParaOParecer Conferencia() => new(new(Verificador, Designacoes), Avaliacoes,
-        new ConfiguracaoVigenteDoProcesso(Processos, _codecs),
-        new ResultadoPublicadoDaChamada(new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, _codecs))),
+    private ConferenciaDoEstadoParaOParecer Conferencia() => new(new(Verificador, Designacoes),
+        new(Avaliacoes, new ConfiguracaoVigenteDoProcesso(Processos, _codecs)), Avaliacoes,
+        new(new ConfiguracaoVigenteDoProcesso(Processos, _codecs),
+            new(new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, _codecs)))),
         new InicioDaAnaliseDaConvocacao(Convocacoes, Processos, _codecs, DivulgacaoDeTeste.Fuso()), Inscricoes);
 
     internal Task<Result<ParecerDaBanca>> GravarAsync(ParecerPreparado preparado) => new GravacaoDoParecer(Avaliacoes, Unidade)
@@ -255,7 +256,7 @@ internal sealed class CenarioDoParecerDeTeste
         Reader.ObterAsync(Arg.Any<CadastrosVisiveis>(), Avaliacao.Id, Arg.Any<CancellationToken>())
             .Returns(new CadastroRecebido(Avaliacao, Encaminhamento) { VersaoDaAvaliacao = VersaoDaLinha });
         PedidoSobreOCadastro pedido = Pedido();
-        LeituraDoCadastroParaOParecer leitura = new(new QuemLeOsCadastros(Verificador, Designacoes, Autoria()), Reader, Verificador,
+        LeituraDoCadastroParaOParecer leitura = new(new QuemLeOsCadastros(Verificador, Designacoes, Autoria()), Reader,
             new AcessoAoCadastro(Reader, Verificador, new ConfiguracaoVigenteDoProcesso(Processos, _codecs)), null!, null!);
         return leitura.LerAsync(new(_processoId, Ato, avaliacaoId, pedido.Precondicao, null, Aceite()), CancellationToken.None);
     }

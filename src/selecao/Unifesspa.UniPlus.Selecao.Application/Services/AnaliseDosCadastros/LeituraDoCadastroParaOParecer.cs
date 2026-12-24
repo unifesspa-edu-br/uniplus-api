@@ -15,9 +15,6 @@ using Services.AcessoPelaBanca;
 using Services.AtribuicaoDosCadastros;
 using Services.CadastrosDaBanca;
 
-using Unifesspa.UniPlus.Authorization.Abstractions;
-using Unifesspa.UniPlus.Authorization.Contracts;
-
 /// <summary>O que o parecer precisa dos documentos do cadastro.</summary>
 internal sealed record DocumentosDoParecer(ItensDaAnalise Itens, IReadOnlyCollection<Guid> ItensSemAcesso,
     IReadOnlyCollection<ArquivosDoItem> Arquivos, IReadOnlyCollection<Guid> ComprovantesDaRevisao, ConteudoDoCadastro Conteudo);
@@ -30,8 +27,7 @@ internal sealed record CadastroLidoAntesDasTravas(
     AvaliacaoDaConvocacao Avaliacao, EncaminhamentoDaConvocacao Encaminhamento, DocumentosDoParecer? Documentos, EnviosVistos? Envios);
 
 public sealed class LeituraDoCadastroParaOParecer(QuemLeOsCadastros quemLe, ICadastrosDaBancaReader reader,
-    IVerificadorDeAcesso verificador, AcessoAoCadastro acessoAoCadastro, ConteudoLidoPelaBanca conteudos,
-    EnviosDaInscricao envios)
+    AcessoAoCadastro acessoAoCadastro, ConteudoLidoPelaBanca conteudos, EnviosDaInscricao envios)
 {
     internal async Task<Result<CadastroLidoAntesDasTravas>> LerAsync(RegistrarParecerDaBancaCommand command, CancellationToken cancellationToken)
     {
@@ -54,12 +50,11 @@ public sealed class LeituraDoCadastroParaOParecer(QuemLeOsCadastros quemLe, ICad
     private async Task<Result<CadastroLidoAntesDasTravas>> LerDoCadastroAsync(
         AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor, CadastroRecebido cadastro, CancellationToken cancellationToken)
     {
-        ResultadoDoAcesso acesso = await verificador.ExigirAsync(PermissaoSelecao.AvaliacoesAvaliar.Requisito,
-            AcessoAoCadastro.Recurso(ato, cadastro.Encaminhamento), cancellationToken).ConfigureAwait(false);
-        if (acesso != ResultadoDoAcesso.Permitido)
+        DomainError? semAcesso = await acessoAoCadastro.RecusaDoAcessoAInscricaoAsync(
+            ato, cadastro.Encaminhamento, PermissaoSelecao.AvaliacoesAvaliar.Requisito, cancellationToken).ConfigureAwait(false);
+        if (semAcesso is not null)
         {
-            return Result<CadastroLidoAntesDasTravas>.Failure(
-                AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, AvaliacaoDaConvocacaoErrors.NaoEncontrada()));
+            return Result<CadastroLidoAntesDasTravas>.Failure(semAcesso);
         }
 
         return leitor.EstaCom(cadastro.Avaliacao)

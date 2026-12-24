@@ -41,6 +41,8 @@ internal static class RegistroDasBancasNaApplication
     private static void AddParecerDaBanca(IServiceCollection services)
     {
         services.AddScoped<ResultadoPublicadoDaChamada>();
+        services.AddScoped<LeituraDaSituacaoDaBanca>();
+        services.AddScoped<BuscaDoCadastroSobTrava>();
         services.AddScoped<InicioDaAnaliseDaConvocacao>();
         services.AddScoped<PreparoDoParecer>();
         services.AddScoped<ConferenciaDoEstadoParaOParecer>();

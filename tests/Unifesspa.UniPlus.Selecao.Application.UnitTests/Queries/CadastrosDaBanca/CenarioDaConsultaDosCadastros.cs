@@ -300,8 +300,9 @@ internal sealed class CenarioDaConsultaDosCadastros
         (new(Processo.Inscricoes, _convocacoes, Envios), new(Processo.Respostas, Processo.Datas, Processo.Fuso));
 
     private ImpedimentosDoParecer Impedimentos() => new(
-        new ConferenciaDoEstadoParaOParecer(new(Verificador, Designacoes), Avaliacoes, Processo.Configuracoes,
-            new ResultadoPublicadoDaChamada(new LeituraDosCiclosDosItens(_atos, new DeclaracoesDeCicloNovoDasVersoes(Processo.Processos, Processo.Codecs))),
+        new ConferenciaDoEstadoParaOParecer(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes), Avaliacoes,
+            new(Processo.Configuracoes,
+                new(new LeituraDosCiclosDosItens(_atos, new DeclaracoesDeCicloNovoDasVersoes(Processo.Processos, Processo.Codecs)))),
             new InicioDaAnaliseDaConvocacao(_convocacoes, Processo.Processos, Processo.Codecs, Processo.Fuso), Processo.Inscricoes),
         _relogio);
 

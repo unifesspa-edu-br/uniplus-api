@@ -44,8 +44,8 @@ internal sealed record CadastroLiberado(AvaliacaoDaConvocacao Avaliacao, Designa
 /// a das marcações salvas. A consulta do cadastro lê a mesma situação sem bloqueios, para avisar antes; quem decide é o registro.
 /// A inscrição cancelada só é recusada no registro: a consulta do cadastro dela continua disponível.
 /// </summary>
-public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTrava quemAvalia, IAvaliacoesDaConvocacaoRepository avaliacoes,
-    ConfiguracaoVigenteDoProcesso configuracoes, ResultadoPublicadoDaChamada resultado, InicioDaAnaliseDaConvocacao inicioDaAnalise,
+public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTrava quemAvalia, BuscaDoCadastroSobTrava busca,
+    IAvaliacoesDaConvocacaoRepository avaliacoes, LeituraDaSituacaoDaBanca situacaoDaBanca, InicioDaAnaliseDaConvocacao inicioDaAnalise,
     IInscricaoRepository inscricoes)
 {
     internal async Task<Result<CadastroLiberado>> ConferirAsync(PedidoSobreOCadastro pedido, CadastroRelido relido, PessoaDaBanca pessoa,
@@ -58,25 +58,12 @@ public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTra
             return Result<CadastroLiberado>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
         }
 
-        AvaliacaoDaConvocacao? avaliacao = await EncontrarAsync(pedido, cancellationToken).ConfigureAwait(false);
+        // A banca que, na versão da chamada, não distribui cadastros não tem este cadastro.
+        AvaliacaoDaConvocacao? avaliacao = await busca.EncontrarAsync(
+            pedido.AtoAutorizado, pedido.ProcessoSeletivoId, pedido.AvaliacaoId, cancellationToken).ConfigureAwait(false);
         return avaliacao is null
             ? Result<CadastroLiberado>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada())
             : await ConferirCadastroAsync(pedido, relido, new(avaliacao, designacao), instante, cancellationToken).ConfigureAwait(false);
-    }
-
-    // A banca que, na versão da chamada, não distribui cadastros não tem este cadastro.
-    private async Task<AvaliacaoDaConvocacao?> EncontrarAsync(PedidoSobreOCadastro pedido, CancellationToken cancellationToken)
-    {
-        CadastroNaBanca? cadastro = await avaliacoes
-            .ObterNaBancaAsync(pedido.AvaliacaoId, pedido.AtoAutorizado.Vinculos.BancaId, cancellationToken).ConfigureAwait(false);
-        if (cadastro is null)
-        {
-            return null;
-        }
-
-        BancaDaEtapa? banca = await ConfiguracaoDaBancaDoAto.BancaDaChamadaAsync(configuracoes, pedido.AtoAutorizado,
-            pedido.ProcessoSeletivoId, cadastro.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
-        return banca is null ? null : cadastro.Avaliacao;
     }
 
     private async Task<Result<CadastroLiberado>> ConferirCadastroAsync(PedidoSobreOCadastro pedido, CadastroRelido relido,
@@ -98,30 +85,18 @@ public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTra
     internal async Task<Result<SituacaoParaOParecer>> LerSituacaoAsync(AtoAutorizadoDaBanca ato,
         EncaminhamentoDaConvocacao encaminhamento, DateTimeOffset instante, CancellationToken cancellationToken)
     {
-        Result<ConfiguracaoVigente> vigente = await configuracoes
-            .LerAsync(encaminhamento.ProcessoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
-        if (vigente.IsFailure)
+        Result<SituacaoDaBancaNaChamada> daBanca = await situacaoDaBanca
+            .LerAsync(ato, encaminhamento, instante, cancellationToken).ConfigureAwait(false);
+        if (daBanca.IsFailure)
         {
-            return Result<SituacaoParaOParecer>.Failure(vigente.Error!);
+            return Result<SituacaoParaOParecer>.Failure(daBanca.Error!);
         }
 
-        Result<bool> publicado = await resultado
-            .VerificarAsync(Banca(ato, encaminhamento), vigente.Value!, cancellationToken).ConfigureAwait(false);
-        return publicado.IsFailure
-            ? Result<SituacaoParaOParecer>.Failure(publicado.Error!)
-            : await ComOInicioDaAnaliseAsync(
-                (ato.RecusaPorConfiguracaoAlterada(vigente.Value!.VersaoConfiguracaoId), publicado.Value),
-                encaminhamento, instante, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task<Result<SituacaoParaOParecer>> ComOInicioDaAnaliseAsync((DomainError? ConfiguracaoMudou, bool Publicado) lida,
-        EncaminhamentoDaConvocacao encaminhamento, DateTimeOffset instante, CancellationToken cancellationToken)
-    {
         Result<InicioDaAnalise> inicio = await inicioDaAnalise
             .LerAsync(encaminhamento, instante, cancellationToken).ConfigureAwait(false);
         return inicio.IsFailure
             ? Result<SituacaoParaOParecer>.Failure(inicio.Error!)
-            : Result<SituacaoParaOParecer>.Success(new(lida.ConfiguracaoMudou, lida.Publicado, inicio.Value!));
+            : Result<SituacaoParaOParecer>.Success(new(daBanca.Value!, inicio.Value!));
     }
 
     private async Task<Result> ConferirSituacaoAsync(PedidoSobreOCadastro pedido, CadastroRelido relido, CadastroLiberado cadastro,
@@ -148,9 +123,6 @@ public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTra
         return inscricao.ConferirNaoCancelada();
     }
 
-    private static BancaNaChamada Banca(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento) => new(
-        encaminhamento.ProcessoSeletivoId, encaminhamento.ChamadaId, ato.Vinculos.BancaId, ato.TipoFaseOrigemId, ato.Vinculos.EtapaId);
-
     private static Result Juntas(DomainError[] recusas)
     {
         FieldError[] ocorridas = [.. recusas.Select(static recusa => new FieldError(null, recusa))];
@@ -159,12 +131,7 @@ public sealed class ConferenciaDoEstadoParaOParecer(DesignacaoDeQuemAvaliaSobTra
 
     private DomainError? RecusaPorLeituraDesatualizada(PedidoSobreOCadastro pedido, CadastroRelido relido, AvaliacaoDaConvocacao avaliacao)
     {
-        // Sem os documentos lidos, o cadastro passou a estar com a pessoa depois que ela o abriu; com um envio depois da leitura,
-        // os documentos conferidos já não são os atuais.
-        DomainError? doCadastro = relido.Documentos is null or { EnvioDepoisDaLeitura: true }
-            ? AvaliacaoDaConvocacaoErrors.PrecondicaoFalhou()
-            : RevisaoDoCadastro.RecusaDaPrecondicao(
-                pedido.Precondicao, avaliacoes.ObterVersaoDaLinha(avaliacao), relido.Documentos.ComprovantesDaRevisao);
+        DomainError? doCadastro = RevisaoRelida.Recusa(relido.Documentos, pedido.Precondicao, avaliacoes.ObterVersaoDaLinha(avaliacao));
         bool marcacoesMudaram = !string.Equals(pedido.VersaoDasMarcacoes, relido.VersaoDasMarcacoesGravada, StringComparison.Ordinal);
         return doCadastro ?? (marcacoesMudaram ? ConferenciaDaBancaErrors.AlteradaEmOutraAba() : null);
     }

@@ -5,10 +5,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 /// <summary>O que, fora do próprio cadastro, decide se ele pode receber o parecer no instante lido.</summary>
-/// <param name="ConfiguracaoMudou">A recusa quando a configuração em vigor não é a do acesso decidido; nula quando é a mesma.</param>
-/// <param name="ResultadoPublicado">Se já saiu resultado da etapa ou da fase da banca para a chamada.</param>
+/// <param name="DaBanca">Se a configuração em vigor mudou depois do acesso decidido e se o resultado da chamada já saiu.</param>
 /// <param name="Inicio">A partir de quando o cadastro da convocação pode ser analisado.</param>
-internal sealed record SituacaoParaOParecer(DomainError? ConfiguracaoMudou, bool ResultadoPublicado, InicioDaAnalise Inicio)
+internal sealed record SituacaoParaOParecer(SituacaoDaBancaNaChamada DaBanca, InicioDaAnalise Inicio)
 {
     /// <summary>As recusas pela situação do cadastro, todas juntas, na ordem em que a resposta as leva.</summary>
     /// <param name="avaliacao">O cadastro.</param>
@@ -16,8 +15,8 @@ internal sealed record SituacaoParaOParecer(DomainError? ConfiguracaoMudou, bool
     /// <param name="documentos">Nulo quando não foram lidos, porque o cadastro não estava com quem quer registrar.</param>
     internal IReadOnlyList<DomainError> Recusas(AvaliacaoDaConvocacao avaliacao, Guid designacaoId, DocumentosRelidos? documentos) =>
         Ocorridas(
-            ConfiguracaoMudou,
-            ResultadoPublicado ? AvaliacaoDaConvocacaoErrors.ResultadoPublicado() : null,
+            DaBanca.ConfiguracaoMudou,
+            DaBanca.RecusaPeloResultado(),
             Inicio.Recusa(),
             avaliacao.RecusaParaConcluir(designacaoId),
             RecusaPelosDocumentos(documentos));

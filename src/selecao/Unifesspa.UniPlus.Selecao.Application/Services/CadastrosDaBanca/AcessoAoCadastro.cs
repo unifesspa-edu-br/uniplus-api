@@ -31,15 +31,28 @@ public sealed class AcessoAoCadastro(
             return Result<CadastroPermitido>.Failure(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
         }
 
-        ResultadoDoAcesso acesso = await verificador.ExigirAsync(
-            PermissaoSelecao.AvaliacoesConsultar.Requisito, Recurso(ato, cadastro.Encaminhamento), cancellationToken).ConfigureAwait(false);
-        return acesso == ResultadoDoAcesso.Permitido
+        DomainError? semAcesso = await RecusaDoAcessoAInscricaoAsync(ato, cadastro.Encaminhamento,
+            PermissaoSelecao.AvaliacoesConsultar.Requisito, cancellationToken).ConfigureAwait(false);
+        return semAcesso is null
             ? await NaVersaoDaChamadaAsync(cadastro, cancellationToken).ConfigureAwait(false)
-            : Result<CadastroPermitido>.Failure(AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, AvaliacaoDaConvocacaoErrors.NaoEncontrada()));
+            : Result<CadastroPermitido>.Failure(semAcesso);
     }
 
-    /// <summary>A avaliação da inscrição, sobre a qual se decide abrir o cadastro ou registrar o parecer.</summary>
-    internal static ResourceContext Recurso(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento) => AcessoAoProcesso.AvaliacaoDaInscricao(
+    /// <summary>
+    /// Decide e registra a permissão da operação sobre a avaliação da inscrição. A recusa é a do cadastro inexistente quando a pessoa não
+    /// pode saber que ele existe; nula quando a operação é permitida.
+    /// </summary>
+    internal async Task<DomainError?> RecusaDoAcessoAInscricaoAsync(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento,
+        PermissionRequirement permissao, CancellationToken cancellationToken)
+    {
+        ResultadoDoAcesso acesso = await verificador
+            .ExigirAsync(permissao, Recurso(ato, encaminhamento), cancellationToken).ConfigureAwait(false);
+        return acesso == ResultadoDoAcesso.Permitido
+            ? null
+            : AcessoAoProcesso.RecusaOuNaoEncontrado(acesso, AvaliacaoDaConvocacaoErrors.NaoEncontrada());
+    }
+
+    private static ResourceContext Recurso(AtoAutorizadoDaBanca ato, EncaminhamentoDaConvocacao encaminhamento) => AcessoAoProcesso.AvaliacaoDaInscricao(
         ato.Fase, encaminhamento.ProcessoSeletivoId, ato.Vinculos.EtapaId!.Value, encaminhamento.BancaId, encaminhamento.InscricaoId).Value!;
 
     /// <summary>
