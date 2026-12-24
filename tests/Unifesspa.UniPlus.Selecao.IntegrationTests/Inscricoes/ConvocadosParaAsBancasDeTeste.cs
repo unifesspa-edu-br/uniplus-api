@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
@@ -11,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
@@ -66,6 +68,34 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
         return PublicacaoDoProcessoDeTeste.GravarRetificacaoVigenteAPartirDeAsync(db, processo.Id, retificado,
             PublicacaoDoProcessoDeTeste.DadosDoEdital(), InicioDoEnvio, DadosCalculadosComAModalidadeDaConvocacao);
     });
+
+    /// <summary>
+    /// Retifica o edital com mais uma banca de heteroidentificação e a devolve. As bancas mantidas conservam o identificador, e as
+    /// chamadas já publicadas seguem a versão anterior.
+    /// </summary>
+    internal Task<Guid> RetificarComMaisUmaBancaAsync() => NoBancoAsync(async db =>
+    {
+        ProcessoSeletivo retificado = (await ProcessoSeletivoRepositoryDeTeste.Criar(db).ObterComConfiguracaoAsync(processo.Id))!;
+        BancaDaEtapa incluida = ProcessoComBancasNaHabilitacaoDeTeste.IncluirBanca(retificado);
+        await GravarBancaAsync(db, retificado, incluida);
+        await PublicacaoDoProcessoDeTeste.GravarRetificacaoVigenteAPartirDeAsync(db, processo.Id, retificado,
+            PublicacaoDoProcessoDeTeste.DadosDoEdital(), InicioDoEnvio, DadosCalculadosComAModalidadeDaConvocacao);
+        return incluida.Id;
+    });
+
+    private async Task GravarBancaAsync(UniPlusDbContext db, ProcessoSeletivo retificado, BancaDaEtapa incluida)
+    {
+        // O banco confere, no fim da transação, se a banca e a declaração dela na etapa foram gravadas juntas.
+        await using IDbContextTransaction transacao = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO selecao.bancas (id, processo_seletivo_id, chave_local, lugar, filtro_de_modalidades_declarado)
+            SELECT {incluida.Id}, processo_seletivo_id, {incluida.Chave.Valor}, lugar, false FROM selecao.bancas WHERE id = {Bancas[0]}
+            """);
+        await db.Entry(retificado).Collection(static p => p.IdentidadesDasBancas).Query().LoadAsync();
+        PublicoDasEtapasDeTeste.DeclararBancas(retificado);
+        await db.SaveChangesAsync();
+        await transacao.CommitAsync();
+    }
 
     /// <summary>Designa à banca a presidência, que é a única titular exigida: ela fica pronta.</summary>
     internal Task DesignarAsync(Guid banca) => NoBancoAsync(async db =>
@@ -134,7 +164,8 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
     }
 
     private Task<Guid> VersaoAsync(UniPlusDbContext db) =>
-        db.Set<VersaoConfiguracao>().Where(versao => versao.ProcessoSeletivoId == processo.Id).Select(static versao => versao.Id).SingleAsync();
+        db.Set<VersaoConfiguracao>().Where(versao => versao.ProcessoSeletivoId == processo.Id)
+            .OrderByDescending(static versao => versao.NumeroVersao).Select(static versao => versao.Id).FirstAsync();
 
     private static PreenchimentoDoFormularioRecord Preenchimento(EnvioAConferir convocado, SituacaoDoPreenchimento situacao) => new()
     {

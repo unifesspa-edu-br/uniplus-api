@@ -49,6 +49,23 @@ public sealed class EncaminhamentoAsBancasNoHostTests(CascadingFixture fixture)
         cenario.Bancas.Select(banca => gravados.Count(e => e.BancaId == banca)).Should().Equal(10, 10, 10, 10, 10, 9, 9, 9, 9, 9);
     }
 
+    [Fact(DisplayName = "A banca que fica pronta depois recebe as próximas pessoas até igualar a outra")]
+    public async Task Encaminhar_SegundaBancaProntaDepois_RecebeAteIgualar()
+    {
+        ConvocadosParaAsBancasDeTeste cenario = await ConvocadosParaAsBancasDeTeste.CriarAsync(
+            fixture, nameof(Encaminhar_SegundaBancaProntaDepois_RecebeAteIgualar));
+        await cenario.DefinirModoAsync(FormaDeEncaminhamento.Automatica);
+        await cenario.DesignarAsync(cenario.Bancas[0]);
+        List<EnvioAConferir> convocados = await cenario.ConvocarAsync(6);
+
+        Guid[] comUmaPronta = await BancasQueReceberamAsync(cenario, convocados[..2]);
+        await cenario.DesignarAsync(cenario.Bancas[1]);
+        Guid[] comAsDuas = await BancasQueReceberamAsync(cenario, convocados[2..]);
+
+        comUmaPronta.Should().Equal(cenario.Bancas[0], cenario.Bancas[0]);
+        comAsDuas.Should().Equal(cenario.Bancas[1], cenario.Bancas[1], cenario.Bancas[0], cenario.Bancas[1]);
+    }
+
     [Fact(DisplayName = "A mesma pessoa pedida duas vezes ao mesmo tempo vai a uma banca só")]
     public async Task Encaminhar_MesmaPessoaAoMesmoTempo_VaiUmaVez()
     {
@@ -107,6 +124,20 @@ public sealed class EncaminhamentoAsBancasNoHostTests(CascadingFixture fixture)
         (await cenario.EncaminhamentosAsync(pessoa.ConvocacaoId)).Should().ContainSingle();
     }
 
+    [Fact(DisplayName = "A banca que a retificação inclui depois da chamada recebe só os convocados das chamadas seguintes")]
+    public async Task Encaminhar_BancaIncluidaDepoisDaChamada_RecebeSoDasChamadasSeguintes()
+    {
+        ConvocadosParaAsBancasDeTeste cenario = await ComBancasProntasAsync(nameof(Encaminhar_BancaIncluidaDepoisDaChamada_RecebeSoDasChamadasSeguintes));
+        List<EnvioAConferir> daAnterior = await cenario.ConvocarAsync(3);
+
+        Guid incluida = await cenario.RetificarComMaisUmaBancaAsync();
+        await cenario.DesignarAsync(incluida);
+        List<EnvioAConferir> daSeguinte = await cenario.ConvocarAsync(3);
+
+        (await BancasQueReceberamAsync(cenario, daAnterior)).Should().Equal(cenario.Bancas[0], cenario.Bancas[1], cenario.Bancas[0]);
+        (await BancasQueReceberamAsync(cenario, daSeguinte)).Should().Equal(cenario.Bancas[0], cenario.Bancas[1], incluida);
+    }
+
     [Fact(DisplayName = "As convocações a conferir saem em ordem de identificador, uma vez cada e a partir da posição pedida, sem as que não enviaram")]
     public async Task ListarEnviosAConferir_Paginas_NaOrdemDoIdentificador()
     {
@@ -149,6 +180,19 @@ public sealed class EncaminhamentoAsBancasNoHostTests(CascadingFixture fixture)
     {
         await Task.WhenAll(convocados.Select(cenario.EncaminharAsync));
         return [.. convocados.Select(static convocado => convocado.ConvocacaoId)];
+    }
+
+    /// <summary>Encaminha uma pessoa de cada vez e devolve as bancas, na ordem das pessoas.</summary>
+    private static async Task<Guid[]> BancasQueReceberamAsync(ConvocadosParaAsBancasDeTeste cenario, List<EnvioAConferir> convocados)
+    {
+        List<Guid> bancas = [];
+        foreach (EnvioAConferir convocado in convocados)
+        {
+            await cenario.EncaminharAsync(convocado);
+            bancas.Add((await cenario.EncaminhamentosAsync(convocado.ConvocacaoId)).Single().BancaId);
+        }
+
+        return [.. bancas];
     }
 
     private async Task<IReadOnlyList<EnvioAConferir>> ListarAsync(Guid? depoisDe, int limite)
