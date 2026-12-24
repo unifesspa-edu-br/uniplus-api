@@ -6902,6 +6902,26 @@
       "titulo": "Unidade responsável da fase não encontrada no cadastro ou removida"
     },
     {
+      "codigo": "uniplus.selecao.forma_de_encaminhamento.desatualizada",
+      "status": 412,
+      "titulo": "O modo de distribuição das pessoas foi alterado depois que você o abriu"
+    },
+    {
+      "codigo": "uniplus.selecao.forma_de_encaminhamento.invalida",
+      "status": 422,
+      "titulo": "Modo de distribuição das pessoas inválido"
+    },
+    {
+      "codigo": "uniplus.selecao.forma_de_encaminhamento.nao_se_aplica",
+      "status": 422,
+      "titulo": "Esta análise não aceita modo de distribuição das pessoas"
+    },
+    {
+      "codigo": "uniplus.selecao.forma_de_encaminhamento.revisao_nao_informada",
+      "status": 428,
+      "titulo": "Não foi possível conferir se o modo de distribuição das pessoas está atualizado"
+    },
+    {
       "codigo": "uniplus.selecao.formatos_permitidos.forma_invalida",
       "status": 422,
       "titulo": "FormatosPermitidos deve ser o token QUALQUER ou um array de formatos"
