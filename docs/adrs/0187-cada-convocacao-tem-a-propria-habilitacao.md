@@ -110,3 +110,19 @@ Esta emenda substitui, no complemento de 13/12/2026, a declaração da forma de 
 **Consequências.** Mudar o modo não exige retificação. A análise sem modo definido espera a indicação da unidade. A mudança do modo não gera evento: o encaminhamento lê o modo em vigor.
 
 **Referências e alcance.** [api#4277](https://github.com/unifesspa-edu-br/uniplus-api/issues/4277), [api#4271](https://github.com/unifesspa-edu-br/uniplus-api/issues/4271) e [api#3711](https://github.com/unifesspa-edu-br/uniplus-api/issues/3711); UNI-REQ-0651.
+
+## Emenda 4 (2026-12-24) — A pessoa vai às bancas quando conclui o envio
+
+**Contexto.** Antes, a banca de cada pessoa era definida na publicação da chamada, quando ainda não se sabe quem vai enviar os documentos.
+
+**Decisão.**
+
+1. A pessoa vai às bancas quando conclui o envio, isto é, quando enviou todos os formulários obrigatórios.
+2. Em cada análise por que passa, ela vai a uma só banca, entre as confirmadas e completas que atendem à modalidade dela.
+3. Quem define a banca é o modo que a unidade configurou na operação das bancas, mesmo quando só há uma banca: no automático, o sistema encaminha à que tem menos pessoas candidatas da chamada e, no empate, segue a ordem do edital; no manual, a unidade indica. Sem definição, vale o manual.
+4. Enviar de novo não muda a banca.
+5. Se nenhuma banca estiver pronta, o envio vale e a pessoa espera. Quando uma banca fica pronta, ela passa a receber pessoas pela regra do item 3. Quem já está em outra banca não muda.
+6. A banca só começa antes do fim do prazo se ela tiver configuração que permita isso, bloqueando novos envios. Em geral, só a pré-análise.
+7. A publicação da chamada não define a banca de ninguém. Se faltar banca ou ela estiver incompleta, o sistema avisa a unidade, e a chamada é publicada.
+
+**Consequências.** Uma falha no encaminhamento não desfaz o envio, e o sistema tenta de novo sem repetir o encaminhamento.
