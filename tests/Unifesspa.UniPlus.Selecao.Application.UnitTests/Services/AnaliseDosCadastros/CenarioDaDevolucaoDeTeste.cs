@@ -12,6 +12,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AtribuicaoDosCadastros;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 
 /// <summary>
 /// O cadastro do cenário do parecer, devolvido por quem conduz a banca, com o pedido em dia com ele. Nasce sem parecer;
@@ -25,6 +26,7 @@ internal sealed class CenarioDaDevolucaoDeTeste
     private readonly IComprovanteDaInscricaoRepository _comprovantes = Substitute.For<IComprovanteDaInscricaoRepository>();
     private readonly IUserContext _usuario = Substitute.For<IUserContext>();
     private readonly TimeProvider _relogio = Substitute.For<TimeProvider>();
+    private readonly IVotacoesDaAvaliacaoRepository _votacoes = Substitute.For<IVotacoesDaAvaliacaoRepository>();
 
     internal CenarioDaDevolucaoDeTeste()
     {
@@ -35,6 +37,9 @@ internal sealed class CenarioDaDevolucaoDeTeste
         _comprovantes.ContarComprovantesDasConvocacoesAsync(Parecer.Encaminhamento.InscricaoId, Arg.Any<CancellationToken>()).Returns([]);
         Parecer.Cifrador.CifrarAsync(Arg.Any<ConteudoDaDevolucao>(), Arg.Any<CancellationToken>())
             .Returns(TextoSensivelCifrado.Reidratar([9]));
+        // No ato individual não há votação.
+        _votacoes.ListarParaContarAsync(default!, default).ReturnsForAnyArgs(chamada => chamada.Arg<IReadOnlyCollection<Guid>>()
+            .ToDictionary(static id => id, static id => new VotacoesDaAvaliacao(id, [], [], [])));
     }
 
     internal CenarioDoParecerDeTeste Parecer { get; } = new();
@@ -74,7 +79,7 @@ internal sealed class CenarioDaDevolucaoDeTeste
 
     private DevolucaoDoCadastro Devolucao() => new(
         new TravasDoCadastro(Parecer.Processos, Substitute.For<IComposicaoDaBancaRepository>(), Parecer.Designacoes, Parecer.Avaliacoes),
-        new ConferenciaDaDevolucao(Parecer.Verificador, Parecer.SituacaoDaBanca(), new(Parecer.Inscricoes), Parecer.Avaliacoes),
+        new ConferenciaDaDevolucao(Parecer.Verificador, Parecer.SituacaoDaBanca(), new(Parecer.Inscricoes), Parecer.Avaliacoes, _votacoes),
         new GravacaoDaDevolucao(Parecer.Avaliacoes, Parecer.Unidade),
         new EnviosDaInscricao(_comprovantes), new AutoriaDoAto(_usuario, _relogio));
 }

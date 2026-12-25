@@ -50,7 +50,7 @@ public sealed class DevolucaoDaAvaliacaoTests
         Result<DevolucaoDaAvaliacao> recusa = _cadastro.Avaliacao.Devolver(Guid.CreateVersion7(), Presidencia, Justificativa, Instante);
 
         recusa.Error.Should().Be(new DomainError(AvaliacaoDaConvocacaoErrorCodes.NaoConcluida,
-            "Só é possível devolver um cadastro com parecer registrado."));
+            "Só é possível devolver um cadastro com parecer registrado ou, na banca que decide por votação, com a votação encerrada."));
     }
 
     [Theory]

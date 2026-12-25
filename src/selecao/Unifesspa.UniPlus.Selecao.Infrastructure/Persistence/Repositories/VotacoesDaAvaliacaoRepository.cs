@@ -76,17 +76,24 @@ internal sealed class VotacoesDaAvaliacaoRepository(UniPlusDbContext contexto, I
             .Where(votacao => votacao.AvaliacaoId == avaliacaoId)
             .ToListAsync(cancellationToken);
 
-    /// <summary>De cada avaliação, as votações cujo parecer foi devolvido.</summary>
+    /// <summary>De cada avaliação, as votações devolvidas, com o parecer delas ou ainda sem ele.</summary>
     private async Task<ILookup<Guid, Guid>> VotacoesDevolvidasAsync(
         IReadOnlyCollection<Guid> avaliacaoIds, CancellationToken cancellationToken)
     {
+        // A consulta não aceita o conjunto lido direto do contexto dentro da subconsulta.
+        IQueryable<ParecerDaBanca> pareceres = contexto.PareceresDaBanca;
         var devolvidas = await contexto.DevolucoesDaAvaliacao.AsNoTracking()
             .Where(devolucao => avaliacaoIds.Contains(devolucao.AvaliacaoId))
-            .Join(contexto.PareceresDaBanca.Where(parecer => parecer.VotacaoId != null),
-                devolucao => devolucao.ParecerId, parecer => parecer.Id,
-                (devolucao, parecer) => new { devolucao.AvaliacaoId, VotacaoId = parecer.VotacaoId!.Value })
+            .Select(devolucao => new
+            {
+                devolucao.AvaliacaoId,
+                VotacaoId = devolucao.VotacaoId ?? pareceres
+                    .Where(parecer => parecer.Id == devolucao.ParecerId).Select(parecer => parecer.VotacaoId).FirstOrDefault(),
+            })
             .ToListAsync(cancellationToken).ConfigureAwait(false);
-        return devolvidas.ToLookup(static devolvida => devolvida.AvaliacaoId, static devolvida => devolvida.VotacaoId);
+        // O parecer do ato individual não tem votação.
+        return devolvidas.Where(static devolvida => devolvida.VotacaoId is not null)
+            .ToLookup(static devolvida => devolvida.AvaliacaoId, static devolvida => devolvida.VotacaoId!.Value);
     }
 
     private async Task<VotoDaAvaliacao> DecifrarAsync(VotoDaAvaliacao voto, CancellationToken cancellationToken)

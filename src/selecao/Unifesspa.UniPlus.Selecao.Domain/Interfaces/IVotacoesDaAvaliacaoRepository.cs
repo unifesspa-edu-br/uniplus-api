@@ -8,7 +8,7 @@ public interface IVotacoesDaAvaliacaoRepository
 {
     /// <summary>
     /// Todos os votos da avaliação, inclusive os substituídos, e as votações encerradas, decifrados, com a indicação das que
-    /// tiveram o parecer devolvido; falha se algum conteúdo não puder ser decifrado. A avaliação sem voto devolve a coleção vazia.
+    /// tiveram a decisão devolvida; falha se algum conteúdo não puder ser decifrado. A avaliação sem voto devolve a coleção vazia.
     /// </summary>
     Task<VotacoesDaAvaliacao> ObterAsync(Guid avaliacaoId, CancellationToken cancellationToken);
 

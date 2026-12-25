@@ -8,6 +8,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 
 /// <summary>O cadastro lido antes dos bloqueios, com os envios contados de novo depois deles.</summary>
 /// <param name="Encaminhamento">A convocação que a banca recebeu.</param>
@@ -15,15 +16,16 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 internal sealed record CadastroRelidoParaADevolucao(EncaminhamentoDaConvocacao Encaminhamento, DocumentosRelidos Documentos);
 
 /// <summary>O cadastro que pode ser devolvido, com o que se grava.</summary>
-internal sealed record DevolucaoLiberada(
-    AvaliacaoDaConvocacao Avaliacao, DevolucaoPreparada Preparada, IReadOnlyCollection<Guid> Comprovantes);
+internal sealed record DevolucaoLiberada(AvaliacaoDaConvocacao Avaliacao, VotacaoDaAvaliacao? Decidida,
+    DevolucaoPreparada Preparada, IReadOnlyCollection<Guid> Comprovantes);
 
 /// <summary>
 /// Confere, com os bloqueios já tomados, se o cadastro pode ser devolvido. A designação que mudou e o cadastro não encontrado impedem
 /// o resto e saem sozinhos; as demais recusas saem juntas. A consulta do cadastro lê a mesma situação sem bloqueios, para avisar antes. O limite de cadastros em análise de quem avalia não impede a devolução.
 /// </summary>
 public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, LeituraDaSituacaoDaBanca situacaoDaBanca,
-    ConferenciaDaInscricaoDoCadastro inscricao, IAvaliacoesDaConvocacaoRepository avaliacoes)
+    ConferenciaDaInscricaoDoCadastro inscricao, IAvaliacoesDaConvocacaoRepository avaliacoes,
+    IVotacoesDaAvaliacaoRepository votacoes)
 {
     internal async Task<Result<DevolucaoLiberada>> ConferirAsync(DevolverCadastroCommand command, CadastroRelidoParaADevolucao relido,
         Result<DevolucaoPreparada> preparada, DateTimeOffset instante, CancellationToken cancellationToken)
@@ -45,14 +47,30 @@ public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, Lei
 
     /// <summary>Falha quando a configuração ou a publicação não podem ser lidas; essa falha sai sozinha.</summary>
     internal async Task<Result<SituacaoParaADevolucao>> LerSituacaoAsync(AtoAutorizadoDaBanca ato,
-        EncaminhamentoDaConvocacao encaminhamento, DateTimeOffset instante, CancellationToken cancellationToken)
+        EncaminhamentoDaConvocacao encaminhamento, AvaliacaoDaConvocacao avaliacao, DateTimeOffset instante,
+        CancellationToken cancellationToken)
     {
         Result<SituacaoDaBancaNaChamada> daBanca = await situacaoDaBanca
             .LerAsync(ato, encaminhamento, instante, cancellationToken).ConfigureAwait(false);
         return daBanca.IsFailure
             ? Result<SituacaoParaADevolucao>.Failure(daBanca.Error!)
             : Result<SituacaoParaADevolucao>.Success(new(daBanca.Value!,
-                await inscricao.RecusaDaCanceladaAsync(encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false)));
+                await inscricao.RecusaDaCanceladaAsync(encaminhamento.InscricaoId, cancellationToken).ConfigureAwait(false),
+                await DecididaSemParecerAsync(avaliacao, cancellationToken).ConfigureAwait(false)));
+    }
+
+    // Só o cadastro sem parecer depende da votação, e para isso os votos não se decifram.
+    private async Task<VotacaoDaAvaliacao?> DecididaSemParecerAsync(
+        AvaliacaoDaConvocacao avaliacao, CancellationToken cancellationToken)
+    {
+        if (avaliacao.ParecerVigenteId is not null)
+        {
+            return null;
+        }
+
+        IReadOnlyDictionary<Guid, VotacoesDaAvaliacao> lidas = await votacoes
+            .ListarParaContarAsync([avaliacao.Id], cancellationToken).ConfigureAwait(false);
+        return lidas[avaliacao.Id].Decisiva;
     }
 
     private async Task<Result<DevolucaoLiberada>> ConferirCadastroAsync(DevolverCadastroCommand command,
@@ -60,10 +78,10 @@ public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, Lei
         CancellationToken cancellationToken)
     {
         Result<SituacaoParaADevolucao> situacao = await LerSituacaoAsync(
-            command.AtoAutorizado, relido.Encaminhamento, instante, cancellationToken).ConfigureAwait(false);
+            command.AtoAutorizado, relido.Encaminhamento, avaliacao, instante, cancellationToken).ConfigureAwait(false);
         return situacao.IsFailure
             ? Result<DevolucaoLiberada>.Failure(situacao.Error!)
-            : Decidir(relido, preparada, avaliacao,
+            : Decidir(relido, preparada, new(avaliacao, situacao.Value!.Decidida),
             [
                 .. situacao.Value!.Recusas(avaliacao),
                 RevisaoRelida.Recusa(relido.Documentos, command.Precondicao, avaliacoes.ObterVersaoDaLinha(avaliacao)),
@@ -71,13 +89,16 @@ public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, Lei
     }
 
     private static Result<DevolucaoLiberada> Decidir(
-        CadastroRelidoParaADevolucao relido, Result<DevolucaoPreparada> preparada, AvaliacaoDaConvocacao avaliacao,
+        CadastroRelidoParaADevolucao relido, Result<DevolucaoPreparada> preparada, CadastroADevolver cadastro,
         IReadOnlyList<DomainError?> doCadastro)
     {
         FieldError[] recusas = [.. doCadastro.OfType<DomainError>().Select(static recusa => new FieldError(null, recusa)),
             .. preparada.Errors];
         return recusas.Length == 0
-            ? Result<DevolucaoLiberada>.Success(new(avaliacao, preparada.Value!, relido.Documentos.ComprovantesDaRevisao))
+            ? Result<DevolucaoLiberada>.Success(
+                new(cadastro.Avaliacao, cadastro.Decidida, preparada.Value!, relido.Documentos.ComprovantesDaRevisao))
             : Result<DevolucaoLiberada>.ValidationFailure(recusas);
     }
+
+    private sealed record CadastroADevolver(AvaliacaoDaConvocacao Avaliacao, VotacaoDaAvaliacao? Decidida);
 }

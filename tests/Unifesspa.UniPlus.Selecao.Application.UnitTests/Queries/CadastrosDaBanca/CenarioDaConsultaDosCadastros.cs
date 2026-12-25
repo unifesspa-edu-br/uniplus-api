@@ -368,7 +368,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     private ImpedimentosDaDevolucao DaDevolucao() => new(ConferenciaDaDevolucaoDoCenario(), _relogio);
 
     private ConferenciaDaDevolucao ConferenciaDaDevolucaoDoCenario() =>
-        new(Verificador, SituacaoDaBanca(), new(Processo.Inscricoes), Avaliacoes);
+        new(Verificador, SituacaoDaBanca(), new(Processo.Inscricoes), Avaliacoes, Votacoes);
 
     private ImpedimentosDoParecer DoParecer() => new(
         new ConferenciaDoEstadoParaOParecer(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes), Avaliacoes, SituacaoDaBanca(),

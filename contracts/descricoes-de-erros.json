@@ -15625,7 +15625,7 @@
         "UNI-REQ-0647"
       ],
       "oQueAconteceu": [
-        "O cadastro ainda não tem parecer registrado, e só um cadastro com parecer pode ser devolvido para nova análise. Nada foi alterado."
+        "O cadastro não tem o que devolver: não há parecer registrado e, na banca que decide por votação, a votação não está encerrada. Nada foi alterado."
       ],
       "comoResolver": [
         "Atualize a lista e confira a situação do cadastro."

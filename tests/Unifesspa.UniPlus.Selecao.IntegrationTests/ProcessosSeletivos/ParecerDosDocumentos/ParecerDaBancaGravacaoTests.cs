@@ -179,6 +179,7 @@ public sealed class ParecerDaBancaGravacaoTests(ProcessoSeletivoDbFixture fixtur
     {
         devolucao.AvaliacaoId,
         devolucao.ParecerId,
+        devolucao.VotacaoId,
         devolucao.DevolvidaPorEmissor,
         devolucao.DevolvidaPorContaId,
         devolucao.DevolvidaEm,

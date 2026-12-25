@@ -107,7 +107,7 @@ internal sealed class AvaliacaoEmVotacaoDeTeste
         return this;
     }
 
-    /// <summary>O parecer da votação que decidiu é devolvido.</summary>
+    /// <summary>A decisão da última votação encerrada é devolvida, com parecer ou sem ele.</summary>
     internal AvaliacaoEmVotacaoDeTeste Devolvida()
     {
         _devolvidas.Add(Votacoes.Encerradas[^1].Id);

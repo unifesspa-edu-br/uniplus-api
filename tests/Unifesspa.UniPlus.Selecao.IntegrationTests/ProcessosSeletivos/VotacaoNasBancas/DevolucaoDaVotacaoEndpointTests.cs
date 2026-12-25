@@ -44,6 +44,25 @@ public sealed class DevolucaoDaVotacaoEndpointTests(CascadingFixture fixture)
         parecer.StatusCode.Should().Be(HttpStatusCode.Created, await parecer.Content.ReadAsStringAsync());
     }
 
+    // Sem parecer, a linha do cadastro não muda e o ETag é o mesmo.
+    [Fact]
+    public async Task Devolver_VotacaoEncerradaSemParecer_AbreNovaVotacaoENaoAceitaParecerDaDevolvida()
+    {
+        await using VotacaoPelaRotaDeTeste banca = await VotacaoPelaRotaDeTeste.CriarAsync(fixture);
+        CadastroEmVotacao cadastro = await banca.NovoCadastroAsync();
+        await DecidirAsync(banca, cadastro, numero: 1);
+        (await AbertoAsync(banca, cadastro)).GetProperty("podeDevolver").GetBoolean().Should().BeTrue();
+
+        using HttpResponseMessage resposta = await DevolverAsync(banca, cadastro);
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        await ConferirNovaVotacaoAbertaAsync(banca, cadastro);
+        using HttpResponseMessage parecer = await banca.RegistrarParecerAsync(
+            banca.Presidencia, cadastro, await VotacaoPelaRotaDeTeste.ETagAsync(banca.Presidencia, cadastro));
+        (await AssuncaoPelaRotaDeTeste.CorpoAsync(parecer)).GetProperty("code").GetString()
+            .Should().Be("uniplus.selecao.votacao.em_curso");
+    }
+
     [Fact]
     public async Task Devolver_VotacaoAberta_RecusaComoCadastroSemParecer()
     {

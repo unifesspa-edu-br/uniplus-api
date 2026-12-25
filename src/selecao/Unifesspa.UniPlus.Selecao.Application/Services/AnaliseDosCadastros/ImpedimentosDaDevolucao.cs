@@ -22,7 +22,8 @@ public sealed class ImpedimentosDaDevolucao(ConferenciaDaDevolucao conferencia, 
         }
 
         Result<SituacaoParaADevolucao> situacao = await conferencia
-            .LerSituacaoAsync(ato, cadastro.Encaminhamento, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+            .LerSituacaoAsync(ato, cadastro.Encaminhamento, cadastro.Avaliacao, relogio.GetUtcNow(), cancellationToken)
+            .ConfigureAwait(false);
         return situacao.IsFailure
             ? Result<IReadOnlyList<ImpedimentoDoAtoDto>?>.Failure(situacao.Error!)
             : Result<IReadOnlyList<ImpedimentoDoAtoDto>?>.Success([.. situacao.Value!.Recusas(cadastro.Avaliacao)

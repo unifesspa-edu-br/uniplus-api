@@ -52,7 +52,7 @@ public static class AvaliacaoDaConvocacaoErrors
         new(AvaliacaoDaConvocacaoErrorCodes.JaConcluida, "Devolva o cadastro para nova análise antes de atribuí-lo.");
 
     public static DomainError NaoConcluida() =>
-        new(AvaliacaoDaConvocacaoErrorCodes.NaoConcluida, "Só é possível devolver um cadastro com parecer registrado.");
+        new(AvaliacaoDaConvocacaoErrorCodes.NaoConcluida, "Só é possível devolver um cadastro com parecer registrado ou, na banca que decide por votação, com a votação encerrada.");
 
     public static DomainError NaoAtribuidaAVoce() =>
         new(AvaliacaoDaConvocacaoErrorCodes.NaoAtribuidaAVoce, "O cadastro está com outra pessoa ou voltou para a lista da banca.");

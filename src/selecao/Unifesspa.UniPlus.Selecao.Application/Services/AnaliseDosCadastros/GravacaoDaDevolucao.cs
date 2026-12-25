@@ -16,12 +16,13 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class GravacaoDaDevolucao(IAvaliacoesDaConvocacaoRepository avaliacoes, IUnitOfWork unidade)
 {
     private const string ParecerJaDevolvido = "ux_devolucoes_da_avaliacao_parecer";
+    private const string VotacaoJaDevolvida = "ux_devolucoes_da_avaliacao_votacao";
 
     internal async Task<Result<CadastroDevolvidoDto>> GravarAsync(DevolucaoLiberada liberada, PessoaDaBanca quemDevolve,
         DateTimeOffset instante, CancellationToken cancellationToken)
     {
         Result<DevolucaoDaAvaliacao> devolvida = liberada.Avaliacao.Devolver(
-            liberada.Preparada.DevolucaoId, quemDevolve, liberada.Preparada.Justificativa, instante);
+            liberada.Preparada.DevolucaoId, quemDevolve, liberada.Preparada.Justificativa, instante, liberada.Decidida);
         return devolvida.IsFailure
             ? Result<CadastroDevolvidoDto>.Failure(devolvida.Error!)
             : await SalvarAsync(liberada, devolvida.Value!, cancellationToken).ConfigureAwait(false);
@@ -46,7 +47,7 @@ public sealed class GravacaoDaDevolucao(IAvaliacoesDaConvocacaoRepository avalia
     }
 
     private static bool AlteradoAoMesmoTempo(Exception excecao) => OptimisticConcurrencyViolation.Is(excecao) ||
-        ConstraintVioladaNaGravacao.NomeDaConstraintDeUnicidadeViolada(excecao) is ParecerJaDevolvido;
+        ConstraintVioladaNaGravacao.NomeDaConstraintDeUnicidadeViolada(excecao) is ParecerJaDevolvido or VotacaoJaDevolvida;
 
     // O devolvido volta à análise nos dois modos de decidir. A situação da entidade é a do ato individual, que daria como
     // disponível o cadastro da banca que vota, onde ninguém o assume.

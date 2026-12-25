@@ -10,7 +10,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// As votações de uma avaliação, uma de cada vez, com os votos de cada uma. A seguinte só se abre quando a anterior encerra sem
-/// chegar a um sentido e a regra manda votar de novo, ou quando o parecer registrado por ela é devolvido. A coleção é sempre a
+/// chegar a um sentido e a regra manda votar de novo, ou quando a decisão dela é devolvida. A coleção é sempre a
 /// completa, com o conteúdo decifrado. Os atos devolvem os registros novos, que quem chama grava.
 /// </summary>
 public sealed class VotacoesDaAvaliacao
@@ -23,7 +23,7 @@ public sealed class VotacoesDaAvaliacao
     /// <param name="avaliacaoId">A avaliação votada.</param>
     /// <param name="votos">Os registros de voto já gravados, em qualquer ordem.</param>
     /// <param name="encerradas">As votações já encerradas.</param>
-    /// <param name="devolvidas">Os identificadores das votações encerradas cujo parecer foi devolvido.</param>
+    /// <param name="devolvidas">Os identificadores das votações encerradas cuja decisão foi devolvida.</param>
     /// <exception cref="ArgumentException">
     /// Há voto ou votação de outra avaliação, número repetido na mesma votação, duas votações com o mesmo número ou devolução de
     /// votação que não está entre as encerradas.
@@ -57,8 +57,11 @@ public sealed class VotacoesDaAvaliacao
     public int? AnteriorSemDecisao =>
         _encerradas.Exists(votacao => votacao.Numero == NumeroAtual - 1 && votacao.AbreNovaVotacao) ? NumeroAtual - 1 : null;
 
+    /// <summary>A votação encerrada que decidiu a avaliação e não foi devolvida; nula enquanto há votação aberta.</summary>
+    public VotacaoDaAvaliacao? Decisiva => _encerradas.Find(votacao => votacao.Numero == NumeroAtual);
+
     /// <summary>O sentido da votação que decidiu a avaliação; nulo enquanto há votação aberta.</summary>
-    public SentidoDoMotivo? SentidoDaDecisao => Decisiva()?.Resultado?.Apuracao.Sentido;
+    public SentidoDoMotivo? SentidoDaDecisao => Decisiva?.Resultado?.Apuracao.Sentido;
 
     /// <summary>Quantos votos contam na votação atual.</summary>
     public int VotosRegistrados => VotosDaVotacao.QueContam(DaVotacaoAtual()).Count;
@@ -81,7 +84,7 @@ public sealed class VotacoesDaAvaliacao
     public VotoDaAvaliacao? VotoDe(PessoaDaBanca pessoa) => VotosDaVotacao.Da(DaVotacaoAtual(), pessoa);
 
     /// <summary>O placar e as observações da votação que decidiu a avaliação; nulo enquanto há votação aberta.</summary>
-    public PlacarEObservacoes? PlacarEObservacoesDaDecisao() => Decisiva()?.Resultado is { } resultado
+    public PlacarEObservacoes? PlacarEObservacoesDaDecisao() => Decisiva?.Resultado is { } resultado
         ? PlacarEObservacoes.De(resultado.Apuracao, resultado.Forma,
             [.. VotosDaVotacao.QueContam(DaVotacaoAtual()).Select(static voto => (voto.Sentido!.Value, voto.LerEmClaro().Conteudo.Observacao))])
         : null;
@@ -172,7 +175,7 @@ public sealed class VotacoesDaAvaliacao
 
         return pedido.Preparado is null
             ? throw new InvalidOperationException("O pedido sem recusa não trouxe o parecer preparado.")
-            : Result<VotacaoDaAvaliacao>.Success(Decisiva()!);
+            : Result<VotacaoDaAvaliacao>.Success(Decisiva!);
     }
 
     /// <summary>A falta do voto da presidência fica de fora, porque avisá-la antes da tentativa revelaria o empate.</summary>
@@ -245,12 +248,10 @@ public sealed class VotacoesDaAvaliacao
     private int NumeroDepoisDe(VotacaoDaAvaliacao ultima) =>
         _devolvidas.Contains(ultima.Id) ? ultima.Numero + 1 : ultima.NumeroDaSeguinte ?? ultima.Numero;
 
-    private VotacaoDaAvaliacao? Decisiva() => _encerradas.Find(votacao => votacao.Numero == NumeroAtual);
-
     // Sem votação encerrada que decida, não há número a comparar.
     private IEnumerable<FieldError> DaVotacaoDoParecer(int numero)
     {
-        if (Decisiva() is null) { return [new(null, VotacaoDaBancaErrors.EmCurso())]; }
+        if (Decisiva is null) { return [new(null, VotacaoDaBancaErrors.EmCurso())]; }
         return numero == NumeroAtual ? [] : [new(null, VotacaoDaBancaErrors.NumeroEncerrado())];
     }
 

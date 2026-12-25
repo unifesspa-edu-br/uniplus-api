@@ -162,28 +162,36 @@ public sealed class AvaliacaoDaConvocacao : IIdentificavel
         return parecer;
     }
 
-    /// <summary>A recusa de devolver o cadastro que não tem parecer vigente, ou nula quando ele tem. Não altera a avaliação.</summary>
-    public DomainError? RecusaParaDevolver() => ParecerVigenteId is null ? AvaliacaoDaConvocacaoErrors.NaoConcluida() : null;
+    /// <summary>
+    /// A recusa de devolver o cadastro sem parecer vigente nem votação que o tenha decidido, ou nula quando há um dos dois. Não altera
+    /// a avaliação.
+    /// </summary>
+    /// <param name="decidida">A <see cref="VotacoesDaAvaliacao.Decisiva"/>; nula na banca de ato individual.</param>
+    public DomainError? RecusaParaDevolver(VotacaoDaAvaliacao? decidida) =>
+        ParecerVigenteId is null && decidida is null ? AvaliacaoDaConvocacaoErrors.NaoConcluida() : null;
 
     /// <summary>
-    /// Quem conduz a banca devolve o cadastro concluído para nova análise: no ato individual, com a mesma pessoa; na banca que vota,
-    /// em nova votação. O parecer deixa de ser o vigente e continua gravado. Devolve o registro, que quem chama grava junto com a
+    /// Quem conduz a banca devolve o cadastro para nova análise: no ato individual, com a mesma pessoa; na banca que vota, em nova
+    /// votação. O parecer, quando há, deixa de ser o vigente e continua gravado. Devolve o registro, que quem chama grava junto com a
     /// avaliação.
     /// </summary>
     /// <param name="devolucaoId">O identificador da devolução, que a justificativa cifrada leva.</param>
     /// <param name="quemDevolve">A pessoa que devolve.</param>
     /// <param name="justificativa">O motivo, já cifrado.</param>
     /// <param name="instante">O instante da devolução.</param>
+    /// <param name="decidida">A <see cref="VotacoesDaAvaliacao.Decisiva"/>, que só se usa quando não há parecer vigente.</param>
     public Result<DevolucaoDaAvaliacao> Devolver(Guid devolucaoId, PessoaDaBanca quemDevolve, TextoSensivelCifrado justificativa,
-        DateTimeOffset instante)
+        DateTimeOffset instante, VotacaoDaAvaliacao? decidida = null)
     {
         ArgumentNullException.ThrowIfNull(justificativa);
-        if (RecusaParaDevolver() is { } recusa)
+        if (RecusaParaDevolver(decidida) is { } recusa)
         {
             return Result<DevolucaoDaAvaliacao>.Failure(recusa);
         }
 
-        DevolucaoDaAvaliacao devolucao = DevolucaoDaAvaliacao.DoParecerVigente(this, devolucaoId, quemDevolve, justificativa, instante);
+        DevolucaoDaAvaliacao devolucao = ParecerVigenteId is null
+            ? DevolucaoDaAvaliacao.DaVotacaoSemParecer(this, decidida!, devolucaoId, quemDevolve, justificativa, instante)
+            : DevolucaoDaAvaliacao.DoParecerVigente(this, devolucaoId, quemDevolve, justificativa, instante);
         ParecerVigenteId = null;
         return Result<DevolucaoDaAvaliacao>.Success(devolucao);
     }
