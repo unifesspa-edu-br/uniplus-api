@@ -132,7 +132,7 @@ internal sealed class CenarioDaConsultaDeConta
     {
         Verificador.AvaliarAsync(default!, default, default).ReturnsForAnyArgs(chamada => Decidir(chamada.Arg<PermissionRequirement>(), chamada.ArgAt<ResourceContext?>(1)));
         Limite.ReservarAsync(default!, default!, default).ReturnsForAnyArgs(new ConsultaReservada());
-        Contas.ObterAsync(default!, default).ReturnsForAnyArgs(new ContaEncontrada(EmissorDeQuemConsulta, "conta-da-pessoa", "Maria de Souza"));
+        Contas.ObterAsync(default!, default).ReturnsForAnyArgs(new ContaEncontrada(EmissorDeQuemConsulta, "conta-da-pessoa", "Maria de Souza", "maria@instituicao.test"));
     }
 
     // A permissão vale na unidade concedida: sem o lugar resolvido o recurso não leva unidade nem banca e é negado.

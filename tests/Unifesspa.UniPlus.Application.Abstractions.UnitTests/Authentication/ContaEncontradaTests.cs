@@ -6,14 +6,14 @@ using Unifesspa.UniPlus.Application.Abstractions.Authentication;
 
 public sealed class ContaEncontradaTests
 {
-    [Fact(DisplayName = "O texto da conta encontrada não imprime o identificador, o nome nem o emissor")]
+    [Fact(DisplayName = "O texto da conta encontrada não imprime o identificador, o nome, o e-mail nem o emissor")]
     public void ToString_NaoImprimeDadoDaConta()
     {
-        ContaEncontrada conta = new("https://identidade.exemplo/realms/teste", "conta-de-teste-1", "Pessoa Exemplo");
+        ContaEncontrada conta = new("https://identidade.exemplo/realms/teste", "conta-de-teste-1", "Pessoa Exemplo", "pessoa@instituicao.test");
 
         string texto = conta.ToString();
 
-        texto.Should().NotContain("conta-de-teste-1").And.NotContain("Pessoa Exemplo").And.NotContain("identidade.exemplo");
+        texto.Should().NotContain("conta-de-teste-1").And.NotContain("Pessoa Exemplo").And.NotContain("identidade.exemplo").And.NotContain("instituicao.test");
     }
 
     [Fact(DisplayName = "A falha da consulta de contas tem mensagem fixa e não guarda causa interna")]
