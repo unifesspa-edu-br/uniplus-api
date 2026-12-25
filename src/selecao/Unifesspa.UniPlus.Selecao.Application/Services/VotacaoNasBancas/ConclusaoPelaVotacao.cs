@@ -50,6 +50,7 @@ public sealed class ConclusaoPelaVotacao(SituacaoDoCadastroNaVotacao situacao, L
         return gravado.IsFailure
             ? Result<ParecerDaVotacaoRegistradoDto>.ValidationFailure(gravado.Errors)
             : Result<ParecerDaVotacaoRegistradoDto>.Success(new(gravado.Value!.Id, votacao.Numero, gravado.Value!.RegistradoEm,
-                RevisaoDoCadastro.ETagDe(avaliacoes.ObterVersaoDaLinha(travada.Avaliacao), comprovantes)));
+                RevisaoDoCadastro.ETagDe(
+                    avaliacoes.ObterVersaoDaLinha(travada.Avaliacao), comprovantes, parecer.Documentos.EscolhaDaListaId)));
     }
 }

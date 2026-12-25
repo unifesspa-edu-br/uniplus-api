@@ -16,9 +16,9 @@ using Unifesspa.UniPlus.Selecao.Domain.VotacaoNasBancas;
 /// <param name="Documentos">Os documentos lidos, com a informação de se chegou um envio depois.</param>
 internal sealed record CadastroRelidoParaADevolucao(EncaminhamentoDaConvocacao Encaminhamento, DocumentosRelidos Documentos);
 
-/// <summary>O cadastro que pode ser devolvido, com o que se grava.</summary>
+/// <summary>O cadastro que pode ser devolvido, com o que se grava e o que se leu dele.</summary>
 internal sealed record DevolucaoLiberada(AvaliacaoDaConvocacao Avaliacao, VotacaoDaAvaliacao? Decidida,
-    DevolucaoPreparada Preparada, IReadOnlyCollection<Guid> Comprovantes);
+    DevolucaoPreparada Preparada, DocumentosRelidos Documentos);
 
 /// <summary>
 /// Confere, com os bloqueios já tomados, se o cadastro pode ser devolvido. A designação que mudou, a banca encerrada e o cadastro não
@@ -111,7 +111,7 @@ public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, Lei
             .. preparada.Errors];
         return recusas.Length == 0
             ? Result<DevolucaoLiberada>.Success(
-                new(cadastro.Avaliacao, cadastro.Decidida, preparada.Value!, relido.Documentos.ComprovantesDaRevisao))
+                new(cadastro.Avaliacao, cadastro.Decidida, preparada.Value!, relido.Documentos))
             : Result<DevolucaoLiberada>.ValidationFailure(recusas);
     }
 

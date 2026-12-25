@@ -16,5 +16,6 @@ internal static class RevisaoRelida
     internal static DomainError? Recusa(DocumentosRelidos? documentos, PrecondicaoIfMatch precondicao, uint versaoDaAvaliacao) =>
         documentos is null or { EnvioDepoisDaLeitura: true }
             ? AvaliacaoDaConvocacaoErrors.PrecondicaoFalhou()
-            : RevisaoDoCadastro.RecusaDaPrecondicao(precondicao, versaoDaAvaliacao, documentos.ComprovantesDaRevisao);
+            : RevisaoDoCadastro.RecusaDaPrecondicao(
+                precondicao, versaoDaAvaliacao, documentos.ComprovantesDaRevisao, documentos.EscolhaDaListaId);
 }

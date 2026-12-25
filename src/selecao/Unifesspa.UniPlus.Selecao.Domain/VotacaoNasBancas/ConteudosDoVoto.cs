@@ -21,11 +21,12 @@ public sealed record VotoEmClaro(ConteudoDoVoto Conteudo, ConteudoDasMarcacoes M
 {
     public IReadOnlyList<Guid> ComprovantesLidos { get; } = [.. ComprovantesLidos.Distinct().Order()];
 
-    /// <summary>Se os dois votos dizem o mesmo: sentido, observação, cada marcação e os comprovantes lidos.</summary>
+    /// <summary>Se os dois votos dizem o mesmo: sentido, observação, cada marcação, a escolha de lista e os comprovantes lidos.</summary>
     public bool TemOMesmoConteudoQue(VotoEmClaro outro)
     {
         ArgumentNullException.ThrowIfNull(outro);
         return Conteudo with { VotoId = outro.Conteudo.VotoId } == outro.Conteudo
+            && Marcacoes.EscolhaDaListaId == outro.Marcacoes.EscolhaDaListaId
             && Marcacoes.Marcacoes.SequenceEqual(outro.Marcacoes.Marcacoes)
             && ComprovantesLidos.SequenceEqual(outro.ComprovantesLidos);
     }

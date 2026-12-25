@@ -27,7 +27,8 @@ public sealed class ImpedimentosDoParecerNoCadastroAbertoTests
 
         aberto.ImpedimentosDoParecer.Should().BeEmpty();
         aberto.PodeRegistrarParecer.Should().BeTrue();
-        aberto.ETag.Should().Be(RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, cenario.ComprovantesDaLeitura(cadastro)));
+        aberto.ETag.Should().Be(
+            RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, cenario.ComprovantesDaLeitura(cadastro), null));
         JsonSerializer.Serialize(aberto, JsonSerializerOptions.Web).Should().Contain("\"podeRegistrarParecer\":true").And.NotContain("eTag");
     }
 

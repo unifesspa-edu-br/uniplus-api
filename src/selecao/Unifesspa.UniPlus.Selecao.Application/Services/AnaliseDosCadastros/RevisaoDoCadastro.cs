@@ -8,8 +8,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// O <c>ETag</c> do cadastro que quem avalia abriu. Muda quando a avaliação muda (atribuição, parecer ou devolução) e quando a pessoa
-/// convocada envia de novo documentos ou respostas de que o cadastro foi lido. A consulta e as operações sobre o cadastro usam esta função, para que o valor lido seja o conferido.
+/// O <c>ETag</c> do cadastro que quem avalia abriu. Muda quando a avaliação muda (atribuição, parecer ou devolução), quando a pessoa
+/// convocada envia de novo documentos ou respostas de que o cadastro foi lido e quando a unidade escolhe outra lista de conferência.
+/// A consulta e as operações sobre o cadastro usam esta função, para que o valor lido seja o conferido.
 /// </summary>
 public static class RevisaoDoCadastro
 {
@@ -17,15 +18,18 @@ public static class RevisaoDoCadastro
     private const int BytesDoIdentificador = 16;
 
     /// <summary>
-    /// O valor do cabeçalho, com as aspas: o SHA-256 da versão da avaliação e dos comprovantes de que o cadastro foi lido, em qualquer ordem.
+    /// O valor do cabeçalho, com as aspas: o SHA-256 da versão da avaliação, dos comprovantes de que o cadastro foi lido, em qualquer
+    /// ordem, e da escolha da lista de conferência, quando há uma.
     /// </summary>
     /// <param name="versaoDaAvaliacao">A versão da linha da avaliação no banco, a mesma do controle de concorrência.</param>
     /// <param name="comprovantesVigentes">Os identificadores dos comprovantes que trouxeram os documentos e as respostas lidos; vazio quando não houve envio.</param>
-    public static string ETagDe(uint versaoDaAvaliacao, IReadOnlyCollection<Guid> comprovantesVigentes)
+    /// <param name="escolhaDaListaId">A escolha da lista de conferência lida; nula quando a unidade não escolheu.</param>
+    public static string ETagDe(uint versaoDaAvaliacao, IReadOnlyCollection<Guid> comprovantesVigentes, Guid? escolhaDaListaId)
     {
         ArgumentNullException.ThrowIfNull(comprovantesVigentes);
 
-        Guid[] emOrdem = [.. comprovantesVigentes.Distinct().Order()];
+        // A escolha vai depois dos comprovantes: sem ela, o valor é o mesmo de um cadastro que nunca teve lista escolhida.
+        Guid[] emOrdem = [.. comprovantesVigentes.Distinct().Order(), .. escolhaDaListaId is { } escolha ? [escolha] : Array.Empty<Guid>()];
         byte[] conteudo = new byte[BytesDaVersao + (emOrdem.Length * BytesDoIdentificador)];
         BinaryPrimitives.WriteUInt32BigEndian(conteudo, versaoDaAvaliacao);
         for (int indice = 0; indice < emOrdem.Length; indice++)
@@ -49,8 +53,8 @@ public static class RevisaoDoCadastro
     }
 
     /// <summary>A recusa quando a versão informada falta ou não é a atual; nula quando é.</summary>
-    internal static DomainError? RecusaDaPrecondicao(
-        PrecondicaoIfMatch precondicao, uint versaoDaAvaliacao, IReadOnlyCollection<Guid> comprovantesVigentes)
+    internal static DomainError? RecusaDaPrecondicao(PrecondicaoIfMatch precondicao, uint versaoDaAvaliacao,
+        IReadOnlyCollection<Guid> comprovantesVigentes, Guid? escolhaDaListaId)
     {
         Result exigida = ExigirPrecondicao(precondicao);
         if (exigida.IsFailure)
@@ -58,6 +62,8 @@ public static class RevisaoDoCadastro
             return exigida.Error;
         }
 
-        return precondicao.Casa(ETagDe(versaoDaAvaliacao, comprovantesVigentes)) ? null : AvaliacaoDaConvocacaoErrors.PrecondicaoFalhou();
+        return precondicao.Casa(ETagDe(versaoDaAvaliacao, comprovantesVigentes, escolhaDaListaId))
+            ? null
+            : AvaliacaoDaConvocacaoErrors.PrecondicaoFalhou();
     }
 }

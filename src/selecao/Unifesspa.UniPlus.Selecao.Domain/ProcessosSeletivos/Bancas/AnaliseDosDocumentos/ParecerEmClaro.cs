@@ -12,7 +12,8 @@ public sealed record ParecerEmClaro(ConteudoDoParecer Conteudo, IReadOnlyList<Do
     /// </summary>
     /// <param name="conferido">O parecer que passou por todas as conferências.</param>
     /// <param name="arquivos">Os arquivos de cada documento decidido.</param>
-    public static ParecerEmClaro De(ParecerConferido conferido, IReadOnlyCollection<ArquivosDoItem> arquivos)
+    /// <param name="escolhaDaListaId">A escolha da lista de conferência que quem avaliou leu; nula quando não leu uma escolha.</param>
+    public static ParecerEmClaro De(ParecerConferido conferido, IReadOnlyCollection<ArquivosDoItem> arquivos, Guid? escolhaDaListaId)
     {
         ArgumentNullException.ThrowIfNull(conferido);
         ArgumentNullException.ThrowIfNull(arquivos);
@@ -20,14 +21,15 @@ public sealed record ParecerEmClaro(ConteudoDoParecer Conteudo, IReadOnlyList<Do
         return new(
             new(parecerId, conferido.Deferida, conferido.MotivoFavoravelId, conferido.TextoDoAceite),
             [.. conferido.Itens.Select(decisao => Documento(decisao, arquivos.Single(item => item.ItemId == decisao.Item.ItemId)))],
-            new(parecerId, conferido.Marcacoes));
+            new(parecerId, escolhaDaListaId, conferido.Marcacoes));
     }
 
-    /// <summary>Se os dois pareceres dizem o mesmo: resultado, aceite, cada documento e cada marcação.</summary>
+    /// <summary>Se os dois pareceres dizem o mesmo: resultado, aceite, cada documento e cada marcação, sobre a mesma escolha de lista.</summary>
     public bool TemOMesmoConteudoQue(ParecerEmClaro outro)
     {
         ArgumentNullException.ThrowIfNull(outro);
         return Conteudo.DizOMesmoQue(outro.Conteudo)
+            && Marcacoes.EscolhaDaListaId == outro.Marcacoes.EscolhaDaListaId
             && Marcacoes.Marcacoes.SequenceEqual(outro.Marcacoes.Marcacoes)
             && Documentos.Count == outro.Documentos.Count
             && Documentos.All(documento => outro.Documentos.Any(documento.DecideOMesmoQue));

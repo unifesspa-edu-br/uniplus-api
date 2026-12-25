@@ -50,7 +50,7 @@ public sealed class ParecerDaVotacaoNoRastreamentoTests
             TitularidadeNaBanca.Titular, FuncaoNaBanca.Presidencia, Instante);
         Guid parecerId = Guid.CreateVersion7();
         ParecerFinalPreparado preparado = new(
-            new(new(parecerId, true, Guid.CreateVersion7(), "Texto."), [], new(parecerId, [])),
+            new(new(parecerId, true, Guid.CreateVersion7(), "Texto."), [], new(parecerId, null, [])),
             new(parecerId, ConteudoCifradoDoParecer.Reidratar([1]), [], ConteudoCifradoDasMarcacoes.Reidratar([2])));
         return avaliacao.ConcluirPelaVotacao(votacao, presidencia, preparado, [Guid.CreateVersion7()], null, Instante);
     }

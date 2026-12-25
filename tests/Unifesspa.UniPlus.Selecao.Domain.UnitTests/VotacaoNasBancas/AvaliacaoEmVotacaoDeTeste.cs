@@ -67,8 +67,9 @@ internal sealed class AvaliacaoEmVotacaoDeTeste
     internal VotacoesDaAvaliacao LidasSemOEncerramento => new(Id, _votos, [], []);
 
     internal static VotoInformado Informado(
-        string? sentido = "FAVORAVEL", string? observacao = Observacao, string assinatura = "ATENDIDO", IReadOnlyList<Guid>? lidos = null) =>
-        new(sentido, observacao, [new("documento_legivel", "ATENDIDO"), new("assinatura", assinatura)], lidos ?? Comprovantes);
+        string? sentido = "FAVORAVEL", string? observacao = Observacao, string assinatura = "ATENDIDO", IReadOnlyList<Guid>? lidos = null,
+        Guid? escolha = null) =>
+        new(sentido, observacao, [new("documento_legivel", "ATENDIDO"), new("assinatura", assinatura)], lidos ?? Comprovantes, escolha);
 
     internal static VotoPreparado Preparado(VotoEmClaro emClaro) =>
         new(emClaro, TextoSensivelCifrado.Reidratar([1]), ConteudoCifradoDasMarcacoes.Reidratar([2]));

@@ -86,7 +86,7 @@ public sealed class ParecerDaBancaNaTransacaoTests
     public async Task Conferir_EnvioSemDocumentoDaBanca_AcusaAFaltaDeDocumentoADecidir()
     {
         CenarioDoParecerDeTeste cenario = CenarioDoParecerDeTeste.ComTudoRecusado();
-        CadastroRelido semItem = cenario.Relido() with { Documentos = new(ItensDaAnaliseDeTeste.SemDocumento(), cenario.ComprovantesLidos, EnviouNestaConvocacao: true) };
+        CadastroRelido semItem = cenario.Relido() with { Documentos = new(ItensDaAnaliseDeTeste.SemDocumento(), cenario.ComprovantesLidos, null, EnviouNestaConvocacao: true) };
 
         Codigos(await cenario.ConferirAsync(relido: semItem)).Should().Equal(
             AtoDaBancaErrorCodes.ConfiguracaoMudou,
@@ -114,7 +114,7 @@ public sealed class ParecerDaBancaNaTransacaoTests
     public async Task Conferir_DocumentoReenviado_RecusaPelaVersaoDoCadastroAntesDasMarcacoes()
     {
         CenarioDoParecerDeTeste cenario = new();
-        CadastroRelido reenviado = cenario.Relido("gravada") with { Documentos = new(cenario.Itens, [Guid.CreateVersion7()], EnviouNestaConvocacao: true) };
+        CadastroRelido reenviado = cenario.Relido("gravada") with { Documentos = new(cenario.Itens, [Guid.CreateVersion7()], null, EnviouNestaConvocacao: true) };
 
         Codigos(await cenario.ConferirAsync(cenario.Pedido(versaoDasMarcacoes: "lida"), reenviado))
             .Should().Equal(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou);
@@ -126,7 +126,7 @@ public sealed class ParecerDaBancaNaTransacaoTests
         CenarioDoParecerDeTeste cenario = new();
         CadastroRelido relido = cenario.Relido() with
         {
-            Documentos = new(cenario.Itens, cenario.ComprovantesLidos, EnviouNestaConvocacao: true, EnvioDepoisDaLeitura: true),
+            Documentos = new(cenario.Itens, cenario.ComprovantesLidos, null, EnviouNestaConvocacao: true, EnvioDepoisDaLeitura: true),
         };
 
         Codigos(await cenario.ConferirAsync(relido: relido)).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.PrecondicaoFalhou);
@@ -148,7 +148,7 @@ public sealed class ParecerDaBancaNaTransacaoTests
     public async Task Conferir_SoDocumentoAproveitadoDeEnvioAnterior_RecusaComoSemEnvio()
     {
         CenarioDoParecerDeTeste cenario = new();
-        CadastroRelido semEnvio = cenario.Relido() with { Documentos = new(cenario.Itens, cenario.ComprovantesLidos, EnviouNestaConvocacao: false) };
+        CadastroRelido semEnvio = cenario.Relido() with { Documentos = new(cenario.Itens, cenario.ComprovantesLidos, null, EnviouNestaConvocacao: false) };
 
         Codigos(await cenario.ConferirAsync(relido: semEnvio)).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.SemEnvio);
     }
@@ -233,7 +233,7 @@ public sealed class ParecerDaBancaNaTransacaoTests
     }
 
     private static CadastroRelido Vazio(CenarioDoParecerDeTeste cenario) =>
-        cenario.Relido("gravada") with { Documentos = new(ItensDaAnaliseDeTeste.SemDocumento(), [], EnviouNestaConvocacao: false) };
+        cenario.Relido("gravada") with { Documentos = new(ItensDaAnaliseDeTeste.SemDocumento(), [], null, EnviouNestaConvocacao: false) };
 
     private static IEnumerable<string> Codigos<T>(Result<T> resultado) => resultado.Errors.Select(static recusa => recusa.Error.Code);
 }

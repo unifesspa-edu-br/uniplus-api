@@ -27,7 +27,7 @@ public sealed class CifradorDoVotoTests : IDisposable
         Guid votoId = Guid.CreateVersion7();
         return new(
             new(votoId, sentido, observacao),
-            new(votoId, [new("assinatura", RespostaDaConferencia.NaoSeAplica)]),
+            new(votoId, EscolhaDaListaId: null, [new("assinatura", RespostaDaConferencia.NaoSeAplica)]),
             [Guid.CreateVersion7()]);
     }
 

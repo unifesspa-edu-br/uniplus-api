@@ -81,7 +81,7 @@ public sealed class VotacaoDaBancaEndpointTests(CascadingFixture fixture)
 
         using HttpResponseMessage semVersao = await banca.VotarAsync(banca.Integrante, cadastro, etag: null);
         using HttpResponseMessage versaoVelha = await banca.VotarAsync(
-            banca.Integrante, cadastro, RevisaoDoCadastro.ETagDe(0, []));
+            banca.Integrante, cadastro, RevisaoDoCadastro.ETagDe(0, [], null));
 
         await ConferirRecusaAsync(semVersao, HttpStatusCode.PreconditionRequired, "uniplus.selecao.avaliacao.precondicao_requerida");
         await ConferirRecusaAsync(versaoVelha, HttpStatusCode.PreconditionFailed, "uniplus.selecao.avaliacao.precondicao_falhou");

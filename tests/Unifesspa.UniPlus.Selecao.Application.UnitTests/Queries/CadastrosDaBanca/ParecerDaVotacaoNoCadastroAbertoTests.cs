@@ -66,7 +66,7 @@ public sealed class ParecerDaVotacaoNoCadastroAbertoTests
         ParecerDaBanca parecer = Registrar(cenario, cadastro.Avaliacao);
         cenario.Cifrador.DecifrarAsync(parecer, Arg.Any<CancellationToken>()).Returns(new ParecerEmClaro(
             new(parecer.Id, true, Motivo, Fundamentacao), [],
-            new(parecer.Id, [new(ParecerVigenteNoCadastroAbertoTests.ItemVisivel, RespostaDaConferencia.Atendido)])));
+            new(parecer.Id, null, [new(ParecerVigenteNoCadastroAbertoTests.ItemVisivel, RespostaDaConferencia.Atendido)])));
 
         CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
 
@@ -121,7 +121,7 @@ public sealed class ParecerDaVotacaoNoCadastroAbertoTests
     {
         Guid id = Guid.CreateVersion7();
         return new(
-            new(new(id, true, Motivo, Fundamentacao) { ItensDoEdital = itensDoEdital }, [], new(id, [])),
+            new(new(id, true, Motivo, Fundamentacao) { ItensDoEdital = itensDoEdital }, [], new(id, null, [])),
             new(id, ConteudoCifradoDoParecer.Reidratar([1]), [], ConteudoCifradoDasMarcacoes.Reidratar([2])));
     }
 }

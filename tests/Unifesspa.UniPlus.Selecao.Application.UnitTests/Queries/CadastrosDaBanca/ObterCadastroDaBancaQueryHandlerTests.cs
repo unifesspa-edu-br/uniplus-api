@@ -42,7 +42,7 @@ public sealed class ObterCadastroDaBancaQueryHandlerTests
         cadastro.Avaliacao.Id, CenarioDaConsultaDosCadastros.NumeroDaInscricao, CenarioDaConsultaDosCadastros.NomeDaPessoa,
         new("LB_PPI", "LB_PPI"), new(cadastro.Encaminhamento.ChamadaId, CenarioDaConsultaDosCadastros.NumeroDaChamadaRecebida),
         "EM_ANALISE", true, new(cenario.Designacao!.Id, null),
-        RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, cenario.ComprovantesDaLeitura(cadastro)))
+        RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, cenario.ComprovantesDaLeitura(cadastro), null))
     {
         MotivosDeDecisao = [],
         ItensDeConferencia = [],

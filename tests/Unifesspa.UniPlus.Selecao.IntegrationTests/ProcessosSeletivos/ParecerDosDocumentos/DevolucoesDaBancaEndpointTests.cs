@@ -72,7 +72,7 @@ public sealed class DevolucoesDaBancaEndpointTests(CascadingFixture fixture)
         CadastroParaParecer cadastro = await cenario.NovoCadastroAsync(cenario.Designacao);
 
         using HttpResponseMessage resposta = await cenario.DevolverAsync(
-            cadastro, " ", RevisaoDoCadastro.ETagDe(0, [cadastro.ComprovanteId]));
+            cadastro, " ", RevisaoDoCadastro.ETagDe(0, [cadastro.ComprovanteId], null));
 
         await ConferirRecusaAsync(resposta, HttpStatusCode.Conflict, "uniplus.selecao.avaliacao.nao_concluida");
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();

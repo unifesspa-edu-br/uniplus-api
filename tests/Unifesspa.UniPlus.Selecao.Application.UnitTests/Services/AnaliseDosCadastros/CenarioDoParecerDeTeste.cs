@@ -137,7 +137,10 @@ internal sealed class CenarioDoParecerDeTeste
 
     internal ItensDaAnalise Itens { get; }
 
-    internal string ETag => RevisaoDoCadastro.ETagDe(VersaoDaLinha, ComprovantesLidos);
+    /// <summary>A escolha da lista de conferência que a leitura do cadastro traz; nula quando a unidade não escolheu.</summary>
+    internal Guid? EscolhaDaListaId { get; set; }
+
+    internal string ETag => RevisaoDoCadastro.ETagDe(VersaoDaLinha, ComprovantesLidos, EscolhaDaListaId);
 
     internal ParecerInformado Aceite(string texto = "Os documentos atendem ao edital.") =>
         new(_motivoId, texto, [new(Itens.ADecidir[0].ItemId, "ACEITO", null, null, null, null, null)], []);
@@ -149,6 +152,7 @@ internal sealed class CenarioDoParecerDeTeste
                 "M1", "Atende ao edital.", CodigoComRotulo<SentidoDoMotivo>.De(SentidoDoMotivo.Favoravel))],
             [], DocumentosLidos())
         {
+            EscolhaDaListaId = EscolhaDaListaId,
             DadosDeclarados = [],
             DadosCalculados = [],
         });
@@ -168,7 +172,7 @@ internal sealed class CenarioDoParecerDeTeste
         new(_processoId, Ato, Avaliacao.Id, PrecondicaoIfMatch.DeTags([etag ?? ETag]), versaoDasMarcacoes);
 
     internal CadastroRelido Relido(string? versaoDasMarcacoesGravada = null) =>
-        new(Encaminhamento, new(Itens, ComprovantesLidos, EnviouNestaConvocacao: true), versaoDasMarcacoesGravada);
+        new(Encaminhamento, new(Itens, ComprovantesLidos, EscolhaDaListaId, EnviouNestaConvocacao: true), versaoDasMarcacoesGravada);
 
     internal Task<Result<ParecerPreparado>> PrepararAsync(ParecerInformado? parecer = null, CadastroLidoParaOParecer? lido = null) =>
         new PreparoDoParecer(Cifrador, Avaliacoes).PrepararAsync(parecer ?? Aceite(), lido ?? Lido(), CancellationToken.None);

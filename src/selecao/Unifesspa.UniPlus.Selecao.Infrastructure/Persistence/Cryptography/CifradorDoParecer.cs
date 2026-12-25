@@ -31,7 +31,8 @@ internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra) : ICifr
 
     public async Task<ConteudoCifradoDasMarcacoes> CifrarAsync(ConteudoDasMarcacoes conteudo, CancellationToken cancellationToken) =>
         ConteudoCifradoDasMarcacoes.Reidratar(await CifrarAsync(
-            new CabecalhoDasMarcacoes(conteudo.RegistroId, [.. conteudo.Marcacoes.Select(MarcacaoGravada.De)]),
+            new CabecalhoDasMarcacoes(
+                conteudo.RegistroId, [.. conteudo.Marcacoes.Select(MarcacaoGravada.De)], conteudo.EscolhaDaListaId),
             [], cancellationToken).ConfigureAwait(false));
 
     public async Task<TextoSensivelCifrado> CifrarAsync(ConteudoDaDevolucao conteudo, CancellationToken cancellationToken) =>
@@ -121,7 +122,7 @@ internal sealed class CifradorDoParecer(IUniPlusEncryptionService cifra) : ICifr
     {
         (CabecalhoDasMarcacoes cabecalho, _) =
             await DecifrarAsync<CabecalhoDasMarcacoes>(registroId, cifrado.ParaBytes(), cancellationToken).ConfigureAwait(false);
-        return new(cabecalho.Id, [.. cabecalho.Marcacoes.Select(static gravada => gravada.Ler())]);
+        return new(cabecalho.Id, cabecalho.EscolhaDaListaId, [.. cabecalho.Marcacoes.Select(static gravada => gravada.Ler())]);
     }
 
     public async Task<ConteudoDoVoto> DecifrarVotoAsync(

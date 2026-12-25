@@ -55,7 +55,7 @@ internal sealed class PareceresDaChamadaDeTeste(
             .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM selecao.comprovantes_inscricao WHERE inscricao_id = {convocado.InscricaoId}").SingleAsync();
         ParecerConferido conferido = NaoAceitar(avaliacao.Id, itemDoEdital);
         ParecerCifrado cifrado = await cifrador.CifrarAsync(
-            ParecerEmClaro.De(conferido, [new(conferido.Itens[0].Item.ItemId, comprovante, [new string('a', 64)])]), CancellationToken.None);
+            ParecerEmClaro.De(conferido, [new(conferido.Itens[0].Item.ItemId, comprovante, [new string('a', 64)])], escolhaDaListaId: null), CancellationToken.None);
         db.Add(avaliacao.Concluir(avaliadora, conferido, cifrado, [comprovante], ultimoParecer: null, FimDoEnvio).Value!);
         await db.SaveChangesAsync();
     }

@@ -12,25 +12,36 @@ public sealed class RevisaoDoCadastroTests
     private const uint Versao = 731;
     private static readonly Guid Primeiro = Guid.Parse("01990000-0000-7000-8000-000000000001");
     private static readonly Guid Segundo = Guid.Parse("01990000-0000-7000-8000-000000000002");
+    private static readonly Guid Escolha = Guid.Parse("01990000-0000-7000-8000-000000000003");
+    private static readonly Guid OutraEscolha = Guid.Parse("01990000-0000-7000-8000-000000000004");
 
     [Fact]
     public void ETagDe_ComprovantesEmOutraOrdem_EOMesmo() =>
-        RevisaoDoCadastro.ETagDe(Versao, [Segundo, Primeiro]).Should().Be(RevisaoDoCadastro.ETagDe(Versao, [Primeiro, Segundo]));
+        RevisaoDoCadastro.ETagDe(Versao, [Segundo, Primeiro], null).Should()
+            .Be(RevisaoDoCadastro.ETagDe(Versao, [Primeiro, Segundo], null));
 
     [Fact]
     public void ETagDe_ComprovanteRepetido_ContaUmaVez() =>
-        RevisaoDoCadastro.ETagDe(Versao, [Primeiro, Primeiro]).Should().Be(RevisaoDoCadastro.ETagDe(Versao, [Primeiro]));
+        RevisaoDoCadastro.ETagDe(Versao, [Primeiro, Primeiro], null).Should().Be(RevisaoDoCadastro.ETagDe(Versao, [Primeiro], null));
+
+    // O valor escrito por extenso é o calculado antes de existir a escolha da lista.
+    [Fact(DisplayName = "Sem lista de conferência escolhida, o ETag do cadastro não muda")]
+    public void ETagDe_SemEscolhaDeLista_EODeSempre() =>
+        RevisaoDoCadastro.ETagDe(Versao, [Primeiro], null).Should()
+            .Be("\"5fbdf12e132d8c8b73fd138495e47ff390a939f1dfa0a1cf2046ab69d8bbecbc\"");
 
     [Fact]
-    public void ETagDe_CadaMudancaDaAvaliacaoOuDoEnvio_ProduzOutroValor()
+    public void ETagDe_CadaMudancaDaAvaliacaoDoEnvioOuDaLista_ProduzOutroValor()
     {
         string[] valores =
         [
-            RevisaoDoCadastro.ETagDe(Versao, []),
-            RevisaoDoCadastro.ETagDe(Versao, [Primeiro]),
-            RevisaoDoCadastro.ETagDe(Versao, [Segundo]),
-            RevisaoDoCadastro.ETagDe(Versao, [Primeiro, Segundo]),
-            RevisaoDoCadastro.ETagDe(Versao + 1, [Primeiro, Segundo]),
+            RevisaoDoCadastro.ETagDe(Versao, [], null),
+            RevisaoDoCadastro.ETagDe(Versao, [Primeiro], null),
+            RevisaoDoCadastro.ETagDe(Versao, [Segundo], null),
+            RevisaoDoCadastro.ETagDe(Versao, [Primeiro, Segundo], null),
+            RevisaoDoCadastro.ETagDe(Versao + 1, [Primeiro, Segundo], null),
+            RevisaoDoCadastro.ETagDe(Versao, [Primeiro, Segundo], Escolha),
+            RevisaoDoCadastro.ETagDe(Versao, [Primeiro, Segundo], OutraEscolha),
         ];
 
         valores.Should().OnlyHaveUniqueItems();
@@ -54,5 +65,5 @@ public sealed class RevisaoDoCadastroTests
 
     [Fact]
     public void ETagDe_QualquerCadastro_EUmaMarcaForteQueNaoMostraAVersao() =>
-        RevisaoDoCadastro.ETagDe(Versao, [Primeiro]).Should().MatchRegex("^\"[0-9a-f]{64}\"$");
+        RevisaoDoCadastro.ETagDe(Versao, [Primeiro], null).Should().MatchRegex("^\"[0-9a-f]{64}\"$");
 }

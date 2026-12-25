@@ -21,6 +21,7 @@ public sealed class CifradorDoParecerTests
     private static readonly Guid Id = Guid.Parse("01990000-0000-7000-8000-000000000001");
     private static readonly Guid OutroId = Guid.Parse("01990000-0000-7000-8000-000000000002");
     private static readonly Guid MotivoId = Guid.Parse("01990000-0000-7000-8000-000000000003");
+    private static readonly Guid EscolhaId = Guid.Parse("01990000-0000-7000-8000-000000000004");
 
     private static readonly ConteudoDoItemDoParecer NaoAceito = new(Id, ResultadoDoItemDoParecer.NaoAceito, MotivoId, ["9.14", "10.2, \"b\""],
         "A declaração não está assinada.\nFalta a página 2.", ArquivosAnalisados.De([new string('a', 64), new string('b', 64)]))
@@ -145,7 +146,7 @@ public sealed class CifradorDoParecerTests
         new(Id, false, null, null),
         [.. Enumerable.Range(0, documentos).Select(static _ =>
             new DocumentoDecidido(Guid.CreateVersion7(), Guid.CreateVersion7(), NaoAceito with { ItemDoParecerId = Guid.CreateVersion7() }))],
-        new(Id, []));
+        new(Id, null, []));
 
     [Fact]
     public async Task ParecerInteiro_Cifrado_LevaUmRegistroPorDocumentoComOsIdentificadoresDele()
@@ -223,7 +224,7 @@ public sealed class CifradorDoParecerTests
     [Fact]
     public async Task Marcacoes_CifradasEDecifradas_VoltamNaMesmaOrdem()
     {
-        ConteudoDasMarcacoes original = new(Id,
+        ConteudoDasMarcacoes original = new(Id, EscolhaId,
         [
             new("documento_assinado", RespostaDaConferencia.NaoSeAplica),
             new("arquivo_legivel", RespostaDaConferencia.Atendido),
@@ -234,14 +235,27 @@ public sealed class CifradorDoParecerTests
     }
 
     [Fact]
-    public async Task Marcacoes_ListaSemItem_VoltaVazia() => await ConferirMarcacoesAsync(new(Id, []));
+    public async Task Marcacoes_ListaSemItem_VoltaVazia() => await ConferirMarcacoesAsync(new(Id, null, []));
+
+    // O JSON é o gravado antes de o cabeçalho dizer qual escolha de lista foi lida.
+    [Fact(DisplayName = "A marcação gravada sem dizer qual lista foi lida continua lida, sem escolha")]
+    public async Task Marcacoes_GravadasSemAEscolhaDaLista_ContinuamLidas()
+    {
+        byte[] cabecalho = Encoding.UTF8.GetBytes($$"""{"id":"{{Id}}","marcacoes":[{"chave":"documento_assinado","resposta":1}]}""");
+        ConteudoCifradoDasMarcacoes gravado = ConteudoCifradoDasMarcacoes.Reidratar(await _cifra.EncryptAsync(
+            SelecaoEncryptionKeys.SensiveisAesGcm, new ConteudoCompletadoEmBlocos(cabecalho, []).ParaBytes(1_024), CancellationToken.None));
+
+        ConteudoDasMarcacoes lido = await _cifrador.DecifrarMarcacoesAsync(Id, gravado, CancellationToken.None);
+
+        (lido.EscolhaDaListaId, lido.Marcacoes.Single().Chave).Should().Be((null, "documento_assinado"));
+    }
 
     // A segunda quantidade é a maior que o parecer aceita: a da lista publicada antes do limite de itens, que continua sendo lida.
     [Theory]
     [InlineData(ItensDeConferenciaDaBanca.MaximoDeItens)]
     [InlineData(ConteudoCifradoDasMarcacoes.MaximoDeRespostas)]
     public async Task Marcacoes_ListaGrandeComAsMaioresChaves_CabeNaColuna(int quantidade) =>
-        await ConferirMarcacoesAsync(new(Id, ListaComAsMaioresChaves(quantidade, RespostaDaConferencia.NaoSeAplica)));
+        await ConferirMarcacoesAsync(new(Id, EscolhaId, ListaComAsMaioresChaves(quantidade, RespostaDaConferencia.NaoSeAplica)));
 
     [Fact]
     public async Task Marcacoes_RespostasDiferentes_OcupamOMesmoTamanho()
@@ -250,7 +264,8 @@ public sealed class CifradorDoParecerTests
         foreach (RespostaDaConferencia resposta in Enum.GetValues<RespostaDaConferencia>())
         {
             ConteudoCifradoDasMarcacoes cifrado = await _cifrador.CifrarAsync(
-                new ConteudoDasMarcacoes(Id, ListaComAsMaioresChaves(ItensDeConferenciaDaBanca.MaximoDeItens, resposta)), CancellationToken.None);
+                new ConteudoDasMarcacoes(Id, EscolhaId, ListaComAsMaioresChaves(ItensDeConferenciaDaBanca.MaximoDeItens, resposta)),
+                CancellationToken.None);
             tamanhos.Add(cifrado.ParaBytes().Length);
         }
 
@@ -261,7 +276,7 @@ public sealed class CifradorDoParecerTests
     public async Task Marcacoes_UmItemComAMaiorChave_OcupaUmBlocoSo()
     {
         await _cifrador.CifrarAsync(
-            new ConteudoDasMarcacoes(Id, ListaComAsMaioresChaves(1, RespostaDaConferencia.NaoAtendido)), CancellationToken.None);
+            new ConteudoDasMarcacoes(Id, EscolhaId, ListaComAsMaioresChaves(1, RespostaDaConferencia.NaoAtendido)), CancellationToken.None);
 
         _emClaro.Should().HaveCount(1_024);
     }
@@ -270,7 +285,7 @@ public sealed class CifradorDoParecerTests
     public async Task Marcacoes_RespostaGravadaQueNaoExiste_Falha()
     {
         ConteudoCifradoDasMarcacoes cifrado = await _cifrador.CifrarAsync(
-            new ConteudoDasMarcacoes(Id, [new("documento_assinado", (RespostaDaConferencia)9)]), CancellationToken.None);
+            new ConteudoDasMarcacoes(Id, null, [new("documento_assinado", (RespostaDaConferencia)9)]), CancellationToken.None);
 
         await FluentActions.Awaiting(() => _cifrador.DecifrarMarcacoesAsync(Id, cifrado, CancellationToken.None))
             .Should().ThrowAsync<InvalidOperationException>().WithMessage("*resposta de conferência que não existe*");
@@ -343,7 +358,7 @@ public sealed class CifradorDoParecerTests
     {
         ConteudoCifradoDoParecer parecer = await _cifrador.CifrarAsync(new ConteudoDoParecer(Id, false, null, null), CancellationToken.None);
         ConteudoCifradoDoParecer item = await _cifrador.CifrarAsync(NaoAceito, CancellationToken.None);
-        ConteudoCifradoDasMarcacoes marcacoes = await _cifrador.CifrarAsync(new ConteudoDasMarcacoes(Id, []), CancellationToken.None);
+        ConteudoCifradoDasMarcacoes marcacoes = await _cifrador.CifrarAsync(new ConteudoDasMarcacoes(Id, null, []), CancellationToken.None);
         TextoSensivelCifrado devolucao = await _cifrador.CifrarAsync(new ConteudoDaDevolucao(Id, TextoSensivel.Criar("motivo")), CancellationToken.None);
 
         await ConferirOutroRegistroAsync(() => _cifrador.DecifrarParecerAsync(OutroId, parecer, CancellationToken.None));
@@ -385,6 +400,7 @@ public sealed class CifradorDoParecerTests
         ConteudoDasMarcacoes lido = await _cifrador.DecifrarMarcacoesAsync(Id, cifrado, CancellationToken.None);
 
         lido.RegistroId.Should().Be(original.RegistroId);
+        lido.EscolhaDaListaId.Should().Be(original.EscolhaDaListaId);
         lido.Marcacoes.Should().Equal(original.Marcacoes);
     }
 

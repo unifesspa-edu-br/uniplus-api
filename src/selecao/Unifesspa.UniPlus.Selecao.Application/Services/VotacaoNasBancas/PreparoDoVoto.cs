@@ -23,7 +23,8 @@ public sealed class PreparoDoVoto(ICifradorDoParecer cifrador)
     internal async Task<VotoLido> PrepararAsync(
         VotoDoPedido pedido, DocumentosDaVotacao documentos, CancellationToken cancellationToken)
     {
-        VotoInformado informado = new(pedido.Sentido, pedido.Observacao, pedido.Marcacoes, documentos.Comprovantes);
+        VotoInformado informado = new(
+            pedido.Sentido, pedido.Observacao, pedido.Marcacoes, documentos.Comprovantes, documentos.EscolhaDaListaId);
         IReadOnlyList<string> chaves = documentos.Conteudo.ChavesDeConferencia();
         IReadOnlyList<FieldError> recusas = informado.Recusas(chaves);
         VotoPreparado? preparado = recusas.Count == 0

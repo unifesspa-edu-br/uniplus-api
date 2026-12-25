@@ -58,10 +58,20 @@ public sealed class ParecerEmClaroTests
         alterados.Should().AllSatisfy(alterado => vigente.TemOMesmoConteudoQue(alterado).Should().BeFalse());
     }
 
+    [Fact(DisplayName = "Responder igual sobre outra escolha da lista de conferência não repete o parecer")]
+    public void TemOMesmoConteudoQue_OutraEscolhaDaLista_EOutroConteudo()
+    {
+        ParecerEmClaro vigente = EmClaro(TudoAceito(), escolha: Guid.CreateVersion7());
+
+        vigente.TemOMesmoConteudoQue(EmClaro(TudoAceito(), escolha: Guid.CreateVersion7())).Should().BeFalse();
+    }
+
     private static ParecerInformado ComSegundo(DecisaoInformada decisao) =>
         ComPrimeiroNaoAceito(NaoAceito(Primeiro)) with { Itens = [NaoAceito(Primeiro), decisao, Aceito(Terceiro)] };
 
-    private static ParecerEmClaro EmClaro(ParecerInformado parecer, Guid? comprovanteId = null, string? arquivo = null) => ParecerEmClaro.De(
-        Conferir(parecer).Value!,
-        [.. Analise.ADecidir.Select(item => new ArquivosDoItem(item.ItemId, comprovanteId ?? ComprovanteId, [arquivo ?? new string('a', 64)]))]);
+    private static ParecerEmClaro EmClaro(
+        ParecerInformado parecer, Guid? comprovanteId = null, string? arquivo = null, Guid? escolha = null) => ParecerEmClaro.De(
+            Conferir(parecer).Value!,
+            [.. Analise.ADecidir.Select(item => new ArquivosDoItem(item.ItemId, comprovanteId ?? ComprovanteId, [arquivo ?? new string('a', 64)]))],
+            escolha);
 }

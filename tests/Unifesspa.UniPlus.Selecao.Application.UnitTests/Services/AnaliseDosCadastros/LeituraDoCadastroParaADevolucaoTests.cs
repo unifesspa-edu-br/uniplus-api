@@ -39,7 +39,8 @@ public sealed class LeituraDoCadastroParaADevolucaoTests
         CadastroLidoParaADevolucao lido = (await cenario.LerParaADevolucaoAsync(cadastro.Avaliacao.Id)).Value!;
 
         aberto.Itens.Should().ContainSingle().Which.Situacao.Codigo.Should().Be("ENTREGUE_SEM_ACESSO");
-        RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, lido.Documentos.ComprovantesDaRevisao).Should().Be(aberto.ETag);
+        RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, lido.Documentos.ComprovantesDaRevisao,
+            lido.Documentos.EscolhaDaListaId).Should().Be(aberto.ETag);
     }
 
     [Fact]

@@ -52,7 +52,7 @@ public sealed class PareceresDaBancaEndpointTests(CascadingFixture fixture)
 
         using HttpResponseMessage semVersao = await cenario.RegistrarAsync(cadastro, corpo, etag: null);
         using HttpResponseMessage versaoVelha = await cenario.RegistrarAsync(
-            cadastro, corpo, RevisaoDoCadastro.ETagDe(0, [cadastro.ComprovanteId]));
+            cadastro, corpo, RevisaoDoCadastro.ETagDe(0, [cadastro.ComprovanteId], null));
 
         await ConferirRecusaAsync(semVersao, HttpStatusCode.PreconditionRequired, "uniplus.selecao.avaliacao.precondicao_requerida");
         await ConferirRecusaAsync(versaoVelha, HttpStatusCode.PreconditionFailed, "uniplus.selecao.avaliacao.precondicao_falhou");

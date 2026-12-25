@@ -15,7 +15,7 @@ public sealed class ImpedimentosDoParecer(ConferenciaDoEstadoParaOParecer confer
 {
     /// <summary>Sem erro e com o valor nulo quando o cadastro é decidido por votação: o que impede o parecer sai na consulta da votação.</summary>
     internal async Task<Result<IReadOnlyList<ImpedimentoDoParecerDto>?>> ListarAsync(AtoAutorizadoDaBanca ato, LeitorDosCadastros leitor,
-        CadastroRecebido cadastro, ItensDoCadastro documentos, CancellationToken cancellationToken)
+        CadastroRecebido cadastro, ConteudoDoCadastro conteudo, CancellationToken cancellationToken)
     {
         if (leitor.DecidePorVotacao(cadastro.Encaminhamento))
         {
@@ -26,15 +26,17 @@ public sealed class ImpedimentosDoParecer(ConferenciaDoEstadoParaOParecer confer
             .LerSituacaoAsync(ato, cadastro.Encaminhamento, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false);
         return situacao.IsFailure
             ? Result<IReadOnlyList<ImpedimentoDoParecerDto>?>.Failure(situacao.Error!)
-            : Result<IReadOnlyList<ImpedimentoDoParecerDto>?>.Success(De(situacao.Value!, leitor, cadastro, documentos));
+            : Result<IReadOnlyList<ImpedimentoDoParecerDto>?>.Success(De(situacao.Value!, leitor, cadastro, conteudo));
     }
 
     // Como no registro, os documentos só contam para quem está com o cadastro, e o conteúdo só se confere sem recusa da situação.
     private static ImpedimentoDoParecerDto[] De(
-        SituacaoParaOParecer situacao, LeitorDosCadastros leitor, CadastroRecebido cadastro, ItensDoCadastro documentos)
+        SituacaoParaOParecer situacao, LeitorDosCadastros leitor, CadastroRecebido cadastro, ConteudoDoCadastro conteudo)
     {
-        bool estaComQuemLe = leitor.EstaCom(cadastro.Avaliacao);
-        DocumentosRelidos? lidos = estaComQuemLe ? new(documentos.Analise, documentos.Lido.ComprovantesDaRevisao, documentos.EnviadoEm is not null) : null;
+        ItensDoCadastro documentos = conteudo.Documentos;
+        DocumentosRelidos? lidos = leitor.EstaCom(cadastro.Avaliacao)
+            ? new(documentos.Analise, documentos.Lido.ComprovantesDaRevisao, conteudo.EscolhaDaListaId, documentos.EnviadoEm is not null)
+            : null;
         IReadOnlyList<DomainError> daSituacao = situacao.Recusas(cadastro.Avaliacao, leitor.DesignacaoId, lidos);
         if (daSituacao.Count > 0)
         {

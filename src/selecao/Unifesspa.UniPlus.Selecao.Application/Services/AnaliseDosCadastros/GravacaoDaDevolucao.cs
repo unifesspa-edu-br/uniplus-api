@@ -55,5 +55,6 @@ public sealed class GravacaoDaDevolucao(IAvaliacoesDaConvocacaoRepository avalia
     // disponível o cadastro da banca que vota, onde ninguém o assume.
     private CadastroDevolvidoDto Devolvido(DevolucaoLiberada liberada, DevolucaoDaAvaliacao devolucao) =>
         new(liberada.Avaliacao.Id, devolucao.Id, devolucao.DevolvidaEm, SituacaoDoCadastroNaBanca.EmAnalise.Codigo(),
-            RevisaoDoCadastro.ETagDe(avaliacoes.ObterVersaoDaLinha(liberada.Avaliacao), liberada.Comprovantes));
+            RevisaoDoCadastro.ETagDe(avaliacoes.ObterVersaoDaLinha(liberada.Avaliacao),
+                liberada.Documentos.ComprovantesDaRevisao, liberada.Documentos.EscolhaDaListaId));
 }

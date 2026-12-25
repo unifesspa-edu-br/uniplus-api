@@ -52,8 +52,11 @@ public sealed record ConteudoDoItemDoParecer(
 
 /// <summary>O que um registro guarda cifrado sobre a lista de conferência da banca.</summary>
 /// <param name="RegistroId">O registro a que o conteúdo pertence.</param>
+/// <param name="EscolhaDaListaId">
+/// A escolha da lista que a unidade fez e que a pessoa leu; nula quando ela leu a lista do edital ou a análise não tinha lista.
+/// </param>
 /// <param name="Marcacoes">A chave e a resposta de cada item, na ordem da lista.</param>
-public sealed record ConteudoDasMarcacoes(Guid RegistroId, IReadOnlyList<MarcacaoConferida> Marcacoes)
+public sealed record ConteudoDasMarcacoes(Guid RegistroId, Guid? EscolhaDaListaId, IReadOnlyList<MarcacaoConferida> Marcacoes)
 {
     public override string ToString() => nameof(ConteudoDasMarcacoes);
 }
