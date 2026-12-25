@@ -27235,7 +27235,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                                     t.HasCheckConstraint("ck_publicacoes_com_contexto_antecessora", "(antecessora_ato_id IS NOT NULL) = (ciclo > 1)");
 
-                                    t.HasCheckConstraint("ck_publicacoes_com_contexto_chave_do_item", "item_do_edital ~ '^(fase:|etapa:)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\|[^|[:space:]]+\\|(PRELIMINAR|DEFINITIVO)$'");
+                                    t.HasCheckConstraint("ck_publicacoes_com_contexto_chave_do_item", "item_do_edital ~ '^(fase:|etapa:)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\|[^|[:space:]]+\\|(PRELIMINAR|DEFINITIVO|-)$'");
 
                                     t.HasCheckConstraint("ck_publicacoes_com_contexto_ciclo_minimo", "ciclo >= 1");
 
