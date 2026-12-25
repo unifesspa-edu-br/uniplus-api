@@ -27,8 +27,13 @@ internal static class ApoioDoCadastroDasBancas
     internal static async Task<Guid> CadastrarAsync(
         ProcessoSeletivoDbFixture fixture, ProcessoSeletivo processo, params PeriodoDeTrabalhoInformado[] periodos)
     {
-        Guid origem = CenarioDeDesignacaoEmBanca.Banca(processo);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        return await CadastrarAoLadoAsync(contexto, CenarioDeDesignacaoEmBanca.Banca(processo), periodos);
+    }
+
+    internal static async Task<Guid> CadastrarAoLadoAsync(
+        UniPlusDbContext contexto, Guid origem, params PeriodoDeTrabalhoInformado[] periodos)
+    {
         IdentidadeDaBanca banca = IdentidadeDaBanca.CadastrarAoLadoDe(
             await contexto.Set<IdentidadeDaBanca>().AsNoTracking().SingleAsync(identidade => identidade.Id == origem));
         new CadastroDaBancaRepository(contexto).Adicionar(

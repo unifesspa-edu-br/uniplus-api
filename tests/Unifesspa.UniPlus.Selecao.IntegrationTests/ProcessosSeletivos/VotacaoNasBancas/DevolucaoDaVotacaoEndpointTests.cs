@@ -40,7 +40,7 @@ public sealed class DevolucaoDaVotacaoEndpointTests(CascadingFixture fixture)
         devolvido.StatusCode.Should().Be(HttpStatusCode.Created, await devolvido.Content.ReadAsStringAsync());
 
         await ConferirNovaVotacaoAbertaAsync(banca, cadastro);
-        await DecidirAsync(banca, cadastro, numero: 2);
+        await banca.DecidirAsync(cadastro, numero: 2);
         using HttpResponseMessage parecer = await banca.RegistrarParecerAsync(
             banca.Presidencia, cadastro, await VotacaoPelaRotaDeTeste.ETagAsync(banca.Presidencia, cadastro), numero: 2);
 
@@ -52,7 +52,7 @@ public sealed class DevolucaoDaVotacaoEndpointTests(CascadingFixture fixture)
     {
         await using VotacaoPelaRotaDeTeste banca = await VotacaoPelaRotaDeTeste.CriarAsync(fixture);
         CadastroEmVotacao cadastro = await banca.NovoCadastroAsync();
-        await DecidirAsync(banca, cadastro, numero: 1);
+        await banca.DecidirAsync(cadastro);
         (await AbertoAsync(banca, cadastro)).GetProperty("podeDevolver").GetBoolean().Should().BeTrue();
 
         await DevolverComVersaoNovaAsync(banca, cadastro);
@@ -68,11 +68,11 @@ public sealed class DevolucaoDaVotacaoEndpointTests(CascadingFixture fixture)
     {
         await using VotacaoPelaRotaDeTeste banca = await VotacaoPelaRotaDeTeste.CriarAsync(fixture);
         CadastroEmVotacao cadastro = await banca.NovoCadastroAsync();
-        await DecidirAsync(banca, cadastro, numero: 1);
+        await banca.DecidirAsync(cadastro);
         string antiga = await DevolverComVersaoNovaAsync(banca, cadastro);
 
         await ConferirRecusasNaNovaVotacaoAbertaAsync(banca, cadastro, antiga);
-        await DecidirAsync(banca, cadastro, numero: 2);
+        await banca.DecidirAsync(cadastro, numero: 2);
         await ConferirRecusasDepoisDaNovaVotacaoAsync(banca, cadastro, antiga);
     }
 
@@ -143,19 +143,11 @@ public sealed class DevolucaoDaVotacaoEndpointTests(CascadingFixture fixture)
     private static async Task<CadastroEmVotacao> ComParecerAsync(VotacaoPelaRotaDeTeste banca)
     {
         CadastroEmVotacao cadastro = await banca.NovoCadastroAsync();
-        await DecidirAsync(banca, cadastro, numero: 1);
+        await banca.DecidirAsync(cadastro);
         using HttpResponseMessage parecer = await banca.RegistrarParecerAsync(
             banca.Presidencia, cadastro, await VotacaoPelaRotaDeTeste.ETagAsync(banca.Presidencia, cadastro));
         parecer.StatusCode.Should().Be(HttpStatusCode.Created, await parecer.Content.ReadAsStringAsync());
         return cadastro;
-    }
-
-    private static async Task DecidirAsync(VotacaoPelaRotaDeTeste banca, CadastroEmVotacao cadastro, int numero)
-    {
-        await banca.VotarComSucessoAsync(banca.Integrante, cadastro, numero);
-        await banca.VotarComSucessoAsync(banca.Presidencia, cadastro, numero);
-        using HttpResponseMessage encerramento = await banca.EncerrarAsync(banca.Presidencia, cadastro, numero);
-        encerramento.StatusCode.Should().Be(HttpStatusCode.Created, await encerramento.Content.ReadAsStringAsync());
     }
 
     private static async Task<HttpResponseMessage> DevolverAsync(VotacaoPelaRotaDeTeste banca, CadastroEmVotacao cadastro) =>

@@ -37,12 +37,28 @@ internal sealed class VotacaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDe
     internal LeituraPelaRotaDeTeste Vice { get; private set; } = null!;
     internal Guid MotivoDesfavoravel { get; private set; }
 
+    /// <summary>A banca do edital ao lado da qual a unidade cadastrou a da votação; só se preenche na votação em banca cadastrada.</summary>
+    internal CenarioDeCadastrosDaBanca BancaDoEdital { get; private set; } = null!;
+
     private UniPlusDbContext Banco => cadastros.Designacoes.Contexto;
 
-    internal static async Task<VotacaoPelaRotaDeTeste> CriarAsync(CascadingFixture fixture, RegraDeDeliberacao? regra = null)
+    internal static async Task<VotacaoPelaRotaDeTeste> CriarAsync(CascadingFixture fixture, RegraDeDeliberacao? regra = null) =>
+        await ComTitularesAsync(fixture, await NovosCadastrosAsync(fixture, regra));
+
+    /// <summary>A mesma banca de três titulares, mas cadastrada pela unidade: ninguém dela é designado à banca do edital.</summary>
+    internal static async Task<VotacaoPelaRotaDeTeste> CriarNaBancaCadastradaAsync(CascadingFixture fixture)
     {
-        CenarioDeCadastrosDaBanca cadastros = await CenarioDeCadastrosDaBanca.CriarComVotacaoAsync(
-            () => AssuncaoPelaRotaDeTeste.CriarContexto(fixture), regra);
+        CenarioDeCadastrosDaBanca doEdital = await NovosCadastrosAsync(fixture, regra: null);
+        VotacaoPelaRotaDeTeste votacao = await ComTitularesAsync(fixture, await doEdital.NaBancaCadastradaAsync());
+        votacao.BancaDoEdital = doEdital;
+        return votacao;
+    }
+
+    private static Task<CenarioDeCadastrosDaBanca> NovosCadastrosAsync(CascadingFixture fixture, RegraDeDeliberacao? regra) =>
+        CenarioDeCadastrosDaBanca.CriarComVotacaoAsync(() => AssuncaoPelaRotaDeTeste.CriarContexto(fixture), regra);
+
+    private static async Task<VotacaoPelaRotaDeTeste> ComTitularesAsync(CascadingFixture fixture, CenarioDeCadastrosDaBanca cadastros)
+    {
         VotacaoPelaRotaDeTeste votacao = new(fixture, cadastros);
         votacao.Integrante = await votacao.TitularAsync(FuncaoNaBanca.Integrante);
         votacao.Presidencia = await votacao.TitularAsync(FuncaoNaBanca.Presidencia);
@@ -82,6 +98,15 @@ internal sealed class VotacaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDe
 
     internal Task<HttpResponseMessage> EncerrarAsync(LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, int numero = 1) =>
         EnviarAsync(quem, cadastro, "encerramentos", new { numeroDaVotacao = numero }, etag: null, chave: null);
+
+    /// <summary>A integrante e a presidência votam, e a presidência encerra a votação.</summary>
+    internal async Task DecidirAsync(CadastroEmVotacao cadastro, int numero = 1)
+    {
+        await VotarComSucessoAsync(Integrante, cadastro, numero);
+        await VotarComSucessoAsync(Presidencia, cadastro, numero);
+        using HttpResponseMessage encerramento = await EncerrarAsync(Presidencia, cadastro, numero);
+        encerramento.StatusCode.Should().Be(HttpStatusCode.Created, await encerramento.Content.ReadAsStringAsync());
+    }
 
     internal Task<HttpResponseMessage> RegistrarParecerAsync(
         LeituraPelaRotaDeTeste quem, CadastroEmVotacao cadastro, string? etag, int numero = 1) =>

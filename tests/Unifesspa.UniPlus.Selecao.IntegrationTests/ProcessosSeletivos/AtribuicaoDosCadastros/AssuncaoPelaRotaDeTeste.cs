@@ -20,9 +20,10 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>A banca com cadastros e uma pessoa que tenta assumi-los ou atribuí-los pela API, com a permissão e a designação que o teste lhe dá.</summary>
-internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDeCadastrosDaBanca cenario) : IAsyncDisposable
+internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioDeCadastrosDaBanca cenario, string? conta = null)
+    : IAsyncDisposable
 {
-    internal string Conta { get; } = $"avaliadora.ficticia.{Guid.NewGuid():N}";
+    internal string Conta { get; } = conta ?? $"avaliadora.ficticia.{Guid.NewGuid():N}";
     internal CenarioDeCadastrosDaBanca Cenario => cenario;
 
     internal static async Task<AssuncaoPelaRotaDeTeste> CriarAsync(
