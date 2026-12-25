@@ -65,6 +65,7 @@ internal static class ExcecoesDeAcessoDasAcoes
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaFase))] = typeof(ObterComposicaoDaBancaQuery),
         [Acao(typeof(DesignacoesDaBancaController), nameof(DesignacoesDaBancaController.ObterNaEtapa))] = typeof(ObterComposicaoDaBancaQuery),
         [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.Listar))] = typeof(ListarAnalisesComBancasQuery),
+        [Acao(typeof(AnalisesComBancasDoProcessoController), nameof(AnalisesComBancasDoProcessoController.Listar))] = typeof(ListarAnalisesComBancasDoProcessoQuery),
         [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.ObterNaFase))] = typeof(ObterFormaDeEncaminhamentoQuery),
         [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.ObterNaEtapa))] = typeof(ObterFormaDeEncaminhamentoQuery),
         [Acao(typeof(FormasDeEncaminhamentoController), nameof(FormasDeEncaminhamentoController.DefinirNaFase))] = typeof(DefinirFormaDeEncaminhamentoCommand),

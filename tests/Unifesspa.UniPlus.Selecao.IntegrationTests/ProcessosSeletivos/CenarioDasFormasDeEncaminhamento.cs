@@ -73,6 +73,8 @@ internal sealed class CenarioDasFormasDeEncaminhamento(CascadingFixture fixture,
 
     internal string RotaDaLista => $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{FaseId}/analises-com-bancas";
 
+    internal string RotaDasAnalisesDoProcesso => $"/api/selecao/processos-seletivos/{ProcessoId}/analises-com-bancas";
+
     internal string RotaDaFormaDaEtapa =>
         $"/api/selecao/processos-seletivos/{ProcessoId}/fases/{FaseId}/etapas/{DaEtapa.EtapaId}/bancas/{DaEtapa.BancaId}/forma-de-encaminhamento";
 
