@@ -155,7 +155,7 @@ internal static class DocumentosDaConvocacaoPelaBordaDeTeste
             (e.TryGetProperty("field", out JsonElement campo) ? campo.GetString() : null, e.GetProperty("code").GetString()!))
         : [(null, corpo.GetProperty("code").GetString()!)];
 
-    private static object Pessoa(string id, string parentesco, string nascimento) => new
+    internal static object Pessoa(string id, string parentesco, string nascimento) => new
     {
         id,
         respostas = new Dictionary<string, string>

@@ -161,10 +161,9 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     /// <summary>Os códigos das recusas do pedido inteiro, na ordem em que saem.</summary>
     internal async Task<IReadOnlyList<string>> RecusasAsync()
     {
-        IEnderecoNoAcervoPublico acervo = Substitute.For<IEnderecoNoAcervoPublico>();
         Result<FormularioDaConvocacaoDto> salvo = await SalvarRascunhoDaConvocacaoCommandHandler.Handle(
             new(ProcessoId, new(ConvocacaoPedida, FormularioPedido), Recebido, Precondicao),
-            Processos, Acesso(), Salvamento(), new(Preenchimentos, _registro, acervo, SemArquivos(), Comprovantes, Avaliacao()), _usuario, CancellationToken.None);
+            Processos, Acesso(), Salvamento(), Abertura(), _usuario, CancellationToken.None);
         return [.. salvo.Errors.Select(static e => e.Error.Code)];
     }
 
@@ -175,6 +174,21 @@ internal sealed class CenarioDoRascunhoDaConvocacao
             ProcessoId, new(ConvocacaoPedida, FormularioPedido), _usuario, CancellationToken.None);
         return await Salvamento().SalvarAsync(pedido.Value!, Recebido, Precondicao, _usuario, CancellationToken.None);
     }
+
+    /// <summary>O formulário da chamada aberto pela candidata, com o que está guardado.</summary>
+    internal async Task<Result<FormularioDaConvocacaoDto>> AbrirAsync() =>
+        await Abertura().AbrirAsync(await FormularioDaChamadaAsync(), CancellationToken.None);
+
+    /// <summary>Os documentos que o corpo recebido pede, consultados sem guardar.</summary>
+    internal async Task<Result<DocumentosDaInscricaoDto>> AvaliarNaTelaAsync() =>
+        await new PreviaDoFormularioDaConvocacao(Preenchimentos, Substitute.For<IEnderecoNoAcervoPublico>(), SemArquivos(), Avaliacao())
+            .AvaliarAsync(await FormularioDaChamadaAsync(), new(Recebido.Respostas, Recebido.Grupos), CancellationToken.None);
+
+    private async Task<FormularioDeUmaConvocacao> FormularioDaChamadaAsync() => (await Acesso().ObterFormularioAsync(
+        ProcessoId, new(ConvocacaoId, Formulario), _usuario, CancellationToken.None)).Value!;
+
+    private AberturaDoFormularioDaConvocacao Abertura() =>
+        new(Preenchimentos, _registro, Substitute.For<IEnderecoNoAcervoPublico>(), SemArquivos(), Comprovantes, Avaliacao());
 
     internal Task<Result<IReadOnlyList<ConvocacaoDaInscricaoDto>>> ListarAsync() => ListarConvocacoesDaInscricaoQueryHandler.Handle(
         new(ProcessoId), Acesso(), Resumos(SemCorrecoes(), Substitute.For<IDocumentoDaInscricaoRepository>()), _usuario,

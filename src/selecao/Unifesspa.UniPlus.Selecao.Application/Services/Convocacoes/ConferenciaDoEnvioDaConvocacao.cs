@@ -56,7 +56,7 @@ public sealed class ConferenciaDoEnvioDaConvocacao(
         PreenchimentoAbertoDaConvocacao aberto = envio.Aberto;
         ArquivosLidosDaConvocacao lidos = await arquivos.CarregarNoInstanteAsync(aberto.Pedido, aberto.Envio, cancellationToken).ConfigureAwait(false);
         Result<AvaliacaoDaConvocacao> avaliacao = await avaliacaoDoFormulario.AvaliarAsync(
-            aberto.Contexto, aberto.Pedido, envio.ParaAvaliar(lidos.Arquivos), cancellationToken).ConfigureAwait(false);
+            aberto.Contexto, aberto.Pedido, envio.ParaAvaliar(lidos.Arquivos), lidos.Envio, cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Interrompido(aberto, [.. envio.Respostas.Recusas, .. avaliacao.Errors])
             : await ConcluirAsync(envio, lidos, avaliacao.Value!.Resultado, cancellationToken).ConfigureAwait(false);

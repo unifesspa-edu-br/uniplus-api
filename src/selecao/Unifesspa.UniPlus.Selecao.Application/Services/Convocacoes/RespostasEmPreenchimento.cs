@@ -11,9 +11,6 @@ internal sealed record RespostasEmPreenchimento(
     IReadOnlyDictionary<string, JsonElement> Respostas,
     Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> Grupos)
 {
-    /// <summary>Quando se guardam as respostas; nulo em quem só lê ou só avalia, e aí o limite de data que depende do dia não se confere.</summary>
-    public EnvioDasRespostas? Envio { get; init; }
-
     /// <summary>Os documentos verificados que já atendem exigências; vazio em quem avalia sem ler os arquivos.</summary>
     public IReadOnlyDictionary<Guid, IReadOnlyList<ApresentacaoDocumento>> Apresentacoes { get; init; } =
         EntradaDaAvaliacaoDaInscricao.SemApresentacoes;

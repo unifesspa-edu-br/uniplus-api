@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 /// <param name="ConvocacaoId">A convocação.</param>
 /// <param name="FormularioCodigo">O formulário.</param>
 /// <param name="Situacao">Rascunho ou enviado.</param>
-/// <param name="EnviadoEm">O instante do envio; nulo no rascunho.</param>
+/// <param name="EnviadoEm">O instante do primeiro envio; nulo no rascunho.</param>
 public sealed record SituacaoDoPreenchimentoDaConvocacao(
     Guid ConvocacaoId, string FormularioCodigo, SituacaoDoPreenchimento Situacao, DateTimeOffset? EnviadoEm)
 {

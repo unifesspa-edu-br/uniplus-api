@@ -63,7 +63,7 @@ public sealed class ArquivoEnviadoNaConvocacao(
     private async Task<Result<ArquivoDoFormulario>> ReivindicarAsync(
         ArquivoDoFormulario doFormulario, string etag, CancellationToken cancellationToken)
     {
-        DomainError? doArquivo = ConfirmacaoDoEnvioDeDocumento.ConferirArquivo(doFormulario.Arquivo, etag, doFormulario.Lidos.Instante);
+        DomainError? doArquivo = ConfirmacaoDoEnvioDeDocumento.ConferirArquivo(doFormulario.Arquivo, etag, doFormulario.Lidos.Envio.Instante);
         FieldError[] recusas =
             [.. doFormulario.Lidos.Preenchimento.RecusasDoMomento(), .. doArquivo is null ? [] : new[] { new FieldError(null, doArquivo) }];
         if (recusas.Length > 0)
@@ -71,7 +71,7 @@ public sealed class ArquivoEnviadoNaConvocacao(
             return Result<ArquivoDoFormulario>.ValidationFailure(recusas);
         }
         Result<ArquivoDaApresentacao> reivindicado = await confirmacao.ReivindicarAsync(
-            doFormulario.Inscricao, doFormulario.Arquivo, etag, doFormulario.Lidos.Instante, cancellationToken).ConfigureAwait(false);
+            doFormulario.Inscricao, doFormulario.Arquivo, etag, doFormulario.Lidos.Envio.Instante, cancellationToken).ConfigureAwait(false);
         return reivindicado.IsSuccess
             ? Result<ArquivoDoFormulario>.Success(doFormulario)
             : Result<ArquivoDoFormulario>.Failure(reivindicado.Error!);

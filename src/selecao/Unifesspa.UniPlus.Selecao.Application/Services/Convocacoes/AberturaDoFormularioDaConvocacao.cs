@@ -45,7 +45,7 @@ public sealed class AberturaDoFormularioDaConvocacao(
             Apresentacoes = lidos.Arquivos.ApresentacoesVerificadas(),
         };
         Result<AvaliacaoDaConvocacao> avaliacao = await avaliacaoDoFormulario
-            .AvaliarAsync(pedido, emPreenchimento, cancellationToken).ConfigureAwait(false);
+            .AvaliarAsync(pedido, emPreenchimento, lidos.Envio, cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<FormularioDaConvocacaoDto>.Failure(avaliacao.Error!)
             : Montar(pedido, guardado, avaliacao.Value!, lidos.Arquivos,
@@ -59,7 +59,7 @@ public sealed class AberturaDoFormularioDaConvocacao(
             lidos.Preenchimento.Situacoes,
             await comprovantes.ContarComprovantesDasConvocacoesAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false),
             lidos.Arquivos.FormulariosComArquivoAlterado());
-        return ResumoDoFormularioDaConvocacao.De(pedido.Convocacao.Convocacao.Id, pedido.Pedido, envios, lidos.Instante);
+        return ResumoDoFormularioDaConvocacao.De(pedido.Convocacao.Convocacao.Id, pedido.Pedido, envios, lidos.Envio.Instante);
     }
 
     private Result<FormularioDaConvocacaoDto> Montar(

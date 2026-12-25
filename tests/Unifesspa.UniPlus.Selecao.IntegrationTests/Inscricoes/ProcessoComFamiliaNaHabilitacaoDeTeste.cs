@@ -15,7 +15,7 @@ using static ProcessoComHabilitacaoDeTeste;
 /// <summary>
 /// O processo com habilitação em que a família informada decide os documentos, com as condições do edital do PSR 2027: a
 /// candidata entrega os próprios RG e CPF uma vez; o menor sob responsabilidade dela, a certidão ou a identidade com o CPF; e
-/// os demais membros, a identidade (RG ou CIN) e o CPF.
+/// os demais membros, a identidade (RG ou CIN) e o CPF. O nascimento de cada um vai até o dia do envio.
 /// </summary>
 internal static class ProcessoComFamiliaNaHabilitacaoDeTeste
 {
@@ -56,7 +56,8 @@ internal static class ProcessoComFamiliaNaHabilitacaoDeTeste
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ExibidoQuando(ExibicaoDeTeste.Quando(DadoDaModalidadeDaConvocacao, Operador.AlgumDe, BaixaRenda))
         .ComCampos(
-            Campo(DadoColetadoDeTeste.Coletando(IdadeDoMembro.Nascimento, 0).ComRotulo("Data de nascimento").DoTipo(TipoDeCampo.Data)),
+            Campo(DadoColetadoDeTeste.Coletando(IdadeDoMembro.Nascimento, 0).ComRotulo("Data de nascimento").DoTipo(TipoDeCampo.Data)
+                .ComRestricoes(new FaixaDeData(minima: null, LimiteDeData.NoEnvio(anos: 0, dias: 0)))),
             Campo(DadoColetadoDeTeste.Coletando(Parentesco, 1).ComRotulo("Parentesco").DeTexto("LIVRE")))
         .Construir();
 

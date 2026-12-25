@@ -33,18 +33,23 @@ public sealed class AvaliacaoDoFormularioDaConvocacao(
         pedido.Convocacao.Versao.Lida, pedido.Convocacao.Convocacao.GrupoDeVagasDeOrigem.OfertaCursoId, null, [pedido.Pedido.Formulario]);
 
     /// <summary>Lê o que os formulários anteriores guardaram e avalia as respostas em preenchimento diante disso.</summary>
+    /// <param name="pedido">O formulário da convocação.</param>
+    /// <param name="preenchimento">As respostas a avaliar.</param>
+    /// <param name="envio">O instante da leitura, do rascunho ou do envio, de cujo dia dependem os limites de data.</param>
+    /// <param name="cancellationToken">O cancelamento.</param>
     internal async Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(
-        FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento, CancellationToken cancellationToken)
+        FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento, EnvioDasRespostas envio, CancellationToken cancellationToken)
     {
         Result<ContextoDaVersaoFixada> contexto = Contexto(pedido);
         return contexto.IsFailure
             ? Result<AvaliacaoDaConvocacao>.Failure(contexto.Error!)
-            : await AvaliarAsync(contexto.Value!, pedido, preenchimento, cancellationToken).ConfigureAwait(false);
+            : await AvaliarAsync(contexto.Value!, pedido, preenchimento, envio, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>A mesma avaliação, com o contexto já lido. O dia do preenchimento, quando há, decide os limites de data.</summary>
+    /// <summary>A mesma avaliação, com o contexto já lido.</summary>
     internal async Task<Result<AvaliacaoDaConvocacao>> AvaliarAsync(
-        ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento, CancellationToken cancellationToken)
+        ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento, EnvioDasRespostas envio,
+        CancellationToken cancellationToken)
     {
         Result<IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado>> datas = await DatasDaInscricaoAsync(contexto, pedido, cancellationToken).ConfigureAwait(false);
         if (datas.IsFailure) return Result<AvaliacaoDaConvocacao>.Failure(datas.Error!);
@@ -52,7 +57,7 @@ public sealed class AvaliacaoDoFormularioDaConvocacao(
         RespostasDosFormulariosAnteriores anteriores = await RespostasDosFormulariosAnteriores
             .LerAsync(pedido, preenchimentos, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> resultado = AvaliacaoDaInscricaoPorOpcao.Avaliar(
-            contexto, Entrada(contexto, pedido, preenchimento, (anteriores, Conhecidos(pedido, datas.Value!))));
+            contexto, Entrada(contexto, pedido, preenchimento, (anteriores, Conhecidos(pedido, datas.Value!), envio)));
         return resultado.IsFailure
             ? Result<AvaliacaoDaConvocacao>.Failure(resultado.Error!)
             : Result<AvaliacaoDaConvocacao>.Success(new AvaliacaoDaConvocacao(contexto, resultado.Value!));
@@ -73,7 +78,7 @@ public sealed class AvaliacaoDoFormularioDaConvocacao(
 
     private static EntradaDaAvaliacaoDaInscricao Entrada(
         ContextoDaVersaoFixada contexto, FormularioDeUmaConvocacao pedido, RespostasEmPreenchimento preenchimento,
-        (RespostasDosFormulariosAnteriores Anteriores, Dictionary<string, DadoResolvido> Conhecidos) lidos)
+        (RespostasDosFormulariosAnteriores Anteriores, Dictionary<string, DadoResolvido> Conhecidos, EnvioDasRespostas Envio) lidos)
     {
         RespostasDosFormulariosAnteriores anteriores = lidos.Anteriores;
         FormularioDaInscricao enviado = pedido.Inscricao.Formulario;
@@ -86,7 +91,7 @@ public sealed class AvaliacaoDoFormularioDaConvocacao(
                 Somados(daInscricao.Grupos, dosAnteriores.Grupos, preenchimento.Grupos),
                 lidos.Conhecidos,
                 PaginasConcluidas(contexto, pedido, preenchimento, anteriores),
-                preenchimento.Envio,
+                lidos.Envio,
                 preenchimento.Apresentacoes));
     }
 

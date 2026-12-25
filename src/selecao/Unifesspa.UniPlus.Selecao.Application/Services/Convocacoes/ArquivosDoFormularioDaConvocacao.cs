@@ -34,6 +34,6 @@ public sealed class ArquivosDoFormularioDaConvocacao(
         IPermissaoParaAlterarArquivos permissao = await preenchimento.PermissaoAsync(cancellationToken).ConfigureAwait(false);
         ArquivosDaInscricao arquivos = await enviados.CarregarDaConvocacaoAsync(
             pedido.Inscricao.Id, preenchimento.Correcoes, permissao, cancellationToken).ConfigureAwait(false);
-        return new(arquivos, preenchimento, envio.Instante);
+        return new(arquivos, preenchimento, envio);
     }
 }
