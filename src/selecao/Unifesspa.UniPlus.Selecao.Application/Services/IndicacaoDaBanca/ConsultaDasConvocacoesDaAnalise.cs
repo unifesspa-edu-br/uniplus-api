@@ -32,7 +32,6 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
             ResumoDosConvocadosDaAnalise.EhBiopsicossocial(chamadas.Value!), cancellationToken).ConfigureAwait(false);
     }
 
-    // A deficiência se confere antes do nome: a busca decifra o de menos pessoas.
     private async Task<Result<IReadOnlyList<ConvocacaoNaAnalise>>> LinhasDoPedidoAsync(ListarConvocacoesDaAnaliseQuery query,
         PedidoDasConvocacoesDaAnalise pedido, IReadOnlyList<AnaliseNaChamada> chamadas, CancellationToken cancellationToken)
     {
@@ -45,40 +44,9 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
             if (registro.IsFailure) return Result<IReadOnlyList<ConvocacaoNaAnalise>>.Failure(registro.Error!);
         }
 
-        linhas = await ComADeficienciaAsync(linhas, pedido.TipoDeDeficiencia, cancellationToken).ConfigureAwait(false);
-        return Result<IReadOnlyList<ConvocacaoNaAnalise>>.Success(await QueCasamComABuscaAsync(
-            query.Fase.ProcessoSeletivoId, linhas, pedido.Busca, cancellationToken).ConfigureAwait(false));
+        return Result<IReadOnlyList<ConvocacaoNaAnalise>>.Success(await ProcuraNasConvocacoes.ProcurarAsync(
+            dados, linhas, pedido.TipoDeDeficiencia, pedido.Busca, cancellationToken).ConfigureAwait(false));
     }
-
-    private async Task<IReadOnlyList<ConvocacaoNaAnalise>> ComADeficienciaAsync(
-        IReadOnlyList<ConvocacaoNaAnalise> linhas, string? tipo, CancellationToken cancellationToken)
-    {
-        if (tipo is null) return linhas;
-        IReadOnlyDictionary<Guid, IReadOnlyList<TipoDeDeficienciaNaAnaliseDto>> deficiencias = await dados
-            .DeficienciasAsync([.. linhas.Select(static linha => linha.NaVersao)], cancellationToken).ConfigureAwait(false);
-        return [.. linhas.Where(linha => deficiencias[linha.IdDaLinha]
-            .Any(informada => string.Equals(informada.Codigo, tipo, StringComparison.Ordinal)))];
-    }
-
-    // Com algarismo no texto, procura no número da inscrição e não lê nome.
-    private async Task<IReadOnlyList<ConvocacaoNaAnalise>> QueCasamComABuscaAsync(Guid processoId,
-        IReadOnlyList<ConvocacaoNaAnalise> linhas, TermoDaBuscaNosCadastros? termo, CancellationToken cancellationToken)
-    {
-        if (termo is null) return linhas;
-        Guid[] inscricoes = Inscricoes(linhas);
-        if (termo.TrechoDoNumero is { } trecho)
-        {
-            IReadOnlyDictionary<Guid, string> numeros = await dados.NumerosAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
-            return Casando(linhas, numeros, numero => FormaParaComparacao.De(numero).Contains(trecho, StringComparison.Ordinal));
-        }
-
-        IReadOnlyDictionary<Guid, string> nomes = await dados.NomesAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
-        return Casando(linhas, nomes, termo.ApareceNoNome);
-    }
-
-    private static ConvocacaoNaAnalise[] Casando(
-        IReadOnlyList<ConvocacaoNaAnalise> linhas, IReadOnlyDictionary<Guid, string> daInscricao, Func<string, bool> casa) =>
-        [.. linhas.Where(linha => daInscricao.TryGetValue(linha.Convocado.Convocacao.InscricaoId, out string? texto) && casa(texto))];
 
     /// <summary>Lê as mesmas situações da relação, sem ler quem é cada pessoa e sem registro por inscrição.</summary>
     internal async Task<Result<ResumoDasConvocacoesDaAnaliseDto>> ResumirAsync(
@@ -121,7 +89,7 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
         PaginaEmMemoria<ConvocacaoNaAnalise> pagina, bool biopsicossocial, CancellationToken cancellationToken)
     {
         Result registro = await AcessoAIndicacaoDeBanca.RegistrarExibidasAsync(
-            exibidas, query.Fase, query.Filtros.AnaliseId!.Value, Inscricoes(pagina.Itens), cancellationToken).ConfigureAwait(false);
+            exibidas, query.Fase, query.Filtros.AnaliseId!.Value, ProcuraNasConvocacoes.Inscricoes(pagina.Itens), cancellationToken).ConfigureAwait(false);
         if (registro.IsFailure) return Result<PaginaDeConvocacoesDaAnalise>.Failure(registro.Error!);
         IReadOnlyList<ConvocacaoDaAnaliseDto> itens = await LinhasAsync(
             query.Fase.ProcessoSeletivoId, pagina.Itens, biopsicossocial, cancellationToken).ConfigureAwait(false);
@@ -129,13 +97,10 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
             new(itens, pagina.Anterior, pagina.Proximo, query.IncluirTotal ? pagina.Total : null));
     }
 
-    private static Guid[] Inscricoes(IReadOnlyList<ConvocacaoNaAnalise> linhas) =>
-        [.. linhas.Select(static linha => linha.Convocado.Convocacao.InscricaoId).Distinct()];
-
     private async Task<IReadOnlyList<ConvocacaoDaAnaliseDto>> LinhasAsync(Guid processoId,
         IReadOnlyList<ConvocacaoNaAnalise> daPagina, bool biopsicossocial, CancellationToken cancellationToken)
     {
-        Guid[] inscricoes = Inscricoes(daPagina);
+        Guid[] inscricoes = ProcuraNasConvocacoes.Inscricoes(daPagina);
         IReadOnlyDictionary<Guid, string> numeros = await dados.NumerosAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, string> nomes = await dados.NomesAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, IReadOnlyList<TipoDeDeficienciaNaAnaliseDto>>? deficiencias = !biopsicossocial ? null
