@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Queries.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -41,17 +43,30 @@ internal static class ProjecaoDoCadastroDasBancas
     private static BancaDaAnaliseDto Banca(BancaDaAnalise banca, int numero, SituacaoDaBancaAgora agora, Guid? origem, CadastroNaRevisao? lido) =>
         new(banca.Id, numero, agora.Pronta, Integrantes(agora))
         {
+            RegraDeDeliberacao = ProjecaoDaRegraDeDeliberacao.De(banca.RegraDeDeliberacao),
+            ConsequenciaDaAusencia = Consequencia(banca.ConsequenciaDaAusencia),
+            EncerraRecursoNaPrimeiraInstancia = banca.Tipo.EncerraRecursoNaPrimeiraInstancia,
+            ImpedeQuemAvaliouDeJulgarORecurso = banca.ImpedeQuemAvaliouDeJulgarORecurso,
             Nome = lido?.Cadastro.Nome,
             Local = lido?.Cadastro.Local,
             LocalDoEdital = banca.Sessao?.Local,
-            PeriodosDeTrabalho = [.. (lido?.Cadastro.PeriodosDeTrabalho ?? [])
-                .Select(static periodo => new PeriodoDeTrabalhoDaBancaDto(periodo.NumeroDaChamada, periodo.IniciaEm, periodo.TerminaEm))],
-            Situacao = CodigoComRotulo<SituacaoDoFuncionamentoDaBanca>.De(lido?.Cadastro.EstaEncerrada() == true
-                ? SituacaoDoFuncionamentoDaBanca.Encerrada
-                : SituacaoDoFuncionamentoDaBanca.EmFuncionamento),
+            PeriodosDeTrabalho = PeriodosDeTrabalho(lido),
+            Situacao = Situacao(lido),
             BancaDeOrigemId = origem,
             Etag = (lido?.Revisao ?? RevisaoDoRegistro.SemRegistro).ETag,
         };
+
+    private static CodigoComRotulo<ConsequenciaDoDescumprimento>? Consequencia(ConsequenciaDoDescumprimento? declarada) =>
+        declarada is { } consequencia ? CodigoComRotulo<ConsequenciaDoDescumprimento>.De(consequencia) : null;
+
+    private static IReadOnlyList<PeriodoDeTrabalhoDaBancaDto> PeriodosDeTrabalho(CadastroNaRevisao? lido) =>
+        [.. (lido?.Cadastro.PeriodosDeTrabalho ?? [])
+            .Select(static periodo => new PeriodoDeTrabalhoDaBancaDto(periodo.NumeroDaChamada, periodo.IniciaEm, periodo.TerminaEm))];
+
+    private static CodigoComRotulo<SituacaoDoFuncionamentoDaBanca> Situacao(CadastroNaRevisao? lido) =>
+        CodigoComRotulo<SituacaoDoFuncionamentoDaBanca>.De(lido?.Cadastro.EstaEncerrada() == true
+            ? SituacaoDoFuncionamentoDaBanca.Encerrada
+            : SituacaoDoFuncionamentoDaBanca.EmFuncionamento);
 
     private static IReadOnlyList<IntegranteDaBancaDto> Integrantes(SituacaoDaBancaAgora agora) =>
         [.. agora.Integrantes.Select(static integrante => new IntegranteDaBancaDto(

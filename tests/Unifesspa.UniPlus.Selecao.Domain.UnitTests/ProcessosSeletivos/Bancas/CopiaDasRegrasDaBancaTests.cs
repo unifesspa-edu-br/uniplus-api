@@ -32,11 +32,13 @@ public sealed class CopiaDasRegrasDaBancaTests
     {
         Guid id = Guid.CreateVersion7();
         CategoriaJulgada categoria = CategoriaJulgada.Criar(Guid.CreateVersion7(), "RENDA", "Renda");
-        BancaRequerida origem = BancasDeTeste.DaFase(TipoDeBanca.AnaliseDocumental, ChaveLocal.Criar("renda").Value, exige: false, [categoria]);
+        BancaRequerida origem = BancaRequerida.Criar(ChaveLocal.Criar("renda").Value, TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.AnaliseDocumental),
+            [categoria], BancasDeTeste.Regra(), consequenciaDaAusencia: ConsequenciaDoDescumprimento.EliminaDoProcesso);
 
         BancaRequerida copia = origem.ComAsMesmasRegras(id);
 
-        (copia.Id, copia.Chave, copia.Tipo, copia.RegraDeDeliberacao).Should().Be((id, origem.Chave, origem.Tipo, origem.RegraDeDeliberacao));
+        (copia.Id, copia.Chave, copia.Tipo, copia.RegraDeDeliberacao, copia.ConsequenciaDaAusencia)
+            .Should().Be((id, origem.Chave, origem.Tipo, origem.RegraDeDeliberacao, ConsequenciaDoDescumprimento.EliminaDoProcesso));
         copia.CandidatosAtendidos.Should().ContainSingle().Which.Should().NotBeSameAs(categoria)
             .And.BeEquivalentTo(new { categoria.CategoriaDocumentoOrigemId, categoria.Codigo, categoria.Nome });
         origem.CandidatosAtendidos.Should().Equal(categoria);

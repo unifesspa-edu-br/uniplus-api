@@ -42,6 +42,11 @@ public sealed class VagasDeclaradas
     public IReadOnlyList<string> ModalidadesOferecidas =>
         [.. DistribuicaoVagas.SelectMany(static oferta => oferta.Modalidades).Select(static modalidade => modalidade.Codigo).Distinct(StringComparer.Ordinal)];
 
+    /// <summary>O nome da modalidade na primeira oferta que a tem ou, quando nenhuma a tem, o próprio código.</summary>
+    public string NomeDaModalidade(string codigo) =>
+        DistribuicaoVagas.SelectMany(static oferta => oferta.Modalidades)
+            .FirstOrDefault(modalidade => string.Equals(modalidade.Codigo, codigo, StringComparison.Ordinal))?.Nome ?? codigo;
+
     /// <summary>Alguma oferta declara vagas: o processo tem resultado a produzir.</summary>
     public bool HaVagasOfertadas => DistribuicaoVagas.Any(static oferta => oferta.VagasOfertadasBase > 0);
 }

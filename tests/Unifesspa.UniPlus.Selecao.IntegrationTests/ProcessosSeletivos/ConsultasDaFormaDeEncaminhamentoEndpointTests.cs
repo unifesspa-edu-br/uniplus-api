@@ -8,6 +8,7 @@ using AwesomeAssertions;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>As análises da fase e o modo de distribuição das pessoas de cada uma, lidos pelas rotas no host real.</summary>
 [Collection(CascadingCollection.Name)]
@@ -29,6 +30,40 @@ public sealed class ConsultasDaFormaDeEncaminhamentoEndpointTests(CascadingFixtu
         lista.GetProperty("analises").EnumerateArray().Select(static item => item.GetProperty("bancaDeclaradaId").GetGuid())
             .Should().NotContain(cenario.SegundaDocumental);
         ConferirAnaliseSemDefinicao(Documental(lista, cenario), cenario);
+    }
+
+    [Fact(DisplayName = "Quem só consulta as bancas na unidade recebe as regras do edital, com os campos nulos presentes")]
+    public async Task Listar_SoComConsultaDasBancas_TrazAsRegrasDoEdital()
+    {
+        using HttpClient cliente = fixture.Factory.CreateClient();
+        CenarioDasFormasDeEncaminhamento cenario = await CenarioDasFormasDeEncaminhamento.CriarAsync(fixture, cliente);
+        string conta = await cenario.ContaComAsync(PermissaoSelecao.BancasConsultar);
+
+        using HttpResponseMessage resposta = await cenario.ConsultarAsync(cenario.RotaDaLista, conta);
+
+        JsonElement analise = Documental(await CorpoAsync(resposta), cenario);
+        ConferirRegrasDaAnalise(analise);
+        analise.GetProperty("bancas").EnumerateArray().ToList().ForEach(ConferirRegrasDaBanca);
+    }
+
+    private static void ConferirRegrasDaAnalise(JsonElement analise)
+    {
+        analise.GetProperty("modalidadesAtendidas").EnumerateArray()
+            .Select(static item => (item.GetProperty("codigo").GetString(), item.GetProperty("nome").GetString()))
+            .Should().Equal(("AC", ModalidadesNoCadastroDeTeste.NomeDe("AC")));
+        analise.GetProperty("atendeTodasAsModalidades").GetBoolean().Should().BeTrue();
+        analise.GetProperty("faseOrganizadaEmChamadas").GetBoolean().Should().BeTrue();
+        analise.GetProperty("categorias").GetArrayLength().Should().Be(0);
+        analise.GetProperty("regraDeRecursoDaFase").GetProperty("prazoValor").GetDecimal().Should().Be(2m);
+        analise.GetProperty("regrasDeRecursoDaEtapa").GetArrayLength().Should().Be(0);
+    }
+
+    private static void ConferirRegrasDaBanca(JsonElement banca)
+    {
+        banca.GetProperty("regraDeDeliberacao").GetProperty("integrantes").GetInt32().Should().Be(3);
+        banca.GetProperty("consequenciaDaAusencia").ValueKind.Should().Be(JsonValueKind.Null);
+        banca.GetProperty("impedeQuemAvaliouDeJulgarORecurso").ValueKind.Should().Be(JsonValueKind.Null);
+        banca.GetProperty("encerraRecursoNaPrimeiraInstancia").GetBoolean().Should().BeFalse();
     }
 
     private static void ConferirBancasSemIntegrantes(JsonElement analise, CenarioDasFormasDeEncaminhamento cenario)

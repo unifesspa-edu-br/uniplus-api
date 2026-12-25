@@ -22,6 +22,12 @@ internal sealed record FiltroDeModalidades(bool Declarado, IReadOnlyList<string>
 
     internal bool Atende(string codigo) => Declarado && Codigos.Contains(codigo, StringComparer.Ordinal);
 
+    /// <summary>
+    /// Se as modalidades declaradas cobrem todas as que o processo oferta. Falso não quer dizer que a banca atende só algumas: sem
+    /// modalidades declaradas o sistema não restringe quem ela atende, e sem modalidade ofertada não há o que cobrir.
+    /// </summary>
+    internal bool AtendeTodas(IReadOnlyList<string> oferecidas) => oferecidas.Count > 0 && oferecidas.All(Atende);
+
     /// <summary>Se as duas bancas atendem exatamente o mesmo público, caso em que julgam em paralelo.</summary>
     internal bool MesmaCompetencia(FiltroDeModalidades outro)
     {
