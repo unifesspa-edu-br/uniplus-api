@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -65,6 +66,20 @@ public sealed class ResolvedorDoAtoDaAgendaDasBancasTests
             (configuracao.Cronograma.CronogramaFases.Single().Id, configuracao.Avaliacao.Etapas.Single().Id, _banca.Id));
         (banca.PodeAgendar, banca.PodeAbrirLinks).Should().Be((podeAgendar, consulta));
         banca.Nome.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Theory(DisplayName = "A banca aparece com o nome que a unidade deu a ela e, sem nome, com a citação da configuração")]
+    [InlineData("Banca da manhã")]
+    [InlineData(null)]
+    public async Task ConsultarAsync_NomeDaBanca(string? dadoPelaUnidade)
+    {
+        ConfiguracaoPublicada configuracao = Publicar(comForma: true);
+        string citacao = configuracao.Avaliacao.Etapas.Single().Declaracao().Bancas.Declaradas.Single().Citacao;
+        _processos.ListarBancasNoCadastroDaUnidadeAsync(_processoId, Arg.Any<CancellationToken>())
+            .Returns([new BancaNoCadastroDaUnidade(_banca.Id, null, dadoPelaUnidade)]);
+        DecisoesDeAcessoDeTeste acesso = new("servidora", PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
+
+        (await ConsultarAsync(acesso.Verificador)).Value!.Single().Nome.Should().Be(dadoPelaUnidade ?? citacao);
     }
 
     [Fact(DisplayName = "Quem só agenda pela unidade, sem estar na banca nem indicá-la, não vê a banca")]

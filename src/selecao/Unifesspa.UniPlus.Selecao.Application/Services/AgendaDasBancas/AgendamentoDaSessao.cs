@@ -10,7 +10,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Confere e grava uma sessão nova, com os bloqueios já tomados (<see cref="TravasDaAgenda"/>).</summary>
 public sealed class AgendamentoDaSessao(
-    AcessoAAgendaSobTrava acessos, IAgendaDasBancasRepository agenda, LeituraDasRegrasDaChamada chamadas, GravacaoDaAgenda gravacao)
+    AcessoAAgendaSobTrava acessos, IAgendaDasBancasRepository agenda, LeituraDasRegrasDaChamada chamadas, LocalDaSessaoPresencial locais,
+    GravacaoDaAgenda gravacao)
 {
     internal async Task<Result<SessaoDaBancaGravadaDto>> AgendarAsync(
         PedidoDeAgendamento pedido, PessoaDaBanca autora, DateTimeOffset instante, CancellationToken cancellationToken)
@@ -32,8 +33,9 @@ public sealed class AgendamentoDaSessao(
             ? await chamadas.LerAsync(pedido.Banca, cancellationToken).ConfigureAwait(false) : null;
         IReadOnlyList<AvaliacaoNaAgenda>? avaliacoes = pedido is { ChamadaInformada: true, Participantes.QuantidadeAceita: true }
             ? await agenda.ListarAvaliacoesNaAgendaAsync(pedido.Banca, pedido.Participantes.ConvocacaoIds, cancellationToken).ConfigureAwait(false) : null;
-        return SessaoAgendada.ConferirAgendamento(
-            pedido.Banca, pedido.Sessao, pedido.Participantes.Todos, avaliacoes, regras, pedido.Recusas, instante);
+        SessaoPedida sessao = regras is null ? pedido.Sessao : await locais
+            .CompletarAsync(pedido.Sessao, regras.Forma, pedido.Banca, regras.VersaoConfiguracaoId, cancellationToken).ConfigureAwait(false);
+        return SessaoAgendada.ConferirAgendamento(pedido.Banca, sessao, pedido.Participantes.Todos, avaliacoes, regras, pedido.Recusas, instante);
     }
 
     // A sessão nova não disputa com ninguém: a que pode ter mudado é a de onde alguém sai.

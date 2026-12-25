@@ -37,6 +37,45 @@ public sealed class AgendarSessaoDaBancaCommandHandlerTests
         await cenario.Unidade.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Theory(DisplayName = "Presencial: vale o local informado; sem ele, o do cadastro da banca e, sem este, o do edital")]
+    [InlineData(Local, "Bloco do cadastro", Local)]
+    [InlineData(null, "Bloco do cadastro", "Bloco do cadastro")]
+    [InlineData("   ", "Bloco do cadastro", "Bloco do cadastro")]
+    [InlineData(null, null, LocalDoEdital)]
+    public async Task Handle_Presencial_GravaOLocalQueVale(string? informado, string? doCadastro, string gravado)
+    {
+        CenarioDaAgendaDeTeste cenario = new();
+        cenario.CadastrarOLocal(doCadastro);
+        (Func<SessaoAgendada> sessao, _) = Capturar(cenario);
+
+        (await cenario.AgendarAsync(Presencial with { Local = informado }, cenario.NovaPessoa())).IsSuccess.Should().BeTrue();
+
+        sessao().Local.Should().Be(gravado);
+    }
+
+    [Fact(DisplayName = "Banca sem cadastro e pedido sem local: a sessão fica com o local do edital")]
+    public async Task Handle_BancaSemCadastro_GravaOLocalDoEdital()
+    {
+        CenarioDaAgendaDeTeste cenario = new();
+        (Func<SessaoAgendada> sessao, _) = Capturar(cenario);
+
+        (await cenario.AgendarAsync(Presencial with { Local = null }, cenario.NovaPessoa())).IsSuccess.Should().BeTrue();
+
+        sessao().Local.Should().Be(LocalDoEdital);
+    }
+
+    [Fact(DisplayName = "Videoconferência não recebe o local do cadastro")]
+    public async Task Handle_Videoconferencia_FicaSemLocal()
+    {
+        CenarioDaAgendaDeTeste cenario = new("VIDEOCONFERENCIA");
+        cenario.CadastrarOLocal("Bloco do cadastro");
+        (Func<SessaoAgendada> sessao, _) = Capturar(cenario);
+
+        (await cenario.AgendarAsync(Videoconferencia, cenario.NovaPessoa())).IsSuccess.Should().BeTrue();
+
+        sessao().Local.Should().BeNull();
+    }
+
     [Fact]
     public async Task Handle_PessoaDeOutraSessao_CitaAAnteriorEAumentaAVersaoDaOrigem()
     {

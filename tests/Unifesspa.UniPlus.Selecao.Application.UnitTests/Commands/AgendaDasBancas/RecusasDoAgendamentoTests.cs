@@ -115,7 +115,7 @@ public sealed class RecusasDoAgendamentoTests
         CenarioDaAgendaDeTeste cenario = new();
         (SessaoAgendada origem, ParticipantePedido pessoa) = cenario.NovaSessao();
 
-        await cenario.AgendarAsync(Presencial with { Local = null }, pessoa);
+        await cenario.AgendarAsync(Presencial with { Termino = Inicio }, pessoa);
 
         origem.VersaoDaSessao.Should().Be(1);
     }

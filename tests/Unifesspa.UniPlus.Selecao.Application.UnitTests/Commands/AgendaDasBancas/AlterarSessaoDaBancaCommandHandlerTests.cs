@@ -40,6 +40,20 @@ public sealed class AlterarSessaoDaBancaCommandHandlerTests
         await cenario.Unidade.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Theory(DisplayName = "Alteração da presencial sem local: vale o do cadastro da banca e, sem ele, o do edital")]
+    [InlineData("Bloco do cadastro", "Bloco do cadastro")]
+    [InlineData(null, LocalDoEdital)]
+    public async Task Handle_SemLocal_GravaOLocalQueVale(string? doCadastro, string gravado)
+    {
+        CenarioDaAgendaDeTeste cenario = new();
+        SessaoAgendada sessao = cenario.NovaSessao().Sessao;
+        cenario.CadastrarOLocal(doCadastro);
+
+        (await cenario.AlterarAsync(sessao, UmaHoraDepois with { Local = null })).IsSuccess.Should().BeTrue();
+
+        sessao.Local.Should().Be(gravado);
+    }
+
     [Fact]
     public async Task Handle_Alteracao_BloqueiaABancaEASessaoAntesDoRelogio()
     {
