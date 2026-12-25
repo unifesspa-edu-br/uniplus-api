@@ -130,3 +130,5 @@ Esta emenda substitui, no complemento de 13/12/2026, a declaração da forma de 
 ## Emenda 5 (2026-12-24) — sigilo da banca de destino
 
 A banca de destino de uma convocação é dado sensível. A banca só é lida por quem tem permissão efetiva e designação nela e por quem tem a permissão de indicar a banca, na unidade responsável pela fase; a indicação de falta de banca, por quem tem permissão para dados sensíveis na consulta da proposta.
+
+A chamada fixa a versão do edital, mas não a lista de conferência escolhida pela unidade ([ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md)).

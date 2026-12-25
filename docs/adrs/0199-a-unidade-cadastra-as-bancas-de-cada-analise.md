@@ -27,6 +27,7 @@ A unidade que cuida das bancas cadastra esses dados fora da publicação do edit
 5. A banca encerrada não recebe pessoas nem recursos; o registro permanece. A banca declarada também pode ser encerrada.
 6. Onde a distribuição segue a ordem das bancas, vêm primeiro as do edital e depois as cadastradas, na ordem do cadastro.
 7. A publicação não confere a quantidade de bancas. Quando o tipo de banca pede duas ou mais e só há uma, o cadastro das bancas avisa a unidade. O aviso não impede nenhum trabalho.
+8. A banca cadastrada usa a lista de conferência escolhida para a análise ([ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md)).
 
 ## Consequências
 
