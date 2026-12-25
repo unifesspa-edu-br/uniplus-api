@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
@@ -70,6 +71,23 @@ public sealed class AtuacoesDaPessoaNasBancasTests(ProcessoSeletivoDbFixture fix
 
         IReadOnlyList<AtuacaoDaPessoaEmBanca> atuacoes = await leitor.ObterEmOutrasBancasAsync(cenario.ProcessoId, cenario.Banca.BancaId,
             CenarioDeDesignacaoParaAutorizacao.Presidente, PeriodoDaSubstituicao.Criar(Inicio.AddDays(20), Inicio.AddDays(21)), CancellationToken.None);
+
+        atuacoes.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Quem é suplente em outra banca não vem como quem atua nela enquanto não substitui")]
+    public async Task ObterEmOutrasBancas_SuplenteSemSubstituir_NaoDevolveAtuacao()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        VinculosDaBanca outra = await cenario.BancaDaEtapaAsync();
+        // O EF não aceita a mesma instância do valor em duas designações rastreadas.
+        PessoaDaBanca mesmaPessoa = new(CenarioDeDesignacaoParaAutorizacao.Presidente.Emissor,
+            CenarioDeDesignacaoParaAutorizacao.Presidente.ContaId);
+        await cenario.DesignarAsync(outra, mesmaPessoa, FuncaoNaBanca.Integrante, TitularidadeNaBanca.Suplente);
+        AtuacoesDaPessoaNasBancas leitor = new(cenario.Contexto);
+
+        IReadOnlyList<AtuacaoDaPessoaEmBanca> atuacoes = await leitor.ObterEmOutrasBancasAsync(cenario.ProcessoId, cenario.Banca.BancaId,
+            CenarioDeDesignacaoParaAutorizacao.Presidente, Periodo, CancellationToken.None);
 
         atuacoes.Should().BeEmpty();
     }
