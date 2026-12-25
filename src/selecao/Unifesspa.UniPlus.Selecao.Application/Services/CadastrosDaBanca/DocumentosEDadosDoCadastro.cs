@@ -74,6 +74,9 @@ internal sealed record DocumentoDoCadastro(DocumentoExigido Exigencia, string? G
     /// </summary>
     internal bool Indefinida { get; init; }
 
+    /// <summary>Se a exigência não se decide porque o vínculo ativo de graduação da pessoa não foi verificado até o envio.</summary>
+    internal bool VinculoNaoVerificado { get; init; }
+
     /// <summary>A pessoa do grupo, como a banca a identifica; nula quando o documento é de exigência que não se repete por pessoa.</summary>
     internal PessoaDoItemDto? Pessoa { get; init; }
 

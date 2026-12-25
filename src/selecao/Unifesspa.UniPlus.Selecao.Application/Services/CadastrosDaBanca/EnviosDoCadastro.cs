@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Services.Convocacoes;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Os envios que valem para um cadastro. A resposta e o documento vigentes são um só por inscrição, venham de que envio vierem (ADR-0187):
@@ -55,6 +56,13 @@ internal sealed class EnviosDoCadastro
     internal IEnumerable<ComprovanteDoEnvio> ComprovantesDasRespostas => _comprovantes
         .Where(comprovante => Array.Exists(_alcancados, formulario => EhDoEnvio(comprovante, formulario)))
         .DistinctBy(static comprovante => (comprovante.ConvocacaoId, comprovante.FormularioCodigo));
+
+    /// <summary>
+    /// O vínculo ativo de graduação que o envio usou: o do comprovante mais recente desta convocação que o traz. O de outra convocação não
+    /// serve, porque a consulta se faz de novo em cada chamada. Nulo não quer dizer que a pessoa não tenha vínculo.
+    /// </summary>
+    internal VinculoVerificado? Vinculo => ComprovantesDaConvocacao
+        .Select(static comprovante => comprovante.Vinculo).FirstOrDefault(static vinculo => vinculo is not null);
 
     /// <summary>O comprovante mais recente do envio informado.</summary>
     internal ComprovanteDoEnvio ComprovanteDe(Guid preenchimentoId)

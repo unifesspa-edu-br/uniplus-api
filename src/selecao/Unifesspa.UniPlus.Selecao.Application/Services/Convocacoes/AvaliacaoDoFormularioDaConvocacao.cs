@@ -132,14 +132,12 @@ public sealed class AvaliacaoDoFormularioDaConvocacao(
             DerivadosDoSistemaInscricao.DaInscricaoEnviada(pedido.Inscricao.Formulario, datas,
                 DerivadosDoSistema.Dependencias.Keys.ToHashSet(StringComparer.Ordinal)),
             StringComparer.Ordinal);
-        conhecidos[ModalidadeDoCandidato.DadoDaConvocacao] = DadoResolvido.Resolvido(
-            JsonSerializer.SerializeToElement(pedido.Convocacao.Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo));
         conhecidos[IdadeNoEnvioDaHabilitacao.Dado] =
             IdadeNoEnvioDaHabilitacao.Calcular(pedido.Inscricao.Formulario.Preenchimento.Respostas, primeiroEnvio);
-        // Sem a verificação o dado não entra: a exigência que depende dele fica sem decisão, e nunca dispensada.
-        if (pedido.Vinculo.Verificado is { } vinculo)
+        foreach ((string dado, DadoResolvido valor) in DadosConhecidosDaConvocacao.De(
+            pedido.Convocacao.Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo, pedido.Vinculo.Verificado))
         {
-            conhecidos[ExigenciasDoVinculoAtivo.CodigoDoDado] = DadoResolvido.Resolvido(JsonSerializer.SerializeToElement(vinculo.PossuiVinculo));
+            conhecidos[dado] = valor;
         }
 
         return conhecidos;

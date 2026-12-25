@@ -193,10 +193,10 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     /// <summary>As exigências de documento da próxima versão publicada.</summary>
     internal List<RegraDeComprovacao> Exigencias { get; } = [];
 
-    /// <summary>O envio do formulário da habilitação na convocação informada, com a renda que a pessoa declarou nele.</summary>
-    internal DateTimeOffset EnviarHabilitacao(Guid convocacaoId, string renda)
+    /// <summary>O envio do formulário da habilitação na convocação informada, com a renda que a pessoa declarou e o vínculo que o comprovante guardou.</summary>
+    internal DateTimeOffset EnviarHabilitacao(Guid convocacaoId, string renda, VinculoVerificado? vinculo = null)
     {
-        _rendaPorEnvio[Enviar(convocacaoId, "HABILITACAO")] = renda;
+        _rendaPorEnvio[Enviar(convocacaoId, "HABILITACAO", vinculo)] = renda;
         return _comprovantes[^1].Instante;
     }
 
@@ -208,11 +208,12 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     }
 
     // O reenvio é do mesmo formulário, com um comprovante novo.
-    private Guid Enviar(Guid? convocacaoId, string formulario)
+    private Guid Enviar(Guid? convocacaoId, string formulario, VinculoVerificado? vinculo = null)
     {
         FormularioEnviado? enviado = _formularios.Find(f => f.ConvocacaoId == convocacaoId && f.FormularioCodigo == formulario);
         if (enviado is null) _formularios.Add(enviado = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, formulario, Instante.AddSeconds(_comprovantes.Count)));
-        _comprovantes.Add(new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, convocacaoId is null ? null : formulario, Instante.AddSeconds(_comprovantes.Count)));
+        _comprovantes.Add(new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, convocacaoId is null ? null : formulario,
+            Instante.AddSeconds(_comprovantes.Count), vinculo));
         return enviado.PreenchimentoId;
     }
 

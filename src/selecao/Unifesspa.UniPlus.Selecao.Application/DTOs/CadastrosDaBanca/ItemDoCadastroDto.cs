@@ -50,6 +50,12 @@ public sealed record ItemDoCadastroDto
     public required bool Indefinida { get; init; }
 
     /// <summary>
+    /// Se não se sabe se a exigência vale para a pessoa porque o vínculo ativo de graduação dela na Unifesspa não foi verificado até o
+    /// envio. Não quer dizer que ela não tenha vínculo.
+    /// </summary>
+    public bool VinculoNaoVerificado { get; init; }
+
+    /// <summary>
     /// Se a banca só confere se o documento é o pedido: ele é da habilitação, ou a pré-análise o confere, e não é da etapa desta banca. O item
     /// vem sem identificador e não é preciso para concluir o parecer.
     /// </summary>

@@ -120,6 +120,23 @@ public sealed class ItensDeConferenciaDoCadastroTests
             Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
     }
 
+    [Theory(DisplayName = "O item sobre o vínculo ativo de graduação segue a resposta que o comprovante do envio guardou")]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(null, false)]
+    public async Task Abrir_ItemSobreOVinculo_SegueOComprovante(bool? possuiVinculo, bool vem)
+    {
+        CenarioDaConsultaDosCadastros cenario = Cenario();
+        Guid versao = cenario.Publicar(Item("vinculo", 1, ExibicaoDeTeste.Quando(VinculoComAUnifesspaDeTeste.Codigo, Operador.Igual, true)));
+        CadastroRecebido cadastro = cenario.Receber(versao, cenario.Designacao);
+        cenario.EnviarHabilitacao(cadastro.Encaminhamento.ConvocacaoId, "BAIXA",
+            possuiVinculo is { } possui ? new(possui, DateTimeOffset.UnixEpoch) : null);
+
+        CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
+
+        aberto.ItensDeConferencia.Select(static item => item.Chave).Should().Equal(vem ? ["vinculo"] : []);
+    }
+
     [Fact]
     public async Task Abrir_ItemSobreDadoSensivel_VemComAPermissaoDaBanca()
     {

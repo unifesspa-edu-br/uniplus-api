@@ -49078,6 +49078,9 @@
           "indefinida": {
             "type": "boolean"
           },
+          "vinculoNaoVerificado": {
+            "type": "boolean"
+          },
           "soParaConferir": {
             "type": "boolean"
           },

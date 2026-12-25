@@ -26,5 +26,5 @@ public sealed class EnviosDasInscricoesTests
     }
 
     private static ComprovanteDoEnvio Comprovante(Guid inscricao, Guid? convocacao) =>
-        new(Guid.CreateVersion7(), inscricao, convocacao, convocacao is null ? null : "HABILITACAO", Instante);
+        new(Guid.CreateVersion7(), inscricao, convocacao, convocacao is null ? null : "HABILITACAO", Instante, Vinculo: null);
 }

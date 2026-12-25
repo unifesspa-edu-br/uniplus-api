@@ -9,8 +9,8 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 
 /// <summary>
-/// Lê os envios das inscrições sem trazer resposta: do comprovante vêm só a identificação, o instante e, com os documentos, a lista
-/// de documentos dele, porque o restante repete o que a pessoa respondeu.
+/// Lê os envios das inscrições sem trazer resposta da pessoa: do comprovante vêm a identificação, o instante, o vínculo verificado e,
+/// com os documentos, a lista de documentos dele, porque o restante repete o que a pessoa respondeu.
 /// </summary>
 public sealed class LeitorDosEnviosDasInscricoes(UniPlusDbContext contexto) : ILeitorDosEnviosDasInscricoes
 {
@@ -21,7 +21,7 @@ public sealed class LeitorDosEnviosDasInscricoes(UniPlusDbContext contexto) : IL
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         List<ComprovanteDoEnvio> comprovantes = await contexto.ComprovantesInscricao.AsNoTracking()
             .Where(c => inscricaoIds.Contains(c.InscricaoId))
-            .Select(static c => new ComprovanteDoEnvio(c.Id, c.InscricaoId, c.ConvocacaoId, c.FormularioCodigo, c.Instante))
+            .Select(static c => new ComprovanteDoEnvio(c.Id, c.InscricaoId, c.ConvocacaoId, c.FormularioCodigo, c.Instante, c.Vinculo))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         return new(formularios, comprovantes);
     }

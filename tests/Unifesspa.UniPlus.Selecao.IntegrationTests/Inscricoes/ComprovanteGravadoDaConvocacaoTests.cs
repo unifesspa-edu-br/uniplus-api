@@ -7,9 +7,11 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Readers;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -67,7 +69,12 @@ public sealed class ComprovanteGravadoDaConvocacaoTests(InscricaoDbFixture fixtu
 
         (primeiro!.Comprovante.Vinculo, primeiro.Comprovante.IntegridadeConfere()).Should().Be(((VinculoVerificado?)null, true));
         (segundo!.Comprovante.Vinculo, segundo.Comprovante.IntegridadeConfere()).Should().Be((resposta, true));
+        (await VinculosQueABancaLeAsync(contexto, inscricao.Id)).Should().Equal(null, resposta);
     }
+
+    private static async Task<IEnumerable<VinculoVerificado?>> VinculosQueABancaLeAsync(UniPlusDbContext contexto, Guid inscricaoId) =>
+        (await new LeitorDosEnviosDasInscricoes(contexto).ListarAsync([inscricaoId], CancellationToken.None))
+            .Comprovantes.OrderBy(static comprovante => comprovante.Instante).Select(static comprovante => comprovante.Vinculo);
 
     [Theory(DisplayName = "O banco recusa a resposta sobre o vínculo pela metade ou no comprovante da inscrição")]
     [InlineData("possui_vinculo = true")]

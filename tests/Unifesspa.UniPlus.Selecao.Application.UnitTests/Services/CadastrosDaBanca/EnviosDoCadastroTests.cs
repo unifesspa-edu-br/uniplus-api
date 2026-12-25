@@ -96,6 +96,25 @@ public sealed class EnviosDoCadastroTests
     [Fact(DisplayName = "Sem formulário enviado na convocação, não há instante de envio")]
     public void EnviadoEm_SemEnvioNaConvocacao_Nulo() => Envios([Formulario(null, "INSCRICAO")], [Comprovante(null, null, 0)]).EnviadoEm.Should().BeNull();
 
+    [Fact(DisplayName = "O vínculo é o do comprovante mais recente desta convocação que o traz, ainda que outro formulário tenha sido enviado depois sem ele")]
+    public void Vinculo_DestaConvocacao()
+    {
+        ComprovanteDoEnvio[] comprovantes = [Comprovante(Segunda, Habilitacao, 0, true), Comprovante(Segunda, Habilitacao, 1, false), Comprovante(Segunda, Renda, 2)];
+
+        Envios([], comprovantes).Vinculo!.PossuiVinculo.Should().BeFalse();
+    }
+
+    [Fact(DisplayName = "O vínculo gravado em outra convocação não vale nesta, ainda que as respostas daquele envio valham")]
+    public void Vinculo_DeOutraConvocacao()
+    {
+        ComprovanteDoEnvio deAntes = Comprovante(Primeira, Habilitacao, 5, false);
+
+        EnviosDoCadastro envios = Envios([Formulario(Primeira, Habilitacao)], [deAntes, Comprovante(Segunda, Renda, 6)]);
+
+        envios.ComprovantesDasRespostas.Should().Contain(deAntes);
+        envios.Vinculo.Should().BeNull();
+    }
+
     [Fact(DisplayName = "O primeiro envio é o menor entre os formulários obrigatórios desta convocação, e o comprovante do novo envio não o muda")]
     public void PrimeiroEnvio_DosObrigatoriosDestaConvocacao()
     {
@@ -113,6 +132,6 @@ public sealed class EnviosDoCadastroTests
     private static FormularioEnviado Formulario(Guid? convocacao, string codigo, int horas = 0) =>
         new(Guid.CreateVersion7(), Inscricao, convocacao, codigo, Instante.AddHours(horas));
 
-    private static ComprovanteDoEnvio Comprovante(Guid? convocacao, string? formulario, int horas) =>
-        new(Guid.CreateVersion7(), Inscricao, convocacao, formulario, Instante.AddHours(horas));
+    private static ComprovanteDoEnvio Comprovante(Guid? convocacao, string? formulario, int horas, bool? possuiVinculo = null) =>
+        new(Guid.CreateVersion7(), Inscricao, convocacao, formulario, Instante.AddHours(horas), possuiVinculo is { } possui ? new(possui, Instante) : null);
 }
