@@ -28,6 +28,9 @@ internal sealed class CenarioDeCadastrosDaBanca(
     internal Guid ProcessoId => designacoes.ProcessoId;
     internal VinculosDaBanca Banca => banca;
 
+    /// <summary>A banca do edital que identifica a análise; é outra quando os cadastros estão na banca que a unidade cadastrou.</summary>
+    internal Guid PrimeiraDaAnalise => primeiraDaAnalise ?? banca.BancaId;
+
     internal static async Task<CenarioDeCadastrosDaBanca> CriarAsync(
         Func<UniPlusDbContext> criarContexto, int? limite = null, string? forma = "ESCOLHA_DO_AVALIADOR", bool comPreAnalise = false)
     {

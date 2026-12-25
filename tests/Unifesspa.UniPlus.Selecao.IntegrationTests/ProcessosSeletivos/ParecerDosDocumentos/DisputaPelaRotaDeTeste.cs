@@ -66,6 +66,22 @@ internal static class DisputaPelaRotaDeTeste
         return new(await primeira.WaitAsync(EsperaMaxima), await segunda.WaitAsync(EsperaMaxima));
     }
 
+    // A avaliação fica travada: o pedido, que já leu o cadastro, só grava depois que a outra operação termina.
+    internal static async Task<HttpResponseMessage> ComOCadastroRetidoAsync(CascadingFixture fixture, Guid bancaId, Guid avaliacaoId,
+        Func<Task<HttpResponseMessage>> pedido, Func<Task> enquantoEspera)
+    {
+        await using MonolitoDbContext retida = AssuncaoPelaRotaDeTeste.CriarContexto(fixture);
+        await using IDbContextTransaction transacao = await retida.Database.BeginTransactionAsync();
+        await new AvaliacoesDaConvocacaoRepository(retida, Options.Create(new TravaDoProcessoOptions { EsperaMaxima = EsperaMaxima }))
+            .TravarAsync(avaliacaoId, bancaId, CancellationToken.None);
+        Task<HttpResponseMessage> emEspera = pedido();
+        await SessaoEsperandoBloqueio.AguardarBloqueadaPorAsync(fixture.Factory.Services, PidDoBackend(retida), "FOR NO KEY UPDATE OF avaliacao");
+        await enquantoEspera();
+        emEspera.IsCompleted.Should().BeFalse();
+        await transacao.CommitAsync();
+        return await emEspera.WaitAsync(EsperaMaxima);
+    }
+
     // A publicação trava o processo para escrita; o pedido, que já leu o cadastro, espera por ela.
     internal static async Task<HttpResponseMessage> DuranteUmaPublicacaoAsync(
         CascadingFixture fixture, Guid processoId, Func<Task<HttpResponseMessage>> pedido)
