@@ -462,3 +462,11 @@ Nas ações sobre as bancas de uma etapa, a unidade é a definida na [ADR-0159](
 O sistema continua a guardar quem deu cada voto, com a proteção da Emenda 7.
 
 **Consequências.** As consultas de resultado, as da auditoria e as do recurso deixam de mostrar a autoria do voto a quem integra a banca. A banca que julga o recurso abre a gravação da discussão, em que se ouve a opinião de cada integrante; isso não muda o que as consultas mostram.
+
+## Emenda (2026-12-24) — pessoas convocadas para a avaliação biopsicossocial
+
+**Contexto.** A composição dessa banca depende da deficiência de quem será avaliado, e as equipes precisam saber disso antes do encaminhamento.
+
+**Decisão.** Desde a publicação da chamada, quem tem designação vigente em banca de avaliação biopsicossocial do processo e a permissão correspondente vê as pessoas convocadas que passam por essa avaliação: nome, número da inscrição, modalidade da convocação e deficiência informada na inscrição. O laudo, o CID e os demais dados só abrem na banca à qual a pessoa foi encaminhada. Cada consulta registra quem acessou e de quem são os dados.
+
+**Consequências.** Esta consulta é exceção à regra de que a banca só vê as pessoas encaminhadas a ela. Encerrada a designação, o acesso termina.
