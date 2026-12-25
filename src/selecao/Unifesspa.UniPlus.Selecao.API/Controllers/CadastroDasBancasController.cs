@@ -24,7 +24,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 public sealed class CadastroDasBancasController(ICommandBus comandos, IDomainErrorMapper mapper) : ControllerBase
 {
     private const string DescricaoDaRevisaoDoCadastro = "A revisão do cadastro da banca depois da mudança, a enviar no If-Match da mudança seguinte.";
-    private const string DescricaoDaRevisaoDaDuracao = "A revisão da duração da entrevista depois da mudança, a enviar no If-Match da mudança seguinte.";
+    private const string DescricaoDaRevisaoDosParametros = "A revisão dos parâmetros da entrevista depois da mudança, a enviar no If-Match da mudança seguinte.";
 
     /// <summary>Cadastra outra banca numa análise da fase, com as regras que o edital publica para ela.</summary>
     /// <remarks>
@@ -120,17 +120,19 @@ public sealed class CadastroDasBancasController(ICommandBus comandos, IDomainErr
         [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken) =>
         AlterarAsync(new(processoSeletivoId, faseId, etapaId, bancaId), pedido, ifMatch, cancellationToken);
 
-    /// <summary>Define quanto dura cada entrevista de uma análise da fase, a partir da revisão lida.</summary>
+    /// <summary>Substitui os parâmetros das entrevistas de uma análise da fase, a partir da revisão lida.</summary>
     /// <remarks>
-    /// Vale para as próximas marcações; a entrevista já marcada continua como está. A revisão está em <c>etagDaDuracaoDaEntrevista</c>,
-    /// na lista das análises com bancas, e é <c>"0"</c> na primeira definição. Repetir a duração em vigor não cria registro novo.
+    /// Os parâmetros são a duração, a tolerância de atraso da pessoa candidata, a da banca e a antecedência mínima do aviso, em
+    /// horas inteiras. As tolerâncias e a antecedência que não vêm no pedido são apagadas. Vale para as próximas marcações; a entrevista já marcada continua como está. A
+    /// revisão está em <c>etagDosParametrosDaEntrevista</c>, na lista das análises com bancas, e é <c>"0"</c> na primeira definição.
+    /// Repetir os parâmetros em vigor não cria registro novo.
     /// </remarks>
-    [HttpPut("bancas/{bancaDeclaradaId:guid}/duracao-da-entrevista")]
-    [EndpointName("DefinirDuracaoDaEntrevistaDaFase")]
-    [VendorMediaType(Resource = "duracao-da-entrevista", Versions = [1])]
+    [HttpPut("bancas/{bancaDeclaradaId:guid}/parametros-da-entrevista")]
+    [EndpointName("DefinirParametrosDaEntrevistaDaFase")]
+    [VendorMediaType(Resource = "parametros-da-entrevista", Versions = [1])]
     [Consumes("application/json")]
     [PrecondicaoObrigatoria]
-    [EmiteHeader("ETag", DescricaoDaRevisaoDaDuracao, Status = "204")]
+    [EmiteHeader("ETag", DescricaoDaRevisaoDosParametros, Status = "204")]
     [EmiteEsperaEsgotadaPelaTrava]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -141,19 +143,19 @@ public sealed class CadastroDasBancasController(ICommandBus comandos, IDomainErr
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
-    public Task<IActionResult> DefinirDuracaoNaFase(
-        Guid processoSeletivoId, Guid faseId, Guid bancaDeclaradaId, DefinirDuracaoDaEntrevistaRequest pedido,
+    public Task<IActionResult> DefinirParametrosNaFase(
+        Guid processoSeletivoId, Guid faseId, Guid bancaDeclaradaId, DefinirParametrosDaEntrevistaRequest pedido,
         [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken) =>
-        DefinirDuracaoAsync(new(processoSeletivoId, faseId, null, bancaDeclaradaId), pedido, ifMatch, cancellationToken);
+        DefinirParametrosAsync(new(processoSeletivoId, faseId, null, bancaDeclaradaId), pedido, ifMatch, cancellationToken);
 
-    /// <summary>Define quanto dura cada entrevista de uma análise da etapa, a partir da revisão lida.</summary>
+    /// <summary>Substitui os parâmetros das entrevistas de uma análise da etapa, a partir da revisão lida.</summary>
     /// <remarks>As mesmas regras da análise da fase.</remarks>
-    [HttpPut("etapas/{etapaId:guid}/bancas/{bancaDeclaradaId:guid}/duracao-da-entrevista")]
-    [EndpointName("DefinirDuracaoDaEntrevistaDaEtapa")]
-    [VendorMediaType(Resource = "duracao-da-entrevista", Versions = [1])]
+    [HttpPut("etapas/{etapaId:guid}/bancas/{bancaDeclaradaId:guid}/parametros-da-entrevista")]
+    [EndpointName("DefinirParametrosDaEntrevistaDaEtapa")]
+    [VendorMediaType(Resource = "parametros-da-entrevista", Versions = [1])]
     [Consumes("application/json")]
     [PrecondicaoObrigatoria]
-    [EmiteHeader("ETag", DescricaoDaRevisaoDaDuracao, Status = "204")]
+    [EmiteHeader("ETag", DescricaoDaRevisaoDosParametros, Status = "204")]
     [EmiteEsperaEsgotadaPelaTrava]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -164,10 +166,10 @@ public sealed class CadastroDasBancasController(ICommandBus comandos, IDomainErr
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
-    public Task<IActionResult> DefinirDuracaoNaEtapa(
-        Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaDeclaradaId, DefinirDuracaoDaEntrevistaRequest pedido,
+    public Task<IActionResult> DefinirParametrosNaEtapa(
+        Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaDeclaradaId, DefinirParametrosDaEntrevistaRequest pedido,
         [FromHeader(Name = "If-Match")] string? ifMatch, CancellationToken cancellationToken) =>
-        DefinirDuracaoAsync(new(processoSeletivoId, faseId, etapaId, bancaDeclaradaId), pedido, ifMatch, cancellationToken);
+        DefinirParametrosAsync(new(processoSeletivoId, faseId, etapaId, bancaDeclaradaId), pedido, ifMatch, cancellationToken);
 
     /// <summary>Encerra uma banca da fase, que deixa de receber pessoas e de aceitar mudança.</summary>
     /// <remarks>Vale para a banca do edital e para a que a unidade cadastrou. É recusado enquanto alguma pessoa da banca não tem resultado.</remarks>
@@ -226,15 +228,18 @@ public sealed class CadastroDasBancasController(ICommandBus comandos, IDomainErr
                 new AlterarCadastroDaBancaCommand(banca, pedido.ParaDados(), precondicao.Value!), cancellationToken).ConfigureAwait(false));
     }
 
-    private async Task<IActionResult> DefinirDuracaoAsync(
-        LugarDaAnalise lugar, DefinirDuracaoDaEntrevistaRequest pedido, string? ifMatch, CancellationToken cancellationToken)
+    private async Task<IActionResult> DefinirParametrosAsync(
+        LugarDaAnalise lugar, DefinirParametrosDaEntrevistaRequest pedido, string? ifMatch, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pedido);
         Result<PrecondicaoIfMatch> precondicao = IfMatchHeader.Analisar(ifMatch);
         return precondicao.IsFailure
             ? precondicao.ToActionResult(mapper)
             : ComARevisao(await comandos.Send(
-                new DefinirDuracaoDaEntrevistaCommand(lugar, pedido.DuracaoEmMinutos, precondicao.Value!), cancellationToken).ConfigureAwait(false));
+                new DefinirParametrosDaEntrevistaCommand(
+                    lugar, pedido.DuracaoEmMinutos, pedido.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, pedido.ToleranciaDeAtrasoDaBancaEmMinutos,
+                    pedido.AntecedenciaMinimaDeAvisoEmHoras, precondicao.Value!),
+                cancellationToken).ConfigureAwait(false));
     }
 
     private async Task<IActionResult> EncerrarAsync(BancaNoLugar banca, CancellationToken cancellationToken)

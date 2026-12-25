@@ -38,6 +38,15 @@ public static class CadastroDaBancaErrors
     public static DomainError DuracaoDaEntrevistaInvalida() => new(CadastroDaBancaErrorCodes.DuracaoDaEntrevistaInvalida,
         "Informe a duração da entrevista em minutos, a partir de 1.");
 
+    public static DomainError ToleranciaDeAtrasoDaPessoaCandidataInvalida() => new(CadastroDaBancaErrorCodes.ToleranciaDeAtrasoInvalida,
+        "Informe a tolerância de atraso da pessoa candidata em minutos, a partir de zero, ou deixe em branco.");
+
+    public static DomainError ToleranciaDeAtrasoDaBancaInvalida() => new(CadastroDaBancaErrorCodes.ToleranciaDeAtrasoInvalida,
+        "Informe a tolerância de atraso da banca em minutos, a partir de zero, ou deixe em branco.");
+
+    public static DomainError AntecedenciaMinimaDeAvisoInvalida() => new(CadastroDaBancaErrorCodes.AntecedenciaMinimaDeAvisoInvalida,
+        "Informe a antecedência mínima do aviso em horas, a partir de zero, ou deixe em branco.");
+
     public static DomainError BancaEncerrada() => new(CadastroDaBancaErrorCodes.BancaEncerrada, "A banca foi encerrada e não aceita mais mudança.");
 
     public static DomainError AnaliseNaoAceitaOutraBanca() => new(CadastroDaBancaErrorCodes.AnaliseNaoAceitaOutraBanca,

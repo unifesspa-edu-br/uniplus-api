@@ -21,10 +21,10 @@ public sealed class TrabalhoDasBancasReader(UniPlusDbContext contexto) : ITrabal
     }
 
     private Task<int?> MinutosEmVigorAsync(PedidoDoTrabalhoDasBancas pedido, CancellationToken cancellationToken) =>
-        contexto.DuracoesDaEntrevista.AsNoTracking()
+        contexto.DefinicoesDosParametrosDaEntrevista.AsNoTracking()
             .Where(definicao => definicao.ProcessoSeletivoId == pedido.ProcessoSeletivoId && definicao.BancaId == pedido.PrimeiraBancaDaAnaliseId)
             .OrderByDescending(definicao => definicao.Numero)
-            .Select(definicao => (int?)definicao.Minutos)
+            .Select(definicao => (int?)definicao.DuracaoEmMinutos)
             .FirstOrDefaultAsync(cancellationToken);
 
     private async Task<ILookup<Guid, PeriodoDeTrabalho>> PeriodosAsync(PedidoDoTrabalhoDasBancas pedido, CancellationToken cancellationToken)

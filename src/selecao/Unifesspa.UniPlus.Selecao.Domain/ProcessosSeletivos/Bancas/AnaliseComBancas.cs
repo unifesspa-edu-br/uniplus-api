@@ -57,8 +57,8 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
     internal IReadOnlyList<FieldError> RecusasDeOutraBanca() =>
         Tipo.Papel == PapelDaBanca.ImportaAsNotasDoInep ? [new(null, CadastroDaBancaErrors.AnaliseNaoAceitaOutraBanca())] : [];
 
-    /// <summary>A recusa de informar a duração da entrevista; vazia quando alguma banca da análise recebe as pessoas em sessão.</summary>
-    internal IReadOnlyList<FieldError> RecusasDaDuracaoDaEntrevista() =>
+    /// <summary>A recusa de informar os parâmetros da entrevista; vazia quando alguma banca da análise recebe as pessoas em sessão.</summary>
+    internal IReadOnlyList<FieldError> RecusasDosParametrosDaEntrevista() =>
         Bancas.Any(static banca => banca.TemSessao) ? [] : [new(null, CadastroDaBancaErrors.AnaliseSemEntrevista())];
 
     /// <summary>

@@ -17285,13 +17285,27 @@
       "codigo": "uniplus.selecao.cadastro_de_bancas.analise_sem_entrevista",
       "requisitos": [],
       "oQueAconteceu": [
-        "O edital não declara entrevista para as bancas da análise escolhida, nem presencial nem por videoconferência, e por isso não há duração a informar. Nada foi gravado."
+        "O edital não declara entrevista para as bancas da análise escolhida, nem presencial nem por videoconferência, e por isso não há parâmetros de entrevista a informar. Nada foi gravado."
       ],
       "comoResolver": [
         "Confira se a análise escolhida é a que tem entrevista."
       ],
       "ondeAparece": [
-        "Ao informar a duração das entrevistas de uma análise"
+        "Ao definir os parâmetros das entrevistas de uma análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.antecedencia_minima_de_aviso_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A antecedência mínima do aviso da entrevista é menor que zero. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Informe com quantas horas de antecedência, no mínimo, a pessoa é avisada da entrevista, em horas inteiras a partir de zero, ou deixe o campo em branco.",
+        "Para quem integra: envie o número em `antecedenciaMinimaDeAvisoEmHoras`."
+      ],
+      "ondeAparece": [
+        "Ao definir os parâmetros das entrevistas de uma análise"
       ]
     },
     {
@@ -17326,15 +17340,15 @@
       "codigo": "uniplus.selecao.cadastro_de_bancas.desatualizado",
       "requisitos": [],
       "oQueAconteceu": [
-        "Outra pessoa mudou o cadastro da banca ou a duração da entrevista depois que você abriu a página. Nada foi gravado."
+        "Outra pessoa mudou o cadastro da banca ou os parâmetros da entrevista depois que você abriu a página. Nada foi gravado."
       ],
       "comoResolver": [
         "Recarregue a página, confira os dados e, se ainda quiser mudar, faça a mudança de novo.",
-        "Para quem integra: leia de novo a lista das análises com bancas e envie, em `If-Match`, o valor de `etag` da banca ou de `etagDaDuracaoDaEntrevista` da análise."
+        "Para quem integra: leia de novo a lista das análises com bancas e envie, em `If-Match`, o valor de `etag` da banca ou de `etagDosParametrosDaEntrevista` da análise."
       ],
       "ondeAparece": [
         "Ao mudar o cadastro de uma banca",
-        "Ao informar a duração das entrevistas de uma análise"
+        "Ao definir os parâmetros das entrevistas de uma análise"
       ]
     },
     {
@@ -17348,7 +17362,7 @@
         "Para quem integra: envie o número em `duracaoEmMinutos`."
       ],
       "ondeAparece": [
-        "Ao informar a duração das entrevistas de uma análise"
+        "Ao definir os parâmetros das entrevistas de uma análise"
       ]
     },
     {
@@ -17443,11 +17457,26 @@
       ],
       "comoResolver": [
         "Recarregue a página e tente de novo.",
-        "Para quem integra: leia a lista das análises com bancas e envie, em `If-Match`, o valor de `etag` da banca ou de `etagDaDuracaoDaEntrevista` da análise. Se a unidade ainda não gravou nada, o valor é `\"0\"`. O valor `*` não é aceito."
+        "Para quem integra: leia a lista das análises com bancas e envie, em `If-Match`, o valor de `etag` da banca ou de `etagDosParametrosDaEntrevista` da análise. Se a unidade ainda não gravou nada, o valor é `\"0\"`. O valor `*` não é aceito."
       ],
       "ondeAparece": [
         "Ao mudar o cadastro de uma banca",
-        "Ao informar a duração das entrevistas de uma análise"
+        "Ao definir os parâmetros das entrevistas de uma análise"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.cadastro_de_bancas.tolerancia_de_atraso_invalida",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "A tolerância de atraso da pessoa candidata ou a da banca, para a entrevista, é menor que zero. Nada foi gravado.",
+        "A mensagem da resposta diz de quem é a tolerância recusada."
+      ],
+      "comoResolver": [
+        "Informe quantos minutos de atraso se toleram, em número inteiro a partir de zero, ou deixe o campo em branco.",
+        "Para quem integra: envie o número em `toleranciaDeAtrasoDaPessoaCandidataEmMinutos` ou em `toleranciaDeAtrasoDaBancaEmMinutos`; o campo apontado na resposta diz qual foi recusado."
+      ],
+      "ondeAparece": [
+        "Ao definir os parâmetros das entrevistas de uma análise"
       ]
     },
     {

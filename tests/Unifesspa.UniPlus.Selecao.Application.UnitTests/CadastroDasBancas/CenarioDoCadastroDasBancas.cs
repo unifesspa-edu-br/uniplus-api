@@ -110,10 +110,13 @@ internal sealed class CenarioDoCadastroDasBancas
                 CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
             .Handle(new(NoLugar(banca, etapa), dados, lida), CancellationToken.None);
 
-    internal Task<Result<RevisaoDoRegistro>> DefinirDuracao(Guid declarada, int? minutos, PrecondicaoIfMatch lida, Guid? etapa = null) =>
-        new DefinirDuracaoDaEntrevistaCommandHandler(
-                Acesso, Processo.Composicoes, Processo.Duracoes, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
-            .Handle(new(new(Processo.ProcessoId, Processo.FaseId, etapa, declarada), minutos, lida), CancellationToken.None);
+    internal Task<Result<RevisaoDoRegistro>> DefinirParametros(
+        Guid declarada, int? duracao, PrecondicaoIfMatch lida, Guid? etapa = null,
+        int? daPessoaCandidata = null, int? daBanca = null, int? antecedencia = null) =>
+        new DefinirParametrosDaEntrevistaCommandHandler(
+                Acesso, Processo.Composicoes, Processo.ParametrosDasEntrevistas, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+            .Handle(new(new(Processo.ProcessoId, Processo.FaseId, etapa, declarada), duracao, daPessoaCandidata, daBanca, antecedencia, lida),
+                CancellationToken.None);
 
     internal Task<Result> Encerrar(Guid banca, Guid? etapa = null) =>
         new EncerrarBancaCommandHandler(Acesso, SobTrava, Avaliacoes, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())

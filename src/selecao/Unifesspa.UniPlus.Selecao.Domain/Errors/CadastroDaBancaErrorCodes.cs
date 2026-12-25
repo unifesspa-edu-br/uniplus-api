@@ -29,13 +29,19 @@ public static class CadastroDaBancaErrorCodes
     /// <summary>A duração da entrevista não foi informada ou é menor que um minuto.</summary>
     public const string DuracaoDaEntrevistaInvalida = "CadastroDaBanca.DuracaoDaEntrevistaInvalida";
 
+    /// <summary>A tolerância de atraso da pessoa candidata ou a da banca, informada para a entrevista, é menor que zero.</summary>
+    public const string ToleranciaDeAtrasoInvalida = "CadastroDaBanca.ToleranciaDeAtrasoInvalida";
+
+    /// <summary>A antecedência mínima informada para o aviso da entrevista é menor que zero.</summary>
+    public const string AntecedenciaMinimaDeAvisoInvalida = "CadastroDaBanca.AntecedenciaMinimaDeAvisoInvalida";
+
     /// <summary>A banca foi encerrada e não aceita mais mudança.</summary>
     public const string BancaEncerrada = "CadastroDaBanca.BancaEncerrada";
 
     /// <summary>A análise só tem a banca que o edital declara, porque é a que importa as notas do INEP.</summary>
     public const string AnaliseNaoAceitaOutraBanca = "CadastroDaBanca.AnaliseNaoAceitaOutraBanca";
 
-    /// <summary>As bancas da análise não declaram sessão, e por isso não há entrevista cuja duração informar.</summary>
+    /// <summary>As bancas da análise não declaram sessão, e por isso não há entrevista cujos parâmetros informar.</summary>
     public const string AnaliseSemEntrevista = "CadastroDaBanca.AnaliseSemEntrevista";
 
     /// <summary>A banca ainda tem pessoas sem resultado e não pode ser encerrada.</summary>
@@ -44,6 +50,6 @@ public static class CadastroDaBancaErrorCodes
     /// <summary>A unidade não disse que revisão leu, e a mudança poderia desfazer a de outra pessoa sem que ela a visse.</summary>
     public const string RevisaoNaoInformada = "CadastroDaBanca.RevisaoNaoInformada";
 
-    /// <summary>O cadastro da banca ou a duração da entrevista mudou depois que a unidade o leu.</summary>
+    /// <summary>O cadastro da banca ou os parâmetros da entrevista mudaram depois que a unidade os leu.</summary>
     public const string Desatualizado = "CadastroDaBanca.Desatualizado";
 }
