@@ -20,6 +20,7 @@ internal sealed class DecisoesDeAcessoDeTeste
     private readonly HashSet<string> _concedidas;
     private readonly HashSet<Guid> _bancasDesignadas = [];
     private readonly Dictionary<string, Guid> _unidadesPorPermissao = [];
+    private Func<bool> _conduzOTrabalho = static () => true;
 
     public DecisoesDeAcessoDeTeste(string persona, params PermissaoSelecao[] concedidas)
     {
@@ -48,6 +49,12 @@ internal sealed class DecisoesDeAcessoDeTeste
         return this;
     }
 
+    /// <summary>
+    /// A permissão de conduzir só vale enquanto a condição for verdadeira: é o que a verificação de condução confere pela função na
+    /// banca, além da designação. Sem informar, toda persona designada conduz.
+    /// </summary>
+    public void ConduzirSoQuando(Func<bool> conduzOTrabalho) => _conduzOTrabalho = conduzOTrabalho;
+
     /// <summary>A persona perde a permissão: as decisões seguintes a negam.</summary>
     public void Retirar(PermissaoSelecao permissao) => _concedidas.Remove(permissao.Codigo);
 
@@ -67,9 +74,12 @@ internal sealed class DecisoesDeAcessoDeTeste
             verificacao is DesignacaoNaBancaCheck.NomeCanonico or ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao)
         && (resource.Banca is not { } banca || !_bancasDesignadas.Contains(banca.BancaId));
 
+    private bool ForaDaConducao(PermissionRequirement requisito) =>
+        requisito.VerificacoesDeContexto.Contains(ConducaoDoTrabalhoDaBancaCheck.NomeDaVerificacao) && !_conduzOTrabalho();
+
     public DecisaoDeAcesso Decidir(PermissionRequirement requisito, ResourceContext resource)
     {
-        bool permitida = _concedidas.Contains(requisito.Permissao) && !ForaDaDesignacao(requisito, resource)
+        bool permitida = _concedidas.Contains(requisito.Permissao) && !ForaDaDesignacao(requisito, resource) && !ForaDaConducao(requisito)
             && (!_unidadesPorPermissao.TryGetValue(requisito.Permissao, out Guid unidade) || resource.UnidadeProprietariaId == unidade);
         EffectiveGrant concessao = EffectiveGrant.DaConcessaoDePerfil(requisito.Permissao, EscopoDaPermissaoEfetiva.DaUnidade(Unidade).Value!).Value!;
         AuthorizationSubject sujeito = AuthorizationSubject.From(

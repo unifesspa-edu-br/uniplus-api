@@ -103,6 +103,21 @@ public sealed class LeituraPelaBancaQueVotaTests
     }
 
     [Fact]
+    public async Task Ler_QuemSoConduz_ListaTodosVeOResumoEAbreCadaCadastro()
+    {
+        CenarioDaConsultaDosCadastros cenario = Cenario(PermissaoSelecao.AvaliacoesConduzir, PermissaoSelecao.AvaliacoesConsultar);
+        CadastroRecebido[] recebidos = ReceberDois(cenario);
+
+        ResumoDosCadastrosDto resumo = (await cenario.ResumirAsync()).Value!;
+        ListaDeCadastrosDaBanca lista = (await cenario.ListarAsync()).Value!;
+
+        (resumo.PodeConduzir, resumo.Chamadas.Count).Should().Be((true, 2));
+        lista.Itens.Select(static item => item.AvaliacaoId).Should().Equal(recebidos.Select(static c => c.Avaliacao.Id));
+        await cenario.Reader.Received(1).ListarAsync(Arg.Is<PedidoDeCadastros>(pedido => pedido.Filtro.DesignacaoId == null), Arg.Any<CancellationToken>());
+        foreach (CadastroRecebido recebido in recebidos) { (await cenario.AbrirAsync(recebido.Avaliacao.Id)).IsSuccess.Should().BeTrue(); }
+    }
+
+    [Fact]
     public async Task AbrirArquivo_CadastroQueNaoEstaComNinguem_QuemSoAvaliaAbre()
     {
         CenarioDaConsultaDosCadastros cenario = Cenario(DeQuemAvalia);
@@ -221,6 +236,17 @@ public sealed class LeituraPelaBancaQueVotaTests
         BancaDaEtapa individual = BancaQueAvaliaCadastrosDeTeste.Criar(tipo: TipoDeBanca.AnaliseDocumental);
         return cenario.Processo.Publicar([BancasDaChamadaDeTeste.Etapa(1, null, BancaDaEtapa.ReconstruirDosDadosSalvos(
             cenario.Banca.Chave, cenario.Banca.Id, individual.Tipo, individual.RegraDeDeliberacao))]);
+    }
+
+    /// <summary>Dois cadastros de chamadas diferentes, que a lista e o resumo trazem.</summary>
+    private static CadastroRecebido[] ReceberDois(CenarioDaConsultaDosCadastros cenario)
+    {
+        Guid versao = cenario.Publicar();
+        CadastroRecebido[] recebidos = [cenario.Receber(versao), cenario.Receber(versao)];
+        cenario.Listar(recebidos);
+        cenario.Reader.ListarOrigensAsync(default!, default).ReturnsForAnyArgs([.. recebidos.Select(static recebido => new OrigemDosCadastros(
+            recebido.Encaminhamento.ChamadaId, recebido.Encaminhamento.NumeroDaChamada, recebido.Encaminhamento.VersaoConfiguracaoId, "LB_PPI"))]);
+        return recebidos;
     }
 
     private static (Guid Cadastro, Guid Arquivo) ReceberComArquivo(CenarioDaConsultaDosCadastros cenario)
