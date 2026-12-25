@@ -55,6 +55,14 @@ internal sealed class AssuncaoPelaRotaDeTeste(CascadingFixture fixture, CenarioD
     internal Task ConcederAsync(params string[] permissoes) =>
         ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(fixture.Factory.Services, Conta, UnidadesDeTeste.Ceps.OrigemId, permissoes);
 
+    /// <summary>A permissão de avaliar em outra unidade, quando a fase da banca não é a do cenário.</summary>
+    internal Task ConcederAvaliacaoNaUnidadeAsync(Guid unidadeId) => ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(
+        fixture.Factory.Services, Conta, unidadeId, PermissaoSelecao.AvaliacoesAvaliar.Codigo);
+
+    /// <summary>A permissão de consultar em outra unidade, quando a fase da banca não é a do cenário.</summary>
+    internal Task ConcederConsultaNaUnidadeAsync(Guid unidadeId) => ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(
+        fixture.Factory.Services, Conta, unidadeId, PermissaoSelecao.AvaliacoesConsultar.Codigo);
+
     internal string Rota(Guid cadastro) =>
         Rota(cenario.ProcessoId, cenario.Banca.FaseId, cenario.Banca.EtapaId!.Value, cenario.Banca.BancaId, cadastro);
 

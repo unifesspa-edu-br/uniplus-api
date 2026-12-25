@@ -7,6 +7,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Cenarios;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes.DocumentosDaConvocacaoPelaBordaDeTeste;
 
@@ -23,11 +24,15 @@ internal sealed record ConvocadaNaPreAnaliseDeTeste(
     internal Guid ConvocacaoId => Convocado.Convocacao.Id;
 
     /// <param name="permiteEnviarEmAnalise">O que o formulário da habilitação declara; nulo quando nada declara.</param>
-    /// <param name="bancaDeAnalise">A banca que a etapa de análise recebe antes da publicação; nula quando o teste não precisa dela.</param>
+    /// <param name="bancaDeAnalise">A banca que decide, numa etapa da fase da chamada; nula quando o teste não precisa dela.</param>
+    /// <param name="ajustar">O que o teste muda no processo, já com as bancas, antes de ele ser publicado.</param>
     internal static async Task<ConvocadaNaPreAnaliseDeTeste> CriarAsync(
-        CascadingFixture fixture, string nomeDoProcesso, bool? permiteEnviarEmAnalise = null, BancaDaEtapa? bancaDeAnalise = null)
+        CascadingFixture fixture, string nomeDoProcesso, bool? permiteEnviarEmAnalise = null, BancaDaEtapa? bancaDeAnalise = null,
+        Action<ProcessoSeletivo>? ajustar = null)
     {
-        ProcessoSeletivo processo = Montar(nomeDoProcesso, permiteEnviarEmAnalise, bancaDeAnalise);
+        ProcessoSeletivo processo = Montar(
+            ProcessoComHabilitacaoDeTeste.Montar(nomeDoProcesso, agrupaEtapas: bancaDeAnalise is not null), permiteEnviarEmAnalise, bancaDeAnalise);
+        ajustar?.Invoke(processo);
         CandidataInscritaDeTeste candidata = await CandidataInscritaDeTeste.CriarAsync(fixture, processo);
         AssuncaoPelaRotaDeTeste avaliadora = await AssuncaoPelaRotaDeTeste.SobrePublicadoAsync(fixture, candidata.Processo.Id);
         DesignacaoNaBanca designacao = await avaliadora.HabilitarPessoaAsync();
@@ -48,13 +53,12 @@ internal sealed record ConvocadaNaPreAnaliseDeTeste(
         await Candidata.DisposeAsync();
     }
 
-    private static ProcessoSeletivo Montar(string nomeDoProcesso, bool? permiteEnviarEmAnalise, BancaDaEtapa? bancaDeAnalise)
+    private static ProcessoSeletivo Montar(ProcessoSeletivo processo, bool? permiteEnviarEmAnalise, BancaDaEtapa? bancaDeAnalise)
     {
-        ProcessoSeletivo processo = ProcessoComHabilitacaoDeTeste.Montar(nomeDoProcesso);
         processo.Formularios.Single(static formulario => formulario.Codigo.Valor == Habilitacao)
             .DeclararEnvioComOCadastroEmAnalise(permiteEnviarEmAnalise);
-        if (bancaDeAnalise is not null) processo.Etapas.Single().DefinirBancas([bancaDeAnalise]);
         PreAnaliseDeTeste.DeclararSobreAFase(processo, ProcessoComHabilitacaoDeTeste.FaseDaChamada);
+        if (bancaDeAnalise is not null) PreAnaliseDeTeste.AcrescentarAnalise(processo, bancaDeAnalise, FormulariosDoProcessoDeTeste.Habilitacao);
         // O processo com habilitação tem cotas: cada banca precisa atender todas as modalidades para o edital publicar.
         PublicoDasEtapasDeTeste.DeclararBancas(processo, substituir: true);
         return processo;
