@@ -41,7 +41,8 @@ public sealed class ListarAnalisesComBancasQueryHandler(
         CadastrosDasAnalises daUnidade = await cadastros.LerAsync(query.ProcessoId, analises, cancellationToken).ConfigureAwait(false);
 
         return new([.. alcancadas.Select(item => ProjecaoDaFormaDeEncaminhamento.NaLista(
-            item.Analise, emVigor.GetValueOrDefault(item.Analise.PrimeiraBancaId), ondeAltera.Contains(item.Unidade), situacoes, daUnidade, analises))]);
+            item.Analise, item.DadosDaUnidade, emVigor.GetValueOrDefault(item.Analise.PrimeiraBancaId), ondeAltera.Contains(item.Unidade),
+            situacoes, daUnidade, analises))]);
     }
 
     private async Task<HashSet<UnidadeDaFase>> OndePodeAlterarAsync(
