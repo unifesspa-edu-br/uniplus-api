@@ -58,7 +58,9 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
     public static Task<CandidataInscritaDeTeste> CriarAsync(CascadingFixture fixture, string nomeDoProcesso) =>
         CriarAsync(fixture, ProcessoComHabilitacaoDeTeste.Montar(nomeDoProcesso));
 
-    public static async Task<CandidataInscritaDeTeste> CriarAsync(CascadingFixture fixture, ProcessoSeletivo processo)
+    /// <param name="respostas">As respostas às perguntas que o processo acrescenta ao formulário de inscrição.</param>
+    public static async Task<CandidataInscritaDeTeste> CriarAsync(
+        CascadingFixture fixture, ProcessoSeletivo processo, IReadOnlyDictionary<string, JsonElement>? respostas = null)
     {
         await using (AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope())
         {
@@ -68,7 +70,7 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         }
 
         CandidataInscritaDeTeste candidata = new(fixture, processo);
-        candidata.InscricaoId = await candidata.EnviarInscricaoAsync();
+        candidata.InscricaoId = await candidata.EnviarInscricaoAsync(respostas ?? new Dictionary<string, JsonElement>());
         candidata._relogio.ParaNo(NaHabilitacao);
         return candidata;
     }
@@ -235,20 +237,20 @@ internal sealed class CandidataInscritaDeTeste : IAsyncDisposable
         await _host.DisposeAsync();
     }
 
-    private async Task<Guid> EnviarInscricaoAsync()
+    private async Task<Guid> EnviarInscricaoAsync(IReadOnlyDictionary<string, JsonElement> respostas)
     {
         JsonElement rascunho = await InscricaoPelaBordaDeTeste.IniciarAsync(_cliente, Processo.Id);
         using HttpResponseMessage enviada = await InscricaoPelaBordaDeTeste.EnviarAsync(
             _cliente, HttpMethod.Post, $"{Rota}/envio", "recibo-da-inscricao",
-            Pedido(), rascunho.GetProperty("eTag").GetString(), null);
+            Pedido(respostas), rascunho.GetProperty("eTag").GetString(), null);
         enviada.IsSuccessStatusCode.Should().BeTrue(await enviada.Content.ReadAsStringAsync());
         return rascunho.GetProperty("id").GetGuid();
     }
 
     // O processo cuja inscrição não pergunta a composição familiar não a recebe no pedido.
-    private InscricaoRequest Pedido()
+    private InscricaoRequest Pedido(IReadOnlyDictionary<string, JsonElement> respostas)
     {
-        InscricaoRequest completo = PedidoDeEnvio(Processo, new Dictionary<string, JsonElement>());
+        InscricaoRequest completo = PedidoDeEnvio(Processo, respostas);
         return Processo.GruposColetados.Any(static g => g.Codigo == "COMPOSICAO_FAMILIAR") ? completo : completo with { Grupos = null };
     }
 
