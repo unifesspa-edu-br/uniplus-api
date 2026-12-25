@@ -27,7 +27,7 @@ internal interface IOrigemDoDocumento
 
     /// <summary>
     /// Se aquilo de que o documento saiu ainda é o que vale, no que o resumo dos dados não mostra, como um cálculo mais novo do mesmo item.
-    /// Quem chama já travou a origem por <see cref="TravarFimAsync"/>.
+    /// Quem chama travou a origem por <see cref="TravarFimAsync"/> ou lê tudo no mesmo instante.
     /// </summary>
     Task<bool> ContinuaAtualAsync(DocumentoDoResultado documento, CancellationToken cancellationToken);
 }

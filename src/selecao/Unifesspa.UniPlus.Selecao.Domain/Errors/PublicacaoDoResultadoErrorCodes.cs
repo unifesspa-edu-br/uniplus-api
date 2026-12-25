@@ -21,6 +21,12 @@ public static class PublicacaoDoResultadoErrorCodes
     /// <summary>O documento teria mais arquivos do que um ato aceita como anexos.</summary>
     public const string DocumentoComAnexosDemais = "uniplus.selecao.documento_do_resultado.documento_com_anexos_demais";
 
-    /// <summary>A geração não terminou, falhou, foi descartada ou o documento foi substituído: não há arquivo para abrir.</summary>
+    /// <summary>O documento foi gerado de dados que não são mais os atuais, ou há outro mais recente.</summary>
+    public const string DocumentoDesatualizado = "uniplus.selecao.documento_do_resultado.documento_desatualizado";
+
+    /// <summary>
+    /// O documento não foi pedido, ou a geração não terminou, falhou ou foi descartada. Na abertura de um arquivo, também o documento
+    /// substituído, cujos arquivos já não valem.
+    /// </summary>
     public const string DocumentoNaoGerado = "uniplus.selecao.documento_do_resultado.documento_nao_gerado";
 }

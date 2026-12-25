@@ -11,6 +11,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.DocumentosDoResultado;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 [Trait("Category", "Integration")]
@@ -136,6 +137,41 @@ public sealed class DocumentosDoResultadoRepositoryTests(ProcessoSeletivoDbFixtu
         (await documentos.ObterDeCalculoDoItemAsync(Guid.CreateVersion7(), item, gravado.Id)).Should().BeNull();
     }
 
+    [Fact(DisplayName = "O último documento do item no ciclo é o do pedido mais recente, em qualquer situação e com os assinantes")]
+    public async Task ObterUltimoDeCalculoNoCiclo_DoPedidoMaisRecente()
+    {
+        CenarioDoCalculoDaClassificacao cenario = await CenarioDoCalculoDaClassificacao.CriarAsync(fixture);
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        CalculoDaClassificacao calculo = await DocumentosDoResultadoDeTeste.CalcularAsync(cenario, contexto, await cenario.InscreverAsync(contexto, 6));
+        DocumentosDoResultadoRepository documentos = new(contexto);
+        OcorrenciaDoItemDoEdital item = DocumentosDoResultadoDeTeste.ItemDe(calculo);
+        (await documentos.ObterUltimoDeCalculoNoCicloAsync(item)).Should().BeNull();
+        await PedirAsync(contexto, calculo, 'c');
+        DocumentoDoResultado maisRecente = await PedirEDescartarAsync(contexto, calculo, TimeSpan.FromMinutes(2));
+        await PedirEDescartarAsync(contexto, calculo, TimeSpan.FromMinutes(1));
+
+        DocumentoDoResultado ultimo = (await documentos.ObterUltimoDeCalculoNoCicloAsync(item))!;
+
+        (ultimo.Id, ultimo.Situacao, ultimo.Assinantes.Count).Should().Be((maisRecente.Id, SituacaoDoDocumentoDoResultado.Descartado, 2));
+        contexto.ChangeTracker.Entries().Should().BeEmpty();
+    }
+
+    [Theory(DisplayName = "O último documento é procurado só no processo, no item e no ciclo dados")]
+    [InlineData(true, "", 0)]
+    [InlineData(false, "|OUTRO", 0)]
+    [InlineData(false, "", 1)]
+    public async Task ObterUltimoDeCalculoNoCiclo_DeOutroLugar_NaoDevolve(bool outroProcesso, string sufixoDoItem, int ciclosDepois)
+    {
+        CenarioDoCalculoDaClassificacao cenario = await CenarioDoCalculoDaClassificacao.CriarAsync(fixture);
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        CalculoDaClassificacao calculo = await DocumentosDoResultadoDeTeste.CalcularAsync(cenario, contexto, await cenario.InscreverAsync(contexto, 6));
+        await PedirAsync(contexto, calculo, 'c');
+        OcorrenciaDoItemDoEdital outra = OcorrenciaDoItemDoEdital.Criar(
+            outroProcesso ? Guid.CreateVersion7() : calculo.ProcessoSeletivoId, calculo.ItemDoEdital + sufixoDoItem, calculo.CicloDoItem + ciclosDepois);
+
+        (await new DocumentosDoResultadoRepository(contexto).ObterUltimoDeCalculoNoCicloAsync(outra)).Should().BeNull();
+    }
+
     [Fact(DisplayName = "Obter para alteração trava a linha até o fim da transação, e o identificador desconhecido não devolve nada")]
     public async Task ObterParaAlteracao_NaTransacao_TravaALinha()
     {
@@ -191,6 +227,16 @@ public sealed class DocumentosDoResultadoRepositoryTests(ProcessoSeletivoDbFixtu
     private static async Task<DocumentoDoResultado> PedirAsync(UniPlusDbContext contexto, CalculoDaClassificacao calculo, char digito)
     {
         DocumentoDoResultado documento = DocumentosDoResultadoDeTeste.Pedir(calculo, digito);
+        new DocumentosDoResultadoRepository(contexto).Adicionar(documento);
+        await contexto.SaveChangesAsync();
+        contexto.ChangeTracker.Clear();
+        return documento;
+    }
+
+    private static async Task<DocumentoDoResultado> PedirEDescartarAsync(UniPlusDbContext contexto, CalculoDaClassificacao calculo, TimeSpan depois)
+    {
+        DocumentoDoResultado documento = DocumentosDoResultadoDeTeste.Pedir(calculo, 'd', depois);
+        documento.Descartar().Should().BeTrue();
         new DocumentosDoResultadoRepository(contexto).Adicionar(documento);
         await contexto.SaveChangesAsync();
         contexto.ChangeTracker.Clear();

@@ -18,6 +18,7 @@ internal static class ErrosDaPublicacaoDoResultado
             StatusCodes.Status409Conflict, PublicacaoDoResultadoErrorCodes.ResultadoJaPublicado, "Resultado já publicado")),
         Impedida(PublicacaoDoResultadoErrorCodes.DocumentoComAnexosDemais, "Documento com anexos demais"),
         Impedida(PublicacaoDoResultadoErrorCodes.DocumentoNaoGerado, "Documento do resultado não gerado"),
+        Impedida(PublicacaoDoResultadoErrorCodes.DocumentoDesatualizado, "Documento do resultado desatualizado"),
     ];
 
     private static KeyValuePair<string, DomainErrorMapping> Impedida(string codigo, string titulo) =>

@@ -16,6 +16,9 @@ internal sealed record CalculoAPublicar(Guid CalculoId, OcorrenciaDoItemDoEdital
 /// </param>
 internal sealed record CalculoNaPublicacaoConferido(IReadOnlyList<FieldError> Recusas, CalculoAPublicar? Calculo = null)
 {
+    /// <summary>O último cálculo registrado para o item no ciclo, mesmo recusado; nulo quando não há ou não foi procurado.</summary>
+    public Guid? UltimoCalculoId { get; init; }
+
     public static CalculoNaPublicacaoConferido SemCalculo { get; } = new([]);
 
     public static CalculoNaPublicacaoConferido Recusado(params IEnumerable<DomainError> causas) =>

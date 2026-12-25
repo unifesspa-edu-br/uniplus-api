@@ -49,10 +49,11 @@ public sealed class ConferenciaDoUltimoCalculo(
         if (calculo is null) return CalculoNaPublicacaoConferido.Recusado(Ausente);
         Result<CalculoComparado> comparado = await comparacao.CompararAsync(
             item.ProcessoSeletivoId, produtoId, vigente, calculo, instante, cancellationToken).ConfigureAwait(false);
-        return comparado.IsSuccess
+        CalculoNaPublicacaoConferido conferido = comparado.IsSuccess
             ? await DecidirAsync(new(calculo.Id, item), calculo.Situacao, produtoId, vigente, comparado.Value!, cancellationToken)
                 .ConfigureAwait(false)
             : CalculoNaPublicacaoConferido.Recusado(comparado.Error!);
+        return conferido with { UltimoCalculoId = calculo.Id };
     }
 
     // O cálculo que parou num empate não tem resultado sobre o qual dar parecer. O desatualizado tem, e a falta sai junto com a desatualização.

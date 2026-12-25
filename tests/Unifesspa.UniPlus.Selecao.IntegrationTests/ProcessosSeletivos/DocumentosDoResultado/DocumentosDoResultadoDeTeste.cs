@@ -25,9 +25,10 @@ internal static class DocumentosDoResultadoDeTeste
     ]);
 
     /// <param name="digito">O dígito hexadecimal repetido no resumo dos dados.</param>
-    internal static DocumentoDoResultado Pedir(CalculoDaClassificacao calculo, char digito) => DocumentoDoResultado.Pedir(
+    /// <param name="depois">Quanto tempo depois de <see cref="PedidoEm"/> o documento é pedido.</param>
+    internal static DocumentoDoResultado Pedir(CalculoDaClassificacao calculo, char digito, TimeSpan depois = default) => DocumentoDoResultado.Pedir(
         ItemDe(calculo), new CalculoDeOrigem(calculo.Id), calculo.VersaoConfiguracaoId, new string(digito, 64),
-        new("conta-ficticia", "Servidora de Teste", PedidoEm), PrazoAte, Assinantes);
+        new("conta-ficticia", "Servidora de Teste", PedidoEm + depois), PrazoAte + depois, Assinantes);
 
     internal static OcorrenciaDoItemDoEdital ItemDe(CalculoDaClassificacao calculo) =>
         OcorrenciaDoItemDoEdital.Criar(calculo.ProcessoSeletivoId, calculo.ItemDoEdital, calculo.CicloDoItem);

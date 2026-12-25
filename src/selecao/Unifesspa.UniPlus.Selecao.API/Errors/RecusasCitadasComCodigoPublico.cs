@@ -35,6 +35,17 @@ public static class RecusasCitadasComCodigoPublico
         };
     }
 
+    public static ImpedimentosDaPublicacaoDoResultadoDto ComCodigosPublicos(
+        this ImpedimentosDaPublicacaoDoResultadoDto impedimentos, IDomainErrorMapper mapper)
+    {
+        ArgumentNullException.ThrowIfNull(impedimentos);
+        return impedimentos with
+        {
+            Causas = Publicas(impedimentos.Causas, mapper),
+            ImpedimentosDaPrimeiraPublicacao = impedimentos.ImpedimentosDaPrimeiraPublicacao is { } daPrimeira ? Publicas(daPrimeira, mapper) : null,
+        };
+    }
+
     public static SituacaoDosPareceresDto ComCodigosPublicos(this SituacaoDosPareceresDto situacao, IDomainErrorMapper mapper)
     {
         ArgumentNullException.ThrowIfNull(situacao);
@@ -88,6 +99,10 @@ public static class RecusasCitadasComCodigoPublico
 
     private static ImpedimentoDoAtoDto[] Publicos(IReadOnlyList<ImpedimentoDoAtoDto> impedimentos, IDomainErrorMapper mapper) =>
         [.. impedimentos.Select(impedimento => impedimento with { Codigo = Publico(impedimento.Codigo, mapper) })];
+
+    private static CausaDoImpedimentoDaPublicacaoDto[] Publicas(
+        IReadOnlyList<CausaDoImpedimentoDaPublicacaoDto> causas, IDomainErrorMapper mapper) =>
+        [.. causas.Select(causa => causa with { Codigo = Publico(causa.Codigo, mapper) })];
 
     private static string Publico(string codigo, IDomainErrorMapper mapper) => DomainErrorProblemDetailsFactory.CodigoPublicoDe(codigo, mapper);
 }
