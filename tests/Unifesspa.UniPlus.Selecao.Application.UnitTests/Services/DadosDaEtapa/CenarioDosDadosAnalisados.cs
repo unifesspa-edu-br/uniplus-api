@@ -91,6 +91,9 @@ internal sealed class CenarioDosDadosAnalisados
     /// <summary>Por chave da banca, as modalidades que ela atende na próxima versão publicada; a ausente não declara nenhuma.</summary>
     internal Dictionary<string, string[]?> ModalidadesDasBancas { get; } = [];
 
+    /// <summary>As ofertas de curso da próxima versão publicada; sem nenhuma, a versão não declara o quadro de vagas.</summary>
+    internal List<ConfiguracaoDistribuicaoVagas> Ofertas { get; } = [];
+
     /// <summary>Se a versão tem também o formulário da habilitação, que pergunta a renda.</summary>
     internal bool ComHabilitacao { get; init; }
 
@@ -218,11 +221,14 @@ internal sealed class CenarioDosDadosAnalisados
         ConfiguracaoPublicada comEtapas = BancasDaChamadaDeTeste.Configuracao(chamada, etapas,
             ItensDeConferencia.Keys.Union(ModalidadesDasBancas.Keys).ToDictionary(static chave => chave, chave => ModalidadesDasBancas.GetValueOrDefault(chave)),
             ConfiguracaoPublicadaDeTeste.ComExigencias(comPerguntas, exigencias), ItensDeConferencia);
-        return new(comEtapas.Cronograma, comEtapas.Avaliacao, comEtapas.Vagas, comEtapas.Exigencias, comEtapas.Coleta, comEtapas.DivulgacaoETaxa, null)
+        return new(comEtapas.Cronograma, comEtapas.Avaliacao, ComAsOfertas(comEtapas.Vagas), comEtapas.Exigencias, comEtapas.Coleta, comEtapas.DivulgacaoETaxa, null)
         {
             DatasDeReferenciaDosDados = DatasDasIdades(),
         };
     }
+
+    private VagasDeclaradas ComAsOfertas(VagasDeclaradas vagas) => Ofertas.Count == 0 ? vagas : new(
+        [.. Ofertas], vagas.OpcoesDeCurso, vagas.AplicaFada, vagas.Fada, vagas.Cascata, vagas.AtendimentoEspecializado, vagas.Preenchimento);
 
     private static DatasDeReferenciaDosDados.DataDoDado[] DatasDasIdades() =>
         [.. new[] { IdadeDoMembro.Idade, IdadeDoMembro.Maioridade, FaixaEtaria }.Select(static dado => new DatasDeReferenciaDosDados.DataDoDado(dado, new DateOnly(2027, 1, 1), null))];

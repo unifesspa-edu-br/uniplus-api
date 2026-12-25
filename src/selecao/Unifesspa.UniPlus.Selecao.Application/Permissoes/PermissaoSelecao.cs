@@ -432,7 +432,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:bancas:indicar",
         "Indicar a banca das pessoas convocadas",
-        "Indica a banca de cada pessoa convocada, na unidade que cuida das bancas.",
+        "Consulta as pessoas convocadas de cada análise, pelo número da inscrição e com a situação, e indica a banca de cada uma, na unidade que cuida das bancas.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]

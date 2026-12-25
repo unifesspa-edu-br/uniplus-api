@@ -1,5 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -19,28 +20,49 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
+using Xunit.Abstractions;
+
 /// <summary>
-/// A indicação pela unidade no host real, numa análise com duas bancas em modo manual.
+/// A relação das pessoas de uma análise e a indicação pela unidade no host real, numa análise com duas bancas em modo manual.
 /// </summary>
 [Collection(CascadingCollection.Name)]
 [Trait("Category", "Integration")]
-public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture)
+public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestOutputHelper saida)
 {
     private readonly string _conta = $"unidade.ficticia.{Guid.NewGuid():N}";
 
-    [Fact(DisplayName = "A indicação grava a banca escolhida para as pessoas do pedido")]
-    public async Task Indicar_DuasPessoas_GravaABancaEscolhida()
+    [Fact(DisplayName = "A relação separa quem espera de quem não concluiu o envio, e passa a mostrar a banca indicada")]
+    public async Task ListarEIndicar_DuasPessoas_GravaABancaEscolhida()
     {
-        Cenario cenario = await PrepararAsync(nameof(Indicar_DuasPessoas_GravaABancaEscolhida));
-        Guid[] convocacoes = [.. (await cenario.Convocados.ConvocarAsync(2)).Select(static envio => envio.ConvocacaoId)];
+        Cenario cenario = await PrepararAsync(nameof(ListarEIndicar_DuasPessoas_GravaABancaEscolhida));
+        List<EnvioAConferir> convocados = await cenario.Convocados.ConvocarAsync(3);
+        await cenario.VoltarAoRascunhoAsync(convocados[2].ConvocacaoId);
+        Guid[] convocacoes = [.. convocados.Take(2).Select(static envio => envio.ConvocacaoId)];
         string rota = await cenario.RotaAsync(convocacoes[0]);
 
+        await ConferirAntesDeIndicarAsync(cenario, rota, convocacoes, convocados[2].ConvocacaoId);
         using HttpResponseMessage resposta = await IndicarAsync(cenario, rota, cenario.Convocados.Bancas[1], convocacoes);
 
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
         (await CorpoAsync(resposta)).GetProperty("quantidade").GetInt32().Should().Be(2);
         await ConferirIndicadasAsync(cenario, convocacoes, cenario.Convocados.Bancas[1], _conta);
+        await ConferirDepoisDeIndicarAsync(cenario, rota, convocacoes);
+    }
+
+    [Fact(DisplayName = "O total vem no cabeçalho só quando é pedido, e conta todas as páginas")]
+    public async Task Listar_ComTotal_InformaTodasAsPaginas()
+    {
+        Cenario cenario = await PrepararAsync(nameof(Listar_ComTotal_InformaTodasAsPaginas));
+        List<EnvioAConferir> convocados = await cenario.Convocados.ConvocarAsync(2);
+        string rota = await cenario.RotaAsync(convocados[0].ConvocacaoId);
+
+        using HttpResponseMessage semTotal = await ConsultarAsync(rota, Filtros(cenario), "?limit=1");
+        using HttpResponseMessage comTotal = await ConsultarAsync(rota, Filtros(cenario), "?limit=1&include_total=true");
+
+        semTotal.Headers.Contains("X-Total-Count").Should().BeFalse();
+        comTotal.Headers.GetValues("X-Total-Count").Should().Equal("2");
+        (await CorpoAsync(comTotal)).GetArrayLength().Should().Be(1);
     }
 
     [Fact(DisplayName = "Com uma pessoa sem envio concluído, a indicação é recusada na posição dela e ninguém é gravado")]
@@ -94,15 +116,17 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture)
         (await cenario.Convocados.EncaminhamentosAsync(daSeguinte)).Single().BancaId.Should().Be(incluida);
     }
 
-    [Fact(DisplayName = "Quem tem um dado faltando na inscrição tem a indicação recusada")]
-    public async Task Indicar_DadoAusente_Recusa()
+    [Fact(DisplayName = "Quem tem um dado faltando na inscrição aparece na relação nessa situação, e a indicação é recusada")]
+    public async Task ListarEIndicar_DadoAusente_InformaASituacaoERecusa()
     {
-        Cenario cenario = await PrepararAsync(nameof(Indicar_DadoAusente_Recusa), publicoPorResposta: true);
+        Cenario cenario = await PrepararAsync(nameof(ListarEIndicar_DadoAusente_InformaASituacaoERecusa), publicoPorResposta: true);
         EnvioAConferir pessoa = (await cenario.Convocados.ConvocarAsync(1)).Single();
         string rota = await cenario.RotaAsync(pessoa.ConvocacaoId);
 
+        using HttpResponseMessage lista = await ConsultarAsync(rota, Filtros(cenario));
         using HttpResponseMessage recusada = await IndicarAsync(cenario, rota, cenario.Convocados.Bancas[0], [pessoa.ConvocacaoId]);
 
+        (await CorpoAsync(lista))[0].GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("DADO_AUSENTE_NA_INSCRICAO");
         recusada.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await CorpoAsync(recusada)).GetProperty("code").GetString()
             .Should().Be("uniplus.selecao.indicacao_de_banca.dado_ausente_na_inscricao");
@@ -162,15 +186,36 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture)
         foreach (HttpResponseMessage resposta in respostas) resposta.Dispose();
     }
 
-    [Fact(DisplayName = "Sem a permissão na unidade da fase, a indicação responde como processo inexistente")]
-    public async Task Indicar_SemPermissao_RespondeNaoEncontrado()
+    [Fact(DisplayName = "Numa chamada com duas mil pessoas, a lista, o total e a indicação de cem de uma vez contam todas")]
+    public async Task ListarEIndicar_DuasMilPessoas_ContaTodas()
     {
-        Cenario cenario = await PrepararAsync(nameof(Indicar_SemPermissao_RespondeNaoEncontrado), comPermissao: false);
+        Cenario cenario = await PrepararAsync(nameof(ListarEIndicar_DuasMilPessoas_ContaTodas));
+        List<EnvioAConferir> convocados = await cenario.Convocados.ConvocarAsync(2000);
+        string rota = await cenario.RotaAsync(convocados[0].ConvocacaoId);
+        object esperando = Filtros(cenario, situacao: "ESPERA_INDICACAO");
+
+        using HttpResponseMessage aquecimento = await ConsultarAsync(rota, esperando, "?limit=100");
+        using HttpResponseMessage pagina = await MedirAsync("Lista de cem", () => ConsultarAsync(rota, esperando, "?limit=100"));
+        using HttpResponseMessage comTotal = await MedirAsync(
+            "Lista de cem com o total", () => ConsultarAsync(rota, esperando, "?limit=100&include_total=true"));
+        await IndicarAsCemDaPaginaAsync(cenario, rota, pagina);
+        using HttpResponseMessage depois = await ConsultarAsync(rota, esperando, "?limit=100&include_total=true");
+
+        comTotal.Headers.GetValues("X-Total-Count").Should().Equal("2000");
+        depois.Headers.GetValues("X-Total-Count").Should().Equal("1900");
+    }
+
+    [Fact(DisplayName = "Sem a permissão na unidade da fase, a consulta e a indicação respondem como processo inexistente")]
+    public async Task ListarEIndicar_SemPermissao_RespondeNaoEncontrado()
+    {
+        Cenario cenario = await PrepararAsync(nameof(ListarEIndicar_SemPermissao_RespondeNaoEncontrado), comPermissao: false);
         EnvioAConferir pessoa = (await cenario.Convocados.ConvocarAsync(1)).Single();
         string rota = await cenario.RotaAsync(pessoa.ConvocacaoId);
 
+        using HttpResponseMessage lista = await ConsultarAsync(rota, Filtros(cenario));
         using HttpResponseMessage indicacao = await IndicarAsync(cenario, rota, cenario.Convocados.Bancas[0], [pessoa.ConvocacaoId]);
 
+        lista.StatusCode.Should().Be(HttpStatusCode.NotFound);
         indicacao.StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await cenario.Convocados.EncaminhamentosAsync(pessoa.ConvocacaoId)).Should().BeEmpty();
     }
@@ -210,16 +255,65 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture)
     private Task<Guid> ConcederAIndicacaoAsync(string conta) => ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(
         fixture.Factory.Services, conta, UnidadesDeTeste.Cga.OrigemId, PermissaoSelecao.BancasIndicar.Codigo);
 
+    private static string RotaDaFase(string rotaDaChamada) => ConvocadosParaAsBancasDeTeste.RotaDaFase(rotaDaChamada);
+
+    private async Task<HttpResponseMessage> MedirAsync(string oQue, Func<Task<HttpResponseMessage>> pedido)
+    {
+        Stopwatch tempo = Stopwatch.StartNew();
+        HttpResponseMessage resposta = await pedido();
+        saida.WriteLine("{0}: {1} ms.", oQue, tempo.ElapsedMilliseconds);
+        return resposta;
+    }
+
+    private async Task IndicarAsCemDaPaginaAsync(Cenario cenario, string rota, HttpResponseMessage pagina)
+    {
+        Guid[] cem = [.. (await CorpoAsync(pagina)).EnumerateArray().Select(static item => item.GetProperty("convocacaoId").GetGuid())];
+        using HttpResponseMessage indicacao = await MedirAsync(
+            "Indicação de cem", () => IndicarAsync(cenario, rota, cenario.Convocados.Bancas[1], cem));
+
+        cem.Should().HaveCount(100).And.OnlyHaveUniqueItems();
+        indicacao.StatusCode.Should().Be(HttpStatusCode.Created);
+        (await cenario.Convocados.EncaminhamentosAsync(cem)).Should().HaveCount(100);
+    }
+
+    private async Task ConferirAntesDeIndicarAsync(Cenario cenario, string rota, Guid[] esperando, Guid semEnvio)
+    {
+        (await ConvocacoesNaSituacaoAsync(cenario, rota, "ESPERA_INDICACAO")).Should().BeEquivalentTo(esperando);
+        (await ConvocacoesNaSituacaoAsync(cenario, rota, "ENVIO_NAO_CONCLUIDO")).Should().Equal(semEnvio);
+    }
+
+    private async Task ConferirDepoisDeIndicarAsync(Cenario cenario, string rota, Guid[] indicadas)
+    {
+        (await ConvocacoesNaSituacaoAsync(cenario, rota, "ESPERA_INDICACAO")).Should().BeEmpty();
+        (await ConvocacoesNaSituacaoAsync(cenario, rota, "COM_BANCA")).Should().BeEquivalentTo(indicadas);
+    }
+
+    private static object Filtros(Cenario cenario, string? situacao = null) => new { analiseId = cenario.Convocados.Bancas[0], situacao };
+
+    private Task<HttpResponseMessage> ConsultarAsync(string rota, object filtros, string parametros = "") =>
+        EnviarAsync(HttpMethod.Post, $"{RotaDaFase(rota)}/convocacoes-da-analise/consulta{parametros}", filtros);
+
+    private async Task<Guid[]> ConvocacoesNaSituacaoAsync(Cenario cenario, string rota, string situacao)
+    {
+        using HttpResponseMessage resposta = await ConsultarAsync(rota, Filtros(cenario, situacao));
+        resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+        resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
+        JsonElement lista = await CorpoAsync(resposta);
+        lista.EnumerateArray().Select(static item => item.GetProperty("numeroInscricao").GetString())
+            .Should().AllSatisfy(static numero => numero.Should().StartWith("UNI-"));
+        return [.. lista.EnumerateArray().Select(static item => item.GetProperty("convocacaoId").GetGuid())];
+    }
+
     private Task<HttpResponseMessage> IndicarAsync(Cenario cenario, string rota, Guid banca, Guid[] convocacoes, string? chave = null, string? conta = null) =>
         EnviarAsync(HttpMethod.Post, $"{rota}/indicacoes-de-banca",
             new { analiseId = cenario.Convocados.Bancas[0], bancaId = banca, convocacaoIds = convocacoes }, chave ?? Guid.NewGuid().ToString(), conta);
 
-    private async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string rota, object corpo, string chave, string? conta)
+    private async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string rota, object? corpo = null, string? chave = null, string? conta = null)
     {
         using HttpClient cliente = fixture.Factory.CreateClient();
         using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.Relative));
-        pedido.Content = JsonContent.Create(corpo);
-        pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
+        if (corpo is not null) pedido.Content = JsonContent.Create(corpo);
+        if (chave is not null) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta ?? _conta);
         return await cliente.SendAsync(pedido);

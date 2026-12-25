@@ -58,6 +58,14 @@ public sealed class ConvocacaoReader(UniPlusDbContext contexto, TimeProvider rel
         return [.. lidas.Select(ParaView)];
     }
 
+    public async Task<IReadOnlyList<ConvocacaoView>> DasChamadasAsync(IReadOnlyCollection<Guid> chamadaIds, CancellationToken cancellationToken)
+    {
+        List<ConvocacaoLida> lidas = await LerAsync(static _ => true, convocacao => chamadaIds.Contains(convocacao.ChamadaId), cancellationToken)
+            .ConfigureAwait(false);
+
+        return [.. lidas.Select(ParaView)];
+    }
+
     private Task<List<ConvocacaoLida>> LerAsync(
         Expression<Func<Chamada, bool>> chamadas, Expression<Func<Convocacao, bool>> convocacoes, CancellationToken cancellationToken) =>
         contexto.Chamadas

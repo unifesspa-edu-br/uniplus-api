@@ -24203,6 +24203,7 @@
         "Volte às análises da chamada e escolha uma delas."
       ],
       "ondeAparece": [
+        "Ao consultar as pessoas de uma análise",
         "Ao indicar a banca das pessoas convocadas"
       ]
     },
@@ -24279,6 +24280,21 @@
       ],
       "ondeAparece": [
         "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.filtro_de_situacao_invalido",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A situação escolhida no filtro das pessoas de uma análise não é uma das situações que o sistema conhece. Nenhuma pessoa foi consultada."
+      ],
+      "comoResolver": [
+        "Escolha uma das situações que a tela oferece, ou retire o filtro."
+      ],
+      "ondeAparece": [
+        "Ao consultar as pessoas de uma análise"
       ]
     },
     {

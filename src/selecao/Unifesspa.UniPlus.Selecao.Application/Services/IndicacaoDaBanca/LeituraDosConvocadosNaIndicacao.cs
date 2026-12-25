@@ -8,12 +8,15 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-/// <summary>O que a indicação lê dos convocados. Não confere acesso: quem chama já autorizou.</summary>
+/// <summary>O que a consulta e a indicação leem dos convocados das chamadas. Não confere acesso: quem chama já autorizou.</summary>
 public sealed class LeituraDosConvocadosNaIndicacao(IConvocacaoReader convocacoes, IPreenchimentoDaConvocacaoRepository preenchimentos,
     IEncaminhamentosDaConvocacaoRepository encaminhamentos, PassagemDoConvocadoPelosLugares passagem)
 {
     internal Task<IReadOnlyList<ConvocacaoView>> DaChamadaAsync(ChamadaNaIndicacao chamada, CancellationToken cancellationToken) =>
         convocacoes.DaChamadaAsync(chamada.Chamada.ChamadaId, cancellationToken);
+
+    internal Task<IReadOnlyList<ConvocacaoView>> DasChamadasAsync(IReadOnlyCollection<Guid> chamadaIds, CancellationToken cancellationToken) =>
+        convocacoes.DasChamadasAsync(chamadaIds, cancellationToken);
 
     internal async Task<SituacaoDosConvocados> SituacaoAsync(IReadOnlyCollection<ConvocacaoView> convocados, CancellationToken cancellationToken)
     {

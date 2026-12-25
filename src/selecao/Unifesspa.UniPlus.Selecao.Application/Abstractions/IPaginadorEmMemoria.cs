@@ -7,18 +7,27 @@ public sealed record PedidoDaPaginaEmMemoria(Guid? AfterId, string? AfterSortKey
 public sealed record PaginaEmMemoria<TLinha>(IReadOnlyList<TLinha> Itens, (string SortKey, Guid Id)? Anterior,
     (string SortKey, Guid Id)? Proximo, int Total);
 
-/// <summary>Uma linha por inscrição, numa listagem que o sistema calcula inteira antes de separar em páginas.</summary>
-public interface ILinhaDaInscricao
+/// <summary>Uma linha com identificador próprio, numa listagem que o sistema calcula inteira antes de separar em páginas.</summary>
+public interface ILinhaIdentificada
+{
+    /// <summary>O identificador que ordena a lista e marca onde a página seguinte continua.</summary>
+    Guid IdDaLinha { get; }
+}
+
+/// <summary>Uma linha por inscrição, identificada por ela.</summary>
+public interface ILinhaDaInscricao : ILinhaIdentificada
 {
     Guid InscricaoId { get; }
+
+    Guid ILinhaIdentificada.IdDaLinha => InscricaoId;
 }
 
 public interface IPaginadorEmMemoria
 {
-    /// <param name="linhas">Em ordem crescente do identificador da inscrição, sem repetição.</param>
+    /// <param name="linhas">Em ordem crescente do identificador da linha, sem repetição.</param>
     /// <param name="forma">O que a listagem usou para se formar; mudando, a continuação de uma página anterior é recusada.</param>
     PaginaEmMemoria<TLinha> Paginar<TLinha>(IReadOnlyList<TLinha> linhas, PedidoDaPaginaEmMemoria pedido, IReadOnlyList<string?> forma)
-        where TLinha : ILinhaDaInscricao;
+        where TLinha : ILinhaIdentificada;
 
     /// <summary>
     /// Separa em páginas uma lista que tem ordem própria. A continuação é a posição da inscrição na lista completa: se ela deixar de
