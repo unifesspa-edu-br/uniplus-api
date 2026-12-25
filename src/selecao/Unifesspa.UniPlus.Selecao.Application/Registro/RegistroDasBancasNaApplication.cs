@@ -43,6 +43,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<AnalisesQueCabemAUnidade>();
         services.AddScoped<LeituraDosConvocadosNaIndicacao>();
         services.AddScoped<ApuracaoDasConvocacoesDaAnalise>();
+        services.AddScoped<DadosDasPessoasNaAnalise>();
         services.AddScoped<ConsultaDasConvocacoesDaAnalise>();
         services.AddScoped<ConferenciaDaIndicacao>();
         services.AddScoped<IndicacaoDaBancaPelaUnidade>();

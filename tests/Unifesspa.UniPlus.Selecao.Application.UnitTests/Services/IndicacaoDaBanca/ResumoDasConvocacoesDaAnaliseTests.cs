@@ -45,6 +45,7 @@ public sealed class ResumoDasConvocacoesDaAnaliseTests
             ("ESPERA_DISTRIBUICAO", 0), ("COM_BANCA", 1));
         _cenario.Verificador.ReceivedCalls().Should().BeEmpty();
         _cenario.Numeros.ReceivedCalls().Should().BeEmpty();
+        _cenario.Identificacao.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact(DisplayName = "As opções dos filtros são as do edital, com cursos e cidades em ordem alfabética")]

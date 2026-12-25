@@ -23,6 +23,8 @@ internal sealed record ConvocacaoNaAnalise(ConvocadoDaChamada Convocado, Situaca
 {
     public Guid IdDaLinha => Convocado.Convocacao.Id;
 
+    internal ConvocacaoNaVersao NaVersao => new(Convocado.Convocacao, Convocado.DaChamada.Versao);
+
     /// <summary>A banca da pessoa, com a posição dela entre as da análise; nula quando não tem.</summary>
     internal BancaDaConvocacaoDto? Banca() => BancaId is { } daPessoa
         ? Convocado.DaChamada.Analise.BancasNumeradas().Single(banca => banca.Id == daPessoa)

@@ -61,7 +61,7 @@ internal static class ResumoDosConvocadosDaAnalise
             .DistinctBy(static valor => valor.Codigo, StringComparer.Ordinal)
             .Select(static valor => new TipoDeDeficienciaNaAnaliseDto(valor.Codigo, valor.Descricao ?? valor.Codigo))];
 
-    private static bool EhBiopsicossocial(IReadOnlyList<AnaliseNaChamada> chamadas) =>
+    internal static bool EhBiopsicossocial(IReadOnlyList<AnaliseNaChamada> chamadas) =>
         chamadas.Any(static daFase => daFase.Analise.Analise.Tipo.Codigo == TipoDeBanca.AvaliacaoBiopsicossocial);
 
     // Só o que a pergunta do edital oferece.

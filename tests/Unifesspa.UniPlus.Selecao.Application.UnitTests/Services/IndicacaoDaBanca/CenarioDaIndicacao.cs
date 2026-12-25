@@ -49,6 +49,8 @@ internal sealed class CenarioDaIndicacao
     private readonly List<SituacaoDoPreenchimentoDaConvocacao> _envios = [];
     private readonly HashSet<Guid> _semComposicao = [];
     private readonly Dictionary<Guid, string> _corOuRaca = [];
+    private readonly Dictionary<Guid, string> _deficiencias = [];
+    private readonly Dictionary<Guid, string> _nomes = [];
     private readonly List<ChamadaPublicadaView> _chamadas = [];
     private readonly HashSet<Guid> _bancasDeclaradas = [];
     private readonly Dictionary<Guid, Guid> _unidadesDasBancas = [];
@@ -99,6 +101,8 @@ internal sealed class CenarioDaIndicacao
     internal CenarioDosDadosAnalisados Dados => _dados;
 
     internal INumerosDasInscricoes Numeros { get; } = Substitute.For<INumerosDasInscricoes>();
+
+    internal IIdentificacaoDasInscricoes Identificacao { get; } = Substitute.For<IIdentificacaoDasInscricoes>();
 
     internal IPreenchimentoDaConvocacaoRepository Preenchimentos => _preenchimentos;
 
@@ -176,6 +180,10 @@ internal sealed class CenarioDaIndicacao
         _dados.Ofertas.Add(OfertasDaIndicacaoDeTeste.Oferta(OfertaId, curso, "Marabá", "LB_PPI", "LI_PCD"));
     }
 
+    internal void ComNome(ConvocacaoView convocacao, string nome) => _nomes[convocacao.InscricaoId] = nome;
+
+    internal void ComDeficiencia(ConvocacaoView convocacao, string tipo) => _deficiencias[convocacao.InscricaoId] = tipo;
+
     internal void CorOuRacaPassaASer(ConvocacaoView convocacao, string corOuRaca) => _corOuRaca[convocacao.InscricaoId] = corOuRaca;
 
     internal void ComModo(FormaDeEncaminhamento forma) =>
@@ -221,7 +229,7 @@ internal sealed class CenarioDaIndicacao
         Consulta().ResumirAsync(new(Fase, (filtros ?? new()) with { AnaliseId = analiseId }), CancellationToken.None);
 
     private ConsultaDasConvocacoesDaAnalise Consulta() => new(new(Chamadas, Analises()), new(Convocados(), Cabem()),
-        Numeros, new PaginadorEmMemoria(), new(Verificador));
+        new(Numeros, Identificacao, _dados.Respostas), new PaginadorEmMemoria(), new(Verificador));
 
     internal Task<Result<BancaIndicadaDto>> IndicarAsync(Guid? analiseId, Guid? bancaId, params Guid[] convocacaoIds)
     {
@@ -250,6 +258,9 @@ internal sealed class CenarioDaIndicacao
         Numeros.LerAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns(chamada => (IReadOnlyDictionary<Guid, string>)chamada.Arg<IReadOnlyCollection<Guid>>()
                 .ToDictionary(static id => id, Numero));
+        Identificacao.LerNomesAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyDictionary<Guid, string>)chamada.Arg<IReadOnlyCollection<Guid>>()
+                .Where(_nomes.ContainsKey).ToDictionary(static id => id, id => _nomes[id]));
         _dados.Inscricoes.ObterResumosAsync(ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), new(false, false), Arg.Any<CancellationToken>())
             .Returns(chamada => (IReadOnlyList<ResumoDaInscricaoDoProcesso>)[.. chamada.Arg<IReadOnlyList<Guid>>().Select(Resumo)]);
         _dados.Respostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
@@ -264,10 +275,15 @@ internal sealed class CenarioDaIndicacao
 
     private RespostasLidas Lida(Guid inscricaoId, RespostasPedidas pedidas)
     {
-        bool respondeu = _corOuRaca.TryGetValue(inscricaoId, out string? cor) && pedidas.Dados.Contains(CenarioDosDadosAnalisados.CorOuRaca);
-        RespostasLidas lidas = _dados.Lida(
-            pedidas, respondeu ? new Dictionary<string, string> { [CenarioDosDadosAnalisados.CorOuRaca] = cor! } : null);
-        return lidas with { InscricaoId = inscricaoId };
+        Dictionary<string, string> respondidas = [];
+        Responder(respondidas, pedidas, CenarioDosDadosAnalisados.CorOuRaca, _corOuRaca.GetValueOrDefault(inscricaoId));
+        Responder(respondidas, pedidas, CenarioDosDadosAnalisados.Deficiencia, _deficiencias.GetValueOrDefault(inscricaoId));
+        return _dados.Lida(pedidas, respondidas) with { InscricaoId = inscricaoId };
+    }
+
+    private static void Responder(Dictionary<string, string> respondidas, RespostasPedidas pedidas, string dado, string? resposta)
+    {
+        if (resposta is not null && pedidas.Dados.Contains(dado)) respondidas[dado] = resposta;
     }
 
     private ResumoDaInscricaoDoProcesso Resumo(Guid id) =>

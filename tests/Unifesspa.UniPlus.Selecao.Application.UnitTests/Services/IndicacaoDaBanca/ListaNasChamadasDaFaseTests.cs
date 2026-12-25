@@ -146,7 +146,7 @@ public sealed class ListaNasChamadasDaFaseTests
         .. new object[]
         {
             cenario.Chamadas, cenario.Convocacoes, cenario.Preenchimentos, cenario.Formas, cenario.Dados.Processos,
-            cenario.Dados.Inscricoes, cenario.Dados.Respostas, cenario.Numeros,
+            cenario.Dados.Inscricoes, cenario.Dados.Respostas, cenario.Numeros, cenario.Identificacao,
         }.SelectMany(static leitura => leitura.ReceivedCalls()).Select(static chamada => chamada.GetMethodInfo())
             .Select(static metodo => $"{metodo.DeclaringType!.Name}.{metodo.Name}"),
     ];
