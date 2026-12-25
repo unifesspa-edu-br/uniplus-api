@@ -35,5 +35,6 @@ internal sealed record EnvioConferidoDaConvocacao(
         new MunicipiosConferidos(Municipios.Nomes, Entrada.Endereco.Cidades, DerivadosCalculados.Nenhum.Nomes))
     {
         Vinculo = Entrada.Aberto.Pedido.Vinculo.Verificado,
+        DocumentosAnexadosSemAceite = Arquivos.AnexadosSemAceite(),
     };
 }

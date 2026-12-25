@@ -21,27 +21,53 @@ public static class DocumentosDoComprovante
     /// <summary>A situação do item que um grupo de quantidade mínima atendido dispensa.</summary>
     public const string SituacaoDispensada = "DISPENSADA";
 
+    /// <summary>A situação do documento facultativo que a pessoa não enviou.</summary>
+    public const string SituacaoNaoEnviada = "NAO_ENVIADO";
+
     public static IReadOnlyList<DocumentoDoComprovante> Compor(
-        DocumentosDaInscricao documentos, IReadOnlyList<ArquivoConfirmado> arquivos)
+        DocumentosDaInscricao documentos, IReadOnlyList<ArquivoConfirmado> arquivos,
+        IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)>? semAceite = null)
     {
         ArgumentNullException.ThrowIfNull(documentos);
         ArgumentNullException.ThrowIfNull(arquivos);
+        semAceite ??= new HashSet<(Guid, string?)>();
 
         DocumentoAvaliado[] daInscricao = [.. documentos.DosFormulariosAvaliados.Where(static d => d.Situacao != SituacaoDoDocumento.NaoExigido)];
 
-        return [.. daInscricao.Select(d => ComporItem(d, daInscricao, arquivos))];
+        return [.. daInscricao.Select(d => ComporItem(d, daInscricao, arquivos, semAceite))];
     }
 
     private static DocumentoDoComprovante ComporItem(
-        DocumentoAvaliado avaliado, DocumentoAvaliado[] todos, IReadOnlyList<ArquivoConfirmado> arquivos)
+        DocumentoAvaliado avaliado, DocumentoAvaliado[] todos, IReadOnlyList<ArquivoConfirmado> arquivos,
+        IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)> semAceite)
     {
         bool dispensada = avaliado.DispensadoPeloGrupo;
         DocumentoExigido exigencia = avaliado.Documento;
+        IReadOnlyList<ArquivoDoComprovante> doItem = ArquivosDoItem(avaliado, arquivos);
+        bool naoEnviado = doItem.Count == 0 && FacultativoNaoEnviado(avaliado, semAceite);
         return new DocumentoDoComprovante(
             exigencia.Id, exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome, exigencia.Obrigatorio,
-            dispensada ? SituacaoDispensada : avaliado.Situacao.Codigo(), avaliado.OcorrenciaId,
-            dispensada ? null : ConsequenciaDe(avaliado, todos), ArquivosDoItem(avaliado, arquivos));
+            SituacaoDe(avaliado, naoEnviado), avaliado.OcorrenciaId,
+            dispensada ? null : ConsequenciaDe(avaliado, todos), doItem);
     }
+
+    private static string SituacaoDe(DocumentoAvaliado avaliado, bool naoEnviado)
+    {
+        if (avaliado.DispensadoPeloGrupo)
+        {
+            return SituacaoDispensada;
+        }
+
+        return naoEnviado ? SituacaoNaoEnviada : avaliado.Situacao.Codigo();
+    }
+
+    // Quem chama confere antes que o item não tem arquivo confirmado.
+    private static bool FacultativoNaoEnviado(
+        DocumentoAvaliado avaliado, IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)> semAceite) =>
+        !avaliado.Documento.Obrigatorio
+        && avaliado.Situacao == SituacaoDoDocumento.Pendente
+        && !avaliado.Grupos.Any(static g => g.Forma == FormaDeComprovacao.QuantidadeMinimaDeItens)
+        && !semAceite.Contains((avaliado.QueRecebeOArquivo.Id, avaliado.OcorrenciaId));
 
     private static IReadOnlyList<ArquivoDoComprovante> ArquivosDoItem(DocumentoAvaliado avaliado, IReadOnlyList<ArquivoConfirmado> arquivos) =>
         [.. arquivos.Where(a => a.ExigenciaId == avaliado.QueRecebeOArquivo.Id && string.Equals(a.OcorrenciaId, avaliado.OcorrenciaId, StringComparison.Ordinal))

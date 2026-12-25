@@ -62,15 +62,20 @@ internal static class TermosEDocumentosDoComprovante
             [.. documento.Arquivos.Select(static a => new ArquivoDoComprovanteDto(a.HashSha256, a.TamanhoBytes, a.Formato))]);
 
     // Na inscrição, o que falta é sempre uma resposta da pessoa. Na convocação, pode ser também o vínculo não verificado.
-    private static string RotuloDaSituacao(string codigo, bool daConvocacao) => codigo == DocumentosDoComprovante.SituacaoDispensada
-        ? "Dispensado"
-        : CatalogoDe<SituacaoDoDocumento>.TentarObter(codigo, out SituacaoDoDocumento situacao) ? situacao switch
-        {
-            SituacaoDoDocumento.Satisfeita => "Enviado",
-            SituacaoDoDocumento.Pendente => "Pendente",
-            SituacaoDoDocumento.PodeSerExigido when daConvocacao => "Pode ser exigido; faltava um dado para decidir",
-            SituacaoDoDocumento.PodeSerExigido => "Pode ser exigido, conforme as respostas",
-            SituacaoDoDocumento.DependeDeFasePosterior => "Pode ser exigido, conforme uma fase posterior do processo",
-            _ => throw new InvalidOperationException("Situação do documento inválida no comprovante."),
-        } : "A confirmar";
+    private static string RotuloDaSituacao(string codigo, bool daConvocacao) => codigo switch
+    {
+        DocumentosDoComprovante.SituacaoDispensada => "Dispensado",
+        DocumentosDoComprovante.SituacaoNaoEnviada => "Não enviado",
+        _ => RotuloDaSituacaoAvaliada(codigo, daConvocacao),
+    };
+
+    private static string RotuloDaSituacaoAvaliada(string codigo, bool daConvocacao) => CatalogoDe<SituacaoDoDocumento>.TentarObter(codigo, out SituacaoDoDocumento situacao) ? situacao switch
+    {
+        SituacaoDoDocumento.Satisfeita => "Enviado",
+        SituacaoDoDocumento.Pendente => "Pendente",
+        SituacaoDoDocumento.PodeSerExigido when daConvocacao => "Pode ser exigido; faltava um dado para decidir",
+        SituacaoDoDocumento.PodeSerExigido => "Pode ser exigido, conforme as respostas",
+        SituacaoDoDocumento.DependeDeFasePosterior => "Pode ser exigido, conforme uma fase posterior do processo",
+        _ => throw new InvalidOperationException("Situação do documento inválida no comprovante."),
+    } : "A confirmar";
 }
