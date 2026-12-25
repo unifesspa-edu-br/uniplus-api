@@ -6,10 +6,12 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Configuracao.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ListaDeConferenciaDaAnalise;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -74,6 +76,9 @@ internal sealed class CenarioDoCadastroDasBancas
 
     internal AtuacoesNasBancasEmMemoria Atuacoes { get; }
 
+    /// <summary>As listas ativas do cadastro da Configuração.</summary>
+    internal IListaDeConferenciaReader Listas { get; } = Substitute.For<IListaDeConferenciaReader>();
+
     /// <summary>As bancas do último bloqueio.</summary>
     internal IReadOnlyCollection<Guid> Travadas { get; private set; } = [];
 
@@ -127,6 +132,20 @@ internal sealed class CenarioDoCadastroDasBancas
                 Acesso, Processo.Composicoes, Processo.ParametrosDasEntrevistas, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
             .Handle(new(new(Processo.ProcessoId, Processo.FaseId, etapa, declarada), duracao, daPessoaCandidata, daBanca, antecedencia, lida),
                 CancellationToken.None);
+
+    /// <summary>A lista ativa do cadastro com os itens dados; chamada de novo com o mesmo identificador, muda os itens dela.</summary>
+    internal Guid ListaNoCadastro(string nome, Guid? id = null, params ItemDaListaDeConferenciaView[] itens)
+    {
+        Guid lista = id ?? Guid.CreateVersion7();
+        Listas.ObterAtivaPorIdAsync(lista, Arg.Any<CancellationToken>())
+            .Returns(new ListaDeConferenciaView(lista, nome.ToUpperInvariant(), nome, itens));
+        return lista;
+    }
+
+    internal Task<Result<RevisaoDoRegistro>> EscolherLista(Guid declarada, Guid? listaId, PrecondicaoIfMatch lida, Guid? etapa = null) =>
+        new EscolherListaDeConferenciaCommandHandler(Acesso, Processo.Composicoes, Processo.EscolhasDeLista, Listas,
+                CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+            .Handle(new(new(Processo.ProcessoId, Processo.FaseId, etapa, declarada), listaId, lida), CancellationToken.None);
 
     internal Task<Result> Encerrar(Guid banca, Guid? etapa = null) =>
         new EncerrarBancaCommandHandler(Acesso, SobTrava, Avaliacoes, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())

@@ -3,6 +3,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>O que se precisa saber de uma banca da fase ou da etapa para dizer que análise ela faz.</summary>
@@ -28,6 +29,9 @@ internal sealed record BancaDaAnalise(
 
     /// <summary>Se o edital impede quem avaliou de julgar o recurso; a cadastrada repete a da origem. Nulo quando ele não declara.</summary>
     internal bool? ImpedeQuemAvaliouDeJulgarORecurso { get; init; }
+
+    /// <summary>Os itens de conferência que o edital declara para a banca; a cadastrada repete os da origem.</summary>
+    internal IReadOnlyCollection<ItemDeConferencia> ItensDoEdital { get; init; } = [];
 
     /// <summary>Se o edital declara que a banca recebe as pessoas em sessão, presencial ou por videoconferência.</summary>
     internal bool TemSessao => Sessao is not null;

@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.CadastroDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.ListaDeConferenciaDaAnalise;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
@@ -43,6 +44,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         Formas = new(Roteiro);
         Cadastros = new(Roteiro, IdentidadesDasBancasDeTeste.Declaradas(configuracao, ProcessoId));
         ParametrosDasEntrevistas = new(Roteiro);
+        EscolhasDeLista = new(Roteiro);
         PrepararVersao(configuracao);
         PrepararAcesso(configuracao);
         PrepararAsBancas();
@@ -89,11 +91,13 @@ internal sealed class CenarioDaFormaDeEncaminhamento
 
     internal ParametrosDaEntrevistaEmMemoria ParametrosDasEntrevistas { get; }
 
+    internal EscolhasDeListaEmMemoria EscolhasDeLista { get; }
+
     internal AnalisesNaVersaoVigente Analises { get; }
 
     internal Task<Result<AnalisesComBancasDto>> Listar(Guid? faseId = null) =>
         new ListarAnalisesComBancasQueryHandler(
-                new(Analises), Acesso, Formas, new(Composicoes, Designacoes, Cadastros), new(Cadastros, ParametrosDasEntrevistas),
+                new(Analises), Acesso, Formas, new(Composicoes, Designacoes, Cadastros), new(Cadastros, ParametrosDasEntrevistas, EscolhasDeLista),
                 new RelogioFixo(Agora))
             .Handle(new(ProcessoId, faseId ?? FaseId), CancellationToken.None);
 

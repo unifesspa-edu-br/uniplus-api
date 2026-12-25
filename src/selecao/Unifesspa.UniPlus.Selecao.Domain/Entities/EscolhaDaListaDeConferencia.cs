@@ -86,6 +86,9 @@ public sealed class EscolhaDaListaDeConferencia : IForensicEntity
         _itens.AddRange(lista.Itens.Select((item, indice) => ItemDaEscolhaDaListaDeConferencia.Copiar(id, indice + 1, item)));
     }
 
+    /// <summary>A revisão que a próxima troca de lista precisa ter lido.</summary>
+    public RevisaoDoRegistro ComoRevisao() => new(Numero);
+
     /// <summary>Se escolher a lista dada muda algo: é outra lista, ou os itens desta mudaram no cadastro.</summary>
     public bool MudaPara(ListaDeConferenciaCopiada lista)
     {

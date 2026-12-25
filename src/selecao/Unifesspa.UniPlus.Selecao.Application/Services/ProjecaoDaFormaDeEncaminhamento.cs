@@ -25,8 +25,9 @@ internal static class ProjecaoDaFormaDeEncaminhamento
     /// <param name="daLista">Todas as análises mostradas, entre elas as da mesma fase ou etapa que esta.</param>
     internal static AnaliseComBancasDto NaLista(AnaliseNaUnidade naUnidade, FormaEmVigor? emVigor, bool podeAlterar,
         IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes, CadastrosDasAnalises cadastros, IReadOnlyList<AnaliseComBancas> daLista) =>
-        ProjecaoDasRegrasDoEdital.Acrescentar(
-            DoCadastro(naUnidade.Analise, naUnidade.DadosDaUnidade, emVigor, podeAlterar, situacoes, cadastros, daLista), naUnidade);
+        ProjecaoDaListaDeConferencia.Acrescentar(ProjecaoDasRegrasDoEdital.Acrescentar(
+            DoCadastro(naUnidade.Analise, naUnidade.DadosDaUnidade, emVigor, podeAlterar, situacoes, cadastros, daLista), naUnidade),
+            naUnidade.Analise, cadastros);
 
     private static AnaliseComBancasDto DoCadastro(AnaliseComBancas analise, UnidadeResponsavelSnapshot unidade, FormaEmVigor? emVigor, bool podeAlterar,
         IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes, CadastrosDasAnalises cadastros, IReadOnlyList<AnaliseComBancas> daLista) => ProjecaoDoCadastroDasBancas.ComToleranciasEAntecedencia(new(

@@ -144,6 +144,17 @@ internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = t
         _conferencias.Add(Conferencia(chave, modalidades));
     }
 
+    /// <summary>A banca passa a ter, no edital, um item de conferência para cada texto dado, na ordem.</summary>
+    internal ConfiguracaoComBancasDeTeste ComItensDeConferencia(string chaveDaBanca, params string[] textos)
+    {
+        int posicao = _conferencias.FindIndex(conferencia => conferencia.Chave == Chave(chaveDaBanca));
+        _conferencias[posicao] = _conferencias[posicao] with
+        {
+            Itens = [.. textos.Select(static (texto, indice) => ItemDeConferencia.Criar(Chave($"item_{indice + 1}"), texto, indice + 1))],
+        };
+        return this;
+    }
+
     /// <summary>Retira a banca da fase, como numa retificação.</summary>
     internal void RetirarDaFase(string chave) => _daFase.RemoveAll(banca => banca.Chave == Chave(chave));
 

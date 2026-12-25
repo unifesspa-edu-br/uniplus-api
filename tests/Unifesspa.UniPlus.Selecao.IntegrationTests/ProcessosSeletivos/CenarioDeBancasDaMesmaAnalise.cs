@@ -161,7 +161,8 @@ internal sealed class CenarioDeBancasDaMesmaAnalise : IAsyncDisposable
             new ConfiguracaoVigenteDoProcesso(ProcessoSeletivoRepositoryDeTeste.Criar(contexto), ExemploDeProcessoSeletivo.Registro), TimeProvider.System);
         return new(new AcessoAsAnalisesDaFase(analises), acesso, new FormaDeEncaminhamentoRepository(contexto, opcoes),
             new SituacaoAtualDasBancas(new ComposicaoDaBancaRepository(contexto, opcoes), new DesignacoesDeQuemAvaliaRepository(contexto, opcoes), cadastros),
-            new LeituraDoCadastroDasBancas(cadastros, new ParametrosDaEntrevistaRepository(contexto)), TimeProvider.System);
+            new LeituraDoCadastroDasBancas(cadastros, new ParametrosDaEntrevistaRepository(contexto),
+                new EscolhaDaListaDeConferenciaRepository(contexto)), TimeProvider.System);
     }
 
     private static IVerificadorDeAcesso AcessoQueAvaliaPermitindo()
