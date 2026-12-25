@@ -90,6 +90,13 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
         return $"/api/selecao/processos-seletivos/{processo.Id}/fases/{faseId}/chamadas/{chamadaId}";
     });
 
+    /// <summary>A rota do resumo dos cadastros de uma das bancas da etapa.</summary>
+    internal async Task<string> RotaDoResumoAsync(Guid convocacaoId, Guid banca)
+    {
+        Guid etapa = processo.Etapas.Single(declarada => declarada.Bancas.Any(daEtapa => daEtapa.Id == banca)).Id;
+        return $"{RotaDaFase(await RotaDaChamadaAsync(convocacaoId))}/etapas/{etapa}/bancas/{banca}/resumo-das-avaliacoes";
+    }
+
     /// <summary>A rota da fase, sem a chamada.</summary>
     internal static string RotaDaFase(string rotaDaChamada) => rotaDaChamada[..rotaDaChamada.IndexOf("/chamadas/", StringComparison.Ordinal)];
 
@@ -143,7 +150,7 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
     }
 
     /// <summary>Designa à banca a presidência, que é a única titular exigida: ela fica pronta.</summary>
-    internal Task DesignarAsync(Guid banca) => NoBancoAsync(async db =>
+    internal Task DesignarAsync(Guid banca, PessoaDaBanca? presidencia = null) => NoBancoAsync(async db =>
     {
         if (_portaria is null)
         {
@@ -153,7 +160,7 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
         }
 
         Guid versao = await VersaoAsync(db);
-        PessoaDaBanca pessoa = new("emissor", $"presidencia-{banca:N}");
+        PessoaDaBanca pessoa = presidencia ?? new("emissor", $"presidencia-{banca:N}");
         DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(banca, pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Presidencia, Designacao);
         designacao.Designar(_portaria.Value, versao, pessoa, Designacao);
         db.Add(designacao);
