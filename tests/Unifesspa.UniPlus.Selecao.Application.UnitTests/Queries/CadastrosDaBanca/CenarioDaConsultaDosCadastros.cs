@@ -44,7 +44,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// Uma banca de análise de documentos com a pessoa designada que consulta os cadastros dela. As permissões, as versões publicadas e os
 /// cadastros são os que o teste declarar. O período de envio das convocações terminou na véspera, salvo o que o teste reabrir.
 /// </summary>
-internal sealed partial class CenarioDaConsultaDosCadastros
+internal sealed class CenarioDaConsultaDosCadastros
 {
     internal const string NumeroDaInscricao = "2027000001";
     internal const string NomeDaPessoa = "Pessoa de Teste";
@@ -52,7 +52,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     internal const int NumeroDaChamadaRecebida = 3;
     internal const uint VersaoDaLinha = 7;
     internal static readonly PessoaDaBanca Pessoa = new("emissor-de-teste", "avaliadora", "Avaliadora de teste");
-    private static readonly DateTimeOffset Instante = new(2027, 2, 2, 12, 0, 0, TimeSpan.Zero);
+    internal static readonly DateTimeOffset Instante = new(2027, 2, 2, 12, 0, 0, TimeSpan.Zero);
 
     private readonly IUserContext _usuario = Substitute.For<IUserContext>();
     private readonly TimeProvider _relogio = Substitute.For<TimeProvider>();
@@ -112,7 +112,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
         SemCadastros();
         PrepararOsDocumentos();
         PrepararASituacao();
-        PrepararAVotacao();
+        Atos = new(this);
     }
 
     private void SemCadastros()
@@ -150,8 +150,23 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     internal BancaDaEtapa Banca { get; }
     internal EtapaProcesso Etapa { get; }
     internal AtoAutorizadoDaBanca Ato { get; private set; }
+    internal IVotacoesDaAvaliacaoRepository Votacoes { get; } = Substitute.For<IVotacoesDaAvaliacaoRepository>();
+    internal IComprovanteDaInscricaoRepository Comprovantes { get; } = Substitute.For<IComprovanteDaInscricaoRepository>();
+    internal AtosDaVotacaoDeTeste Atos { get; private set; } = null!;
     internal DesignacaoNaBanca? Designacao { get; set; }
     internal IVerificadorDeAcesso Verificador => _acesso.Verificador;
+
+    internal void AtuarComo(DesignacaoNaBanca designacao)
+    {
+        Designacao = designacao;
+        _usuario.UserId.Returns(designacao.Pessoa.ContaId);
+    }
+
+    /// <summary>A configuração muda depois de o acesso ter sido decidido.</summary>
+    internal void MudarAConfiguracaoDepoisDoAcesso() =>
+        Ato = new(Guid.CreateVersion7(), Ato.Fase, Ato.TipoFaseOrigemId, Ato.Vinculos);
+
+    internal AutoriaDoAto Autoria() => new(_usuario, _relogio);
 
     internal DesignacaoNaBanca Designar(PessoaDaBanca pessoa) =>
         DesignacaoNaBanca.Criar(Banca.Id, pessoa, TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante, Instante);
@@ -319,7 +334,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     internal Task<Result<CadastroAbertoDto>> AbrirAsync(Guid avaliacaoId)
     {
         AcessoAoConteudoDoCadastro acesso = Conteudo();
-        (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = Leitura();
+        (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = LeituraDosEnvios();
         ConteudoLidoPelaBanca conteudos = new(Motivos, new ItensDeConferenciaDoCadastro(leitura, apuracao, acesso),
             new ItensDoCadastroAberto(new(acesso, leitura, apuracao)));
         return ObterCadastroDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId),
@@ -331,7 +346,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
         FormaDeEntregaDoArquivo forma = FormaDeEntregaDoArquivo.ParaBaixar)
     {
         AcessoAoConteudoDoCadastro acesso = Conteudo();
-        (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = Leitura();
+        (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = LeituraDosEnvios();
         EmissaoDoAcessoAoArquivo emissao = new(new DocumentosEnviadosDaInscricao(Documentos.Repositorio, Substitute.For<ICorrecaoPendenteRepository>(),
             new CenarioDosDocumentosDaInscricaoDeTeste().ResolverPermissao()), Armazenamento, _relogio);
         return ObterAcessoAoArquivoDaAvaliacaoQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId, arquivoId, forma),
@@ -341,25 +356,25 @@ internal sealed partial class CenarioDaConsultaDosCadastros
 
     internal Task<Result<CampoReveladoDto>> RevelarCpfAsync(Guid avaliacaoId, ILogger? logger = null) =>
         RevelarCpfDoCadastroQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId),
-            new RevelacaoDoCpfDoCadastro(Cadastros(), Leitura().Leitura, Processo.Respostas), _usuario, logger ?? NullLogger.Instance, CancellationToken.None);
+            new RevelacaoDoCpfDoCadastro(Cadastros(), LeituraDosEnvios().Leitura, Processo.Respostas), _usuario, logger ?? NullLogger.Instance, CancellationToken.None);
 
     /// <summary>A leitura que a devolução faz antes dos bloqueios, sobre os mesmos envios e permissões da consulta.</summary>
     internal Task<Result<CadastroLidoParaADevolucao>> LerParaADevolucaoAsync(Guid avaliacaoId) => LeituraDaDevolucao().LerAsync(
         new(Processo.ProcessoId, Ato, avaliacaoId, PrecondicaoIfMatch.DeTags(["\"qualquer\""]), "Motivo de teste."), CancellationToken.None);
 
-    private LeituraDoCadastroParaADevolucao LeituraDaDevolucao()
+    internal LeituraDoCadastroParaADevolucao LeituraDaDevolucao()
     {
-        (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = Leitura();
+        (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = LeituraDosEnvios();
         return new(QuemLe(), Reader, Cadastros(), new(new(Conteudo(), leitura, apuracao)), new(Comprovantes));
     }
 
-    private AcessoAoCadastro Cadastros() => new(QuemLe(), Reader, Verificador, Processo.Configuracoes, Inicio(), _relogio);
+    internal AcessoAoCadastro Cadastros() => new(QuemLe(), Reader, Verificador, Processo.Configuracoes, Inicio(), _relogio);
 
     private InicioDaAnaliseDaConvocacao Inicio() => new(_chamadas, Processo.Processos, Processo.Codecs, Processo.Fuso);
 
-    private AcessoAoConteudoDoCadastro Conteudo() => new(Verificador, Substitute.For<IDecisoesDaRequisicao>());
+    internal AcessoAoConteudoDoCadastro Conteudo() => new(Verificador, Substitute.For<IDecisoesDaRequisicao>());
 
-    private (LeituraDosCadastros Leitura, ApuracaoDosCadastros Apuracao) Leitura() =>
+    internal (LeituraDosCadastros Leitura, ApuracaoDosCadastros Apuracao) LeituraDosEnvios() =>
         (new(Processo.Inscricoes, _convocacoes, Envios), new(Processo.Respostas, Processo.Datas, Processo.Fuso));
 
     private LeituraDaSituacaoDaBanca SituacaoDaBanca() => new(Processo.Configuracoes,
@@ -367,13 +382,14 @@ internal sealed partial class CenarioDaConsultaDosCadastros
 
     private ImpedimentosDaDevolucao DaDevolucao() => new(ConferenciaDaDevolucaoDoCenario(), _relogio);
 
-    private ConferenciaDaDevolucao ConferenciaDaDevolucaoDoCenario() =>
+    internal ConferenciaDaDevolucao ConferenciaDaDevolucaoDoCenario() =>
         new(Verificador, SituacaoDaBanca(), new(Processo.Inscricoes), Avaliacoes, Votacoes);
 
-    private ImpedimentosDoParecer DoParecer() => new(
-        new ConferenciaDoEstadoParaOParecer(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes), Avaliacoes, SituacaoDaBanca(),
-            Inicio(), new(Processo.Inscricoes)),
-        _relogio);
+    internal ConferenciaDoEstadoParaOParecer Conferencia() => new(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes),
+        Avaliacoes, SituacaoDaBanca(), Inicio(),
+        new(Processo.Inscricoes));
+
+    private ImpedimentosDoParecer DoParecer() => new(Conferencia(), _relogio);
 
     // Toda inscrição convocada tem o envio dela.
     private void PrepararOsDocumentos()

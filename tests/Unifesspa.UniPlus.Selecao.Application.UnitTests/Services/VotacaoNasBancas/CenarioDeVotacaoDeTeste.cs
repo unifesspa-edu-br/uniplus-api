@@ -26,7 +26,7 @@ internal sealed record CenarioDeVotacaoDeTeste(CenarioDaConsultaDosCadastros Cen
         CenarioDaConsultaDosCadastros cenario = new(banca, permissoes.Length > 0
             ? permissoes
             : [PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConduzir, PermissaoSelecao.AvaliacoesConsultar]);
-        return new(cenario, cenario.ReceberParaVotar(cenario.Publicar()));
+        return new(cenario, cenario.Atos.ReceberParaVotar(cenario.Publicar()));
     }
 
     internal static BancaDaEtapa BancaQueVota() =>
@@ -47,20 +47,20 @@ internal sealed record CenarioDeVotacaoDeTeste(CenarioDaConsultaDosCadastros Cen
     /// <summary>A integrante e a presidência votam no mesmo sentido, e a presidência encerra a votação.</summary>
     internal async Task<CenarioDeVotacaoDeTeste> DecididaAsync(string sentido = "DESFAVORAVEL")
     {
-        (await Cenario.VotarAsync(Cadastro, sentido)).IsSuccess.Should().BeTrue();
-        Cenario.AtuarComo(Cenario.Presidencia);
-        (await Cenario.VotarAsync(Cadastro, sentido)).IsSuccess.Should().BeTrue();
-        (await Cenario.EncerrarAsync(Cadastro)).IsSuccess.Should().BeTrue();
-        Cenario.AtuarComo(Cenario.Integrante);
+        (await Cenario.Atos.VotarAsync(Cadastro, sentido)).IsSuccess.Should().BeTrue();
+        Cenario.AtuarComo(Cenario.Atos.Presidencia);
+        (await Cenario.Atos.VotarAsync(Cadastro, sentido)).IsSuccess.Should().BeTrue();
+        (await Cenario.Atos.EncerrarAsync(Cadastro)).IsSuccess.Should().BeTrue();
+        Cenario.AtuarComo(Cenario.Atos.Integrante);
         return this;
     }
 
     /// <summary>A integrante vota contra e a vice no sentido informado, e a presidência não vota.</summary>
     internal async Task<CenarioDeVotacaoDeTeste> SemOVotoDaPresidenciaAsync(string daVice = "FAVORAVEL")
     {
-        (await Cenario.VotarAsync(Cadastro, "DESFAVORAVEL")).IsSuccess.Should().BeTrue();
-        Cenario.AtuarComo(Cenario.Vice);
-        (await Cenario.VotarAsync(Cadastro, daVice)).IsSuccess.Should().BeTrue();
+        (await Cenario.Atos.VotarAsync(Cadastro, "DESFAVORAVEL")).IsSuccess.Should().BeTrue();
+        Cenario.AtuarComo(Cenario.Atos.Vice);
+        (await Cenario.Atos.VotarAsync(Cadastro, daVice)).IsSuccess.Should().BeTrue();
         return this;
     }
 }

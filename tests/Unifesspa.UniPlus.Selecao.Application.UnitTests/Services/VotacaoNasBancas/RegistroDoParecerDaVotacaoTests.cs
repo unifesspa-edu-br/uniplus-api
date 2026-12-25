@@ -22,7 +22,7 @@ public sealed class RegistroDoParecerDaVotacaoTests
     {
         (CenarioDeVotacaoDeTeste caso, Guid motivo) = await DecididoAsync();
 
-        ParecerDaVotacaoRegistradoDto parecer = (await caso.Cenario.RegistrarParecerAsync(caso.Cadastro, motivo)).Value!;
+        ParecerDaVotacaoRegistradoDto parecer = (await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo)).Value!;
 
         caso.Cadastro.Avaliacao.ParecerVigenteId.Should().Be(parecer.ParecerId);
         parecer.NumeroDaVotacao.Should().Be(1);
@@ -35,7 +35,7 @@ public sealed class RegistroDoParecerDaVotacaoTests
     {
         (CenarioDeVotacaoDeTeste caso, Guid motivo) = await ComParecerAsync();
 
-        Codigos(await caso.Cenario.RegistrarParecerAsync(caso.Cadastro, motivo)).Should().Equal(ParecerDaBancaErrorCodes.Repetido);
+        Codigos(await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo)).Should().Equal(ParecerDaBancaErrorCodes.Repetido);
     }
 
     // Com o cadastro em outra versão, a comparação com o que vale não se responde.
@@ -44,7 +44,7 @@ public sealed class RegistroDoParecerDaVotacaoTests
     {
         (CenarioDeVotacaoDeTeste caso, Guid motivo) = await ComParecerAsync();
 
-        Codigos(await caso.Cenario.RegistrarParecerAsync(caso.Cadastro, motivo, precondicao: VersaoAntiga()))
+        Codigos(await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo, precondicao: VersaoAntiga()))
             .Should().Equal(AvaliacaoDaConvocacaoErrors.PrecondicaoFalhou().Code);
     }
 
@@ -54,7 +54,7 @@ public sealed class RegistroDoParecerDaVotacaoTests
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
         Guid motivo = Motivo(caso);
 
-        Codigos(await caso.Cenario.RegistrarParecerAsync(caso.Cadastro, motivo)).Should().Equal(VotacaoDaBancaErrorCodes.EmCurso);
+        Codigos(await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo)).Should().Equal(VotacaoDaBancaErrorCodes.EmCurso);
 
         await caso.Cenario.Cifrador.DidNotReceive().CifrarAsync(Arg.Any<ParecerEmClaro>(), Arg.Any<CancellationToken>());
     }
@@ -64,7 +64,7 @@ public sealed class RegistroDoParecerDaVotacaoTests
     {
         (CenarioDeVotacaoDeTeste caso, _) = await DecididoAsync();
 
-        Result<ParecerDaVotacaoRegistradoDto> resultado = await caso.Cenario.RegistrarParecerAsync(
+        Result<ParecerDaVotacaoRegistradoDto> resultado = await caso.Cenario.Atos.RegistrarParecerAsync(
             caso.Cadastro, Guid.CreateVersion7(), fundamentacao: null, precondicao: VersaoAntiga());
 
         Codigos(resultado).Should().HaveCount(3).And.Contain(ParecerDaBancaErrorCodes.MotivoInvalido)
@@ -77,9 +77,9 @@ public sealed class RegistroDoParecerDaVotacaoTests
     {
         CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().DecididaAsync("FAVORAVEL");
         Guid motivo = Motivo(caso);
-        caso.Cenario.AtuarComo(caso.Cenario.Presidencia);
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
 
-        Codigos(await caso.Cenario.RegistrarParecerAsync(caso.Cadastro, motivo)).Should().Equal(ParecerDaBancaErrorCodes.MotivoInvalido);
+        Codigos(await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo)).Should().Equal(ParecerDaBancaErrorCodes.MotivoInvalido);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class RegistroDoParecerDaVotacaoTests
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar(
             PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConsultar);
 
-        (await caso.Cenario.RegistrarParecerAsync(caso.Cadastro, Guid.CreateVersion7()))
+        (await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, Guid.CreateVersion7()))
             .Error.Should().Be(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
     }
 
@@ -96,7 +96,7 @@ public sealed class RegistroDoParecerDaVotacaoTests
     {
         CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().DecididaAsync();
         Guid motivo = Motivo(caso);
-        caso.Cenario.AtuarComo(caso.Cenario.Presidencia);
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
         return (caso, motivo);
     }
 
@@ -110,7 +110,7 @@ public sealed class RegistroDoParecerDaVotacaoTests
             .Do(chamada => cifrado ??= chamada.Arg<ParecerEmClaro>());
         caso.Cenario.Avaliacoes.When(repositorio => repositorio.AdicionarParecer(Arg.Any<ParecerDaBanca>()))
             .Do(chamada => gravado = chamada.Arg<ParecerDaBanca>());
-        (await caso.Cenario.RegistrarParecerAsync(caso.Cadastro, motivo)).IsSuccess.Should().BeTrue();
+        (await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo)).IsSuccess.Should().BeTrue();
         caso.Cenario.Avaliacoes.ObterUltimoParecerAsync(caso.Cadastro.Avaliacao.Id, Arg.Any<CancellationToken>()).Returns(gravado);
         caso.Cenario.Cifrador.DecifrarAsync(gravado!, Arg.Any<CancellationToken>()).Returns(cifrado!);
         return (caso, motivo);

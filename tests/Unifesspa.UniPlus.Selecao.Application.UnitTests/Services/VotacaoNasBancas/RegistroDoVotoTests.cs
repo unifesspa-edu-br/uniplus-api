@@ -26,10 +26,10 @@ public sealed class RegistroDoVotoTests
     {
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
 
-        VotoDaVotacaoRegistradoDto voto = (await caso.Cenario.VotarAsync(caso.Cadastro)).Value!;
+        VotoDaVotacaoRegistradoDto voto = (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).Value!;
 
         (voto.NumeroDaVotacao, voto.VotacaoEncerrada, voto.NovaVotacao).Should().Be((1, false, null));
-        await caso.Cenario.Unidade.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+        await caso.Cenario.Atos.Unidade.Received(1).SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -37,12 +37,12 @@ public sealed class RegistroDoVotoTests
     {
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar(
             CenarioDeVotacaoDeTeste.BancaQueVota(3, "MAIORIA_SIMPLES", "VOTO_DA_PRESIDENCIA", "TODOS_OS_TITULARES"));
-        (await caso.Cenario.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
-        caso.Cenario.AtuarComo(caso.Cenario.Vice);
-        (await caso.Cenario.VotarAsync(caso.Cadastro)).Value!.VotacaoEncerrada.Should().BeFalse();
-        caso.Cenario.AtuarComo(caso.Cenario.Presidencia);
+        (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Vice);
+        (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).Value!.VotacaoEncerrada.Should().BeFalse();
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
 
-        VotoDaVotacaoRegistradoDto ultimo = (await caso.Cenario.VotarAsync(caso.Cadastro)).Value!;
+        VotoDaVotacaoRegistradoDto ultimo = (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).Value!;
 
         (ultimo.VotacaoEncerrada, ultimo.NovaVotacao).Should().Be((true, null));
     }
@@ -54,7 +54,7 @@ public sealed class RegistroDoVotoTests
     {
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
 
-        Result<VotoDaVotacaoRegistradoDto> resultado = await caso.Cenario.VotarAsync(caso.Cadastro, observacao: observacao);
+        Result<VotoDaVotacaoRegistradoDto> resultado = await caso.Cenario.Atos.VotarAsync(caso.Cadastro, observacao: observacao);
 
         resultado.Errors.Select(static recusa => (recusa.Field, recusa.Error.Code))
             .Should().Equal(("observacao", CodigosDeValidacao.Obrigatorio));
@@ -66,7 +66,7 @@ public sealed class RegistroDoVotoTests
     {
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
 
-        Result<VotoDaVotacaoRegistradoDto> resultado = await caso.Cenario.VotarAsync(
+        Result<VotoDaVotacaoRegistradoDto> resultado = await caso.Cenario.Atos.VotarAsync(
             caso.Cadastro, sentido: null, precondicao: PrecondicaoIfMatch.DeTags(["\"outra\""]));
 
         Codigos(resultado).Should().Equal(VotacaoDaBancaErrorCodes.SentidoInvalido, AvaliacaoDaConvocacaoErrors.PrecondicaoFalhou().Code);
@@ -75,14 +75,14 @@ public sealed class RegistroDoVotoTests
 
     [Fact]
     public async Task Votar_NumeroQueNaoEstaValendo_Recusa() => await RecusaAsync(
-        caso => caso.Cenario.VotarAsync(caso.Cadastro, numero: 2), VotacaoDaBancaErrorCodes.NumeroEncerrado);
+        caso => caso.Cenario.Atos.VotarAsync(caso.Cadastro, numero: 2), VotacaoDaBancaErrorCodes.NumeroEncerrado);
 
     [Fact]
     public async Task Votar_SuplenteSemSubstituicao_RecusaPorNaoTerLugar() => await RecusaAsync(
         caso =>
         {
-            caso.Cenario.AtuarComo(caso.Cenario.Suplente());
-            return caso.Cenario.VotarAsync(caso.Cadastro);
+            caso.Cenario.AtuarComo(caso.Cenario.Atos.Suplente());
+            return caso.Cenario.Atos.VotarAsync(caso.Cadastro);
         },
         VotacaoDaBancaErrorCodes.SemLugar);
 
@@ -90,9 +90,9 @@ public sealed class RegistroDoVotoTests
     public async Task Votar_MesmoVotoDeNovo_Recusa() => await RecusaAsync(
         async caso =>
         {
-            (await caso.Cenario.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
-            caso.Cenario.Unidade.ClearReceivedCalls();
-            return await caso.Cenario.VotarAsync(caso.Cadastro);
+            (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+            caso.Cenario.Atos.Unidade.ClearReceivedCalls();
+            return await caso.Cenario.Atos.VotarAsync(caso.Cadastro);
         },
         VotacaoDaBancaErrorCodes.VotoRepetido);
 
@@ -101,7 +101,7 @@ public sealed class RegistroDoVotoTests
         caso =>
         {
             caso.Cenario.PublicarResultado(caso.Cadastro);
-            return caso.Cenario.VotarAsync(caso.Cadastro);
+            return caso.Cenario.Atos.VotarAsync(caso.Cadastro);
         },
         AvaliacaoDaConvocacaoErrors.ResultadoPublicado().Code);
 
@@ -111,7 +111,7 @@ public sealed class RegistroDoVotoTests
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
         caso.Cenario.ReabrirOEnvio(caso.Cadastro);
 
-        Codigos(await caso.Cenario.VotarAsync(caso.Cadastro)).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento);
+        Codigos(await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.EnvioEmAndamento);
         await NadaGravadoAsync(caso);
     }
 
@@ -121,14 +121,14 @@ public sealed class RegistroDoVotoTests
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
         caso = caso with
         {
-            Cadastro = caso.Cenario.ReceberParaVotar(caso.Cadastro.Encaminhamento.VersaoConfiguracaoId, enviado: false),
+            Cadastro = caso.Cenario.Atos.ReceberParaVotar(caso.Cadastro.Encaminhamento.VersaoConfiguracaoId, enviado: false),
         };
 
         // Sem envio, a versão que a pessoa leu é só a que a consulta do cadastro informa.
         PrecondicaoIfMatch lida = PrecondicaoIfMatch.DeTags(
             [(await caso.Cenario.AbrirAsync(caso.Cadastro.Avaliacao.Id)).Value!.ETag]);
 
-        Codigos(await caso.Cenario.VotarAsync(caso.Cadastro, precondicao: lida))
+        Codigos(await caso.Cenario.Atos.VotarAsync(caso.Cadastro, precondicao: lida))
             .Should().Equal(AvaliacaoDaConvocacaoErrors.SemEnvio().Code);
         await NadaGravadoAsync(caso);
     }
@@ -139,7 +139,7 @@ public sealed class RegistroDoVotoTests
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
         caso.Cenario.SituacaoDaInscricao = SituacaoInscricao.Cancelada;
 
-        Codigos(await caso.Cenario.VotarAsync(caso.Cadastro)).Should().Equal("Inscricao.InscricaoCancelada");
+        Codigos(await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).Should().Equal("Inscricao.InscricaoCancelada");
         await NadaGravadoAsync(caso);
     }
 
@@ -148,7 +148,7 @@ public sealed class RegistroDoVotoTests
         caso =>
         {
             caso.Cenario.MudarAConfiguracaoDepoisDoAcesso();
-            return caso.Cenario.VotarAsync(caso.Cadastro);
+            return caso.Cenario.Atos.VotarAsync(caso.Cadastro);
         },
         AtoDaBancaErrorCodes.ConfiguracaoMudou);
 
@@ -159,7 +159,7 @@ public sealed class RegistroDoVotoTests
         caso.Cenario.Designacoes.When(repositorio => repositorio.TravarDaPessoaAsync(
             Arg.Any<Guid>(), Arg.Any<PessoaDaBanca>(), Arg.Any<CancellationToken>())).Do(_ => caso.Cenario.Designacao = null);
 
-        Result<VotoDaVotacaoRegistradoDto> resultado = await caso.Cenario.VotarAsync(caso.Cadastro, sentido: null);
+        Result<VotoDaVotacaoRegistradoDto> resultado = await caso.Cenario.Atos.VotarAsync(caso.Cadastro, sentido: null);
 
         resultado.Error.Should().Be(AtoAutorizadoDaBanca.DesignacaoMudou);
         await NadaGravadoAsync(caso);
@@ -171,7 +171,7 @@ public sealed class RegistroDoVotoTests
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar(
             PermissaoSelecao.AvaliacoesConduzir, PermissaoSelecao.AvaliacoesConsultar);
 
-        Result<VotoDaVotacaoRegistradoDto> resultado = await caso.Cenario.VotarAsync(caso.Cadastro);
+        Result<VotoDaVotacaoRegistradoDto> resultado = await caso.Cenario.Atos.VotarAsync(caso.Cadastro);
 
         resultado.Error.Should().Be(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
         await caso.Cenario.Votacoes.DidNotReceiveWithAnyArgs().ObterAsync(default, default);
@@ -183,7 +183,7 @@ public sealed class RegistroDoVotoTests
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar(
             BancaQueAvaliaCadastrosDeTeste.Criar(tipo: TipoDeBanca.AnaliseDocumental));
 
-        (await caso.Cenario.VotarAsync(caso.Cadastro)).Error.Should().Be(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
+        (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).Error.Should().Be(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
         await caso.Cenario.Verificador.DidNotReceiveWithAnyArgs().ExigirAsync(default!, default, default);
     }
 
@@ -202,5 +202,5 @@ public sealed class RegistroDoVotoTests
         resultado.Errors.Select(static recusa => recusa.Error.Code);
 
     private static Task<int> NadaGravadoAsync(CenarioDeVotacaoDeTeste caso) =>
-        caso.Cenario.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
+        caso.Cenario.Atos.Unidade.DidNotReceiveWithAnyArgs().SalvarAlteracoesAsync(default);
 }

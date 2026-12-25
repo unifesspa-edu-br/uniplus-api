@@ -21,7 +21,7 @@ public sealed class DevolucaoDaVotacaoTests
     {
         (CenarioDeVotacaoDeTeste caso, _) = await RegistroDoParecerDaVotacaoTests.ComParecerAsync();
 
-        CadastroDevolvidoDto devolvido = (await caso.Cenario.DevolverAsync(caso.Cadastro)).Value!;
+        CadastroDevolvidoDto devolvido = (await caso.Cenario.Atos.DevolverAsync(caso.Cadastro)).Value!;
 
         devolvido.Situacao.Should().Be("EM_ANALISE");
         caso.Cadastro.Avaliacao.ParecerVigenteId.Should().BeNull();
@@ -32,10 +32,10 @@ public sealed class DevolucaoDaVotacaoTests
     public async Task Devolver_DepoisDaDevolucao_ABancaDecideNaNovaVotacaoERegistraOutroParecer()
     {
         (CenarioDeVotacaoDeTeste caso, Guid motivo) = await RegistroDoParecerDaVotacaoTests.ComParecerAsync();
-        (await caso.Cenario.DevolverAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+        (await caso.Cenario.Atos.DevolverAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
 
         await DecidirDeNovoAsync(caso, numero: 2);
-        ParecerDaVotacaoRegistradoDto parecer = (await caso.Cenario.RegistrarParecerAsync(caso.Cadastro, motivo, numero: 2)).Value!;
+        ParecerDaVotacaoRegistradoDto parecer = (await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo, numero: 2)).Value!;
 
         parecer.NumeroDaVotacao.Should().Be(2);
         caso.Cadastro.Avaliacao.ParecerVigenteId.Should().Be(parecer.ParecerId);
@@ -45,9 +45,9 @@ public sealed class DevolucaoDaVotacaoTests
     public async Task Devolver_VotacaoAbertaComVersaoVelhaESemJustificativa_DevolveTodasAsRecusas()
     {
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
-        caso.Cenario.AtuarComo(caso.Cenario.Presidencia);
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
 
-        Result<CadastroDevolvidoDto> resultado = await caso.Cenario.DevolverAsync(
+        Result<CadastroDevolvidoDto> resultado = await caso.Cenario.Atos.DevolverAsync(
             caso.Cadastro, justificativa: " ", PrecondicaoIfMatch.DeTags(["\"outra\""]));
 
         resultado.Errors.Select(static recusa => recusa.Error.Code).Should().Equal(AvaliacaoDaConvocacaoErrorCodes.NaoConcluida,
@@ -59,9 +59,9 @@ public sealed class DevolucaoDaVotacaoTests
     public async Task Devolver_VotacaoEncerradaSemParecer_GravaADevolucaoDaVotacao()
     {
         CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().DecididaAsync();
-        caso.Cenario.AtuarComo(caso.Cenario.Presidencia);
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
 
-        CadastroDevolvidoDto devolvido = (await caso.Cenario.DevolverAsync(caso.Cadastro)).Value!;
+        CadastroDevolvidoDto devolvido = (await caso.Cenario.Atos.DevolverAsync(caso.Cadastro)).Value!;
 
         devolvido.Situacao.Should().Be("EM_ANALISE");
         caso.Cenario.Avaliacoes.Received(1).AdicionarDevolucao(
@@ -73,12 +73,12 @@ public sealed class DevolucaoDaVotacaoTests
     public async Task Devolver_VotacaoSemParecer_SoANovaVotacaoRecebeOParecer()
     {
         (CenarioDeVotacaoDeTeste caso, Guid motivo) = await RegistroDoParecerDaVotacaoTests.DecididoAsync();
-        caso.Cenario.AtuarComo(caso.Cenario.Presidencia);
-        (await caso.Cenario.DevolverAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
+        (await caso.Cenario.Atos.DevolverAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
 
-        Result<ParecerDaVotacaoRegistradoDto> naDevolvida = await caso.Cenario.RegistrarParecerAsync(caso.Cadastro, motivo);
+        Result<ParecerDaVotacaoRegistradoDto> naDevolvida = await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo);
         await DecidirDeNovoAsync(caso, numero: 2);
-        ParecerDaVotacaoRegistradoDto naNova = (await caso.Cenario.RegistrarParecerAsync(caso.Cadastro, motivo, numero: 2)).Value!;
+        ParecerDaVotacaoRegistradoDto naNova = (await caso.Cenario.Atos.RegistrarParecerAsync(caso.Cadastro, motivo, numero: 2)).Value!;
 
         naDevolvida.Errors.Select(static recusa => recusa.Error.Code).Should().Equal(VotacaoDaBancaErrorCodes.EmCurso);
         naNova.NumeroDaVotacao.Should().Be(2);
@@ -88,7 +88,7 @@ public sealed class DevolucaoDaVotacaoTests
     public async Task Abrir_VotacaoEncerradaSemParecer_QuemConduzPodeDevolver()
     {
         CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().DecididaAsync();
-        caso.Cenario.AtuarComo(caso.Cenario.Presidencia);
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
 
         CadastroAbertoDto aberto = (await caso.Cenario.AbrirAsync(caso.Cadastro.Avaliacao.Id)).Value!;
 
@@ -98,12 +98,12 @@ public sealed class DevolucaoDaVotacaoTests
 
     private static async Task DecidirDeNovoAsync(CenarioDeVotacaoDeTeste caso, int numero)
     {
-        foreach (DesignacaoNaBanca quem in new[] { caso.Cenario.Integrante, caso.Cenario.Presidencia })
+        foreach (DesignacaoNaBanca quem in new[] { caso.Cenario.Atos.Integrante, caso.Cenario.Atos.Presidencia })
         {
             caso.Cenario.AtuarComo(quem);
-            (await caso.Cenario.VotarAsync(caso.Cadastro, numero: numero)).IsSuccess.Should().BeTrue();
+            (await caso.Cenario.Atos.VotarAsync(caso.Cadastro, numero: numero)).IsSuccess.Should().BeTrue();
         }
 
-        (await caso.Cenario.EncerrarAsync(caso.Cadastro, numero)).IsSuccess.Should().BeTrue();
+        (await caso.Cenario.Atos.EncerrarAsync(caso.Cadastro, numero)).IsSuccess.Should().BeTrue();
     }
 }

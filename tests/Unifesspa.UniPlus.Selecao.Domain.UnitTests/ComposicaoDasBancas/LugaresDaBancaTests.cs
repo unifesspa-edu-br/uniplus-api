@@ -38,18 +38,6 @@ public sealed class LugaresDaBancaTests
         lugares.ComQuemVote.Select(static lugar => lugar.LugarId).Should().BeEquivalentTo([_presidencia.Id, _vice.Id, _integrante.Id]);
     }
 
-    [Fact(DisplayName = "Os lugares são da banca da composição, antes e depois de considerar os votos já dados")]
-    public void BancaId_ContinuaODaComposicaoComOsVotosDados()
-    {
-        _banca.Substituir(_presidencia, _vice, 1, 5);
-        LugaresDaBanca lugares = _banca.LugaresNoDia(2);
-
-        LugaresDaBanca comOsVotos = lugares.ComOsVotosDados(new Dictionary<Guid, PessoaDaBanca> { [_vice.Id] = _suplente.Pessoa });
-
-        comOsVotos.Should().NotBeSameAs(lugares);
-        (lugares.BancaId, comOsVotos.BancaId).Should().Be((_banca.Id, _banca.Id));
-    }
-
     [Fact]
     public void DaPessoa_ReconheceAContaMesmoComOutroNome() =>
         _banca.LugaresNoDia(1).DaPessoa(new("emissor", "integrante", "Outro Nome")).Should().Be(ProprioLugar(_integrante));

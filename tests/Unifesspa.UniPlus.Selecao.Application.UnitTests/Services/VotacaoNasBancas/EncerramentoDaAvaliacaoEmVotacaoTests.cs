@@ -18,11 +18,11 @@ public sealed class EncerramentoDaAvaliacaoEmVotacaoTests
     public async Task Encerrar_ComMaioria_GravaAVotacaoSemAbrirOutra()
     {
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
-        (await caso.Cenario.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
-        caso.Cenario.AtuarComo(caso.Cenario.Presidencia);
-        (await caso.Cenario.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+        (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
+        (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
 
-        EncerramentoDaVotacaoDto encerrada = (await caso.Cenario.EncerrarAsync(caso.Cadastro)).Value!;
+        EncerramentoDaVotacaoDto encerrada = (await caso.Cenario.Atos.EncerrarAsync(caso.Cadastro)).Value!;
 
         (encerrada.NumeroDaVotacao, encerrada.NovaVotacao).Should().Be((1, null));
         await caso.Cenario.Votacoes.Received(1).AdicionarAsync(
@@ -36,16 +36,16 @@ public sealed class EncerramentoDaAvaliacaoEmVotacaoTests
     {
         CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().SemOVotoDaPresidenciaAsync(daVice);
 
-        Codigos(await caso.Cenario.EncerrarAsync(caso.Cadastro)).Should().Equal(VotacaoDaBancaErrorCodes.PresidenteSemVoto);
+        Codigos(await caso.Cenario.Atos.EncerrarAsync(caso.Cadastro)).Should().Equal(VotacaoDaBancaErrorCodes.PresidenteSemVoto);
     }
 
     [Fact]
     public async Task Encerrar_ComUmVotoSo_RecusaPorFaltaremVotos()
     {
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
-        (await caso.Cenario.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+        (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
 
-        Codigos(await caso.Cenario.EncerrarAsync(caso.Cadastro)).Should().Equal(VotacaoDaBancaErrorCodes.FaltamVotos);
+        Codigos(await caso.Cenario.Atos.EncerrarAsync(caso.Cadastro)).Should().Equal(VotacaoDaBancaErrorCodes.FaltamVotos);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class EncerramentoDaAvaliacaoEmVotacaoTests
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
         caso.Cenario.SituacaoDaInscricao = SituacaoInscricao.Cancelada;
 
-        Codigos(await caso.Cenario.EncerrarAsync(caso.Cadastro, numero: 2)).Should().Equal(
+        Codigos(await caso.Cenario.Atos.EncerrarAsync(caso.Cadastro, numero: 2)).Should().Equal(
             "Inscricao.InscricaoCancelada", VotacaoDaBancaErrorCodes.NumeroEncerrado);
     }
 
@@ -62,9 +62,9 @@ public sealed class EncerramentoDaAvaliacaoEmVotacaoTests
     public async Task Encerrar_SemUmTitularDesignado_Recusa()
     {
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
-        caso.Cenario.RetirarDaBanca(caso.Cenario.Vice);
+        caso.Cenario.Atos.RetirarDaBanca(caso.Cenario.Atos.Vice);
 
-        Codigos(await caso.Cenario.EncerrarAsync(caso.Cadastro)).Should().Equal(
+        Codigos(await caso.Cenario.Atos.EncerrarAsync(caso.Cadastro)).Should().Equal(
             VotacaoDaBancaErrorCodes.DesignacaoIncompleta, VotacaoDaBancaErrorCodes.FaltamVotos);
     }
 
@@ -74,7 +74,7 @@ public sealed class EncerramentoDaAvaliacaoEmVotacaoTests
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar(
             PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.AvaliacoesConsultar);
 
-        (await caso.Cenario.EncerrarAsync(caso.Cadastro)).Error.Should().Be(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
+        (await caso.Cenario.Atos.EncerrarAsync(caso.Cadastro)).Error.Should().Be(AvaliacaoDaConvocacaoErrors.NaoEncontrada());
 
         await caso.Cenario.Votacoes.DidNotReceiveWithAnyArgs().ObterAsync(default, default);
     }
