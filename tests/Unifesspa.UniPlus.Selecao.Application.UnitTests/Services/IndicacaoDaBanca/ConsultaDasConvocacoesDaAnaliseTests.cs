@@ -143,6 +143,7 @@ public sealed class ConsultaDasConvocacoesDaAnaliseTests
 
         await listar.Should().ThrowAsync<RegistroDeAcessoNaoGravadoException>();
         _cenario.Numeros.ReceivedCalls().Should().BeEmpty();
+        _cenario.Identificacao.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact(DisplayName = "O texto do pedido, da linha e da página não traz o que foi procurado nem a pessoa")]

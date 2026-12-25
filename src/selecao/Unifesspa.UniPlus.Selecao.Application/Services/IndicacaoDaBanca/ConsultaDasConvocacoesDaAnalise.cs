@@ -5,7 +5,6 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.IndicacaoDaBanca;
-using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
 /// Relaciona as pessoas convocadas nas chamadas da fase quanto a uma análise, com a situação de cada uma. A linha é a convocação: a
@@ -13,7 +12,7 @@ using Unifesspa.UniPlus.Selecao.Contracts;
 /// inscrição mostrada é registrado antes da resposta.
 /// </summary>
 public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas nasChamadas, ApuracaoDasConvocacoesDaAnalise apuracao,
-    INumerosDasInscricoes numeros, IPaginadorEmMemoria paginador, AcessoAsInscricoesExibidas exibidas)
+    DadosDasPessoasNaAnalise dados, IPaginadorEmMemoria paginador, AcessoAsInscricoesExibidas exibidas)
 {
     internal async Task<Result<PaginaDeConvocacoesDaAnalise>> ListarAsync(
         ListarConvocacoesDaAnaliseQuery query, CancellationToken cancellationToken)
@@ -24,8 +23,8 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
         if (chamadas.IsFailure) return Result<PaginaDeConvocacoesDaAnalise>.ValidationFailure(chamadas.Errors);
         IReadOnlyList<ConvocacaoNaAnalise> linhas = await apuracao
             .ApurarAsync(chamadas.Value!, pedido.Filtro, cancellationToken).ConfigureAwait(false);
-        return await EntregarAsync(query, paginador.Paginar(linhas, query.Pagina, Forma(query, pedido)), cancellationToken)
-            .ConfigureAwait(false);
+        return await EntregarAsync(query, paginador.Paginar(linhas, query.Pagina, Forma(query, pedido)),
+            ResumoDosConvocadosDaAnalise.EhBiopsicossocial(chamadas.Value!), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Lê as mesmas situações da relação, sem ler quem é cada pessoa e sem registro por inscrição.</summary>
@@ -64,13 +63,13 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
 
     // O registro de cada inscrição mostrada vem antes de ler quem é a pessoa.
     private async Task<Result<PaginaDeConvocacoesDaAnalise>> EntregarAsync(ListarConvocacoesDaAnaliseQuery query,
-        PaginaEmMemoria<ConvocacaoNaAnalise> pagina, CancellationToken cancellationToken)
+        PaginaEmMemoria<ConvocacaoNaAnalise> pagina, bool biopsicossocial, CancellationToken cancellationToken)
     {
         Result registro = await AcessoAIndicacaoDeBanca.RegistrarExibidasAsync(
             exibidas, query.Fase, query.Filtros.AnaliseId!.Value, Inscricoes(pagina.Itens), cancellationToken).ConfigureAwait(false);
         if (registro.IsFailure) return Result<PaginaDeConvocacoesDaAnalise>.Failure(registro.Error!);
         IReadOnlyList<ConvocacaoDaAnaliseDto> itens = await LinhasAsync(
-            query.Fase.ProcessoSeletivoId, pagina.Itens, cancellationToken).ConfigureAwait(false);
+            query.Fase.ProcessoSeletivoId, pagina.Itens, biopsicossocial, cancellationToken).ConfigureAwait(false);
         return Result<PaginaDeConvocacoesDaAnalise>.Success(
             new(itens, pagina.Anterior, pagina.Proximo, query.IncluirTotal ? pagina.Total : null));
     }
@@ -78,23 +77,30 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
     private static Guid[] Inscricoes(IReadOnlyList<ConvocacaoNaAnalise> linhas) =>
         [.. linhas.Select(static linha => linha.Convocado.Convocacao.InscricaoId).Distinct()];
 
-    private async Task<IReadOnlyList<ConvocacaoDaAnaliseDto>> LinhasAsync(
-        Guid processoId, IReadOnlyList<ConvocacaoNaAnalise> daPagina, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<ConvocacaoDaAnaliseDto>> LinhasAsync(Guid processoId,
+        IReadOnlyList<ConvocacaoNaAnalise> daPagina, bool biopsicossocial, CancellationToken cancellationToken)
     {
-        IReadOnlyDictionary<Guid, string> daInscricao = await numeros
-            .LerAsync(processoId, Inscricoes(daPagina), cancellationToken).ConfigureAwait(false);
-        return [.. daPagina.Select(linha => Linha(linha, daInscricao[linha.Convocado.Convocacao.InscricaoId]))];
+        Guid[] inscricoes = Inscricoes(daPagina);
+        IReadOnlyDictionary<Guid, string> numeros = await dados.NumerosAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, string> nomes = await dados.NomesAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
+        IReadOnlyDictionary<Guid, IReadOnlyList<TipoDeDeficienciaNaAnaliseDto>>? deficiencias = !biopsicossocial ? null
+            : await dados.DeficienciasAsync([.. daPagina.Select(static linha => linha.NaVersao)], cancellationToken).ConfigureAwait(false);
+        return [.. daPagina.Select(linha => Linha(linha, numeros[linha.Convocado.Convocacao.InscricaoId],
+            nomes.GetValueOrDefault(linha.Convocado.Convocacao.InscricaoId), deficiencias?[linha.IdDaLinha]))];
     }
 
-    private static ConvocacaoDaAnaliseDto Linha(ConvocacaoNaAnalise linha, string numeroDaInscricao) => new()
-    {
-        ConvocacaoId = linha.IdDaLinha,
-        NumeroInscricao = numeroDaInscricao,
-        Modalidade = new(linha.Convocado.Modalidade, linha.Convocado.Convocacao.GrupoDeVagasDeOrigem.ModalidadeNome),
-        Curso = linha.Convocado.Oferta.CursoNome,
-        CidadeDoLocalDeOferta = linha.Convocado.Oferta.CidadeDoLocalDeOferta,
-        Chamada = new(linha.Convocado.DaChamada.Chamada.ChamadaId, linha.Convocado.DaChamada.Chamada.Numero),
-        Situacao = CodigoComRotulo<SituacaoNaAnalise>.De(linha.Situacao),
-        Banca = linha.Banca(),
-    };
+    private static ConvocacaoDaAnaliseDto Linha(ConvocacaoNaAnalise linha, string numeroDaInscricao, string? nome,
+        IReadOnlyList<TipoDeDeficienciaNaAnaliseDto>? deficiencias) => new()
+        {
+            ConvocacaoId = linha.IdDaLinha,
+            NumeroInscricao = numeroDaInscricao,
+            Nome = nome,
+            Modalidade = new(linha.Convocado.Modalidade, linha.Convocado.Convocacao.GrupoDeVagasDeOrigem.ModalidadeNome),
+            Curso = linha.Convocado.Oferta.CursoNome,
+            CidadeDoLocalDeOferta = linha.Convocado.Oferta.CidadeDoLocalDeOferta,
+            Chamada = new(linha.Convocado.DaChamada.Chamada.ChamadaId, linha.Convocado.DaChamada.Chamada.Numero),
+            Situacao = CodigoComRotulo<SituacaoNaAnalise>.De(linha.Situacao),
+            Banca = linha.Banca(),
+            Deficiencias = deficiencias,
+        };
 }

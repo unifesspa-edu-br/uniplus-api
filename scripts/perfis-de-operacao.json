@@ -193,7 +193,7 @@
   },
   {
     "nome": "Indicação da banca dos convocados",
-    "descricao": "Consulta os convocados de cada análise, pelo número da inscrição e com a situação, e indica a banca de cada um, na unidade que cuida das bancas.",
+    "descricao": "Consulta os convocados de cada análise, com o nome, a situação e, na avaliação biopsicossocial, o tipo de deficiência, e indica a banca de cada um, na unidade que cuida das bancas.",
     "alcance": "UNIDADE",
     "permissoes": [
       "selecao:bancas:consultar",

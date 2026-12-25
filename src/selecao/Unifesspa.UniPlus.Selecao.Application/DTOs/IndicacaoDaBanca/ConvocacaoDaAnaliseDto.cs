@@ -43,6 +43,10 @@ public sealed record ConvocacaoDaAnaliseDto
 
     public required string NumeroInscricao { get; init; }
 
+    /// <summary>O nome de exibição, o social quando a pessoa o prefere; ausente quando a inscrição não tem nome.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Nome { get; init; }
+
     public required ModalidadeNaAnaliseDto Modalidade { get; init; }
 
     public required string Curso { get; init; }
@@ -56,6 +60,10 @@ public sealed record ConvocacaoDaAnaliseDto
     /// <summary>A banca da pessoa na análise; ausente quando ela não tem.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BancaDaConvocacaoDto? Banca { get; init; }
+
+    /// <summary>Só vem na avaliação biopsicossocial; vazia quando nada foi informado.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<TipoDeDeficienciaNaAnaliseDto>? Deficiencias { get; init; }
 
     // Dado protegido: não sai na impressão padrão.
     public override string ToString() => nameof(ConvocacaoDaAnaliseDto);
