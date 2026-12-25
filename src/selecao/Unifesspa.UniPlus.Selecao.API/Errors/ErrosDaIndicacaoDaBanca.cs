@@ -18,6 +18,7 @@ internal static class ErrosDaIndicacaoDaBanca
         new(IndicacaoDaBancaErrorCodes.AnaliseInexistente, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.indicacao_de_banca.analise_inexistente", "Análise inexistente")),
         new(IndicacaoDaBancaErrorCodes.AnaliseAutomatica, new DomainErrorMapping(StatusCodes.Status409Conflict, "uniplus.selecao.indicacao_de_banca.analise_automatica", "O sistema distribui esta análise")),
         new(IndicacaoDaBancaErrorCodes.FiltroDeSituacaoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.indicacao_de_banca.filtro_de_situacao_invalido", "Situação do filtro inválida")),
+        new(IndicacaoDaBancaErrorCodes.FiltroDeDeficienciaNaoSeAplica, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.indicacao_de_banca.filtro_de_deficiencia_nao_se_aplica", "Filtro de deficiência não se aplica")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaConferencia() =>

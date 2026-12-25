@@ -19,8 +19,9 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// A habilitação por chamada com uma etapa de heteroidentificação e duas bancas que atendem todas as modalidades: cada convocado vai a
-/// uma delas. O formulário não pede documento nem resposta de quem foi convocado na ampla concorrência. A entrevista, quando pedida, é
-/// outra etapa da fase, com as bancas a cargo de outra unidade.
+/// uma delas. Quando pedido, as bancas da etapa são de avaliação biopsicossocial. O formulário não pede documento nem resposta de
+/// quem foi convocado na ampla concorrência. A entrevista, quando pedida, é outra etapa da fase, com as bancas a cargo de outra
+/// unidade.
 /// </summary>
 internal static class ProcessoComBancasNaHabilitacaoDeTeste
 {
@@ -29,13 +30,15 @@ internal static class ProcessoComBancasNaHabilitacaoDeTeste
     private const string BancaDaEntrevista = "entrevista_a";
 
     internal static ProcessoSeletivo Montar(
-        string nome, int quantasBancas = 2, bool publicoPorResposta = false, bool entrevistaDeOutraUnidade = false)
+        string nome, int quantasBancas = 2, bool publicoPorResposta = false, bool entrevistaDeOutraUnidade = false,
+        bool biopsicossocial = false)
     {
         ProcessoSeletivo processo = publicoPorResposta
             ? ProcessoComHabilitacaoDeTeste.Novo(nome, PerguntaObrigatoria()) : ProcessoComHabilitacaoDeTeste.Novo(nome);
         Guid fase = ProcessoComHabilitacaoDeTeste.AcrescentarHabilitacao(processo, ordem: 2, agrupaEtapas: true);
         ProcessoComHabilitacaoDeTeste.DefinirFormularioDaHabilitacao(processo, fase);
         EtapaProcesso etapa = Heteroidentificacao(quantasBancas);
+        if (biopsicossocial) etapa.DefinirBancas([.. Enumerable.Range(0, quantasBancas).Select(BancaBiopsicossocial)]);
         if (publicoPorResposta) etapa.DefinirCondicaoDoPublico(QuemRespondeuSim());
         else PublicoDasEtapasDeTeste.Declarar(processo, etapa, ProcessoComHabilitacaoDeTeste.DadoDaModalidadeDaConvocacao);
         Result definidas = processo.DefinirEtapas([.. processo.Etapas, etapa], new([]));
@@ -97,6 +100,9 @@ internal static class ProcessoComBancasNaHabilitacaoDeTeste
 
     private static BancaDaEtapa Banca(int posicao) =>
         Banca($"{PrefixoDaBanca}{(char)('a' + posicao)}", TipoDeBanca.Heteroidentificacao);
+
+    private static BancaDaEtapa BancaBiopsicossocial(int posicao) =>
+        Banca($"{PrefixoDaBanca}{(char)('a' + posicao)}", TipoDeBanca.AvaliacaoBiopsicossocial);
 
     // Um titular, na presidência, basta para a banca ficar pronta.
     private static BancaDaEtapa Banca(string chave, TipoDeBanca tipoDaBanca) => BancaDaEtapa.Criar(

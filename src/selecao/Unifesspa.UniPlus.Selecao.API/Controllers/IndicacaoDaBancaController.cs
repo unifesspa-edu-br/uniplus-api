@@ -26,8 +26,8 @@ public sealed class IndicacaoDaBancaController(IQueryBus queryBus, ICommandBus c
     private const int LimiteDoCorpoDaConsultaEmBytes = 4096;
 
     /// <summary>
-    /// Relaciona as pessoas convocadas nas chamadas da fase que passam por uma análise, com a situação de cada uma. É POST porque os
-    /// filtros vão no corpo; só lê, além de registrar o acesso. Siga o cabeçalho <c>Link</c> repetindo o mesmo corpo. Com
+    /// Relaciona as pessoas convocadas nas chamadas da fase que passam por uma análise, com a situação de cada uma. É POST para o que
+    /// se procura não ir no endereço; só lê, além de registrar o acesso. Siga o cabeçalho <c>Link</c> repetindo o mesmo corpo. Com
     /// <c>include_total=true</c>, traz em <c>X-Total-Count</c> o total da relação já filtrada.
     /// </summary>
     [HttpPost("convocacoes-da-analise/consulta")]

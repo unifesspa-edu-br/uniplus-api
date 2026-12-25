@@ -17,6 +17,11 @@ public sealed record FiltrosPedidosDasConvocacoes
 
     public string? CidadeDoLocalDeOferta { get; init; }
 
+    public string? TipoDeDeficiencia { get; init; }
+
+    /// <summary>Trecho do número da inscrição ou palavras do nome.</summary>
+    public string? Busca { get; init; }
+
     // Dado protegido: não sai na impressão padrão.
     public override string ToString() => nameof(FiltrosPedidosDasConvocacoes);
 }

@@ -24283,6 +24283,21 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.indicacao_de_banca.filtro_de_deficiencia_nao_se_aplica",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "O filtro de tipo de deficiência foi pedido numa análise que não é a avaliação biopsicossocial. Nenhuma pessoa foi consultada."
+      ],
+      "comoResolver": [
+        "Retire o filtro de tipo de deficiência."
+      ],
+      "ondeAparece": [
+        "Ao consultar as pessoas de uma análise"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.indicacao_de_banca.filtro_de_situacao_invalido",
       "requisitos": [
         "UNI-REQ-0651"

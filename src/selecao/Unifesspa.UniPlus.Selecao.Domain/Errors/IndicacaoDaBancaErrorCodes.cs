@@ -16,4 +16,5 @@ public static class IndicacaoDaBancaErrorCodes
     public const string NaoPassaPelaAnalise = "IndicacaoDaBanca.NaoPassaPelaAnalise";
     public const string DadoAusenteNaInscricao = "IndicacaoDaBanca.DadoAusenteNaInscricao";
     public const string FiltroDeSituacaoInvalido = "IndicacaoDaBanca.FiltroDeSituacaoInvalido";
+    public const string FiltroDeDeficienciaNaoSeAplica = "IndicacaoDaBanca.FiltroDeDeficienciaNaoSeAplica";
 }

@@ -26,6 +26,9 @@ public static class IndicacaoDaBancaErrors
     public static DomainError FiltroDeSituacaoInvalido() =>
         new(IndicacaoDaBancaErrorCodes.FiltroDeSituacaoInvalido, "A situação informada no filtro não existe.");
 
+    public static DomainError FiltroDeDeficienciaNaoSeAplica() => new(IndicacaoDaBancaErrorCodes.FiltroDeDeficienciaNaoSeAplica,
+        "O filtro de tipo de deficiência só vale na avaliação biopsicossocial.");
+
     public static DomainError BancaDeOutraAnalise() =>
         new(IndicacaoDaBancaErrorCodes.BancaDeOutraAnalise, "A banca informada não é desta análise.");
 

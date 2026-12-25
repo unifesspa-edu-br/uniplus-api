@@ -1,18 +1,22 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.IndicacaoDaBanca;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Queries.IndicacaoDaBanca;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// Relaciona as pessoas convocadas nas chamadas da fase quanto a uma análise, com a situação de cada uma. A linha é a convocação: a
 /// mesma inscrição aparece uma vez em cada chamada. A situação de todas se apura antes de separar em páginas, e o acesso a cada
-/// inscrição mostrada é registrado antes da resposta.
+/// inscrição mostrada é registrado antes da resposta. O nome é gravado cifrado: a busca por nome, como o filtro de deficiência, lê o
+/// de todos os que atendem aos demais filtros, e o pedido fica registrado antes disso.
 /// </summary>
 public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas nasChamadas, ApuracaoDasConvocacoesDaAnalise apuracao,
-    DadosDasPessoasNaAnalise dados, IPaginadorEmMemoria paginador, AcessoAsInscricoesExibidas exibidas)
+    DadosDasPessoasNaAnalise dados, IPaginadorEmMemoria paginador, AcessoAsInscricoesExibidas exibidas, IVerificadorDeAcesso verificador)
 {
     internal async Task<Result<PaginaDeConvocacoesDaAnalise>> ListarAsync(
         ListarConvocacoesDaAnaliseQuery query, CancellationToken cancellationToken)
@@ -21,11 +25,60 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
         Result<IReadOnlyList<AnaliseNaChamada>> chamadas = await ChamadasAsync(
             query.Fase, query.Filtros.AnaliseId, pedido, cancellationToken).ConfigureAwait(false);
         if (chamadas.IsFailure) return Result<PaginaDeConvocacoesDaAnalise>.ValidationFailure(chamadas.Errors);
-        IReadOnlyList<ConvocacaoNaAnalise> linhas = await apuracao
-            .ApurarAsync(chamadas.Value!, pedido.Filtro, cancellationToken).ConfigureAwait(false);
-        return await EntregarAsync(query, paginador.Paginar(linhas, query.Pagina, Forma(query, pedido)),
+        Result<IReadOnlyList<ConvocacaoNaAnalise>> linhas = await LinhasDoPedidoAsync(
+            query, pedido, chamadas.Value!, cancellationToken).ConfigureAwait(false);
+        if (linhas.IsFailure) return Result<PaginaDeConvocacoesDaAnalise>.Failure(linhas.Error!);
+        return await EntregarAsync(query, paginador.Paginar(linhas.Value!, query.Pagina, Forma(query, pedido)),
             ResumoDosConvocadosDaAnalise.EhBiopsicossocial(chamadas.Value!), cancellationToken).ConfigureAwait(false);
     }
+
+    // A deficiência se confere antes do nome: a busca decifra o de menos pessoas.
+    private async Task<Result<IReadOnlyList<ConvocacaoNaAnalise>>> LinhasDoPedidoAsync(ListarConvocacoesDaAnaliseQuery query,
+        PedidoDasConvocacoesDaAnalise pedido, IReadOnlyList<AnaliseNaChamada> chamadas, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<ConvocacaoNaAnalise> linhas = await apuracao
+            .ApurarAsync(chamadas, pedido.Filtro, cancellationToken).ConfigureAwait(false);
+        if (pedido.LeDadoDeTodos)
+        {
+            Result registro = await AcessoAIndicacaoDeBanca.RegistrarPedidoAsync(
+                exibidas, verificador, query.Fase, query.Filtros.AnaliseId!.Value, cancellationToken).ConfigureAwait(false);
+            if (registro.IsFailure) return Result<IReadOnlyList<ConvocacaoNaAnalise>>.Failure(registro.Error!);
+        }
+
+        linhas = await ComADeficienciaAsync(linhas, pedido.TipoDeDeficiencia, cancellationToken).ConfigureAwait(false);
+        return Result<IReadOnlyList<ConvocacaoNaAnalise>>.Success(await QueCasamComABuscaAsync(
+            query.Fase.ProcessoSeletivoId, linhas, pedido.Busca, cancellationToken).ConfigureAwait(false));
+    }
+
+    private async Task<IReadOnlyList<ConvocacaoNaAnalise>> ComADeficienciaAsync(
+        IReadOnlyList<ConvocacaoNaAnalise> linhas, string? tipo, CancellationToken cancellationToken)
+    {
+        if (tipo is null) return linhas;
+        IReadOnlyDictionary<Guid, IReadOnlyList<TipoDeDeficienciaNaAnaliseDto>> deficiencias = await dados
+            .DeficienciasAsync([.. linhas.Select(static linha => linha.NaVersao)], cancellationToken).ConfigureAwait(false);
+        return [.. linhas.Where(linha => deficiencias[linha.IdDaLinha]
+            .Any(informada => string.Equals(informada.Codigo, tipo, StringComparison.Ordinal)))];
+    }
+
+    // Com algarismo no texto, procura no número da inscrição e não lê nome.
+    private async Task<IReadOnlyList<ConvocacaoNaAnalise>> QueCasamComABuscaAsync(Guid processoId,
+        IReadOnlyList<ConvocacaoNaAnalise> linhas, TermoDaBuscaNosCadastros? termo, CancellationToken cancellationToken)
+    {
+        if (termo is null) return linhas;
+        Guid[] inscricoes = Inscricoes(linhas);
+        if (termo.TrechoDoNumero is { } trecho)
+        {
+            IReadOnlyDictionary<Guid, string> numeros = await dados.NumerosAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
+            return Casando(linhas, numeros, numero => FormaParaComparacao.De(numero).Contains(trecho, StringComparison.Ordinal));
+        }
+
+        IReadOnlyDictionary<Guid, string> nomes = await dados.NomesAsync(processoId, inscricoes, cancellationToken).ConfigureAwait(false);
+        return Casando(linhas, nomes, termo.ApareceNoNome);
+    }
+
+    private static ConvocacaoNaAnalise[] Casando(
+        IReadOnlyList<ConvocacaoNaAnalise> linhas, IReadOnlyDictionary<Guid, string> daInscricao, Func<string, bool> casa) =>
+        [.. linhas.Where(linha => daInscricao.TryGetValue(linha.Convocado.Convocacao.InscricaoId, out string? texto) && casa(texto))];
 
     /// <summary>Lê as mesmas situações da relação, sem ler quem é cada pessoa e sem registro por inscrição.</summary>
     internal async Task<Result<ResumoDasConvocacoesDaAnaliseDto>> ResumirAsync(
@@ -46,9 +99,11 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
     {
         if (analiseId is not { } analise || !LeituraDasAnalisesDaChamada.Alcanca(fase, analise))
             return Recusadas([.. pedido.Recusas, PedidoDasConvocacoesDaAnalise.RecusaDaAnalise(analiseId)]);
-        return pedido.Recusas.Count > 0
-            ? Recusadas(pedido.Recusas)
-            : await nasChamadas.LerAsync(fase, analise, cancellationToken).ConfigureAwait(false);
+        Result<IReadOnlyList<AnaliseNaChamada>> chamadas = await nasChamadas
+            .LerAsync(fase, analise, cancellationToken).ConfigureAwait(false);
+        if (chamadas.IsFailure) return chamadas;
+        FieldError[] recusas = [.. pedido.Recusas, .. pedido.RecusasNas(chamadas.Value!)];
+        return recusas.Length == 0 ? chamadas : Recusadas(recusas);
     }
 
     private static Result<IReadOnlyList<AnaliseNaChamada>> Recusadas(IReadOnlyList<FieldError> recusas) =>
@@ -58,7 +113,7 @@ public sealed class ConsultaDasConvocacoesDaAnalise(LeituraDaAnaliseNasChamadas 
     private static string?[] Forma(ListarConvocacoesDaAnaliseQuery query, PedidoDasConvocacoesDaAnalise pedido) =>
     [
         query.Fase.ProcessoSeletivoId.ToString("D"), query.Fase.FaseId.ToString("D"), query.Filtros.AnaliseId!.Value.ToString("D"),
-        .. pedido.Filtro.Forma(),
+        .. pedido.Filtro.Forma(), pedido.TipoDeDeficiencia, FormaParaComparacao.Termo(query.Filtros.Busca),
     ];
 
     // O registro de cada inscrição mostrada vem antes de ler quem é a pessoa.
