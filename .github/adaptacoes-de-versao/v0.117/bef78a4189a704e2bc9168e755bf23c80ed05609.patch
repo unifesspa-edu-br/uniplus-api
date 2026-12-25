@@ -1,0 +1,165 @@
+diff --git a/src/host/Unifesspa.UniPlus.Monolito.Persistencia/Migrations/MonolitoDbContextModelSnapshot.cs b/src/host/Unifesspa.UniPlus.Monolito.Persistencia/Migrations/MonolitoDbContextModelSnapshot.cs
+index 88a73914ad0b00d38e29f983c58e834b5789b6c8..7a8773c7b264e486b6c1c8fd09e7925360cc7f6f 100644
+--- a/src/host/Unifesspa.UniPlus.Monolito.Persistencia/Migrations/MonolitoDbContextModelSnapshot.cs
++++ b/src/host/Unifesspa.UniPlus.Monolito.Persistencia/Migrations/MonolitoDbContextModelSnapshot.cs
+@@ -19506,6 +19506,30 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
+                             Invariantes = "[\"a vaga sem candidato é remanejada antes de passar à modalidade seguinte\",\"os destinos são tentados na ordem do quadro de remanejamento do processo\"]",
+                             Tipo = "REGRA_MOMENTO_REMANEJAMENTO",
+                             Versao = "v1"
++                        },
++                        new
++                        {
++                            Id = new Guid("d0a00000-0000-7000-8000-000000000054"),
++                            BaseLegal = "UNI-REQ-0045, processamento da 1ª opção antes da 2ª; ordem declarada pelo processo no edital",
++                            Codigo = "ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA",
++                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
++                            DeclaracaoDaRegra = "{}",
++                            Hash = "21ca3428453518e0bd62e3d1319379bf35186d7812b39d0ae97c15472b156c4d",
++                            Invariantes = "[\"processam-se as 1ªs opções de todos os cursos, cada vaga na própria modalidade\",\"a vaga que sobra é oferecida à 2ª opção, na mesma modalidade, com a mesma ordem de ocupação e de classificação da 1ª opção\",\"ninguém classificado na 1ª opção perde a vaga\",\"o remanejamento só alcança a vaga que sobra depois das duas opções, no momento declarado pelo processo\",\"quem não é classificado em nenhuma opção vai à lista de espera do curso que indicou, com a 1ª opção antes da 2ª\"]",
++                            Tipo = "REGRA_ORDEM_ALOCACAO",
++                            Versao = "v2"
++                        },
++                        new
++                        {
++                            Id = new Guid("d0a00000-0000-7000-8000-000000000055"),
++                            BaseLegal = "UNI-REQ-0045, processamento da 1ª opção antes da 2ª; ordem declarada pelo processo no edital",
++                            Codigo = "REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO",
++                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
++                            DeclaracaoDaRegra = "{}",
++                            Hash = "9e2cbb7589ab2020222db0455e695714ed94ffe6cf1e948e3e7fdadf7cf8be02",
++                            Invariantes = "[\"a vaga só é remanejada depois de oferecida às duas opções, em todos os cursos\",\"a vaga remanejada é oferecida primeiro às pessoas de 1ª opção e depois às de 2ª\",\"os destinos são tentados na ordem do quadro de remanejamento do processo\"]",
++                            Tipo = "REGRA_MOMENTO_REMANEJAMENTO",
++                            Versao = "v1"
+                         });
+                 });
+ 
+diff --git a/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/Migrations/AtualizacaoDosProcessosPublicados/AtualizacaoDosProcessosPublicadosTests.cs b/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/Migrations/AtualizacaoDosProcessosPublicados/AtualizacaoDosProcessosPublicadosTests.cs
+index 7cb9d60ccb1a9444ff33f0667a57261b5e011872..ae218f87877a035d5451753b107adf4929b0ce04 100644
+--- a/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/Migrations/AtualizacaoDosProcessosPublicados/AtualizacaoDosProcessosPublicadosTests.cs
++++ b/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/Migrations/AtualizacaoDosProcessosPublicados/AtualizacaoDosProcessosPublicadosTests.cs
+@@ -99,7 +99,7 @@ public sealed class AtualizacaoDosProcessosPublicadosTests : IAsyncLifetime, IDi
+     private static void ConferirMigracoesPendentes(string[] pendentes) =>
+         pendentes.Select(migracao => migracao[(migracao.IndexOf('_', StringComparison.Ordinal) + 1)..]).Should().Equal(MigracoesPendentes);
+ 
+-    private static string[] MigracoesPendentes => [.. MigracoesEsperadas, "AdicionaAUnidadeDasBancasDaEtapa"];
++    private static string[] MigracoesPendentes => [.. MigracoesEsperadas, "AdicionaAUnidadeDasBancasDaEtapa", "AcrescentaAsRegrasDaSegundaOpcaoAoCatalogo"];
+ 
+     public Task DisposeAsync() => _apoio.DisposeAsync();
+     public void Dispose() => _apoio.Dispose();
+diff --git a/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/Migrations/AtualizacaoDosProcessosPublicados/ConferenciaDasVersoesPublicadas.cs b/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/Migrations/AtualizacaoDosProcessosPublicados/ConferenciaDasVersoesPublicadas.cs
+index ed56da4b55c561a9e794d912a93de69d82c23b57..e85357b8b8ba172b0d17c3f0256ffe8764ff6ba2 100644
+--- a/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/Migrations/AtualizacaoDosProcessosPublicados/ConferenciaDasVersoesPublicadas.cs
++++ b/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/Migrations/AtualizacaoDosProcessosPublicados/ConferenciaDasVersoesPublicadas.cs
+@@ -31,7 +31,7 @@ internal static class ConferenciaDasVersoesPublicadas
+         using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.ExportarAsync(cliente, processo, versao);
+         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
+         JsonObject exportado = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!.AsObject();
+-        ConferirPreenchimento(exportado, anterior);
++        ConferirPreenchimento(exportado, enviado, anterior);
+         string? divergencia = ComparacaoDaConfiguracaoExportada.Divergencia(enviado, exportado);
+         divergencia.Should().BeNull($"a configuração exportada deve corresponder ao documento enviado; caminho {divergencia}");
+     }
+@@ -61,13 +61,14 @@ internal static class ConferenciaDasVersoesPublicadas
+         return $"HTTP {(int)resposta.StatusCode}; code: {corpo?["code"]}; errors: {detalhes}";
+     }
+ 
+-    private static void ConferirPreenchimento(JsonObject exportado, JsonObject anterior)
++    private static void ConferirPreenchimento(JsonObject exportado, JsonObject enviado, JsonObject anterior)
+     {
+         JsonNode preenchimento = exportado["preenchimentoDasVagas"]!;
+         preenchimento["ordemDeOcupacao"]!.AsArray().Last()!.GetValue<string>().Should().Be("AC_PCD");
+         preenchimento["regraDeOcupacao"]!["versao"]!.GetValue<string>().Should().Be("v2");
+-        preenchimento["regraDoMomentoDoRemanejamento"]!["codigo"]!.GetValue<string>().Should().Be("REMANEJAMENTO_NA_HORA");
+-        preenchimento["regraDoMomentoDoRemanejamento"]!["versao"]!.GetValue<string>().Should().Be("v1");
++        JsonNode momento = enviado["preenchimentoDasVagas"]!["regraDoMomentoDoRemanejamento"]!;
++        preenchimento["regraDoMomentoDoRemanejamento"]!["codigo"]!.GetValue<string>().Should().Be(momento["codigo"]!.GetValue<string>());
++        preenchimento["regraDoMomentoDoRemanejamento"]!["versao"]!.GetValue<string>().Should().Be(momento["versao"]!.GetValue<string>());
+         // AC_PCD não existe na versão anterior; sua linha vem da regra do quadro.
+         JsonObject esperado = TrocaDoRemanejamentoNoRetrato.CriarPreenchimento(anterior["ordemDeRemanejamento"]!.AsObject());
+         ConferirQuadro(esperado["quadroDeRemanejamento"]!.AsArray(),
+diff --git a/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/Migrations/AtualizacaoDosProcessosPublicados/SegundaOpcaoAntesDoRemanejamentoTests.cs b/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/Migrations/AtualizacaoDosProcessosPublicados/SegundaOpcaoAntesDoRemanejamentoTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..e2e3935edeb279fc5e93fbd45bfb1d47c02d7b97
+--- /dev/null
++++ b/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/Migrations/AtualizacaoDosProcessosPublicados/SegundaOpcaoAntesDoRemanejamentoTests.cs
+@@ -0,0 +1,80 @@
++namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Migrations.AtualizacaoDosProcessosPublicados;
++
++using System.Net;
++using System.Security.Cryptography;
++using System.Text.Json.Nodes;
++
++using AwesomeAssertions;
++
++using Unifesspa.UniPlus.Selecao.Application.Services.DocumentoDaConfiguracao;
++using Unifesspa.UniPlus.Selecao.Infrastructure.DocumentoDaConfiguracao;
++using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
++
++/// <summary>O processo publicado antes de existir o preenchimento das vagas passa a oferecer a vaga à 2ª opção antes de remanejá-la.</summary>
++[Collection("Atualizacao dos processos publicados")]
++public sealed class SegundaOpcaoAntesDoRemanejamentoTests : IAsyncLifetime, IDisposable
++{
++    private const string DepoisDaSegundaOpcao = "REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO";
++    private readonly ApoioDaAtualizacaoDosProcessos _apoio = new();
++
++    public Task InitializeAsync() => _apoio.InitializeAsync();
++    public Task DisposeAsync() => _apoio.DisposeAsync();
++    public void Dispose() => _apoio.Dispose();
++
++    [Theory(DisplayName = "A versão publicada com a ordem antiga aceita a retificação para as duas regras novas e continua como foi publicada")]
++    [InlineData(0)]
++    [InlineData(1)]
++    public async Task Retificar_VersaoComOrdemAntiga_PublicaAsDuasRegrasEConservaAAnterior(int posicao)
++    {
++        (HostDaAtualizacao hostIniciado, HttpClient clienteCriado, string[] processos) = await _apoio.PrepararProcessosAsync();
++        await using HostDaAtualizacao host = hostIniciado;
++        using HttpClient cliente = clienteCriado;
++        Guid processo = Guid.Parse(processos[posicao]);
++        (JsonObject anterior, string etag) = await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo);
++        Regras(anterior).Should().Be(("v1", null));
++        string[] gravada = await ConferenciaDasVersoesPublicadas.LerVersaoAnteriorAsync(_apoio, processo);
++
++        JsonObject enviada = await RetificarAsync(cliente, host.Servicos, processo);
++
++        Regras((await EnvioUnicoDaRetificacaoDeTeste.LerAVersaoVigenteAsync(cliente, processo)).Documento).Should().Be(("v2", DepoisDaSegundaOpcao));
++        await ConferenciaDasVersoesPublicadas.ConferirAsync(_apoio, cliente, processo, enviada, anterior, etag, gravada);
++        ConferirResumo(gravada.Should().ContainSingle().Subject);
++    }
++
++    private static async Task<JsonObject> RetificarAsync(HttpClient cliente, IServiceProvider servicos, Guid processo)
++    {
++        JsonObject corpo = await RetificacaoAposAtualizacao.PrepararSemCicloAsync(cliente, servicos, processo);
++        JsonObject enviada = corpo["configuracao"]!.AsObject();
++        RetificacaoAposAtualizacao.RetirarFaseDeHomologacao(enviada);
++        DeclararASegundaOpcaoAntes(enviada);
++        RetirarCamposSoDeLeitura(enviada);
++        await EnviarAsync(cliente, processo, corpo);
++        return enviada;
++    }
++
++    private static void DeclararASegundaOpcaoAntes(JsonObject configuracao)
++    {
++        configuracao["classificacao"]!["regraOrdemAlocacao"]!["versao"] = "v2";
++        configuracao["preenchimentoDasVagas"]!["regraDoMomentoDoRemanejamento"]!["codigo"] = DepoisDaSegundaOpcao;
++    }
++
++    /// <summary>A versão exportada traz campos calculados na publicação, que a importação ignora e a versão nova calcula de novo.</summary>
++    private static void RetirarCamposSoDeLeitura(JsonObject configuracao) =>
++        new NormalizacaoDoDocumento(new EsquemaDoDocumentoDaConfiguracao().Forma).Normalizar(configuracao).Should().BeEmpty();
++
++    private static async Task EnviarAsync(HttpClient cliente, Guid processo, JsonObject corpo)
++    {
++        using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.EnviarAsync(cliente, processo, corpo);
++        resposta.StatusCode.Should().Be(HttpStatusCode.NoContent, await resposta.Content.ReadAsStringAsync());
++    }
++
++    private static (string? Alocacao, string? Momento) Regras(JsonObject configuracao) =>
++        (configuracao["classificacao"]!["regraOrdemAlocacao"]!["versao"]!.GetValue<string>(),
++            configuracao["preenchimentoDasVagas"]?["regraDoMomentoDoRemanejamento"]?["codigo"]?.GetValue<string>());
++
++    private static void ConferirResumo(string bytesEResumo)
++    {
++        string[] partes = bytesEResumo.Split(':');
++        Convert.ToHexStringLower(SHA256.HashData(Convert.FromHexString(partes[0]))).Should().Be(partes[1].Trim());
++    }
++}

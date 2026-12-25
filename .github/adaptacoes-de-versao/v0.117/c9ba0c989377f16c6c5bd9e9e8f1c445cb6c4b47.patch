@@ -1,0 +1,232 @@
+diff --git a/contracts/codigos-de-erro.json b/contracts/codigos-de-erro.json
+index df767c008272798e10fbe5fac20a89b9fc8244b2..90e56f7823ee74003c5d55ea024f4ba449f9ca6b 100644
+--- a/contracts/codigos-de-erro.json
++++ b/contracts/codigos-de-erro.json
+@@ -7961,6 +7961,11 @@
+       "status": 428,
+       "titulo": "Não foi possível conferir se o processo seletivo está atualizado"
+     },
++    {
++      "codigo": "uniplus.selecao.preenchimento_das_vagas.alocacao_nao_combina_com_o_momento",
++      "status": 422,
++      "titulo": "A ordem de alocação e o momento do remanejamento não combinam"
++    },
+     {
+       "codigo": "uniplus.selecao.preenchimento_das_vagas.codigo_de_modalidade_invalido",
+       "status": 422,
+diff --git a/contracts/descricoes-de-erros.json b/contracts/descricoes-de-erros.json
+index 44e560322381a75238a9a7931aa1832ba80f480b..6f34c75e80dddf4717809b2f78ca8bc1a4a69c9a 100644
+--- a/contracts/descricoes-de-erros.json
++++ b/contracts/descricoes-de-erros.json
+@@ -26599,6 +26599,21 @@
+         "Retificação do processo publicado (`POST /api/selecao/processos-seletivos/{id}/retificacoes`)"
+       ]
+     },
++    {
++      "codigo": "uniplus.selecao.preenchimento_das_vagas.alocacao_nao_combina_com_o_momento",
++      "requisitos": [
++        "UNI-REQ-0045"
++      ],
++      "oQueAconteceu": [
++        "A regra de ordem de alocação da classificação e a regra do momento do remanejamento não valem juntas: as duas dizem quando a vaga que sobra vai à 2ª opção e quando vai a outra modalidade, e a combinação escolhida se contradiz."
++      ],
++      "comoResolver": [
++        "Escolha no catálogo uma versão da regra de ordem de alocação e uma regra do momento do remanejamento que combinem."
++      ],
++      "ondeAparece": [
++        "Configuração do preenchimento das vagas do processo seletivo, na publicação e na retificação."
++      ]
++    },
+     {
+       "codigo": "uniplus.selecao.preenchimento_das_vagas.codigo_de_modalidade_invalido",
+       "requisitos": [],
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.API/Errors/ErrosDoPreenchimentoDasVagas.cs b/src/selecao/Unifesspa.UniPlus.Selecao.API/Errors/ErrosDoPreenchimentoDasVagas.cs
+index 148c2c7a91e9f4aeb504d652d0d233354da8e645..5ff675cfb090058a592155dca0430a6fecdfd0cf 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.API/Errors/ErrosDoPreenchimentoDasVagas.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.API/Errors/ErrosDoPreenchimentoDasVagas.cs
+@@ -23,6 +23,7 @@ internal static class ErrosDoPreenchimentoDasVagas
+ 
+     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> MapeamentosDaRegra() =>
+     [
++        new(PreenchimentoDasVagasErrorCodes.AlocacaoNaoCombinaComOMomento, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.AlocacaoNaoCombinaComOMomento, "A ordem de alocação e o momento do remanejamento não combinam")),
+         new(PreenchimentoDasVagasErrorCodes.LinhaRepetida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.LinhaRepetida, "Modalidade repetida no quadro")),
+         new(PreenchimentoDasVagasErrorCodes.DestinoRepetido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.DestinoRepetido, "Destino repetido na linha")),
+         new(PreenchimentoDasVagasErrorCodes.DestinoIgualAModalidade, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, PreenchimentoDasVagasErrorCodes.DestinoIgualAModalidade, "Destino igual à modalidade")),
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/PreenchimentoDasVagasErrorCodes.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/PreenchimentoDasVagasErrorCodes.cs
+index 4fb1cf8fadc58d599fe54e06163b7c6cb60bbd5b..cc3f952d1c1c2c75d051f2602d4d386971dc5a99 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/PreenchimentoDasVagasErrorCodes.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/PreenchimentoDasVagasErrorCodes.cs
+@@ -6,6 +6,7 @@ public static class PreenchimentoDasVagasErrorCodes
+     public const string OrdemDeRemanejamentoAntigaNaoAceita = "uniplus.selecao.preenchimento_das_vagas.ordem_de_remanejamento_antiga_nao_aceita";
+     public const string RegraDeOcupacaoObrigatoria = "uniplus.selecao.preenchimento_das_vagas.regra_de_ocupacao_obrigatoria";
+     public const string RegraDoMomentoObrigatoria = "uniplus.selecao.preenchimento_das_vagas.regra_do_momento_obrigatoria";
++    public const string AlocacaoNaoCombinaComOMomento = "uniplus.selecao.preenchimento_das_vagas.alocacao_nao_combina_com_o_momento";
+     public const string RegraDoQuadroObrigatoria = "uniplus.selecao.preenchimento_das_vagas.regra_do_quadro_obrigatoria";
+     public const string OrdemDeOcupacaoObrigatoria = "uniplus.selecao.preenchimento_das_vagas.ordem_de_ocupacao_obrigatoria";
+     public const string QuadroDeRemanejamentoObrigatorio = "uniplus.selecao.preenchimento_das_vagas.quadro_de_remanejamento_obrigatorio";
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/ConferenciaDaConfiguracao/CausasDoPreenchimentoDasVagas.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/ConferenciaDaConfiguracao/CausasDoPreenchimentoDasVagas.cs
+index 9a882f255bf8feca4d52655617ba4a5710710f55..ff94d6766a902cf5d57bf10bfc65fec055d3dfe5 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/ConferenciaDaConfiguracao/CausasDoPreenchimentoDasVagas.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/ConferenciaDaConfiguracao/CausasDoPreenchimentoDasVagas.cs
+@@ -15,6 +15,7 @@ internal static class CausasDoPreenchimentoDasVagas
+         if (preenchimento is null && momentoEnviado is null) return configuracao.Vagas.HaVagasOfertadas ? [new("preenchimentoDasVagas", RegrasDoPreenchimentoDasVagas.PreenchimentoNaoDeclarado())] : [];
+         List<FieldError> causas = [.. CausasDoMomento(configuracao, ausentes, momentoEnviado)];
+         if (preenchimento is null) return causas;
++        causas.AddRange(CombinacaoRecusada(configuracao, preenchimento, cadastros));
+         causas.AddRange(CausasDaRecusa.ComPrefixo(RegrasDoPreenchimentoDasVagas.ConferirCoerencia(
+             preenchimento.ItensAceitos(), configuracao.Vagas.DistribuicaoVagas,
+             Resolver(preenchimento.RegraDeOcupacao, cadastros), Resolver(preenchimento.RegraDoQuadro, cadastros)),
+@@ -32,6 +33,20 @@ internal static class CausasDoPreenchimentoDasVagas
+                 "Escolha no catálogo a regra que indica quando as vagas sem candidato serão remanejadas."))] : [];
+     }
+ 
++    // A regra que falta, ou que o catálogo não confirma, já tem recusa própria: a combinação só se julga com as duas confirmadas.
++    // O bloco que a leitura do documento recusou deixa no processo a regra anterior, que ninguém enviou: também não se julga com ela.
++    private static IEnumerable<FieldError> CombinacaoRecusada(
++        ConfiguracaoDeclarada configuracao, PreenchimentoDasVagas preenchimento, CadastrosDaConfiguracao cadastros)
++    {
++        if (configuracao.Origem.TemParteRecusadaEm("classificacao") || configuracao.Origem.TemParteRecusadaEm("preenchimentoDasVagas")) return [];
++        if (configuracao.Avaliacao.Classificacao is not { } classificacao || Resolver(classificacao.RegraOrdemAlocacao, cadastros) is not { } alocacao) return [];
++        if (preenchimento.RegraDoMomento is null || Resolver(preenchimento.RegraDoMomento, cadastros) is not { } momento) return [];
++        return CombinacaoDaAlocacaoComOMomento.Aceita(alocacao.Referencia, momento.Referencia) ? [] :
++            [new("preenchimentoDasVagas.regraDoMomentoDoRemanejamento", new DomainError(
++                PreenchimentoDasVagasErrorCodes.AlocacaoNaoCombinaComOMomento,
++                "A regra de ordem de alocação da classificação e a regra do momento do remanejamento não valem juntas. Escolha no catálogo uma versão da ordem de alocação e um momento que combinem."))];
++    }
++
+     private static bool FaltaRegraDoMomento(PreenchimentoDasVagas? preenchimento, PresencaDaRegraDoMomento? momentoEnviado) =>
+         momentoEnviado is null ? preenchimento?.RegraDoMomento is null : momentoEnviado == PresencaDaRegraDoMomento.Ausente;
+ 
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomento.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomento.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..6e36ead83784c899ab1004d54e4bb57a710b6538
+--- /dev/null
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomento.cs
+@@ -0,0 +1,28 @@
++namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
++
++using System.Collections.Frozen;
++
++using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
++using Unifesspa.UniPlus.Selecao.Domain.Enums;
++using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
++
++/// <summary>
++/// Diz se a regra de ordem de alocação e a regra do momento do remanejamento valem juntas: as duas dizem quando a vaga sem
++/// candidato passa a outra modalidade e quando ela é oferecida à 2ª opção, e não podem se contradizer.
++/// </summary>
++public static class CombinacaoDaAlocacaoComOMomento
++{
++    // Cada par é escrito aqui com as versões: a regra nova só vale depois de alguém conferir com qual momento ela combina.
++    private static readonly FrozenSet<((string Codigo, string Versao) Alocacao, (string Codigo, string Versao) Momento)> Aceitas = new[]
++    {
++        ((RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), VersoesDasRegrasDoCatalogo.Primeira),
++            (RegraDoMomentoDoRemanejamento.NaHora.Codigo(), VersoesDasRegrasDoCatalogo.Primeira)),
++    }.ToFrozenSet();
++
++    public static bool Aceita(ReferenciaRegra alocacao, ReferenciaRegra momento)
++    {
++        ArgumentNullException.ThrowIfNull(alocacao);
++        ArgumentNullException.ThrowIfNull(momento);
++        return Aceitas.Contains(((alocacao.Codigo, alocacao.Versao), (momento.Codigo, momento.Versao)));
++    }
++}
+diff --git a/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/ConferenciaDaConfiguracao/CausasDoPreenchimentoDasVagasTests.cs b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/ConferenciaDaConfiguracao/CausasDoPreenchimentoDasVagasTests.cs
+index 0d0ed1a5eced06eba8017ef2608a59d9f516dd25..bec14feaf63563ba32cfd1a580842019cdc7f92e 100644
+--- a/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/ConferenciaDaConfiguracao/CausasDoPreenchimentoDasVagasTests.cs
++++ b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/ConferenciaDaConfiguracao/CausasDoPreenchimentoDasVagasTests.cs
+@@ -48,6 +48,34 @@ public sealed class CausasDoPreenchimentoDasVagasTests
+         erros.Select(erro => (erro.Error.Code, erro.Field)).Should().Equal(esperados);
+     }
+ 
++    [Fact(DisplayName = "A ordem de alocação que não combina com o momento é recusada junto das incoerências do preenchimento")]
++    public void Causas_AlocacaoNaoCombinaComOMomento_RecusaNoMomento()
++    {
++        PreenchimentoDeclarado declarado = Declarado(["AC"], [new("AC", null), new("PCD", ["AC"])]);
++
++        Causas(declarado, [Oferta()], alocacao: "v2").Select(static erro => (erro.Error.Code, erro.Field)).Should().Equal(
++            (PreenchimentoDasVagasErrorCodes.AlocacaoNaoCombinaComOMomento, Prefixo + "regraDoMomentoDoRemanejamento"),
++            (PreenchimentoDasVagasErrorCodes.ModalidadeOfertadaSemPosicao, Prefixo + "ordemDeOcupacao"));
++    }
++
++    [Fact(DisplayName = "A ordem de alocação fora do catálogo não é julgada pela combinação")]
++    public void Causas_AlocacaoForaDoCatalogo_NaoRecusaACombinacao() =>
++        Causas(ApoioDoPreenchimentoDasVagas.DeclaradoAcEPcd(), [Oferta()], alocacao: "v2", alocacaoNoCatalogo: false).Should().BeEmpty();
++
++    [Theory(DisplayName = "O bloco que a leitura recusou deixa a regra anterior no processo, e a combinação com ela não é julgada")]
++    [InlineData("classificacao")]
++    [InlineData("preenchimentoDasVagas")]
++    public void Causas_BlocoRecusadoNaLeitura_NaoRecusaACombinacao(string bloco) =>
++        Causas(ApoioDoPreenchimentoDasVagas.DeclaradoAcEPcd(), [Oferta()], alocacao: "v2", blocoRecusado: bloco).Should().BeEmpty();
++
++    [Fact(DisplayName = "Sem a regra do momento, só a falta dela é recusada, e não a combinação")]
++    public void Causas_SemMomentoComOutraAlocacao_RecusaSoAFalta()
++    {
++        PreenchimentoDeclarado declarado = ApoioDoPreenchimentoDasVagas.DeclaradoAcEPcd() with { Momento = null };
++
++        Causas(declarado, [Oferta()], alocacao: "v2").Select(static erro => erro.Error.Code).Should().Equal(PreenchimentoDasVagasErrorCodes.RegraDoMomentoObrigatoria);
++    }
++
+     [Theory]
+     [InlineData(0, "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_posicao", "ordemDeOcupacao")]
+     [InlineData(1, "uniplus.selecao.preenchimento_das_vagas.modalidade_ofertada_sem_linha", "quadroDeRemanejamento")]
+@@ -128,18 +156,31 @@ public sealed class CausasDoPreenchimentoDasVagasTests
+     private static PreenchimentoDeclarado Declarado(string?[] ordem, LinhaDeclarada[] linhas) =>
+         RegrasDoPreenchimentoDeTeste.DaSemente(4, ordem, linhas);
+ 
+-    private static IReadOnlyList<FieldError> Causas(PreenchimentoDeclarado declarado, ConfiguracaoDistribuicaoVagas[] ofertas, int divergente = -1)
++    private static IReadOnlyList<FieldError> Causas(PreenchimentoDeclarado declarado, ConfiguracaoDistribuicaoVagas[] ofertas, int divergente = -1, string alocacao = "v1", bool alocacaoNoCatalogo = true, string? blocoRecusado = null)
+     {
+         PreenchimentoDasVagas preenchimento = PreenchimentoDasVagas.Criar(Ocupacao.Referencia, Quadro.Referencia, declarado.Momento?.Encontrada?.Referencia, PreenchimentoDasVagas.ConferirForma(declarado).Itens);
+         ConfiguracaoDeclarada original = ProcessoConformeFactory.Criar().Declaracao();
+         VagasDeclaradas vagas = new(ofertas, new(null, false), null, null, null, null, preenchimento);
+-        ConfiguracaoDeclarada configuracao = new(original.Identidade, original.Cronograma, original.Avaliacao, vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
++        ConfiguracaoDeclarada configuracao = new(original.Identidade, original.Cronograma, ComAlocacao(original.Avaliacao, alocacao), vagas, original.Exigencias, original.Coleta, original.DivulgacaoETaxa);
+         CadastrosDaConfiguracao baseCadastro = CadastrosDeTeste.Padrao;
+         Dictionary<(string, string), RegraDoCatalogoCitada> regras = Regras(baseCadastro, divergente);
++        if (alocacaoNoCatalogo) Acrescentar(regras, TipoRegra.RegraOrdemAlocacao, configuracao.Avaliacao.Classificacao!.RegraOrdemAlocacao);
++        if (preenchimento.RegraDoMomento is { } momento) Acrescentar(regras, TipoRegra.RegraMomentoRemanejamento, momento);
+         CadastrosDaConfiguracao cadastros = new(baseCadastro.ContagemDePrazos, baseCadastro.DadosDeModalidade, baseCadastro.TiposDeAtoUnicos, baseCadastro.Corretores, baseCadastro.Protecao, baseCadastro.MotivosEscolhidos) { Regras = regras, Precedencias = baseCadastro.Precedencias, MunicipiosDoGeo = baseCadastro.MunicipiosDoGeo, CatalogoDosDados = baseCadastro.CatalogoDosDados };
+-        return CausasDoPreenchimentoDasVagas.Causas(configuracao, cadastros);
++        return CausasDoPreenchimentoDasVagas.Causas(blocoRecusado is null ? configuracao : configuracao.ComOrigemDoDocumento(OrigemNoDocumento.SoComPartesRecusadas(
++            [ParteRecusada.DoBloco(blocoRecusado, new FieldError(blocoRecusado, new DomainError("Teste.Recusa", "Recusa de teste.")))])), cadastros);
+     }
+ 
++    private static void Acrescentar(Dictionary<(string, string), RegraDoCatalogoCitada> regras, TipoRegra tipo, ReferenciaRegra referencia) =>
++        regras[(referencia.Codigo, referencia.Versao)] = new(tipo, referencia, Ocupacao.DeclaracaoDaRegra);
++
++    private static AvaliacaoDeclarada ComAlocacao(AvaliacaoDeclarada avaliacao, string versao) => new(avaliacao.Etapas, avaliacao.CriteriosDesempate,
++        ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
++        {
++            RegraCalculo = avaliacao.Classificacao!.RegraCalculo,
++            RegraOrdemAlocacao = ReferenciaRegra.De("ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", versao, new string('c', 64)),
++        }).Value!, avaliacao.ConferenciasDasBancas);
++
+     private static Dictionary<(string, string), RegraDoCatalogoCitada> Regras(CadastrosDaConfiguracao baseCadastro, int divergente)
+     {
+         Dictionary<(string, string), RegraDoCatalogoCitada> regras = new(baseCadastro.Regras);
+diff --git a/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomentoTests.cs b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomentoTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..5e5d807412fea5cdba5257a7c8d6e4d09e9238b8
+--- /dev/null
++++ b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomentoTests.cs
+@@ -0,0 +1,19 @@
++namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Vagas;
++
++using AwesomeAssertions;
++
++using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Vagas;
++using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
++
++public sealed class CombinacaoDaAlocacaoComOMomentoTests
++{
++    [Theory(DisplayName = "Só vale o par de versões já conferido")]
++    [InlineData("v1", "v1", true)]
++    [InlineData("v2", "v1", false)]
++    [InlineData("v3", "v1", false)]
++    [InlineData("v1", "v2", false)]
++    public void Aceita_ParDeVersoes(string alocacao, string momento, bool aceita) =>
++        CombinacaoDaAlocacaoComOMomento.Aceita(Regra("ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", alocacao), Regra("REMANEJAMENTO_NA_HORA", momento)).Should().Be(aceita);
++
++    private static ReferenciaRegra Regra(string codigo, string versao) => ReferenciaRegra.De(codigo, versao, new string('a', 64));
++}

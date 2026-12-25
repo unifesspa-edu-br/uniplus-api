@@ -1,0 +1,166 @@
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Enums/RegraDoMomentoDoRemanejamento.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Enums/RegraDoMomentoDoRemanejamento.cs
+index 9356447bf0d77e4f67b45fbc3b5793d09335baa7..66ce41a6c3d6d763dba377c5f7e7610eccc54439 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Enums/RegraDoMomentoDoRemanejamento.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Enums/RegraDoMomentoDoRemanejamento.cs
+@@ -6,4 +6,7 @@ public enum RegraDoMomentoDoRemanejamento
+ {
+     [CodigoDeContrato("REMANEJAMENTO_NA_HORA", "Na hora")]
+     NaHora = 1,
++
++    [CodigoDeContrato("REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO", "Depois da 2ª opção")]
++    DepoisDaSegundaOpcao = 2,
+ }
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomento.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomento.cs
+index 6e36ead83784c899ab1004d54e4bb57a710b6538..239dbadcab943176fbaf8a39e9f870eec1ce31fc 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomento.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomento.cs
+@@ -17,6 +17,8 @@ public static class CombinacaoDaAlocacaoComOMomento
+     {
+         ((RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), VersoesDasRegrasDoCatalogo.Primeira),
+             (RegraDoMomentoDoRemanejamento.NaHora.Codigo(), VersoesDasRegrasDoCatalogo.Primeira)),
++        ((RegraDeOrdemDeAlocacao.PrimeiraOpcaoPrioritaria.Codigo(), VersoesDasRegrasDoCatalogo.Segunda),
++            (RegraDoMomentoDoRemanejamento.DepoisDaSegundaOpcao.Codigo(), VersoesDasRegrasDoCatalogo.Primeira)),
+     }.ToFrozenSet();
+ 
+     public static bool Aceita(ReferenciaRegra alocacao, ReferenciaRegra momento)
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Infrastructure/Persistence/Seed/SementeDasRegrasDoPreenchimentoDasVagas.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Infrastructure/Persistence/Seed/SementeDasRegrasDoPreenchimentoDasVagas.cs
+index 2ec564a5223a58d8aa9707035475a5fe908d9d36..0e2748f0f2b041d237f9d676af902449b17a0cc3 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Infrastructure/Persistence/Seed/SementeDasRegrasDoPreenchimentoDasVagas.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Infrastructure/Persistence/Seed/SementeDasRegrasDoPreenchimentoDasVagas.cs
+@@ -58,5 +58,10 @@ internal static class SementeDasRegrasDoPreenchimentoDasVagas
+             """{}""",
+             """["processam-se as 1ªs opções de todos os cursos, cada vaga na própria modalidade","a vaga que sobra é oferecida à 2ª opção, na mesma modalidade, com a mesma ordem de ocupação e de classificação da 1ª opção","ninguém classificado na 1ª opção perde a vaga","o remanejamento só alcança a vaga que sobra depois das duas opções, no momento declarado pelo processo","quem não é classificado em nenhuma opção vai à lista de espera do curso que indicou, com a 1ª opção antes da 2ª"]""",
+             "UNI-REQ-0045, processamento da 1ª opção antes da 2ª; ordem declarada pelo processo no edital"),
++
++        new(Guid.Parse("d0a00000-0000-7000-8000-000000000055"), RegraDoMomentoDoRemanejamento.DepoisDaSegundaOpcao.Codigo(), RegraCatalogoSeed.VersaoV1, TipoRegra.RegraMomentoRemanejamento,
++            """{}""",
++            """["a vaga só é remanejada depois de oferecida às duas opções, em todos os cursos","a vaga remanejada é oferecida primeiro às pessoas de 1ª opção e depois às de 2ª","os destinos são tentados na ordem do quadro de remanejamento do processo"]""",
++            "UNI-REQ-0045, processamento da 1ª opção antes da 2ª; ordem declarada pelo processo no edital"),
+     ];
+ }
+diff --git a/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/OcupacaoDasVagas/OcupacaoDaOfertaTests.cs b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/OcupacaoDasVagas/OcupacaoDaOfertaTests.cs
+index 51a6d2623508fb79733eb9778b5d85c15c9df7b3..ad0b9d8d380d82c08e02fae5fd29b431c46a4379 100644
+--- a/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/OcupacaoDasVagas/OcupacaoDaOfertaTests.cs
++++ b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/OcupacaoDasVagas/OcupacaoDaOfertaTests.cs
+@@ -70,6 +70,14 @@ public sealed class OcupacaoDaOfertaTests
+         Recusar(VagasCom(linhas, Preenchimento(linhas, NaOrdemDeclarada, desconhecida)), "*REGRA_SEM_FUNCAO*v1*", "AC");
+     }
+ 
++    [Fact(DisplayName = "O remanejamento depois da 2ª opção não tem cálculo aqui: a ocupação para, em vez de deixar vaga sem remanejar")]
++    public void Ocupar_RemanejamentoDepoisDaSegundaOpcao_Lanca()
++    {
++        Linha[] linhas = [new("AC", 1)];
++
++        Recusar(VagasCom(linhas, Preenchimento(linhas, NaOrdemDeclarada, DepoisDaSegundaOpcao)), "*REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO*v1*", "AC");
++    }
++
+     [Fact(DisplayName = "Modalidade da oferta fora da ordem, ou da pessoa fora da oferta, é defeito de quem chama")]
+     public void Ocupar_ModalidadeForaDoLugar_Lanca()
+     {
+diff --git a/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/OcupacaoDasVagas/OfertasDeTeste.cs b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/OcupacaoDasVagas/OfertasDeTeste.cs
+index 7db2b4b2055aefee7b07583508b6829ab05a72b7..adb53e9d576fb6e81baf7271008f01abd2f1cf26 100644
+--- a/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/OcupacaoDasVagas/OfertasDeTeste.cs
++++ b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/OcupacaoDasVagas/OfertasDeTeste.cs
+@@ -29,6 +29,8 @@ internal static class OfertasDeTeste
+ 
+     internal static ReferenciaRegra NaHora => DistribuicaoDeVagasDeTeste.Regra(RegraDoMomentoDoRemanejamento.NaHora.Codigo());
+ 
++    internal static ReferenciaRegra DepoisDaSegundaOpcao => DistribuicaoDeVagasDeTeste.Regra(RegraDoMomentoDoRemanejamento.DepoisDaSegundaOpcao.Codigo());
++
+     internal static VagasDeclaradas Vagas(params Linha[] linhas) => VagasCom(linhas, Preenchimento(linhas, NaOrdemDeclarada, NaHora));
+ 
+     internal static VagasDeclaradas VagasCom(Linha[] linhas, PreenchimentoDasVagas? preenchimento) => new(
+diff --git a/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomentoTests.cs b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomentoTests.cs
+index 5e5d807412fea5cdba5257a7c8d6e4d09e9238b8..be327fe179b0f0e30e57f9df18c989bc800fb15b 100644
+--- a/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomentoTests.cs
++++ b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/Vagas/CombinacaoDaAlocacaoComOMomentoTests.cs
+@@ -7,13 +7,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+ 
+ public sealed class CombinacaoDaAlocacaoComOMomentoTests
+ {
+-    [Theory(DisplayName = "Só vale o par de versões já conferido")]
+-    [InlineData("v1", "v1", true)]
+-    [InlineData("v2", "v1", false)]
+-    [InlineData("v3", "v1", false)]
+-    [InlineData("v1", "v2", false)]
+-    public void Aceita_ParDeVersoes(string alocacao, string momento, bool aceita) =>
+-        CombinacaoDaAlocacaoComOMomento.Aceita(Regra("ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", alocacao), Regra("REMANEJAMENTO_NA_HORA", momento)).Should().Be(aceita);
++    [Theory(DisplayName = "Só vale o par de regras já conferido")]
++    [InlineData("v1", "REMANEJAMENTO_NA_HORA", "v1", true)]
++    [InlineData("v2", "REMANEJAMENTO_NA_HORA", "v1", false)]
++    [InlineData("v3", "REMANEJAMENTO_NA_HORA", "v1", false)]
++    [InlineData("v1", "REMANEJAMENTO_NA_HORA", "v2", false)]
++    [InlineData("v2", "REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO", "v1", true)]
++    [InlineData("v1", "REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO", "v1", false)]
++    [InlineData("v2", "REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO", "v2", false)]
++    public void Aceita_ParDeRegras(string alocacao, string momento, string versaoDoMomento, bool aceita) =>
++        CombinacaoDaAlocacaoComOMomento.Aceita(Regra("ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA", alocacao), Regra(momento, versaoDoMomento)).Should().Be(aceita);
+ 
+     private static ReferenciaRegra Regra(string codigo, string versao) => ReferenciaRegra.De(codigo, versao, new string('a', 64));
+ }
+diff --git a/tests/Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests/Persistence/FuncaoDeCadaRegraDoPreenchimentoDoCatalogoTests.cs b/tests/Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests/Persistence/FuncaoDeCadaRegraDoPreenchimentoDoCatalogoTests.cs
+index e7bb215bab73d6520400e411f69431e03a76e39e..9e43c7dbf4a33a6c064d933c630b17a42f46c554 100644
+--- a/tests/Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests/Persistence/FuncaoDeCadaRegraDoPreenchimentoDoCatalogoTests.cs
++++ b/tests/Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests/Persistence/FuncaoDeCadaRegraDoPreenchimentoDoCatalogoTests.cs
+@@ -8,14 +8,19 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
+ 
+ public sealed class FuncaoDeCadaRegraDoPreenchimentoDoCatalogoTests
+ {
+-    [Theory(DisplayName = "Toda regra de ocupação, de quadro e de momento do catálogo é conhecida pelo cálculo")]
++    [Theory(DisplayName = "Toda regra de ocupação e de quadro do catálogo é conhecida pelo cálculo")]
+     [InlineData(TipoRegra.RegraOcupacaoVagas)]
+     [InlineData(TipoRegra.RegraQuadroRemanejamento)]
+-    [InlineData(TipoRegra.RegraMomentoRemanejamento)]
+     public void Possui_CadaRegraDoCatalogo_EncontraFuncao(TipoRegra tipo)
+     {
+         var regras = RegraCatalogoSeed.Itens.Where(item => item.Tipo == tipo).ToList();
+         regras.Should().NotBeEmpty();
+         regras.Should().OnlyContain(regra => OcupacaoDaOferta.Possui(regra.Codigo, regra.Versao));
+     }
++
++    [Fact(DisplayName = "Das regras de momento do catálogo, a ocupação das vagas só conhece a do remanejamento na hora")]
++    public void Possui_RegraDeMomento_SoNaHora() =>
++        RegraCatalogoSeed.Itens.Where(static item => item.Tipo == TipoRegra.RegraMomentoRemanejamento)
++            .Where(static regra => OcupacaoDaOferta.Possui(regra.Codigo, regra.Versao)).Select(static regra => regra.Codigo)
++            .Should().Equal("REMANEJAMENTO_NA_HORA");
+ }
+diff --git a/tests/Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests/PreenchimentoDasVagasNoCatalogoTests.cs b/tests/Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests/PreenchimentoDasVagasNoCatalogoTests.cs
+index f07af467c2ffcf34f8e4745b099bebf2cf06cfe3..d07a933bf2b33e5a62efc9eef52d53febecff5ba 100644
+--- a/tests/Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests/PreenchimentoDasVagasNoCatalogoTests.cs
++++ b/tests/Unifesspa.UniPlus.Selecao.Infrastructure.UnitTests/PreenchimentoDasVagasNoCatalogoTests.cs
+@@ -51,14 +51,11 @@ public sealed class PreenchimentoDasVagasNoCatalogoTests
+         ordem.Should().Equal(esperada);
+     }
+ 
+-    [Fact]
+-    public void Declaracoes_RegraDoMomento_ContemApenasNaHora()
+-    {
+-        RegraCatalogoSeedItem regra = RegraCatalogoSeed.Itens.Where(item => item.Tipo == TipoRegra.RegraMomentoRemanejamento).Should().ContainSingle().Subject;
+-        regra.Codigo.Should().Be("REMANEJAMENTO_NA_HORA");
+-        regra.Versao.Should().Be("v1");
+-        regra.DeclaracaoDaRegraJson.Should().Be("{}");
+-    }
++    [Fact(DisplayName = "O remanejamento acontece na hora ou depois da 2ª opção, e nenhuma das duas regras tem parâmetro")]
++    public void Declaracoes_RegraDoMomento_NaHoraEDepoisDaSegundaOpcao() =>
++        RegraCatalogoSeed.Itens.Where(static item => item.Tipo == TipoRegra.RegraMomentoRemanejamento)
++            .Select(static item => (item.Codigo, item.Versao, item.DeclaracaoDaRegraJson))
++            .Should().Equal(("REMANEJAMENTO_NA_HORA", "v1", "{}"), ("REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO", "v1", "{}"));
+ 
+     [Fact(DisplayName = "As duas versões da ordem de alocação convivem, com o que cada uma faz da vaga que sobra")]
+     public void Declaracoes_OrdemDeAlocacao_ConservaAPrimeiraVersao()
+diff --git a/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/RolDeRegras/RegrasCatalogoEndpointTests.cs b/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/RolDeRegras/RegrasCatalogoEndpointTests.cs
+index 475c515f507cee9c482ee1b1abb92dac951e64d6..322e995155da69dcaaf6366a6825d1059088924c 100644
+--- a/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/RolDeRegras/RegrasCatalogoEndpointTests.cs
++++ b/tests/Unifesspa.UniPlus.Selecao.IntegrationTests/RolDeRegras/RegrasCatalogoEndpointTests.cs
+@@ -197,9 +197,8 @@ public sealed class RegrasCatalogoEndpointTests : IAsyncLifetime
+         ocupacao.RootElement.EnumerateArray()
+             .Where(regra => regra.GetProperty("codigo").GetString() == "OCUPACAO_LEI_12711_COM_AMPLA_CONCORRENCIA_E_PESSOA_COM_DEFICIENCIA")
+             .Select(regra => regra.GetProperty("versao").GetString()).Should().BeEquivalentTo("v1", "v2");
+-        JsonElement unica = momento.RootElement.EnumerateArray().Should().ContainSingle().Subject;
+-        unica.GetProperty("codigo").GetString().Should().Be("REMANEJAMENTO_NA_HORA");
+-        unica.GetProperty("rotulo").GetString().Should().Be("Na hora");
++        momento.RootElement.EnumerateArray().Select(static regra => (regra.GetProperty("codigo").GetString(), regra.GetProperty("rotulo").GetString()))
++            .Should().BeEquivalentTo([("REMANEJAMENTO_NA_HORA", "Na hora"), ("REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO", "Depois da 2ª opção")]);
+     }
+ 
+     [Fact(DisplayName = "Tipo desconhecido recusa com 400, em vez de devolver lista vazia como se não houvesse regra daquele tipo")]
