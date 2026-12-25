@@ -94,6 +94,9 @@ internal sealed class CenarioDosDadosAnalisados
     /// <summary>As ofertas de curso da próxima versão publicada; sem nenhuma, a versão não declara o quadro de vagas.</summary>
     internal List<ConfiguracaoDistribuicaoVagas> Ofertas { get; } = [];
 
+    /// <summary>Os rótulos que a próxima versão publicada declara para as opções dos dados; sem nenhum, valem os do catálogo.</summary>
+    internal List<OpcaoDoDado> RotulosDeclarados { get; } = [];
+
     /// <summary>Se a versão tem também o formulário da habilitação, que pergunta a renda.</summary>
     internal bool ComHabilitacao { get; init; }
 
@@ -221,7 +224,7 @@ internal sealed class CenarioDosDadosAnalisados
         ConfiguracaoPublicada comEtapas = BancasDaChamadaDeTeste.Configuracao(chamada, etapas,
             ItensDeConferencia.Keys.Union(ModalidadesDasBancas.Keys).ToDictionary(static chave => chave, chave => ModalidadesDasBancas.GetValueOrDefault(chave)),
             ConfiguracaoPublicadaDeTeste.ComExigencias(comPerguntas, exigencias), ItensDeConferencia);
-        return new(comEtapas.Cronograma, comEtapas.Avaliacao, ComAsOfertas(comEtapas.Vagas), comEtapas.Exigencias, comEtapas.Coleta, comEtapas.DivulgacaoETaxa, null)
+        return new(comEtapas.Cronograma, comEtapas.Avaliacao, ComAsOfertas(comEtapas.Vagas), comEtapas.Exigencias, ComOsRotulos(comEtapas.Coleta), comEtapas.DivulgacaoETaxa, null)
         {
             DatasDeReferenciaDosDados = DatasDasIdades(),
         };
@@ -229,6 +232,9 @@ internal sealed class CenarioDosDadosAnalisados
 
     private VagasDeclaradas ComAsOfertas(VagasDeclaradas vagas) => Ofertas.Count == 0 ? vagas : new(
         [.. Ofertas], vagas.OpcoesDeCurso, vagas.AplicaFada, vagas.Fada, vagas.Cascata, vagas.AtendimentoEspecializado, vagas.Preenchimento);
+
+    private ColetaDeclarada ComOsRotulos(ColetaDeclarada coleta) => RotulosDeclarados.Count == 0 ? coleta : new(coleta.Campos, coleta.GruposColetados,
+        coleta.Formularios, coleta.TermosExigidos, [.. RotulosDeclarados], coleta.RegrasDerivacao, coleta.ReferenciaTemporalDados);
 
     private static DatasDeReferenciaDosDados.DataDoDado[] DatasDasIdades() =>
         [.. new[] { IdadeDoMembro.Idade, IdadeDoMembro.Maioridade, FaixaEtaria }.Select(static dado => new DatasDeReferenciaDosDados.DataDoDado(dado, new DateOnly(2027, 1, 1), null))];

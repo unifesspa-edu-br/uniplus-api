@@ -55,18 +55,19 @@ internal static class ResumoDosConvocadosDaAnalise
         [.. nomes.Distinct(StringComparer.Ordinal).OrderBy(OrdemAlfabetica.Chave, StringComparer.Ordinal)];
 
     private static TipoDeDeficienciaNaAnaliseDto[]? TiposDeDeficiencia(AnaliseNaChamada[] recentes) =>
-        !EhBiopsicossocial(recentes) ? null : [.. recentes.SelectMany(Declarados)
-            .DistinctBy(static valor => valor.Codigo, StringComparer.Ordinal)
-            .Select(static valor => new TipoDeDeficienciaNaAnaliseDto(valor.Codigo, valor.Descricao ?? valor.Codigo))];
+        !EhBiopsicossocial(recentes) ? null : [.. recentes.Select(static daFase => daFase.Versao)
+            .DistinctBy(static versao => versao.NumeroDaVersao)
+            .SelectMany(static versao => DadosDasPessoasNaAnalise.Nomear(Declarados(versao), DadosDasPessoasNaAnalise.Rotulos(versao)))
+            .DistinctBy(static tipo => tipo.Codigo, StringComparer.Ordinal)];
 
     internal static bool EhBiopsicossocial(IReadOnlyList<AnaliseNaChamada> chamadas) =>
         chamadas.Any(static daFase => daFase.Analise.Analise.Tipo.Codigo == TipoDeBanca.AvaliacaoBiopsicossocial);
 
     // Só o que a pergunta do edital oferece.
-    private static IEnumerable<ValorDominioDeclaradoCongelado> Declarados(AnaliseNaChamada daFase)
+    private static IEnumerable<string> Declarados(ConfiguracaoVigente versao)
     {
-        IReadOnlyList<ValorDominioDeclaradoCongelado> declarados = daFase.Versao.Lida.DadosDeCatalogo.ValoresSelecionaveisCongelados?
+        IReadOnlyList<ValorDominioDeclaradoCongelado> declarados = versao.Lida.DadosDeCatalogo.ValoresSelecionaveisCongelados?
             .GetValueOrDefault(AtendimentoEspecializado.DadoTipoDeficiencia) ?? [];
-        return declarados.OrderBy(static valor => valor.Ordem);
+        return declarados.OrderBy(static valor => valor.Ordem).Select(static valor => valor.Codigo);
     }
 }
