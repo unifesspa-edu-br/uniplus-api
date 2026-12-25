@@ -67,7 +67,7 @@ proposta pela tela de perfis (ou por `POST /api/autorizacao/perfis/{id}/versoes`
 | Mudança | O que acontece |
 |---|---|
 | Perfil só perde permissão (por exemplo, a «Equipe de inscrições» deixa de importar as notas do ENEM) | vale na hora para todas as concessões, sem aprovação, com motivo e aviso |
-| Perfil ganha permissão pessoal, identificador ou sensível (por exemplo, o «Intercâmbio de dados com o INEP» ganha importar o retorno e consultar lotes e envios; a «Equipe de inscrições» ganha emitir o comprovante de inscrição; a «Banca de avaliação» ganha emitir o parecer sobre as inscrições na homologação das inscrições) | outra pessoa da gestão de acessos aprova e, depois, o Representante do controlador; as concessões existentes só passam à versão nova por migração em lote, em até 72 horas, e quem não migrar perde o acesso |
+| Perfil ganha permissão pessoal, identificador ou sensível (por exemplo, o «Intercâmbio de dados com o INEP» ganha importar o retorno e consultar lotes e envios; a «Equipe de inscrições» ganha emitir o comprovante de inscrição; a «Banca de avaliação» ganha emitir o parecer sobre as inscrições na homologação das inscrições; a «Análise dos convocados» ganha revelar o CPF completo da pessoa candidata) | outra pessoa da gestão de acessos aprova e, depois, o Representante do controlador; as concessões existentes só passam à versão nova por migração em lote, em até 72 horas, e quem não migrar perde o acesso |
 
 Quem hoje importa as notas do ENEM pelo perfil «Equipe de inscrições» precisa receber o perfil «Intercâmbio de dados com o INEP»
 antes de a versão sem essa permissão entrar em vigor, e continua dependendo de ser designado à banca que consulta o INEP.
@@ -85,8 +85,13 @@ acima.
 A «Análise dos convocados» é o perfil de quem avalia os cadastros dos convocados e de quem conduz a banca: permite assumir os cadastros que a
 banca da etapa recebeu, atribuí-los e redistribuí-los, com justificativa, e consultar a avaliação deles, só enquanto a pessoa está designada à
 banca. A permissão de atribuir e redistribuir só vale para a presidência e a vice-presidência da banca e para quem substitui uma delas; quem
-tem o perfil e outra função na banca continua sem poder fazê-lo. Assumir e atribuir cadastros são permissões sensíveis, e por isso o perfil
-também exige a aprovação do Representante do controlador.
+tem o perfil e outra função na banca continua sem poder fazê-lo. O perfil permite também revelar, um por vez, o CPF completo da pessoa candidata,
+só do cadastro que a pessoa pode abrir. É como as bancas que não recebem o CPF no cadastro, a exemplo da heteroidentificação e da avaliação
+biopsicossocial, chegam a ele; cada pedido fica registrado, sem o número. Essa permissão sozinha não abre a consulta das inscrições nem os demais documentos de
+identificação. Somada, na mesma unidade, às permissões de outro perfil que consulte as inscrições e os identificadores, ela vale também para
+revelar lá. Assumir e atribuir cadastros são permissões sensíveis, e revelar o CPF é permissão de dado identificador; por isso o perfil
+também exige a aprovação do Representante do controlador. Num ambiente em que a «Análise dos convocados» já está em vigor sem a permissão de
+revelar, ela entra como versão nova, pelo caminho da tabela acima.
 
 ## Aprovação pela tela
 
