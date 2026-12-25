@@ -3,7 +3,6 @@ namespace Unifesspa.UniPlus.Selecao.Application.Services.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Extensions;
-using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -61,7 +60,7 @@ internal static class ResumoDosConvocadosDaAnalise
             .DistinctBy(static tipo => tipo.Codigo, StringComparer.Ordinal)];
 
     internal static bool EhBiopsicossocial(IReadOnlyList<AnaliseNaChamada> chamadas) =>
-        chamadas.Any(static daFase => daFase.Analise.Analise.Tipo.Codigo == TipoDeBanca.AvaliacaoBiopsicossocial);
+        chamadas.Any(static daFase => daFase.Analise.EhBiopsicossocial);
 
     // Só o que a pergunta do edital oferece.
     private static IEnumerable<string> Declarados(ConfiguracaoVigente versao)

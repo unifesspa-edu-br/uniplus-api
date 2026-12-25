@@ -12,6 +12,7 @@ internal sealed record AlternativaDeAcesso(AtoAutorizadoDaBanca Ato, PermissaoSe
 /// Decide o pedido que se satisfaz com qualquer uma das alternativas. A exigência registra o desfecho, como o pedido sobre um só recurso: a
 /// decisão que permitiu o pedido, ou, sem nenhuma que permita, a que deu a recusa devolvida à pessoa. O registro nomeia a banca e a
 /// permissão dessa decisão e nada do que a resposta vai entregar. A pergunta sobre o que a pessoa pode não registra nada.
+/// Quem registra junto com o que vai entregar pede só a decisão determinante.
 /// </summary>
 internal static class ExigenciaDeAlgumaAlternativa
 {
@@ -61,9 +62,12 @@ internal static class ExigenciaDeAlgumaAlternativa
         return recusa;
     }
 
-    // A permitida e a sem sujeito encerram a busca; sem elas vale a recusa mais específica, e a negada simples só fica
-    // enquanto nenhuma alternativa der impedimento ou aceite pendente.
-    private static async Task<DecisaoDeAcesso?> DecisaoDeterminanteAsync(IVerificadorDeAcesso verificador, Guid processoId,
+    /// <summary>
+    /// A decisão que determina o pedido, sem registrá-la: quem chama registra o desfecho antes de entregar qualquer dado. A permitida e a sem
+    /// sujeito encerram a busca; sem elas vale a recusa mais específica, e a negada simples só fica enquanto nenhuma alternativa der
+    /// impedimento ou aceite pendente. É nula sem alternativa ou quando nenhuma monta o recurso, e então o pedido é negado.
+    /// </summary>
+    internal static async Task<DecisaoDeAcesso?> DecisaoDeterminanteAsync(IVerificadorDeAcesso verificador, Guid processoId,
         IReadOnlyList<AlternativaDeAcesso> alternativas, CancellationToken cancellationToken)
     {
         DecisaoDeAcesso? recusa = null;

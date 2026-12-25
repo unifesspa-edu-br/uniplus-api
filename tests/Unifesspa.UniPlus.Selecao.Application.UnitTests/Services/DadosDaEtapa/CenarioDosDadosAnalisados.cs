@@ -300,7 +300,9 @@ internal sealed class CenarioDosDadosAnalisados
     /// <summary>Como a leitura real, só devolve o que se pediu.</summary>
     /// <param name="pedidas">O que se pediu para ler.</param>
     /// <param name="daHabilitacao">As respostas do formulário da habilitação, quando o envio lido o inclui.</param>
-    internal RespostasLidas Lida(RespostasPedidas pedidas, IReadOnlyDictionary<string, string>? daHabilitacao = null)
+    /// <param name="comVariosValores">As respostas de escolha múltipla.</param>
+    internal RespostasLidas Lida(RespostasPedidas pedidas, IReadOnlyDictionary<string, string>? daHabilitacao = null,
+        IReadOnlyDictionary<string, string[]>? comVariosValores = null)
     {
         Dictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> grupos = pedidas.SubitensPorGrupo.ToDictionary(
             static grupo => grupo.Key,
@@ -312,7 +314,8 @@ internal sealed class CenarioDosDadosAnalisados
             StringComparer.Ordinal);
         return new(InscricaoId, 1, FormularioDaInscricao.Reidratar(_versoes[0].Id,
             PreenchimentoDoCandidato.Criar(OpcoesDeCursoDaInscricao.Reidratar(null, null), Pedidas(
-                _respostas.Concat((daHabilitacao ?? new Dictionary<string, string>()).Select(static r => KeyValuePair.Create(r.Key, Texto(r.Value)))), pedidas.Dados), grupos, []),
+                _respostas.Concat((daHabilitacao ?? new Dictionary<string, string>()).Select(static r => KeyValuePair.Create(r.Key, Texto(r.Value))))
+                    .Concat((comVariosValores ?? new Dictionary<string, string[]>()).Select(static r => KeyValuePair.Create(r.Key, JsonSerializer.SerializeToElement(r.Value)))), pedidas.Dados), grupos, []),
             CalculadosGravados(pedidas), new Dictionary<string, DefinicaoDaResposta>(), FormulariosDasRespostas.Vazio,
             Gravadas(pedidas, static idade => idade.Referencia)));
     }

@@ -33,7 +33,7 @@ internal static class BancaQueAvaliaCadastrosDeTeste
         ConfiguracaoComConsultaAoInepDeTeste.Configuracao([FaseSemHomologacao(Fase, BancaDeHomologacao("banca_da_fase"))],
             Etapa("entrevista", "ENTREVISTA", notaDeOrigemNoEnem: false, Fase, bancas));
 
-    private static RegraDeDeliberacao Colegiada() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+    internal static RegraDeDeliberacao Colegiada() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
         ModoDeDeliberacao.ColegiadaComVotacao.Codigo(), 3, 1, new(2, CriterioDeVotacao.MaioriaSimples.Codigo(),
             DesempateDaVotacao.VotoDaPresidencia.Codigo(), EncerramentoDaVotacao.PresidenciaNoQuorum.Codigo(), null))).Value!;
 

@@ -26,6 +26,10 @@ internal static class BancaQueAnalisaCadastros
     internal static IEnumerable<BancaDaEtapa> QueDistribuem(ConfiguracaoPublicada configuracao) =>
         QueAnalisam(configuracao).Where(static banca => banca.RegraDeDeliberacao!.Modo == ModoDeDeliberacao.AtoIndividual);
 
+    /// <summary>As bancas da configuração que fazem a avaliação biopsicossocial, por ato individual ou por votação.</summary>
+    internal static IEnumerable<BancaDaEtapa> QueFazemAvaliacaoBiopsicossocial(ConfiguracaoPublicada configuracao) =>
+        QueAnalisam(configuracao).Where(static banca => banca.Tipo.Codigo == TipoDeBanca.AvaliacaoBiopsicossocial);
+
     /// <summary>As bancas da configuração que analisam cadastros, por ato individual ou por votação.</summary>
     internal static IEnumerable<BancaDaEtapa> QueAnalisam(ConfiguracaoPublicada configuracao)
     {
