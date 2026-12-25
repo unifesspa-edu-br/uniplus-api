@@ -32,7 +32,7 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
         using HttpResponseMessage parecer = await banca.DesfavoravelAsync(conta, calculo, Texto, Ids(doGrupo));
 
         parecer.StatusCode.Should().Be(HttpStatusCode.OK, await parecer.Content.ReadAsStringAsync());
-        antes.GetProperty("aceitaParecer").GetBoolean().Should().BeTrue();
+        (antes.GetProperty("aceitaParecer").GetBoolean(), antes.GetProperty("aceitaApontamento").GetBoolean()).Should().Be((true, true));
         antes.GetProperty("motivos").GetArrayLength().Should().Be(2);
         Totais(antes).Should().Be((9, 0, 9, 0));
         Totais(await SituacaoDoPreliminarAsync(banca, conta)).Should().Be((9, 3, 6, 0));
@@ -49,6 +49,7 @@ public sealed class ConsultaDosPareceresEndpointTests(CascadingFixture fixture)
         {
             resultado.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("NAO_CALCULADA");
             resultado.GetProperty("aceitaParecer").GetBoolean().Should().BeFalse();
+            resultado.GetProperty("aceitaApontamento").GetBoolean().Should().BeFalse();
             resultado.GetProperty("calculo").ValueKind.Should().Be(JsonValueKind.Null);
             resultado.GetProperty("totais").ValueKind.Should().Be(JsonValueKind.Null);
         });

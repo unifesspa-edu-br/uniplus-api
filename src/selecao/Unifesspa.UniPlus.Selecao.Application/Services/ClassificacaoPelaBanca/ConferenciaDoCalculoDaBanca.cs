@@ -53,6 +53,20 @@ internal sealed class ConferenciaDoCalculoDaBanca(
         return publicado.Value ? [new(null, jaPublicado)] : [];
     }
 
+    /// <summary>
+    /// Por que o cálculo de um resultado da fase não aceita agora nenhum ato da banca; nulo quando aceita. O resultado publicado vem primeiro,
+    /// porque um cálculo novo não o faria aceitar. Não confere se os dados das inscrições mudaram.
+    /// </summary>
+    /// <param name="publicado">Se o resultado do item já foi publicado.</param>
+    /// <param name="jaPublicado">O erro com que o ato diz que o resultado já foi publicado.</param>
+    internal async Task<DomainError?> RecusaAsync(
+        CalculoDaClassificacao calculo, ConfiguracaoVigente versao, bool publicado, DomainError jaPublicado, CancellationToken ct)
+    {
+        if (publicado)
+            return jaPublicado;
+        return await EhOQueValeAgoraAsync(calculo, versao, ct).ConfigureAwait(false) ? null : Substituido.Error;
+    }
+
     /// <summary>Se o cálculo é o mais recente do resultado dele, mesmo que o edital tenha mudado depois.</summary>
     internal async Task<bool> EhOMaisRecenteAsync(CalculoDaClassificacao calculo, CancellationToken ct) =>
         (await UltimoAsync(calculo, ct).ConfigureAwait(false))?.Id == calculo.Id;

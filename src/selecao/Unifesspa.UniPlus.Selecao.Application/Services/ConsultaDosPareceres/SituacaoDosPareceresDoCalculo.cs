@@ -4,17 +4,21 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.ApontamentosDaClassificacao;
+using Unifesspa.UniPlus.Selecao.Application.Services.ClassificacaoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.PareceresDaClassificacao;
 using Unifesspa.UniPlus.Selecao.Application.Services.PessoasDoCalculo;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <param name="Recusa">Por que o cálculo não aceita parecer; nula quando aceita.</param>
-internal sealed record PareceresDoCalculo(DomainError? Recusa, TotaisDosPareceresDto Totais, IReadOnlyList<GrupoDeCausasDto> Grupos);
+/// <param name="RecusaDoApontamento">Por que o cálculo não aceita que se aponte erro; nula quando aceita.</param>
+internal sealed record PareceresDoCalculo(
+    DomainError? Recusa, DomainError? RecusaDoApontamento, TotaisDosPareceresDto Totais, IReadOnlyList<GrupoDeCausasDto> Grupos);
 
-/// <summary>Conta, num cálculo, os pareceres das inscrições que a banca alcança e diz se ele aceita parecer.</summary>
+/// <summary>Conta, num cálculo, os pareceres das inscrições que a banca alcança e diz se ele aceita parecer e apontamento de erro.</summary>
 internal sealed class SituacaoDosPareceresDoCalculo(ILeitorDoCalculoDasInscricoes calculos, ConferenciaDoCalculoDoParecer conferencia,
-    InscricoesDaBancaNoCalculo inscricoes, DetalheDasInscricoesDaBanca detalhes)
+    ConferenciaDoCalculoDaBanca conferenciaDaBanca, InscricoesDaBancaNoCalculo inscricoes, DetalheDasInscricoesDaBanca detalhes)
 {
     /// <param name="publicado">Se o resultado do item do cálculo já foi publicado.</param>
     internal async Task<PareceresDoCalculo> ObterAsync(
@@ -25,7 +29,9 @@ internal sealed class SituacaoDosPareceresDoCalculo(ILeitorDoCalculoDasInscricoe
         IReadOnlyList<LinhaDoParecer> linhas = await inscricoes.ListarAsync(calculo, ato, versao, ct).ConfigureAwait(false);
         AvaliacaoDeclarada avaliacao = (await detalhes.EditalDoCalculoAsync(calculo, ct).ConfigureAwait(false)).Configuracao.Avaliacao;
         DomainError? recusa = await conferencia.RecusaAsync(calculo, versao, publicado, ct).ConfigureAwait(false);
-        return new(recusa, Totais(linhas), Grupos(linhas, avaliacao));
+        DomainError? recusaDoApontamento = await conferenciaDaBanca
+            .RecusaAsync(calculo, versao, publicado, ConferenciaDoApontamento.JaPublicado, ct).ConfigureAwait(false);
+        return new(recusa, recusaDoApontamento, Totais(linhas), Grupos(linhas, avaliacao));
     }
 
     private static TotaisDosPareceresDto Totais(IReadOnlyList<LinhaDoParecer> linhas) => new(linhas.Count,

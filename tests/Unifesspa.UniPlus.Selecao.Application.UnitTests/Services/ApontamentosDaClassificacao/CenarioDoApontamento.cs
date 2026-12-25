@@ -20,7 +20,7 @@ internal sealed class CenarioDoApontamento
     internal readonly IApontamentosDeErroRepository Apontamentos = Substitute.For<IApontamentosDeErroRepository>();
     internal readonly List<ErroApontadoNoCalculo> Gravados = [];
 
-    private CenarioDoApontamento(CenarioDoParecerDaClassificacao banca)
+    internal CenarioDoApontamento(CenarioDoParecerDaClassificacao banca)
     {
         Banca = banca;
         Apontamentos.When(static a => a.Adicionar(Arg.Any<ErroApontadoNoCalculo>())).Do(c => Gravados.Add(c.Arg<ErroApontadoNoCalculo>()));

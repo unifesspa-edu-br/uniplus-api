@@ -27,19 +27,13 @@ internal sealed class ConferenciaDoCalculoDoParecer(ConferenciaDoCalculoDaBanca 
         conferenciaDaBanca.RecusasDaPublicacaoAsync(calculo, versao, ErrosDeParecerDaInscricao.ResultadoJaPublicado, ct);
 
     /// <summary>
-    /// Por que o cálculo de um resultado da fase não aceita parecer agora; nulo quando aceita. O resultado publicado vem primeiro, porque um
-    /// cálculo novo não o faria aceitar. Não confere se os dados das inscrições mudaram.
+    /// Por que o cálculo de um resultado da fase não aceita parecer agora; nulo quando aceita. Não confere se os dados das inscrições mudaram.
     /// </summary>
     /// <param name="calculo">O cálculo, com as ofertas e as vagas; as inscrições não são lidas aqui.</param>
     /// <param name="publicado">Se o resultado do item já foi publicado.</param>
-    internal async Task<DomainError?> RecusaAsync(CalculoDaClassificacao calculo, ConfiguracaoVigente versao, bool publicado, CancellationToken ct)
-    {
-        if (publicado)
-            return ErrosDeParecerDaInscricao.ResultadoJaPublicado;
-        return await conferenciaDaBanca.EhOQueValeAgoraAsync(calculo, versao, ct).ConfigureAwait(false)
-            ? calculo.RecusaPorNaoTerChegadoAoFim()
-            : ConferenciaDoCalculoDaBanca.Substituido.Error;
-    }
+    internal async Task<DomainError?> RecusaAsync(CalculoDaClassificacao calculo, ConfiguracaoVigente versao, bool publicado, CancellationToken ct) =>
+        await conferenciaDaBanca.RecusaAsync(calculo, versao, publicado, ErrosDeParecerDaInscricao.ResultadoJaPublicado, ct).ConfigureAwait(false)
+            ?? calculo.RecusaPorNaoTerChegadoAoFim();
 
     private static FieldError? RecusaPorNaoTerChegadoAoFim(CalculoDaClassificacao calculo) =>
         calculo.RecusaPorNaoTerChegadoAoFim() is { } recusa ? ConferenciaDoCalculoDaBanca.Recusa(recusa) : null;

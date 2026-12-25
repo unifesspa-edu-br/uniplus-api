@@ -41,6 +41,8 @@ public sealed class RecusasCitadasNaRespostaTests
             SituacaoTraduzida().Causas!.Select(static recusa => recusa.Codigo),
         [(typeof(SituacaoDosPareceresDto).FullName!, nameof(SituacaoDosPareceresDto.MotivoDeNaoAceitar))] = static () =>
             [PareceresTraduzidos().MotivoDeNaoAceitar!.Codigo],
+        [(typeof(SituacaoDosPareceresDto).FullName!, nameof(SituacaoDosPareceresDto.MotivoDeNaoAceitarApontamento))] = static () =>
+            [PareceresTraduzidos().MotivoDeNaoAceitarApontamento!.Codigo],
     };
 
     // Controle: uma lista de recusas declarada fora da aplicação também é encontrada pela varredura.
@@ -108,7 +110,8 @@ public sealed class RecusasCitadasNaRespostaTests
             .ComCodigosPublicos(new CatalogoQueMarca());
 
     private static SituacaoDosPareceresDto PareceresTraduzidos() =>
-        new SituacaoDosPareceresDto(Guid.Empty, string.Empty, default!, null, false, false, new(CodigoDoDominio, string.Empty), null, [], [])
+        new SituacaoDosPareceresDto(Guid.Empty, string.Empty, default!, null, false, false, new(CodigoDoDominio, string.Empty),
+            false, new(CodigoDoDominio, string.Empty), null, [], [])
             .ComCodigosPublicos(new CatalogoQueMarca());
 
     private sealed class CatalogoQueMarca : IDomainErrorMapper

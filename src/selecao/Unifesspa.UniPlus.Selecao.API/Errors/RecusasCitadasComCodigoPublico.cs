@@ -39,6 +39,9 @@ public static class RecusasCitadasComCodigoPublico
         return situacao with
         {
             MotivoDeNaoAceitar = situacao.MotivoDeNaoAceitar is { } motivo ? motivo with { Codigo = Publico(motivo.Codigo, mapper) } : null,
+            MotivoDeNaoAceitarApontamento = situacao.MotivoDeNaoAceitarApontamento is { } doApontamento
+                ? doApontamento with { Codigo = Publico(doApontamento.Codigo, mapper) }
+                : null,
         };
     }
 

@@ -44253,6 +44253,21 @@
           }
         }
       },
+      "MotivoDeNaoAceitarApontamentoDto": {
+        "required": [
+          "codigo",
+          "mensagem"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "mensagem": {
+            "type": "string"
+          }
+        }
+      },
       "MotivoDeNaoAceitarParecerDto": {
         "required": [
           "codigo",
@@ -51415,6 +51430,8 @@
           "resultadoPublicado",
           "aceitaParecer",
           "motivoDeNaoAceitar",
+          "aceitaApontamento",
+          "motivoDeNaoAceitarApontamento",
           "totais",
           "gruposDeCausas",
           "motivos"
@@ -51454,6 +51471,19 @@
               },
               {
                 "$ref": "#/components/schemas/MotivoDeNaoAceitarParecerDto"
+              }
+            ]
+          },
+          "aceitaApontamento": {
+            "type": "boolean"
+          },
+          "motivoDeNaoAceitarApontamento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MotivoDeNaoAceitarApontamentoDto"
               }
             ]
           },
