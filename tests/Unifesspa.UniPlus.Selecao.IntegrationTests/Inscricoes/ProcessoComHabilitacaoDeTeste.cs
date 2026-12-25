@@ -85,10 +85,10 @@ internal static class ProcessoComHabilitacaoDeTeste
             },
         };
 
-    internal static ProcessoSeletivo Montar(string nome)
+    internal static ProcessoSeletivo Montar(string nome, bool agrupaEtapas = false)
     {
         ProcessoSeletivo processo = Novo(nome);
-        Guid fase = AcrescentarHabilitacao(processo, ordem: 2);
+        Guid fase = AcrescentarHabilitacao(processo, ordem: 2, agrupaEtapas);
         DefinirFormularioDaHabilitacao(processo, fase);
         DefinirDocumentos(processo, fase);
         return processo;

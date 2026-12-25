@@ -1,6 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Convocacoes;
 
-using System.Text;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -18,11 +17,14 @@ using Unifesspa.UniPlus.Selecao.Application.Services.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.MotivosDeDecisao;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.PreAnalise;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+
+using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.Convocacoes.ApoioDosPedidosDeReenvio;
 
 public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
 {
@@ -35,15 +37,27 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
 
     public ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests()
     {
-        _cenario = new CenarioDoRascunhoDaConvocacao(ComAEtapaDaBanca(CenarioDoRascunhoDaConvocacao.EnvelopeDoFormulario()));
+        _cenario = new CenarioDoRascunhoDaConvocacao(ComAEtapaDaBanca(CenarioDoRascunhoDaConvocacao.EnvelopeDoFormulario(), _banca));
         _cenario.ConvocacaoPedida = _cenario.ConvocacaoId;
         _motivo = OferecerMotivo();
     }
 
     [Fact]
+    public async Task Handle_ConvocacaoQueNaoEDaPessoa_NaoEncontradaSemLerOsPedidos()
+    {
+        Concluir(parecer: false, reenviada: null);
+
+        Result<PedidosDeReenvioDaConvocacaoDto> resultado = await LerAsync(_cenario, _motivos, Guid.CreateVersion7());
+
+        resultado.IsFailure.Should().BeTrue();
+        resultado.Error!.Code.Should().Be(PreenchimentoDaConvocacaoErrorCodes.ConvocacaoNaoEncontrada);
+        await _cenario.Avaliacoes.DidNotReceiveWithAnyArgs().ListarConclusoesDaConvocacaoAsync(default, default, default);
+    }
+
+    [Fact]
     public async Task Handle_SemConclusaoDaPreAnalise_DevolveAsListasVazias()
     {
-        PedidosDeReenvioDaConvocacaoDto lidos = (await LerAsync()).Value!;
+        PedidosDeReenvioDaConvocacaoDto lidos = (await LerAsync(_cenario, _motivos)).Value!;
 
         lidos.Pedidos.Should().BeEmpty();
         lidos.PareceresPreliminares.Should().BeEmpty();
@@ -57,7 +71,7 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
     {
         Concluir(parecer: false, reenviada);
 
-        ItemPedidoDaPessoaDto item = (await LerAsync()).Value!.Pedidos.Should().ContainSingle().Which.Itens.Should().ContainSingle().Which;
+        ItemPedidoDaPessoaDto item = (await LerAsync(_cenario, _motivos)).Value!.Pedidos.Should().ContainSingle().Which.Itens.Should().ContainSingle().Which;
         ConvocacaoDaInscricaoDto resumo = (await _cenario.ListarAsync()).Value!.Should().ContainSingle().Which;
 
         (item.Dado!.Codigo, item.Motivo!.Codigo, item.Explicacao, item.Situacao.Codigo)
@@ -72,7 +86,7 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
     {
         Concluir(parecer: true, reenviada: null);
 
-        ParecerPreliminarEntregueDto parecer = (await LerAsync()).Value!.PareceresPreliminares.Should().ContainSingle().Which;
+        ParecerPreliminarEntregueDto parecer = (await LerAsync(_cenario, _motivos)).Value!.PareceresPreliminares.Should().ContainSingle().Which;
         ConvocacaoDaInscricaoDto resumo = (await _cenario.ListarAsync()).Value!.Should().ContainSingle().Which;
 
         (parecer.EtapaNome, parecer.Motivo.Codigo, parecer.Texto).Should().Be(("Etapa 1", "DOCUMENTO_ILEGIVEL", "Falta a assinatura."));
@@ -84,7 +98,7 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
     {
         ConcluirDuasVezes();
 
-        PedidosDeReenvioDaConvocacaoDto lidos = (await LerAsync()).Value!;
+        PedidosDeReenvioDaConvocacaoDto lidos = (await LerAsync(_cenario, _motivos)).Value!;
 
         lidos.Pedidos.SelectMany(static pedido => pedido.Itens).Select(static item => item.Situacao.Codigo)
             .Should().BeEquivalentTo(["SUBSTITUIDO_POR_NOVO_PEDIDO", "ABERTO"]);
@@ -95,7 +109,7 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
     {
         ConcluirDuasVezes(reenviada: "professora");
 
-        PedidosDeReenvioDaConvocacaoDto lidos = (await LerAsync()).Value!;
+        PedidosDeReenvioDaConvocacaoDto lidos = (await LerAsync(_cenario, _motivos)).Value!;
 
         lidos.Pedidos.SelectMany(static pedido => pedido.Itens).Select(static item => item.Situacao.Codigo)
             .Should().BeEquivalentTo(["SUBSTITUIDO_POR_NOVO_PEDIDO", "ALTERADO_NO_FORMULARIO"]);
@@ -109,7 +123,7 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
     {
         ConcluirDuasVezes();
 
-        await LerAsync();
+        await LerAsync(_cenario, _motivos);
 
         await _cenario.Preenchimentos.DidNotReceiveWithAnyArgs().ObterConteudoAsync(default, default!, default, default);
     }
@@ -118,7 +132,7 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
     {
         ComprovanteInscricao conferido = Enviado(Antes, CenarioDoRascunhoDaConvocacao.Inicio.AddDays(-20));
         DesignacaoNaBanca designacao = Avaliadora();
-        AvaliacaoDaConvocacao avaliacao = Assumida(designacao);
+        AvaliacaoDaConvocacao avaliacao = Assumida(_cenario, _banca, designacao);
         ConclusaoDaPreAnalise primeira = avaliacao.ConcluirPreAnalise(
             designacao, Cifrada(parecer: false), [conferido.Id], null, CenarioDoRascunhoDaConvocacao.Inicio.AddHours(1)).Value!;
         avaliacao.Reabrir(designacao, primeira, CenarioDoRascunhoDaConvocacao.Inicio.AddHours(2));
@@ -127,19 +141,11 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
         RegistrarComOReenvio(conferido, reenviada, primeira, segunda);
     }
 
-    private static DesignacaoNaBanca Avaliadora() => DesignacaoNaBanca.Criar(Guid.CreateVersion7(),
-        new PessoaDaBanca("emissor-de-teste", "avaliadora"), TitularidadeNaBanca.Titular, FuncaoNaBanca.Integrante,
-        CenarioDoRascunhoDaConvocacao.Inicio);
-
-    private Task<Result<PedidosDeReenvioDaConvocacaoDto>> LerAsync() => ListarPedidosDeReenvioDaConvocacaoQueryHandler.Handle(
-        new(_cenario.ProcessoId, _cenario.ConvocacaoId), _cenario.Acesso(), _cenario.Entregues(), new(_motivos, _cenario.Cifrador),
-        _cenario.Usuario, new RelogioDoEnvio(new RelogioFixo(_cenario.Agora), DivulgacaoDeTeste.Fuso()), CancellationToken.None);
-
     private void Concluir(bool parecer, string? reenviada)
     {
         ComprovanteInscricao conferido = Enviado(Antes, CenarioDoRascunhoDaConvocacao.Inicio.AddDays(-20));
         DesignacaoNaBanca designacao = Avaliadora();
-        ConclusaoDaPreAnalise conclusao = Assumida(designacao)
+        ConclusaoDaPreAnalise conclusao = Assumida(_cenario, _banca, designacao)
             .ConcluirPreAnalise(designacao, Cifrada(parecer), [conferido.Id], null, CenarioDoRascunhoDaConvocacao.Inicio.AddHours(1)).Value!;
         RegistrarComOReenvio(conferido, reenviada, conclusao);
     }
@@ -148,12 +154,13 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
     {
         if (reenviada is null)
         {
-            Registrar([conferido], conclusoes);
+            Registrar(_cenario, _banca, _motivo, [conferido], conclusoes);
             return;
         }
 
         _cenario.Preenchimentos.ObterConteudoAsync(default, default!, default, default).ReturnsForAnyArgs(Preenchimento(reenviada));
-        Registrar([conferido, Enviado(reenviada, CenarioDoRascunhoDaConvocacao.Inicio.AddHours(4), _cenario.ConvocacaoId)], conclusoes);
+        Registrar(_cenario, _banca, _motivo,
+            [conferido, Enviado(reenviada, CenarioDoRascunhoDaConvocacao.Inicio.AddHours(4), _cenario.ConvocacaoId)], conclusoes);
     }
 
     private static ConclusaoCifrada Cifrada(bool parecer)
@@ -165,27 +172,6 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
             [new(CenarioDoRascunhoDaConvocacao.Formulario, null, [item])], []);
     }
 
-    private AvaliacaoDaConvocacao Assumida(DesignacaoNaBanca designacao)
-    {
-        AvaliacaoDaConvocacao avaliacao = AvaliacaoDaConvocacao.Do(EncaminhamentoDaConvocacao.Criar(
-            new(Guid.CreateVersion7(), NumeroDaChamada.Criar(1).Value!, Guid.CreateVersion7(), Guid.CreateVersion7()),
-            new(_cenario.ConvocacaoId, _cenario.InscricaoId, "AC"), _banca.Id, _banca.Id, CenarioDoRascunhoDaConvocacao.Inicio));
-        avaliacao.Assumir(designacao, CenarioDoRascunhoDaConvocacao.Inicio);
-        return avaliacao;
-    }
-
-    private void Registrar(IReadOnlyList<ComprovanteInscricao> emitidos, params ConclusaoDaPreAnalise[] conclusoes)
-    {
-        _cenario.Avaliacoes.ListarConclusoesDaConvocacaoAsync(_cenario.InscricaoId, _cenario.ConvocacaoId, Arg.Any<CancellationToken>())
-            .Returns([.. conclusoes.Select(conclusao => new ConclusaoDaConvocacao(conclusao, _banca.Id))]);
-        _cenario.Comprovantes.ListarDaInscricaoAsync(_cenario.InscricaoId, Arg.Any<CancellationToken>()).Returns(emitidos);
-        _cenario.Cifrador.ResumirAsync(default, default, default).ReturnsForAnyArgs(chamada => Resumo(chamada.ArgAt<string?>(1)));
-        _cenario.Cifrador.DecifrarItemDoPedidoAsync(default, default!, default)
-            .ReturnsForAnyArgs(chamada => new ConteudoDoItemDoPedido(chamada.Arg<Guid>(), _motivo, "Envie de novo."));
-        _cenario.Cifrador.DecifrarParecerPreliminarAsync(default, default!, default)
-            .ReturnsForAnyArgs(new ConteudoDoParecerPreliminar(conclusoes[^1].Id, _motivo, "Falta a assinatura."));
-    }
-
     private Guid OferecerMotivo()
     {
         MotivoDeDecisao origem = MotivoDeDecisao.Criar(new(
@@ -194,8 +180,6 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
             [MotivoDeDecisaoDoProcesso.Copiar(_cenario.ProcessoId, LugarDaDecisao.DaEtapa(Guid.CreateVersion7()), origem, 1, null)]);
         return origem.Id;
     }
-
-    private static byte[] Resumo(string? conteudo) => Encoding.UTF8.GetBytes(conteudo ?? string.Empty);
 
     private static PreenchimentoDoCandidato Preenchimento(string profissao) => PreenchimentoDoCandidato.Criar(
         OpcoesDeCursoDaInscricao.Reidratar(null, null),
@@ -213,14 +197,4 @@ public sealed class ListarPedidosDeReenvioDaConvocacaoQueryHandlerTests
                 new Dictionary<string, JsonElement>(), [], ModalidadesDoEnvio.DoComprovante(null, null));
     }
 
-    private EnvelopeReidratado ComAEtapaDaBanca(EnvelopeReidratado lido)
-    {
-        ConfiguracaoPublicada versao = lido.Configuracao;
-        AvaliacaoDeclarada avaliacao = new(
-            [BancasDaChamadaDeTeste.Etapa(1, null, _banca)], versao.Avaliacao.CriteriosDesempate, versao.Avaliacao.Classificacao);
-        return new(
-            new ConfiguracaoPublicada(versao.Cronograma, avaliacao, versao.Vagas, versao.Exigencias, versao.Coleta,
-                versao.DivulgacaoETaxa, versao.IdentificadorLegivel),
-            lido.Dados, lido.HashDocumento, lido.FusoHorario, lido.Retificacao, lido.Conformidade, lido.DadosDeCatalogo);
-    }
 }

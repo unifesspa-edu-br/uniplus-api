@@ -53,6 +53,23 @@ internal static class PreAnaliseDeTeste
         return biopsicossocial;
     }
 
+    /// <summary>Acrescenta, na fase informada, a etapa com a banca que decide, ligada à mesma pré-análise.</summary>
+    internal static void AcrescentarAnalise(ProcessoSeletivo processo, BancaDaEtapa banca, string faseCodigo)
+    {
+        string preAnalise = processo.Etapas.Select(static etapa => etapa.EtapaDePreAnaliseChave).First(static chave => chave is not null)!;
+        EtapaProcesso analise = EtapaLigada(3, "analise_da_habilitacao", TipoDeBanca.Entrevista, faseCodigo, preAnalise);
+        analise.DefinirBancas([banca]);
+        if (banca.Tipo.AvaliaODecisao(TipoMotivoDeDecisao.AnaliseDocumental))
+        {
+            analise.DefinirTiposDeDecisao([TipoMotivoDeDecisao.AnaliseDocumental.Codigo()]).IsSuccess.Should().BeTrue();
+        }
+
+        PublicoDasEtapasDeTeste.Declarar(processo, analise, "MODALIDADE_CONVOCACAO");
+        Result definidas = processo.DefinirEtapas([.. processo.Etapas, analise], CenarioDeDesignacaoParaAutorizacao.ConferenciasComModalidadeAc(
+            processo.Etapas.Append(analise).SelectMany(static etapa => etapa.Bancas).Select(static declarada => declarada.Chave)));
+        definidas.IsSuccess.Should().BeTrue(definidas.Error?.Message);
+    }
+
     private static void DefinirComPublicoEBancas(ProcessoSeletivo processo, EtapaProcesso[] etapas)
     {
         foreach (EtapaProcesso etapa in etapas)

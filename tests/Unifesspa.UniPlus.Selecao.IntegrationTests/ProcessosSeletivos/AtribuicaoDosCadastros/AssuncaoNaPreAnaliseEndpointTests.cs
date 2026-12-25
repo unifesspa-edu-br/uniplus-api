@@ -100,6 +100,27 @@ public sealed class AssuncaoNaPreAnaliseEndpointTests(CascadingFixture fixture)
         await ConferirProcessoNaoEncontradoAsync(pessoa, convocado, resposta);
     }
 
+    // Decidir, votar e devolver são da banca que analisa os cadastros, ainda que a pessoa tenha as permissões e conduza a de pré-análise.
+    [Theory]
+    [InlineData("pareceres")]
+    [InlineData("votos")]
+    [InlineData("encerramentos")]
+    [InlineData("pareceres-da-votacao")]
+    [InlineData("devolucoes")]
+    public async Task Registrar_AtoDaBancaQueAnalisa_NaPreAnalise_RespondeComoProcessoInexistente(string ato)
+    {
+        await using AssuncaoPelaRotaDeTeste pessoa = await CriarNaPreAnaliseAsync(fixture);
+        await pessoa.ConcederAsync(PermissaoSelecao.AvaliacoesAvaliar.Codigo, PermissaoSelecao.AvaliacoesConduzir.Codigo);
+        await pessoa.DesignarAsync(FuncaoNaBanca.Presidencia);
+        ConvocadoDaPreAnaliseDeTeste convocado = await ConvocadoDaPreAnaliseDeTeste.ConvocarAsync(pessoa.Cenario);
+        await convocado.EnviarAsync(pessoa.Cenario.Designacoes.Contexto);
+        string cadastro = pessoa.Rota(convocado.Cadastro)[..^"assuncao".Length];
+
+        using HttpResponseMessage resposta = await pessoa.EnviarAsync(cadastro + ato, new { });
+
+        await ConferirProcessoNaoEncontradoAsync(pessoa, convocado, resposta);
+    }
+
     private static async Task ConferirProcessoNaoEncontradoAsync(
         AssuncaoPelaRotaDeTeste pessoa, ConvocadoDaPreAnaliseDeTeste convocado, HttpResponseMessage resposta)
     {
