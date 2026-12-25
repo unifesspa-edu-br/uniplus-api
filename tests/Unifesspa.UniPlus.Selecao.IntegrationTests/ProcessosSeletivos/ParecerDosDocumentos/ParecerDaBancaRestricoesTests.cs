@@ -94,6 +94,10 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
     [InlineData("""{"parecer_id":"$vigente","justificativa_cifrada":"\\x"}""", "ck_devolucoes_da_avaliacao_cifra")]
     [InlineData("""{"parecer_id":"$vigente","justificativa_cifrada":"$acimaDoTexto"}""", "ck_devolucoes_da_avaliacao_cifra")]
     [InlineData("""{"parecer_id":"$deOutraAvaliacao"}""", "fk_devolucoes_da_avaliacao_parecer")]
+    [InlineData("""{"votacao_id":"$aleatorio"}""", "ck_devolucoes_da_avaliacao_parecer_ou_votacao")]
+    [InlineData("""{"parecer_id":null}""", "ck_devolucoes_da_avaliacao_parecer_ou_votacao")]
+    [InlineData("""{"parecer_id":null,"votacao_id":"$votacaoDeOutraAvaliacao"}""", "fk_devolucoes_da_avaliacao_votacao")]
+    [InlineData("""{"parecer_id":null,"votacao_id":"$votacaoDevolvida"}""", "ux_devolucoes_da_avaliacao_votacao")]
     public async Task Incluir_DevolucaoInvalida_RecusaPelaRestricao(string troca, string restricao)
     {
         await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
@@ -157,8 +161,26 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
         ParecerDaBanca vigente = await cadastro.ConcluirEGravarAsync(primeiro);
         CadastroComParecerDeTeste outro = await CadastroComParecerDeTeste.IncluirAsync(cenario);
         ParecerDaBanca deOutraAvaliacao = await ConcluirDuasVezesAsync(outro);
-        return new(vigente, devolucao.Id, deOutraAvaliacao.Id, cenario.VicePresidencia.Id, outro.ComprovanteId);
+        VotacoesGravadas votacoes = new(await GravarVotacaoAsync(cenario, cadastro), await GravarVotacaoAsync(cenario, outro));
+        await DevolverVotacaoAsync(cenario, devolucao.Id, votacoes.Devolvida);
+        return new(vigente, devolucao.Id, deOutraAvaliacao.Id, cenario.VicePresidencia.Id, outro.ComprovanteId, votacoes);
     }
+
+    // As restrições não leem o resultado da votação; bytes quaisquer servem.
+    private static async Task<Guid> GravarVotacaoAsync(CenarioDeDesignacaoParaAutorizacao cenario, CadastroComParecerDeTeste cadastro)
+    {
+        Guid id = Guid.CreateVersion7();
+        byte[] resultado = [1, 2, 3];
+        await cenario.Contexto.Database.ExecuteSqlAsync($"""
+            INSERT INTO selecao.votacoes_da_avaliacao (id, avaliacao_id, numero, resultado_cifrado, encerrada_em)
+            VALUES ({id}, {cadastro.Avaliacao.Id}, 1, {resultado}, now())
+            """);
+        return id;
+    }
+
+    private static Task<int> DevolverVotacaoAsync(CenarioDeDesignacaoParaAutorizacao cenario, Guid modelo, Guid votacao) =>
+        cenario.Contexto.Database.ExecuteSqlRawAsync(CopiarDevolucao, modelo,
+            $$"""{"id":"{{Guid.CreateVersion7()}}","parecer_id":null,"votacao_id":"{{votacao}}"}""");
 
     // O número 2 permite que o parecer de outra avaliação passe pela sequência e chegue à chave estrangeira.
     private static async Task<ParecerDaBanca> ConcluirDuasVezesAsync(CadastroComParecerDeTeste cadastro) =>
@@ -175,7 +197,11 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
     private static async Task ConferirViolacaoAsync(Func<Task<int>> operacao, string restricao) =>
         (await operacao.Should().ThrowAsync<PostgresException>()).Which.ConstraintName.Should().Be(restricao);
 
-    private sealed record Registros(ParecerDaBanca Vigente, Guid DevolucaoId, Guid DeOutraAvaliacaoId, Guid ViceId, Guid ComprovanteDeOutraInscricaoId)
+    /// <summary>Uma votação já devolvida do primeiro cadastro e uma votação do segundo.</summary>
+    private sealed record VotacoesGravadas(Guid Devolvida, Guid DeOutraAvaliacao);
+
+    private sealed record Registros(ParecerDaBanca Vigente, Guid DevolucaoId, Guid DeOutraAvaliacaoId, Guid ViceId,
+        Guid ComprovanteDeOutraInscricaoId, VotacoesGravadas Votacoes)
     {
         /// <summary>Preenche os marcadores da troca e dá à cópia um identificador novo.</summary>
         internal string Trocar(string troca)
@@ -188,6 +214,8 @@ public sealed class ParecerDaBancaRestricoesTests(ProcessoSeletivoDbFixture fixt
 
         private string Preencher(string troca) => troca
             .Replace("$vigente", Vigente.Id.ToString(), StringComparison.Ordinal)
+            .Replace("$votacaoDevolvida", Votacoes.Devolvida.ToString(), StringComparison.Ordinal)
+            .Replace("$votacaoDeOutraAvaliacao", Votacoes.DeOutraAvaliacao.ToString(), StringComparison.Ordinal)
             .Replace("$deOutraAvaliacao", DeOutraAvaliacaoId.ToString(), StringComparison.Ordinal)
             .Replace("$comprovanteDeOutraInscricao", ComprovanteDeOutraInscricaoId.ToString(), StringComparison.Ordinal)
             .Replace("$vice", ViceId.ToString(), StringComparison.Ordinal)

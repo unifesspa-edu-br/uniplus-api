@@ -1835,6 +1835,7 @@ selecao.devolucoes_da_avaliacao.devolvida_por_emissor: Pessoal
 selecao.devolucoes_da_avaliacao.id: Interno
 selecao.devolucoes_da_avaliacao.justificativa_cifrada: Sensivel
 selecao.devolucoes_da_avaliacao.parecer_id: Interno
+selecao.devolucoes_da_avaliacao.votacao_id: Interno
 selecao.documentos_a_publicar.confirmado_em: Interno
 selecao.documentos_a_publicar.created_at: Interno
 selecao.documentos_a_publicar.etag: Interno

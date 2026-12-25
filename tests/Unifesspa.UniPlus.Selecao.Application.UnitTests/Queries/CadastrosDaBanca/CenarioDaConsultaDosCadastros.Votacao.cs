@@ -126,7 +126,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
             .Do(chamada => _votacoesEncerradas.Add(chamada.Arg<VotacaoDaAvaliacao>()));
     }
 
-    // Só o parecer da última votação encerrada pode estar valendo, e é ele que se devolve.
+    // O que se devolve é sempre a decisão da última votação encerrada, com parecer ou sem ele.
     private void PrepararAsDevolucoes() =>
         Avaliacoes.When(repositorio => repositorio.AdicionarDevolucao(Arg.Any<DevolucaoDaAvaliacao>()))
             .Do(chamada => _votacoesDevolvidas.Add(_votacoesEncerradas.Last(

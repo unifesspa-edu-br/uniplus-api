@@ -124,6 +124,7 @@ public sealed class DevolucaoDoCadastroTests
     [Theory]
     [InlineData(null)]
     [InlineData("ux_devolucoes_da_avaliacao_parecer")]
+    [InlineData("ux_devolucoes_da_avaliacao_votacao")]
     public async Task Devolver_AlteracaoAoMesmoTempo_RecusaPelaVersaoEDescartaONaoSalvo(string? restricao)
     {
         CenarioDaDevolucaoDeTeste cenario = await CenarioDaDevolucaoDeTeste.ComParecerAsync();
