@@ -28,8 +28,8 @@ using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Fases
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.RecursosParaQuemJulga;
 
 /// <summary>
-/// O que se exige da banca que julga o recurso por ter avaliado o item, sem banca dedicada no lugar: a votação do recurso e o
-/// mínimo de integrantes. Onde não se sabe quem julga, nada se exige e o item do painel fica pendente.
+/// O que se exige da banca que julga o recurso: o mínimo de integrantes. A votação do recurso não é exigida, e a unidade escolhe se
+/// uma só pessoa decide. Onde não se sabe quem julga, o mínimo não se confere e o item dele fica pendente.
 /// </summary>
 public sealed class DeliberacaoEMinimoDeQuemJulgaTests
 {
@@ -51,6 +51,9 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
     private static RegraDeDeliberacao AtoIndividualSemVotacao() =>
         RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
 
+    private static RegraDeDeliberacao AtoIndividualComFaixa() => RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
+        ModoDeDeliberacao.AtoIndividual.Codigo(), null, 0, new(null, null, null, null, null), new(1, 100))).Value!;
+
     private static BancaDaEtapa AvaliadoraSemVotacao() => BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, Entrevista, AtoIndividualSemVotacao());
 
     private static ModeloDeEtapa DaRegraLida(ModeloDeEtapa etapa, ReferenciaRegra? regra = null) =>
@@ -68,17 +71,12 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
     private static (CronogramaDoProcesso Cronograma, EtapasDoProcesso Etapas) ComRecursosRecusados(ModeloDeEtapa etapa) =>
         (CronogramaDoProcesso.Do([new ModeloDeFase(Fase, 1).Adotada()]), EtapasDoProcesso.Das([etapa.Adotada()], ComPartesRecusadas("etapas[0].recursos")));
 
-    [Fact(DisplayName = "A banca que julga o recurso por ter avaliado o item e decide por ato individual sem votação é recusada, dizendo por que julga")]
-    public void Avaliadora_QueJulga_AtoIndividualSemVotacao_Recusa()
+    [Fact(DisplayName = "A banca que julga o recurso por ter avaliado o item e decide por ato individual sem votação é aceita")]
+    public void Avaliadora_QueJulga_AtoIndividualSemVotacao_Aceita()
     {
         ModeloDeEtapa etapa = EtapaComRecurso("Redação", Fase, DaNota, false, AvaliadoraSemVotacao());
 
-        FieldError recusa = Deliberacao(new ModeloDeFase(Fase, 1), etapa).Should().ContainSingle().Subject;
-
-        recusa.Field.Should().Be("etapas[0].bancas[0]");
-        recusa.Error.Code.Should().Be("Banca.RegraDeDeliberacaoObrigatoria");
-        recusa.Error.Message.Should().Contain(
-            "da etapa na posição 1 decide por ato individual e julga recurso por ter avaliado o item recorrido, sem banca dedicada no lugar, mas não declara a votação do recurso.");
+        Deliberacao(new ModeloDeFase(Fase, 1), etapa).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A avaliadora não é recusada quando há banca dedicada a julgar o recurso no lugar")]
@@ -90,14 +88,13 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
         Deliberacao(fase, etapa).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "No recurso aberto na fase, só é cobrada da votação a avaliadora da etapa que não tem banca de recursos")]
-    public void RecursoDaFase_SoAAvaliadoraDaEtapaSemBancaDeRecursosPrecisaDaVotacao()
+    [Fact(DisplayName = "No recurso aberto na fase, a avaliadora da etapa sem banca de recursos julga sem declarar votação")]
+    public void RecursoDaFase_AvaliadoraDaEtapaSemBancaDeRecursos_Aceita()
     {
         ModeloDeEtapa comBancaDeRecursos = EtapaNaFase(Fase) with { Bancas = [AvaliadoraSemVotacao(), BancasDeTeste.DeRecursosDaEtapa()] };
         ModeloDeEtapa semBancaDeRecursos = EtapaNaFase(Fase, "Outra") with { Bancas = [AvaliadoraSemVotacao()] };
 
-        Causas(Deliberacao(FaseComRecurso(Fase, DaNota), comBancaDeRecursos, semBancaDeRecursos))
-            .Should().Equal(("etapas[1].bancas[0]", "Banca.RegraDeDeliberacaoObrigatoria"));
+        Deliberacao(FaseComRecurso(Fase, DaNota), comBancaDeRecursos, semBancaDeRecursos).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A banca de 2ª instância da fase, sem etapa que ela julgue, tem como mínimo o quórum e não é cobrada dos corretores")]
@@ -149,56 +146,60 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
         Deliberacao(new ModeloDeFase(Fase, 1), deOutroTipo).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A banca de recursos da fase, com papel que julga recurso, decide por ato individual sem votação e é recusada citando o papel")]
-    public void BancaDeRecursosDaFase_AtoIndividualSemVotacao_RecusaCitandoOPapel()
+    [Fact(DisplayName = "A banca de recursos da fase decide por ato individual sem votação e é aceita")]
+    public void BancaDeRecursosDaFase_AtoIndividualSemVotacao_Aceita()
     {
         BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.DeRecursos(Guid.CreateVersion7()), [], AtoIndividualSemVotacao());
         ModeloDeFase fase = FaseComRecurso(Fase, DaNota, false, banca);
 
-        FieldError recusa = Deliberacao(fase).Should().ContainSingle().Subject;
-
-        recusa.Field.Should().Be("fases[0].bancasRequeridas[0]");
-        recusa.Error.Code.Should().Be("Banca.RegraDeDeliberacaoObrigatoria");
-        recusa.Error.Message.Should().Contain("julga recurso com o papel 'Julga o recurso em 1ª instância', mas não declara a votação do recurso.");
+        Deliberacao(fase).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A banca de 2ª instância da fase, com papel que julga recurso, decide por ato individual sem votação e é recusada citando o papel")]
-    public void BancaDeSegundaInstanciaDaFase_AtoIndividualSemVotacao_RecusaCitandoOPapel()
+    [Fact(DisplayName = "A banca de 2ª instância da fase decide por ato individual sem votação e é aceita")]
+    public void BancaDeSegundaInstanciaDaFase_AtoIndividualSemVotacao_Aceita()
     {
         BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.DeSegundaInstancia(), [], AtoIndividualSemVotacao());
         ModeloDeFase fase = FaseComRecurso(Fase, DaNota, true, banca);
 
-        FieldError recusa = Deliberacao(fase).Should().ContainSingle().Subject;
-
-        recusa.Field.Should().Be("fases[0].bancasRequeridas[0]");
-        recusa.Error.Code.Should().Be("Banca.RegraDeDeliberacaoObrigatoria");
-        recusa.Error.Message.Should().Be(
-            "A banca 'Banca de análise de recursos de 2ª instância 1' da fase 'Fase de avaliação' decide por ato individual e julga recurso com o papel 'Julga o recurso em 2ª instância', mas não declara a votação do recurso. Declare o quórum, o critério e o encerramento usados no julgamento do recurso.");
-        ItemDoPainel(ItemDaDeliberacao, Fases(fase), Etapas()).Ok.Should().BeFalse();
+        Deliberacao(fase).Should().BeEmpty();
+        ItemDoPainel(ItemDaDeliberacao, Fases(fase), Etapas()).Ok.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "A banca de 2ª instância da etapa, com papel que julga recurso, decide por ato individual sem votação e é recusada citando a posição da etapa")]
-    public void BancaDeSegundaInstanciaDaEtapa_AtoIndividualSemVotacao_RecusaCitandoOPapel()
+    [Fact(DisplayName = "A banca de 2ª instância da etapa decide por ato individual sem votação e é aceita")]
+    public void BancaDeSegundaInstanciaDaEtapa_AtoIndividualSemVotacao_Aceita()
     {
         BancaDaEtapa banca = BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.DeSegundaInstancia(), AtoIndividualSemVotacao());
         ModeloDeEtapa etapa = EtapaComRecurso("Redação", Fase, DaNota, true, banca);
 
-        FieldError recusa = Deliberacao(new ModeloDeFase(Fase, 1), etapa).Should().ContainSingle().Subject;
-
-        recusa.Field.Should().Be("etapas[0].bancas[0]");
-        recusa.Error.Code.Should().Be("Banca.RegraDeDeliberacaoObrigatoria");
-        recusa.Error.Message.Should().Contain(
-            "da etapa na posição 1 decide por ato individual e julga recurso com o papel 'Julga o recurso em 2ª instância', mas não declara a votação do recurso.");
+        Deliberacao(new ModeloDeFase(Fase, 1), etapa).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "Com duas avaliadoras do item, as duas são cobradas da votação do recurso")]
-    public void DuasAvaliadoras_AsDuasSaoCobradasDaVotacao()
+    [Fact(DisplayName = "Com duas avaliadoras do item, as duas julgam sem declarar votação")]
+    public void DuasAvaliadoras_AsDuasSaoAceitas()
     {
         ModeloDeEtapa etapa = EtapaComRecurso("Redação", Fase, DaNota, false, AvaliadoraSemVotacao(), AvaliadoraSemVotacao());
 
-        Causas(Deliberacao(new ModeloDeFase(Fase, 1), etapa)).Should().Equal(
-            ("etapas[0].bancas[0]", "Banca.RegraDeDeliberacaoObrigatoria"),
-            ("etapas[0].bancas[1]", "Banca.RegraDeDeliberacaoObrigatoria"));
+        Deliberacao(new ModeloDeFase(Fase, 1), etapa).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A banca de 2ª instância por ato individual, com um integrante, atinge o mínimo")]
+    public void BancaDeSegundaInstancia_AtoIndividualComUmIntegrante_AtingeOMinimo()
+    {
+        BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, TiposDeBancaCopiadosDeTeste.DeSegundaInstancia(), [], AtoIndividualSemVotacao());
+
+        Minimo(FaseComRecurso(Fase, DaNota, true, banca), TresCorretores).Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "No recurso da fase, a avaliadora com faixa de integrantes e a de titular único julgam sem votação e atingem o mínimo")]
+    public void RecursoDaFase_AvaliadorasDeUmaPessoa_PassamNaDeliberacaoENoMinimo()
+    {
+        BancaDaEtapa comFaixa = BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, Entrevista, AtoIndividualComFaixa());
+        ModeloDeEtapa daFaixa = EtapaNaFase(Fase) with { Bancas = [comFaixa] };
+        ModeloDeEtapa doTitularUnico = EtapaNaFase(Fase, "Outra") with { Bancas = [AvaliadoraSemVotacao()] };
+        ModeloDeFase fase = FaseComRecurso(Fase, DaNota);
+
+        Deliberacao(fase, daFaixa, doTitularUnico).Should().BeEmpty();
+        Minimo(fase, TresCorretores, daFaixa, doTitularUnico).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Com duas avaliadoras do item, as duas são cobradas do mínimo de integrantes")]
@@ -212,7 +213,7 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
             ("etapas[0].bancas[1]", "Banca.IntegrantesAbaixoDoMinimo"));
     }
 
-    [Theory(DisplayName = "Os papéis de 1ª e de 2ª instância julgam recurso para a votação e os candidatos atendidos; só o de 1ª instância ordena quem julga essa instância e traz os corretores para o mínimo")]
+    [Theory(DisplayName = "Os papéis de 1ª e de 2ª instância julgam recurso e não definem candidatos atendidos; só o de 1ª instância ordena quem julga essa instância e traz os corretores para o mínimo")]
     [InlineData(PapelDaBanca.AvaliaOMerito, false, false)]
     [InlineData(PapelDaBanca.ImportaAsNotasDoInep, false, false)]
     [InlineData(PapelDaBanca.ImportaCandidatos, false, false)]
@@ -226,15 +227,16 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
         tipo.JulgaRecurso.Should().Be(julgaRecurso);
     }
 
-    [Fact(DisplayName = "A avaliadora com a lista dos recursos da etapa recusada na leitura não é cobrada da votação, e o item do painel fica pendente")]
-    public void Avaliadora_ComRecursosRecusadosNaLeitura_NaoCobraAVotacaoEDeixaPendente()
+    [Fact(DisplayName = "A avaliadora com a lista dos recursos da etapa recusada na leitura deixa pendente quem julga, e não a regra de deliberação")]
+    public void Avaliadora_ComRecursosRecusadosNaLeitura_SoQuemJulgaFicaPendente()
     {
         ModeloDeEtapa etapa = EtapaComRecurso("Redação", Fase, DaNota, false, AvaliadoraSemVotacao());
         (CronogramaDoProcesso cronograma, EtapasDoProcesso etapas) = ComRecursosRecusados(etapa);
 
         ConferenciaDasBancas.ConferirRegrasDeDeliberacao(cronograma, etapas).Should().BeEmpty();
-        ItemDoPainel(ItemDaDeliberacao, cronograma, etapas).Ok.Should().BeFalse();
-        Deliberacao(new ModeloDeFase(Fase, 1), etapa).Should().ContainSingle();
+        ItemDoPainel(ItemDaDeliberacao, cronograma, etapas).Ok.Should().BeTrue();
+        ItemDoPainel("cronograma_recurso_com_banca_que_julga", cronograma, etapas).Ok.Should().BeFalse();
+        Deliberacao(new ModeloDeFase(Fase, 1), etapa).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "A avaliadora que julga o recurso e tem menos integrantes que os corretores da etapa é recusada na posição dela")]
@@ -283,14 +285,15 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
         ItemDoPainel(ItemDoMinimo, cronograma, etapas).Ok.Should().BeFalse();
     }
 
-    // Uma fase com dois recursos (um sem banca, outro sobre item que se encerra na 1ª instância) e duas etapas: a primeira tem a
-    // avaliadora de tipo que exige duas bancas, por ato individual e abaixo dos corretores; a segunda tem regra de consolidação
-    // que o catálogo não confirmou.
+    // Uma fase com dois recursos (um sem banca, outro sobre item que se encerra na 1ª instância), uma banca sem regra de
+    // deliberação e duas etapas: a primeira tem a avaliadora de tipo que exige duas bancas, abaixo dos corretores; a segunda tem
+    // regra de consolidação que o catálogo não confirmou.
     private static ContextoDaConferencia ContextoComUmaCausaDeCadaAssunto()
     {
         TipoDeBancaCopiado queEncerra = AvaliadoraComMarcas(TipoDeBanca.Heteroidentificacao, true, true, TipoMotivoDeDecisao.Heteroidentificacao);
         ModeloDeFase fase = FaseComRecurso(
-            Fase, [Procedimento(TipoMotivoDeDecisao.Heteroidentificacao), Procedimento(TipoMotivoDeDecisao.HomologacaoDasInscricoes)], true);
+            Fase, [Procedimento(TipoMotivoDeDecisao.Heteroidentificacao), Procedimento(TipoMotivoDeDecisao.HomologacaoDasInscricoes)], true,
+            BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, Entrevista, [], null));
         BancaDaEtapa avaliadoraQueEncerra = BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, queEncerra, AtoIndividualSemVotacao());
         ModeloDeEtapa daHeteroidentificacao = EtapaComRecurso("Heteroidentificação", Fase, [Procedimento(TipoMotivoDeDecisao.Heteroidentificacao)], false, avaliadoraQueEncerra);
         ModeloDeEtapa daEntrevista = EtapaComRecurso("Entrevista", Fase, DaNota, false, NaEtapa(Entrevista));
@@ -313,7 +316,7 @@ public sealed class DeliberacaoEMinimoDeQuemJulgaTests
             ("fases[0].bancasRequeridas", "Cronograma.RecursoSemBanca"),
             ("fases[0].regraRecurso.admiteInstanciaSuperior", "Banca.TipoNaoAdmiteInstanciaSuperior"),
             ("etapas[0].bancas[0]", "Banca.TipoExigeMaisDeUmaBanca"),
-            ("etapas[0].bancas[0]", "Banca.RegraDeDeliberacaoObrigatoria"),
+            ("fases[0].bancasRequeridas[0]", "Banca.RegraDeDeliberacaoObrigatoria"),
             ("etapas[0].bancas[0]", "Banca.IntegrantesAbaixoDoMinimo"),
             ("etapas[1].bancas[0]", "EtapaProcesso.RegraDeConsolidacaoNaoResolvida"));
     }

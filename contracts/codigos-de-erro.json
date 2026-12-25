@@ -5214,7 +5214,7 @@
     {
       "codigo": "uniplus.selecao.banca.regra_de_deliberacao_obrigatoria",
       "status": 422,
-      "titulo": "A banca não declara a regra de deliberação, ou a votação do recurso que julga por ato individual"
+      "titulo": "A banca não declara a regra de deliberação"
     },
     {
       "codigo": "uniplus.selecao.banca.sem_designacao_em_montagem",

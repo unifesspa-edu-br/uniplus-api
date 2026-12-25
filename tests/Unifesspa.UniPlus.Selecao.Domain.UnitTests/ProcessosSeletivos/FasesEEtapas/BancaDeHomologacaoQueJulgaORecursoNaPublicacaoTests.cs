@@ -17,14 +17,11 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 using Xunit;
 
 /// <summary>
-/// A banca de homologação das inscrições é a que julga o recurso da homologação, quando não há banca dedicada no lugar. Por isso
-/// a que decide por ato individual precisa declarar a votação do recurso, e a publicação recusa o processo que não a declara.
+/// A banca de homologação das inscrições é a que julga o recurso da homologação, quando não há banca dedicada no lugar. Ela pode
+/// decidir por ato individual, sem declarar a votação do recurso, e o processo publica.
 /// </summary>
 public sealed class BancaDeHomologacaoQueJulgaORecursoNaPublicacaoTests
 {
-    private const string CodigoDaRecusa = "Banca.RegraDeDeliberacaoObrigatoria";
-    private const string ItemDaDeliberacao = "cronograma_banca_com_regra_de_deliberacao";
-
     private static RegraDeDeliberacao AtoIndividualSemVotacao() =>
         RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
 
@@ -42,25 +39,21 @@ public sealed class BancaDeHomologacaoQueJulgaORecursoNaPublicacaoTests
     private static FieldError[] Causas(ProcessoSeletivo processo) =>
         [.. ConfiguracaoAptaACongelar.Conferir(processo.Id, processo.Declaracao(), CadastrosDeTeste.Para(processo)).Errors];
 
-    [Fact(DisplayName = "A banca de homologação das inscrições que decide por ato individual sem votação do recurso é recusada na publicação")]
-    public void BancaDeHomologacao_AtoIndividualSemVotacao_PublicacaoRecusada()
+    [Fact(DisplayName = "A banca de homologação das inscrições que decide por ato individual sem votação do recurso publica")]
+    public void BancaDeHomologacao_AtoIndividualSemVotacao_Publica()
     {
         ProcessoSeletivo processo = ProcessoComABancaDeHomologacao(AtoIndividualSemVotacao());
 
-        FieldError causa = Causas(processo).Should().ContainSingle().Subject;
-
-        causa.Field.Should().Be("fases[0].bancasRequeridas[0]");
-        causa.Error.Code.Should().Be(CodigoDaRecusa);
-        causa.Error.Message.Should().Contain("decide por ato individual e julga recurso por ter avaliado o item recorrido, sem banca dedicada no lugar, mas não declara a votação do recurso.");
-        ApoioConformidadePublicabilidadeEstrutural.ExigirPublicacaoRecusada(processo, CodigoDaRecusa);
+        Causas(processo).Should().BeEmpty();
+        ApoioConformidadePublicabilidadeEstrutural.Publicar(processo).IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "O painel deixa vermelho o item da regra de deliberação com a banca de homologação em ato individual sem votação, e só ele")]
-    public void BancaDeHomologacao_AtoIndividualSemVotacao_SoOItemDaDeliberacaoVermelho()
+    [Fact(DisplayName = "O painel não deixa item algum vermelho com a banca de homologação em ato individual sem votação")]
+    public void BancaDeHomologacao_AtoIndividualSemVotacao_NenhumItemVermelho()
     {
         ProcessoSeletivo processo = ProcessoComABancaDeHomologacao(AtoIndividualSemVotacao());
 
-        ApoioConformidadePublicabilidadeEstrutural.SoEstesItensVermelhos(processo, ItemDaDeliberacao);
+        ApoioConformidadePublicabilidadeEstrutural.SoEstesItensVermelhos(processo);
     }
 
     [Fact(DisplayName = "A mesma banca de homologação, com a regra de votação, publica sem recusa de deliberação")]
