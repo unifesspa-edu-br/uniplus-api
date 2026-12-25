@@ -8,14 +8,14 @@ using Domain.ValueObjects;
 using Kernel.Domain.ValueObjects;
 
 /// <summary>
-/// Consulta o vínculo ativo de graduação de pessoas de uma chamada e guarda a resposta. É o único caminho da Seleção até a
-/// consulta ao sistema acadêmico. O CPF vem sempre da inscrição, nunca de quem pede, e não fica guardado com a resposta.
+/// Consulta o vínculo ativo de graduação de pessoas de uma chamada e guarda a resposta. O CPF vem sempre da inscrição, nunca de
+/// quem pede, e não fica guardado com a resposta.
 /// </summary>
 /// <remarks>
 /// A consulta espera outro sistema: quem chama não pode ter transação aberta, para não segurar conexão do banco nessa espera.
 /// </remarks>
 public sealed class ConsultaDoVinculoPorChamada(
-    IConsultaDoVinculoAtivo consulta, IConsultasDeVinculoRepository guardadas, TimeProvider relogio)
+    ConsultaAoSistemaAcademico academico, IConsultasDeVinculoRepository guardadas, TimeProvider relogio)
 {
     /// <param name="chamada">A chamada para a qual se verifica.</param>
     /// <param name="cpfPorInscricao">O CPF do titular de cada inscrição ainda sem resposta guardada.</param>
@@ -30,11 +30,12 @@ public sealed class ConsultaDoVinculoPorChamada(
         ArgumentNullException.ThrowIfNull(chamada);
         ArgumentNullException.ThrowIfNull(cpfPorInscricao);
 
-        ResultadoDaConsultaDoVinculo resposta = await consulta
-            .ConsultarAsync([.. cpfPorInscricao.Values], cancellationToken).ConfigureAwait(false);
-        return resposta is VinculosObtidos { PossuiVinculoAtivo: var possui }
-            ? await guardadas.GuardarAsync(chamada, cpfPorInscricao.ToDictionary(static p => p.Key, p => possui[p.Value]),
-                relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false)
+        IReadOnlyDictionary<Cpf, bool> possui = await academico
+            .ConsultarAsync(cpfPorInscricao.Values, cancellationToken).ConfigureAwait(false);
+        Dictionary<Guid, bool> respondidas = cpfPorInscricao.Where(p => possui.ContainsKey(p.Value))
+            .ToDictionary(static p => p.Key, p => possui[p.Value]);
+        return respondidas.Count > 0
+            ? await guardadas.GuardarAsync(chamada, respondidas, relogio.GetUtcNow(), cancellationToken).ConfigureAwait(false)
             : await guardadas.ObterAsync(chamada, [.. cpfPorInscricao.Keys], cancellationToken).ConfigureAwait(false);
     }
 }

@@ -51,7 +51,7 @@ internal sealed class CenarioDaVerificacaoDoVinculo
         TimeProvider relogio = Substitute.For<TimeProvider>();
         relogio.GetUtcNow().Returns(_ => Convocacao.Agora);
         VerificacaoDoVinculoNaConvocacao verificacao = new(Convocacao.Vinculos,
-            new ConsultaDoVinculoPorChamada(Consulta, Convocacao.Vinculos, relogio), new RelogioDoEnvio(relogio, DivulgacaoDeTeste.Fuso()));
+            new ConsultaDoVinculoPorChamada(new(Consulta, relogio), Convocacao.Vinculos, relogio), new RelogioDoEnvio(relogio, DivulgacaoDeTeste.Fuso()));
         return VerificarVinculoNaConvocacaoCommandHandler.Handle(new(Convocacao.ProcessoId, Convocacao.ConvocacaoPedida),
             Convocacao.Acesso(), verificacao, Convocacao.Usuario, CancellationToken.None);
     }
