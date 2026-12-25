@@ -25,7 +25,7 @@ public sealed class ItemDoParecerConfiguration : IEntityTypeConfiguration<ItemDo
         builder.ToTable("itens_do_parecer", static tabela =>
         {
             tabela.HasComment("Decisão de cada parecer sobre cada documento do cadastro. Só recebe inclusão.");
-            tabela.HasCheckConstraint("ck_itens_do_parecer_cifra", RestricaoDoTextoCifrado.TamanhoDoParecer("conteudo_cifrado"));
+            tabela.HasCheckConstraint("ck_itens_do_parecer_cifra", RestricaoDoTextoCifrado.NaoVazio("conteudo_cifrado"));
         });
         builder.HasKey(i => i.Id);
         builder.Property(i => i.Id).ValueGeneratedNever().ClassificaComo(ClassificacaoDeProtecao.Interno)

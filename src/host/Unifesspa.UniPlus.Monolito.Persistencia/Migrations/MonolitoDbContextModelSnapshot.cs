@@ -18371,7 +18371,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                         {
                             t.HasComment("Decisão de cada parecer sobre cada documento do cadastro. Só recebe inclusão.");
 
-                            t.HasCheckConstraint("ck_itens_do_parecer_cifra", "octet_length(conteudo_cifrado) > 0 AND octet_length(conteudo_cifrado) <= 16384");
+                            t.HasCheckConstraint("ck_itens_do_parecer_cifra", "octet_length(conteudo_cifrado) > 0");
                         });
                 });
 
@@ -19699,7 +19699,7 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
 
                             t.HasCheckConstraint("ck_pareceres_da_banca_atribuicao_ou_votacao", "num_nonnulls(atribuicao_id, votacao_id) = 1");
 
-                            t.HasCheckConstraint("ck_pareceres_da_banca_cifra", "octet_length(conteudo_cifrado) > 0 AND octet_length(conteudo_cifrado) <= 16384");
+                            t.HasCheckConstraint("ck_pareceres_da_banca_cifra", "octet_length(conteudo_cifrado) > 0");
 
                             t.HasCheckConstraint("ck_pareceres_da_banca_comprovantes", "cardinality(comprovantes_conferidos) >= 1 AND array_position(comprovantes_conferidos, NULL) IS NULL");
 
