@@ -1,0 +1,491 @@
+diff --git a/contracts/codigos-de-erro.json b/contracts/codigos-de-erro.json
+index 90e56f7823ee74003c5d55ea024f4ba449f9ca6b..8b7ba377a9c3c4c22485964e18990e6d978339f4 100644
+--- a/contracts/codigos-de-erro.json
++++ b/contracts/codigos-de-erro.json
+@@ -9249,7 +9249,7 @@
+     {
+       "codigo": "uniplus.selecao.retificacao.alteracao_ainda_nao_aceita",
+       "status": 422,
+-      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de nova fase e de nova etapa com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista, troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado"
++      "titulo": "A retificação aceita mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de nova fase e de nova etapa com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista, troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado e da versão da regra de ordem de alocação enquanto nenhum resultado da classificação tiver sido publicado"
+     },
+     {
+       "codigo": "uniplus.selecao.retificacao.banca_com_ato_praticado_nao_sai",
+@@ -9326,6 +9326,11 @@
+       "status": 422,
+       "titulo": "A lista de assinantes não muda depois que um item atingido foi publicado"
+     },
++    {
++      "codigo": "uniplus.selecao.retificacao.ordem_de_alocacao_com_resultado_da_classificacao_nao_muda",
++      "status": 422,
++      "titulo": "A ordem de alocação não muda depois que o resultado da classificação foi publicado"
++    },
+     {
+       "codigo": "uniplus.selecao.retificacao.periodo_de_isencao_encerrado_reaberto",
+       "status": 422,
+diff --git a/contracts/descricoes-de-erros.json b/contracts/descricoes-de-erros.json
+index 6f34c75e80dddf4717809b2f78ca8bc1a4a69c9a..e38fb16ff1865cb11b6be47077392f0446036627 100644
+--- a/contracts/descricoes-de-erros.json
++++ b/contracts/descricoes-de-erros.json
+@@ -30879,7 +30879,7 @@
+         "UNI-REQ-0211"
+       ],
+       "oQueAconteceu": [
+-        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de nova fase e de nova etapa com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista e troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado.",
++        "O documento enviado contém uma alteração que a retificação ainda não aceita. São aceitas mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de nova fase e de nova etapa com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista e troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado e da versão da regra de ordem de alocação enquanto nenhum resultado da classificação tiver sido publicado.",
+         "A recusa é **422** e aponta, no campo, o lugar do documento que foi alterado. Se houver mais de uma alteração recusada, as causas são devolvidas juntas."
+       ],
+       "comoResolver": [
+@@ -31115,6 +31115,20 @@
+         "Devolva ao documento a lista de assinantes da versão publicada. A lista só muda enquanto nenhum item atingido por ela tiver sido publicado nem tiver emissão registrada do documento, em qualquer situação da fase. Hoje só a publicação é conferida; a emissão registrada passa a valer quando for entregue."
+       ]
+     },
++    {
++      "codigo": "uniplus.selecao.retificacao.ordem_de_alocacao_com_resultado_da_classificacao_nao_muda",
++      "requisitos": [
++        "UNI-REQ-0045",
++        "UNI-REQ-0106",
++        "UNI-REQ-0211"
++      ],
++      "oQueAconteceu": [
++        "A retificação troca a versão da regra de ordem de alocação, mas o resultado da classificação, preliminar ou definitivo, já foi publicado. A recusa é 422 e aponta a versão da regra no documento. As demais causas da retificação vêm juntas."
++      ],
++      "comoResolver": [
++        "Devolva ao documento a versão da regra que está na versão publicada. Enquanto nenhum resultado da classificação estiver publicado, a troca é aceita."
++      ]
++    },
+     {
+       "codigo": "uniplus.selecao.retificacao.periodo_de_isencao_encerrado_reaberto",
+       "requisitos": [
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.API/Errors/ErrosDasCondicoesDaRetificacao.cs b/src/selecao/Unifesspa.UniPlus.Selecao.API/Errors/ErrosDasCondicoesDaRetificacao.cs
+index b2562f34e43b93a0e4697b445fba0e834ddc97e6..bdaacec12d0c2cb52b5bada04149f6d2fbce1823 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.API/Errors/ErrosDasCondicoesDaRetificacao.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.API/Errors/ErrosDasCondicoesDaRetificacao.cs
+@@ -30,6 +30,7 @@ internal static class ErrosDasCondicoesDaRetificacao
+     [
+         new(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, Recusa("alteracao_ainda_nao_aceita", $"A retificação aceita {AlteracoesAceitasNaRetificacao.ListaDasAlteracoesAceitas}")),
+         new(RetificacaoErrorCodes.PreenchimentoDasVagasComResultadoDaClassificacaoNaoMuda, Recusa("preenchimento_das_vagas_com_resultado_da_classificacao_nao_muda", "O preenchimento das vagas não muda depois que o resultado da classificação foi publicado")),
++        new(RetificacaoErrorCodes.OrdemDeAlocacaoComResultadoDaClassificacaoNaoMuda, Recusa("ordem_de_alocacao_com_resultado_da_classificacao_nao_muda", "A ordem de alocação não muda depois que o resultado da classificação foi publicado")),
+         new(RetificacaoErrorCodes.PrazoVencidoAindaEmEncerramento, Recusa("prazo_vencido_ainda_em_encerramento", "O prazo vencido de um formulário só muda depois de encerrado em todas as inscrições")),
+         new(RetificacaoErrorCodes.RemanejamentoPublicadoAlterado, Recusa("remanejamento_publicado_alterado", "Remanejamento publicado alterado")),
+     ];
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Application/Commands/ProcessosSeletivos/AplicacaoDoDocumentoDaRetificacao.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Application/Commands/ProcessosSeletivos/AplicacaoDoDocumentoDaRetificacao.cs
+index f7e91cbfb2cd9f89395c5f71963223d4e066bddf..8f561fdc02988a015ccdae99df5c65fc3fa29e45 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Application/Commands/ProcessosSeletivos/AplicacaoDoDocumentoDaRetificacao.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Application/Commands/ProcessosSeletivos/AplicacaoDoDocumentoDaRetificacao.cs
+@@ -44,7 +44,7 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
+ 
+     private static bool PrecisaLerOsCadastros(DocumentoDaRetificacao documento, IReadOnlyList<MotivoNoDocumento> publicados) =>
+         documento.Alteracoes.IncluemPartes || documento.Alteracoes.MudamAFaseDasEtapas || documento.Alteracoes.MudamAsModalidadesDasBancasMantidas
+-        || documento.Alteracoes.MudaOPreenchimento
++        || documento.Alteracoes.MudaOPreenchimento || documento.Alteracoes.MudaAOrdemDeAlocacao
+         || MudancaNosMotivos.Separar(publicados, documento.Declaracoes.MotivosDeDecisao).Incluidos.Count > 0;
+ 
+     private static PlanoDaRetificacao PlanoComModalidades(PlanoDaRetificacao plano, DocumentoDaRetificacao documento,
+@@ -89,16 +89,25 @@ public sealed class AplicacaoDoDocumentoDaRetificacao(LeituraDasExigenciasDaReti
+     {
+         DocumentoDaRetificacao documento = reincluidas.Documento;
+         InclusoesLidas inclusoes = lidas.Inclusoes;
+-        PreenchimentoLido preenchimento = documento.Alteracoes.MudaOPreenchimento
+-            ? PreenchimentoDaRetificacao.Ler(documento.Declaracoes, processo.Declaracao(), lidas.Cadastros) : new(null, []);
+-        plano = plano with { Preenchimento = preenchimento.Preenchimento };
++        (plano, OrigemNoDocumento dasVagas) = ComAsRegrasDasVagas(plano, documento, processo, lidas.Cadastros);
+         ConfiguracaoDeclarada ampliada = processo.Declaracao().ComPartesIncluidas(inclusoes.Fases, inclusoes.Etapas, inclusoes);
+         if (!documento.Alteracoes.MudamAsExigencias)
+-            return AplicarPlano(processo, plano with { Inclusoes = inclusoes }, OrigemNoDocumento.Reunir([inclusoes.Origem, preenchimento.Origem(), ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento, versaoBase);
++            return AplicarPlano(processo, plano with { Inclusoes = inclusoes }, OrigemNoDocumento.Reunir([inclusoes.Origem, dasVagas, ExigenciasDaRetificacao.OrigemDasPosicoes(documento.Declaracoes, ampliada)]), documento, versaoBase);
+         Result<ExigenciasLidas> exigencias = await leitura.LerAsync(documento, ampliada, reincluidas.Exigencias, instante, cancellationToken, lidas.Cadastros).ConfigureAwait(false);
+         if (exigencias.IsFailure) return Result<DocumentoAplicado>.Failure(exigencias.Error!);
+         return AplicarPlano(processo, plano with { Exigencias = exigencias.Value!.Exigencias, Inclusoes = inclusoes },
+-            OrigemNoDocumento.Reunir([inclusoes.Origem, preenchimento.Origem(), exigencias.Value.Origem]), documento, versaoBase);
++            OrigemNoDocumento.Reunir([inclusoes.Origem, dasVagas, exigencias.Value.Origem]), documento, versaoBase);
++    }
++
++    private static (PlanoDaRetificacao Plano, OrigemNoDocumento Origem) ComAsRegrasDasVagas(
++        PlanoDaRetificacao plano, DocumentoDaRetificacao documento, ProcessoSeletivo processo, CadastrosCitadosNoDocumento cadastros)
++    {
++        PreenchimentoLido preenchimento = documento.Alteracoes.MudaOPreenchimento
++            ? PreenchimentoDaRetificacao.Ler(documento.Declaracoes, processo.Declaracao(), cadastros) : new(null, []);
++        OrdemDeAlocacaoDaRetificacao ordem = documento.Alteracoes.MudaAOrdemDeAlocacao
++            ? OrdemDeAlocacaoDaRetificacao.Ler(documento.Declaracoes, cadastros) : OrdemDeAlocacaoDaRetificacao.SemMudanca;
++        return (plano with { Preenchimento = preenchimento.Preenchimento, OrdemDeAlocacao = ordem.Regra },
++            OrigemNoDocumento.Reunir([ordem.Origem(), preenchimento.Origem()]));
+     }
+ 
+     private Result<DocumentoAplicado> AplicarPlano(ProcessoSeletivo processo, PlanoDaRetificacao plano, OrigemNoDocumento origem, DocumentoDaRetificacao documento, VersaoConfiguracao versaoBase)
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Application/Services/DocumentoDaConfiguracao/CodigosCitadosNoDocumento.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Application/Services/DocumentoDaConfiguracao/CodigosCitadosNoDocumento.cs
+index fcd2332b5f7b38f05582ebca7897e07b7cebc5ed..b692dcfbf1f5f24e330647038528df9c06b064e1 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Application/Services/DocumentoDaConfiguracao/CodigosCitadosNoDocumento.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Application/Services/DocumentoDaConfiguracao/CodigosCitadosNoDocumento.cs
+@@ -105,7 +105,7 @@ internal static class CodigosCitadosNoDocumento
+     internal static CodigosCitadosPorCadastro NasInclusoes(DeclaracoesDoDocumento declaracoes, ConfiguracaoDeclarada configuracao, bool mudamAsExigencias = true, IReadOnlyList<MotivoNoDocumento>? publicados = null)
+     {
+         PartesNovasDaRetificacao novas = PartesNovasDaRetificacao.De(declaracoes, configuracao);
+-        DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas };
++        DeclaracoesDoDocumento partes = new(new(null, null, null, null, null, null, null), novas.Fases) { Etapas = novas.Etapas, Classificacao = SoAOrdemDeAlocacao(declaracoes.Classificacao) };
+         CodigosDaAvaliacaoCitados avaliacao = CodigosCitadosNaAvaliacao.Em(partes);
+         CodigosCitadosPorCadastro citados = Unir(DaIdentificacaoEDasFases(partes), avaliacao, CodigosCitadosNasVagasENasExigencias.Em(partes with { Vagas = new(null, []) { Preenchimento = declaracoes.Vagas?.Preenchimento } }));
+         citados = CitadosPelasBancasDasInclusoes(novas, citados);
+@@ -120,6 +120,10 @@ internal static class CodigosCitadosNoDocumento
+         };
+     }
+ 
++    // Da classificação, a retificação só troca a versão da ordem de alocação.
++    private static ClassificacaoNoDocumento? SoAOrdemDeAlocacao(ClassificacaoNoDocumento? classificacao) =>
++        classificacao is null ? null : new(null, null, null, null, classificacao.RegraOrdemAlocacao, null, null);
++
+     private static CodigosCitadosPorCadastro CitadosPelasBancasDasInclusoes(PartesNovasDaRetificacao novas, CodigosCitadosPorCadastro citados)
+     {
+         BancaNoDocumento[] todas = [.. Bancas([.. novas.Fases, .. novas.FasesComBancasNovas], [.. novas.Etapas, .. novas.EtapasComBancasNovas])];
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/ConfiguracaoClassificacao.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/ConfiguracaoClassificacao.cs
+index cab8c52e2904a331ce92f8445296f770b98cda56..7f073d57be8713aa1183779a2630dd30e4c55623 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/ConfiguracaoClassificacao.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/ConfiguracaoClassificacao.cs
+@@ -90,8 +90,8 @@ public sealed class ConfiguracaoClassificacao : EntityBase, IParteDoProcesso
+ 
+     /// <summary>
+     /// Ordem de alocação (<c>ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA</c>, UNI-REQ-0045): todas as 1ªs
+-    /// opções do curso, depois o remanejamento entre modalidades dentro do curso, e só a vaga que
+-    /// sobra vai à 2ª opção; quem não entra em nenhuma opção vai para a lista de espera.
++    /// opções antes das 2ªs, e quem não entra em nenhuma vai para a lista de espera. A versão da regra
++    /// diz se a vaga que sobra é remanejada antes ou depois de ser oferecida à 2ª opção.
+     /// </summary>
+     public ReferenciaRegra RegraOrdemAlocacao { get; private set; } = null!;
+ 
+@@ -163,6 +163,8 @@ public sealed class ConfiguracaoClassificacao : EntityBase, IParteDoProcesso
+         return ConferenciasDaClassificacao.Conferir(campos);
+     }
+ 
++    internal void RetificarOrdemDeAlocacao(ReferenciaRegra regra) => RegraOrdemAlocacao = regra.NovaCopia();
++
+     private static ConfiguracaoClassificacao Montar(DeclaracaoDaClassificacao declaracao)
+     {
+         ConfiguracaoClassificacao configuracao = new();
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/ProcessoSeletivo.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/ProcessoSeletivo.cs
+index 6556ea2dd27af7aa32629aaaca35829fb387dd9c..47a60e431338198a76bd2b916f882482dd99031f 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/ProcessoSeletivo.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/Entities/ProcessoSeletivo.cs
+@@ -562,14 +562,14 @@ public sealed class ProcessoSeletivo : SoftDeletableEntity
+                 Aplicar(planejado, plano.ConferenciasDasBancas(_identidadesDasBancas));
+                 ManifestacaoDeInteresse = plano.Manifestacao ?? ManifestacaoDeInteresse;
+                 AplicarPreenchimentoDaRetificacao(plano.Preenchimento);
++                if (plano.OrdemDeAlocacao is not null) Classificacao?.RetificarOrdemDeAlocacao(plano.OrdemDeAlocacao);
+             });
+     }
+ 
+     private void AplicarPreenchimentoDaRetificacao(PreenchimentoDasVagas? preenchimento)
+     {
+         if (preenchimento is null) return;
+-        Preenchimento = Vincular(preenchimento);
+-        Cascata = null;
++        (Preenchimento, Cascata) = (Vincular(preenchimento), null);
+     }
+ 
+     /// <summary>
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/LeituraDoDocumento/LeituraDaClassificacao.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/LeituraDoDocumento/LeituraDaClassificacao.cs
+index 52cabdc361838cf1cb14f056f91114fb6ea928cc..a87f2efd11938f60d032ab5973dff79d17f9c5ac 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/LeituraDoDocumento/LeituraDaClassificacao.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/LeituraDoDocumento/LeituraDaClassificacao.cs
+@@ -54,10 +54,13 @@ internal static class LeituraDaClassificacao
+     }
+ 
+     // O índice de uma eliminação que a conferência aponta é a posição dela no documento, as recusadas inclusive: já é a posição de origem.
+-    private static IEnumerable<ParteRecusada> RecusadasDoBloco(IReadOnlyList<FieldError> causas) =>
++    internal static IEnumerable<ParteRecusada> RecusadasDoBloco(IReadOnlyList<FieldError> causas) =>
+         PonteiroNoDocumento.Converter(causas.Select(static causa => causa.NoCaminhoDoItem(Bloco)), OrigemNoDocumento.Identidade)
+             .Select(static causa => ParteRecusada.DoBloco(Bloco, causa));
+ 
++    internal static Result<ReferenciaRegra> OrdemDeAlocacao(ReferenciaDeRegraNoDocumento? citada, CadastrosCitadosNoDocumento cadastros) =>
++        Regra(citada, TipoRegra.RegraOrdemAlocacao, "regraOrdemAlocacao", cadastros);
++
+     private static (ConfiguracaoClassificacao? Classificacao, IReadOnlyList<FieldError> Causas) Montar(
+         ClassificacaoNoDocumento classificacao, ItensLidosDaClassificacao<RegraEliminacao> eliminacoes, CadastrosCitadosNoDocumento cadastros)
+     {
+@@ -65,7 +68,7 @@ internal static class LeituraDaClassificacao
+         Result<ReferenciaRegra>? arredondamento = classificacao.RegraArredondamento is null
+             ? null
+             : Regra(classificacao.RegraArredondamento, TipoRegra.RegraArredondamento, "regraArredondamento", cadastros);
+-        Result<ReferenciaRegra> ordem = Regra(classificacao.RegraOrdemAlocacao, TipoRegra.RegraOrdemAlocacao, "regraOrdemAlocacao", cadastros);
++        Result<ReferenciaRegra> ordem = OrdemDeAlocacao(classificacao.RegraOrdemAlocacao, cadastros);
+ 
+         FieldError[] foraDoCatalogo = [.. Falhas(calculo), .. arredondamento is null ? [] : Falhas(arredondamento), .. Falhas(ordem)];
+         ReferenciaRegra? regraCalculo = calculo.IsSuccess ? calculo.Value : null;
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/AlteracoesAceitasNaRetificacao.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/AlteracoesAceitasNaRetificacao.cs
+index 01548e3f54940a8707e004a207e845313ca6a8f8..03bc4ecd2bce576bb3f83bd49bfe29eaf5969055 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/AlteracoesAceitasNaRetificacao.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/AlteracoesAceitasNaRetificacao.cs
+@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Manifestacao;
+ /// <summary>Confere as diferenças aceitas na retificação.</summary>
+ public static class AlteracoesAceitasNaRetificacao
+ {
+-    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de nova fase e de nova etapa com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista, troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado enquanto nenhum resultado da classificação tiver sido publicado";
++    public const string ListaDasAlteracoesAceitas = "mudanças no início e no fim de fases e etapas, mudança de fase de etapa que ainda não começou, retirada de fase e de etapa que ainda não começaram, pré-análise e público de etapa em fase não iniciada, inclusão e retirada de exigências de documento, inclusão de nova fase e de nova etapa com seus motivos, inclusão de bancas novas, retirada de banca sem designação de pessoa em fase ou etapa não iniciada, composição, modo de decisão, itens de conferência e declaração de impedimento de quem avaliou de bancas mantidas em fase não iniciada, modalidades da convocação atendidas por essas bancas, banca responsável de item de publicação prevista em fase não iniciada e sem publicação do item, lista de assinantes de fase, enquanto nenhum item atingido tiver sido publicado, inclusão de formulário ao fim, retirada de formulário facultativo e mudança de formulário facultativo para obrigatório, mudança da opção de enviar com o cadastro em análise em formulário de fase não concluída e declaração de manifestação de interesse quando não prevista, troca da ordem de remanejamento pela declaração do preenchimento das vagas e mudança do preenchimento das vagas já publicado e da versão da regra de ordem de alocação enquanto nenhum resultado da classificação tiver sido publicado";
+     private const string Inicio = "inicio";
+     private const string Fim = "fim";
+ 
+@@ -33,6 +33,7 @@ public static class AlteracoesAceitasNaRetificacao
+ 
+     private static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, AlteracoesDoDocumento alteracoes, ManifestacaoDeInteresse? manifestacaoPublicada, IReadOnlyList<FormularioDeclarado>? formulariosDaBase, SituacaoDoPreenchimentoPublicado? situacao, IReadOnlySet<Guid>? fasesRetiradas) =>
+         MudancaDoPreenchimentoNaRetificacao.Aceita(alteracao, alteracoes, situacao)
++        || MudancaDaOrdemDeAlocacaoNaRetificacao.Aceita(alteracao, situacao)
+         || MudancaDeFaseOuEtapaAceita(alteracao)
+         || alteracao.Bloco == "/motivosDeDecisao"
+         || (manifestacaoPublicada is null && alteracao.Ponteiro == "/manifestacaoDeInteresse")
+@@ -106,7 +107,8 @@ public static class AlteracoesAceitasNaRetificacao
+         && alteracao.Tipo is TipoDaAlteracao.ParteIncluida or TipoDaAlteracao.ParteRetirada;
+ 
+     private static DomainError Recusa(AlteracoesDoDocumento.Alteracao alteracao, IReadOnlyList<FormularioDeclarado>? daBase, SituacaoDoPreenchimentoPublicado? situacao) =>
+-        MudancaDoPreenchimentoNaRetificacao.Recusa(alteracao, situacao) ?? new(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, OrientacaoDaAlteracao(alteracao, daBase));
++        MudancaDoPreenchimentoNaRetificacao.Recusa(alteracao, situacao) ?? MudancaDaOrdemDeAlocacaoNaRetificacao.Recusa(alteracao, situacao)
++        ?? new(RetificacaoErrorCodes.AlteracaoAindaNaoAceita, OrientacaoDaAlteracao(alteracao, daBase));
+ 
+     private static string OrientacaoDaAlteracao(AlteracoesDoDocumento.Alteracao alteracao, IReadOnlyList<FormularioDeclarado>? daBase) =>
+         (alteracao.Tipo == TipoDaAlteracao.ParteRetirada || FormulariosAceitosNaRetificacao.CampoDoFormulario(alteracao, "obrigatorio")
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/AlteracoesDoDocumento.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/AlteracoesDoDocumento.cs
+index 1d6b5da280a73559079e2b7622aa51e8b54ef80d..37be9d0c35a73a433607304368fc1b9a83f04cdc 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/AlteracoesDoDocumento.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/AlteracoesDoDocumento.cs
+@@ -47,6 +47,9 @@ public sealed record AlteracoesDoDocumento(IReadOnlyList<AlteracoesDoDocumento.A
+     /// <summary>Indica se o preenchimento das vagas mudou.</summary>
+     public bool MudaOPreenchimento => Itens.Any(DoPreenchimento);
+ 
++    /// <summary>Indica se a versão da regra de ordem de alocação mudou.</summary>
++    public bool MudaAOrdemDeAlocacao => Itens.Any(MudancaDaOrdemDeAlocacaoNaRetificacao.Corresponde);
++
+     internal static bool DoPreenchimento(Alteracao item) =>
+         item.Bloco == BlocoDoPreenchimento || item.Bloco.StartsWith(BlocoDoPreenchimento + "/", StringComparison.Ordinal);
+ 
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/MudancaDaOrdemDeAlocacaoNaRetificacao.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/MudancaDaOrdemDeAlocacaoNaRetificacao.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..86e8f7ff6b46c5daa87ccb419e23620ffc83a26c
+--- /dev/null
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/MudancaDaOrdemDeAlocacaoNaRetificacao.cs
+@@ -0,0 +1,23 @@
++namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
++
++using Unifesspa.UniPlus.Kernel.Results;
++
++/// <summary>
++/// A troca da versão da regra de ordem de alocação: é o único valor da classificação que a retificação muda, e só enquanto
++/// nenhum resultado da classificação tiver sido publicado.
++/// </summary>
++internal static class MudancaDaOrdemDeAlocacaoNaRetificacao
++{
++    // Só a versão: com outro código a regra seria outra, e essa mudança continua recusada como a do resto da classificação.
++    private const string PonteiroDaVersao = "/classificacao/regraOrdemAlocacao/versao";
++
++    internal static bool Corresponde(AlteracoesDoDocumento.Alteracao alteracao) => alteracao.Ponteiro == PonteiroDaVersao;
++
++    internal static bool Aceita(AlteracoesDoDocumento.Alteracao alteracao, SituacaoDoPreenchimentoPublicado? situacao) =>
++        Corresponde(alteracao) && situacao is { ResultadoDaClassificacaoPublicado: false };
++
++    internal static DomainError? Recusa(AlteracoesDoDocumento.Alteracao alteracao, SituacaoDoPreenchimentoPublicado? situacao) =>
++        Corresponde(alteracao) && situacao is { ResultadoDaClassificacaoPublicado: true }
++            ? new(RetificacaoErrorCodes.OrdemDeAlocacaoComResultadoDaClassificacaoNaoMuda, "A versão da regra de ordem de alocação só muda enquanto nenhum resultado da classificação, preliminar ou definitivo, tiver sido publicado. Esse resultado já foi publicado: mantenha a regra como está na versão publicada.")
++            : null;
++}
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/OrdemDeAlocacaoDaRetificacao.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/OrdemDeAlocacaoDaRetificacao.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..114997ce4575f52913917bfa9ad9b4e1200787e5
+--- /dev/null
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/OrdemDeAlocacaoDaRetificacao.cs
+@@ -0,0 +1,22 @@
++namespace Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
++
++using Unifesspa.UniPlus.Kernel.Results;
++using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.FasesEEtapas;
++using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
++using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
++
++/// <summary>A regra de ordem de alocação enviada na retificação, como está no catálogo, ou a recusa da leitura dela.</summary>
++public sealed record OrdemDeAlocacaoDaRetificacao(ReferenciaRegra? Regra, IReadOnlyList<ParteRecusada> Recusadas)
++{
++    public static OrdemDeAlocacaoDaRetificacao SemMudanca { get; } = new(null, []);
++
++    public static OrdemDeAlocacaoDaRetificacao Ler(DeclaracoesDoDocumento declaracoes, CadastrosCitadosNoDocumento cadastros)
++    {
++        ArgumentNullException.ThrowIfNull(declaracoes);
++        ArgumentNullException.ThrowIfNull(cadastros);
++        Result<ReferenciaRegra> lida = LeituraDaClassificacao.OrdemDeAlocacao(declaracoes.Classificacao?.RegraOrdemAlocacao, cadastros);
++        return lida.IsSuccess ? new(lida.Value, []) : new(null, [.. LeituraDaClassificacao.RecusadasDoBloco(lida.Errors)]);
++    }
++
++    public OrigemNoDocumento Origem() => OrigemNoDocumento.SoComPartesRecusadas(Recusadas);
++}
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/PlanoDaRetificacao.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/PlanoDaRetificacao.cs
+index 796ba68906c5775ebef6fd2864fd9a847310012e..7e956b7ecace64a5a0e60000552cdb337eb92b4e 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/PlanoDaRetificacao.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/PlanoDaRetificacao.cs
+@@ -16,6 +16,9 @@ public sealed record PlanoDaRetificacao(PeriodosRetificados Periodos, Exigencias
+     /// <summary>Preenchimento das vagas declarado na retificação.</summary>
+     public PreenchimentoDasVagas? Preenchimento { get; init; }
+ 
++    /// <summary>Versão da regra de ordem de alocação declarada na retificação; nulo mantém a do processo.</summary>
++    public ReferenciaRegra? OrdemDeAlocacao { get; init; }
++
+     /// <summary>Regras lidas das bancas que permanecem no processo.</summary>
+     public BancasMantidasLidas? BancasMantidas { get; init; }
+ 
+diff --git a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/RetificacaoErrorCodes.cs b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/RetificacaoErrorCodes.cs
+index 100dadc971d8ac73053696f7ff3513150f625a0d..27f6415007c501ce8d17e23fc1b5d1fef69a6392 100644
+--- a/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/RetificacaoErrorCodes.cs
++++ b/src/selecao/Unifesspa.UniPlus.Selecao.Domain/ProcessosSeletivos/Retificacao/RetificacaoErrorCodes.cs
+@@ -6,6 +6,9 @@ public static class RetificacaoErrorCodes
+     /// <summary>O preenchimento publicado mudou depois da publicação de resultado da classificação.</summary>
+     public const string PreenchimentoDasVagasComResultadoDaClassificacaoNaoMuda = "Retificacao.PreenchimentoDasVagasComResultadoDaClassificacaoNaoMuda";
+ 
++    /// <summary>A versão da regra de ordem de alocação mudou depois da publicação de resultado da classificação.</summary>
++    public const string OrdemDeAlocacaoComResultadoDaClassificacaoNaoMuda = "Retificacao.OrdemDeAlocacaoComResultadoDaClassificacaoNaoMuda";
++
+     /// <summary>A linha de remanejamento diverge da publicada.</summary>
+     public const string RemanejamentoPublicadoAlterado = "Retificacao.RemanejamentoPublicadoAlterado";
+ 
+diff --git a/tests/Unifesspa.UniPlus.Selecao.Application.UnitTests/Commands/RetificacaoDaOrdemDeAlocacaoTests.cs b/tests/Unifesspa.UniPlus.Selecao.Application.UnitTests/Commands/RetificacaoDaOrdemDeAlocacaoTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..23c5683c73920ccfef9ae0565488b562819d73e7
+--- /dev/null
++++ b/tests/Unifesspa.UniPlus.Selecao.Application.UnitTests/Commands/RetificacaoDaOrdemDeAlocacaoTests.cs
+@@ -0,0 +1,81 @@
++namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
++
++using System.Text.Json.Nodes;
++
++using AwesomeAssertions;
++
++using NSubstitute;
++
++using Unifesspa.UniPlus.Kernel.Results;
++using Unifesspa.UniPlus.Selecao.Application.Abstractions;
++using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
++using Unifesspa.UniPlus.Selecao.Application.Services;
++using Unifesspa.UniPlus.Selecao.Application.Services.Retificacao;
++using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
++using Unifesspa.UniPlus.Selecao.Domain.Entities;
++using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
++using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.LeituraDoDocumento;
++using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
++using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Seed;
++
++using static Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands.PublicacaoDeTeste;
++
++public sealed class RetificacaoDaOrdemDeAlocacaoTests
++{
++    private const string Codigo = "ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA";
++
++    [Fact(DisplayName = "A versão nova da ordem de alocação entra no processo como está no catálogo")]
++    public async Task AplicarAsync_VersaoTrocada_CopiaARegraDoCatalogo()
++    {
++        RegraCatalogo segunda = RegraCatalogoSeed.Itens.Single(static item => item.Codigo == Codigo && item.Versao == "v2").ParaRegraDoCatalogo();
++        ProcessoSeletivo processo = NovoProcessoConforme();
++        CenarioDoRascunho cadastros = new();
++        cadastros.Regras.ListarPorReferenciasAsync(default!, default).ReturnsForAnyArgs([segunda]);
++
++        Result<DocumentoAplicado> resultado = await AplicarAsync(cadastros, processo, trocada: true);
++
++        resultado.Value!.Origem.PartesRecusadas.Should().BeEmpty();
++        processo.Classificacao!.RegraOrdemAlocacao.Should().Be(segunda.Referencia());
++    }
++
++    [Fact(DisplayName = "A versão que não existe no catálogo é recusada no campo dela, e o processo fica com a regra que tinha")]
++    public async Task AplicarAsync_VersaoForaDoCatalogo_RecusaNoCampo()
++    {
++        ProcessoSeletivo processo = NovoProcessoConforme();
++
++        Result<DocumentoAplicado> resultado = await AplicarAsync(new CenarioDoRascunho(), processo, trocada: true);
++
++        resultado.Value!.Origem.PartesRecusadas.Select(static parte => (parte.Causa.Field, parte.Causa.Error.Code)).Should().Equal(
++            ("/classificacao/regraOrdemAlocacao", "ConfiguracaoClassificacao.RegraNaoEncontrada"));
++        processo.Classificacao!.RegraOrdemAlocacao.Versao.Should().Be("v1");
++    }
++
++    [Fact(DisplayName = "Sem a troca, a ordem de alocação do processo não é relida")]
++    public async Task AplicarAsync_SemTroca_NaoLeARegra()
++    {
++        ProcessoSeletivo processo = NovoProcessoConforme();
++        CenarioDoRascunho cadastros = new();
++
++        Result<DocumentoAplicado> resultado = await AplicarAsync(cadastros, processo, trocada: false);
++
++        resultado.Value!.Origem.PartesRecusadas.Should().BeEmpty();
++        await cadastros.Regras.DidNotReceiveWithAnyArgs().ListarPorReferenciasAsync(default!, default);
++    }
++
++    private static Task<Result<DocumentoAplicado>> AplicarAsync(CenarioDoRascunho cadastros, ProcessoSeletivo processo, bool trocada)
++    {
++        VersaoConfiguracao versao = Publicar(processo);
++        IProcessoSeletivoRepository repositorio = Substitute.For<IProcessoSeletivoRepository>();
++        repositorio.ObterVersoesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns([]);
++        ComparacaoComAVersaoBase comparacao = new(ProjecaoVaziaDeTeste.Criar(), cadastros.Esquema);
++        AplicacaoDoDocumentoDaRetificacao servico = new(new LeituraDasExigenciasDaRetificacao(cadastros.CadastrosCitados), new LeituraDasInclusoesDaRetificacao(cadastros.CadastrosCitados),
++            new ReinclusoesDaRetificacao(new ExigenciasEFormulariosJaPublicados(repositorio, Substitute.For<IRegistroCodecsEnvelope>()), comparacao), comparacao);
++        return servico.AplicarAsync(Documento(trocada), versao, processo, new InstanteDoComando(DateTimeOffset.UtcNow, DateOnly.FromDateTime(DateTime.UtcNow)), CancellationToken.None);
++    }
++
++    private static DocumentoDaRetificacao Documento(bool trocada) => new(
++        new(trocada ? [new("/classificacao", null, "regraOrdemAlocacao/versao", "/classificacao/regraOrdemAlocacao/versao", TipoDaAlteracao.CampoAlterado)] : []),
++        new([], []),
++        new(new(null, null, null, null, null, null, null), []) { Classificacao = new(null, null, null, null, new(Codigo, "v2"), null, null) },
++        new JsonObject());
++}
+diff --git a/tests/Unifesspa.UniPlus.Selecao.ArchTests/PropriedadesDeReferenciaDeRegraTests.cs b/tests/Unifesspa.UniPlus.Selecao.ArchTests/PropriedadesDeReferenciaDeRegraTests.cs
+index 6d716e466c2184babdc35bcdaafd02289d61425f..3ff02e3848f7de761e22ca44e3c966b5a6421ea6 100644
+--- a/tests/Unifesspa.UniPlus.Selecao.ArchTests/PropriedadesDeReferenciaDeRegraTests.cs
++++ b/tests/Unifesspa.UniPlus.Selecao.ArchTests/PropriedadesDeReferenciaDeRegraTests.cs
+@@ -43,6 +43,8 @@ public sealed class PropriedadesDeReferenciaDeRegraTests
+             "EtapaDeclarada.RegraConsolidacao",
+             "EtapaProcesso.RegraConsolidacao",
+             "IdentificacaoLida.AlgoritmoDeContagem",
++            "OrdemDeAlocacaoDaRetificacao.Regra",
++            "PlanoDaRetificacao.OrdemDeAlocacao",
+             "PreenchimentoDasVagas.RegraDeOcupacao",
+             "PreenchimentoDasVagas.RegraDoMomento",
+             "PreenchimentoDasVagas.RegraDoQuadro",
+diff --git a/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/Retificacao/MudancaDaOrdemDeAlocacaoNaRetificacaoTests.cs b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/Retificacao/MudancaDaOrdemDeAlocacaoNaRetificacaoTests.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..55fad71711e3bef3ce3b7716e14c396d2d9dbcff
+--- /dev/null
++++ b/tests/Unifesspa.UniPlus.Selecao.Domain.UnitTests/ProcessosSeletivos/Retificacao/MudancaDaOrdemDeAlocacaoNaRetificacaoTests.cs
+@@ -0,0 +1,43 @@
++namespace Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.Retificacao;
++
++using AwesomeAssertions;
++
++using Unifesspa.UniPlus.Kernel.Results;
++using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Retificacao;
++
++public sealed class MudancaDaOrdemDeAlocacaoNaRetificacaoTests
++{
++    private const string Versao = "/classificacao/regraOrdemAlocacao/versao";
++
++    [Fact(DisplayName = "Sem resultado publicado, a retificação troca a versão da ordem de alocação")]
++    public void Conferir_VersaoSemResultado_Aceita() => Conferir(new(false, true, false), Versao).Should().BeEmpty();
++
++    [Fact(DisplayName = "Com resultado publicado, a troca da versão é recusada com o motivo próprio")]
++    public void Conferir_VersaoComResultado_Recusa()
++    {
++        FieldError erro = Conferir(new(false, true, true), Versao).Should().ContainSingle().Which;
++
++        erro.Field.Should().Be(Versao);
++        erro.Error.Code.Should().Be(RetificacaoErrorCodes.OrdemDeAlocacaoComResultadoDaClassificacaoNaoMuda);
++    }
++
++    [Theory(DisplayName = "O resto da classificação continua sem mudar, e a recusa se soma às demais")]
++    [InlineData("/classificacao/regraOrdemAlocacao/codigo")]
++    [InlineData("/classificacao/regraOrdemAlocacao")]
++    [InlineData("/classificacao/regraCalculo/versao")]
++    [InlineData("/classificacao")]
++    public void Conferir_OutroCampoDaClassificacao_Recusa(string ponteiro)
++    {
++        FieldError erro = Conferir(new(false, true, false), Versao, ponteiro).Should().ContainSingle().Which;
++
++        (erro.Field, erro.Error.Code).Should().Be((ponteiro, RetificacaoErrorCodes.AlteracaoAindaNaoAceita));
++    }
++
++    [Fact(DisplayName = "Sem a versão publicada para comparar, a troca não é aceita")]
++    public void Conferir_SemVersaoPublicada_Recusa() =>
++        Conferir(null, Versao).Should().ContainSingle().Which.Error.Code.Should().Be(RetificacaoErrorCodes.AlteracaoAindaNaoAceita);
++
++    private static IReadOnlyList<FieldError> Conferir(SituacaoDoPreenchimentoPublicado? situacao, params string[] ponteiros) =>
++        AlteracoesAceitasNaRetificacao.Conferir(new([.. ponteiros.Select(static ponteiro =>
++            new AlteracoesDoDocumento.Alteracao("/classificacao", null, ponteiro[1..], ponteiro, TipoDaAlteracao.CampoAlterado))]), situacao: situacao);
++}
