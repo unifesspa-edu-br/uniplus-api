@@ -275,3 +275,9 @@ Ao mudar a fase de uma etapa que não começou, mantém-se a mesma linha e o mes
 A leitura do andamento e a remoção ocorrem na mesma transação, sob a trava do processo da Emenda 7. A importação das notas e a geração do envio ao INEP também tomam trava exclusiva do processo antes de concluir a operação, impedindo que concorram com essa retificação.
 
 **Referências.** [api#3761](https://github.com/unifesspa-edu-br/uniplus-api/issues/3761), [api#3709](https://github.com/unifesspa-edu-br/uniplus-api/issues/3709), [api#3959](https://github.com/unifesspa-edu-br/uniplus-api/issues/3959).
+
+## Emenda 11 (2026-12-24) — banca de origem na identidade da banca
+
+**Decisão.** A identidade da banca pode ter banca de origem; nesse caso, não tem declaração.
+
+**Referências.** [ADR-0199](0199-a-unidade-cadastra-as-bancas-de-cada-analise.md).

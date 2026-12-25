@@ -535,3 +535,9 @@ Esta emenda substitui, na Emenda 17, a linha de `encaminhamentosEntreBancas` na 
 **Consequências.** Mudar o modo não exige retificação. A tabela `selecao.encaminhamentos_entre_bancas` não será criada. Não mudam o formato 1, a `versaoFormato` nem o registro da configuração publicada.
 
 **Referências.** [api#4277](https://github.com/unifesspa-edu-br/uniplus-api/issues/4277); UNI-REQ-0651.
+
+## Emenda (2026-12-24) — banca cadastrada pela unidade e quantidade de bancas
+
+**Decisão.** A banca cadastrada não tem declaração no documento; a publicação deixa de recusar o tipo de banca com menos de duas bancas.
+
+**Referências.** [ADR-0199](0199-a-unidade-cadastra-as-bancas-de-cada-analise.md).
