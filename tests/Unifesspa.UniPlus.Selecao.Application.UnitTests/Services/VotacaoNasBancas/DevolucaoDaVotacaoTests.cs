@@ -66,6 +66,7 @@ public sealed class DevolucaoDaVotacaoTests
         devolvido.Situacao.Should().Be("EM_ANALISE");
         caso.Cenario.Avaliacoes.Received(1).AdicionarDevolucao(
             Arg.Is<DevolucaoDaAvaliacao>(devolucao => devolucao.VotacaoId != null && devolucao.ParecerId == null));
+        caso.Cenario.Avaliacoes.Received(1).RenovarVersaoDaLinha(caso.Cadastro.Avaliacao);
     }
 
     [Fact]

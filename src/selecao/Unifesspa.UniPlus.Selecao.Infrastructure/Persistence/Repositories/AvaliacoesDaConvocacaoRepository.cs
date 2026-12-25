@@ -85,4 +85,11 @@ internal sealed class AvaliacoesDaConvocacaoRepository(UniPlusDbContext contexto
         ArgumentNullException.ThrowIfNull(avaliacao);
         return contexto.Entry(avaliacao).Property<uint>("Version").CurrentValue;
     }
+
+    // Uma coluna marcada como alterada basta para o banco trocar o xmin, mesmo que ela receba o valor que já tinha.
+    public void RenovarVersaoDaLinha(AvaliacaoDaConvocacao avaliacao)
+    {
+        ArgumentNullException.ThrowIfNull(avaliacao);
+        contexto.Entry(avaliacao).Property(a => a.ParecerVigenteId).IsModified = true;
+    }
 }
