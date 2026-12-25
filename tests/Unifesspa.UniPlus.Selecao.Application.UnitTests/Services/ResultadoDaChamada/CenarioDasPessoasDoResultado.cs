@@ -78,6 +78,14 @@ internal sealed class CenarioDasPessoasDoResultado
         _pareceres.Add(new(new(parecerId, deferida, motivoId, "Texto de quem avaliou"), documentos));
     }
 
+    /// <summary>A banca que vota concluiu: o parecer cita ele próprio os itens do edital e não tem decisão por documento.</summary>
+    internal void ConcluirPorVotacao(ConvocacaoView convocado, Guid bancaId, Guid motivoId, params string[] itensDoEdital)
+    {
+        Guid parecerId = Guid.CreateVersion7();
+        Encaminhar(convocado, bancaId, parecerId);
+        _pareceres.Add(new(new(parecerId, false, motivoId, "Texto de quem avaliou") { ItensDoEdital = itensDoEdital }, []));
+    }
+
     internal static ConteudoDoItemDoParecer Documento(ResultadoDoItemDoParecer resultado, Guid? motivoId = null, params string[] itensDoEdital) =>
         new(Guid.CreateVersion7(), resultado, motivoId, itensDoEdital, "Texto sobre o documento", ArquivosAnalisados.De([]))
         {

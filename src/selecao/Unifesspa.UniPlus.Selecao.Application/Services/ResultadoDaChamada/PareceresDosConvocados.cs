@@ -47,7 +47,7 @@ internal sealed class PareceresDosConvocados(IReadOnlyList<DecisoesDoParecer> pa
 
     /// <summary>
     /// Os motivos dos documentos não aceitos, cada um uma vez, com os itens do edital de todos os documentos que o têm; sem nenhum
-    /// documento não aceito, o motivo do parecer.
+    /// documento não aceito, o motivo do parecer, com os itens que o próprio parecer cita.
     /// </summary>
     internal IReadOnlyList<MotivoDoResultado> Motivos(Guid parecerId, LugarDaDecisao lugar)
     {
@@ -61,7 +61,7 @@ internal sealed class PareceresDosConvocados(IReadOnlyList<DecisoesDoParecer> pa
         return (dosDocumentos, parecer.Conteudo.MotivoId) switch
         {
             ({ Length: > 0 }, _) => dosDocumentos,
-            (_, { } doParecer) => [new MotivoDoResultado(Publicado(doParecer, lugar), [])],
+            (_, { } doParecer) => [new MotivoDoResultado(Publicado(doParecer, lugar), parecer.Conteudo.ItensDoEdital)],
             _ => [],
         };
     }
