@@ -203,6 +203,21 @@ public sealed class PublicacaoDoItemNoCicloVigenteTests
         CadeiasDosProdutosPrevistos.De([ato]).ItensPublicados(vigente.Configuracao).Should().Contain(item);
     }
 
+    [Fact(DisplayName = "A consulta diz que a convocação de uma fase em chamadas só sai com a chamada, e o comando a recusa pelo mesmo motivo")]
+    public async Task Convocacao_FaseEmChamadas_ConsultaEComandoImpedem()
+    {
+        ProdutoDaFase convocacao = ProdutoDaFase.Criar(Materia, null);
+        _cenario.Cronograma(Fase("HABILITACAO", 1, convocacao));
+        CiclosDosItensDoEdital ciclos = new(CadeiasDosProdutosPrevistos.De([]), []);
+
+        ProdutoPrevistoDto consultado = await Consultar(convocacao, ciclos);
+        ProdutoDoEditalConferido enviado = await Enviar(convocacao, ciclos);
+
+        consultado.PodePublicar.Should().BeFalse();
+        consultado.Impedimento!.Motivo.Codigo.Should().Be("PUBLICADO_COM_A_CHAMADA");
+        enviado.DoItem.Should().ContainSingle().Which.Error.Code.Should().Be(AtoDoProcessoErrorCodes.PublicadoComAChamada);
+    }
+
     private AtoDoProcesso AtoDe(PublicacaoDoItemDoEdital publicacao, Guid? corrige = null) =>
         AtoDoProcesso.Registrar(
             new NovoAtoDoProcesso(

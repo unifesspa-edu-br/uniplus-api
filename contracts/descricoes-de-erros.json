@@ -14950,13 +14950,15 @@
       ],
       "oQueAconteceu": [
         "O nome dado a um anexo é o que a pessoa recebe ao baixá-lo. Ele é recusado quando está em\nbranco, tem mais de 120 caracteres contando a extensão, ou tem separador de caminho,\ncaractere de controle ou um dos caracteres `/ \\ < > : \" | ? * ;`.",
-        "A recusa aponta o campo `anexos[n].nome` do anexo, com uma causa por anexo; no nome\nrepetido, a causa é a do segundo anexo e dos seguintes."
+        "A recusa aponta o campo `anexos[n].nome` do anexo, com uma causa por anexo; no nome\nrepetido, a causa é a do segundo anexo e dos seguintes.",
+        "Na publicação de uma chamada, os dados do ato de convocação ficam em `ato`, e o campo da recusa começa por ele, como em `ato.anexos`."
       ],
       "comoResolver": [
         "Informe um nome de até 120 caracteres, sem os caracteres proibidos. A extensão do formato é\nacrescentada quando falta. Repita a publicação."
       ],
       "ondeAparece": [
-        "Publicação de documento avulso do processo"
+        "Publicação de documento avulso do processo",
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -14969,7 +14971,8 @@
         "O nome dado a um anexo é o nome do arquivo que a pessoa recebe ao baixá-lo, e cada anexo do\nmesmo ato ou do mesmo edital precisa de um nome próprio. Dois anexos ficaram com o mesmo nome.",
         "A extensão do formato é acrescentada ao nome quando falta. Por isso `quadro` e `quadro.pdf`,\nnum anexo em PDF, contam como o mesmo nome. Espaços no começo e no fim também não distinguem\num nome do outro.",
         "A recusa aponta o campo `anexos[n].nome` do anexo, com uma causa por anexo; no nome\nrepetido, a causa é a do segundo anexo e dos seguintes.",
-        "Na retificação sem lista de anexos, em que a versão em vigor já tem nomes repetidos, a recusa\naponta o campo `anexos`."
+        "Na retificação sem lista de anexos, em que a versão em vigor já tem nomes repetidos, a recusa\naponta o campo `anexos`.",
+        "Na publicação de uma chamada, os dados do ato de convocação ficam em `ato`, e o campo da recusa começa por ele, como em `ato.anexos`."
       ],
       "comoResolver": [
         "Dê a cada anexo um nome que o distinga dos demais, por exemplo `quadro de vagas` e\n`quadro de vagas retificado`, e repita a operação.",
@@ -14979,7 +14982,8 @@
         "Publicação de documento avulso do processo",
         "Gravação da lista de anexos do edital",
         "Publicação do processo seletivo",
-        "Retificação do processo seletivo"
+        "Retificação do processo seletivo",
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -15126,7 +15130,40 @@
         "Publique o processo seletivo, com o edital de abertura, e depois publique o documento\navulso."
       ],
       "ondeAparece": [
-        "Publicação de documento avulso do processo"
+        "Publicação de documento avulso do processo",
+        "Na publicação de uma chamada"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.ato_do_processo.convocacao_declarada_mais_de_uma_vez",
+      "requisitos": [
+        "UNI-REQ-0381"
+      ],
+      "oQueAconteceu": [
+        "A chamada é publicada junto com o seu ato de convocação, que é a publicação prevista na fase sem papel preliminar nem definitivo. O edital prevê mais de uma nessa condição, e o sistema não tem como saber qual delas é a convocação.",
+        "Nada foi gravado: nem a chamada, nem o ato."
+      ],
+      "comoResolver": [
+        "Retifique o edital e deixe, na fase, uma só publicação prevista sem papel preliminar nem definitivo. Depois, consulte a proposta outra vez e publique a chamada."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.ato_do_processo.convocacao_nao_declarada",
+      "requisitos": [
+        "UNI-REQ-0381"
+      ],
+      "oQueAconteceu": [
+        "A chamada é publicada junto com o seu ato de convocação, e o tipo desse ato vem do edital. A versão vigente não prevê, na fase da chamada, nenhuma publicação sem papel preliminar nem definitivo, que é a da convocação.",
+        "Nada foi gravado: nem a chamada, nem o ato."
+      ],
+      "comoResolver": [
+        "Retifique o edital e inclua, na fase da chamada, a publicação prevista do ato de convocação, sem papel preliminar nem definitivo. Depois, consulte a proposta outra vez e publique a chamada."
+      ],
+      "ondeAparece": [
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -15151,13 +15188,15 @@
         "UNI-REQ-0155"
       ],
       "oQueAconteceu": [
-        "O documento indicado já está em outro ato do processo, como principal ou como anexo. O\narquivo publicado tem um único ato por trás, para que a pessoa que o baixa saiba a que ato\nele pertence. A recusa aponta o campo do documento no pedido, `documentoPrincipalId` ou\n`anexos[n].documentoId`, com uma causa por documento, e a mensagem não repete o identificador."
+        "O documento indicado já está em outro ato do processo, como principal ou como anexo. O\narquivo publicado tem um único ato por trás, para que a pessoa que o baixa saiba a que ato\nele pertence. A recusa aponta o campo do documento no pedido, `documentoPrincipalId` ou\n`anexos[n].documentoId`, com uma causa por documento, e a mensagem não repete o identificador.",
+        "Na publicação de uma chamada, os dados do ato de convocação ficam em `ato`, e o campo da recusa começa por ele, como em `ato.documentoPrincipalId`."
       ],
       "comoResolver": [
         "Para publicá-lo neste ato, envie o arquivo de novo: inicie um novo envio com a finalidade\n`DOCUMENTO_DE_ATO`, confirme e use o novo identificador."
       ],
       "ondeAparece": [
-        "Publicação de documento avulso do processo"
+        "Publicação de documento avulso do processo",
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -15167,13 +15206,15 @@
       ],
       "oQueAconteceu": [
         "O documento principal ou um dos anexos ainda não foi aprovado pelo serviço de verificação. Só um arquivo aprovado pode ser usado no ato.",
-        "A resposta aponta o campo do documento no pedido, `documentoPrincipalId` ou `anexos[n].documentoId`, com uma causa por documento."
+        "A resposta aponta o campo do documento no pedido, `documentoPrincipalId` ou `anexos[n].documentoId`, com uma causa por documento.",
+        "Na publicação de uma chamada, os dados do ato de convocação ficam em `ato`, e o campo da recusa começa por ele, como em `ato.documentoPrincipalId`."
       ],
       "comoResolver": [
         "O arquivo só fica disponível depois que o serviço de verificação o aprova. Enquanto estiver em verificação, aguarde; a reconferência é automática, a cada 10 minutos. Se foi recusado, consulte o motivo no estado do arquivo e envie outro arquivo. Depois da aprovação, repita a publicação com o documento aprovado."
       ],
       "ondeAparece": [
-        "Publicação de documento avulso do processo"
+        "Publicação de documento avulso do processo",
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -15184,7 +15225,8 @@
       "oQueAconteceu": [
         "O documento principal ou um dos anexos do ato indica um documento que não existe, que pertence a outro processo seletivo ou que não pode ser usado neste ato. A recusa aponta o campo do pedido (`documentoPrincipalId` ou `anexos[n].documentoId`); a mensagem não repete o identificador do documento.",
         "O arquivo enviado para uma fase só serve aos atos dessa fase. No ato de uma fase, o arquivo enviado pela unidade dona do processo só serve a quem também tem a permissão de publicar o processo nessa unidade. A resposta é a mesma do documento que não existe.",
-        "A conferência acontece antes de qualquer gravação: o ato é registrado e divulgado na mesma operação, e a recusa não deixa nada gravado."
+        "A conferência acontece antes de qualquer gravação: o ato é registrado e divulgado na mesma operação, e a recusa não deixa nada gravado.",
+        "Na publicação de uma chamada, os dados do ato de convocação ficam em `ato`, e o campo da recusa começa por ele, como em `ato.documentoPrincipalId`."
       ],
       "comoResolver": [
         "Liste os documentos do processo e use o identificador de um documento enviado com a\nfinalidade `DOCUMENTO_DE_ATO` neste processo. Se o arquivo ainda não foi enviado, faça o envio\ne a confirmação antes e repita a publicação.",
@@ -15192,7 +15234,8 @@
       ],
       "ondeAparece": [
         "Publicação de documento avulso do processo",
-        "Publicação de um item previsto no edital"
+        "Publicação de um item previsto no edital",
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -15202,13 +15245,15 @@
       ],
       "oQueAconteceu": [
         "O documento principal ou um dos anexos foi enviado com outra finalidade: como documento do\nedital ou como anexo do edital. A finalidade é declarada no início do envio e não muda. Só o\ndocumento enviado como `DOCUMENTO_DE_ATO` serve ao ato avulso, o que mantém o arquivo do\nedital separado do arquivo do ato.",
-        "A recusa aponta o campo do documento no pedido, `documentoPrincipalId` ou\n`anexos[n].documentoId`, com uma causa por documento."
+        "A recusa aponta o campo do documento no pedido, `documentoPrincipalId` ou\n`anexos[n].documentoId`, com uma causa por documento.",
+        "Na publicação de uma chamada, os dados do ato de convocação ficam em `ato`, e o campo da recusa começa por ele, como em `ato.documentoPrincipalId`."
       ],
       "comoResolver": [
         "Use documentos enviados com a finalidade `DOCUMENTO_DE_ATO`. Se o arquivo certo foi enviado\ncom outra finalidade, inicie um novo envio dele como documento de ato, confirme e use o novo\nidentificador."
       ],
       "ondeAparece": [
-        "Publicação de documento avulso do processo"
+        "Publicação de documento avulso do processo",
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -15218,13 +15263,15 @@
       ],
       "oQueAconteceu": [
         "O documento principal do ato é o que aparece na linha do tempo do certame e é sempre um PDF.\nO documento indicado como principal está em DOCX ou ODT. Esses formatos são aceitos apenas\ncomo anexo.",
-        "A recusa aponta o campo `documentoPrincipalId`."
+        "A recusa aponta o campo `documentoPrincipalId`.",
+        "Na publicação de uma chamada, os dados do ato de convocação ficam em `ato`, e o campo da recusa começa por ele, como em `ato.documentoPrincipalId`."
       ],
       "comoResolver": [
         "Exporte o documento principal para PDF, inicie um novo envio com a finalidade\n`DOCUMENTO_DE_ATO`, confirme e use o novo identificador como principal. O DOCX ou o ODT\noriginal pode seguir como anexo."
       ],
       "ondeAparece": [
-        "Publicação de documento avulso do processo"
+        "Publicação de documento avulso do processo",
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -15234,13 +15281,15 @@
       ],
       "oQueAconteceu": [
         "O mesmo documento consta mais de uma vez no ato: em dois anexos, ou como principal e como\nanexo. Cada arquivo publicado do ato tem um lugar só.",
-        "O documento principal é sempre o primeiro examinado. A recusa aponta o campo `anexos[n].documentoId`\nde cada ocorrência repetida, com uma causa por ocorrência."
+        "O documento principal é sempre o primeiro examinado. A recusa aponta o campo `anexos[n].documentoId`\nde cada ocorrência repetida, com uma causa por ocorrência.",
+        "Na publicação de uma chamada, os dados do ato de convocação ficam em `ato`, e o campo da recusa começa por ele, como em `ato.documentoPrincipalId`."
       ],
       "comoResolver": [
         "Mantenha cada documento uma única vez. Se são arquivos diferentes, envie cada um e use o\nidentificador próprio."
       ],
       "ondeAparece": [
-        "Publicação de documento avulso do processo"
+        "Publicação de documento avulso do processo",
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -15397,19 +15446,36 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.ato_do_processo.publicado_com_a_chamada",
+      "requisitos": [
+        "UNI-REQ-0381"
+      ],
+      "oQueAconteceu": [
+        "O item indicado é o ato de convocação de uma fase organizada em chamadas. Ele é publicado junto com a chamada, uma vez para cada uma, e não sozinho: assim nenhuma chamada fica sem ato, e nenhum ato de convocação fica sem chamada."
+      ],
+      "comoResolver": [
+        "Publique a chamada da fase e informe nela os dados do ato de convocação: número, data, quem assina, o PDF e os anexos."
+      ],
+      "ondeAparece": [
+        "Publicação de item do edital"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.ato_do_processo.quantidade_de_anexos_excedida",
       "requisitos": [
         "UNI-REQ-0155"
       ],
       "oQueAconteceu": [
         "O pedido traz mais de 20 anexos, sem contar o documento principal.",
-        "A recusa aponta o campo `anexos`. Com anexos demais, os documentos do pedido não são lidos,\ne as causas que dependem dessa leitura não aparecem na resposta."
+        "A recusa aponta o campo `anexos`. Com anexos demais, os documentos do pedido não são lidos,\ne as causas que dependem dessa leitura não aparecem na resposta.",
+        "Na publicação de uma chamada, os dados do ato de convocação ficam em `ato`, e o campo da recusa começa por ele, como em `ato.anexos`."
       ],
       "comoResolver": [
         "Reduza a lista para até 20 anexos. Se há mais documentos a publicar, reúna-os em um só\narquivo ou publique-os em outro ato."
       ],
       "ondeAparece": [
-        "Publicação de documento avulso do processo"
+        "Publicação de documento avulso do processo",
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -15424,7 +15490,8 @@
         "Escolha um tipo de ato que não congele configuração, como aviso, comunicado ou errata. Se a\nintenção é alterar o edital, faça a retificação do processo seletivo, que cria a nova\nversão."
       ],
       "ondeAparece": [
-        "Publicação de documento avulso do processo"
+        "Publicação de documento avulso do processo",
+        "Na publicação de uma chamada"
       ]
     },
     {
@@ -30875,7 +30942,8 @@
         "Publicação do processo seletivo",
         "Retificação do processo seletivo",
         "Fechamento de retificação",
-        "Publicação de documento avulso e de item do edital"
+        "Publicação de documento avulso e de item do edital",
+        "Na publicação de uma chamada"
       ]
     },
     {

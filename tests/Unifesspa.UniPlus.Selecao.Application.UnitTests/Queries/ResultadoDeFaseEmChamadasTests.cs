@@ -63,13 +63,17 @@ public sealed class ResultadoDeFaseEmChamadasTests
             .PodePublicar.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "O ato que não é resultado não depende da indicação da chamada")]
-    public async Task Consultar_AtoQueNaoEResultado_PodeSair()
+    [Fact(DisplayName = "Na etapa de uma fase em chamadas, o ato que não é resultado sai sozinho: só a fase declara a convocação")]
+    public async Task Consultar_AtoDaEtapaQueNaoEResultado_PodeSair()
     {
-        ProdutoDaFase comunicado = ProdutoDaFase.Criar(Materia, null);
-        _consulta.Cronograma([CenarioDosProdutosPrevistos.Fase(FaseEmChamadas, 1, comunicado)]);
+        ProdutoDaEtapa comunicado = ProdutoDaEtapa.Criar(Materia, null);
+        _consulta.Cronograma(
+            [CenarioDosProdutosPrevistos.Fase(FaseEmChamadas, 1)],
+            [CenarioDosProdutosPrevistos.Etapa("Análise documental", FaseEmChamadas, comunicado)]);
 
-        (await _consulta.ItemDaFase(comunicado.Id)).PodePublicar.Should().BeTrue();
+        ProdutosPrevistosDoProcessoDto resposta = (await _consulta.Consultar()).Value!;
+
+        resposta.Fases.Single().Etapas.Single().Produtos.Single().PodePublicar.Should().BeTrue();
     }
 
     [Theory(DisplayName = "A publicação do resultado sem a chamada é recusada pelo mesmo motivo da consulta")]

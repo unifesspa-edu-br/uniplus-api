@@ -4677,6 +4677,16 @@
       "titulo": "O resultado precisa indicar a chamada a que se refere"
     },
     {
+      "codigo": "uniplus.selecao.ato_do_processo.convocacao_declarada_mais_de_uma_vez",
+      "status": 422,
+      "titulo": "O edital prevê mais de um ato de convocação na fase"
+    },
+    {
+      "codigo": "uniplus.selecao.ato_do_processo.convocacao_nao_declarada",
+      "status": 422,
+      "titulo": "O edital não prevê o ato de convocação na fase"
+    },
+    {
       "codigo": "uniplus.selecao.ato_do_processo.documento_ja_usado_em_outro_ato",
       "status": 422,
       "titulo": "O documento já foi usado em outro ato do processo"
@@ -4750,6 +4760,11 @@
       "codigo": "uniplus.selecao.ato_do_processo.produto_nao_declarado",
       "status": 404,
       "titulo": "Publicação prevista não encontrada"
+    },
+    {
+      "codigo": "uniplus.selecao.ato_do_processo.publicado_com_a_chamada",
+      "status": 422,
+      "titulo": "O ato de convocação é publicado junto com a chamada"
     },
     {
       "codigo": "uniplus.selecao.ato_do_processo.quantidade_de_anexos_excedida",

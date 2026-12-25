@@ -230,6 +230,8 @@ public static class SelecaoApplicationServiceRegistration
         services.AddScoped<ConferenciaDoProdutoDoEdital>();
         services.AddScoped<ConferenciaDoTipoDoItem>();
         services.AddScoped<PreparacaoDaPublicacaoDoProdutoDoEdital>();
+        services.AddScoped<ConferenciaDoItemDaConvocacao>();
+        services.AddScoped<IAtoDaChamada, AtoDaChamada>();
     }
 
     private static void AddConflitosDoRetornoDoInep(IServiceCollection services)

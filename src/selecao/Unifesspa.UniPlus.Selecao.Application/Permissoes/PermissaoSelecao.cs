@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Authorization.Decisao;
 using Unifesspa.UniPlus.Authorization.Enums;
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Contracts;
 
 /// <summary>
 /// Permissões do módulo Seleção (ADR-0078, ADR-0151). Acrescentar uma permissão é
@@ -249,8 +250,8 @@ public enum PermissaoSelecao
 
     /// <summary>Publicar os documentos de uma fase do processo seletivo.</summary>
     [Permissao(
-        "selecao:documentos-da-fase:publicar",
-        "Publicar documentos da fase",
+        PermissaoDePublicarDocumentosDaFase.Codigo,
+        PermissaoDePublicarDocumentosDaFase.Nome,
         "Envia e publica os documentos da fase do processo seletivo, na unidade responsável pela fase vigente, mesmo quando ela não é a unidade proprietária do processo.",
         ClassificacaoDeProtecao.Interno,
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]

@@ -38,8 +38,8 @@ public sealed class DocumentoUtilizavelNaPublicacaoDoItemTests
     public async Task ArquivoDaDona_ComPermissaoNela_Publica()
     {
         (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
-        DocumentoAPublicar daDona = NoProcesso(CenarioDaPublicacaoDoProdutoDoEdital.Documento(faseId: null));
-        NaDona(ResultadoDoAcesso.Permitido);
+        DocumentoAPublicar daDona = _cenario.NoProcesso(CenarioDaPublicacaoDoProdutoDoEdital.Documento(faseId: null));
+        _cenario.NaDona(ResultadoDoAcesso.Permitido);
 
         (Result<AtoPublicadoDto> resposta, _) =
             await _cenario.Publicar(_cenario.Comando(preliminar.Id) with { DocumentoPrincipalId = daDona.Id });
@@ -53,8 +53,8 @@ public sealed class DocumentoUtilizavelNaPublicacaoDoItemTests
         (ProdutoDaFase preliminar, _) = _cenario.ParNaMesmaFase();
         DocumentoAPublicar[] alheios =
             [CenarioDaPublicacaoDoProdutoDoEdital.Documento(faseId: null), CenarioDaPublicacaoDoProdutoDoEdital.Documento(Guid.CreateVersion7())];
-        NoProcesso(alheios);
-        NaDona(ResultadoDoAcesso.Negado);
+        _cenario.NoProcesso(alheios);
+        _cenario.NaDona(ResultadoDoAcesso.Negado);
 
         FieldError inexistente = (await RecusasAsync(preliminar, Guid.CreateVersion7())).Should().ContainSingle().Subject;
 
@@ -82,7 +82,7 @@ public sealed class DocumentoUtilizavelNaPublicacaoDoItemTests
         DocumentoAPublicar principalEmDocx = CenarioDaPublicacaoDoProdutoDoEdital.Documento(_cenario.FaseDoItem.FaseId, TiposDeMidiaDeArquivo.Docx);
         DocumentoAPublicar deOutraFase = CenarioDaPublicacaoDoProdutoDoEdital.Documento(Guid.CreateVersion7());
         DocumentoAPublicar daFase = CenarioDaPublicacaoDoProdutoDoEdital.Documento(_cenario.FaseDoItem.FaseId);
-        NoProcesso(principalEmDocx, deOutraFase, daFase);
+        _cenario.NoProcesso(principalEmDocx, deOutraFase, daFase);
 
         return _cenario.Comando(item.Id) with
         {
@@ -94,17 +94,4 @@ public sealed class DocumentoUtilizavelNaPublicacaoDoItemTests
 
     private Task<IReadOnlyList<FieldError>> RecusasAsync(ProdutoDaFase item, Guid documentoId) =>
         _cenario.Recusas(_cenario.Comando(item.Id) with { DocumentoPrincipalId = documentoId });
-
-    private DocumentoAPublicar NoProcesso(params DocumentoAPublicar[] documentos)
-    {
-        _cenario.Documentos.ListarDoProcessoAsync(_cenario.ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(call => documentos.Where(d => call.ArgAt<IReadOnlyCollection<Guid>>(1).Contains(d.Id)).ToList());
-        return documentos[0];
-    }
-
-    private void NaDona(ResultadoDoAcesso acesso)
-    {
-        _cenario.Donos.DoProcessoAsync(_cenario.ProcessoId, Arg.Any<CancellationToken>()).Returns(UnidadesDeTeste.Cga.OrigemId);
-        _cenario.Verificador.ExigirAsync(PermissaoSelecao.ProcessosPublicar.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()).Returns(acesso);
-    }
 }

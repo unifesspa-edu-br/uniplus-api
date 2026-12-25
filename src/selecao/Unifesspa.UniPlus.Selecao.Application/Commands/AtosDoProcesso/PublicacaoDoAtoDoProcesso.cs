@@ -70,7 +70,7 @@ public sealed class PublicacaoDoAtoDoProcesso(
     /// Registra o ato no processo e no registro central e abre a sua entrada na divulgação, sem gravar. Quem grava também
     /// descarta as alterações quando o registro é recusado.
     /// </summary>
-    private async Task<Result<AtoDoProcesso>> RegistrarSemGravarAsync(
+    internal async Task<Result<AtoDoProcesso>> RegistrarSemGravarAsync(
         AtoAPublicar ato, CancellationToken cancellationToken)
     {
         Result<AtoDoProcesso> registrado = await RegistrarAsync(ato, cancellationToken).ConfigureAwait(false);
@@ -111,6 +111,11 @@ public sealed class PublicacaoDoAtoDoProcesso(
             return Result.Failure(recusa);
         }
     }
+
+    /// <summary>A recusa que corresponde ao conflito que a gravação do ato de uma chamada encontrou; nula quando não é do ato.</summary>
+    internal DomainError? TraduzirConflitoDaChamada(Exception excecao) =>
+        ConflitoNaGravacaoDoAtoDoProcesso.TraduzirDaChamada(ConstraintVioladaNaGravacao.NomeDaConstraintViolada(excecao))
+            ?? registroCentralDeAtos.TraduzirConflitoDaGravacao(excecao);
 
     // A Seleção reconhece o que é dela, e a porta, o que é do registro central: quem não reconhece propaga.
     private DomainError? Traduzir(Exception excecao, AtoDoProcesso atoDoProcesso) =>

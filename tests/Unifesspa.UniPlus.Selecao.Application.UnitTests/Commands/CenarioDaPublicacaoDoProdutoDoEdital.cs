@@ -17,8 +17,10 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AtosDoProcesso;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
+using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
+using Unifesspa.UniPlus.Selecao.Contracts;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
@@ -54,8 +56,23 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
     private void ConfigurarDocumentos()
     {
         Atos.ListarDocumentosJaUsadosAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns(new HashSet<Guid>());
+        NoProcesso(Principal);
+    }
+
+    /// <summary>Os documentos que o processo tem, no lugar dos anteriores; devolve o primeiro.</summary>
+    public DocumentoAPublicar NoProcesso(params DocumentoAPublicar[] documentos)
+    {
+        ArgumentNullException.ThrowIfNull(documentos);
         Documentos.ListarDoProcessoAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(call => ((IReadOnlyCollection<Guid>)call[1]).Where(id => id == Principal.Id).Select(_ => Principal).ToList());
+            .Returns(call => documentos.Where(d => call.ArgAt<IReadOnlyCollection<Guid>>(1).Contains(d.Id)).ToList());
+        return documentos[0];
+    }
+
+    /// <summary>O acesso de quem publica à publicação do processo na unidade dona, que não é a da fase.</summary>
+    public void NaDona(ResultadoDoAcesso acesso)
+    {
+        Donos.DoProcessoAsync(ProcessoId, Arg.Any<CancellationToken>()).Returns(UnidadesDeTeste.Cga.OrigemId);
+        Verificador.ExigirAsync(PermissaoSelecao.ProcessosPublicar.Requisito, Arg.Any<ResourceContext?>(), Arg.Any<CancellationToken>()).Returns(acesso);
     }
 
     private void ConfigurarCertameDivulgado()
@@ -143,10 +160,7 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
             Preparacao(relogio, fuso), Publicacao(), CancellationToken.None);
 
     internal PreparacaoDaPublicacaoDoProdutoDoEdital Preparacao(TimeProvider? relogio = null, IResolvedorFusoInstitucional? fuso = null) =>
-        new(new ConferenciaDoPedidoDoAto(
-                new ConferenciaDoProcessoDivulgado(Processos, Divulgados),
-                new LeituraDoInstanteDoComando(relogio ?? new RelogioFixo(Agora), fuso ?? new ResolvedorFusoDeTeste()),
-                new ConferenciaDosDocumentosDoAto(Documentos, Atos, new DocumentosUtilizaveisNoAto(Verificador, Donos))),
+        new(Pedidos(relogio, fuso),
             Conferencia(),
             new ConferenciaDoCalculoNaPublicacao(UltimosCalculos, comparacao: null!),
             new ConferenciaDosRecursosAntesDoDefinitivo(Recursos.RecursoDosItens()),
@@ -154,8 +168,21 @@ public sealed class CenarioDaPublicacaoDoProdutoDoEdital
 
     internal PublicacaoDoAtoDoProcesso Publicacao() => new(Atos, Prazos, PublicacoesDoCalculo, Registro, UnitOfWork);
 
+    private ConferenciaDoPedidoDoAto Pedidos(TimeProvider? relogio, IResolvedorFusoInstitucional? fuso) =>
+        new(new ConferenciaDoProcessoDivulgado(Processos, Divulgados),
+            new LeituraDoInstanteDoComando(relogio ?? new RelogioFixo(Agora), fuso ?? new ResolvedorFusoDeTeste()),
+            new ConferenciaDosDocumentosDoAto(Documentos, Atos, new DocumentosUtilizaveisNoAto(Verificador, Donos)));
+
+    private ConferenciaDoTipoDoItem TiposDoItem() => new(new ConferenciaDoTipoDeAto(Tipos));
+
+    /// <summary>A porta por que o Ingresso confere e registra o ato de convocação de uma chamada.</summary>
+    public IAtoDaChamada AtoDaChamada(IResolvedorFusoInstitucional? fuso = null) =>
+        new AtoDaChamada(
+            Pedidos(null, fuso), new ConferenciaDoItemDaConvocacao(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), TiposDoItem()),
+            Publicacao());
+
     public ConferenciaDoProdutoDoEdital Conferencia() =>
-        new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), new ConferenciaDoTipoDoItem(new ConferenciaDoTipoDeAto(Tipos)),
+        new(new ConfiguracaoVigenteDoProcesso(Processos, Codecs), TiposDoItem(),
             new LeituraDosCiclosDosItens(Atos, new DeclaracoesDeCicloNovoDasVersoes(Processos, Codecs)), new ConferenciaDoAtoCorrigido(Atos, Processos), new CalculoDoPrazoDeRecurso(new ResolvedorFusoDeTeste()), Usuario);
 
     public PublicarProdutoDoEditalCommand Comando(Guid produtoId, bool politica = true, Guid? corrige = null) =>

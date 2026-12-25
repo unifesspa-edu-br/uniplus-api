@@ -44,6 +44,10 @@ public enum ImpedimentoDoProduto
     /// <summary>O resultado de uma fase organizada em chamadas é publicado para cada chamada, e o pedido não indica qual.</summary>
     [CodigoDeContrato("CHAMADA_NAO_INDICADA", "Chamada não indicada", Descricao = "O resultado é publicado para cada chamada da fase, e é preciso indicar a chamada.")]
     ChamadaNaoIndicada,
+
+    /// <summary>O ato de convocação de uma fase em chamadas sai com cada chamada, e nunca sozinho.</summary>
+    [CodigoDeContrato("PUBLICADO_COM_A_CHAMADA", "Publicado com a chamada", Descricao = "O ato de convocação é publicado junto com a chamada.")]
+    PublicadoComAChamada,
 }
 
 /// <summary>O motivo pelo qual o item não pode ser publicado agora.</summary>
