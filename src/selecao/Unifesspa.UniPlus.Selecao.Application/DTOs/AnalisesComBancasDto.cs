@@ -37,6 +37,9 @@ public sealed record AnaliseComBancasDto(
     IReadOnlyList<BancaDaAnaliseDto> Bancas,
     FormaDeEncaminhamentoDaAnaliseDto? FormaDeEncaminhamento)
 {
+    /// <summary>A unidade que cuida das bancas da análise: a que a etapa declara ou, sem ela, a da fase.</summary>
+    public required UnidadeQueCuidaDasBancasDto Unidade { get; init; }
+
     /// <summary>O nome da fase, como o edital o publicou.</summary>
     public required string NomeDaFase { get; init; }
 

@@ -41,6 +41,35 @@ public sealed class FormaDeEncaminhamentoPorUnidadeTests
         Bancas(deQuemCuidaDaFase).Should().Equal(bancas.DaFase("documental"));
     }
 
+    [Fact(DisplayName = "A análise da etapa que declara unidade traz a sigla e o nome dela")]
+    public async Task Listar_EtapaComUnidade_TrazAUnidadeDaEtapa()
+    {
+        CenarioDaFormaDeEncaminhamento cenario = new(DaEtapaDeOutraUnidade());
+
+        (await cenario.Listar()).Value!.Analises.Should().ContainSingle()
+            .Which.Unidade.Should().Be(new UnidadeQueCuidaDasBancasDto(DaEtapa.Sigla, DaEtapa.Nome));
+    }
+
+    [Fact(DisplayName = "Sem unidade declarada na etapa, a análise dela e a da fase trazem a unidade da fase")]
+    public async Task Listar_SemUnidadeNaEtapa_TrazAUnidadeDaFase()
+    {
+        CenarioDaFormaDeEncaminhamento cenario = new(SemUnidadeDeclarada());
+        UnidadeQueCuidaDasBancasDto daFase = new(DaFase.Sigla, DaFase.Nome);
+
+        (await cenario.Listar()).Value!.Analises.Select(static analise => analise.Unidade).Should().Equal(daFase, daFase);
+    }
+
+    [Fact(DisplayName = "Na mesma fase com duas unidades, cada análise traz a sua")]
+    public async Task Listar_DuasUnidadesNaFase_CadaAnaliseTrazASua()
+    {
+        CenarioDaFormaDeEncaminhamento cenario = new(DaFaseEDeOutraUnidade());
+
+        (await cenario.Listar()).Value!.Analises.Select(static analise => (analise.EtapaId is null, analise.Unidade))
+            .Should().Equal(
+                (true, new UnidadeQueCuidaDasBancasDto(DaFase.Sigla, DaFase.Nome)),
+                (false, new UnidadeQueCuidaDasBancasDto(DaEtapa.Sigla, DaEtapa.Nome)));
+    }
+
     [Fact(DisplayName = "Quem cuida das bancas da etapa consulta e define o modo dela; a unidade da fase recebe não encontrada")]
     public async Task ObterEDefinir_EtapaDeOutraUnidade_SoQuemCuida()
     {
