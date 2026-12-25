@@ -2,6 +2,7 @@ namespace Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Uma participação a criar; a sessão de origem é nula para quem não tinha sessão.</summary>
 internal sealed record ParticipanteConferido(Guid AvaliacaoId, Guid? ParticipacaoAnteriorId, SessaoAgendada? SessaoDeOrigem);
@@ -49,5 +50,33 @@ public sealed class InclusaoConferida
     internal Guid SessaoId { get; }
     internal int VersaoDaSessao { get; }
     internal IReadOnlyList<ParticipanteConferido> Participantes { get; }
+    internal DateTimeOffset Instante { get; }
+}
+
+/// <summary>Os links que passaram por todas as conferências. Só a raiz os cria, e só valem para a sessão como estava então.</summary>
+public sealed class LinksConferidos
+{
+    internal LinksConferidos(SessaoAgendada sessao, LinksAbertos mudam, bool trocaOLinkDaEntrevista, DateTimeOffset instante)
+    {
+        SessaoId = sessao.Id;
+        VersaoDaSessao = sessao.VersaoDaSessao;
+        Entrevista = mudam.Entrevista;
+        Discussao = mudam.Discussao;
+        TrocaOLinkDaEntrevista = trocaOLinkDaEntrevista;
+        Instante = instante;
+    }
+
+    /// <summary>O link da entrevista a gravar; nulo quando fica como está.</summary>
+    public LinkDaSala? Entrevista { get; }
+
+    /// <summary>O link da discussão a gravar; nulo quando fica como está.</summary>
+    public LinkDaSala? Discussao { get; }
+
+    internal Guid SessaoId { get; }
+    internal int VersaoDaSessao { get; }
+
+    /// <summary>Se a sessão já tinha um link da entrevista, que dá lugar a outro.</summary>
+    internal bool TrocaOLinkDaEntrevista { get; }
+
     internal DateTimeOffset Instante { get; }
 }

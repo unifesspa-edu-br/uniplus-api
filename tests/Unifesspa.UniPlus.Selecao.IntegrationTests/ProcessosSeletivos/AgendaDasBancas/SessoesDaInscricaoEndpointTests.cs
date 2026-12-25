@@ -5,16 +5,10 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 
@@ -54,7 +48,7 @@ public sealed class SessoesDaInscricaoEndpointTests(CascadingFixture fixture, Ap
     public async Task Listar_ConvocadaSemSessao_DevolveListaVazia()
     {
         await using AgendaPelaRotaDeTeste agenda = await AgendaPelaRotaDeTeste.CriarAsync(apis, fixture);
-        await EntrarComoAPessoaAsync(agenda, (await agenda.NovaConvocacaoAsync()).InscricaoId);
+        await agenda.EntrarComoAPessoaAsync((await agenda.NovaConvocacaoAsync()).InscricaoId);
 
         using HttpResponseMessage resposta = await ObterAsync(agenda);
 
@@ -67,7 +61,7 @@ public sealed class SessoesDaInscricaoEndpointTests(CascadingFixture fixture, Ap
         await using AgendaPelaRotaDeTeste agenda = await AgendaPelaRotaDeTeste.CriarAsync(apis, fixture);
 
         using HttpResponseMessage semInscricao = await ObterAsync(agenda);
-        await EntrarComoAPessoaAsync(agenda, (await agenda.NovaConvocacaoAsync()).InscricaoId);
+        await agenda.EntrarComoAPessoaAsync((await agenda.NovaConvocacaoAsync()).InscricaoId);
         agenda.EntrarOutraPessoa();
         using HttpResponseMessage outraConta = await ObterAsync(agenda);
 
@@ -79,7 +73,7 @@ public sealed class SessoesDaInscricaoEndpointTests(CascadingFixture fixture, Ap
     public async Task Listar_VersaoDeFormatoInexistente_Responde406()
     {
         await using AgendaPelaRotaDeTeste agenda = await AgendaPelaRotaDeTeste.CriarAsync(apis, fixture);
-        await EntrarComoAPessoaAsync(agenda, (await agenda.NovaConvocacaoAsync()).InscricaoId);
+        await agenda.EntrarComoAPessoaAsync((await agenda.NovaConvocacaoAsync()).InscricaoId);
 
         using HttpResponseMessage resposta = await agenda.EnviarAsync(HttpMethod.Get, Rota(agenda),
             completar: static pedido => pedido.Headers.Accept.ParseAdd("application/vnd.uniplus.sessao-da-inscricao.v9+json"));
@@ -107,19 +101,7 @@ public sealed class SessoesDaInscricaoEndpointTests(CascadingFixture fixture, Ap
         ConvocacaoDaChamada convocacao = await agenda.NovaConvocacaoAsync();
         Guid sessao = await agenda.AgendarAsync(convocacao.Id, porVideoconferencia);
         if (porVideoconferencia) await agenda.GravarLinksAsync(sessao);
-        await EntrarComoAPessoaAsync(agenda, convocacao.InscricaoId);
+        await agenda.EntrarComoAPessoaAsync(convocacao.InscricaoId);
         return sessao;
-    }
-
-    // Quem agendou sai, e a inscrição passa a ser da pessoa que entra, com o CPF que o token de teste traz.
-    private static async Task EntrarComoAPessoaAsync(AgendaPelaRotaDeTeste agenda, Guid inscricaoId)
-    {
-        agenda.EntrarOutraPessoa();
-        await using AsyncServiceScope escopo = agenda.Servicos.CreateAsyncScope();
-        CalculadorDoIndiceCegoDoCpf indice = escopo.ServiceProvider.GetRequiredService<CalculadorDoIndiceCegoDoCpf>();
-        InscricaoRecord inscricao = await agenda.Cenario.Contexto.Inscricoes.SingleAsync(gravada => gravada.Id == inscricaoId);
-        inscricao.CpfIndice = await indice.ComputarAsync(TestAuthHandler.CpfPadrao, CancellationToken.None);
-        (inscricao.EmissorToken, inscricao.ContaId) = (TestAuthHandler.DefaultIssuer, agenda.Conta);
-        await agenda.Cenario.Contexto.SaveChangesAsync();
     }
 }

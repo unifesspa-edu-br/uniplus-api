@@ -46,7 +46,7 @@ public sealed class AcessoAAgendaEndpointTests(CascadingFixture fixture, ApisDaA
         Aceitas<AgendaDasBancasController>(nameof(AgendaDasBancasController.AbrirLinks)).Should().Equal(consultar);
     }
 
-    [Fact(DisplayName = "As gravações aceitam só a permissão de conduzir e a de agendar")]
+    [Fact(DisplayName = "As gravações aceitam só a permissão de conduzir e a de agendar, e informar os links, só a de conduzir")]
     public void Gravacoes_CadaAcao_DeclaraADeConduzirEADeAgendar()
     {
         PermissaoSelecao conduzir = PermissaoSelecao.SessoesDaBancaConduzir;
@@ -56,6 +56,7 @@ public sealed class AcessoAAgendaEndpointTests(CascadingFixture fixture, ApisDaA
         Aceitas<SessoesDaBancaController>(nameof(SessoesDaBancaController.Agendar)).Should().Equal(conduzir, agendar);
         Aceitas<SessoesDaBancaController>(nameof(SessoesDaBancaController.Alterar)).Should().Equal(conduzir, agendar);
         Aceitas<SessoesDaBancaController>(nameof(SessoesDaBancaController.IncluirParticipantes)).Should().Equal(conduzir, agendar);
+        Aceitas<SessoesDaBancaController>(nameof(SessoesDaBancaController.InformarLinks)).Should().Equal(conduzir);
     }
 
     [Theory]

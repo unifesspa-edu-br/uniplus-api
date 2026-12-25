@@ -14925,7 +14925,8 @@
         "Confirmação da importação das notas",
         "Agendamento de sessão da banca",
         "Alteração de sessão da banca",
-        "Inclusão de pessoas em sessão da banca"
+        "Inclusão de pessoas em sessão da banca",
+        "Informação dos links das salas de uma sessão da banca"
       ]
     },
     {
@@ -14948,7 +14949,8 @@
         "Confirmação da importação das notas",
         "Agendamento de sessão da banca",
         "Alteração de sessão da banca",
-        "Inclusão de pessoas em sessão da banca"
+        "Inclusão de pessoas em sessão da banca",
+        "Informação dos links das salas de uma sessão da banca"
       ]
     },
     {
@@ -33540,14 +33542,17 @@
         "UNI-REQ-0662"
       ],
       "oQueAconteceu": [
-        "O local não combina com a forma da sessão ou não é aceito. A sessão presencial exige o local, com até 300 caracteres. A sessão por videoconferência não tem local. Nada foi gravado."
+        "O local ou o link da sala não combina com a forma da sessão ou não é aceito. Nada foi gravado.",
+        "A sessão presencial exige o local, com até 300 caracteres, e não tem link de sala. A sessão por videoconferência não tem local, e cada link começa com `https://`, não traz usuário nem senha no endereço e tem até 2.048 caracteres."
       ],
       "comoResolver": [
-        "Informe o local da sessão presencial ou, na videoconferência, retire-o do pedido."
+        "Informe o local da sessão presencial ou, na videoconferência, retire-o do pedido.",
+        "Ao informar os links, corrija os campos indicados na resposta. Na sessão presencial, não informe link."
       ],
       "ondeAparece": [
         "Agendamento de sessão da banca",
-        "Alteração de sessão da banca"
+        "Alteração de sessão da banca",
+        "Informação dos links das salas de uma sessão da banca"
       ]
     },
     {
@@ -33601,6 +33606,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.sessao_da_banca.links_da_mesma_sala",
+      "requisitos": [
+        "UNI-REQ-0662"
+      ],
+      "oQueAconteceu": [
+        "O link da entrevista e o da discussão levam à mesma sala, contando o que já estava gravado. Nada foi gravado.",
+        "No Google Meet (`meet.google.com`), a sala é a mesma quando o caminho do endereço é igual, ainda que mudem os parâmetros depois de `?` ou as maiúsculas. Nos demais serviços, quando o servidor, a porta, o caminho e os parâmetros são iguais. O trecho depois de `#` e a barra no fim não contam."
+      ],
+      "comoResolver": [
+        "Crie uma sala para a entrevista e outra para a discussão da banca, e informe o link de cada uma."
+      ],
+      "ondeAparece": [
+        "Informação dos links das salas de uma sessão da banca"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.sessao_da_banca.nao_encontrada",
       "requisitos": [
         "UNI-REQ-0662"
@@ -33614,7 +33635,8 @@
       "ondeAparece": [
         "Alteração de sessão da banca",
         "Inclusão de pessoas em sessão da banca",
-        "Abertura dos links de uma sessão da banca"
+        "Abertura dos links de uma sessão da banca",
+        "Informação dos links das salas de uma sessão da banca"
       ]
     },
     {
@@ -33696,7 +33718,8 @@
       ],
       "ondeAparece": [
         "Alteração de sessão da banca",
-        "Inclusão de pessoas em sessão da banca"
+        "Inclusão de pessoas em sessão da banca",
+        "Informação dos links das salas de uma sessão da banca"
       ]
     },
     {
@@ -33713,7 +33736,8 @@
       ],
       "ondeAparece": [
         "Alteração de sessão da banca",
-        "Inclusão de pessoas em sessão da banca"
+        "Inclusão de pessoas em sessão da banca",
+        "Informação dos links das salas de uma sessão da banca"
       ]
     },
     {
@@ -33722,13 +33746,14 @@
         "UNI-REQ-0662"
       ],
       "oQueAconteceu": [
-        "A sessão já está como o pedido informa: a data, o horário e o local são os mesmos. Nada foi gravado."
+        "A sessão já está como o pedido informa. Na alteração, a data, o horário e o local são os mesmos; ao informar os links, nenhum link foi enviado ou os enviados já estavam gravados. Nada foi gravado."
       ],
       "comoResolver": [
         "Altere ao menos um dado da sessão."
       ],
       "ondeAparece": [
-        "Alteração de sessão da banca"
+        "Alteração de sessão da banca",
+        "Informação dos links das salas de uma sessão da banca"
       ]
     },
     {

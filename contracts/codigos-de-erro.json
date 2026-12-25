@@ -10099,7 +10099,7 @@
     {
       "codigo": "uniplus.selecao.sessao_da_banca.acesso_invalido",
       "status": 422,
-      "titulo": "Local da sessão inválido"
+      "titulo": "Local ou link da sala inválido"
     },
     {
       "codigo": "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido",
@@ -10115,6 +10115,11 @@
       "codigo": "uniplus.selecao.sessao_da_banca.ja_iniciada",
       "status": 409,
       "titulo": "A sessão já começou ou já terminou"
+    },
+    {
+      "codigo": "uniplus.selecao.sessao_da_banca.links_da_mesma_sala",
+      "status": 422,
+      "titulo": "Os dois links levam à mesma sala"
     },
     {
       "codigo": "uniplus.selecao.sessao_da_banca.nao_encontrada",

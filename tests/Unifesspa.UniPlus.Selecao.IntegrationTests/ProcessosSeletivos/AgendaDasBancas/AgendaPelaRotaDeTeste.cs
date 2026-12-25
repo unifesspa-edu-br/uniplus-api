@@ -10,6 +10,7 @@ using AwesomeAssertions;
 using JasperFx.CodeGeneration;
 
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
@@ -26,6 +27,9 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Cryptography;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
 
@@ -51,19 +55,22 @@ internal sealed class AgendaPelaRotaDeTeste(
     internal IEnumerable<RegistroDecisaoAcesso> Registros =>
         host.Services.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados.Where(registro => registro.AtorContaId == Conta);
 
-    /// <summary>A API com o envio dos documentos terminado na véspera e, se pedido, com o registro de acesso fora do ar.</summary>
+    /// <summary>
+    /// A API com o envio dos documentos terminado na véspera e, se pedido, com o registro de acesso fora do ar, para tudo ou só para um
+    /// tipo de dado.
+    /// </summary>
     internal static async Task<AgendaPelaRotaDeTeste> CriarAsync(ApisDaAgenda apis, CascadingFixture fixture, bool porVideoconferencia = false,
-        bool registroForaDoAr = false, bool comSegundaBanca = false)
+        bool registroForaDoAr = false, bool comSegundaBanca = false, string? tipoSemRegistro = null)
     {
-        WebApplicationFactory<HostAssemblyMarker> host = apis.Obter(registroForaDoAr, () => fixture.Factory.WithWebHostBuilder(
-            construtor => construtor.ConfigureServices(servicos => TrocarServicos(servicos, fixture, registroForaDoAr))));
+        WebApplicationFactory<HostAssemblyMarker> host = apis.Obter((registroForaDoAr, tipoSemRegistro), () => fixture.Factory.WithWebHostBuilder(
+            construtor => construtor.ConfigureServices(servicos => TrocarServicos(servicos, fixture, registroForaDoAr, tipoSemRegistro))));
         CenarioDeDesignacaoParaAutorizacao cenario =
             await AgendaDasBancasNoBancoDeTeste.PublicarAsync(
                 () => AssuncaoPelaRotaDeTeste.CriarContexto(fixture), porVideoconferencia, comSegundaBanca);
         return new(fixture, host, cenario, await cenario.BancaDaEtapaAsync());
     }
 
-    private static void TrocarServicos(IServiceCollection servicos, CascadingFixture fixture, bool registroForaDoAr)
+    private static void TrocarServicos(IServiceCollection servicos, CascadingFixture fixture, bool registroForaDoAr, string? tipoSemRegistro)
     {
         servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IChamadasPublicadasReader>(
             new EnvioTerminadoNaVespera(() => AssuncaoPelaRotaDeTeste.CriarContexto(fixture))));
@@ -74,6 +81,7 @@ internal sealed class AgendaPelaRotaDeTeste(
             opcoes.CodeGeneration.AlwaysUseServiceLocationFor<IChamadasPublicadasReader>();
         });
         if (registroForaDoAr) servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroQueFalha>());
+        if (tipoSemRegistro is not null) SemRegistroDoTipo(servicos, tipoSemRegistro);
     }
 
     /// <summary>Daqui em diante os pedidos são de outra pessoa, ainda sem permissão nem designação.</summary>
@@ -132,6 +140,18 @@ internal sealed class AgendaPelaRotaDeTeste(
         LinkDaSalaCifrado daEntrevista = await cifrador.CifrarAsync(LinkDaSala.Ler(LinkDaEntrevista)!, CancellationToken.None);
         LinkDaSalaCifrado daDiscussao = await cifrador.CifrarAsync(LinkDaSala.Ler(LinkDaDiscussao)!, CancellationToken.None);
         await AgendaDasBancasNoBancoDeTeste.GravarLinksAsync(cenario.Contexto, sessaoId, daEntrevista.ParaBytes(), daDiscussao.ParaBytes());
+    }
+
+    /// <summary>Quem pedia sai, e a inscrição passa a ser da pessoa que entra, com o CPF que o token de teste traz.</summary>
+    internal async Task EntrarComoAPessoaAsync(Guid inscricaoId)
+    {
+        EntrarOutraPessoa();
+        await using AsyncServiceScope escopo = Servicos.CreateAsyncScope();
+        CalculadorDoIndiceCegoDoCpf indice = escopo.ServiceProvider.GetRequiredService<CalculadorDoIndiceCegoDoCpf>();
+        InscricaoRecord inscricao = await cenario.Contexto.Inscricoes.SingleAsync(gravada => gravada.Id == inscricaoId);
+        inscricao.CpfIndice = await indice.ComputarAsync(TestAuthHandler.CpfPadrao, CancellationToken.None);
+        (inscricao.EmissorToken, inscricao.ContaId) = (TestAuthHandler.DefaultIssuer, Conta);
+        await cenario.Contexto.SaveChangesAsync();
     }
 
     internal object PedidoDeSessao(Guid convocacaoId, bool porVideoconferencia = false, DateTimeOffset? inicio = null) => new
@@ -200,7 +220,19 @@ internal sealed class AgendaPelaRotaDeTeste(
 
     public ValueTask DisposeAsync() => cenario.DisposeAsync();
 
+    private static void SemRegistroDoTipo(IServiceCollection servicos, string tipo) =>
+        servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<IRegistroOperacionalRestrito>(
+            sp => new RegistroSemUmTipo(sp.GetRequiredService<RegistroDeDecisoesDeTeste>(), tipo)));
+
     private static string NovaConta() => $"pessoa.ficticia.{Guid.NewGuid():N}";
+
+    private sealed class RegistroSemUmTipo(IRegistroOperacionalRestrito registro, string tipo) : IRegistroOperacionalRestrito
+    {
+        public Task RegistrarAsync(IReadOnlyList<RegistroDecisaoAcesso> registros, CancellationToken cancellationToken) =>
+            registros.Any(gravado => gravado.ResourceTipo == tipo)
+                ? throw new RegistroDeAcessoNaoGravadoException(new InvalidOperationException("o registro não pôde ser gravado"))
+                : registro.RegistrarAsync(registros, cancellationToken);
+    }
 
     private sealed class RegistroQueFalha : IRegistroOperacionalRestrito
     {

@@ -133,6 +133,20 @@ internal sealed class CenarioDaAgendaDeTeste
         IncluirParticipantesNaSessaoCommandHandler.Handle(new(Alvo(sessao, precondicao), participantes), Travas(),
             new(new(SobTrava(), Agenda), Chamadas(), Agenda, new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
 
+    internal Task<Result<SessaoDaBancaGravadaDto>> InformarLinksAsync(
+        SessaoAgendada sessao, string? entrevista, string? discussao, PrecondicaoIfMatch? precondicao = null) =>
+        InformarLinksDaSessaoCommandHandler.Handle(new(Alvo(sessao, precondicao), new(entrevista, discussao)), Travas(),
+            new(new(SobTrava(), Agenda), new(Agenda, Verificador, Cifrador), Cifrador, Agenda, new(Unidade)), new AutoriaDoAto(_usuario, Relogio), CancellationToken.None);
+
+    /// <summary>Uma videoconferência em que a sessão já traz os links informados antes.</summary>
+    internal SessaoAgendada NovaSessaoComLinksInformados(string? entrevista, string? discussao)
+    {
+        SessaoAgendada sessao = NovaSessao(Videoconferencia).Sessao;
+        LinksConferidos conferidos = sessao.ConferirLinks(new(entrevista, discussao), new(null, null), Instante).Value!;
+        sessao.InformarLinks(conferidos, Cifrar(entrevista), Cifrar(discussao), Presidencia);
+        return sessao;
+    }
+
     internal ConfiguracaoVigenteDoProcesso Configuracoes() => new(Processos, _codecs);
 
     internal LeituraDasRegrasDaChamada Chamadas(IResolvedorFusoInstitucional? fuso = null) =>
@@ -244,6 +258,8 @@ internal sealed class CenarioDaAgendaDeTeste
         PrepararChamadas();
         Cadastros.ListarParaLeituraAsync(default, default!, default).ReturnsForAnyArgs(new Dictionary<Guid, CadastroNaRevisao>());
         Cadastros.ListarEncerradasAsync(default, default!, default).ReturnsForAnyArgs(new HashSet<Guid>());
+        Cifrador.CifrarAsync(Arg.Any<LinkDaSala>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => Cifrar(chamada.Arg<LinkDaSala>().ParaTexto()));
         PrepararAgenda();
     }
 
