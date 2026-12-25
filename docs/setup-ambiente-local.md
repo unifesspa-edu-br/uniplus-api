@@ -64,7 +64,7 @@ O `docker compose up` já sobe com uma base pronta, restaurada na primeira subid
 e a base de CEP no Geo. Não há passo extra além de `cp .env.example .env`.
 
 - **Processos:** `psm-teste-multicurso-2027` (56 inscrições das personas) e `psm-2027` (Medicina, sem inscrições). A inscrição de `psm-2027` vai de
-  23/12/2026 às 00:00 até 23/01/2027 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 11/12/2026 às 00:00 até 24/12/2026 às 22:46:58, horário de Belém.
+  23/12/2026 às 00:00 até 23/01/2027 às 23:59:59, e a de `psm-teste-multicurso-2027`, de 11/12/2026 às 00:00 até 25/12/2026 às 00:05:11, horário de Belém.
 - **Pessoas:** as 60 personas fictícias do portal, com e-mail `{usuário}-uniplus-dev@unifesspa.edu.br` (os avisos vão só ao Mailpit) e a
   senha de desenvolvimento do `.env.example`. Gestores de acessos: `diogo.souza` e `leandro.viana`; Representantes do controlador:
   `betina.neves` e `caroline.jesus`; Gestor de proteção de dados: `marlene.martins`.
@@ -142,7 +142,7 @@ anterior: quem segue estes passos não precisa de nenhum dado gravado antes.
 
    A «Publicação de documentos da fase» permite publicar os itens que a fase prevê, na unidade responsável por ela. A «Coordenação de processo seletivo» sozinha não permite: ela publica o edital, a retificação e os documentos avulsos.
 
-   «Publicação de chamadas», «Conferência da lista de convocados», «Banca de avaliação», «Classificação das inscrições» e «Análise dos convocados» também são criados, mas a base local não tem concessão deles. A «Banca de avaliação» tem permissão para emitir o parecer sobre as inscrições na homologação das inscrições.
+   «Publicação de chamadas», «Conferência da lista de convocados», «Banca de avaliação», «Classificação das inscrições» e «Análise dos convocados» também são criados, mas a base local não tem concessão deles. A «Banca de avaliação» tem permissão para emitir o parecer sobre as inscrições na homologação das inscrições. A «Análise dos convocados» tem permissão para revelar, um por vez, o CPF completo da pessoa candidata do cadastro que a pessoa pode abrir.
 
 3. **Criar os dois processos de exemplo,** com a persona administradora. No multicurso, informe o período de inscrição com data, hora e fuso de Belém:
    ```bash
