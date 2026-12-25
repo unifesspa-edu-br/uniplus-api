@@ -10,9 +10,13 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// <param name="DadoDeElegibilidadeDoFada">
 /// O código do dado que decide quem recebe o FADA na versão; nulo quando o processo não tem o acréscimo ou não cita o dado.
 /// </param>
+/// <param name="AlgumDocumentoDependeDoVinculo">
+/// Se algum documento dos formulários obrigatórios da fase depende do vínculo ativo de graduação da pessoa.
+/// </param>
 public sealed record FaseNaVersaoVigente(
     ChaveLocal Chave,
     bool OrganizadaEmChamadas,
     Guid VersaoConfiguracaoId,
     IReadOnlyList<OfertaNaVersaoVigente> Ofertas,
-    string? DadoDeElegibilidadeDoFada);
+    string? DadoDeElegibilidadeDoFada,
+    bool AlgumDocumentoDependeDoVinculo);

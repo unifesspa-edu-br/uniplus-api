@@ -89,8 +89,8 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     /// <summary>A primeira versão divulgada do processo; sem versões anteriores, é a que a chamada fixou.</summary>
     internal Guid PrimeiraVersaoId => _versoes[0].Id;
 
-    internal static EnvelopeReidratado EnvelopeDoFormulario() =>
-        FormularioDaInscricaoDeTeste.EnvelopeCom(new FormularioDaInscricaoDeTeste(Formulario, Obrigatorio: true, [Dado], []));
+    internal static EnvelopeReidratado EnvelopeDoFormulario(bool obrigatorio = true) =>
+        FormularioDaInscricaoDeTeste.EnvelopeCom(new FormularioDaInscricaoDeTeste(Formulario, obrigatorio, [Dado], []));
 
     internal Guid InscricaoId => _inscricaoId;
 

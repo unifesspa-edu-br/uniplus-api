@@ -75,9 +75,9 @@ internal sealed class CenarioDaProposta
         ],
         [new VagasDoCurso(Medicina, 40, 38), new VagasDoCurso(Engenharia, 30, 29)]);
 
-    public static FaseNaVersaoVigente FaseLida(Guid versao, bool organizadaEmChamadas = true, string? dadoDoFada = null) =>
+    public static FaseNaVersaoVigente FaseLida(Guid versao, bool organizadaEmChamadas = true, string? dadoDoFada = null, bool dependeDoVinculo = false) =>
         new(Chave, organizadaEmChamadas, versao, [Oferta(Medicina, "MEDICINA_MARABA"), Oferta(Engenharia, "ENGENHARIA_MARABA")],
-            dadoDoFada);
+            dadoDoFada, dependeDoVinculo);
 
     public void NaFase(bool organizadaEmChamadas) =>
         Fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>())
@@ -87,6 +87,11 @@ internal sealed class CenarioDaProposta
     public void ComFada(string dadoDeElegibilidade) =>
         Fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>())
             .Returns(Result<FaseNaVersaoVigente>.Success(FaseLida(Versao, dadoDoFada: dadoDeElegibilidade)));
+
+    /// <summary>A versão do edital pede, na fase, um documento que depende do vínculo ativo de graduação.</summary>
+    public void ComDocumentoQueDependeDoVinculo() =>
+        Fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>())
+            .Returns(Result<FaseNaVersaoVigente>.Success(FaseLida(Versao, dependeDoVinculo: true)));
 
     public void ComReserva(long pessoasPorVaga) =>
         Fases.PessoasDaReservaAsync(Processo, Fase, Agora, 1, 1, Arg.Any<CancellationToken>())

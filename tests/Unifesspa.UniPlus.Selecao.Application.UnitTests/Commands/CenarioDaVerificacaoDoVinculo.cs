@@ -39,9 +39,9 @@ internal sealed class CenarioDaVerificacaoDoVinculo
     internal IConsultaDoVinculoAtivo Consulta { get; } = Substitute.For<IConsultaDoVinculoAtivo>();
 
     /// <summary>A versão da habilitação com um documento exigido só de quem tem vínculo ativo.</summary>
-    internal static EnvelopeReidratado VersaoComDocumentoQueDependeDoVinculo()
+    internal static EnvelopeReidratado VersaoComDocumentoQueDependeDoVinculo(bool formularioObrigatorio = true)
     {
-        EnvelopeReidratado lida = CenarioDoRascunhoDaConvocacao.EnvelopeDoFormulario();
+        EnvelopeReidratado lida = CenarioDoRascunhoDaConvocacao.EnvelopeDoFormulario(formularioObrigatorio);
         return new EnvelopeReidratado(ComDocumento(lida.Configuracao), lida.Dados, lida.HashDocumento, lida.FusoHorario,
             retificacao: null, conformidade: null, lida.DadosDeCatalogo);
     }

@@ -41,10 +41,10 @@ public sealed class ConsultaDoVinculoSemTransacaoTests
         regra.Check(ArquiteturaDaSelecao.Produto);
     }
 
-    [Fact(DisplayName = "Na aplicação, só a verificação pedida pela pessoa convocada chega ao sistema acadêmico")]
+    [Fact(DisplayName = "Na aplicação, só a verificação pedida pela pessoa convocada e a consulta das inscrições chegam ao sistema acadêmico")]
     public void Aplicacao_SoQuemEstaPrevistoChegaAConsulta()
     {
-        SoQuemPodeUsa(typeof(ConsultaAoSistemaAcademico), typeof(ConsultaDoVinculoPorChamada));
+        SoQuemPodeUsa(typeof(ConsultaAoSistemaAcademico), typeof(ConsultaDoVinculoPorChamada), typeof(ConsultaDoVinculoDasInscricoes));
         SoQuemPodeUsa(typeof(ConsultaDoVinculoPorChamada), typeof(VerificacaoDoVinculoNaConvocacao));
         SoQuemPodeUsa(typeof(VerificacaoDoVinculoNaConvocacao), typeof(VerificarVinculoNaConvocacaoCommandHandler));
     }

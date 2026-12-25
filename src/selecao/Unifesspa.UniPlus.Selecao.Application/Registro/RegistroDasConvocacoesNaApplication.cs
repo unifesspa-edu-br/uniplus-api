@@ -34,6 +34,7 @@ public static class RegistroDasConvocacoesNaApplication
         services.AddScoped<ConsultaDoVinculoPorChamada>();
         services.AddScoped<VerificacaoDoVinculoNaConvocacao>();
         services.AddScoped<IVinculoDosConvocados, VinculoDosConvocados>();
+        services.AddScoped<IConsultaDoVinculoDasInscricoes, ConsultaDoVinculoDasInscricoes>();
         return services;
     }
 
