@@ -49,7 +49,7 @@ public sealed class LeituraCanceladaPeloClienteTests(MonolitoPostgresFixture fix
         await using WebApplicationFactory<HostAssemblyMarker> fabrica = CriarFabrica(registros, fim, comando);
         if (kestrel)
         {
-            fabrica.UseKestrel();
+            fabrica.UseKestrel(0);
         }
         using HttpClient cliente = fabrica.CreateClient();
         await ConferirConsultaDeControleAsync(cliente, registros, controle);

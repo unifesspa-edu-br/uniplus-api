@@ -51,7 +51,7 @@ public sealed class LimiteDoCorpoEmPartesNoKestrelTests(MonolitoPostgresFixture 
     {
         await ConcessoesDeTeste.ConcederPermissoesAsync(fixture.Factory.Services, Leandro, PermissaoConfiguracao.CampiManter.Codigo);
         await using MonolitoApiFactory kestrel = new(fixture.ConnectionString, wolverineEnabled: false);
-        kestrel.UseKestrel();
+        kestrel.UseKestrel(0);
         kestrel.StartServer();
         using HttpClient client = kestrel.CreateClient();
         using HttpRequestMessage pedido = new(HttpMethod.Post, new Uri(Rota, UriKind.Relative))
