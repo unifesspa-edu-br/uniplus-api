@@ -125,6 +125,7 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     {
         (Cenario cenario, _) = await ApoioDoConflito.PrepararConflitoAsync(fixture, comEliminacao: true, semSegundaOpcao: true, notaDaSegundaLinha: "200");
         await CompletarEConcederAsync(cenario.Processo, cenario.Inscricoes.Values, PermissaoSelecao.ClassificacaoCalcular);
+        await ConfirmarNoBancoAsync(cenario);
         return cenario;
     }
 
@@ -233,6 +234,9 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
     internal Task<List<CalculoDaClassificacao>> GravadosAsync(Cenario cenario) => NoBancoAsync(db => db.CalculosDaClassificacao.AsNoTracking()
         .Include(static calculo => calculo.Inscricoes).Where(calculo => calculo.ProcessoSeletivoId == cenario.Processo.ProcessoId)
         .OrderBy(static calculo => calculo.NumeroDoCalculo).ToListAsync());
+
+    internal Task<List<EdicaoComparadaNaNota>> EdicoesComparadasAsync(Cenario cenario) => NoBancoAsync(db => db.Set<EdicaoComparadaNaNota>().AsNoTracking()
+        .Include(static edicao => edicao.Eliminacoes).Where(edicao => cenario.Inscricoes.Values.Contains(edicao.InscricaoId)).ToListAsync());
 
     internal Task<int> FaixasEtariasAsync(Cenario cenario) => NoBancoAsync(db => db.RespostasDaInscricao
         .CountAsync(resposta => cenario.Inscricoes.Values.Contains(resposta.InscricaoId) && resposta.DadoCodigo == "FAIXA_ETARIA"));
