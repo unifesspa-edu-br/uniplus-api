@@ -23,11 +23,23 @@ public sealed class ContasPorCpfNoKeycloakTests : IDisposable
     [Fact(DisplayName = "Resposta 200 com um objeto é a conta, com o emissor aceito, o identificador e o nome")]
     public async Task ObterAsync_ObjetoUnico_DevolveAConta()
     {
-        _cenario.Rede.DaConsulta = _ => Resposta(HttpStatusCode.OK, """{ "contaId": "conta-1", "nome": "  Pessoa Exemplo  " }""");
+        _cenario.Rede.DaConsulta = _ => Resposta(HttpStatusCode.OK, """{ "contaId": "conta-1", "nome": "  Pessoa Exemplo  ", "email": " pessoa@instituicao.test " }""");
 
         ContaEncontrada? conta = await _cenario.Consulta.ObterAsync(CpfConsultado, CancellationToken.None);
 
-        conta.Should().Be(new ContaEncontrada(CenarioDaConsultaDeConta.Emissor, "conta-1", "Pessoa Exemplo"));
+        conta.Should().Be(new ContaEncontrada(CenarioDaConsultaDeConta.Emissor, "conta-1", "Pessoa Exemplo", "pessoa@instituicao.test"));
+    }
+
+    [Theory(DisplayName = "A conta sem e-mail, com a chave nula ou em branco, é encontrada sem e-mail")]
+    [InlineData("null")]
+    [InlineData("\"   \"")]
+    public async Task ObterAsync_ContaSemEmail_DevolveEmailNulo(string email)
+    {
+        _cenario.Rede.DaConsulta = _ => Resposta(HttpStatusCode.OK, $$"""{ "contaId": "conta-1", "nome": "Pessoa Exemplo", "email": {{email}} }""");
+
+        ContaEncontrada? conta = await _cenario.Consulta.ObterAsync(CpfConsultado, CancellationToken.None);
+
+        conta.Should().Be(new ContaEncontrada(CenarioDaConsultaDeConta.Emissor, "conta-1", "Pessoa Exemplo", null));
     }
 
     [Fact(DisplayName = "Resposta 404 do Keycloak é conta ausente, desativada ou ambígua, sem consultar o emissor")]
@@ -40,12 +52,13 @@ public sealed class ContasPorCpfNoKeycloakTests : IDisposable
     }
 
     [Theory(DisplayName = "Resposta 200 fora do combinado é falha da consulta, não conta ausente")]
-    [InlineData("""{ "contaId": " ", "nome": "Pessoa Exemplo" }""")]
-    [InlineData("""{ "contaId": "conta-1", "nome": "" }""")]
-    [InlineData("""{ "nome": "Pessoa Exemplo" }""")]
+    [InlineData("""{ "contaId": " ", "nome": "Pessoa Exemplo", "email": null }""")]
+    [InlineData("""{ "contaId": "conta-1", "nome": "", "email": null }""")]
+    [InlineData("""{ "nome": "Pessoa Exemplo", "email": null }""")]
+    [InlineData("""{ "contaId": "conta-1", "nome": "Pessoa Exemplo" }""")]
     [InlineData("null")]
     [InlineData("{ isto não é JSON")]
-    [InlineData("""[{ "contaId": "conta-1", "nome": "Pessoa Exemplo" }]""")]
+    [InlineData("""[{ "contaId": "conta-1", "nome": "Pessoa Exemplo", "email": null }]""")]
     public async Task ObterAsync_RespostaInvalida_LancaFalhaDaConsulta(string corpo)
     {
         _cenario.Rede.DaConsulta = _ => Resposta(HttpStatusCode.OK, corpo);
@@ -84,7 +97,7 @@ public sealed class ContasPorCpfNoKeycloakTests : IDisposable
     [Fact(DisplayName = "Emissor indisponível é falha da consulta")]
     public async Task ObterAsync_EmissorIndisponivel_LancaFalhaDaConsulta()
     {
-        _cenario.Rede.DaConsulta = _ => Resposta(HttpStatusCode.OK, """{ "contaId": "conta-1", "nome": "Pessoa Exemplo" }""");
+        _cenario.Rede.DaConsulta = _ => Resposta(HttpStatusCode.OK, """{ "contaId": "conta-1", "nome": "Pessoa Exemplo", "email": null }""");
         _cenario.EmissorSimulado.ObterAsync(Arg.Any<CancellationToken>()).Returns<string>(_ => throw new InvalidOperationException("sem configuração"));
 
         await ConferirFalhaSemDadoSensivelAsync();
@@ -93,7 +106,7 @@ public sealed class ContasPorCpfNoKeycloakTests : IDisposable
     [Fact(DisplayName = "Servidor de identidade sem responder ao obter o emissor continua sendo falha da consulta de conta")]
     public async Task ObterAsync_EmissorSemResposta_LancaFalhaDaConsulta()
     {
-        _cenario.Rede.DaConsulta = _ => Resposta(HttpStatusCode.OK, """{ "contaId": "conta-1", "nome": "Pessoa Exemplo" }""");
+        _cenario.Rede.DaConsulta = _ => Resposta(HttpStatusCode.OK, """{ "contaId": "conta-1", "nome": "Pessoa Exemplo", "email": null }""");
         _cenario.EmissorSimulado.ObterAsync(Arg.Any<CancellationToken>()).Returns<string>(_ => throw new EmissorDasContasIndisponivelException());
 
         await ConferirFalhaSemDadoSensivelAsync();

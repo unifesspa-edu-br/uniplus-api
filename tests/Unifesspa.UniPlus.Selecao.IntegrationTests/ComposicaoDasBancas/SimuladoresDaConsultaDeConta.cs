@@ -32,7 +32,7 @@ internal sealed class ContasPorCpfSimulado : IContasPorCpf
     private readonly ConcurrentQueue<string> _cpfs = new();
 
     public ContaEncontrada? Conta { get; set; } =
-        new(TestAuthHandler.DefaultIssuer, "conta-procurada-ficticia", "Maria de Souza Ficticia");
+        new(TestAuthHandler.DefaultIssuer, "conta-procurada-ficticia", "Maria de Souza Ficticia", "maria.ficticia@instituicao.test");
 
     public IReadOnlyList<string> CpfsConsultados => [.. _cpfs];
 

@@ -19,7 +19,8 @@ using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 /// </summary>
 /// <remarks>
 /// Contrato esperado da operação do Keycloak: recebe <c>{ "cpf": "&lt;11 dígitos&gt;" }</c>. Só devolve conta habilitada:
-/// responde 200 com um único objeto <c>{ "contaId", "nome" }</c>, ou 404 para conta ausente, desativada ou ambígua (duas
+/// responde 200 com um único objeto <c>{ "contaId", "nome", "email" }</c>, em que a chave <c>email</c> vem sempre, nula
+/// quando a conta não tem, ou 404 para conta ausente, desativada ou ambígua (duas
 /// contas para o mesmo CPF). Qualquer outra resposta, o tempo esgotado ou um JSON fora do formato é falha da consulta.
 /// </remarks>
 internal sealed partial class ContasPorCpfNoKeycloak : IContasPorCpf
@@ -139,7 +140,8 @@ internal sealed partial class ContasPorCpfNoKeycloak : IContasPorCpf
         }
 
         string emissor = await _emissor.ObterAsync(cancellationToken).ConfigureAwait(false);
-        return new ContaEncontrada(emissor, conta.ContaId, conta.Nome.Trim());
+        string? email = string.IsNullOrWhiteSpace(conta.Email) ? null : conta.Email.Trim();
+        return new ContaEncontrada(emissor, conta.ContaId, conta.Nome.Trim(), email);
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "A consulta de conta pelo CPF falhou. Falha={Falha}")]
@@ -162,6 +164,11 @@ internal sealed partial class ContasPorCpfNoKeycloak : IContasPorCpf
 
         [JsonPropertyName("nome")]
         public string? Nome { get; init; }
+
+        // Obrigatória e anulável: a resposta sem a chave é de uma operação que não devolve o e-mail, e não de uma conta sem ele.
+        [JsonRequired]
+        [JsonPropertyName("email")]
+        public string? Email { get; init; }
 
         public override string ToString() => nameof(ContaDoKeycloak);
     }
