@@ -42,7 +42,7 @@ internal sealed class BancasResolvidasDaConfiguracao
     internal BancaResolvida? NoLugar(Guid bancaId, Guid faseId, Guid? etapaId) =>
         Buscar(bancaId) is { } banca && banca.FaseId == faseId && banca.EtapaId == etapaId ? banca : null;
 
-    /// <summary>As outras bancas que fazem a mesma análise que a informada; vazio quando a configuração não tem a banca.</summary>
+    /// <summary>As outras bancas paralelas à informada; vazio quando a configuração não tem a banca.</summary>
     internal IReadOnlyList<Guid> ParalelasA(Guid bancaId) => Buscar(bancaId) is { } banca
         ? [.. _bancas.Values.Where(outra => AtuacaoEmBancaParalela.EhParalela(banca, outra)).Select(static outra => outra.BancaId)]
         : [];

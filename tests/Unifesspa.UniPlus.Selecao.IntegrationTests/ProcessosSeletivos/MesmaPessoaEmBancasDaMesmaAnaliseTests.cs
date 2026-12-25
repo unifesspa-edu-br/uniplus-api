@@ -6,15 +6,17 @@ using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Infrastructure.Core.Persistence.Interceptors;
 using Unifesspa.UniPlus.Monolito.Persistencia;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
+using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.CenarioDeBancasDaMesmaAnalise;
 
-/// <summary>A mesma pessoa em duas bancas da mesma análise, com gravações simultâneas e com muitas bancas.</summary>
+/// <summary>A mesma pessoa em duas bancas paralelas, com gravações simultâneas e com muitas bancas.</summary>
 public sealed class MesmaPessoaEmBancasDaMesmaAnaliseTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
     private const int Repeticoes = 10;
@@ -68,6 +70,24 @@ public sealed class MesmaPessoaEmBancasDaMesmaAnaliseTests(ProcessoSeletivoDbFix
         }
     }
 
+    [Theory(DisplayName = "Ao mudar ao mesmo tempo os horários de paralelas de análises diferentes, a segunda espera e confere o gravado")]
+    [InlineData(12, CadastroDaBancaErrorCodes.IntegranteComHorarioCoincidente)]
+    [InlineData(15, null)]
+    public async Task MudarPeriodos_ParalelasDeAnalisesDiferentes_ASegundaEsperaAPrimeira(int inicioDaSegunda, string? recusa)
+    {
+        await using CenarioDeBancasDaMesmaAnalise cenario = await CenarioDeBancasDaMesmaAnalise.CriarComDuasEntrevistasAsync(fixture);
+        VinculosDaBanca queImporta = await cenario.EntrevistaQueImportaAsync();
+        (await cenario.BancasQueIdentificamAsAnalisesAsync()).Should().Contain([cenario.DoEdital.BancaId, queImporta.BancaId]);
+        await DarHorarioEAPessoaAsync(cenario, queImporta);
+
+        IReadOnlyList<string> daSegunda = await MudarAsDuasAsync(cenario, queImporta, Horas(inicioDaSegunda, inicioDaSegunda + 4));
+
+        string[] esperadas = recusa is null ? [] : [recusa];
+        daSegunda.Should().Equal(esperadas);
+        (await InicioGravadoAsync(cenario, cenario.DoEdital)).Should().Be(Dia.AddHours(10));
+        (await InicioGravadoAsync(cenario, queImporta)).Should().Be(Dia.AddHours(recusa is null ? inicioDaSegunda : 14));
+    }
+
     [Theory(DisplayName = "Quem atua em outra banca da análise no mesmo horário é recusado enquanto ela está aberta e aceito depois que ela encerra")]
     [InlineData(false)]
     [InlineData(true)]
@@ -91,6 +111,38 @@ public sealed class MesmaPessoaEmBancasDaMesmaAnaliseTests(ProcessoSeletivoDbFix
         int comQuarenta = await ComandosDaConfirmacaoAsync(outrasBancas: 40);
 
         comQuarenta.Should().Be(comUma);
+    }
+
+    private static async Task DarHorarioEAPessoaAsync(CenarioDeBancasDaMesmaAnalise cenario, VinculosDaBanca queImporta)
+    {
+        await cenario.DarHorarioABancaDoEditalAsync(Horas(8, 12));
+        await cenario.DarHorarioAsync(queImporta, Horas(14, 18));
+        await cenario.DesignarAPessoaAsync(cenario.DoEdital);
+        await cenario.DesignarAPessoaAsync(queImporta);
+    }
+
+    // A primeira muda a banca do edital para 10h-14h e só confirma depois de a segunda já esperar o bloqueio dela.
+    private async Task<IReadOnlyList<string>> MudarAsDuasAsync(
+        CenarioDeBancasDaMesmaAnalise cenario, VinculosDaBanca daSegunda, PeriodoDeTrabalhoInformado periodoDaSegunda)
+    {
+        await using TransacaoQueRetemBloqueios primeira = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        await using TransacaoQueRetemBloqueios segunda = await TransacaoQueRetemBloqueios.IniciarAsync(fixture);
+        (IVerificadorDeAcesso acesso, _, _, _) = ApoioDoBloqueioDaBanca.Colaboradores(primeira, cenario.DoEdital);
+        (await cenario.AlterarPeriodosAsync(primeira, cenario.DoEdital, acesso, Horas(10, 14))).IsSuccess.Should().BeTrue();
+
+        Task<IReadOnlyList<string>> mudancaDaSegunda = cenario.MudarPeriodosAsync(segunda, daSegunda, acesso, periodoDaSegunda);
+        await ApoioDoBloqueioDaBanca.AguardarBloqueioAsync(
+            fixture.ConnectionString, segunda.Contexto, pidBloqueador: ApoioDoBloqueioDaBanca.PidDoBackend(primeira.Contexto));
+        await primeira.ConfirmarAsync();
+        return await mudancaDaSegunda;
+    }
+
+    private async Task<DateTimeOffset> InicioGravadoAsync(CenarioDeBancasDaMesmaAnalise cenario, VinculosDaBanca banca)
+    {
+        await using UniPlusDbContext contexto = fixture.CreateDbContext();
+        CadastroNaRevisao lido = (await new CadastroDaBancaRepository(contexto)
+            .ListarParaLeituraAsync(cenario.Processo.ProcessoId, [banca.BancaId], default))[banca.BancaId];
+        return lido.Cadastro.PeriodosDeTrabalho.Single().IniciaEm;
     }
 
     private async Task<IReadOnlyList<string>> ConfirmarADoEditalAsync(CenarioDeBancasDaMesmaAnalise cenario)

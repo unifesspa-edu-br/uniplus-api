@@ -29,7 +29,7 @@ public sealed class ComposicaoDaBancaSobTrava(IVerificadorDeAcesso verificador, 
     internal Task<Result<ComposicaoDaBanca>> AbrirDesignacoesAsync(BancaNoLugar banca, DomainError naoEncontrado, CancellationToken cancellationToken) =>
         AbrirAsync(banca, naoEncontrado, () => ObterDesignacoesAsync(banca, cancellationToken), cancellationToken);
 
-    /// <summary>Abre a composição com todas as bancas da análise bloqueadas, para conferir o que as mesmas pessoas fazem nas outras.</summary>
+    /// <summary>Abre a composição com a banca e as paralelas a ela bloqueadas, para conferir o que as mesmas pessoas fazem nas outras.</summary>
     /// <param name="naoEncontrado">A recusa de quem não tem a permissão ou informa uma banca que não está no lugar.</param>
     internal Task<Result<ComposicaoDaBanca>> AbrirDesignacoesComAsParalelasAsync(
         BancaNoLugar banca, DomainError naoEncontrado, CancellationToken cancellationToken) =>

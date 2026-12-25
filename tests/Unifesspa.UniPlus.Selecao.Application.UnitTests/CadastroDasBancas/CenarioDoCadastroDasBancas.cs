@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Commands.CadastroDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services;
@@ -32,24 +33,29 @@ internal sealed class CenarioDoCadastroDasBancas
 
     /// <param name="organizadaEmChamadas">Se a fase é organizada em chamadas.</param>
     /// <param name="unidadeDaEtapa">A unidade que cuida das bancas da etapa; nula deixa a da fase.</param>
+    /// <param name="periodoDaFase">O período da fase no cronograma; nulo quando ela não o declara.</param>
+    /// <param name="bancasAMais">As bancas que o teste acrescenta às do cenário.</param>
     internal CenarioDoCadastroDasBancas(bool organizadaEmChamadas = true, UnidadeResponsavelSnapshot? unidadeDaEtapa = null,
-        (DateTimeOffset Inicio, DateTimeOffset Fim)? periodoDaFase = null)
+        (DateTimeOffset Inicio, DateTimeOffset Fim)? periodoDaFase = null, Action<ConfiguracaoComBancasDeTeste>? bancasAMais = null)
     {
-        _bancas = new ConfiguracaoComBancasDeTeste(organizadaEmChamadas)
-            .ComBancaNaFase("documental", TipoDeBanca.AnaliseDocumental, Modalidades)
-            .ComBancaNaFase("documental_2", TipoDeBanca.AnaliseDocumental, Modalidades)
-            .ComBancaNaFase("inep", TipoDeBanca.ImportacaoDasNotasDoInep, null)
-            .ComEtapa(1, TipoDeBanca.Heteroidentificacao, Modalidades, ["hetero"])
-            .ComSessao("hetero")
-            .ComPeriodoDaFase(periodoDaFase?.Inicio, periodoDaFase?.Fim);
+        _bancas = BancasFixas(organizadaEmChamadas).ComPeriodoDaFase(periodoDaFase?.Inicio, periodoDaFase?.Fim);
         if (unidadeDaEtapa is not null) _bancas.ComUnidadeDasBancas("hetero", unidadeDaEtapa);
+        bancasAMais?.Invoke(_bancas);
         Processo = new(_bancas);
         Processo.Composicoes.TravarParaEncaminharAsync(default, default!, default)
             .ReturnsForAnyArgs(chamada => TravarAsync(chamada.Arg<IReadOnlyCollection<Guid>>()));
         Atuacoes = new(Processo.Roteiro);
         Acesso = new(Processo.Acesso, Processo.Fases, Processo.Processos, Processo.Analises);
-        SobTrava = new(Processo.Composicoes, Processo.Cadastros);
+        SobTrava = new(new BloqueioDasBancasParalelas(Leitura(), Processo.Composicoes), Processo.Composicoes, Processo.Cadastros);
     }
+
+    private static ConfiguracaoComBancasDeTeste BancasFixas(bool organizadaEmChamadas) =>
+        new ConfiguracaoComBancasDeTeste(organizadaEmChamadas)
+            .ComBancaNaFase("documental", TipoDeBanca.AnaliseDocumental, Modalidades)
+            .ComBancaNaFase("documental_2", TipoDeBanca.AnaliseDocumental, Modalidades)
+            .ComBancaNaFase("inep", TipoDeBanca.ImportacaoDasNotasDoInep, null)
+            .ComEtapa(1, TipoDeBanca.Heteroidentificacao, Modalidades, ["hetero"])
+            .ComSessao("hetero");
 
     internal static DadosDoCadastroDaBanca Validos => new("Banca A", "Bloco 1", [Periodo(1)]);
 
@@ -84,6 +90,8 @@ internal sealed class CenarioDoCadastroDasBancas
 
     internal Guid Etapa => _bancas.EtapaDa("hetero");
 
+    internal Guid DaFase(string chave) => _bancas.DaFase(chave);
+
     private AcessoAoCadastroDasBancas Acesso { get; }
 
     private CadastroDaBancaSobTrava SobTrava { get; }
@@ -108,8 +116,7 @@ internal sealed class CenarioDoCadastroDasBancas
     }
 
     internal Task<Result<RevisaoDoRegistro>> Alterar(Guid banca, DadosDoCadastroDaBanca dados, PrecondicaoIfMatch lida, Guid? etapa = null) =>
-        new AlterarCadastroDaBancaCommandHandler(Acesso, SobTrava, Processo.Cadastros,
-                new(Processo.Processos, Processo.Codecs, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), Atuacoes, Processo.Cadastros),
+        new AlterarCadastroDaBancaCommandHandler(Acesso, SobTrava, Processo.Cadastros, Leitura(),
                 new ResolvedorFusoDeTeste(), CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
             .Handle(new(NoLugar(banca, etapa), dados, lida), CancellationToken.None);
 
@@ -149,6 +156,9 @@ internal sealed class CenarioDoCadastroDasBancas
     private static string[] Recusas(IEnumerable<FieldError> erros) =>
         [.. erros.Select(static erro => erro.Field is null ? erro.Error.Code : $"{erro.Field}: {erro.Error.Code}")];
 
+    private LeituraDaDesignacao Leitura() =>
+        new(Processo.Processos, Processo.Codecs, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), Atuacoes, Processo.Cadastros);
+
     private async Task TravarAsync(IReadOnlyCollection<Guid> bancas)
     {
         if (DuranteAEspera is { } outraOperacao)
@@ -158,7 +168,7 @@ internal sealed class CenarioDoCadastroDasBancas
         }
 
         Travadas = bancas;
-        Processo.Roteiro.Add(bancas.Count > 1 ? "trava as bancas da análise" : bancas.Single() == Documental ? "trava a primeira banca" : "trava a banca");
+        Processo.Roteiro.Add(bancas.Count > 1 ? "trava as bancas paralelas" : bancas.Single() == Documental ? "trava a primeira banca" : "trava a banca");
     }
 
     private BancaNoLugar NoLugar(Guid banca, Guid? etapa) => new(Processo.ProcessoId, Processo.FaseId, etapa, banca);
