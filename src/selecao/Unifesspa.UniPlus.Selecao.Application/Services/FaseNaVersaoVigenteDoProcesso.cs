@@ -20,11 +20,11 @@ internal sealed class FaseNaVersaoVigenteDoProcesso(
     public async Task<Result<FaseNaVersaoVigente>> LerAsync(
         Guid processoSeletivoId, Guid faseId, DateTimeOffset instante, CancellationToken cancellationToken = default)
     {
-        Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)> lida = await LerFaseAsync(processoSeletivoId, faseId, instante, cancellationToken)
-            .ConfigureAwait(false);
+        Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)> lida = await configuracaoVigente
+            .LerFaseAsync(processoSeletivoId, faseId, instante, cancellationToken).ConfigureAwait(false);
         if (lida.IsFailure)
         {
-            return Result<FaseNaVersaoVigente>.Failure(lida.Error!);
+            return Result<FaseNaVersaoVigente>.ValidationFailure(lida.Errors);
         }
 
         (ConfiguracaoVigente vigente, FaseCronograma fase) = lida.Value;
@@ -41,10 +41,10 @@ internal sealed class FaseNaVersaoVigenteDoProcesso(
         DateTimeOffset fimDoEnvio,
         CancellationToken cancellationToken = default)
     {
-        Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)> lida = await LerFaseAsync(processoSeletivoId, faseId, publicacao, cancellationToken)
-            .ConfigureAwait(false);
+        Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)> lida = await configuracaoVigente
+            .LerFaseAsync(processoSeletivoId, faseId, publicacao, cancellationToken).ConfigureAwait(false);
         return lida.IsFailure
-            ? Result<IReadOnlyList<FormularioSemPrazoDeEnvio>>.Failure(lida.Error!)
+            ? Result<IReadOnlyList<FormularioSemPrazoDeEnvio>>.ValidationFailure(lida.Errors)
             : Result<IReadOnlyList<FormularioSemPrazoDeEnvio>>.Success(SemPrazo(
                 lida.Value.Vigente.Configuracao, faseId, new JanelaDeTempo(inicioDoEnvio, fimDoEnvio), publicacao));
     }
@@ -59,11 +59,11 @@ internal sealed class FaseNaVersaoVigenteDoProcesso(
     {
         NumeroDaChamada chamada = NumeroDaChamada.Criar(numeroDaChamada).Value
             ?? throw new ArgumentOutOfRangeException(nameof(numeroDaChamada), "O número da chamada começa em 1.");
-        Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)> lida = await LerFaseAsync(processoSeletivoId, faseId, instante, cancellationToken)
-            .ConfigureAwait(false);
+        Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)> lida = await configuracaoVigente
+            .LerFaseAsync(processoSeletivoId, faseId, instante, cancellationToken).ConfigureAwait(false);
 
         return lida.IsFailure
-            ? Result<long>.Failure(lida.Error!)
+            ? Result<long>.ValidationFailure(lida.Errors)
             : Result<long>.Success(lida.Value.Vigente.Configuracao.CadastroDeReserva.PessoasDaReservaConvocadas(chamada, vagas));
     }
 
@@ -79,20 +79,4 @@ internal sealed class FaseNaVersaoVigenteDoProcesso(
             distribuicao.OfertaCursoOrigemId,
             distribuicao.OfertaCurso!,
             [.. distribuicao.Modalidades.Select(static modalidade => new ModalidadeNaOferta(modalidade.Codigo, modalidade.Nome))]))];
-
-    private async Task<Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)>> LerFaseAsync(
-        Guid processoSeletivoId, Guid faseId, DateTimeOffset instante, CancellationToken cancellationToken)
-    {
-        Result<ConfiguracaoVigente> vigente = await configuracaoVigente.LerAsync(processoSeletivoId, instante, cancellationToken)
-            .ConfigureAwait(false);
-        if (vigente.IsFailure)
-        {
-            return Result<(ConfiguracaoVigente, FaseCronograma)>.Failure(vigente.Error!);
-        }
-
-        FaseCronograma? fase = vigente.Value!.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(item => item.Id == faseId);
-        return fase is null
-            ? Result<(ConfiguracaoVigente, FaseCronograma)>.Failure(AcessoAoProcesso.NaoEncontrado())
-            : Result<(ConfiguracaoVigente, FaseCronograma)>.Success((vigente.Value!, fase));
-    }
 }
