@@ -66,11 +66,12 @@ public sealed class DadosDasPessoasNaAnalise(INumerosDasInscricoes numeros, IIde
             ? RespostaDeCampo.Codigos(resposta) ?? []
             : [];
 
-    private static IReadOnlyDictionary<string, string> Rotulos(ConfiguracaoVigente versao) =>
+    /// <summary>O nome de cada tipo de deficiência na versão do edital: o rótulo que ele declara ou, sem ele, o do catálogo.</summary>
+    internal static IReadOnlyDictionary<string, string> Rotulos(ConfiguracaoVigente versao) =>
         DadosDaVersao.De(versao.Lida).Coletados.TryGetValue(AtendimentoEspecializado.DadoTipoDeficiencia, out DadoDoProcesso? dado)
             ? dado.Opcoes
             : new Dictionary<string, string>(StringComparer.Ordinal);
 
-    private static IReadOnlyList<TipoDeDeficienciaNaAnaliseDto> Nomear(IReadOnlyList<string> codigos, IReadOnlyDictionary<string, string> rotulos) =>
+    internal static IReadOnlyList<TipoDeDeficienciaNaAnaliseDto> Nomear(IEnumerable<string> codigos, IReadOnlyDictionary<string, string> rotulos) =>
         [.. codigos.Select(codigo => new TipoDeDeficienciaNaAnaliseDto(codigo, rotulos.GetValueOrDefault(codigo, codigo)))];
 }

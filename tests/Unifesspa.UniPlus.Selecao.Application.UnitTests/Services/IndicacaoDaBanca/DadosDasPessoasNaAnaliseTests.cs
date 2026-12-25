@@ -48,6 +48,23 @@ public sealed class DadosDasPessoasNaAnaliseTests
         resumo.TiposDeDeficiencia!.Select(static tipo => tipo.Codigo).Should().Equal("FISICA", "VISUAL");
     }
 
+    [Fact(DisplayName = "O tipo de deficiência tem o rótulo que o edital declara, igual na linha da pessoa e nas opções do filtro")]
+    public async Task Listar_EditalComRotuloProprio_UsaOMesmoNomeNaLinhaENoFiltro()
+    {
+        const string rotulo = "Deficiência visual, inclusive visão monocular";
+        _cenario.Dados.RotulosDeclarados.Add(OpcaoDoDado.Criar(AtendimentoEspecializado.DadoTipoDeficiencia, "VISUAL", rotulo, 1).Value!);
+        BancaDaEtapa banca = Analise(TipoDeBanca.AvaliacaoBiopsicossocial);
+        ConvocacaoView informou = _cenario.QueEnviou(Ppi);
+        _cenario.ComDeficiencia(informou, "VISUAL");
+
+        PaginaDeConvocacoesDaAnalise pagina = (await _cenario.ListarAsync(banca.Id)).Value!;
+        ResumoDasConvocacoesDaAnaliseDto resumo = (await _cenario.ResumirAsync(banca.Id)).Value!;
+
+        TipoDeDeficienciaNaAnaliseDto visual = new("VISUAL", rotulo);
+        Deficiencias(pagina, informou).Should().Equal(visual);
+        resumo.TiposDeDeficiencia.Should().Equal(new TipoDeDeficienciaNaAnaliseDto("FISICA", "FISICA"), visual);
+    }
+
     [Fact(DisplayName = "Fora da biopsicossocial a deficiência não é lida")]
     public async Task Listar_OutraAnalise_NaoLeDeficiencia()
     {
