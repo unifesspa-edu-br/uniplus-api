@@ -14,10 +14,10 @@ public sealed class VotacaoNaListaDeCadastrosTests
     {
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
         caso.Cenario.Listar(caso.Cadastro);
-        (await caso.Cenario.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+        (await caso.Cenario.Atos.VotarAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
 
         VotacaoNaListaDto daIntegrante = await DaListaAsync(caso);
-        caso.Cenario.AtuarComo(caso.Cenario.Vice);
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Vice);
         VotacaoNaListaDto daVice = await DaListaAsync(caso);
 
         (daIntegrante.Situacao.Codigo, daIntegrante.Faltam, daIntegrante.EuVotei).Should().Be(("ABERTA", 1, true));
