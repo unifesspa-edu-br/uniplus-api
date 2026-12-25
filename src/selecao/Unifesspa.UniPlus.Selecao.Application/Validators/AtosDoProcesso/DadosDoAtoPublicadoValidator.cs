@@ -30,7 +30,7 @@ public abstract class DadosDoAtoPublicadoValidator<TComando> : AbstractValidator
 
         RuleFor(x => x.Numero)
             .MaximumLength(AtoDoProcesso.NumeroMaxLength)
-            .WithMessage($"Número do ato deve ter no máximo {AtoDoProcesso.NumeroMaxLength} caracteres.");
+            .WithMessage(MensagensDosDadosDoAto.NumeroAcimaDoLimite);
     }
 
     private void RegrasDoAto()
@@ -38,13 +38,13 @@ public abstract class DadosDoAtoPublicadoValidator<TComando> : AbstractValidator
         // A data ausente é recusada na preparação, com o código de campo obrigatório; aqui, só a data zero informada.
         RuleFor(x => x.DataDoAto)
             .NotEqual(default(DateOnly))
-            .WithMessage("Data do ato declarada pelo documento é inválida.");
+            .WithMessage(MensagensDosDadosDoAto.DataInvalida);
 
         // O assinante ausente ou em branco é recusado pela forma do pedido, com o código de campo obrigatório; o limite só vale para texto com conteúdo.
         RuleFor(x => x.Assinante)
             .MaximumLength(AtoDoProcesso.AssinanteMaxLength)
             .When(static x => !string.IsNullOrWhiteSpace(x.Assinante))
-            .WithMessage($"Assinante deve ter no máximo {AtoDoProcesso.AssinanteMaxLength} caracteres.");
+            .WithMessage(MensagensDosDadosDoAto.AssinanteAcimaDoLimite);
     }
 
     private void RegrasDosDocumentos() =>

@@ -38,6 +38,9 @@ internal static class ProjecaoDosProdutosPrevistos
     /// <summary>Por que o resultado de uma fase organizada em chamadas não se publica pelo processo inteiro.</summary>
     internal const string MensagemDoResultadoSemChamada = "O resultado de uma fase organizada em chamadas é publicado para cada chamada, e esta publicação não indica a chamada a que ele se refere.";
 
+    /// <summary>Por que a convocação de uma fase em chamadas não se publica sozinha.</summary>
+    internal const string MensagemDoItemPublicadoComAChamada = "O ato de convocação desta fase é publicado junto com a chamada. Publique a chamada e informe nela os dados do ato.";
+
     /// <param name="Id">O <c>Id</c> do produto na versão lida; muda entre versões e só serve dentro dela.</param>
     /// <param name="AtoCodigo">O tipo de ato do item.</param>
     /// <param name="Papel">O papel do item no ciclo recursal.</param>
@@ -229,18 +232,34 @@ internal static class ProjecaoDosProdutosPrevistos
             return new(ImpedimentoDoProduto.JaPublicado, MensagemDoItemJaPublicado);
         }
 
-        return EhResultadoPorChamada(produto, configuracaoPublicada)
-            ? new(ImpedimentoDoProduto.ChamadaNaoIndicada, MensagemDoResultadoSemChamada)
-            : ImpedimentoDoDefinitivo(produto, configuracaoPublicada, ciclos);
+        return ImpedimentoDaFaseEmChamadas(produto, configuracaoPublicada)
+            ?? ImpedimentoDoDefinitivo(produto, configuracaoPublicada, ciclos);
     }
 
     private static ImpedimentoDoProdutoDto? ImpedimentoDoDefinitivo(
         Declarado produto, ConfiguracaoPublicada configuracaoPublicada, CiclosDosItensDoEdital ciclos) =>
         produto.Papel == PapelDaPublicacaoPrevista.Definitivo ? ImpedimentoDoPreliminar(produto, configuracaoPublicada, ciclos) : null;
 
-    /// <summary>Se o item é resultado de uma fase organizada em chamadas; o item de uma etapa segue a fase que a contém.</summary>
-    private static bool EhResultadoPorChamada(Declarado produto, ConfiguracaoPublicada configuracaoPublicada) =>
-        produto.Papel is not null && FaseDoItem(produto, configuracaoPublicada) is { OrganizadaEmChamadas: true };
+    /// <summary>
+    /// Na fase organizada em chamadas, o resultado sai para cada chamada, e a convocação, junto com a chamada. O resultado de
+    /// uma etapa segue a fase que a contém; a convocação é só a que a própria fase declara.
+    /// </summary>
+    private static ImpedimentoDoProdutoDto? ImpedimentoDaFaseEmChamadas(Declarado produto, ConfiguracaoPublicada configuracaoPublicada)
+    {
+        if (FaseDoItem(produto, configuracaoPublicada) is not { OrganizadaEmChamadas: true } fase)
+        {
+            return null;
+        }
+
+        if (produto.Papel is not null)
+        {
+            return new(ImpedimentoDoProduto.ChamadaNaoIndicada, MensagemDoResultadoSemChamada);
+        }
+
+        return ItensDaConvocacao.DeclaradosPor(fase).Any(item => item.Id == produto.Id)
+            ? new(ImpedimentoDoProduto.PublicadoComAChamada, MensagemDoItemPublicadoComAChamada)
+            : null;
+    }
 
     /// <summary>A fase do item na versão lida: a que o declara ou, no item de etapa, a que contém a etapa.</summary>
     internal static FaseCronograma? FaseDoItem(Declarado produto, ConfiguracaoPublicada configuracaoPublicada)

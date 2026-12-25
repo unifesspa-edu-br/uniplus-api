@@ -9,7 +9,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 /// <summary>
 /// A fase do catálogo que acompanha, no cronograma do processo publicável, a fase de resultado final que o semeador já põe: sem
-/// produto, com período no edital e a unidade responsável de teste, como a fase de um edital que só tem datas.
+/// produto, salvo os informados, com período no edital e a unidade responsável de teste, como a fase de um edital que só tem datas.
 /// </summary>
 internal static class FaseDoCronogramaPublicavelDeTeste
 {
@@ -20,11 +20,12 @@ internal static class FaseDoCronogramaPublicavelDeTeste
             coletaSolicitacaoIsencao: false).ComChamadas(false);
 
     internal static FaseCronograma Criar(
-        OrigemDoTipoDeFase origem, int ordem, DateTimeOffset inicio, DateTimeOffset fim, bool noMesmoMomentoDaAnterior = false) =>
+        OrigemDoTipoDeFase origem, int ordem, DateTimeOffset inicio, DateTimeOffset fim, bool noMesmoMomentoDaAnterior = false,
+        IReadOnlyList<ProdutoDaFase>? produtos = null) =>
         FaseCronograma.Criar(FormacaoDeChaveLocal.Formar("fase", origem.Codigo, new ChavesEmUso()),
             origem,
             new DecisoesDeCronogramaDaFase(ordem, inicio, fim, UnidadeResponsavel: UnidadesDeTeste.Ceps) { NoMesmoMomentoDaAnterior = noMesmoMomentoDaAnterior },
-            new PublicacoesDaFase(Produtos: [], RegraRecurso: null),
+            new PublicacoesDaFase(Produtos: [.. produtos ?? []], RegraRecurso: null),
             bancasRequeridas: []).Value!;
 
     /// <summary>A fase com período de dez dias no mês de 2026 informado.</summary>

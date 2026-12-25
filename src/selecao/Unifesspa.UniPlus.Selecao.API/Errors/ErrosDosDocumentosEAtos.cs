@@ -22,6 +22,7 @@ internal static class ErrosDosDocumentosEAtos
         .. DosDocumentosDoAto(),
         .. DoAtoCorrigido(),
         .. DaPublicacaoDoItemDoEdital(),
+        .. DoAtoDaChamada(),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoEnvioDoDocumentoAPublicar() =>
@@ -112,6 +113,14 @@ internal static class ErrosDosDocumentosEAtos
         new(AtoDoProcessoErrorCodes.AtoCorrigidoObrigatorio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.ato_corrigido_obrigatorio", "Informe o ato corrigido: o motivo da correção só existe junto dele")),
         new(AtoDoProcessoErrorCodes.AtoCorrigidoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.ato_corrigido_invalido", "O ato corrigido informado é inválido")),
         new(AtoDoProcessoErrorCodes.MotivoDaCorrecaoObrigatorio, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.motivo_da_correcao_obrigatorio", "O motivo da correção é obrigatório quando o ato corrige outro")),
+    ];
+
+    private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DoAtoDaChamada() =>
+    [
+        // Ato de convocação publicado com a chamada (UNI-REQ-0381).
+        new(AtoDoProcessoErrorCodes.PublicadoComAChamada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.publicado_com_a_chamada", "O ato de convocação é publicado junto com a chamada")),
+        new(AtoDoProcessoErrorCodes.ConvocacaoNaoDeclarada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.convocacao_nao_declarada", "O edital não prevê o ato de convocação na fase")),
+        new(AtoDoProcessoErrorCodes.ConvocacaoDeclaradaMaisDeUmaVez, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.ato_do_processo.convocacao_declarada_mais_de_uma_vez", "O edital prevê mais de um ato de convocação na fase")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaPublicacaoDoItemDoEdital() =>

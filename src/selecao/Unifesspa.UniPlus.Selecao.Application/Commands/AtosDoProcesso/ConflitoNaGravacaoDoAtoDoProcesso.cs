@@ -34,6 +34,10 @@ internal static class ConflitoNaGravacaoDoAtoDoProcesso
         };
     }
 
+    /// <summary>O conflito do ato de uma chamada, que é sempre a publicação original de um item com contexto.</summary>
+    public static DomainError? TraduzirDaChamada(string? constraint) =>
+        constraint == ConstraintDaPublicacaoComContextoUnica ? ProdutoJaPublicado() : null;
+
     private static DomainError ProdutoJaPublicado() => new(
         AtoDoProcessoErrorCodes.ProdutoJaPublicado,
         ProjecaoDosProdutosPrevistos.MensagemDoItemJaPublicado);
