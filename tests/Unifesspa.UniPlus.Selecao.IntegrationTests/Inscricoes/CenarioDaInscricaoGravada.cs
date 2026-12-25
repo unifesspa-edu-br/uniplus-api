@@ -66,7 +66,7 @@ internal sealed class CenarioDaInscricaoGravada
             ["COMPOSICAO_FAMILIAR"] = new HashSet<string>(StringComparer.Ordinal) { "RG_NUMERO", "PARENTESCO_MEMBRO_FAMILIA" },
         },
         new HashSet<Guid> { OfertaDoProcesso },
-        new Dictionary<TermoNoFormulario, TermoAdmitido>() { [FormularioDeTeste.TermoDaInscricao("TERMO_VERACIDADE")] = new(VersaoDoTermoVeracidade, "sha256-abc") }, FormulariosDoProcessoDeTeste.Produtores(DefinicoesDasRespostas.Keys.Concat(["FAIXA_ETARIA", "UF_RESIDENCIA", "MODALIDADE", "MODALIDADE_SEGUNDA_OPCAO"]), ["COMPOSICAO_FAMILIAR"]));
+        new Dictionary<TermoNoFormulario, TermoAdmitido>() { [FormularioDeTeste.TermoDaInscricao("TERMO_VERACIDADE")] = new(VersaoDoTermoVeracidade, "sha256-abc", "Termo de teste") }, FormulariosDoProcessoDeTeste.Produtores(DefinicoesDasRespostas.Keys.Concat(["FAIXA_ETARIA", "UF_RESIDENCIA", "MODALIDADE", "MODALIDADE_SEGUNDA_OPCAO"]), ["COMPOSICAO_FAMILIAR"]));
 
     internal static readonly Dictionary<string, DefinicaoDaResposta> DefinicoesDosDerivados = new(StringComparer.Ordinal)
     {

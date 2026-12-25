@@ -89,7 +89,7 @@ public sealed class RecusasDosTermosDoEnvioTests
     private static IReadOnlyList<FieldError> RecusasDoEnvio(string[] termosObrigatorios, params AceiteDeTermo[] aceites)
     {
         Dictionary<TermoNoFormulario, TermoAdmitido> exigidos = termosObrigatorios.ToDictionary(
-            static codigo => new TermoNoFormulario(FormularioDeTeste.CodigoDaInscricao, codigo), static _ => new TermoAdmitido(VersaoFixada, HashFixado));
+            static codigo => new TermoNoFormulario(FormularioDeTeste.CodigoDaInscricao, codigo), static _ => new TermoAdmitido(VersaoFixada, HashFixado, "Termo de teste"));
         AvaliacaoFormulario avaliacao = AvaliacaoCom(
             new Dictionary<string, DadoResolvido>(StringComparer.Ordinal),
             termos: [.. termosObrigatorios.Select(static codigo =>
