@@ -280,3 +280,9 @@ A regra nova é copiada do catálogo para a configuração, como na publicação
 ## Emenda 18 (2026-12-24) — mudança da unidade das bancas da etapa
 
 **Decisão.** A retificação pode incluir, trocar ou retirar a unidade que cuida das bancas de uma etapa cuja fase não começou, mesmo com bancas e encaminhamentos gravados. Na fase iniciada ou concluída, a mudança é recusada com os códigos já existentes, junto com as demais recusas que não dependem dela.
+
+## Emenda 19 (2026-12-24) — banca cadastrada pela unidade na retificação
+
+**Decisão.** A retificação não retira nem renumera banca cadastrada.
+
+**Referências.** [ADR-0199](0199-a-unidade-cadastra-as-bancas-de-cada-analise.md).
