@@ -1,7 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.VotacaoNasBancas;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
-using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
@@ -21,7 +20,7 @@ internal static class ParticipacaoNaConsultaDaVotacao
         bool conduz = consultada.Avaliacao.Leitor.Conduz;
         return new()
         {
-            MeuVoto = participacao.MeuVoto is { } voto ? Meu(voto) : null,
+            MeuVoto = participacao.MeuVoto is { } voto ? Meu(voto, consultada.MinhasMarcacoes) : null,
             PodeVotar = consultada.Avalia && participacao.PodeVotar,
             ImpedimentosDoVoto = Impedimentos(consultada.Avalia, participacao.ImpedimentosDoVoto),
             Conduz = conduz,
@@ -32,13 +31,10 @@ internal static class ParticipacaoNaConsultaDaVotacao
         };
     }
 
-    private static MeuVotoDto Meu(VotoDaAvaliacao voto)
+    private static MeuVotoDto Meu(VotoDaAvaliacao voto, IReadOnlyList<MarcacaoDoParecerDto> marcacoes)
     {
         VotoEmClaro emClaro = voto.LerEmClaro();
-        return new(
-            CodigoComRotulo<SentidoDoMotivo>.De(emClaro.Conteudo.Sentido),
-            [.. emClaro.Marcacoes.Marcacoes.Select(static marcacao => new MarcacaoDoParecerDto(marcacao.Chave, marcacao.Resposta.Codigo()))],
-            emClaro.Conteudo.Observacao);
+        return new(CodigoComRotulo<SentidoDoMotivo>.De(emClaro.Conteudo.Sentido), marcacoes, emClaro.Conteudo.Observacao);
     }
 
     private static ImpedimentoDoAtoDto[] Impedimentos(bool podePraticar, IReadOnlyList<FieldError> recusas) => podePraticar

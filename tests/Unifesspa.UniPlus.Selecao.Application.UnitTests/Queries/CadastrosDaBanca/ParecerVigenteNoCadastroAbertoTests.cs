@@ -42,7 +42,8 @@ public sealed class ParecerVigenteNoCadastroAbertoTests
 
         aberto.ItensDeConferencia.Should().ContainSingle().Which.Resposta.Should().Be("ATENDIDO");
         aberto.ParecerVigente.Should().BeEquivalentTo(new { ParecerId = parecer.Id, Numero = 1, Resultado = "DEFERIDA", TextoDoAceite = "Aceito." });
-        aberto.ParecerVigente!.Marcacoes.Should().ContainSingle().Which.Chave.Should().Be(ItemVisivel);
+        aberto.ParecerVigente!.Marcacoes.Should().ContainSingle().Which.Should().BeEquivalentTo(
+            new { Chave = ItemVisivel, Texto = $"Conferir {ItemVisivel}" });
         aberto.ParecerVigente.RegistradoPor.Should().BeNull();
     }
 

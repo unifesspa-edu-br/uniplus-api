@@ -27,6 +27,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Commands;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.ListaDeConferenciaDaAnalise;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
@@ -335,10 +336,11 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     {
         AcessoAoConteudoDoCadastro acesso = Conteudo();
         (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = LeituraDosEnvios();
-        ConteudoLidoPelaBanca conteudos = new(Motivos, new ItensDeConferenciaDoCadastro(leitura, apuracao, acesso),
-            new ItensDoCadastroAberto(new(acesso, leitura, apuracao)));
+        ItensDeConferenciaDoCadastro itens = new(leitura, apuracao, acesso, Escolhas);
+        ConteudoLidoPelaBanca conteudos = new(Motivos, itens, new ItensDoCadastroAberto(new(acesso, leitura, apuracao)));
         return ObterCadastroDaBancaQueryHandler.Handle(new(Processo.ProcessoId, Ato, avaliacaoId),
-            new AberturaDoCadastro(Cadastros(), new(Designacoes, Numeros, Identificacao), conteudos, new(Avaliacoes, Cifrador, Designacoes), DoParecer(), DaDevolucao()),
+            new AberturaDoCadastro(Cadastros(), new(Designacoes, Numeros, Identificacao), conteudos,
+                new(Avaliacoes, Cifrador, Designacoes, itens), DoParecer(), DaDevolucao()),
             CancellationToken.None);
     }
 
@@ -365,7 +367,16 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     internal LeituraDoCadastroParaADevolucao LeituraDaDevolucao()
     {
         (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = LeituraDosEnvios();
-        return new(QuemLe(), Reader, Cadastros(), new(new(Conteudo(), leitura, apuracao)), new(Comprovantes));
+        return new(QuemLe(), Reader, Cadastros(), new(new(Conteudo(), leitura, apuracao)), ItensDeConferencia(), new(Comprovantes));
+    }
+
+    /// <summary>As listas de conferência que a unidade escolheu para as análises.</summary>
+    internal EscolhasDeListaEmMemoria Escolhas { get; } = new([]);
+
+    internal ItensDeConferenciaDoCadastro ItensDeConferencia()
+    {
+        (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = LeituraDosEnvios();
+        return new(leitura, apuracao, Conteudo(), Escolhas);
     }
 
     internal AcessoAoCadastro Cadastros() => new(QuemLe(), Reader, Verificador, Processo.Configuracoes, Inicio(), _relogio);

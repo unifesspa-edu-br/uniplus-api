@@ -69,12 +69,14 @@ internal sealed class AtosDaVotacaoDeTeste
     }
 
     internal PrecondicaoIfMatch VersaoLida(CadastroRecebido cadastro) => PrecondicaoIfMatch.DeTags(
-        [RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, _consulta.ComprovantesDaLeitura(cadastro), null)]);
+        [RevisaoDoCadastro.ETagDe(CenarioDaConsultaDosCadastros.VersaoDaLinha, _consulta.ComprovantesDaLeitura(cadastro),
+            _consulta.Escolhas.Escolhas.LastOrDefault()?.Id)]);
 
     internal Task<Result<VotoDaVotacaoRegistradoDto>> VotarAsync(CadastroRecebido cadastro, string? sentido = "DESFAVORAVEL",
-        int numero = 1, PrecondicaoIfMatch? precondicao = null, string? observacao = "O documento está ilegível.") =>
+        int numero = 1, PrecondicaoIfMatch? precondicao = null, string? observacao = "O documento está ilegível.",
+        IReadOnlyList<MarcacaoInformada>? marcacoes = null) =>
         VotarNaAvaliacaoCommandHandler.Handle(new(_consulta.Processo.ProcessoId, _consulta.Ato, cadastro.Avaliacao.Id,
-            precondicao ?? VersaoLida(cadastro), numero, new(sentido, observacao, [])), Voto(), CancellationToken.None);
+            precondicao ?? VersaoLida(cadastro), numero, new(sentido, observacao, marcacoes ?? [])), Voto(), CancellationToken.None);
 
     internal Task<Result<EncerramentoDaVotacaoDto>> EncerrarAsync(CadastroRecebido cadastro, int numero = 1) =>
         EncerrarVotacaoCommandHandler.Handle(new(_consulta.Processo.ProcessoId, _consulta.Ato, cadastro.Avaliacao.Id, numero),
@@ -93,7 +95,8 @@ internal sealed class AtosDaVotacaoDeTeste
 
     internal Task<Result<VotacaoDaAvaliacaoDto>> ConsultarVotacaoAsync(CadastroRecebido cadastro) =>
         ObterVotacaoDaAvaliacaoQueryHandler.Handle(new(_consulta.Processo.ProcessoId, _consulta.Ato, cadastro.Avaliacao.Id),
-            new ConsultaDaVotacao(Leitura(), _consulta.Votacoes, Composicoes, Situacao(), _consulta.Verificador, _consulta.Autoria()),
+            new ConsultaDaVotacao(Leitura(), _consulta.Votacoes, Composicoes, Situacao(), _consulta.Verificador, _consulta.Autoria(),
+                _consulta.ItensDeConferencia()),
             CancellationToken.None);
 
     internal DesignacaoNaBanca Suplente() => Designada(DesignacaoNaBanca.Criar(Banca.Id, new PessoaDaBanca(
@@ -171,7 +174,7 @@ internal sealed class AtosDaVotacaoDeTeste
     {
         AcessoAoConteudoDoCadastro acesso = _consulta.Conteudo();
         (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = _consulta.LeituraDosEnvios();
-        ConteudoLidoPelaBanca conteudos = new(_consulta.Motivos, new ItensDeConferenciaDoCadastro(leitura, apuracao, acesso),
+        ConteudoLidoPelaBanca conteudos = new(_consulta.Motivos, new ItensDeConferenciaDoCadastro(leitura, apuracao, acesso, _consulta.Escolhas),
             new ItensDoCadastroAberto(new(acesso, leitura, apuracao)));
         return new(conteudos, new(_consulta.Comprovantes), _consulta.Avaliacoes);
     }

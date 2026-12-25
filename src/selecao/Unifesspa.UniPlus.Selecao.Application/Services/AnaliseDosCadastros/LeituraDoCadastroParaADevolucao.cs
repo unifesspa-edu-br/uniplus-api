@@ -22,7 +22,8 @@ internal sealed record CadastroLidoParaADevolucao(
 /// <c>ETag</c> seja o mesmo, e nada deles sai na resposta: o documento que quem conduz não pode abrir não impede a devolução.
 /// </summary>
 public sealed class LeituraDoCadastroParaADevolucao(QuemLeOsCadastros quemLe, ICadastrosDaBancaReader reader,
-    AcessoAoCadastro acessoAoCadastro, ItensDoCadastroAberto documentos, EnviosDaInscricao envios)
+    AcessoAoCadastro acessoAoCadastro, ItensDoCadastroAberto documentos, ItensDeConferenciaDoCadastro conferencia,
+    EnviosDaInscricao envios)
 {
     internal async Task<Result<CadastroLidoParaADevolucao>> LerAsync(DevolverCadastroCommand command, CancellationToken cancellationToken)
     {
@@ -77,9 +78,13 @@ public sealed class LeituraDoCadastroParaADevolucao(QuemLeOsCadastros quemLe, IC
             .ListarAsync(avaliacaoId, cadastro, leitor.Decisao, cancellationToken).ConfigureAwait(false);
         return lidos.IsFailure
             ? Result<CadastroLidoParaADevolucao>.Failure(lidos.Error!)
-            : Result<CadastroLidoParaADevolucao>.Success(new(cadastro.Encaminhamento, DocumentosDe(lidos.Value!), vistos));
+            : Result<CadastroLidoParaADevolucao>.Success(new(cadastro.Encaminhamento,
+                await DocumentosDeAsync(cadastro, lidos.Value!, cancellationToken).ConfigureAwait(false), vistos));
     }
 
-    private static DocumentosRelidos DocumentosDe(ItensDoCadastro itens) =>
-        new(itens.Analise, itens.Lido.ComprovantesDaRevisao, EscolhaDaListaId: null, itens.EnviadoEm is not null);
+    // A escolha da lista forma a versão do cadastro, como na consulta que o abre.
+    private async Task<DocumentosRelidos> DocumentosDeAsync(
+        CadastroNaVersao cadastro, ItensDoCadastro itens, CancellationToken cancellationToken) =>
+        new(itens.Analise, itens.Lido.ComprovantesDaRevisao,
+            (await conferencia.EscolhaEmVigorAsync(cadastro, cancellationToken).ConfigureAwait(false))?.Id, itens.EnviadoEm is not null);
 }

@@ -46,13 +46,25 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             .ListarAsync(ato, leitor, cadastro.Recebido, conteudo, cancellationToken).ConfigureAwait(false);
         Result<IReadOnlyList<ImpedimentoDoAtoDto>?> devolucao = await impedimentosDaDevolucao
             .ListarAsync(ato, leitor, cadastro.Recebido, cancellationToken).ConfigureAwait(false);
-        if ((parecer.Error ?? devolucao.Error) is { } falha)
+        return (parecer.Error ?? devolucao.Error) is { } falha
+            ? Result<CadastroAbertoDto>.Failure(falha)
+            : await ComAAnaliseAsync(ato, cadastro, daLista, conteudo, (parecer.Value, devolucao.Value), cancellationToken)
+                .ConfigureAwait(false);
+    }
+
+    private async Task<Result<CadastroAbertoDto>> ComAAnaliseAsync(AtoAutorizadoDaBanca ato, CadastroPermitido cadastro,
+        CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo,
+        (IReadOnlyList<ImpedimentoDoParecerDto>? DoParecer, IReadOnlyList<ImpedimentoDoAtoDto>? DaDevolucao) impedimentos,
+        CancellationToken cancellationToken)
+    {
+        Result<AnaliseLida> analise = await analises.LerAsync(
+            new(cadastro.Leitor, cadastro.Recebido.Avaliacao, cadastro.NaVersao, conteudo), cancellationToken).ConfigureAwait(false);
+        if (analise.IsFailure)
         {
-            return Result<CadastroAbertoDto>.Failure(falha);
+            return Result<CadastroAbertoDto>.Failure(analise.Error!);
         }
 
-        AnaliseLida analise = await analises.LerAsync(leitor, cadastro.Recebido.Avaliacao, cancellationToken).ConfigureAwait(false);
-        CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise, Versao(cadastro, conteudo), parecer.Value, devolucao.Value);
+        CadastroAbertoDto aberto = Aberto(daLista, conteudo, analise.Value!, Versao(cadastro, conteudo), impedimentos);
         return Result<CadastroAbertoDto>.Success(ComQuemEAPessoa(aberto, conteudo.Documentos.Lido.Identificacao,
             await PodeRevelarCpfAsync(ato, cadastro.NaVersao, cancellationToken).ConfigureAwait(false)));
     }
@@ -70,7 +82,8 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
         aberto with { NomeCivil = pessoa.NomeCivil, NomeSocial = pessoa.NomeSocial, Cpf = pessoa.Cpf, PodeRevelarCpf = podeRevelarCpf };
 
     private static CadastroAbertoDto Aberto(CadastroDaBancaDto daLista, ConteudoDoCadastro conteudo, AnaliseLida analise,
-        string versao, IReadOnlyList<ImpedimentoDoParecerDto>? doParecer, IReadOnlyList<ImpedimentoDoAtoDto>? daDevolucao) =>
+        string versao,
+        (IReadOnlyList<ImpedimentoDoParecerDto>? DoParecer, IReadOnlyList<ImpedimentoDoAtoDto>? DaDevolucao) impedimentos) =>
         new(daLista.AvaliacaoId, daLista.NumeroInscricao, daLista.Nome, daLista.Modalidade, daLista.Chamada, daLista.Situacao,
             daLista.AtribuidaAMim, daLista.AtribuidaA, versao)
         {
@@ -80,8 +93,8 @@ public sealed class AberturaDoCadastro(AcessoAoCadastro acesso, ProjecaoDosCadas
             UltimaDevolucao = analise.UltimaDevolucao,
             Itens = conteudo.Documentos.Itens,
             EnviadoEm = conteudo.Documentos.EnviadoEm,
-            ImpedimentosDoParecer = doParecer,
-            ImpedimentosDaDevolucao = daDevolucao,
+            ImpedimentosDoParecer = impedimentos.DoParecer,
+            ImpedimentosDaDevolucao = impedimentos.DaDevolucao,
             DadosDeclarados = conteudo.DadosDeclarados,
             DadosCalculados = conteudo.DadosCalculados,
             RespostasQueDispensaram = conteudo.Documentos.RespostasQueDispensaram,

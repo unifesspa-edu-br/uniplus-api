@@ -48,15 +48,15 @@ public sealed class ConteudoLidoPelaBanca(
     internal async Task<Result<ConteudoDoCadastro>> LerAsync(
         Guid avaliacaoId, CadastroNaVersao cadastro, LeitorDosCadastros leitor, CancellationToken cancellationToken)
     {
-        Result<IReadOnlyList<ItemAConferirDto>> aConferir = await itens.ListarAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
+        Result<ItensAConferirLidos> aConferir = await itens.ListarAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
         if (aConferir.IsFailure) return Result<ConteudoDoCadastro>.Failure(aConferir.Error!);
         Result<ItensDoCadastro> dosDocumentos = await documentos.ListarAsync(avaliacaoId, cadastro, leitor.Decisao, cancellationToken).ConfigureAwait(false);
         return dosDocumentos.IsFailure
             ? Result<ConteudoDoCadastro>.Failure(dosDocumentos.Error!)
             : Result<ConteudoDoCadastro>.Success(
-                new(await MotivosAsync(cadastro, cancellationToken).ConfigureAwait(false), aConferir.Value!, dosDocumentos.Value!)
+                new(await MotivosAsync(cadastro, cancellationToken).ConfigureAwait(false), aConferir.Value!.Itens, dosDocumentos.Value!)
                 {
-                    EscolhaDaListaId = null,
+                    EscolhaDaListaId = aConferir.Value!.EscolhaDaListaId,
                     DadosDeclarados = SecoesDeclaradasDoCadastro.Montar(cadastro.Versao, dosDocumentos.Value!.Lido.DadosLidos),
                     DadosCalculados = DadosCalculadosDoCadastro.Montar(cadastro.Versao, dosDocumentos.Value!.Lido.DadosLidos),
                 });

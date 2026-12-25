@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.CadastrosDaBanca;
 
 using Unifesspa.UniPlus.Authorization.Projecao;
+using Unifesspa.UniPlus.Kernel.Domain.CodigosDeContrato;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Domain.ValueObjects;
 using Unifesspa.UniPlus.Kernel.Results;
@@ -11,22 +12,73 @@ using Unifesspa.UniPlus.Selecao.Application.Commands.ProcessosSeletivos;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
+using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.AnaliseDosDocumentos;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Dados;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Exigencias;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
+/// <summary>Os itens que a banca confere num cadastro e a escolha da lista de que saíram.</summary>
+/// <param name="EscolhaDaListaId">A escolha feita pela unidade; nula quando os itens são os do edital ou não há lista.</param>
+/// <param name="Itens">Os itens, na ordem da lista.</param>
+internal sealed record ItensAConferirLidos(Guid? EscolhaDaListaId, IReadOnlyList<ItemAConferirDto> Itens);
+
 /// <summary>
-/// Os itens que a banca confere num cadastro: os do edital da chamada que valem para a pessoa candidata e que quem consulta pode ver
-/// (UNI-REQ-0652). O item vale quando a condição dele é verdadeira, ainda que outra alternativa dela cite dado que a versão não coleta nem
-/// calcula.
+/// Os itens que a banca confere num cadastro: os da lista que a unidade escolheu para a análise ou, sem escolha, os do edital da chamada
+/// que valem para a pessoa candidata e que quem consulta pode ver (UNI-REQ-0652). O item do edital vale quando a condição dele é
+/// verdadeira, ainda que outra alternativa dela cite dado que a versão não coleta nem calcula.
 /// </summary>
-public sealed class ItensDeConferenciaDoCadastro(
-    LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao, AcessoAoConteudoDoCadastro acesso)
+public sealed class ItensDeConferenciaDoCadastro(LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao,
+    AcessoAoConteudoDoCadastro acesso, IEscolhaDaListaDeConferenciaRepository escolhas)
 {
-    /// <summary>Os itens na ordem do edital. Quem chama já decidiu a consulta da avaliação e já conferiu quem pode abrir o cadastro.</summary>
+    /// <summary>Os itens que valem agora. Quem chama já decidiu a consulta da avaliação e já conferiu quem pode abrir o cadastro.</summary>
     /// <returns>A falha da apuração: a lista sem os itens que dependem de resposta pareceria completa.</returns>
-    internal async Task<Result<IReadOnlyList<ItemAConferirDto>>> ListarAsync(
+    internal async Task<Result<ItensAConferirLidos>> ListarAsync(
+        Guid avaliacaoId, CadastroNaVersao cadastro, LeitorDosCadastros leitor, CancellationToken cancellationToken)
+    {
+        if (await EscolhaEmVigorAsync(cadastro, cancellationToken).ConfigureAwait(false) is { } escolha)
+        {
+            return Result<ItensAConferirLidos>.Success(new(escolha.Id, Copiados(escolha)));
+        }
+
+        Result<IReadOnlyList<ItemAConferirDto>> doEdital = await DoEditalAsync(avaliacaoId, cadastro, leitor, cancellationToken)
+            .ConfigureAwait(false);
+        return doEdital.IsFailure
+            ? Result<ItensAConferirLidos>.Failure(doEdital.Error!)
+            : Result<ItensAConferirLidos>.Success(new(EscolhaDaListaId: null, doEdital.Value!));
+    }
+
+    /// <summary>A lista que a unidade escolheu para a análise do cadastro; nula enquanto ela não escolheu.</summary>
+    internal async Task<EscolhaDaListaDeConferencia?> EscolhaEmVigorAsync(CadastroNaVersao cadastro, CancellationToken cancellationToken) =>
+        PrimeiraBancaDaAnalise(cadastro) is { } primeira
+            ? await escolhas.ObterUltimaAsync(cadastro.Encaminhamento.ProcessoSeletivoId, primeira, cancellationToken).ConfigureAwait(false)
+            : null;
+
+    /// <summary>Os itens da lista que alguém leu ao marcar: os da escolha registrada ou, sem ela, os do edital.</summary>
+    internal async Task<Result<IReadOnlyList<ItemAConferirDto>>> DaListaLidaAsync(Guid? escolhaDaListaId, Guid avaliacaoId,
+        CadastroNaVersao cadastro, LeitorDosCadastros leitor, CancellationToken cancellationToken) =>
+        escolhaDaListaId is { } id
+            ? Result<IReadOnlyList<ItemAConferirDto>>.Success(
+                Copiados((await escolhas.ObterPorIdAsync(id, cancellationToken).ConfigureAwait(false))!))
+            : await DoEditalAsync(avaliacaoId, cadastro, leitor, cancellationToken).ConfigureAwait(false);
+
+    /// <summary>Cada resposta com o texto do item na lista lida; a de item que a lista não traz para quem consulta não sai.</summary>
+    internal static IReadOnlyList<MarcacaoDoParecerDto> ComTexto(
+        IReadOnlyList<MarcacaoConferida> marcacoes, IReadOnlyList<ItemAConferirDto> lidos) =>
+        [.. marcacoes.Join(lidos, static marcacao => marcacao.Chave, static item => item.Chave,
+            static (marcacao, item) => new MarcacaoDoParecerDto(marcacao.Chave, item.Texto, marcacao.Resposta.Codigo()))];
+
+    // A análise é identificada pela primeira banca dela, e a que a unidade cadastrou está na mesma análise que a de origem.
+    private static Guid? PrimeiraBancaDaAnalise(CadastroNaVersao cadastro) => cadastro.Versao.Configuracao.Cronograma.CronogramaFases
+        .SelectMany(fase => AnaliseComBancas.Da(fase, cadastro.Versao.Configuracao))
+        .FirstOrDefault(analise => analise.TemABanca(cadastro.Banca.Id))?.PrimeiraBancaId;
+
+    private static IReadOnlyList<ItemAConferirDto> Copiados(EscolhaDaListaDeConferencia escolha) =>
+        [.. escolha.Itens.Select(static item => new ItemAConferirDto(item.Chave.Valor, item.Texto))];
+
+    private async Task<Result<IReadOnlyList<ItemAConferirDto>>> DoEditalAsync(
         Guid avaliacaoId, CadastroNaVersao cadastro, LeitorDosCadastros leitor, CancellationToken cancellationToken)
     {
         ItemDeConferencia[] declarados = [.. (cadastro.Versao.Configuracao.Avaliacao.ConferenciasDasBancas.Buscar(cadastro.Banca.Chave)?.Itens ?? [])
