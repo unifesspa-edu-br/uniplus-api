@@ -41,4 +41,7 @@ public static class CodigosDeAvisoDeConformidade
 
     /// <summary>Um documento do formulário de recurso está marcado como obrigatório, o que não impede a pessoa de recorrer.</summary>
     public const string DocumentoObrigatorioNoRecurso = "documento_obrigatorio_no_recurso";
+
+    /// <summary>Uma banca decide por uma só pessoa, sem votação, o recurso que lhe couber.</summary>
+    public const string RecursoDecididoPorUmaPessoa = "cronograma_recurso_decidido_por_uma_pessoa";
 }

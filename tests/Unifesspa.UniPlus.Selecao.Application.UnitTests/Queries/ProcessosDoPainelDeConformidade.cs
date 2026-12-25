@@ -118,6 +118,20 @@ internal static class ProcessosDoPainelDeConformidade
         return processo;
     }
 
+    /// <summary>Uma banca de recursos que decide por ato individual, sem declarar a votação do recurso.</summary>
+    public static ProcessoSeletivo ComBancaDeRecursosSemVotacao()
+    {
+        RegraDeDeliberacao semVotacao = RegraDeDeliberacao.Criar(
+            new DeclaracaoDaDeliberacao(ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
+        BancaRequerida dedicada = BancaRequerida.Criar(
+            Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("banca").Value!,
+            TiposDeBancaCopiadosDeTeste.DeRecursos(Guid.CreateVersion7()), [], semVotacao);
+        ProcessoSeletivo processo = ProcessosDeTeste.SemConfiguracao("PS 2026 — Recurso", OrigemCandidatos.ImportacaoExterna);
+        processo.DefinirCronogramaFases([FaseDoResultadoDaClassificacao(1, "CLASSIFICACAO", dedicada)], [], new([])).IsSuccess.Should().BeTrue();
+
+        return processo;
+    }
+
     /// <summary>Processo conforme cuja única exigência documental é do tipo dado, comprovando os dados dados.</summary>
     public static ProcessoSeletivo QueExigeODocumento(
         string nome, TipoDocumentoView tipo, IReadOnlyList<string>? dadosComprovados = null, string? dadoDoGatilho = null)
@@ -195,13 +209,13 @@ internal static class ProcessosDoPainelDeConformidade
             HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(),
             bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 
-    private static FaseCronograma FaseDoResultadoDaClassificacao(int ordem, string codigo) =>
+    private static FaseCronograma FaseDoResultadoDaClassificacao(int ordem, string codigo, BancaRequerida? banca = null) =>
         FaseCronograma.Criar(Unifesspa.UniPlus.Kernel.Domain.ValueObjects.ChaveLocal.Criar("fase").Value!,
             OrigensDoTipoDeFaseDeTeste.Da(
                 Guid.CreateVersion7(), codigo, OrigemDataFase.NaExecucao, agrupaEtapas: false, permitePedidoDeReenvio: false, coletaInscricao: false, coletaSolicitacaoIsencao: false),
             new DecisoesDeCronogramaDaFase(ordem, Inicio: null, Fim: null, UnidadeResponsavel: UnidadesDeTeste.Ceps),
             HomologacaoDasInscricoesDeTeste.PublicacoesDaFaseQueHomologa(),
-            bancasRequeridas: [BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
+            bancasRequeridas: [banca ?? BancasDeTeste.DaHomologacaoDasInscricoesDaFase()]).Value!;
 
     // Publicar sem declarar a cobrança de taxa é recusado; declarada, ela isola a pendência que o teste observa.
     private static ConfiguracaoTaxaInscricao TaxaSemCobranca() =>
