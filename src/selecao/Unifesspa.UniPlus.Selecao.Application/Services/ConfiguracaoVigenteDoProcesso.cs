@@ -54,6 +54,22 @@ public sealed class ConfiguracaoVigenteDoProcesso(
         return Reidratar(versao);
     }
 
+    /// <summary>A configuração que vigora no instante e a fase dela; a fase que ela não tem é o processo não encontrado.</summary>
+    internal async Task<Result<(ConfiguracaoVigente Vigente, FaseCronograma Fase)>> LerFaseAsync(
+        Guid processoSeletivoId, Guid faseId, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        Result<ConfiguracaoVigente> vigente = await LerAsync(processoSeletivoId, instante, cancellationToken).ConfigureAwait(false);
+        if (vigente.IsFailure)
+        {
+            return Result<(ConfiguracaoVigente, FaseCronograma)>.ValidationFailure(vigente.Errors);
+        }
+
+        FaseCronograma? fase = vigente.Value!.Configuracao.Cronograma.CronogramaFases.FirstOrDefault(item => item.Id == faseId);
+        return fase is null
+            ? Result<(ConfiguracaoVigente, FaseCronograma)>.Failure(AcessoAoProcesso.NaoEncontrado())
+            : Result<(ConfiguracaoVigente, FaseCronograma)>.Success((vigente.Value!, fase));
+    }
+
     internal async Task<Result<ConfiguracaoVigente>> LerPorNumeroAsync(
         Guid processoSeletivoId, int numeroDaVersao, CancellationToken cancellationToken)
     {
