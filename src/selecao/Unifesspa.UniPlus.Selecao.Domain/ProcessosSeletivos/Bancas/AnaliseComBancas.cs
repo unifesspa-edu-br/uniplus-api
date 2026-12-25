@@ -25,6 +25,9 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
     /// <summary>O nome da etapa da análise, como o edital o publicou; nulo quando a análise é da própria fase.</summary>
     internal string? NomeDaEtapa { get; init; }
 
+    /// <summary>O período da etapa da análise; a data que ela não declara vem da fase.</summary>
+    internal required JanelaDeTempo PeriodoDoCronograma { get; init; }
+
     /// <summary>Se a fase da análise é organizada em chamadas.</summary>
     internal bool FaseOrganizadaEmChamadas { get; init; }
 
@@ -125,6 +128,7 @@ internal sealed record AnaliseComBancas(Guid? EtapaId, IReadOnlyList<BancaDaAnal
             {
                 NomeDaFase = fase.TipoFaseNome,
                 NomeDaEtapa = etapa?.Nome,
+                PeriodoDoCronograma = new(etapa?.Inicio ?? fase.Inicio, etapa?.Fim ?? fase.Fim),
                 FaseOrganizadaEmChamadas = fase.OrganizadaEmChamadas,
             })];
     }

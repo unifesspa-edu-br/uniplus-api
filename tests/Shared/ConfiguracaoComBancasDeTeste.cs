@@ -19,6 +19,7 @@ internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = t
     private readonly List<EtapaProcesso> _etapas = [];
     private readonly List<ConferenciaDaBancaDeclarada> _conferencias = [];
     private readonly List<FaseCronograma> _outrasFases = [];
+    private (DateTimeOffset? Inicio, DateTimeOffset? Fim) _periodoDaFase;
 
     internal ConfiguracaoComBancasDeTeste ComBancaNaFase(string chave, TipoDeBanca tipo, string[]? modalidades, params string[] categorias) =>
         ComBancaNaFase(chave, TiposDeBancaCopiadosDeTeste.De(tipo), modalidades, categorias);
@@ -41,6 +42,24 @@ internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = t
         etapa.DefinirBancas([.. chaves.Select(chave => BancaDaEtapa.Criar(Chave(chave), TiposDeBancaCopiadosDeTeste.De(tipo)))]);
         _etapas.Add(etapa);
         _conferencias.AddRange(chaves.Select(chave => Conferencia(chave, modalidades)));
+        return this;
+    }
+
+    /// <summary>Declara no cronograma o período da fase.</summary>
+    internal ConfiguracaoComBancasDeTeste ComPeriodoDaFase(DateTimeOffset? inicio, DateTimeOffset? fim)
+    {
+        _periodoDaFase = (inicio, fim);
+        return this;
+    }
+
+    /// <summary>Declara o período próprio das etapas já incluídas.</summary>
+    internal ConfiguracaoComBancasDeTeste ComPeriodoDasEtapas(DateTimeOffset? inicio, DateTimeOffset? fim)
+    {
+        if (_etapas.Any(etapa => etapa.DefinirPeriodo(inicio, fim).IsFailure))
+        {
+            throw new InvalidOperationException("O período da etapa do teste foi recusado.");
+        }
+
         return this;
     }
 
@@ -107,7 +126,7 @@ internal sealed class ConfiguracaoComBancasDeTeste(bool organizadaEmChamadas = t
 
     internal Guid EtapaDa(string chave) => _etapas.Single(etapa => etapa.Bancas.Any(banca => banca.Chave == Chave(chave))).Id;
 
-    private FaseCronograma Fase() => NovaFase("fase", CodigoDaFase, new(1, null, null, UnidadesDeTeste.Ceps), _daFase);
+    private FaseCronograma Fase() => NovaFase("fase", CodigoDaFase, new(1, _periodoDaFase.Inicio, _periodoDaFase.Fim, UnidadesDeTeste.Ceps), _daFase);
 
     private FaseCronograma NovaFase(string chave, string codigo, DecisoesDeCronogramaDaFase decisoes, IReadOnlyList<BancaRequerida> bancas) =>
         FaseCronograma.Criar(

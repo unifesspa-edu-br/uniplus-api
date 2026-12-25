@@ -17,11 +17,14 @@ internal sealed record DadosConferidosDaBanca
     internal required IReadOnlyList<PeriodoConferido> Periodos { get; init; }
 
     /// <summary>Confere o nome, o local, os períodos e os horários de quem integra a banca, e devolve todas as recusas de uma vez.</summary>
-    internal static Result<DadosConferidosDaBanca> Conferir(DadosDoCadastroDaBanca informados)
+    /// <param name="informados">O que a unidade informou.</param>
+    /// <param name="gravados">Os horários que a banca já tem, que não se comparam de novo com o cronograma.</param>
+    internal static Result<DadosConferidosDaBanca> Conferir(
+        DadosDoCadastroDaBanca informados, IReadOnlyCollection<PeriodoDeTrabalho> gravados)
     {
         string? nome = TextoOuNulo(informados.Nome);
         string? local = TextoOuNulo(informados.Local);
-        ConferenciaDosPeriodosDeTrabalho periodos = new(informados.PeriodosDeTrabalho ?? [], informados.FaseOrganizadaEmChamadas);
+        ConferenciaDosPeriodosDeTrabalho periodos = new(informados, gravados);
         FieldError[] recusas = [.. RecusasDoNome(nome), .. RecusasDoLocal(local), .. periodos.Recusas(), .. RecusasDosHorarios(periodos, informados.Integrantes)];
 
         return recusas.Length > 0
@@ -49,7 +52,7 @@ internal sealed record DadosConferidosDaBanca
         }
     }
 
-    // Só os períodos sem recusa própria se comparam com os das outras bancas; quando todos foram recusados, não há horário a comparar.
+    // Só os períodos com horário e chamada aceitos se comparam com os das outras bancas; sem nenhum deles, não há horário a comparar.
     private static IEnumerable<FieldError> RecusasDosHorarios(ConferenciaDosPeriodosDeTrabalho periodos, IntegrantesDaBanca? integrantes)
     {
         if (periodos.Comparaveis() is { } comparaveis && integrantes?.TeriamHorarioCoincidente(comparaveis) == true)

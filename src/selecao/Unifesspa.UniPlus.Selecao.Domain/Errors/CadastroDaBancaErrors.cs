@@ -1,7 +1,10 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Errors;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Kernel.Tempo;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 
 public static class CadastroDaBancaErrors
 {
@@ -27,6 +30,17 @@ public static class CadastroDaBancaErrors
 
     public static DomainError PeriodoComChamadaEmFaseSemChamadas() => new(CadastroDaBancaErrorCodes.PeriodoDeTrabalhoInvalido,
         "A fase não é organizada em chamadas. Retire o número da chamada do período de trabalho.");
+
+    /// <summary>A recusa que mostra os limites que o cronograma impõe; ao menos um deles existe.</summary>
+    internal static DomainError PeriodoDeTrabalhoForaDoCronograma(LimiteDosPeriodosDeTrabalho limite)
+    {
+        (string Exigencia, DateTimeOffset? Instante)[] extremos =
+            [("começar a partir de", limite.Periodo.Inicio), ("terminar até", limite.Periodo.Fim)];
+        string exigido = string.Join(" e ", extremos.Where(static extremo => extremo.Instante is not null)
+            .Select(extremo => $"{extremo.Exigencia} {FormatacaoDeInstante.Formatar(extremo.Instante!.Value, limite.Fuso)}"));
+        return new(CadastroDaBancaErrorCodes.PeriodoDeTrabalhoForaDoCronograma,
+            $"Pelo cronograma, o período de trabalho deve {exigido}, no horário de {FusoInstitucional.Nome}.");
+    }
 
     public static DomainError PeriodosDeTrabalhoSobrepostos() => new(CadastroDaBancaErrorCodes.PeriodosDeTrabalhoSobrepostos,
         "O período de trabalho coincide em parte com outro da mesma banca.");

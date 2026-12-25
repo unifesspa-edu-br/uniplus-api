@@ -30,6 +30,8 @@ internal static class ProjecaoDaFormaDeEncaminhamento
         {
             NomeDaFase = analise.NomeDaFase,
             NomeDaEtapa = analise.NomeDaEtapa,
+            InicioDoPeriodo = analise.PeriodoDoCronograma.Inicio,
+            FimDoPeriodo = analise.PeriodoDoCronograma.Fim,
             JulgaRecurso = analise.Tipo.JulgaRecurso,
             AceitaOutraBanca = analise.RecusasDeOutraBanca().Count == 0,
             FaltaSegundaBanca = analise.FaltaSegundaBanca(daLista, cadastros.EstaEncerrada),

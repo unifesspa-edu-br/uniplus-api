@@ -18,6 +18,9 @@ public static class CadastroDaBancaErrorCodes
     /// </summary>
     public const string PeriodoDeTrabalhoInvalido = "CadastroDaBanca.PeriodoDeTrabalhoInvalido";
 
+    /// <summary>Um período de trabalho novo ou alterado começa antes ou termina depois do período do cronograma.</summary>
+    public const string PeriodoDeTrabalhoForaDoCronograma = "CadastroDaBanca.PeriodoDeTrabalhoForaDoCronograma";
+
     /// <summary>Dois períodos de trabalho da mesma banca coincidem em parte.</summary>
     public const string PeriodosDeTrabalhoSobrepostos = "CadastroDaBanca.PeriodosDeTrabalhoSobrepostos";
 

@@ -32,14 +32,16 @@ internal sealed class CenarioDoCadastroDasBancas
 
     /// <param name="organizadaEmChamadas">Se a fase é organizada em chamadas.</param>
     /// <param name="unidadeDaEtapa">A unidade que cuida das bancas da etapa; nula deixa a da fase.</param>
-    internal CenarioDoCadastroDasBancas(bool organizadaEmChamadas = true, UnidadeResponsavelSnapshot? unidadeDaEtapa = null)
+    internal CenarioDoCadastroDasBancas(bool organizadaEmChamadas = true, UnidadeResponsavelSnapshot? unidadeDaEtapa = null,
+        (DateTimeOffset Inicio, DateTimeOffset Fim)? periodoDaFase = null)
     {
         _bancas = new ConfiguracaoComBancasDeTeste(organizadaEmChamadas)
             .ComBancaNaFase("documental", TipoDeBanca.AnaliseDocumental, Modalidades)
             .ComBancaNaFase("documental_2", TipoDeBanca.AnaliseDocumental, Modalidades)
             .ComBancaNaFase("inep", TipoDeBanca.ImportacaoDasNotasDoInep, null)
             .ComEtapa(1, TipoDeBanca.Heteroidentificacao, Modalidades, ["hetero"])
-            .ComSessao("hetero");
+            .ComSessao("hetero")
+            .ComPeriodoDaFase(periodoDaFase?.Inicio, periodoDaFase?.Fim);
         if (unidadeDaEtapa is not null) _bancas.ComUnidadeDasBancas("hetero", unidadeDaEtapa);
         Processo = new(_bancas);
         Processo.Composicoes.TravarParaEncaminharAsync(default, default!, default)
@@ -93,7 +95,8 @@ internal sealed class CenarioDoCadastroDasBancas
 
     internal Task<Result<BancaCadastradaDto>> Cadastrar(
         Guid declarada, DadosDoCadastroDaBanca dados, Guid? copiarDe = null, Guid? etapa = null) =>
-        new CadastrarBancaCommandHandler(Acesso, Processo.Composicoes, Processo.Cadastros, CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+        new CadastrarBancaCommandHandler(Acesso, Processo.Composicoes, Processo.Cadastros, new ResolvedorFusoDeTeste(),
+                CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
             .Handle(new(new(Processo.ProcessoId, Processo.FaseId, etapa, declarada), dados, copiarDe), CancellationToken.None);
 
     /// <summary>Cadastra ao lado da primeira banca documental uma banca válida e devolve o identificador dela.</summary>
@@ -107,7 +110,7 @@ internal sealed class CenarioDoCadastroDasBancas
     internal Task<Result<RevisaoDoRegistro>> Alterar(Guid banca, DadosDoCadastroDaBanca dados, PrecondicaoIfMatch lida, Guid? etapa = null) =>
         new AlterarCadastroDaBancaCommandHandler(Acesso, SobTrava, Processo.Cadastros,
                 new(Processo.Processos, Processo.Codecs, Substitute.For<IInscricaoDoSujeitoNoProcesso>(), Atuacoes, Processo.Cadastros),
-                CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
+                new ResolvedorFusoDeTeste(), CenarioDaFormaDeEncaminhamento.Autoria(), Processo.Unidade())
             .Handle(new(NoLugar(banca, etapa), dados, lida), CancellationToken.None);
 
     internal Task<Result<RevisaoDoRegistro>> DefinirParametros(

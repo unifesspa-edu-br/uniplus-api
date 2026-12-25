@@ -16,24 +16,25 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 /// </summary>
 public sealed class CadastrarBancaCommandHandler(
     AcessoAoCadastroDasBancas acesso, IComposicaoDaBancaRepository composicoes, ICadastroDaBancaRepository cadastros,
-    AutoriaDoAto autoria, IUnitOfWork unidade)
+    IResolvedorFusoInstitucional fusos, AutoriaDoAto autoria, IUnitOfWork unidade)
 {
     public async Task<Result<BancaCadastradaDto>> Handle(CadastrarBancaCommand comando, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(comando);
         Result<AnaliseComBancas> analise = await acesso.ExigirNaAnaliseAsync(comando.Lugar, cancellationToken).ConfigureAwait(false);
-        if (analise.IsFailure)
+        Result<TimeZoneInfo> fuso = fusos.Resolver();
+        if (analise.IsFailure || fuso.IsFailure)
         {
-            return Result<BancaCadastradaDto>.Failure(analise.Error!);
+            return Result<BancaCadastradaDto>.Failure(analise.Error ?? fuso.Error!);
         }
 
         return comando.CopiarComposicaoDe is { } copiada && !analise.Value!.TemABanca(copiada)
             ? Result<BancaCadastradaDto>.Failure(ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(copiada))
-            : await CadastrarAsync(comando, analise.Value!, cancellationToken).ConfigureAwait(false);
+            : await CadastrarAsync(comando, analise.Value!, fuso.Value!, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<BancaCadastradaDto>> CadastrarAsync(
-        CadastrarBancaCommand comando, AnaliseComBancas analise, CancellationToken cancellationToken)
+        CadastrarBancaCommand comando, AnaliseComBancas analise, TimeZoneInfo fuso, CancellationToken cancellationToken)
     {
         (Guid processo, Guid origemId) = (comando.Lugar.ProcessoId, comando.Lugar.BancaDeclaradaId);
         await composicoes.TravarParaEncaminharAsync(processo, [origemId], cancellationToken).ConfigureAwait(false);
@@ -44,7 +45,7 @@ public sealed class CadastrarBancaCommandHandler(
 
         IdentidadeDaBanca banca = IdentidadeDaBanca.CadastrarAoLadoDe(origem);
         Result<CadastroDaBanca> cadastro = CadastroDaBanca.Cadastrar(
-            banca, comando.Dados with { FaseOrganizadaEmChamadas = analise.FaseOrganizadaEmChamadas }, autoria.AutoraComNome(), autoria.Agora());
+            banca, comando.Dados.NaAnalise(analise, fuso), autoria.AutoraComNome(), autoria.Agora());
         FieldError[] recusas = [.. analise.RecusasDeOutraBanca(), .. cadastro.Errors];
         return recusas.Length > 0
             ? Result<BancaCadastradaDto>.ValidationFailure(recusas)

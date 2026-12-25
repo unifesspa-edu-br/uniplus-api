@@ -21,6 +21,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Rascunhos;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
+using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ApoioDoBloqueioDaBanca;
 
@@ -117,7 +118,8 @@ internal sealed class CenarioDeBancasDaMesmaAnalise : IAsyncDisposable
         CadastroDaBancaRepository cadastros = new(transacao.Contexto);
         AnalisesNaVersaoVigente analises = new(new ConfiguracaoVigenteDoProcesso(processos, ExemploDeProcessoSeletivo.Registro), TimeProvider.System);
         return new(new AcessoAoCadastroDasBancas(acesso, fases, processos, analises), new CadastroDaBancaSobTrava(Repositorio(transacao, EsperaMaxima), cadastros),
-            cadastros, MontarLeituraDaDesignacao(transacao), new AutoriaDoAto(usuario, TimeProvider.System), unidade);
+            cadastros, MontarLeituraDaDesignacao(transacao), new ResolvedorFusoDeTeste(), new AutoriaDoAto(usuario, TimeProvider.System),
+            unidade);
     }
 
     private static async Task<IReadOnlyList<string>> EncerrarAsync(TransacaoQueRetemBloqueios transacao, Result resultado)
