@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Enums;
 /// <param name="DesignacaoDoTitularId">A designação do titular, inclusive quando quem vota é o suplente dele.</param>
 /// <param name="Funcao">
 /// A função do lugar. O vice que substitui a presidência vota como vice-presidência, salvo quando vota pelo lugar da presidência.
+/// O suplente que vota pelo lugar da presidência vota como integrante.
 /// </param>
 /// <param name="Sentido">Favorável ou desfavorável à pessoa cujo caso a banca vota.</param>
 /// <param name="DeQualidade">

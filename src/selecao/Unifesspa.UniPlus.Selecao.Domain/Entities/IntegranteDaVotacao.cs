@@ -13,7 +13,10 @@ public sealed class IntegranteDaVotacao : IForensicEntity
     public Guid Id { get; private init; }
     public Guid VotacaoId { get; private init; }
 
-    /// <summary>O lugar ocupado; o do voto, quando a pessoa votou pelo lugar da presidência que substituía.</summary>
+    /// <summary>
+    /// O lugar ocupado; o do voto, quando a pessoa votou. Quem substituiu o vice que exercia a presidência e não votou fica no
+    /// lugar da presidência, salvo quando o vice votou por ele.
+    /// </summary>
     public Guid LugarId { get; private init; }
 
     public Guid DesignacaoId { get; private init; }
