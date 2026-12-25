@@ -53978,7 +53978,9 @@
       "ApuracaoDaVotacaoDto": {
         "required": [
           "sentido",
-          "formaDoResultado"
+          "formaDoResultado",
+          "favoraveis",
+          "desfavoraveis"
         ],
         "type": "object",
         "properties": {
@@ -53987,6 +53989,14 @@
           },
           "formaDoResultado": {
             "$ref": "#/components/schemas/FormaDoResultado"
+          },
+          "favoraveis": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "desfavoraveis": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -54045,10 +54055,11 @@
         "enum": [
           "UNANIMIDADE",
           "MAIORIA",
-          "VOTO_DE_DESEMPATE"
+          "VOTO_DE_DESEMPATE",
+          "REGRA_SEM_UNANIMIDADE"
         ],
         "type": "string",
-        "description": "- \u0060UNANIMIDADE\u0060: Unanimidade \u2014 Todos os votos foram no mesmo sentido.\n- \u0060MAIORIA\u0060: Maioria \u2014 O sentido vencedor teve a maioria que o edital exige.\n- \u0060VOTO_DE_DESEMPATE\u0060: Voto de desempate \u2014 Sem a maioria exigida, decidiu o voto da presid\u00EAncia."
+        "description": "- \u0060UNANIMIDADE\u0060: Unanimidade \u2014 Todos os votos foram no mesmo sentido.\n- \u0060MAIORIA\u0060: Maioria \u2014 O sentido vencedor teve a maioria que o edital exige.\n- \u0060VOTO_DE_DESEMPATE\u0060: Voto de desempate \u2014 Sem a maioria exigida, decidiu o voto da presid\u00EAncia.\n- \u0060REGRA_SEM_UNANIMIDADE\u0060: Regra do edital sem unanimidade \u2014 Os votos se dividiram, e valeu o resultado que o edital declara para quando n\u00E3o h\u00E1 unanimidade."
       },
       "ImpedimentoDoAtoDto": {
         "required": [
@@ -54069,7 +54080,6 @@
         "required": [
           "lugarId",
           "funcao",
-          "votou",
           "souEu"
         ],
         "type": "object",
@@ -54080,9 +54090,6 @@
           },
           "funcao": {
             "$ref": "#/components/schemas/FuncaoNaBanca"
-          },
-          "votou": {
-            "type": "boolean"
           },
           "souEu": {
             "type": "boolean"
@@ -54098,7 +54105,8 @@
       "MeuVotoDto": {
         "required": [
           "sentido",
-          "marcacoes"
+          "marcacoes",
+          "observacao"
         ],
         "type": "object",
         "properties": {
@@ -54112,10 +54120,7 @@
             }
           },
           "observacao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string"
           }
         }
       },
@@ -54229,7 +54234,8 @@
         "required": [
           "numeroDaVotacao",
           "sentido",
-          "marcacoes"
+          "marcacoes",
+          "observacao"
         ],
         "type": "object",
         "properties": {
@@ -54248,10 +54254,7 @@
             "description": "Obrigat\u00F3rio; envie [] quando a banca n\u00E3o tem lista de confer\u00EAncia."
           },
           "observacao": {
-            "type": [
-              "null",
-              "string"
-            ]
+            "type": "string"
           }
         }
       },
@@ -54299,7 +54302,7 @@
           "situacao": {
             "$ref": "#/components/schemas/SituacaoDaVotacao"
           },
-          "abertaPorEmpateDaVotacao": {
+          "votacaoAnteriorSemDecisao": {
             "type": [
               "null",
               "integer"
@@ -54340,14 +54343,15 @@
               }
             ]
           },
-          "votos": {
-            "type": [
-              "null",
-              "array"
-            ],
-            "items": {
-              "$ref": "#/components/schemas/VotoDoLugarDto"
-            }
+          "observacoes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ObservacoesDosVotosDto"
+              }
+            ]
           }
         }
       },
@@ -54399,47 +54403,24 @@
           }
         }
       },
-      "VotoDoLugarDto": {
+      "ObservacoesDosVotosDto": {
         "required": [
-          "numeroDaVotacao",
-          "lugarId",
-          "funcao",
-          "sentido",
-          "marcacoes"
+          "favoraveis",
+          "desfavoraveis"
         ],
         "type": "object",
         "properties": {
-          "numeroDaVotacao": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "lugarId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "funcao": {
-            "$ref": "#/components/schemas/FuncaoNaBanca"
-          },
-          "nome": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "sentido": {
-            "$ref": "#/components/schemas/SentidoDoMotivo"
-          },
-          "marcacoes": {
+          "favoraveis": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/MarcacaoDoParecerDto"
+              "type": "string"
             }
           },
-          "observacao": {
-            "type": [
-              "null",
-              "string"
-            ]
+          "desfavoraveis": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       }
