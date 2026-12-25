@@ -32,6 +32,10 @@ internal sealed class LeituraPelaRotaDeTeste(CascadingFixture fixture, AssuncaoP
     internal static async Task<LeituraPelaRotaDeTeste> CriarComVotacaoAsync(CascadingFixture fixture) => new(fixture,
         new AssuncaoPelaRotaDeTeste(fixture, await CenarioDeCadastrosDaBanca.CriarComVotacaoAsync(() => AssuncaoPelaRotaDeTeste.CriarContexto(fixture))));
 
+    /// <summary>A mesma pessoa, diante das rotas da banca do outro cenário.</summary>
+    internal LeituraPelaRotaDeTeste NaBancaDe(CenarioDeCadastrosDaBanca outro) =>
+        new(fixture, new AssuncaoPelaRotaDeTeste(fixture, outro, pessoa.Conta));
+
     /// <summary>A pessoa como integrante, que só avalia, ou na função informada, com as permissões da análise.</summary>
     internal async Task<DesignacaoNaBanca> HabilitarAsync(FuncaoNaBanca funcao = FuncaoNaBanca.Integrante)
     {

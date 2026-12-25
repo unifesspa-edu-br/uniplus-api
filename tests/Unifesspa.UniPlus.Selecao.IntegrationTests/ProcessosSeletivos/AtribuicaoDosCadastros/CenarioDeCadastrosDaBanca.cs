@@ -18,7 +18,8 @@ using Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 using Chamada = Unifesspa.UniPlus.Ingresso.Domain.Entities.Chamada;
 
 /// <summary>O processo publicado com uma banca de etapa que recebe cadastros, com o limite e a forma de atribuição que o teste declara.</summary>
-internal sealed class CenarioDeCadastrosDaBanca(CenarioDeDesignacaoParaAutorizacao designacoes, VinculosDaBanca banca) : IAsyncDisposable
+internal sealed class CenarioDeCadastrosDaBanca(
+    CenarioDeDesignacaoParaAutorizacao designacoes, VinculosDaBanca banca, Guid? primeiraDaAnalise = null) : IAsyncDisposable
 {
     private const int DiasDeVigencia = 3650;
     private static int _chamadas;
@@ -43,6 +44,13 @@ internal sealed class CenarioDeCadastrosDaBanca(CenarioDeDesignacaoParaAutorizac
         CenarioDeDesignacaoParaAutorizacao designacoes = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(
             criarContexto, DiasDeVigencia, comVotacaoNaBancaDaEtapa: true, regraDaVotacao: regra);
         return new(designacoes, await designacoes.BancaDaEtapaAsync());
+    }
+
+    /// <summary>O mesmo processo, com os cadastros numa banca que a unidade cadastra ao lado desta e que decide pelas mesmas regras.</summary>
+    internal async Task<CenarioDeCadastrosDaBanca> NaBancaCadastradaAsync()
+    {
+        Guid cadastrada = await ApoioDoCadastroDasBancas.CadastrarAoLadoAsync(designacoes.Contexto, banca.BancaId);
+        return new(designacoes, VinculosDaBanca.From(banca.FaseId, cadastrada, banca.EtapaId).Value!, banca.BancaId);
     }
 
     internal Task<DesignacaoNaBanca> DesignarAsync(PessoaDaBanca pessoa, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante,
@@ -119,10 +127,10 @@ internal sealed class CenarioDeCadastrosDaBanca(CenarioDeDesignacaoParaAutorizac
 
     private async Task<AvaliacaoDaConvocacao> EncaminharConvocadoAsync(Guid chamada, ConvocacaoDaChamada convocacao)
     {
-        await EncaminhamentosDeTeste.IncluirDaChamadaAsync(designacoes, designacoes.VersaoId, chamada, convocacao, banca.BancaId);
+        AvaliacaoDaConvocacao avaliacao = EncaminhamentosDeTeste.Incluir(
+            designacoes, convocacao, banca.BancaId, primeiraDaAnalise, chamadaId: chamada);
         await designacoes.Contexto.SaveChangesAsync();
-        Guid encaminhamento = designacoes.Contexto.EncaminhamentosDaConvocacao.Local.Single(e => e.ConvocacaoId == convocacao.Id).Id;
-        return designacoes.Contexto.AvaliacoesDaConvocacao.Local.Single(a => a.EncaminhamentoId == encaminhamento);
+        return avaliacao;
     }
 
     internal Task<List<AtribuicaoDaAvaliacao>> AtribuicoesAsync(params Guid[] cadastros) =>

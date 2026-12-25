@@ -144,7 +144,7 @@ public sealed class EncerramentoDaBancaNoHostTests(CascadingFixture fixture)
         return (resposta.StatusCode, await resposta.Content.ReadAsStringAsync());
     }
 
-    private static void ConferirPendencia(HttpStatusCode status, string corpo)
+    internal static void ConferirPendencia(HttpStatusCode status, string corpo)
     {
         status.Should().Be(HttpStatusCode.Conflict, corpo);
         using JsonDocument documento = JsonDocument.Parse(corpo);
