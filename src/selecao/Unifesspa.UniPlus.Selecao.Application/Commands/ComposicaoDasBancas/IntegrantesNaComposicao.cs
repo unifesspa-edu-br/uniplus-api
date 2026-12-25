@@ -4,8 +4,7 @@ using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Permissoes;
-using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -19,23 +18,20 @@ public sealed record IncluirIntegranteNaComposicaoCommand(Guid ProcessoId, Guid 
 public sealed record RetirarIntegranteDaComposicaoCommand(Guid ProcessoId, Guid FaseId, Guid? EtapaId, Guid BancaId,
     Guid DesignacaoId) : ICommand<Result>;
 
-public sealed class IntegrantesNaComposicaoHandler(IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases,
-    IComposicaoDaBancaRepository repositorio, IInscricaoDoSujeitoNoProcesso inscricoes, IUnitOfWork unidade)
+public sealed class IntegrantesNaComposicaoHandler(ComposicaoDaBancaSobTrava sobTrava, IComposicaoDaBancaRepository repositorio,
+    IInscricaoDoSujeitoNoProcesso inscricoes, IUnitOfWork unidade)
 {
     public async Task<Result<Guid>> Handle(IncluirIntegranteNaComposicaoCommand comando, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(comando);
-        Result resultadoDoAcesso = await AcessoAoProcesso.ExigirNaBancaAsync(
-            (acesso, fases), (comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId), PermissaoSelecao.BancasDesignar,
+        Result<ComposicaoDaBanca> aberta = await sobTrava.AbrirEmMontagemAsync(
+            new(comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId),
             ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId), cancellationToken).ConfigureAwait(false);
-        if (resultadoDoAcesso.IsFailure) { return Result<Guid>.Failure(resultadoDoAcesso.Error!); }
-        ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarComposicaoEmMontagemAsync(comando.ProcessoId, comando.FaseId,
-            comando.EtapaId, comando.BancaId, cancellationToken).ConfigureAwait(false);
-        if (composicao is null) { return Result<Guid>.Failure(ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId)); }
-        return await IncluirAposAcessoAsync(comando, composicao, cancellationToken).ConfigureAwait(false);
+        return aberta.IsFailure ? Result<Guid>.Failure(aberta.Error!) :
+            await IncluirAsync(comando, aberta.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<Guid>> IncluirAposAcessoAsync(IncluirIntegranteNaComposicaoCommand comando,
+    private async Task<Result<Guid>> IncluirAsync(IncluirIntegranteNaComposicaoCommand comando,
         ComposicaoDaBanca composicao, CancellationToken cancellationToken)
     {
         bool identificacaoValida = PessoaDaBanca.IdentificadorValido(comando.Emissor) && PessoaDaBanca.IdentificadorValido(comando.ContaId);
@@ -67,14 +63,11 @@ public sealed class IntegrantesNaComposicaoHandler(IVerificadorDeAcesso acesso, 
     public async Task<Result> Handle(RetirarIntegranteDaComposicaoCommand comando, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(comando);
-        Result resultadoDoAcesso = await AcessoAoProcesso.ExigirNaBancaAsync(
-            (acesso, fases), (comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId), PermissaoSelecao.BancasDesignar,
+        Result<ComposicaoDaBanca> aberta = await sobTrava.AbrirEmMontagemAsync(
+            new(comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId),
             ComposicaoDaBancaErrors.DesignacaoNaoEncontrada(comando.DesignacaoId), cancellationToken).ConfigureAwait(false);
-        if (resultadoDoAcesso.IsFailure) { return resultadoDoAcesso; }
-        ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarComposicaoEmMontagemAsync(comando.ProcessoId, comando.FaseId,
-            comando.EtapaId, comando.BancaId, cancellationToken).ConfigureAwait(false);
-        if (composicao is null) { return Result.Failure(ComposicaoDaBancaErrors.DesignacaoNaoEncontrada(comando.DesignacaoId)); }
-        Result<DesignacaoNaBanca> resultado = composicao.Retirar(comando.DesignacaoId);
+        if (aberta.IsFailure) { return Result.Failure(aberta.Error!); }
+        Result<DesignacaoNaBanca> resultado = aberta.Value!.Retirar(comando.DesignacaoId);
         if (resultado.IsFailure) { return FalhaDaRetirada(resultado.Errors); }
         repositorio.Remover(resultado.Value!);
         await unidade.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);
@@ -85,5 +78,4 @@ public sealed class IntegrantesNaComposicaoHandler(IVerificadorDeAcesso acesso, 
         erros.Count == 1 && erros[0].Error.Code == ComposicaoDaBancaErrorCodes.DesignacaoNaoEncontrada
             ? Result.Failure(erros[0].Error)
             : Result.ValidationFailure(erros);
-
 }

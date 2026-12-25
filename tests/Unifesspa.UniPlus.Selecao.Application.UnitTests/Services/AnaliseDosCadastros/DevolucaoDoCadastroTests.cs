@@ -103,6 +103,31 @@ public sealed class DevolucaoDoCadastroTests
         Codigos(await cenario.DevolverAsync(cenario.Comando("\"outra\"", " "))).Should().Equal(AtoDaBancaErrorCodes.DesignacaoMudou);
 
         await cenario.Parecer.Avaliacoes.DidNotReceiveWithAnyArgs().ObterNaBancaAsync(default, default, default);
+        await cenario.Parecer.Cadastros.DidNotReceiveWithAnyArgs().ListarEncerradasAsync(default, default!, default);
+    }
+
+    [Theory(DisplayName = "A banca encerrada não devolve cadastro, e a recusa sai sozinha")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Devolver_BancaEncerrada_RecusaSozinhaSemGravar(bool poderiaDevolver)
+    {
+        CenarioDaDevolucaoDeTeste cenario = poderiaDevolver ? await CenarioDaDevolucaoDeTeste.ComParecerAsync() : CenarioComTudoRecusado();
+        cenario.Parecer.EncerrarABanca();
+
+        Codigos(await cenario.DevolverAsync()).Should().Equal(CadastroDaBancaErrorCodes.BancaEncerrada);
+
+        cenario.Parecer.Avaliacoes.DidNotReceiveWithAnyArgs().AdicionarDevolucao(default!);
+        await cenario.Parecer.Unidade.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact(DisplayName = "O encerramento da banca é lido depois do bloqueio dela")]
+    public async Task Devolver_BancaEncerradaDuranteAEspera_Recusa()
+    {
+        CenarioDaDevolucaoDeTeste cenario = await CenarioDaDevolucaoDeTeste.ComParecerAsync();
+        cenario.Composicoes.WhenForAnyArgs(static composicoes => composicoes.TravarParaDecidirAsync(default, default, default))
+            .Do(_ => cenario.Parecer.EncerrarABanca());
+
+        Codigos(await cenario.DevolverAsync()).Should().Equal(CadastroDaBancaErrorCodes.BancaEncerrada);
     }
 
     [Fact]

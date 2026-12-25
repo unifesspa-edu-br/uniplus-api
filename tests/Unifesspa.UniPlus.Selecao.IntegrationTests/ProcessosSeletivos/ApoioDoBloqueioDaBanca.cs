@@ -17,6 +17,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -49,7 +50,7 @@ internal static class ApoioDoBloqueioDaBanca
         ComposicaoDaBancaRepository repositorio = new(t.Contexto, Options.Create(new TravaDoProcessoOptions { EsperaMaxima = EsperaMaxima }));
         AutoriaDoAto autoria = new(usuario, new FakeTimeProvider(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1)));
         CifradorDeTextoSensivel cifrador = new(cifra);
-        return new(acesso ?? acessoPadrao, fases, repositorio, new(leitura, repositorio), new(atuacoes, cifrador, autoria),
+        return new(MontarAbertura(t, acesso ?? acessoPadrao, fases), repositorio, new(atuacoes, cifrador, autoria),
             new(repositorio, leitura, autoria, cifrador), unidade);
     }
 
@@ -59,9 +60,16 @@ internal static class ApoioDoBloqueioDaBanca
         (IVerificadorDeAcesso acessoPadrao, IUnidadeDasBancasNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, b);
         LeituraDaDesignacao leitura = MontarLeituraDaDesignacao(t);
         ComposicaoDaBancaRepository repositorio = Repositorio(t, EsperaMaxima);
-        ConfirmacaoDaComposicaoHandler handler = new(acesso ?? acessoPadrao, fases, repositorio, new(leitura, repositorio), leitura,
+        ConfirmacaoDaComposicaoHandler handler = new(MontarAbertura(t, acesso ?? acessoPadrao, fases), repositorio, leitura,
             new AutoriaDoAto(usuario, new FakeTimeProvider(instante)), unidade);
         return handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, "portaria concorrente"), default);
+    }
+
+    internal static ComposicaoDaBancaSobTrava MontarAbertura(TransacaoQueRetemBloqueios t, IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases)
+    {
+        ComposicaoDaBancaRepository repositorio = Repositorio(t, EsperaMaxima);
+        return new(acesso, fases, new BloqueioDasBancasParalelas(MontarLeituraDaDesignacao(t), repositorio), repositorio,
+            new CadastroDaBancaRepository(t.Contexto));
     }
 
     internal static LeituraDaDesignacao MontarLeituraDaDesignacao(TransacaoQueRetemBloqueios t) =>
@@ -85,7 +93,7 @@ internal static class ApoioDoBloqueioDaBanca
     {
         VinculosDaBanca b = c.Banca;
         (IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, _, IUnitOfWork unidade) = Colaboradores(t, b);
-        AntecipacaoDoFimDaSubstituicaoHandler handler = new(acesso, fases, Repositorio(t, EsperaMaxima),
+        AntecipacaoDoFimDaSubstituicaoHandler handler = new(MontarAbertura(t, acesso, fases),
             new FakeTimeProvider(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(3)), unidade);
         return handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, id), default);
     }
@@ -93,9 +101,15 @@ internal static class ApoioDoBloqueioDaBanca
     internal static Task<Result> RevogarAsync(TransacaoQueRetemBloqueios t, CenarioDeDesignacaoParaAutorizacao c, VinculosDaBanca b, Guid id, TimeProvider? relogio = null)
     {
         (IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, IUserContext usuario, IUnitOfWork unidade) = Colaboradores(t, b);
-        RevogacaoDaDesignacaoNaBancaHandler handler = new(acesso, fases, Repositorio(t, EsperaMaxima), usuario,
+        RevogacaoDaDesignacaoNaBancaHandler handler = new(MontarAbertura(t, acesso, fases), usuario,
             relogio ?? new FakeTimeProvider(CenarioDeDesignacaoParaAutorizacao.Inicio.AddDays(1)), unidade);
         return handler.Handle(new(c.ProcessoId, b.FaseId, b.EtapaId, b.BancaId, id), default);
+    }
+
+    internal static IntegrantesNaComposicaoHandler MontarIntegrantes(TransacaoQueRetemBloqueios t, VinculosDaBanca b)
+    {
+        (IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases, _, IUnitOfWork unidade) = Colaboradores(t, b);
+        return new(MontarAbertura(t, acesso, fases), Repositorio(t, EsperaMaxima), Substitute.For<IInscricaoDoSujeitoNoProcesso>(), unidade);
     }
 
     internal static (IVerificadorDeAcesso, IUnidadeDasBancasNaVersaoVigente, IUserContext, IUnitOfWork) Colaboradores(TransacaoQueRetemBloqueios t, VinculosDaBanca b)

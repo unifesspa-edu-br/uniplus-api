@@ -14,6 +14,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -132,7 +133,8 @@ public sealed class RevogarDesignacaoNaBancaCommandHandlerTests
             Repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(_processo, _fase, null, _banca, Arg.Any<CancellationToken>())
                 .Returns(new ComposicaoDaBanca(_banca, designacoes, substituicoes));
 
-        internal Task<Result> Revogar(Guid id, TimeProvider? relogio = null) => new RevogacaoDaDesignacaoNaBancaHandler(Acesso, _fases, Repositorio, _usuario, relogio ?? new FakeTimeProvider(Agora), Unidade)
+        internal Task<Result> Revogar(Guid id, TimeProvider? relogio = null) => new RevogacaoDaDesignacaoNaBancaHandler(
+            AberturaDaComposicaoDeTeste.Montar(Acesso, _fases, Repositorio), _usuario, relogio ?? new FakeTimeProvider(Agora), Unidade)
             .Handle(new(_processo, _fase, null, _banca, id), CancellationToken.None);
     }
 }

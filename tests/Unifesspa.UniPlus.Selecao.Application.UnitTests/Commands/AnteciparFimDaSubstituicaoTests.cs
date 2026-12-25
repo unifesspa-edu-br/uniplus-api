@@ -13,6 +13,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Queries.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -134,7 +135,7 @@ public sealed class AnteciparFimDaSubstituicaoTests
                 .Returns(new ComposicaoDaBanca(banca, [], [Substituicao]));
             Repositorio.ObterParaLeituraAsync(processo, fase, null, banca, Arg.Any<CancellationToken>())
                 .Returns(new ComposicaoDaBanca(banca, [], [Substituicao]));
-            Servico = new(Acesso, Fases, Repositorio, TimeProvider.System, Unidade);
+            Servico = new(AberturaDaComposicaoDeTeste.Montar(Acesso, Fases, Repositorio), TimeProvider.System, Unidade);
         }
 
         public Task<Result> Executar() => Servico.Handle(Comando, default);

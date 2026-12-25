@@ -5,6 +5,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AnaliseDosCadastros;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services.CadastroDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -20,12 +21,13 @@ internal sealed record DevolucaoLiberada(AvaliacaoDaConvocacao Avaliacao, Votaca
     DevolucaoPreparada Preparada, IReadOnlyCollection<Guid> Comprovantes);
 
 /// <summary>
-/// Confere, com os bloqueios já tomados, se o cadastro pode ser devolvido. A designação que mudou e o cadastro não encontrado impedem
-/// o resto e saem sozinhos; as demais recusas saem juntas. A consulta do cadastro lê a mesma situação sem bloqueios, para avisar antes. O limite de cadastros em análise de quem avalia não impede a devolução.
+/// Confere, com os bloqueios já tomados, se o cadastro pode ser devolvido. A designação que mudou, a banca encerrada e o cadastro não
+/// encontrado impedem o resto e saem sozinhos; as demais recusas saem juntas. A consulta do cadastro lê a mesma situação sem bloqueios, para
+/// avisar antes. O limite de cadastros em análise de quem avalia não impede a devolução.
 /// </summary>
 public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, LeituraDaSituacaoDaBanca situacaoDaBanca,
     ConferenciaDaInscricaoDoCadastro inscricao, IAvaliacoesDaConvocacaoRepository avaliacoes,
-    IVotacoesDaAvaliacaoRepository votacoes)
+    IVotacoesDaAvaliacaoRepository votacoes, ICadastroDaBancaRepository cadastros)
 {
     internal async Task<Result<DevolucaoLiberada>> ConferirAsync(DevolverCadastroCommand command, CadastroRelidoParaADevolucao relido,
         Result<DevolucaoPreparada> preparada, DateTimeOffset instante, CancellationToken cancellationToken)
@@ -36,6 +38,19 @@ public sealed class ConferenciaDaDevolucao(IVerificadorDeAcesso verificador, Lei
             return Result<DevolucaoLiberada>.Failure(AtoAutorizadoDaBanca.DesignacaoMudou);
         }
 
+        DomainError? encerrada = await RecusaDaEncerradaAsync(command.AtoAutorizado, command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        return encerrada is null
+            ? await BuscarEConferirAsync(command, relido, preparada, instante, cancellationToken).ConfigureAwait(false)
+            : Result<DevolucaoLiberada>.Failure(encerrada);
+    }
+
+    /// <summary>A recusa quando a banca do ato está encerrada, que sai sozinha; nula quando não está.</summary>
+    internal Task<DomainError?> RecusaDaEncerradaAsync(AtoAutorizadoDaBanca ato, Guid processoId, CancellationToken cancellationToken) =>
+        RecusaDaBancaEncerrada.LerAsync(cadastros, processoId, ato.Vinculos.BancaId, cancellationToken);
+
+    private async Task<Result<DevolucaoLiberada>> BuscarEConferirAsync(DevolverCadastroCommand command, CadastroRelidoParaADevolucao relido,
+        Result<DevolucaoPreparada> preparada, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
         // Que a banca analisa este cadastro já se conferiu na leitura, pela versão que a chamada segue, e ela não muda.
         CadastroNaBanca? cadastro = await avaliacoes
             .ObterNaBancaAsync(command.AvaliacaoId, command.AtoAutorizado.Vinculos.BancaId, cancellationToken).ConfigureAwait(false);

@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -161,7 +162,7 @@ public sealed class IntegranteNaComposicaoTests
         public Task<Unifesspa.UniPlus.Kernel.Results.Result<Guid>> Incluir(bool invalido = false, string? emissor = "emissor", string? conta = "conta", bool semInicio = false, bool codigosDesconhecidos = false)
         {
             DateTimeOffset inicio = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
-            return new IntegrantesNaComposicaoHandler(Acesso, _fases, Repositorio, Inscricoes, Unidade).Handle(
+            return new IntegrantesNaComposicaoHandler(AberturaDaComposicaoDeTeste.Montar(Acesso, _fases, Repositorio), Repositorio, Inscricoes, Unidade).Handle(
                 new IncluirIntegranteNaComposicaoCommand(_processo, _fase, null, _banca, emissor, conta, null,
                     codigosDesconhecidos ? null : invalido ? TitularidadeNaBanca.Suplente : TitularidadeNaBanca.Titular,
                     codigosDesconhecidos ? null : invalido ? FuncaoNaBanca.Presidencia : FuncaoNaBanca.Integrante, semInicio ? null : inicio, invalido ? inicio : null), CancellationToken.None);

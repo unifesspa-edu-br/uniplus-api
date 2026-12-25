@@ -51,6 +51,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [RequiresIdempotencyKey]
     [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> IncluirNaFase(Guid processoId, Guid faseId, Guid bancaId, PedidoDeIntegrante pedido,
@@ -66,6 +67,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [RequiresIdempotencyKey]
     [ProducesResponseType(typeof(Guid), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> IncluirNaEtapa(Guid processoId, Guid faseId, Guid etapaId, Guid bancaId, PedidoDeIntegrante pedido,
@@ -80,6 +82,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [EndpointName("RetirarIntegranteDaComposicaoDaBancaDaFase")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> RetirarNaFase(Guid processoId, Guid faseId, Guid bancaId, Guid designacaoId,
@@ -90,6 +93,7 @@ public sealed class DesignacoesDaBancaController(ICommandBus comandos, IQueryBus
     [EndpointName("RetirarIntegranteDaComposicaoDaBancaDaEtapa")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> RetirarNaEtapa(Guid processoId, Guid faseId, Guid etapaId, Guid bancaId, Guid designacaoId,

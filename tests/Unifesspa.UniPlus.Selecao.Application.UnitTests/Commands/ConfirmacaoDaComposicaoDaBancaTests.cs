@@ -302,7 +302,7 @@ public sealed class ConfirmacaoDaComposicaoDaBancaTests
             Atuacoes.ObterTitularesEmOutrasBancasAsync(default, default, default!, default).ReturnsForAnyArgs([]);
             Comando = new(Processo, Fase, null, Banca, "portaria 01/2026");
             LeituraDaDesignacao leitura = new(Processos, Codecs, Inscricoes, Atuacoes, Cadastros);
-            Servico = new(Acesso, fases, Repositorio, new BloqueioDasBancasParalelas(leitura, Repositorio), leitura,
+            Servico = new(AberturaDaComposicaoDeTeste.Montar(Acesso, fases, Repositorio, Cadastros, leitura), Repositorio, leitura,
                 new AutoriaDoAto(usuario, new RelogioFixo(Agora)), Unidade);
         }
 
