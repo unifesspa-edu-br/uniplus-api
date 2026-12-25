@@ -22,4 +22,11 @@ public sealed class DerivadosDoSistemaTests
         DerivadosDoSistema.Dependencias["IDADE_NA_DATA_DO_ENVIO"].Should().Equal("DATA_NASCIMENTO");
         DerivadosDoSistema.DadosQueDependemDeData.Should().NotContain("IDADE_NA_DATA_DO_ENVIO");
     }
+
+    [Fact]
+    public void Dependencias_IdadeNoEnvioDaHabilitacao_DependeDoNascimentoSemExigirDataDoProcesso()
+    {
+        DerivadosDoSistema.Dependencias["IDADE_NO_ENVIO_DA_HABILITACAO"].Should().Equal("DATA_NASCIMENTO");
+        DerivadosDoSistema.DadosQueDependemDeData.Should().NotContain("IDADE_NO_ENVIO_DA_HABILITACAO");
+    }
 }

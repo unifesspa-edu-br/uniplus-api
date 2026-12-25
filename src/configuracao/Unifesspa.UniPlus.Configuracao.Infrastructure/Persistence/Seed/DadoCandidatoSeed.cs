@@ -56,7 +56,8 @@ using Unifesspa.UniPlus.Regras.ValueObjects;
 /// respondidos/derivados no cadastro de inscrição do candidato —, exceto
 /// <c>MODALIDADE_CONVOCACAO</c>, que só existe depois do resultado final, a renda declarada no
 /// pedido de isenção da taxa, que resolve na solicitação de isenção, e
-/// <c>VINCULO_ATIVO_GRADUACAO_UNIFESSPA</c>, consultado quando a pessoa abre a habilitação.
+/// <c>VINCULO_ATIVO_GRADUACAO_UNIFESSPA</c>, consultado quando a pessoa abre a habilitação, e
+/// <c>IDADE_NO_ENVIO_DA_HABILITACAO</c>, contada no dia do primeiro envio do formulário dela.
 /// </para>
 /// </remarks>
 public static class DadoCandidatoSeed
@@ -87,6 +88,9 @@ public static class DadoCandidatoSeed
 
     internal const string FinalidadeValidadeDaCin =
         "Conferir a validade da CIN do candidato, que depende da idade dele na data do envio.";
+
+    internal const string FinalidadeExigenciasPorIdade =
+        "Conferir os documentos exigidos por idade, como o título de eleitor, a quitação eleitoral e o documento militar.";
 
     internal const string FinalidadeIsencaoDaTaxa =
         "Análise do pedido de isenção da taxa de inscrição do processo seletivo.";
@@ -332,6 +336,12 @@ public static class DadoCandidatoSeed
             TipoDoDado.SimOuNao, OrigemDado.Integracao, QuantidadeDeValores.ValorUnico, null,
             PontoResolucaoHabilitacao, "INTEGRACAO:VINCULO_ATIVO_GRADUACAO_UNIFESSPA",
             ClassificacaoDeProtecao.Pessoal, FinalidadeVinculoComAUnifesspa),
+
+        // A idade no dia da inscrição não serve ao documento que se exige de quem tem a idade no ato da habilitação.
+        new(SeedId(87), "IDADE_NO_ENVIO_DA_HABILITACAO", "Idade no envio da habilitação", "Idade em anos completos do candidato no dia do primeiro envio aceito do formulário da habilitação de cada convocação, no fuso institucional, calculada pelo sistema a partir da data de nascimento. Até o envio, vale o dia da leitura; nos envios seguintes, vale o dia do primeiro envio.",
+            TipoDoDado.Numerico, OrigemDado.Calculado, QuantidadeDeValores.ValorUnico, null,
+            PontoResolucaoHabilitacao, "ATRIBUTO_CANDIDATO:IDADE_NO_ENVIO_DA_HABILITACAO",
+            ClassificacaoDeProtecao.Pessoal, FinalidadeExigenciasPorIdade),
     ];
 }
 

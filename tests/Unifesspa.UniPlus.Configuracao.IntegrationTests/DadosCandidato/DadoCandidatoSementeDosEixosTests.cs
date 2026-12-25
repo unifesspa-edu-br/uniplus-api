@@ -118,6 +118,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         ("CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR", "081", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:CARTEIRA_CONSELHO_PROFISSIONAL_ORGAO_EMISSOR", "INSCRICAO"),
         ("IDENTIDADE_MILITAR_ORGAO_EMISSOR", "082", TipoDoDado.Opcao, OrigemDado.Declarado, QuantidadeDeValores.ValorUnico, "CAMPO_FORMULARIO:IDENTIDADE_MILITAR_ORGAO_EMISSOR", "INSCRICAO"),
         ("VINCULO_ATIVO_GRADUACAO_UNIFESSPA", "086", TipoDoDado.SimOuNao, OrigemDado.Integracao, QuantidadeDeValores.ValorUnico, "INTEGRACAO:VINCULO_ATIVO_GRADUACAO_UNIFESSPA", "HABILITACAO"),
+        ("IDADE_NO_ENVIO_DA_HABILITACAO", "087", TipoDoDado.Numerico, OrigemDado.Calculado, QuantidadeDeValores.ValorUnico, "ATRIBUTO_CANDIDATO:IDADE_NO_ENVIO_DA_HABILITACAO", "HABILITACAO"),
     ];
 
     private readonly ConfiguracaoDbFixture _fixture;
@@ -174,7 +175,7 @@ public sealed class DadoCandidatoSementeDosEixosTests
         // dos dados declarados contra as regras congeladas do processo (ADR-0116, emenda 2026-07-22).
         // O egresso de escola pública deriva das duas perguntas da origem escolar (UNI-REQ-0148).
         derivados.Should().Equal(
-            "EGRESSO_ESCOLA_PUBLICA", "FAIXA_ETARIA", "IDADE_MEMBRO_FAMILIA", "IDADE_NA_DATA_DO_ENVIO", "MAIOR_IDADE_MEMBRO_FAMILIA", "MODALIDADE", "MODALIDADE_CONVOCACAO", "MODALIDADE_SEGUNDA_OPCAO",
+            "EGRESSO_ESCOLA_PUBLICA", "FAIXA_ETARIA", "IDADE_MEMBRO_FAMILIA", "IDADE_NA_DATA_DO_ENVIO", "IDADE_NO_ENVIO_DA_HABILITACAO", "MAIOR_IDADE_MEMBRO_FAMILIA", "MODALIDADE", "MODALIDADE_CONVOCACAO", "MODALIDADE_SEGUNDA_OPCAO",
             "MUNICIPIO_RESIDENCIA", "OPTOU_PELAS_COTAS_DA_LEI", "RENDA_PER_CAPITA", "UF_RESIDENCIA");
         ConferirDadosDaValidade(dados);
         dados.Where(f => f.Origem == OrigemDado.Integracao).Select(f => f.Codigo).Should().Equal("VINCULO_ATIVO_GRADUACAO_UNIFESSPA");
@@ -187,10 +188,11 @@ public sealed class DadoCandidatoSementeDosEixosTests
 
         List<DadoCandidato> dados = await ctx.DadosCandidato.AsNoTracking().Where(static f => f.SemeadoPeloSistema).ToListAsync();
 
-        dados.Where(static f => f.Codigo is not "MODALIDADE_CONVOCACAO" and not "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO" and not "VINCULO_ATIVO_GRADUACAO_UNIFESSPA").Should().OnlyContain(static f => f.PontoResolucao == "INSCRICAO");
+        dados.Where(static f => f.Codigo is not "MODALIDADE_CONVOCACAO" and not "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO" and not "VINCULO_ATIVO_GRADUACAO_UNIFESSPA" and not "IDADE_NO_ENVIO_DA_HABILITACAO").Should().OnlyContain(static f => f.PontoResolucao == "INSCRICAO");
         dados.Single(static f => f.Codigo == "MODALIDADE_CONVOCACAO").PontoResolucao.Should().Be("RESULTADO_FINAL");
         dados.Single(static f => f.Codigo == "RENDA_ATE_UM_SALARIO_MINIMO_E_MEIO").PontoResolucao.Should().Be("SOLICITACAO_ISENCAO");
         dados.Single(static f => f.Codigo == "VINCULO_ATIVO_GRADUACAO_UNIFESSPA").PontoResolucao.Should().Be("HABILITACAO");
+        dados.Single(static f => f.Codigo == "IDADE_NO_ENVIO_DA_HABILITACAO").PontoResolucao.Should().Be("HABILITACAO");
     }
 
     [Fact(DisplayName = "Cardinalidade: categoria de renda do membro, condição de atendimento, edições do ENEM, modalidades, recurso de acessibilidade e tipo de deficiência são multivalorados; os demais escalares")]
