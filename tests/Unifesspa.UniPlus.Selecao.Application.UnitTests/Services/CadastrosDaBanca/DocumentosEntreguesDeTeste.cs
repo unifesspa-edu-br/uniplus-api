@@ -23,6 +23,7 @@ internal sealed class DocumentosEntreguesDeTeste
     private readonly Guid _inscricaoId;
     private readonly List<ApresentacaoDeDocumento> _documentos = [];
     private readonly List<ArquivoDaApresentacao> _arquivos = [];
+    private readonly Dictionary<Guid, Guid[]> _listados = [];
 
     internal DocumentosEntreguesDeTeste(Guid inscricaoId)
     {
@@ -54,10 +55,27 @@ internal sealed class DocumentosEntreguesDeTeste
         return arquivo;
     }
 
-    internal DocumentosDosEnvios Dos(IReadOnlyCollection<Guid> envios)
+    /// <summary>Diz o que o comprovante lista. O comprovante de que nada se diz lista todos os arquivos verificados.</summary>
+    internal void Listar(Guid comprovanteId, params ArquivoDaApresentacao[] arquivos) =>
+        _listados[comprovanteId] = [.. arquivos.Select(static arquivo => arquivo.Id)];
+
+    internal DocumentosDosEnvios Dos(IReadOnlyCollection<Guid> envios, IReadOnlyCollection<Guid> comprovantes)
     {
         ApresentacaoDeDocumento[] documentos = [.. _documentos.Where(documento => envios.Contains(documento.PreenchimentoId))];
-        return new(documentos, [.. _arquivos.Where(arquivo => documentos.Any(documento => documento.Id == arquivo.ApresentacaoId))]);
+        return new(documentos, [.. _arquivos.Where(arquivo => documentos.Any(documento => documento.Id == arquivo.ApresentacaoId))],
+            [.. comprovantes.Select(Comprovados)]);
+    }
+
+    internal static DocumentoDoComprovante DoComprovante(ApresentacaoDeDocumento documento, string hashSha256) =>
+        new(documento.ExigenciaId, "DOCUMENTO", "Documento", true, "ATENDIDO", documento.MembroId, null, [new(hashSha256, 2048, "PDF")]);
+
+    private DocumentosComprovados Comprovados(Guid comprovanteId)
+    {
+        bool declarado = _listados.TryGetValue(comprovanteId, out Guid[]? listados);
+        return new(_inscricaoId, [.. _arquivos
+            .Where(arquivo => arquivo.ApresentacaoId is not null && arquivo.Situacao == SituacaoDoArquivoDoCandidato.Verificado
+                && (!declarado || listados!.Contains(arquivo.Id)))
+            .Select(arquivo => DoComprovante(_documentos.Single(documento => documento.Id == arquivo.ApresentacaoId), arquivo.HashSha256!))]);
     }
 
     private ArquivoDaApresentacao Arquivo(DocumentoDoArquivo documento, DocumentoExigido exigencia, SituacaoDoArquivoDoCandidato situacao, int posicao)

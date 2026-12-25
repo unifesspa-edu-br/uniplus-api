@@ -100,6 +100,20 @@ public sealed class AcessoAoArquivoDaAvaliacaoEndpointTests(CascadingFixture fix
         await RecusaAsync(cenario, cadastro.CadastroId, cadastro.Arquivos[1].Id, ArquivoNaoEncontrado);
     }
 
+    [Fact(DisplayName = "O arquivo que não consta do comprovante não aparece no cadastro nem abre")]
+    public async Task Abrir_ArquivoForaDoComprovante_RespondeComoInexistente()
+    {
+        await using ArquivosDoCadastroDeTeste cenario = await CriarAsync(fixture);
+        CadastroComArquivos cadastro = await cenario.NovoForaDoComprovanteAsync(await cenario.Leitura.HabilitarAsync());
+
+        JsonElement laudo = (await ItensAsync(cenario, cadastro)).Should().ContainSingle().Subject;
+        string inexistente = await RecusaAsync(cenario, cadastro.CadastroId, Guid.NewGuid(), ArquivoNaoEncontrado);
+        string foraDoComprovante = await RecusaAsync(cenario, cadastro.CadastroId, cadastro.Arquivos.Single().Id, ArquivoNaoEncontrado);
+
+        laudo.GetProperty("situacao").GetProperty("codigo").GetString().Should().Be("NAO_ENTREGUE");
+        foraDoComprovante.Should().Be(inexistente);
+    }
+
     [Fact(DisplayName = "O arquivo do cadastro de outra pessoa não abre para quem só avalia, e abre para quem conduz")]
     public async Task Abrir_CadastroDeOutraPessoa_SoQuemConduzAbre()
     {

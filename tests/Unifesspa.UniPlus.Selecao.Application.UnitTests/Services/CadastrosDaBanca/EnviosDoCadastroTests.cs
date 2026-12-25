@@ -79,6 +79,20 @@ public sealed class EnviosDoCadastroTests
         FluentActions.Invoking(() => Envios([semComprovante], []).ComprovanteDe(semComprovante.PreenchimentoId)).Should().Throw<InvalidOperationException>();
     }
 
+    [Fact(DisplayName = "Vale o comprovante mais recente de cada envio: o da inscrição e o de cada formulário em cada convocação")]
+    public void MaisRecentesDeCadaEnvio_UmPorInscricaoConvocacaoEFormulario()
+    {
+        ComprovanteDoEnvio daInscricao = Comprovante(null, null, 0);
+        ComprovanteDoEnvio inscricaoCorrigida = Comprovante(null, null, 2);
+        ComprovanteDoEnvio naPrimeira = Comprovante(Primeira, Habilitacao, 3);
+        ComprovanteDoEnvio renda = Comprovante(Primeira, Renda, 1);
+        ComprovanteDoEnvio naSegunda = Comprovante(Segunda, Habilitacao, 5);
+        ComprovanteDoEnvio deOutraInscricao = inscricaoCorrigida with { Id = Guid.CreateVersion7(), InscricaoId = Guid.CreateVersion7() };
+        EnviosDasInscricoes envios = new([], [daInscricao, inscricaoCorrigida, naPrimeira, renda, naSegunda, deOutraInscricao]);
+
+        envios.MaisRecentesDeCadaEnvio().Should().BeEquivalentTo([inscricaoCorrigida, naPrimeira, renda, naSegunda, deOutraInscricao]);
+    }
+
     [Fact(DisplayName = "Sem formulário enviado na convocação, não há instante de envio")]
     public void EnviadoEm_SemEnvioNaConvocacao_Nulo() => Envios([Formulario(null, "INSCRICAO")], [Comprovante(null, null, 0)]).EnviadoEm.Should().BeNull();
 

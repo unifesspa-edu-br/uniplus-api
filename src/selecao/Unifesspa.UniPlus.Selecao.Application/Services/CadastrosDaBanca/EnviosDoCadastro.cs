@@ -21,10 +21,10 @@ internal sealed class EnviosDoCadastro
     {
         _convocacaoId = convocacaoId;
         _formularios = [.. envios.Formularios.Where(formulario => formulario.InscricaoId == inscricaoId)];
-        _comprovantes = [.. DoMaisRecente(envios.Comprovantes.Where(comprovante => comprovante.InscricaoId == inscricaoId))];
+        _comprovantes = [.. EnviosDasInscricoes.DoMaisRecente(envios.Comprovantes.Where(comprovante => comprovante.InscricaoId == inscricaoId))];
         _alcancados = [.. _formularios.Where(formulario => alcancados.Contains(formulario.FormularioCodigo))];
         FormulariosRespondidos = _alcancados.Select(static formulario => formulario.FormularioCodigo).ToHashSet(StringComparer.Ordinal);
-        ComprovantesDaConvocacao = [.. DoMaisRecente(envios.ComprovantesDaConvocacao(inscricaoId, convocacaoId))
+        ComprovantesDaConvocacao = [.. EnviosDasInscricoes.DoMaisRecente(envios.ComprovantesDaConvocacao(inscricaoId, convocacaoId))
             .DistinctBy(static comprovante => comprovante.FormularioCodigo, StringComparer.Ordinal)];
     }
 
@@ -55,9 +55,6 @@ internal sealed class EnviosDoCadastro
         return Array.Find(_comprovantes, comprovante => EhDoEnvio(comprovante, formulario))
             ?? throw new InvalidOperationException($"O envio {preenchimentoId} não tem comprovante; a convocação do cadastro é {_convocacaoId}.");
     }
-
-    private static IOrderedEnumerable<ComprovanteDoEnvio> DoMaisRecente(IEnumerable<ComprovanteDoEnvio> comprovantes) =>
-        comprovantes.OrderByDescending(static comprovante => comprovante.Instante).ThenByDescending(static comprovante => comprovante.Id);
 
     // O comprovante da inscrição vale para todos os formulários dela.
     private static bool EhDoEnvio(ComprovanteDoEnvio comprovante, FormularioEnviado formulario) => comprovante.ConvocacaoId == formulario.ConvocacaoId

@@ -116,7 +116,8 @@ public sealed class ItensDeConferenciaDoCadastroTests
 
         aberto.ItensDeConferencia.Select(static item => item.Chave).Should().Equal("renda");
         // Só os itens do cadastro leem documentos; a condição do item de conferência precisa apenas das respostas.
-        await cenario.Envios.Received(1).ListarDocumentosAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
+        await cenario.Envios.Received(1).ListarDocumentosAsync(
+            Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

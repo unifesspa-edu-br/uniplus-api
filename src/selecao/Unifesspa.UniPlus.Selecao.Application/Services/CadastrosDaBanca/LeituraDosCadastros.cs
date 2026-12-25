@@ -23,22 +23,27 @@ public sealed class LeituraDosCadastros(IInscricaoRepository inscricoes, IConvoc
 {
     /// <summary>Quem chama já decidiu e registrou o acesso. O que falta de um cadastro interrompe a leitura de todos.</summary>
     internal Task<IReadOnlyList<CadastroLido>> LerAsync(IReadOnlyCollection<CadastroALer> pedidos, CancellationToken cancellationToken) =>
-        LerComAsync(pedidos, leitor.ListarDocumentosAsync, cancellationToken);
+        LerComAsync(pedidos, ListarDocumentosAsync, cancellationToken);
 
     /// <summary>A mesma leitura sem os documentos, para quem só precisa das respostas.</summary>
     internal Task<IReadOnlyList<CadastroLido>> LerSemDocumentosAsync(IReadOnlyCollection<CadastroALer> pedidos, CancellationToken cancellationToken) =>
-        LerComAsync(pedidos, static (_, _) => Task.FromResult(new DocumentosDosEnvios([], [])), cancellationToken);
+        LerComAsync(pedidos, static (_, _) => Task.FromResult(new DocumentosDosEnvios([], [], [])), cancellationToken);
+
+    private Task<DocumentosDosEnvios> ListarDocumentosAsync(EnviosDasInscricoes envios, CancellationToken cancellationToken) =>
+        leitor.ListarDocumentosAsync(
+            [.. envios.Formularios.Select(static formulario => formulario.PreenchimentoId)],
+            [.. envios.MaisRecentesDeCadaEnvio().Select(static comprovante => comprovante.Id)],
+            cancellationToken);
 
     private async Task<IReadOnlyList<CadastroLido>> LerComAsync(IReadOnlyCollection<CadastroALer> pedidos,
-        Func<IReadOnlyCollection<Guid>, CancellationToken, Task<DocumentosDosEnvios>> lerDocumentos, CancellationToken cancellationToken)
+        Func<EnviosDasInscricoes, CancellationToken, Task<DocumentosDosEnvios>> lerDocumentos, CancellationToken cancellationToken)
     {
         EncaminhamentoDaConvocacao[] encaminhamentos = [.. pedidos.Select(static pedido => pedido.Cadastro.Encaminhamento)];
         Dictionary<Guid, ResumoDaInscricaoDoProcesso> resumos = await ResumosAsync(encaminhamentos, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<Guid, Guid> ofertas = await convocacoes.OfertasDeCursoAsync(
             [.. encaminhamentos.Select(static encaminhamento => encaminhamento.ConvocacaoId)], cancellationToken).ConfigureAwait(false);
         EnviosDasInscricoes envios = await leitor.ListarAsync([.. resumos.Keys], cancellationToken).ConfigureAwait(false);
-        DocumentosDosEnvios documentos = await lerDocumentos(
-            [.. envios.Formularios.Select(static formulario => formulario.PreenchimentoId)], cancellationToken).ConfigureAwait(false);
+        DocumentosDosEnvios documentos = await lerDocumentos(envios, cancellationToken).ConfigureAwait(false);
         return [.. pedidos.Select(pedido => Montar(pedido, resumos, ofertas, (envios, documentos)))];
     }
 

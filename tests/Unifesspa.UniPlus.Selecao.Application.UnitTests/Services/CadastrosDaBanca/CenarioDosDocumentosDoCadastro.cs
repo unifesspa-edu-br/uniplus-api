@@ -49,7 +49,8 @@ internal sealed class CenarioDosDocumentosDoCadastro
         _documentos = new(Processo.InscricaoId);
         Inscricao = Registrar(null, "INSCRICAO");
         Envios.ListarAsync(default!, default).ReturnsForAnyArgs(_ => new EnviosDasInscricoes([.. _formularios], [.. _comprovantes]));
-        Envios.ListarDocumentosAsync(default!, default).ReturnsForAnyArgs(chamada => _documentos.Dos(chamada.Arg<IReadOnlyCollection<Guid>>()));
+        Envios.ListarDocumentosAsync(default!, default!, default).ReturnsForAnyArgs(chamada =>
+            _documentos.Dos(chamada.ArgAt<IReadOnlyCollection<Guid>>(0), chamada.ArgAt<IReadOnlyCollection<Guid>>(1)));
         Convocacoes.OfertasDeCursoAsync(default!, default).ReturnsForAnyArgs(_ => new Dictionary<Guid, Guid>(_ofertas));
         Processo.Respostas.LerDosEnviosAsync(default!, default!, default).ReturnsForAnyArgs(chamada => Respostas(
             chamada.Arg<IReadOnlyCollection<RespostasDeEnvios>>(), chamada.Arg<RespostasPedidas>()));
@@ -84,6 +85,9 @@ internal sealed class CenarioDosDocumentosDoCadastro
         return envio;
     }
 
+    /// <summary>Um novo comprovante do envio da inscrição, como o da correção.</summary>
+    internal Envio CorrigirInscricao() => Registrar(null, "INSCRICAO");
+
     private Envio Registrar(Guid? convocacaoId, string formulario)
     {
         FormularioEnviado? enviado = _formularios.Find(f => f.ConvocacaoId == convocacaoId && f.FormularioCodigo == formulario);
@@ -100,6 +104,9 @@ internal sealed class CenarioDosDocumentosDoCadastro
 
     internal ArquivoDaApresentacao[] Entregar(Envio envio, RegraDeComprovacao regra, string? membro, params SituacaoDoArquivoDoCandidato[] situacoes) =>
         _documentos.Entregar(envio.PreenchimentoId, regra.DocumentoExigido!, membro, situacoes);
+
+    /// <summary>Diz o que o comprovante do envio lista.</summary>
+    internal void Listar(Envio envio, params ArquivoDaApresentacao[] arquivos) => _documentos.Listar(envio.ComprovanteId, arquivos);
 
     private Dictionary<Guid, RespostasLidas> Respostas(IReadOnlyCollection<RespostasDeEnvios> envios, RespostasPedidas pedidas) =>
         envios.ToDictionary(static envio => envio.Chave, envio => Processo.Lida(pedidas, _rendaPorEnvio

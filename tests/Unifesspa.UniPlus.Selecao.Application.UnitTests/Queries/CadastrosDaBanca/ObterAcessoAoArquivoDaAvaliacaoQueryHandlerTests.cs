@@ -77,7 +77,7 @@ public sealed class ObterAcessoAoArquivoDaAvaliacaoQueryHandlerTests
         List<string> ordem = [];
         _cenario.Verificador.WhenForAnyArgs(v => v.RegistrarParaCadaAsync(default!, default!, default!, default, default)).Do(chamada => ordem.Add(chamada.Arg<string>()));
         _cenario.Envios.WhenForAnyArgs(e => e.ListarAsync(default!, default)).Do(_ => ordem.Add("envios"));
-        _cenario.Envios.WhenForAnyArgs(e => e.ListarDocumentosAsync(default!, default)).Do(_ => ordem.Add("documentos"));
+        _cenario.Envios.WhenForAnyArgs(e => e.ListarDocumentosAsync(default!, default!, default)).Do(_ => ordem.Add("documentos"));
         _cenario.Armazenamento.WhenForAnyArgs(a => a.GerarUrlLeituraAsync(default!, default!, default, default)).Do(_ => ordem.Add("endereço"));
 
         await AbrirAsync(cadastro, arquivo);
