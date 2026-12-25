@@ -18057,7 +18057,8 @@
       ],
       "ondeAparece": [
         "Publicação de item do edital",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18071,7 +18072,8 @@
       ],
       "ondeAparece": [
         "Publicação de item do edital",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18101,7 +18103,8 @@
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
         "Confirmação da importação das notas",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18116,7 +18119,8 @@
       "ondeAparece": [
         "Publicação de item do edital",
         "Registro do parecer da banca sobre a classificação das inscrições",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18186,7 +18190,8 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18215,7 +18220,8 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18257,7 +18263,8 @@
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
         "Confirmação da importação das notas",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18272,7 +18279,8 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18287,7 +18295,8 @@
       ],
       "ondeAparece": [
         "Publicação de item do edital",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18305,7 +18314,8 @@
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
         "Confirmação da importação das notas",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18320,7 +18330,8 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18335,7 +18346,8 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -18364,7 +18376,8 @@
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
         "Confirmação da importação das notas",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -22084,20 +22097,35 @@
         "Procure a equipe responsável pelo sistema com a mensagem recebida. Não há o que corrigir na classificação, e repetir o pedido não resolve."
       ],
       "ondeAparece": [
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.documento_do_resultado.documento_desatualizado",
+      "requisitos": [],
+      "oQueAconteceu": [
+        "O documento do resultado foi gerado de dados que não são mais os atuais, ou há uma emissão mais recente dele. Os arquivos não correspondem ao resultado de agora."
+      ],
+      "comoResolver": [
+        "Peça o documento do resultado de novo e use o documento devolvido."
+      ],
+      "ondeAparece": [
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
       "codigo": "uniplus.selecao.documento_do_resultado.documento_nao_gerado",
       "requisitos": [],
       "oQueAconteceu": [
-        "Não há arquivo para abrir porque o documento do resultado não está pronto: a geração está em andamento, falhou ou foi descartada porque os dados mudaram, ou o documento foi substituído por uma emissão mais recente."
+        "O documento do resultado não está pronto para ser aberto nem publicado: não foi pedido, a geração está em andamento, falhou ou foi descartada porque os dados mudaram, ou, na abertura de um arquivo, o documento foi substituído por uma emissão mais recente."
       ],
       "comoResolver": [
-        "Consulte a situação do documento. Se a geração está em andamento, espere que ela termine. Nos demais casos, peça o documento de novo, com outra `Idempotency-Key`, e abra o arquivo do documento devolvido."
+        "Se o documento ainda não foi pedido, peça-o. Se já foi, consulte a situação dele: com a geração em andamento, espere que ela termine; nos demais casos, peça o documento de novo, com outra `Idempotency-Key`, e abra o arquivo do documento devolvido."
       ],
       "ondeAparece": [
-        "Abertura de um arquivo do documento do resultado"
+        "Abertura de um arquivo do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -27540,7 +27568,8 @@
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
         "Confirmação da importação das notas",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -27575,7 +27604,8 @@
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
         "Confirmação da importação das notas",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -27744,7 +27774,8 @@
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
         "Confirmação da importação das notas",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -27820,7 +27851,8 @@
       "ondeAparece": [
         "Pendências do cálculo da classificação",
         "Cálculo da classificação",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -29418,7 +29450,8 @@
       ],
       "ondeAparece": [
         "Configuração do preenchimento das vagas do processo seletivo.",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {
@@ -29523,7 +29556,8 @@
       ],
       "ondeAparece": [
         "Configuração do preenchimento das vagas do processo seletivo.",
-        "Geração do documento do resultado"
+        "Geração do documento do resultado",
+        "Consulta do que impede publicar o resultado"
       ]
     },
     {

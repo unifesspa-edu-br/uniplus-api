@@ -6687,6 +6687,11 @@
       "titulo": "Documento com anexos demais"
     },
     {
+      "codigo": "uniplus.selecao.documento_do_resultado.documento_desatualizado",
+      "status": 422,
+      "titulo": "Documento do resultado desatualizado"
+    },
+    {
       "codigo": "uniplus.selecao.documento_do_resultado.documento_nao_gerado",
       "status": 422,
       "titulo": "Documento do resultado não gerado"

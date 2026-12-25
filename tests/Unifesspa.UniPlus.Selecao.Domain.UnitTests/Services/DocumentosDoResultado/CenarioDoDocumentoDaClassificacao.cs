@@ -127,7 +127,8 @@ internal sealed class CenarioDoDocumentoDaClassificacao
     /// <summary>A fase deixa de ter lista de assinantes.</summary>
     internal void SemListaDeAssinantes() => Publicacao.Fase.DefinirAssinantes(null);
 
-    internal void ComResultadoPublicado()
+    /// <param name="comCalculo">Se o ato publicado está ligado ao cálculo atual.</param>
+    internal void ComResultadoPublicado(bool comCalculo = true)
     {
         AtoDoProcesso ato = AtoDoProcesso.Registrar(new NovoAtoDoProcesso(
             Guid.CreateVersion7(), Processo, "RESULTADO_CLASSIFICACAO", "Resultado da classificação", "1/2027", new DateOnly(2027, 1, 20),
@@ -136,20 +137,24 @@ internal sealed class CenarioDoDocumentoDaClassificacao
         using (ContextoDosAtos contexto = new())
             contexto.Entry(ato).Property(static registrado => registrado.OrdemDeRegistro).CurrentValue = 1;
         _atos.ListarDoProcessoAsync(Processo, Arg.Any<CancellationToken>()).Returns([ato]);
-        _publicacoes.ObterDoAtoAsync(ato.Id, Arg.Any<CancellationToken>()).Returns(PublicacaoDoCalculo.Registrar(ato, Calculo.Id, Item));
+        _publicacoes.ObterDoAtoAsync(ato.Id, Arg.Any<CancellationToken>()).Returns(
+            comCalculo ? PublicacaoDoCalculo.Registrar(ato, Calculo.Id, Item) : null);
     }
 
     internal ConfiguracaoVigenteDoProcesso Configuracoes() => new(Processos, Publicacao.Codecs);
 
     internal LeituraDosDadosDoDocumento Leitura() => new(Calculos, Configuracoes(), Pareceres, _motivos, _inscricoes, Nomes);
 
-    internal ConferenciaDoPedidoDoDocumento Conferencia()
-    {
-        LeituraDosCiclosDosItens ciclos = new(_atos, new(Processos, Publicacao.Codecs));
-        ConferenciaDoCalculoDoDocumento doCalculo = new(
-            new(ciclos), Publicacao.DoUltimoCalculo(), Leitura());
-        return new(Configuracoes(), new(ciclos, _publicacoes), doCalculo, Publicacao.Ultimos, Leitura(), Assinantes.Conferencia());
-    }
+    internal ConferenciaDoPedidoDoDocumento Conferencia() =>
+        new(Configuracoes(), Publicados(), DoCalculo(), Publicacao.Ultimos, Leitura(), Assinantes.Conferencia());
+
+    internal ConferenciaDoCalculoDoDocumento DoCalculo() => new(Ocorrencias(), Publicacao.DoUltimoCalculo(), Leitura());
+
+    internal LeituraDaOcorrenciaDoItem Ocorrencias() => new(Ciclos());
+
+    internal LeituraDoResultadoPublicado Publicados() => new(Ciclos(), _publicacoes);
+
+    private LeituraDosCiclosDosItens Ciclos() => new(_atos, new(Processos, Publicacao.Codecs));
 
     internal PedirDocumentoDoResultadoCommand Pedido(Guid? versaoAutorizada = null) => new(Processo, new(
         Publicacao.ProdutoId, versaoAutorizada ?? Versao.Id, new(FaseId, UnidadesDeTeste.Ceps.OrigemId)));

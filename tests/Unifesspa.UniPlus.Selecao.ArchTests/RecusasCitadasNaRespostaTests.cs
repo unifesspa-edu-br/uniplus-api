@@ -46,6 +46,11 @@ public sealed class RecusasCitadasNaRespostaTests
             ImportacaoTraduzida().Impedimentos.Select(static recusa => recusa.Codigo),
         [(typeof(SituacaoDaImportacaoDasNotasDto).FullName!, nameof(SituacaoDaImportacaoDasNotasDto.Avisos))] = static () =>
             ImportacaoTraduzida().Avisos!.Select(static recusa => recusa.Codigo),
+        [(typeof(ImpedimentosDaPublicacaoDoResultadoDto).FullName!, nameof(ImpedimentosDaPublicacaoDoResultadoDto.Causas))] = static () =>
+            ImpedimentosTraduzidos().Causas.Select(static recusa => recusa.Codigo),
+        [(typeof(ImpedimentosDaPublicacaoDoResultadoDto).FullName!,
+            nameof(ImpedimentosDaPublicacaoDoResultadoDto.ImpedimentosDaPrimeiraPublicacao))] = static () =>
+            ImpedimentosTraduzidos().ImpedimentosDaPrimeiraPublicacao!.Select(static recusa => recusa.Codigo),
         [(typeof(SituacaoDosPareceresDto).FullName!, nameof(SituacaoDosPareceresDto.MotivoDeNaoAceitar))] = static () =>
             [PareceresTraduzidos().MotivoDeNaoAceitar!.Codigo],
         [(typeof(SituacaoDosPareceresDto).FullName!, nameof(SituacaoDosPareceresDto.MotivoDeNaoAceitarApontamento))] = static () =>
@@ -128,6 +133,10 @@ public sealed class RecusasCitadasNaRespostaTests
         new SituacaoDaImportacaoDasNotasDto(
             false, null, [new(CodigoDoDominio, string.Empty)], [new(CodigoDoDominio, string.Empty)], null!, null!, default)
             .ComCodigosPublicos(new CatalogoQueMarca());
+
+    private static ImpedimentosDaPublicacaoDoResultadoDto ImpedimentosTraduzidos() =>
+        new ImpedimentosDaPublicacaoDoResultadoDto(false, default!, [new(CodigoDoDominio, string.Empty)], null, null,
+            [new(CodigoDoDominio, string.Empty)], default).ComCodigosPublicos(new CatalogoQueMarca());
 
     private static SituacaoDosPareceresDto PareceresTraduzidos() =>
         new SituacaoDosPareceresDto(Guid.Empty, string.Empty, default!, null, false, false, new(CodigoDoDominio, string.Empty),

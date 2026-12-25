@@ -32,6 +32,18 @@ internal sealed class DocumentosDoResultadoRepository(UniPlusDbContext context) 
                 && documento.CalculoId != null)
             .SingleOrDefaultAsync(documento => documento.Id == id, cancellationToken);
 
+    // Ordena também pelo identificador: dois pedidos podem ter o mesmo instante.
+    public Task<DocumentoDoResultado?> ObterUltimoDeCalculoNoCicloAsync(OcorrenciaDoItemDoEdital item, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return context.DocumentosDoResultado.AsNoTracking()
+            .Include(static documento => documento.Assinantes)
+            .Where(documento => documento.ProcessoSeletivoId == item.ProcessoSeletivoId && documento.ItemDoEdital == item.ItemDoEdital
+                && documento.CicloDoItem == item.CicloDoItem && documento.CalculoId != null)
+            .OrderByDescending(static documento => documento.PedidoEm).ThenByDescending(static documento => documento.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public Task<DocumentoDoResultado?> ObterParaAlteracaoAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.DocumentosDoResultado
             .FromSqlInterpolated($"SELECT * FROM selecao.documentos_do_resultado WHERE id = {id} FOR UPDATE")

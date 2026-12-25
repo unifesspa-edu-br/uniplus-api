@@ -16141,6 +16141,111 @@
         "x-uniplus-idempotent": true
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/produtos-previstos/{produtoId}/impedimentos-da-publicacao": {
+      "get": {
+        "tags": [
+          "ImpedimentosDaPublicacao"
+        ],
+        "operationId": "ObterImpedimentosDaPublicacaoDoResultado",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "produtoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/vnd.uniplus.impedimentos-da-publicacao-do-resultado.v1\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImpedimentosDaPublicacaoDoResultadoDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "O acesso n\u00E3o p\u00F4de ser registrado (uniplus.autorizacao.registro_de_acesso.falha_ao_gravar).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/convocacoes-da-analise/consulta": {
       "post": {
         "tags": [
@@ -36975,6 +37080,21 @@
         "type": "string",
         "description": "- \u0060EVIDENCIA_DA_INSCRICAO_NAO_LIDA\u0060: A evid\u00EAncia do retorno do INEP n\u00E3o foi lida para a inscri\u00E7\u00E3o\n- \u0060EVIDENCIA_DA_EDICAO_NAO_LIDA\u0060: A evid\u00EAncia de uma edi\u00E7\u00E3o exigida pela regra n\u00E3o foi lida\n- \u0060ENQUADRAMENTO_INDISPONIVEL\u0060: O enquadramento da inscri\u00E7\u00E3o n\u00E3o p\u00F4de ser calculado"
       },
+      "CausaDoImpedimentoDaPublicacaoDto": {
+        "required": [
+          "codigo",
+          "mensagem"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "type": "string"
+          },
+          "mensagem": {
+            "type": "string"
+          }
+        }
+      },
       "CausaDoImpedimentoDoCalculoDto": {
         "required": [
           "codigo",
@@ -46556,6 +46676,30 @@
           }
         }
       },
+      "DocumentoNosImpedimentosDaPublicacaoDto": {
+        "required": [
+          "id",
+          "situacao",
+          "atual"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "situacao": {
+            "$ref": "#/components/schemas/SituacaoDoDocumentoDoResultado"
+          },
+          "atual": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Se o documento ainda corresponde aos dados de agora. Nulo fora de PRONTO e no item j\u00E1 publicado."
+          }
+        }
+      },
       "DocumentosDaInscricaoDto": {
         "required": [
           "fases"
@@ -47744,6 +47888,30 @@
             }
           }
         }
+      },
+      "ExigenciaDoCalculo": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/ExigenciaDoCalculoCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "ExigenciaDoCalculoCodigo": {
+        "enum": [
+          "CALCULO_EXIGIDO",
+          "SEM_CALCULO_NO_SISTEMA",
+          "CONFIGURACAO_INCOMPLETA"
+        ],
+        "type": "string",
+        "description": "- \u0060CALCULO_EXIGIDO\u0060: O resultado publicado \u00E9 o do c\u00E1lculo\n- \u0060SEM_CALCULO_NO_SISTEMA\u0060: O sistema n\u00E3o calcula esta classifica\u00E7\u00E3o\n- \u0060CONFIGURACAO_INCOMPLETA\u0060: A configura\u00E7\u00E3o do preenchimento das vagas est\u00E1 incompleta \u2014 O edital n\u00E3o declara como preencher as vagas ou declara regras que n\u00E3o combinam."
       },
       "ExigenciaDocumentalCertameDto": {
         "required": [
@@ -49918,6 +50086,67 @@
           "mensagem": {
             "type": "string",
             "description": "Obrigat\u00F3rio; ausente ou nulo \u00E9 recusado (422)."
+          }
+        }
+      },
+      "ImpedimentosDaPublicacaoDoResultadoDto": {
+        "required": [
+          "contaPodeAbrirArquivos",
+          "exigencia",
+          "causas",
+          "calculoId",
+          "documento",
+          "impedimentosDaPrimeiraPublicacao",
+          "conferidoEm"
+        ],
+        "type": "object",
+        "properties": {
+          "contaPodeAbrirArquivos": {
+            "type": "boolean",
+            "description": "Se a conta pode abrir os arquivos: exige consultar os dados identificadores e os sens\u00EDveis na unidade da fase."
+          },
+          "exigencia": {
+            "$ref": "#/components/schemas/ExigenciaDoCalculo"
+          },
+          "causas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CausaDoImpedimentoDaPublicacaoDto"
+            },
+            "description": "Por que o sistema n\u00E3o calcula a classifica\u00E7\u00E3o, ou o que est\u00E1 incompleto na configura\u00E7\u00E3o. Vazia quando o c\u00E1lculo \u00E9 exigido."
+          },
+          "calculoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "O \u00FAltimo c\u00E1lculo do item no ciclo vigente, ou nulo se n\u00E3o h\u00E1 ou n\u00E3o \u00E9 exigido. No item j\u00E1 publicado, o c\u00E1lculo ligado ao ato vigente, ou nulo se foi publicado sem c\u00E1lculo; nunca o mais recente.",
+            "format": "uuid"
+          },
+          "documento": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "O \u00FAltimo documento pedido no ciclo vigente, em qualquer situa\u00E7\u00E3o. Nulo quando nenhum foi pedido.",
+                "$ref": "#/components/schemas/DocumentoNosImpedimentosDaPublicacaoDto"
+              }
+            ]
+          },
+          "impedimentosDaPrimeiraPublicacao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CausaDoImpedimentoDaPublicacaoDto"
+            },
+            "description": "O que falta no c\u00E1lculo e no documento para a primeira publica\u00E7\u00E3o. Nulo quer dizer que n\u00E3o se aplica, porque o item j\u00E1 foi publicado no ciclo vigente. Lista vazia quer dizer que nada no c\u00E1lculo nem no documento impede. As causas sobre o documento valem para a publica\u00E7\u00E3o que o usa. O que depende do preliminar e dos recursos est\u00E1 em podePublicar, na lista dos itens previstos."
+          },
+          "conferidoEm": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -63137,6 +63366,9 @@
     },
     {
       "name": "Formularios"
+    },
+    {
+      "name": "ImpedimentosDaPublicacao"
     },
     {
       "name": "IndicacaoDaBanca"

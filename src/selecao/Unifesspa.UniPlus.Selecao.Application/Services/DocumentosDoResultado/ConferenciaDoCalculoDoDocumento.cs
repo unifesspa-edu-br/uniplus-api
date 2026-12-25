@@ -13,7 +13,11 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// <param name="Calculo">O cálculo lido por inteiro; nulo quando não há um atual e concluído.</param>
 /// <param name="Recusas">O que impede gerar o documento, na ordem em que é informado, só com quantidades.</param>
 internal sealed record CalculoDoDocumentoConferido(
-    OcorrenciaDoItemDoEdital? Item, CalculoDaClassificacao? Calculo, IReadOnlyList<DomainError> Recusas);
+    OcorrenciaDoItemDoEdital? Item, CalculoDaClassificacao? Calculo, IReadOnlyList<DomainError> Recusas)
+{
+    /// <summary>O último cálculo registrado para o item no ciclo, mesmo que não possa ser usado; nulo quando não há ou não foi procurado.</summary>
+    internal Guid? UltimoCalculoId { get; init; }
+}
 
 /// <summary>Confere se o documento do resultado de um item do edital pode sair do último cálculo da classificação registrado para ele.</summary>
 /// <remarks>Não autoriza e não trava: quem chama decide a permissão antes.</remarks>
@@ -35,8 +39,9 @@ public sealed class ConferenciaDoCalculoDoDocumento(
                 await DoUltimoAsync(item.Value!, produtoId, vigente, instante, cancellationToken).ConfigureAwait(false));
     }
 
-    // O documento sempre sai de um cálculo: o que a publicação dispensa de calcular não tem documento.
-    private static IReadOnlyList<DomainError> SemCalculoNoSistema(
+    /// <summary>Por que o resultado de um item cujo cálculo a publicação não exige não sai de um cálculo do sistema.</summary>
+    /// <remarks>O documento sempre sai de um cálculo: o que a publicação dispensa de calcular não tem documento.</remarks>
+    internal static IReadOnlyList<DomainError> SemCalculoNoSistema(
         ExigenciaDoCalculoNaPublicacao exigencia, ConfiguracaoPublicada configuracao, Guid produtoId)
     {
         if (exigencia.Recusas.Count > 0)
@@ -57,9 +62,12 @@ public sealed class ConferenciaDoCalculoDoDocumento(
         DomainError[] recusas = [.. conferido.Recusas.Select(static recusa => recusa.Error)];
         // O cálculo que falta, está desatualizado ou não chegou ao fim será refeito: não se conta quantos arquivos ele daria.
         if (conferido.Calculo is not { } atual)
-            return new(item, null, recusas);
+            return new(item, null, recusas) { UltimoCalculoId = conferido.UltimoCalculoId };
         CalculoDaClassificacao calculo = await leitura.LerCalculoAsync(item, atual.CalculoId, cancellationToken).ConfigureAwait(false);
-        return new(item, calculo, RecusaPorAnexosDemais(calculo) is { } anexosDemais ? [.. recusas, anexosDemais] : recusas);
+        return new(item, calculo, RecusaPorAnexosDemais(calculo) is { } anexosDemais ? [.. recusas, anexosDemais] : recusas)
+        {
+            UltimoCalculoId = conferido.UltimoCalculoId,
+        };
     }
 
     private static DomainError? RecusaPorAnexosDemais(CalculoDaClassificacao calculo)

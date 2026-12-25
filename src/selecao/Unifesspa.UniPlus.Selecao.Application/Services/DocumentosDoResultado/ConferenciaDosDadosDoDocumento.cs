@@ -14,7 +14,7 @@ public sealed class ConferenciaDosDadosDoDocumento(ILeituraNoMesmoInstante mesmo
     internal Task<DadosDaOrigem?> LerAsync(DocumentoDoResultado documento, CancellationToken cancellationToken) =>
         mesmoInstante.LerAsync(token => LerSeNaoMudaramAsync(origens.Da(documento.Origem), documento, token), cancellationToken);
 
-    /// <summary>Verdadeiro se a origem continua atual e nenhum dado do documento mudou. Quem chama já travou a origem.</summary>
+    /// <summary>Verdadeiro se a origem continua atual e nenhum dado do documento mudou. Quem chama travou a origem ou lê no mesmo instante.</summary>
     internal async Task<bool> ContinuamOsMesmosAsync(DocumentoDoResultado documento, CancellationToken cancellationToken)
     {
         IOrigemDoDocumento origem = origens.Da(documento.Origem);

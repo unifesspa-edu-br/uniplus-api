@@ -22,6 +22,8 @@ internal static class RegistroDoDocumentoDoResultadoNaApplication
     {
         services.AddScoped<AcessoAosArquivosDoResultado>();
         services.AddScoped<ConsultaDoDocumentoDoResultado>();
+        services.AddScoped<ConferenciaDoDocumentoNaPublicacao>();
+        services.AddScoped<ConsultaDosImpedimentosDaPublicacao>();
     }
 
     private static void AddOrigemDoCalculoDaClassificacao(this IServiceCollection services)
