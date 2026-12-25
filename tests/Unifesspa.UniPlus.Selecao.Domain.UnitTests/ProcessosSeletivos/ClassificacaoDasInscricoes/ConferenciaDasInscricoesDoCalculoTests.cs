@@ -18,9 +18,9 @@ public sealed class ConferenciaDasInscricoesDoCalculoTests
     private static readonly Guid CursoA = Identidade(1);
     private static readonly Guid CursoB = Identidade(2);
     private static readonly EdicaoDoEnemDaNota Edicao2025 = EdicaoDoEnemDaNota.De("2025");
-    private static readonly PendenciasDasNotas SemPendencia = new([], [], [], [], []);
+    private static readonly PendenciasDasNotas SemPendencia = new([], [], [], []);
     private static readonly PendenciasDasNotas UmaDeCada = new([new(Identidade(Marlene), CursoA, Edicao2025)], [new(Identidade(Leandro), Edicao2025)],
-        [new(Identidade(Fernanda), CursoB, Edicao2025)], [new(Identidade(Fernanda), CursoA, Edicao2025)], [new(Identidade(Marlene), CursoB, Edicao2025)]);
+        [new(Identidade(Fernanda), CursoB, Edicao2025)], [new(Identidade(Fernanda), CursoA, Edicao2025)]);
 
     [Fact(DisplayName = "Sem pendência, a conferência já traz a classificação")]
     public void Conferir_SemPendencia_Classifica()
@@ -44,22 +44,9 @@ public sealed class ConferenciaDasInscricoesDoCalculoTests
             (CausaDaPendenciaDoCalculo.ConsultaAoInepIncompleta, Leandro, CursoA, 2025), (CausaDaPendenciaDoCalculo.ConsultaAoInepIncompleta, Leandro, CursoB, 2025),
             (CausaDaPendenciaDoCalculo.SemModalidade, Helena, CursoA, null),
             (CausaDaPendenciaDoCalculo.NotaAusente, Fernanda, CursoB, 2025),
-            (CausaDaPendenciaDoCalculo.NotaDivergente, Fernanda, CursoA, 2025),
-            (CausaDaPendenciaDoCalculo.LinhasDoInepEliminadas, Marlene, CursoB, 2025));
+            (CausaDaPendenciaDoCalculo.NotaDivergente, Fernanda, CursoA, 2025));
         conferidas.Pendencias[0].NumeroInscricao.Should().Be($"{Marlene:D8}");
         conferidas.Pendencias.Take(3).Select(static item => item.Opcao).Should().Equal(2, 2, 1);
-    }
-
-    [Fact(DisplayName = "Basta uma pessoa com todas as linhas do INEP eliminadas para o processo não ser calculado")]
-    public void Conferir_LinhasDoInepEliminadas_NaoClassifica()
-    {
-        PendenciasDasNotas notas = new([], [], [], [], [new(Identidade(Marlene), CursoA, Edicao2025)]);
-
-        InscricoesConferidasParaOCalculo conferidas = Conferir(
-            1, notas, [PessoasDeTeste.Pessoa(Marlene).Escolhendo(CursoA)], Pessoa(Helena, ComNota(700m)).Escolhendo(CursoA));
-
-        conferidas.Classificacao.Should().BeNull();
-        Resumidas(conferidas).Should().Equal((CausaDaPendenciaDoCalculo.LinhasDoInepEliminadas, Marlene, CursoA, 2025));
     }
 
     [Theory(DisplayName = "Aponta a falta de modalidade só no curso escolhido em que ela falta")]
@@ -98,7 +85,7 @@ public sealed class ConferenciaDasInscricoesDoCalculoTests
         PessoaNoCalculo candidato = PessoasDeTeste.Pessoa(Leandro);
         PessoaNoCalculo[] comPendencia = cursoEmConflito is null ? []
             : [escolheuOsDois ? candidato.Escolhendo(CursoA, CursoB) : candidato.Escolhendo(emConflito)];
-        PendenciasDasNotas notas = new([.. comPendencia.Select(pessoa => new PendenciaNoCurso(pessoa.Dados.InscricaoId, emConflito, Edicao2025))], [], [], [], []);
+        PendenciasDasNotas notas = new([.. comPendencia.Select(pessoa => new PendenciaNoCurso(pessoa.Dados.InscricaoId, emConflito, Edicao2025))], [], [], []);
 
         InscricoesConferidasParaOCalculo conferidas = Conferir(2, notas, comPendencia, Pessoa(Fernanda, ComNota(700m)).NascidaEm(null).Escolhendo(CursoA),
             Pessoa(Helena, ComNota(700m)).Escolhendo(CursoA));

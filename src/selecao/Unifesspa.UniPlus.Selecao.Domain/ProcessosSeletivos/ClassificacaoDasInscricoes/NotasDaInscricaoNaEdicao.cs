@@ -8,7 +8,6 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>Uma edição do ENEM que a pessoa indicou: o que o INEP respondeu e a nota vigente em cada curso escolhido.</summary>
 /// <param name="NotaPorOferta">Nula no curso em que não há nota vigente.</param>
-/// <param name="SemLinhaConcorrente">Os cursos em que o edital elimina todas as linhas divergentes do arquivo do INEP.</param>
 /// <param name="AguardandoDecisao">Os cursos em que a banca ainda precisa decidir o conflito.</param>
 /// <remarks>
 /// A resposta do INEP e a nota podem vir de arquivos diferentes, quando um arquivo antigo responde a um envio novo: por isso o conflito
@@ -16,7 +15,7 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 /// </remarks>
 internal sealed record NotasDaInscricaoNaEdicao(
     Guid InscricaoId, EdicaoDoEnemDaNota Edicao, EvidenciaDoRetornoDoInep Retorno, IReadOnlyDictionary<Guid, AvaliacaoVigente?> NotaPorOferta,
-    IReadOnlyCollection<Guid> SemLinhaConcorrente, IReadOnlyCollection<Guid> AguardandoDecisao)
+    IReadOnlyCollection<Guid> AguardandoDecisao)
 {
     internal bool SemResultado => Retorno.Forma == FormaDaEvidenciaDoInep.SemResultado;
 
@@ -45,9 +44,8 @@ internal sealed record NotasDaInscricaoNaEdicao(
     private IEnumerable<Guid> CursosComAvaliacaoEmConflito =>
         NotaPorOferta.Where(static par => par.Value?.Situacao == SituacaoDaAvaliacao.EmConflito).Select(static par => par.Key);
 
-    // O curso em que nenhuma linha concorre também não tem avaliação, mas a pendência dele é outra.
     private IEnumerable<Guid> CursosSemAvaliacao =>
-        NotaPorOferta.Where(par => par.Value is null && !SemLinhaConcorrente.Contains(par.Key)).Select(static par => par.Key);
+        NotaPorOferta.Where(static par => par.Value is null).Select(static par => par.Key);
 
     /// <summary>Os cursos em que o conflito ainda impede a nota; nenhum quando não há conflito sem decisão.</summary>
     /// <exception cref="InvalidOperationException">
@@ -61,14 +59,12 @@ internal sealed record NotasDaInscricaoNaEdicao(
         Guid[] cursos = marcados.Length > 0 ? marcados : [.. CursosSemAvaliacao];
         if (cursos.Length == 0 && NotaPorOferta.Values.All(static nota => nota is not null) && NotaPorOferta.Keys.Any(Corrigida))
             return [.. NotaPorOferta.Keys];
-        return cursos.Length > 0 || NotaPorOferta.Any(par => par.Value is null && SemLinhaConcorrente.Contains(par.Key)) ? cursos : throw new InvalidOperationException(
+        return cursos.Length > 0 ? cursos : throw new InvalidOperationException(
             $"O retorno do INEP para a inscrição {InscricaoId} na edição {Edicao.Codigo} tem conflito pendente, mas todos os cursos têm nota apurada.");
     }
 
     // Com conflito sem decisão não se sabe ainda se o curso terá nota: a pendência é só o conflito.
     internal IEnumerable<Guid> CursosSemNota() => TemResultado && !ConflitoSemDecisao ? CursosSemAvaliacao : [];
-
-    internal IEnumerable<Guid> CursosSemLinhaConcorrente() => InepTrouxeResultado ? NotaPorOferta.Keys.Where(SemLinhaConcorrente.Contains) : [];
 
     internal IEnumerable<Guid> CursosComNotaDivergente(EditalParaApuracaoDaNota edital) =>
         TemResultado ? NotaPorOferta.Where(par => par.Value is { Situacao: SituacaoDaAvaliacao.Apurada } nota && Diverge(nota, edital)).Select(static par => par.Key) : [];

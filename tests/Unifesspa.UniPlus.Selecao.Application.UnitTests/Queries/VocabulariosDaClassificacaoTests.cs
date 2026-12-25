@@ -15,7 +15,7 @@ public sealed class VocabulariosDaClassificacaoTests
             ListarCausasDaPendenciaDoCalculoQueryHandler.Handle(new ListarCausasDaPendenciaDoCalculoQuery());
 
         causas.Select(static causa => causa.Codigo).Should().Equal("CONFLITO_DO_INEP", "CONSULTA_AO_INEP_INCOMPLETA", "SEM_MODALIDADE", "NOTA_AUSENTE",
-            "NOTA_DIVERGENTE", "DADO_DE_DESEMPATE_AUSENTE", "LINHAS_DO_INEP_ELIMINADAS", "SEM_CURSO_DA_LISTA_DE_ESPERA");
+            "NOTA_DIVERGENTE", "DADO_DE_DESEMPATE_AUSENTE", "SEM_CURSO_DA_LISTA_DE_ESPERA");
         causas.Should().OnlyContain(static causa => !string.IsNullOrWhiteSpace(causa.Rotulo) && !string.IsNullOrWhiteSpace(causa.Descricao));
     }
 

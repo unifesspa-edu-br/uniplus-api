@@ -23,9 +23,6 @@ public enum CausaDaPendenciaDoCalculo
     [CodigoDeContrato("DADO_DE_DESEMPATE_AUSENTE", "Dado de desempate ausente", Descricao = "Há empate, e falta o dado que o critério de desempate compara.")]
     DadoDeDesempateAusente = 6,
 
-    [CodigoDeContrato("LINHAS_DO_INEP_ELIMINADAS", "Linhas do INEP todas eliminadas", Descricao = "O INEP devolveu linhas diferentes para a mesma pessoa, e todas são eliminadas neste curso pelas regras do edital. O sistema ainda não calcula este caso.")]
-    LinhasDoInepEliminadas = 7,
-
     [CodigoDeContrato("SEM_CURSO_DA_LISTA_DE_ESPERA", "Sem curso da lista de espera", Descricao = "A pessoa ficou sem vaga, e a inscrição não indica em qual curso ela fica na lista de espera.")]
     SemCursoDaListaDeEspera = 8,
 }

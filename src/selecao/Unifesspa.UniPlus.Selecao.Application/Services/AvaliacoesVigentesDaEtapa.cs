@@ -29,7 +29,7 @@ public sealed class AvaliacoesVigentesDaEtapa(
         CursoComConflito[] cursos = [.. lidas.Conflitos.GroupBy(static chave => chave.Edicao).SelectMany(grupo => CursosDaEdicao(
             conflitosPorAno[grupo.Key.Ano], grupo, LinhasQueConcorremNoCurso.De(configuracao, etapaProcessoId, grupo.Key.Ano)))];
         // A linha eliminada também sai apurada: o cálculo aplica as mesmas regras, elimina a pessoa no curso e registra as notas e a causa.
-        IEnumerable<AvaliacaoVigente> dosConflitos = cursos.Where(static curso => curso.Linha.NumeroDaLinha is not null || curso.Linha.Destino == DestinoDaLinhaNoCurso.AguardaDecisao).Select(Criar);
+        IEnumerable<AvaliacaoVigente> dosConflitos = cursos.Where(static curso => curso.Linha.Destino != DestinoDaLinhaNoCurso.SemLinha).Select(Criar);
         IEnumerable<PendenciaNoCurso> semLinha = cursos.Where(static curso => curso.Linha.Destino == DestinoDaLinhaNoCurso.NenhumaConcorre)
             .Select(static curso => new PendenciaNoCurso(curso.Conflito.Inscricao.Id, curso.CursoId, curso.Edicao));
         PendenciaNoCurso[] aguardando = [.. cursos.Where(static curso => curso.Linha.Destino == DestinoDaLinhaNoCurso.AguardaDecisao)

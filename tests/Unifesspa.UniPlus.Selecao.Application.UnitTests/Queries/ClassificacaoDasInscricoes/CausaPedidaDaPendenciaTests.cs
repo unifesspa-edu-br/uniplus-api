@@ -16,7 +16,6 @@ public sealed class CausaPedidaDaPendenciaTests
     [InlineData("NOTA_AUSENTE", CausaDaPendenciaDoCalculo.NotaAusente)]
     [InlineData("NOTA_DIVERGENTE", CausaDaPendenciaDoCalculo.NotaDivergente)]
     [InlineData("DADO_DE_DESEMPATE_AUSENTE", CausaDaPendenciaDoCalculo.DadoDeDesempateAusente)]
-    [InlineData("LINHAS_DO_INEP_ELIMINADAS", CausaDaPendenciaDoCalculo.LinhasDoInepEliminadas)]
     public void Ler_CodigoPublicado(string codigo, CausaDaPendenciaDoCalculo esperada) =>
         CausaPedidaDaPendencia.Ler(codigo).Value.Should().Be(esperada);
 

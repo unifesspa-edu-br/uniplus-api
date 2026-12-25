@@ -28178,22 +28178,6 @@
       ]
     },
     {
-      "codigo": "uniplus.selecao.notas_do_enem.linhas_do_inep_eliminadas",
-      "requisitos": [],
-      "oQueAconteceu": [
-        "O INEP devolveu linhas diferentes para a mesma pessoa, e as regras do edital eliminam todas elas em um curso escolhido. O sistema ainda não calcula este caso. A mensagem traz o curso, a edição e a quantidade de inscrições."
-      ],
-      "comoResolver": [
-        "Veja quais são as inscrições na consulta de pendências e procure a equipe responsável pelo sistema. A banca não tem o que decidir, e repetir o pedido não resolve."
-      ],
-      "ondeAparece": [
-        "Pendências do cálculo da classificação",
-        "Cálculo da classificação",
-        "Geração do documento do resultado",
-        "Consulta do que impede publicar o resultado"
-      ]
-    },
-    {
       "codigo": "uniplus.selecao.notas_do_enem.lote_nao_encontrado",
       "requisitos": [
         "UNI-REQ-0174"

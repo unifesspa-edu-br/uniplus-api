@@ -17,7 +17,7 @@ public sealed partial class ConferenciaDasNotasDoEnemTests
     public void Conferir_SemResultadoComCursosCorrigidosEConflitoAntigo_MantemAsNotasCompletas()
     {
         AvaliacaoVigente[] notas = [Nota(Helena, CursoA) with { VeioDeRecurso = true }, Nota(Helena, CursoB) with { VeioDeRecurso = true }];
-        NotasDoEnemLidas lidas = new(notas, [new(Identidade(Helena), [EvidenciaDoRetornoDoInep.SemResultado(2025)])], [],
+        NotasDoEnemLidas lidas = new(notas, [new(Identidade(Helena), [EvidenciaDoRetornoDoInep.SemResultado(2025)])],
             [NoCurso(Helena, CursoA, 2025), NoCurso(Helena, CursoB, 2025)]);
         NotasCompletas completas = ConferenciaDasNotasDoEnem.Conferir([Inscricao(Helena, 2025)], lidas, Edital()).Should().BeOfType<NotasCompletas>().Which;
         completas.Pessoas.Single().EdicoesPorOferta.Keys.Should().BeEquivalentTo(new[] { CursoA, CursoB });
@@ -63,15 +63,14 @@ public sealed partial class ConferenciaDasNotasDoEnemTests
         completas.Pessoas.Single().EdicoesPorOferta[CursoB].Single().Areas.Select(static area => area.Nota).Should().Equal(Notas);
     }
 
-    [Fact(DisplayName = "Curso sem linha concorrente e curso aguardando decisão são apontados separadamente")]
-    public void Conferir_CursoSemLinhaEOutroCorrigidoAguardandoDecisao_ApontaSoOOutro()
+    [Fact(DisplayName = "O curso em que o edital elimina todas as linhas tem avaliação e não é apontado com o que aguarda decisão")]
+    public void Conferir_CursoComLinhasEliminadasEOutroCorrigidoAguardandoDecisao_ApontaSoOOutro()
     {
-        AvaliacaoVigente[] notas = [Nota(Helena, CursoB) with { VeioDeRecurso = true }];
+        AvaliacaoVigente[] notas = [Nota(Helena, CursoA), Nota(Helena, CursoB) with { VeioDeRecurso = true }];
         NotasDoEnemLidas lidas = new(notas, [new(Identidade(Helena), [EvidenciaDoRetornoDoInep.ConflitoPendente(2025)])],
-            [NoCurso(Helena, CursoA, 2025)], [NoCurso(Helena, CursoB, 2025)]);
+            [NoCurso(Helena, CursoB, 2025)]);
         NotasComPendencias resultado = ConferenciaDasNotasDoEnem.Conferir([Inscricao(Helena, 2025)], lidas, Edital()).Should().BeOfType<NotasComPendencias>().Which;
         resultado.Pendencias.ConflitosSemDecisao.Should().Equal(NoCurso(Helena, CursoB, 2025));
-        resultado.Pendencias.CursosSemLinhaConcorrente.Should().Equal(NoCurso(Helena, CursoA, 2025));
     }
 
     [Fact(DisplayName = "O conflito e a consulta incompleta de outra pessoa são apontados juntos")]
@@ -79,7 +78,7 @@ public sealed partial class ConferenciaDasNotasDoEnemTests
     {
         AvaliacaoVigente[] notas = [Nota(Helena, CursoA), Nota(Helena, CursoB) with { VeioDeRecurso = true }];
         NotasDoEnemLidas lidas = new(notas, [new(Identidade(Helena), [EvidenciaDoRetornoDoInep.ConflitoPendente(2025)]),
-            new(Identidade(Fernanda), [EvidenciaDoRetornoDoInep.ConsultaIncompleta(2025, 1, 2)])], [], [NoCurso(Helena, CursoB, 2025)]);
+            new(Identidade(Fernanda), [EvidenciaDoRetornoDoInep.ConsultaIncompleta(2025, 1, 2)])], [NoCurso(Helena, CursoB, 2025)]);
         NotasComPendencias resultado = ConferenciaDasNotasDoEnem.Conferir([Inscricao(Helena, 2025), Inscricao(Fernanda, 2025)], lidas, Edital())
             .Should().BeOfType<NotasComPendencias>().Which;
         resultado.Pendencias.ConflitosSemDecisao.Should().Equal(NoCurso(Helena, CursoB, 2025));
@@ -88,7 +87,7 @@ public sealed partial class ConferenciaDasNotasDoEnemTests
 
     private static PendenciasDasNotas ComCursosAguardando(AvaliacaoVigente[] notas, PendenciaNoCurso[] aguardando)
     {
-        NotasDoEnemLidas lidas = new(notas, [new(Identidade(Helena), [EvidenciaDoRetornoDoInep.ConflitoPendente(2025)])], [], aguardando);
+        NotasDoEnemLidas lidas = new(notas, [new(Identidade(Helena), [EvidenciaDoRetornoDoInep.ConflitoPendente(2025)])], aguardando);
         return ConferenciaDasNotasDoEnem.Conferir([Inscricao(Helena, 2025)], lidas, Edital()).Should().BeOfType<NotasComPendencias>().Which.Pendencias;
     }
 }

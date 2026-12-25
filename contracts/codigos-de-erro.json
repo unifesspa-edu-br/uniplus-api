@@ -8457,11 +8457,6 @@
       "titulo": "A linha informada não é uma das linhas deste conflito avaliadas neste curso."
     },
     {
-      "codigo": "uniplus.selecao.notas_do_enem.linhas_do_inep_eliminadas",
-      "status": 422,
-      "titulo": "Há inscrição com todas as linhas do INEP eliminadas em um curso escolhido"
-    },
-    {
       "codigo": "uniplus.selecao.notas_do_enem.lote_nao_encontrado",
       "status": 404,
       "titulo": "O lote de notas não foi encontrado"

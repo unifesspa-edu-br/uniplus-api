@@ -86,7 +86,7 @@ public sealed class PendenciasDoCalculoEndpointTests(CascadingFixture fixture) :
         (ApoioDaImportacaoDeNotasDeTeste.Cenario cenario, _) = await ApoioDoConflito.PrepararConflitoAsync(fixture, comEliminacao: true, semSegundaOpcao: true, notaDaSegundaLinha: "200");
         await ConcederAsync(Betina, UnidadesDeTeste.Cga.OrigemId);
 
-        foreach (string causa in new[] { "LINHAS_DO_INEP_ELIMINADAS", "CONFLITO_DO_INEP", "NOTA_AUSENTE", "NOTA_DIVERGENTE" })
+        foreach (string causa in new[] { "CONFLITO_DO_INEP", "NOTA_AUSENTE", "NOTA_DIVERGENTE" })
         {
             using HttpResponseMessage vazia = await GetAsync(Betina, Rota(cenario.Processo, causa));
             (await CorpoAsync(vazia, HttpStatusCode.OK)).GetArrayLength().Should().Be(0, causa);
