@@ -138,6 +138,8 @@ A natureza do conceito passa a se chamar **forma do conceito**, e o enum é um s
 
 Após a publicação, a pessoa candidata recebe, na sua área, o resultado de cada banca e a fundamentação que lhe diz respeito. A fundamentação inclui o texto, os aspectos considerados, os itens não atendidos e, para cada documento indeferido, qual foi o documento e qual foi o motivo. O motivo pode vir de `motivosDeDecisao` ou do texto do avaliador, conforme o caso. A publicação usa uma versão da fundamentação apta à entrega, sem autoria, votos individuais ou identificação indireta pelo texto e pelos metadados. O parecer e os registros internos permanecem disponíveis conforme autorização e proteção. A consulta da pessoa candidata informa também o prazo de recurso aplicável.
 
+Quando a unidade escolhe a lista da análise, a marcação guarda qual escolha foi lida, no lugar da versão publicada ([ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md)).
+
 **Consequências.** O resultado de uma banca é distinguível do resultado definitivo. A publicação e o julgamento dos recursos obedecem à ADR-0158. A trilha interna conserva a autoria e a evidência usadas na decisão. A publicação da fundamentação individual não depende de promessa no documento de configuração, conforme a Emenda 6 da ADR-0158.
 
 **Referências e alcance.** Rege o registro da [api#3715](https://github.com/unifesspa-edu-br/uniplus-api/issues/3715) e a fundamentação publicada na [api#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716). UNI-REQ-0277, 0289, 0652, 0653 e 0657. ADRs-0149, 0153 e 0158. [Decisão sobre fundamentação e autoria](/home/jeferson/Projects/workspaces/uniplus/planos/cga-psr-2027/decisao-pre-analise-e-bancas-documentais.md:133)

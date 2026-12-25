@@ -166,7 +166,7 @@ O alcance da retificação segue a Emenda 3. Quando ela incluir bancas, usa o me
 - antecipar ou adiar as datas de início e de fim da fase, respeitadas as demais condições de prazo e de início aplicáveis;
 - indicar, trocar ou retirar a etapa de conferência que serve à análise da fase (`etapaDePreAnaliseChave`);
 - mudar a composição e o modo de decidir de uma banca mantida, preservando sua chave, seu identificador e sua posição;
-- mudar a lista de conferência de uma banca mantida, inclusive trocá-la por uma nova cópia do cadastro de listas de conferência (ADR-0172, emenda de 14/12/2026), preservando a chave, o identificador e a posição da banca;
+- mudar a lista de conferência de uma banca mantida, inclusive trocá-la por uma nova cópia do cadastro de listas de conferência (ADR-0172, emenda de 14/12/2026), preservando a chave, o identificador e a posição da banca. Isso vale para a lista declarada no edital. A lista escolhida pela unidade é trocada sem retificação ([ADR-0172](0172-esquema-json-versionado-do-documento-de-configuracao.md));
 - retirar uma banca que não tenha designação, atribuição, ato ou outro vínculo operacional que impeça a retirada; a existência de vínculo impeditivo causa a recusa;
 - incluir assinantes e indicar a banca publicadora em itens previstos ainda sem execução.
 

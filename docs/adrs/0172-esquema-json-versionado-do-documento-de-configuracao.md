@@ -541,3 +541,19 @@ Esta emenda substitui, na Emenda 17, a linha de `encaminhamentosEntreBancas` na 
 **Decisão.** A banca cadastrada não tem declaração no documento; a publicação deixa de recusar o tipo de banca com menos de duas bancas.
 
 **Referências.** [ADR-0199](0199-a-unidade-cadastra-as-bancas-de-cada-analise.md).
+
+## Emenda (2026-12-24) — a lista de conferência é escolhida pela unidade, por análise
+
+**Contexto.** A lista de conferência orienta o trabalho de quem avalia. Declarada no edital, qualquer ajuste de texto exige retificação.
+
+**Decisão.**
+
+1. A unidade que cuida das bancas escolhe, no cadastro institucional, a lista de cada análise do processo. Todas as bancas da análise usam a mesma lista, inclusive as cadastradas pela unidade.
+2. A escolha guarda uma cópia dos itens, a lista de origem, a autoria e o instante, e não se altera. Trocar a lista cria outra escolha. Mudar ou desativar a lista no cadastro não altera as escolhas feitas.
+3. O parecer, a conclusão da pré-análise e o voto guardam qual escolha foi lida. A consulta deles mostra o texto dos itens dessa escolha.
+4. Quando a lista é trocada com o trabalho em andamento, quem leu a anterior precisa ler a nova antes de concluir. A resposta já marcada só se mantém no item com a mesma chave e o mesmo texto.
+5. Com lista, todos os itens exigem resposta. Sem lista, o parecer e o voto são aceitos, e a consulta informa que a análise está sem lista.
+6. Lista que tenha item com condição não pode ser escolhida por enquanto.
+7. `itensDeConferencia` continua opcional no documento de configuração. Vale a lista escolhida pela unidade; sem escolha, a declarada no edital; sem nenhuma, a análise fica sem lista.
+
+**Consequências.** A lista muda sem retificação e deixa de fazer parte da configuração pública do processo. Esta emenda substitui a de 14/12/2026 onde ela diz que a lista continua no edital e só muda por retificação.
