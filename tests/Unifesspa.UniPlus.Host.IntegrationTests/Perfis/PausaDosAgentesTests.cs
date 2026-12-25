@@ -22,12 +22,12 @@ public sealed class PausaDosAgentesTests
 
         await using (await PausaDosAgentes.PausarAsync([primeiro.Agente, segundo.Agente]))
         {
-            primeiro.Chamadas.Should().Equal("PauseAsync");
-            segundo.Chamadas.Should().Equal("PauseAsync");
+            primeiro.Chamadas.Should().Equal("StopAndDrainAsync");
+            segundo.Chamadas.Should().Equal("StopAndDrainAsync");
         }
 
-        primeiro.Chamadas.Should().Equal("PauseAsync", "StartAsync");
-        segundo.Chamadas.Should().Equal("PauseAsync", "StartAsync");
+        primeiro.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
+        segundo.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
     }
 
     [Fact]
@@ -39,8 +39,8 @@ public sealed class PausaDosAgentesTests
         Func<Task> pausar = () => PausaDosAgentes.PausarAsync([primeiro.Agente, segundo.Agente]);
 
         await pausar.Should().ThrowAsync<InvalidOperationException>().WithMessage("a pausa falhou");
-        primeiro.Chamadas.Should().Equal("PauseAsync", "StartAsync");
-        segundo.Chamadas.Should().Equal("PauseAsync", "StartAsync");
+        primeiro.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
+        segundo.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class PausaDosAgentesTests
         };
 
         await comLimpezaQueFalha.Should().ThrowAsync<InvalidOperationException>().WithMessage("a limpeza da fila falhou");
-        agente.Chamadas.Should().Equal("PauseAsync", "StartAsync");
+        agente.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
     }
 
     [Fact]
@@ -70,8 +70,8 @@ public sealed class PausaDosAgentesTests
 
         AggregateException falhas = (await retomar.Should().ThrowAsync<AggregateException>()).Which;
         falhas.InnerExceptions.Should().HaveCount(2);
-        segundo.Chamadas.Should().Equal("PauseAsync", "StartAsync");
-        terceiro.Chamadas.Should().Equal("PauseAsync", "StartAsync");
+        segundo.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
+        terceiro.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
     }
 
     [Fact]
@@ -84,8 +84,8 @@ public sealed class PausaDosAgentesTests
 
         AggregateException falhas = (await pausar.Should().ThrowAsync<AggregateException>()).Which.Flatten();
         falhas.InnerExceptions.Select(e => e.Message).Should().BeEquivalentTo("a pausa falhou", "a retomada falhou");
-        primeiro.Chamadas.Should().Equal("PauseAsync", "StartAsync");
-        segundo.Chamadas.Should().Equal("PauseAsync", "StartAsync");
+        primeiro.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
+        segundo.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
     }
 
     [Fact]
@@ -98,8 +98,8 @@ public sealed class PausaDosAgentesTests
         Func<Task> retomar = async () => await pausa.DisposeAsync();
 
         await retomar.Should().ThrowAsync<OperationCanceledException>();
-        primeiro.Chamadas.Should().Equal("PauseAsync", "StartAsync");
-        segundo.Chamadas.Should().Equal("PauseAsync", "StartAsync");
+        primeiro.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
+        segundo.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
     }
 
     [Fact]
@@ -111,12 +111,12 @@ public sealed class PausaDosAgentesTests
         Func<Task> pausar = () => PausaDosAgentes.PausarAsync([primeiro.Agente, segundo.Agente]);
 
         await pausar.Should().ThrowAsync<InvalidOperationException>().WithMessage("a pausa falhou");
-        primeiro.Chamadas.Should().Equal("PauseAsync", "StartAsync");
-        segundo.Chamadas.Should().Equal("PauseAsync", "StartAsync");
+        primeiro.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
+        segundo.Chamadas.Should().Equal("StopAndDrainAsync", "StartAsync");
     }
 
     /// <summary>
-    /// Agente de escuta que só anota as chamadas de pausa e de retomada e, se pedido, falha ao pausar. O resto da interface
+    /// Agente de escuta que só anota as chamadas de parada e de retomada e, se pedido, falha ao pausar. O resto da interface
     /// (circuito, fila, estado) o teste não usa.
     /// </summary>
     private sealed class AgenteQueRegistra : IListeningAgent
@@ -149,9 +149,9 @@ public sealed class PausaDosAgentesTests
         public static AgenteQueRegistra Novo(bool falhaAoPausar = false, bool falhaAoRetomar = false, bool cancelaAoRetomar = false) =>
             new(falhaAoPausar, falhaAoRetomar, cancelaAoRetomar);
 
-        public ValueTask PauseAsync(TimeSpan pauseTime)
+        public ValueTask StopAndDrainAsync()
         {
-            Chamadas.Add(nameof(PauseAsync));
+            Chamadas.Add(nameof(StopAndDrainAsync));
 
             return _falhaAoPausar ? throw new InvalidOperationException("a pausa falhou") : ValueTask.CompletedTask;
         }
@@ -167,7 +167,7 @@ public sealed class PausaDosAgentesTests
             return _falhaAoRetomar ? throw new InvalidOperationException("a retomada falhou") : ValueTask.CompletedTask;
         }
 
-        public ValueTask StopAndDrainAsync() => throw new NotSupportedException();
+        public ValueTask PauseAsync(TimeSpan pauseTime) => throw new NotSupportedException();
 
         public ValueTask MarkAsTooBusyAndStopReceivingAsync() => throw new NotSupportedException();
 
