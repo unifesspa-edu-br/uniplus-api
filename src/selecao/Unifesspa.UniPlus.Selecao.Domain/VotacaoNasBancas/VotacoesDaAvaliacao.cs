@@ -10,38 +10,52 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// As votações de uma avaliação, uma de cada vez, com os votos de cada uma. A seguinte só se abre quando a anterior encerra sem
-/// chegar a um sentido e a regra manda votar de novo. A coleção é sempre a completa, com o conteúdo decifrado. Os atos devolvem os registros
-/// novos, que quem chama grava.
+/// chegar a um sentido e a regra manda votar de novo, ou quando o parecer registrado por ela é devolvido. A coleção é sempre a
+/// completa, com o conteúdo decifrado. Os atos devolvem os registros novos, que quem chama grava.
 /// </summary>
 public sealed class VotacoesDaAvaliacao
 {
     private readonly Guid _avaliacaoId;
     private readonly List<VotoDaAvaliacao> _votos;
     private readonly List<VotacaoDaAvaliacao> _encerradas;
+    private readonly HashSet<Guid> _devolvidas;
 
     /// <param name="avaliacaoId">A avaliação votada.</param>
     /// <param name="votos">Os registros de voto já gravados, em qualquer ordem.</param>
     /// <param name="encerradas">As votações já encerradas.</param>
+    /// <param name="devolvidas">Os identificadores das votações encerradas cujo parecer foi devolvido.</param>
     /// <exception cref="ArgumentException">
-    /// Há voto ou votação de outra avaliação, número repetido na mesma votação ou duas votações com o mesmo número.
+    /// Há voto ou votação de outra avaliação, número repetido na mesma votação, duas votações com o mesmo número ou devolução de
+    /// votação que não está entre as encerradas.
     /// </exception>
-    public VotacoesDaAvaliacao(Guid avaliacaoId, IEnumerable<VotoDaAvaliacao> votos, IEnumerable<VotacaoDaAvaliacao> encerradas)
+    public VotacoesDaAvaliacao(Guid avaliacaoId, IEnumerable<VotoDaAvaliacao> votos, IEnumerable<VotacaoDaAvaliacao> encerradas,
+        IEnumerable<Guid> devolvidas)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(avaliacaoId, Guid.Empty);
         ArgumentNullException.ThrowIfNull(votos);
         ArgumentNullException.ThrowIfNull(encerradas);
+        ArgumentNullException.ThrowIfNull(devolvidas);
         _avaliacaoId = avaliacaoId;
         _votos = NaOrdemDaVotacao(avaliacaoId, votos);
         _encerradas = UmaPorNumero(avaliacaoId, encerradas);
+        _devolvidas = DentreAsEncerradas(_encerradas, devolvidas);
     }
 
     /// <summary>As votações encerradas, na ordem do número.</summary>
     public IReadOnlyList<VotacaoDaAvaliacao> Encerradas => [.. _encerradas.OrderBy(static votacao => votacao.Numero)];
 
-    /// <summary>A votação aberta ou, quando a última encerrou com resultado, o número dela.</summary>
-    public int NumeroAtual => _encerradas.MaxBy(static votacao => votacao.Numero) is { } ultima
-        ? ultima.NumeroDaSeguinte ?? ultima.Numero
-        : 1;
+    /// <summary>O número da votação aberta ou, quando não há, o da que decidiu a avaliação.</summary>
+    /// <remarks>
+    /// Só há voto de uma votação quando a anterior encerrou sem sentido ou foi devolvida. A leitura sem bloqueio pode trazer o voto
+    /// sem a devolução ou o encerramento que abriu a votação dele, e o voto basta para saber que ela é a que vale.
+    /// </remarks>
+    public int NumeroAtual => Math.Max(
+        _encerradas.MaxBy(static votacao => votacao.Numero) is { } ultima ? NumeroDepoisDe(ultima) : 1,
+        _votos.Count > 0 ? _votos[^1].NumeroDaVotacao : 1);
+
+    /// <summary>O número da votação anterior à atual, quando ela terminou sem sentido; a devolvida tinha decidido.</summary>
+    public int? AnteriorSemDecisao =>
+        _encerradas.Exists(votacao => votacao.Numero == NumeroAtual - 1 && votacao.AbreNovaVotacao) ? NumeroAtual - 1 : null;
 
     /// <summary>O sentido da votação que decidiu a avaliação; nulo enquanto há votação aberta.</summary>
     public SentidoDoMotivo? SentidoDaDecisao => Decisiva()?.Resultado?.Apuracao.Sentido;
@@ -197,6 +211,14 @@ public sealed class VotacoesDaAvaliacao
             : votacoes;
     }
 
+    private static HashSet<Guid> DentreAsEncerradas(List<VotacaoDaAvaliacao> encerradas, IEnumerable<Guid> devolvidas)
+    {
+        HashSet<Guid> identificadores = [.. devolvidas];
+        return identificadores.IsSubsetOf(encerradas.Select(static votacao => votacao.Id))
+            ? identificadores
+            : throw new ArgumentException("Há devolução de votação desconhecida.", nameof(devolvidas));
+    }
+
     private static IEnumerable<FieldError> DoNumero(bool aberta) =>
         aberta ? [] : [new(null, VotacaoDaBancaErrors.NumeroEncerrado())];
 
@@ -219,6 +241,9 @@ public sealed class VotacoesDaAvaliacao
             ? throw new ArgumentException("Há número repetido na mesma votação.", nameof(votos))
             : ordenados;
     }
+
+    private int NumeroDepoisDe(VotacaoDaAvaliacao ultima) =>
+        _devolvidas.Contains(ultima.Id) ? ultima.Numero + 1 : ultima.NumeroDaSeguinte ?? ultima.Numero;
 
     private VotacaoDaAvaliacao? Decisiva() => _encerradas.Find(votacao => votacao.Numero == NumeroAtual);
 

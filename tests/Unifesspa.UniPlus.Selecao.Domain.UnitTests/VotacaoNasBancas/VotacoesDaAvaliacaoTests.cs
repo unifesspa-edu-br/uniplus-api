@@ -119,7 +119,7 @@ public sealed class VotacoesDaAvaliacaoTests
     {
         VotoDaAvaliacao voto = _teste.Votar(_teste.Integrante).Value!.Voto;
 
-        FluentActions.Invoking(() => new VotacoesDaAvaliacao(Guid.CreateVersion7(), [voto], []))
+        FluentActions.Invoking(() => new VotacoesDaAvaliacao(Guid.CreateVersion7(), [voto], [], []))
             .Should().Throw<ArgumentException>().WithParameterName("votos");
     }
 
@@ -128,7 +128,7 @@ public sealed class VotacoesDaAvaliacaoTests
     {
         VotoDaAvaliacao voto = _teste.Votar(_teste.Integrante).Value!.Voto;
 
-        FluentActions.Invoking(() => new VotacoesDaAvaliacao(_teste.Id, [voto, voto], []))
+        FluentActions.Invoking(() => new VotacoesDaAvaliacao(_teste.Id, [voto, voto], [], []))
             .Should().Throw<ArgumentException>().WithParameterName("votos");
     }
 }

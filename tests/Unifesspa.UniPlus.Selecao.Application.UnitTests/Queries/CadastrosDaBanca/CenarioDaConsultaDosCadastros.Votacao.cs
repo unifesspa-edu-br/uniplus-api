@@ -27,6 +27,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
 {
     private readonly List<VotoDaAvaliacao> _votos = [];
     private readonly List<VotacaoDaAvaliacao> _votacoesEncerradas = [];
+    private readonly List<VotacaoDaAvaliacao> _votacoesDevolvidas = [];
     private readonly List<DesignacaoNaBanca> _integrantes = [];
 
     internal IVotacoesDaAvaliacaoRepository Votacoes { get; } = Substitute.For<IVotacoesDaAvaliacaoRepository>();
@@ -45,6 +46,10 @@ internal sealed partial class CenarioDaConsultaDosCadastros
 
     /// <summary>A banca perde um dos titulares, e deixa de poder decidir.</summary>
     internal void RetirarDaBanca(DesignacaoNaBanca designacao) => _integrantes.Remove(designacao);
+
+    /// <summary>O parecer da última votação encerrada do cadastro é devolvido.</summary>
+    internal void DevolverParecerDaVotacao(CadastroRecebido cadastro) =>
+        _votacoesDevolvidas.Add(_votacoesEncerradas.Last(votacao => votacao.AvaliacaoId == cadastro.Avaliacao.Id));
 
     /// <summary>A configuração muda depois de o acesso ter sido decidido.</summary>
     internal void MudarAConfiguracaoDepoisDoAcesso() =>
@@ -118,7 +123,8 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     }
 
     private VotacoesDaAvaliacao Coletadas(Guid avaliacaoId) => new(avaliacaoId,
-        _votos.Where(voto => voto.AvaliacaoId == avaliacaoId), _votacoesEncerradas.Where(votacao => votacao.AvaliacaoId == avaliacaoId));
+        _votos.Where(voto => voto.AvaliacaoId == avaliacaoId), _votacoesEncerradas.Where(votacao => votacao.AvaliacaoId == avaliacaoId),
+        _votacoesDevolvidas.Where(votacao => votacao.AvaliacaoId == avaliacaoId).Select(static votacao => votacao.Id));
 
     private void Guardar(VotoRegistrado registrado)
     {

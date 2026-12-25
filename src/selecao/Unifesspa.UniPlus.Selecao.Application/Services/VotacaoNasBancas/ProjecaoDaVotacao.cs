@@ -33,7 +33,7 @@ internal static class ProjecaoDaVotacao
         {
             NumeroDaVotacao = votacoes.NumeroAtual,
             Situacao = Situacao(consultada),
-            VotacaoAnteriorSemDecisao = votacoes.NumeroAtual > 1 ? votacoes.NumeroAtual - 1 : null,
+            VotacaoAnteriorSemDecisao = votacoes.AnteriorSemDecisao,
             EncerraSozinha = consultada.Avaliacao.Regra.Encerramento == EncerramentoDaVotacao.TodosOsTitulares,
             VotosNecessarios = consultada.Avaliacao.Regra.Quorum!.Value,
             VotosRegistrados = votacoes.VotosRegistrados,

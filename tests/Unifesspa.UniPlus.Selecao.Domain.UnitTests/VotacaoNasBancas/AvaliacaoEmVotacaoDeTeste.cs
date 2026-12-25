@@ -36,6 +36,7 @@ internal sealed class AvaliacaoEmVotacaoDeTeste
     private readonly RegraDeDeliberacao _regra;
     private readonly List<VotoDaAvaliacao> _votos = [];
     private readonly List<VotacaoDaAvaliacao> _encerradas = [];
+    private readonly List<Guid> _devolvidas = [];
 
     internal AvaliacaoEmVotacaoDeTeste(RegraDeDeliberacao? regra = null, Guid? avaliacaoId = null)
     {
@@ -57,7 +58,13 @@ internal sealed class AvaliacaoEmVotacaoDeTeste
     internal DesignacaoNaBanca Suplente { get; }
 
     /// <summary>A coleção como é montada do que já está gravado.</summary>
-    internal VotacoesDaAvaliacao Votacoes => new(Id, _votos, _encerradas);
+    internal VotacoesDaAvaliacao Votacoes => new(Id, _votos, _encerradas, _devolvidas);
+
+    /// <summary>A coleção como a monta quem leu as devoluções antes de a última ser gravada.</summary>
+    internal VotacoesDaAvaliacao LidasSemADevolucao => new(Id, _votos, _encerradas, []);
+
+    /// <summary>A coleção como a monta quem leu os encerramentos antes de o último ser gravado.</summary>
+    internal VotacoesDaAvaliacao LidasSemOEncerramento => new(Id, _votos, [], []);
 
     internal static VotoInformado Informado(
         string? sentido = "FAVORAVEL", string? observacao = Observacao, string assinatura = "ATENDIDO", IReadOnlyList<Guid>? lidos = null) =>
@@ -97,6 +104,13 @@ internal sealed class AvaliacaoEmVotacaoDeTeste
         Votar(Presidencia, Informado(sentido));
         Votar(Vice, Informado(sentido));
         Votar(Integrante, Informado(sentido));
+        return this;
+    }
+
+    /// <summary>O parecer da votação que decidiu é devolvido.</summary>
+    internal AvaliacaoEmVotacaoDeTeste Devolvida()
+    {
+        _devolvidas.Add(Votacoes.Encerradas[^1].Id);
         return this;
     }
 
