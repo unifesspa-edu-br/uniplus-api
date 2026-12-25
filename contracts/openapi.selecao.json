@@ -17018,6 +17018,379 @@
         ]
       }
     },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/bancas/{bancaDeclaradaId}/lista-de-conferencia": {
+      "put": {
+        "tags": [
+          "ListaDeConferenciaDaAnalise"
+        ],
+        "operationId": "EscolherListaDeConferenciaDaFase",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bancaDeclaradaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolherListaDeConferenciaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolherListaDeConferenciaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "headers": {
+              "ETag": {
+                "description": "A revis\u00E3o da escolha depois da mudan\u00E7a, a enviar no If-Match da troca seguinte.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.uniplus.lista-de-conferencia-da-analise.v1\u002Bjson": {}
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Outra opera\u00E7\u00E3o ret\u00E9m o processo al\u00E9m do limite de espera (uniplus.concorrencia.espera_esgotada). Nada foi gravado: releia o estado do processo e envie de novo.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/selecao/processos-seletivos/{processoSeletivoId}/fases/{faseId}/etapas/{etapaId}/bancas/{bancaDeclaradaId}/lista-de-conferencia": {
+      "put": {
+        "tags": [
+          "ListaDeConferenciaDaAnalise"
+        ],
+        "operationId": "EscolherListaDeConferenciaDaEtapa",
+        "parameters": [
+          {
+            "name": "processoSeletivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "faseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "etapaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "bancaDeclaradaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "description": "Precondi\u00E7\u00E3o de concorr\u00EAncia (RFC 9110 \u00A713.1.1) \u2014 o ETag da revis\u00E3o lida. OBRIGAT\u00D3RIO nesta rota: sem a precondi\u00E7\u00E3o ela responde 428. Compara\u00E7\u00E3o FORTE: uma weak tag (W/\u0022...\u0022) nunca casa, e produz 412.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolherListaDeConferenciaRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolherListaDeConferenciaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content",
+            "headers": {
+              "ETag": {
+                "description": "A revis\u00E3o da escolha depois da mudan\u00E7a, a enviar no If-Match da troca seguinte.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/vnd.uniplus.lista-de-conferencia-da-analise.v1\u002Bjson": {}
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "406": {
+            "description": "Not Acceptable",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "Precondition Failed",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Outra opera\u00E7\u00E3o ret\u00E9m o processo al\u00E9m do limite de espera (uniplus.concorrencia.espera_esgotada). Nada foi gravado: releia o estado do processo e envie de novo.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "O corpo da requisi\u00E7\u00E3o passa do limite de tamanho aceito pela opera\u00E7\u00E3o (uniplus.requisicao.corpo_acima_do_limite). Com o tamanho declarado acima do limite, a recusa vem antes de verificar o acesso e de ler o conte\u00FAdo. Sem tamanho declarado, com o conte\u00FAdo enviado em partes, a leitura \u00E9 interrompida ao passar do limite, e a verifica\u00E7\u00E3o de acesso pode recusar antes disso.",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ]
+      }
+    },
     "/api/selecao/motivos-de-decisao": {
       "get": {
         "tags": [
@@ -29839,7 +30212,10 @@
           "toleranciaDeAtrasoDaPessoaCandidataEmMinutos",
           "toleranciaDeAtrasoDaBancaEmMinutos",
           "antecedenciaMinimaDeAvisoEmHoras",
-          "etagDosParametrosDaEntrevista"
+          "etagDosParametrosDaEntrevista",
+          "listaDeConferencia",
+          "etagDaListaDeConferencia",
+          "avisoDaListaDeConferencia"
         ],
         "type": "object",
         "properties": {
@@ -29987,6 +30363,25 @@
           },
           "etagDosParametrosDaEntrevista": {
             "type": "string"
+          },
+          "listaDeConferencia": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ListaDeConferenciaDaAnaliseDto"
+              }
+            ]
+          },
+          "etagDaListaDeConferencia": {
+            "type": "string"
+          },
+          "avisoDaListaDeConferencia": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -43141,6 +43536,21 @@
           }
         }
       },
+      "EscolherListaDeConferenciaRequest": {
+        "required": [
+          "listaDeConferenciaId"
+        ],
+        "type": "object",
+        "properties": {
+          "listaDeConferenciaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
       "EstadoDaDesignacaoNaBanca": {
         "required": [
           "codigo",
@@ -46708,6 +47118,21 @@
           }
         }
       },
+      "ItemDaListaDaAnaliseDto": {
+        "required": [
+          "chave",
+          "texto"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          }
+        }
+      },
       "ItemDeAvaliacaoDto": {
         "required": [
           "id",
@@ -47509,6 +47934,61 @@
           }
         }
       },
+      "ListaDeConferenciaDaAnaliseDto": {
+        "required": [
+          "origem",
+          "itens",
+          "listaId",
+          "codigo",
+          "nome",
+          "escolhidaEm",
+          "escolhidaPorNome"
+        ],
+        "type": "object",
+        "properties": {
+          "origem": {
+            "$ref": "#/components/schemas/OrigemDaListaDeConferencia"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDaListaDaAnaliseDto"
+            }
+          },
+          "listaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "codigo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "escolhidaEm": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "escolhidaPorNome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "LocalidadeCertameDto": {
         "required": [
           "codigoIbge",
@@ -47763,11 +48243,15 @@
       "MarcacaoDoParecerDto": {
         "required": [
           "chave",
+          "texto",
           "resposta"
         ],
         "type": "object",
         "properties": {
           "chave": {
+            "type": "string"
+          },
+          "texto": {
             "type": "string"
           },
           "resposta": {
@@ -49831,6 +50315,29 @@
         ],
         "type": "string",
         "description": "- \u0060INSCRICAO_PROPRIA\u0060: Inscri\u00E7\u00E3o pr\u00F3pria \u2014 O processo coleta a pr\u00F3pria inscri\u00E7\u00E3o: exige ao menos uma fase de coleta de inscri\u00E7\u00E3o.\n- \u0060IMPORTACAO_EXTERNA\u0060: Importa\u00E7\u00E3o externa \u2014 Os candidatos v\u00EAm de importa\u00E7\u00E3o externa, como a do SiSU: nenhuma fase de coleta \u00E9 exigida."
+      },
+      "OrigemDaListaDeConferencia": {
+        "required": [
+          "codigo",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "codigo": {
+            "$ref": "#/components/schemas/OrigemDaListaDeConferenciaCodigo"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "OrigemDaListaDeConferenciaCodigo": {
+        "enum": [
+          "ESCOLHIDA_PELA_UNIDADE",
+          "DECLARADA_NO_EDITAL"
+        ],
+        "type": "string",
+        "description": "- \u0060ESCOLHIDA_PELA_UNIDADE\u0060: Escolhida pela unidade \u2014 A unidade escolheu a lista no cadastro; os itens s\u00E3o a c\u00F3pia feita na escolha.\n- \u0060DECLARADA_NO_EDITAL\u0060: Declarada no edital \u2014 A unidade n\u00E3o escolheu lista, e valem os itens que o edital declara para a banca."
       },
       "OrigemDataFase": {
         "required": [
@@ -58414,6 +58921,9 @@
     },
     {
       "name": "InscricoesDoProcesso"
+    },
+    {
+      "name": "ListaDeConferenciaDaAnalise"
     },
     {
       "name": "MotivosDeDecisao"
