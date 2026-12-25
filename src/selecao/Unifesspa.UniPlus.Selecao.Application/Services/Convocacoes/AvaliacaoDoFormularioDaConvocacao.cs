@@ -21,8 +21,9 @@ internal sealed record AvaliacaoDaConvocacao(ContextoDaVersaoFixada Contexto, Re
 /// <summary>
 /// Avalia o formulário de uma convocação na versão fixada pela chamada: a modalidade é a da convocação, o que foi respondido
 /// na inscrição e nos formulários anteriores que alcançam este entra como já respondido, e só as respostas deste formulário
-/// estão em preenchimento. No envio, as páginas dele contam como concluídas. A idade, a faixa etária e a residência são sempre as da
-/// inscrição, que é onde se perguntam o nascimento e o endereço residencial. O que a inscrição não gravou se calcula com a mesma data de
+/// estão em preenchimento. No envio, as páginas dele contam como concluídas. A idade na data do envio, a faixa etária e a residência são
+/// sempre as da inscrição, que é onde se perguntam o nascimento e o endereço residencial. A idade no envio da habilitação é a do primeiro
+/// envio nesta convocação e, antes dele, a do dia da leitura ou do salvamento. O que a inscrição não gravou se calcula com a mesma data de
 /// referência que a banca usa (ADR-0181).
 /// </summary>
 public sealed class AvaliacaoDoFormularioDaConvocacao(
@@ -56,11 +57,25 @@ public sealed class AvaliacaoDoFormularioDaConvocacao(
 
         RespostasDosFormulariosAnteriores anteriores = await RespostasDosFormulariosAnteriores
             .LerAsync(pedido, preenchimentos, cancellationToken).ConfigureAwait(false);
+        EnvioDasRespostas primeiroEnvio = await PrimeiroEnvioAsync(pedido, envio, cancellationToken).ConfigureAwait(false);
         Result<ResultadoDaAvaliacaoDaInscricao> resultado = AvaliacaoDaInscricaoPorOpcao.Avaliar(
-            contexto, Entrada(contexto, pedido, preenchimento, (anteriores, Conhecidos(pedido, datas.Value!), envio)));
+            contexto, Entrada(contexto, pedido, preenchimento, (anteriores, Conhecidos(pedido, datas.Value!, primeiroEnvio), envio)));
         return resultado.IsFailure
             ? Result<AvaliacaoDaConvocacao>.Failure(resultado.Error!)
             : Result<AvaliacaoDaConvocacao>.Success(new AvaliacaoDaConvocacao(contexto, resultado.Value!));
+    }
+
+    // Os limites de data do formulário continuam contados do envio em curso: só a idade usa o dia do primeiro.
+    private async Task<EnvioDasRespostas> PrimeiroEnvioAsync(
+        FormularioDeUmaConvocacao pedido, EnvioDasRespostas envio, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> situacoes = await preenchimentos
+            .ListarSituacoesAsync(pedido.Inscricao.Id, cancellationToken).ConfigureAwait(false);
+        DateTimeOffset? primeiro = IdadeNoEnvioDaHabilitacao.PrimeiroEnvio(
+            pedido.Convocacao.Formularios.Select(static daChamada => daChamada.Formulario.Codigo.Valor).ToHashSet(StringComparer.Ordinal),
+            situacoes.Where(situacao => situacao.ConvocacaoId == pedido.Convocacao.Convocacao.Id)
+                .Select(static situacao => (situacao.FormularioCodigo, situacao.EnviadoEm)));
+        return primeiro is { } instante ? envio with { Instante = instante } : envio;
     }
 
     // A data gravada na inscrição prevalece sobre as das versões, e a versão da chamada sem data nenhuma não cita dado que dependa dela:
@@ -111,7 +126,7 @@ public sealed class AvaliacaoDoFormularioDaConvocacao(
     }
 
     private static Dictionary<string, DadoResolvido> Conhecidos(
-        FormularioDeUmaConvocacao pedido, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas)
+        FormularioDeUmaConvocacao pedido, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas, EnvioDasRespostas primeiroEnvio)
     {
         Dictionary<string, DadoResolvido> conhecidos = new(
             DerivadosDoSistemaInscricao.DaInscricaoEnviada(pedido.Inscricao.Formulario, datas,
@@ -119,6 +134,8 @@ public sealed class AvaliacaoDoFormularioDaConvocacao(
             StringComparer.Ordinal);
         conhecidos[ModalidadeDoCandidato.DadoDaConvocacao] = DadoResolvido.Resolvido(
             JsonSerializer.SerializeToElement(pedido.Convocacao.Convocacao.GrupoDeVagasDeOrigem.ModalidadeCodigo));
+        conhecidos[IdadeNoEnvioDaHabilitacao.Dado] =
+            IdadeNoEnvioDaHabilitacao.Calcular(pedido.Inscricao.Formulario.Preenchimento.Respostas, primeiroEnvio);
         return conhecidos;
     }
 

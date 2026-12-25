@@ -131,6 +131,9 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     /// <summary>Se quem já enviou o formulário foi esta convocação, e não outra.</summary>
     internal bool EnviadoNesta { get; set; }
 
+    /// <summary>O instante do primeiro envio do formulário, por esta convocação ou por outra.</summary>
+    internal DateTimeOffset EnviadoEm { get; set; } = Inicio;
+
     internal bool RevisaoAvanca { get; set; } = true;
 
     internal DateTimeOffset Agora { get; set; } = Inicio.AddDays(1);
@@ -238,5 +241,5 @@ internal sealed class CenarioDoRascunhoDaConvocacao
     }
 
     private IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao> Situacoes() =>
-        JaEnviado || EnviadoNesta ? [new(EnviadoNesta ? ConvocacaoId : Guid.CreateVersion7(), Formulario, SituacaoDoPreenchimento.Enviado, Inicio)] : [];
+        JaEnviado || EnviadoNesta ? [new(EnviadoNesta ? ConvocacaoId : Guid.CreateVersion7(), Formulario, SituacaoDoPreenchimento.Enviado, EnviadoEm)] : [];
 }
