@@ -8112,6 +8112,11 @@
       "titulo": "A fase da banca de importação das notas do ENEM está fora do período publicado"
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.importacao_das_notas_nao_confirmada",
+      "status": 422,
+      "titulo": "Importação das notas não confirmada"
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.inscricoes_em_andamento",
       "status": 422,
       "titulo": "As inscrições do processo ainda não terminaram"

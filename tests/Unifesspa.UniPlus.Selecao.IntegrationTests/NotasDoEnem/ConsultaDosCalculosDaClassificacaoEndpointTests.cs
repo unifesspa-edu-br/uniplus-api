@@ -103,8 +103,11 @@ public sealed class ConsultaDosCalculosDaClassificacaoEndpointTests(CascadingFix
         JsonElement livre = await SituacaoAsync(comNotas);
 
         Resumo(impedida).Should().Be(("CALCULO_IMPEDIDO", null, null));
-        JsonElement causa = impedida.GetProperty("causas").EnumerateArray().Should().ContainSingle().Which;
-        causa.GetProperty("codigo").GetString().Should().Be("uniplus.selecao.notas_do_enem.consulta_do_inep_incompleta");
+        JsonElement[] causas = [.. impedida.GetProperty("causas").EnumerateArray()];
+        causas.Select(static item => item.GetProperty("codigo").GetString()).Should().Equal(
+            "uniplus.selecao.notas_do_enem.consulta_do_inep_incompleta",
+            "uniplus.selecao.notas_do_enem.importacao_das_notas_nao_confirmada");
+        JsonElement causa = causas[0];
         causa.GetProperty("mensagem").GetString().Should().Contain("2 inscrições").And.NotContain("UNI-");
         Resumo(livre).Should().Be(("NAO_CALCULADA", null, null));
         livre.GetProperty("causas").GetArrayLength().Should().Be(0);
@@ -119,7 +122,8 @@ public sealed class ConsultaDosCalculosDaClassificacaoEndpointTests(CascadingFix
 
         Resumo(situacao).Should().Be(("CALCULO_IMPEDIDO", null, null));
         situacao.GetProperty("causas").EnumerateArray().Select(static causa => causa.GetProperty("codigo").GetString())
-            .Should().Equal("uniplus.selecao.notas_do_enem.inscricoes_em_andamento");
+            .Should().Equal("uniplus.selecao.notas_do_enem.inscricoes_em_andamento",
+                "uniplus.selecao.notas_do_enem.importacao_das_notas_nao_confirmada");
     }
 
     [Fact(DisplayName = "Com cálculo, a situação diz que ele está atualizado até os dados mudarem")]

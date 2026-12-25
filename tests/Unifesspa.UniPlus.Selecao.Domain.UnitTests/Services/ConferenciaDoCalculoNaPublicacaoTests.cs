@@ -70,6 +70,15 @@ public sealed class ConferenciaDoCalculoNaPublicacaoTests
         resultado.Calculo.Should().BeNull();
     }
 
+    [Fact(DisplayName = "Sem a confirmação do fim da importação das notas que vale, a publicação é recusada, e a causa vem junto")]
+    public async Task ConferirAsync_SemConfirmacaoDaImportacao_Recusa()
+    {
+        _cenario.ImportacaoConfirmada = false;
+
+        await ExigirRecusasAsync(PublicacaoDoResultadoErrorCodes.CalculoDesatualizado,
+            CalculoDaClassificacaoErrorCodes.ImportacaoDasNotasNaoConfirmada);
+    }
+
     [Fact(DisplayName = "O cálculo que parou num empate não pode ser publicado")]
     public async Task ConferirAsync_CalculoParadoNumEmpate_Recusa()
     {

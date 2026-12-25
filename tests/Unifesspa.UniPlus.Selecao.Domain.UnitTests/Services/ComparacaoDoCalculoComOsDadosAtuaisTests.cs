@@ -40,6 +40,7 @@ public sealed class ComparacaoDoCalculoComOsDadosAtuaisTests
 
         comparado.Motivo.Should().Be(MotivoDaDesatualizacaoDoCalculo.DadosComPendencia);
         comparado.Causas!.Select(static causa => causa.Code).Should().Equal(
-            CalculoDaClassificacaoErrorCodes.ItemSemDecisaoDeClassificacao, CalculoDaClassificacaoErrorCodes.RegraSemCalculo);
+            CalculoDaClassificacaoErrorCodes.ItemSemDecisaoDeClassificacao, CalculoDaClassificacaoErrorCodes.RegraSemCalculo,
+            CalculoDaClassificacaoErrorCodes.ImportacaoDasNotasNaoConfirmada);
     }
 }

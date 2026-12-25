@@ -50,6 +50,8 @@ internal sealed class CenarioDoCalculoNaPublicacao
         VagasDoCurso(OfertasDeTeste.Preenchimento([new("AC", 50)], OfertasDeTeste.NaOrdemDeclarada, OfertasDeTeste.NaHora));
     internal FaseCronograma Fase { get; set; } = FaseDoResultado(PapelDaPublicacaoPrevista.Preliminar, TipoMotivoDeDecisao.Classificacao);
     internal DateTimeOffset Instante { get; set; } = Encerradas;
+    /// <summary>Se a presidência confirmou o fim da importação das notas e nada foi registrado depois.</summary>
+    internal bool ImportacaoConfirmada { get; set; } = true;
     internal UltimoCalculoDaClassificacao Ultimo { get; private set; } = null!;
 
     internal OcorrenciaDoItemDoEdital Item =>
@@ -112,8 +114,19 @@ internal sealed class CenarioDoCalculoNaPublicacao
             Substitute.For<IComprovanteDaInscricaoRepository>());
     }
 
-    private static LeituraDaConfirmacaoDaImportacaoDasNotas Confirmacao() =>
-        new(Substitute.For<IConfirmacoesDaImportacaoDasNotasRepository>(), Substitute.For<ILeitorDosDadosAtuaisDaImportacaoDasNotas>());
+    private LeituraDaConfirmacaoDaImportacaoDasNotas Confirmacao()
+    {
+        IConfirmacoesDaImportacaoDasNotasRepository confirmacoes = Substitute.For<IConfirmacoesDaImportacaoDasNotasRepository>();
+        ConfirmacaoDaImportacaoDasNotas? confirmacao = ImportacaoConfirmada
+            ? ConfirmacaoDaImportacaoDasNotas.Registrar(Processo, Guid.CreateVersion7(),
+                new(Guid.CreateVersion7(), Versao, Guid.CreateVersion7()), new("conta-ficticia", null, Encerradas), resumoDasEntradas: null)
+            : null;
+        confirmacoes.ObterUltimaDaEtapaAsync(default, default, default).ReturnsForAnyArgs(confirmacao);
+        ILeitorDosDadosAtuaisDaImportacaoDasNotas dados = Substitute.For<ILeitorDosDadosAtuaisDaImportacaoDasNotas>();
+        dados.LerAsync(default, default, default, default).ReturnsForAnyArgs(
+            new DadosAtuaisDaImportacaoDasNotas(null, null, null, CenarioDasEntradasDaClassificacao.Envio.AddDays(30)));
+        return new(confirmacoes, dados);
+    }
 
     private static LeituraDasNotasDaClassificacao Notas()
     {

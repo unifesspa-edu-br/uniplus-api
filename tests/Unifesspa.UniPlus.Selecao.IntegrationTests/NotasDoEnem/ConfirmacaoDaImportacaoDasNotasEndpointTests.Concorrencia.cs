@@ -17,7 +17,7 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
     [Fact(DisplayName = "Duas confirmações ao mesmo tempo gravam uma só, e o cálculo é feito uma vez")]
     public async Task Confirmar_DuasAoMesmoTempo_GravaUma()
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
 
         HttpResponseMessage[] respostas = await Task.WhenAll(ConfirmarAsync(cenario), ConfirmarAsync(cenario));
 
@@ -34,7 +34,7 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
     [Fact(DisplayName = "Durante o cálculo iniciado pela confirmação, quem só decide sobre o processo não espera, e importar notas é recusado")]
     public async Task Confirmar_CalculoEmAndamento_SoImpedeQuemMudaOsDados()
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
 
         await ConfirmarEPararOCalculoAsync(cenario, () => ConferirDuranteOCalculoAsync(cenario));
     }
@@ -43,7 +43,7 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
     [Fact(DisplayName = "Durante o cálculo iniciado pela confirmação, cancelar a inscrição é recusado, e ela continua no resultado")]
     public async Task Confirmar_CancelamentoDuranteOCalculo_EsperaOCalculo()
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
 
         await ConfirmarEPararOCalculoAsync(cenario, async () => await DeveSerEsperaEsgotadaAsync(await CancelarAsync(cenario)));
 
@@ -101,7 +101,7 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
     {
         int tentativas = 0;
         // O desempate por idade faz o cálculo gravar a faixa etária, e é por essa gravação que ele percebe a mudança.
-        Cenario cenario = await _apoio.PrepararComNotasAsync(desempataPorIdoso: true);
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync(desempataPorIdoso: true);
         await using WebApplicationFactory<HostAssemblyMarker> host = HostComCalculoDeTeste.Criar(fixture, umaOpcao: true,
             antesDeAvancarAsRevisoes: () => Interlocked.Increment(ref tentativas) == 1
                 ? _apoio.AvancarRevisaoSemEsperarAsync(cenario.Inscricoes[0])

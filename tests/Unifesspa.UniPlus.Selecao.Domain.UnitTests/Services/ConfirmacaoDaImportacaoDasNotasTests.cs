@@ -202,6 +202,17 @@ public sealed class ConfirmacaoDaImportacaoDasNotasTests
         NadaGravado();
     }
 
+    [Fact(DisplayName = "Sem confirmação que vale, o cálculo é recusado, e a falta vem por último")]
+    public async Task Conferir_SemConfirmacao_Impede()
+    {
+        _cenario.Publicar(Coletados);
+
+        CalculoConferido conferido = await _cenario.ConferirAsync(Resultado.Id, Instante);
+
+        conferido.Impedimentos(Vagas).Select(static recusa => recusa.Code).Should().Equal(CalculoDaClassificacaoErrorCodes.ImportacaoDasNotasNaoConfirmada);
+        conferido.Recusas.Should().BeEmpty();
+    }
+
     [Fact(DisplayName = "A conferência do cálculo entrega a confirmação que vale")]
     public async Task Conferir_ComConfirmacao_EntregaAConfirmacao()
     {
@@ -214,15 +225,15 @@ public sealed class ConfirmacaoDaImportacaoDasNotasTests
         conferido.Entradas.Should().NotBeNull();
     }
 
-    [Fact(DisplayName = "O processo sem a nota do ENEM não tem confirmação a procurar")]
-    public async Task Conferir_SemNotaDoEnem_NaoProcuraConfirmacao()
+    [Fact(DisplayName = "O processo sem a nota do ENEM não tem a confirmação cobrada")]
+    public async Task Conferir_SemNotaDoEnem_NaoCobraConfirmacao()
     {
         _cenario.SemNotaDoEnem = true;
         _cenario.Publicar(Coletados);
 
         CalculoConferido conferido = await _cenario.ConferirAsync(Resultado.Id, Instante);
 
-        conferido.ConfirmacaoQueVale.Should().BeNull();
+        conferido.FaltaDeConfirmacao.Should().BeNull();
         await _cenario.Confirmacoes.DidNotReceive().ObterUltimaDaEtapaAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>());
     }
 

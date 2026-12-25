@@ -55,7 +55,7 @@ public sealed class ConfirmacaoDoFimDaImportacaoDasNotas(ConfiguracaoVigenteDoPr
     }
 
     private static string? ResumoDoQueSeCalcularia(ConfiguracaoVigente vigente, CalculoConferido conferido) =>
-        conferido.Impedimentos(vigente.Configuracao.Vagas).Count == 0 && conferido.Entradas is { } entradas
+        conferido.ImpedimentosAlemDaConfirmacao(vigente.Configuracao.Vagas).Count == 0 && conferido.Entradas is { } entradas
             ? ResumoDasEntradas.De(vigente.VersaoConfiguracaoId, entradas.Pessoas)
             : null;
 

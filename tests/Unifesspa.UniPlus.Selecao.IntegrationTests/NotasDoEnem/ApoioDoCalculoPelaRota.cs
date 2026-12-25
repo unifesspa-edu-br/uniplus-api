@@ -42,6 +42,14 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
 
     internal async Task<Cenario> PrepararComNotasAsync(bool desempataPorIdoso = false, bool consultaTambem = false)
     {
+        Cenario cenario = await PrepararComNotasImportadasAsync(desempataPorIdoso, consultaTambem);
+        await ConfirmarNoBancoAsync(cenario);
+        return cenario;
+    }
+
+    /// <summary>O processo com as notas importadas, ainda sem a confirmação do fim da importação.</summary>
+    internal async Task<Cenario> PrepararComNotasImportadasAsync(bool desempataPorIdoso = false, bool consultaTambem = false)
+    {
         Cenario cenario = await PrepararAsync(desempataPorIdoso: desempataPorIdoso);
         if (consultaTambem) await ConcederAsync(PermissaoSelecao.ClassificacaoConsultar);
         await ImportarLinhasAsync(cenario, LinhasComAsNotas());
@@ -66,6 +74,17 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         using HttpResponseMessage retorno = await ApoioDoRecebimentoDeRetornoDeTeste.ImportarNaParteAsync(
             cliente, cenario, ArquivoDoInepSintetico.Bytes(LinhasComAsNotas()), envio);
         retorno.StatusCode.Should().Be(HttpStatusCode.Created, await retorno.Content.ReadAsStringAsync());
+    }
+
+    // Direto no banco: a rota de confirmar tem os testes dela, e quem pede o cálculo só precisa que a confirmação exista.
+    internal async Task ConfirmarNoBancoAsync(Cenario cenario)
+    {
+        await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
+        UniPlusDbContext db = escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>();
+        OrigemDoAtoDaBanca origem = (await AtoDaBancaAsync(escopo.ServiceProvider, cenario.Processo.ProcessoId)).Origem;
+        db.ConfirmacoesDaImportacaoDasNotas.Add(ConfirmacaoDaImportacaoDasNotas.Registrar(cenario.Processo.ProcessoId,
+            cenario.Processo.EtapaDoEnemId, origem, new("conta-ficticia", null, DateTimeOffset.UtcNow), resumoDasEntradas: null));
+        await db.SaveChangesAsync();
     }
 
     private static string[] LinhasComAsNotas() => [ArquivoDoInepSintetico.Linha(Pessoas[0], 1), LinhaDaSegundaPessoa()];

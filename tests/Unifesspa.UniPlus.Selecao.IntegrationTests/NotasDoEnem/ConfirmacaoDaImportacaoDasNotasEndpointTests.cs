@@ -51,6 +51,7 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEn
 [Collection(ConsumidorDoCalculoColecao.Nome)]
 public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(CascadingFixture fixture) : IAsyncLifetime
 {
+    private const string NaoConfirmada = "uniplus.selecao.notas_do_enem.importacao_das_notas_nao_confirmada";
     private static readonly Uri FilaDoCalculo = new("postgresql://selecao_calculo_da_classificacao/");
     private readonly WebApplicationFactory<HostAssemblyMarker> _host = HostComCalculoDeTeste.Criar(fixture, umaOpcao: true);
     private readonly ApoioDoCalculoPelaRota _apoio = new(fixture);
@@ -72,7 +73,8 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(Cascadi
     [Fact(DisplayName = "A confirmação inicia o cálculo em nome de quem confirmou; repetida, devolve a mesma sem gravar outra")]
     public async Task Confirmar_GravaUmaVez()
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
+        (await CorpoAsync(await PedirAsync(_host, cenario), HttpStatusCode.UnprocessableEntity)).GetRawText().Should().Contain(NaoConfirmada);
 
         JsonElement criada = await CorpoAsync(await ConfirmarAsync(cenario), HttpStatusCode.Created);
         await AguardarCalculoAsync(cenario);
@@ -96,7 +98,7 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(Cascadi
             tentativas.Enqueue(processo);
             throw new InvalidOperationException("Falha de teste no cálculo.");
         });
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
 
         await CorpoAsync(await EnviarAsync(Requisicao(HttpMethod.Post, Rota(cenario)), chave: null, hostQueFalha), HttpStatusCode.Created);
         await AguardarNaFilaDeErrosAsync(cenario.Processo.ProcessoId);
@@ -109,7 +111,7 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(Cascadi
     [Fact(DisplayName = "A mesma chave de repetição devolve a resposta do primeiro pedido")]
     public async Task Confirmar_MesmaChave_MesmaResposta()
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
         string chave = Guid.NewGuid().ToString();
         JsonElement primeira = await CorpoAsync(await ConfirmarAsync(cenario, chave), HttpStatusCode.Created);
 
@@ -127,7 +129,7 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(Cascadi
 
         string recusa = (await CorpoAsync(await ConfirmarAsync(cenario), HttpStatusCode.UnprocessableEntity)).GetRawText();
 
-        recusa.Should().Contain("uniplus.selecao.notas_do_enem.consulta_do_inep_incompleta").And.NotContain("UNI-");
+        recusa.Should().Contain("uniplus.selecao.notas_do_enem.consulta_do_inep_incompleta").And.NotContain(NaoConfirmada).And.NotContain("UNI-");
         (await GravadasAsync(cenario)).Should().BeEmpty();
     }
 
@@ -146,7 +148,7 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(Cascadi
     [Fact(DisplayName = "A retificação que não reabre as inscrições mantém a confirmação")]
     public async Task Confirmar_RetificacaoSemReabrir_Mantem()
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
         JsonElement criada = await CorpoAsync(await ConfirmarAsync(cenario), HttpStatusCode.Created);
         await AguardarCalculoAsync(cenario);
         await RetificarAsync(cenario, inscricoesAte: null);
@@ -160,14 +162,16 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(Cascadi
     [Fact(DisplayName = "A retificação que reabre as inscrições invalida a confirmação, e confirmar de novo grava outra")]
     public async Task Confirmar_RetificacaoReabre_Invalida()
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
         JsonElement criada = await CorpoAsync(await ConfirmarAsync(cenario), HttpStatusCode.Created);
         await AguardarCalculoAsync(cenario);
         await ReabrirAsInscricoesEAguardarOFimAsync(cenario);
 
+        string recusa = (await CorpoAsync(await PedirAsync(_host, cenario), HttpStatusCode.UnprocessableEntity)).GetRawText();
         await _apoio.ConsultarOInepDeNovoAsync(cenario);
         JsonElement outra = await CorpoAsync(await ConfirmarAsync(cenario), HttpStatusCode.Created);
 
+        recusa.Should().Contain(NaoConfirmada);
         outra.GetProperty("id").GetGuid().Should().NotBe(criada.GetProperty("id").GetGuid());
         (await GravadasAsync(cenario)).Should().HaveCount(2);
         await AguardarCalculoAsync(cenario, quantos: 2);
