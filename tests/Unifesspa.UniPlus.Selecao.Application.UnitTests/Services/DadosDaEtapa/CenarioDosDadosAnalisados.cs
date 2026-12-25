@@ -44,6 +44,7 @@ internal sealed class CenarioDosDadosAnalisados
     internal const string Nascimento = "DATA_NASCIMENTO";
     internal const string FaixaEtaria = "FAIXA_ETARIA";
     internal const string IdadeNoEnvio = "IDADE_NA_DATA_DO_ENVIO";
+    internal const string IdadeNaHabilitacao = "IDADE_NO_ENVIO_DA_HABILITACAO";
     internal const string ParentescosDaFamilia = "PARENTESCOS_DA_FAMILIA";
     internal const string MunicipioDeResidencia = "MUNICIPIO_RESIDENCIA";
 
@@ -285,6 +286,7 @@ internal sealed class CenarioDosDadosAnalisados
     {
         Calculado(FaixaEtaria, "Faixa etária", TipoDoDado.Numerico),
         Calculado(IdadeNoEnvio, "Idade na data do envio", TipoDoDado.Numerico),
+        Calculado(IdadeNaHabilitacao, "Idade no envio da habilitação", TipoDoDado.Numerico),
         Calculado(IdadeDoMembro.Idade, "Idade", TipoDoDado.Numerico),
         Calculado(IdadeDoMembro.Maioridade, "Maior de idade", TipoDoDado.SimOuNao),
         Calculado(ParentescosDaFamilia, "Parentescos na família", TipoDoDado.Opcao, QuantidadeDeValores.VariosValores),
