@@ -85,7 +85,7 @@ public sealed class ListasDeConferenciaController(ICommandBus commandBus, IQuery
 
     /// <summary>
     /// Atualiza a lista. Em cada item, <c>condicoes</c> ausente apaga a condição e o item vale para todos;
-    /// <c>[]</c> significa que não vale para ninguém. Cada condição usa <c>dado</c>, <c>operador</c> e
+    /// a lista vazia (<c>[]</c>) é recusada. Cada condição usa <c>dado</c>, <c>operador</c> e
     /// <c>valor</c>, no mesmo formato das condições da banca na Seleção.
     /// </summary>
     [HttpPut("admin/listas-de-conferencia/{id:guid}")]
