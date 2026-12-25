@@ -22,6 +22,14 @@ public sealed class ConsultaDasDesignacoesNaBanca(UniPlusDbContext contexto, Lug
             DesignacoesEmExercicio.Consultar(contexto, DesignacoesDaPessoa(emissor, contaId, processoId, banca), instante), cancellationToken);
     }
 
+    public Task<bool> IntegraABancaAsync(string emissor, string contaId, Guid processoId,
+        VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(banca);
+        return ExisteNoLugarAsync(processoId, banca, DesignacoesDaPessoa(emissor, contaId, processoId, banca)
+            .Where(DesignacaoNaBanca.VigenteNoInstante(instante)), cancellationToken);
+    }
+
     public Task<bool> ExercePresidenciaAsync(string emissor, string contaId, Guid processoId,
         VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken)
     {

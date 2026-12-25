@@ -37,5 +37,7 @@ public sealed class RegistroDaDesignacaoNaBancaTests
         (await designacoes.ExisteDesignacaoVigenteAsync(Guid.CreateVersion7(), DateTimeOffset.UnixEpoch, default)).Should().BeFalse();
         (await designacoes.ConduzOTrabalhoDaBancaAsync("emissor", "conta", Guid.CreateVersion7(), VinculosDaBanca.From(Guid.CreateVersion7(), Guid.CreateVersion7()).Value!,
             DateTimeOffset.UnixEpoch, default)).Should().BeFalse();
+        (await designacoes.IntegraABancaAsync("emissor", "conta", Guid.CreateVersion7(), VinculosDaBanca.From(Guid.CreateVersion7(), Guid.CreateVersion7()).Value!,
+            DateTimeOffset.UnixEpoch, default)).Should().BeFalse();
     }
 }

@@ -454,4 +454,22 @@ public enum PermissaoSelecao
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoContextoObrigatorio = [CamposDeContexto.UnidadeProprietariaId])]
     BancasIndicar = 37,
+
+    /// <summary>Consultar as pessoas convocadas para a avaliação biopsicossocial, com a deficiência informada.</summary>
+    [Permissao(
+        "selecao:convocados-da-avaliacao-biopsicossocial:consultar",
+        "Consultar os convocados para a avaliação biopsicossocial",
+        "Vê, em cada chamada publicada, quem foi convocado para a avaliação biopsicossocial, com o número da inscrição, o nome, a modalidade e o tipo de deficiência informado, sem CID nem documento, quando a pessoa tem designação vigente numa banca de avaliação biopsicossocial do processo, inclusive como suplente.",
+        ClassificacaoDeProtecao.Sensivel,
+        BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
+        EscopoContextoObrigatorio =
+        [
+            CamposDeContexto.UnidadeProprietariaId,
+            "processoId",
+            CamposDeContexto.FaseId,
+            CamposDeContexto.EtapaId,
+            CamposDeContexto.BancaId,
+        ],
+        VerificacoesDeContexto = [IntegranteDaBancaCheck.NomeDaVerificacao])]
+    ConvocadosDaAvaliacaoBiopsicossocialConsultar = 41,
 }

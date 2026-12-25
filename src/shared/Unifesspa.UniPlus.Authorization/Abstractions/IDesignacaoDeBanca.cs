@@ -30,6 +30,14 @@ public interface IDesignacaoDeBanca
         string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Se a pessoa integra a banca: tem designação vigente a ela em qualquer função, titular ou suplente, em exercício ou não. O
+    /// suplente que não está substituindo e o titular substituído integram a banca. Serve só à consulta; praticar ato na banca usa
+    /// <see cref="TemDesignacaoVigenteAsync"/>.
+    /// </summary>
+    Task<bool> IntegraABancaAsync(
+        string emissor, string contaId, Guid processoId, VinculosDaBanca banca, DateTimeOffset instante, CancellationToken cancellationToken);
+
+    /// <summary>
     /// Se a pessoa exerce a presidência: o titular da presidência enquanto não está substituído e, durante a substituição em
     /// curso da presidência, a vice-presidência que a substitui. Quem está substituído não exerce.
     /// </summary>

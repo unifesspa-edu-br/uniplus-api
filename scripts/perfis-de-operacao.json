@@ -183,13 +183,14 @@
   },
   {
     "nome": "Análise dos convocados",
-    "descricao": "Assume os cadastros que a banca da etapa recebeu, os atribui e redistribui quando está na presidência ou vice-presidência ou as substitui, alcança a avaliação deles e vê, a pedido e com registro, o CPF completo da pessoa candidata do cadastro que pode abrir, na unidade que cuida das bancas, somente para quem está designado à banca. Somada a perfil que consulte inscrições e identificadores, a permissão de revelar vale também nessa consulta.",
+    "descricao": "Na unidade que cuida das bancas e só para quem está designado à banca: assume os cadastros que a banca da etapa recebeu, alcança a avaliação deles e, a pedido e com registro, vê o CPF completo no cadastro que pode abrir. A presidência, a vice ou quem as substitui os atribui e redistribui. Quem integra banca biopsicossocial, inclusive suplente, consulta os convocados, com o tipo de deficiência. Com perfil que consulte inscrições e identificadores, revela o CPF também nessa consulta.",
     "alcance": "UNIDADE",
     "permissoes": [
       "selecao:avaliacoes:avaliar",
       "selecao:avaliacoes:conduzir",
       "selecao:avaliacoes:consultar",
-      "selecao:dados-identificadores:revelar"
+      "selecao:dados-identificadores:revelar",
+      "selecao:convocados-da-avaliacao-biopsicossocial:consultar"
     ]
   },
   {
