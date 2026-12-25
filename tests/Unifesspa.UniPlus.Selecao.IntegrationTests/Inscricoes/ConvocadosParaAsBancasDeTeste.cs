@@ -36,10 +36,11 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
     internal Guid[] Bancas { get; } = ProcessoComBancasNaHabilitacaoDeTeste.Bancas(processo);
 
     internal static async Task<ConvocadosParaAsBancasDeTeste> CriarAsync(
-        CascadingFixture fixture, string nome, int quantasBancas = 2, bool publicoPorResposta = false, bool entrevistaDeOutraUnidade = false)
+        CascadingFixture fixture, string nome, int quantasBancas = 2, bool publicoPorResposta = false, bool entrevistaDeOutraUnidade = false,
+        bool biopsicossocial = false)
     {
         ProcessoSeletivo processo = ProcessoComBancasNaHabilitacaoDeTeste.Montar(
-            nome, quantasBancas, publicoPorResposta, entrevistaDeOutraUnidade);
+            nome, quantasBancas, publicoPorResposta, entrevistaDeOutraUnidade, biopsicossocial);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         await PublicacaoDoProcessoDeTeste.PublicarEDivulgarAsync(escopo.ServiceProvider.GetRequiredService<UniPlusDbContext>(), processo,
             relogio: CenarioDeInscricaoPublicada.DentroDoPeriodo, catalogo: CatalogoComAModalidadeDaConvocacao,

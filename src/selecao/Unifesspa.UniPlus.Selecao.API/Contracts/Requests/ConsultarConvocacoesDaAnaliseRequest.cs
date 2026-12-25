@@ -30,6 +30,15 @@ public sealed record ConsultarConvocacoesDaAnaliseRequest
     /// <summary>A cidade do local de oferta, como a lista a mostra.</summary>
     public string? CidadeDoLocalDeOferta { get; init; }
 
+    /// <summary>O código do tipo de deficiência; só na avaliação biopsicossocial.</summary>
+    public string? TipoDeDeficiencia { get; init; }
+
+    /// <summary>
+    /// De 3 a 100 caracteres. Com algarismo, procura um trecho do número da inscrição; sem algarismo, cada palavra no nome, em
+    /// qualquer ordem, sem distinguir acento nem maiúscula.
+    /// </summary>
+    public string? Busca { get; init; }
+
     internal FiltrosPedidosDasConvocacoes ComoFiltros() => new()
     {
         AnaliseId = AnaliseId,
@@ -39,6 +48,8 @@ public sealed record ConsultarConvocacoesDaAnaliseRequest
         Modalidade = Modalidade,
         Curso = Curso,
         CidadeDoLocalDeOferta = CidadeDoLocalDeOferta,
+        TipoDeDeficiencia = TipoDeDeficiencia,
+        Busca = Busca,
     };
 
     // Dado protegido: não sai na impressão padrão.

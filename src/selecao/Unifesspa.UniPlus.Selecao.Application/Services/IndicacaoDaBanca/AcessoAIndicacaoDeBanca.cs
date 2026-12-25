@@ -55,10 +55,27 @@ public static class AcessoAIndicacaoDeBanca
         Guid analiseId, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
     {
         if (inscricaoIds.Count == 0) return Result.Success();
-        Result<DecisaoPermitida> decisao = await exibidas.DecidirAsync(daClasse: null, PermissaoSelecao.BancasIndicar.Requisito,
-            AcessoAoProcesso.ResourceDaIndicacaoDeBanca(fase.UnidadesDasAnalises[analiseId], fase.ProcessoSeletivoId), cancellationToken).ConfigureAwait(false);
+        Result<DecisaoPermitida> decisao = await DecidirNaAnaliseAsync(exibidas, fase, analiseId, cancellationToken).ConfigureAwait(false);
         if (decisao.IsFailure) return Result.Failure(decisao.Error!);
         await exibidas.RegistrarAsync(decisao.Value!, inscricaoIds, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
+
+    /// <summary>
+    /// Registra o pedido na fase, antes de uma leitura que alcança pessoas que a resposta não mostra; a negativa ou a falha na
+    /// gravação interrompe a consulta.
+    /// </summary>
+    internal static async Task<Result> RegistrarPedidoAsync(AcessoAsInscricoesExibidas exibidas, IVerificadorDeAcesso verificador,
+        FaseNaIndicacao fase, Guid analiseId, CancellationToken cancellationToken)
+    {
+        Result<DecisaoPermitida> decisao = await DecidirNaAnaliseAsync(exibidas, fase, analiseId, cancellationToken).ConfigureAwait(false);
+        if (decisao.IsFailure) return Result.Failure(decisao.Error!);
+        await verificador.RegistrarDesfechoAsync([decisao.Value!], IntencaoDoRegistro.Pedido, cancellationToken).ConfigureAwait(false);
+        return Result.Success();
+    }
+
+    private static Task<Result<DecisaoPermitida>> DecidirNaAnaliseAsync(
+        AcessoAsInscricoesExibidas exibidas, FaseNaIndicacao fase, Guid analiseId, CancellationToken cancellationToken) =>
+        exibidas.DecidirAsync(daClasse: null, PermissaoSelecao.BancasIndicar.Requisito,
+            AcessoAoProcesso.ResourceDaIndicacaoDeBanca(fase.UnidadesDasAnalises[analiseId], fase.ProcessoSeletivoId), cancellationToken);
 }

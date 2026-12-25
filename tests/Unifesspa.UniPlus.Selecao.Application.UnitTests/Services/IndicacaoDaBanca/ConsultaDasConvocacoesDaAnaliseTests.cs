@@ -94,6 +94,7 @@ public sealed class ConsultaDasConvocacoesDaAnaliseTests
         Result<PaginaDeConvocacoesDaAnalise> lista = await _cenario.ListarAsync(null, filtros: TudoErrado());
 
         Recusas(lista).Should().Equal(
+            ("busca", AvaliacaoDaConvocacaoErrorCodes.TermoDaBuscaInvalido),
             ("situacao", IndicacaoDaBancaErrorCodes.FiltroDeSituacaoInvalido),
             ("curso", CodigosDeValidacao.Tamanho),
             ("cidadeDoLocalDeOferta", CodigosDeValidacao.Tamanho),
@@ -162,6 +163,7 @@ public sealed class ConsultaDasConvocacoesDaAnaliseTests
 
     private static FiltrosPedidosDasConvocacoes TudoErrado() => new()
     {
+        Busca = "ab",
         Situacao = "OUTRA",
         Curso = new string('a', CopiaDaOfertaDeCurso.TamanhoMaximoDoNomeDoCurso + 1),
         CidadeDoLocalDeOferta = new string('a', CopiaDaOfertaDeCurso.TamanhoMaximoDaCidade + 1),
