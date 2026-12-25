@@ -25,6 +25,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using static LeituraPelaRotaDeTeste;
@@ -281,45 +282,31 @@ public sealed class BuscaNosCadastrosDaBancaEndpointTests(CascadingFixture fixtu
     {
         Guid inscricao = await InscricaoAsync(leitura, cadastro);
         UniPlusDbContext contexto = leitura.Cenario.Designacoes.Contexto;
-        PreenchimentoDoFormularioRecord preenchimento = Preenchimento(inscricao, leitura.Cenario.Designacoes.VersaoId);
+        PreenchimentoDoFormularioRecord preenchimento = RespostaDaInscricaoDeTeste.Preenchimento(
+            Guid.CreateVersion7(), inscricao, leitura.Cenario.Designacoes.VersaoId);
         contexto.PreenchimentosDoFormulario.Add(preenchimento);
         contexto.RespostasDaInscricao.Add(Texto(preenchimento, "NOME", nome));
         if (nomeSocial is not null)
         {
-            RespostaDaInscricaoRecord prefere = Resposta(preenchimento, "DESEJA_NOME_SOCIAL", TipoDoValorDeResposta.SimOuNao);
-            prefere.ValorSimOuNao = true;
-            contexto.RespostasDaInscricao.AddRange(prefere, Texto(preenchimento, "NOME_SOCIAL", nomeSocial));
+            contexto.RespostasDaInscricao.AddRange(PrefereNomeSocial(preenchimento), Texto(preenchimento, "NOME_SOCIAL", nomeSocial));
         }
 
         await contexto.SaveChangesAsync();
     }
 
-    private static PreenchimentoDoFormularioRecord Preenchimento(Guid inscricao, Guid versao) => new()
+    private static RespostaDaInscricaoRecord PrefereNomeSocial(PreenchimentoDoFormularioRecord preenchimento)
     {
-        Id = Guid.CreateVersion7(),
-        InscricaoId = inscricao,
-        FormularioCodigo = "INSCRICAO",
-        FaseChave = "INSCRICAO",
-        VersaoConfiguracaoId = versao,
-        Motivo = MotivoDoPreenchimento.Formulario,
-        Situacao = SituacaoDoPreenchimento.Rascunho,
-        CreatedAt = DateTimeOffset.UnixEpoch,
-    };
+        RespostaDaInscricaoRecord prefere = RespostaDaInscricaoDeTeste.Informada(
+            preenchimento.InscricaoId, preenchimento.Id, "DESEJA_NOME_SOCIAL", TipoDoValorDeResposta.SimOuNao);
+        prefere.ValorSimOuNao = true;
+        return prefere;
+    }
 
     private static RespostaDaInscricaoRecord Texto(PreenchimentoDoFormularioRecord preenchimento, string dado, string valor)
     {
-        RespostaDaInscricaoRecord resposta = Resposta(preenchimento, dado, TipoDoValorDeResposta.Texto);
+        RespostaDaInscricaoRecord resposta = RespostaDaInscricaoDeTeste.Informada(
+            preenchimento.InscricaoId, preenchimento.Id, dado, TipoDoValorDeResposta.Texto);
         resposta.ValorTexto = valor;
         return resposta;
     }
-
-    private static RespostaDaInscricaoRecord Resposta(PreenchimentoDoFormularioRecord preenchimento, string dado, TipoDoValorDeResposta tipo) => new()
-    {
-        Id = Guid.CreateVersion7(),
-        InscricaoId = preenchimento.InscricaoId,
-        PreenchimentoId = preenchimento.Id,
-        DadoCodigo = dado,
-        Origem = OrigemDaResposta.Informada,
-        Tipo = tipo,
-    };
 }

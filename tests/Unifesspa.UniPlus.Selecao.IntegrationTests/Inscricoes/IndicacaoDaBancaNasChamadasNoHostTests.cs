@@ -1,8 +1,6 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 using AwesomeAssertions;
@@ -14,7 +12,6 @@ using Microsoft.Extensions.Logging;
 
 using Unifesspa.UniPlus.Host;
 using Unifesspa.UniPlus.Infrastructure.Core.Cryptography;
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -24,7 +21,10 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.TestSupport;
 using Unifesspa.UniPlus.Testes.Compartilhado;
+
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros.AssuncaoPelaRotaDeTeste;
 
 /// <summary>
 /// A relação das pessoas de uma análise somando as chamadas da fase, a busca e o alcance de cada unidade, no host real. A
@@ -35,7 +35,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixture)
 {
     private const string PerfilDaIndicacao = "Indicação da banca dos convocados";
-    private readonly string _conta = $"unidade.ficticia.{Guid.NewGuid():N}";
+    private readonly PedidosDaIndicacaoDeTeste _pedidos = new(fixture);
 
     [Fact(DisplayName = "A inscrição em duas chamadas aparece uma vez em cada, a página seguinte continua a lista e o filtro a limita")]
     public async Task Listar_DuasChamadas_UmaLinhaPorConvocacao()
@@ -47,8 +47,8 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
         string rota = await RotaDaConsultaAsync(convocados, primeira);
         object todas = new { analiseId = convocados.Bancas[0] };
 
-        using HttpResponseMessage pagina = await EnviarAsync(HttpMethod.Post, $"{rota}?limit=1&include_total=true", todas);
-        using HttpResponseMessage seguinte = await EnviarAsync(HttpMethod.Post, ProximaPagina(pagina), todas);
+        using HttpResponseMessage pagina = await _pedidos.EnviarAsync(HttpMethod.Post, $"{rota}?limit=1&include_total=true", todas);
+        using HttpResponseMessage seguinte = await _pedidos.EnviarAsync(HttpMethod.Post, PedidosDaIndicacaoDeTeste.ProximaPagina(pagina), todas);
         using HttpResponseMessage filtrada = await ConsultarNaChamadaAsync(convocados, rota, segunda);
 
         pagina.Headers.GetValues("X-Total-Count").Should().Equal("2");
@@ -118,7 +118,7 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
     {
         ConvocadosParaAsBancasDeTeste convocados = await PrepararAsync(nameof(ListarEIndicar_ComOPerfil_SemConsultarChamadas));
         string[] permissoes = PerfisDeOperacaoDoRepositorio.PermissoesDo(PerfilDaIndicacao);
-        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(fixture.Factory.Services, _conta, UnidadesDeTeste.Cga.OrigemId, permissoes);
+        await ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(fixture.Factory.Services, _pedidos.Conta, UnidadesDeTeste.Cga.OrigemId, permissoes);
         EnvioAConferir pessoa = (await convocados.ConvocarAsync(1)).Single();
         string rota = await convocados.RotaDaChamadaAsync(pessoa.ConvocacaoId);
 
@@ -138,12 +138,12 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
         List<EnvioAConferir> pessoas = await TresNomeadasAsync(convocados);
         object busca = new { analiseId = convocados.Bancas[0], busca = "carvalho kevin" };
 
-        using HttpResponseMessage pagina = await EnviarAsync(
+        using HttpResponseMessage pagina = await _pedidos.EnviarAsync(
             HttpMethod.Post, $"{await RotaDaConsultaAsync(convocados, pessoas[0])}?limit=1&include_total=true", busca);
-        using HttpResponseMessage seguinte = await EnviarAsync(HttpMethod.Post, ProximaPagina(pagina), busca);
+        using HttpResponseMessage seguinte = await _pedidos.EnviarAsync(HttpMethod.Post, PedidosDaIndicacaoDeTeste.ProximaPagina(pagina), busca);
 
         pagina.Headers.GetValues("X-Total-Count").Should().Equal("2");
-        ProximaPagina(pagina).Should().NotContainEquivalentOf("kevin").And.NotContainEquivalentOf("carvalho");
+        PedidosDaIndicacaoDeTeste.ProximaPagina(pagina).Should().NotContainEquivalentOf("kevin").And.NotContainEquivalentOf("carvalho");
         (await CorpoAsync(pagina))[0].GetProperty("nome").GetString().Should().Be(PersonasDeTeste.NomeKevinCarvalho);
         Guid[] achadas = [.. await ConvocacoesAsync(pagina), .. await ConvocacoesAsync(seguinte)];
         achadas.Should().BeEquivalentTo([pessoas[0].ConvocacaoId, pessoas[1].ConvocacaoId]);
@@ -176,7 +176,7 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
         await InformarDeficienciaAsync(convocados, pessoas[0], "VISUAL");
         object filtro = new { analiseId = convocados.Bancas[0], tipoDeDeficiencia = "VISUAL" };
 
-        using HttpResponseMessage resposta = await EnviarAsync(HttpMethod.Post, await RotaDaConsultaAsync(convocados, pessoas[0]), filtro);
+        using HttpResponseMessage resposta = await _pedidos.EnviarAsync(HttpMethod.Post, await RotaDaConsultaAsync(convocados, pessoas[0]), filtro);
 
         (await ConvocacoesAsync(resposta)).Should().Equal(pessoas[0].ConvocacaoId);
         JsonElement pessoa = (await CorpoAsync(resposta))[0];
@@ -194,7 +194,7 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
         foreach (object corpo in corpos)
         {
             using HttpClient cliente = comLogs.CreateClient();
-            using HttpResponseMessage resposta = await EnviarPorAsync(cliente, HttpMethod.Post, rota, corpo);
+            using HttpResponseMessage resposta = await _pedidos.EnviarPorAsync(cliente, HttpMethod.Post, rota, corpo);
             respostas.Add(resposta.StatusCode);
         }
 
@@ -209,7 +209,8 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
 
     private static Task<int> InformarDeficienciaAsync(ConvocadosParaAsBancasDeTeste convocados, EnvioAConferir pessoa, string codigo)
     {
-        RespostaDaInscricaoRecord resposta = Resposta(pessoa, "TIPO_DEFICIENCIA", TipoDoValorDeResposta.Opcao);
+        RespostaDaInscricaoRecord resposta = RespostaDaInscricaoDeTeste.Informada(
+            pessoa.InscricaoId, Guid.CreateVersion7(), "TIPO_DEFICIENCIA", TipoDoValorDeResposta.Opcao);
         resposta.Posicao = 0;
         resposta.ValorCodigo = codigo;
         return GravarNaInscricaoAsync(convocados, resposta);
@@ -228,13 +229,14 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
         ConvocadosParaAsBancasDeTeste convocados, string rota, EnvioAConferir daChamada)
     {
         Guid chamadaId = Guid.Parse((await convocados.RotaDaChamadaAsync(daChamada.ConvocacaoId)).Split('/')[^1]);
-        return await EnviarAsync(HttpMethod.Post, rota, new { analiseId = convocados.Bancas[0], chamadaId });
+        return await _pedidos.EnviarAsync(HttpMethod.Post, rota, new { analiseId = convocados.Bancas[0], chamadaId });
     }
 
     // O nome é gravado cifrado, como na inscrição.
     private async Task NomearAsync(ConvocadosParaAsBancasDeTeste convocados, EnvioAConferir pessoa, string nome)
     {
-        RespostaDaInscricaoRecord resposta = Resposta(pessoa, "NOME", TipoDoValorDeResposta.Texto);
+        RespostaDaInscricaoRecord resposta = RespostaDaInscricaoDeTeste.Informada(
+            pessoa.InscricaoId, Guid.CreateVersion7(), "NOME", TipoDoValorDeResposta.Texto);
         await using AsyncServiceScope escopo = fixture.Factory.Services.CreateAsyncScope();
         ValorGravadoDaResposta valores = new(escopo.ServiceProvider.GetRequiredService<IUniPlusEncryptionService>(), new RespostasCifradasLidas());
         await valores.GravarAsync(resposta, JsonSerializer.SerializeToElement(nome),
@@ -245,32 +247,11 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
     private static Task<int> GravarNaInscricaoAsync(ConvocadosParaAsBancasDeTeste convocados, RespostaDaInscricaoRecord resposta) =>
         convocados.NoBancoAsync(db =>
         {
-            db.PreenchimentosDoFormulario.Add(PreenchimentoDe(resposta));
+            db.PreenchimentosDoFormulario.Add(
+                RespostaDaInscricaoDeTeste.Preenchimento(resposta.PreenchimentoId, resposta.InscricaoId, Guid.CreateVersion7()));
             db.RespostasDaInscricao.Add(resposta);
             return db.SaveChangesAsync();
         });
-
-    private static PreenchimentoDoFormularioRecord PreenchimentoDe(RespostaDaInscricaoRecord resposta) => new()
-    {
-        Id = resposta.PreenchimentoId,
-        InscricaoId = resposta.InscricaoId,
-        FormularioCodigo = "INSCRICAO",
-        FaseChave = "INSCRICAO",
-        VersaoConfiguracaoId = Guid.CreateVersion7(),
-        Motivo = MotivoDoPreenchimento.Formulario,
-        Situacao = SituacaoDoPreenchimento.Rascunho,
-        CreatedAt = DateTimeOffset.UnixEpoch,
-    };
-
-    private static RespostaDaInscricaoRecord Resposta(EnvioAConferir pessoa, string dado, TipoDoValorDeResposta tipo) => new()
-    {
-        Id = Guid.CreateVersion7(),
-        InscricaoId = pessoa.InscricaoId,
-        PreenchimentoId = Guid.CreateVersion7(),
-        DadoCodigo = dado,
-        Origem = OrigemDaResposta.Informada,
-        Tipo = tipo,
-    };
 
     private async Task<ConvocadosParaAsBancasDeTeste> PrepararAsync(
         string nome, Guid? unidadeDaPermissao = null, bool biopsicossocial = false)
@@ -283,7 +264,7 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
     }
 
     private Task<Guid> ConcederAsync(Guid unidadeId) => ConcessoesDeTeste.ConcederPermissoesNaUnidadeAsync(
-        fixture.Factory.Services, _conta, unidadeId, "selecao:bancas:indicar");
+        fixture.Factory.Services, _pedidos.Conta, unidadeId, "selecao:bancas:indicar");
 
     private static async Task<string> RotaDaConsultaAsync(ConvocadosParaAsBancasDeTeste convocados, EnvioAConferir pessoa)
     {
@@ -292,47 +273,17 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
     }
 
     private async Task<HttpResponseMessage> ConsultarAsync(ConvocadosParaAsBancasDeTeste convocados, EnvioAConferir pessoa, Guid analiseId) =>
-        await EnviarAsync(HttpMethod.Post, await RotaDaConsultaAsync(convocados, pessoa), new { analiseId });
+        await _pedidos.EnviarAsync(HttpMethod.Post, await RotaDaConsultaAsync(convocados, pessoa), new { analiseId });
 
     private Task<HttpResponseMessage> IndicarAsync(string rotaDaChamada, Guid analiseId, Guid bancaId, EnvioAConferir pessoa) =>
-        EnviarAsync(HttpMethod.Post, $"{rotaDaChamada}/indicacoes-de-banca",
-            new { analiseId, bancaId, convocacaoIds = new[] { pessoa.ConvocacaoId } });
-
-    private async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string rota, object? corpo = null)
-    {
-        using HttpClient cliente = fixture.Factory.CreateClient();
-        return await EnviarPorAsync(cliente, metodo, rota, corpo);
-    }
-
-    private async Task<HttpResponseMessage> EnviarPorAsync(HttpClient cliente, HttpMethod metodo, string rota, object? corpo)
-    {
-        using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.Relative));
-        if (corpo is not null) pedido.Content = JsonContent.Create(corpo);
-        if (corpo is not null) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
-        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, _conta);
-        return await cliente.SendAsync(pedido);
-    }
-
-    private static string ProximaPagina(HttpResponseMessage resposta)
-    {
-        string proxima = string.Join(",", resposta.Headers.GetValues("Link")).Split(',').Select(static parte => parte.Trim())
-            .Single(static parte => parte.EndsWith("rel=\"next\"", StringComparison.Ordinal));
-        int inicio = proxima.IndexOf('<', StringComparison.Ordinal) + 1;
-        return new Uri(proxima[inicio..proxima.IndexOf('>', StringComparison.Ordinal)], UriKind.Absolute).PathAndQuery;
-    }
+        _pedidos.EnviarAsync(HttpMethod.Post, $"{rotaDaChamada}/indicacoes-de-banca",
+            new { analiseId, bancaId, convocacaoIds = new[] { pessoa.ConvocacaoId } }, Guid.NewGuid().ToString());
 
     private static async Task<Guid[]> ConvocacoesAsync(HttpResponseMessage lista)
     {
         lista.StatusCode.Should().Be(HttpStatusCode.OK);
-        return [.. (await CorpoAsync(lista)).EnumerateArray().Select(static item => item.GetProperty("convocacaoId").GetGuid())];
+        return PedidosDaIndicacaoDeTeste.Convocacoes(await CorpoAsync(lista));
     }
 
     private static async Task<string> ErrosAsync(HttpResponseMessage recusada) => (await CorpoAsync(recusada)).GetProperty("errors").GetRawText();
-
-    private static async Task<JsonElement> CorpoAsync(HttpResponseMessage resposta)
-    {
-        using JsonDocument documento = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
-        return documento.RootElement.Clone();
-    }
 }

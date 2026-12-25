@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -23,7 +24,6 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 internal sealed class CenarioDoEncaminhamento
 {
     internal static readonly DateTimeOffset Agora = new(2027, 2, 1, 12, 0, 0, TimeSpan.Zero);
-    private static readonly PessoaDaBanca Autora = new("emissor", "autora");
 
     private readonly CenarioDosDadosAnalisados _dados = new() { ComHabilitacao = true };
     private readonly IPreenchimentoDaConvocacaoRepository _preenchimentos = Substitute.For<IPreenchimentoDaConvocacaoRepository>();
@@ -107,13 +107,5 @@ internal sealed class CenarioDoEncaminhamento
         _semModoAutomatico.Contains(primeiraBanca) ? FormaEmVigor.SemDefinicao : new(FormaDeEncaminhamento.Automatica, 1);
 
     private ComposicaoDaBanca Composicao(Guid bancaId) => new(bancaId, _semComposicao.Contains(bancaId)
-        ? [] : [Titular(bancaId, "a", FuncaoNaBanca.Presidencia), Titular(bancaId, "b"), Titular(bancaId, "c")], []);
-
-    private static DesignacaoNaBanca Titular(Guid bancaId, string conta, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante)
-    {
-        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(
-            bancaId, new("emissor", conta), TitularidadeNaBanca.Titular, funcao, Agora.AddDays(-30));
-        designacao.Designar(Guid.CreateVersion7(), Guid.CreateVersion7(), Autora, Agora.AddDays(-30));
-        return designacao;
-    }
+        ? [] : TitularesDeTeste.Tres(bancaId, Agora), []);
 }
