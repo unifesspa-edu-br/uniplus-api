@@ -72,7 +72,7 @@ public sealed class ComposicaoDaBancaCadastradaEndpointTests(CascadingFixture fi
         (await EstadosAsync(cliente, conta, rota)).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A duração da entrevista da análise da etapa se define e muda pela revisão recebida")]
+    [Fact(DisplayName = "Os parâmetros da entrevista da análise da etapa se definem e mudam pela revisão recebida")]
     public async Task NaEtapa_DefineADuracao()
     {
         SessaoDaBanca? sessao = SessaoDaBanca.Criar("PRESENCIAL", "Sala 1", null, "banca").Value;
@@ -81,14 +81,14 @@ public sealed class ComposicaoDaBancaCadastradaEndpointTests(CascadingFixture fi
         string conta = await ConcederAsync();
         using HttpClient cliente = fixture.Factory.CreateClient();
         VinculosDaBanca banca = await cenario.BancaDaEtapaAsync();
-        string rota = $"{RotaDaFase(cenario)}/etapas/{banca.EtapaId}/bancas/{banca.BancaId}/duracao-da-entrevista";
+        string rota = $"{RotaDaFase(cenario)}/etapas/{banca.EtapaId}/bancas/{banca.BancaId}/parametros-da-entrevista";
 
         await EnviarAsync(cliente, HttpMethod.Put, rota, conta, new { duracaoEmMinutos = 20 }, HttpStatusCode.NoContent, "\"0\"");
         await EnviarAsync(cliente, HttpMethod.Put, rota, conta, new { duracaoEmMinutos = 30 }, HttpStatusCode.PreconditionFailed, "\"0\"");
         await EnviarAsync(cliente, HttpMethod.Put, rota, conta, new { duracaoEmMinutos = 30 }, HttpStatusCode.NoContent, "\"1\"");
 
-        (await cenario.Contexto.Set<DefinicaoDaDuracaoDaEntrevista>().AsNoTracking().Where(definicao => definicao.BancaId == banca.BancaId)
-            .OrderBy(static definicao => definicao.Numero).Select(static definicao => definicao.Minutos).ToArrayAsync()).Should().Equal(20, 30);
+        (await cenario.Contexto.Set<DefinicaoDosParametrosDaEntrevista>().AsNoTracking().Where(definicao => definicao.BancaId == banca.BancaId)
+            .OrderBy(static definicao => definicao.Numero).Select(static definicao => definicao.DuracaoEmMinutos).ToArrayAsync()).Should().Equal(20, 30);
     }
 
     private static string RotaDaFase(CenarioDeDesignacaoParaAutorizacao cenario) =>

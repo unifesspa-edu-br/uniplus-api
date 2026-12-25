@@ -112,22 +112,32 @@ public sealed class CadastroDasBancasEndpointTests(CascadingFixture fixture)
         (await CadastrosAsync(cenario)).Should().Be(1);
     }
 
-    [Fact(DisplayName = "A análise sem entrevista e a duração inválida são recusadas juntas, nesta ordem")]
-    public async Task DefinirDuracao_AnaliseSemEntrevista_AcumulaAsRecusas()
+    private static Task<HttpResponseMessage> DefinirParametrosInvalidosAsync(CenarioDasFormasDeEncaminhamento cenario, string conta) =>
+        cenario.EnviarAsync(HttpMethod.Put, Rota(cenario, cenario.PrimeiraDocumental, "parametros-da-entrevista"), conta, static pedido =>
+        {
+            pedido.Headers.TryAddWithoutValidation("If-Match", "\"0\"");
+            pedido.Content = JsonContent.Create(new
+            {
+                duracaoEmMinutos = 0,
+                toleranciaDeAtrasoDaPessoaCandidataEmMinutos = -1,
+                toleranciaDeAtrasoDaBancaEmMinutos = -1,
+                antecedenciaMinimaDeAvisoEmHoras = -1,
+            });
+        });
+
+    [Fact(DisplayName = "A análise sem entrevista e os parâmetros inválidos são recusados juntos, nesta ordem")]
+    public async Task DefinirParametros_AnaliseSemEntrevista_AcumulaAsRecusas()
     {
         using HttpClient cliente = fixture.Factory.CreateClient();
         (CenarioDasFormasDeEncaminhamento cenario, string conta) = await CriarAsync(cliente);
 
-        using HttpResponseMessage resposta = await cenario.EnviarAsync(
-            HttpMethod.Put, Rota(cenario, cenario.PrimeiraDocumental, "duracao-da-entrevista"), conta, static pedido =>
-            {
-                pedido.Headers.TryAddWithoutValidation("If-Match", "\"0\"");
-                pedido.Content = JsonContent.Create(new { duracaoEmMinutos = 0 });
-            });
+        using HttpResponseMessage resposta = await DefinirParametrosInvalidosAsync(cenario, conta);
 
         JsonElement corpo = await ConferirRecusaAsync(resposta, 422, Erro + "analise_sem_entrevista");
         corpo.GetProperty("errors").EnumerateArray().Select(static erro => erro.GetProperty("code").GetString())
-            .Should().Equal(Erro + "analise_sem_entrevista", Erro + "duracao_da_entrevista_invalida");
+            .Should().Equal(
+                Erro + "analise_sem_entrevista", Erro + "duracao_da_entrevista_invalida",
+                Erro + "tolerancia_de_atraso_invalida", Erro + "tolerancia_de_atraso_invalida", Erro + "antecedencia_minima_de_aviso_invalida");
     }
 
     [Fact(DisplayName = "Copiar a composição leva as pessoas para a banca nova, por confirmar, e não muda a de origem")]

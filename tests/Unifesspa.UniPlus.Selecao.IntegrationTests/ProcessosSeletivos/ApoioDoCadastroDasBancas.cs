@@ -53,15 +53,16 @@ internal static class ApoioDoCadastroDasBancas
         await contexto.SaveChangesAsync();
     }
 
-    internal static async Task DefinirDuracoesAsync(ProcessoSeletivoDbFixture fixture, ProcessoSeletivo processo, params int[] minutos)
+    internal static async Task DefinirParametrosAsync(ProcessoSeletivoDbFixture fixture, ProcessoSeletivo processo, params int[] duracoes)
     {
         Guid banca = CenarioDeDesignacaoEmBanca.Banca(processo);
-        foreach (int duracao in minutos)
+        foreach (int duracao in duracoes)
         {
             await using UniPlusDbContext contexto = fixture.CreateDbContext();
-            DuracaoDaEntrevistaRepository repositorio = new(contexto);
-            DefinicaoDaDuracaoDaEntrevista? ultima = await repositorio.ObterUltimaAsync(processo.Id, banca, default);
-            repositorio.Adicionar(DefinicaoDaDuracaoDaEntrevista.Registrar(processo.Id, banca, ultima, duracao, Autora, Instante));
+            ParametrosDaEntrevistaRepository repositorio = new(contexto);
+            DefinicaoDosParametrosDaEntrevista? ultima = await repositorio.ObterUltimaAsync(processo.Id, banca, default);
+            repositorio.Adicionar(DefinicaoDosParametrosDaEntrevista.Registrar(
+                processo.Id, banca, ultima, ParametrosDaEntrevista.Conferir(duracao, null, null, null).Value!, Autora, Instante));
             await contexto.SaveChangesAsync();
         }
     }

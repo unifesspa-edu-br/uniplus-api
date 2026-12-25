@@ -1,17 +1,15 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.Entities;
 
 using Unifesspa.UniPlus.Kernel.Domain.Interfaces;
-using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
-/// A definição, feita pela unidade que cuida das bancas, de quanto dura cada entrevista de uma análise. Cada mudança é um registro
+/// A definição, feita pela unidade que cuida das bancas, dos parâmetros das entrevistas de uma análise. Cada mudança é um registro
 /// novo, que nunca se altera: o de maior número é o que vale.
 /// </summary>
-public sealed class DefinicaoDaDuracaoDaEntrevista : IForensicEntity
+public sealed class DefinicaoDosParametrosDaEntrevista : IForensicEntity
 {
-    private DefinicaoDaDuracaoDaEntrevista() { }
+    private DefinicaoDosParametrosDaEntrevista() { }
 
     public Guid Id { get; private init; }
 
@@ -23,7 +21,14 @@ public sealed class DefinicaoDaDuracaoDaEntrevista : IForensicEntity
     /// <summary>A ordem da definição entre as da mesma análise, a partir de 1.</summary>
     public int Numero { get; private init; }
 
-    public int Minutos { get; private init; }
+    public int DuracaoEmMinutos { get; private init; }
+
+    public int? ToleranciaDeAtrasoDaPessoaCandidataEmMinutos { get; private init; }
+
+    public int? ToleranciaDeAtrasoDaBancaEmMinutos { get; private init; }
+
+    /// <summary>Em horas inteiras.</summary>
+    public int? AntecedenciaMinimaDeAvisoEmHoras { get; private init; }
 
     public string DefinidaPorEmissor { get; private init; } = null!;
 
@@ -34,32 +39,28 @@ public sealed class DefinicaoDaDuracaoDaEntrevista : IForensicEntity
 
     public DateTimeOffset DefinidaEm { get; private init; }
 
-    /// <summary>Confere a duração informada pela unidade, em minutos.</summary>
-    /// <returns>A recusa quando a duração não foi informada ou é menor que um minuto.</returns>
-    public static Result<int> ConferirMinutos(int? informados) => informados is >= 1
-        ? Result<int>.Success(informados.Value)
-        : Result<int>.ValidationFailure([new("duracaoEmMinutos", CadastroDaBancaErrors.DuracaoDaEntrevistaInvalida())]);
-
-    /// <summary>Registra a duração, já conferida, que sucede a última da análise.</summary>
+    /// <summary>Registra os parâmetros que sucedem os últimos da análise.</summary>
     /// <param name="processoSeletivoId">O processo seletivo a que a análise pertence.</param>
     /// <param name="primeiraBancaId">A primeira banca que o edital declara para a análise.</param>
     /// <param name="ultima">A última definição da análise; nula quando não há nenhuma.</param>
-    /// <param name="minutos">A duração de cada entrevista, em minutos.</param>
+    /// <param name="parametros">Os parâmetros, por inteiro: o que não vem neles deixa de valer.</param>
     /// <param name="autora">Quem definiu.</param>
     /// <param name="instante">Quando definiu.</param>
     /// <exception cref="ArgumentException">
-    /// Falta um identificador ou o instante, a duração é menor que um minuto ou já é a definida, ou a última definição é de outra análise.
+    /// Falta um identificador ou o instante, os parâmetros já são os definidos, ou a última definição é de outra análise.
     /// </exception>
-    public static DefinicaoDaDuracaoDaEntrevista Registrar(
-        Guid processoSeletivoId, Guid primeiraBancaId, DefinicaoDaDuracaoDaEntrevista? ultima, int minutos, PessoaDaBanca autora, DateTimeOffset instante)
+    public static DefinicaoDosParametrosDaEntrevista Registrar(
+        Guid processoSeletivoId, Guid primeiraBancaId, DefinicaoDosParametrosDaEntrevista? ultima, ParametrosDaEntrevista parametros,
+        PessoaDaBanca autora, DateTimeOffset instante)
     {
         ArgumentOutOfRangeException.ThrowIfEqual(processoSeletivoId, Guid.Empty);
         ArgumentOutOfRangeException.ThrowIfEqual(primeiraBancaId, Guid.Empty);
+        ArgumentNullException.ThrowIfNull(parametros);
         ArgumentNullException.ThrowIfNull(autora);
         ArgumentOutOfRangeException.ThrowIfEqual(instante, default);
-        ConferirMudanca(ultima, primeiraBancaId, minutos);
+        ConferirMudanca(ultima, primeiraBancaId, parametros);
 
-        return new(ultima, minutos, autora)
+        return new(ultima, parametros, autora)
         {
             Id = Guid.CreateVersion7(),
             ProcessoSeletivoId = processoSeletivoId,
@@ -68,10 +69,14 @@ public sealed class DefinicaoDaDuracaoDaEntrevista : IForensicEntity
         };
     }
 
-    private DefinicaoDaDuracaoDaEntrevista(DefinicaoDaDuracaoDaEntrevista? ultima, int minutos, PessoaDaBanca autora)
+    private DefinicaoDosParametrosDaEntrevista(
+        DefinicaoDosParametrosDaEntrevista? ultima, ParametrosDaEntrevista parametros, PessoaDaBanca autora)
     {
         Numero = (ultima?.Numero ?? 0) + 1;
-        Minutos = minutos;
+        DuracaoEmMinutos = parametros.DuracaoEmMinutos;
+        ToleranciaDeAtrasoDaPessoaCandidataEmMinutos = parametros.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos;
+        ToleranciaDeAtrasoDaBancaEmMinutos = parametros.ToleranciaDeAtrasoDaBancaEmMinutos;
+        AntecedenciaMinimaDeAvisoEmHoras = parametros.AntecedenciaMinimaDeAvisoEmHoras;
         DefinidaPorEmissor = autora.Emissor;
         DefinidaPorContaId = autora.ContaId;
         DefinidaPorNome = autora.Nome;
@@ -80,20 +85,22 @@ public sealed class DefinicaoDaDuracaoDaEntrevista : IForensicEntity
     /// <summary>A revisão que esta definição fixa, a do <see cref="Numero"/>.</summary>
     public RevisaoDoRegistro ComoRevisao() => new(Numero);
 
-    /// <summary>Se definir a duração dada muda a que está registrada.</summary>
-    public bool MudaPara(int minutos) => minutos != Minutos;
+    /// <summary>Se definir os parâmetros dados muda os que estão registrados.</summary>
+    public bool MudaPara(ParametrosDaEntrevista parametros) =>
+        parametros != ParametrosDaEntrevista.Gravados(
+            DuracaoEmMinutos, ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, ToleranciaDeAtrasoDaBancaEmMinutos, AntecedenciaMinimaDeAvisoEmHoras);
 
-    private static void ConferirMudanca(DefinicaoDaDuracaoDaEntrevista? ultima, Guid primeiraBancaId, int minutos)
+    private static void ConferirMudanca(
+        DefinicaoDosParametrosDaEntrevista? ultima, Guid primeiraBancaId, ParametrosDaEntrevista parametros)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(minutos, 1);
         if (ultima is not null && ultima.BancaId != primeiraBancaId)
         {
             throw new ArgumentException("A última definição é de outra análise.", nameof(ultima));
         }
 
-        if (ultima?.MudaPara(minutos) == false)
+        if (ultima?.MudaPara(parametros) == false)
         {
-            throw new ArgumentException("A duração dada já é a definida para a análise.", nameof(minutos));
+            throw new ArgumentException("Os parâmetros dados já são os definidos para a análise.", nameof(parametros));
         }
     }
 }

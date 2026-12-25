@@ -6,30 +6,30 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
-internal sealed class DuracaoDaEntrevistaRepository(UniPlusDbContext contexto) : IDuracaoDaEntrevistaRepository
+internal sealed class ParametrosDaEntrevistaRepository(UniPlusDbContext contexto) : IParametrosDaEntrevistaRepository
 {
-    public Task<DefinicaoDaDuracaoDaEntrevista?> ObterUltimaAsync(Guid processoId, Guid primeiraBancaId, CancellationToken cancellationToken) =>
+    public Task<DefinicaoDosParametrosDaEntrevista?> ObterUltimaAsync(Guid processoId, Guid primeiraBancaId, CancellationToken cancellationToken) =>
         Definicoes(processoId)
             .Where(definicao => definicao.BancaId == primeiraBancaId)
             .OrderByDescending(definicao => definicao.Numero)
             .FirstOrDefaultAsync(cancellationToken);
 
-    public async Task<IReadOnlyDictionary<Guid, DefinicaoDaDuracaoDaEntrevista>> ListarUltimasAsync(
+    public async Task<IReadOnlyDictionary<Guid, DefinicaoDosParametrosDaEntrevista>> ListarUltimasAsync(
         Guid processoId, IReadOnlyCollection<Guid> primeirasBancas, CancellationToken cancellationToken)
     {
-        IQueryable<DefinicaoDaDuracaoDaEntrevista> definicoes = Definicoes(processoId);
+        IQueryable<DefinicaoDosParametrosDaEntrevista> definicoes = Definicoes(processoId);
         return await definicoes
             .Where(definicao => primeirasBancas.Contains(definicao.BancaId)
                 && !definicoes.Any(outra => outra.BancaId == definicao.BancaId && outra.Numero > definicao.Numero))
             .ToDictionaryAsync(static definicao => definicao.BancaId, cancellationToken).ConfigureAwait(false);
     }
 
-    public void Adicionar(DefinicaoDaDuracaoDaEntrevista definicao)
+    public void Adicionar(DefinicaoDosParametrosDaEntrevista definicao)
     {
         ArgumentNullException.ThrowIfNull(definicao);
-        contexto.DuracoesDaEntrevista.Add(definicao);
+        contexto.DefinicoesDosParametrosDaEntrevista.Add(definicao);
     }
 
-    private IQueryable<DefinicaoDaDuracaoDaEntrevista> Definicoes(Guid processoId) =>
-        contexto.DuracoesDaEntrevista.AsNoTracking().Where(definicao => definicao.ProcessoSeletivoId == processoId);
+    private IQueryable<DefinicaoDosParametrosDaEntrevista> Definicoes(Guid processoId) =>
+        contexto.DefinicoesDosParametrosDaEntrevista.AsNoTracking().Where(definicao => definicao.ProcessoSeletivoId == processoId);
 }

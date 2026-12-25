@@ -14,7 +14,7 @@ using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Repositories;
 
 using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ApoioDoCadastroDasBancas;
 
-/// <summary>O que a mudança do cadastro e a lista das análises leem do PostgreSQL: a revisão, a banca, a última duração e quem espera resultado.</summary>
+/// <summary>O que a mudança do cadastro e a lista das análises leem do PostgreSQL: a revisão, a banca, os últimos parâmetros da entrevista e quem espera resultado.</summary>
 public sealed class CadastroDasBancasLeituraTests(ProcessoSeletivoDbFixture fixture) : IClassFixture<ProcessoSeletivoDbFixture>
 {
     [Fact(DisplayName = "A revisão da lista é a do cadastro lido para mudar, avança com a mudança e fica igual sem mudança")]
@@ -68,18 +68,18 @@ public sealed class CadastroDasBancasLeituraTests(ProcessoSeletivoDbFixture fixt
         (await cadastros.ObterBancaAsync(processo.Id, banca, default)).Should().BeNull();
     }
 
-    [Fact(DisplayName = "De cada análise vem só a última duração, e a sem duração fica de fora")]
+    [Fact(DisplayName = "De cada análise vem só a última definição de parâmetros, e a sem definição fica de fora")]
     public async Task ListarUltimas_SoAUltima()
     {
         ProcessoSeletivo processo = await CenarioDeDesignacaoEmBanca.SemearAsync(fixture);
         Guid banca = CenarioDeDesignacaoEmBanca.Banca(processo);
-        await DefinirDuracoesAsync(fixture, processo, 20, 30);
+        await DefinirParametrosAsync(fixture, processo, 20, 30);
         await using UniPlusDbContext contexto = fixture.CreateDbContext();
-        DuracaoDaEntrevistaRepository duracoes = new(contexto);
+        ParametrosDaEntrevistaRepository parametros = new(contexto);
 
-        (await duracoes.ListarUltimasAsync(processo.Id, [banca, Guid.CreateVersion7()], default)).Values
-            .Select(static definicao => (definicao.BancaId, definicao.Numero, definicao.Minutos)).Should().Equal((banca, 2, 30));
-        (await duracoes.ListarUltimasAsync(Guid.CreateVersion7(), [banca], default)).Should().BeEmpty();
+        (await parametros.ListarUltimasAsync(processo.Id, [banca, Guid.CreateVersion7()], default)).Values
+            .Select(static definicao => (definicao.BancaId, definicao.Numero, definicao.DuracaoEmMinutos)).Should().Equal((banca, 2, 30));
+        (await parametros.ListarUltimasAsync(Guid.CreateVersion7(), [banca], default)).Should().BeEmpty();
     }
 
     [Fact(DisplayName = "Conta quem a banca recebeu e ainda não tem o resultado, sem as pessoas de outra banca")]

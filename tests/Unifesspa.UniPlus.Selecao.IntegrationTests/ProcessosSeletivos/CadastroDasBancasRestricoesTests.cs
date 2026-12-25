@@ -66,22 +66,28 @@ public sealed class CadastroDasBancasRestricoesTests(ProcessoSeletivoDbFixture f
         recusas.Should().OnlyContain(static recusa => recusa.ConstraintName == "ck_cadastros_das_bancas_encerramento_definitivo");
     }
 
-    [Fact(DisplayName = "O registro das mudanças e o das durações não mudam nem se apagam")]
+    private async Task<PostgresException[]> RecusasDoHistoricoAsync() =>
+    [
+        await RecusaAsync(fixture, $"UPDATE selecao.alteracoes_da_banca SET valor_novo = 'outro'"),
+        await RecusaAsync(fixture, $"DELETE FROM selecao.alteracoes_da_banca"),
+        await RecusaAsync(fixture, $"TRUNCATE selecao.alteracoes_da_banca"),
+    ];
+
+    private async Task<PostgresException[]> RecusasDosParametrosAsync() =>
+    [
+        await RecusaAsync(fixture, $"UPDATE selecao.parametros_da_entrevista SET duracao_em_minutos = 99"),
+        await RecusaAsync(fixture, $"DELETE FROM selecao.parametros_da_entrevista"),
+        await RecusaAsync(fixture, $"TRUNCATE selecao.parametros_da_entrevista"),
+    ];
+
+    [Fact(DisplayName = "O registro das mudanças e o dos parâmetros da entrevista não mudam nem se apagam")]
     public async Task Registros_SomenteInclusao()
     {
         ProcessoSeletivo processo = await CenarioDeDesignacaoEmBanca.SemearAsync(fixture);
         await CadastrarAsync(fixture, processo);
-        await DefinirDuracoesAsync(fixture, processo, 20);
+        await DefinirParametrosAsync(fixture, processo, 20);
 
-        PostgresException[] recusas =
-        [
-            await RecusaAsync(fixture, $"UPDATE selecao.alteracoes_da_banca SET valor_novo = 'outro'"),
-            await RecusaAsync(fixture, $"DELETE FROM selecao.alteracoes_da_banca"),
-            await RecusaAsync(fixture, $"TRUNCATE selecao.alteracoes_da_banca"),
-            await RecusaAsync(fixture, $"UPDATE selecao.duracoes_da_entrevista SET minutos = 99"),
-            await RecusaAsync(fixture, $"DELETE FROM selecao.duracoes_da_entrevista"),
-            await RecusaAsync(fixture, $"TRUNCATE selecao.duracoes_da_entrevista"),
-        ];
+        PostgresException[] recusas = [.. await RecusasDoHistoricoAsync(), .. await RecusasDosParametrosAsync()];
 
         recusas.Should().OnlyContain(static recusa => recusa.SqlState == PostgresErrorCodes.CheckViolation && recusa.MessageText.Contains("é protegida contra esta operação", StringComparison.Ordinal));
     }
@@ -105,7 +111,7 @@ public sealed class CadastroDasBancasRestricoesTests(ProcessoSeletivoDbFixture f
         recusa.ConstraintName.Should().Be(restricao);
     }
 
-    [Fact(DisplayName = "O cadastro e a duração não aceitam banca de outro processo")]
+    [Fact(DisplayName = "O cadastro e os parâmetros da entrevista não aceitam banca de outro processo")]
     public async Task BancaDeOutroProcesso_Recusada()
     {
         ProcessoSeletivo processo = await CenarioDeDesignacaoEmBanca.SemearAsync(fixture);
@@ -115,9 +121,9 @@ public sealed class CadastroDasBancasRestricoesTests(ProcessoSeletivoDbFixture f
             INSERT INTO selecao.cadastros_das_bancas (id, processo_seletivo_id, nome, created_at) VALUES ({deOutro}, {processo.Id}, 'Banca A', now())
             """)).ConstraintName.Should().Be("fk_cadastros_das_bancas_banca");
         (await RecusaAsync(fixture, $"""
-            INSERT INTO selecao.duracoes_da_entrevista (id, processo_seletivo_id, banca_id, numero, minutos, definida_por_emissor, definida_por_conta_id, definida_em)
+            INSERT INTO selecao.parametros_da_entrevista (id, processo_seletivo_id, banca_id, numero, duracao_em_minutos, definida_por_emissor, definida_por_conta_id, definida_em)
             VALUES ({Guid.CreateVersion7()}, {processo.Id}, {deOutro}, 1, 20, 'emissor', 'conta', now())
-            """)).ConstraintName.Should().Be("fk_duracoes_da_entrevista_banca");
+            """)).ConstraintName.Should().Be("fk_parametros_da_entrevista_banca");
     }
 
     private Task<PostgresException> InserirPeriodoAsync(Guid banca, int? chamada, int horaInicial, int horaFinal) => RecusaAsync(fixture, $"""

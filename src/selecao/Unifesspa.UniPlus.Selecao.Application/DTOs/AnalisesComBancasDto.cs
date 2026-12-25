@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.DTOs;
 
+using System.Text.Json.Serialization;
+
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -53,14 +55,31 @@ public sealed record AnaliseComBancasDto(
     /// </summary>
     public required bool FaltaSegundaBanca { get; init; }
 
-    /// <summary>Se alguma banca da análise recebe as pessoas em entrevista, e por isso a unidade informa quanto dura cada uma.</summary>
+    /// <summary>Se alguma banca da análise recebe as pessoas em entrevista, e por isso a unidade informa os parâmetros da entrevista.</summary>
     public required bool TemEntrevista { get; init; }
 
     /// <summary>Quantos minutos dura cada entrevista da análise; nulo enquanto a unidade não informou.</summary>
     public required int? DuracaoDaEntrevistaEmMinutos { get; init; }
 
-    /// <summary>O valor a enviar no <c>If-Match</c> ao definir a duração da entrevista; <c>"0"</c> enquanto a unidade não a informou.</summary>
-    public required string EtagDaDuracaoDaEntrevista { get; init; }
+    /// <summary>Quantos minutos se espera pela pessoa candidata antes de indicar a falta; nulo quando a unidade não definiu.</summary>
+    [JsonRequired]
+    public int? ToleranciaDeAtrasoDaPessoaCandidataEmMinutos { get; init; }
+
+    /// <summary>
+    /// Quantos minutos se espera pela banca antes de se poder remarcar a entrevista; nulo quando a unidade não definiu.
+    /// </summary>
+    [JsonRequired]
+    public int? ToleranciaDeAtrasoDaBancaEmMinutos { get; init; }
+
+    /// <summary>
+    /// O tempo mínimo entre o aviso e a nova entrevista, em horas seguidas, inclusive à noite e no fim de semana; nulo quando a
+    /// unidade não informou, e então nenhuma antecedência é exigida.
+    /// </summary>
+    [JsonRequired]
+    public int? AntecedenciaMinimaDeAvisoEmHoras { get; init; }
+
+    /// <summary>O valor a enviar no <c>If-Match</c> ao definir os parâmetros da entrevista; <c>"0"</c> enquanto a unidade não os informou.</summary>
+    public required string EtagDosParametrosDaEntrevista { get; init; }
 }
 
 /// <summary>Uma banca da análise.</summary>

@@ -79,7 +79,7 @@ public static class SelecaoDbSets
         public DbSet<PeriodoDeTrabalhoDaBanca> PeriodosDeTrabalhoDasBancas => contexto.Set<PeriodoDeTrabalhoDaBanca>();
 
         /// <summary>Só inclusão: vale a definição de maior número de cada análise.</summary>
-        public DbSet<DefinicaoDaDuracaoDaEntrevista> DuracoesDaEntrevista => contexto.Set<DefinicaoDaDuracaoDaEntrevista>();
+        public DbSet<DefinicaoDosParametrosDaEntrevista> DefinicoesDosParametrosDaEntrevista => contexto.Set<DefinicaoDosParametrosDaEntrevista>();
 
         /// <summary>Só inclusão: as mudanças do cadastro das bancas, gravadas com ele.</summary>
         public DbSet<AlteracaoDaBanca> AlteracoesDasBancas => contexto.Set<AlteracaoDaBanca>();

@@ -17,11 +17,25 @@ internal static class ProjecaoDoCadastroDasBancas
         [.. analise.Bancas.Select((banca, posicao) => Banca(
             banca, posicao + 1, situacoes[banca.Id], analise.OrigemDa(banca), cadastros.PorBanca.GetValueOrDefault(banca.Id)))];
 
-    /// <summary>A duração da entrevista da análise e a revisão dela.</summary>
-    internal static (int? Minutos, string ETag) Duracao(AnaliseComBancas analise, CadastrosDasAnalises cadastros)
+    /// <summary>Os parâmetros da entrevista que valem para a análise; nulo enquanto a unidade não os informou.</summary>
+    internal static DefinicaoDosParametrosDaEntrevista? Parametros(AnaliseComBancas analise, CadastrosDasAnalises cadastros) =>
+        cadastros.ParametrosDasEntrevistas.GetValueOrDefault(analise.PrimeiraBancaId);
+
+    /// <summary>A revisão dos parâmetros da entrevista, a enviar no <c>If-Match</c> para mudá-los.</summary>
+    internal static RevisaoDoRegistro RevisaoDosParametros(AnaliseComBancas analise, CadastrosDasAnalises cadastros) =>
+        Parametros(analise, cadastros)?.ComoRevisao() ?? RevisaoDoRegistro.SemRegistro;
+
+    /// <summary>Junta à análise os parâmetros opcionais da entrevista, que a unidade pode deixar sem definir.</summary>
+    internal static AnaliseComBancasDto ComToleranciasEAntecedencia(
+        AnaliseComBancasDto naLista, AnaliseComBancas analise, CadastrosDasAnalises cadastros)
     {
-        DefinicaoDaDuracaoDaEntrevista? ultima = cadastros.Duracoes.GetValueOrDefault(analise.PrimeiraBancaId);
-        return (ultima?.Minutos, (ultima?.ComoRevisao() ?? RevisaoDoRegistro.SemRegistro).ETag);
+        DefinicaoDosParametrosDaEntrevista? parametros = Parametros(analise, cadastros);
+        return naLista with
+        {
+            ToleranciaDeAtrasoDaPessoaCandidataEmMinutos = parametros?.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos,
+            ToleranciaDeAtrasoDaBancaEmMinutos = parametros?.ToleranciaDeAtrasoDaBancaEmMinutos,
+            AntecedenciaMinimaDeAvisoEmHoras = parametros?.AntecedenciaMinimaDeAvisoEmHoras,
+        };
     }
 
     private static BancaDaAnaliseDto Banca(BancaDaAnalise banca, int numero, SituacaoDaBancaAgora agora, Guid? origem, CadastroNaRevisao? lido) =>

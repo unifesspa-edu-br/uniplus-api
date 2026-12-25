@@ -24,7 +24,7 @@ public sealed class TrabalhoDasBancasReaderTests(ProcessoSeletivoDbFixture fixtu
         Guid declarada = CenarioDeDesignacaoEmBanca.Banca(processo);
         Guid comPeriodos = await CadastrarAsync(fixture, processo, Periodo(1, 6, 8), Periodo(1, 0, 4), Periodo(2, 24, 28));
         Guid semPeriodos = await CadastrarAsync(fixture, processo);
-        await DefinirDuracoesAsync(fixture, processo, 20, 30);
+        await DefinirParametrosAsync(fixture, processo, 20, 30);
 
         TrabalhoDasBancas trabalho = await LerAsync(new(processo.Id, declarada, 1, [declarada, comPeriodos, semPeriodos, comPeriodos]));
 
@@ -55,7 +55,7 @@ public sealed class TrabalhoDasBancasReaderTests(ProcessoSeletivoDbFixture fixtu
     {
         ProcessoSeletivo processo = await CenarioDeDesignacaoEmBanca.SemearAsync(fixture);
         Guid banca = await CadastrarAsync(fixture, processo, Periodo(1, 0, 4));
-        await DefinirDuracoesAsync(fixture, processo, 20);
+        await DefinirParametrosAsync(fixture, processo, 20);
 
         TrabalhoDasBancas trabalho = await LerAsync(new(Guid.CreateVersion7(), CenarioDeDesignacaoEmBanca.Banca(processo), 1, [banca]));
 

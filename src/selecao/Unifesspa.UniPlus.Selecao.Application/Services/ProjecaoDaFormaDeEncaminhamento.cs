@@ -24,7 +24,7 @@ internal static class ProjecaoDaFormaDeEncaminhamento
     /// <param name="cadastros">O que a unidade mantém das bancas.</param>
     /// <param name="daLista">Todas as análises mostradas, entre elas as da mesma fase ou etapa que esta.</param>
     internal static AnaliseComBancasDto NaLista(AnaliseComBancas analise, FormaEmVigor? emVigor, bool podeAlterar,
-        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes, CadastrosDasAnalises cadastros, IReadOnlyList<AnaliseComBancas> daLista) => new(
+        IReadOnlyDictionary<Guid, SituacaoDaBancaAgora> situacoes, CadastrosDasAnalises cadastros, IReadOnlyList<AnaliseComBancas> daLista) => ProjecaoDoCadastroDasBancas.ComToleranciasEAntecedencia(new(
         podeAlterar, analise.PrimeiraBancaId, analise.EtapaId, analise.Tipo.Nome, CodigoComRotulo<TipoDeBanca>.De(analise.Tipo.Codigo), analise.Modalidades,
         ProjecaoDoCadastroDasBancas.Bancas(analise, situacoes, cadastros), emVigor is null ? null : DaAnalise(emVigor))
         {
@@ -33,10 +33,10 @@ internal static class ProjecaoDaFormaDeEncaminhamento
             JulgaRecurso = analise.Tipo.JulgaRecurso,
             AceitaOutraBanca = analise.RecusasDeOutraBanca().Count == 0,
             FaltaSegundaBanca = analise.FaltaSegundaBanca(daLista, cadastros.EstaEncerrada),
-            TemEntrevista = analise.RecusasDaDuracaoDaEntrevista().Count == 0,
-            DuracaoDaEntrevistaEmMinutos = ProjecaoDoCadastroDasBancas.Duracao(analise, cadastros).Minutos,
-            EtagDaDuracaoDaEntrevista = ProjecaoDoCadastroDasBancas.Duracao(analise, cadastros).ETag,
-        };
+            TemEntrevista = analise.RecusasDosParametrosDaEntrevista().Count == 0,
+            DuracaoDaEntrevistaEmMinutos = ProjecaoDoCadastroDasBancas.Parametros(analise, cadastros)?.DuracaoEmMinutos,
+            EtagDosParametrosDaEntrevista = ProjecaoDoCadastroDasBancas.RevisaoDosParametros(analise, cadastros).ETag,
+        }, analise, cadastros);
 
     private static FormaDeEncaminhamentoDaAnaliseDto DaAnalise(FormaEmVigor emVigor) =>
         new(CodigoComRotulo<FormaDeEncaminhamento>.De(emVigor.Forma), emVigor.Definida, emVigor.ETag, Aviso(emVigor));

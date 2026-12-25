@@ -5,7 +5,7 @@ using System.Globalization;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 
-/// <summary>A revisão do cadastro de uma banca ou da duração da entrevista, que diz se a unidade viu o que vale agora antes de mudar.</summary>
+/// <summary>A revisão do cadastro de uma banca ou dos parâmetros da entrevista, que diz se a unidade viu o que vale agora antes de mudar.</summary>
 /// <param name="Numero">O número da revisão; zero enquanto não há registro.</param>
 public sealed record RevisaoDoRegistro(long Numero)
 {

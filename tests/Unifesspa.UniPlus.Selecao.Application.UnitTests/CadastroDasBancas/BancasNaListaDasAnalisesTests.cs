@@ -38,26 +38,38 @@ public sealed class BancasNaListaDasAnalisesTests
         (await DocumentalAsync()).Bancas.Select(static banca => banca.Situacao.Codigo).Should().Equal("ENCERRADA", "EM_FUNCIONAMENTO", "ENCERRADA");
     }
 
-    [Fact(DisplayName = "A revisão que a lista mostra é a que a mudança seguinte aceita, na banca e na duração da entrevista")]
+    [Fact(DisplayName = "A revisão que a lista mostra é a que a mudança seguinte aceita, na banca e nos parâmetros da entrevista")]
     public async Task Listar_RevisoesServemAMudancaSeguinte()
     {
         Guid cadastrada = await _cenario.CadastradaAsync();
-        (await _cenario.DefinirDuracao(_cenario.Hetero, 20, Lida((await HeteroAsync()).EtagDaDuracaoDaEntrevista), _cenario.Etapa)).IsSuccess.Should().BeTrue();
+        (await _cenario.DefinirParametros(_cenario.Hetero, 20, Lida((await HeteroAsync()).EtagDosParametrosDaEntrevista), _cenario.Etapa)).IsSuccess.Should().BeTrue();
 
         AnaliseComBancasDto hetero = await HeteroAsync();
         string daBanca = (await DocumentalAsync()).Bancas.Single(banca => banca.BancaId == cadastrada).Etag;
 
-        (hetero.DuracaoDaEntrevistaEmMinutos, hetero.EtagDaDuracaoDaEntrevista).Should().Be((20, "\"1\""));
-        (await _cenario.DefinirDuracao(_cenario.Hetero, 30, Lida(hetero.EtagDaDuracaoDaEntrevista), _cenario.Etapa)).IsSuccess.Should().BeTrue();
+        (hetero.DuracaoDaEntrevistaEmMinutos, hetero.EtagDosParametrosDaEntrevista).Should().Be((20, "\"1\""));
+        (await _cenario.DefinirParametros(_cenario.Hetero, 30, Lida(hetero.EtagDosParametrosDaEntrevista), _cenario.Etapa)).IsSuccess.Should().BeTrue();
         (await _cenario.Alterar(cadastrada, new("Banca B", null, null), Lida(daBanca))).IsSuccess.Should().BeTrue();
     }
 
-    [Fact(DisplayName = "Sem duração informada, a análise vem sem ela e com a revisão zero")]
-    public async Task Listar_SemDuracao_RevisaoZero()
+    [Fact(DisplayName = "A lista traz as tolerâncias de atraso e a antecedência mínima do aviso que a unidade definiu")]
+    public async Task Listar_ComParametros_TrazCadaUm()
+    {
+        (await _cenario.DefinirParametros(_cenario.Hetero, 20, Lida("\"0\""), _cenario.Etapa, daPessoaCandidata: 0, daBanca: 15, antecedencia: 48)).IsSuccess.Should().BeTrue();
+
+        AnaliseComBancasDto analise = await HeteroAsync();
+
+        (analise.DuracaoDaEntrevistaEmMinutos, analise.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, analise.ToleranciaDeAtrasoDaBancaEmMinutos,
+            analise.AntecedenciaMinimaDeAvisoEmHoras).Should().Be((20, 0, 15, 48));
+    }
+
+    [Fact(DisplayName = "Sem parâmetros informados, a análise vem sem eles e com a revisão zero")]
+    public async Task Listar_SemParametros_RevisaoZero()
     {
         AnaliseComBancasDto analise = await HeteroAsync();
 
-        (analise.DuracaoDaEntrevistaEmMinutos, analise.EtagDaDuracaoDaEntrevista).Should().Be((null, "\"0\""));
+        (analise.DuracaoDaEntrevistaEmMinutos, analise.ToleranciaDeAtrasoDaPessoaCandidataEmMinutos, analise.ToleranciaDeAtrasoDaBancaEmMinutos,
+            analise.AntecedenciaMinimaDeAvisoEmHoras, analise.EtagDosParametrosDaEntrevista).Should().Be((null, null, null, null, "\"0\""));
     }
 
     private Task<AnaliseComBancasDto> DocumentalAsync() => AnaliseAsync(_cenario.Documental);

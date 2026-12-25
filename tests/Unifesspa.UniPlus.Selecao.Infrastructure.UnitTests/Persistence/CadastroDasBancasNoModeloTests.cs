@@ -16,15 +16,17 @@ public sealed class CadastroDasBancasNoModeloTests
     [InlineData(typeof(CadastroDaBanca), "cadastros_das_bancas",
         "nome", "local", "cadastrada_em", "encerrada_em", "encerrada_por_emissor", "encerrada_por_conta_id", "updated_at")]
     [InlineData(typeof(PeriodoDeTrabalhoDaBanca), "periodos_de_trabalho_da_banca", "numero_da_chamada")]
-    [InlineData(typeof(DefinicaoDaDuracaoDaEntrevista), "duracoes_da_entrevista", "definida_por_nome")]
+    [InlineData(typeof(DefinicaoDosParametrosDaEntrevista), "parametros_da_entrevista",
+        "tolerancia_de_atraso_da_pessoa_candidata_em_minutos", "tolerancia_de_atraso_da_banca_em_minutos",
+        "antecedencia_minima_de_aviso_em_horas", "definida_por_nome")]
     [InlineData(typeof(AlteracaoDaBanca), "alteracoes_da_banca", "valor_anterior", "valor_novo", "feita_por_nome")]
     public void Modelo_ColunasDescritasEObrigatorias(Type entidade, string tabela, params string[] anulaveis) =>
         ComentariosDoModeloTests.ConferirTabelaEColunas(entidade, tabela).Where(static coluna => coluna.Anulavel)
             .Select(static coluna => coluna.Nome).Should().BeEquivalentTo(anulaveis);
 
-    [Theory(DisplayName = "O cadastro e a duração pertencem a uma banca do mesmo processo, que não se apaga")]
+    [Theory(DisplayName = "O cadastro e os parâmetros da entrevista pertencem a uma banca do mesmo processo, que não se apaga")]
     [InlineData(typeof(CadastroDaBanca), "fk_cadastros_das_bancas_banca", "id")]
-    [InlineData(typeof(DefinicaoDaDuracaoDaEntrevista), "fk_duracoes_da_entrevista_banca", "banca_id")]
+    [InlineData(typeof(DefinicaoDosParametrosDaEntrevista), "fk_parametros_da_entrevista_banca", "banca_id")]
     public void Modelo_VinculaABancaDoProcesso(Type entidade, string restricao, string coluna)
     {
         IForeignKey vinculo = ModeloDaSelecao.Entidade(entidade).GetForeignKeys().Should().ContainSingle().Which;
@@ -56,10 +58,10 @@ public sealed class CadastroDasBancasNoModeloTests
         indice.Colunas.Should().Equal("processo_seletivo_id");
     }
 
-    [Fact(DisplayName = "Cada análise tem uma só duração de cada número")]
+    [Fact(DisplayName = "Cada análise tem uma só definição de parâmetros de cada número")]
     public void Modelo_NumeroUnicoPorAnalise()
     {
-        IndiceDoModelo indice = ModeloDaSelecao.Indice("duracoes_da_entrevista", "ux_duracoes_da_entrevista_banca_numero");
+        IndiceDoModelo indice = ModeloDaSelecao.Indice("parametros_da_entrevista", "ux_parametros_da_entrevista_banca_numero");
 
         indice.Unico.Should().BeTrue();
         indice.Colunas.Should().Equal("banca_id", "numero");
@@ -71,7 +73,13 @@ public sealed class CadastroDasBancasNoModeloTests
     [InlineData(typeof(CadastroDaBanca), "ck_cadastros_das_bancas_sem_nome", "nome IS NOT NULL OR (cadastrada_em IS NULL AND encerrada_em IS NOT NULL)")]
     [InlineData(typeof(PeriodoDeTrabalhoDaBanca), "ck_periodos_de_trabalho_da_banca_termino", "termina_em > inicia_em")]
     [InlineData(typeof(PeriodoDeTrabalhoDaBanca), "ck_periodos_de_trabalho_da_banca_chamada", "numero_da_chamada >= 1")]
-    [InlineData(typeof(DefinicaoDaDuracaoDaEntrevista), "ck_duracoes_da_entrevista_minutos", "minutos >= 1")]
+    [InlineData(typeof(DefinicaoDosParametrosDaEntrevista), "ck_parametros_da_entrevista_duracao", "duracao_em_minutos >= 1")]
+    [InlineData(typeof(DefinicaoDosParametrosDaEntrevista), "ck_parametros_da_entrevista_tolerancia_da_pessoa_candidata",
+        "tolerancia_de_atraso_da_pessoa_candidata_em_minutos >= 0")]
+    [InlineData(typeof(DefinicaoDosParametrosDaEntrevista), "ck_parametros_da_entrevista_tolerancia_da_banca",
+        "tolerancia_de_atraso_da_banca_em_minutos >= 0")]
+    [InlineData(typeof(DefinicaoDosParametrosDaEntrevista), "ck_parametros_da_entrevista_antecedencia",
+        "antecedencia_minima_de_aviso_em_horas >= 0")]
     [InlineData(typeof(AlteracaoDaBanca), "ck_alteracoes_da_banca_dado", "dado IN ('NOME', 'LOCAL', 'PERIODOS_DE_TRABALHO')")]
     public void Modelo_Restricoes(Type entidade, string restricao, string sql) =>
         ModeloDaSelecao.SqlDaRestricao(entidade, restricao).Should().Be(sql);
@@ -79,9 +87,9 @@ public sealed class CadastroDasBancasNoModeloTests
     [Theory(DisplayName = "Quem encerrou, definiu ou mudou é dado pessoal")]
     [InlineData(typeof(CadastroDaBanca), nameof(CadastroDaBanca.EncerradaPorEmissor))]
     [InlineData(typeof(CadastroDaBanca), nameof(CadastroDaBanca.EncerradaPorContaId))]
-    [InlineData(typeof(DefinicaoDaDuracaoDaEntrevista), nameof(DefinicaoDaDuracaoDaEntrevista.DefinidaPorEmissor))]
-    [InlineData(typeof(DefinicaoDaDuracaoDaEntrevista), nameof(DefinicaoDaDuracaoDaEntrevista.DefinidaPorContaId))]
-    [InlineData(typeof(DefinicaoDaDuracaoDaEntrevista), nameof(DefinicaoDaDuracaoDaEntrevista.DefinidaPorNome))]
+    [InlineData(typeof(DefinicaoDosParametrosDaEntrevista), nameof(DefinicaoDosParametrosDaEntrevista.DefinidaPorEmissor))]
+    [InlineData(typeof(DefinicaoDosParametrosDaEntrevista), nameof(DefinicaoDosParametrosDaEntrevista.DefinidaPorContaId))]
+    [InlineData(typeof(DefinicaoDosParametrosDaEntrevista), nameof(DefinicaoDosParametrosDaEntrevista.DefinidaPorNome))]
     [InlineData(typeof(AlteracaoDaBanca), nameof(AlteracaoDaBanca.FeitaPorEmissor))]
     [InlineData(typeof(AlteracaoDaBanca), nameof(AlteracaoDaBanca.FeitaPorContaId))]
     [InlineData(typeof(AlteracaoDaBanca), nameof(AlteracaoDaBanca.FeitaPorNome))]

@@ -128,7 +128,7 @@ public static class SelecaoInfrastructureRegistration
         services.AddScoped<ICadastrosDaBancaReader, CadastrosDaBancaReader>();
         services.AddScoped<ILeitorDosEnviosDasInscricoes, LeitorDosEnviosDasInscricoes>();
         services.AddScoped<ICadastroDaBancaRepository, CadastroDaBancaRepository>();
-        services.AddScoped<IDuracaoDaEntrevistaRepository, DuracaoDaEntrevistaRepository>();
+        services.AddScoped<IParametrosDaEntrevistaRepository, ParametrosDaEntrevistaRepository>();
         services.AddScoped<ITrabalhoDasBancasReader, TrabalhoDasBancasReader>();
     }
 

@@ -42,7 +42,7 @@ internal sealed class CenarioDaFormaDeEncaminhamento
         FaseId = PrimeiraFase(configuracao).Id;
         Formas = new(Roteiro);
         Cadastros = new(Roteiro, IdentidadesDasBancasDeTeste.Declaradas(configuracao, ProcessoId));
-        Duracoes = new(Roteiro);
+        ParametrosDasEntrevistas = new(Roteiro);
         PrepararVersao(configuracao);
         PrepararAcesso(configuracao);
         PrepararAsBancas();
@@ -87,13 +87,13 @@ internal sealed class CenarioDaFormaDeEncaminhamento
 
     internal CadastrosDasBancasEmMemoria Cadastros { get; }
 
-    internal DuracoesDaEntrevistaEmMemoria Duracoes { get; }
+    internal ParametrosDaEntrevistaEmMemoria ParametrosDasEntrevistas { get; }
 
     internal AnalisesNaVersaoVigente Analises { get; }
 
     internal Task<Result<AnalisesComBancasDto>> Listar(Guid? faseId = null) =>
         new ListarAnalisesComBancasQueryHandler(
-                new(Analises), Acesso, Formas, new(Composicoes, Designacoes, Cadastros), new(Cadastros, Duracoes),
+                new(Analises), Acesso, Formas, new(Composicoes, Designacoes, Cadastros), new(Cadastros, ParametrosDasEntrevistas),
                 new RelogioFixo(Agora))
             .Handle(new(ProcessoId, faseId ?? FaseId), CancellationToken.None);
 
