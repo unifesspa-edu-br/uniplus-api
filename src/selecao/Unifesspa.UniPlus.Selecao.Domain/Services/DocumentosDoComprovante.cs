@@ -12,7 +12,7 @@ using ValueObjects;
 /// <summary>
 /// Compõe a seção de documentos do comprovante (UNI-REQ-0029) a partir da avaliação da inscrição e dos
 /// arquivos confirmados: cada exigência da inscrição que se aplica, ou pode se aplicar, ao candidato,
-/// com a consequência escrita por extenso. O item de um grupo de quantidade mínima que o candidato não
+/// com a consequência escrita por extenso enquanto a pessoa não enviou o que se pede. O item de um grupo de quantidade mínima que o candidato não
 /// precisou enviar porque o grupo já está atendido sai como dispensada, e sem consequência: listá-la como
 /// pendente, com a consequência de eliminação, contradiria a inscrição aceita.
 /// </summary>
@@ -41,14 +41,14 @@ public static class DocumentosDoComprovante
         DocumentoAvaliado avaliado, DocumentoAvaliado[] todos, IReadOnlyList<ArquivoConfirmado> arquivos,
         IReadOnlySet<(Guid ExigenciaId, string? OcorrenciaId)> semAceite)
     {
-        bool dispensada = avaliado.DispensadoPeloGrupo;
+        bool semConsequencia = avaliado.DispensadoPeloGrupo || avaliado.Situacao == SituacaoDoDocumento.Satisfeita;
         DocumentoExigido exigencia = avaliado.Documento;
         IReadOnlyList<ArquivoDoComprovante> doItem = ArquivosDoItem(avaliado, arquivos);
         bool naoEnviado = doItem.Count == 0 && FacultativoNaoEnviado(avaliado, semAceite);
         return new DocumentoDoComprovante(
             exigencia.Id, exigencia.TipoDocumentoCodigo, exigencia.TipoDocumentoNome, exigencia.Obrigatorio,
             SituacaoDe(avaliado, naoEnviado), avaliado.OcorrenciaId,
-            dispensada ? null : ConsequenciaDe(avaliado, todos), doItem);
+            semConsequencia ? null : ConsequenciaDe(avaliado, todos), doItem);
     }
 
     private static string SituacaoDe(DocumentoAvaliado avaliado, bool naoEnviado)
