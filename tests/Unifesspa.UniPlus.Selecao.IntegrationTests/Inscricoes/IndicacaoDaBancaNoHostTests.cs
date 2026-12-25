@@ -2,15 +2,12 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
 
-using Unifesspa.UniPlus.IntegrationTests.Fixtures.Authentication;
 using Unifesspa.UniPlus.IntegrationTests.Fixtures.Hosting;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
@@ -22,6 +19,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Xunit.Abstractions;
 
+using static Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros.AssuncaoPelaRotaDeTeste;
+
 /// <summary>
 /// A relação das pessoas de uma análise e a indicação pela unidade no host real, numa análise com duas bancas em modo manual.
 /// </summary>
@@ -29,7 +28,7 @@ using Xunit.Abstractions;
 [Trait("Category", "Integration")]
 public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestOutputHelper saida)
 {
-    private readonly string _conta = $"unidade.ficticia.{Guid.NewGuid():N}";
+    private readonly PedidosDaIndicacaoDeTeste _pedidos = new(fixture);
 
     [Fact(DisplayName = "A relação separa quem espera de quem não concluiu o envio, e passa a mostrar a banca indicada")]
     public async Task ListarEIndicar_DuasPessoas_GravaABancaEscolhida()
@@ -46,7 +45,7 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestO
         resposta.StatusCode.Should().Be(HttpStatusCode.Created);
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
         (await CorpoAsync(resposta)).GetProperty("quantidade").GetInt32().Should().Be(2);
-        await ConferirIndicadasAsync(cenario, convocacoes, cenario.Convocados.Bancas[1], _conta);
+        await ConferirIndicadasAsync(cenario, convocacoes, cenario.Convocados.Bancas[1], _pedidos.Conta);
         await ConferirDepoisDeIndicarAsync(cenario, rota, convocacoes);
     }
 
@@ -181,7 +180,7 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestO
             IndicarAsync(cenario, rota, cenario.Convocados.Bancas[1], [.. convocacoes.OrderDescending()], conta: outraConta));
 
         respostas.Select(static resposta => resposta.StatusCode).Order().Should().Equal(HttpStatusCode.Created, HttpStatusCode.Conflict);
-        (int banca, string conta) = respostas[0].StatusCode == HttpStatusCode.Created ? (0, _conta) : (1, outraConta);
+        (int banca, string conta) = respostas[0].StatusCode == HttpStatusCode.Created ? (0, _pedidos.Conta) : (1, outraConta);
         await ConferirIndicadasAsync(cenario, convocacoes, cenario.Convocados.Bancas[banca], conta);
         foreach (HttpResponseMessage resposta in respostas) resposta.Dispose();
     }
@@ -248,7 +247,7 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestO
         ConvocadosParaAsBancasDeTeste convocados = await ConvocadosParaAsBancasDeTeste.CriarAsync(
             fixture, nome, publicoPorResposta: publicoPorResposta);
         foreach (Guid banca in convocados.Bancas) await convocados.DesignarAsync(banca);
-        if (comPermissao) await ConcederAIndicacaoAsync(_conta);
+        if (comPermissao) await ConcederAIndicacaoAsync(_pedidos.Conta);
         return new(convocados);
     }
 
@@ -267,7 +266,7 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestO
 
     private async Task IndicarAsCemDaPaginaAsync(Cenario cenario, string rota, HttpResponseMessage pagina)
     {
-        Guid[] cem = [.. (await CorpoAsync(pagina)).EnumerateArray().Select(static item => item.GetProperty("convocacaoId").GetGuid())];
+        Guid[] cem = PedidosDaIndicacaoDeTeste.Convocacoes(await CorpoAsync(pagina));
         using HttpResponseMessage indicacao = await MedirAsync(
             "Indicação de cem", () => IndicarAsync(cenario, rota, cenario.Convocados.Bancas[1], cem));
 
@@ -293,7 +292,7 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestO
     private static object Filtros(Cenario cenario, string? situacao = null) => new { analiseId = cenario.Convocados.Bancas[0], situacao };
 
     private Task<HttpResponseMessage> ConsultarAsync(string rota, object filtros, string parametros = "") =>
-        EnviarAsync(HttpMethod.Post, $"{RotaDaFase(rota)}/convocacoes-da-analise/consulta{parametros}", filtros);
+        _pedidos.EnviarAsync(HttpMethod.Post, $"{RotaDaFase(rota)}/convocacoes-da-analise/consulta{parametros}", filtros);
 
     private async Task<Guid[]> ConvocacoesNaSituacaoAsync(Cenario cenario, string rota, string situacao)
     {
@@ -303,12 +302,12 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestO
         JsonElement lista = await CorpoAsync(resposta);
         lista.EnumerateArray().Select(static item => item.GetProperty("numeroInscricao").GetString())
             .Should().AllSatisfy(static numero => numero.Should().StartWith("UNI-"));
-        return [.. lista.EnumerateArray().Select(static item => item.GetProperty("convocacaoId").GetGuid())];
+        return PedidosDaIndicacaoDeTeste.Convocacoes(lista);
     }
 
     private async Task<(string?, int)[]> QuantidadesDoResumoAsync(Cenario cenario, string rota)
     {
-        using HttpResponseMessage resposta = await EnviarAsync(
+        using HttpResponseMessage resposta = await _pedidos.EnviarAsync(
             HttpMethod.Get, $"{RotaDaFase(rota)}/convocacoes-da-analise/resumo?analiseId={cenario.Convocados.Bancas[0]}");
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         resposta.Headers.CacheControl!.NoStore.Should().BeTrue();
@@ -317,25 +316,8 @@ public sealed class IndicacaoDaBancaNoHostTests(CascadingFixture fixture, ITestO
     }
 
     private Task<HttpResponseMessage> IndicarAsync(Cenario cenario, string rota, Guid banca, Guid[] convocacoes, string? chave = null, string? conta = null) =>
-        EnviarAsync(HttpMethod.Post, $"{rota}/indicacoes-de-banca",
+        _pedidos.EnviarAsync(HttpMethod.Post, $"{rota}/indicacoes-de-banca",
             new { analiseId = cenario.Convocados.Bancas[0], bancaId = banca, convocacaoIds = convocacoes }, chave ?? Guid.NewGuid().ToString(), conta);
-
-    private async Task<HttpResponseMessage> EnviarAsync(HttpMethod metodo, string rota, object? corpo = null, string? chave = null, string? conta = null)
-    {
-        using HttpClient cliente = fixture.Factory.CreateClient();
-        using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.Relative));
-        if (corpo is not null) pedido.Content = JsonContent.Create(corpo);
-        if (chave is not null) pedido.Headers.TryAddWithoutValidation("Idempotency-Key", chave);
-        pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
-        pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta ?? _conta);
-        return await cliente.SendAsync(pedido);
-    }
-
-    private static async Task<JsonElement> CorpoAsync(HttpResponseMessage resposta)
-    {
-        using JsonDocument documento = JsonDocument.Parse(await resposta.Content.ReadAsStringAsync());
-        return documento.RootElement.Clone();
-    }
 
     private sealed record Cenario(ConvocadosParaAsBancasDeTeste Convocados)
     {

@@ -6,6 +6,7 @@ using NSubstitute;
 
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -82,18 +83,10 @@ public sealed class SituacaoAtualDasBancasTests
     private BancaDaAnalise Completa()
     {
         BancaDaAnalise banca = Banca();
-        _lidas.Add(new(banca.Id, [Titular(banca.Id, "a", FuncaoNaBanca.Presidencia), Titular(banca.Id, "b"), Titular(banca.Id, "c")], []));
+        _lidas.Add(new(banca.Id, TitularesDeTeste.Tres(banca.Id, Agora), []));
         return banca;
     }
 
     private static BancaDaAnalise Banca() => new(Guid.CreateVersion7(), TiposDeBancaCopiadosDeTeste.De(TipoDeBanca.Entrevista), [],
         FiltroDeModalidades.Ausente, new ComposicaoDeclarada(3, 3, 0, ExigePresidencia: true, AdmiteVice: false));
-
-    private static DesignacaoNaBanca Titular(Guid banca, string conta, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante)
-    {
-        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(
-            banca, new("emissor", conta, $"Pessoa {conta}"), TitularidadeNaBanca.Titular, funcao, Agora.AddDays(-30));
-        designacao.Designar(Guid.CreateVersion7(), Guid.CreateVersion7(), new("emissor", "autora"), Agora.AddDays(-30));
-        return designacao;
-    }
 }

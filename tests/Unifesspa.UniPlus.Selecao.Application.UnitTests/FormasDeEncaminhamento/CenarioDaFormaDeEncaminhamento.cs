@@ -16,6 +16,7 @@ using Unifesspa.UniPlus.Selecao.Application.Queries.FormasDeEncaminhamento;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.TestSupport;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -118,16 +119,12 @@ internal sealed class CenarioDaFormaDeEncaminhamento
     /// <summary>Designa à banca os três titulares que o edital de teste exige, com a presidência.</summary>
     internal void Completar(Guid banca, Guid? etapaId = null)
     {
-        DesignacaoNaBanca[] titulares = [Titular(banca, "b"), Titular(banca, "a"), Titular(banca, "c", FuncaoNaBanca.Presidencia)];
+        DesignacaoNaBanca[] titulares =
+        [
+            TitularesDeTeste.Titular(banca, "b", Agora), TitularesDeTeste.Titular(banca, "a", Agora),
+            TitularesDeTeste.Titular(banca, "c", Agora, FuncaoNaBanca.Presidencia),
+        ];
         _completas.Add((etapaId, new(banca, titulares, [])));
-    }
-
-    private static DesignacaoNaBanca Titular(Guid banca, string conta, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante)
-    {
-        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(
-            banca, new("emissor", conta, $"Pessoa {conta}"), TitularidadeNaBanca.Titular, funcao, Agora.AddDays(-30));
-        designacao.Designar(Guid.CreateVersion7(), Guid.CreateVersion7(), new("emissor", "autora"), Agora.AddDays(-30));
-        return designacao;
     }
 
     /// <summary>Registra as definições dadas, uma por dia, na ordem.</summary>
