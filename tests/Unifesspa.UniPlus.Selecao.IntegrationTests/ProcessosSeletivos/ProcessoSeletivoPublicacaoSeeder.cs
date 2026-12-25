@@ -304,7 +304,7 @@ internal static class ProcessoSeletivoPublicacaoSeeder
     private static ModalidadeSelecionada CotaDaOfertaFederal(string codigo) => ModalidadeSelecionada.Criar(ModalidadesNoCadastroDeTeste.Da(codigo, NaturezaLegalModalidade.CotaReservada, ComposicaoVagasModalidade.DentroDaReservaLegal) with { Descricao = $"Reserva {codigo}", RegraRemanejamento = RegraRemanejamentoModalidade.SegueOrdemDeRemanejamento, AcaoQuandoIndeferido = "RETIRA_A_MODALIDADE", BaseLegal = "Lei 12.711/2012, alterada pela Lei 14.723/2023" }).Value!;
 
 
-    private static IReadOnlyList<ModalidadeSelecionada> ModalidadesDaOfertaFederal() =>
+    internal static IReadOnlyList<ModalidadeSelecionada> ModalidadesDaOfertaFederal() =>
     [
         AmplaDaOfertaFederal(),
         .. ModalidadesFederaisLei12711.Codigos.Select(CotaDaOfertaFederal),

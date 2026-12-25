@@ -119,7 +119,7 @@ public sealed class DownloadDaParteDoEnvioAoInepEndpointTests(CascadingFixture f
         return cpfs;
     }
 
-    private static string CpfFicticioInvalido(int numero)
+    internal static string CpfFicticioInvalido(int numero)
     {
         string baseDoCpf = numero.ToString("D9", System.Globalization.CultureInfo.InvariantCulture);
         int soma = baseDoCpf.Select((digito, indice) => (digito - '0') * (10 - indice)).Sum();

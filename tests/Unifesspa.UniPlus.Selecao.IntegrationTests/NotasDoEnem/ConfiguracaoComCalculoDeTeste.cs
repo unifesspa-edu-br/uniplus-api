@@ -23,6 +23,14 @@ internal static class ConfiguracaoComCalculoDeTeste
         DatasDeReferenciaDosDados = publicada.DatasDeReferenciaDosDados,
     };
 
+    /// <summary>A mesma configuração, já atendida pelo cálculo, que elimina quem fica abaixo de 400 na redação.</summary>
+    internal static ConfiguracaoPublicada ComCorteNaRedacao(ConfiguracaoPublicada publicada) => new(publicada.Cronograma,
+        NaEscalaDoEnem(publicada.Avaliacao, CorteNaRedacao()), publicada.Vagas, publicada.Exigencias, publicada.Coleta,
+        publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel)
+    {
+        DatasDeReferenciaDosDados = publicada.DatasDeReferenciaDosDados,
+    };
+
     /// <summary>A mesma configuração com uma única opção de curso, a que o cálculo sabe preencher.</summary>
     internal static ConfiguracaoPublicada ComUmaOpcao(ConfiguracaoPublicada publicada) => new(publicada.Cronograma, publicada.Avaliacao,
         ComUmaOpcao(publicada.Vagas), publicada.Exigencias, publicada.Coleta, publicada.DivulgacaoETaxa, publicada.IdentificadorLegivel)
@@ -36,7 +44,13 @@ internal static class ConfiguracaoComCalculoDeTeste
     private static CronogramaDeclarado SemHomologacao(CronogramaDeclarado cronograma, FaseCronograma[] outras) => new(
         cronograma.Localidade, cronograma.AlgoritmoContagemPrazo, [.. cronograma.CronogramaFases.Where(static fase => fase.RegraDeHomologacao is null), .. outras]);
 
-    private static AvaliacaoDeclarada NaEscalaDoEnem(AvaliacaoDeclarada avaliacao) => new(avaliacao.Etapas, avaliacao.CriteriosDesempate, ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
+    private static RegraEliminacao CorteNaRedacao()
+    {
+        ParametrosEliminacaoPorCorteEmAreaDoEnem parametros = new("REDACAO", 400);
+        return RegraEliminacao.Criar(Regra(parametros.RegraCorrespondente().Codigo()), parametros).Value!;
+    }
+
+    private static AvaliacaoDeclarada NaEscalaDoEnem(AvaliacaoDeclarada avaliacao, params RegraEliminacao[] eliminacoes) => new(avaliacao.Etapas, avaliacao.CriteriosDesempate, ConfiguracaoClassificacao.Criar(new DeclaracaoDaClassificacao
     {
         RegraCalculo = Regra(RegraDeCalculoDaNota.MediaPonderada.Codigo()),
         RegraArredondamento = Regra(RegraDeArredondamentoDaNota.Truncar.Codigo()),
@@ -46,7 +60,7 @@ internal static class ConfiguracaoComCalculoDeTeste
         ResolucaoPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Resolucao,
         QuadroPesoAreaEnem = QuadroPesoAreaEnemDeTeste.Completo(),
         EscalaNotaFinal = 1000m,
-        RegrasEliminacao = [.. avaliacao.Classificacao?.RegrasEliminacao ?? []],
+        RegrasEliminacao = [.. avaliacao.Classificacao?.RegrasEliminacao ?? [], .. eliminacoes],
     }).Value!);
 
     private static ReferenciaRegra Regra(string codigo) => ReferenciaRegra.De(codigo, "v1", new string('a', 64));

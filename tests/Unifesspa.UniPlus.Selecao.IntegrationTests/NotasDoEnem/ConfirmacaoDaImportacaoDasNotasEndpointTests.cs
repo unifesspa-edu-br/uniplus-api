@@ -341,7 +341,7 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests(Cascadi
     private Task<List<CalculoDaClassificacao>> CalculosAsync(Cenario cenario) => _apoio.NoBancoAsync(db => db.CalculosDaClassificacao
         .AsNoTracking().Where(c => c.ProcessoSeletivoId == cenario.Processo.ProcessoId).ToListAsync());
 
-    private static string Rota(Cenario cenario, Guid? etapa = null) =>
+    internal static string Rota(Cenario cenario, Guid? etapa = null) =>
         $"/api/selecao/processos-seletivos/{cenario.Processo.ProcessoId}/etapas/{etapa ?? cenario.Processo.EtapaDoEnemId}/confirmacoes-da-importacao-das-notas";
 
     private Task<List<ConfirmacaoDaImportacaoDasNotas>> GravadasAsync(Cenario cenario) => _apoio.NoBancoAsync(db => db.ConfirmacoesDaImportacaoDasNotas

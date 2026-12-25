@@ -42,7 +42,7 @@ internal static class ProcessoComMatrizDaLeiDeTeste
     private static DerivacaoDoDado DerivacaoDoEgresso() => DerivacaoDoDado.CriarBooleana(
         OrigemEscolar.DadoEgresso, OrigemEscolar.RegrasDoEgresso, OrigemEscolar.DependenciasDoEgresso).Value!;
 
-    private static DadoColetado Booleano(string codigo, int ordem) => DadoColetadoDeTeste.Coletando(codigo, ordem)
+    internal static DadoColetado Booleano(string codigo, int ordem) => DadoColetadoDeTeste.Coletando(codigo, ordem)
         .ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ComClassificacao("SENSIVEL")
         .NaSecao(FormularioDeTeste.Secao)
