@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.API.Http;
 using Unifesspa.UniPlus.Selecao.Application.Commands.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
@@ -108,6 +109,35 @@ public sealed class SessoesDaBancaController(ICommandBus commandBus, IDomainErro
         if (precondicao.IsFailure) return precondicao.ToActionResult(mapper);
         return Resposta(await commandBus.Send(new IncluirParticipantesNaSessaoCommand(Alvo(processoSeletivoId, sessaoId, precondicao.Value!),
             ParticipanteDaSessaoRequest.ParaOComando(request.Participantes)), HttpContext.RequestAborted).ConfigureAwait(false));
+    }
+
+    /// <summary>Informa à mão o link da entrevista, o da discussão ou os dois, a qualquer momento da sessão.</summary>
+    [HttpPost("{sessaoId:guid}/links")]
+    [EndpointName("InformarLinksDaSessaoDaBanca")]
+    [ExigeAgendaDasBancas(PermissaoSelecao.SessoesDaBancaConduzir)]
+    [RequiresIdempotencyKey]
+    [PrecondicaoObrigatoria]
+    [EmiteETag(Descricao = DescricaoDoSelo)]
+    [VendorMediaType(Resource = "sessao-da-banca-gravada", Versions = [1])]
+    [ProducesResponseType(typeof(SessaoDaBancaGravadaDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status412PreconditionFailed)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status428PreconditionRequired)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> InformarLinks(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, Guid sessaoId,
+        [FromHeader(Name = "If-Match")] string? ifMatch, [FromBody] InformarLinksDaSessaoRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        Result<PrecondicaoIfMatch> precondicao = PrecondicaoDaSessaoDaBanca.Exigir(ifMatch);
+        if (precondicao.IsFailure) return precondicao.ToActionResult(mapper);
+        LinksPedidos links = new(request.LinkDaEntrevista, request.LinkDaDiscussao);
+        return Resposta(await commandBus.Send(new InformarLinksDaSessaoCommand(
+            Alvo(processoSeletivoId, sessaoId, precondicao.Value!), links), HttpContext.RequestAborted).ConfigureAwait(false));
     }
 
     private SessaoAAlterar Alvo(Guid processoId, Guid sessaoId, PrecondicaoIfMatch precondicao) =>

@@ -9,6 +9,7 @@ using System.Text;
 public sealed class LinkDaSala
 {
     public const int TamanhoMaximoEmCaracteres = EnderecoDeVideoconferencia.ComprimentoMaximo;
+    private const string ServidorDoGoogleMeet = "meet.google.com";
     private readonly string _endereco;
 
     private LinkDaSala(string endereco) => _endereco = endereco;
@@ -28,5 +29,30 @@ public sealed class LinkDaSala
 
     public string ParaTexto() => _endereco;
 
+    /// <summary>Se é o mesmo endereço, caractere a caractere, já sem os espaços e com o servidor em minúsculas.</summary>
+    public bool IgualA(LinkDaSala? outro) => outro is not null && string.Equals(_endereco, outro._endereco, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Se os dois links levam à mesma sala, sem contar o que vem depois de <c>#</c> nem a barra no fim. No Google Meet a sala é o
+    /// caminho, sem diferença de maiúsculas, e os parâmetros são só da entrada. Nos demais servidores os parâmetros podem identificar
+    /// a sala: ela só é a mesma quando servidor, porta, caminho e parâmetros são iguais.
+    /// </summary>
+    public bool LevaAMesmaSalaQue(LinkDaSala outro)
+    {
+        ArgumentNullException.ThrowIfNull(outro);
+        Uri este = new(_endereco);
+        Uri aquele = new(outro._endereco);
+        if (!string.Equals(este.Host, aquele.Host, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        return string.Equals(este.Host, ServidorDoGoogleMeet, StringComparison.Ordinal)
+            ? string.Equals(Caminho(este), Caminho(aquele), StringComparison.OrdinalIgnoreCase)
+            : este.Port == aquele.Port && string.Equals(Caminho(este) + este.Query, Caminho(aquele) + aquele.Query, StringComparison.Ordinal);
+    }
+
     public override string ToString() => nameof(LinkDaSala);
+
+    private static string Caminho(Uri endereco) => endereco.AbsolutePath.TrimEnd('/');
 }

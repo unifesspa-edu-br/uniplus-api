@@ -41,10 +41,10 @@ public sealed class SessaoAgendada : EntityBase
     public string? Local { get; private set; }
 
     /// <summary>O link da sala em que a pessoa convocada é ouvida; nulo enquanto não há link. Agendar e alterar não o mudam.</summary>
-    public LinkDaSalaCifrado? LinkDaEntrevista { get; private init; }
+    public LinkDaSalaCifrado? LinkDaEntrevista { get; private set; }
 
     /// <summary>O link da sala em que só a banca se reúne, com as mesmas regras; a pessoa convocada nunca o vê.</summary>
-    public LinkDaSalaCifrado? LinkDaDiscussao { get; private init; }
+    public LinkDaSalaCifrado? LinkDaDiscussao { get; private set; }
 
     /// <summary>Cresce em toda alteração, entrada ou saída de participante; quem altera informa a versão que leu.</summary>
     public int VersaoDaSessao { get; private set; }
@@ -177,6 +177,54 @@ public sealed class SessaoAgendada : EntityBase
         ExigirAMesmaSessao(conferida.SessaoId, conferida.VersaoDaSessao);
         VersaoDaSessao++;
         return CriarParticipacoes(conferida.Participantes, autor, conferida.Instante);
+    }
+
+    /// <summary>
+    /// Quais links das salas não podem ser informados, a qualquer momento da sessão. Na videoconferência, os dois são aceitos, porque
+    /// ainda não há criação automática de salas; a sessão presencial não tem sala.
+    /// </summary>
+    public RecusasDosLinks RecusasParaInformarLinks()
+    {
+        DomainError? recusa = Forma == FormaDaSessao.Videoconferencia ? null : SessaoDaBancaErrors.LinkNaSessaoPresencial();
+        return new(recusa, recusa);
+    }
+
+    /// <summary>Confere os links informados à mão.</summary>
+    /// <param name="pedidos">Os links do pedido; o que ele não envia fica como está.</param>
+    /// <param name="gravados">Os links que a sessão já tem, em claro.</param>
+    /// <param name="agora">O instante lido depois da última trava.</param>
+    public Result<LinksConferidos> ConferirLinks(LinksPedidos pedidos, LinksAbertos gravados, DateTimeOffset agora)
+    {
+        ArgumentNullException.ThrowIfNull(pedidos);
+        ArgumentNullException.ThrowIfNull(gravados);
+        Result<LinksAbertos> mudam = ConferenciaDosLinks.Conferir(RecusasParaInformarLinks(), pedidos, gravados);
+        return mudam.IsSuccess
+            ? Result<LinksConferidos>.Success(new(this, mudam.Value!,
+                trocaOLinkDaEntrevista: gravados.Entrevista is not null && mudam.Value!.Entrevista is not null, EmUtc(agora)))
+            : Result<LinksConferidos>.ValidationFailure(mudam.Errors);
+    }
+
+    /// <summary>
+    /// Grava os links conferidos e devolve o registro de como a sessão estava, que quem chama grava junto. O número do aviso só cresce
+    /// quando o link da entrevista dá lugar a outro: o primeiro link e o da discussão não mudam o que a pessoa convocada já sabe.
+    /// </summary>
+    /// <param name="conferidos">Os links conferidos sobre esta sessão, sem outra mudança no meio.</param>
+    /// <param name="entrevista">O link da entrevista já cifrado; nulo quando fica como está.</param>
+    /// <param name="discussao">O link da discussão já cifrado; nulo quando fica como está.</param>
+    /// <param name="autor">Quem informa.</param>
+    public AlteracaoDaSessao InformarLinks(
+        LinksConferidos conferidos, LinkDaSalaCifrado? entrevista, LinkDaSalaCifrado? discussao, PessoaDaBanca autor)
+    {
+        ArgumentNullException.ThrowIfNull(conferidos);
+        ArgumentNullException.ThrowIfNull(autor);
+        ExigirAMesmaSessao(conferidos.SessaoId, conferidos.VersaoDaSessao);
+        AlteracaoDaSessao alteracao = AlteracaoDaSessao.Registrar(this, autor, conferidos.Instante);
+        LinkDaEntrevista = entrevista ?? LinkDaEntrevista;
+        LinkDaDiscussao = discussao ?? LinkDaDiscussao;
+        NumeroDaUltimaAlteracao = alteracao.Numero;
+        NumeroDoAviso += conferidos.TrocaOLinkDaEntrevista ? 1 : 0;
+        VersaoDaSessao++;
+        return alteracao;
     }
 
     /// <summary>O que se pode fazer agora com a sessão. Incluir responde por uma pessoa que nunca esteve nela.</summary>

@@ -4,6 +4,7 @@ using System.Globalization;
 
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 /// <summary>
 /// As recusas da agenda das bancas, com o texto que a pessoa lê. Nenhuma cita local nem pessoa. As do momento da sessão e a da
@@ -44,6 +45,17 @@ public static class SessaoDaBancaErrors
 
     public static DomainError LocalNaVideoconferencia() =>
         new(SessaoDaBancaErrorCodes.AcessoInvalido, "Esta sessão é por videoconferência. Não informe o local.");
+
+    public static DomainError LinkNaSessaoPresencial() =>
+        new(SessaoDaBancaErrorCodes.AcessoInvalido, "Esta sessão é presencial. Não informe link de sala.");
+
+    public static DomainError LinkInvalido() =>
+        new(SessaoDaBancaErrorCodes.AcessoInvalido,
+            $"Informe um link que comece com https://, sem usuário nem senha no endereço, com até {LinkDaSala.TamanhoMaximoEmCaracteres} caracteres.");
+
+    public static DomainError LinksDaMesmaSala() =>
+        new(SessaoDaBancaErrorCodes.LinksDaMesmaSala,
+            "O link da entrevista e o da discussão levam à mesma sala. Informe uma sala diferente para cada um.");
 
     public static DomainError ParticipanteForaDaChamada() =>
         new(SessaoDaBancaErrorCodes.ParticipanteForaDaChamada, "Informe uma convocação desta chamada que tenha sido encaminhada a esta banca.");

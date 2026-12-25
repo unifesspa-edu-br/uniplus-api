@@ -21,7 +21,7 @@ public static class SessaoDaBancaErrorCodes
     /// <summary>A banca não declara a forma da sessão na versão da configuração da chamada.</summary>
     public const string FormaNaoDeclarada = "uniplus.selecao.sessao_da_banca.forma_nao_declarada";
 
-    /// <summary>O local falta, não é aceito ou não cabe na forma da sessão.</summary>
+    /// <summary>O local ou o link da sala falta, não é aceito ou não cabe na forma da sessão.</summary>
     public const string AcessoInvalido = "uniplus.selecao.sessao_da_banca.acesso_invalido";
 
     /// <summary>A convocação não é desta banca nesta chamada.</summary>
@@ -41,4 +41,7 @@ public static class SessaoDaBancaErrorCodes
 
     /// <summary>O pedido de alteração devolve a sessão como ela já está.</summary>
     public const string SemAlteracao = "uniplus.selecao.sessao_da_banca.sem_alteracao";
+
+    /// <summary>O link da entrevista e o da discussão levam à mesma sala.</summary>
+    public const string LinksDaMesmaSala = "uniplus.selecao.sessao_da_banca.links_da_mesma_sala";
 }

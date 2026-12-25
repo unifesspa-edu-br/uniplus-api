@@ -22,7 +22,7 @@ public sealed class ListagemDasSessoes(
             [.. pagina.Itens.SelectMany(static item => item.Vigentes).Select(static vigente => vigente.InscricaoId).Distinct()], cancellationToken).ConfigureAwait(false);
         bool comAcoes = query.Acesso.PodeAgendar && await RecusaDaBancaEncerrada
             .LerAsync(cadastros, query.ProcessoSeletivoId, bancaId, cancellationToken).ConfigureAwait(false) is null;
-        ProjecaoDaSessao projecao = new(daPagina, comAcoes, relogio.GetUtcNow());
+        ProjecaoDaSessao projecao = new(daPagina, comAcoes ? query.Acesso : null, relogio.GetUtcNow());
         return new([.. pagina.Itens.Select(item => projecao.Projetar(item, primeirosDias[item.Sessao.ChamadaId]))], pagina.Anterior, pagina.Proximo);
     }
 }

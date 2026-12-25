@@ -1,7 +1,9 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.AgendaDasBancas;
 
 using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.AgendaDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.AgendaDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -9,9 +11,9 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
 
 /// <summary>Monta a resposta de uma sessão. O que se pode fazer com ela é decidido pela própria sessão, pelas regras que recusam o pedido.</summary>
 /// <param name="nomes">O nome de exibição por inscrição; sem o de alguém, a resposta não o traz.</param>
-/// <param name="comAcoes">Se quem consulta pode agendar nesta banca.</param>
+/// <param name="quemAge">O acesso de quem pode agendar nesta banca, que diz se também a conduz; nulo quando a resposta não traz ações.</param>
 /// <param name="agora">O instante da consulta.</param>
-internal sealed class ProjecaoDaSessao(IReadOnlyDictionary<Guid, string> nomes, bool comAcoes, DateTimeOffset agora)
+internal sealed class ProjecaoDaSessao(IReadOnlyDictionary<Guid, string> nomes, AcessoAAgendaDasBancas? quemAge, DateTimeOffset agora)
 {
     internal SessaoAgendadaDto Projetar(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia) =>
         ComOsLinksInformados(item.Sessao, new()
@@ -25,7 +27,7 @@ internal sealed class ProjecaoDaSessao(IReadOnlyDictionary<Guid, string> nomes, 
             Local = item.Sessao.Local,
             PrecisaRemarcar = item.Sessao.PrecisaRemarcar(primeiroDia),
             Participantes = Participantes(item),
-            Acoes = comAcoes ? Acoes(item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, agora)) : null,
+            Acoes = quemAge is null ? null : Acoes(item, primeiroDia, quemAge.PelaConducao),
         });
 
     private static SessaoAgendadaDto ComOsLinksInformados(SessaoAgendada sessao, SessaoAgendadaDto dto) =>
@@ -38,8 +40,19 @@ internal sealed class ProjecaoDaSessao(IReadOnlyDictionary<Guid, string> nomes, 
             .Select(vigente => new ParticipanteDaSessaoDto(
                 vigente.ParticipacaoId, vigente.ConvocacaoId, vigente.NumeroInscricao, nomes.GetValueOrDefault(vigente.InscricaoId)))];
 
-    private static AcoesDaSessaoDto Acoes(AcoesDaSessao acoes) =>
-        new(Acao(acoes.AlterarDados), Acao(acoes.IncluirParticipantes), Acao(acoes.PassarParticipantes));
+    private AcoesDaSessaoDto Acoes(SessaoNaAgenda item, PrimeiroDiaPermitido primeiroDia, bool pelaConducao)
+    {
+        AcoesDaSessao acoes = item.Sessao.Acoes(item.ConvocacoesQueJaParticiparam, primeiroDia, agora);
+        AcoesDaSessaoDto dto = new(Acao(acoes.AlterarDados), Acao(acoes.IncluirParticipantes), Acao(acoes.PassarParticipantes));
+        return pelaConducao && item.Sessao.Forma == FormaDaSessao.Videoconferencia
+            ? ComOsLinksAInformar(dto, item.Sessao.RecusasParaInformarLinks())
+            : dto;
+    }
+
+    private static AcoesDaSessaoDto ComOsLinksAInformar(AcoesDaSessaoDto dto, RecusasDosLinks recusas) =>
+        dto with { InformarLinkDaEntrevista = Acao(recusas.Entrevista), InformarLinkDaDiscussao = Acao(recusas.Discussao) };
 
     private static AcaoDaSessaoDto Acao(AcaoDaSessao acao) => new(acao.Permitida, acao.Motivo);
+
+    private static AcaoDaSessaoDto Acao(DomainError? recusa) => new(recusa is null, recusa?.Message);
 }

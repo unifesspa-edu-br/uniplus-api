@@ -69,7 +69,16 @@ public sealed record ParticipanteDaSessaoDto(
 public sealed record AcoesDaSessaoDto(
     AcaoDaSessaoDto AlterarDados,
     AcaoDaSessaoDto IncluirParticipantes,
-    AcaoDaSessaoDto PassarParticipantes);
+    AcaoDaSessaoDto PassarParticipantes)
+{
+    /// <summary>Informar à mão o link da entrevista; só vem na videoconferência, para quem conduz a banca.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AcaoDaSessaoDto? InformarLinkDaEntrevista { get; init; }
+
+    /// <summary>Informar à mão o link da sala em que só a banca se reúne; só vem na videoconferência, para quem conduz a banca.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AcaoDaSessaoDto? InformarLinkDaDiscussao { get; init; }
+}
 
 /// <param name="Permitida">Se a ação é permitida agora.</param>
 /// <param name="Motivo">Por que não é permitida, em texto pronto para a tela; só vem quando não é.</param>
