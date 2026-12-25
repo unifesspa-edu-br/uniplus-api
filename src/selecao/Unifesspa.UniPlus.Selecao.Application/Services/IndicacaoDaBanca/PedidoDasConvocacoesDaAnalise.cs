@@ -19,7 +19,7 @@ internal sealed record PedidoDasConvocacoesDaAnalise(FiltroDasConvocacoesDaAnali
     TermoDaBuscaNosCadastros? Busca, IReadOnlyList<FieldError> Recusas)
 {
     /// <summary>Se é preciso ler o nome ou a deficiência de todos, e não só de quem a página mostra.</summary>
-    internal bool LeDadoDeTodos => TipoDeDeficiencia is not null || Busca is { TrechoDoNumero: null };
+    internal bool LeDadoDeTodos => ProcuraNasConvocacoes.LeDadoDeTodos(TipoDeDeficiencia, Busca);
 
     internal static PedidoDasConvocacoesDaAnalise De(FiltrosPedidosDasConvocacoes pedidos)
     {
