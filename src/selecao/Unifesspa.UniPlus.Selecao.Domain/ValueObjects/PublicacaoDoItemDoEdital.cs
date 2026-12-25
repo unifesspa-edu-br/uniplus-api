@@ -1,7 +1,5 @@
 namespace Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
-using Enums;
-
 /// <summary>
 /// Como um ato se liga a um item que o edital declara publicar: a publicação original do item, que abre um
 /// ciclo, ou a correção de uma publicação, que não tem ciclo próprio.
@@ -44,11 +42,6 @@ public sealed record PublicacaoDoItemDoEdital
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentOutOfRangeException.ThrowIfLessThan(ciclo, PrimeiroCiclo);
-
-        if (contexto is not null && item.Papel is not (PapelDaPublicacaoPrevista.Preliminar or PapelDaPublicacaoPrevista.Definitivo))
-        {
-            throw new ArgumentException("A publicação com contexto deve ter papel preliminar ou definitivo.", nameof(item));
-        }
 
         ConferirPublicacaoSubstituida(ciclo, publicacaoSubstituidaId);
 

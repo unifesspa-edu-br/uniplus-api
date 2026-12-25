@@ -40,11 +40,15 @@ public sealed class AtoDoProcessoComContextoTests
     }
 
     [Fact]
-    public void Original_ItemSemPapelComContexto_Recusa()
+    public void Registrar_ItemSemPapelComContexto_GuardaOItemNaOcorrencia()
     {
-        IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital.DaFase(FaseDeTeste.Criar(1, "FASE"), ProdutoDaFase.Criar("AVISO", null));
-        Action criar = () => PublicacaoDoItemDoEdital.Original(item, 1, contexto: Contexto());
-        criar.Should().Throw<ArgumentException>();
+        IdentidadeDoItemDoEdital item = IdentidadeDoItemDoEdital.DaFase(FaseDeTeste.Criar(1, "FASE"), ProdutoDaFase.Criar("CONVOCACAO", null));
+        ContextoDaPublicacao contexto = new(Guid.NewGuid(), Guid.NewGuid());
+
+        AtoDoProcesso ato = AtoDoProcesso.Registrar(Novo(PublicacaoDoItemDoEdital.Original(item, 1, contexto: contexto)), Agora).Value!;
+
+        ato.OcorrenciaDaPublicacao.Should().Be(new OcorrenciaDaPublicacao(item.Chave, contexto.ChamadaId, null));
+        ato.ItemDoEdital.Should().BeNull("a coluna do ato é só da publicação sem chamada");
     }
 
     [Fact]
