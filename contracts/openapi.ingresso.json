@@ -1073,6 +1073,98 @@
           }
         }
       },
+      "AnaliseSemBancaDto": {
+        "required": [
+          "etapaId",
+          "rotulo"
+        ],
+        "type": "object",
+        "properties": {
+          "etapaId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "rotulo": {
+            "type": "string"
+          }
+        }
+      },
+      "AnexoDoAtoDaChamadaRequest": {
+        "required": [
+          "documentoId",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "documentoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
+      "AtoDaChamadaRequest": {
+        "required": [
+          "dataDoAto",
+          "assinante",
+          "documentoPrincipalId"
+        ],
+        "type": "object",
+        "properties": {
+          "dataDoAto": {
+            "type": "string",
+            "format": "date"
+          },
+          "assinante": {
+            "type": "string"
+          },
+          "documentoPrincipalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "anexos": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AnexoDoAtoDaChamadaRequest"
+            }
+          }
+        }
+      },
+      "AvisosSobreAsBancasDto": {
+        "required": [
+          "analisesSemBancaPrevista",
+          "analisesSemBancaPronta"
+        ],
+        "type": "object",
+        "properties": {
+          "analisesSemBancaPrevista": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnaliseSemBancaDto"
+            }
+          },
+          "analisesSemBancaPronta": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnaliseSemBancaDto"
+            }
+          }
+        }
+      },
       "ChamadaDetalhadaDto": {
         "required": [
           "id",
@@ -1225,6 +1317,16 @@
           "totalDeConvocados": {
             "type": "integer",
             "format": "int32"
+          },
+          "avisosSobreAsBancas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AvisosSobreAsBancasDto"
+              }
+            ]
           }
         }
       },
@@ -1692,6 +1794,16 @@
             "items": {
               "$ref": "#/components/schemas/CursoDaPropostaDto"
             }
+          },
+          "avisosSobreAsBancas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AvisosSobreAsBancasDto"
+              }
+            ]
           }
         }
       },
@@ -1717,7 +1829,8 @@
           "numero",
           "inicioDoEnvio",
           "fimDoEnvio",
-          "resumoDaProposta"
+          "resumoDaProposta",
+          "ato"
         ],
         "type": "object",
         "properties": {
@@ -1735,6 +1848,9 @@
           },
           "resumoDaProposta": {
             "type": "string"
+          },
+          "ato": {
+            "$ref": "#/components/schemas/AtoDaChamadaRequest"
           }
         }
       },

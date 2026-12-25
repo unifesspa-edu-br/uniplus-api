@@ -15135,6 +15135,22 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.ato_do_processo.chamada_nao_indicada",
+      "requisitos": [
+        "UNI-REQ-0157"
+      ],
+      "oQueAconteceu": [
+        "O item é um resultado de uma fase organizada em chamadas, ou de uma etapa dela. Cada chamada tem o seu resultado, com o seu prazo de recurso, e o pedido não indica a chamada a que o resultado se refere."
+      ],
+      "comoResolver": [
+        "Publique o resultado pela chamada a que ele se refere. A publicação de item do edital não serve para o resultado de uma fase organizada em chamadas.",
+        "A errata ou a retificação de um resultado já publicado não precisa dessa indicação: ela segue o ato que corrige."
+      ],
+      "ondeAparece": [
+        "Publicação de item do edital"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.ato_do_processo.convocacao_declarada_mais_de_uma_vez",
       "requisitos": [
         "UNI-REQ-0381"
@@ -15164,22 +15180,6 @@
       ],
       "ondeAparece": [
         "Na publicação de uma chamada"
-      ]
-    },
-    {
-      "codigo": "uniplus.selecao.ato_do_processo.chamada_nao_indicada",
-      "requisitos": [
-        "UNI-REQ-0157"
-      ],
-      "oQueAconteceu": [
-        "O item é um resultado de uma fase organizada em chamadas, ou de uma etapa dela. Cada chamada tem o seu resultado, com o seu prazo de recurso, e o pedido não indica a chamada a que o resultado se refere."
-      ],
-      "comoResolver": [
-        "Publique o resultado pela chamada a que ele se refere. A publicação de item do edital não serve para o resultado de uma fase organizada em chamadas.",
-        "A errata ou a retificação de um resultado já publicado não precisa dessa indicação: ela segue o ato que corrige."
-      ],
-      "ondeAparece": [
-        "Publicação de item do edital"
       ]
     },
     {
