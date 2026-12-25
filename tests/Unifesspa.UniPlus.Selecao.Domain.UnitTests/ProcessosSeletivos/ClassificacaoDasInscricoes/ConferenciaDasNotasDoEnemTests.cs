@@ -76,42 +76,14 @@ public sealed partial class ConferenciaDasNotasDoEnemTests
         pendencias.NotasAusentes.Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "Conflito pendente no retorno com todos os cursos apurados é exceção que não mostra nota, mesmo que um deles venha sem linha concorrente")]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Conferir_ConflitoPendenteComTudoApurado_Lanca(bool umSemLinhaConcorrente)
+    [Fact(DisplayName = "Conflito pendente no retorno com todos os cursos apurados é exceção que não mostra nota")]
+    public void Conferir_ConflitoPendenteComTudoApurado_Lanca()
     {
-        PendenciaNoCurso[] semLinha = umSemLinhaConcorrente ? [NoCurso(Helena, CursoA, 2025)] : [];
         Action conferir = () => Conferir([Inscricao(Helena, 2025)], [Nota(Helena, CursoA), Nota(Helena, CursoB)],
-            [(Helena, Retorno(FormaDaEvidenciaDoInep.ConflitoPendente, 2025))], semLinha);
+            [(Helena, Retorno(FormaDaEvidenciaDoInep.ConflitoPendente, 2025))]);
 
         conferir.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
             $"O retorno do INEP para a inscrição {Identidade(Helena)} na edição 2025 tem conflito pendente, mas todos os cursos têm nota apurada.");
-    }
-
-    [Theory(DisplayName = "O curso em que todas as linhas do INEP são eliminadas tem pendência própria, sem nota ausente nem conflito nele")]
-    [InlineData(FormaDaEvidenciaDoInep.ComResultado, false)]
-    [InlineData(FormaDaEvidenciaDoInep.ConflitoPendente, false)]
-    [InlineData(FormaDaEvidenciaDoInep.ConflitoPendente, true)]
-    public void Conferir_CursoSemLinhaConcorrente_PendenciaPropria(FormaDaEvidenciaDoInep forma, bool conflitoNoOutro)
-    {
-        AvaliacaoVigente outro = conflitoNoOutro ? EmConflito(Helena, CursoB) : Nota(Helena, CursoB);
-
-        PendenciasDasNotas pendencias = Pendencias([Inscricao(Helena, 2025)], [outro], [(Helena, Retorno(forma, 2025))], NoCurso(Helena, CursoA, 2025));
-
-        pendencias.CursosSemLinhaConcorrente.Should().Equal(NoCurso(Helena, CursoA, 2025));
-        pendencias.ConflitosSemDecisao.Should().Equal(conflitoNoOutro ? [NoCurso(Helena, CursoB, 2025)] : []);
-        pendencias.NotasAusentes.Should().BeEmpty();
-        pendencias.Inscricoes.Distinct().Should().Equal(Identidade(Helena));
-    }
-
-    [Fact(DisplayName = "Sem linha concorrente num curso e sem nota no outro, a nota só é ausente no outro")]
-    public void Conferir_CursoSemLinhaConcorrenteEOutroSemNota_NotaAusenteSoNoOutro()
-    {
-        PendenciasDasNotas pendencias = Pendencias([Inscricao(Helena, 2025)], [], [ComResultado(Helena, 2025)], NoCurso(Helena, CursoA, 2025));
-
-        pendencias.CursosSemLinhaConcorrente.Should().Equal(NoCurso(Helena, CursoA, 2025));
-        pendencias.NotasAusentes.Should().Equal(new NotaAusente(Identidade(Helena), CursoB, Edicao(2025)));
     }
 
     [Fact(DisplayName = "Com duas edições em conflito, cada uma aponta o seu curso")]
@@ -177,24 +149,15 @@ public sealed partial class ConferenciaDasNotasDoEnemTests
         pendencias.NotasAusentes.Should().Equal(new NotaAusente(Identidade(Helena), CursoB, Edicao(2025)));
     }
 
-    [Fact(DisplayName = "Sem resultado no INEP, a correção não torna pendente o outro curso sem linha concorrente")]
-    public void Conferir_SemResultadoComCorrecaoEOutroCursoSemLinha_UsaNotaCorrigida()
+    [Fact(DisplayName = "Sem resultado no INEP, a correção não dá valor às linhas eliminadas do outro curso")]
+    public void Conferir_SemResultadoComCorrecaoEOutroCursoEliminado_UsaNotaCorrigida()
     {
-        NotasCompletas completas = Conferir([Inscricao(Helena, 2025)], [Nota(Helena, CursoA) with { VeioDeRecurso = true }],
-            [(Helena, EvidenciaDoRetornoDoInep.SemResultado(2025))], NoCurso(Helena, CursoB, 2025)).Should().BeOfType<NotasCompletas>().Which;
+        NotasCompletas completas = Conferir([Inscricao(Helena, 2025)], [Nota(Helena, CursoA) with { VeioDeRecurso = true }, Nota(Helena, CursoB)],
+            [(Helena, EvidenciaDoRetornoDoInep.SemResultado(2025))]).Should().BeOfType<NotasCompletas>().Which;
 
         PessoaNoCalculo pessoa = completas.Pessoas.Should().ContainSingle().Which;
         pessoa.EdicoesPorOferta[CursoA].Single().Media!.Valor.Should().Be(635m);
         pessoa.EdicoesPorOferta[CursoB].Single().Media.Should().BeNull();
-    }
-
-    [Fact(DisplayName = "Com resultado no INEP, o outro curso sem linha concorrente continua pendente")]
-    public void Conferir_ComResultadoECorrecaoEOutroCursoSemLinha_ApontaPendencia()
-    {
-        PendenciasDasNotas pendencias = Pendencias([Inscricao(Helena, 2025)], [Nota(Helena, CursoA) with { VeioDeRecurso = true }],
-            [ComResultado(Helena, 2025)], NoCurso(Helena, CursoB, 2025));
-
-        pendencias.CursosSemLinhaConcorrente.Should().Equal(NoCurso(Helena, CursoB, 2025));
     }
 
     [Fact(DisplayName = "A nota corrigida também é conferida com os pesos vigentes")]
@@ -218,7 +181,7 @@ public sealed partial class ConferenciaDasNotasDoEnemTests
 
     [Fact(DisplayName = "Sem resultado no INEP, as linhas eliminadas de uma importação antiga não são pendência")]
     public void Conferir_SemResultadoComLinhasAntigasEliminadas_NaoGeraPendencia() =>
-        Conferir([Inscricao(Helena, 2025)], [], [(Helena, EvidenciaDoRetornoDoInep.SemResultado(2025))], NoCurso(Helena, CursoA, 2025))
+        Conferir([Inscricao(Helena, 2025)], [Nota(Helena, CursoA)], [(Helena, EvidenciaDoRetornoDoInep.SemResultado(2025))])
             .Should().BeOfType<NotasCompletas>();
 
     [Fact(DisplayName = "Quem não indicou edição segue sem nota, e a edição que só outra pessoa indicou não gera pendência")]
@@ -288,24 +251,22 @@ public sealed partial class ConferenciaDasNotasDoEnemTests
     [Fact(DisplayName = "A representação em texto não mostra nota")]
     public void ToString_NaoMostraNota()
     {
-        NotasDoEnemLidas lidas = new([Nota(Helena, CursoA)], [], [], []);
+        NotasDoEnemLidas lidas = new([Nota(Helena, CursoA)], [], []);
         NotasDaInscricaoNaEdicao naEdicao = new(Identidade(Helena), Edicao(2025), EvidenciaDoRetornoDoInep.ComResultado(2025),
-            new Dictionary<Guid, AvaliacaoVigente?> { [CursoA] = Nota(Helena, CursoA) }, [], []);
+            new Dictionary<Guid, AvaliacaoVigente?> { [CursoA] = Nota(Helena, CursoA) }, []);
 
         lidas.ToString().Should().Be("NotasDoEnemLidas: 1 avaliações");
         naEdicao.ToString().Should().Be($"Inscrição {Identidade(Helena)}, ENEM 2025");
     }
 
     private static ResultadoDaConferenciaDasNotas Conferir(
-        DadosDaInscricaoNoCalculo[] inscricoes, AvaliacaoVigente[] notas, (int Pessoa, EvidenciaDoRetornoDoInep Retorno)[] retornos,
-        params PendenciaNoCurso[] semLinhaConcorrente) =>
+        DadosDaInscricaoNoCalculo[] inscricoes, AvaliacaoVigente[] notas, (int Pessoa, EvidenciaDoRetornoDoInep Retorno)[] retornos) =>
         ConferenciaDasNotasDoEnem.Conferir(inscricoes, new(notas, [.. retornos.GroupBy(static item => item.Pessoa)
-            .Select(static grupo => new EvidenciasDaInscricaoDoInep(Identidade(grupo.Key), [.. grupo.Select(static item => item.Retorno)]))], semLinhaConcorrente, []), Edital());
+            .Select(static grupo => new EvidenciasDaInscricaoDoInep(Identidade(grupo.Key), [.. grupo.Select(static item => item.Retorno)]))], []), Edital());
 
     private static PendenciasDasNotas Pendencias(
-        DadosDaInscricaoNoCalculo[] inscricoes, AvaliacaoVigente[] notas, (int Pessoa, EvidenciaDoRetornoDoInep Retorno)[] retornos,
-        params PendenciaNoCurso[] semLinhaConcorrente) =>
-        Conferir(inscricoes, notas, retornos, semLinhaConcorrente).Should().BeOfType<NotasComPendencias>().Which.Pendencias;
+        DadosDaInscricaoNoCalculo[] inscricoes, AvaliacaoVigente[] notas, (int Pessoa, EvidenciaDoRetornoDoInep Retorno)[] retornos) =>
+        Conferir(inscricoes, notas, retornos).Should().BeOfType<NotasComPendencias>().Which.Pendencias;
 
     private static (int Pessoa, int Edicao)[] Conferidas(IReadOnlyList<PendenciaNaEdicao> pendencias) =>
         [.. pendencias.Select(static pendencia => (Numero(pendencia.InscricaoId), pendencia.Edicao.Ano))];

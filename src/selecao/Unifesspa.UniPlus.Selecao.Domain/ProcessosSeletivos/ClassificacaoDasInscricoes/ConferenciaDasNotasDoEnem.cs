@@ -37,7 +37,6 @@ internal static class ConferenciaDasNotasDoEnem
         Dictionary<(Guid, int), EvidenciaDoRetornoDoInep> retornos = notas.Evidencias
             .SelectMany(static item => item.Evidencias.Select(evidencia => (item.InscricaoId, Evidencia: evidencia)))
             .ToDictionary(static par => (par.InscricaoId, par.Evidencia.EdicaoDoExame), static par => par.Evidencia);
-        ILookup<(Guid, int), Guid> semLinha = notas.CursosSemLinhaConcorrente.ToLookup(static item => (item.InscricaoId, item.Edicao.Ano), static item => item.OfertaCursoOrigemId);
         ILookup<(Guid, int), Guid> aguardando = notas.CursosAguardandoDecisao.ToLookup(static item => (item.InscricaoId, item.Edicao.Ano), static item => item.OfertaCursoOrigemId);
         return from inscricao in inscricoes
                from edicao in inscricao.Edicoes
@@ -45,15 +44,14 @@ internal static class ConferenciaDasNotasDoEnem
                select new NotasDaInscricaoNaEdicao(inscricao.InscricaoId, edicao,
                    retornos.TryGetValue(chave, out EvidenciaDoRetornoDoInep? retorno) ? retorno
                        : throw new InvalidOperationException($"Falta a resposta do INEP para a inscrição {inscricao.InscricaoId} na edição {edicao.Codigo}."),
-                   inscricao.OfertasEscolhidas().ToDictionary(static oferta => oferta, oferta => avaliacoes[chave].SingleOrDefault(nota => nota.OfertaCursoId == oferta)), [.. semLinha[chave]], [.. aguardando[chave]]);
+                   inscricao.OfertasEscolhidas().ToDictionary(static oferta => oferta, oferta => avaliacoes[chave].SingleOrDefault(nota => nota.OfertaCursoId == oferta)), [.. aguardando[chave]]);
     }
 
     private static PendenciasDasNotas Pendencias(IReadOnlyList<NotasDaInscricaoNaEdicao> itens, EditalParaApuracaoDaNota edital) => new(
         [.. itens.SelectMany(static item => item.CursosEmConflito().Select(curso => new PendenciaNoCurso(item.InscricaoId, curso, item.Edicao)))],
         [.. itens.Where(static item => item.ConsultaIncompleta).Select(static item => new PendenciaNaEdicao(item.InscricaoId, item.Edicao))],
         [.. itens.SelectMany(static item => item.CursosSemNota().Select(curso => new NotaAusente(item.InscricaoId, curso, item.Edicao)))],
-        [.. itens.SelectMany(item => item.CursosComNotaDivergente(edital).Select(curso => new PendenciaNoCurso(item.InscricaoId, curso, item.Edicao)))],
-        [.. itens.SelectMany(static item => item.CursosSemLinhaConcorrente().Select(curso => new PendenciaNoCurso(item.InscricaoId, curso, item.Edicao)))]);
+        [.. itens.SelectMany(item => item.CursosComNotaDivergente(edital).Select(curso => new PendenciaNoCurso(item.InscricaoId, curso, item.Edicao)))]);
 
     private static PessoaNoCalculo Montar(DadosDaInscricaoNoCalculo inscricao, IEnumerable<NotasDaInscricaoNaEdicao> edicoes) => new(inscricao,
         inscricao.OfertasEscolhidas().ToDictionary(static oferta => oferta,

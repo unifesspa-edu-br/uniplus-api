@@ -78,7 +78,7 @@ public sealed class VocabulariosEndpointTests
     [InlineData("/api/selecao/vocabularios/participacoes-reserva", "participacao-da-reserva", new[] { "ANTECIPA_A_HABILITACAO", "ASSUME_NA_MESMA_CHAMADA" })]
     [InlineData("/api/selecao/vocabularios/manifestacoes-interesse", "manifestacao-de-interesse", new[] { "UMA_VEZ", "CONFIRMA_A_CADA_CHAMADA" })]
     [InlineData("/api/selecao/vocabularios/subclassificacoes-analise-documental", "subclassificacao-analise-documental", new[] { "SEM_ENVIO" })]
-    [InlineData("/api/selecao/vocabularios/causas-pendencia-calculo", "causa-pendencia-calculo", new[] { "CONFLITO_DO_INEP", "CONSULTA_AO_INEP_INCOMPLETA", "SEM_MODALIDADE", "NOTA_AUSENTE", "NOTA_DIVERGENTE", "DADO_DE_DESEMPATE_AUSENTE", "LINHAS_DO_INEP_ELIMINADAS", "SEM_CURSO_DA_LISTA_DE_ESPERA" })]
+    [InlineData("/api/selecao/vocabularios/causas-pendencia-calculo", "causa-pendencia-calculo", new[] { "CONFLITO_DO_INEP", "CONSULTA_AO_INEP_INCOMPLETA", "SEM_MODALIDADE", "NOTA_AUSENTE", "NOTA_DIVERGENTE", "DADO_DE_DESEMPATE_AUSENTE", "SEM_CURSO_DA_LISTA_DE_ESPERA" })]
     [InlineData("/api/selecao/vocabularios/situacoes-no-curso", "situacao-no-curso", new[] { "ELIMINADA", "CLASSIFICADA", "EM_DISPUTA", "LISTA_DE_ESPERA", "CLASSIFICADA_EM_OUTRO_CURSO", "RESULTADO_NAO_DEFINIDO", "NAO_CLASSIFICADA" })]
     public async Task Vocabularios_DevolvemCodigoERotulo(string rota, string recurso, string[] codigos)
     {

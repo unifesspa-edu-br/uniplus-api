@@ -10,13 +10,11 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 /// <param name="ConsultasIncompletas">A consulta ao INEP que alcança a inscrição ainda não foi gerada ou não foi toda respondida.</param>
 /// <param name="NotasAusentes">O INEP devolveu resultado, mas não há nota no curso, como no curso trocado depois da importação.</param>
 /// <param name="NotasDivergentes">A média gravada não é a das notas das áreas pelos pesos da versão vigente.</param>
-/// <param name="CursosSemLinhaConcorrente">Os cursos em que o edital elimina todas as linhas divergentes do arquivo do INEP.</param>
 public sealed record PendenciasDasNotas(
     IReadOnlyList<PendenciaNoCurso> ConflitosSemDecisao,
     IReadOnlyList<PendenciaNaEdicao> ConsultasIncompletas,
     IReadOnlyList<NotaAusente> NotasAusentes,
-    IReadOnlyList<PendenciaNoCurso> NotasDivergentes,
-    IReadOnlyList<PendenciaNoCurso> CursosSemLinhaConcorrente)
+    IReadOnlyList<PendenciaNoCurso> NotasDivergentes)
 {
     /// <summary>Todas as pendências, cada uma com a causa dela.</summary>
     internal IEnumerable<PendenciaDaNota> Todas =>
@@ -25,7 +23,6 @@ public sealed record PendenciasDasNotas(
         .. ConsultasIncompletas.Select(static item => new PendenciaDaNota(CausaDaPendenciaDoCalculo.ConsultaAoInepIncompleta, item.InscricaoId, null, item.Edicao)),
         .. NotasAusentes.Select(static item => new PendenciaDaNota(CausaDaPendenciaDoCalculo.NotaAusente, item.InscricaoId, item.OfertaCursoOrigemId, item.Edicao)),
         .. NosCursos(CausaDaPendenciaDoCalculo.NotaDivergente, NotasDivergentes),
-        .. NosCursos(CausaDaPendenciaDoCalculo.LinhasDoInepEliminadas, CursosSemLinhaConcorrente),
     ];
 
     public IEnumerable<Guid> Inscricoes => Todas.Select(static pendencia => pendencia.InscricaoId);
