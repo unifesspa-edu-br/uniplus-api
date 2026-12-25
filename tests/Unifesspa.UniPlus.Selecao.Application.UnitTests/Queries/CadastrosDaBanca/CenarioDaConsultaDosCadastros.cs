@@ -344,13 +344,13 @@ internal sealed partial class CenarioDaConsultaDosCadastros
             new RevelacaoDoCpfDoCadastro(Cadastros(), Leitura().Leitura, Processo.Respostas), _usuario, logger ?? NullLogger.Instance, CancellationToken.None);
 
     /// <summary>A leitura que a devolução faz antes dos bloqueios, sobre os mesmos envios e permissões da consulta.</summary>
-    internal Task<Result<CadastroLidoParaADevolucao>> LerParaADevolucaoAsync(Guid avaliacaoId)
+    internal Task<Result<CadastroLidoParaADevolucao>> LerParaADevolucaoAsync(Guid avaliacaoId) => LeituraDaDevolucao().LerAsync(
+        new(Processo.ProcessoId, Ato, avaliacaoId, PrecondicaoIfMatch.DeTags(["\"qualquer\""]), "Motivo de teste."), CancellationToken.None);
+
+    private LeituraDoCadastroParaADevolucao LeituraDaDevolucao()
     {
         (LeituraDosCadastros leitura, ApuracaoDosCadastros apuracao) = Leitura();
-        LeituraDoCadastroParaADevolucao daDevolucao = new(QuemLe(), Reader, Cadastros(), new(new(Conteudo(), leitura, apuracao)),
-            new(Substitute.For<IComprovanteDaInscricaoRepository>()));
-        return daDevolucao.LerAsync(new(Processo.ProcessoId, Ato, avaliacaoId, PrecondicaoIfMatch.DeTags(["\"qualquer\""]), "Motivo de teste."),
-            CancellationToken.None);
+        return new(QuemLe(), Reader, Cadastros(), new(new(Conteudo(), leitura, apuracao)), new(Comprovantes));
     }
 
     private AcessoAoCadastro Cadastros() => new(QuemLe(), Reader, Verificador, Processo.Configuracoes, Inicio(), _relogio);
@@ -365,8 +365,10 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     private LeituraDaSituacaoDaBanca SituacaoDaBanca() => new(Processo.Configuracoes,
         new(new LeituraDosCiclosDosItens(_atos, new DeclaracoesDeCicloNovoDasVersoes(Processo.Processos, Processo.Codecs))));
 
-    private ImpedimentosDaDevolucao DaDevolucao() => new(new ConferenciaDaDevolucao(
-        Verificador, new(Avaliacoes, Processo.Configuracoes), SituacaoDaBanca(), new(Processo.Inscricoes), Avaliacoes), _relogio);
+    private ImpedimentosDaDevolucao DaDevolucao() => new(ConferenciaDaDevolucaoDoCenario(), _relogio);
+
+    private ConferenciaDaDevolucao ConferenciaDaDevolucaoDoCenario() =>
+        new(Verificador, SituacaoDaBanca(), new(Processo.Inscricoes), Avaliacoes);
 
     private ImpedimentosDoParecer DoParecer() => new(
         new ConferenciaDoEstadoParaOParecer(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes), Avaliacoes, SituacaoDaBanca(),

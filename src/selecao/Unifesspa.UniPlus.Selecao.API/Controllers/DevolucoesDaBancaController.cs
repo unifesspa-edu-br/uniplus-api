@@ -24,15 +24,16 @@ using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 [Route("processos-seletivos/{processoSeletivoId:guid}/fases/{faseId:guid}/etapas/{etapaId:guid}/bancas/{bancaId:guid}/avaliacoes/{avaliacaoId:guid}/devolucoes")]
 public sealed class DevolucoesDaBancaController(ICommandBus commandBus, IDomainErrorMapper mapper) : ControllerBase
 {
-    /// <summary>Devolve para nova análise, com a mesma pessoa, um cadastro que já tem parecer.</summary>
+    /// <summary>Devolve para nova análise um cadastro que já tem parecer.</summary>
     /// <remarks>
     /// Exige o <c>If-Match</c> com o <c>ETag</c> do cadastro aberto: se o cadastro ou os documentos mudaram depois, a devolução é
-    /// recusada. O parecer deixa de ser o vigente e continua gravado, e o cadastro volta a estar em análise.
+    /// recusada. O parecer deixa de ser o vigente e continua gravado, e o cadastro volta a estar em análise: na banca de ato
+    /// individual, com a mesma pessoa; na que decide por votação, em nova votação, e os votos anteriores ficam só no histórico.
     /// </remarks>
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpPost]
     [EndpointName("DevolverCadastroDaBanca")]
-    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesConduzir)]
+    [ExigeAtoDaBancaQueLeCadastros(PermissaoSelecao.AvaliacoesConduzir)]
     [ExigeOIfMatchDaAvaliacao]
     [PrecondicaoObrigatoria]
     [RequiresIdempotencyKey]

@@ -10,8 +10,8 @@ using Unifesspa.UniPlus.Selecao.Application.Services.AcessoPelaBanca;
 
 /// <summary>
 /// Exige uma permissão da Seleção sobre a banca de etapa da rota que lê cadastros, na versão vigente da configuração, para os atos
-/// da banca que decide por votação. Se o cadastro é votado, quem decide é o ato, pela versão que a chamada segue. Roda como filtro
-/// de autorização, antes do <i>model binding</i>.
+/// que valem na banca que decide por votação. Como o cadastro se decide, quem diz é o ato, pela versão que a chamada segue. Roda
+/// como filtro de autorização, antes do <i>model binding</i>.
 /// </summary>
 /// <remarks>
 /// O processo ou a banca que não existe, a banca que não analisa cadastros e o acesso negado respondem o mesmo <c>404</c> do

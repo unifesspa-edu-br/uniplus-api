@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.VotacaoNasBancas;
 
 using System.Data.Common;
+using System.Net;
 
 using AwesomeAssertions;
 
@@ -30,7 +31,7 @@ public sealed class OrdemDaLeituraDaVotacaoTests(CascadingFixture fixture)
         CadastroEmVotacao cadastro = await banca.NovoCadastroAsync();
         await banca.VotarComSucessoAsync(banca.Integrante, cadastro);
         await banca.VotarComSucessoAsync(banca.Presidencia, cadastro);
-        AcaoDepoisDosEncerramentos ultimoVoto = new(() => banca.VotarComSucessoAsync(banca.Vice, cadastro));
+        AcaoAposAConsulta ultimoVoto = new(() => banca.VotarComSucessoAsync(banca.Vice, cadastro), "votacoes_da_avaliacao");
 
         VotacoesDaAvaliacao durante = await LerAsync(cadastro.AvaliacaoId, pelaListagem, ultimoVoto);
         VotacoesDaAvaliacao depois = await LerAsync(cadastro.AvaliacaoId, pelaListagem: false);
@@ -39,6 +40,34 @@ public sealed class OrdemDaLeituraDaVotacaoTests(CascadingFixture fixture)
         contados.Should().Be(3);
         (durante.Encerradas.Count == 0 || durante.VotosRegistrados == contados).Should().BeTrue(
             "a leitura que traz o encerramento traz os {0} votos contados, e trouxe {1}", contados, durante.VotosRegistrados);
+    }
+
+    // A devolução lida depois das votações citaria uma que a leitura não traz, e a leitura falharia.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Ler_ParecerDevolvidoNoMeioDaLeitura_NaoCitaVotacaoQueALeituraNaoTraz(bool pelaListagem)
+    {
+        await using VotacaoPelaRotaDeTeste banca = await VotacaoPelaRotaDeTeste.CriarAsync(fixture, EncerraComOUltimoVoto());
+        CadastroEmVotacao cadastro = await banca.NovoCadastroAsync();
+        await banca.VotarComSucessoAsync(banca.Integrante, cadastro);
+        await banca.VotarComSucessoAsync(banca.Presidencia, cadastro);
+        AcaoAposAConsulta devolucao = new(() => DecidirRegistrarEDevolverAsync(banca, cadastro));
+
+        VotacoesDaAvaliacao durante = await LerAsync(cadastro.AvaliacaoId, pelaListagem, devolucao);
+        VotacoesDaAvaliacao depois = await LerAsync(cadastro.AvaliacaoId, pelaListagem: false);
+
+        (durante.NumeroAtual, depois.NumeroAtual).Should().Be((1, 2));
+    }
+
+    private static async Task DecidirRegistrarEDevolverAsync(VotacaoPelaRotaDeTeste banca, CadastroEmVotacao cadastro)
+    {
+        await banca.VotarComSucessoAsync(banca.Vice, cadastro);
+        using HttpResponseMessage parecer = await banca.RegistrarParecerAsync(
+            banca.Presidencia, cadastro, await VotacaoPelaRotaDeTeste.ETagAsync(banca.Presidencia, cadastro));
+        parecer.StatusCode.Should().Be(HttpStatusCode.Created, await parecer.Content.ReadAsStringAsync());
+        using HttpResponseMessage devolvido = await banca.DevolverAsync(banca.Presidencia, cadastro, parecer.Headers.ETag!.Tag);
+        devolvido.StatusCode.Should().Be(HttpStatusCode.Created, await devolvido.Content.ReadAsStringAsync());
     }
 
     private static RegraDeDeliberacao EncerraComOUltimoVoto() =>
@@ -60,15 +89,15 @@ public sealed class OrdemDaLeituraDaVotacaoTests(CascadingFixture fixture)
             : await repositorio.ObterAsync(avaliacaoId, CancellationToken.None);
     }
 
-    /// <summary>Executa a ação uma única vez, depois da consulta dos encerramentos e antes da consulta dos votos.</summary>
-    private sealed class AcaoDepoisDosEncerramentos(Func<Task> acao) : DbCommandInterceptor
+    /// <summary>Executa a ação uma única vez, depois da primeira consulta que lê a tabela ou, sem tabela, da primeira consulta.</summary>
+    private sealed class AcaoAposAConsulta(Func<Task> acao, string? tabela = null) : DbCommandInterceptor
     {
         private int _executada;
 
         public override async ValueTask<DbDataReader> ReaderExecutedAsync(
             DbCommand command, CommandExecutedEventData eventData, DbDataReader result, CancellationToken cancellationToken = default)
         {
-            if (command.CommandText.Contains("votacoes_da_avaliacao", StringComparison.Ordinal)
+            if ((tabela is null || command.CommandText.Contains(tabela, StringComparison.Ordinal))
                 && Interlocked.Exchange(ref _executada, 1) == 0)
             {
                 await acao();

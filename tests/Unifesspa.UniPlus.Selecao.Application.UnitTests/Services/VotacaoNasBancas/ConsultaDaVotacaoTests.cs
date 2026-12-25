@@ -54,8 +54,9 @@ public sealed class ConsultaDaVotacaoTests
     [Fact]
     public async Task Consultar_ParecerDevolvido_AbreNovaVotacaoSemDizerQueAAnteriorFicouSemDecisao()
     {
-        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().DecididaAsync();
-        caso.Cenario.DevolverParecerDaVotacao(caso.Cadastro);
+        (CenarioDeVotacaoDeTeste caso, _) = await RegistroDoParecerDaVotacaoTests.ComParecerAsync();
+        (await caso.Cenario.DevolverAsync(caso.Cadastro)).IsSuccess.Should().BeTrue();
+        caso.Cenario.AtuarComo(caso.Cenario.Integrante);
 
         VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
 

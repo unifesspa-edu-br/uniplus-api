@@ -60,7 +60,8 @@ public sealed class LeituraDoCadastroParaADevolucao(QuemLeOsCadastros quemLe, IC
             return Result<CadastroLidoParaADevolucao>.Failure(semAcesso);
         }
 
-        Result<CadastroNaVersao> permitido = await acessoAoCadastro.NaVersaoDaChamadaAsync(cadastro, cancellationToken).ConfigureAwait(false);
+        Result<CadastroNaVersao> permitido = await acessoAoCadastro
+            .NaVersaoDaChamadaAsync(cadastro, BancaQueAnalisaCadastros.QueAnalisa, cancellationToken).ConfigureAwait(false);
         return permitido.IsFailure
             ? Result<CadastroLidoParaADevolucao>.ValidationFailure(permitido.Errors)
             : await LerComOsEnviosAsync(leitor, cadastro.Avaliacao.Id, permitido.Value!, cancellationToken).ConfigureAwait(false);

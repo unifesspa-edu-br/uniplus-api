@@ -6,7 +6,7 @@ using Unifesspa.UniPlus.Kernel.Results;
 
 /// <summary>
 /// Resolve, na configuração vigente do processo, o ato da banca de etapa que analisa cadastros. Só a de ato individual os distribui entre as
-/// pessoas avaliadoras; a que decide por votação apenas os lê por aqui.
+/// pessoas avaliadoras; a que decide por votação os lê, vota, registra o parecer e devolve pelo ato da leitura.
 /// </summary>
 public sealed class ResolvedorDoAtoDaBancaDaEtapa(ConfiguracaoVigenteDoProcesso vigentes, TimeProvider relogio)
 {
