@@ -42,6 +42,20 @@ public sealed class DevolucaoDoCadastroTests
     }
 
     [Fact]
+    public async Task Devolver_CadastroComParecer_RenovaAVersaoDaLinhaAntesDeSalvar()
+    {
+        CenarioDaDevolucaoDeTeste cenario = await CenarioDaDevolucaoDeTeste.ComParecerAsync();
+
+        (await cenario.DevolverAsync()).IsSuccess.Should().BeTrue();
+
+        Received.InOrder(() =>
+        {
+            cenario.Parecer.Avaliacoes.RenovarVersaoDaLinha(cenario.Parecer.Avaliacao);
+            _ = cenario.Parecer.Unidade.SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
     public async Task Devolver_LimiteDeQuemAvaliaJaCheio_AceitaSemContarOsCadastrosDela()
     {
         CenarioDaDevolucaoDeTeste cenario = await CenarioDaDevolucaoDeTeste.ComParecerAsync();

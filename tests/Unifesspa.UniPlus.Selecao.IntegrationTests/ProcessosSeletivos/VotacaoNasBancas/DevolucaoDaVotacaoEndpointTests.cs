@@ -7,11 +7,14 @@ using AwesomeAssertions;
 
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.AtribuicaoDosCadastros;
+using Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos.ParecerDosDocumentos;
 
 /// <summary>A devolução, pela API, de um cadastro decidido por votação.</summary>
 [Collection(CascadingCollection.Name)]
 public sealed class DevolucaoDaVotacaoEndpointTests(CascadingFixture fixture)
 {
+    private const string PrecondicaoFalhou = "uniplus.selecao.avaliacao.precondicao_falhou";
+
     [Fact]
     public async Task Devolver_CadastroDecididoPorVotacao_VoltaAEmAnaliseComOETagDaConsultaSeguinte()
     {
@@ -44,7 +47,6 @@ public sealed class DevolucaoDaVotacaoEndpointTests(CascadingFixture fixture)
         parecer.StatusCode.Should().Be(HttpStatusCode.Created, await parecer.Content.ReadAsStringAsync());
     }
 
-    // Sem parecer, a linha do cadastro não muda e o ETag é o mesmo.
     [Fact]
     public async Task Devolver_VotacaoEncerradaSemParecer_AbreNovaVotacaoENaoAceitaParecerDaDevolvida()
     {
@@ -53,14 +55,25 @@ public sealed class DevolucaoDaVotacaoEndpointTests(CascadingFixture fixture)
         await DecidirAsync(banca, cadastro, numero: 1);
         (await AbertoAsync(banca, cadastro)).GetProperty("podeDevolver").GetBoolean().Should().BeTrue();
 
-        using HttpResponseMessage resposta = await DevolverAsync(banca, cadastro);
+        await DevolverComVersaoNovaAsync(banca, cadastro);
 
-        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
         await ConferirNovaVotacaoAbertaAsync(banca, cadastro);
         using HttpResponseMessage parecer = await banca.RegistrarParecerAsync(
             banca.Presidencia, cadastro, await VotacaoPelaRotaDeTeste.ETagAsync(banca.Presidencia, cadastro));
-        (await AssuncaoPelaRotaDeTeste.CorpoAsync(parecer)).GetProperty("code").GetString()
-            .Should().Be("uniplus.selecao.votacao.em_curso");
+        await DisputaPelaRotaDeTeste.ConferirRecusaAsync(parecer, HttpStatusCode.Conflict, "uniplus.selecao.votacao.em_curso");
+    }
+
+    [Fact]
+    public async Task Devolver_VotacaoEncerradaSemParecer_RecusaOsPedidosFeitosAntesDaDevolucao()
+    {
+        await using VotacaoPelaRotaDeTeste banca = await VotacaoPelaRotaDeTeste.CriarAsync(fixture);
+        CadastroEmVotacao cadastro = await banca.NovoCadastroAsync();
+        await DecidirAsync(banca, cadastro, numero: 1);
+        string antiga = await DevolverComVersaoNovaAsync(banca, cadastro);
+
+        await ConferirRecusasNaNovaVotacaoAbertaAsync(banca, cadastro, antiga);
+        await DecidirAsync(banca, cadastro, numero: 2);
+        await ConferirRecusasDepoisDaNovaVotacaoAsync(banca, cadastro, antiga);
     }
 
     [Fact]
@@ -74,6 +87,44 @@ public sealed class DevolucaoDaVotacaoEndpointTests(CascadingFixture fixture)
         resposta.StatusCode.Should().Be(HttpStatusCode.Conflict, await resposta.Content.ReadAsStringAsync());
         (await AssuncaoPelaRotaDeTeste.CorpoAsync(resposta)).GetProperty("code").GetString()
             .Should().Be("uniplus.selecao.avaliacao.nao_concluida");
+    }
+
+    /// <summary>Devolve, confere que o cadastro ganhou versão nova e entrega a anterior.</summary>
+    private static async Task<string> DevolverComVersaoNovaAsync(VotacaoPelaRotaDeTeste banca, CadastroEmVotacao cadastro)
+    {
+        string antiga = await VotacaoPelaRotaDeTeste.ETagAsync(banca.Presidencia, cadastro);
+        using HttpResponseMessage resposta = await banca.DevolverAsync(banca.Presidencia, cadastro, antiga);
+        resposta.StatusCode.Should().Be(HttpStatusCode.Created, await resposta.Content.ReadAsStringAsync());
+        resposta.Headers.ETag!.Tag.Should().NotBe(antiga)
+            .And.Be(await VotacaoPelaRotaDeTeste.ETagAsync(banca.Presidencia, cadastro));
+        return antiga;
+    }
+
+    // O voto e o parecer levam a versão lida; o encerramento não leva, e quem o recusa é o número.
+    private static async Task ConferirRecusasNaNovaVotacaoAbertaAsync(
+        VotacaoPelaRotaDeTeste banca, CadastroEmVotacao cadastro, string antiga)
+    {
+        using HttpResponseMessage voto = await banca.VotarAsync(banca.Integrante, cadastro, antiga, numero: 1);
+        using HttpResponseMessage encerramento = await banca.EncerrarAsync(banca.Presidencia, cadastro, numero: 1);
+        using HttpResponseMessage parecer = await banca.RegistrarParecerAsync(banca.Presidencia, cadastro, antiga);
+
+        (await DisputaPelaRotaDeTeste.CodigosAsync(voto)).Should()
+            .BeEquivalentTo("uniplus.selecao.votacao.numero_encerrado", PrecondicaoFalhou);
+        await DisputaPelaRotaDeTeste.ConferirRecusaAsync(
+            encerramento, HttpStatusCode.Conflict, "uniplus.selecao.votacao.numero_encerrado");
+        (await DisputaPelaRotaDeTeste.CodigosAsync(parecer)).Should()
+            .BeEquivalentTo("uniplus.selecao.votacao.em_curso", PrecondicaoFalhou);
+    }
+
+    // A votação seguinte encerrada sem parecer pode ser devolvida; só a versão recusa o pedido feito para a anterior.
+    private static async Task ConferirRecusasDepoisDaNovaVotacaoAsync(
+        VotacaoPelaRotaDeTeste banca, CadastroEmVotacao cadastro, string antiga)
+    {
+        using HttpResponseMessage devolucao = await banca.DevolverAsync(banca.Presidencia, cadastro, antiga);
+        using HttpResponseMessage parecer = await banca.RegistrarParecerAsync(banca.Presidencia, cadastro, antiga, numero: 2);
+
+        await DisputaPelaRotaDeTeste.ConferirRecusaAsync(devolucao, HttpStatusCode.PreconditionFailed, PrecondicaoFalhou);
+        await DisputaPelaRotaDeTeste.ConferirRecusaAsync(parecer, HttpStatusCode.PreconditionFailed, PrecondicaoFalhou);
     }
 
     private static async Task ConferirNovaVotacaoAbertaAsync(VotacaoPelaRotaDeTeste banca, CadastroEmVotacao cadastro)

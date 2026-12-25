@@ -34,6 +34,8 @@ public sealed class GravacaoDaDevolucao(IAvaliacoesDaConvocacaoRepository avalia
         DevolucaoLiberada liberada, DevolucaoDaAvaliacao devolucao, CancellationToken cancellationToken)
     {
         avaliacoes.AdicionarDevolucao(devolucao);
+        // A devolução sem parecer não muda valor nenhum da avaliação, e o pedido feito antes dela continuaria em dia.
+        avaliacoes.RenovarVersaoDaLinha(liberada.Avaliacao);
         try
         {
             await unidade.SalvarAlteracoesAsync(cancellationToken).ConfigureAwait(false);

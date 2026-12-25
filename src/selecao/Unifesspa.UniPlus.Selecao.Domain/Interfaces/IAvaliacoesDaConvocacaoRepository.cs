@@ -62,4 +62,10 @@ public interface IAvaliacoesDaConvocacaoRepository
     /// avaliação carregada para alterar.
     /// </summary>
     uint ObterVersaoDaLinha(AvaliacaoDaConvocacao avaliacao);
+
+    /// <summary>
+    /// Faz a gravação dar uma versão nova à linha da avaliação, mesmo sem valor mudado, e conferir a que foi lida. Só vale para a
+    /// avaliação carregada para alterar.
+    /// </summary>
+    void RenovarVersaoDaLinha(AvaliacaoDaConvocacao avaliacao);
 }
