@@ -78,6 +78,7 @@ internal sealed class ConferenciaDoEnum
         ConferirTextos(quem, atributo);
         CodigoDePermissao? codigo = ConferirCodigo(quem, atributo.Codigo);
         ConferirEscopo(quem, atributo);
+        ConferirEscopoNaBanca(quem, atributo);
         ConferirNatureza(quem, atributo);
 
         return codigo;
@@ -147,6 +148,19 @@ internal sealed class ConferenciaDoEnum
             .Where(static campo => !CamposDeContexto.NomesConhecidos.Contains(campo)))
         {
             _problemas.Add($"{quem}: o campo de contexto '{campo}' não é verificável pela decisão.");
+        }
+    }
+
+    private void ConferirEscopoNaBanca(string quem, PermissaoAttribute atributo)
+    {
+        if (!Enum.IsDefined(atributo.EscopoNaBanca))
+        {
+            _problemas.Add($"{quem}: o escopo na banca '{atributo.EscopoNaBanca}' não é fase, etapa nem inscrição na etapa.");
+        }
+
+        if (atributo.EscopoNaBanca != EscopoNaBanca.Nenhum && atributo.EscopoContextoObrigatorio is not null)
+        {
+            _problemas.Add($"{quem}: o escopo na banca e a lista de campos de contexto não se declaram juntos.");
         }
     }
 

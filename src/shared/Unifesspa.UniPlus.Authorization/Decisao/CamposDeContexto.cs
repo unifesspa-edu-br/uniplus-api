@@ -6,8 +6,8 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 
 /// <summary>
 /// Vocabulário fechado dos campos de contexto que uma permissão pode exigir
-/// presentes (<c>EscopoContextoObrigatorio</c> do atributo de cada permissão, ADR-0151) e a
-/// verificação de presença de cada um no <see cref="ResourceContext"/>.
+/// presentes (<c>EscopoContextoObrigatorio</c> ou <c>EscopoNaBanca</c> do atributo de cada permissão,
+/// ADR-0151) e a verificação de presença de cada um no <see cref="ResourceContext"/>.
 /// </summary>
 /// <remarks>
 /// O conjunto é o mesmo que o gerador do catálogo aceita — mantê-los alinhados é
@@ -19,6 +19,9 @@ public static class CamposDeContexto
 {
     /// <summary>Campo do contexto que identifica a unidade dona do resource.</summary>
     public const string UnidadeProprietariaId = "unidadeProprietariaId";
+
+    /// <summary>Campo do contexto que identifica o processo seletivo a que o resource pertence.</summary>
+    public const string ProcessoId = "processoId";
 
     /// <summary>Campo do contexto que identifica a fase em que a banca atua.</summary>
     public const string FaseId = "faseId";
@@ -41,7 +44,7 @@ public static class CamposDeContexto
             ["resourceTipo"] = static resource => !string.IsNullOrWhiteSpace(resource.ResourceTipo),
             ["sensibilidade"] = static _ => true,
             [UnidadeProprietariaId] = static resource => resource.UnidadeProprietariaId is not null,
-            ["processoId"] = static resource => resource.ProcessoId is not null,
+            [ProcessoId] = static resource => resource.ProcessoId is not null,
             ["chamadaId"] = static resource => resource.ChamadaId is not null,
             [FaseId] = static resource => resource.Banca is not null,
             [EtapaId] = static resource => resource.Banca?.EtapaId is not null,

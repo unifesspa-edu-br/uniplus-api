@@ -26,7 +26,9 @@ public sealed class ConferenciaDoEnumDePermissoesTests
             "VariosDefeitos.CodigoMalFormado: o código 'Teste:itens' não segue {módulo}:{resource}:{ação} em minúsculas, dígitos e hífen.",
             "VariosDefeitos.NomeRepetido: o nome ' ver ' já é de VariosDefeitos.SemDescricao.",
             "VariosDefeitos.ContextoDesconhecido: o campo de contexto 'campoInexistente' não é verificável pela decisão.",
-            "VariosDefeitos.NaturezaInvalida: a natureza '99' não é dado nem arquivo.");
+            "VariosDefeitos.NaturezaInvalida: a natureza '99' não é dado nem arquivo.",
+            "VariosDefeitos.EscopoNasDuasFormas: o escopo na banca e a lista de campos de contexto não se declaram juntos.",
+            "VariosDefeitos.EscopoNaBancaInexistente: o escopo na banca '99' não é fase, etapa nem inscrição na etapa.");
     }
 
     [Fact(DisplayName = "O enum sem módulo declarado é acusado uma vez, sem acusar o prefixo dos códigos")]
@@ -80,6 +82,14 @@ public sealed class ConferenciaDoEnumDePermissoesTests
         [Permissao("teste:itens:quatro", "Natureza inválida", "d", ClassificacaoDeProtecao.Interno,
             Natureza = (NaturezaDoItem)99)]
         NaturezaInvalida = 9,
+
+        [Permissao("teste:itens:cinco", "Escopo nas duas formas", "d", ClassificacaoDeProtecao.Interno,
+            EscopoNaBanca = EscopoNaBanca.Fase, EscopoContextoObrigatorio = ["processoId"])]
+        EscopoNasDuasFormas = 10,
+
+        [Permissao("teste:itens:seis", "Escopo na banca inexistente", "d", ClassificacaoDeProtecao.Interno,
+            EscopoNaBanca = (EscopoNaBanca)99)]
+        EscopoNaBancaInexistente = 11,
     }
 
     private enum SemModuloDeclarado

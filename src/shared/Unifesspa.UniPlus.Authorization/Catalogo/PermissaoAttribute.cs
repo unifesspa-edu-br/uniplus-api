@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Authorization.Catalogo;
 
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Authorization.Decisao;
 using Unifesspa.UniPlus.Authorization.Enums;
 using Unifesspa.UniPlus.Authorization.Projecao;
 using Unifesspa.UniPlus.Kernel.Domain.Enums;
@@ -17,6 +18,25 @@ using Unifesspa.UniPlus.Kernel.Results;
 [AttributeUsage(AttributeTargets.Field, AllowMultiple = false, Inherited = false)]
 public sealed class PermissaoAttribute : Attribute
 {
+    private static readonly string[] CamposDaFase =
+    [
+        CamposDeContexto.UnidadeProprietariaId,
+        CamposDeContexto.ProcessoId,
+        CamposDeContexto.FaseId,
+        CamposDeContexto.BancaId,
+    ];
+
+    private static readonly string[] CamposDaEtapa =
+    [
+        CamposDeContexto.UnidadeProprietariaId,
+        CamposDeContexto.ProcessoId,
+        CamposDeContexto.FaseId,
+        CamposDeContexto.EtapaId,
+        CamposDeContexto.BancaId,
+    ];
+
+    private static readonly string[] CamposDaInscricaoNaEtapa = [.. CamposDaEtapa, CamposDeContexto.InscricaoId];
+
     /// <summary>Cria a qualificação de uma permissão.</summary>
     /// <param name="codigo">Código <c>{módulo}:{resource}:{ação}</c>.</param>
     /// <param name="nome">Nome legível, em pt-BR.</param>
@@ -58,8 +78,14 @@ public sealed class PermissaoAttribute : Attribute
     /// <summary>A permissão exige dupla aprovação válida.</summary>
     public bool RequerDuplaAprovacao { get; init; }
 
-    /// <summary>Campos do contexto do resource que a permissão exige presentes.</summary>
+    /// <summary>
+    /// Campos do contexto do resource que a permissão exige presentes, listados um a um. Não se declara junto com
+    /// <see cref="EscopoNaBanca"/>.
+    /// </summary>
     public string[]? EscopoContextoObrigatorio { get; init; }
+
+    /// <summary>O conjunto de campos que um ato de banca exige presentes, no lugar da lista escrita um a um.</summary>
+    public EscopoNaBanca EscopoNaBanca { get; init; }
 
     /// <summary>Verificações contextuais adicionais que a decisão orquestra.</summary>
     public string[]? VerificacoesDeContexto { get; init; }
@@ -79,6 +105,14 @@ public sealed class PermissaoAttribute : Attribute
             BaseLegal,
             RequerMfa,
             RequerDuplaAprovacao,
-            EscopoContextoObrigatorio,
+            CamposExigidos(),
             VerificacoesDeContexto);
+
+    private string[]? CamposExigidos() => EscopoNaBanca switch
+    {
+        EscopoNaBanca.Fase => CamposDaFase,
+        EscopoNaBanca.Etapa => CamposDaEtapa,
+        EscopoNaBanca.InscricaoNaEtapa => CamposDaInscricaoNaEtapa,
+        _ => EscopoContextoObrigatorio,
+    };
 }
