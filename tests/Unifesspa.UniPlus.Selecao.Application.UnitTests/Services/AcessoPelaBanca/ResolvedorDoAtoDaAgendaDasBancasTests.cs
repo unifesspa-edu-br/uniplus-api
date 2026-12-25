@@ -31,8 +31,13 @@ public sealed class ResolvedorDoAtoDaAgendaDasBancasTests
     private readonly BancaDaEtapa _banca = BancaQueAvaliaCadastrosDeTeste.Criar();
     private readonly ICadastrosDaBancaReader _cadastros = Substitute.For<ICadastrosDaBancaReader>();
 
-    public ResolvedorDoAtoDaAgendaDasBancasTests() =>
+    private readonly ICadastroDaBancaRepository _encerramentos = Substitute.For<ICadastroDaBancaRepository>();
+
+    public ResolvedorDoAtoDaAgendaDasBancasTests()
+    {
         _cadastros.ListarVersoesDasChamadasAsync(default, default).ReturnsForAnyArgs(Array.Empty<Guid>());
+        _encerramentos.ListarEncerradasAsync(default, default!, default).ReturnsForAnyArgs(new HashSet<Guid>());
+    }
 
     [Fact]
     public async Task ResolverAsync_LugarDaBanca_ResolveSoNoLugarDela()
@@ -64,8 +69,22 @@ public sealed class ResolvedorDoAtoDaAgendaDasBancasTests
 
         (banca.FaseId, banca.EtapaId, banca.BancaId).Should().Be(
             (configuracao.Cronograma.CronogramaFases.Single().Id, configuracao.Avaliacao.Etapas.Single().Id, _banca.Id));
-        (banca.PodeAgendar, banca.PodeAbrirLinks).Should().Be((podeAgendar, consulta));
+        (banca.PodeAgendar, banca.PodeAbrirLinks, banca.Encerrada).Should().Be((podeAgendar, consulta, false));
         banca.Nome.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Fact(DisplayName = "A banca encerrada continua na resposta, sem poder agendar, e os links seguem como estavam")]
+    public async Task ConsultarAsync_BancaEncerrada_NaoPodeAgendar()
+    {
+        Publicar(comForma: true);
+        _encerramentos.ListarEncerradasAsync(_processoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new HashSet<Guid> { _banca.Id });
+        DecisoesDeAcessoDeTeste acesso = new DecisoesDeAcessoDeTeste(
+            "servidora", PermissaoSelecao.SessoesDaBancaConduzir, PermissaoSelecao.SessoesDaBancaConsultar).DesignadaA(_banca.Id);
+
+        BancaComSessoesDto banca = (await ConsultarAsync(acesso.Verificador)).Value!.Single();
+
+        (banca.PodeAgendar, banca.PodeAbrirLinks, banca.Encerrada).Should().Be((false, true, true));
     }
 
     [Theory(DisplayName = "A banca aparece com o nome que a unidade deu a ela e, sem nome, com a citação da configuração")]
@@ -182,7 +201,7 @@ public sealed class ResolvedorDoAtoDaAgendaDasBancasTests
         new("servidora", PermissaoSelecao.SessoesDaBancaAgendar, PermissaoSelecao.BancasIndicar);
 
     private Task<Result<IReadOnlyList<BancaComSessoesDto>>> ConsultarAsync(IVerificadorDeAcesso verificador) =>
-        CapacidadesNaAgendaDasBancas.ConsultarAsync(Resolvedor(), verificador, _processoId, CancellationToken.None);
+        new CapacidadesNaAgendaDasBancas(Resolvedor(), verificador, _encerramentos).ConsultarAsync(_processoId, CancellationToken.None);
 
     private ResolvedorDoAtoDaAgendaDasBancas Resolvedor() =>
         new(new ConfiguracaoVigenteDoProcesso(_processos, _codecs), _cadastros, new RelogioFixo(DivulgacaoDeTeste.DentroDoPeriodo));

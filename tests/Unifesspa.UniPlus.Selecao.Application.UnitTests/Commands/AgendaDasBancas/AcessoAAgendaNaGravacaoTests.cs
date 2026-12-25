@@ -53,6 +53,31 @@ public sealed class AcessoAAgendaNaGravacaoTests
         await ConferirSemGravarAsync(cenario, await PedirAsync(cenario, operacao), (null, AtoDaBancaErrorCodes.DesignacaoMudou));
     }
 
+    [Theory(DisplayName = "A banca encerrada não marca, não altera e não recebe pessoa")]
+    [InlineData(Operacao.Agendar)]
+    [InlineData(Operacao.Alterar)]
+    [InlineData(Operacao.Incluir)]
+    public async Task Handle_BancaEncerrada_Recusa(Operacao operacao)
+    {
+        CenarioDaAgendaDeTeste cenario = new();
+        cenario.EncerrarABanca();
+
+        await ConferirSemGravarAsync(cenario, await PedirAsync(cenario, operacao), (null, CadastroDaBancaErrorCodes.BancaEncerrada));
+    }
+
+    [Fact(DisplayName = "Condução, versão e encerramento: a primeira recusa interrompe as outras")]
+    public async Task Handle_ConducaoVersaoEEncerramento_RecusaUmaDeCadaVezNaOrdem()
+    {
+        CenarioDaAgendaDeTeste cenario = new();
+        cenario.EntrarPor(Conduzir);
+        cenario.EncerrarABanca();
+        cenario.EntrarEmVigorOutraVersao();
+        await ConferirSemGravarAsync(cenario, await PedirAsync(cenario, Operacao.Agendar), (null, AtoDaBancaErrorCodes.ConfiguracaoMudou));
+
+        cenario.Perder(Conduzir);
+        await ConferirSemGravarAsync(cenario, await PedirAsync(cenario, Operacao.Agendar), (null, AtoDaBancaErrorCodes.DesignacaoMudou));
+    }
+
     [Theory(DisplayName = "Quem agenda pela unidade e entrou por estar designado não grava quando a designação termina na espera")]
     [InlineData(Operacao.Agendar)]
     [InlineData(Operacao.Alterar)]

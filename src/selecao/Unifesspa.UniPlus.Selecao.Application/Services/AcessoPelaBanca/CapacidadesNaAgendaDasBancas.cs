@@ -5,37 +5,45 @@ using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 
 /// <summary>Responde, sem registrar acesso, de quais bancas a pessoa pode abrir a agenda e o que ela pode fazer em cada uma.</summary>
-internal static class CapacidadesNaAgendaDasBancas
+public sealed class CapacidadesNaAgendaDasBancas(
+    ResolvedorDoAtoDaAgendaDasBancas resolvedor, IVerificadorDeAcesso verificador, ICadastroDaBancaRepository cadastros)
 {
-    internal static async Task<Result<IReadOnlyList<BancaComSessoesDto>>> ConsultarAsync(
-        ResolvedorDoAtoDaAgendaDasBancas resolvedor, IVerificadorDeAcesso verificador, Guid processoId, CancellationToken cancellationToken)
+    internal async Task<Result<IReadOnlyList<BancaComSessoesDto>>> ConsultarAsync(Guid processoId, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(resolvedor);
         Result<IReadOnlyList<ContextoDaBanca>> contextos = await resolvedor.ContextosAsync(processoId, cancellationToken).ConfigureAwait(false);
         if (contextos.IsFailure) return Result<IReadOnlyList<BancaComSessoesDto>>.Failure(contextos.Error!);
         List<BancaComSessoesDto> bancas = [];
         foreach (ContextoDaBanca contexto in contextos.Value!)
         {
-            Result<BancaComSessoesDto> banca = await NaBancaAsync(verificador, processoId, contexto, cancellationToken).ConfigureAwait(false);
+            Result<BancaComSessoesDto> banca = await NaBancaAsync(processoId, contexto, cancellationToken).ConfigureAwait(false);
             if (banca.IsFailure) return Result<IReadOnlyList<BancaComSessoesDto>>.Failure(banca.Error!);
             if (banca.Value is { PodeAgendar: true } or { PodeAbrirLinks: true }) bancas.Add(banca.Value!);
         }
 
-        return Result<IReadOnlyList<BancaComSessoesDto>>.Success(bancas);
+        return Result<IReadOnlyList<BancaComSessoesDto>>.Success(await MarcarEncerradasAsync(processoId, bancas, cancellationToken).ConfigureAwait(false));
     }
 
-    private static async Task<Result<BancaComSessoesDto>> NaBancaAsync(
-        IVerificadorDeAcesso verificador, Guid processoId, ContextoDaBanca contexto, CancellationToken cancellationToken)
+    /// <summary>A banca encerrada continua na resposta, para as sessões dela serem consultadas, sem poder agendar.</summary>
+    private async Task<IReadOnlyList<BancaComSessoesDto>> MarcarEncerradasAsync(
+        Guid processoId, IReadOnlyList<BancaComSessoesDto> bancas, CancellationToken cancellationToken)
+    {
+        IReadOnlySet<Guid> encerradas = await cadastros
+            .ListarEncerradasAsync(processoId, [.. bancas.Select(static banca => banca.BancaId)], cancellationToken).ConfigureAwait(false);
+        return [.. bancas.Select(banca => encerradas.Contains(banca.BancaId) ? banca with { PodeAgendar = false, Encerrada = true } : banca)];
+    }
+
+    private async Task<Result<BancaComSessoesDto>> NaBancaAsync(Guid processoId, ContextoDaBanca contexto, CancellationToken cancellationToken)
     {
         Result<bool> abrirLinks = await AlgumaPermiteAsync(
-            verificador, processoId, contexto.Ato, [PermissaoSelecao.SessoesDaBancaConsultar], cancellationToken).ConfigureAwait(false);
+            processoId, contexto.Ato, [PermissaoSelecao.SessoesDaBancaConsultar], cancellationToken).ConfigureAwait(false);
         if (abrirLinks.IsFailure) return Result<BancaComSessoesDto>.Failure(abrirLinks.Error!);
-        Result<bool> agendar = await PodeAgendarAsync(verificador, processoId, contexto.Ato, cancellationToken).ConfigureAwait(false);
+        Result<bool> agendar = await PodeAgendarAsync(processoId, contexto.Ato, cancellationToken).ConfigureAwait(false);
         return agendar.IsSuccess
             ? Result<BancaComSessoesDto>.Success(new(contexto.Ato.Vinculos.FaseId, contexto.Ato.Vinculos.EtapaId!.Value, contexto.Ato.Vinculos.BancaId,
-                contexto.Nome, agendar.Value, abrirLinks.Value))
+                contexto.Nome, agendar.Value, abrirLinks.Value, Encerrada: false))
             : Result<BancaComSessoesDto>.Failure(agendar.Error!);
     }
 
@@ -43,14 +51,13 @@ internal static class CapacidadesNaAgendaDasBancas
     /// Conduzir a banca deixa marcar. Agendar pela unidade só deixa quando a pessoa também está designada à banca ou indica a banca das pessoas
     /// convocadas, a mesma regra das rotas da agenda.
     /// </summary>
-    private static async Task<Result<bool>> PodeAgendarAsync(
-        IVerificadorDeAcesso verificador, Guid processoId, AtoAutorizadoDaBanca ato, CancellationToken cancellationToken)
+    private async Task<Result<bool>> PodeAgendarAsync(Guid processoId, AtoAutorizadoDaBanca ato, CancellationToken cancellationToken)
     {
         Result<bool> conduzir = await AlgumaPermiteAsync(
-            verificador, processoId, ato, [PermissaoSelecao.SessoesDaBancaConduzir], cancellationToken).ConfigureAwait(false);
+            processoId, ato, [PermissaoSelecao.SessoesDaBancaConduzir], cancellationToken).ConfigureAwait(false);
         if (conduzir.IsFailure || conduzir.Value) return conduzir;
         Result<bool> pelaUnidade = await AlgumaPermiteAsync(
-            verificador, processoId, ato, [PermissaoSelecao.SessoesDaBancaAgendar], cancellationToken).ConfigureAwait(false);
+            processoId, ato, [PermissaoSelecao.SessoesDaBancaAgendar], cancellationToken).ConfigureAwait(false);
         if (pelaUnidade.IsFailure || !pelaUnidade.Value) return pelaUnidade;
         foreach ((PermissionRequirement permissao, Result<ResourceContext> recurso) in AcessoAAgendaDasBancas.DesignadaOuIndica(ato, processoId))
         {
@@ -63,8 +70,8 @@ internal static class CapacidadesNaAgendaDasBancas
     }
 
     /// <summary>Se alguma das permissões permite; a identidade incompleta recusa a consulta.</summary>
-    private static async Task<Result<bool>> AlgumaPermiteAsync(IVerificadorDeAcesso verificador, Guid processoId, AtoAutorizadoDaBanca ato,
-        IReadOnlyList<PermissaoSelecao> permissoes, CancellationToken cancellationToken)
+    private async Task<Result<bool>> AlgumaPermiteAsync(
+        Guid processoId, AtoAutorizadoDaBanca ato, IReadOnlyList<PermissaoSelecao> permissoes, CancellationToken cancellationToken)
     {
         ResultadoDoAcesso acesso = await ExigenciaDeAlgumaAlternativa.PodeAsync(verificador, processoId,
             [.. permissoes.Select(permissao => new AlternativaDeAcesso(ato, permissao))], cancellationToken).ConfigureAwait(false);

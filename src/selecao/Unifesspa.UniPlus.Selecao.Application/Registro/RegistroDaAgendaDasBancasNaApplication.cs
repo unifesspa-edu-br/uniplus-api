@@ -24,6 +24,7 @@ internal static class RegistroDaAgendaDasBancasNaApplication
     private static void AddConsultaDaAgenda(IServiceCollection services)
     {
         services.AddScoped<ResolvedorDoAtoDaAgendaDasBancas>();
+        services.AddScoped<CapacidadesNaAgendaDasBancas>();
         services.AddScoped<NomesNaAgenda>();
         services.AddScoped<ListagemDasSessoes>();
         services.AddScoped<ResumoDasSessoes>();

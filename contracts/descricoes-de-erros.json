@@ -17332,7 +17332,7 @@
       "codigo": "uniplus.selecao.cadastro_de_bancas.banca_encerrada",
       "requisitos": [],
       "oQueAconteceu": [
-        "A banca já foi encerrada. O cadastro e a composição dela não mudam mais, e ela não devolve cadastros para nova análise. O registro da banca permanece."
+        "A banca já foi encerrada. O cadastro e a composição dela não mudam mais, e ela não devolve cadastros para nova análise. Também não se marcam nem se alteram sessões dela, nem se incluem pessoas em sessão. O registro da banca e as sessões já marcadas continuam disponíveis para consulta."
       ],
       "comoResolver": [
         "Se a análise precisa de mais uma banca, cadastre outra."
@@ -17344,7 +17344,10 @@
         "Ao confirmar a composição da banca",
         "Ao revogar uma designação da banca",
         "Ao registrar uma substituição na banca ou antecipar o fim dela",
-        "Ao devolver um cadastro para nova análise"
+        "Ao devolver um cadastro para nova análise",
+        "Marcação de sessão da banca",
+        "Alteração de sessão da banca",
+        "Inclusão de pessoas em sessão da banca"
       ]
     },
     {

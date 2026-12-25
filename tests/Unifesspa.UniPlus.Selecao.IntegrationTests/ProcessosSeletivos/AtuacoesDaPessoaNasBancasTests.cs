@@ -2,7 +2,10 @@ namespace Unifesspa.UniPlus.Selecao.IntegrationTests.ProcessosSeletivos;
 
 using AwesomeAssertions;
 
+using Microsoft.EntityFrameworkCore;
+
 using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -90,5 +93,31 @@ public sealed class AtuacoesDaPessoaNasBancasTests(ProcessoSeletivoDbFixture fix
             CenarioDeDesignacaoParaAutorizacao.Presidente, Periodo, CancellationToken.None);
 
         atuacoes.Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "A banca encerrada não prende o horário de quem atua em outra")]
+    public async Task Consultas_OutraBancaEncerrada_NaoDevolvemAtuacao()
+    {
+        await using CenarioDeDesignacaoParaAutorizacao cenario = await CenarioDeDesignacaoParaAutorizacao.CriarAsync(fixture);
+        VinculosDaBanca outra = await cenario.DesignarNaEtapaAsync();
+        await EncerrarAsync(cenario, outra);
+        AtuacoesDaPessoaNasBancas leitor = new(cenario.Contexto);
+
+        IReadOnlyList<AtuacaoDaPessoaEmBanca> atuacoes = await leitor.ObterEmOutrasBancasAsync(cenario.ProcessoId, cenario.Banca.BancaId,
+            CenarioDeDesignacaoParaAutorizacao.Presidente, Periodo, CancellationToken.None);
+        IReadOnlyList<AtuacaoDeTitularEmBanca> titulares = await leitor.ObterTitularesEmOutrasBancasAsync(cenario.ProcessoId, cenario.Banca.BancaId,
+            [CenarioDeDesignacaoParaAutorizacao.Presidente], CancellationToken.None);
+
+        atuacoes.Should().BeEmpty();
+        titulares.Should().BeEmpty();
+    }
+
+    private static async Task EncerrarAsync(CenarioDeDesignacaoParaAutorizacao cenario, VinculosDaBanca banca)
+    {
+        IdentidadeDaBanca identidade = await cenario.Contexto.Set<IdentidadeDaBanca>().SingleAsync(gravada => gravada.Id == banca.BancaId);
+        CadastroDaBanca cadastro = CadastroDaBanca.AbrirParaDeclarada(identidade);
+        cadastro.Encerrar(new PessoaDaBanca("emissor", "quem-encerrou"), Inicio).IsSuccess.Should().BeTrue();
+        cenario.Contexto.Add(cadastro);
+        await cenario.Contexto.SaveChangesAsync();
     }
 }
