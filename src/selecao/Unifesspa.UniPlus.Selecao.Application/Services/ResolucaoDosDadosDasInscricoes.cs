@@ -42,9 +42,9 @@ internal sealed record PedidoDeDadosDasInscricoes(
 
 /// <summary>
 /// Resolve, em memória, os dados que as regras de uma versão citam sobre as inscrições enviadas. Lê a versão que as inscrições
-/// fixaram uma vez só, resolve o contexto por opções de curso e lê as respostas das inscrições da versão juntas, em partes, só
-/// as de que os dados dependem. Não grava: o dado calculado que a inscrição ainda não tem volta para quem efetiva o ato
-/// gravá-lo (ADR-0181).
+/// fixaram uma vez só, resolve o contexto uma vez para as inscrições cujos cursos têm as mesmas modalidades e lê as respostas das
+/// inscrições da versão juntas, em partes, só as de que os dados dependem. Não grava: o dado calculado que a inscrição ainda não
+/// tem volta para quem efetiva o ato gravá-lo (ADR-0181).
 /// </summary>
 public sealed class ResolucaoDosDadosDasInscricoes(
     ContextoDaVersaoFixadaResolver contextos, ILeitorDasRespostasDasInscricoes leitor,
@@ -74,13 +74,19 @@ public sealed class ResolucaoDosDadosDasInscricoes(
             return;
         }
         List<InscricaoALer> aLer = [];
-        foreach (InscricaoNaVersaoFixada[] dasOpcoes in daVersao.GroupBy(static inscricao => (inscricao.OfertaCursoId, inscricao.OfertaCursoSegundaOpcaoId)).Select(static grupo => grupo.ToArray()))
+        foreach (InscricaoNaVersaoFixada[] comAsMesmas in PelasModalidadesDosCursos(versao.Value!.Configuracao, daVersao))
         {
-            Result<CitadosComDatas> citados = await CitadosAsync(emCurso, versao.Value!, dasOpcoes[0], cancellationToken).ConfigureAwait(false);
-            if (citados.IsFailure) emCurso.Recusar(dasOpcoes, citados.Error!);
-            else aLer.AddRange(dasOpcoes.Select(inscricao => new InscricaoALer(inscricao, citados.Value!)));
+            Result<CitadosComDatas> citados = await CitadosAsync(emCurso, versao.Value!, comAsMesmas[0], cancellationToken).ConfigureAwait(false);
+            if (citados.IsFailure) emCurso.Recusar(comAsMesmas, citados.Error!);
+            else aLer.AddRange(comAsMesmas.Select(inscricao => new InscricaoALer(inscricao, citados.Value!)));
         }
         await LerEResolverAsync(emCurso, aLer, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static IEnumerable<InscricaoNaVersaoFixada[]> PelasModalidadesDosCursos(ConfiguracaoPublicada configuracao, IEnumerable<InscricaoNaVersaoFixada> daVersao)
+    {
+        OfertasComAsMesmasModalidades ofertas = new(configuracao);
+        return daVersao.GroupBy(ofertas.ModalidadesDe).Select(static grupo => grupo.ToArray());
     }
 
     private static async Task<Result<CitadosComDatas>> CitadosAsync(
@@ -112,7 +118,7 @@ public sealed class ResolucaoDosDadosDasInscricoes(
         porId.TryGetValue(id, out RespostasLidas? lida) ? lida
             : throw new InvalidOperationException($"As respostas da inscrição enviada {id} não foram lidas.");
 
-    /// <summary>Os dados citados avaliados na versão para as mesmas opções de curso, com as datas de referência que valem para ela.</summary>
+    /// <summary>Os dados citados avaliados na versão para os cursos com as mesmas modalidades, com as datas de referência que valem para ela.</summary>
     private sealed class CitadosComDatas(DadosCitadosNaVersaoFixada dados, IReadOnlyList<DatasDeReferenciaDosDados.DataDoDado> datas)
     {
         internal DadosCitadosNaVersaoFixada Dados => dados;
