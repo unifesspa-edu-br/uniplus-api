@@ -10,7 +10,6 @@ internal sealed record EnvioEmConferencia(PreenchimentoAbertoDaConvocacao Aberto
     public RespostasEmPreenchimento ParaAvaliar(ArquivosDaInscricao arquivos) =>
         RespostasEmPreenchimento.DoCorpo(Aberto.Preenchimento.Conteudo.Preenchimento, Respostas.Recebido, Aberto.Contexto.Admitidas) with
         {
-            Envio = Aberto.Envio,
             Concluido = true,
             Apresentacoes = arquivos.ApresentacoesVerificadas(),
         };

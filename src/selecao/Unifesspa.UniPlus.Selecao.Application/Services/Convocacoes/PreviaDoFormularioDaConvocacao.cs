@@ -43,24 +43,24 @@ public sealed class PreviaDoFormularioDaConvocacao(
         Result<ArquivosLidosDaConvocacao> lidos = await arquivosDoFormulario.CarregarAsync(pedido, cancellationToken).ConfigureAwait(false);
         return lidos.IsFailure
             ? Result<DocumentosDaInscricaoDto>.ValidationFailure(lidos.Errors)
-            : await AvaliarComArquivosAsync(pedido, lidos.Value!.Arquivos, respostas, grupos, cancellationToken).ConfigureAwait(false);
+            : await AvaliarComArquivosAsync(pedido, lidos.Value!, respostas, grupos, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<DocumentosDaInscricaoDto>> AvaliarComArquivosAsync(
-        FormularioDeUmaConvocacao pedido, ArquivosDaInscricao arquivos, Dictionary<string, JsonElement> respostas,
+        FormularioDeUmaConvocacao pedido, ArquivosLidosDaConvocacao lidos, Dictionary<string, JsonElement> respostas,
         Dictionary<string, IReadOnlyList<OcorrenciaRespondida>> grupos, CancellationToken cancellationToken)
     {
         PreenchimentoDoCandidato guardado = await preenchimentos.ObterConteudoAsync(pedido.Inscricao.Id,
             [pedido.Pedido.Formulario.Codigo.Valor], pedido.Convocacao.Convocacao.Id, cancellationToken).ConfigureAwait(false);
         RespostasEmPreenchimento naTela = RespostasEmPreenchimento.NaTela(guardado, respostas, grupos) with
         {
-            Apresentacoes = arquivos.ApresentacoesVerificadas(),
+            Apresentacoes = lidos.Arquivos.ApresentacoesVerificadas(),
         };
         Result<AvaliacaoDaConvocacao> avaliacao = await avaliacaoDoFormulario.AvaliarAsync(
-            pedido, naTela, cancellationToken).ConfigureAwait(false);
+            pedido, naTela, lidos.Envio, cancellationToken).ConfigureAwait(false);
         return avaliacao.IsFailure
             ? Result<DocumentosDaInscricaoDto>.Failure(avaliacao.Error!)
-            : DocumentosDaConvocacao.Projetar(pedido, avaliacao.Value!, acervo, arquivos);
+            : DocumentosDaConvocacao.Projetar(pedido, avaliacao.Value!, acervo, lidos.Arquivos);
     }
 
     private static (Dictionary<string, IReadOnlyList<OcorrenciaRespondida>>, List<FieldError>) LerGrupos(AvaliacaoDaConvocacaoRequest recebido) =>

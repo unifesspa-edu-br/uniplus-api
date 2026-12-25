@@ -35,10 +35,14 @@ internal sealed class VersaoComTituloDeEleitor
     /// <summary>O dia em que se conta a maioridade de quem é da família, depois do envio do formulário.</summary>
     internal static readonly DateOnly DiaDaMaioridade = new(2027, 1, 29);
 
+    private readonly RestricaoValor[] _limitesDoNascimento;
+
     private static readonly string[] BaixaRenda = ["LB_EP", "LB_PCD", "LB_PPI", "LB_Q"];
 
-    internal VersaoComTituloDeEleitor()
+    /// <param name="limitesDoNascimento">O que se aceita no nascimento de quem é da família; sem nada, qualquer data.</param>
+    internal VersaoComTituloDeEleitor(params RestricaoValor[] limitesDoNascimento)
     {
+        _limitesDoNascimento = limitesDoNascimento;
         EnvelopeReidratado simples = FormularioDaInscricaoDeTeste.EnvelopeCom(
             new FormularioDaInscricaoDeTeste(FormularioDeTeste.CodigoDaInscricao, Obrigatorio: true, [Nacionalidade], []));
         FaseCronograma[] fases = [.. simples.Configuracao.Cronograma.CronogramaFases, FaseDaHabilitacao()];
@@ -81,10 +85,10 @@ internal sealed class VersaoComTituloDeEleitor
         RegraDeComprovacao.CriarRegraDeDocumento(DoMembro, 1, grupoDoFormularioParaRepeticao: Familia).Value!,
     ]);
 
-    private static GrupoColetado GrupoDaFamilia(FormularioProcesso habilitacao) => GrupoColetadoDeTeste.Agrupando(Familia, 0)
+    private GrupoColetado GrupoDaFamilia(FormularioProcesso habilitacao) => GrupoColetadoDeTeste.Agrupando(Familia, 0)
         .NaSecao(FormularioDeTeste.Secao).ComOcorrencias(1, null).IncluindoOCandidato().ComObrigatoriedade(Obrigatoriedade.Sempre)
         .ComCampos(
-            Campo(IdadeDoMembro.Nascimento, 0, TipoDeCampo.Data).Construir(),
+            Campo(IdadeDoMembro.Nascimento, 0, TipoDeCampo.Data).ComRestricoes(_limitesDoNascimento).Construir(),
             Campo(Parentesco, 1, TipoDeCampo.Texto).ComFormato("LIVRE").Construir())
         .NoFormulario(habilitacao).Construir();
 

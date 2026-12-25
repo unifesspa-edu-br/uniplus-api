@@ -83,7 +83,7 @@ public sealed class ConferenciaDoRascunhoDaConvocacao(
         RespostasEmPreenchimento emPreenchimento = RespostasEmPreenchimento.DoCorpo(
             rascunho.Preenchimento.Conteudo.Preenchimento, corpo, rascunho.Contexto.Admitidas);
         return avaliacaoDoFormulario.AvaliarAsync(
-            rascunho.Contexto, rascunho.Pedido, emPreenchimento with { Envio = rascunho.Envio }, cancellationToken);
+            rascunho.Contexto, rascunho.Pedido, emPreenchimento, rascunho.Envio, cancellationToken);
     }
 
     // Só o endereço que ninguém recusou se confere no Geo. Com o Geo fora do ar, a conferência fica para o envio.
