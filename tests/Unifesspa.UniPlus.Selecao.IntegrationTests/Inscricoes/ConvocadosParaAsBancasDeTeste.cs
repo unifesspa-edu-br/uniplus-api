@@ -117,6 +117,17 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
         return incluida.Id;
     });
 
+    /// <summary>Retifica o edital e passa as bancas da análise a outra unidade. As chamadas já publicadas seguem a versão anterior.</summary>
+    internal Task<int> RetificarAUnidadeDasBancasAsync(UnidadeResponsavelSnapshot unidade) => NoBancoAsync(async db =>
+    {
+        ProcessoSeletivo retificado = (await ProcessoSeletivoRepositoryDeTeste.Criar(db).ObterComConfiguracaoAsync(processo.Id))!;
+        retificado.Etapas.Single(etapa => etapa.Bancas.Any(banca => banca.Id == Bancas[0])).DefinirUnidadeDasBancas(unidade);
+        int gravadas = await db.SaveChangesAsync();
+        await PublicacaoDoProcessoDeTeste.GravarRetificacaoVigenteAPartirDeAsync(db, processo.Id, retificado,
+            PublicacaoDoProcessoDeTeste.DadosDoEdital(), InicioDoEnvio, DadosCalculadosComAModalidadeDaConvocacao);
+        return gravadas;
+    });
+
     private async Task GravarBancaAsync(UniPlusDbContext db, ProcessoSeletivo retificado, BancaDaEtapa incluida)
     {
         // O banco confere, no fim da transação, se a banca e a declaração dela na etapa foram gravadas juntas.

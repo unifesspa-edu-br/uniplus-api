@@ -96,6 +96,23 @@ public sealed class IndicacaoDaBancaNasChamadasNoHostTests(CascadingFixture fixt
         hetero.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
 
+    [Fact(DisplayName = "A unidade que cuida da banca na versão vigente vê e indica as pessoas de todas as chamadas")]
+    public async Task ListarEIndicar_UnidadeDaVersaoVigente_AlcancaTodasAsChamadas()
+    {
+        ConvocadosParaAsBancasDeTeste convocados = await PrepararAsync(
+            nameof(ListarEIndicar_UnidadeDaVersaoVigente_AlcancaTodasAsChamadas), UnidadesDeTeste.Ceps.OrigemId);
+        EnvioAConferir anterior = (await convocados.ConvocarAsync(1)).Single();
+        await convocados.RetificarAUnidadeDasBancasAsync(UnidadesDeTeste.Ceps);
+        EnvioAConferir seguinte = (await convocados.ConvocarAsync(1)).Single();
+
+        using HttpResponseMessage lista = await ConsultarAsync(convocados, seguinte, convocados.Bancas[0]);
+        using HttpResponseMessage indicacao = await IndicarAsync(
+            await convocados.RotaDaChamadaAsync(anterior.ConvocacaoId), convocados.Bancas[0], convocados.Bancas[0], anterior);
+
+        (await ConvocacoesAsync(lista)).Should().BeEquivalentTo([anterior.ConvocacaoId, seguinte.ConvocacaoId]);
+        indicacao.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
     [Fact(DisplayName = "O perfil da indicação, sem a consulta de chamadas, lista e indica")]
     public async Task ListarEIndicar_ComOPerfil_SemConsultarChamadas()
     {
