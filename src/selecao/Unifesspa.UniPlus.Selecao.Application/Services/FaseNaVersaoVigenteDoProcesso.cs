@@ -6,6 +6,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.CadastroDeReserva;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Formularios;
+using Unifesspa.UniPlus.Selecao.Domain.Services;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 
 internal sealed class FaseNaVersaoVigenteDoProcesso(
@@ -27,8 +28,13 @@ internal sealed class FaseNaVersaoVigenteDoProcesso(
         (ConfiguracaoVigente vigente, FaseCronograma fase) = lida.Value;
         return Result<FaseNaVersaoVigente>.Success(new FaseNaVersaoVigente(
             fase.Chave, fase.OrganizadaEmChamadas, vigente.VersaoConfiguracaoId, Ofertas(vigente.Configuracao.Vagas),
-            vigente.Configuracao.Vagas.Fada?.DadoElegibilidadeCodigo));
+            vigente.Configuracao.Vagas.Fada?.DadoElegibilidadeCodigo, DependeDoVinculo(vigente.Configuracao, faseId)));
     }
+
+    private static bool DependeDoVinculo(ConfiguracaoPublicada configuracao, Guid faseId) =>
+        ExigenciasDoVinculoAtivo.FormulariosQueCitam(
+            configuracao.Exigencias.DocumentosExigidos,
+            configuracao.Coleta.ObrigatoriosDaFase(faseId).Select(static formulario => formulario.Codigo)).Count > 0;
 
     public async Task<Result<IReadOnlyList<FormularioSemPrazoDeEnvio>>> FormulariosSemPrazoDeEnvioAsync(
         Guid processoSeletivoId,
