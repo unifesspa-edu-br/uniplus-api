@@ -146,7 +146,6 @@ public sealed class SegundaInstanciaNaoDecideAPrimeiraTests
         QuemJulgaORecurso.AvaliadorasQueJulgam([item]).Should().ContainSingle().Which.Tipo.Codigo.Should().Be(TipoDeBanca.HomologacaoDasInscricoes);
         grupos.Select(static grupo => grupo.Tipo).Should().BeEquivalentTo([TipoDeBanca.HomologacaoDasInscricoes, TipoDeBanca.AnaliseDeRecursosDeSegundaInstancia]);
         grupos.Should().OnlyContain(static grupo => grupo.Posicoes.Count == 1 && grupo.AtendeTodosOsCandidatos);
-        ConferenciaDasBancas.ConferirMinimoDeBancasPorTipo(cenario.Cronograma, cenario.Etapas).Should().BeEmpty();
         SemBanca(cenario).Should().BeEmpty();
     }
 

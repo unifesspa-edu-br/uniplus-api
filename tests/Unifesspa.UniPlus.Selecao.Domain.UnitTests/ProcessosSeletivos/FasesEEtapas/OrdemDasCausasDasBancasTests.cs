@@ -23,8 +23,8 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 
 using Xunit;
 
+using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.ApoioDasCompetenciasDasBancas;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.ApoioDaSegundaInstancia;
-using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.ApoioDoMinimoDeBancas;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.CenarioDeProcesso;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.DeclaracoesAdotadasDeTeste;
 using static Unifesspa.UniPlus.Selecao.Domain.UnitTests.ProcessosSeletivos.FasesEEtapas.RecursosParaQuemJulga;
@@ -49,7 +49,6 @@ public sealed class OrdemDasCausasDasBancasTests
         "Banca.EtapaComBancaDaSegundaInstanciaSemRecursoParaJulgar",
         "Banca.FaseComMaisDeUmaBancaDaSegundaInstancia",
         "Banca.EtapaComMaisDeUmaBancaDaSegundaInstancia",
-        "Banca.TipoExigeMaisDeUmaBanca",
         "ProcessoSeletivo.HomologacaoDasInscricoesSemBanca",
         "ProcessoSeletivo.NotaDoEnemSemBancaDeImportacao",
         "ProcessoSeletivo.BancaDaConsultaDoInepAmbigua",
@@ -67,7 +66,6 @@ public sealed class OrdemDasCausasDasBancasTests
         "cronograma_instancia_superior_com_banca_da_segunda_instancia",
         "cronograma_banca_da_segunda_instancia_com_recurso_para_julgar",
         "cronograma_uma_banca_da_segunda_instancia_por_fase_ou_etapa",
-        "cronograma_tipo_de_banca_com_o_minimo_de_bancas",
         "cronograma_homologacao_das_inscricoes_com_banca",
         "cronograma_banca_da_consulta_ao_inep_definida",
         "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
@@ -91,7 +89,7 @@ public sealed class OrdemDasCausasDasBancasTests
     private static ModeloDeEtapa DaRegraLida(ModeloDeEtapa etapa, ReferenciaRegra? regra = null) =>
         etapa with { Forma = FormaDeAvaliacao.Humana, RegraConsolidacao = regra ?? RegraLida, Passo = 0.5m };
 
-    // O tipo que exige duas ou mais bancas e avalia a nota da etapa, para que a banca sozinha seja recusada e conte no mínimo de integrantes.
+    // O tipo marcado com duas ou mais bancas que avalia a nota da etapa: a banca sozinha não é recusada por isso, e conta no mínimo de integrantes.
     private static TipoDeBancaCopiado QueExigeDuasOuMais() => AvaliadoraComMarcas(TipoDeBanca.Entrevista, true, false, TipoMotivoDeDecisao.NotaDaEtapa);
 
     private static ConfiguracaoDeclarada Montar(ModeloDeFase[] fases, ModeloDeEtapa[] etapas, ConfiguracaoDeclarada raiz) =>
@@ -123,19 +121,19 @@ public sealed class OrdemDasCausasDasBancasTests
             new ModeloDeEtapa("Enem com bancas").DoEnem() with { FaseCodigo = Avaliacao, Bancas = [primeira, segunda] }];
     }
 
-    // A instância superior não admitida, o tipo que exige duas ou mais bancas com os integrantes abaixo do mínimo, e a regra de
+    // A instância superior não admitida, a banca com os integrantes abaixo do mínimo, e a regra de
     // consolidação que o catálogo não confirmou. A etapa da instância superior não admitida não recebe nenhuma das causas da banca
     // de 2ª instância.
     private static ModeloDeEtapa[] EtapasComDefeitos()
     {
         ModeloDeEtapa instanciaSuperiorNaoAdmitida = EtapaComRecurso(
             "Prova", Avaliacao, [Procedimento(TipoMotivoDeDecisao.Heteroidentificacao)], true, NaEtapa(Avaliadora(TipoDeBanca.Heteroidentificacao, true, TipoMotivoDeDecisao.Heteroidentificacao)));
-        ModeloDeEtapa minimoDeBancasEDeIntegrantes = DaRegraLida(EtapaComRecurso(
+        ModeloDeEtapa integrantesAbaixoDoMinimo = DaRegraLida(EtapaComRecurso(
             "Redação", Avaliacao, DaNota, false, BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, QueExigeDuasOuMais(), BancasDeTeste.Regra(integrantes: 2, quorum: 2))));
         ModeloDeEtapa regraNaoResolvida = DaRegraLida(
             EtapaComRecurso("Entrevista", Avaliacao, DaNota, false, NaEtapa(Avaliadora(TipoDeBanca.Entrevista, false, TipoMotivoDeDecisao.NotaDaEtapa))), RegraForaDoCatalogo);
 
-        return [instanciaSuperiorNaoAdmitida, minimoDeBancasEDeIntegrantes, regraNaoResolvida];
+        return [instanciaSuperiorNaoAdmitida, integrantesAbaixoDoMinimo, regraNaoResolvida];
     }
 
     // A banca de 2ª instância numa etapa sem recurso que admita instância superior, e o recurso que admite instância superior em
@@ -172,7 +170,7 @@ public sealed class OrdemDasCausasDasBancasTests
     private static (string[] Todos, string[] Vermelhos) ItensDe(ConfiguracaoDeclarada configuracao)
     {
         ContextoDaConferencia contexto = ContextoDaConferencia.De(configuracao, CadastrosDeTeste.Com(corretores: TresCorretores));
-        IReadOnlyList<ItemConformidade> itens = ConferenciaDasBancas.Itens(configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas, TresCorretores, configuracao.Cronograma.ConferenciasDasBancas, configuracao.Avaliacao.ConferenciasDasBancas);
+        IReadOnlyList<ItemConformidade> itens = ConferenciaDasBancas.Itens(configuracao.Identidade.OrigemCandidatos, contexto.Cronograma, contexto.Etapas, TresCorretores);
 
         return ([.. itens.Select(static item => item.Codigo)], [.. itens.Where(static item => !item.Ok).Select(static item => item.Codigo)]);
     }
@@ -194,13 +192,12 @@ public sealed class OrdemDasCausasDasBancasTests
         daEtapa.Should().Equal(("Banca.TipoNaoAdmiteInstanciaSuperior", "etapas[0].recursos[0].admiteInstanciaSuperior"));
     }
 
-    [Fact(DisplayName = "Na inscrição própria com a nota do ENEM, o tipo, a falta da banca de importação e a regra de deliberação recusam")]
-    public void InscricaoPropria_ComNotaDoEnem_TipoFaltaDaBancaDeImportacaoERegraRecusam()
+    [Fact(DisplayName = "Na inscrição própria com a nota do ENEM, a falta da banca de importação e a regra de deliberação recusam, e a banca única do tipo não")]
+    public void InscricaoPropria_ComNotaDoEnem_FaltaDaBancaDeImportacaoERegraRecusam()
     {
         (string Codigo, string? Campo)[] causas = CausasDasBancasDe(InscricaoPropriaComANotaDoEnem());
 
         causas.Should().Equal(
-            ("Banca.TipoExigeMaisDeUmaBanca", "fases[0].bancasRequeridas[0]"),
             ("ProcessoSeletivo.NotaDoEnemSemBancaDeImportacao", "etapas[0].bancas"),
             ("Banca.RegraDeDeliberacaoObrigatoria", "etapas[1].bancas[0]"));
     }
@@ -226,7 +223,6 @@ public sealed class OrdemDasCausasDasBancasTests
         ("Banca.EtapaComBancaDaSegundaInstanciaSemRecursoParaJulgar", "etapas[3].bancas[0]"),
         ("Banca.FaseComMaisDeUmaBancaDaSegundaInstancia", "fases[3].bancasRequeridas[2]"),
         ("Banca.EtapaComMaisDeUmaBancaDaSegundaInstancia", "etapas[5].bancas[2]"),
-        ("Banca.TipoExigeMaisDeUmaBanca", "etapas[1].bancas[0]"),
         ("ProcessoSeletivo.HomologacaoDasInscricoesSemBanca", "fases[2].bancasRequeridas"),
         ("ProcessoSeletivo.NotaDoEnemSemBancaDeImportacao", "etapas[6].bancas"),
         ("ProcessoSeletivo.BancaDaConsultaDoInepAmbigua", "etapas[7].bancas"),
@@ -243,7 +239,6 @@ public sealed class OrdemDasCausasDasBancasTests
         "cronograma_instancia_superior_com_banca_da_segunda_instancia",
         "cronograma_banca_da_segunda_instancia_com_recurso_para_julgar",
         "cronograma_uma_banca_da_segunda_instancia_por_fase_ou_etapa",
-        "cronograma_tipo_de_banca_com_o_minimo_de_bancas",
         "cronograma_homologacao_das_inscricoes_com_banca",
         "cronograma_banca_da_consulta_ao_inep_definida",
         "cronograma_importacao_externa_com_banca_de_importacao_de_candidatos",
@@ -253,7 +248,6 @@ public sealed class OrdemDasCausasDasBancasTests
 
     private static readonly string[] VermelhosDaInscricaoPropria =
     [
-        "cronograma_tipo_de_banca_com_o_minimo_de_bancas",
         "cronograma_banca_da_consulta_ao_inep_definida",
         "cronograma_banca_com_regra_de_deliberacao",
     ];

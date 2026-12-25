@@ -43,7 +43,7 @@ public sealed class RecusasIndependentesDaBancaAoCongelarTests
     ]).Value!;
 
     [Fact]
-    public async Task OpcaoRemovidaEMinimoDeBancas_AcumulamNaPublicacao()
+    public async Task OpcaoRemovidaEBancaUnicaDeTipoMarcadoComDuas_RecusaSomenteAOpcao()
     {
         ProcessoSeletivo processo = Processo(exigeDuas: true);
         EtapaProcesso etapa = FalhaDeLeituraERecusasEstruturaisTests.AcrescentarEtapa(processo);
@@ -52,9 +52,7 @@ public sealed class RecusasIndependentesDaBancaAoCongelarTests
         DeclararModalidadeNasBancas(processo, servicos);
         (Result resultado, _) = await servicos.PublicarAsync(processo.Id);
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
-            ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"),
-            ("/cronograma/fases/0/bancasRequeridas/0", "Banca.TipoExigeMaisDeUmaBanca"),
-            ("/etapas/1/bancas/0", "Banca.TipoExigeMaisDeUmaBanca"));
+            ("/formularios/0/itens/36/precondicao/0/0/valor", "PredicadoDnf.ValorForaDoDominio"));
     }
 
     private static void DeclararModalidadeNasBancas(ProcessoSeletivo processo, ServicosDoCongelamentoDeTeste servicos)

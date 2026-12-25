@@ -47,7 +47,6 @@ public sealed class ParteRecusadaNomeadaNasBancasTests
     [Theory]
     [InlineData("cronograma_recurso_com_banca_que_julga")]
     [InlineData("cronograma_instancia_superior_admitida_pelo_tipo_de_banca")]
-    [InlineData("cronograma_tipo_de_banca_com_o_minimo_de_bancas")]
     [InlineData("cronograma_banca_com_regra_de_deliberacao")]
     [InlineData("cronograma_banca_com_o_minimo_de_integrantes")]
     public void Item_ComBancaDaFaseRecusada_NomeiaFase(string codigo)
@@ -66,7 +65,6 @@ public sealed class ParteRecusadaNomeadaNasBancasTests
     [Theory]
     [InlineData("cronograma_recurso_com_banca_que_julga")]
     [InlineData("cronograma_instancia_superior_admitida_pelo_tipo_de_banca")]
-    [InlineData("cronograma_tipo_de_banca_com_o_minimo_de_bancas")]
     [InlineData("cronograma_banca_com_regra_de_deliberacao")]
     [InlineData("cronograma_banca_com_o_minimo_de_integrantes")]
     public void Item_ComBancaDaEtapaRecusada_NomeiaEtapa(string codigo)

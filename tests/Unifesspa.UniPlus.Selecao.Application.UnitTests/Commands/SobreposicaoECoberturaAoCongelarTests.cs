@@ -16,7 +16,7 @@ using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
 using Unifesspa.UniPlus.Testes.Compartilhado;
 
-public sealed class MinimoESobreposicaoAoCongelarTests
+public sealed class SobreposicaoECoberturaAoCongelarTests
 {
     private static BancaRequerida Banca(string chave) => BancaRequerida.Criar(ChaveLocal.Criar(chave).Value,
         TiposDeBancaCopiadosDeTeste.Com(TipoDeBanca.AnaliseDocumental, PapelDaBanca.AvaliaOMerito, exigeDuasOuMaisBancas: true), [], BancasDeTeste.Regra());
@@ -80,11 +80,8 @@ public sealed class MinimoESobreposicaoAoCongelarTests
     private static void ConferirRecusas(Result resultado)
     {
         resultado.IsFailure.Should().BeTrue();
-        resultado.Error!.Code.Should().Be("Banca.TipoExigeMaisDeUmaBanca");
+        resultado.Error!.Code.Should().Be("Banca.CompetenciasSobrepostas");
         resultado.Errors.Select(static erro => (erro.Field, erro.Error.Code)).Should().Equal(
-            ("/cronograma/fases/0/bancasRequeridas/0", "Banca.TipoExigeMaisDeUmaBanca"),
-            ("/cronograma/fases/0/bancasRequeridas/1", "Banca.TipoExigeMaisDeUmaBanca"),
-            ("/etapas/1/bancas/0", "Banca.TipoExigeMaisDeUmaBanca"),
             ("/cronograma/fases/0/bancasRequeridas/1/modalidadesDaConvocacao", "Banca.CompetenciasSobrepostas"),
             ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao/0", "Banca.ModalidadeForaDoPublico"),
             ("/cronograma/fases/0/bancasRequeridas/0/modalidadesDaConvocacao/1", "Banca.ModalidadeForaDoPublico"),
@@ -95,7 +92,7 @@ public sealed class MinimoESobreposicaoAoCongelarTests
     }
 
     [Fact]
-    public async Task Publicacao_MinimoSobreposicaoECobertura_AcumulamNaOrdem()
+    public async Task Publicacao_SobreposicaoECobertura_AcumulamNaOrdem()
     {
         ProcessoSeletivo processo = Processo(out EtapaProcesso etapa);
         DeclararAnaliseDocumental(processo);
@@ -107,7 +104,7 @@ public sealed class MinimoESobreposicaoAoCongelarTests
     }
 
     [Fact]
-    public async Task Retificacao_MinimoSobreposicaoECobertura_AcumulamNaOrdem()
+    public async Task Retificacao_SobreposicaoECobertura_AcumulamNaOrdem()
     {
         ProcessoSeletivo processo = Processo(out EtapaProcesso etapa);
         IReadOnlyList<MotivoEscolhidoComOrigem> motivos = DeclararAnaliseDocumental(processo);

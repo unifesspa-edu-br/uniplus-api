@@ -13,8 +13,8 @@ using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 /// <remarks>
 /// <para>
 /// <b>Bancas do mesmo tipo que atendem os mesmos candidatos julgam em paralelo.</b> Formam um grupo
-/// (<see cref="GrupoDeCandidatosAtendidos"/>), e repetir o conjunto de categorias entre elas não é defeito: é o que o tipo que exige
-/// duas ou mais bancas pede. As bancas sem categoria atendem todos os candidatos e formam um grupo só.
+/// (<see cref="GrupoDeCandidatosAtendidos"/>), e repetir o conjunto de categorias entre elas não é defeito.
+/// As bancas sem categoria atendem todos os candidatos e formam um grupo só.
 /// </para>
 /// <para>
 /// <b>Só é recusado o que não deixa saber quem julga quem.</b> Banca sem categoria ao lado de banca com categoria, no mesmo

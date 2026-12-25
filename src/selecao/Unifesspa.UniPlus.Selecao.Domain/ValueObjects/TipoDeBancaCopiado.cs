@@ -61,7 +61,7 @@ public sealed record TipoDeBancaCopiado
     /// <summary>O que as bancas do tipo fazem no processo.</summary>
     public PapelDaBanca Papel { get; }
 
-    /// <summary>O tipo só vale com duas ou mais bancas no mesmo lugar.</summary>
+    /// <summary>A marca de duas ou mais bancas que o tipo tinha no cadastro; não impede a publicação.</summary>
     public bool ExigeDuasOuMaisBancas { get; }
 
     /// <summary>O recurso do que o tipo avalia termina na primeira instância.</summary>
