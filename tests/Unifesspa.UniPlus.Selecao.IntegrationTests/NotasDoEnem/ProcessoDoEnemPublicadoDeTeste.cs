@@ -35,7 +35,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// API de verdade: o escopo do envio e da importação é o da versão divulgada, então só um certame
 /// que passou pela publicação o exercita.
 /// </summary>
-internal static class ProcessoDoEnemPublicadoDeTeste
+internal static partial class ProcessoDoEnemPublicadoDeTeste
 {
     public const string Edicao = "2025";
     private const string EdicaoDaRegraDeHomologacao = "2026";
@@ -90,13 +90,18 @@ internal static class ProcessoDoEnemPublicadoDeTeste
 
         (Publicado publicado, Guid documentoId) = await SemearProcessoAsync(fixture, fimDasInscricoes, importacaoDoInepJaEncerrada, comEliminacao, eliminacaoPorNota, unidadeDona, desempataPorIdoso);
 
-        using HttpClient client = fixture.Factory.CreateClient();
-        await PublicarEConferirAsync(client, publicado.ProcessoId, documentoId);
-
-        await AguardarRegistroAsync(fixture, publicado.ProcessoId);
-
-        await AguardarDivulgacaoComDocumentosCopiadosAsync(client, publicado.ProcessoId);
+        await DivulgarAsync(fixture, publicado.ProcessoId, documentoId);
         return publicado;
+    }
+
+    private static async Task DivulgarAsync(CascadingFixture fixture, Guid processoId, Guid documentoId)
+    {
+        using HttpClient client = fixture.Factory.CreateClient();
+        await PublicarEConferirAsync(client, processoId, documentoId);
+
+        await AguardarRegistroAsync(fixture, processoId);
+
+        await AguardarDivulgacaoComDocumentosCopiadosAsync(client, processoId);
     }
 
     /// <summary>
@@ -172,9 +177,20 @@ internal static class ProcessoDoEnemPublicadoDeTeste
         await using AsyncServiceScope scope = fixture.Factory.Services.CreateAsyncScope();
         UniPlusDbContext db = scope.ServiceProvider.GetRequiredService<UniPlusDbContext>();
         Dictionary<string, ReferenciaRegra> regras = await RegrasAsync(db);
-        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, new OpcoesDoProcessoSeletivoPublicavel { Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}", Complementar = p => etapaDoEnem = ConfigurarEnem(p, DistribuicaoDasDuasOfertas(ofertaTecnologica, ofertaHumanistica, regras), regras, comEliminacao, eliminacaoPorNota, desempataPorIdoso), FimDasInscricoes = fimDasInscricoes, ComBancaDeImportacaoDasNotas = true, ComConfirmacaoDoInep = true, ImportacaoDoInepJaEncerrada = importacaoDoInepJaEncerrada, EdicaoDoExameDaRegraDeHomologacao = int.Parse(Edicao, CultureInfo.InvariantCulture), UnidadeAdministradoraOrigemId = unidadeDona ?? UnidadesDeTeste.Ceps.OrigemId });
+        (ProcessoSeletivo processo, DocumentoAPublicar documento) = await ProcessoSeletivoPublicavelSeeder.SemearAsync(db, OpcoesComNotaDoEnemDaBanca(p => etapaDoEnem = ConfigurarEnem(p, DistribuicaoDasDuasOfertas(ofertaTecnologica, ofertaHumanistica, regras), regras, comEliminacao, eliminacaoPorNota, desempataPorIdoso)) with { FimDasInscricoes = fimDasInscricoes, ImportacaoDoInepJaEncerrada = importacaoDoInepJaEncerrada, UnidadeAdministradoraOrigemId = unidadeDona ?? UnidadesDeTeste.Ceps.OrigemId });
         return (new Publicado(processo.Id, etapaDoEnem, ofertaTecnologica, ofertaHumanistica), documento.Id);
     }
+
+    // A banca da importação e a confirmação do INEP, com o período das inscrições já terminado, na unidade que faz o processo.
+    private static OpcoesDoProcessoSeletivoPublicavel OpcoesComNotaDoEnemDaBanca(Action<ProcessoSeletivo> complementar) => new()
+    {
+        Nome = $"PS Medicina notas do ENEM {Guid.CreateVersion7()}",
+        Complementar = complementar,
+        ComBancaDeImportacaoDasNotas = true,
+        ComConfirmacaoDoInep = true,
+        EdicaoDoExameDaRegraDeHomologacao = int.Parse(Edicao, CultureInfo.InvariantCulture),
+        UnidadeAdministradoraOrigemId = UnidadesDeTeste.Ceps.OrigemId,
+    };
 
     /// <summary>
     /// As opções dadas, com a etapa de nota do ENEM, a classificação pelos pesos por área, as edições do ENEM declaradas e a regra de
@@ -253,9 +269,13 @@ internal static class ProcessoDoEnemPublicadoDeTeste
             [.. new[] { Edicao, EdicaoDaRegraDeHomologacao }.Select(static (edicao, ordem) =>
                 new OpcaoNoDocumento(ordem, edicao, edicao))], null, 2, new(true, true, [], "Nome do dado"), CatalogoDeLeiautesDoInep.Padrao));
 
-        DadoColetado[] basicos = [.. FormularioDeTeste.DadosBasicos()];
-        Exigir(processo.DefinirItens([.. basicos, FormularioDeTeste.CampoDaEdicaoDoEnem(basicos.Max(static f => f.Ordem) + 1)]));
+        Exigir(processo.DefinirItens(ItensDoEnem()));
+    }
 
+    private static DadoColetado[] ItensDoEnem()
+    {
+        DadoColetado[] basicos = [.. FormularioDeTeste.DadosBasicos()];
+        return [.. basicos, FormularioDeTeste.CampoDaEdicaoDoEnem(basicos.Max(static f => f.Ordem) + 1)];
     }
 
     private static void DefinirClassificacao(ProcessoSeletivo processo, Dictionary<string, ReferenciaRegra> regras, bool comEliminacao, bool eliminacaoPorNota, Guid etapaId)

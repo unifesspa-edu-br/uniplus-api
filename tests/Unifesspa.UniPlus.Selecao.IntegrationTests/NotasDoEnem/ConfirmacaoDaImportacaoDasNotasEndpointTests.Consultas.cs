@@ -98,7 +98,7 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
     // Sem conta nomeada é a presidência: o administrador dos testes, com a concessão que ele ganha na unidade do processo.
     private Task<HttpResponseMessage> ObterAsync(string rota) => EnviarAsync(Requisicao(HttpMethod.Get, rota), chave: null);
 
-    private static string RotaDoAndamento(Cenario cenario, Guid? etapa = null) => $"{Rota(cenario, etapa)}/andamento-do-calculo";
+    internal static string RotaDoAndamento(Cenario cenario, Guid? etapa = null) => $"{Rota(cenario, etapa)}/andamento-do-calculo";
 
     private static string? CodigoDaSituacao(JsonElement corpo) =>
         corpo.GetProperty("calculo").GetProperty("situacao").GetProperty("codigo").GetString();

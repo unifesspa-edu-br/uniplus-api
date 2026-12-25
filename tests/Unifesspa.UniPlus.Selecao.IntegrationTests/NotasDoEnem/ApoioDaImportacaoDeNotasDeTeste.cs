@@ -42,19 +42,21 @@ internal sealed class ApoioDaImportacaoDeNotasDeTeste
         public IReadOnlyDictionary<int, Guid> Inscricoes { get; } = inscricoes;
         public string RotaDasInscricoesAindaSemLinha => Base.Replace("/lotes-de-notas", "/inscricoes-ainda-sem-linha", StringComparison.Ordinal);
 
-        public string Base => $"/api/selecao/processos-seletivos/{Processo.ProcessoId}/etapas/{Processo.EtapaDoEnemId}/edicoes-do-enem/{Edicao}/lotes-de-notas";
+        public string Base => BaseDaEdicao(Edicao);
+        public string BaseDaEdicao(string edicao) => $"/api/selecao/processos-seletivos/{Processo.ProcessoId}/etapas/{Processo.EtapaDoEnemId}/edicoes-do-enem/{edicao}/lotes-de-notas";
         public Task<Guid> EnvioAsync() => _envio.Value;
         public Task<Guid> GerarOutroEnvioAsync() => CriarEnvioAsync(Processo, Inscricoes, fixture, inscricoesAbertas, criarCliente);
+        public Task<Guid> EnvioDaEdicaoAsync(string edicao) => CriarEnvioAsync(Processo, Inscricoes, fixture, inscricoesAbertas, criarCliente, edicao);
 
         /// <summary>Registra, direto no banco, um envio de outra edição do mesmo processo e da mesma etapa.</summary>
         public Task<Guid> RegistrarEnvioDeOutraEdicaoAsync(string edicao) => RegistrarEnvioAsync(Processo, Inscricoes, fixture, edicao);
     }
 
-    private static async Task<Guid> CriarEnvioAsync(Publicado processo, IReadOnlyDictionary<int, Guid> inscricoes, CascadingFixture fixture, bool abertas, Func<HttpClient>? criarCliente)
+    private static async Task<Guid> CriarEnvioAsync(Publicado processo, IReadOnlyDictionary<int, Guid> inscricoes, CascadingFixture fixture, bool abertas, Func<HttpClient>? criarCliente, string edicao = Edicao)
     {
-        if (abertas) return await RegistrarEnvioAsync(processo, inscricoes, fixture, Edicao);
+        if (abertas) return await RegistrarEnvioAsync(processo, inscricoes, fixture, edicao);
         using HttpClient client = criarCliente?.Invoke() ?? fixture.Factory.CreateClient();
-        string rota = $"/api/selecao/processos-seletivos/{processo.ProcessoId}/etapas/{processo.EtapaDoEnemId}/edicoes-do-enem/{Edicao}/envios-ao-inep";
+        string rota = $"/api/selecao/processos-seletivos/{processo.ProcessoId}/etapas/{processo.EtapaDoEnemId}/edicoes-do-enem/{edicao}/envios-ao-inep";
         using HttpRequestMessage pedido = Requisicao(HttpMethod.Post, rota, JsonContent.Create(new { leiauteCodigo = "INEP_ENEM_ENVIO", leiauteVersao = "v1" }));
         pedido.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
         using HttpResponseMessage resposta = await client.SendAsync(pedido);

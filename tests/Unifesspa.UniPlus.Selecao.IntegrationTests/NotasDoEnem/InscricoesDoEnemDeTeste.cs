@@ -68,6 +68,16 @@ internal static class InscricoesDoEnemDeTeste
         UniPlusDbContext context, IUniPlusEncryptionService encryption,
         IUniPlusBlindIndexService blindIndex, DadosDaInscricaoDoEnem dados)
     {
+        Guid id = await AcrescentarInscricaoAsync(context, encryption, blindIndex, dados);
+        await context.SaveChangesAsync();
+        return id;
+    }
+
+    /// <summary>Acrescenta ao contexto, sem salvar: quem semeia muitas inscrições salva um grupo de cada vez.</summary>
+    public static async Task<Guid> AcrescentarInscricaoAsync(
+        UniPlusDbContext context, IUniPlusEncryptionService encryption,
+        IUniPlusBlindIndexService blindIndex, DadosDaInscricaoDoEnem dados)
+    {
         byte[] cifrado = await encryption.EncryptAsync(
             SelecaoEncryptionKeys.IdentificadoresAesGcm, JsonSerializer.SerializeToUtf8Bytes(dados.Pessoa.Cpf));
         byte[] indice = await new CalculadorDoIndiceCegoDoCpf(blindIndex).ComputarAsync(dados.Pessoa.Cpf);
@@ -75,7 +85,6 @@ internal static class InscricoesDoEnemDeTeste
         InscricaoRecord inscricao = Inscricao(id, indice, dados);
         context.Inscricoes.Add(inscricao);
         AdicionarRespostas(context, inscricao, cifrado, dados);
-        await context.SaveChangesAsync();
         return id;
     }
 
@@ -87,6 +96,7 @@ internal static class InscricoesDoEnemDeTeste
         cpf.PreenchimentoId = preenchimentoId;
         context.RespostasDaInscricao.Add(cpf);
         AdicionarRespostasOpcionais(context, inscricao.Id, preenchimentoId, dados);
+        if (dados.Nascimento is { } nascimento) context.RespostasDaInscricao.Add(ApoioDoCalculoPelaRota.Nascimento(inscricao.Id, preenchimentoId, nascimento));
     }
 
     private static PreenchimentoDoFormularioRecord Preenchimento(Guid id, InscricaoRecord inscricao) => new()
@@ -130,18 +140,26 @@ internal static class InscricoesDoEnemDeTeste
 
     private static void AdicionarRespostasOpcionais(UniPlusDbContext context, Guid inscricaoId, Guid preenchimentoId, DadosDaInscricaoDoEnem dados)
     {
-        if (dados.Edicao is not null)
-        {
-            RespostaDaInscricaoRecord edicao = RespostaDaEdicao(inscricaoId, dados.Edicao);
-            edicao.PreenchimentoId = preenchimentoId;
-            context.RespostasDaInscricao.Add(edicao);
-        }
-
+        AdicionarEdicoes(context, inscricaoId, preenchimentoId, dados);
         if (dados.Nome is not null)
         {
             RespostaDaInscricaoRecord nome = RespostaDoNome(inscricaoId, dados.Nome);
             nome.PreenchimentoId = preenchimentoId;
             context.RespostasDaInscricao.Add(nome);
+        }
+    }
+
+    // A pergunta é de várias escolhas: com duas edições, cada resposta leva a posição dela.
+    private static void AdicionarEdicoes(UniPlusDbContext context, Guid inscricaoId, Guid preenchimentoId, DadosDaInscricaoDoEnem dados)
+    {
+        if (dados.Edicao is null) return;
+        string[] edicoes = dados.OutraEdicao is { } outra ? [dados.Edicao, outra] : [dados.Edicao];
+        foreach ((int posicao, string codigo) in edicoes.Index())
+        {
+            RespostaDaInscricaoRecord edicao = RespostaDaEdicao(inscricaoId, codigo);
+            edicao.PreenchimentoId = preenchimentoId;
+            edicao.Posicao = edicoes.Length > 1 ? posicao : null;
+            context.RespostasDaInscricao.Add(edicao);
         }
     }
 
@@ -183,4 +201,6 @@ internal sealed record DadosDaInscricaoDoEnem(
     public Guid? OfertaCursoListaDeEsperaId { get; init; }
     public Guid? VersaoFormularioId { get; init; }
     public string? Nome { get; init; }
+    public DateOnly? Nascimento { get; init; }
+    public string? OutraEdicao { get; init; }
 }

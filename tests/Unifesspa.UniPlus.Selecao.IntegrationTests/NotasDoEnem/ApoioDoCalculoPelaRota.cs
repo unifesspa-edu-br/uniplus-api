@@ -132,7 +132,7 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         await db.SaveChangesAsync();
     }
 
-    private static RespostaDaInscricaoRecord Nascimento(Guid inscricao, Guid preenchimento) => new()
+    internal static RespostaDaInscricaoRecord Nascimento(Guid inscricao, Guid preenchimento, DateOnly? data = null) => new()
     {
         Id = Guid.CreateVersion7(),
         InscricaoId = inscricao,
@@ -140,7 +140,7 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         DadoCodigo = "DATA_NASCIMENTO",
         Origem = OrigemDaResposta.Informada,
         Tipo = TipoDoValorDeResposta.Data,
-        ValorData = new DateOnly(2001, 2, 3),
+        ValorData = data ?? new DateOnly(2001, 2, 3),
     };
 
     internal static string RotaDosCalculos(Cenario cenario, Guid? item = null) =>
@@ -156,6 +156,12 @@ internal sealed class ApoioDoCalculoPelaRota(CascadingFixture fixture)
         WebApplicationFactory<HostAssemblyMarker> host, HttpMethod metodo, string rota, string conta, string? chave)
     {
         using HttpClient cliente = host.CreateClient();
+        return await EnviarAsync(cliente, metodo, rota, conta, chave);
+    }
+
+    /// <summary>Envia como a conta dada, pelo cliente de quem chama.</summary>
+    internal static async Task<HttpResponseMessage> EnviarAsync(HttpClient cliente, HttpMethod metodo, string rota, string conta, string? chave)
+    {
         using HttpRequestMessage pedido = new(metodo, new Uri(rota, UriKind.RelativeOrAbsolute));
         pedido.Headers.Authorization = new AuthenticationHeaderValue(TestAuthHandler.AuthorizationScheme, TestAuthHandler.TokenValue);
         pedido.Headers.TryAddWithoutValidation(TestAuthHandler.UserIdHeader, conta);

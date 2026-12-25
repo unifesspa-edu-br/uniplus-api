@@ -36,12 +36,13 @@ internal static class HostComCalculoDeTeste
     /// <param name="umaOpcao">Se o processo passa a ter uma única opção de curso, e então o cálculo pode ser gravado.</param>
     /// <param name="antesDeGravar">O que acontece depois da leitura das inscrições e antes da gravação do cálculo.</param>
     /// <param name="antesDeAvancarAsRevisoes">O que acontece depois de salvo o cálculo, ainda sem confirmar, e antes de avançar as revisões.</param>
+    /// <param name="ajustar">O que o teste muda na configuração que o cálculo lê, além do que ele já atende.</param>
     // O código que o Wolverine compila antes, com o Host, já cria os serviços originais: aqui ele é gerado de novo, com os trocados.
     internal static WebApplicationFactory<HostAssemblyMarker> Criar(CascadingFixture fixture, bool umaOpcao = false,
-        Func<Guid, Task>? antesDeGravar = null, Func<Task>? antesDeAvancarAsRevisoes = null) =>
+        Func<Guid, Task>? antesDeGravar = null, Func<Task>? antesDeAvancarAsRevisoes = null, Func<ConfiguracaoPublicada, ConfiguracaoPublicada>? ajustar = null) =>
         fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
-            servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(_ => new CodecComCalculo(umaOpcao)));
+            servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IRegistroCodecsEnvelope>(_ => new CodecComCalculo(umaOpcao, ajustar)));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Scoped<IUnidadeDaFaseNaVersaoVigente>(static escopo =>
                 new UnidadesComAFaseAcrescentada(ActivatorUtilities.CreateInstance<UnidadeDaFaseNaVersaoVigente>(escopo), FaseDoResultadoDeTeste.Fase)));
             if (antesDeGravar is not null) TrocarLeitorDoUltimoCalculo(servicos, antesDeGravar);
@@ -93,7 +94,7 @@ internal static class HostComCalculoDeTeste
         }
     }
 
-    private sealed class CodecComCalculo(bool umaOpcao) : IRegistroCodecsEnvelope
+    private sealed class CodecComCalculo(bool umaOpcao, Func<ConfiguracaoPublicada, ConfiguracaoPublicada>? ajustar) : IRegistroCodecsEnvelope
     {
         private readonly EnvelopeCodec _publicado = new();
 
@@ -121,6 +122,7 @@ internal static class HostComCalculoDeTeste
         private ConfiguracaoPublicada ComCalculo(ConfiguracaoPublicada publicada)
         {
             ConfiguracaoPublicada comCalculo = ConfiguracaoComCalculoDeTeste.De(publicada, FaseDoResultadoDeTeste.Fase);
+            comCalculo = ajustar?.Invoke(comCalculo) ?? comCalculo;
             return umaOpcao ? ConfiguracaoComCalculoDeTeste.ComUmaOpcao(comCalculo) : comCalculo;
         }
     }
