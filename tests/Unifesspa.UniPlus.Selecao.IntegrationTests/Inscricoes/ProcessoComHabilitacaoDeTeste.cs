@@ -141,8 +141,8 @@ internal static class ProcessoComHabilitacaoDeTeste
         processo.DefinirDocumentosExigidos([aoMenosUm]).IsSuccess.Should().BeTrue();
     }
 
-    internal static ProcessoSeletivo Novo(string nome) =>
-        NovoProcessoDeInscricao(nome, modalidades: ModalidadesDaOferta());
+    internal static ProcessoSeletivo Novo(string nome, params DadoColetado[] perguntas) =>
+        NovoProcessoDeInscricao(nome, camposAdicionais: perguntas, modalidades: ModalidadesDaOferta());
 
     internal static ModalidadeSelecionada[] ModalidadesDaOferta() => [Ampla(), .. BaixaRenda.Select(Reservada)];
 

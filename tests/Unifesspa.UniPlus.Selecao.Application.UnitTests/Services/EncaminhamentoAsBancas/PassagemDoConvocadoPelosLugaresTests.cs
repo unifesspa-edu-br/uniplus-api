@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Regras.ValueObjects;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -62,6 +63,25 @@ public sealed class PassagemDoConvocadoPelosLugaresTests
         Result<IReadOnlyList<Ternario>> passagens = await ApurarAsync(ComDeficienciaFisica, BancasDaChamadaDeTeste.Convocado(Convocada));
 
         passagens.Value.Should().Equal(Ternario.Indeterminado, Ternario.Verdadeiro);
+    }
+
+    [Fact(DisplayName = "Sem a resposta de uma pergunta obrigatória, o lugar que depende dela fica indeterminado")]
+    public async Task RespostaObrigatoriaAusente_FicaIndeterminado()
+    {
+        _cenario.CorOuRacaObrigatoria = true;
+
+        Result<IReadOnlyList<Ternario>> passagens = await ApurarAsync(
+            ExibicaoDeTeste.Quando(CenarioDosDadosAnalisados.CorOuRaca, Operador.Igual, "PARDA"));
+
+        passagens.Value.Should().Equal(Ternario.Indeterminado);
+    }
+
+    [Fact(DisplayName = "Quando a versão que a inscrição fixou não é lida, a apuração falha em vez de decidir")]
+    public async Task VersaoDaInscricaoNaoLida_Falha()
+    {
+        _cenario.Processos.ObterVersoesAsync(default, default).ReturnsForAnyArgs((IReadOnlyList<VersaoConfiguracao>)[]);
+
+        (await ApurarAsync(ComDeficienciaFisica)).IsFailure.Should().BeTrue();
     }
 
     [Fact(DisplayName = "Sem o fuso institucional, a apuração falha em vez de decidir")]

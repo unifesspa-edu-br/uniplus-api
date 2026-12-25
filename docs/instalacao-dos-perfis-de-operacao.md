@@ -93,11 +93,10 @@ revelar lá. Assumir e atribuir cadastros são permissões sensíveis, e revelar
 também exige a aprovação do Representante do controlador. Num ambiente em que a «Análise dos convocados» já está em vigor sem a permissão de
 revelar, ela entra como versão nova, pelo caminho da tabela acima.
 
-A «Indicação da banca dos convocados» é o perfil de quem, na unidade responsável pela fase, diz a que banca cada pessoa vai quando a
-distribuição é manual. Quem o recebe vê o número da inscrição de quem espera e, só na avaliação biopsicossocial, o tipo de deficiência,
-o código da doença (CID), o laudo médico e o laudo psicológico, com registro de cada acesso. A permissão é sensível, e por isso o perfil
-e cada concessão exigem também a aprovação do Representante do controlador. Quem solicita e quem aprova
-avaliam se a pessoa tem outros perfis ou integra banca.
+A «Indicação da banca dos convocados» é o perfil de quem, na unidade que cuida das bancas, diz a que banca cada pessoa vai quando a
+distribuição é manual. Conceda-o na unidade declarada na etapa para as bancas dela ou, sem declaração, na unidade responsável pela fase.
+A permissão é sensível, e por isso o perfil e cada concessão exigem também a aprovação do Representante do controlador. Quem solicita e
+quem aprova avaliam se a pessoa tem outros perfis ou integra banca.
 
 ## Aprovação pela tela
 

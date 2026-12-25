@@ -1,5 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.IntegrationTests.Inscricoes;
 
+using System.Text.Json;
+
 using AwesomeAssertions;
 
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +11,7 @@ using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Kernel.Tempo;
 using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.Formularios;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -154,13 +157,31 @@ internal static class PublicacaoDoProcessoDeTeste
             motivosEscolhidos: MotivosDeDecisaoDoProcessoDeTeste.Cobrindo(processo)).ComRegrasDo(processo);
         Dictionary<string, DadoDoCatalogoParaOpcoes> dadosParaOpcoes = await DadosParaOpcoesAsync(db, processo, padrao);
 
-        CadastrosDaConfiguracao cadastros = CadastrosComDadosParaOpcoes(padrao, dadosParaOpcoes).ComCatalogoDosDados(catalogo ?? padrao.CatalogoDosDados);
+        CadastrosDaConfiguracao cadastros = CadastrosComDadosParaOpcoes(padrao, dadosParaOpcoes).ComCatalogoDosDados(catalogo ?? padrao.CatalogoDosDados)
+            .ComDadosDoCandidato(ComAsPerguntasDoPublico(processo, padrao.DadosDoCandidato));
         Result<VersaoConfiguracao> publicar = processo.Publicar(
             new CenarioDeCongelamento { Dados = dados, Documento = new DocumentoCongelado(congelado.Bytes, congelado.SchemaVersion, congelado.AlgoritmoHash, hash64), AtorUsuarioContaId = "integration-test-user", Contagem = contagem, Relogio = relogio },
             processo.Declaracao(), cadastros);
         publicar.IsSuccess.Should().BeTrue(publicar.Error?.Message);
 
         return publicar.Value!;
+    }
+
+    // A pergunta de sim ou não que decide o público de uma etapa existe no catálogo, como a pessoa a responde na inscrição.
+    private static Dictionary<string, DadoDoCandidatoCitado> ComAsPerguntasDoPublico(
+        ProcessoSeletivo processo, IReadOnlyDictionary<string, DadoDoCandidatoCitado> doCatalogo)
+    {
+        Dictionary<string, DadoDoCandidatoCitado> dados = new(doCatalogo, StringComparer.Ordinal);
+        foreach (string pergunta in processo.Etapas.SelectMany(static etapa => etapa.CondicaoDoPublico?.NasPosicoes ?? [])
+            .Where(static posicao => posicao.Condicao.Valor.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            .Select(static posicao => posicao.Condicao.Dado))
+        {
+            dados.TryAdd(pergunta, new(new DadoDoCatalogo(pergunta, pergunta, TipoDoDado.SimOuNao, QuantidadeDeValores.ValorUnico,
+                    OrigemDado.Declarado, "", null, EscopoDado.Candidato, true, [], true),
+                new CopiaDoItemNoCatalogo(OrigemValoresColeta.Catalogo, null, "", "", "", "", null)));
+        }
+
+        return dados;
     }
 
     private static CadastrosDaConfiguracao CadastrosComDadosParaOpcoes(

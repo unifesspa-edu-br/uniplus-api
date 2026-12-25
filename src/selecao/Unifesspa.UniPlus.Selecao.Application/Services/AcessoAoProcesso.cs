@@ -215,6 +215,19 @@ public static class AcessoAoProcesso
     }
 
     /// <summary>
+    /// O resource da indicação da banca, na unidade que cuida das bancas. Leva o processo, para que o impedimento por inscrição valha, e
+    /// é sensível: quem espera a indicação pode ter sido convocado pela condição que a banca analisa.
+    /// </summary>
+    public static ResourceContext ResourceDaIndicacaoDeBanca(UnidadeDaFase fase, Guid processoId)
+    {
+        ArgumentNullException.ThrowIfNull(fase);
+
+        return ResourceContext.From(
+            ResourceTiposSelecao.FaseDoProcesso, ClassificacaoDeProtecao.Sensivel, fase.UnidadeId, processoId,
+            resourceId: fase.FaseId).Value!;
+    }
+
+    /// <summary>
     /// Decide a ação interna de uma fase na unidade que a conduz na versão publicada vigente (ADR-0079), e não na dona
     /// do processo. A fase que não se resolve não tem unidade sobre a qual decidir: o acesso é negado sem recorrer à
     /// dona e sem consultar o ponto de decisão, como no processo inexistente. A ação que por natureza não tem fase

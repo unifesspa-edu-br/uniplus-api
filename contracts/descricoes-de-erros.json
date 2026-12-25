@@ -24176,6 +24176,189 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.indicacao_de_banca.analise_automatica",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "O sistema distribui as pessoas desta análise entre as bancas, e por isso a unidade não indica a banca. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Aguarde a distribuição.",
+        "Se a unidade quiser indicar a banca, mude antes o modo de distribuição da análise para manual."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.analise_inexistente",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A análise informada não existe na versão do edital que a chamada segue. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Volte às análises da chamada e escolha uma delas."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.banca_de_outra_analise",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A banca informada não é desta análise. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Escolha uma das bancas da análise."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.banca_nao_pronta",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A banca informada não está confirmada ou não tem agora a composição que o edital exige. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Complete ou confirme a composição da banca, ou escolha outra banca da análise."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.convocacao_de_outra_chamada",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A pessoa informada não foi convocada nesta chamada. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Retire a pessoa do pedido e indique a banca dela na chamada em que foi convocada."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.dado_ausente_na_inscricao",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "Falta na inscrição da pessoa um dado necessário para saber se a análise se aplica a ela. Enquanto o dado faltar, a banca não pode ser indicada. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Retire a pessoa do pedido e indique a banca das demais."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.envio_nao_concluido",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A pessoa ainda não concluiu o envio dos documentos e formulários desta convocação. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Retire a pessoa do pedido. Ela passa a esperar a banca quando concluir o envio."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.ja_tem_banca",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A pessoa já tem banca nesta análise, e a indicação não troca a banca. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Atualize a lista e retire do pedido quem já tem banca."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.nao_passa_pela_analise",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A análise não se aplica à pessoa informada. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Retire a pessoa do pedido e indique a banca das demais."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.nenhuma_informada",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "O pedido não informou nenhuma pessoa. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Escolha ao menos uma pessoa e indique a banca de novo."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.quantidade_acima_do_limite",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "O pedido tem mais pessoas do que uma indicação aceita de uma vez. Nada foi gravado.",
+        "A mensagem da resposta traz o limite."
+      ],
+      "comoResolver": [
+        "Divida as pessoas em mais de uma indicação."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
+      "codigo": "uniplus.selecao.indicacao_de_banca.repetida",
+      "requisitos": [
+        "UNI-REQ-0651"
+      ],
+      "oQueAconteceu": [
+        "A mesma pessoa aparece mais de uma vez no pedido. Nada foi gravado."
+      ],
+      "comoResolver": [
+        "Deixe cada pessoa uma só vez e indique a banca de novo.",
+        "Para quem integra: o campo do erro diz a posição da repetida na lista."
+      ],
+      "ondeAparece": [
+        "Ao indicar a banca das pessoas convocadas"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.aceite_de_outra_versao",
       "requisitos": [
         "UNI-REQ-0086",

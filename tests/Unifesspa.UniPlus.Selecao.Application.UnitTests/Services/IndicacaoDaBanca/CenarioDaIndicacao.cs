@@ -1,0 +1,224 @@
+namespace Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.IndicacaoDaBanca;
+
+using Microsoft.Extensions.Time.Testing;
+
+using NSubstitute;
+
+using Unifesspa.UniPlus.Application.Abstractions.Authentication;
+using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
+using Unifesspa.UniPlus.Application.Abstractions.Respostas;
+using Unifesspa.UniPlus.Authorization.Abstractions;
+using Unifesspa.UniPlus.Authorization.Contracts;
+using Unifesspa.UniPlus.Ingresso.Contracts;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
+using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Regras.Enums;
+using Unifesspa.UniPlus.Regras.ValueObjects;
+using Unifesspa.UniPlus.Selecao.Application.Abstractions;
+using Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Application.Commands.IndicacaoDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.IndicacaoDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
+using Unifesspa.UniPlus.Selecao.Application.Services.IndicacaoDaBanca;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.DadosDaEtapa;
+using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.EncaminhamentoAsBancas;
+using Unifesspa.UniPlus.Selecao.Contracts;
+using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
+using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
+using Unifesspa.UniPlus.Testes.Compartilhado;
+
+/// <summary>
+/// Uma fase organizada em chamadas que pede o formulário da habilitação, com as etapas e bancas que o teste declarar. Toda análise está
+/// em modo manual, toda banca começa pronta e quem pede alcança todas as análises na unidade da fase, até o teste mudar.
+/// </summary>
+internal sealed class CenarioDaIndicacao
+{
+    internal static readonly DateTimeOffset Agora = new(2027, 2, 1, 12, 0, 0, TimeSpan.Zero);
+    private static readonly PessoaDaBanca Autora = new("emissor", "autora");
+
+    private readonly CenarioDosDadosAnalisados _dados = new() { ComHabilitacao = true };
+    private readonly IPreenchimentoDaConvocacaoRepository _preenchimentos = Substitute.For<IPreenchimentoDaConvocacaoRepository>();
+    private readonly IUserContext _usuario = Substitute.For<IUserContext>();
+    private readonly List<ConvocacaoView> _convocadas = [];
+    private readonly List<SituacaoDoPreenchimentoDaConvocacao> _envios = [];
+    private readonly HashSet<Guid> _semComposicao = [];
+    private readonly Dictionary<Guid, string> _corOuRaca = [];
+    private readonly List<ChamadaPublicadaView> _chamadas = [];
+    private readonly HashSet<Guid> _bancasDeclaradas = [];
+    private readonly HashSet<Guid> _foraDoAlcance = [];
+    private Guid _versaoId;
+
+    internal CenarioDaIndicacao()
+    {
+        _usuario.Issuer.Returns("emissor");
+        _usuario.UserId.Returns("conta-de-quem-indica");
+        Convocacoes.DaChamadaAsync(default, default).ReturnsForAnyArgs(chamada =>
+            _convocadas.Where(convocacao => convocacao.ChamadaId == chamada.Arg<Guid>()).ToList());
+        _preenchimentos.ListarSituacoesDasConvocacoesAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<SituacaoDoPreenchimentoDaConvocacao>)
+                [.. _envios.Where(envio => chamada.Arg<IReadOnlyCollection<Guid>>().Contains(envio.ConvocacaoId))]);
+        Composicoes.ListarParaLeituraAsync(
+                ProcessoId, Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => chamada.Arg<IReadOnlyCollection<Guid>>().ToDictionary(static banca => banca, Composicao));
+        PrepararAsLeiturasDasInscricoes();
+        ComModo(FormaDeEncaminhamento.Manual);
+        Verificador.AvaliarAsync(default!, default!, default).ReturnsForAnyArgs(chamada => DecisaoDeAcessoDeTeste.Tomada(
+            ResultadoDoAcesso.Permitido, chamada.Arg<PermissionRequirement>(), chamada.Arg<ResourceContext>()));
+    }
+
+    internal Guid ProcessoId => _dados.ProcessoId;
+
+    internal Guid FaseId { get; } = Guid.CreateVersion7();
+
+    internal Guid UnidadeId { get; } = Guid.CreateVersion7();
+
+    internal EncaminhamentosEmMemoria Encaminhamentos { get; } = new();
+
+    internal IComposicaoDaBancaRepository Composicoes { get; } = Substitute.For<IComposicaoDaBancaRepository>();
+
+    internal IFormaDeEncaminhamentoRepository Formas { get; } = Substitute.For<IFormaDeEncaminhamentoRepository>();
+
+    internal IConvocacaoReader Convocacoes { get; } = Substitute.For<IConvocacaoReader>();
+
+    internal IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
+
+    internal IUnitOfWork Unidade { get; } = Substitute.For<IUnitOfWork>();
+
+    internal CenarioDosDadosAnalisados Dados => _dados;
+
+    /// <summary>A fase com as análises que quem pede alcança.</summary>
+    internal FaseNaIndicacao Fase => new(ProcessoId, FaseId, BancasDaChamadaDeTeste.ChaveDaFase.Valor, _bancasDeclaradas
+        .Except(_foraDoAlcance)
+        .ToDictionary(static banca => banca, _ => new UnidadeDaFase(FaseId, UnidadeId)));
+
+    /// <summary>A última chamada publicada, em que as próximas pessoas são convocadas.</summary>
+    internal ChamadaPublicadaView ChamadaAtual => _chamadas.Count > 0 ? _chamadas[^1] : PublicarChamada();
+
+    internal ChamadaNaIndicacao Chamada => new(Fase, ChamadaAtual);
+
+    private ChamadaPublicadaView PublicarChamada()
+    {
+        ChamadaPublicadaView chamada = new(Guid.CreateVersion7(), _chamadas.Count + 1, BancasDaChamadaDeTeste.ChaveDaFase.Valor,
+            _versaoId, Agora.AddDays(-10), Agora.AddDays(-10), Agora.AddDays(5));
+        _chamadas.Add(chamada);
+        return chamada;
+    }
+
+    /// <summary>A análise da banca passa a ser de uma unidade em que quem pede não tem a permissão.</summary>
+    internal void ForaDoAlcance(Guid banca) => _foraDoAlcance.Add(banca);
+
+    internal BancaDaEtapa Banca(string chave, TipoDeBanca tipo, params string[] modalidades)
+    {
+        _dados.ModalidadesDasBancas[chave] = modalidades;
+        BancaDaEtapa banca = BancasDaChamadaDeTeste.Banca(chave, tipo);
+        _bancasDeclaradas.Add(banca.Id);
+        return banca;
+    }
+
+    internal CenarioDaIndicacao ComEtapas(params EtapaProcesso[] etapas)
+    {
+        _versaoId = _dados.Publicar(etapas);
+        return this;
+    }
+
+    internal static EtapaProcesso Etapa(int ordem, params BancaDaEtapa[] bancas) => BancasDaChamadaDeTeste.Etapa(ordem, null, bancas);
+
+    internal static EtapaProcesso EtapaDe(int ordem, PredicadoDnf publico, params BancaDaEtapa[] bancas) =>
+        BancasDaChamadaDeTeste.Etapa(ordem, publico, bancas);
+
+    /// <summary>Uma etapa a que só vai quem respondeu ser pardo, numa pergunta obrigatória da inscrição.</summary>
+    internal EtapaProcesso EtapaPorCorOuRaca(int ordem, params BancaDaEtapa[] bancas)
+    {
+        _dados.CorOuRacaObrigatoria = true;
+        return EtapaDe(ordem, ExibicaoDeTeste.Quando(CenarioDosDadosAnalisados.CorOuRaca, Operador.AlgumDe, new[] { "PARDA" }), bancas);
+    }
+
+    /// <summary>A pessoa que enviou o formulário da habilitação e respondeu a cor ou raça na inscrição; nula deixa sem resposta.</summary>
+    internal ConvocacaoView QueRespondeu(string modalidade, string? corOuRaca)
+    {
+        ConvocacaoView convocacao = QueEnviou(modalidade);
+        if (corOuRaca is not null) _corOuRaca[convocacao.InscricaoId] = corOuRaca;
+        return convocacao;
+    }
+
+    internal void ComModo(FormaDeEncaminhamento forma) =>
+        Formas.ObterEmVigorAsync(ProcessoId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyDictionary<Guid, FormaEmVigor>)chamada.Arg<IReadOnlyCollection<Guid>>()
+                .ToDictionary(static analise => analise, _ => new FormaEmVigor(forma, 1)));
+
+    internal void SemComposicao(params BancaDaEtapa[] bancas) => _semComposicao.UnionWith(bancas.Select(static banca => banca.Id));
+
+    internal ConvocacaoView Convocada(string modalidade, Guid? inscricaoId = null)
+    {
+        ChamadaPublicadaView chamada = ChamadaAtual;
+        ConvocacaoView convocacao = new(Guid.CreateVersion7(), chamada.ChamadaId, inscricaoId ?? Guid.CreateVersion7(), chamada.Numero,
+            ProcessoId, chamada.FaseChave, chamada.VersaoConfiguracaoId, new(Agora.AddDays(-10), Agora.AddDays(5)),
+            new(Guid.CreateVersion7(), modalidade, modalidade));
+        _convocadas.Add(convocacao);
+        return convocacao;
+    }
+
+    /// <summary>Uma pessoa convocada que enviou o formulário da habilitação nesta convocação.</summary>
+    internal ConvocacaoView QueEnviou(string modalidade, Guid? inscricaoId = null)
+    {
+        ConvocacaoView convocacao = Convocada(modalidade, inscricaoId);
+        _envios.Add(new(convocacao.Id, FormularioDeTeste.CodigoDoPapel(PapelDoFormularioDeTeste.Habilitacao).Valor,
+            SituacaoDoPreenchimento.Enviado, Agora));
+        return convocacao;
+    }
+
+    private static string Numero(Guid inscricaoId) => $"INS-{inscricaoId:N}";
+
+    internal Task<Result<BancaIndicadaDto>> IndicarAsync(Guid? analiseId, Guid? bancaId, params Guid[] convocacaoIds)
+    {
+        FakeTimeProvider relogio = new(Agora);
+        IndicacaoDaBancaPelaUnidade indicacao = new(Analises(), Cabem(), new(Convocados(), new(Composicoes)), Composicoes,
+            Encaminhamento(relogio), new AutoriaDoAto(_usuario, relogio), Unidade);
+        return indicacao.IndicarAsync(new IndicarBancaCommand(Chamada, analiseId, bancaId, convocacaoIds), CancellationToken.None);
+    }
+
+    private EncaminhamentoDaConvocacaoAsBancas Encaminhamento(TimeProvider relogio) => new(new(_dados.Configuracoes, _preenchimentos,
+        Encaminhamentos, new(_dados.Inscricoes, _dados.Resolucao())), new(Composicoes), Composicoes, Formas, Encaminhamentos, relogio);
+
+    private LeituraDasAnalisesDaChamada Analises() => new(_dados.Configuracoes);
+
+    private void PrepararAsLeiturasDasInscricoes()
+    {
+        _dados.Inscricoes.ObterResumosAsync(ProcessoId, Arg.Any<IReadOnlyList<Guid>>(), new(false, false), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<ResumoDaInscricaoDoProcesso>)[.. chamada.Arg<IReadOnlyList<Guid>>().Select(Resumo)]);
+        _dados.Respostas.LerAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<RespostasPedidas>(), Arg.Any<CancellationToken>())
+            .Returns(chamada => (IReadOnlyList<RespostasLidas>)
+                [.. chamada.Arg<IReadOnlyCollection<Guid>>().Select(id => Lida(id, chamada.Arg<RespostasPedidas>()))]);
+    }
+
+    private AnalisesQueCabemAUnidade Cabem() => new(Formas);
+
+    private LeituraDosConvocadosNaIndicacao Convocados() => new(Convocacoes, _preenchimentos, Encaminhamentos,
+        new(_dados.Inscricoes, _dados.Resolucao()));
+
+    private RespostasLidas Lida(Guid inscricaoId, RespostasPedidas pedidas)
+    {
+        bool respondeu = _corOuRaca.TryGetValue(inscricaoId, out string? cor) && pedidas.Dados.Contains(CenarioDosDadosAnalisados.CorOuRaca);
+        RespostasLidas lidas = _dados.Lida(
+            pedidas, respondeu ? new Dictionary<string, string> { [CenarioDosDadosAnalisados.CorOuRaca] = cor! } : null);
+        return lidas with { InscricaoId = inscricaoId };
+    }
+
+    private ResumoDaInscricaoDoProcesso Resumo(Guid id) =>
+        new(id, Numero(id), SituacaoInscricao.Enviada, _versaoId, null, null, null, null, Agora.AddDays(-20));
+
+    private ComposicaoDaBanca Composicao(Guid bancaId) => new(bancaId, _semComposicao.Contains(bancaId)
+        ? [] : [Titular(bancaId, "a", FuncaoNaBanca.Presidencia), Titular(bancaId, "b"), Titular(bancaId, "c")], []);
+
+    private static DesignacaoNaBanca Titular(Guid bancaId, string conta, FuncaoNaBanca funcao = FuncaoNaBanca.Integrante)
+    {
+        DesignacaoNaBanca designacao = DesignacaoNaBanca.Criar(
+            bancaId, new("emissor", conta), TitularidadeNaBanca.Titular, funcao, Agora.AddDays(-30));
+        designacao.Designar(Guid.CreateVersion7(), Guid.CreateVersion7(), Autora, Agora.AddDays(-30));
+        return designacao;
+    }
+}
