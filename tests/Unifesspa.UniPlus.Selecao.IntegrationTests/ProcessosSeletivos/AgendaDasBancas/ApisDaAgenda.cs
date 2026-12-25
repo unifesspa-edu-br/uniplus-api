@@ -10,15 +10,16 @@ using Unifesspa.UniPlus.Host;
 /// </summary>
 public sealed class ApisDaAgenda : IAsyncLifetime
 {
-    private readonly Dictionary<bool, WebApplicationFactory<HostAssemblyMarker>> _apis = [];
+    private readonly Dictionary<(bool RegistroForaDoAr, string? TipoSemRegistro), WebApplicationFactory<HostAssemblyMarker>> _apis = [];
 
-    internal WebApplicationFactory<HostAssemblyMarker> Obter(bool registroForaDoAr, Func<WebApplicationFactory<HostAssemblyMarker>> criar)
+    internal WebApplicationFactory<HostAssemblyMarker> Obter(
+        (bool RegistroForaDoAr, string? TipoSemRegistro) falhas, Func<WebApplicationFactory<HostAssemblyMarker>> criar)
     {
-        if (_apis.TryGetValue(registroForaDoAr, out WebApplicationFactory<HostAssemblyMarker>? api))
+        if (_apis.TryGetValue(falhas, out WebApplicationFactory<HostAssemblyMarker>? api))
             return api;
 
         api = criar();
-        _apis.Add(registroForaDoAr, api);
+        _apis.Add(falhas, api);
         return api;
     }
 

@@ -441,7 +441,7 @@ public enum PermissaoSelecao
     [Permissao(
         "selecao:sessoes-da-banca:conduzir",
         "Agendar as sessões da banca que conduz",
-        "Marca e altera as sessões em que a banca recebe as pessoas convocadas, escolhe quem participa de cada uma, vê o número de inscrição e o nome de quem tem e de quem não tem sessão, na unidade que cuida das bancas, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas. Serve para a banca organizar o próprio atendimento e não abre os links das salas.",
+        "Marca e altera as sessões em que a banca recebe as pessoas convocadas, escolhe quem participa de cada uma, vê o número de inscrição e o nome de quem tem e de quem não tem sessão, e informa à mão os links das salas da videoconferência, na unidade que cuida das bancas, quando a pessoa está na presidência ou na vice-presidência da banca da etapa ou substitui uma delas. Serve para a banca organizar o próprio atendimento e não abre os links das salas.",
         ClassificacaoDeProtecao.Sensivel,
         BaseLegal = "Lei nº 13.709/2018 (LGPD), art. 11, II, a",
         EscopoNaBanca = EscopoNaBanca.Etapa,

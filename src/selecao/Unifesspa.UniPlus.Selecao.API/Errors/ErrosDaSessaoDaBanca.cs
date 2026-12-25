@@ -29,7 +29,8 @@ internal static class ErrosDaSessaoDaBanca
         new(SessaoDaBancaErrorCodes.PeriodoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.periodo_invalido", "Data ou horário da sessão inválido")),
         new(SessaoDaBancaErrorCodes.AntesDoDiaPermitido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.antes_do_dia_permitido", "Sessão antes do dia permitido")),
         new(SessaoDaBancaErrorCodes.FormaNaoDeclarada, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.forma_nao_declarada", "A banca não declara a forma da sessão")),
-        new(SessaoDaBancaErrorCodes.AcessoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.acesso_invalido", "Local da sessão inválido")),
+        new(SessaoDaBancaErrorCodes.AcessoInvalido, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.acesso_invalido", "Local ou link da sala inválido")),
+        new(SessaoDaBancaErrorCodes.LinksDaMesmaSala, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.sessao_da_banca.links_da_mesma_sala", "Os dois links levam à mesma sala")),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DosParticipantes() =>

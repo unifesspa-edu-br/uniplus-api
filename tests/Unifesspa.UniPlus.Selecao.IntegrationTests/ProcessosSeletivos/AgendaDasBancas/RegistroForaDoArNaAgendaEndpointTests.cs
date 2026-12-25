@@ -7,6 +7,7 @@ using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 
@@ -45,5 +46,21 @@ public sealed class RegistroForaDoArNaAgendaEndpointTests(CascadingFixture fixtu
         (await resposta.Content.ReadAsStringAsync()).Should().NotContain(convocacao.ToString());
         (await agenda.Cenario.Contexto.SessoesDaBanca.AsNoTracking()
             .CountAsync(sessao => sessao.ProcessoSeletivoId == agenda.Cenario.ProcessoId)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Informar_RegistroDaSessaoForaDoAr_Responde503SemGravar()
+    {
+        await using AgendaPelaRotaDeTeste agenda = await CriarAsync(
+            apis, fixture, porVideoconferencia: true, tipoSemRegistro: ResourceTiposSelecao.SessaoDaBanca);
+        await agenda.HabilitarParaConduzirAsync(FuncaoNaBanca.Presidencia);
+        Guid sessao = await agenda.AgendarAsync((await agenda.NovaConvocacaoAsync()).Id, porVideoconferencia: true);
+        await agenda.GravarLinksAsync(sessao);
+        object corpo = new { linkDaEntrevista = "https://salas.example.org/outra" };
+
+        using HttpResponseMessage resposta = await agenda.GravarAsync(InformarLinksDaSessaoEndpointTests.Rota(sessao), corpo, "\"1\"");
+
+        resposta.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        (await agenda.Cenario.Contexto.AlteracoesDaSessao.AnyAsync(alteracao => alteracao.SessaoId == sessao)).Should().BeFalse();
     }
 }
