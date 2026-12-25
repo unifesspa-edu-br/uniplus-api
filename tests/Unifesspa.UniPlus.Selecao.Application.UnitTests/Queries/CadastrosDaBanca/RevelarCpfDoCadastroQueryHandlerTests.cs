@@ -10,6 +10,7 @@ using NSubstitute.Extensions;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Authorization.Errors;
+using Unifesspa.UniPlus.Kernel.Domain.Enums;
 using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Abstractions;
@@ -170,13 +171,49 @@ public sealed class RevelarCpfDoCadastroQueryHandlerTests
     [Fact(DisplayName = "Na banca que decide por votação, sem consultar a avaliação a revelação recebe a mesma recusa da consulta")]
     public async Task BancaQueDecidePorVotacao_SemConsultar_MesmaRecusaDaConsulta()
     {
-        CenarioDaConsultaDosCadastros cenario = QueVota(PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.DadosIdentificadoresRevelar);
+        CenarioDaConsultaDosCadastros cenario = QueVota([PermissaoSelecao.AvaliacoesAvaliar, PermissaoSelecao.DadosIdentificadoresRevelar]);
 
         await ConferirMesmaRecusaDaConsultaAsync(cenario, ReceberComCpf(cenario).Avaliacao.Id);
     }
 
-    private static CenarioDaConsultaDosCadastros QueVota(params PermissaoSelecao[] permissoes) => new(BancaQueAvaliaCadastrosDeTeste.Criar(
-        tipo: TipoDeBanca.Heteroidentificacao, modo: ModoDeDeliberacao.ColegiadaComVotacao), permissoes);
+    [Fact(DisplayName = "Na banca que decide por votação, sem a permissão de revelar a recusa é a do campo inexistente, com a decisão registrada e nada lido")]
+    public async Task BancaQueDecidePorVotacao_SemAPermissaoDeRevelar_RecusaSemLer()
+    {
+        CenarioDaConsultaDosCadastros cenario = QueVota(DeQuemAvalia);
+        cenario.Processo.Responder(CenarioDosDadosAnalisados.Cpf, PersonasDeTeste.FernandaDrumond.Valor);
+
+        Result<CampoReveladoDto> resultado = await cenario.RevelarCpfAsync(cenario.Receber(cenario.Publicar()).Avaliacao.Id);
+
+        resultado.Error.Should().Be(ErrosDoCampoDaInscricao.NaoEncontrado);
+        Exigidas(cenario).Select(static exigida => exigida.Permissao).Should().Equal(Consultar, Revelar);
+        ConferirQueNadaFoiLido(cenario);
+    }
+
+    [Theory(DisplayName = "Na banca de heteroidentificação ou biopsicossocial que decide por votação, o cadastro aberto não leva o CPF nem os dados da família, e diz se a pessoa pode revelar")]
+    [InlineData(TipoDeBanca.Heteroidentificacao, true)]
+    [InlineData(TipoDeBanca.Heteroidentificacao, false)]
+    [InlineData(TipoDeBanca.AvaliacaoBiopsicossocial, true)]
+    [InlineData(TipoDeBanca.AvaliacaoBiopsicossocial, false)]
+    public async Task CadastroAberto_BancaQueVota_SemCpfNemDadosDaFamilia(TipoDeBanca tipo, bool pode)
+    {
+        const string NomeDoFamiliar = "Parente de Teste";
+        CenarioDaConsultaDosCadastros cenario = QueVota(pode ? DeQuemRevela : DeQuemAvalia, tipo);
+        cenario.Processo.ComFamiliar("mae", "MAE", NomeDoFamiliar, PersonasDeTeste.KevinCarvalho.Valor)
+            .Responder(CenarioDosDadosAnalisados.Cpf, PersonasDeTeste.FernandaDrumond.Valor);
+        cenario.Exigencias.Add(ExigenciaDaEtapaDeTeste.PorMembro(
+            CenarioDosDadosAnalisados.Familia, cenario.Etapa.Id, ClassificacaoDeProtecao.Pessoal));
+
+        CadastroAbertoDto aberto = (await cenario.AbrirAsync(cenario.Receber(cenario.Publicar()).Avaliacao.Id)).Value!;
+
+        PessoaDoItemDto familiar = aberto.Itens.Should().ContainSingle().Subject.Pessoa!;
+        (familiar.Nome, familiar.Cpf, aberto.Cpf, aberto.PodeRevelarCpf).Should().Be((null, null, null, pode));
+        JsonSerializer.Serialize(aberto, JsonSerializerOptions.Web).Should().NotContain(NomeDoFamiliar)
+            .And.NotContain(PersonasDeTeste.KevinCarvalho.Valor).And.NotContain(PersonasDeTeste.FernandaDrumond.Valor);
+    }
+
+    private static CenarioDaConsultaDosCadastros QueVota(
+        PermissaoSelecao[] permissoes, TipoDeBanca tipo = TipoDeBanca.Heteroidentificacao) =>
+        new(BancaQueAvaliaCadastrosDeTeste.Criar(tipo: tipo, modo: ModoDeDeliberacao.ColegiadaComVotacao), permissoes);
 
     private static Guid CadastroNaSituacao(CenarioDaConsultaDosCadastros cenario, string situacao)
     {

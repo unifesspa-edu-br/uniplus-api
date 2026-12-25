@@ -25,7 +25,7 @@ public sealed record CadastroDaBancaDto(
     bool AtribuidaAMim,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AvaliadorDoCadastroDto? AtribuidaA)
 {
-    /// <summary>O resumo da votação; só na lista, e só no cadastro que a banca decide por votação.</summary>
+    /// <summary>O resumo da votação; vem na lista e na busca, só no cadastro que a banca decide por votação.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public VotacaoNaListaDto? Votacao { get; init; }
 

@@ -156,8 +156,7 @@ public sealed class RegistroDoVotoTests
     public async Task Votar_DesignacaoEncerradaEnquantoEsperava_RecusaSozinha()
     {
         CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar();
-        caso.Cenario.Designacoes.When(repositorio => repositorio.TravarDaPessoaAsync(
-            Arg.Any<Guid>(), Arg.Any<PessoaDaBanca>(), Arg.Any<CancellationToken>())).Do(_ => caso.Cenario.Designacao = null);
+        caso.EncerrarADesignacaoDuranteAEspera();
 
         Result<VotoDaVotacaoRegistradoDto> resultado = await caso.Cenario.Atos.VotarAsync(caso.Cadastro, sentido: null);
 
