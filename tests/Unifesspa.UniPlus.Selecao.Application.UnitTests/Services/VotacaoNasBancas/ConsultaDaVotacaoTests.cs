@@ -15,6 +15,7 @@ using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Queries.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas.Votacao;
 using Unifesspa.UniPlus.Selecao.Domain.ValueObjects;
@@ -124,6 +125,39 @@ public sealed partial class ConsultaDaVotacaoTests
         string resposta = JsonSerializer.Serialize(votacao, JsonSerializerOptions.Web);
         resposta.Should().Contain("Nota de quem consulta.")
             .And.NotContainAny("\"observacoes\"", "primeira pessoa", "segunda pessoa");
+    }
+
+    [Theory]
+    [InlineData(FuncaoNaBanca.Presidencia, true)]
+    [InlineData(FuncaoNaBanca.VicePresidencia, true)]
+    [InlineData(FuncaoNaBanca.Integrante, false)]
+    public async Task Consultar_DecididaComPermissaoDeConduzir_SoAPresidenciaEOViceLeemAsObservacoes(FuncaoNaBanca funcao, bool le)
+    {
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().DecididaAsync();
+        caso.Cenario.ConduzirSoNaPresidenciaOuVice();
+        AtosDaVotacaoDeTeste atos = caso.Cenario.Atos;
+        caso.Cenario.AtuarComo(new[] { atos.Presidencia, atos.Vice, atos.Integrante }.Single(quem => quem.FuncaoNaBanca == funcao));
+
+        VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
+
+        (votacao.MinhaParticipacao.Conduz, votacao.Observacoes is not null, votacao.Apuracao is not null).Should().Be((le, le, true));
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public async Task Consultar_EmpateQueAbreOutraVotacao_NaoTrazPlacarNemObservacoesAteASeguinteDecidir(bool comVoto, int votos)
+    {
+        CenarioDeVotacaoDeTeste caso = await EmpatadaAsync();
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Integrante);
+        if (comVoto) { (await caso.Cenario.Atos.VotarAsync(caso.Cadastro, numero: 2)).IsSuccess.Should().BeTrue(); }
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
+
+        VotacaoDaAvaliacaoDto votacao = await ConsultarAsync(caso);
+
+        (votacao.NumeroDaVotacao, votacao.VotosRegistrados, votacao.VotacaoAnteriorSemDecisao, votacao.Apuracao, votacao.Observacoes)
+            .Should().Be((2, votos, 1, null, null));
+        JsonSerializer.Serialize(votacao, JsonSerializerOptions.Web).Should().NotContain("ileg");
     }
 
     [Fact]
@@ -257,6 +291,17 @@ public sealed partial class ConsultaDaVotacaoTests
         (await caso.Cenario.Atos.ConsultarVotacaoAsync(caso.Cadastro)).Error.Should().Be(AcessoAoProcesso.NaoEncontrado());
 
         await caso.Cenario.Votacoes.DidNotReceiveWithAnyArgs().ObterAsync(default, default);
+    }
+
+    /// <summary>Um voto para cada lado na banca que resolve o empate votando de novo, encerrado pela presidência.</summary>
+    private static async Task<CenarioDeVotacaoDeTeste> EmpatadaAsync()
+    {
+        CenarioDeVotacaoDeTeste caso = CenarioDeVotacaoDeTeste.Criar(
+            CenarioDeVotacaoDeTeste.BancaQueVota(2, "MAIORIA_SIMPLES", "NOVA_VOTACAO", "PRESIDENCIA_NO_QUORUM"));
+        await caso.SemOVotoDaPresidenciaAsync();
+        caso.Cenario.AtuarComo(caso.Cenario.Atos.Presidencia);
+        (await caso.Cenario.Atos.EncerrarAsync(caso.Cadastro)).Value!.NovaVotacao.Should().Be(2);
+        return caso;
     }
 
     // A votação, a lista e a recusa do parecer, vistas pela presidência e pela integrante, sem os identificadores.

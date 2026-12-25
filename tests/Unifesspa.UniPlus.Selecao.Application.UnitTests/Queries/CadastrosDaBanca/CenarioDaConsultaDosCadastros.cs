@@ -44,7 +44,7 @@ using Unifesspa.UniPlus.Testes.Compartilhado;
 /// Uma banca de análise de documentos com a pessoa designada que consulta os cadastros dela. As permissões, as versões publicadas e os
 /// cadastros são os que o teste declarar. O período de envio das convocações terminou na véspera, salvo o que o teste reabrir.
 /// </summary>
-internal sealed class CenarioDaConsultaDosCadastros
+internal sealed partial class CenarioDaConsultaDosCadastros
 {
     internal const string NumeroDaInscricao = "2027000001";
     internal const string NomeDaPessoa = "Pessoa de Teste";

@@ -4,8 +4,11 @@ using AwesomeAssertions;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.VotacaoNasBancas;
 using Unifesspa.UniPlus.Selecao.Application.UnitTests.Services.AcessoPelaBanca;
+using Unifesspa.UniPlus.Selecao.Domain.Entities;
+using Unifesspa.UniPlus.Selecao.Domain.Enums;
 
 public sealed class VotacaoNaListaDeCadastrosTests
 {
@@ -34,6 +37,22 @@ public sealed class VotacaoNaListaDeCadastrosTests
         VotacaoNaListaDto daBusca = (await caso.Cenario.BuscarAsync(new("7000"))).Value!.Itens.Single().Votacao!;
 
         (daBusca.Situacao.Codigo, daBusca.Faltam, daBusca.EuVotei).Should().Be(("ABERTA", 1, true));
+    }
+
+    // O filtro por situação escolhe os cadastros pelo mesmo cálculo que a consulta ao banco usa.
+    [Fact]
+    public async Task ListarEAbrir_VotosContadosSemParecerFinal_NaoApresentaOCadastroComoConcluido()
+    {
+        CenarioDeVotacaoDeTeste caso = await CenarioDeVotacaoDeTeste.Criar().DecididaAsync();
+        caso.Cenario.Listar(caso.Cadastro);
+
+        CadastroDaBancaDto naLista = (await caso.Cenario.ListarAsync()).Value!.Itens.Single();
+        CadastroAbertoDto aberto = (await caso.Cenario.AbrirAsync(caso.Cadastro.Avaliacao.Id)).Value!;
+
+        (naLista.Situacao, naLista.Votacao!.Situacao.Codigo, aberto.Situacao).Should().Be(("EM_ANALISE", "AGUARDA_PARECER", "EM_ANALISE"));
+        Enum.GetValues<SituacaoDoCadastroNaBanca>()
+            .Where(situacao => AvaliacaoDaConvocacao.NaSituacaoDaVotacao(situacao).Compile()(caso.Cadastro.Avaliacao))
+            .Should().Equal(SituacaoDoCadastroNaBanca.EmAnalise);
     }
 
     // A lista só conta os votos: não lê o conteúdo de nenhum.
