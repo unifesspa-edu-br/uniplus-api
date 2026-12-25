@@ -24,6 +24,14 @@ public sealed class PublicacaoDaChamadaPermissaoTests
 {
     private static readonly DomainError NaoEncontrado = new("Processo.NaoEncontrado", "Não encontrado.");
 
+    // Na ordem em que são perguntadas.
+    private static readonly PermissionRequirement[] DaPublicacao =
+    [
+        PermissaoIngresso.ChamadasPublicar.Requisito,
+        PermissaoIngresso.ChamadasConsultar.Requisito,
+        PermissaoDePublicarDocumentosDaFase.Requisito,
+    ];
+
     private static readonly PermissaoIngresso[] DosDados =
     [
         PermissaoIngresso.ConvocacoesConsultar,
@@ -58,6 +66,20 @@ public sealed class PublicacaoDaChamadaPermissaoTests
 
         resultado.Error!.Code.Should().Be(ChamadaErrorCodes.SemPermissaoParaPublicar);
         resultado.Error.Message.Should().Contain("«Consultar chamadas»");
+        NadaFoiLido();
+    }
+
+    [Fact(DisplayName = "Sem publicar os documentos da fase, a recusa diz qual permissão falta e nada é lido")]
+    public async Task Publicar_SemPublicarDocumentosDaFase_RecusaDizendoOQueFalta()
+    {
+        PermitirTodas();
+        Responder(PermissaoDePublicarDocumentosDaFase.Requisito, ResultadoDoAcesso.Negado, NaoEncontrado);
+
+        Result<ChamadaPublicadaDto> resultado = await PublicarAsync();
+
+        resultado.Error!.Code.Should().Be(ChamadaErrorCodes.SemPermissaoParaPublicar);
+        resultado.Error.Message.Should().Contain("«Publicar documentos da fase»");
+        await _acessos.DidNotReceiveWithAnyArgs().ExigirSemEntregarDadoAsync(default!, default, default);
         NadaFoiLido();
     }
 
@@ -117,18 +139,34 @@ public sealed class PublicacaoDaChamadaPermissaoTests
 
         Received.InOrder(() =>
         {
-            _ = _cenario.Fases.TravarProcessoAsync(Processo, Arg.Any<CancellationToken>());
-            _ = _acessos.ExigirAsync(PermissaoIngresso.ChamadasPublicar.Requisito, Processo, Fase, Arg.Any<CancellationToken>());
-            _ = _acessos.ExigirAsync(PermissaoIngresso.ChamadasConsultar.Requisito, Processo, Fase, Arg.Any<CancellationToken>());
-            _ = _acessos.ExigirSemEntregarDadoAsync(DosDados[0].Requisito, Processo, Fase, Arg.Any<CancellationToken>());
-            _ = _acessos.ExigirSemEntregarDadoAsync(DosDados[1].Requisito, Processo, Fase, Arg.Any<CancellationToken>());
-            _ = _acessos.ExigirSemEntregarDadoAsync(DosDados[2].Requisito, Processo, Fase, Arg.Any<CancellationToken>());
+            _ = _cenario.Fases.TravarProcessoComExclusividadeAsync(Processo, Arg.Any<CancellationToken>());
+            PerguntarPelaPublicacao();
+            PerguntarPelosDados();
             _ = _cenario.Fases.LerAsync(Processo, Fase, Agora, Arg.Any<CancellationToken>());
         });
     }
 
+    private void PerguntarPelaPublicacao()
+    {
+        foreach (PermissionRequirement permissao in DaPublicacao)
+        {
+            _ = _acessos.ExigirAsync(permissao, Processo, Fase, Arg.Any<CancellationToken>());
+        }
+    }
+
+    private void PerguntarPelosDados()
+    {
+        foreach (PermissaoIngresso permissao in DosDados)
+        {
+            _ = _acessos.ExigirSemEntregarDadoAsync(permissao.Requisito, Processo, Fase, Arg.Any<CancellationToken>());
+        }
+    }
+
     private void Responder(PermissaoIngresso permissao, ResultadoDoAcesso desfecho, DomainError? recusa) =>
-        _acessos.ExigirAsync(permissao.Requisito, Processo, Fase, Arg.Any<CancellationToken>())
+        Responder(permissao.Requisito, desfecho, recusa);
+
+    private void Responder(PermissionRequirement permissao, ResultadoDoAcesso desfecho, DomainError? recusa) =>
+        _acessos.ExigirAsync(permissao, Processo, Fase, Arg.Any<CancellationToken>())
             .Returns(new AcessoNaFase(desfecho, recusa));
 
     private void ResponderSemEntregar(PermissaoIngresso permissao, ResultadoDoAcesso desfecho, DomainError? recusa) =>
@@ -139,6 +177,7 @@ public sealed class PublicacaoDaChamadaPermissaoTests
     {
         Responder(PermissaoIngresso.ChamadasPublicar, ResultadoDoAcesso.Permitido, null);
         Responder(PermissaoIngresso.ChamadasConsultar, ResultadoDoAcesso.Permitido, null);
+        Responder(PermissaoDePublicarDocumentosDaFase.Requisito, ResultadoDoAcesso.Permitido, null);
         foreach (PermissaoIngresso permissao in DosDados)
         {
             ResponderSemEntregar(permissao, ResultadoDoAcesso.Permitido, null);
@@ -148,23 +187,24 @@ public sealed class PublicacaoDaChamadaPermissaoTests
     private void NadaFoiLido()
     {
         _cenario.Fases.ReceivedCalls().Should().ContainSingle(
-            chamada => chamada.GetMethodInfo().Name == nameof(IFaseNaVersaoVigente.TravarProcessoAsync));
+            chamada => chamada.GetMethodInfo().Name == nameof(IFaseNaVersaoVigente.TravarProcessoComExclusividadeAsync));
         _cenario.Classificacoes.ReceivedCalls().Should().BeEmpty();
         _chamadas.ReceivedCalls().Should().BeEmpty();
+        _cenario.Atos.ReceivedCalls().Should().BeEmpty();
     }
 
     // Só o que se confere é o acesso: a publicação em si tem os seus testes.
-    private Task<Result<ChamadaPublicadaDto>> PublicarAsync()
+    private async Task<Result<ChamadaPublicadaDto>> PublicarAsync()
     {
         _cenario.Fases.FormulariosSemPrazoDeEnvioAsync(default, default, default, default, default)
             .ReturnsForAnyArgs(Result<IReadOnlyList<FormularioSemPrazoDeEnvio>>.Success([]));
         _cenario.Fases.ClearReceivedCalls();
         PublicacaoDaChamada publicacao = new(
             _cenario.Fases, new MontagemDaProposta(_cenario.Fases, _cenario.Classificacoes), _chamadas,
-            Substitute.For<IUnitOfWork>(), new FakeTimeProvider(Agora));
+            new ConvocacaoDaChamada(_cenario.Atos), Substitute.For<IUnitOfWork>(), new FakeTimeProvider(Agora));
 
-        return PublicarChamadaCommandHandler.Handle(
-            new PublicarChamadaCommand(Processo, Fase, 1, Agora.AddDays(3), Agora.AddDays(8), null),
-            _cenario.Fases, _acessos, publicacao, CancellationToken.None);
+        return (await PublicarChamadaCommandHandler.Handle(
+            new PublicarChamadaCommand(Processo, Fase, 1, Agora.AddDays(3), Agora.AddDays(8), null, Ato),
+            _cenario.Fases, _acessos, publicacao, CancellationToken.None)).Resposta;
     }
 }

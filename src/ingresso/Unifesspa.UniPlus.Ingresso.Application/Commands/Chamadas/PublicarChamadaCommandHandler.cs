@@ -8,7 +8,7 @@ using Unifesspa.UniPlus.Selecao.Contracts;
 
 public static class PublicarChamadaCommandHandler
 {
-    public static async Task<Result<ChamadaPublicadaDto>> Handle(
+    public static async Task<(Result<ChamadaPublicadaDto> Resposta, IEnumerable<object> Eventos)> Handle(
         PublicarChamadaCommand command,
         IFaseNaVersaoVigente fases,
         IAcessoNaFaseDoProcesso acessos,
@@ -24,15 +24,16 @@ public static class PublicarChamadaCommandHandler
 
         return acesso.Resultado == ResultadoDoAcesso.Permitido
             ? await publicacao.PublicarAsync(command, cancellationToken).ConfigureAwait(false)
-            : Result<ChamadaPublicadaDto>.Failure(acesso.Recusa!);
+            : (Result<ChamadaPublicadaDto>.Failure(acesso.Recusa!), []);
     }
 
-    // Uma retificação confirmada entre o filtro e a trava pode ter passado a fase a outra unidade.
+    // Uma retificação confirmada entre o filtro e a trava pode ter passado a fase a outra unidade. A trava é exclusiva
+    // porque o ato entra na divulgação do processo, que cada publicação lê e altera.
     private static async Task<AcessoNaFase> TravarEExigirAsync(
         PublicarChamadaCommand command, IFaseNaVersaoVigente fases, IAcessoNaFaseDoProcesso acessos,
         CancellationToken cancellationToken)
     {
-        await fases.TravarProcessoAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        await fases.TravarProcessoComExclusividadeAsync(command.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
 
         return await AcessoParaPublicarChamada
             .ExigirAsync(acessos, command.ProcessoSeletivoId, command.FaseId, cancellationToken)

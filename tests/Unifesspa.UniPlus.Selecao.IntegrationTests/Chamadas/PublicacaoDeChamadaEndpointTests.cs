@@ -36,7 +36,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
     public async Task Post_ListaConsultada_201EGravaUmaVez()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "lista consultada");
-        object pedido = Pedido(1, await cenario.ResumoAsync());
+        object pedido = cenario.Pedido(1, await cenario.ResumoAsync());
         string chave = Guid.CreateVersion7().ToString("N");
 
         using HttpResponseMessage primeira = await cenario.PublicarAsync(pedido, chave);
@@ -56,7 +56,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "resumo recusado");
 
-        using HttpResponseMessage resposta = await cenario.PublicarAsync(Pedido(1, resumo));
+        using HttpResponseMessage resposta = await cenario.PublicarAsync(cenario.Pedido(1, resumo));
 
         await ConferirRecusaAsync(resposta, HttpStatusCode.Conflict, PropostaMudou);
         (await cenario.ChamadasAsync()).Should().BeEmpty();
@@ -69,7 +69,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         string resumo = await cenario.ResumoAsync();
         cenario.PublicarResultado(cenario.PrimeiraInscricaoId, cenario.SegundaInscricaoId);
 
-        using HttpResponseMessage resposta = await cenario.PublicarAsync(Pedido(1, resumo));
+        using HttpResponseMessage resposta = await cenario.PublicarAsync(cenario.Pedido(1, resumo));
 
         await ConferirRecusaAsync(resposta, HttpStatusCode.Conflict, PropostaMudou);
         (await cenario.ChamadasAsync()).Should().BeEmpty();
@@ -87,7 +87,10 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         (await RecusaLida.DeAsync(resposta)).Codigos.Should().Equal(
             "uniplus.ingresso.chamada.periodo_invalido",
             "uniplus.ingresso.chamada.classificacao_nao_publicada",
-            "uniplus.ingresso.chamada.lista_de_espera_indisponivel");
+            "uniplus.ingresso.chamada.lista_de_espera_indisponivel",
+            "uniplus.validacao.obrigatorio",
+            "uniplus.validacao.obrigatorio",
+            "uniplus.validacao.obrigatorio");
         (await cenario.ChamadasAsync()).Should().BeEmpty();
     }
 
@@ -95,7 +98,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
     public async Task Post_SemAcesso_401Ou404()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "acesso");
-        object pedido = Pedido(1, await cenario.ResumoAsync());
+        object pedido = cenario.Pedido(1, await cenario.ResumoAsync());
         await cenario.ConcederNaUnidadeDaFaseAsync("conta-que-so-consulta", "ingresso:chamadas:consultar");
 
         using HttpResponseMessage anonima = await cenario.PublicarAsync(pedido, conta: null);
@@ -125,11 +128,12 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         (await cenario.ChamadasAsync()).Should().BeEmpty();
     }
 
-    [Theory(DisplayName = "Quem publica precisa poder ver os dados de quem convoca: sem uma das permissões é 403 que diz qual falta")]
+    [Theory(DisplayName = "Quem publica precisa publicar os documentos da fase e ver os dados de quem convoca: sem uma das permissões é 403 que diz qual falta")]
+    [InlineData("selecao:documentos-da-fase:publicar", "«Publicar documentos da fase»")]
     [InlineData("ingresso:convocacoes:consultar", "«Consultar convocados»")]
     [InlineData("ingresso:dados-identificadores:consultar", "«Consultar nome e CPF mascarado dos convocados»")]
     [InlineData("ingresso:dados-sensiveis:consultar", "«Consultar pedido do FADA dos convocados»")]
-    public async Task Post_SemPoderVerOsDados_403(string ausente, string nome)
+    public async Task Post_SemUmaDasDemaisPermissoes_403(string ausente, string nome)
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "sem ver os dados");
         // Os casos dividem a unidade: a conta própria evita que um herde a permissão que o outro tinha.
@@ -154,7 +158,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         await cenario.PublicarConsultadaAsync();
 
         cenario.Servicos.GetRequiredService<RegistroDeDecisoesDeTeste>().Registrados
-            .Where(registro => registro.AtorContaId == ContaComPermissao && PermissoesDePublicar.Skip(2).Contains(registro.Permissao))
+            .Where(registro => registro.AtorContaId == ContaComPermissao && PermissoesDePublicar.Skip(3).Contains(registro.Permissao))
             .Should().BeEmpty();
     }
 
@@ -164,7 +168,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "revogada depois");
         const string Conta = "conta-que-perde-a-consulta";
         Dictionary<string, Guid> concessoes = await ConcederAsync(cenario, Conta, PermissoesDePublicar);
-        object pedido = Pedido(1, await cenario.ResumoAsync());
+        object pedido = cenario.Pedido(1, await cenario.ResumoAsync());
         string chave = Guid.CreateVersion7().ToString("N");
         using HttpResponseMessage publicada = await cenario.PublicarAsync(pedido, chave, Conta);
         publicada.StatusCode.Should().Be(HttpStatusCode.Created, await publicada.Content.ReadAsStringAsync());
@@ -179,6 +183,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
     [Theory(DisplayName = "A permissão revogada entre o filtro e a trava impede a publicação")]
     [InlineData("ingresso:chamadas:publicar", HttpStatusCode.NotFound, FaseNaoEncontrada)]
     [InlineData("ingresso:chamadas:consultar", HttpStatusCode.Forbidden, AcessoNegado)]
+    [InlineData("selecao:documentos-da-fase:publicar", HttpStatusCode.Forbidden, AcessoNegado)]
     [InlineData("ingresso:convocacoes:consultar", HttpStatusCode.Forbidden, AcessoNegado)]
     [InlineData("ingresso:dados-identificadores:consultar", HttpStatusCode.Forbidden, AcessoNegado)]
     [InlineData("ingresso:dados-sensiveis:consultar", HttpStatusCode.Forbidden, AcessoNegado)]
@@ -187,7 +192,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "revogada na espera");
         string conta = $"conta-que-perde-o-acesso-{Guid.CreateVersion7():N}";
         Dictionary<string, Guid> concessoes = await ConcederAsync(cenario, conta, PermissoesDePublicar);
-        object pedido = Pedido(1, await cenario.ResumoAsync());
+        object pedido = cenario.Pedido(1, await cenario.ResumoAsync());
         await using NpgsqlConnection escrita = await cenario.SegurarProcessoParaEscritaAsync();
         Task<HttpResponseMessage> publicacao = cenario.PublicarAsync(pedido, conta: conta);
         await cenario.AguardarEsperaAsync(escrita.ProcessID, "%selecao.processos_seletivos%");
@@ -204,19 +209,25 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
     public async Task Post_MesmoNumeroAoMesmoTempo_201E409()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "disputa");
-        object pedido = Pedido(1, await cenario.ResumoAsync());
+        object pedido = cenario.Pedido(1, await cenario.ResumoAsync());
         cenario.Retencao.Armar();
         Task<HttpResponseMessage> primeira = cenario.PublicarAsync(pedido);
         int pid = await cenario.Retencao.AguardarRetidaAsync();
-        // A segunda não enxerga a chamada ainda não confirmada e para no índice único.
+        // A segunda espera a primeira terminar no processo, e só então procura o número.
         Task<HttpResponseMessage> segunda = cenario.PublicarAsync(pedido);
-        await cenario.AguardarEsperaAsync(pid, "%ingresso.chamadas%");
+        await cenario.AguardarEsperaAsync(pid, "%selecao.processos_seletivos%");
         cenario.Retencao.Liberar();
         using HttpResponseMessage vencedora = await primeira;
         using HttpResponseMessage perdedora = await segunda;
         vencedora.StatusCode.Should().Be(HttpStatusCode.Created);
         await ConferirRecusaAsync(perdedora, HttpStatusCode.Conflict, "uniplus.ingresso.chamada.numero_ja_usado");
+        await SoUmaChamadaEUmAtoAsync(cenario);
+    }
+
+    private static async Task SoUmaChamadaEUmAtoAsync(CenarioDaPublicacaoDeChamada cenario)
+    {
         (await cenario.ChamadasAsync()).Should().ContainSingle();
+        (await cenario.Convocacao.ContarAsync()).Should().Be((1, 1, 1));
     }
 
     [Fact(DisplayName = "A chamada publicada passa a ser vista pela retificação, na fase dela")]
@@ -255,7 +266,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
     private static async Task<HttpResponseMessage> RetificarSemAFaseAsync(
         CenarioDaPublicacaoDeChamada cenario, string fase, string? formulario)
     {
-        using HttpResponseMessage publicada = await cenario.PublicarAsync(Pedido(1, await cenario.ResumoAsync()));
+        using HttpResponseMessage publicada = await cenario.PublicarAsync(cenario.Pedido(1, await cenario.ResumoAsync()));
         publicada.StatusCode.Should().Be(HttpStatusCode.Created, await publicada.Content.ReadAsStringAsync());
         JsonObject configuracao = await ApoioDaRetificacaoDeFases.ConfiguracaoAsync(cenario.Publicado);
         JsonArray fases = configuracao["cronograma"]!["fases"]!.AsArray();
@@ -275,7 +286,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "retificação");
         Guid versaoAnterior = await cenario.VersaoVigenteAsync();
         Guid documento = await cenario.Publicado.SemearDocumentoAsync();
-        object pedido = Pedido(1, await cenario.ResumoAsync());
+        object pedido = cenario.Pedido(1, await cenario.ResumoAsync());
         cenario.Retencao.Armar();
         Task<HttpResponseMessage> publicacao = cenario.PublicarAsync(pedido);
         int pid = await cenario.Retencao.AguardarRetidaAsync();
@@ -292,7 +303,7 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
     public async Task Post_RetificacaoDepoisDaConsulta_409ENovaConsultaPublica()
     {
         await using CenarioDaPublicacaoDeChamada cenario = await CriarComResultadoAsync(fixture, "retificação antes");
-        object pedido = Pedido(1, await cenario.ResumoAsync());
+        object pedido = cenario.Pedido(1, await cenario.ResumoAsync());
         (await cenario.Publicado.RetificarAsync(await cenario.Publicado.SemearDocumentoAsync())).IsSuccess.Should().BeTrue();
 
         using HttpResponseMessage recusada = await cenario.PublicarAsync(pedido);
@@ -348,5 +359,6 @@ public sealed class PublicacaoDeChamadaEndpointTests(CascadingFixture fixture)
         gravada.VersaoConfiguracaoId.Should().Be(await cenario.VersaoVigenteAsync());
         gravada.AtoDaClassificacaoId.Should().Be(cenario.Resultado!.Resposta.Classificacao!.AtoId);
         gravada.Convocacoes.Should().HaveCount(2).And.OnlyContain(c => c.Tipo == TipoDaConvocacao.Vaga);
+        (await cenario.Convocacao.ContarAsync()).Should().Be((1, 1, 1));
     }
 }

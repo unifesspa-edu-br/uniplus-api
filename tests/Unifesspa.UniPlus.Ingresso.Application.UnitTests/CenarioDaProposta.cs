@@ -4,6 +4,7 @@ using Microsoft.Extensions.Time.Testing;
 
 using NSubstitute;
 
+using Unifesspa.UniPlus.Ingresso.Application.Commands.Chamadas;
 using Unifesspa.UniPlus.Ingresso.Application.Services.Chamadas;
 using Unifesspa.UniPlus.Ingresso.Domain.Interfaces;
 using Unifesspa.UniPlus.Ingresso.TestSupport.Cenarios;
@@ -33,7 +34,18 @@ internal sealed class CenarioDaProposta
         NaFase(organizadaEmChamadas: true);
         ComReserva(0);
         ComResultado(Classificacao());
+        Atos.ConferirAsync(Arg.Any<PedidoDoAtoDaChamada>(), Arg.Any<CancellationToken>()).Returns(Result<IReadOnlyList<FieldError>>.Success([]));
+        Atos.RegistrarAsync(Arg.Any<PedidoDoAtoDaChamada>(), Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Result<IReadOnlyList<object>>.Success([MensagemDoAto]));
     }
+
+    /// <summary>O que o registro do ato pede para enviar com a gravação.</summary>
+    public static object MensagemDoAto { get; } = new();
+
+    public static AtoInformadoNaChamada Ato { get; } =
+        new("5/2027", new DateOnly(2027, 1, 29), "Diretora da CGA", Guid.CreateVersion7(), [new AnexoDoAtoDaChamada(Guid.CreateVersion7(), "lista")]);
+
+    public IAtoDaChamada Atos { get; } = Substitute.For<IAtoDaChamada>();
 
     public IFaseNaVersaoVigente Fases { get; } = Substitute.For<IFaseNaVersaoVigente>();
 

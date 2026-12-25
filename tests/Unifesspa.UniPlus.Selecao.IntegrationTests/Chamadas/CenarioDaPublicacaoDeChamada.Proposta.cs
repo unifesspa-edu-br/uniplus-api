@@ -41,8 +41,15 @@ internal sealed partial class CenarioDaPublicacaoDeChamada
         return ato;
     }
 
-    public static object Pedido(int numero, string? resumoDaProposta) =>
-        new { numero, inicioDoEnvio = Agora.AddDays(20), fimDoEnvio = Agora.AddDays(25), resumoDaProposta };
+    /// <summary>O pedido completo da chamada, com o ato de convocação e o documento que o cenário já enviou.</summary>
+    public object Pedido(int numero, string? resumoDaProposta, object? ato = null) => new
+    {
+        numero,
+        inicioDoEnvio = Agora.AddDays(20),
+        fimDoEnvio = Agora.AddDays(25),
+        resumoDaProposta,
+        ato = ato ?? ConvocacaoDoCenario.Ato(Convocacao.DocumentoId),
+    };
 
     /// <summary>O resumo que a consulta da proposta devolve para a chamada, como quem publica o obtém.</summary>
     public async Task<string> ResumoAsync(int numero = 1)

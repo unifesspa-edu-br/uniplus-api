@@ -53,6 +53,7 @@ public static class IngressoModuleRegistration
 
     private static void AddServicosDasChamadas(IServiceCollection services)
     {
+        services.AddScoped<ConvocacaoDaChamada>();
         services.AddScoped<PublicacaoDaChamada>();
         services.AddScoped<AdiamentoDoEnvio>();
         services.AddScoped<ConsultaDasChamadas>();

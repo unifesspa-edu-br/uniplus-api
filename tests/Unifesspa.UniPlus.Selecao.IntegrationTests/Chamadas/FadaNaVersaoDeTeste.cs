@@ -22,9 +22,6 @@ internal sealed class FadaNaVersaoDeTeste
 
     private sealed class Leitura(IFaseNaVersaoVigente producao, FadaNaVersaoDeTeste fada) : IFaseNaVersaoVigente
     {
-        public Task TravarProcessoAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
-            producao.TravarProcessoAsync(processoSeletivoId, cancellationToken);
-
         public Task TravarProcessoComExclusividadeAsync(Guid processoSeletivoId, CancellationToken cancellationToken = default) =>
             producao.TravarProcessoComExclusividadeAsync(processoSeletivoId, cancellationToken);
 

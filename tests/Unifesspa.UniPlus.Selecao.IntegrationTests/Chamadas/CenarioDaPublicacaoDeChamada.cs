@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Npgsql;
 
+using Unifesspa.UniPlus.ArquivosEnviados;
 using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Authorization.Contracts;
 using Unifesspa.UniPlus.Autorizacao.Domain.ValueObjects;
@@ -46,6 +47,7 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     [
         "ingresso:chamadas:publicar",
         "ingresso:chamadas:consultar",
+        "selecao:documentos-da-fase:publicar",
         "ingresso:convocacoes:consultar",
         "ingresso:dados-identificadores:consultar",
         "ingresso:dados-sensiveis:consultar",
@@ -65,7 +67,7 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
         Publicado = publicado;
         _host = fixture.Factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos =>
         {
-            servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(Retencao));
+            servicos.ConfigureDbContext<MonolitoDbContext>(opcoes => opcoes.AddInterceptors(Retencao, Falha));
             servicos.TrocarServicoDeTeste(ServiceDescriptor.Singleton<TimeProvider>(publicado.Relogio!));
             servicos.TrocarServicoDeTeste(Fada.SobreALeituraDeProducao(servicos));
             if (resultado is not null)
@@ -83,6 +85,8 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     /// <summary>O dado do FADA que a versão lida do edital cita; sem ele, vale o edital publicado, que não tem o acréscimo.</summary>
     public FadaNaVersaoDeTeste Fada { get; } = new();
 
+    public FalhaAposGravarAChamada Falha { get; } = new();
+
     public IServiceProvider Servicos => _host.Services;
 
     public Guid FaseId { get; private set; }
@@ -96,6 +100,9 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
 
     public Guid SegundaInscricaoId { get; private set; }
 
+    /// <summary>O ato que sai com a chamada.</summary>
+    public ConvocacaoDoCenario Convocacao { get; private set; } = null!;
+
     /// <summary>O resultado montado pelo teste; nulo quando o host lê o de produção.</summary>
     public ResultadoDefinitivoDeTeste? Resultado { get; private set; }
 
@@ -108,10 +115,12 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     public static async Task<CenarioDaPublicacaoDeChamada> CriarAsync(
         CascadingFixture fixture, string nome, IClassificacaoDefinitivaPublicada? resultado = null, int pessoasDaReservaPorVaga = 0)
     {
+        await TiposDeAtoSeeder.SemearTiposAsync(fixture.Factory.Services, [(ConvocacaoDoCenario.TipoDoAto, "Convocação", false)]);
         CenarioDaRetificacaoAtomica publicado = await CenarioDaRetificacaoAtomica.PublicadoComOpcoesAsync(
             fixture, Opcoes(nome, pessoasDaReservaPorVaga), Agora);
         CenarioDaPublicacaoDeChamada cenario = new(fixture, publicado, resultado);
         await cenario.LerConfiguracaoAsync();
+        cenario.Convocacao = await ConvocacaoDoCenario.PrepararAsync(cenario.Servicos, publicado.ProcessoId, cenario.FaseId);
         cenario.PrimeiraInscricaoId = await cenario.SemearInscricaoAsync(
             PersonasDeTeste.FernandaDrumond, "conta-fernanda-drumond", Enviada(PrimeiroNumero), RespostasDaFernanda());
         cenario.SegundaInscricaoId = await cenario.SemearInscricaoAsync(
@@ -129,11 +138,11 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
 
     public Task<HttpResponseMessage> PublicarAsync(
         object pedido, string? chave = null, string? conta = ContaComPermissao, Guid? faseId = null) =>
-        EnviarAsync(RotaDasChamadas(faseId ?? FaseId), pedido, chave, conta);
+        EnviarAsync(_cliente, RotaDasChamadas(faseId ?? FaseId), pedido, chave, conta);
 
     public Task<HttpResponseMessage> ProrrogarAsync(
         Guid chamadaId, object pedido, string? chave = null, string? conta = ContaComPermissao, Guid? faseId = null) =>
-        EnviarAsync($"{RotaDasChamadas(faseId ?? FaseId)}/{chamadaId}/prorrogacoes", pedido, chave, conta);
+        EnviarAsync(_cliente, $"{RotaDasChamadas(faseId ?? FaseId)}/{chamadaId}/prorrogacoes", pedido, chave, conta);
 
     public Task<HttpResponseMessage> ConsultarAsync(
         string caminho = "", string conta = ContaComPermissao, Guid? faseId = null) =>
@@ -142,12 +151,26 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     /// <summary>A consulta num host em que o registro do acesso a uma inscrição não se grava.</summary>
     public async Task<HttpResponseMessage> ConsultarSemRegistroDasInscricoesAsync(string caminho)
     {
-        await using WebApplicationFactory<HostAssemblyMarker> comFalha = _host.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(servicos => servicos.TrocarServicoDeTeste(
-                ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroDasInscricoesQueFalha>())));
+        await using WebApplicationFactory<HostAssemblyMarker> comFalha = ComServicoTrocado(
+            ServiceDescriptor.Singleton<IRegistroOperacionalRestrito, RegistroDasInscricoesQueFalha>());
         using HttpClient cliente = comFalha.CreateClient();
         return await ConsultarAsync(cliente, $"{RotaDasChamadas(FaseId)}{caminho}", ContaComPermissao);
     }
+
+    /// <summary>Publica num host com um serviço trocado, como o registro central que recusa o ato, com tudo o mais conferido.</summary>
+    public async Task<HttpResponseMessage> PublicarComServicoTrocadoAsync(object pedido, ServiceDescriptor servico)
+    {
+        await using WebApplicationFactory<HostAssemblyMarker> trocado = ComServicoTrocado(servico);
+        using HttpClient cliente = trocado.CreateClient();
+        return await EnviarAsync(cliente, RotaDasChamadas(FaseId), pedido, chave: null, ContaComPermissao);
+    }
+
+    private WebApplicationFactory<HostAssemblyMarker> ComServicoTrocado(ServiceDescriptor servico) =>
+        _host.WithWebHostBuilder(builder => builder.ConfigureTestServices(servicos => servicos.TrocarServicoDeTeste(servico)));
+
+    /// <summary>Publica o item da convocação pela rota dos itens do edital: sozinho, ou como errata do ato informado.</summary>
+    public async Task<HttpResponseMessage> PublicarOItemDaConvocacaoAsync(Guid? atoCorrigidoId = null) => await EnviarAsync(
+        _cliente, await Convocacao.RotaDoItemAsync(), await Convocacao.PedidoDoItemAsync(atoCorrigidoId), chave: null, ContaComPermissao);
 
     /// <summary>Segue um endereço devolvido pela própria consulta.</summary>
     public Task<HttpResponseMessage> SeguirAsync(string endereco) => ConsultarAsync(_cliente, endereco, ContaComPermissao);
@@ -211,7 +234,8 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
     private string RotaDasChamadas(Guid faseId) =>
         $"/api/ingresso/processos-seletivos/{Publicado.ProcessoId}/fases/{faseId}/chamadas";
 
-    private async Task<HttpResponseMessage> EnviarAsync(string rota, object pedido, string? chave, string? conta)
+    private static async Task<HttpResponseMessage> EnviarAsync(
+        HttpClient cliente, string rota, object pedido, string? chave, string? conta)
     {
         using HttpRequestMessage requisicao = new(HttpMethod.Post, new Uri(rota, UriKind.Relative))
         {
@@ -223,7 +247,7 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
             Autenticar(requisicao, conta);
         }
 
-        return await _cliente.SendAsync(requisicao);
+        return await cliente.SendAsync(requisicao);
     }
 
     private static async Task<HttpResponseMessage> ConsultarAsync(HttpClient cliente, string endereco, string conta)
@@ -299,7 +323,8 @@ internal sealed partial class CenarioDaPublicacaoDeChamada : IAsyncDisposable
 
     private static FaseCronograma FaseEmChamadas() => FaseDoCronogramaPublicavelDeTeste.Criar(
         FaseDoCronogramaPublicavelDeTeste.OrigemNoEdital("HABILITACAO") with { OrganizadaEmChamadas = true },
-        2, ApoioDaRetificacaoDeFases.Inicio.AddDays(20), ApoioDaRetificacaoDeFases.Inicio.AddDays(30));
+        2, ApoioDaRetificacaoDeFases.Inicio.AddDays(20), ApoioDaRetificacaoDeFases.Inicio.AddDays(30),
+        produtos: [ProdutoDaFase.Criar(ConvocacaoDoCenario.TipoDoAto, papel: null)]);
 
     // Fase que ainda não começou e não tem chamada, para a retificação poder retirar.
     private static FaseCronograma FaseSemChamada() => FaseDoCronogramaPublicavelDeTeste.Criar(
