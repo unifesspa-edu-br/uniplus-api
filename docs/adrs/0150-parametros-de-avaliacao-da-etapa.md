@@ -141,3 +141,16 @@ Após a publicação, a pessoa candidata recebe, na sua área, o resultado de ca
 **Consequências.** O resultado de uma banca é distinguível do resultado definitivo. A publicação e o julgamento dos recursos obedecem à ADR-0158. A trilha interna conserva a autoria e a evidência usadas na decisão. A publicação da fundamentação individual não depende de promessa no documento de configuração, conforme a Emenda 6 da ADR-0158.
 
 **Referências e alcance.** Rege o registro da [api#3715](https://github.com/unifesspa-edu-br/uniplus-api/issues/3715) e a fundamentação publicada na [api#3716](https://github.com/unifesspa-edu-br/uniplus-api/issues/3716). UNI-REQ-0277, 0289, 0652, 0653 e 0657. ADRs-0149, 0153 e 0158. [Decisão sobre fundamentação e autoria](/home/jeferson/Projects/workspaces/uniplus/planos/cga-psr-2027/decisao-pre-analise-e-bancas-documentais.md:133)
+
+## Emenda 6 (2026-12-24) — nova votação depois da devolução do cadastro
+
+**Contexto.** A banca que decide por votação separa o voto, a contagem e o parecer, e a decisão não dizia o que a devolução do cadastro faz com os votos.
+
+**Decisão.**
+
+1. Devolver um cadastro com parecer de votação abre nova votação, em que todos os integrantes votam outra vez.
+2. Os votos anteriores ficam só no histórico: não contam no quórum nem no placar e não aparecem nas consultas da banca.
+3. Corrigir o texto do parecer, sem devolver, não abre nova votação.
+4. Devolve-se o cadastro com parecer registrado. Também se devolve o cadastro com a votação encerrada e ainda sem parecer. Com a votação ainda aberta, não há o que devolver.
+
+**Consequências.** Um cadastro pode ter mais de uma votação com resultado; vale a última.
