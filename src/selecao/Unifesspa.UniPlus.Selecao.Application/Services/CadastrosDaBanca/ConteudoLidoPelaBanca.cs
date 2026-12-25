@@ -72,7 +72,7 @@ public sealed class ConteudoLidoPelaBanca(
 
     private static ConteudoDoCadastro Montar(CadastroNaVersao cadastro, ItensAConferirLidos aConferir,
         ItensDoCadastro dosDocumentos, IReadOnlyList<MotivoDeDecisaoDoProcesso> daVersao) =>
-        new(ParaDecidir(cadastro.Banca, daVersao), aConferir.Itens, dosDocumentos)
+        new(MotivosDaBancaNaVersao.ParaDecidir(cadastro.Banca, daVersao), aConferir.Itens, dosDocumentos)
         {
             EscolhaDaListaId = aConferir.EscolhaDaListaId,
             ChavesOcultas = aConferir.Ocultas,
@@ -86,17 +86,8 @@ public sealed class ConteudoLidoPelaBanca(
             cadastro.Encaminhamento.ProcessoSeletivoId, cadastro.Versao.NumeroDaVersao, cancellationToken).ConfigureAwait(false) ?? [];
 
     internal async Task<IReadOnlyList<MotivoParaDecidirDto>> MotivosParaDecidirAsync(CadastroNaVersao cadastro, CancellationToken cancellationToken) =>
-        ParaDecidir(cadastro.Banca, await MotivosAsync(cadastro, cancellationToken).ConfigureAwait(false));
-
-    /// <summary>
-    /// Os motivos que o edital deu à etapa, só dos tipos de decisão que a banca avalia. O de falta de envio dos documentos não vai à banca:
-    /// quem o aplica é o sistema.
-    /// </summary>
-    private static IReadOnlyList<MotivoParaDecidirDto> ParaDecidir(BancaDaEtapa banca, IReadOnlyList<MotivoDeDecisaoDoProcesso> daVersao) =>
-        [.. daVersao.Where(motivo => motivo.Lugar.EtapaProcessoId == banca.EtapaProcessoId && banca.Tipo.AvaliaODecisao(motivo.Tipo)
-                && !motivo.EhDaFaltaDeEnvio)
-            .OrderBy(static motivo => motivo.Tipo).ThenBy(static motivo => motivo.Codigo.Valor, StringComparer.Ordinal)
-            .Select(Oferecido)];
+        await MotivosDaBancaNaVersao.LerAsync(motivos, cadastro.Encaminhamento.ProcessoSeletivoId, cadastro.Versao.NumeroDaVersao,
+            cadastro.Banca, cancellationToken).ConfigureAwait(false);
 
     private static PreAnaliseDoCadastro? DaPreAnalise(CadastroNaVersao cadastro, IReadOnlyList<MotivoDeDecisaoDoProcesso> daVersao)
     {
