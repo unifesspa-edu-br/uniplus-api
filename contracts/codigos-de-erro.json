@@ -5184,7 +5184,7 @@
     {
       "codigo": "uniplus.selecao.banca.presidente_sem_voto",
       "status": 422,
-      "titulo": "Falta o voto da presidência"
+      "titulo": "A votação ainda não pode ser encerrada"
     },
     {
       "codigo": "uniplus.selecao.banca.quorum_fora_do_intervalo",
@@ -10080,11 +10080,6 @@
       "codigo": "uniplus.selecao.versao_configuracao.vigencia_regressiva",
       "status": 422,
       "titulo": "A vigência de uma versão não pode preceder a da versão anterior"
-    },
-    {
-      "codigo": "uniplus.selecao.votacao.deliberacao_nao_suportada",
-      "status": 422,
-      "titulo": "Forma de decisão ainda não disponível"
     },
     {
       "codigo": "uniplus.selecao.votacao.em_curso",
