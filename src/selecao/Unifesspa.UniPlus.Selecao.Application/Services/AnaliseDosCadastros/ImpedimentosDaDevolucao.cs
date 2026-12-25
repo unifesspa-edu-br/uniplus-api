@@ -21,12 +21,25 @@ public sealed class ImpedimentosDaDevolucao(ConferenciaDaDevolucao conferencia, 
             return Result<IReadOnlyList<ImpedimentoDoAtoDto>?>.Success(null);
         }
 
+        DomainError? encerrada = await conferencia
+            .RecusaDaEncerradaAsync(ato, cadastro.Encaminhamento.ProcessoSeletivoId, cancellationToken).ConfigureAwait(false);
+        return encerrada is null
+            ? await PelaSituacaoAsync(ato, cadastro, cancellationToken).ConfigureAwait(false)
+            : Como([encerrada]);
+    }
+
+    private async Task<Result<IReadOnlyList<ImpedimentoDoAtoDto>?>> PelaSituacaoAsync(
+        AtoAutorizadoDaBanca ato, CadastroRecebido cadastro, CancellationToken cancellationToken)
+    {
         Result<SituacaoParaADevolucao> situacao = await conferencia
             .LerSituacaoAsync(ato, cadastro.Encaminhamento, cadastro.Avaliacao, relogio.GetUtcNow(), cancellationToken)
             .ConfigureAwait(false);
         return situacao.IsFailure
             ? Result<IReadOnlyList<ImpedimentoDoAtoDto>?>.Failure(situacao.Error!)
-            : Result<IReadOnlyList<ImpedimentoDoAtoDto>?>.Success([.. situacao.Value!.Recusas(cadastro.Avaliacao)
-                .Select(static recusa => new ImpedimentoDoAtoDto(recusa.Code, recusa.Message))]);
+            : Como(situacao.Value!.Recusas(cadastro.Avaliacao));
     }
+
+    private static Result<IReadOnlyList<ImpedimentoDoAtoDto>?> Como(IReadOnlyList<DomainError> recusas) =>
+        Result<IReadOnlyList<ImpedimentoDoAtoDto>?>.Success(
+            [.. recusas.Select(static recusa => new ImpedimentoDoAtoDto(recusa.Code, recusa.Message))]);
 }

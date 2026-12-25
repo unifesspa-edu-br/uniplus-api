@@ -99,15 +99,26 @@ public sealed class CadastrarBancaCommandHandlerTests
     public async Task Cadastrar_ComCopia_IncluiAsPessoasEmMontagem(bool doEdital)
     {
         Guid copiada = doEdital ? _cenario.SegundaDocumental : await _cenario.CadastradaAsync();
-        DesignacaoNaBanca presidencia = DesignacaoNaBanca.Criar(copiada, new("emissor", "presidencia"),
-            TitularidadeNaBanca.Titular, FuncaoNaBanca.Presidencia, CenarioDaFormaDeEncaminhamento.Agora.AddDays(-1));
         _cenario.Processo.Composicoes.ObterParaLeituraAsync(_cenario.Processo.ProcessoId, _cenario.Processo.FaseId, null, copiada, Arg.Any<CancellationToken>())
-            .Returns(new ComposicaoDaBanca(copiada, [presidencia], []));
+            .Returns(new ComposicaoDaBanca(copiada, [Presidencia(copiada)], []));
 
         Guid nova = (await _cenario.Cadastrar(_cenario.Documental, Validos, copiada)).Value!.BancaId;
 
         _cenario.Processo.Composicoes.Received(1).Adicionar(Arg.Is<DesignacaoNaBanca>(copia =>
             copia.BancaId == nova && copia.Pessoa.ContaId == "presidencia" && copia.FuncaoNaBanca == FuncaoNaBanca.Presidencia && !copia.FoiDesignada));
+    }
+
+    [Fact(DisplayName = "A banca encerrada continua a servir de origem dos integrantes")]
+    public async Task Cadastrar_ComCopiaDeBancaEncerrada_Aceita()
+    {
+        (await _cenario.Encerrar(_cenario.SegundaDocumental)).IsSuccess.Should().BeTrue();
+        _cenario.Processo.Composicoes.ObterParaLeituraAsync(
+                _cenario.Processo.ProcessoId, _cenario.Processo.FaseId, null, _cenario.SegundaDocumental, Arg.Any<CancellationToken>())
+            .Returns(new ComposicaoDaBanca(_cenario.SegundaDocumental, [Presidencia(_cenario.SegundaDocumental)], []));
+
+        (await _cenario.Cadastrar(_cenario.Documental, Validos, _cenario.SegundaDocumental)).IsSuccess.Should().BeTrue();
+
+        _cenario.Processo.Composicoes.Received(1).Adicionar(Arg.Is<DesignacaoNaBanca>(static copia => copia.Pessoa.ContaId == "presidencia"));
     }
 
     [Fact(DisplayName = "Sem pedido de cópia, a banca nasce sem ninguém")]
@@ -129,6 +140,9 @@ public sealed class CadastrarBancaCommandHandlerTests
         (await RecusasAsync(cenario.Alterar(cenario.SegundaDocumental, Validos, Lida("\"0\"")))).Should().Equal(recusa);
         cenario.Processo.Cadastros.Gravados.Should().BeEmpty();
     }
+
+    private static DesignacaoNaBanca Presidencia(Guid banca) => DesignacaoNaBanca.Criar(banca, new("emissor", "presidencia"),
+        TitularidadeNaBanca.Titular, FuncaoNaBanca.Presidencia, CenarioDaFormaDeEncaminhamento.Agora.AddDays(-1));
 
     private async Task<List<string[]>> TentarCorrigindoUmaRecusaPorVezAsync()
     {

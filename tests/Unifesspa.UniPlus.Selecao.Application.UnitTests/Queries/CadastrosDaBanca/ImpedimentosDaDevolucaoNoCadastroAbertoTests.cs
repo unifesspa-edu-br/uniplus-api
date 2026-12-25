@@ -4,6 +4,9 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
+using NSubstitute;
+
+using Unifesspa.UniPlus.Kernel.Results;
 using Unifesspa.UniPlus.Selecao.Application.DTOs.CadastrosDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -61,6 +64,51 @@ public sealed class ImpedimentosDaDevolucaoNoCadastroAbertoTests
 
         aberto.ImpedimentosDaDevolucao.Should().ContainSingle().Which.Codigo.Should().Be(InscricaoErrorCodes.InscricaoCancelada);
         aberto.ImpedimentosDoParecer.Should().NotContain(static impedimento => impedimento.Codigo == InscricaoErrorCodes.InscricaoCancelada);
+    }
+
+    [Theory(DisplayName = "Na banca encerrada, o que impede devolver é só o encerramento, com o código e a mensagem da devolução")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Handle_BancaEncerrada_ImpedeDevolverSoPeloEncerramento(bool poderiaDevolver)
+    {
+        CenarioDaConsultaDosCadastros cenario = new(DeQuemConduz);
+        CadastroRecebido cadastro = Receber(cenario);
+        if (poderiaDevolver)
+        {
+            Registrar(cenario, cadastro.Avaliacao);
+        }
+
+        cenario.EncerrarABanca();
+
+        CadastroAbertoDto aberto = (await cenario.AbrirAsync(cadastro.Avaliacao.Id)).Value!;
+
+        DomainError encerrada = CadastroDaBancaErrors.BancaEncerrada();
+        aberto.PodeDevolver.Should().BeFalse();
+        aberto.ImpedimentosDaDevolucao.Should().Equal(new ImpedimentoDoAtoDto(encerrada.Code, encerrada.Message));
+    }
+
+    [Fact(DisplayName = "Quem só avalia não devolve, e o encerramento da banca não é lido")]
+    public async Task Handle_QuemSoAvaliaEmBancaEncerrada_NaoLeOEncerramento()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(DeQuemAvalia);
+        cenario.EncerrarABanca();
+        cenario.Cadastramento.ClearReceivedCalls();
+
+        CadastroAbertoDto aberto = (await cenario.AbrirAsync(Receber(cenario).Avaliacao.Id)).Value!;
+
+        aberto.ImpedimentosDaDevolucao.Should().BeNull();
+        cenario.Cadastramento.ReceivedCalls().Should().BeEmpty();
+    }
+
+    [Fact(DisplayName = "Listar os cadastros da banca não lê o encerramento dela")]
+    public async Task Listar_VariosCadastros_NaoLeOEncerramento()
+    {
+        CenarioDaConsultaDosCadastros cenario = new(DeQuemConduz);
+        cenario.Listar(Receber(cenario), Receber(cenario));
+
+        (await cenario.ListarAsync()).IsSuccess.Should().BeTrue();
+
+        cenario.Cadastramento.ReceivedCalls().Should().BeEmpty();
     }
 
     [Fact]

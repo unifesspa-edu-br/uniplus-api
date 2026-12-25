@@ -146,6 +146,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     internal IMotivoDeDecisaoDoProcessoRepository Motivos { get; } = Substitute.For<IMotivoDeDecisaoDoProcessoRepository>();
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+    internal ICadastroDaBancaRepository Cadastramento { get; } = Substitute.For<ICadastroDaBancaRepository>();
     internal ICifradorDoParecer Cifrador { get; } = Substitute.For<ICifradorDoParecer>();
     internal BancaDaEtapa Banca { get; }
     internal EtapaProcesso Etapa { get; }
@@ -155,6 +156,10 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     internal AtosDaVotacaoDeTeste Atos { get; private set; } = null!;
     internal DesignacaoNaBanca? Designacao { get; set; }
     internal IVerificadorDeAcesso Verificador => _acesso.Verificador;
+
+    internal void EncerrarABanca() => Cadastramento.ListarEncerradasAsync(
+            Processo.ProcessoId, Arg.Is<IReadOnlyCollection<Guid>>(pedidas => pedidas.SequenceEqual(new[] { Banca.Id })), Arg.Any<CancellationToken>())
+        .Returns(new HashSet<Guid> { Banca.Id });
 
     internal void AtuarComo(DesignacaoNaBanca designacao)
     {
@@ -378,7 +383,7 @@ internal sealed partial class CenarioDaConsultaDosCadastros
     private ImpedimentosDaDevolucao DaDevolucao() => new(ConferenciaDaDevolucaoDoCenario(), _relogio);
 
     internal ConferenciaDaDevolucao ConferenciaDaDevolucaoDoCenario() =>
-        new(Verificador, SituacaoDaBanca(), new(Processo.Inscricoes), Avaliacoes, Votacoes);
+        new(Verificador, SituacaoDaBanca(), new(Processo.Inscricoes), Avaliacoes, Votacoes, Cadastramento);
 
     internal ConferenciaDoEstadoParaOParecer Conferencia() => new(new(Verificador, Designacoes), new(Avaliacoes, Processo.Configuracoes),
         Avaliacoes, SituacaoDaBanca(), Inicio(),

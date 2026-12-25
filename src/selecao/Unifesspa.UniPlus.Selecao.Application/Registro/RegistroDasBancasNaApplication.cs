@@ -8,6 +8,7 @@ using Services.AnaliseDosCadastros;
 using Services.AtribuicaoDosCadastros;
 using Services.CadastroDasBancas;
 using Services.CadastrosDaBanca;
+using Services.ComposicaoDasBancas;
 using Services.ConvocadosDaBiopsicossocial;
 using Services.EncaminhamentoAsBancas;
 using Services.IndicacaoDaBanca;
@@ -175,6 +176,7 @@ internal static class RegistroDasBancasNaApplication
         services.AddScoped<AtuacoesDaSubstitutaNasBancas>();
         services.AddScoped<LeituraDaDesignacao>();
         services.AddScoped<BloqueioDasBancasParalelas>();
+        services.AddScoped<ComposicaoDaBancaSobTrava>();
         services.AddScoped<AutoriaDoAto>();
         services.AddScoped<SubstituicaoComSuplenteDaPortaria>();
         services.AddScoped<SubstituicaoComDesignacaoExistente>();

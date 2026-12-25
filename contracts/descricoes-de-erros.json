@@ -17326,14 +17326,19 @@
       "codigo": "uniplus.selecao.cadastro_de_bancas.banca_encerrada",
       "requisitos": [],
       "oQueAconteceu": [
-        "A banca já foi encerrada, e o cadastro dela não muda mais. O registro da banca permanece."
+        "A banca já foi encerrada. O cadastro e a composição dela não mudam mais, e ela não devolve cadastros para nova análise. O registro da banca permanece."
       ],
       "comoResolver": [
         "Se a análise precisa de mais uma banca, cadastre outra."
       ],
       "ondeAparece": [
         "Ao mudar o cadastro de uma banca",
-        "Ao encerrar uma banca"
+        "Ao encerrar uma banca",
+        "Ao incluir ou retirar um integrante da composição da banca",
+        "Ao confirmar a composição da banca",
+        "Ao revogar uma designação da banca",
+        "Ao registrar uma substituição na banca ou antecipar o fim dela",
+        "Ao devolver um cadastro para nova análise"
       ]
     },
     {

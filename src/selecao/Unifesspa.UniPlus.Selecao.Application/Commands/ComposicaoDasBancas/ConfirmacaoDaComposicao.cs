@@ -1,10 +1,8 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
-using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Permissoes;
-using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
@@ -16,27 +14,22 @@ using BancaResolvida = Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas.Atua
 /// Confirma a composição da banca: confere as linhas em montagem e o que já está registrado contra o que a configuração
 /// publicada declara e, sem nenhuma recusa, designa todas pela mesma portaria, no mesmo instante e pela mesma versão.
 /// </summary>
-public sealed class ConfirmacaoDaComposicaoHandler(IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases,
-    IComposicaoDaBancaRepository repositorio, BloqueioDasBancasParalelas bloqueio, LeituraDaDesignacao leitura, AutoriaDoAto autoria,
-    IUnitOfWork unidade)
+public sealed class ConfirmacaoDaComposicaoHandler(ComposicaoDaBancaSobTrava sobTrava, IComposicaoDaBancaRepository repositorio,
+    LeituraDaDesignacao leitura, AutoriaDoAto autoria, IUnitOfWork unidade)
 {
     private sealed record Preparada(PortariaDeDesignacao Portaria, Guid VersaoConfiguracaoId, DateTimeOffset Instante);
 
     public async Task<Result> Handle(ConfirmarComposicaoDaBancaCommand comando, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(comando);
-        Result resultadoDoAcesso = await AcessoAoProcesso.ExigirNaBancaAsync(
-            (acesso, fases), (comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId), PermissaoSelecao.BancasDesignar,
+        Result<ComposicaoDaBanca> aberta = await sobTrava.AbrirDesignacoesComAsParalelasAsync(
+            new(comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId),
             ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId), cancellationToken).ConfigureAwait(false);
-        if (resultadoDoAcesso.IsFailure) { return resultadoDoAcesso; }
-        await bloqueio.BloquearAsync(comando.ProcessoId, comando.BancaId, cancellationToken).ConfigureAwait(false);
-        ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(comando.ProcessoId, comando.FaseId,
-            comando.EtapaId, comando.BancaId, cancellationToken).ConfigureAwait(false);
-        return composicao is null ? Result.Failure(ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId)) :
-            await ConfirmarAposAcessoAsync(comando, composicao, cancellationToken).ConfigureAwait(false);
+        return aberta.IsFailure ? Result.Failure(aberta.Error!) :
+            await ConfirmarAsync(comando, aberta.Value!, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result> ConfirmarAposAcessoAsync(ConfirmarComposicaoDaBancaCommand comando, ComposicaoDaBanca composicao,
+    private async Task<Result> ConfirmarAsync(ConfirmarComposicaoDaBancaCommand comando, ComposicaoDaBanca composicao,
         CancellationToken cancellationToken)
     {
         DateTimeOffset instante = autoria.Agora();

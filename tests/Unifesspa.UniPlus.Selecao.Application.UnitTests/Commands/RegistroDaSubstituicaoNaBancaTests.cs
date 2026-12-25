@@ -344,7 +344,7 @@ public sealed class RegistroDaSubstituicaoNaBancaTests
             _usuario.UserId.Returns("conta");
             AutoriaDoAto autoria = new(_usuario, TimeProvider.System);
             LeituraDaDesignacao leitura = new(Processos, Codecs, Inscricoes, Atuacoes, Cadastros);
-            return new(Acesso, _fases, Repositorio, new BloqueioDasBancasParalelas(leitura, Repositorio),
+            return new(AberturaDaComposicaoDeTeste.Montar(Acesso, _fases, Repositorio, Cadastros, leitura), Repositorio,
                 new SubstituicaoComDesignacaoExistente(new AtuacoesDaSubstitutaNasBancas(Atuacoes, leitura), Cifrador, autoria),
                 new SubstituicaoComSuplenteDaPortaria(Repositorio, leitura, autoria, Cifrador), Unidade);
         }

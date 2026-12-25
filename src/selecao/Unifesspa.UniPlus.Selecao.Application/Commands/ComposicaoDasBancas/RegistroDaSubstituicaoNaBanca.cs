@@ -2,10 +2,8 @@ namespace Unifesspa.UniPlus.Selecao.Application.Commands.ComposicaoDasBancas;
 
 using Unifesspa.UniPlus.Application.Abstractions.Interfaces;
 using Unifesspa.UniPlus.Application.Abstractions.Messaging;
-using Unifesspa.UniPlus.Authorization.Abstractions;
 using Unifesspa.UniPlus.Kernel.Results;
-using Unifesspa.UniPlus.Selecao.Application.Permissoes;
-using Unifesspa.UniPlus.Selecao.Application.Services;
+using Unifesspa.UniPlus.Selecao.Application.Services.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ComposicaoDasBancas;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
@@ -37,24 +35,19 @@ public sealed record RegistrarSubstituicaoNaBancaCommand(Guid ProcessoId, Guid F
     public override string ToString() => nameof(RegistrarSubstituicaoNaBancaCommand);
 }
 
-public sealed class RegistroDaSubstituicaoNaBancaHandler(IVerificadorDeAcesso acesso, IUnidadeDasBancasNaVersaoVigente fases,
-    IComposicaoDaBancaRepository repositorio, BloqueioDasBancasParalelas bloqueio, SubstituicaoComDesignacaoExistente designacaoExistente,
-    SubstituicaoComSuplenteDaPortaria suplenteDaPortaria, IUnitOfWork unidade)
+public sealed class RegistroDaSubstituicaoNaBancaHandler(ComposicaoDaBancaSobTrava sobTrava, IComposicaoDaBancaRepository repositorio,
+    SubstituicaoComDesignacaoExistente designacaoExistente, SubstituicaoComSuplenteDaPortaria suplenteDaPortaria, IUnitOfWork unidade)
 {
     public async Task<Result<Guid>> Handle(RegistrarSubstituicaoNaBancaCommand comando, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(comando);
-        Result resultadoDoAcesso = await AcessoAoProcesso.ExigirNaBancaAsync(
-            (acesso, fases), (comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId), PermissaoSelecao.BancasDesignar,
+        Result<ComposicaoDaBanca> aberta = await sobTrava.AbrirDesignacoesComAsParalelasAsync(
+            new(comando.ProcessoId, comando.FaseId, comando.EtapaId, comando.BancaId),
             ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId), cancellationToken).ConfigureAwait(false);
-        if (resultadoDoAcesso.IsFailure) { return Result<Guid>.Failure(resultadoDoAcesso.Error!); }
-        await bloqueio.BloquearAsync(comando.ProcessoId, comando.BancaId, cancellationToken).ConfigureAwait(false);
-        ComposicaoDaBanca? composicao = await repositorio.ObterParaAlterarDesignacoesESubstituicoesAsync(comando.ProcessoId, comando.FaseId,
-            comando.EtapaId, comando.BancaId, cancellationToken).ConfigureAwait(false);
-        if (composicao is null) { return Result<Guid>.Failure(ComposicaoDaBancaErrors.ComposicaoNaoEncontrada(comando.BancaId)); }
+        if (aberta.IsFailure) { return Result<Guid>.Failure(aberta.Error!); }
         if ((comando.Substituta.DesignacaoId is null) == (comando.Substituta.SuplenteDaPortaria is null)) { return FormaDoPedidoRecusada(comando); }
-        return await (comando.Substituta.SuplenteDaPortaria is null ? RegistrarAposAcessoAsync(comando, composicao, cancellationToken) :
-            RegistrarComSuplenteDaPortariaAsync(comando, composicao, cancellationToken)).ConfigureAwait(false);
+        return await (comando.Substituta.SuplenteDaPortaria is null ? RegistrarComDesignacaoExistenteAsync(comando, aberta.Value!, cancellationToken) :
+            RegistrarComSuplenteDaPortariaAsync(comando, aberta.Value!, cancellationToken)).ConfigureAwait(false);
     }
 
     private static Result<Guid> FormaDoPedidoRecusada(RegistrarSubstituicaoNaBancaCommand comando) =>
@@ -71,7 +64,7 @@ public sealed class RegistroDaSubstituicaoNaBancaHandler(IVerificadorDeAcesso ac
         return await SalvarAsync((comando.SubstituidaId, preparada.Value.Suplente.Id), preparada.Value.Substituicao.Id, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<Result<Guid>> RegistrarAposAcessoAsync(RegistrarSubstituicaoNaBancaCommand comando,
+    private async Task<Result<Guid>> RegistrarComDesignacaoExistenteAsync(RegistrarSubstituicaoNaBancaCommand comando,
         ComposicaoDaBanca composicao, CancellationToken cancellationToken)
     {
         Result<SubstituicaoNaBanca> preparada = await designacaoExistente.PrepararAsync(comando, composicao, cancellationToken).ConfigureAwait(false);
@@ -79,7 +72,6 @@ public sealed class RegistroDaSubstituicaoNaBancaHandler(IVerificadorDeAcesso ac
         repositorio.AdicionarSubstituicao(preparada.Value!);
         return await SalvarAsync((comando.SubstituidaId, comando.Substituta.DesignacaoId!.Value), preparada.Value!.Id, cancellationToken).ConfigureAwait(false);
     }
-
 
     private async Task<Result<Guid>> SalvarAsync((Guid Substituida, Guid Substituta) designacoes, Guid id, CancellationToken cancellationToken)
     {

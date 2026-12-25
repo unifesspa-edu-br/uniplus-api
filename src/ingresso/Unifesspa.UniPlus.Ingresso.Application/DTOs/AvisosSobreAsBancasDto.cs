@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Contracts;
 /// depende de resposta da inscrição conta como análise por que as pessoas podem passar.
 /// </summary>
 /// <param name="AnalisesSemBancaPrevista">Nenhuma banca do edital atende alguma das modalidades convocadas.</param>
-/// <param name="AnalisesSemBancaPronta">Nenhuma das bancas que atendem a modalidade está confirmada e completa.</param>
+/// <param name="AnalisesSemBancaPronta">Nenhuma das bancas que atendem a modalidade está confirmada, completa e não encerrada.</param>
 public sealed record AvisosSobreAsBancasDto(
     IReadOnlyList<AnaliseSemBancaDto> AnalisesSemBancaPrevista, IReadOnlyList<AnaliseSemBancaDto> AnalisesSemBancaPronta)
 {

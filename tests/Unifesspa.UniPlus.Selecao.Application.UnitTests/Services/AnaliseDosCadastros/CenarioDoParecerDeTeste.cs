@@ -108,6 +108,7 @@ internal sealed class CenarioDoParecerDeTeste
     internal IAtoDoProcessoRepository Atos { get; } = Substitute.For<IAtoDoProcessoRepository>();
     internal IDesignacoesDeQuemAvaliaRepository Designacoes { get; } = Substitute.For<IDesignacoesDeQuemAvaliaRepository>();
     internal IAvaliacoesDaConvocacaoRepository Avaliacoes { get; } = Substitute.For<IAvaliacoesDaConvocacaoRepository>();
+    internal ICadastroDaBancaRepository Cadastros { get; } = Substitute.For<ICadastroDaBancaRepository>();
     internal IVerificadorDeAcesso Verificador { get; } = Substitute.For<IVerificadorDeAcesso>();
     internal ICifradorDoParecer Cifrador { get; } = Substitute.For<ICifradorDoParecer>();
     private readonly List<Guid> _enviosNovos = [];
@@ -252,6 +253,10 @@ internal sealed class CenarioDoParecerDeTeste
     private void InscricaoNaSituacao(SituacaoInscricao situacao) =>
         Inscricoes.ObterVinculoAsync(Encaminhamento.InscricaoId, Arg.Any<CancellationToken>()).Returns(
             new VinculoDaInscricao(Encaminhamento.InscricaoId, _processoId, situacao, _versaoDaChamada.Id, OfertaCursoId: null, OfertaCursoSegundaOpcaoId: null));
+
+    internal void EncerrarABanca() => Cadastros.ListarEncerradasAsync(
+            _processoId, Arg.Is<IReadOnlyCollection<Guid>>(pedidas => pedidas.SequenceEqual(new[] { _banca.Id })), Arg.Any<CancellationToken>())
+        .Returns(new HashSet<Guid> { _banca.Id });
 
     internal void RetirarOCadastroDaBanca() =>
         Avaliacoes.ObterNaBancaAsync(Avaliacao.Id, _banca.Id, Arg.Any<CancellationToken>()).Returns((CadastroNaBanca?)null);
