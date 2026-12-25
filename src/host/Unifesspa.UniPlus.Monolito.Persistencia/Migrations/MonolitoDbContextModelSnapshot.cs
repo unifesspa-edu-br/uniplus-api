@@ -19506,6 +19506,30 @@ namespace Unifesspa.UniPlus.Monolito.Persistencia.Migrations
                             Invariantes = "[\"a vaga sem candidato é remanejada antes de passar à modalidade seguinte\",\"os destinos são tentados na ordem do quadro de remanejamento do processo\"]",
                             Tipo = "REGRA_MOMENTO_REMANEJAMENTO",
                             Versao = "v1"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000054"),
+                            BaseLegal = "UNI-REQ-0045, processamento da 1ª opção antes da 2ª; ordem declarada pelo processo no edital",
+                            Codigo = "ALOCACAO_PRIMEIRA_OPCAO_PRIORITARIA",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{}",
+                            Hash = "21ca3428453518e0bd62e3d1319379bf35186d7812b39d0ae97c15472b156c4d",
+                            Invariantes = "[\"processam-se as 1ªs opções de todos os cursos, cada vaga na própria modalidade\",\"a vaga que sobra é oferecida à 2ª opção, na mesma modalidade, com a mesma ordem de ocupação e de classificação da 1ª opção\",\"ninguém classificado na 1ª opção perde a vaga\",\"o remanejamento só alcança a vaga que sobra depois das duas opções, no momento declarado pelo processo\",\"quem não é classificado em nenhuma opção vai à lista de espera do curso que indicou, com a 1ª opção antes da 2ª\"]",
+                            Tipo = "REGRA_ORDEM_ALOCACAO",
+                            Versao = "v2"
+                        },
+                        new
+                        {
+                            Id = new Guid("d0a00000-0000-7000-8000-000000000055"),
+                            BaseLegal = "UNI-REQ-0045, processamento da 1ª opção antes da 2ª; ordem declarada pelo processo no edital",
+                            Codigo = "REMANEJAMENTO_DEPOIS_DA_SEGUNDA_OPCAO",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            DeclaracaoDaRegra = "{}",
+                            Hash = "9e2cbb7589ab2020222db0455e695714ed94ffe6cf1e948e3e7fdadf7cf8be02",
+                            Invariantes = "[\"a vaga só é remanejada depois de oferecida às duas opções, em todos os cursos\",\"a vaga remanejada é oferecida primeiro às pessoas de 1ª opção e depois às de 2ª\",\"os destinos são tentados na ordem do quadro de remanejamento do processo\"]",
+                            Tipo = "REGRA_MOMENTO_REMANEJAMENTO",
+                            Versao = "v1"
                         });
                 });
 

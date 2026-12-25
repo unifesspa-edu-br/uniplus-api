@@ -31,7 +31,7 @@ internal static class ConferenciaDasVersoesPublicadas
         using HttpResponseMessage resposta = await EnvioUnicoDaRetificacaoDeTeste.ExportarAsync(cliente, processo, versao);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK);
         JsonObject exportado = JsonNode.Parse(await resposta.Content.ReadAsStringAsync())!.AsObject();
-        ConferirPreenchimento(exportado, anterior);
+        ConferirPreenchimento(exportado, enviado, anterior);
         string? divergencia = ComparacaoDaConfiguracaoExportada.Divergencia(enviado, exportado);
         divergencia.Should().BeNull($"a configuração exportada deve corresponder ao documento enviado; caminho {divergencia}");
     }
@@ -61,13 +61,14 @@ internal static class ConferenciaDasVersoesPublicadas
         return $"HTTP {(int)resposta.StatusCode}; code: {corpo?["code"]}; errors: {detalhes}";
     }
 
-    private static void ConferirPreenchimento(JsonObject exportado, JsonObject anterior)
+    private static void ConferirPreenchimento(JsonObject exportado, JsonObject enviado, JsonObject anterior)
     {
         JsonNode preenchimento = exportado["preenchimentoDasVagas"]!;
         preenchimento["ordemDeOcupacao"]!.AsArray().Last()!.GetValue<string>().Should().Be("AC_PCD");
         preenchimento["regraDeOcupacao"]!["versao"]!.GetValue<string>().Should().Be("v2");
-        preenchimento["regraDoMomentoDoRemanejamento"]!["codigo"]!.GetValue<string>().Should().Be("REMANEJAMENTO_NA_HORA");
-        preenchimento["regraDoMomentoDoRemanejamento"]!["versao"]!.GetValue<string>().Should().Be("v1");
+        JsonNode momento = enviado["preenchimentoDasVagas"]!["regraDoMomentoDoRemanejamento"]!;
+        preenchimento["regraDoMomentoDoRemanejamento"]!["codigo"]!.GetValue<string>().Should().Be(momento["codigo"]!.GetValue<string>());
+        preenchimento["regraDoMomentoDoRemanejamento"]!["versao"]!.GetValue<string>().Should().Be(momento["versao"]!.GetValue<string>());
         // AC_PCD não existe na versão anterior; sua linha vem da regra do quadro.
         JsonObject esperado = TrocaDoRemanejamentoNoRetrato.CriarPreenchimento(anterior["ordemDeRemanejamento"]!.AsObject());
         ConferirQuadro(esperado["quadroDeRemanejamento"]!.AsArray(),
