@@ -33,4 +33,8 @@
   <ItemGroup>
     <Compile Include="../Shared/TextoSemTermosTecnicosDeTeste.cs" Link="Shared/TextoSemTermosTecnicosDeTeste.cs" />
   </ItemGroup>
+
+  <ItemGroup>
+    <None Include="../../scripts/perfis-de-operacao.json" Link="scripts/perfis-de-operacao.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
