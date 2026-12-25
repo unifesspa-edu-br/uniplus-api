@@ -1,6 +1,7 @@
 namespace Unifesspa.UniPlus.Selecao.Application.Services.IndicacaoDaBanca;
 
 using Unifesspa.UniPlus.Kernel.Results;
+using Unifesspa.UniPlus.Selecao.Application.DTOs.IndicacaoDaBanca;
 using Unifesspa.UniPlus.Selecao.Application.Services.EncaminhamentoAsBancas;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.Bancas;
 
@@ -14,6 +15,10 @@ internal sealed record AnaliseNoLugar(LugarQueRecebeConvocados Lugar, AnaliseCom
         Lugar.DaModalidade(modalidade).ComBanca.Any(daModalidade => daModalidade.PrimeiraBancaId == Id);
 
     internal AnaliseDevida ComoDevida() => new(Lugar.FaseId, Lugar.EtapaId, Id, Analise.Bancas);
+
+    /// <summary>As bancas da análise, numeradas na ordem em que o edital as declara.</summary>
+    internal IEnumerable<BancaDaConvocacaoDto> BancasNumeradas() =>
+        Analise.Bancas.Select(static (banca, posicao) => new BancaDaConvocacaoDto(banca.Id, posicao + 1));
 }
 
 /// <summary>As análises da fase da chamada, na versão do edital que a chamada fixou.</summary>

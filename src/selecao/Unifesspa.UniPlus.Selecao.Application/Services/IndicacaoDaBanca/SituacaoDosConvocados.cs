@@ -11,4 +11,7 @@ internal sealed record SituacaoDosConvocados(ILookup<Guid, SituacaoDoPreenchimen
 
     internal bool EnvioConcluido(Guid convocacaoId, LugarQueRecebeConvocados lugar) =>
         lugar.EnvioConcluido(SituacaoDoPreenchimentoDaConvocacao.EnviadosNa(convocacaoId, Envios[convocacaoId]));
+
+    internal Guid? Banca(Guid convocacaoId, AnaliseNoLugar analise) =>
+        Bancas.TryGetValue((convocacaoId, analise.Id), out Guid banca) ? banca : null;
 }

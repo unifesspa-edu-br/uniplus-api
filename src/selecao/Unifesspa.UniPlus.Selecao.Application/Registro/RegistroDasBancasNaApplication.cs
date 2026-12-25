@@ -39,8 +39,11 @@ internal static class RegistroDasBancasNaApplication
     private static void AddIndicacaoDaBanca(IServiceCollection services)
     {
         services.AddScoped<LeituraDasAnalisesDaChamada>();
+        services.AddScoped<LeituraDaAnaliseNasChamadas>();
         services.AddScoped<AnalisesQueCabemAUnidade>();
         services.AddScoped<LeituraDosConvocadosNaIndicacao>();
+        services.AddScoped<ApuracaoDasConvocacoesDaAnalise>();
+        services.AddScoped<ConsultaDasConvocacoesDaAnalise>();
         services.AddScoped<ConferenciaDaIndicacao>();
         services.AddScoped<IndicacaoDaBancaPelaUnidade>();
     }

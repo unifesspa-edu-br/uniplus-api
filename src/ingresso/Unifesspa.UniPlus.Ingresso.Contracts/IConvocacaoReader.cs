@@ -18,6 +18,12 @@ public interface IConvocacaoReader
     /// </summary>
     Task<IReadOnlyList<ConvocacaoView>> DaChamadaAsync(Guid chamadaId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Todas as convocações de várias chamadas numa só leitura, como em <see cref="DaChamadaAsync"/>: sem paginação e sem ordem
+    /// definida.
+    /// </summary>
+    Task<IReadOnlyList<ConvocacaoView>> DasChamadasAsync(IReadOnlyCollection<Guid> chamadaIds, CancellationToken cancellationToken);
+
     /// <summary>A oferta de curso do grupo de origem de cada convocação pedida, pela convocação. As excluídas não aparecem.</summary>
     Task<IReadOnlyDictionary<Guid, Guid>> OfertasDeCursoAsync(IReadOnlyCollection<Guid> convocacaoIds, CancellationToken cancellationToken);
 }

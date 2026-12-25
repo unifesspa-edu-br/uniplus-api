@@ -23,6 +23,9 @@ public static class IndicacaoDaBancaErrors
     public static DomainError AnaliseAutomatica() => new(IndicacaoDaBancaErrorCodes.AnaliseAutomatica,
         "O sistema distribui as pessoas desta análise. Para indicar a banca, mude o modo de distribuição para manual.");
 
+    public static DomainError FiltroDeSituacaoInvalido() =>
+        new(IndicacaoDaBancaErrorCodes.FiltroDeSituacaoInvalido, "A situação informada no filtro não existe.");
+
     public static DomainError BancaDeOutraAnalise() =>
         new(IndicacaoDaBancaErrorCodes.BancaDeOutraAnalise, "A banca informada não é desta análise.");
 

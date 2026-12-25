@@ -14,7 +14,7 @@ public sealed record AcessoAFaseNaIndicacao(ResultadoDoAcesso Resultado, FaseNaI
 public sealed record AcessoAChamadaNaIndicacao(ResultadoDoAcesso Resultado, ChamadaNaIndicacao? Chamada);
 
 /// <summary>
-/// Quem pode indicar a banca: quem tem a permissão na unidade que cuida das bancas de alguma análise da
+/// Quem pode ver quem espera a indicação e indicar a banca: quem tem a permissão na unidade que cuida das bancas de alguma análise da
 /// fase, e só nas análises dessas unidades. A permissão é conferida antes de qualquer leitura de chamada, e a chamada de outra fase é
 /// negada como o processo inexistente.
 /// </summary>
@@ -45,5 +45,20 @@ public static class AcessoAIndicacaoDeBanca
         ChamadaPublicadaView? daFase = (await chamadas.DoProcessoAsync(rota.ProcessoId, cancellationToken).ConfigureAwait(false))
             .FirstOrDefault(chamada => chamada.ChamadaId == rota.ChamadaId && fase.Contem(chamada));
         return daFase is null ? new(ResultadoDoAcesso.Negado, null) : new(naFase.Resultado, new(fase, daFase));
+    }
+
+    /// <summary>
+    /// Um registro de acesso por inscrição mostrada, na unidade da análise, antes da resposta; a negativa ou a falha na gravação
+    /// interrompe a consulta.
+    /// </summary>
+    internal static async Task<Result> RegistrarExibidasAsync(AcessoAsInscricoesExibidas exibidas, FaseNaIndicacao fase,
+        Guid analiseId, IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
+    {
+        if (inscricaoIds.Count == 0) return Result.Success();
+        Result<DecisaoPermitida> decisao = await exibidas.DecidirAsync(daClasse: null, PermissaoSelecao.BancasIndicar.Requisito,
+            AcessoAoProcesso.ResourceDaIndicacaoDeBanca(fase.UnidadesDasAnalises[analiseId], fase.ProcessoSeletivoId), cancellationToken).ConfigureAwait(false);
+        if (decisao.IsFailure) return Result.Failure(decisao.Error!);
+        await exibidas.RegistrarAsync(decisao.Value!, inscricaoIds, cancellationToken).ConfigureAwait(false);
+        return Result.Success();
     }
 }

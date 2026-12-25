@@ -66,6 +66,17 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
 
     internal Guid Entrevista => ProcessoComBancasNaHabilitacaoDeTeste.Entrevista(processo);
 
+    /// <summary>Convoca a mesma inscrição numa chamada seguinte, com o formulário enviado.</summary>
+    internal Task<EnvioAConferir> ConvocarNovamenteAsync(Guid inscricaoId) => NoBancoAsync(async db =>
+    {
+        IReadOnlyList<Guid> convocacoes = await ProcessoComHabilitacaoDeTeste.ConvocarAsync(
+            db, processo, "AC", [inscricaoId], numero: ++_chamadas);
+        EnvioAConferir convocado = new(processo.Id, inscricaoId, convocacoes.Single());
+        db.PreenchimentosDoFormulario.Add(Preenchimento(convocado, SituacaoDoPreenchimento.Enviado));
+        await db.SaveChangesAsync();
+        return convocado;
+    });
+
     /// <summary>A rota da chamada da convocação, dentro da fase dela.</summary>
     internal Task<string> RotaDaChamadaAsync(Guid convocacaoId) => NoBancoAsync(async db =>
     {
@@ -77,6 +88,9 @@ internal sealed class ConvocadosParaAsBancasDeTeste(CascadingFixture fixture, Pr
             .Single(static fase => fase.Chave == FaseDaChamada).Id;
         return $"/api/selecao/processos-seletivos/{processo.Id}/fases/{faseId}/chamadas/{chamadaId}";
     });
+
+    /// <summary>A rota da fase, sem a chamada.</summary>
+    internal static string RotaDaFase(string rotaDaChamada) => rotaDaChamada[..rotaDaChamada.IndexOf("/chamadas/", StringComparison.Ordinal)];
 
     /// <summary>Retifica o edital com mais um formulário obrigatório na habilitação. As chamadas já publicadas seguem a versão anterior.</summary>
     internal Task RetificarComOutroObrigatorioAsync() => NoBancoAsync(db =>

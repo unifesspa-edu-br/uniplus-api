@@ -7,7 +7,7 @@ using Unifesspa.UniPlus.Selecao.Application.Abstractions;
 public sealed class PaginadorEmMemoria : IPaginadorEmMemoria
 {
     public PaginaEmMemoria<TLinha> Paginar<TLinha>(IReadOnlyList<TLinha> linhas, PedidoDaPaginaEmMemoria pedido, IReadOnlyList<string?> forma)
-        where TLinha : ILinhaDaInscricao
+        where TLinha : ILinhaIdentificada
     {
         ArgumentNullException.ThrowIfNull(linhas);
         ArgumentNullException.ThrowIfNull(pedido);
@@ -63,23 +63,23 @@ public sealed class PaginadorEmMemoria : IPaginadorEmMemoria
     }
 
     private static TLinha[] Selecionar<TLinha>(IReadOnlyList<TLinha> linhas, PedidoDaPaginaEmMemoria pedido)
-        where TLinha : ILinhaDaInscricao
+        where TLinha : ILinhaIdentificada
     {
         IEnumerable<TLinha> itens = linhas;
         if (pedido.AfterId is Guid id)
             itens = itens.Where(linha => pedido.Direction == PaginationDirection.Next
-                ? linha.InscricaoId.CompareTo(id) > 0 : linha.InscricaoId.CompareTo(id) < 0);
+                ? linha.IdDaLinha.CompareTo(id) > 0 : linha.IdDaLinha.CompareTo(id) < 0);
         return pedido.Direction == PaginationDirection.Prev
             ? [.. itens.TakeLast(pedido.Limit)] : [.. itens.Take(pedido.Limit)];
     }
 
     private static (string, Guid)? PontoAnterior<TLinha>(IReadOnlyList<TLinha> linhas, TLinha[] itens, string chave)
-        where TLinha : ILinhaDaInscricao =>
-        itens.Length > 0 && linhas.Any(linha => linha.InscricaoId.CompareTo(itens[0].InscricaoId) < 0)
-            ? (chave, itens[0].InscricaoId) : null;
+        where TLinha : ILinhaIdentificada =>
+        itens.Length > 0 && linhas.Any(linha => linha.IdDaLinha.CompareTo(itens[0].IdDaLinha) < 0)
+            ? (chave, itens[0].IdDaLinha) : null;
 
     private static (string, Guid)? PontoProximo<TLinha>(IReadOnlyList<TLinha> linhas, TLinha[] itens, string chave)
-        where TLinha : ILinhaDaInscricao =>
-        itens.Length > 0 && linhas.Any(linha => linha.InscricaoId.CompareTo(itens[^1].InscricaoId) > 0)
-            ? (chave, itens[^1].InscricaoId) : null;
+        where TLinha : ILinhaIdentificada =>
+        itens.Length > 0 && linhas.Any(linha => linha.IdDaLinha.CompareTo(itens[^1].IdDaLinha) > 0)
+            ? (chave, itens[^1].IdDaLinha) : null;
 }
