@@ -13,7 +13,9 @@ public sealed class GramaticaDaPublicacaoComContextoTests(BancoDasPublicacoesCom
     [InlineData("etapa", "PRELIMINAR")]
     [InlineData("fase", "DEFINITIVO")]
     [InlineData("etapa", "DEFINITIVO")]
-    public async Task ChaveDoItem_ComLugarETipoEPapelValidos_EAceita(string lugar, string papel)
+    [InlineData("fase", "-")]
+    [InlineData("etapa", "-")]
+    public async Task ChaveDoItem_ComLugarETipoValidosEPapelOuSemPapel_EAceita(string lugar, string papel)
     {
         await using NpgsqlConnection conexao = await banco.AbrirAsync();
         CenarioDasPublicacoesComContexto cenario = new();
@@ -36,8 +38,8 @@ public sealed class GramaticaDaPublicacaoComContextoTests(BancoDasPublicacoesCom
     [InlineData("fase:01234567-89ab-cdef-0123-456789abcdef||PRELIMINAR", true)]
     [InlineData("fase:01234567-89ab-cdef-0123-456789abcdef|RESULTADO|OUTRO", true)]
     [InlineData(" fase:01234567-89ab-cdef-0123-456789abcdef|RESULTADO|PRELIMINAR", false)]
-    [InlineData("fase:01234567-89ab-cdef-0123-456789abcdef|RESULTADO|-", true)]
-    public async Task ChaveDoItem_MalformadaOuSemPapel_ERecusada(string chave, bool lugarValido)
+    [InlineData("fase:01234567-89ab-cdef-0123-456789abcdef|RESULTADO|", true)]
+    public async Task ChaveDoItem_Malformada_ERecusada(string chave, bool lugarValido)
     {
         await using NpgsqlConnection conexao = await banco.AbrirAsync();
         CenarioDasPublicacoesComContexto cenario = new();
