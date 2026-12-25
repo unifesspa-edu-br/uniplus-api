@@ -4,15 +4,10 @@ using System.Text.Json;
 
 using AwesomeAssertions;
 
-using Microsoft.EntityFrameworkCore;
-
 using Unifesspa.UniPlus.Authorization.Contracts;
-using Unifesspa.UniPlus.Infrastructure.Core.Persistence;
 using Unifesspa.UniPlus.Regras.Enums;
 using Unifesspa.UniPlus.Selecao.Application.Permissoes;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence;
-using Unifesspa.UniPlus.Selecao.Infrastructure.Persistence.Records;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading;
 using Unifesspa.UniPlus.Selecao.IntegrationTests.Outbox.Cascading.AcessoAosDadosDoProcesso;
 using Unifesspa.UniPlus.Testes.Compartilhado;
@@ -34,6 +29,7 @@ public sealed class IdentificacaoNoCadastroAbertoEndpointTests(CascadingFixture 
         aberto.GetProperty("nomeCivil").GetString().Should().Be(PersonasDeTeste.NomeFernandaDrumond);
         aberto.GetProperty("nomeSocial").GetString().Should().Be(PersonasDeTeste.NomeSocialFernandaDrumond);
         aberto.GetProperty("cpf").GetString().Should().Be(PersonasDeTeste.FernandaDrumond.Valor);
+        LeituraPelaRotaDeTeste.Campos(aberto).Should().NotContain("podeRevelarCpf");
     }
 
     [Theory(DisplayName = "A heteroidentificação e a avaliação biopsicossocial recebem os dois nomes, sem o CPF, e a abertura fica registrada")]
@@ -54,42 +50,11 @@ public sealed class IdentificacaoNoCadastroAbertoEndpointTests(CascadingFixture 
     private async Task<JsonElement> AbrirAsync(ArquivosDoCadastroDeTeste cenario)
     {
         CadastroComArquivos cadastro = await cenario.NovoAsync(await cenario.Leitura.HabilitarAsync(), SituacaoDoArquivoDoCandidato.Verificado);
-        await IdentificarAsync(cenario, cadastro.InscricaoId);
+        await cenario.IdentificarAsync(cadastro);
         JsonElement aberto = await cenario.Leitura.CorpoAsync(LeituraPelaRotaDeTeste.Cadastro(cadastro.CadastroId), Tipo);
         new DecisoesDeAcessoRegistradas(fixture).DoAtor(cenario.Leitura.Pessoa.Conta).Where(registro =>
             registro.Permissao == PermissaoSelecao.AvaliacoesConsultar.Codigo && registro.InscricaoId == cadastro.InscricaoId
             && registro.Resultado == ResultadoDoAcesso.Permitido).Should().NotBeEmpty();
         return aberto;
     }
-
-    // Os valores vão na coluna de texto, sem cifra, que a leitura aceita: o teste é sobre o que a banca recebe, não sobre a decifragem.
-    private static async Task IdentificarAsync(ArquivosDoCadastroDeTeste cenario, Guid inscricao)
-    {
-        UniPlusDbContext contexto = cenario.Leitura.Cenario.Designacoes.Contexto;
-        Guid envio = await contexto.PreenchimentosDoFormulario.Where(preenchimento => preenchimento.InscricaoId == inscricao)
-            .Select(static preenchimento => preenchimento.Id).SingleAsync();
-        RespostaDaInscricaoRecord prefere = Resposta(inscricao, envio, "DESEJA_NOME_SOCIAL", TipoDoValorDeResposta.SimOuNao);
-        prefere.ValorSimOuNao = true;
-        contexto.RespostasDaInscricao.AddRange(prefere, Texto(inscricao, envio, "NOME", PersonasDeTeste.NomeFernandaDrumond),
-            Texto(inscricao, envio, "NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond),
-            Texto(inscricao, envio, "CPF", PersonasDeTeste.FernandaDrumond.Valor));
-        await contexto.SaveChangesAsync();
-    }
-
-    private static RespostaDaInscricaoRecord Texto(Guid inscricao, Guid envio, string dado, string valor)
-    {
-        RespostaDaInscricaoRecord resposta = Resposta(inscricao, envio, dado, TipoDoValorDeResposta.Texto);
-        resposta.ValorTexto = valor;
-        return resposta;
-    }
-
-    private static RespostaDaInscricaoRecord Resposta(Guid inscricao, Guid envio, string dado, TipoDoValorDeResposta tipo) => new()
-    {
-        Id = Guid.CreateVersion7(),
-        InscricaoId = inscricao,
-        PreenchimentoId = envio,
-        DadoCodigo = dado,
-        Origem = OrigemDaResposta.Informada,
-        Tipo = tipo,
-    };
 }

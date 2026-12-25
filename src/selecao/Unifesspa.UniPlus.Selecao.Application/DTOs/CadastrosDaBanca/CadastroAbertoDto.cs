@@ -45,6 +45,13 @@ public sealed record CadastroAbertoDto(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Cpf { get; init; }
 
+    /// <summary>
+    /// Se quem consulta pode pedir o CPF completo da pessoa candidata pela rota de revelação; ausente quando a banca já recebe o CPF no
+    /// cadastro. Serve para oferecer o pedido: quem decide é a revelação.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? PodeRevelarCpf { get; init; }
+
     public required IReadOnlyList<MotivoParaDecidirDto> MotivosDeDecisao { get; init; }
 
     public required IReadOnlyList<ItemAConferirDto> ItensDeConferencia { get; init; }

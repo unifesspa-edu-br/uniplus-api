@@ -171,6 +171,31 @@ public sealed class CadastrosDaBancaController(IQueryBus queryBus, IDomainErrorM
         return acesso.IsSuccess ? Ok(acesso.Value) : acesso.ToActionResult(mapper);
     }
 
+    /// <summary>
+    /// Revela o CPF completo da pessoa candidata do cadastro, para quem o avalia ou para quem conduz a banca e tem a permissão de revelar
+    /// identificadores na unidade que cuida das bancas. Só revela o CPF dela, e não o das pessoas da família. É POST e sem corpo para que
+    /// nenhum intermediário o pré-carregue ou o guarde, e sem chave de idempotência porque a resposta, com o CPF, nunca deve ser reaproveitada.
+    /// Quem não pode abrir o cadastro recebe a mesma recusa da consulta dele. A falta da permissão de revelar e o CPF não informado respondem o
+    /// mesmo 404 do campo. A decisão de revelar, concedida ou recusada, fica no registro de acessos, sem o número.
+    /// </summary>
+    [HttpPost("avaliacoes/{avaliacaoId:guid}/cpf/revelacao")]
+    [EndpointName("RevelarCpfDoCadastroDaBanca")]
+    [ExigeAtoDaBancaDaEtapa(PermissaoSelecao.AvaliacoesAvaliar)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [VendorMediaType(Resource = "cpf-revelado-pela-banca", Versions = [1])]
+    [ProducesResponseType(typeof(CampoReveladoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status406NotAcceptable)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> RevelarCpf(Guid processoSeletivoId, Guid faseId, Guid etapaId, Guid bancaId, Guid avaliacaoId, CancellationToken cancellationToken)
+    {
+        Result<CampoReveladoDto> cpf = await queryBus.Send(
+            new RevelarCpfDoCadastroQuery(processoSeletivoId, AtoDaBancaNaRequisicao.Ato(HttpContext), avaliacaoId), cancellationToken).ConfigureAwait(false);
+        return cpf.IsSuccess ? Ok(cpf.Value) : cpf.ToActionResult(mapper);
+    }
+
     private OkObjectResult ComAVersao(CadastroAbertoDto cadastro)
     {
         Response.Headers.ETag = cadastro.ETag;

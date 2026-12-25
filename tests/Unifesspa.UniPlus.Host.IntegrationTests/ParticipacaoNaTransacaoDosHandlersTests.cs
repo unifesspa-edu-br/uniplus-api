@@ -25,7 +25,7 @@ using Wolverine.Runtime.Handlers;
 /// chain deles agora tem a transação ambiente (ADR-0004), como a de todo handler que grava.
 /// </summary>
 /// <remarks>
-/// Os seis handlers de consulta que registram o acesso continuam fora de propósito: o registro é publicado de forma
+/// Os sete handlers de consulta que registram o acesso continuam fora de propósito: o registro é publicado de forma
 /// síncrona no Kafka, e a transação ambiente seguraria a conexão aberta até o broker confirmar, sem nada a gravar
 /// atomicamente.
 /// </remarks>
@@ -55,6 +55,7 @@ public sealed class ParticipacaoNaTransacaoDosHandlersTests
         typeof(RevelarCampoDaInscricaoQuery),
         typeof(ObterAcessoAoDocumentoDaInscricaoQuery),
         typeof(ObterAcessoAoArquivoDaAvaliacaoQuery),
+        typeof(RevelarCpfDoCadastroQuery),
     ];
 
     private readonly MonolitoPostgresFixture _fixture;

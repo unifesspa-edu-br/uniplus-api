@@ -34,6 +34,10 @@ internal sealed record IdentificacaoNoCadastro(string? NomeCivil, string? NomeSo
         return new(nomeCivil, nomeSocial, cpf, DosFamiliares(daEtapa, lido.Grupos, new(nomeSocial ?? nomeCivil, cpf)));
     }
 
+    /// <summary>O CPF que a pessoa candidata informou, como «999.999.999-99»; nulo quando não foi informado ou não é um CPF válido.</summary>
+    internal static string? CpfDaPessoaCandidata(IReadOnlyDictionary<string, JsonElement> respostas) =>
+        CpfNoCadastro.ComoAparece(Texto(respostas, ConjuntoBasicoDaInscricao.Cpf));
+
     private static Dictionary<(string Grupo, string OcorrenciaId), IdentificacaoDoFamiliar> DosFamiliares(DadosQueAEtapaAnalisa daEtapa,
         IReadOnlyDictionary<string, IReadOnlyList<OcorrenciaDeGrupoInscricao>> respondidos, IdentificacaoDoFamiliar daCandidata) =>
         daEtapa.CamposDosFamiliares.Where(grupo => respondidos.ContainsKey(grupo.Key))

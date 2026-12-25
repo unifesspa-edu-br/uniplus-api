@@ -93,20 +93,44 @@ internal sealed class ArquivosDoCadastroDeTeste : IAsyncDisposable
     /// <summary>Grava, no envio da inscrição, a opção que a pessoa respondeu.</summary>
     internal async Task ResponderAsync(CadastroComArquivos cadastro, string dado, string opcao)
     {
-        Guid envio = await Designacoes.Contexto.PreenchimentosDoFormulario
-            .Where(preenchimento => preenchimento.InscricaoId == cadastro.InscricaoId).Select(static preenchimento => preenchimento.Id).SingleAsync();
-        Designacoes.Contexto.RespostasDaInscricao.Add(new RespostaDaInscricaoRecord
-        {
-            Id = Guid.CreateVersion7(),
-            InscricaoId = cadastro.InscricaoId,
-            PreenchimentoId = envio,
-            DadoCodigo = dado,
-            Origem = OrigemDaResposta.Informada,
-            Tipo = TipoDoValorDeResposta.Opcao,
-            ValorCodigo = opcao,
-        });
+        RespostaDaInscricaoRecord resposta = Resposta(cadastro.InscricaoId, await EnvioDaInscricaoAsync(cadastro), dado, TipoDoValorDeResposta.Opcao);
+        resposta.ValorCodigo = opcao;
+        Designacoes.Contexto.RespostasDaInscricao.Add(resposta);
         await Designacoes.Contexto.SaveChangesAsync();
     }
+
+    /// <summary>Grava, no envio da inscrição, os dois nomes, com a escolha do social, e o CPF da pessoa candidata.</summary>
+    /// <remarks>Os valores vão na coluna de texto, sem cifra, que a leitura aceita: os testes são sobre o que a banca recebe, não sobre a decifragem.</remarks>
+    internal async Task IdentificarAsync(CadastroComArquivos cadastro)
+    {
+        (Guid inscricao, Guid envio) = (cadastro.InscricaoId, await EnvioDaInscricaoAsync(cadastro));
+        RespostaDaInscricaoRecord prefere = Resposta(inscricao, envio, "DESEJA_NOME_SOCIAL", TipoDoValorDeResposta.SimOuNao);
+        prefere.ValorSimOuNao = true;
+        Designacoes.Contexto.RespostasDaInscricao.AddRange(prefere, Texto(inscricao, envio, "NOME", PersonasDeTeste.NomeFernandaDrumond),
+            Texto(inscricao, envio, "NOME_SOCIAL", PersonasDeTeste.NomeSocialFernandaDrumond),
+            Texto(inscricao, envio, "CPF", PersonasDeTeste.FernandaDrumond.Valor));
+        await Designacoes.Contexto.SaveChangesAsync();
+    }
+
+    private Task<Guid> EnvioDaInscricaoAsync(CadastroComArquivos cadastro) => Designacoes.Contexto.PreenchimentosDoFormulario
+        .Where(preenchimento => preenchimento.InscricaoId == cadastro.InscricaoId).Select(static preenchimento => preenchimento.Id).SingleAsync();
+
+    private static RespostaDaInscricaoRecord Texto(Guid inscricao, Guid envio, string dado, string valor)
+    {
+        RespostaDaInscricaoRecord resposta = Resposta(inscricao, envio, dado, TipoDoValorDeResposta.Texto);
+        resposta.ValorTexto = valor;
+        return resposta;
+    }
+
+    private static RespostaDaInscricaoRecord Resposta(Guid inscricao, Guid envio, string dado, TipoDoValorDeResposta tipo) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        InscricaoId = inscricao,
+        PreenchimentoId = envio,
+        DadoCodigo = dado,
+        Origem = OrigemDaResposta.Informada,
+        Tipo = tipo,
+    };
 
     public ValueTask DisposeAsync() => Leitura.DisposeAsync();
 
