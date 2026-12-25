@@ -36,7 +36,8 @@ public sealed record EnviosDasInscricoes(IReadOnlyList<FormularioEnviado> Formul
 }
 
 /// <param name="ConvocacaoId">A convocação para a qual o formulário foi enviado; nula quando ele é da inscrição.</param>
-public sealed record FormularioEnviado(Guid PreenchimentoId, Guid InscricaoId, Guid? ConvocacaoId, string FormularioCodigo);
+/// <param name="EnviadoEm">O instante do primeiro envio; a correção e o novo envio não o mudam.</param>
+public sealed record FormularioEnviado(Guid PreenchimentoId, Guid InscricaoId, Guid? ConvocacaoId, string FormularioCodigo, DateTimeOffset EnviadoEm);
 
 /// <param name="ConvocacaoId">A convocação do envio; nula quando o comprovante é o da inscrição.</param>
 /// <param name="FormularioCodigo">O formulário enviado para a convocação; nulo no da inscrição, que comprova todos os formulários dela.</param>

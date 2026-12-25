@@ -59,6 +59,9 @@ internal sealed class CenarioDosDocumentosDoCadastro
     internal CenarioDosDadosAnalisados Processo { get; } = new() { ComHabilitacao = true };
     internal EtapaProcesso Etapa { get; }
 
+    /// <summary>O instante dos próximos envios; sem ele, cada envio é uma hora depois do anterior.</summary>
+    internal DateTimeOffset? ProximoEnvio { get; set; }
+
     /// <summary>O envio da inscrição, com o comprovante: só quem se inscreveu é convocado.</summary>
     internal Envio Inscricao { get; }
     internal IVerificadorDeAcesso Verificador => _acesso.Verificador;
@@ -91,9 +94,9 @@ internal sealed class CenarioDosDocumentosDoCadastro
     private Envio Registrar(Guid? convocacaoId, string formulario)
     {
         FormularioEnviado? enviado = _formularios.Find(f => f.ConvocacaoId == convocacaoId && f.FormularioCodigo == formulario);
-        if (enviado is null) _formularios.Add(enviado = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, formulario));
-        ComprovanteDoEnvio comprovante = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, convocacaoId is null ? null : formulario,
-            Instante.AddHours(_comprovantes.Count));
+        DateTimeOffset instante = ProximoEnvio ?? Instante.AddHours(_comprovantes.Count);
+        if (enviado is null) _formularios.Add(enviado = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, formulario, instante));
+        ComprovanteDoEnvio comprovante = new(Guid.CreateVersion7(), Processo.InscricaoId, convocacaoId, convocacaoId is null ? null : formulario, instante);
         _comprovantes.Add(comprovante);
         return new(enviado.PreenchimentoId, comprovante.Id, comprovante.Instante);
     }
@@ -128,8 +131,16 @@ internal sealed class CenarioDosDocumentosDoCadastro
     internal async Task<IReadOnlyList<DadosCalculadosDaPessoaDto>> ListarCalculadosAsync(CadastroALer cadastro) =>
         DadosCalculadosDoCadastro.Montar(cadastro.Cadastro.Versao, (await ListarItensAsync(cadastro)).Lido.DadosLidos);
 
-    private DocumentosDoCadastro Documentacao() => new(new(Verificador, Requisicao), new(Processo.Inscricoes, Convocacoes, Envios),
-        new ApuracaoDosCadastros(Processo.Respostas, Processo.Datas, Processo.Fuso));
+    /// <summary>Os dados que um item de conferência cita, com as respostas dos envios do cadastro.</summary>
+    internal async Task<Result<IReadOnlyDictionary<string, DadoResolvido>>> ResolverDadosAsync(CadastroALer cadastro, params string[] citados)
+    {
+        CadastroLido lido = (await new LeituraDosCadastros(Processo.Inscricoes, Convocacoes, Envios).LerSemDocumentosAsync([cadastro], CancellationToken.None))[0];
+        return await Apuracao().ResolverDadosAsync(cadastro.Cadastro.Versao, citados, lido, CancellationToken.None);
+    }
+
+    private DocumentosDoCadastro Documentacao() => new(new(Verificador, Requisicao), new(Processo.Inscricoes, Convocacoes, Envios), Apuracao());
+
+    private ApuracaoDosCadastros Apuracao() => new(Processo.Respostas, Processo.Datas, Processo.Fuso);
 
     private LeitorDosCadastros Leitor() => new(_banca.Id, Guid.CreateVersion7(), Conduz: false, Decisao());
 

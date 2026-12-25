@@ -17,7 +17,7 @@ public sealed class LeitorDosEnviosDasInscricoes(UniPlusDbContext contexto) : IL
     public async Task<EnviosDasInscricoes> ListarAsync(IReadOnlyCollection<Guid> inscricaoIds, CancellationToken cancellationToken)
     {
         List<FormularioEnviado> formularios = await Enviados(contexto.PreenchimentosDoFormulario.AsNoTracking(), inscricaoIds)
-            .Select(static p => new FormularioEnviado(p.Id, p.InscricaoId, p.ConvocacaoId, p.FormularioCodigo!))
+            .Select(static p => new FormularioEnviado(p.Id, p.InscricaoId, p.ConvocacaoId, p.FormularioCodigo!, p.EnviadoEm!.Value))
             .ToListAsync(cancellationToken).ConfigureAwait(false);
         List<ComprovanteDoEnvio> comprovantes = await contexto.ComprovantesInscricao.AsNoTracking()
             .Where(c => inscricaoIds.Contains(c.InscricaoId))

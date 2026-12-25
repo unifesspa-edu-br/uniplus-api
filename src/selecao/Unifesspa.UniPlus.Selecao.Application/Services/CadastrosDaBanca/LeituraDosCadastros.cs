@@ -74,8 +74,10 @@ public sealed class LeituraDosCadastros(IInscricaoRepository inscricoes, IConvoc
         }
 
         ConfiguracaoPublicada configuracao = pedido.Cadastro.Versao.Configuracao;
+        Guid etapaId = pedido.Cadastro.Banca.EtapaProcessoId;
         return new(pedido, inscricao, ofertaCursoId,
-            new(lidos.Envios, inscricao.Id, encaminhamento.ConvocacaoId, FormulariosAlcancadosPelaEtapa.De(configuracao, pedido.Cadastro.Banca.EtapaProcessoId)),
+            new(lidos.Envios, inscricao.Id, encaminhamento.ConvocacaoId, FormulariosAlcancadosPelaEtapa.De(configuracao, etapaId),
+                FormulariosAlcancadosPelaEtapa.ObrigatoriosDaFase(configuracao, etapaId)),
             new(lidos.Documentos, inscricao.Id, configuracao.Exigencias.DocumentosExigidos));
     }
 }
