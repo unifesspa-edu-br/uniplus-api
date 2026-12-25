@@ -123,6 +123,17 @@ public sealed class SalvarInscricaoValidacaoDasRespostasTests
         await cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
     }
 
+    [Fact(DisplayName = "Endereço de outro domínio para o convite da banca é recusado no rascunho, sem repetir o endereço")]
+    public async Task Handle_EnderecoForaDoGmail_RecusaSemRepetirOEndereco()
+    {
+        SalvarRespostaDeTeste cenario = SalvarRespostaDeTeste.ComItem(EnderecoDoConvite(), cpf: PersonasDeTeste.KevinCarvalho);
+        Result<InscricaoDto> resultado = await cenario.SalvarAsync(Resposta(EnderecoDoGmail.CodigoDoDado, "kevin.teste@example.com"));
+
+        resultado.Errors.Should().ContainSingle(static e => e.Field == EnderecoDoGmail.CodigoDoDado && e.Error.Code == InscricaoErrorCodes.EnderecoForaDoGmail)
+            .Which.Error.Message.Should().Be("Informe um endereço do Gmail, terminado em @gmail.com. Se você não tem, crie uma conta Gmail.");
+        await cenario.UnitOfWork.DidNotReceive().SalvarAlteracoesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Fact(DisplayName = "Resposta de um membro de grupo repetível que viola uma restrição do formulário também é recusada por campo, sem gravar nada")]
     public async Task Handle_RespostaDeMembroDeGrupoViolaRestricao_RecusaPorCampoSemGravar()
     {
@@ -141,6 +152,13 @@ public sealed class SalvarInscricaoValidacaoDasRespostasTests
             .DeTexto("LIVRE")
             .ComObrigatoriedade(obrigatoriedade ?? Obrigatoriedade.Sempre)
             .ComRestricoes(tamanhoMaximo is { } maximo ? [new TamanhoTexto(1, maximo)] : null)
+            .Construir();
+
+    private static DadoColetado EnderecoDoConvite() =>
+        DadoColetadoDeTeste.Coletando(EnderecoDoGmail.CodigoDoDado, 0)
+            .ComRotulo("E-mail do Gmail")
+            .DeTexto("EMAIL")
+            .ComObrigatoriedade(Obrigatoriedade.Sempre)
             .Construir();
 
     private static DadoColetado DataDeNascimento() =>

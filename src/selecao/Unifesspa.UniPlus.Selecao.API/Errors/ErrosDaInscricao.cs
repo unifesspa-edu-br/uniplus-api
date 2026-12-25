@@ -69,6 +69,7 @@ internal static class ErrosDaInscricao
     [
         new(InscricaoErrorCodes.RespostaInvalida, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.resposta_invalida", "A resposta não atende a uma restrição do formulário")),
         new(InscricaoErrorCodes.DataForaDaFaixa, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.data_fora_da_faixa", "A data informada fica fora dos limites que o campo admite")),
+        new(InscricaoErrorCodes.EnderecoForaDoGmail, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.endereco_fora_do_gmail", "O endereço informado não é do Gmail")),
         new(InscricaoErrorCodes.DadoForaDoFormulario, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.dado_fora_do_formulario", "A resposta é de um campo que o formulário não coleta")),
         new(InscricaoErrorCodes.GrupoForaDoFormulario, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.grupo_fora_do_formulario", "A resposta é de um grupo que o formulário não coleta")),
         new(InscricaoErrorCodes.DadoForaDoGrupo, new DomainErrorMapping(StatusCodes.Status422UnprocessableEntity, "uniplus.selecao.inscricao.dado_fora_do_grupo", "A resposta da ocorrência é de um campo que não pertence ao grupo")),

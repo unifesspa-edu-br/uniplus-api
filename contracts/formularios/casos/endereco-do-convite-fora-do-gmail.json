@@ -1,0 +1,50 @@
+{
+  "descricao": "O endereço do convite da banca por videoconferência é do Gmail: a exigência vem do código do dado, sobre o formato de e-mail.",
+  "regras": {
+    "paginas": [
+      {
+        "codigo": "DADOS",
+        "exibicao": null,
+        "itens": [
+          {
+            "dadoCodigo": "EMAIL_GOOGLE_BANCA",
+            "regras": {
+              "exibicao": null,
+              "obrigatoriedade": {
+                "tipo": "SEMPRE",
+                "predicado": null
+              },
+              "restricoes": [],
+              "impedimento": null
+            },
+            "oferta": null,
+            "formato": "EMAIL"
+          }
+        ],
+        "grupos": []
+      }
+    ],
+    "termos": [],
+    "derivacoes": [],
+    "agregados": []
+  },
+  "respostas": {
+    "EMAIL_GOOGLE_BANCA": "helena.teste@example.com"
+  },
+  "grupos": {},
+  "paginasConcluidas": [],
+  "pressupostos": {},
+  "esperado": {
+    "campos": [
+      {
+        "dadoCodigo": "EMAIL_GOOGLE_BANCA",
+        "estado": "INDETERMINADO",
+        "regras": {
+          "restricoesVioladas": [
+            "FORMATO_TEXTO"
+          ]
+        }
+      }
+    ]
+  }
+}

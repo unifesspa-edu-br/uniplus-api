@@ -33,7 +33,7 @@ public sealed record DefinicaoItem
         Impedimento = impedimento;
         formato = ConjuntoBasicoDaInscricao.FormatoDaResposta(dadoCodigo, formato);
         Formato = formato;
-        RestricoesDaResposta = formato is null ? Restricoes : [.. Restricoes, new FormatoDeTexto(formato)];
+        RestricoesDaResposta = DoFormatoOuDoDado(dadoCodigo, formato) is { } propria ? [.. Restricoes, propria] : Restricoes;
     }
 
     /// <summary>A recusa do item sem código do dado, ou cujo formato, no campo de texto, não é do catálogo.</summary>
@@ -41,6 +41,11 @@ public sealed record DefinicaoItem
         string.IsNullOrWhiteSpace(dadoCodigo) ? "Um campo do formulário não tem o código do dado."
         : ConjuntoBasicoDaInscricao.FormatoDaResposta(dadoCodigo, formato) is { } daResposta ? FormatoDeTexto.Violacao(daResposta)
         : null;
+
+    // A exigência do Gmail é do dado: vale com qualquer formato declarado, ou sem nenhum.
+    private static RestricaoValor? DoFormatoOuDoDado(string dadoCodigo, string? formato) =>
+        string.Equals(dadoCodigo, EnderecoDoGmail.CodigoDoDado, StringComparison.Ordinal) ? new EnderecoDoGmail()
+        : formato is null ? null : new FormatoDeTexto(formato);
 
     public string DadoCodigo { get; }
 

@@ -10,18 +10,30 @@ using Unifesspa.UniPlus.Regras.Formularios;
 
 /// <summary>
 /// A recusa da resposta que viola uma restrição do formulário, a mesma no rascunho e no envio: a da
-/// faixa de data diz ao candidato os limites no dia do envio, em dd/mm/aaaa; as demais, que a resposta
-/// não atende a uma restrição.
+/// faixa de data diz ao candidato os limites no dia do envio, em dd/mm/aaaa; a do endereço do Gmail diz o
+/// que informar, sem repetir o que foi informado; as demais, que a resposta não atende a uma restrição.
 /// </summary>
 public static class RecusaDaResposta
 {
+    private const string OrientacaoDoGmail =
+        "Informe um endereço do Gmail, terminado em @gmail.com. Se você não tem, crie uma conta Gmail.";
+
     public static FieldError De(string campo, AvaliacaoItem item, DateOnly diaDoEnvio)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return item.RestricoesVioladas.OfType<FaixaDeData>().FirstOrDefault() is { } faixa
-            ? new(campo, new DomainError(InscricaoErrorCodes.DataForaDaFaixa, MensagemDaFaixa(faixa.Limites(diaDoEnvio))))
-            : new(campo, new DomainError(
-                InscricaoErrorCodes.RespostaInvalida, $"A resposta de '{item.DadoCodigo}' não atende a uma restrição do formulário."));
+        return new(campo, Erro(item, diaDoEnvio));
+    }
+
+    private static DomainError Erro(AvaliacaoItem item, DateOnly diaDoEnvio)
+    {
+        if (item.RestricoesVioladas.OfType<FaixaDeData>().FirstOrDefault() is { } faixa)
+        {
+            return new(InscricaoErrorCodes.DataForaDaFaixa, MensagemDaFaixa(faixa.Limites(diaDoEnvio)));
+        }
+
+        return item.RestricoesVioladas.OfType<EnderecoDoGmail>().Any()
+            ? new(InscricaoErrorCodes.EnderecoForaDoGmail, OrientacaoDoGmail)
+            : new(InscricaoErrorCodes.RespostaInvalida, $"A resposta de '{item.DadoCodigo}' não atende a uma restrição do formulário.");
     }
 
     /// <summary>A orientação pelos limites que se conhecem: a resposta só viola o limite que tem data.</summary>

@@ -17,6 +17,7 @@ public static class InscricaoErrorCodes
     public const string DocumentoObrigatorioEmVerificacao = "Inscricao.DocumentoObrigatorioEmVerificacao";
     public const string RespostaInvalida = "Inscricao.RespostaInvalida";
     public const string DataForaDaFaixa = "Inscricao.DataForaDaFaixa";
+    public const string EnderecoForaDoGmail = "Inscricao.EnderecoForaDoGmail";
     public const string DadoForaDoFormulario = "Inscricao.DadoForaDoFormulario";
     public const string GrupoForaDoFormulario = "Inscricao.GrupoForaDoFormulario";
     public const string DadoForaDoGrupo = "Inscricao.DadoForaDoGrupo";

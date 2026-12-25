@@ -7542,6 +7542,11 @@
       "titulo": "O complemento do endereço passa de 300 caracteres"
     },
     {
+      "codigo": "uniplus.selecao.inscricao.endereco_fora_do_gmail",
+      "status": 422,
+      "titulo": "O endereço informado não é do Gmail"
+    },
+    {
       "codigo": "uniplus.selecao.inscricao.endereco_logradouro_obrigatorio",
       "status": 422,
       "titulo": "O logradouro é obrigatório no envio da inscrição"

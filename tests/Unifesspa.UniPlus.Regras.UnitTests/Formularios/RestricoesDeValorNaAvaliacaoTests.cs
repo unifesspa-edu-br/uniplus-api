@@ -71,6 +71,28 @@ public class RestricoesDeValorNaAvaliacaoTests : TestesDeAvaliacao
             atende ? [] : [TipoRestricaoValor.FormatoTexto]);
     }
 
+    [Theory(DisplayName = "O endereço do convite da banca aceita só o Gmail, pelo código do dado, com qualquer formato de texto ou sem nenhum")]
+    [InlineData("EMAIL", "helena.teste@gmail.com", true)]
+    [InlineData("EMAIL", "Helena.Teste@GMAIL.COM", true)]
+    [InlineData("EMAIL", "helena.teste@example.com", false)]
+    [InlineData("EMAIL", "helena.teste@gmail.com.br", false)]
+    [InlineData("EMAIL", "helena.teste@googlemail.com", false)]
+    [InlineData("EMAIL", "sem-arroba", false)]
+    [InlineData("LIVRE", "helena.teste@gmail.com", true)]
+    [InlineData("LIVRE", "helena.teste@example.com", false)]
+    [InlineData(null, "helena.teste@gmail.com", true)]
+    [InlineData(null, "helena.teste@example.com", false)]
+    public void EnderecoDoConvite_SoOGmailAtende(string? formato, string resposta, bool atende)
+    {
+        DefinicaoFormulario formulario = Formulario(
+            new DefinicaoItem(EnderecoDoGmail.CodigoDoDado, null, Obrigatoriedade.Sempre, [], formato: formato));
+
+        AvaliacaoFormulario avaliacao = AvaliarDefinicao(formulario, Entrada(paginaConcluida: true, (EnderecoDoGmail.CodigoDoDado, resposta)));
+
+        avaliacao.Itens[0].RestricoesVioladas.OfType<EnderecoDoGmail>().Should().HaveCount(atende ? 0 : 1);
+        avaliacao.Itens[0].RestricoesVioladas.Should().HaveCount(atende ? 0 : 1);
+    }
+
     [Theory(DisplayName = "O NOME de um formulário congelado em NOME_PESSOA não é conferido pelo formato; o nome da mãe segue conferido")]
     [InlineData("NOME", "Maria S. Silva", true)]
     [InlineData("NOME", "Madonna", true)]
