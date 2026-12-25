@@ -20,9 +20,8 @@ using Xunit;
 using static ApoioDasBancasDoProcesso;
 
 /// <summary>
-/// A banca cujo papel julga recurso e decide por ato individual declara a votação do recurso: quórum, critério e encerramento
-/// juntos. A recusa sai na publicação, com o código da regra de deliberação obrigatória, e quem decide é o papel da cópia do tipo
-/// que a banca guarda.
+/// A banca cujo papel julga recurso pode decidir por ato individual, sem declarar a votação do recurso: a unidade escolhe se uma só
+/// pessoa decide. A publicação continua exigindo a regra de deliberação de toda banca.
 /// </summary>
 public sealed class VotacaoDoRecursoDaBancaTests
 {
@@ -30,9 +29,6 @@ public sealed class VotacaoDoRecursoDaBancaTests
 
     private static RegraDeDeliberacao AtoIndividualSemVotacao() =>
         RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(ModoDeDeliberacao.AtoIndividual.Codigo(), 1, 0, new(null, null, null, null, null))).Value!;
-
-    private static RegraDeDeliberacao AtoIndividualSoComOQuorum() =>
-        RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(ModoDeDeliberacao.AtoIndividual.Codigo(), 3, 1, new(2, null, null, null, null))).Value!;
 
     private static RegraDeDeliberacao AtoIndividualComVotacao() =>
         RegraDeDeliberacao.Criar(new DeclaracaoDaDeliberacao(
@@ -63,35 +59,13 @@ public sealed class VotacaoDoRecursoDaBancaTests
         return ConferenciaDasBancas.ConferirRegrasDeDeliberacao(CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas));
     }
 
-    [Fact(DisplayName = "A banca da fase que julga recurso e decide por ato individual sem votação é recusada, citando o papel")]
-    public void BancaDaFase_JulgaRecursoSemVotacao_Recusa()
-    {
-        IReadOnlyList<FieldError> recusas = RecusasDaFase(PapelDaBanca.JulgaAPrimeiraInstancia, AtoIndividualSemVotacao());
+    [Fact(DisplayName = "A banca da fase que julga recurso e decide por ato individual sem votação é aceita")]
+    public void BancaDaFase_JulgaRecursoSemVotacao_Aceita() =>
+        RecusasDaFase(PapelDaBanca.JulgaAPrimeiraInstancia, AtoIndividualSemVotacao()).Should().BeEmpty();
 
-        FieldError recusa = recusas.Should().ContainSingle().Subject;
-        recusa.Field.Should().Be("fases[0].bancasRequeridas[0]");
-        recusa.Error.Code.Should().Be(CodigoDaRecusa);
-        recusa.Error.Message.Should().Be(
-            "A banca 'Banca de análise de recursos 1' da fase 'Resultado final' decide por ato individual e julga recurso com o papel 'Julga o recurso em 1ª instância', mas não declara a votação do recurso. Declare o quórum, o critério e o encerramento usados no julgamento do recurso.");
-    }
-
-    [Fact(DisplayName = "A banca da etapa que julga recurso e decide por ato individual sem votação é recusada, citando a posição da etapa")]
-    public void BancaDaEtapa_JulgaRecursoSemVotacao_Recusa()
-    {
-        IReadOnlyList<FieldError> recusas = RecusasDaEtapa(PapelDaBanca.JulgaAPrimeiraInstancia, AtoIndividualSemVotacao());
-
-        FieldError recusa = recusas.Should().ContainSingle().Subject;
-        recusa.Field.Should().Be("etapas[0].bancas[0]");
-        recusa.Error.Code.Should().Be(CodigoDaRecusa);
-        recusa.Error.Message.Should().Contain("A banca 'Banca de análise de recursos 1' da etapa na posição 1 decide por ato individual");
-    }
-
-    [Fact(DisplayName = "A votação do recurso só com o quórum é recusada: o critério e o encerramento também são exigidos")]
-    public void BancaQueJulgaRecurso_SoComOQuorum_Recusa()
-    {
-        RecusasDaFase(PapelDaBanca.JulgaAPrimeiraInstancia, AtoIndividualSoComOQuorum()).Select(static r => r.Error.Code)
-            .Should().Equal(CodigoDaRecusa);
-    }
+    [Fact(DisplayName = "A banca da etapa que julga recurso e decide por ato individual sem votação é aceita")]
+    public void BancaDaEtapa_JulgaRecursoSemVotacao_Aceita() =>
+        RecusasDaEtapa(PapelDaBanca.JulgaAPrimeiraInstancia, AtoIndividualSemVotacao()).Should().BeEmpty();
 
     [Fact(DisplayName = "A banca que julga recurso e declara a votação inteira por ato individual não é recusada")]
     public void BancaQueJulgaRecurso_ComVotacaoInteira_NaoRecusa()
@@ -129,29 +103,12 @@ public sealed class VotacaoDoRecursoDaBancaTests
         RecusasDaEtapa(papel, AtoIndividualSemVotacao()).Should().BeEmpty();
     }
 
-    [Fact(DisplayName = "A recusa é pelo papel da cópia, e não pelo tipo: no mesmo lugar, a cópia de outro papel do mesmo tipo não é recusada")]
-    public void MesmoTipo_CopiasDePapeisDiferentes_CadaBancaPelaPropriaCopia()
-    {
-        EtapaProcesso etapa = NovaEtapa("Redação", 1);
-        ProcessoSeletivo processo = ProcessoComEtapas(null, etapa);
-        etapa.DefinirBancas(
-        [
-            BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, ComPapel(PapelDaBanca.AvaliaOMerito), AtoIndividualSemVotacao()),
-            BancaDaEtapa.Criar(ChaveLocal.Criar("banca").Value, ComPapel(PapelDaBanca.JulgaAPrimeiraInstancia), AtoIndividualSemVotacao()),
-        ]);
-
-        IReadOnlyList<FieldError> recusas = ConferenciaDasBancas.ConferirRegrasDeDeliberacao(CronogramaDoProcesso.Do(processo.CronogramaFases), EtapasDoProcesso.Das(processo.Etapas));
-
-        recusas.Should().ContainSingle().Which.Field.Should().Be("etapas[0].bancas[1]");
-        recusas[0].Error.Message.Should().Contain("'Banca de análise de recursos 2'");
-    }
-
-    [Fact(DisplayName = "A conferência da publicação acusa a banca que julga recurso por ato individual sem votação")]
-    public void ConferenciaDaPublicacao_JulgaRecursoSemVotacao_Acusa()
+    [Fact(DisplayName = "A conferência da publicação não acusa a banca que julga recurso por ato individual sem votação")]
+    public void ConferenciaDaPublicacao_JulgaRecursoSemVotacao_NaoAcusa()
     {
         BancaRequerida banca = BancaRequerida.Criar(ChaveLocal.Criar("banca").Value, ComPapel(PapelDaBanca.JulgaAPrimeiraInstancia), [], AtoIndividualSemVotacao());
         ProcessoSeletivo processo = ProcessoConformeFactory.Criar(fase: ProcessoConformeFactory.FaseConforme(RegraDeRecurso(), bancas: [banca]));
 
-        CodigosDaConferencia(processo, CorretoresDeTeste.SemConsolidacao).Should().Contain(CodigoDaRecusa);
+        CodigosDaConferencia(processo, CorretoresDeTeste.SemConsolidacao).Should().NotContain(CodigoDaRecusa);
     }
 }
