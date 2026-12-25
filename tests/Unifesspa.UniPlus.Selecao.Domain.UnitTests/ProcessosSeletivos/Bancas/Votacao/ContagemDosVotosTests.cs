@@ -22,7 +22,7 @@ public sealed class ContagemDosVotosTests
 
     [Theory]
     [InlineData("PF F", SentidoDoMotivo.Favoravel)]
-    [InlineData("D D", SentidoDoMotivo.Desfavoravel)]
+    [InlineData("PD D", SentidoDoMotivo.Desfavoravel)]
     [InlineData("PF F F", SentidoDoMotivo.Favoravel)]
     [InlineData("PF D D", SentidoDoMotivo.Desfavoravel)]
     [InlineData("PD F F", SentidoDoMotivo.Favoravel)]
@@ -35,14 +35,14 @@ public sealed class ContagemDosVotosTests
     public void Apurar_EmpateComVotoDaPresidencia_PrevaleceOSentidoDela(string votos, SentidoDoMotivo vencedor) =>
         Apurar(BancaDeRecurso, votos).Should().Be(new SentidoApurado(vencedor) { PorDesempate = true });
 
-    [Fact]
-    public void Apurar_EmpateSemVotoDaPresidencia_EsperaOVotoDela() =>
-        Apurar(BancaDeRecurso, "F D").Should().Be(new FaltaVotoDaPresidencia());
-
-    [Fact]
-    public void Apurar_EmpateEmBancaDeCincoSemVotoDaPresidencia_EsperaOVotoDela() =>
-        Apurar(Regra(5, 4, CriterioDeVotacao.MaioriaSimples), "F F D D")
-            .Should().Be(new FaltaVotoDaPresidencia());
+    [Theory]
+    [InlineData(3, "F F")]
+    [InlineData(3, "D D")]
+    [InlineData(3, "F D")]
+    [InlineData(5, "F F F F")]
+    [InlineData(5, "F F D D")]
+    public void Apurar_QuantidadeParSemVotoDaPresidencia_EsperaOVotoDela(int integrantes, string votos) =>
+        Apurar(Regra(integrantes, 2, CriterioDeVotacao.MaioriaSimples), votos).Should().Be(new FaltaVotoDaPresidencia());
 
     [Fact]
     public void Apurar_EmpateDeDoisADoisEmBancaDeQuatro_PrevaleceOVotoDaPresidencia() =>
@@ -66,10 +66,12 @@ public sealed class ContagemDosVotosTests
     public void Apurar_MaioriaAbsolutaNaoAtingidaSemEmpate_PrevaleceOVotoDaPresidencia(string votos, SentidoDoMotivo vencedor) =>
         Apurar(Regra(5, 3, CriterioDeVotacao.MaioriaAbsoluta), votos).Should().Be(new SentidoApurado(vencedor) { PorDesempate = true });
 
-    [Fact]
-    public void Apurar_MaioriaAbsolutaNaoAtingidaSemVotoDaPresidencia_EsperaOVotoDela() =>
-        Apurar(Regra(5, 3, CriterioDeVotacao.MaioriaAbsoluta), "F F D")
-            .Should().Be(new FaltaVotoDaPresidencia());
+    [Theory]
+    [InlineData("F F D")]
+    [InlineData("F F F")]
+    [InlineData("F F F F")]
+    public void Apurar_MaioriaAbsolutaAteODobroDaMetadeSemVotoDaPresidencia_EsperaOVotoDela(string votos) =>
+        Apurar(Regra(5, 3, CriterioDeVotacao.MaioriaAbsoluta), votos).Should().Be(new FaltaVotoDaPresidencia());
 
     [Theory]
     [InlineData("PF F")]

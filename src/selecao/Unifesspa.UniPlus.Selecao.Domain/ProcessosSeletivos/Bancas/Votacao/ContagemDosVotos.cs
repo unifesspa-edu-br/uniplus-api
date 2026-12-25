@@ -70,14 +70,28 @@ internal static class ContagemDosVotos
     private static SentidoApurado PelaRegraDoEdital(SentidoDoMotivo sentido) => new(sentido) { PelaRegraSemUnanimidade = true };
 
     private static ResultadoDaContagem PorMaioria(
-        RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos, Guid? exercenteId) =>
-        SentidoComMaioria(regra, votos) is { } sentido
-            ? new SentidoApurado(sentido)
-            : SemMaioria(regra, votos, exercenteId);
+        RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos, Guid? exercenteId)
+    {
+        VotoDoTitular? desempate = VotoDeDesempate(votos, exercenteId);
+        if (regra.Desempate == DesempateDaVotacao.VotoDaPresidencia && desempate is null && AdmiteFicarSemMaioria(regra, votos.Count))
+        {
+            return new FaltaVotoDaPresidencia();
+        }
 
-    private static ResultadoDaContagem SemMaioria(
-        RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos, Guid? exercenteId) =>
-        regra.Desempate == DesempateDaVotacao.NovaVotacao ? new ExigeNovaVotacao() : PeloVotoDeDesempate(votos, exercenteId);
+        return SentidoComMaioria(regra, votos) is { } sentido ? new SentidoApurado(sentido) : SemMaioria(regra, desempate);
+    }
+
+    // Na absoluta, até o dobro da metade dos integrantes; na simples, a quantidade par.
+    private static bool AdmiteFicarSemMaioria(RegraDeDeliberacao regra, int quantidade) =>
+        regra.Criterio == CriterioDeVotacao.MaioriaAbsoluta
+            ? quantidade <= 2 * (regra.Integrantes!.Value / 2)
+            : quantidade % 2 == 0;
+
+    // Sem maioria, o desempate pela presidência já tem o voto: sem ele a contagem não chega até aqui.
+    private static ResultadoDaContagem SemMaioria(RegraDeDeliberacao regra, VotoDoTitular? desempate) =>
+        regra.Desempate == DesempateDaVotacao.NovaVotacao
+            ? new ExigeNovaVotacao()
+            : new SentidoApurado(desempate!.Sentido) { PorDesempate = true };
 
     private static void ConferirVotos(RegraDeDeliberacao regra, IReadOnlyCollection<VotoDoTitular> votos)
     {
@@ -142,14 +156,10 @@ internal static class ContagemDosVotos
         return desfavoraveis > metade ? SentidoDoMotivo.Desfavoravel : null;
     }
 
-    private static ResultadoDaContagem PeloVotoDeDesempate(IReadOnlyCollection<VotoDoTitular> votos, Guid? exercenteId)
-    {
-        VotoDoTitular? voto = votos.SingleOrDefault(static voto => voto.DeQualidade)
-            ?? votos.SingleOrDefault(EDaPresidencia)
-            ?? votos.SingleOrDefault(voto => voto.Funcao == FuncaoNaBanca.VicePresidencia && voto.DesignacaoDoTitularId == exercenteId);
-
-        return voto is null ? new FaltaVotoDaPresidencia() : new SentidoApurado(voto.Sentido) { PorDesempate = true };
-    }
+    private static VotoDoTitular? VotoDeDesempate(IReadOnlyCollection<VotoDoTitular> votos, Guid? exercenteId) =>
+        votos.SingleOrDefault(static voto => voto.DeQualidade)
+        ?? votos.SingleOrDefault(EDaPresidencia)
+        ?? votos.SingleOrDefault(voto => voto.Funcao == FuncaoNaBanca.VicePresidencia && voto.DesignacaoDoTitularId == exercenteId);
 
     private static bool EDaPresidencia(VotoDoTitular voto) => voto.Funcao == FuncaoNaBanca.Presidencia;
 }

@@ -46,14 +46,20 @@ public sealed class ParticipacaoNaAvaliacaoTests
         (antes.PodeRegistrarParecer, depois.PodeRegistrarParecer).Should().Be((false, true));
     }
 
-    [Fact]
-    public void ParticipacaoDe_ComEmpate_NaoAvisaQueFaltaOVotoDaPresidencia()
+    [Theory]
+    [InlineData("FAVORAVEL")]
+    [InlineData("DESFAVORAVEL")]
+    public void ParticipacaoDe_DoisVotosSemAPresidencia_DizQueOEncerramentoEsperaOVotoDela(string doIntegrante)
     {
         AvaliacaoEmVotacaoDeTeste teste = new(QuorumDois);
         teste.Votar(teste.Vice);
-        teste.Votar(teste.Integrante, Informado("DESFAVORAVEL"));
+        teste.Votar(teste.Integrante, Informado(doIntegrante));
 
-        teste.Votacoes.ParticipacaoDe(teste.Atuacao(teste.Presidencia), []).PodeEncerrar.Should().BeTrue();
+        ParticipacaoNaAvaliacao participacao = teste.Votacoes.ParticipacaoDe(teste.Atuacao(teste.Presidencia), []);
+
+        (participacao.PodeVotar, participacao.PodeEncerrar, participacao.PodeRegistrarParecer).Should().Be((true, false, false));
+        CodigosDe(participacao.ImpedimentosDoEncerramento).Should().Equal(Codigos.PresidenteSemVoto);
+        CodigosDe(participacao.ImpedimentosDoParecer).Should().Equal(Codigos.EmCurso);
     }
 
     [Fact]

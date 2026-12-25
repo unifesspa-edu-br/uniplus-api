@@ -9,10 +9,7 @@ internal abstract record ResultadoDaContagem;
 /// <param name="Quantidade">Quantos votos faltam para o quórum.</param>
 internal sealed record FaltamVotos(int Quantidade) : ResultadoDaContagem;
 
-/// <summary>
-/// Há empate, ou nenhum sentido tem a maioria exigida, e falta o voto que desempata: o da presidência, ou o do vice que a
-/// substitui.
-/// </summary>
+/// <summary>Falta voto para encerrar com a quantidade registrada.</summary>
 internal sealed record FaltaVotoDaPresidencia : ResultadoDaContagem;
 
 /// <summary>

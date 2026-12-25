@@ -178,7 +178,7 @@ public sealed class VotacoesDaAvaliacao
             : Result<VotacaoDaAvaliacao>.Success(Decisiva!);
     }
 
-    /// <summary>A falta do voto da presidência fica de fora, porque avisá-la antes da tentativa revelaria o empate.</summary>
+    /// <summary>O que a pessoa pode fazer agora na votação, com as recusas que cada ato daria.</summary>
     public ParticipacaoNaAvaliacao ParticipacaoDe(AtuacaoNaVotacao atuacao, IReadOnlyList<FieldError> recusasDaSituacao)
     {
         ArgumentNullException.ThrowIfNull(atuacao);
@@ -187,8 +187,7 @@ public sealed class VotacoesDaAvaliacao
         return new(
             VotoDe(atuacao.Pessoa),
             [.. recusasDaSituacao, .. RecusasParaVotar(atuacao, numero)],
-            [.. RecusasParaEncerrar(atuacao, new(numero, recusasDaSituacao))
-                .Where(static recusa => recusa.Error.Code != VotacaoDaBancaErrorCodes.PresidenteSemVoto)],
+            RecusasParaEncerrar(atuacao, new(numero, recusasDaSituacao)),
             [.. recusasDaSituacao, .. DaVotacaoDoParecer(numero)]);
     }
 

@@ -21,7 +21,12 @@ public sealed class NovaVotacaoNaContagemDosVotosTests
     public void Apurar_ComMaioria_ApuraOSentido() =>
         Apurar(ComNovaVotacao(3, CriterioDeVotacao.MaioriaAbsoluta), "PF F D").Should().Be(new SentidoApurado(Favoravel));
 
+    [Fact]
+    public void Apurar_DoisVotosIguaisSemAPresidencia_ApuraOSentido() =>
+        Apurar(ComNovaVotacao(3, CriterioDeVotacao.MaioriaSimples), "F F").Should().Be(new SentidoApurado(Favoravel));
+
     [Theory]
+    [InlineData(3, CriterioDeVotacao.MaioriaSimples, "F D")]
     [InlineData(3, CriterioDeVotacao.MaioriaSimples, "PF D")]
     [InlineData(5, CriterioDeVotacao.MaioriaAbsoluta, "PF F D")]
     public void Apurar_SemMaioria_ExigeNovaVotacaoMesmoComOVotoDaPresidencia(int integrantes, CriterioDeVotacao criterio, string votos) =>

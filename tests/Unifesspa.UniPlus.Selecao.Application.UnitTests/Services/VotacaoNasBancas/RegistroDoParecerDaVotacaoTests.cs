@@ -117,7 +117,7 @@ public sealed class RegistroDoParecerDaVotacaoTests
     }
 
     /// <summary>Um motivo desfavorável do edital para a banca, devolvido pelo identificador que o pedido informa.</summary>
-    private static Guid Motivo(CenarioDeVotacaoDeTeste caso)
+    internal static Guid Motivo(CenarioDeVotacaoDeTeste caso)
     {
         MotivoDeDecisaoDoProcesso motivo = caso.Cenario.Motivo(TipoMotivoDeDecisao.AnaliseDocumental, "M1");
         caso.Cenario.Motivos.ListarDaVersaoPublicadaAsync(default, default, default).ReturnsForAnyArgs([motivo]);

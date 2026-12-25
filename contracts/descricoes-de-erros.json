@@ -16765,10 +16765,10 @@
       "codigo": "uniplus.selecao.banca.presidente_sem_voto",
       "requisitos": [],
       "oQueAconteceu": [
-        "Os votos não formaram a maioria que o edital exige, e o desempate depende do voto de quem exerce a presidência, que ainda não votou. A votação continua aberta."
+        "Com a quantidade de votos registrada, a votação ainda não pode ser encerrada. Ela continua aberta."
       ],
       "comoResolver": [
-        "A presidência, ou quem a substitui, registra o voto. Depois disso, encerre a votação."
+        "Aguarde os votos que faltam e encerre a votação depois."
       ],
       "ondeAparece": [
         "Encerramento da votação de um cadastro"

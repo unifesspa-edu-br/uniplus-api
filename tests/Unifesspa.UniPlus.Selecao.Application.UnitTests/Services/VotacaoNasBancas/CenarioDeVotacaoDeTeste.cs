@@ -55,12 +55,12 @@ internal sealed record CenarioDeVotacaoDeTeste(CenarioDaConsultaDosCadastros Cen
         return this;
     }
 
-    /// <summary>A integrante vota contra e a vice a favor, e a presidência não vota.</summary>
-    internal async Task<CenarioDeVotacaoDeTeste> EmpatadaAsync()
+    /// <summary>A integrante vota contra e a vice no sentido informado, e a presidência não vota.</summary>
+    internal async Task<CenarioDeVotacaoDeTeste> SemOVotoDaPresidenciaAsync(string daVice = "FAVORAVEL")
     {
         (await Cenario.VotarAsync(Cadastro, "DESFAVORAVEL")).IsSuccess.Should().BeTrue();
         Cenario.AtuarComo(Cenario.Vice);
-        (await Cenario.VotarAsync(Cadastro, "FAVORAVEL")).IsSuccess.Should().BeTrue();
+        (await Cenario.VotarAsync(Cadastro, daVice)).IsSuccess.Should().BeTrue();
         return this;
     }
 }

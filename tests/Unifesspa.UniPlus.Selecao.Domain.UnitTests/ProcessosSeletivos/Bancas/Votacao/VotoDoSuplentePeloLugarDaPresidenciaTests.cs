@@ -18,6 +18,7 @@ public sealed class VotoDoSuplentePeloLugarDaPresidenciaTests
     private const int DiaAntesDaSubstituicao = 2;
     private const int DiaDaSubstituicao = 4;
     private const int DiaDaVoltaDaTitular = 7;
+    private const int DiaDaVoltaDoVice = 10;
 
     private static VotacaoDeTeste ComViceNaPresidencia(RegraDeDeliberacao? regra = null)
     {
@@ -106,14 +107,18 @@ public sealed class VotoDoSuplentePeloLugarDaPresidenciaTests
         teste.VotosQueContam.Should().Equal((teste.Presidencia.Id, "suplente", Favoravel));
     }
 
-    [Fact(DisplayName = "A maioria formada com o voto do suplente vale depois que a titular volta")]
-    public void TitularVoltaDepoisDoVoto_AMaioriaDecide()
+    [Fact(DisplayName = "Depois que a titular volta, o voto do suplente pelo lugar dela forma maioria com o do vice")]
+    public void TitularVoltaDepoisDoVoto_AMaioriaDecideComOVotoDoVice()
     {
         VotacaoDeTeste teste = ComViceNaPresidencia();
         teste.Votar(teste.Suplente, Favoravel, DiaDaSubstituicao);
         teste.Votar(teste.Integrante, Favoravel, DiaDaVoltaDaTitular);
 
-        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new SentidoApurado(Favoravel));
+        teste.Contar(teste.Presidencia, DiaDaVoltaDaTitular).Should().Be(new FaltaVotoDaPresidencia());
+
+        teste.Votar(teste.Vice, Desfavoravel, DiaDaVoltaDoVice);
+
+        teste.Contar(teste.Presidencia, DiaDaVoltaDoVice).Should().Be(new SentidoApurado(Favoravel));
     }
 
     [Fact(DisplayName = "A titular que volta antes do voto do suplente vota pelo próprio lugar, e o suplente, pelo do vice")]
