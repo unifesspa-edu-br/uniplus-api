@@ -36,6 +36,7 @@ public sealed class PedidoDeCalculoDaClassificacaoTests
             vigente, Guid.CreateVersion7(), CenarioDasEntradasDaClassificacao.Envio.AddDays(30));
 
         resultado.Errors.Select(static erro => erro.Error.Code).Should().Equal(CalculoDaClassificacaoErrorCodes.ItemSemDecisaoDeClassificacao,
-            CalculoDaClassificacaoErrorCodes.RegraSemCalculo, NotasDoEnemErrorCodes.InscricoesEmAndamento);
+            CalculoDaClassificacaoErrorCodes.RegraSemCalculo, NotasDoEnemErrorCodes.InscricoesEmAndamento,
+            CalculoDaClassificacaoErrorCodes.ImportacaoDasNotasNaoConfirmada);
     }
 }

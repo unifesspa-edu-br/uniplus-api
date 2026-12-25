@@ -24,6 +24,7 @@ internal static class ErrosDoCalculoDaClassificacao
         Impedido(CalculoDaClassificacaoErrorCodes.DadoDeDesempateAusente, "Falta o dado que o critério de desempate compara"),
         Impedido(CalculoDaClassificacaoErrorCodes.LinhasDoInepEliminadas, "Há inscrição com todas as linhas do INEP eliminadas em um curso escolhido"),
         Impedido(CalculoDaClassificacaoErrorCodes.CursoDaListaDeEsperaAusente, "Há inscrição sem vaga e sem a indicação do curso da lista de espera"),
+        Impedido(CalculoDaClassificacaoErrorCodes.ImportacaoDasNotasNaoConfirmada, "Importação das notas não confirmada"),
     ];
 
     private static IEnumerable<KeyValuePair<string, DomainErrorMapping>> DaConsulta() =>

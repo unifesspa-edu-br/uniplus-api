@@ -9,6 +9,7 @@ using Unifesspa.UniPlus.Selecao.Application.DTOs;
 using Unifesspa.UniPlus.Selecao.Application.Services;
 using Unifesspa.UniPlus.Selecao.Domain.Entities;
 using Unifesspa.UniPlus.Selecao.Domain.Enums;
+using Unifesspa.UniPlus.Selecao.Domain.Errors;
 using Unifesspa.UniPlus.Selecao.Domain.Interfaces;
 using Unifesspa.UniPlus.Selecao.Domain.ProcessosSeletivos.ClassificacaoDasInscricoes;
 using Unifesspa.UniPlus.Selecao.Domain.Services;
@@ -32,6 +33,17 @@ public sealed class SituacaoDoCalculoDoItemTests
         _cenario.Retornos.LerAsync(default!, default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<EvidenciasDaInscricaoDoInep>>([]));
         _cenario.Conflitos.ListarAsync(default, default, default!, default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<ConflitoDoRetornoDoInep>>([]));
         _cenario.Avaliacoes.ListarAsync(default, default!, default).ReturnsForAnyArgs(Task.FromResult(new AvaliacoesDaEtapaLidas([], [])));
+    }
+
+    [Fact(DisplayName = "Antes da confirmação o cálculo está impedido pela falta dela")]
+    public async Task SemConfirmacao()
+    {
+        _cenario.Publicar(Coletados);
+
+        SituacaoDecidida decidida = await _cenario.SituarAsync(Resultado.Id, LogoDepois);
+
+        decidida.Situacao.Should().Be(SituacaoDaClassificacaoDoItem.CalculoImpedido);
+        decidida.Causas!.Select(static causa => causa.Code).Should().Equal(CalculoDaClassificacaoErrorCodes.ImportacaoDasNotasNaoConfirmada);
     }
 
     [Theory(DisplayName = "Confirmada e sem o cálculo dela, fica em andamento e, aos cinco minutos, não concluída")]
@@ -64,13 +76,13 @@ public sealed class SituacaoDoCalculoDoItemTests
         (await _cenario.SituarAsync(Resultado.Id, LogoDepois)).Situacao.Should().Be(SituacaoDaClassificacaoDoItem.NaoCalculada);
     }
 
-    [Fact(DisplayName = "A confirmação que deixou de valer não deixa o cálculo em andamento")]
+    [Fact(DisplayName = "A confirmação que deixou de valer é falta de confirmação, e não cálculo em andamento")]
     public async Task ConfirmacaoSemValor()
     {
         Confirmar(_cenario.Publicar(Coletados), Resumo);
         _cenario.DadosDaImportacao = _cenario.DadosDaImportacao with { UltimoArquivoRecebidoEm = ConfirmadaEm.AddSeconds(1) };
 
-        (await _cenario.SituarAsync(Resultado.Id, LogoDepois)).Situacao.Should().Be(SituacaoDaClassificacaoDoItem.NaoCalculada);
+        (await _cenario.SituarAsync(Resultado.Id, LogoDepois)).Situacao.Should().Be(SituacaoDaClassificacaoDoItem.CalculoImpedido);
     }
 
     [Fact(DisplayName = "Só o item do primeiro resultado espera o cálculo da confirmação")]

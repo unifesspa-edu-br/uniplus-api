@@ -20,8 +20,8 @@ internal sealed record UltimaConfirmacaoLida(ConfirmacaoDaImportacaoDasNotas Con
 public sealed class LeituraDaConfirmacaoDaImportacaoDasNotas(
     IConfirmacoesDaImportacaoDasNotasRepository confirmacoes, ILeitorDosDadosAtuaisDaImportacaoDasNotas dados)
 {
-    /// <returns>Nulo quando não há confirmação a procurar.</returns>
-    // Só há confirmação a procurar em processo com nota do ENEM e que recebe inscrição pelo sistema.
+    /// <returns>Nulo quando o cálculo não exige confirmação.</returns>
+    // Só se exige a confirmação de processo com nota do ENEM e que recebe inscrição pelo sistema.
     internal static ExigenciaDaConfirmacao? ExigidaEm(ConfiguracaoVigente vigente) =>
         RegrasDoCalculoDaClassificacao.EtapaDoEnem(vigente.Configuracao.Avaliacao) is { } etapa
             && JanelaDaInscricao.Da(vigente.Configuracao, vigente.Dados) is { IsSuccess: true, Value: { } periodo }

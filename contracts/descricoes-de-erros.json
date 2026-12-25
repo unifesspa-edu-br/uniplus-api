@@ -27037,6 +27037,24 @@
       ]
     },
     {
+      "codigo": "uniplus.selecao.notas_do_enem.importacao_das_notas_nao_confirmada",
+      "requisitos": [
+        "UNI-REQ-0174",
+        "UNI-REQ-0339"
+      ],
+      "oQueAconteceu": [
+        "A classificação de processo que usa a nota do ENEM só é calculada depois que a presidência da banca de importação das notas confirma que a importação terminou.",
+        "A confirmação deixa de valer quando, depois dela, chega um arquivo do INEP, um conflito entre linhas é decidido, um envio ao INEP é gerado ou uma retificação reabre as inscrições."
+      ],
+      "comoResolver": [
+        "Peça à presidência da banca de importação das notas que confirme o fim da importação. Depois, peça o cálculo de novo."
+      ],
+      "ondeAparece": [
+        "Cálculo da classificação",
+        "Consulta da situação do cálculo"
+      ]
+    },
+    {
       "codigo": "uniplus.selecao.notas_do_enem.inscricoes_em_andamento",
       "requisitos": [],
       "oQueAconteceu": [

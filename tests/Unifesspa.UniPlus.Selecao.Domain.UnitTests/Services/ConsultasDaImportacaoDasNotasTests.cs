@@ -81,7 +81,7 @@ public sealed class ConsultasDaImportacaoDasNotasTests
         JsonSerializer.SerializeToElement(situacao, Web).GetProperty("calculo").TryGetProperty("produtoId", out _).Should().Be(pode);
     }
 
-    [Fact(DisplayName = "Antes de confirmar, sem confirmação, nada impede, não há aviso e o cálculo ainda não foi feito")]
+    [Fact(DisplayName = "Antes de confirmar, sem confirmação, nada impede e o cálculo está impedido só pela falta dela, que não é aviso")]
     public async Task AntesDeConfirmar()
     {
         SituacaoDaImportacaoDasNotasDto situacao = await ConsultarAsync(_cenario.Publicar(Coletados));
@@ -89,7 +89,7 @@ public sealed class ConsultasDaImportacaoDasNotasTests
         situacao.Confirmacao.Should().BeNull();
         situacao.Impedimentos.Should().BeEmpty();
         situacao.Avisos.Should().BeEmpty();
-        situacao.Calculo.Situacao.Codigo.Should().Be("NAO_CALCULADA");
+        situacao.Calculo.Situacao.Codigo.Should().Be("CALCULO_IMPEDIDO");
         situacao.Calculo.CalculoId.Should().BeNull();
     }
 
@@ -120,7 +120,7 @@ public sealed class ConsultasDaImportacaoDasNotasTests
 
         situacao.Confirmacao!.Vale.Should().BeFalse();
         situacao.Confirmacao.MotivoDeNaoValer!.Codigo.Should().Be(codigo);
-        situacao.Calculo.Situacao.Codigo.Should().Be("NAO_CALCULADA");
+        situacao.Calculo.Situacao.Codigo.Should().Be("CALCULO_IMPEDIDO");
     }
 
     [Fact(DisplayName = "Com as inscrições em andamento, há o impedimento, avisos e consulta completa são nulos e nenhuma inscrição é lida")]

@@ -18,10 +18,10 @@ using static Unifesspa.UniPlus.Selecao.IntegrationTests.NotasDoEnem.ProcessoDoEn
 /// <summary>A situação da importação e o andamento do cálculo, pelas rotas.</summary>
 public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
 {
-    [Fact(DisplayName = "Antes da confirmação, a situação diz quem pode confirmar, sem impedimento e o cálculo não feito")]
+    [Fact(DisplayName = "Antes da confirmação, a situação diz quem pode confirmar, sem impedimento, e o cálculo impedido pela falta dela")]
     public async Task Consultar_AntesDeConfirmar()
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
 
         JsonElement antes = await CorpoAsync(await ObterAsync(Rota(cenario)), HttpStatusCode.OK);
 
@@ -29,13 +29,13 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
         antes.GetProperty("confirmacao").ValueKind.Should().Be(JsonValueKind.Null);
         antes.GetProperty("impedimentos").GetArrayLength().Should().Be(0);
         antes.GetProperty("resumo").GetProperty("inscricoes").GetInt32().Should().Be(cenario.Inscricoes.Count);
-        CodigoDaSituacao(antes).Should().Be("NAO_CALCULADA");
+        CodigoDaSituacao(antes).Should().Be("CALCULO_IMPEDIDO");
     }
 
     [Fact(DisplayName = "Depois da confirmação e do cálculo, a situação traz a confirmação que vale e o cálculo, sem conta nem resumo")]
     public async Task Consultar_DepoisDeConfirmar()
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
         await CorpoAsync(await ConfirmarAsync(cenario), HttpStatusCode.Created);
         await AguardarCalculoAsync(cenario);
 
@@ -54,7 +54,7 @@ public sealed partial class ConfirmacaoDaImportacaoDasNotasEndpointTests
     [InlineData(false)]
     public async Task Consultar_ProdutoId(bool consultaAClassificacao)
     {
-        Cenario cenario = await _apoio.PrepararComNotasAsync();
+        Cenario cenario = await _apoio.PrepararComNotasImportadasAsync();
         string conta = await IntegranteDaBancaAsync(cenario, consultaAClassificacao);
 
         JsonElement situacao = await CorpoAsync(await ConsultarAsync(_host, Rota(cenario), conta), HttpStatusCode.OK);

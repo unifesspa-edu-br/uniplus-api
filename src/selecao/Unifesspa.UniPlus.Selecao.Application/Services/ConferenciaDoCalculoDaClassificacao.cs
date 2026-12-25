@@ -31,8 +31,16 @@ internal sealed record CalculoConferido(IReadOnlyList<DomainError> Recusas, Insc
     /// <summary>A confirmação do fim da importação das notas que ainda vale; nula quando não há.</summary>
     internal ConfirmacaoDaImportacaoDasNotas? ConfirmacaoQueVale { get; init; }
 
+    /// <summary>A recusa do cálculo por falta de confirmação que vale; nula quando há, ou quando o processo não a exige.</summary>
+    internal DomainError? FaltaDeConfirmacao { get; init; }
+
     /// <summary>Tudo o que impede o cálculo, na ordem em que é informado; vazio quando nada impede.</summary>
-    internal IReadOnlyList<DomainError> Impedimentos(VagasDeclaradas vagas) =>
+    internal IReadOnlyList<DomainError> Impedimentos(VagasDeclaradas vagas) => FaltaDeConfirmacao is { } falta
+        ? [.. ImpedimentosAlemDaConfirmacao(vagas), falta]
+        : ImpedimentosAlemDaConfirmacao(vagas);
+
+    /// <summary>O que impede o cálculo sem contar a confirmação, que é o ato de quem a está fazendo.</summary>
+    internal IReadOnlyList<DomainError> ImpedimentosAlemDaConfirmacao(VagasDeclaradas vagas) =>
         [.. Recusas, .. RecusasDasPendenciasDoCalculo.Agrupar(Inscricoes?.Pendencias ?? [], vagas)];
 
     /// <summary>
@@ -75,6 +83,9 @@ internal sealed record EntradasDoCalculo(IReadOnlyList<PessoaNoCalculo> Pessoas,
 public sealed class ConferenciaDoCalculoDaClassificacao(LeituraDasEntradasDaClassificacao entradas, LeituraDasNotasDaClassificacao notas,
     LeituraDaConfirmacaoDaImportacaoDasNotas confirmacoes, IResolvedorFusoInstitucional fusos)
 {
+    private static readonly DomainError ImportacaoNaoConfirmada = new(CalculoDaClassificacaoErrorCodes.ImportacaoDasNotasNaoConfirmada,
+        "A presidência da banca de importação precisa confirmar o fim da importação das notas do ENEM antes do cálculo.");
+
     /// <param name="produtoId">Nulo quando o edital não prevê publicar o resultado; é uma das recusas.</param>
     /// <returns>O que foi conferido, ou a falha de não haver o fuso da instituição.</returns>
     internal async Task<Result<CalculoConferido>> ConferirAsync(
@@ -98,7 +109,7 @@ public sealed class ConferenciaDoCalculoDaClassificacao(LeituraDasEntradasDaClas
             return conferido;
         ConfirmacaoDaImportacaoDasNotas? confirmacao = await confirmacoes.ObterAQueValeAsync(
             processoSeletivoId, exigencia.EtapaProcessoId, exigencia.FimDasInscricoes, cancellationToken).ConfigureAwait(false);
-        return conferido with { ConfirmacaoQueVale = confirmacao };
+        return conferido with { ConfirmacaoQueVale = confirmacao, FaltaDeConfirmacao = confirmacao is null ? ImportacaoNaoConfirmada : null };
     }
 
     private static IReadOnlyList<DomainError> ComAFaltaDoPeriodo(IReadOnlyList<DomainError> recusas, Result<JanelaDaInscricao> periodo) =>

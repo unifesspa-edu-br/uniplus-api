@@ -58,8 +58,8 @@ public sealed class ComparacaoDoCalculoNoBancoTests(CascadingFixture fixture) : 
 
         // Ao voltar, as linhas trocam de ordem: o mesmo arquivo não seria importado outra vez.
         await ConferirQueMudaEVoltaAsync(cenario,
-            mudar: () => _apoio.ImportarLinhasAsync(cenario, primeiraPessoa, LinhaDaSegundaPessoa(notaDeRedacao: "940")),
-            voltar: () => _apoio.ImportarLinhasAsync(cenario, LinhaDaSegundaPessoa(), primeiraPessoa));
+            mudar: () => ImportarEConfirmarAsync(cenario, primeiraPessoa, LinhaDaSegundaPessoa(notaDeRedacao: "940")),
+            voltar: () => ImportarEConfirmarAsync(cenario, LinhaDaSegundaPessoa(), primeiraPessoa));
     }
 
     [Fact(DisplayName = "O cálculo fica desatualizado quando a banca escolhe outra linha do conflito, e volta a estar atualizado quando ela volta à anterior")]
@@ -94,6 +94,13 @@ public sealed class ComparacaoDoCalculoNoBancoTests(CascadingFixture fixture) : 
         ConferirSemCausas(await CompararAsync(cenario), motivo: null);
     }
 
+    // O arquivo ou a decisão que chega depois da confirmação a invalida, e o cálculo ficaria com pendência.
+    private async Task ImportarEConfirmarAsync(Cenario cenario, params string[] linhas)
+    {
+        await _apoio.ImportarLinhasAsync(cenario, linhas);
+        await _apoio.ConfirmarNoBancoAsync(cenario);
+    }
+
     private async Task EscolherLinhaAsync(Cenario cenario, int linha)
     {
         using HttpClient cliente = fixture.Factory.CreateClient();
@@ -101,6 +108,7 @@ public sealed class ComparacaoDoCalculoNoBancoTests(CascadingFixture fixture) : 
         using HttpResponseMessage resposta = await ApoioDoConflito.DecidirAsync(
             cliente, cenario, ocorrencia, cenario.Processo.OfertaTecnologicaId, "A nota escolhida corresponde ao documento apresentado.", linha);
         resposta.StatusCode.Should().Be(HttpStatusCode.OK, await resposta.Content.ReadAsStringAsync());
+        await _apoio.ConfirmarNoBancoAsync(cenario);
     }
 
     private Task<int> MudarSituacaoAsync(Guid inscricao, SituacaoInscricao situacao) => _apoio.NoBancoAsync(db =>
