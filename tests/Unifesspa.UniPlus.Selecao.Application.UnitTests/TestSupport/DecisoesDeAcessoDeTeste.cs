@@ -71,6 +71,9 @@ internal sealed class DecisoesDeAcessoDeTeste
         return this;
     }
 
+    /// <summary>A persona passa a ter a permissão: as decisões seguintes a concedem.</summary>
+    public void Conceder(PermissaoSelecao permissao) => _concedidas.Add(permissao.Codigo);
+
     /// <summary>A persona perde a permissão: as decisões seguintes a negam.</summary>
     public void Retirar(PermissaoSelecao permissao) => _concedidas.Remove(permissao.Codigo);
 
