@@ -58,6 +58,28 @@ public static class DerivacoesDaOferta
     }
 
     /// <summary>
+    /// Se as duas ofertas têm as mesmas modalidades para quem concorre: os mesmos códigos, cada um com a mesma natureza
+    /// legal e a mesma regra de aplicabilidade, em qualquer ordem. É tudo o que as derivações leem da modalidade: o nome,
+    /// a descrição e a quantidade de vagas não mudam os dados do candidato, e podem ser diferentes.
+    /// </summary>
+    public static bool TemAsMesmasModalidades(ConfiguracaoDistribuicaoVagas uma, ConfiguracaoDistribuicaoVagas outra)
+    {
+        ArgumentNullException.ThrowIfNull(uma);
+        ArgumentNullException.ThrowIfNull(outra);
+
+        return uma.Modalidades.Count == outra.Modalidades.Count
+            && NaOrdemDoCodigo(uma).Zip(NaOrdemDoCodigo(outra)).All(static par => ValemParaOsMesmos(par.First, par.Second));
+    }
+
+    private static IEnumerable<ModalidadeSelecionada> NaOrdemDoCodigo(ConfiguracaoDistribuicaoVagas oferta) =>
+        oferta.Modalidades.OrderBy(static m => m.Codigo, StringComparer.Ordinal);
+
+    private static bool ValemParaOsMesmos(ModalidadeSelecionada uma, ModalidadeSelecionada outra) =>
+        string.Equals(uma.Codigo, outra.Codigo, StringComparison.Ordinal)
+        && uma.NaturezaLegal == outra.NaturezaLegal
+        && uma.RegraDeAplicabilidade.MesmoConteudo(outra.RegraDeAplicabilidade);
+
+    /// <summary>
     /// As derivações efetivas: as que o processo configura e, havendo modalidade ofertada, as da
     /// oferta.
     /// </summary>
