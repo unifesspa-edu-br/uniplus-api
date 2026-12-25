@@ -20,17 +20,16 @@ internal static class LimitesDoArquivoNaExigencia
     // inventado (cairia no padrão de 10 MB) e a mensagem de tamanho sairia errada. Ficam só o arquivo vazio e o teto do sistema.
     internal static IEnumerable<FieldError> RecusasDoTamanhoDoPedido(
         DocumentoExigido exigencia, FormatoPermitido? formato, FormatoPermitidoEntry? entrada, long tamanhoDeclaradoBytes) =>
-        FormatoAceito(exigencia, formato, entrada)
+        FormatoAceito(exigencia, formato)
             ? RecusasDoTamanho(tamanhoDeclaradoBytes, LimiteEfetivo(exigencia, entrada))
             : RecusasDoTamanhoSemExigencia(tamanhoDeclaradoBytes);
 
-    private static bool FormatoAceito(DocumentoExigido exigencia, FormatoPermitido? formato, FormatoPermitidoEntry? entrada) =>
-        formato is not null && (exigencia.FormatosPermitidos.Qualquer || entrada is not null);
+    private static bool FormatoAceito(DocumentoExigido exigencia, FormatoPermitido? formato) =>
+        formato is { } declarado && exigencia.FormatosPermitidos.Aceita(declarado);
 
-    internal static IEnumerable<FieldError> RecusasDoFormato(
-        DocumentoExigido exigencia, FormatoPermitido? formato, FormatoPermitidoEntry? entrada)
+    internal static IEnumerable<FieldError> RecusasDoFormato(DocumentoExigido exigencia, FormatoPermitido? formato)
     {
-        if (!FormatoAceito(exigencia, formato, entrada))
+        if (!FormatoAceito(exigencia, formato))
             yield return RecusaDoFormato();
     }
 
@@ -73,7 +72,7 @@ internal static class LimitesDoArquivoNaExigencia
         ArgumentNullException.ThrowIfNull(exigencia);
         return exigencia.FormatosPermitidos.Qualquer
             ? [FormatoPermitido.Pdf, FormatoPermitido.Jpeg, FormatoPermitido.Png]
-            : [.. exigencia.FormatosPermitidos.Lista!.Select(static e => e.Formato)];
+            : exigencia.FormatosPermitidos.Restricao();
     }
 
     /// <summary>

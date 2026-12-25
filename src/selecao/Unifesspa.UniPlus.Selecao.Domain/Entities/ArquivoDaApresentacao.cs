@@ -93,7 +93,7 @@ public sealed class ArquivoDaApresentacao : EntityBase
         FormatoPermitido? formato = FormatoDoTipoDeMidia(tipoDeMidia);
         FormatoPermitidoEntry? entrada = formato is { } declarado ? LimitesDoArquivoNaExigencia.EntradaDoFormato(exigencia, declarado) : null;
         long limite = LimitesDoArquivoNaExigencia.LimiteEfetivo(exigencia, entrada);
-        List<FieldError> erros = [.. LimitesDoArquivoNaExigencia.RecusasDoFormato(exigencia, formato, entrada), .. LimitesDoArquivoNaExigencia.RecusasDoTamanhoDoPedido(exigencia, formato, entrada, tamanhoDeclaradoBytes)];
+        List<FieldError> erros = [.. LimitesDoArquivoNaExigencia.RecusasDoFormato(exigencia, formato), .. LimitesDoArquivoNaExigencia.RecusasDoTamanhoDoPedido(exigencia, formato, entrada, tamanhoDeclaradoBytes)];
 
         return erros.Count > 0
             ? Result<ArquivoDaApresentacao>.ValidationFailure(erros)
@@ -113,7 +113,7 @@ public sealed class ArquivoDaApresentacao : EntityBase
         FormatoPermitidoEntry? entrada = formato is { } declarado ? LimitesDoArquivoNaExigencia.EntradaDoFormato(exigencia, declarado) : null;
         IEnumerable<FieldError> doTamanho = tamanhoDeclaradoBytes is { } tamanho ? LimitesDoArquivoNaExigencia.RecusasDoTamanhoDoPedido(exigencia, formato, entrada, tamanho) : [];
 
-        return [.. LimitesDoArquivoNaExigencia.RecusasDoFormato(exigencia, formato, entrada), .. doTamanho];
+        return [.. LimitesDoArquivoNaExigencia.RecusasDoFormato(exigencia, formato), .. doTamanho];
     }
 
     public static IReadOnlyList<FieldError> RecusasDoTipoDeMidiaNuncaAceito(string? tipoDeMidia) =>

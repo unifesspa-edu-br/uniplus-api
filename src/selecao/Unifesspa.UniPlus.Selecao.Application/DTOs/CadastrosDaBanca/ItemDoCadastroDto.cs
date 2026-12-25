@@ -31,6 +31,12 @@ public sealed record ItemDoCadastroDto
     /// <summary>O código do formulário em que o documento é enviado.</summary>
     public required string FormularioCodigo { get; init; }
 
+    /// <summary>
+    /// Os formatos de arquivo que a exigência publicada aceita neste documento, pelo código: `PDF`, `JPEG` e `PNG`. A lista vazia quer
+    /// dizer que não há restrição: o documento pode vir em qualquer formato que o sistema recebe.
+    /// </summary>
+    public required IReadOnlyList<string> FormatosAceitos { get; init; }
+
     /// <summary>Se o edital declara o documento obrigatório.</summary>
     public required bool Obrigatoria { get; init; }
 

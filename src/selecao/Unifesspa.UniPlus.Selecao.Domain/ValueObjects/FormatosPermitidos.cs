@@ -84,6 +84,11 @@ public sealed record FormatosPermitidos
     /// <summary>Não-nulo ⟺ <see cref="Qualquer"/> é <see langword="false"/>; nunca vazio quando presente.</summary>
     public IReadOnlyList<FormatoPermitidoEntry>? Lista { get; }
 
+    /// <summary>Os formatos a que o arquivo se restringe; a lista vazia quer dizer que não há restrição.</summary>
+    public IReadOnlyList<FormatoPermitido> Restricao() => [.. (Lista ?? []).Select(static entrada => entrada.Formato)];
+
+    public bool Aceita(FormatoPermitido formato) => Qualquer || Restricao().Contains(formato);
+
     /// <summary>
     /// <paramref name="qualquer"/> e <paramref name="entradas"/> são mutuamente exclusivos —
     /// nenhuma combinação produz um VO "ausente": o campo é obrigatório, e <see cref="Result{T}"/> aqui
